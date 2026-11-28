@@ -4457,6 +4457,15 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
   let mudo = 0;
   let mudoMaximo = 0;
   let mudoDonde = "";
+  /*
+   * **Y qué había antes del silencio**: los cambios de tarjeta en tierra, con
+   * la fase y la del tractor, y los últimos antes del silencio más largo. La
+   * ronda de la tanda 34 dio 25 s sin tarjeta al acabar el empuje del 787 en La
+   * Palma y el log no decía qué la había quitado.
+   */
+  const cambiosEnTierra = [];
+  let tarjetaAntes = null;
+  let mudoAntes = "";
   let vueltaMetros = 0;
   /*
    * **Dónde se quedó el avión al frenar, y dónde acabó.**
@@ -6838,10 +6847,18 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
        * segundos, y ya no había forma de enterarse de qué hacía falta».
        */
       mudo = tarjeta.dibujo ? 0 : mudo + paso;
+      if ((tarjeta.dibujo || "") !== tarjetaAntes) {
+        tarjetaAntes = tarjeta.dibujo || "";
+        cambiosEnTierra.push(
+          `${t.toFixed(1)}s ${fase}${o.inicio?.()?.remolque ? `/${o.inicio().remolque.fase}` : ""} ${tarjeta.dibujo || "—"}`,
+        );
+        if (cambiosEnTierra.length > 400) cambiosEnTierra.shift();
+      }
       if (mudo > mudoMaximo) {
         mudoMaximo = mudo;
         // Y **dónde**: un número sin sitio no se puede arreglar.
         mudoDonde = `a los ${t.toFixed(0)} s, en «${fase}» a ${s.airspeed.toFixed(0)} m/s`;
+        mudoAntes = cambiosEnTierra.slice(-6).join(" · ");
       }
       if (CON_RAYA.has(fase) && ruta.length < 2) {
         sinRaya += paso;
@@ -9739,6 +9756,7 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
     carrera: carrera.slice(0, 40),
     mudoMaximo: +mudoMaximo.toFixed(1),
     mudoDonde,
+    mudoAntes,
     puertas,
     vueltaMetros: Math.round(vueltaMetros),
     largoDeLaRuta: Math.round(largoDeLaRuta),
@@ -11596,7 +11614,9 @@ comprobarSiVolo(
 comprobar(
   "la pantalla nunca se queda muda en tierra",
   vuelo.mudoMaximo < 6,
-  `lo más, ${vuelo.mudoMaximo} s sin tarjeta${vuelo.mudoDonde ? ` · ${vuelo.mudoDonde}` : ""}`,
+  `lo más, ${vuelo.mudoMaximo} s sin tarjeta${vuelo.mudoDonde ? ` · ${vuelo.mudoDonde}` : ""}` +
+    // Y lo que había antes, si el silencio fue largo. Ver `cambiosEnTierra`.
+    (vuelo.mudoMaximo >= 6 && vuelo.mudoAntes ? ` · antes: ${vuelo.mudoAntes}` : ""),
   "«la llave salió, se apagó a los seis segundos, y ya no había forma de enterarse»",
 );
 
