@@ -25,8 +25,18 @@ import { airDensity, aireDelParte, indicadaDe } from "../src/flight/atmosphere";
 import { autoridadDelTimon, mandosPara, memoriaNueva } from "../src/flight/piloto-automatico";
 import { bankAngleOf, pitchAngleOf } from "../src/ui/actitud";
 import { alturaDelCircuito, escalaDelCircuitoDe, verticesDelCircuito } from "../src/world/circuito";
+import { alturaDeLaRecogidaDelManual, loQueTardaLaTrayectoria } from "./recogida-del-reactor.mjs";
 
 const { aircraftById, propulsionDe } = flota;
+/*
+ * **Y la altura a la que empieza a recoger un reactor grande** (H113), que la
+ * final del banco mira en cada vuelta aunque aquí no se llegue a recoger: sin
+ * esto, la final no arranca. Ver `RECOGIDA_DEL_MANUAL` en el banco.
+ */
+Object.assign(globalThis, {
+  __alturaDeLaRecogidaDelManual: alturaDeLaRecogidaDelManual,
+  __loQueTardaLaTrayectoria: loQueTardaLaTrayectoria,
+});
 const { TAGUATO, TUKA } = peldanos;
 
 /** El texto del banco entre dos marcas, la primera incluida. */
@@ -78,6 +88,8 @@ export function elPilotoDelBanco(texto, { antesDeH89 = false } = {}) {
     // La toma larga a propósito de \`OGA_TOMA_LARGA\` (H109), que aquí no se vuela: sin ella, la final no arranca (H111).
     const forzandoLaLarga = () => false;
     ${constante(t, "TOMA_LARGA_DE_MAS")}
+    ${constante(t, "RECOGIDA_DEL_MANUAL")}
+    ${constante(t, "LO_QUE_TARDA_LA_TRAYECTORIA")}
     const pistaAhora = () => o.pistaDeAhora();
     const finalAhora = (d) => o.puntoDeFinalDe(d);
     const velocidadesDeFinal = [], bajadaReciente = [], trazaDeLaFinal = [];

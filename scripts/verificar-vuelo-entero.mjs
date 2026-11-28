@@ -71,11 +71,14 @@ import {
   porLoQueAceleraElTurbohelice,
 } from "./recogida-del-turbohelice.mjs";
 import {
+  alturaDeLaRecogidaDelManual,
   flotaElReactor,
   gasDelReactorEnLaRecogida,
+  loQueTardaLaTrayectoria,
   morroQueFaltaAlPunto,
   pideAlPuntoDeToma,
   porLoQueAceleraElReactor,
+  topeDelAnguloAlRecoger,
 } from "./recogida-del-reactor.mjs";
 import { elEjeDeLaCarrera } from "./el-eje-de-la-carrera.mjs";
 import { LEY_DEL_REACTOR, palancaDeLaFrustrada } from "./la-frustrada.mjs";
@@ -817,6 +820,14 @@ await page.addScriptTag({
   content: `globalThis.__gasDelReactorEnLaRecogida = ${gasDelReactorEnLaRecogida.toString()};\nglobalThis.__flotaElReactor = ${flotaElReactor.toString()};`,
 });
 /*
+ * **Y la recogida de su manual en los reactores grandes** (H113): a qué altura
+ * empieza, lo que tarda su trayectoria y el tope del ángulo mientras recoge,
+ * desde el mismo módulo y por lo mismo.
+ */
+await page.addScriptTag({
+  content: `globalThis.__alturaDeLaRecogidaDelManual = ${alturaDeLaRecogidaDelManual.toString()};\nglobalThis.__loQueTardaLaTrayectoria = ${loQueTardaLaTrayectoria.toString()};\nglobalThis.__topeDelAnguloAlRecoger = ${topeDelAnguloAlRecoger.toString()};`,
+});
+/*
  * **Y los pies de la carrera de despegue, desde su módulo** (H44b), que los
  * vuela también el banco de despegue y los prueba `el-eje-de-la-carrera.test.mjs`.
  */
@@ -974,7 +985,22 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
     const p = o.avion?.()?.cabeceo;
     if (s.onGround || !p || !(s.stallWarningAlpha < 1)) return;
     const limite = s.stallWarningAlpha - 0.035;
-    const tope = (-p.cmAlpha * limite - p.cm0) / p.cmElevator;
+    const delEquilibrio = (-p.cmAlpha * limite - p.cm0) / p.cmElevator;
+    /*
+     * **Y recogiendo un reactor grande, con el ángulo que aún le queda** (H113):
+     * el equilibrio no llega en los cuatro segundos de una recogida, y su tope
+     * le quitaba al 747 la mitad de lo que pedía para recoger a treinta pies.
+     * Ver `topeDelAnguloAlRecoger` en `recogida-del-reactor.mjs`.
+     */
+    const tope =
+      recogida && RECOGIDA_DEL_MANUAL
+        ? globalThis.__topeDelAnguloAlRecoger({
+            tope: delEquilibrio,
+            porAngulo: -p.cmAlpha / p.cmElevator,
+            limite,
+            alfa: s.alpha,
+          })
+        : delEquilibrio;
     mandos.elevator = Math.min(
       mandos.elevator,
       s.stallWarning ? 0 : Math.max(0, tope),
@@ -2845,6 +2871,24 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
    * empezaba, a los segundos de senda de `SEGUNDOS_DE_RECOGIDA`.
    */
   const RECOGIDA_DE_REACTOR = !SENCILLO && suyas.propulsion === "chorro";
+  /**
+   * **Y en los reactores grandes, a la altura de su manual** (H113): treinta
+   * pies, los del 747-400 y los del 777 —de veinte a treinta—, y no los tres
+   * segundos y pico de senda, que en el 787 y el 747 eran 42–48 pies. Más
+   * arriba si baja de más, contando lo que nota en el asiento; con el perfil
+   * desde lo que baja de verdad; y con el tope del ángulo que cuenta el que le
+   * queda al ala. Ver `alturaDeLaRecogidaDelManual` y `topeDelAnguloAlRecoger`
+   * en `recogida-del-reactor.mjs`.
+   *
+   * **El JAZ 90 no**: su manual recoge a veinte pies —«30ft Idle · 20ft
+   * Flare»— y en el modelo eso es tocar a 3,7 m/s (#192, arriba); y su ala
+   * llega ya al avisador en alguna recogida de la mesa con el tope de siempre,
+   * así que abrírselo no es lo suyo. Grande es lo que el banco ya llama grande,
+   * más de treinta metros de envergadura (ver `porLaPresion` en `recoger`).
+   */
+  const RECOGIDA_DEL_MANUAL = RECOGIDA_DE_REACTOR && (suyas.envergadura ?? 0) > 30;
+  /** Lo que tarda su trayectoria en seguir al morro, s: ver `loQueTardaLaTrayectoria`. */
+  const LO_QUE_TARDA_LA_TRAYECTORIA = RECOGIDA_DEL_MANUAL ? globalThis.__loQueTardaLaTrayectoria(avionPorId(suyas.id)) : 0;
   /**
    * **Un bimotor de hélice en el modelo completo, recogiendo con racha.**
    *
@@ -8712,9 +8756,17 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
        * metros por segundo de cara: de tocar a 1,76 a hacerlo a 1,37.
        */
       const caidaDeSenda = Math.max(s.airspeed * SENDA, -s.verticalSpeed);
+      // Y un reactor grande, a la de su manual (H113): ver `RECOGIDA_DEL_MANUAL`.
       const alturaDeRecogida = Math.max(
         4,
-        Math.min(15, caidaDeSenda * SEGUNDOS_DE_RECOGIDA),
+        RECOGIDA_DEL_MANUAL
+          ? globalThis.__alturaDeLaRecogidaDelManual({
+              senda: s.airspeed * SENDA,
+              caida: -s.verticalSpeed,
+              carga: s.loadFactor ?? 1,
+              tarda: LO_QUE_TARDA_LA_TRAYECTORIA,
+            })
+          : Math.min(15, caidaDeSenda * SEGUNDOS_DE_RECOGIDA),
       );
       if (
         // El obediente no recoge por su cuenta: ver `OBEDIENTE`.
@@ -8772,6 +8824,20 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
            * corto, y lo arregla el gas de la final, no la recogida. Las que
            * bajan de más siguen como estaban, desde lo que baja y con la décima
            * de margen.
+           *
+           * **Y en un reactor grande, a treinta pies, desde lo que baja** (H113).
+           * Lo de H32c era para una recogida de doce a quince metros, donde
+           * repartir menos que la senda alargaba la cola; a treinta pies, desde
+           * la senda, el perfil le pedía bajar más al que bajaba menos, y la
+           * palanca empujaba —o sostenía la de un automático que empujaba— justo
+           * al empezar a recoger: el morro caía y la bajada volvía cuando ya no
+           * quedaba altura. En la mesa, de las veintiuna finales del 747 en Los
+           * Rodeos que empezaban a recoger bajando menos de 2,5 m/s, dieciséis
+           * tocaban a más de 2; desde lo que baja, de las duras del 747 en los
+           * tres campos, de 211 a 158 de novecientas. El manual no empuja
+           * en la recogida: «Avoid rapid control column movements during the
+           * flare» (FCTM 777/787, p. 6.10). Lo que flota con energía de sobra
+           * lo quitan el punto de toma y el gas (H53, H55c).
            */
           caida: Math.max(
             RITMO_AL_TOCAR,
@@ -8779,7 +8845,10 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
               ? porElSuelo(s) * SENDA
               : Math.min(
                   6,
-                  Math.max(porElSuelo(s) * SENDA, Math.min(-s.verticalSpeed, porElSuelo(s) * SENDA * 1.1)),
+                  Math.max(
+                    RECOGIDA_DEL_MANUAL ? 0 : porElSuelo(s) * SENDA,
+                    Math.min(-s.verticalSpeed, porElSuelo(s) * SENDA * 1.1),
+                  ),
                 ),
           ),
           palanca:
