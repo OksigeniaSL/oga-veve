@@ -1465,7 +1465,9 @@ describe("las órdenes que se quedan puestas", () => {
    * treinta y cuatro metros por segundo.
    *
    * Las dos excepciones son de verdad cortas: arrancar dura lo que tarda la
-   * hélice en coger vueltas, y apagado es el final del vuelo.
+   * hélice en coger vueltas, y apagado es el final del vuelo. Con el tractor,
+   * arrancar dura el empuje entero, pero la tarjeta es la del tractor y la
+   * devuelve él: ver `la-tarjeta-que-se-repone.ts`.
    */
   it("ninguna fase de tierra que dure deja la pantalla en blanco", () => {
     expect(EN_EL_SUELO.filter((f) => !SE_QUEDAN.has(f))).toEqual([

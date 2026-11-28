@@ -1614,10 +1614,10 @@ import { VozDeLaMaquina } from "./audio/maquina";
 import {
   GUION,
   PARADO,
-  SE_QUEDAN,
   type Fase,
 } from "./flight/vuelo";
 import { MANDA_EL_PLAN, tarjetaDeLaFase } from "./flight/guion-de-fases";
+import { laDelTractor, queSeRepone, type LoDelRemolque } from "./flight/la-tarjeta-que-se-repone";
 import { barraDeRodaje, esDeLinea, vaALaPasarela, velocidadesEnTierra } from "./flight/velocidades-en-tierra";
 import {
   DEJA_DE_PEDIR,
@@ -24453,11 +24453,10 @@ export class Game {
         if (!laInstructoraLoExplica(this.tier.avisos)) this.soloLaTarjeta = true;
         break;
       case "con-motores":
-        this.hud.senal.mostrar(comoDibujo("remolque"), "", null, { segundos: Infinity });
-        break;
       case "saludo":
-        this.hud.senal.mostrar(comoDibujo("pasador"), "", null, { segundos: Infinity });
-        if (laInstructoraLoExplica(this.tier.avisos))
+        // El tractor mientras se espera, y el pasador al enseñarlo. Ver `laDelTractor`.
+        this.hud.senal.mostrar(comoDibujo(laDelTractor(ahora) ?? "remolque"), "", null, { segundos: Infinity });
+        if (ahora === "saludo" && laInstructoraLoExplica(this.tier.avisos))
           this.instructor.decir(t("vuelo.remolqueSuelta"), "vuelo.remolqueSuelta");
         break;
       case "libre":
@@ -24469,7 +24468,7 @@ export class Game {
   }
 
   /** Lo último que se contó del remolque de quien juega. Ver `atenderAlRemolque`. */
-  private remolqueContado = "";
+  private remolqueContado: LoDelRemolque = "";
 
   /**
    * **El permiso de la torre para salir empujado**, al pedir el tractor: «pushback and
@@ -32372,10 +32371,17 @@ export class Game {
      * despegue, sin la llave y sin nada. Así que si la señal está apagada y la
      * fase de ahora es de las que esperan, se vuelve a anunciar. No hace falta
      * saber quién se la llevó.
+     *
+     * Y con el tractor llevando la salida, la del tractor: ahí la fase se
+     * calla, y el tractor solo pone la suya cuando cambia lo que hace. Ver
+     * `flight/la-tarjeta-que-se-repone.ts`.
      */
-    if (!this.hud.senal.visible && SE_QUEDAN.has(vista.fase)) {
-      this.faseAnunciada = "";
-      this.soloLaTarjeta = true;
+    if (!this.hud.senal.visible) {
+      const vuelve = queSeRepone(vista.fase, this.elRemolqueLlevaLaSalida(vista), this.remolqueContado);
+      if (vuelve === "la-fase") {
+        this.faseAnunciada = "";
+        this.soloLaTarjeta = true;
+      } else if (vuelve) this.hud.senal.mostrar(comoDibujo(vuelve), "", null, { segundos: Infinity });
     }
 
     // La lámpara de la torre solo tiene sentido en tierra y antes de despegar:
