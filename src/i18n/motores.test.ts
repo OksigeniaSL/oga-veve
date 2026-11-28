@@ -7,6 +7,7 @@ import { t, type TranslationKey } from "./index";
 import { EN } from "./en";
 import { GUG } from "./gug";
 import { aircraftById } from "../flight/aircraft";
+import { anunciaLaFase } from "../audio/boca";
 
 describe("arrancar y apagar los motores que lleva el avión", () => {
   it("con uno, el motor; con dos o con cuatro, los motores", () => {
@@ -20,6 +21,11 @@ describe("arrancar y apagar los motores que lleva el avión", () => {
     const jaz90 = aircraftById("jaz-90");
     expect(jaz90.motoresA.length).toBe(2);
     expect(t(conSusMotores("vuelo.estacionado", jaz90.motoresA.length))).toBe("Arrancá los motores");
+  });
+
+  it("y la del plural cuenta la fase como la de siempre: espera su turno y la retira el cambio de fase", () => {
+    expect(anunciaLaFase(conSusMotores("vuelo.estacionado", 2))).toBe(true);
+    expect(anunciaLaFase(conSusMotores("vuelo.enPuesto", 4))).toBe(true);
   });
 
   it("las frases que no son de la llave no cambian", () => {
