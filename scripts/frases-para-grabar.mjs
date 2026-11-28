@@ -101,7 +101,7 @@ const HABLADOS = [
      * en el diccionario y no la pide nadie, así que grabarla sería pagar por
      * una frase muda.
      */
-    /^vuelo\.sinPermisoEnLosMinimos$|^vuelo\.tocaste(?:Largo|Duro)(?:Facil)?$|^vuelo\.(?:alturaDeLaTorre(?:Raya)?YMarca|paso\.cruceroSolo(?:\.sinVer|ConAutomatico)?|comoSeAterriza\.\w+)$|^vuelo\.(?:apapiBien|consejo\.\w+Apapi)$|^vuelo\.perdido(?:SinAutomatico|\.volvemos)?$|^vuelo\.tractorALaRaya(?:\.tarjeta)?$|^vuelo\.(?:flapsParaDespegar|flapsDeDespeguePuestos|recogeLosFlaps|losFlapsLosSubiYo|avisoDeConfiguracion)$|^vuelo\.(?:compensadorParaDespegar|compensadorDeDespeguePuesto|avisoDeConfiguracionCompensador)$|^vuelo\.terrInhibit\.\w+$|^vuelo\.anillo$|^vuelo\.rotorBajo(?:\.toma)?$|^vuelo\.altitudMaxima$|^vuelo\.sinRemontar(?:NoAlcanza)?$|^vuelo\.sinAutorizacion$/,
+    /^vuelo\.sinPermisoEnLosMinimos$|^vuelo\.tocaste(?:Largo|Duro)(?:Facil)?$|^vuelo\.(?:alturaDeLaTorre(?:Raya)?YMarca|paso\.cruceroSolo(?:\.sinVer|ConAutomatico)?|comoSeAterriza\.\w+)$|^vuelo\.(?:apapiBien|consejo\.\w+Apapi)$|^vuelo\.perdido(?:SinAutomatico|\.volvemos)?$|^vuelo\.tractorALaRaya(?:\.tarjeta)?$|^vuelo\.(?:flapsParaDespegar|flapsDeDespeguePuestos|recogeLosFlaps|losFlapsLosSubiYo|avisoDeConfiguracion)$|^vuelo\.(?:compensadorParaDespegar|compensadorDeDespeguePuesto|avisoDeConfiguracionCompensador)$|^vuelo\.terrInhibit\.\w+$|^vuelo\.anillo$|^vuelo\.rotorBajo(?:\.toma)?$|^vuelo\.altitudMaxima$|^vuelo\.sinRemontar(?:NoAlcanza)?$|^vuelo\.sinAutorizacion$|^vuelo\.(?:estacionado|enPuesto|cortaMotores)\.varios$/,
   ],
   ["circuito", "instructor", "los cuatro tramos del circuito de tráfico"],
   /*
@@ -3623,6 +3623,25 @@ for (const [id, para] of DEL_FALLO_DE_RADIO_SIN_RADAR) {
     dicho: /[.!?]$/.test(texto) ? texto : `${texto}.`,
     ajustes: AJUSTES_EN_CALMA,
   });
+  total += texto.length;
+}
+
+/*
+ * **Y «los motores» en los aviones de más de uno** (28-11-2026): la llave del
+ * puesto, la de llegar y la seña de cortar, en plural para los que llevan dos
+ * o cuatro, como lo dice la persona de tierra. Con los ajustes de las de un
+ * motor, que son las que sustituyen. Detrás de todo: lo ya grabado no se
+ * renumera. Ver `src/i18n/motores.ts`.
+ */
+const DE_LOS_MOTORES = [
+  ["vuelo.estacionado.varios", "lo que toca hacer ahora, en vuelo y en tierra: arrancar, en un avión de más de un motor"],
+  ["vuelo.enPuesto.varios", "lo que toca hacer ahora, en vuelo y en tierra: llegar y apagar, en un avión de más de un motor"],
+  ["vuelo.cortaMotores.varios", "lo que toca hacer ahora, en vuelo y en tierra: la seña de cortar, en un avión de más de un motor"],
+];
+for (const [id, para] of DE_LOS_MOTORES) {
+  const texto = es.get(id);
+  if (!texto || filas.some((f) => f.id === id)) continue;
+  filas.push({ id, voz: "instructor", idioma: "es-PY", texto, para });
   total += texto.length;
 }
 

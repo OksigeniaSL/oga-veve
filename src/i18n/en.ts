@@ -463,6 +463,7 @@ export const EN: Dictionary = {
   "palabra.roto": "Broken",
   "palabra.tractor": "Tug",
   "vuelo.estacionado": "Start the engine",
+  "vuelo.estacionado.varios": "Start the engines",
   "vuelo.arrancando": "Release the brakes and roll slowly",
   "vuelo.remolqueBaliza":
     "Beacon on: it tells the ground crew we are about to move",
@@ -1112,7 +1113,9 @@ export const EN: Dictionary = {
   "vuelo.pistaLibre": "Runway clear! Well done",
   "vuelo.aPlataforma": "Head back to your stand",
   "vuelo.enPuesto": "You made it. Shut the engine down",
+  "vuelo.enPuesto.varios": "You made it. Shut the engines down",
   "vuelo.cortaMotores": "That's the cut-engines signal: shut the engine down",
+  "vuelo.cortaMotores.varios": "That's the cut-engines signal: shut the engines down",
   "vuelo.apagado": "Flight complete!",
   "vuelo.fuera": "Back to the green line",
   "vuelo.roto": "We have a problem",

@@ -1880,6 +1880,12 @@ export const ES_PY = {
   "palabra.roto": "Se rompió",
   "palabra.tractor": "Tractor",
   "vuelo.estacionado": "Arrancá el motor",
+  /*
+   * **Y con más de un motor, los motores**: la tierra dice «ya pueden arrancar los
+   * motores» y la tarjeta no puede decir «el motor». Ver `conSusMotores` en
+   * `i18n/motores.ts`.
+   */
+  "vuelo.estacionado.varios": "Arrancá los motores",
   "vuelo.arrancando": "Soltá el freno y andá despacito",
   /*
    * **El remolque de quien juega** (ADR 0025): en un puesto de contacto, lo primero no es
@@ -2779,12 +2785,14 @@ export const ES_PY = {
   "vuelo.pistaLibre": "¡Pista libre! Bien hecho",
   "vuelo.aPlataforma": "Volvé a tu lugar",
   "vuelo.enPuesto": "Llegaste. Apagá el motor",
+  "vuelo.enPuesto.varios": "Llegaste. Apagá los motores",
   /*
    * **La seña de cortar motores, sola.** «Llegaste» va después de apagar: en
    * el orden de la OACI primero se corta y luego se termina. Solo con su
    * grabación; sin ella, la de arriba. Ver el oyente de `gestoDelSenalero`.
    */
   "vuelo.cortaMotores": "Te hace la seña de cortar: apagá el motor",
+  "vuelo.cortaMotores.varios": "Te hace la seña de cortar: apagá los motores",
   "vuelo.apagado": "¡Vuelo terminado!",
   "vuelo.fuera": "Volvé a la raya verde",
   "vuelo.roto": "Se rompió. Volvemos a empezar",

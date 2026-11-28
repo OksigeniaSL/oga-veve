@@ -1645,6 +1645,7 @@ import {
   t,
   type TranslationKey,
 } from "./i18n";
+import { conSusMotores } from "./i18n/motores";
 import { conectarLaRadio } from "./audio/radio";
 import { Audio, yaHuboGesto, type AudioLevel, type Cue } from "./audio/audio";
 import { cuadroDe, regimen, NUDOS, PIES, PIES_POR_MINUTO } from "./ui/cuadro";
@@ -12894,9 +12895,10 @@ export class Game {
        * verdad: se llegó y hay que apagar.
        */
       if (cortar) {
-        const cual = this.instructor.vozDe("vuelo.cortaMotores")
-          ? "vuelo.cortaMotores"
-          : "vuelo.enPuesto";
+        // Con los motores de este avión, si su frase está grabada. Ver `i18n/motores.ts`.
+        const motores = this.aircraft.motoresA.length;
+        const sola = conSusMotores("vuelo.cortaMotores", motores);
+        const cual = this.instructor.vozDe(sola) ? sola : conSusMotores("vuelo.enPuesto", motores);
         this.instructor.decir(t(cual), cual);
       }
     });
@@ -24380,7 +24382,9 @@ export class Game {
         ? { clave: "vuelo.remolque", icono: "remolque" }
         : { clave: "vuelo.remolqueBaliza", icono: "baliza", baliza: true };
     return {
-      clave: laInstructoraLoExplica(this.tier.avisos) ? "vuelo.remolqueArranca" : "vuelo.estacionado",
+      clave: laInstructoraLoExplica(this.tier.avisos)
+        ? "vuelo.remolqueArranca"
+        : conSusMotores("vuelo.estacionado", this.aircraft.motoresA.length),
       icono: "llave",
     };
   }
@@ -24829,13 +24833,14 @@ export class Game {
   private pedirElArranqueTrasElTractor(): void {
     if (!this.motorParadoPorElTractor || this.input.controls.engineOn) return;
     const conLetras = this.tier.instruments !== "none";
-    this.hud.senal.mostrar("llave", conLetras ? t("vuelo.estacionado") : "", null, {
+    const arranca = conSusMotores("vuelo.estacionado", this.aircraft.motoresA.length);
+    this.hud.senal.mostrar("llave", conLetras ? t(arranca) : "", null, {
       segundos: Infinity,
       tecla: nombreDeTecla(this.input.preferredKey("engine")),
       accion: () => this.toggleEngine(),
       prioridad: IMPORTANTE,
     });
-    this.instructor.decir(t("vuelo.estacionado"), "vuelo.estacionado");
+    this.instructor.decir(t(arranca), arranca);
   }
 
   /** Lo más que puede tardar esta vuelta, s. Ver `pedirLaVueltaALaRaya`. */
@@ -32657,7 +32662,8 @@ export class Game {
         : deLaFase.teclaDelRotulo
           ? ` · ${nombreDeTecla(this.input.preferredKey(deLaFase.teclaDelRotulo))}`
           : "";
-      const clave = delRemolque ? delRemolque.clave : deLaFase.clave;
+      // Y «los motores» en los de más de uno. Ver `i18n/motores.ts`.
+      const clave = conSusMotores(delRemolque ? delRemolque.clave : deLaFase.clave, this.aircraft.motoresA.length);
       const frase = t(clave as never);
       const letra = deLaFase.conLetra ? vista.letra : null;
       if (!callada) this.hud.senal.mostrar(

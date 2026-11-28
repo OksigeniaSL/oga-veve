@@ -2727,6 +2727,10 @@
       "ms": 2081,
       "h": "3680d09d82"
     },
+    "vuelo.cortaMotores.varios": {
+      "ms": 2520,
+      "h": "d27a74a7ea"
+    },
     "vuelo.cotaDeLaPista": {
       "ms": 9507,
       "h": "67b1a57148"
@@ -2775,6 +2779,10 @@
       "ms": 1643,
       "h": "45bcaf0035"
     },
+    "vuelo.enPuesto.varios": {
+      "ms": 1576,
+      "h": "1d0d81910e"
+    },
     "vuelo.enVuelo": {
       "ms": 1194,
       "h": "2f9e7b03da"
@@ -2818,6 +2826,10 @@
     "vuelo.estacionado": {
       "ms": 991,
       "h": "7def453cfa"
+    },
+    "vuelo.estacionado.varios": {
+      "ms": 1267,
+      "h": "c70f292277"
     },
     "vuelo.final": {
       "ms": 1213,
@@ -6754,6 +6766,15 @@
     ],
     "ejercicio.radio.bienSinRadar": [
       "ejercicio.radio.bienSinRadar"
+    ],
+    "vuelo.estacionado.varios": [
+      "vuelo.estacionado.varios"
+    ],
+    "vuelo.enPuesto.varios": [
+      "vuelo.enPuesto.varios"
+    ],
+    "vuelo.cortaMotores.varios": [
+      "vuelo.cortaMotores.varios"
     ]
   }
 }
