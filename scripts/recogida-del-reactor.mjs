@@ -425,3 +425,100 @@ export function palancaDelReactorEnLaRecogida(p) {
   rec.ultimo = palanca;
   return palanca;
 }
+
+/**
+ * **Lo que tarda la trayectoria de un avión en seguir al morro**, s (H113): la
+ * constante de tiempo de la trayectoria tras un cambio de actitud, la `T_θ2`
+ * de los libros de mecánica de vuelo, `m·V / (q·S·CLα)`, que a la velocidad de
+ * aproximación queda en `2·m / (ρ·V·S·CLα)`. Con la masa, el ala, la pendiente
+ * de sustentación y la Vref de la ficha, a nivel del mar: 2,1 s el 787 y 2,3 el
+ * 747. Es lo que no se ve en el variómetro: se sube el morro y el avión sigue
+ * bajando casi lo mismo durante un par de segundos, porque lo que gira primero
+ * es el ala y la trayectoria va detrás.
+ *
+ * @param {{ mass: number, wingArea: number, approachSpeed: number, aero: { clAlpha: number } }} a la ficha
+ * @returns {number}
+ */
+export function loQueTardaLaTrayectoria(a) {
+  return (2 * a.mass) / (1.225 * a.approachSpeed * a.wingArea * a.aero.clAlpha);
+}
+
+/**
+ * **A qué altura de ruedas empieza a recoger un reactor grande** (H113), m: la
+ * de su manual, treinta pies, a lo que baja la senda; y más arriba lo que baje
+ * de más, **contando lo que se nota en el asiento**.
+ *
+ * «Initiate the flare when the main gear is approximately 30 feet above the
+ * runway by increasing pitch attitude approximately 2° - 3°» (Boeing,
+ * *B747-400 Flight Crew Training Manual*, en AAIB, boletín 6/2008, G-VLIP,
+ * p. 37); y el del 777, de veinte a treinta pies (GCAA de los EAU, informe
+ * final AIFN/0008/2016, A6-EMW, 2020). El banco empezaba a tres segundos y
+ * pico de senda, de 12 a 15 m: 42–48 pies. Recoger a treinta pies con la ley
+ * de siempre ponía duras —en la mesa de H108, el 747 en Los Rodeos de 4 a 18
+ * de cuarenta— y no por la altura: por el tope del ángulo (ver
+ * `topeDelAnguloAlRecoger`) y porque desde nueve metros no queda tiempo para
+ * lo que tarda la trayectoria (`loQueTardaLaTrayectoria`).
+ *
+ * Esos treinta pies son los de una aproximación estabilizada, bajando lo que
+ * baja la senda. Quien baja de más recoge antes —es la regla que ya tenía el
+ * banco, «el que llega bajando de más necesita más altura para recoger»—, y lo
+ * que se baja de más no es solo lo que dice el variómetro: un piloto nota en el
+ * asiento la racha que lo hunde antes de verla (`porLoQueAceleraElReactor`, H46),
+ * y con un avión que tarda dos segundos en responder, lo que va a bajar es lo
+ * que baja más lo que le quita esa carga en ese tiempo. En la mesa (las rachas
+ * del juego, trescientas finales por caso en La Palma, Gran Canaria y Los
+ * Rodeos), las duras del 747 que empezaban a treinta pies eran las de una
+ * racha que lo hundía en el primer medio segundo, a 0,9 g; contando el asiento,
+ * bajan de 141 a 88 de novecientas, y las largas de 178 a 159. El 787 paga
+ * algo —de 6 a 21 duras, con 106 y 103 largas—, y sigue en la mitad de las 42
+ * de antes. Sin nada de fuera: el banco lo copia a la página.
+ *
+ * @param {{
+ *   senda: number,  // lo que baja la senda por el aire, m/s
+ *   caida: number,  // lo que baja ahora, m/s, positivo bajando
+ *   carga: number,  // el factor de carga, g
+ *   tarda: number,  // lo que tarda su trayectoria, s (`loQueTardaLaTrayectoria`)
+ * }} p
+ * @returns {number}
+ */
+export function alturaDeLaRecogidaDelManual(p) {
+  // Los treinta pies del manual, aquí porque esto viaja como texto.
+  const pies30 = 30 * 0.3048;
+  const vaABajar = Math.max(p.senda, p.caida, p.caida + (1 - p.carga) * 9.81 * p.tarda);
+  return Math.min(15, (pies30 * vaABajar) / Math.max(1, p.senda));
+}
+
+/**
+ * **El tope del ángulo en la recogida de un reactor grande** (H113): la palanca
+ * que deja el ala dos grados por debajo del avisador si se sostiene (`tope`, la
+ * de `limitarElAngulo` en el banco), más la que corresponde al ángulo que aún
+ * le queda hasta ahí, menos otros dos grados.
+ *
+ * El tope del banco se calcula para el equilibrio —«en este modelo la palanca
+ * manda ángulo de ataque»—, y en la recogida no hay equilibrio: el ala va de 4
+ * a 7° mientras el tope es el de 11 o 12. En la mesa, el 747 que empezaba a
+ * recoger a treinta pies pedía de 0,40 a 0,58 de palanca y el tope lo dejaba en
+ * 0,31 dos segundos: el morro subía de 0,4 a 2,5°, el ala no pasaba de 5,8° y
+ * tocaba a 3,94 m/s. Era la mitad de las duras que ponía recoger más abajo, y
+ * también estaba en las de siempre: con solo esto, a la altura de antes, las
+ * duras del 747 bajan de 143 a 105 de novecientas.
+ *
+ * Un piloto no tira hasta el avisador, y esto tampoco: lo que se da de más es
+ * el ángulo que falta, y se acaba dos grados antes del tope, cuatro antes del
+ * aviso. En la mesa, en las 1.800 finales de los dos aviones, el ala se ha
+ * quedado como poco a 2,2° del avisador, donde con el tope de siempre se
+ * quedaba a 2,5. Sin nada de fuera: el banco lo copia a la página.
+ *
+ * @param {{
+ *   tope: number,      // la palanca del equilibrio a dos grados del avisador
+ *   porAngulo: number, // la palanca que da un radián de ángulo, −cmα/cmδ
+ *   limite: number,    // el ángulo de ese tope, rad
+ *   alfa: number,      // el ángulo que lleva el ala, rad
+ * }} p
+ * @returns {number}
+ */
+export function topeDelAnguloAlRecoger(p) {
+  // Los dos grados de más, aquí porque esto viaja como texto.
+  const margen = (2 * Math.PI) / 180;
+  return p.tope + p.porAngulo * Math.max(0, p.limite - margen - p.alfa);
+}

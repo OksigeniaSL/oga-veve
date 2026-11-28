@@ -26,12 +26,15 @@ import { autoridadDelTimon, mandosPara, memoriaNueva } from "../src/flight/pilot
 import { muescaDeAterrizaje } from "../src/flight/flaps";
 import { bankAngleOf, pitchAngleOf } from "../src/ui/actitud";
 import {
+  alturaDeLaRecogidaDelManual,
   flotaElReactor,
   gasDelReactorEnLaRecogida,
+  loQueTardaLaTrayectoria,
   morroQueFaltaAlPunto,
   palancaDelReactorEnLaRecogida,
   pideAlPuntoDeToma,
   porLoQueAceleraElReactor,
+  topeDelAnguloAlRecoger,
 } from "./recogida-del-reactor.mjs";
 
 const NUDO = 0.514444;
@@ -487,3 +490,57 @@ describe("la recogida de un reactor va a la pista en su punto", () => {
   });
 });
 
+
+/**
+ * **Y la recogida de su manual en los reactores grandes** (H113): a treinta
+ * pies, y no a los 42–48 del banco. Ver `alturaDeLaRecogidaDelManual`,
+ * `loQueTardaLaTrayectoria` y `topeDelAnguloAlRecoger`; la mesa con el banco,
+ * en `recogida-del-banco.test.mjs`.
+ */
+describe("la recogida de un reactor grande, a la altura de su manual (H113)", () => {
+  const PIES30 = 30 * 0.3048;
+  const grado = Math.PI / 180;
+
+  it("lo que tarda su trayectoria en seguir al morro: dos segundos y pico en el 787 y el 747", () => {
+    const del787 = loQueTardaLaTrayectoria(aircraftById("jaz-110"));
+    const del747 = loQueTardaLaTrayectoria(aircraftById("jaz-120"));
+    expect(del787).toBeGreaterThan(2);
+    expect(del787).toBeLessThan(2.4);
+    expect(del747).toBeGreaterThan(2.2);
+    expect(del747).toBeLessThan(2.5);
+    // Es m·V / (q·S·CLα): con el doble de ala, la mitad.
+    const a = aircraftById("jaz-120");
+    expect(loQueTardaLaTrayectoria({ ...a, wingArea: 2 * a.wingArea })).toBeCloseTo(del747 / 2, 9);
+  });
+
+  it("a treinta pies bajando la senda, y más arriba lo que vaya a bajar de más", () => {
+    const g = { senda: 3.9, tarda: 2.3 };
+    expect(alturaDeLaRecogidaDelManual({ ...g, caida: 3.9, carga: 1 })).toBeCloseTo(PIES30, 9);
+    // Bajando menos que la senda, o subiéndole la carga, no se recoge más abajo.
+    expect(alturaDeLaRecogidaDelManual({ ...g, caida: 2, carga: 1 })).toBeCloseTo(PIES30, 9);
+    expect(alturaDeLaRecogidaDelManual({ ...g, caida: 3.9, carga: 1.1 })).toBeCloseTo(PIES30, 9);
+    // Bajando la mitad más, la mitad más arriba.
+    expect(alturaDeLaRecogidaDelManual({ ...g, caida: 5.85, carga: 1 })).toBeCloseTo(1.5 * PIES30, 9);
+    // Y con la racha que se nota en el asiento: a 0,9 g, lo que le quita en lo que tarda.
+    const conRacha = alturaDeLaRecogidaDelManual({ ...g, caida: 3.9, carga: 0.9 });
+    expect(conRacha).toBeCloseTo((PIES30 * (3.9 + 0.1 * 9.81 * 2.3)) / 3.9, 9);
+    // Nunca más de quince metros, el techo de siempre.
+    expect(alturaDeLaRecogidaDelManual({ ...g, caida: 9, carga: 0.7 })).toBe(15);
+    // Y la página lo recibe como texto: no toca nada de fuera.
+    const enLaPagina = new Function(`return (${alturaDeLaRecogidaDelManual.toString()})`)();
+    expect(enLaPagina({ ...g, caida: 3.9, carga: 0.9 })).toBe(conRacha);
+    const tarda = new Function(`return (${loQueTardaLaTrayectoria.toString()})`)();
+    expect(tarda(aircraftById("jaz-110"))).toBe(loQueTardaLaTrayectoria(aircraftById("jaz-110")));
+  });
+
+  it("y el tope del ángulo recogiendo: el del equilibrio, más el ángulo que le queda al ala menos dos grados", () => {
+    const p = { tope: 0.31, porAngulo: 2.2, limite: 11 * grado };
+    // Con el ala a 5°, le quedan cuatro grados hasta los 9 de antes del tope.
+    expect(topeDelAnguloAlRecoger({ ...p, alfa: 5 * grado })).toBeCloseTo(0.31 + 2.2 * 4 * grado, 9);
+    // A dos grados del tope, o más cerca, el del equilibrio y nada más: nunca menos.
+    expect(topeDelAnguloAlRecoger({ ...p, alfa: 9 * grado })).toBeCloseTo(0.31, 12);
+    expect(topeDelAnguloAlRecoger({ ...p, alfa: 12 * grado })).toBe(0.31);
+    const enLaPagina = new Function(`return (${topeDelAnguloAlRecoger.toString()})`)();
+    expect(enLaPagina({ ...p, alfa: 5 * grado })).toBe(topeDelAnguloAlRecoger({ ...p, alfa: 5 * grado }));
+  });
+});

@@ -24,10 +24,18 @@ const deAntes = banco
   .replace("const MIRADA_AL_RECOGER = 120;", "const MIRADA_AL_RECOGER = 0;");
 
 /**
- * Sin lo de H111: al que flota, el suelo del morro le sigue pidiendo los dos
- * grados de la recogida. Ver `morroQueFaltaAlPunto`.
+ * Sin lo de H113: los reactores grandes recogen a tres segundos y pico de
+ * senda, con el perfil desde la senda y el tope del ángulo del equilibrio. Ver
+ * `RECOGIDA_DEL_MANUAL` en el banco.
  */
-const deH108 = banco.replace("flota: falta < 0,", "flota: false,");
+const LA_DEL_MANUAL = "const RECOGIDA_DEL_MANUAL = RECOGIDA_DE_REACTOR && (suyas.envergadura ?? 0) > 30;";
+const deH111 = banco.replace(LA_DEL_MANUAL, "const RECOGIDA_DEL_MANUAL = false;");
+/**
+ * Sin lo de H111, y por eso sin lo de H113, que vino después: al que flota, el
+ * suelo del morro le sigue pidiendo los dos grados de la recogida. Ver
+ * `morroQueFaltaAlPunto`.
+ */
+const deH108 = deH111.replace("flota: falta < 0,", "flota: false,");
 /**
  * **La 36 de La Palma —2.058 m para aterrizar— baja un 0,5 %**, de 31,0 m en su
  * umbral desplazado a 20,6 en el de la 18 (H111): sus dos cabeceras están a
@@ -146,7 +154,12 @@ describe("la mesa vuela lo que vuela el banco (H111)", () => {
 describe("con el modelo del juego, la recogida del banco", () => {
   it("el JAZ 110 en La Palma flota menos con el punto en la zona (H108), y menos aún si no se le aguanta (H111)", () => {
     const conH108 = vuela(deH108, "jaz-110", "La Palma");
-    const ahora = vuela(banco, "jaz-110", "La Palma");
+    /*
+     * Lo de H111, contra el banco de justo antes: sobre el de ahora, el 787
+     * recoge a treinta pies (H113) y lo que flotaba ya no flota así, con H111
+     * o sin él (34 largas de cien sin H111). Ver abajo.
+     */
+    const ahora = vuela(deH111, "jaz-110", "La Palma");
     /*
      * Medido con la pista que baja: de 45 a 31 pasadas de los 500 m en cien
      * finales, y 4 duras las dos. Sin el punto en la zona ni la mirada corta
@@ -166,7 +179,7 @@ describe("con el modelo del juego, la recogida del banco", () => {
       for (const donde of Object.keys(CAMPOS)) {
         if (donde === "La Palma" && avion !== "jaz-110") continue;
         const antes = vuela(deAntes, avion, donde);
-        // Y lo de H111, contra el banco de justo antes: el morro del que flota.
+        // Y lo de H111 y H113, contra el banco de antes de los dos: el morro del que flota.
         const conH108 = vuela(deH108, avion, donde);
         const ahora = vuela(banco, avion, donde);
         antesAbiertas += abiertas(antes);
@@ -181,5 +194,62 @@ describe("con el modelo del juego, la recogida del banco", () => {
     expect(antesAbiertas).toBeGreaterThanOrEqual(12);
     expect(ahoraAbiertas).toBeLessThanOrEqual(8);
     expect(ahoraDuras).toBeLessThanOrEqual(antesDuras + 2);
+  });
+});
+
+describe("la recogida de los reactores grandes, a la altura de su manual (H113)", () => {
+  const mediana = (v) => [...v].sort((x, y) => x - y)[Math.floor(v.length / 2)];
+  const desde = (m) => mediana(m.r.filter((x) => x.empezo).map((x) => x.empezo.ruedas));
+
+  it("el banco de antes es de verdad el de antes", () => {
+    expect(banco).toContain(LA_DEL_MANUAL);
+    expect(deH111).not.toBe(banco);
+  });
+
+  it("el 787 y el 747 empiezan a recoger a treinta pies y tocan menos duro, sin pasarse más de la zona", () => {
+    let durasAntes = 0;
+    let durasAhora = 0;
+    let largasAntes = 0;
+    let largasAhora = 0;
+    let peorAntes = 0;
+    let peorAhora = 0;
+    let alAviso = -Infinity;
+    for (const avion of ["jaz-110", "jaz-120"])
+      for (const donde of Object.keys(CAMPOS)) {
+        const antes = vuela(deH111, avion, donde);
+        const ahora = vuela(banco, avion, donde);
+        const cual = `${avion} en ${donde}`;
+        // Recogía a 12,7–13,3 m de mediana, 42–44 ft; ahora, a 9,1–9,7, los treinta pies.
+        expect(desde(antes), cual).toBeGreaterThan(12);
+        expect(desde(ahora), cual).toBeLessThan(10);
+        // Y en ninguno a peor: ni más duras ni más largas.
+        expect(ahora.duras, cual).toBeLessThanOrEqual(antes.duras);
+        expect(ahora.largas, cual).toBeLessThanOrEqual(antes.largas);
+        durasAntes += antes.duras;
+        durasAhora += ahora.duras;
+        largasAntes += antes.largas;
+        largasAhora += ahora.largas;
+        peorAntes = Math.max(peorAntes, antes.laMasDura);
+        peorAhora = Math.max(peorAhora, ahora.laMasDura);
+        alAviso = Math.max(alAviso, ahora.alAviso);
+      }
+    /*
+     * Medido, cien finales de cada caso: las duras, de 62 a 29; las largas, de
+     * 101 a 88; la peor, de 4,75 a 2,99 m/s. Y el ala, como poco a 3,5° del
+     * avisador.
+     */
+    expect(durasAhora).toBeLessThanOrEqual(durasAntes * 0.6);
+    expect(largasAhora).toBeLessThan(largasAntes);
+    expect(peorAntes).toBeGreaterThan(4.5);
+    expect(peorAhora).toBeLessThan(3.2);
+    expect(alAviso).toBeLessThan((-2 * Math.PI) / 180);
+  });
+
+  it("y el JAZ 90 recoge como recogía", () => {
+    for (const donde of Object.keys(CAMPOS)) {
+      const antes = vuela(deH111, "jaz-90", donde);
+      const ahora = vuela(banco, "jaz-90", donde);
+      expect(ahora.r.map((x) => [x.metros, x.caida])).toEqual(antes.r.map((x) => [x.metros, x.caida]));
+    }
   });
 });

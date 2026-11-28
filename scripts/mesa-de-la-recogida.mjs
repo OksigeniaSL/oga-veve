@@ -79,6 +79,8 @@ export function laRecogidaDelBanco(texto, { antesDeH72 = false } = {}) {
     ${constante(t, "RITMO_AL_TOCAR")}
     ${constante(t, "SEGUNDOS_DE_RECOGIDA")}
     ${constante(t, "RECOGIDA_DE_REACTOR")}
+    ${constante(t, "RECOGIDA_DEL_MANUAL")}
+    ${constante(t, "LO_QUE_TARDA_LA_TRAYECTORIA")}
     ${constante(t, "BIMOTOR_EN_LA_RECOGIDA")}
     ${constante(t, "LO_QUE_TARDA_EL_MOTOR")}
     ${constante(t, "TURBOHELICE_EN_LA_RECOGIDA")}
@@ -247,6 +249,10 @@ export function vuelaLaFinal(p) {
     __pideAlPuntoDeToma: reactor.pideAlPuntoDeToma,
     __flotaElReactor: reactor.flotaElReactor,
     __morroQueFaltaAlPunto: reactor.morroQueFaltaAlPunto,
+    // Y la recogida de su manual en los reactores grandes (H113).
+    __alturaDeLaRecogidaDelManual: reactor.alturaDeLaRecogidaDelManual,
+    __loQueTardaLaTrayectoria: reactor.loQueTardaLaTrayectoria,
+    __topeDelAnguloAlRecoger: reactor.topeDelAnguloAlRecoger,
   });
   // Dónde acaba la zona de toma, la del juego con lo que mide esta pista (H108).
   const zonaDeTomaDeAhora = () => finDeLaZonaDeToma(LARGO);
@@ -263,6 +269,12 @@ export function vuelaLaFinal(p) {
   const traza = [];
   // Y si el punto de toma del reactor llegó a mandar (H111): ver `laRecogidaDelBanco`.
   let conElPunto = false;
+  /*
+   * Y lo más cerca que llegó el ala al avisador de pérdida recogiendo, rad
+   * (H113): el tope del ángulo deja tirar más en la recogida de los grandes,
+   * y lo que no puede hacer es acercarlo al aviso.
+   */
+  let alAviso = -Infinity;
   for (let i = 0; i < 240 / DT; i++) {
     const s = m.state;
     const ruedas = alto(s) - tren;
@@ -290,6 +302,7 @@ export function vuelaLaFinal(p) {
         nudos: indicadaDe(s, aire) / NUDO,
         eje: s.position.x,
         conElPunto,
+        alAviso,
         traza,
       };
     caida = -(s.velocity.y + cae * porElSuelo(s));
@@ -388,6 +401,7 @@ export function vuelaLaFinal(p) {
     }
     mano.recoger(mandos);
     conElPunto ||= !!mano.recogida?.alPunto;
+    if (mano.recogida && s.stallWarningAlpha < 1) alAviso = Math.max(alAviso, s.alpha - s.stallWarningAlpha);
     const pedida = mandos.elevator;
     mano.limitar(mandos);
     if (p.conTraza)
@@ -423,7 +437,7 @@ export function vuelaLaFinal(p) {
     m.step(DT, mandos);
     reloj += DT;
   }
-  return { metros: Infinity, caida, ultima: caida, empezo, segundos: Infinity, conElPunto, traza };
+  return { metros: Infinity, caida, ultima: caida, empezo, segundos: Infinity, conElPunto, alAviso, traza };
 }
 
 /** Muchas finales, y su cuenta. */
@@ -445,6 +459,8 @@ export function mesa(p, semillas) {
     largas: r.filter((x) => x.metros > finDeLaZonaDeToma((p.campo ?? LOS_RODEOS).largo)).length,
     // Las que recogieron sin que el punto de toma llegara a mandar (H111).
     sinElPunto: r.filter((x) => !x.conElPunto).length,
+    // Lo más cerca del avisador de pérdida que llegó el ala recogiendo, rad: negativo, por debajo (H113).
+    alAviso: Math.max(...r.map((x) => x.alAviso)),
     cortas: r.filter((x) => x.metros < 150).length,
     metrosMediana: q(metros, 0.5),
     laMasLarga: metros[metros.length - 1],

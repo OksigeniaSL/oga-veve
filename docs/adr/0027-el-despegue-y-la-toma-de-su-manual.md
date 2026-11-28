@@ -11357,3 +11357,168 @@ dos vueltas con una ida al aire. Una tirada no es una cifra: la cifra es la de l
 - `flight/perdido.ts`: **lo que rearma el aviso (`VUELTA`, 3 km) es el ancho de un viraje de avioneta**; el de un
   reactor a 250 nudos tiene siete kilómetros de diámetro, y dando vueltas lejos de todo lo rearmaría a cada vuelta.
   No es lo de este encargo ni se ha visto en un banco.
+
+## Enmienda H113 (28-11-2026): el 787 y el 747 del banco recogen a los treinta pies de su manual
+
+En la ronda de la tanda 33, el piloto del banco seguía tocando largo con los dos reactores grandes, y los dos empezaban
+a recoger muy por encima de lo que dice su manual:
+
+- `la-palma taguato 1 jaz-110` con `OGA_TOMA_LARGA=1`: tras la toma forzada, el 787 tocó a 511, 515 y 519 m, con la zona
+  del juego acabando en 500, y se fue al aire las tres veces; aterrizó a 479 m en la quinta. Recogía desde 12,9 m de
+  ruedas, 42 pies, y la recogida le duraba unos 480 m.
+- `tenerife-norte taguato 1 jaz-120`, la primera vez que el 747 vuela entero allí en el navegador: tocó a 615 m —se
+  fue al aire después de tocar— y a 607, con la zona acabando en 600. Recogía desde 14,7 m, 48 pies.
+- Y en la mesa de H111, con rachas de σ_w 1, el 747 salía con 114 largas de trescientas en La Palma, 24 en Gran Canaria
+  y 44 en Los Rodeos, y con 43 a 53 duras.
+
+Lo que ya se había probado (H108): recoger a treinta pies con la ley de siempre subía las duras, el 747 en Los Rodeos
+de 4 a 18 de cuarenta.
+
+### Lo de verdad
+
+- **747** (el juego enseña su recogida con la del 747-400, `flight/recogida.ts`): «Initiate the flare when the main gear
+  is approximately 30 feet above the runway by increasing pitch attitude approximately 2° - 3° … A smooth power
+  reduction to idle also assists in controlling the natural nose down pitch change associated with thrust reduction.
+  Hold sufficient back pressure on the control column to keep the pitch attitude constant» (Boeing, *B747-400 Flight
+  Crew Training Manual*, citado en AAIB, boletín 6/2008, G-VLIP, p. 37). Treinta pies, dos o tres grados, el gas al
+  ralentí a la vez.
+- **787**: el *777/787 Flight Crew Training Manual* (FCT 777/787 (TM), rev. 14, 2021, pp. 6.9-6.10), ya citado en el
+  banco, para el gas y el flotar: «after the flare is initiated, smoothly retard the thrust levers to idle […] Ideally,
+  main gear touchdown should occur simultaneously with thrust levers reaching idle», «Do not allow the airplane to
+  float». La altura no está en lo citado; la da, del FCTM del 777, el informe final del GCAA de los EAU sobre el
+  A6-EMW (777-300, AAIS AIFN/0008/2016, 6-2-2020): «The FCTM recommends initiation of the flare when the main gear is
+  approximately 20 to 30 ft above the runway surface». El texto del 787 en sí no se ha podido leer aquí.
+- El banco empezaba a tres segundos y pico de senda (`SEGUNDOS_DE_RECOGIDA`), de 12 a 15 m: de 42 a 48 pies.
+
+### Por qué recoger más abajo ponía duras
+
+En la mesa de la recogida, trescientas finales de cada caso con las mismas semillas, recoger a treinta pies con la
+ley de siempre llevaba las duras del 747 de 47, 43 y 53 a 80, 90 y 106 (La Palma, Gran Canaria, Los Rodeos), y las del
+787 de 12, 14 y 16 a 18, 18 y 28. Con la traza de las que tocaban duro, tres cosas, y ninguna es el gas:
+
+- **El tope del ángulo** (`limitarElAngulo`). Es la palanca que, sostenida, deja el ala dos grados por debajo del
+  avisador: la del equilibrio. En una recogida no hay equilibrio. A treinta pies, la ley le pedía al 747 de 0,40 a
+  0,58 de palanca y el tope lo dejaba en 0,31 dos segundos: el morro subía de 0,4 a 2,5°, el ala no pasaba de 5,8° —con
+  el avisador a unos doce— y tocaba a 3,94 m/s sin haber dejado de bajar a 4,7. Desde doce metros la ley pedía menos y
+  el tope casi no se notaba; pero se notaba: con solo cambiar el tope, a la altura de siempre, las duras del 747 bajan
+  de 143 a 105 de novecientas.
+- **El perfil arrancaba en lo que baja la senda** (H32c), aunque el avión bajara menos. A treinta pies, al que bajaba
+  menos —una racha de cara, o el automático subiendo el morro— el perfil le pedía bajar más: la palanca empujaba, o se
+  sostenía la del automático que empujaba, el morro caía y la bajada volvía cuando ya no quedaba altura. De veintiuna
+  finales del 747 en Los Rodeos que empezaban a recoger bajando menos de 2,5 m/s, dieciséis tocaban a más de 2.
+- **Lo que tarda la trayectoria en seguir al morro**: `m·V / (q·S·CLα)`, con la ficha y a la Vref, 2,2 s el 787 y 2,3
+  el 747 (`loQueTardaLaTrayectoria`). Se sube el morro y el avión sigue bajando casi lo mismo un par de segundos. Una
+  racha que lo hunde en el primer medio segundo —0,9 g al empezar a recoger, en la traza— no se recoge ya en nueve
+  metros.
+
+Y el gas no: quitarlo poco a poco desde los treinta pies hasta tocar («smoothly retard») baja las duras del 747 a 31,
+24 y 40, pero lo deja flotar —188, 75 y 91 largas—, como ya vio H108 desde más arriba. El motor del juego tarda dos
+segundos y medio en soltar el empuje (ADR 0034), que es ya un *retard* suave.
+
+### Lo que se cambia, en el banco
+
+Solo en los reactores de más de treinta metros de envergadura, `RECOGIDA_DEL_MANUAL`: lo que el banco ya llama grande
+(`porLaPresion`). El JAZ 90 queda como estaba: su manual recoge a veinte pies y en el modelo eso es tocar a 3,7 m/s
+(#192), y su ala ya llega al avisador en alguna recogida de la mesa con el tope de siempre.
+
+- **Empieza a recoger a treinta pies** bajando la senda, y más arriba lo que vaya a bajar de más
+  (`alturaDeLaRecogidaDelManual`): lo que baja y lo que le quita la carga que se nota en el asiento durante lo que
+  tarda su trayectoria, `caída + (1 − n)·g·T`. Es la regla que el banco ya tenía —«el que llega bajando de más
+  necesita más altura para recoger»— con lo que nota un piloto antes de verlo en el variómetro (H46). Quince metros
+  como mucho, como antes.
+- **El perfil, desde lo que baja de verdad**, sin subirlo a la senda: lo de H32c era para recoger de doce a quince
+  metros. El manual no empuja en la recogida («Avoid rapid control column movements during the flare», FCTM 777/787,
+  p. 6.10); lo que flota con energía de sobra lo quitan el punto de toma y el gas (H53, H55c).
+- **El tope del ángulo, con el que le queda al ala** (`topeDelAnguloAlRecoger`): el del equilibrio más la palanca del
+  ángulo que falta hasta dos grados antes de ese tope, cuatro antes del avisador. Un piloto no tira hasta el aviso, y
+  esto tampoco.
+
+Todo viaja a la página como texto desde `recogida-del-reactor.mjs`, y las dos mesas que copian el banco (la de la
+recogida y la del arco) definen las dos constantes nuevas: la del arco no recoge, pero su final mira la altura de la
+recogida en cada vuelta y sin ellas no arrancaba.
+
+### La mesa
+
+Trescientas finales de cada caso, las mismas semillas; largas, pasadas de la zona del juego; duras, de más de 2 m/s;
+«buenas», en la zona y a 2 m/s o menos. Antes es `main` en 62c2a6c7:
+
+| Caso | Recoge desde (mediana) | Largas | Duras | Buenas | La peor |
+|---|---|---|---|---|---|
+| JAZ 90, La Palma | igual | 1 → 1 | 13 → 13 | 286 → 286 | igual |
+| JAZ 90, Gran Canaria | igual | 1 → 1 | 5 → 5 | 294 → 294 | igual |
+| JAZ 90, Los Rodeos | igual | 0 → 0 | 5 → 5 | 295 → 295 | igual |
+| JAZ 110, La Palma (zona 500) | 12,9 → 9,1 m | 88 → **76** | 12 → **10** | 200 → 215 | 4,08 → 2,81 |
+| JAZ 110, Gran Canaria | 13,0 → 9,1 m | 15 → 12 | 14 → **2** | 272 → 286 | 3,44 → 2,45 |
+| JAZ 110, Los Rodeos | 13,3 → 9,3 m | 31 → **15** | 16 → **9** | 255 → 276 | 3,41 → *4,00* |
+| JAZ 120, La Palma (zona 500) | 12,8 → 9,3 m | 114 → 114 | 47 → **27** | 152 → 164 | 4,71 → 3,47 |
+| JAZ 120, Gran Canaria | 12,8 → 9,1 m | 24 → **14** | 43 → **21** | 236 → 266 | 4,79 → 2,84 |
+| JAZ 120, Los Rodeos | 13,1 → 9,6 m | 44 → **31** | 53 → **40** | 214 → 232 | 5,31 → 3,86 |
+
+En el aire, de 6,5–7,5 s de mediana a 5,4–6,0. El ala, recogiendo, se queda como poco a 2,2° del avisador, donde con el
+tope de siempre se quedaba a 2,5. La peor del 787 en Los Rodeos sube, de 3,41 a 4,00 m/s: una de trescientas, con las
+de más de 2 m/s de 16 a 9.
+
+Cómo suma cada cosa (duras del 747 y del 787 en los tres campos, de novecientas cada uno; largas entre paréntesis):
+
+| | 747 | 787 |
+|---|---|---|
+| Antes, a 42–48 pies | 143 (182) | 42 (134) |
+| A treinta pies, con la ley de siempre | 276 (139) | 64 (101) |
+| … y el tope con el ángulo que queda | 211 (165) | 17 (114) |
+| … y el perfil desde lo que baja | 158 (169) | 13 (106) |
+| … y más arriba lo que baje de más | 141 (178) | 6 (106) |
+| … y lo que se nota en el asiento (**lo puesto**) | **88 (159)** | **21 (103)** |
+| Solo el tope, a la altura de antes | 105 (195) | 24 (141) |
+
+El asiento es lo que le hacía falta al 747, que es el que tarda más; el 787 paga algo de duras por él y se queda en la
+mitad de las de antes, con las largas en lo mismo.
+
+`recogida-del-banco.test.mjs` vuela esto, cien finales de cada caso, contra el banco con `RECOGIDA_DEL_MANUAL` apagado:
+que los dos recojan por debajo de diez metros y antes por encima de doce, que ninguno toque más duro ni más largo, las
+duras de 62 a 29 como mucho al 60 %, la peor de más de 4,5 m/s a menos de 3,2, el ala a más de dos grados del avisador,
+y el JAZ 90 final a final como estaba. Con el banco sin el arreglo, la de la mesa cae («expected 12.9 to be less than
+10»). La de H111, que medía lo suyo sobre el banco de ahora, lo mide ahora sobre el de antes de H113: con el 787 a
+treinta pies, lo que H111 le quitaba en La Palma ya no flota así (34 largas de cien sin H111, 31 con él).
+
+Probado y no puesto, trescientas finales del 747 (y del 787 donde se dice), todo a treinta pies con el tope nuevo:
+
+- **El morro que no baja de la actitud de al empezar**, en la ley y en la sostenida, con la ganancia de siempre o con
+  cuatro veces más y amortiguado: sobre la ley con el tope nuevo, de 211 a 173–202 duras; con el perfil desde lo que
+  baja, nada (141 y 141). Las dos cosas quitan lo mismo, y lo de la raíz es no pedirle bajar al que baja menos.
+- **La sostenida desde la palanca media de la final**, y no la de ese instante: de 211 a 206 duras y de 165 a 235
+  largas.
+- **Subir el morro los grados del manual en rampa desde el primer instante** (2° en 1,5 o 2 s, 2,5° en 1 s, 3° en
+  1,5 s), sobre la altura que crece con lo que se baja y el tope nuevo (194 duras, 174 largas): flota más —de 260 a
+  362 largas— con las duras de 166 a 230, y con 2,5° y 3° el ala llegó al avisador y una tocó a 17,5 m/s.
+- **El gas poco a poco hasta tocar**, en 2, 3 y 4 s, sobre lo puesto sin el asiento (141 duras, 178 largas): de 95 a
+  103 duras y de 299 a 402 largas. Arriba.
+- **Lo del asiento a un segundo y no a lo que tarda la trayectoria**: el 747 con 128 duras (y 174 largas), el 787 con
+  11 (106).
+
+### Volado
+
+`verificar-vuelo-entero.mjs` sobre la rama con el cambio (1fbc8998), el 28-11-2026, con la traza del ala:
+
+| Vuelo | Recoge desde | Toca | Del eje | Caída | Gafas | Comprobaciones |
+|---|---|---|---|---|---|---|
+| `la-palma taguato 1 jaz-110`, sin forzar | 9,8 m (32 ft), 104 m pasado el umbral, bajando 4,1 m/s a 148 kt | 454 m (zona, 500) | 0,1 m | 1,5 m/s | sí | 63 de 63 |
+| `tenerife-norte taguato 1 jaz-120` | — | — | — | — | — | no acabó |
+
+El 787 tocó a 46 m del final de la zona —en H111, con el piloto de antes, a 484—, sin irse al aire y con la puerta de
+500 pies bajando 3,9 m/s. El 747 en Los Rodeos no acabó: a los 21 minutos el núcleo mató por memoria un proceso de su
+tirada, dentro de su tope de 4 GB, y no salió informe. No hubo tiempo de repetirlo. Una tirada no es una cifra: la
+cifra es la de la mesa.
+
+### Lo que queda
+
+- **El 747 toca más largo que el 787 en La Palma**: 114 de trescientas en la mesa, con y sin esto, en una pista de
+  2.058 m que baja un 0,5 %. Es el avión más pesado en la pista más corta de la flota; las largas se van al aire.
+- **El JAZ 90 llega al avisador de pérdida en alguna recogida de la mesa** (0,2° por encima, en Los Rodeos, con el banco
+  de antes y el de ahora): es de su tope y de su recogida, no de esto, y no se ha mirado.
+- **La altura del 787 sale del FCTM del 777** leído en un informe; el del 787 no se ha podido leer.
+- **El 747 que tras irse al aire coge la final alto**, sin mirar: en el log de la tanda 33 en Los Rodeos, la torre lo ve
+  en final a 612 m la segunda vez y a 511 la primera; el banco entra en final las dos veces a unos 286 m del suelo y
+  4,1 km del umbral, 55 m por encima de la senda; y en la puerta de 500 pies de la segunda baja a 5,3 m/s de media en
+  los últimos cinco segundos, con el tope en 5,08 (FSF ALAR 7.1), a 2,6 m de la senda y 19,7 m del eje. La puerta de la
+  primera no queda en el log: el banco la olvida al irse al aire, que es lo que debe medir. No se ha reproducido: la
+  tirada del 747 de esta enmienda murió por memoria (arriba) y la mesa del arco no llegó a tener sitio.
