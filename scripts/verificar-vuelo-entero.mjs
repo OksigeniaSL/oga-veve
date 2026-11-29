@@ -886,6 +886,16 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
    * base o entrando en final, con la final por volar.
    */
   const ADELANTO_DEL_QUE_LLEGA = 80;
+  /**
+   * A cuántos metros de la raya se le espera si todavía no ha girado a la
+   * base, y cuánto más de lo que tarda él, s, como mucho. Más de los 45 m a
+   * los que el juego, parado, te da por llegado (`LLEGADA` en
+   * `flight/vuelo.ts`), con lo que se tarda en frenar: parado antes, sigues
+   * rodando para el plan y la torre todavía no te mira. Ver «Y si se llega a
+   * la raya antes de que él gire a la base».
+   */
+  const ANTES_DE_LA_RAYA = 90;
+  const MAS_DE_ESPERA = 60;
   const llegaAlEsperar = llegaPedido
     ? { quien: null, traido: null, faltaban: null, alLlegar: null, intentos: 0, esperado: 0 }
     : null;
@@ -4568,6 +4578,8 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
   /** Y lo mismo a la ida: lo rodado y lo trazado. Ver «el rodaje de ida». */
   let idaMetros = 0;
   let largoDeLaIda = 0;
+  /** Lo que queda de ida, m: lo que queda de ruta. Ver `ANTES_DE_LA_RAYA`. */
+  let quedaDeIda = Infinity;
   /** Y lo que tarda esa ida rodada como pide el juego, s. Ver «el rodaje de ida». */
   let idaComoPideElJuego = 0;
   let antesIda = null;
@@ -7737,6 +7749,7 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
         for (let i = 0; i < r.length - 1; i++)
           suma += Math.hypot(r[i + 1][0] - r[i][0], r[i + 1][1] - r[i][1]);
         largoDeLaIda = Math.max(largoDeLaIda, suma);
+        quedaDeIda = suma;
         idaComoPideElJuego = Math.max(idaComoPideElJuego, o.segundosDeLaRuta?.() ?? 0);
         /*
          * El que llega mientras esperas: se le trae cuando lo que te falta
@@ -7764,19 +7777,26 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
       c.throttle = porElSuelo(s) < quiere ? 0.6 : 0;
       c.brakes = porElSuelo(s) > quiere + 2 ? 1 : 0;
       /*
-       * **Y si el rodaje es más corto que lo que tarda el que llega, se espera
-       * la diferencia antes de seguir**, con el freno puesto. En Pettirossi la
-       * ida son 52 s y él tarda 80 de su viento en cola a la final: en la
-       * ronda de la tanda 36 se llegó a la raya con él todavía sin girar a la
-       * base, la torre dejó salir antes que él, que es lo que toca, y no hubo
-       * condicional que mirar. Ver `ADELANTO_DEL_QUE_LLEGA`.
+       * **Y si se llega a la raya antes de que él gire a la base, se le espera
+       * a unos metros de ella**, con el freno puesto, hasta que esté en la
+       * fila de llegadas (`secuencia`). El momento de traerle sale de lo que
+       * el juego calcula que falta de ida, y eso no es lo que se tarda: en
+       * Pettirossi la ida son 52 s y él tarda 80 de su viento en cola a la
+       * final, y en Los Rodeos se calcularon 62 s y se rodaron 25. En las dos,
+       * en la ronda de la tanda 36, se llegó a la raya con él todavía sin
+       * girar, la torre dejó salir antes que él, que es lo que toca, y no hubo
+       * condicional que mirar. Esperar el tiempo calculado no lo arregla:
+       * hay que mirar dónde está él. Con tope, `MAS_DE_ESPERA` después de lo
+       * que él tarda: si no gira, se sigue y el rojo lo dice. Lo esperado
+       * no es rodaje y se descuenta de la ida. Ver `ADELANTO_DEL_QUE_LLEGA`.
        */
       if (
         llegaAlEsperar?.quien &&
-        llegaAlEsperar.faltaban < ADELANTO_DEL_QUE_LLEGA &&
-        t - llegaAlEsperar.traido < ADELANTO_DEL_QUE_LLEGA - llegaAlEsperar.faltaban
+        quedaDeIda < ANTES_DE_LA_RAYA &&
+        t - llegaAlEsperar.traido < ADELANTO_DEL_QUE_LLEGA + MAS_DE_ESPERA &&
+        !(o.secuencia?.() ?? []).some((x) => x.matricula === llegaAlEsperar.quien)
       ) {
-        llegaAlEsperar.esperado = Math.round(t - llegaAlEsperar.traido);
+        llegaAlEsperar.esperado += paso;
         c.throttle = 0;
         c.brakes = 1;
       }
@@ -11505,7 +11525,7 @@ if (LLEGA_AL_ESPERAR) {
     !!l.quien && (vuelo.condicionales ?? []).some((c) => c.quien === l.quien),
     [
       l.quien
-        ? `${l.quien}, traído a los ${l.traido} s con ${l.faltaban} s de rodaje por delante${l.esperado ? ` (y ${l.esperado} s de espera antes de seguir)` : ""}`
+        ? `${l.quien}, traído a los ${l.traido} s con ${l.faltaban} s de rodaje por delante${l.esperado ? ` (y ${Math.round(l.esperado)} s esperándole a unos metros de la raya)` : ""}`
         : `no se pudo traer a nadie (${l.intentos ?? 0} intento(s))`,
       a
         ? `al llegar a la raya (${a.t} s, ${a.fase}): ${a.alUmbral === null ? "todavía sin girar a la base" : `${a.alUmbral} s al umbral${a.enFinal ? ", en final" : ""}`}, esperando por ${a.porQue ?? "nadie"}`
@@ -11868,14 +11888,24 @@ const topeDeIda = Math.round(
  * dice cuánto, para que un descuento enorme se vea.
  */
 const idaPorTrafico = vuelo.idaPorTrafico ?? 0;
-const idaRodando = vuelo.ida - idaPorTrafico;
+/*
+ * **Y con `OGA_LLEGA_AL_ESPERAR`, lo que el banco espera al que llega
+ * tampoco**: es la palanca, no el plan. Ver «Y si se llega a la raya antes de
+ * que él gire a la base».
+ */
+const idaEsperandoAlQueLlega = Math.round(vuelo.llegaAlEsperar?.esperado ?? 0);
+const idaRodando = vuelo.ida - idaPorTrafico - idaEsperandoAlQueLlega;
 comprobar(
   "el rodaje de ida no aburre",
   vuelo.ida > 0 && idaRodando <= topeDeIda,
   `${vuelo.ida} s del puesto al punto de espera` +
     (idaPorTrafico > 0
-      ? `, ${idaPorTrafico} s de ellos perdidos por tráfico (${(vuelo.idaPorQuien ?? []).join(", ")}): ${idaRodando} s rodando`
+      ? `, ${idaPorTrafico} s de ellos perdidos por tráfico (${(vuelo.idaPorQuien ?? []).join(", ")})`
       : "") +
+    (idaEsperandoAlQueLlega > 0
+      ? `, ${idaEsperandoAlQueLlega} s esperando al que llega (OGA_LLEGA_AL_ESPERAR)`
+      : "") +
+    (idaPorTrafico > 0 || idaEsperandoAlQueLlega > 0 ? `: ${idaRodando} s rodando` : "") +
     ` · ${vuelo.largoDeLaIda} m trazados, ` +
     `${vuelo.idaMetros} m rodados, a ${(vuelo.idaMetros / Math.max(1, idaRodando)).toFixed(1)} m/s de media · tope ${topeDeIda} s`,
   "«es aburrido pasarse cuatro minutos en una pista, eso un niño no lo aguanta»",
