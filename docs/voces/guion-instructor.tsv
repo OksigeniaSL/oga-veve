@@ -945,3 +945,6 @@
 945	ejercicio.fallo-de-radio.antesSinRadar	Hoy practicamos quedarnos sin radio. Al subir se va a callar, a propósito. No pasa nada: ponemos en el transpondedor el número de sin radio, volvemos al circuito y miramos la torre, que nos ve llegar y nos va a hablar con luces
 946	ejercicio.radio.calladaSinRadar	Se calló la radio: no oímos a la torre, y ella no nos oye. Todo bien: marco siete seis cero cero, que sin radio se pone siempre, y lo ve quien nos tenga en su pantalla. La torre se da cuenta porque no contestamos y nos ve volver. Seguimos el circuito, mirando la torre
 947	ejercicio.radio.bienSinRadar	¡Aterrizamos sin radio! La torre se dio cuenta porque no contestábamos, nos vio llegar y nos habló con su luz. Y el siete seis cero cero quedó puesto, para quien lo pudiera ver. Así lo hace un piloto de verdad
+948	vuelo.estacionado.varios	Arrancá los motores
+949	vuelo.enPuesto.varios	Llegaste. Apagá los motores
+950	vuelo.cortaMotores.varios	Te hace la seña de cortar: apagá los motores

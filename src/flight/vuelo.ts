@@ -995,6 +995,22 @@ export class Vuelo {
       )
         return this.fase;
       /*
+       * **Y en el aire no se sale de la pista.**
+       *
+       * Quien roza la pista y mete gas —la ida al aire tras tocar, con la toma
+       * larga propuesta— sigue «pisando» hasta los doce metros, que es lo que
+       * hace que un bote no sea un despegue. Pero si en esos metros se aparta
+       * del rectángulo de la pista, lo de abajo lo daba por saliendo de ella:
+       * el 747 del banco en Los Rodeos rozó a 615 m, metió gas y pasó dos
+       * segundos en «abandonando», a 75 m/s y subiendo, antes de «en vuelo».
+       * Es la fase en la que manda el plan, se rehace la raya hacia la salida
+       * y sale la tarjeta de dejar la pista libre: lo contrario de lo que se
+       * está haciendo. De la pista se sale rodando, con las ruedas en el
+       * suelo; en el aire se sigue en la carrera hasta que se sube de verdad o
+       * se vuelve a tocar.
+       */
+      if (this.fase === "aterrizado" && !s.estado.onGround && !s.enPista) return this.fase;
+      /*
        * **Y aterrizando se está en la pista. Fuera de ella, ya se rueda.**
        *
        * Esto solo miraba la velocidad, así que un avión que salía del asfalto

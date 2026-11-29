@@ -2948,5 +2948,14 @@
   ],
   "ejercicio.radio.bienSinRadar": [
     "ejercicio.radio.bienSinRadar"
+  ],
+  "vuelo.estacionado.varios": [
+    "vuelo.estacionado.varios"
+  ],
+  "vuelo.enPuesto.varios": [
+    "vuelo.enPuesto.varios"
+  ],
+  "vuelo.cortaMotores.varios": [
+    "vuelo.cortaMotores.varios"
   ]
 }

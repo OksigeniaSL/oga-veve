@@ -52,6 +52,33 @@ Tres cosas que no cambian:
   hiciera falta, pero el instructor no: es la única que se oye todo el rato y
   tiene que ser reconocible.
 
+### Y los agudos, medidos
+
+Una voz con mucha energía entre 2 y 5 kHz es la que más se oye por encima del
+ruido de una sala llena, y en una clase acabó en risas e interrupciones: un
+guía robot a 270 Hz con un 30 % de su energía en esa franja. Se le bajó de tono
+y se le suavizó la franja hasta el 2–3 %; las voces de narrador no pasan del
+1 % (`shared/diseno-por-edades.md` de hq). Así salen las de este juego,
+medidas el 28-11-2026 sobre los `.ogg` horneados, que son los que suenan: hasta
+ochenta frases por voz, solo los tramos con voz, el tono por autocorrelación y
+la franja sobre lo que hay entre 50 Hz y 10 kHz.
+
+| voz                  | tono mediano | 2–5 kHz |
+| -------------------- | ------------ | ------- |
+| instructor           | 237 Hz       | 3,0 %   |
+| comandante           | 230 Hz       | 10,2 %  |
+| ara                  | 334 Hz       | 13,5 %  |
+| tripulacion          | 135 Hz       | 3,7 %   |
+| tripulacion-canarias | 251 Hz       | 2,7 %   |
+| otro                 | 140 Hz       | 7,9 %   |
+| tierra               | 129 Hz       | 7,9 %   |
+
+La instructora, que es la guía y la que más se oye, queda en la franja del guía
+ya arreglado. La comandante tiene más agudos, pero no se toca: es la voz de
+Jazlyn de mayor y habla por el altavoz del techo, a cien personas, no al oído.
+Ara es una voz blanca, infantil, y suena solo en el modo inicio. Las cifras de hq salieron con otra herramienta: entre las voces de esta
+tabla se comparan bien; con las de hq, como orden de magnitud.
+
 ## Cómo vuelven los ficheros
 
 Uno por frase, **con el nombre que dice la tabla**, en esta estructura:

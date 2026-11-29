@@ -539,6 +539,48 @@ describe("se aterriza al tocar", () => {
     });
     expect(durante(v, subiendo, 6)).toBe("en-vuelo");
   });
+
+  it("y la ida al aire tras rozar no pasa por «abandonando» aunque se aparte de la pista (H112)", () => {
+    // El 747 del banco en Los Rodeos, ronda de la tanda 33: rozó a 615 m con
+    // la toma larga propuesta, metió gas y, subiendo por debajo de los doce
+    // metros, se salió del rectángulo de la pista: dos segundos en
+    // «abandonando» antes de «en vuelo».
+    const v = enFinal();
+    durante(v, carrera, 0.5);
+    expect(v.actual).toBe("aterrizado");
+    const subiendoAlLado = (alto: number) =>
+      con({
+        motor: true,
+        enPista: false,
+        alEjeDePista: 30,
+        alLargoDePista: 200,
+        sobreElSuelo: alto,
+        perdida: 30,
+        estado: {
+          airspeed: 40,
+          groundSpeed: 40,
+          verticalSpeed: 4,
+          onGround: false,
+        } as never,
+      });
+    for (const alto of [3, 6, 9, 11]) expect(durante(v, subiendoAlLado(alto), 0.5)).toBe("aterrizado");
+    expect(durante(v, subiendoAlLado(40), 6)).toBe("en-vuelo");
+  });
+
+  it("pero rodando fuera de la pista, sí se deja la carrera", () => {
+    const v = enFinal();
+    durante(v, carrera, 0.5);
+    const fuera = con({
+      motor: true,
+      enPista: false,
+      alEjeDePista: 30,
+      alLargoDePista: 200,
+      sobreElSuelo: 1,
+      perdida: 30,
+      estado: { airspeed: 25, groundSpeed: 25, verticalSpeed: 0 } as never,
+    });
+    expect(durante(v, fuera, 1)).toBe("abandonando");
+  });
 });
 
 describe("recuperarse de haberse salido del guion", () => {
@@ -1423,7 +1465,9 @@ describe("las órdenes que se quedan puestas", () => {
    * treinta y cuatro metros por segundo.
    *
    * Las dos excepciones son de verdad cortas: arrancar dura lo que tarda la
-   * hélice en coger vueltas, y apagado es el final del vuelo.
+   * hélice en coger vueltas, y apagado es el final del vuelo. Con el tractor,
+   * arrancar dura el empuje entero, pero la tarjeta es la del tractor y la
+   * devuelve él: ver `la-tarjeta-que-se-repone.ts`.
    */
   it("ninguna fase de tierra que dure deja la pantalla en blanco", () => {
     expect(EN_EL_SUELO.filter((f) => !SE_QUEDAN.has(f))).toEqual([

@@ -405,6 +405,14 @@ const DE_LA_FASE: ReadonlySet<string> = (() => {
       for (const enCasa of [true, false])
         claves.add(guionSinTorre(fase, conBici, enCasa).clave);
   }
+  /*
+   * Y las mismas con «los motores», en los aviones de más de uno: «Arrancá
+   * los motores» cuenta la fase igual que «Arrancá el motor». Sin ellas en la
+   * lista caducaban a los segundos de un aviso y no las retiraba el cambio de
+   * fase. El sufijo es el de `CON_VARIOS` en `i18n/motores.ts`; aquí va
+   * escrito para no traer los diccionarios a la boca.
+   */
+  for (const k of [...claves]) claves.add(`${k}.varios`);
   return claves;
 })();
 

@@ -100,6 +100,17 @@ export function hayTexto(key: string): key is TranslationKey {
   return key in ES_PY;
 }
 
+/**
+ * Si el idioma activo tiene esa clave **suya**, sin caer al castellano.
+ *
+ * Para las frases que tienen una variante y la de siempre: si el idioma
+ * activo no trae la variante, mejor su frase de siempre que la variante en
+ * castellano. Ver `conSusMotores` en `motores.ts`.
+ */
+export function hayTextoEnEsteIdioma(key: TranslationKey): boolean {
+  return DICTIONARIES[current][key] !== undefined;
+}
+
 export function t(
   key: TranslationKey,
   values?: Record<string, string | number>,

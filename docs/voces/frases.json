@@ -24087,5 +24087,26 @@
       "use_speaker_boost": false,
       "speed": 0.95
     }
+  },
+  {
+    "id": "vuelo.estacionado.varios",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "Arrancá los motores",
+    "para": "lo que toca hacer ahora, en vuelo y en tierra: arrancar, en un avión de más de un motor"
+  },
+  {
+    "id": "vuelo.enPuesto.varios",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "Llegaste. Apagá los motores",
+    "para": "lo que toca hacer ahora, en vuelo y en tierra: llegar y apagar, en un avión de más de un motor"
+  },
+  {
+    "id": "vuelo.cortaMotores.varios",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "Te hace la seña de cortar: apagá los motores",
+    "para": "lo que toca hacer ahora, en vuelo y en tierra: la seña de cortar, en un avión de más de un motor"
   }
 ]
