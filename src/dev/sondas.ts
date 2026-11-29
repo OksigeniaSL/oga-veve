@@ -1117,6 +1117,8 @@ export function abrirLaVentanaDePruebas(juego: Game): void {
     noTeMira: () => juego.noTeMiraParaBanco,
     /** Que uno de la frecuencia salga ya a rodar. Ver `sacarARodar`. */
     sacarARodar: () => juego.sacarARodarParaBanco(),
+    /** Y que uno venga ya a aterrizar (H116). Ver `traerAAterrizar`. */
+    traerAAterrizar: () => juego.traerAAterrizarParaBanco(),
     /** La retención más larga de la torre, s. Ver `retenidos` en `turno-de-pista.ts`. */
     retencionMasLarga: () => juego.retencionMasLargaParaBanco,
     /** Lo pedido por el que tapa tu salida. Ver `flight/salida-tapada.ts`. */

@@ -266,6 +266,25 @@ const OBEDIENTE = process.env.OGA_OBEDIENTE === "1";
  * siempre. Lo que mide es lo que pasa en esa ida, no el piloto.
  */
 const TOMA_LARGA = process.env.OGA_TOMA_LARGA === "1";
+/**
+ * **Y uno que llega mientras esperas en la doble raya, si se pide**:
+ * `OGA_LLEGA_AL_ESPERAR=1` (H116). Es lo que hace falta para ver la
+ * condicional detrás del que aterriza (H115) en un vuelo entero: en las tres
+ * tiradas de H115 no llegó nadie mientras se esperaba, y ni
+ * `OGA_PISTA_OCUPADA` —que actúa al llegar al destino— ni `OGA_FILA_DE_SALIDA`
+ * —que saca a uno que sale— lo ponen.
+ *
+ * Con lo que el juego ya tiene: uno de la frecuencia que no ha dicho nada
+ * pasa al guion de quien llega (`traerAAterrizar` en `flight/radio.ts`), y
+ * desde ahí es un vuelo como cualquiera. Se le trae **durante el rodaje de
+ * ida**, no al llegar a la raya: allí la frecuencia calla y su viento en cola
+ * no sonaría; y a su hora, cuando lo que te falta para la raya es lo que él
+ * tarda de su viento en cola a la final (`ADELANTO_DEL_QUE_LLEGA`). Llegas a
+ * la raya con él en la base o en final: la torre te retiene por él —no cabe
+ * salir antes de que cruce su umbral (Doc 4444, 7.10.1)—, toca y pasa por
+ * delante de ti.
+ */
+const LLEGA_AL_ESPERAR = process.env.OGA_LLEGA_AL_ESPERAR === "1";
 if (OBEDIENTE && TRAMO !== "guyrami") {
   console.log(
     "\n  ✗ OGA_OBEDIENTE es para Guyrami: es el peldaño donde el gas lo lleva la ayuda\n" +
@@ -850,8 +869,23 @@ await page.addScriptTag({
   content: `globalThis.__alAirePorLarga = ${alAirePorLarga.toString()};`,
 });
 
-const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, cruceroPedido, trazarCoche, aTiempoReal, pistaOcupadaPedida, bamboleo, obedienteEnElBanco, filaPedida, rutaPedida, tomaLargaPedida]) => {
+const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, cruceroPedido, trazarCoche, aTiempoReal, pistaOcupadaPedida, bamboleo, obedienteEnElBanco, filaPedida, rutaPedida, tomaLargaPedida, llegaPedido]) => {
   const o = globalThis.__oga;
+  /*
+   * **Y con `OGA_LLEGA_AL_ESPERAR=1`, el que llega mientras esperas** (H116):
+   * cuándo se le trajo, por quién, lo que te faltaba de rodaje, y dónde
+   * estaba él al llegar tú a la raya. Ver `LLEGA_AL_ESPERAR`.
+   *
+   * `ADELANTO_DEL_QUE_LLEGA`, s: lo que tarda de su viento en cola a la
+   * entrada en final, que es como se pone esa marca (`deColaAFinal` en
+   * `world/trafico.ts`: la espera más larga de la radio y su respuesta, 75 +
+   * 5). Con él trayéndose a esos segundos de la raya, al llegar está en la
+   * base o entrando en final, con la final por volar.
+   */
+  const ADELANTO_DEL_QUE_LLEGA = 80;
+  const llegaAlEsperar = llegaPedido
+    ? { quien: null, traido: null, faltaban: null, alLlegar: null, intentos: 0 }
+    : null;
   /*
    * **Y con `OGA_FILA_DE_SALIDA=1`, uno de la frecuencia sale a rodar ya**,
    * antes que tú: si llega a su doble raya antes de que llegues a la tuya,
@@ -7589,6 +7623,25 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
           suma += Math.hypot(r[i + 1][0] - r[i][0], r[i + 1][1] - r[i][1]);
         largoDeLaIda = Math.max(largoDeLaIda, suma);
         idaComoPideElJuego = Math.max(idaComoPideElJuego, o.segundosDeLaRuta?.() ?? 0);
+        /*
+         * El que llega mientras esperas: se le trae cuando lo que te falta
+         * para la raya —lo que queda de ruta, a lo que tarda la ruta entera—
+         * es lo que tarda él de su viento en cola a la final. Si nadie de la
+         * frecuencia está libre, se vuelve a pedir en el paso siguiente. Ver
+         * `LLEGA_AL_ESPERAR`.
+         */
+        if (llegaAlEsperar && !llegaAlEsperar.quien && largoDeLaIda > 0) {
+          const faltan = (suma / largoDeLaIda) * idaComoPideElJuego;
+          if (faltan <= ADELANTO_DEL_QUE_LLEGA) {
+            llegaAlEsperar.intentos++;
+            const quien = o.traerAAterrizar?.() ?? null;
+            if (quien) {
+              llegaAlEsperar.quien = quien;
+              llegaAlEsperar.traido = +t.toFixed(0);
+              llegaAlEsperar.faltaban = Math.round(faltan);
+            }
+          }
+        }
       }
       // La velocidad la pide el juego, y al final de la ruta pide cero: el
       // avión se para solo encima de la raya. Ver `calcularVelocidades`.
@@ -7645,7 +7698,21 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
           }
         } else detrasDesde = null;
       }
-      if (fase === "esperando" || fase === "autorizado") etapa = "esperar";
+      if (fase === "esperando" || fase === "autorizado") {
+        etapa = "esperar";
+        // Y dónde está el que llega al llegar tú a la raya. Ver `LLEGA_AL_ESPERAR`.
+        if (llegaAlEsperar && llegaAlEsperar.alLlegar === null) {
+          const suyo = (o.secuencia?.() ?? []).find((x) => x.matricula === llegaAlEsperar.quien);
+          const por = o.porQueEsperas?.() ?? null;
+          llegaAlEsperar.alLlegar = {
+            t: +t.toFixed(0),
+            fase,
+            alUmbral: suyo ? Math.round(suyo.alUmbral) : null,
+            enFinal: suyo?.enFinal ?? null,
+            porQue: por ? `${por.porque} ${por.matricula ?? "—"}` : null,
+          };
+        }
+      }
     } else if (etapa === "esperar") {
       c.throttle = 0;
       c.brakes = 1;
@@ -9689,6 +9756,7 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
     rojaMasLargaJuego,
     rojaMasLargaVoz,
     condicionales,
+    llegaAlEsperar,
     fila: { ...fila, porDelante: [...fila.porDelante] },
     deFrente,
     deFrenteDonde,
@@ -10092,7 +10160,7 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
     return lectura;
   })();
   return resultado;
-}, [VECES, DESTINO, TRAMO, CRUCERO_PEDIDO, !!process.env.OGA_TRAZA_COCHE, A_TIEMPO_REAL, process.env.OGA_PISTA_OCUPADA === "1", BAMBOLEO, OBEDIENTE, process.env.OGA_FILA_DE_SALIDA === "1", RUTA_PEDIDA, TOMA_LARGA]);
+}, [VECES, DESTINO, TRAMO, CRUCERO_PEDIDO, !!process.env.OGA_TRAZA_COCHE, A_TIEMPO_REAL, process.env.OGA_PISTA_OCUPADA === "1", BAMBOLEO, OBEDIENTE, process.env.OGA_FILA_DE_SALIDA === "1", RUTA_PEDIDA, TOMA_LARGA, LLEGA_AL_ESPERAR]);
 fotografiando = false;
 await fotos;
 /** Lo que de verdad sonó en el vuelo. Ver `scripts/oido.mjs`. */
@@ -11282,6 +11350,28 @@ comprobar(
  * la roja acaba al alinearse detrás del que aterriza, y el despegue espera en
  * el eje a la verde fija.
  */
+/*
+ * **Y con `OGA_LLEGA_AL_ESPERAR=1`, que llegó alguien y que la condicional se
+ * dio** (H116): sin ella, lo de abajo no mide nada. Ver `LLEGA_AL_ESPERAR`.
+ */
+if (LLEGA_AL_ESPERAR) {
+  const l = vuelo.llegaAlEsperar ?? {};
+  const a = l.alLlegar;
+  comprobar(
+    "OGA_LLEGA_AL_ESPERAR: llega uno mientras esperas y la torre te deja alinearte detrás de él",
+    !!l.quien && (vuelo.condicionales ?? []).some((c) => c.quien === l.quien),
+    [
+      l.quien
+        ? `${l.quien}, traído a los ${l.traido} s con ${l.faltaban} s de rodaje por delante`
+        : `no se pudo traer a nadie (${l.intentos ?? 0} intento(s))`,
+      a
+        ? `al llegar a la raya (${a.t} s, ${a.fase}): ${a.alUmbral === null ? "todavía sin girar a la base" : `${a.alUmbral} s al umbral${a.enFinal ? ", en final" : ""}`}, esperando por ${a.porQue ?? "nadie"}`
+        : "no se llegó a la raya",
+      `condicional ${(vuelo.condicionales ?? []).length ? `detrás de ${vuelo.condicionales.map((c) => c.quien).join(", ")}` : "no dada"}`,
+    ].join(" · "),
+    "la condicional detrás del que aterriza, volada en el navegador",
+  );
+}
 if (vuelo.condicionales?.length) {
   console.log(
     `  la condicional: ${vuelo.condicionales
