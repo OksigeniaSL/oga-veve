@@ -4723,8 +4723,16 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
    * el automático del juego (`CON_EL_AUTOMATICO`). Así que el punto se pide
    * aquí, sin el tope: cincuenta metros antes del final de la zona, que en La
    * Palma es lo de siempre (450).
+   *
+   * **Y en el final mismo de la zona en los que no recogen como el 787**
+   * (`RECOGIDA_DEL_MANUAL`): el JAZ 90 en Tukã toca de treinta a sesenta
+   * metros pasado su punto —a 518 con el punto en 457 y a 581 con el punto en
+   * 550, dentro de la zona de 600 las dos—, y el 787 en La Palma sigue en el
+   * aire a cincuenta pasado el suyo. Lo que se busca es lo de la ronda de la
+   * tanda 32: llegar al final de la zona con las ruedas a un palmo o a un
+   * metro, todavía en el aire, y que el banco se vaya.
    */
-  const TOMA_LARGA_ANTES_DEL_FIN = 50;
+  const TOMA_LARGA_ANTES_DEL_FIN = RECOGIDA_DEL_MANUAL ? 50 : 0;
   const forzandoLaLarga = () =>
     !!tomaLargaPedida && RECOGIDA_DE_REACTOR && frustradasPorLaToma === 0;
   let yaTeLaDieron = false;
