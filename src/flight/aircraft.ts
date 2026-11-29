@@ -712,6 +712,37 @@ export function conMasa(a: AircraftConfig, masa: number): AircraftConfig {
 }
 
 /**
+ * **Las inercias de este avión con esta masa**, kg·m²: las de la ficha más lo
+ * que añade o quita el combustible desde sus depósitos y la carga desde el
+ * fuselaje, cada uno con su radio (`inerciaDelCombustible`,
+ * `inerciaDeLaCarga`).
+ *
+ * Con `combustible` se sabe qué es cada cosa: la carga es lo demás. Sin él,
+ * todo lo que va de la masa de la ficha a esta es combustible, que es lo que
+ * pasa sin hoja de carga —la carga es la de la ficha y lo que cambia es lo que
+ * se quema—.
+ *
+ * Ni el combustible ni la carga pueden quitar más de lo que pesan: el suelo es
+ * medio avión vacío, que ninguna cuenta lineal debería alcanzar. ADR 0019,
+ * enmienda H118.
+ */
+export function inerciasDelDia(
+  a: AircraftConfig,
+  masa: number,
+  combustible?: number,
+): { xx: number; yy: number; zz: number } {
+  const enLaFicha = a.mass - a.masaSinCombustible;
+  const conCombustible = combustible !== undefined && Number.isFinite(combustible);
+  const dc = conCombustible ? Math.max(0, combustible) - enLaFicha : masa - a.mass;
+  const dp = conCombustible ? masa - Math.max(0, combustible) - a.masaSinCombustible : 0;
+  const f = a.inerciaDelCombustible;
+  const c = a.inerciaDeLaCarga;
+  const eje = (k: "xx" | "yy" | "zz") =>
+    Math.max(0.5 * a.inertia[k], a.inertia[k] + (f ? dc * f[k] : 0) + (c ? dp * c[k] : 0));
+  return { xx: eje("xx"), yy: eje("yy"), zz: eje("zz") };
+}
+
+/**
  * **Lo que se ha ido el centro de gravedad del de su modelo**, m, positivo
  * hacia la cola; cero con la carga de su ficha. Ver `flight/centrado.ts`.
  */
@@ -906,8 +937,27 @@ export interface AircraftConfig {
   wingSpan: number;
   /** Cuerda media aerodinámica, m. */
   chord: number;
-  /** Momentos de inercia en ejes cuerpo, kg·m². */
+  /**
+   * Momentos de inercia en ejes cuerpo, kg·m², **con la masa de la ficha**: su
+   * carga (`masaSinCombustible`) y su combustible (`mass` menos esa). Con otra
+   * masa, ver `inerciasDelDia`.
+   */
   inertia: { xx: number; yy: number; zz: number };
+  /**
+   * **Lo que mueve las inercias cada kilo de combustible**, m²: el cuadrado del
+   * radio de giro de lo que se añade o se quita, por eje. `ΔI = Δm · r²`. Va
+   * desde donde va el combustible —en un reactor, en las alas: lejos del eje
+   * de alabeo, y en cabeceo según la flecha—, y no desde el avión entero. Sin
+   * él, el combustible no mueve las inercias. Con su fuente en cada ficha;
+   * ADR 0019, enmienda H118.
+   */
+  inerciaDelCombustible?: { readonly xx: number; readonly yy: number; readonly zz: number };
+  /**
+   * **Y cada kilo de carga** —pasaje y bodega, a lo largo del fuselaje—, m²,
+   * contada desde la de la ficha. Solo cambia con la hoja de carga del hangar.
+   * Sin él, la carga no mueve las inercias.
+   */
+  inerciaDeLaCarga?: { readonly xx: number; readonly yy: number; readonly zz: number };
   /** Empuje estático a nivel del mar, N. */
   maxThrust: number;
   /**
@@ -3628,6 +3678,22 @@ export const ARAI: AircraftConfig = {
   wingArea: 72.0,
   wingSpan: 26.0,
   chord: 3.0,
+  /*
+   * **Cortas, y se quedan así de momento.** Puestas a mano al nacer el avión,
+   * sin cita: un radio de cabeceo de 3,2 m en un avión de 29,9, el 60 % del de
+   * los dos reactores de transporte con dato —un tercio de la inercia de su
+   * clase—. Las de su clase serían 358.000, 919.000 y 1.270.000 kg·m²: los
+   * radios de Roskam medios del Fokker 100 cargado (Decloedt, TU Delft, 2016,
+   * tabla 5.11) y del 747 de la CR-2144, con su ala y su largo.
+   *
+   * **Se pusieron y se quitaron** (ADR 0019, enmienda H118): con la de cabeceo
+   * de su clase, el automático de la final y la recogida, afinados con este
+   * morro ligero, lo columpian —en la final, ±5° de cabeceo cada seis segundos—
+   * y toca duro: en la mesa, 51 duras de 60 donde había ninguna; volado entero,
+   * a 4,08 m/s. Ponerlas pide antes su lazo de cabeceo. Y por lo mismo no lleva
+   * todavía las inercias del combustible ni de la carga: con estas, el
+   * combustible del Fokker 100 giraría más lejos que el avión entero.
+   */
   inertia: { xx: 243000, yy: 300000, zz: 487000 },
   /*
    * **Dos turbofanes de sesenta kilonewtons, que es lo que lleva su clase.**
@@ -4100,6 +4166,26 @@ export const YVAGA: AircraftConfig = {
   chord: 8.32,
   inertia: { xx: 18570000, yy: 41350000, zz: 58440000 },
   /*
+   * **El combustible, de la misma CR-2144** (p. 212, figura IX-1): el 747 con la
+   * misma carga a 564.000 lb —esta ficha— y a 636.600, con el centro de gravedad
+   * en el mismo sitio. Lo que va entre los dos son 32.931 kg de combustible, que
+   * suben las inercias 4,5, 2,6 y 6,6·10⁶ slug·ft²: radios de 13,6, 10,3 y 16,5 m.
+   * Por cada 1 % de masa en combustible, 2,55 % de alabeo, 0,66 % de cabeceo y
+   * 1,19 % de guiñada. Y Ixx + Iyy − Izz son 20,6 m², dos veces el cuadrado de
+   * lo que va por debajo del centro de gravedad: 3,2 m, el ala baja.
+   */
+  inerciaDelCombustible: { xx: 185.3, yy: 107.0, zz: 271.7 },
+  /*
+   * **La carga, sin cifra suya**: la del Fokker 100, 11.242 kg de pasaje y
+   * bodega que suben sus inercias 0,01, 0,291 y 0,280·10⁶ kg·m² (informe de
+   * Fokker en D. Decloedt, TU Delft, 2016, figura 5.10, medido en sus barras),
+   * llevada por el largo —35,53 a 70,66 m— en cabeceo y guiñada y por el ancho
+   * del fuselaje —3,30 a 6,49 m— en alabeo. Es extrapolar de un avión a otro de su
+   * misma hechura, un tubo con el ala en medio; un reparto uniforme por los 57 m
+   * de su cabina daría más (16 m de radio frente a 10). ADR 0019, enmienda H118.
+   */
+  inerciaDeLaCarga: { xx: 3.4, yy: 102, zz: 98.6 },
+  /*
    * Cuatro motores. El empuje de un 747 clásico son cuatro por 220 kN, o sea
    * 880 en total; aquí se pone lo que el modelo necesita para que el crucero
    * y el ascenso salgan donde tienen que salir, que con la caída de empuje de
@@ -4557,6 +4643,14 @@ export const TIJERETA: AircraftConfig = {
    * largo— llevadas a estos.
    */
   inertia: { xx: 14220000, yy: 24620000, zz: 38940000 },
+  /*
+   * **El combustible, el del 747 de la CR-2144** llevado de su ala a esta —59,64
+   * a 60,12 m—: el mismo sitio, depósitos en las alas y en el cajón central de un
+   * ala en flecha de su tamaño. Es extrapolar: con menos flecha que el 747, su
+   * combustible gira algo más cerca del eje de cabeceo, y esto es lo más que le
+   * puede tocar. Sin hoja de carga, la carga no cambia. ADR 0019, enmienda H118.
+   */
+  inerciaDelCombustible: { xx: 188.3, yy: 108.7, zz: 276.1 },
   /*
    * **Dos de 321,6 kN**: GEnx-1B70 en la hoja de tipo, y un Trent de la misma
    * horquilla, de 307,8 a 347,5 kN. Es lo que Boeing llama empuje típico en sus

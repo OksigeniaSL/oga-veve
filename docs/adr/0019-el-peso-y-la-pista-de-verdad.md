@@ -173,6 +173,10 @@ tres de la pista:
   de vuelo, y queda en la lista.
 - **Las inercias se quedan las de la ficha.** El combustible es como mucho un
   quinto del avión y va en las alas.
+
+  **Cambiado el 29 de noviembre de 2026** (enmienda H118): en los tres reactores
+  el combustible mueve las inercias desde las alas y la carga desde el
+  fuselaje, cada uno con su radio, y el JAZ 90 lleva las de su clase.
 - **Lo que no es pista ni bomberos.** Por pista y por bomberos, un reactor de la
   clase del JAZ 90 —de la 6— cabe en La Gomera, que es de la 5: una por debajo,
   que es lo que la norma deja con pocos vuelos. Hoy no lo vuela ningún reactor:
@@ -1238,3 +1242,194 @@ el JAZ 20, 13.
 velocidad del aire por debajo de 5 m/s: con diez nudos de viento o más no lo
 estaba nunca, y tras un despegue abortado la carrera siguiente se quedaba sin
 V1 ni Vr. Se mira la del suelo; en calma son la misma.
+
+## Enmienda H118 (29-11-2026): las inercias de la flota, y las que mueve el combustible
+
+H117 lo midió en la mesa de la recogida: las duras del 747 ligero no venían de la ley del banco sino del modelo.
+`ponerMasa` cambiaba la masa y dejaba las inercias de la ficha, y a su Vref el 747 con la reserva —235,7 t— lleva un
+8 % menos de presión dinámica con la misma inercia de cabeceo: la misma palanca le movía el morro un 8 % más
+despacio. Y de paso vio que las del JAZ 90 parecían cortas.
+
+### Las inercias de la flota, una por una
+
+Con los radios de giro adimensionales de Roskam (*Airplane Design*, parte V; las fórmulas, en D. Decloedt,
+*Investigation into the Effect of Relaxed Static Stability on a Business Jet's Preliminary Design*, TU Delft, 2016,
+ec. 2.10 a 2.13): `Rx = 2·rx/b`, `Ry = 2·ry/L`, `Rz = 2·rz/((b+L)/2)`, con `r = √(I/m)`. Lo de su clase con dato
+publicado:
+
+- el **747-100** de la NASA CR-2144 (Heffley y Jewell, 1972, p. 212, figura IX-1), a 564.000 lb: 0,286 / 0,360 / 0,464;
+- el **Fokker 100** cargado al máximo, 43.090 kg, del informe de Fokker de A. van Gelder (1987) que recoge Decloedt
+  (tabla 5.11, p. 52): 5,12·10⁵, 1,97·10⁶ y 2,38·10⁶ kg·m², con 28,08 m de ala y 35,53 de largo: 0,246 / 0,381 /
+  0,467; vacío (tabla F.1, p. 81), 0,229 / 0,466 / 0,547;
+- los reactores de negocios, la media del apéndice B de Roskam (Decloedt, ec. 2.10 a 2.12): 0,30 / 0,35 / 0,45;
+- el **Twin Otter** de la NASA, medido (TM-105977, tabla 1): 0,234 / 0,335 / 0,362;
+- y la avioneta, el `c172x` de JSBSim: 948, 1.346 y 1.967 slug·ft².
+
+| Avión | Masa, kg | Ixx · Iyy · Izz, kg·m² | De dónde | Rx · Ry · Rz | ¿Cuadra? |
+|---|---|---|---|---|---|
+| JAZ 20 (172R) | 1.100 | 1.290 · 1.830 · 2.900 | sin cita desde el primer commit; son las del `c172x` | 0,197 · 0,312 · 0,337 | sí: Ixx e Iyy al 1 %, Izz un 9 % más |
+| JAZ 25 (Ag Cat) | 1.500 | 1.600 · 2.400 · 3.600 | sin cita desde el primer commit | 0,165 · 0,341 · 0,311 | sin dato de un biplano de su clase: se deja |
+| JAZ 40 (Seneca II) | 2.000 | 3.400 · 4.200 · 6.800 | escaladas del JAZ 20 por masa y tamaño | 0,219 · 0,332 · 0,358 | de su orden, sin dato: se deja |
+| JAZ 50 (Twin Otter) | 5.182 | 26.660 · 34.650 · 51.650 | NASA TM-105977, medidas | 0,229 · 0,328 · 0,355 | sí |
+| JAZ 60 (1900D) | 7.296 | 27.000 · 40.000 · 62.000 | escaladas del Navion, `0,012·m·b²` | 0,218 · 0,266 · 0,330 | el cabeceo, un 20 % de radio por debajo del Twin Otter medido; sin dato del 1900D: se dice y se deja |
+| **JAZ 90 (E170)** | 30.000 | **243.000 · 300.000 · 487.000** | **ninguna**: puestas a mano al nacer el avión | **0,219 · 0,212 · 0,288** | **no**: cabeceo y guiñada al 60 % del radio de su clase, un tercio de la inercia |
+| JAZ 110 (787-9) | 192.776 | 14,22 · 24,62 · 38,94 ·10⁶ | las del 747 escaladas | 0,286 · 0,360 · 0,462 | por construcción; no hay dato del 787 |
+| JAZ 120 (747-100) | 255.826 | 18,57 · 41,35 · 58,44 ·10⁶ | NASA CR-2144, p. 212 | 0,286 · 0,360 · 0,464 | es el dato |
+
+**El JAZ 90 no cuadra, y se probó a corregir.** Del E170 —ni de la familia E-Jet— no hay inercias publicadas; sí de
+dos reactores de transporte, y uno de ellos de su tamaño. Con los radios medios de los dos, **0,266 / 0,370 / 0,466**,
+su ala y su largo (26,0 y 29,90 m, ficha de Embraer) y la masa de la ficha, le tocan **358.000, 919.000 y 1.270.000
+kg·m²**, ×1,47, ×3,06 y ×2,61: un radio de cabeceo de 5,5 m. Se pusieron, y **se quitaron**: abajo, «Lo probado que
+no fue». Se queda con las suyas, que siguen sin fuente, hasta que su lazo de cabeceo vuele con las de su clase.
+
+### Lo que mueven el combustible y la carga
+
+`ponerMasa(kg, combustible)`: las inercias de la ficha más lo que añade o quita cada kilo **desde donde va**,
+`ΔI = Δm · r²` por eje, con el combustible y la carga por separado —`masaDeAhora` es la carga de la hoja más el
+combustible, y el juego ya sabe cada uno—. Sin decir el combustible, lo que va de la masa de la ficha a la pedida es
+combustible, que es lo que pasa sin hoja de carga. Cada radio va en su ficha con su fuente
+(`inerciaDelCombustible`, `inerciaDeLaCarga`), y lo cuenta `inerciasDelDia`:
+
+- **747**, de la CR-2144: los 32.931 kg de combustible entre sus dos pesos dan radios de 13,6 / 10,3 / 16,5 m —2,55,
+  0,66 y 1,19 % por cada 1 % de masa—. `Ixx + Iyy − Izz` son 20,6 m², dos veces el cuadrado de lo que va por debajo
+  del centro de gravedad: 3,2 m, el ala baja. Es la cuenta de H117, y ahora sale de la ficha.
+- **JAZ 90, todavía no.** El suyo sería el del Fokker 100 (Decloedt, figura 5.10, p. 51, medido en sus barras con
+  ±0,005·10⁶, y la escala comprobada con las de su avión vacío de la tabla F.1): 8.332 kg de combustible suben las
+  inercias 0,247 / 0,021 / 0,269·10⁶, radios de 5,4 / 1,6 / 5,7 m, que llevados de sus 14,04 m de media ala a los 13,0
+  de este son 5,0 / 1,5 / 5,3. **Un ala de poca flecha** (17,5° el Fokker) lleva el combustible a cinco metros del eje
+  de alabeo y a metro y medio del de cabeceo: con las inercias de su clase, un 2,1 % de alabeo por cada 1 % de masa y
+  un 0,07 % de cabeceo, no el 0,66 del 747. Con las suyas de ahora, el combustible y la carga del Fokker girarían más
+  lejos que el avión entero —la carga, a 4,3 m de un avión que gira a 3,2—, que es lo que ya decía H117: van juntos con
+  las de su clase.
+- **787**, el del 747 llevado de su ala a esta (59,64 a 60,12 m): depósitos en las alas y en el cajón central de un
+  ala en flecha de su tamaño. Es extrapolar, y con menos flecha que el 747 es lo más que le puede tocar en cabeceo.
+- **La carga**, la del Fokker 100 (la misma figura: 11.242 kg de pasaje y bodega, 0,01 / 0,291 / 0,280·10⁶), por el
+  largo en cabeceo y guiñada y por el ancho del fuselaje en alabeo. En el 747 es **extrapolar** de un tubo con el ala en medio a otro: un reparto uniforme por los 57 m de su cabina daría 16 m de radio en vez de
+  10, y no hay cifra que decida. El 787 no tiene hoja de carga: su carga no cambia.
+- Los de hélice y las avionetas **no mueven las inercias** con el combustible, como antes: no lo llevan escrito. El
+  Twin Otter lo lleva bajo el suelo de la cabina, cerca del centro; el 1900D, en las alas, y pediría su encargo.
+- Guyrami y el helicóptero se quedan como están: el sencillo no tiene inercias que mover —el gas es la velocidad—, y
+  el helicóptero tiene su modelo de rotor con la masa que se le pone (ADR 0026); los dos aceptan el combustible y no
+  lo miran.
+
+### Lo que cambia para quien juega
+
+A la Vref del día —la que se vuela desde H114—, con la misma palanca: **el morro** acelera con `q/Iyy`, y q va con la
+masa; **el alabeo** acelera con `q/Ixx` y tarda en llegar a su ritmo `Ixx/(−Lp)`, que va con `Ixx/√m`. Frente a la
+ficha de antes (1,00), antes → ahora:
+
+| Avión | Masa | Ixx · Iyy · Izz, de su ficha | Morro | Alabeo, lo que acelera | Alabeo, lo que tarda |
+|---|---|---|---|---|---|
+| 787 | 177,7 t, con la reserva (sin hoja: no se vacía) | 0,80 · 0,93 · 0,89 | 0,92 → 0,99 | 0,92 → 1,15 | 1,04 → 0,83 |
+| 787 | 194,2 t, con la que llega | 1,02 · 1,01 · 1,01 | 1,01 → 1,00 | 1,01 → 0,99 | 1,00 → 1,02 |
+| 787 | 254,7 t, a su máximo al despegue | 1,82 · 1,27 · 1,44 | 1,32 → 1,04 | 1,32 → 0,73 | 0,87 → 1,58 |
+| 747 | 192,8 t, sin pasaje y con la reserva | 0,79 · 0,84 · 0,83 | 0,75 → 0,89 | 0,75 → 0,95 | 1,15 → 0,91 |
+| 747 | 252,9 t, con la que llega | 0,97 · 0,99 · 0,99 | 0,99 → 1,00 | 0,99 → 1,02 | 1,01 → 0,98 |
+| 747 | 235,7 t, con la reserva | 0,80 · 0,95 · 0,91 | 0,92 → 0,97 | 0,92 → 1,15 | 1,04 → 0,83 |
+| 747 | 333,4 t, a su máximo al despegue | 1,77 · 1,20 · 1,36 | 1,30 → 1,09 | 1,30 → 0,73 | 0,88 → 1,55 |
+
+En el 787 y el 747 **el morro deja de depender del peso** —el ligero y el lleno lo mueven a menos de un 10 % de la
+ficha, donde antes iban de 0,75 a 1,30—, y lo que se nota es **el alabeo**: lleno al despegue, el ala tarda la mitad
+más en tomar su ritmo, y vacío, un 10 a 17 % menos. Es lo de un avión de verdad con los depósitos de las alas llenos.
+
+**El JAZ 90, igual que antes**: ni sus inercias ni las de su combustible cambian. Con las de su clase, su morro
+pesaría tres veces lo que pesa y con la misma palanca aceleraría a un tercio —con todo el timón, 0,86 rad/s² a su
+velocidad de maniobra, lo del 787, donde da 2,6 (`nervioDelMorro`)—, y el alabeo tardaría la mitad más en tomar su
+ritmo.
+
+Guyrami y el helicóptero, como estaban (arriba).
+### La mesa
+
+`mesa-de-la-recogida.mjs` con la mano del banco y la Vref del día, **novecientas finales por caso** y las mismas
+semillas, la ley de recogida de ahora; largas, pasadas de la zona del juego; duras, de más de 2 m/s; buenas, en la zona
+y a 2 m/s o menos. «Antes» reproduce final a final la tabla de H117 (ADR 0027) con la ley de ahora. La última columna,
+las finales que pasan a duras y las que dejan de serlo.
+
+| Avión | Campo | Masa | Largas | Duras | Buenas | La peor, m/s | Aviso, ° | Duras nuevas / que dejan de serlo |
+|---|---|---|---|---|---|---|---|---|
+| 747 | Los Rodeos | 252,9 t | 103 → 100 | 100 → 92 | 707 → 719 | 3,73 → 3,91 | −3,33 → −3,46 | 27 / 35 |
+| 747 | Los Rodeos | 235,7 t | 106 → 83 | **154 → 129** | 657 → 694 | 4,30 → 5,12 | −2,62 → −2,63 | 98 / 123 |
+| 747 | Gran Canaria | 252,9 t | 66 → 56 | 77 → 78 | 758 → 768 | 3,57 → 3,57 | −2,16 → −2,19 | 28 / 27 |
+| 747 | Gran Canaria | 235,7 t | 69 → 78 | **110 → 93** | 726 → 737 | 7,04 → 4,45 | −3,02 → −3,33 | 79 / 96 |
+| 747 | La Palma (zona 500) | 252,9 t | 290 → 296 | 83 → 83 | 546 → 534 | 3,00 → 3,39 | −3,60 → −3,57 | 35 / 35 |
+| 747 | La Palma (zona 500) | 235,7 t | 295 → 290 | 115 → 110 | 515 → 519 | 4,37 → 3,72 | −1,99 → −2,70 | 92 / 97 |
+| 787 | Los Rodeos | 194,2 t | 44 → 41 | 13 → 14 | 843 → 845 | 3,69 → 3,73 | −2,58 → −2,01 | 1 / 0 |
+| 787 | Los Rodeos | 177,7 t | 33 → 29 | 20 → 19 | 847 → 852 | 3,09 → 3,33 | −2,84 → −2,15 | 16 / 17 |
+| 787 | Gran Canaria | 194,2 t | 53 → 48 | 12 → 12 | 835 → 840 | 2,36 → 2,36 | −3,41 → −3,41 | 2 / 2 |
+| 787 | Gran Canaria | 177,7 t | 49 → 56 | 21 → 25 | 831 → 819 | 2,56 → 3,19 | −3,43 → −3,97 | 21 / 16 |
+| 787 | La Palma (zona 500) | 194,2 t | 249 → 253 | 23 → 26 | 631 → 625 | 3,00 → 2,99 | −3,67 → −3,68 | 4 / 1 |
+| 787 | La Palma (zona 500) | 177,7 t | 248 → 236 | 30 → 20 | 623 → 644 | 2,46 → 2,51 | −2,98 → −3,31 | 15 / 25 |
+
+El JAZ 90 no cambia: sin las inercias de su clase no lleva las del combustible, y vuela final a final lo de antes (sus
+seis casos, los de H117: Los Rodeos 0 / 14 / 886 y 0 / 26 / 874; Gran Canaria 0 / 22 / 878 y 0 / 33 / 867; La Palma
+4 / 60 / 836 y 7 / 57 / 836, con 29,48 y 26,5 t).
+
+**Lo que se lleva el ligero, se lo lleva**: el 747 con la reserva, de 154 a 129 duras en Los Rodeos —la ficha, 123—,
+de 110 a 93 en Gran Canaria y de 115 a 110 en La Palma, con las buenas subiendo en los tres; el 787 con la reserva, de
+20 a 19 y de 30 a 20. En los dos, sumados los seis casos, menos duras (747, 639 → 585; 787, 119 → 116) y más buenas
+(3.909 → 3.971 y 4.610 → 4.625).
+
+**Lo que va a peor, y por qué.** Dos casillas: el 747 en La Palma con la masa con la que llega, doce buenas menos y seis
+largas más con las mismas duras, y el 787 en Gran Canaria con la reserva, cuatro duras y siete largas más y doce buenas
+menos. El control —las inercias movidas un 0,1 %, nada que se pueda notar— mueve esas mismas casillas hasta cinco
+largas y seis duras: la mesa reparte las finales de nuevo con cualquier cambio, porque un tercio de ellas cambia de
+rachas al empezar a recoger un fotograma antes o después (H114, H117). El 747 de La Palma con la masa con la que llega
+cambia sus inercias menos de un 3 %, y sus duras cambian de final en 35 y 35: es reparto, no tendencia. El 787 de Gran
+Canaria es algo más: partido por ejes, con solo el alabeo y la guiñada nuevos salen 50 / 18 / 833, mejor que antes, y
+con solo el cabeceo y la guiñada, 47 / 28 / 825. Lo que lo mueve es el morro un 5 % más ligero en ese campo y con ese
+viento —025/20 de cara en la 03L, el de más racha de los tres—; con la reserva en Los Rodeos y en La Palma, ese mismo
+morro mejora. No se ha separado más.
+
+### Lo probado que no fue: las inercias de su clase en el JAZ 90
+
+Se pusieron —358.000, 919.000 y 1.270.000 kg·m², con el combustible y la carga del Fokker 100— y se quitaron:
+
+- **Volado entero** (`verificar-vuelo-entero.mjs tenerife-norte taguato 1 jaz-90`, el 29-11-2026, reloj ×1, puerto
+  5694): completo, 62 de 64 comprobaciones, y las dos que faltan son la toma, **a 4,08 m/s**, y con ella las gafas. En
+  la final el automático lo columpiaba: de 300 a 130 m sobre el suelo el cabeceo iba de −4,9° a +7,1° cada seis
+  segundos, con la palanca de −0,25 a +0,19, y sonó *sink rate* tres veces. En los vuelos de la ronda con las de
+  ahora, el mismo tramo va de 0,3° a 4,4° con la palanca entre −0,07 y +0,08, y las tomas, de 0,41 a 1,94 m/s.
+- **En la mesa**, sesenta finales en Los Rodeos con 29,48 t: con las de ahora, ninguna dura (la peor, 1,75 m/s); con
+  las de su clase, **51 duras** (6,27 m/s), y el cabeceo en la final se mueve 1,90° de desviación típica frente a 1,30°.
+  Partido por ejes: con el alabeo y la guiñada de su clase y el cabeceo de ahora, 1 dura; con solo el cabeceo de su
+  clase, 45. **Es el cabeceo.**
+
+Lo que pasa: el automático de la final y la recogida se afinaron con este morro. El automático refuerza su ganancia con
+lo que acelera el morro (`AUTORIDAD_SUFICIENTE`), y la mano del juego aprieta en proporción (`apretonPorInercia`), pero
+ninguno de los dos cuenta con que el morro, además de pesar más, responde más despacio: su periodo propio, con estos
+coeficientes, pasa de unos cinco segundos a unos nueve, y el lazo que lo seguía bien se le adelanta. El 787 y el 747
+vuelan con esos mismos lazos con las inercias que llevan desde que nacieron. Poner las del JAZ 90 pide antes afinar su lazo de
+cabeceo —el automático de la final y la recogida del banco, que este encargo no toca— con las suyas, y entonces el
+combustible y la carga del Fokker 100 con ellas.
+
+### Volado
+
+`verificar-vuelo-entero.mjs tenerife-norte taguato 1 jaz-120`, con las inercias de su combustible, el 29-11-2026,
+reloj ×1, puerto 5694: **64 de 64**. Una vez al aire por pasarse de la zona y, en la segunda, la puerta de 500 pies a
+147 kt (Vref 142), recoge a 9,1 m de ruedas y toca a 374 m del umbral, a 3,4 m del eje, **a 1,5 m/s**, con 251,45 t
+(salió con 254,61); gafas. Sin un solo *stall*. El del JAZ 90 es el de arriba, con las inercias que se quitaron; con
+las de ahora vuela lo de siempre (la mesa, final a final).
+
+### Pruebas
+
+`inercias-del-dia.test.ts`: el 747 con el combustible de su otro peso tiene las inercias de la CR-2144 al 1 %; sus
+2,55 / 0,66 / 1,19 % por cada 1 % de masa; con la masa de la ficha, la ficha en toda la flota, y el modelo devuelve la
+ficha misma; los que no llevan radios no mueven nada; veinte toneladas de pasaje no son veinte de combustible, y sin
+decir el combustible lo que falta es combustible; el modelo con 235,7 t lleva un 20 % menos de alabeo y un 5 % de
+cabeceo, diga o no el combustible; el morro del 747 ligero, a 0,97 de la ficha y no a 0,92; y los radios de giro del
+787 y el 747 en los de su clase. Sin el cambio no hay `inerciasDelDia` ni `inerciasAhora`, y no corre ninguna.
+
+Corridas, con `recogida-del-banco.test.mjs`, `la-puerta-del-reactor.test.mjs`, `recogida-del-reactor.test.mjs`,
+`la-toma-que-se-deja-volando.test.mjs`, `peso.test.ts`, `vref-del-dia.test.ts`, `bajada-del-vuelo-largo.test.ts` y
+`hoja-de-carga.test.ts`: 145 de 145. **El vitest entero no se ha corrido**: el sitio de la máquina no llegó a tiempo.
+
+### Lo que queda
+
+- **Las inercias de su clase en el JAZ 90**, con su lazo de cabeceo afinado para ellas —el automático de la final y la
+  recogida del banco—, y entonces su combustible y su carga del Fokker 100. Están escritas en su ficha.
+- **El 1900D**, con el cabeceo un 20 % de radio por debajo del Twin Otter medido, y su combustible en las alas, más de
+  un cuarto de su masa.
+- **La carga del 747**, que es extrapolar del Fokker 100: un reparto por su cabina daría más.
+- **El automático cuenta con las inercias de la ficha** (`autoridadDelTimon` lee `this.aircraft`): con el 747 ligero,
+  un 5 % de cabeceo que no ve. Es poco; con el JAZ 90 de su clase no lo sería.
+- **El 787 en Gran Canaria con la reserva**, la casilla que va a peor por el cabeceo: no se ha separado más.

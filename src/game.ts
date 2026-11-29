@@ -4166,6 +4166,14 @@ export class Game {
   }
 
   /**
+   * **Lo que de esa masa es combustible**, kg: lo demás es la carga. El modelo
+   * mueve con cada uno las inercias desde donde va. Ver `ponerMasa` (H118).
+   */
+  private combustibleDeAhora(): number {
+    return Math.max(0, Number.isFinite(this.combustible) ? this.combustible : 0);
+  }
+
+  /**
    * **Cuánto se ha ido el centro de gravedad del de su modelo**, m hacia la
    * cola, con la hoja de este avión y el combustible de ahora. Sin hoja —la
    * carga de su ficha— o sin hoja de centrado en su manual, cero: vuela como
@@ -20022,7 +20030,7 @@ export class Game {
      * equilibra el ala al colocarlo y cuenta el gas de abajo. Lo ponía el
      * primer fotograma, tarde para las dos cosas.
      */
-    this.flight.ponerMasa?.(this.masaDeAhora());
+    this.flight.ponerMasa?.(this.masaDeAhora(), this.combustibleDeAhora());
     this.flight.ponerCentrado?.(this.centradoDeAhora());
     /*
      * Los flaps con los que empieza: limpio en un ejercicio, los de aterrizar
@@ -20392,7 +20400,7 @@ export class Game {
     this.vueloLargo = { perfil, reloj: new RelojDelVuelo(-(RODAJE_DE_SALIDA + SE_EMBARCA_ANTES), this.relojDelJuego) };
     this.ponerElCieloDe(origen, new Date(perfil.horario.salida.getTime() - SE_EMBARCA_ANTES * 1000));
     this.combustible = cargaDelVueloLargo(this.aircraft, perfil);
-    this.flight.ponerMasa?.(this.masaDeAhora());
+    this.flight.ponerMasa?.(this.masaDeAhora(), this.combustibleDeAhora());
     this.flight.ponerCentrado?.(this.centradoDeAhora());
     const campo = this.laCasa;
     const camino = caminoDeLaSalida(origen, finalDeLaPista(campo), campo.pista.length, perfil);
@@ -20633,7 +20641,7 @@ export class Game {
     this.input.servoDelGas(this.flight.gasPara(e.velocidad, { flaps: 0, tren: 0 }));
     this.tripulacionDeLinea?.ponerEnCrucero(e.velocidad);
     this.combustible = e.combustible;
-    this.flight.ponerMasa?.(this.masaDeAhora());
+    this.flight.ponerMasa?.(this.masaDeAhora(), this.combustibleDeAhora());
     this.flight.ponerCentrado?.(this.centradoDeAhora());
     this.cabinaDelAvion.reiniciar(e.altitud, false, this.aircraft);
     this.cabinaPorPoner = false;
@@ -25258,7 +25266,7 @@ export class Game {
      * según tipo de avión, peso, viento, etc., en cada momento». Con esto un
      * vuelo largo sale más pesado y aterriza más ligero. Ver `ponerMasa`.
      */
-    this.flight.ponerMasa?.(this.masaDeAhora());
+    this.flight.ponerMasa?.(this.masaDeAhora(), this.combustibleDeAhora());
     this.flight.ponerCentrado?.(this.centradoDeAhora());
 
     /*
@@ -42545,7 +42553,7 @@ export class Game {
           });
     // Nace con lo que pesa el avión ahora, no con la ficha: cambiar de peldaño
     // en el aire no le quita el combustible. Ver `ponerMasa`.
-    if (this.combustible > 0) modelo.ponerMasa?.(this.masaDeAhora());
+    if (this.combustible > 0) modelo.ponerMasa?.(this.masaDeAhora(), this.combustibleDeAhora());
     if (modelo instanceof CoefficientFlightModel) modelo.ponerCentrado(this.centradoDeAhora());
     /*
      * Y el timón de este avión, para el pie de tecla en la carrera: solo en el
