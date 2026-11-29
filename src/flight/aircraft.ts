@@ -3679,39 +3679,22 @@ export const ARAI: AircraftConfig = {
   wingSpan: 26.0,
   chord: 3.0,
   /*
-   * **Con los radios de giro de los de su clase**, que de él no hay cifra
-   * publicada. Eran 243.000, 300.000 y 487.000, puestas a mano al nacer el
-   * avión: un radio de cabeceo de 3,2 m en un avión de 29,9, el 60 % del de
-   * los dos reactores de transporte con dato —un tercio de la inercia—, y el
-   * morro respondía como el de un avión de la mitad de largo.
+   * **Cortas, y se quedan así de momento.** Puestas a mano al nacer el avión,
+   * sin cita: un radio de cabeceo de 3,2 m en un avión de 29,9, el 60 % del de
+   * los dos reactores de transporte con dato —un tercio de la inercia de su
+   * clase—. Las de su clase serían 358.000, 919.000 y 1.270.000 kg·m²: los
+   * radios de Roskam medios del Fokker 100 cargado (Decloedt, TU Delft, 2016,
+   * tabla 5.11) y del 747 de la CR-2144, con su ala y su largo.
    *
-   * Los radios adimensionales de Roskam (*Airplane Design*, parte V):
-   * `Ixx = m·(Rx·b/2)²`, `Iyy = m·(Ry·L/2)²`, `Izz = m·(Rz·(b+L)/4)²`. Los
-   * de este son la media de dos: el **Fokker 100** cargado al máximo, que es
-   * de su tamaño —5,12·10⁵, 1,97·10⁶ y 2,38·10⁶ kg·m² a 43.090 kg, del
-   * informe de Fokker de A. van Gelder (1987) en D. Decloedt, TU Delft, 2016,
-   * tabla 5.11—, 0,246 / 0,381 / 0,467; y el **747** de la NASA CR-2144, que
-   * es la del JAZ 120, 0,286 / 0,360 / 0,464. Media, 0,266 / 0,370 / 0,466,
-   * con 26,0 m de ala y 29,90 de largo (ficha de Embraer del E170) y a la
-   * masa de la ficha. ADR 0019, enmienda H118.
+   * **Se pusieron y se quitaron** (ADR 0019, enmienda H118): con la de cabeceo
+   * de su clase, el automático de la final y la recogida, afinados con este
+   * morro ligero, lo columpian —en la final, ±5° de cabeceo cada seis segundos—
+   * y toca duro: en la mesa, 51 duras de 60 donde había ninguna; volado entero,
+   * a 4,08 m/s. Ponerlas pide antes su lazo de cabeceo. Y por lo mismo no lleva
+   * todavía las inercias del combustible ni de la carga: con estas, el
+   * combustible del Fokker 100 giraría más lejos que el avión entero.
    */
-  inertia: { xx: 358000, yy: 919000, zz: 1270000 },
-  /*
-   * **El combustible, en las alas**: el del Fokker 100 —8.332 kg que suben las
-   * inercias 0,247, 0,021 y 0,269·10⁶ kg·m² (Decloedt, figura 5.10, medido en
-   * sus barras)—, con el radio llevado de sus 14,04 m de media ala a los 13,0 de
-   * este. Con un ala de poca flecha, el combustible gira a 5 m del eje de
-   * alabeo y a metro y medio del de cabeceo: lo mueve mucho el alabeo y casi
-   * nada el morro. No los coeficientes del 747, que tiene 37,5° de flecha.
-   */
-  inerciaDelCombustible: { xx: 25.4, yy: 2.16, zz: 27.7 },
-  /*
-   * **Y la carga, por el fuselaje**: la del Fokker 100, 11.242 kg de pasaje y
-   * bodega que suben 0,01, 0,29 y 0,28·10⁶ kg·m² (la misma figura), con el
-   * radio llevado por el largo —35,53 a 29,90 m— en cabeceo y guiñada, y por el
-   * ancho del fuselaje —3,30 a 3,01 m— en alabeo.
-   */
-  inerciaDeLaCarga: { xx: 0.74, yy: 18.3, zz: 17.6 },
+  inertia: { xx: 243000, yy: 300000, zz: 487000 },
   /*
    * **Dos turbofanes de sesenta kilonewtons, que es lo que lleva su clase.**
    *

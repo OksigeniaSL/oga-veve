@@ -15,7 +15,7 @@ const LIBRA = 0.45359237;
 const SLUG_PIE2 = 1.3558179;
 
 /** El largo de cada reactor, m: fichas de Embraer y de Boeing. */
-const LARGO: Record<string, number> = { "jaz-90": 29.9, "jaz-110": 62.81, "jaz-120": 70.66 };
+const LARGO: Record<string, number> = { "jaz-110": 62.81, "jaz-120": 70.66 };
 
 /** Los radios de giro adimensionales de Roskam: `2r/b`, `2r/L` y `2r/((b+L)/2)`. */
 function radios(id: string) {
@@ -33,10 +33,10 @@ function radios(id: string) {
 describe("las inercias de cada reactor, de su clase", () => {
   /*
    * Entre el Fokker 100 cargado (0,246 / 0,381 / 0,467) y el 747 de la CR-2144
-   * (0,286 / 0,360 / 0,464), con un margen. El JAZ 90 tenía 0,219 / 0,212 /
-   * 0,288: el morro de un avión de la mitad de largo.
+   * (0,286 / 0,360 / 0,464), con un margen. El JAZ 90, con 0,219 / 0,212 /
+   * 0,288, no: se queda fuera hasta que su lazo de cabeceo vuele con las suyas.
    */
-  it.each(["jaz-90", "jaz-110", "jaz-120"])("el %s gira con los radios de un reactor de transporte", (id) => {
+  it.each(["jaz-110", "jaz-120"])("el %s gira con los radios de un reactor de transporte", (id) => {
     const R = radios(id);
     expect(R.x).toBeGreaterThan(0.23);
     expect(R.x).toBeLessThan(0.3);
@@ -61,34 +61,18 @@ describe("el combustible mueve las inercias desde las alas", () => {
     for (const a of AIRCRAFT) expect(inerciasDelDia(a, a.mass)).toEqual(a.inertia);
   });
 
-  /*
-   * Por cada 1 % de masa en combustible, cuánto se mueve cada inercia. El 747,
-   * con 37,5° de flecha, mueve el cabeceo 0,66; el JAZ 90, con el ala del
-   * Fokker 100, casi nada: copiarle los del 747 era darle un morro que no tiene.
-   */
-  function porCiento(id: string) {
-    const a = aircraftById(id);
-    const dm = 0.01 * a.mass;
-    const I = inerciasDelDia(a, a.mass + dm);
-    return {
+  /* Por cada 1 % de masa en combustible, cuánto se mueve cada inercia. */
+  it("el 747: 2,55 de alabeo, 0,66 de cabeceo y 1,19 de guiñada", () => {
+    const a = aircraftById("jaz-120");
+    const I = inerciasDelDia(a, a.mass * 1.01);
+    const c = {
       x: (I.xx / a.inertia.xx - 1) * 100,
       y: (I.yy / a.inertia.yy - 1) * 100,
       z: (I.zz / a.inertia.zz - 1) * 100,
     };
-  }
-
-  it("el 747: 2,55 de alabeo, 0,66 de cabeceo y 1,19 de guiñada", () => {
-    const c = porCiento("jaz-120");
     expect(c.x).toBeCloseTo(2.55, 1);
     expect(c.y).toBeCloseTo(0.66, 1);
     expect(c.z).toBeCloseTo(1.19, 1);
-  });
-
-  it("el JAZ 90: mucho alabeo y casi nada de cabeceo", () => {
-    const c = porCiento("jaz-90");
-    expect(c.x).toBeGreaterThan(1.5);
-    expect(c.y).toBeLessThan(0.1);
-    expect(c.z).toBeGreaterThan(0.4);
   });
 
   it("y los que no lo llevan escrito no lo mueven", () => {
@@ -100,17 +84,16 @@ describe("el combustible mueve las inercias desde las alas", () => {
 });
 
 describe("la carga mueve lo suyo, por el fuselaje", () => {
-  it("dos toneladas menos de pasaje no son dos toneladas menos de combustible", () => {
-    const a = aircraftById("jaz-90");
+  it("veinte toneladas menos de pasaje no son veinte toneladas menos de combustible", () => {
+    const a = aircraftById("jaz-120");
     const enLaFicha = a.mass - a.masaSinCombustible;
-    const sinPasaje = inerciasDelDia(a, a.mass - 2000, enLaFicha);
-    const sinCombustible = inerciasDelDia(a, a.mass - 2000, enLaFicha - 2000);
-    // El pasaje quita cabeceo; el combustible, alabeo.
-    expect(a.inertia.yy - sinPasaje.yy).toBeCloseTo(2000 * a.inerciaDeLaCarga!.yy, 0);
-    expect(a.inertia.yy - sinPasaje.yy).toBeGreaterThan(5 * (a.inertia.yy - sinCombustible.yy));
-    expect(a.inertia.xx - sinCombustible.xx).toBeGreaterThan(10 * (a.inertia.xx - sinPasaje.xx));
+    const sinPasaje = inerciasDelDia(a, a.mass - 20000, enLaFicha);
+    const sinCombustible = inerciasDelDia(a, a.mass - 20000, enLaFicha - 20000);
+    // El pasaje casi no quita alabeo; el combustible, de las alas, mucho.
+    expect(a.inertia.yy - sinPasaje.yy).toBeCloseTo(20000 * a.inerciaDeLaCarga!.yy, 0);
+    expect(a.inertia.xx - sinCombustible.xx).toBeGreaterThan(20 * (a.inertia.xx - sinPasaje.xx));
     // Y sin decir el combustible, lo que falta es combustible.
-    expect(inerciasDelDia(a, a.mass - 2000)).toEqual(sinCombustible);
+    expect(inerciasDelDia(a, a.mass - 20000)).toEqual(sinCombustible);
   });
 });
 
@@ -133,8 +116,8 @@ describe("el modelo vuela con las inercias de lo que lleva", () => {
   });
 
   it("y con la masa de la ficha, la ficha", () => {
-    const a = aircraftById("jaz-90");
-    const m = nuevo("jaz-90");
+    const a = aircraftById("jaz-120");
+    const m = nuevo("jaz-120");
     m.ponerMasa(a.mass - 3000);
     m.ponerMasa(a.mass);
     expect(m.inerciasAhora()).toBe(a.inertia);
