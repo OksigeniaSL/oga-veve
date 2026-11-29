@@ -4176,9 +4176,11 @@ export const YVAGA: AircraftConfig = {
    */
   inerciaDelCombustible: { xx: 185.3, yy: 107.0, zz: 271.7 },
   /*
-   * **La carga, sin cifra suya**: la del Fokker 100 (ver la del JAZ 90), llevada
-   * por el largo —35,53 a 70,66 m— en cabeceo y guiñada y por el ancho del
-   * fuselaje —3,30 a 6,49 m— en alabeo. Es extrapolar de un avión a otro de su
+   * **La carga, sin cifra suya**: la del Fokker 100, 11.242 kg de pasaje y
+   * bodega que suben sus inercias 0,01, 0,291 y 0,280·10⁶ kg·m² (informe de
+   * Fokker en D. Decloedt, TU Delft, 2016, figura 5.10, medido en sus barras),
+   * llevada por el largo —35,53 a 70,66 m— en cabeceo y guiñada y por el ancho
+   * del fuselaje —3,30 a 6,49 m— en alabeo. Es extrapolar de un avión a otro de su
    * misma hechura, un tubo con el ala en medio; un reparto uniforme por los 57 m
    * de su cabina daría más (16 m de radio frente a 10). ADR 0019, enmienda H118.
    */
