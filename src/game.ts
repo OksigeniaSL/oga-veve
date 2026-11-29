@@ -1620,6 +1620,7 @@ import {
 } from "./flight/vuelo";
 import { MANDA_EL_PLAN, tarjetaDeLaFase } from "./flight/guion-de-fases";
 import { laDelTractor, queSeRepone, type LoDelRemolque } from "./flight/la-tarjeta-que-se-repone";
+import { RetenidoAlArrancar } from "./flight/retenido-al-arrancar";
 import { barraDeRodaje, esDeLinea, vaALaPasarela, velocidadesEnTierra } from "./flight/velocidades-en-tierra";
 import {
   DEJA_DE_PEDIR,
@@ -6784,6 +6785,8 @@ export class Game {
   private readonly vigiaDeLaHierba = new VigiaDeLaHierba();
   /** «Volvé a la raya verde», una vez por salida. Ver `flight/aviso-de-la-raya.ts`. */
   private readonly avisoDeLaRaya = new AvisoDeLaRaya();
+  /** Arrancado y parado detrás del de delante: la tarjeta de rodar, no «andá». Ver `flight/retenido-al-arrancar.ts`. */
+  private readonly retenidoAlArrancar = new RetenidoAlArrancar();
   /** «Andá más despacio», una vez por cada vez que se pasa. Ver `flight/aviso-de-velocidad.ts`. */
   private readonly avisoDeVelocidad = new AvisoDeVelocidad();
   private vueltaALaRaya: Remolque | null = null;
@@ -32601,6 +32604,25 @@ export class Game {
      * la torre y nadie mande irse, no ha cambiado nada que decir: la final
      * sigue. Ver `flight/final-de-la-torre.ts`.
      */
+    /*
+     * **Y arrancado y parado detrás del de delante, la tarjeta de rodar**, no
+     * «andá»: al pararse, solo la tarjeta; al abrirse el camino, la de
+     * arrancar con su voz. Se vuelve a anunciar la fase como cuando se repone
+     * una tarjeta tapada, y su tarjeta sale de `retenido`, más abajo. Ver
+     * `flight/retenido-al-arrancar.ts`.
+     */
+    const cambiaAlArrancar = this.retenidoAlArrancar.paso(dt, {
+      fase: vista.fase,
+      conElTractor: this.elRemolqueLlevaLaSalida(vista),
+      detras: (this.plan?.detrasDeQuien ?? null) !== null,
+      sugerida: vista.velocidadSugerida,
+      porElSuelo: this.flight.state.groundSpeed,
+    });
+    if (cambiaAlArrancar) {
+      this.faseAnunciada = "";
+      this.soloLaTarjeta = cambiaAlArrancar === "parado";
+    }
+
     const sigueEnLaFinal =
       vista.fase === "en-vuelo" &&
       this.faseAnunciada === "final" &&
@@ -32785,7 +32807,7 @@ export class Game {
        * calle. Ver `flight/guion-de-fases.ts`.
        */
       const aqui = this.elCampo().escenario.aerodrome;
-      const deLaFase = tarjetaDeLaFase(vista.fase, {
+      const deLaFase = tarjetaDeLaFase(this.retenidoAlArrancar.retenido ? "rodando" : vista.fase, {
         contesta: sinTorre(aqui) ? "nadie" : esAfis(aqui) ? "afis" : "torre",
         conBici: this.tier.sigueme && aqui?.privado === true,
         enCasa: aqui?.privado === true,
