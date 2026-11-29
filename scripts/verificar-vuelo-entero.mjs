@@ -82,7 +82,7 @@ import {
 } from "./recogida-del-reactor.mjs";
 import { elEjeDeLaCarrera } from "./el-eje-de-la-carrera.mjs";
 import { LEY_DEL_REACTOR, palancaDeLaFrustrada } from "./la-frustrada.mjs";
-import { alAirePorLarga } from "./al-aire-por-larga.mjs";
+import { aguantaHastaPasarLaZona, alAirePorLarga } from "./al-aire-por-larga.mjs";
 import { laTomaQueSeDejaVolando } from "./la-toma-que-se-deja-volando.mjs";
 
 const ESCENARIO = process.argv[2] ?? "tenerife-norte";
@@ -262,8 +262,11 @@ const OBEDIENTE = process.env.OGA_OBEDIENTE === "1";
  * primera aproximación el punto de la senda va cien metros más allá y el de
  * la recogida, a cincuenta del final de la zona (`TOMA_LARGA_ANTES_DEL_FIN`):
  * el 787 en La Palma llega al final de la zona con las ruedas a un metro, como en esa ronda, y se va. Con doscientos llegaba a
- * seis y se iba limpio, sin rozar: no se veía nada. La segunda se vuela como
- * siempre. Lo que mide es lo que pasa en esa ida, no el piloto.
+ * seis y se iba limpio, sin rozar: no se veía nada. Y el que toca por su
+ * cuenta, el JAZ 90, se aguanta a un metro hasta pasar la zona, con el gas de
+ * la senda (H116, `aguantaHastaPasarLaZona` en `al-aire-por-larga.mjs`): con
+ * el punto solo, tocaba dentro. La segunda se vuela como siempre. Lo que mide
+ * es lo que pasa en esa ida, no el piloto.
  */
 const TOMA_LARGA = process.env.OGA_TOMA_LARGA === "1";
 /**
@@ -866,7 +869,7 @@ await page.addScriptTag({
  * la regla del juego `recogida-del-banco.test.mjs`.
  */
 await page.addScriptTag({
-  content: `globalThis.__alAirePorLarga = ${alAirePorLarga.toString()};`,
+  content: `globalThis.__alAirePorLarga = ${alAirePorLarga.toString()}; globalThis.__aguantaHastaPasarLaZona = ${aguantaHastaPasarLaZona.toString()};`,
 });
 
 const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, cruceroPedido, trazarCoche, aTiempoReal, pistaOcupadaPedida, bamboleo, obedienteEnElBanco, filaPedida, rutaPedida, tomaLargaPedida, llegaPedido]) => {
@@ -1595,7 +1598,27 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
         // Sin pista a la que medir: el perfil, como siempre.
       }
     }
-    const pide = alPunto ?? delPerfil;
+    /*
+     * **Y la toma larga a propósito, aguantada a un metro hasta pasar la zona**
+     * (H116), en los reactores que no recogen a la de su manual. El punto de
+     * arriba le quita el empujón al que flota —el 787 llega así al final de la
+     * zona con las ruedas a un metro, y a él no se le toca—, pero no aguanta en
+     * el aire al que toca por su cuenta: el JAZ 90 en Tukã tocó cuatro veces
+     * dentro de la zona de Los Rodeos. Aquí no se baja de un metro, y pasada la
+     * zona se va al aire (`alAirePorLarga`). Ver `aguantaHastaPasarLaZona` en
+     * `scripts/al-aire-por-larga.mjs`.
+     */
+    const aguantada =
+      forzandoLaLarga() && !RECOGIDA_DEL_MANUAL
+        ? globalThis.__aguantaHastaPasarLaZona({
+            pide: delPerfil,
+            ruedas,
+            pasado: -alUmbral(s),
+            zona: recogida.zona,
+          })
+        : null;
+    if (aguantada !== null) alPunto = null;
+    const pide = aguantada ?? alPunto ?? delPerfil;
     /*
      * Y en el último metro y medio no se empuja: si baja menos de lo pedido,
      * se deja que se pose. Empujando ahí, el JAZ 60 pasó de bajar a 0,6 a
@@ -1677,7 +1700,15 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
      * subida— que esa aceleración pide.
      */
     const pendiente = (recogida.caida - alSuelo) / recogida.altura;
-    const acelera = pendiente * Math.max(0, -contraLaPista);
+    /*
+     * Y aguantando la toma larga a propósito (H116), además lo que falta para
+     * el metro, en un segundo: lo que nota en el asiento el que tira para no
+     * bajar de ahí. Sin esto, el término de la carga se comía lo que tiraba el
+     * lazo —la mano del perfil no pide más aceleración que la del perfil— y
+     * el JAZ 90 llegaba al metro bajando a metro y medio por segundo.
+     */
+    const acelera =
+      pendiente * Math.max(0, -contraLaPista) + (aguantada !== null ? Math.max(0, falta) : 0);
     /*
      * Una centésima de radián por cada metro por segundo al cuadrado que pide:
      * con dos, el JAZ 90 se pasaba en la recogida, se nivelaba a metro y medio
@@ -1736,7 +1767,8 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
      * **Y un bimotor de hélice que se hunde, con el doble de mano** (H34d).
      * Ver `BIMOTOR_EN_LA_RECOGIDA`.
      */
-    const kpQueSeHunde = BIMOTOR_EN_LA_RECOGIDA && falta > 0 ? kp * 2 : kp;
+    const kpQueSeHunde =
+      (BIMOTOR_EN_LA_RECOGIDA && falta > 0) || aguantada !== null ? kp * 2 : kp;
     /*
      * **Y lo que pica el suelo, sumado** (H56): en el colchón la cola empuja
      * menos y el morro cae, y quien sabe que el suelo pica tira más en los
@@ -1846,7 +1878,10 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
     const aRas =
       (envergadura > 30 || RECOGIDA_DE_REACTOR) && ruedas < 1.5 && pide - contraLaPista < 0;
     const sostiene =
-      (falta < -0.6 || aRas) && recogida.ultimoMando !== undefined && alPunto === null;
+      (falta < -0.6 || aRas) &&
+      recogida.ultimoMando !== undefined &&
+      alPunto === null &&
+      aguantada === null;
     recogida.sostiene = sostiene;
     recogida.alPunto = alPunto !== null;
     // Sostener la palanca es sostener el morro: con lo que pica el suelo de
@@ -2025,11 +2060,22 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
             floto: recogida.floto === true,
           })
         : RECOGIDA_DE_REACTOR
-            ? globalThis.__gasDelReactorEnLaRecogida({
-                gas: recogida.gas ?? 0,
-                ruedas,
-                floto: recogida.flotoElReactor === true,
-              })
+            ? /*
+               * Y aguantando la toma larga a propósito (H116), el gas de la
+               * senda mientras no vaya más deprisa que al empezar a recoger:
+               * al ralentí, el JAZ 90 se quedaba en la zona sin velocidad para
+               * sostener el metro, con el ala contra el tope del ángulo; y
+               * con el gas siempre, la racha que lo sube lo dejaba flotando a
+               * seis o diez metros. Lo que se quiere ver es la ida al aire
+               * rozando, no una toma corta por falta de gas.
+               */
+              aguantada !== null && s.airspeed < recogida.velocidad
+              ? (recogida.gas ?? 0)
+              : globalThis.__gasDelReactorEnLaRecogida({
+                  gas: recogida.gas ?? 0,
+                  ruedas,
+                  floto: recogida.flotoElReactor === true,
+                })
             : 0;
   };
   /**
@@ -4737,6 +4783,14 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
   /** Y cuántas se fue por pasarse la zona de toma sin tocar (H108). */
   let frustradasPorLaToma = 0;
   /**
+   * **Y lo que pasó en la primera de esas idas** (H116): dónde y a qué altura
+   * de ruedas se fue, si rozó la pista en los veinte segundos siguientes, la
+   * velocidad al rozar y la más alta después, y lo más alto que llegó. Con el
+   * tope de rodaje de Guyrami y Tukã, el que roza tiene que poder acelerar y
+   * subir (0e210ea9). Ver `TOMA_LARGA`.
+   */
+  let idaPorLaToma = null;
+  /**
    * Lo que se lleva más allá el punto de la senda en la primera aproximación
    * con `OGA_TOMA_LARGA`, m. Ver `TOMA_LARGA`.
    */
@@ -4763,7 +4817,9 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
    * 787; al que toca por su cuenta no lo aguanta en el aire. El JAZ 90 en
    * Tukã tocó a 581 m con el punto en 550 y a 527 con el punto en 600, dentro
    * de la zona las dos (tramos de la ronda de la tanda 35). Forzarle la toma
-   * larga pide otra palanca: aguantar a un metro hasta pasar la zona.
+   * larga pide otra palanca: aguantar a un metro hasta pasar la zona, que es
+   * lo que hace `aguantaHastaPasarLaZona` en los que no recogen a la de su
+   * manual (H116); en el 787 y el 747 sigue mandando el punto.
    */
   const TOMA_LARGA_ANTES_DEL_FIN = 50;
   const forzandoLaLarga = () =>
@@ -7498,6 +7554,18 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
      * toma buena es la de la vuelta siguiente. El obediente no: hace lo que le
      * dicen, y esto se lo dice el juego.
      */
+    // Lo que pasa en los veinte segundos de después de la ida por la toma: ver `idaPorLaToma`.
+    if (idaPorLaToma && t - idaPorLaToma.t <= 20) {
+      const nudos = s.airspeed / 0.514444;
+      if (s.onGround && !idaPorLaToma.rozo)
+        idaPorLaToma.rozo = { t: +t.toFixed(1), pasado: Math.round(-alUmbral(s)), nudos: Math.round(nudos), gas: +c.throttle.toFixed(2) };
+      if (idaPorLaToma.rozo) idaPorLaToma.masNudos = Math.max(idaPorLaToma.masNudos, Math.round(nudos));
+      try {
+        idaPorLaToma.masAlto = Math.max(idaPorLaToma.masAlto, Math.round(alto(s)));
+      } catch {
+        // Sin pista a la que medir.
+      }
+    }
     if (etapa === "final" && !s.onGround && !obedienteEnElBanco) {
       const r = pistaAhora();
       const pasado = -alUmbral(s);
@@ -7510,6 +7578,15 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
         })
       ) {
         frustradasPorLaToma++;
+        idaPorLaToma ??= {
+          t: +t.toFixed(1),
+          pasado: Math.round(pasado),
+          ruedas: +(alto(s) - (suyas.tren ?? 0)).toFixed(2),
+          nudos: Math.round(s.airspeed / 0.514444),
+          rozo: null,
+          masNudos: 0,
+          masAlto: 0,
+        };
         rumboDeSalida = porDelante()?.h ?? rumboDeSalida;
         aDonde = 1;
         etapa = "subir";
@@ -9871,6 +9948,7 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
     frustradasPorLaPista,
     frustradasPorElJuego,
     frustradasPorLaToma,
+    idaPorLaToma,
     ordenesDeIrse,
     entradasEnLaPista,
     laFinalDeAlli: { ...laFinalDeAlli, subidaMaxima: Math.round(laFinalDeAlli.subidaMaxima) },
@@ -12759,6 +12837,34 @@ const NUMERO_EN_UNA_BOCA =
       `${vuelo.frustradasPorLaToma ?? 0} al aire por pasarse la zona · ${idas} con «así no, nos vamos al aire» · ${rozando} rozando la pista`,
       "la ida al aire por toma larga, volada en el navegador",
     );
+  /*
+   * **Y si roza la pista al irse, acelera y sube** (H116): con el tope de
+   * rodaje de Guyrami y Tukã, el gas tiene que soltarse con «nos vamos al
+   * aire» (0e210ea9). Sin roce, no se midió.
+   */
+  if (TOMA_LARGA && vuelo.idaPorLaToma) {
+    const i = vuelo.idaPorLaToma;
+    const dicho =
+      `se fue a los ${i.t} s, ${i.pasado} m pasado el umbral, con las ruedas a ${i.ruedas} m y ${i.nudos} kt; ` +
+      (i.rozo
+        ? `rozó a los ${i.rozo.t} s, a ${i.rozo.pasado} m, a ${i.rozo.nudos} kt con el gas a ${i.rozo.gas}; después hasta ${i.masNudos} kt y ${i.masAlto} m`
+        : `sin rozar; subió a ${i.masAlto} m en veinte segundos`);
+    if (!i.rozo)
+      resultados.push({
+        nombre: "y si roza al irse por la toma larga, acelera y sube",
+        ok: true,
+        sinMedir: true,
+        detalle: `no se midió: ${dicho}`,
+        porque: "el tope de rodaje con «nos vamos al aire» después de tocar",
+      });
+    else
+      comprobar(
+        "y si roza al irse por la toma larga, acelera y sube",
+        i.masNudos > i.rozo.nudos && i.masAlto > 30,
+        dicho,
+        "el tope de rodaje con «nos vamos al aire» después de tocar",
+      );
+  }
 }
 
 /*
