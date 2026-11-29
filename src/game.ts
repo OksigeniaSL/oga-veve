@@ -31321,6 +31321,7 @@ export class Game {
       this.tier,
       this.vistaActual,
       this.techoDeLaCarrera,
+      frenarSeCalla(this.tomaLarga, this.tier.avisos),
     );
   }
 

@@ -182,6 +182,11 @@ export function limitarElRodaje(
   tier: Tier,
   vista: Vista | null,
   techo: number,
+  /**
+   * Si «frená» se calla porque se propuso irse al aire después de tocar. Ver
+   * `frenarSeCalla` en `toma-larga.ts`.
+   */
+  nosVamosAlAire = false,
 ): number {
   if (tier.assists.taxiAssist < CONDUCE_EL_JUEGO) return techo;
 
@@ -217,6 +222,18 @@ export function limitarElRodaje(
    * retroceso— y en una calle de rodaje nunca lo es.
    */
   if (!s.onGround) return techo;
+
+  /*
+   * **Salvo que el juego haya dicho «nos vamos al aire».** Con la toma larga
+   * y todavía a tiempo, la pista vuelve a ser donde se coge velocidad, y el
+   * trinquete de abajo le quitaba justo eso: con el gas a fondo, el JAZ 20 en
+   * Guyrami se quedaba en los 28 m/s con que había tocado y el JAZ 90 en Tukã
+   * en sus 51, sin ganar un metro por segundo; sin el trinquete aceleran
+   * como en cualquier carrera de despegue. La misma regla que calla «frená» —una orden y la contraria no
+   * pueden ir a la vez— suelta el gas. Y el techo vuelve a empezar: si se
+   * acaba quedando en tierra, el trinquete cuenta desde lo que lleve entonces.
+   */
+  if (nosVamosAlAire && vista?.fase === "aterrizado") return Infinity;
 
   /*
    * **Y en la pista, después de aterrizar, tampoco se acelera.**
