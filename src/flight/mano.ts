@@ -1833,15 +1833,18 @@ export function nervioDelMorro(a: AircraftConfig): number {
  * volante para el mismo giro, porque sabe que el morro pesa. Y lo que hacen
  * los pilotos automáticos, que llevan la ganancia del lazo de cabeceo a la
  * medida de cada avión. Por encima de `NERVIO_DE_LA_MANO` no cambia nada: de
- * la avioneta al E170, todo sigue como estaba.
+ * la avioneta al 1900D, todo sigue como estaba. El E170, con la inercia de
+ * cabeceo de su clase (H118), aprieta ya: 2,9 veces, que con un morro tres
+ * veces más pesado deja su lazo de dentro donde estaba.
  */
 export function apretonPorInercia(a: AircraftConfig): number {
   return Math.max(1, NERVIO_DE_LA_MANO / nervioDelMorro(a));
 }
 
 /**
- * Desde dónde aprieta, rad/s²: lo que mueve el morro del E170, el más
- * pesado de la flota con el que el lazo de dentro ya iba bien.
+ * Desde dónde aprieta, rad/s²: lo que movía el morro del E170, el más
+ * pesado de la flota con el que el lazo de dentro ya iba bien —2,6, con un
+ * tercio de su inercia de cabeceo; con la de su clase, 0,86 (H118)—.
  */
 export const NERVIO_DE_LA_MANO = 2.5;
 /** Lo más que aprieta la mano corrigiendo, g. */
