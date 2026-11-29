@@ -1419,6 +1419,10 @@ decir el combustible lo que falta es combustible; el modelo con 235,7 t lleva un
 cabeceo, diga o no el combustible; el morro del 747 ligero, a 0,97 de la ficha y no a 0,92; y los radios de giro del
 787 y el 747 en los de su clase. Sin el cambio no hay `inerciasDelDia` ni `inerciasAhora`, y no corre ninguna.
 
+Corridas, con `recogida-del-banco.test.mjs`, `la-puerta-del-reactor.test.mjs`, `recogida-del-reactor.test.mjs`,
+`la-toma-que-se-deja-volando.test.mjs`, `peso.test.ts`, `vref-del-dia.test.ts`, `bajada-del-vuelo-largo.test.ts` y
+`hoja-de-carga.test.ts`: 145 de 145. **El vitest entero no se ha corrido**: el sitio de la máquina no llegó a tiempo.
+
 ### Lo que queda
 
 - **Las inercias de su clase en el JAZ 90**, con su lazo de cabeceo afinado para ellas —el automático de la final y la
