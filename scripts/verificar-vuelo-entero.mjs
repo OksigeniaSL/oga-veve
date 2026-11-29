@@ -259,9 +259,9 @@ const OBEDIENTE = process.env.OGA_OBEDIENTE === "1";
  * flotaba por su cuenta, siete tomas de cien en La Palma: en la ronda de la
  * tanda 32 salió por primera vez, rozó la pista mientras los motores cogían
  * empuje y el juego dijo «frená» tras «nos vamos al aire». Con esto, en la
- * primera aproximación el punto de la senda y el de la recogida van cien
- * metros más allá, o más si la zona acaba lejos (`masAllaEnLaLarga`): el 787 en La Palma llega al final de la zona con las
- * ruedas a un metro, como en esa ronda, y se va. Con doscientos llegaba a
+ * primera aproximación el punto de la senda va cien metros más allá y el de
+ * la recogida, a cincuenta del final de la zona (`TOMA_LARGA_ANTES_DEL_FIN`):
+ * el 787 en La Palma llega al final de la zona con las ruedas a un metro, como en esa ronda, y se va. Con doscientos llegaba a
  * seis y se iba limpio, sin rozar: no se veía nada. La segunda se vuela como
  * siempre. Lo que mide es lo que pasa en esa ida, no el piloto.
  */
@@ -1552,8 +1552,10 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
           // Y desde dónde recoge: a ras de suelo, como mucho una toma firme (H34f).
           altura: recogida.altura,
           // Y el punto, dentro de la zona de toma del juego (H108); con
-          // `OGA_TOMA_LARGA`, en la primera, más allá.
-          zona: recogida.zona + (forzandoLaLarga() ? masAllaEnLaLarga() : 0),
+          // `OGA_TOMA_LARGA`, en la primera, al final de ella. Ver
+          // `TOMA_LARGA_ANTES_DEL_FIN`.
+          zona: recogida.zona,
+          ...(forzandoLaLarga() ? { punto: recogida.zona - TOMA_LARGA_ANTES_DEL_FIN } : {}),
         });
       } catch {
         // Sin pista a la que medir: el perfil, como siempre.
@@ -4701,27 +4703,28 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
   /** Y cuántas se fue por pasarse la zona de toma sin tocar (H108). */
   let frustradasPorLaToma = 0;
   /**
-   * Lo que se lleva más allá el punto de toma en la primera aproximación con
-   * `OGA_TOMA_LARGA`, m: cien como poco, y lo que haga falta para que el punto
-   * quede a ciento cincuenta metros del final de la zona de toma. Ver
-   * `TOMA_LARGA`.
-   *
-   * Eran cien a secas, medidos con el 787 en La Palma, donde la zona acaba a
-   * quinientos metros y el punto de siempre está a doscientos cincuenta: llega
-   * al final de la zona, a ciento cincuenta de su punto, con las ruedas a un
-   * metro. En Los Rodeos la zona acaba a seiscientos; con cien, el JAZ 90 en
-   * Tukã tocó a 512 m, a ciento sesenta de su punto y dentro de la zona, y no
-   * hubo toma larga que mirar (ronda de la tanda 35). Lo que flotan los dos
-   * pasado su punto es parecido; lo que cambia de un campo a otro es dónde
-   * acaba la zona. El punto de siempre es el de `puntoDeToma`, más abajo.
+   * Lo que se lleva más allá el punto de la senda en la primera aproximación
+   * con `OGA_TOMA_LARGA`, m. Ver `TOMA_LARGA`.
    */
   const TOMA_LARGA_DE_MAS = 100;
-  const TOMA_LARGA_ANTES_DEL_FIN = 150;
-  const masAllaEnLaLarga = () => {
-    const r = pistaAhora();
-    const largo = r.length - (r.desplazado ?? 0);
-    return Math.max(TOMA_LARGA_DE_MAS, zonaDelJuego(largo) - TOMA_LARGA_ANTES_DEL_FIN - Math.min(250, largo * 0.2));
-  };
+  /**
+   * **Y el punto de toma de la recogida, en esa primera**: tantos metros antes
+   * del final de la zona, m. Ver `pideAlPuntoDeToma` en
+   * `scripts/recogida-del-reactor.mjs`.
+   *
+   * Se llevaba la zona cien metros más allá y la ley del punto hacía el
+   * resto: el punto es la zona menos ciento cincuenta, **sin pasar de los
+   * 1.500 pies (457 m)**. En La Palma, con la zona en quinientos, salía 450
+   * en vez de 350, y el 787 llegaba al final de la zona con las ruedas a un
+   * metro. En Los Rodeos, con la zona en seiscientos, el tope lo dejaba en
+   * 457 en vez de 450: siete metros, y el JAZ 90 en Tukã tocó a 512 y a 518 m,
+   * dentro, en la ronda de la tanda 35 y en su tramo. Mover el punto de la
+   * senda tampoco servía: del viento en cola en adelante la senda la vuela
+   * el automático del juego (`CON_EL_AUTOMATICO`). Así que el punto se pide
+   * aquí, sin el tope: cincuenta metros antes del final de la zona, que en La
+   * Palma es lo de siempre (450).
+   */
+  const TOMA_LARGA_ANTES_DEL_FIN = 50;
   const forzandoLaLarga = () =>
     !!tomaLargaPedida && RECOGIDA_DE_REACTOR && frustradasPorLaToma === 0;
   let yaTeLaDieron = false;
@@ -5726,7 +5729,9 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
   /** Cuánto de pared sin que avance el reloj del juego se tolera, ms. */
   const RELOJ_PARADO = 60 * 1000;
   /**
-   * Cuánto se tolera en tierra sin moverse ni cambiar de fase, s de juego.
+   * Cuánto se tolera en tierra sin moverse ni cambiar de fase, s a tiempo
+   * real: los de juego, con la voz contada a su ritmo de pared (ver el
+   * atasco, más abajo).
    *
    * Cinco minutos: la espera legítima más larga en tierra es la roja, que sin
    * nadie delante tiene ciento setenta segundos —ver «ninguna roja dura más
@@ -5752,6 +5757,9 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
   let atascadoEn = null;
   let relojVivo = { pared: paredEmpezo, juego: o.reloj() };
   let quietoDesde = null;
+  /** Lo que de esa quietud fue con la boca hablando, s de juego y de pared, y la última muestra. Ver `ATASCADO`. */
+  let quietoVoz = { juego: 0, pared: 0 };
+  let quietoMuestra = null;
 
   /** La última altura a la que el piloto creía que tenía que ir, m. */
   let ultimoAltoQueToca = null;
@@ -5880,21 +5888,47 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
     t = ahora - empezo;
     const s = o.estado();
     const fase = o.fase();
-    // Ver `ATASCADO`: en tierra, quieto y en la misma fase.
+    /*
+     * Ver `ATASCADO`: en tierra, quieto y en la misma fase.
+     *
+     * **Y con la voz a su ritmo, como la roja** (ver `rojaVozJuego`): mientras
+     * suena una frase el juego sigue a la velocidad del banco, y la frase dura
+     * lo que dura en la pared; la torre, que habla de una en una, se queda
+     * callada en juego ocho veces más de lo que se quedaría a tiempo real. En
+     * la fila de La Palma (tramo de la tanda 35), 510 s de juego en la roja con
+     * 340 de voz que fueron 42 de pared: 212 s a tiempo real, de 380 que se
+     * permiten, y el banco cortó el vuelo por atascado.
+     */
+    const paredAhora = performance.now() / 1000;
     if (
       !s.onGround ||
       etapa === "apagar" ||
       !quietoDesde ||
       quietoDesde.fase !== fase ||
       Math.hypot(s.position.x - quietoDesde.x, s.position.z - quietoDesde.z) > 2
-    )
+    ) {
       quietoDesde = { t, x: s.position.x, z: s.position.z, fase };
-    else if (t - quietoDesde.t > atascadoCon()) {
-      seQuedoSinPared = true;
-      porQueSeCorto = "atascado";
-      atascadoEn = { fase, etapa, segundos: Math.round(t - quietoDesde.t), t: Math.round(t) };
-      break;
+      quietoVoz = { juego: 0, pared: 0 };
+    } else {
+      if (quietoMuestra && o.bocaAhora?.()?.ocupada) {
+        quietoVoz.juego += Math.max(0, t - quietoMuestra.t);
+        quietoVoz.pared += Math.max(0, paredAhora - quietoMuestra.pared);
+      }
+      const aUnoPorUno = t - quietoDesde.t - quietoVoz.juego + quietoVoz.pared;
+      if (aUnoPorUno > atascadoCon()) {
+        seQuedoSinPared = true;
+        porQueSeCorto = "atascado";
+        atascadoEn = {
+          fase,
+          etapa,
+          segundos: Math.round(t - quietoDesde.t),
+          aUnoPorUno: Math.round(aUnoPorUno),
+          t: Math.round(t),
+        };
+        break;
+      }
     }
+    quietoMuestra = { t, pared: paredAhora };
     if (rutaPedida && t - muestraDeRuta >= 1) {
       muestraDeRuta = t;
       await apuntarLaRuta(s, fase, t);
@@ -8491,7 +8525,7 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
        */
       const puntoDeToma =
         Math.min(250, (r.length - (r.desplazado ?? 0)) * 0.2) +
-        (forzandoLaLarga() ? masAllaEnLaLarga() : 0);
+        (forzandoLaLarga() ? TOMA_LARGA_DE_MAS : 0);
       /*
        * **Y lo que va por la senda son las ruedas, no el centro del avión.**
        * La altura que se pedía era la del origen del modelo, que en el JAZ 120
@@ -10650,7 +10684,8 @@ const atascado = vuelo.porQueSeCorto === "atascado" ? vuelo.atascadoEn : null;
 const relojParado = seQuedoSinPared && !atascado;
 if (atascado) {
   console.log(
-    `\n  ⏱  el vuelo se atascó: ${atascado.segundos} s en tierra sin moverse ni cambiar de fase,` +
+    `\n  ⏱  el vuelo se atascó: ${atascado.segundos} s en tierra sin moverse ni cambiar de fase` +
+      `${atascado.aUnoPorUno !== undefined ? ` (${atascado.aUnoPorUno} s a tiempo real, con la voz a su ritmo)` : ""},` +
       ` en la fase «${atascado.fase}» (etapa «${atascado.etapa}»), a los ${atascado.t} s.\n` +
       `     Lo que depende de haber volado no se juzga en esta pasada.\n`,
   );
@@ -10687,7 +10722,10 @@ comprobar(
   "un vuelo entero se puede completar sin ayuda de nadie",
   vuelo.etapa === "apagar",
   `acabó en «${vuelo.etapa}» a los ${vuelo.segundos.toFixed(0)} s${
-    atascado ? ` · atascado ${atascado.segundos} s en «${atascado.fase}» sin moverse` : ""
+    atascado
+      ? ` · atascado ${atascado.segundos} s en «${atascado.fase}» sin moverse` +
+        (atascado.aUnoPorUno !== undefined ? ` (${atascado.aUnoPorUno} s a tiempo real)` : "")
+      : ""
   }${
     vuelo.percance ? ` · percance: ${vuelo.percance}` : ""
   }${
