@@ -1803,7 +1803,8 @@ export const APRETON_MAXIMO = 4;
  * inercia de cabeceo, `½ρ₀·V²·S·c·Cmδe / Iyy`.
  *
  * Es lo que le cuesta a una mano mover ese morro. La avioneta da 6, el
- * bimotor 3,5 y el E170 2,6; el 787 da 0,84 y el 747, 0,51: un morro doce
+ * bimotor 3,5, el E170 0,86 —2,6 con la inercia de cabeceo que tenía, un
+ * tercio de la de su clase (H118)—, el 787 0,84 y el 747, 0,51: un morro doce
  * veces más pesado de girar que el de la avioneta con todo el timón, que es
  * lo que pesan cuatro motores y setenta metros de fuselaje.
  */
