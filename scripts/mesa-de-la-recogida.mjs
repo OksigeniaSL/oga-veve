@@ -440,6 +440,8 @@ export function vuelaLaFinal(p) {
         el: mandos.elevator,
         pedida,
         al: s.alpha / GRADO,
+        // Y a qué ángulo suena el avisador con lo que lleva (H117).
+        aviso: s.stallWarningAlpha / GRADO,
         cab: pitchAngleOf(s.orientation) / GRADO,
         n: s.loadFactor,
         ry: sopla.y,
