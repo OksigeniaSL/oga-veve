@@ -35,7 +35,8 @@ const POR_LA_CALLE: SinPintar = { ...QUEDA, conLetra: true };
 
 const TABLA: Record<Fase, SinPintar> = {
   estacionado: LLAVE,
-  arrancando: DE_PASO,
+  // Se queda hasta que se echa a andar: la fase es motor en marcha y quieto, no lo que tarda en coger vueltas.
+  arrancando: QUEDA,
   rodando: POR_LA_CALLE,
   esperando: { ...QUEDA, tecla: "brakes", teclaDelRotulo: "brakes" },
   autorizado: QUEDA,
