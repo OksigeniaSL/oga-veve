@@ -12097,8 +12097,15 @@ Gran Canaria, que es lo mismo que dice la tabla. No se toca `src/`: no se ha cor
 
 ### Volado
 
-No se ha volado. La ronda de la tanda 36 tenía el navegador ocupado, y el banco que se iba a probar no cambia: lo que
-volaría `tenerife-norte taguato 1 jaz-120` es el piloto de cec894f7.
+`verificar-vuelo-entero.mjs tenerife-norte taguato 1 jaz-120` sobre 75a40ddd —el piloto de cec894f7, que esto no
+cambia—, el 29-11-2026, reloj ×1, en el puerto 5694:
+
+| Masa al tocar (salió con) | Vref | Recoge desde | Toca | Caída | Gafas | Comprobaciones |
+|---|---|---|---|---|---|---|
+| 252,86 t (254,61) | 141,2 kt | 11 m, 66 m pasado el umbral, bajando 3,3 m/s a 144 kt | 549 m (zona, 600), a 2,6 m del eje, a 142,8 kt | 0,69 m/s | sí | 64 de 64 |
+
+Sin irse al aire y sin un solo «stall». En la puerta de 500 pies, a 147 kt, bajando 4,5 m/s y a 19,4 m del eje. Una
+tirada no es una cifra: la de la mesa, con esa masa, es cien duras de novecientas.
 
 ### Lo que queda
 
