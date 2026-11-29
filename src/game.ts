@@ -5209,6 +5209,7 @@ export class Game {
       haciaUnCampo: mira && apuntaAUnCampo({ x: p.x, z: p.z, rumbo: s.heading }, campos),
       // Solo se mira el mar cuando puede importar: es una muestra del relieve.
       sobreElMar,
+      velocidad: s.airspeed,
     });
     /*
      * Con lo que lo hizo saltar, para que el banco diga cuál de las tres cosas
