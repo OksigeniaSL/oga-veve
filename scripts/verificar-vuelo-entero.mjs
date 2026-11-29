@@ -887,7 +887,7 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
    */
   const ADELANTO_DEL_QUE_LLEGA = 80;
   const llegaAlEsperar = llegaPedido
-    ? { quien: null, traido: null, faltaban: null, alLlegar: null, intentos: 0 }
+    ? { quien: null, traido: null, faltaban: null, alLlegar: null, intentos: 0, esperado: 0 }
     : null;
   /*
    * **Y con `OGA_FILA_DE_SALIDA=1`, uno de la frecuencia sale a rodar ya**,
@@ -7763,6 +7763,23 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
       const quiere = o.rodaje() ?? 9;
       c.throttle = porElSuelo(s) < quiere ? 0.6 : 0;
       c.brakes = porElSuelo(s) > quiere + 2 ? 1 : 0;
+      /*
+       * **Y si el rodaje es más corto que lo que tarda el que llega, se espera
+       * la diferencia antes de seguir**, con el freno puesto. En Pettirossi la
+       * ida son 52 s y él tarda 80 de su viento en cola a la final: en la
+       * ronda de la tanda 36 se llegó a la raya con él todavía sin girar a la
+       * base, la torre dejó salir antes que él, que es lo que toca, y no hubo
+       * condicional que mirar. Ver `ADELANTO_DEL_QUE_LLEGA`.
+       */
+      if (
+        llegaAlEsperar?.quien &&
+        llegaAlEsperar.faltaban < ADELANTO_DEL_QUE_LLEGA &&
+        t - llegaAlEsperar.traido < ADELANTO_DEL_QUE_LLEGA - llegaAlEsperar.faltaban
+      ) {
+        llegaAlEsperar.esperado = Math.round(t - llegaAlEsperar.traido);
+        c.throttle = 0;
+        c.brakes = 1;
+      }
       c.aileron = timon(s, ruta);
       if (tiempoDeRodajeIda - (trazaIda.at(-1)?.t ?? -9) >= 2)
         trazaIda.push({
@@ -11488,7 +11505,7 @@ if (LLEGA_AL_ESPERAR) {
     !!l.quien && (vuelo.condicionales ?? []).some((c) => c.quien === l.quien),
     [
       l.quien
-        ? `${l.quien}, traído a los ${l.traido} s con ${l.faltaban} s de rodaje por delante`
+        ? `${l.quien}, traído a los ${l.traido} s con ${l.faltaban} s de rodaje por delante${l.esperado ? ` (y ${l.esperado} s de espera antes de seguir)` : ""}`
         : `no se pudo traer a nadie (${l.intentos ?? 0} intento(s))`,
       a
         ? `al llegar a la raya (${a.t} s, ${a.fase}): ${a.alUmbral === null ? "todavía sin girar a la base" : `${a.alUmbral} s al umbral${a.enFinal ? ", en final" : ""}`}, esperando por ${a.porQue ?? "nadie"}`
