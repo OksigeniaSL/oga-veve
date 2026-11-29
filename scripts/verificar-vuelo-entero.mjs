@@ -7207,22 +7207,33 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
         `${t.toFixed(0)}s ${etapa}/${fase} ${s.airspeed.toFixed(0)}m/s gas ${c.throttle.toFixed(1)} ${alto(s).toFixed(0)}m ${s.onGround ? "tierra" : "aire"} ${s.onRunway ? "enPista" : "fuera"} ${desvio(s).toFixed(0)}m umbral ${alUmbral(s).toFixed(0)}m coche ${alCocheAhora < 0 ? "—" : `${alCocheAhora.toFixed(0)}/${ladoDelCoche.toFixed(0)}`} v${aDonde} suelo ${s.heightAboveGround.toFixed(0)}m en ${s.position.x.toFixed(0)},${s.position.z.toFixed(0)} ${tarjeta.dibujo || "—"}`,
       );
     }
-    // Lo que tapa los sellos, a la velocidad a la que se celebran. Ver `tapaSellos`.
-    if (toco > 0 && i % 5 === 0 && s.onGround && s.groundSpeed < 15) {
-      const dtTapa = tapaSellos.t === null ? 0 : t - tapaSellos.t;
-      tapaSellos.t = t;
-      if ((o.sellos?.()?.porCelebrar ?? []).length) {
-        const b = o.bocaAhora?.();
-        const voz = b?.ocupada ? b.ultima || "?" : b?.espera?.length ? `en cola ${b.espera[0]}` : "";
-        const tar = tarjeta && tarjeta.prioridad > 0 && tarjeta.queda > 0 ? tarjeta.dibujo || "?" : "";
-        tapaSellos.despacio += dtTapa;
-        if (voz) tapaSellos.voz[voz] = (tapaSellos.voz[voz] ?? 0) + dtTapa;
-        if (tar) tapaSellos.tarjeta[tar] = (tapaSellos.tarjeta[tar] ?? 0) + dtTapa;
-        if (!voz && !tar) {
-          tapaSellos.libre += dtTapa;
-          tapaSellos.hueco += dtTapa;
-          tapaSellos.huecoMasLargo = Math.max(tapaSellos.huecoMasLargo, tapaSellos.hueco);
-        } else tapaSellos.hueco = 0;
+    /*
+     * Lo que tapa los sellos, a la velocidad a la que se celebran. Ver `tapaSellos`.
+     *
+     * Y el reloj se suelta al dejar de rodar despacio, no en cada paso que no
+     * se muestrea: con el `i % 5` en la misma condición que el `else`, cuatro
+     * pasos de cada cinco lo ponían a cero y cada muestra sumaba cero
+     * segundos. Desde que se puso (tanda 29) no midió nada: en la ronda de la
+     * tanda 35, La Palma con fila apagó con tres sellos por celebrar y la
+     * sonda no dijo qué los tapó.
+     */
+    if (toco > 0 && s.onGround && s.groundSpeed < 15) {
+      if (i % 5 === 0) {
+        const dtTapa = tapaSellos.t === null ? 0 : t - tapaSellos.t;
+        tapaSellos.t = t;
+        if ((o.sellos?.()?.porCelebrar ?? []).length) {
+          const b = o.bocaAhora?.();
+          const voz = b?.ocupada ? b.ultima || "?" : b?.espera?.length ? `en cola ${b.espera[0]}` : "";
+          const tar = tarjeta && tarjeta.prioridad > 0 && tarjeta.queda > 0 ? tarjeta.dibujo || "?" : "";
+          tapaSellos.despacio += dtTapa;
+          if (voz) tapaSellos.voz[voz] = (tapaSellos.voz[voz] ?? 0) + dtTapa;
+          if (tar) tapaSellos.tarjeta[tar] = (tapaSellos.tarjeta[tar] ?? 0) + dtTapa;
+          if (!voz && !tar) {
+            tapaSellos.libre += dtTapa;
+            tapaSellos.hueco += dtTapa;
+            tapaSellos.huecoMasLargo = Math.max(tapaSellos.huecoMasLargo, tapaSellos.hueco);
+          } else tapaSellos.hueco = 0;
+        }
       }
     } else tapaSellos.t = null;
 
