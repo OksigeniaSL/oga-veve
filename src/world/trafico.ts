@@ -1,4 +1,4 @@
-import { giroDelModelo } from "./rumbo";
+import { enEjesDePista, giroDelModelo } from "./rumbo";
 /**
  * El otro avión, **dibujado**.
  *
@@ -2142,6 +2142,14 @@ export interface TuSalida {
   readonly sube: number;
 }
 
+/**
+ * **Lo que tiene que haber pasado por delante de ti el que aterriza**, m a lo
+ * largo de la pista, para que se le cuente pasado (H115): su largo y algo más,
+ * que la condicional es «detrás» de él entero, cola incluida. El reactor más
+ * largo del tráfico mide unos cuarenta metros. Ver `pasoPorDelante`.
+ */
+export const PASADO_POR_DELANTE = 60;
+
 /** Quien no deja darte la pista todavía. Ver `estorbanTuSalida`. */
 export interface QuienEstorbaTuSalida {
   readonly matricula: string;
@@ -2446,6 +2454,16 @@ export interface Trafico {
    * Ver `paso` en `flight/turno-de-pista.ts`.
    */
   ocupanLaPista(): string[];
+  /**
+   * **Si el que aterriza ya ha pasado por delante de ti** (H115): rodando por
+   * la pista —ya tocó— y, a lo largo de ella, por delante del sitio `x`, `z`
+   * con `PASADO_POR_DELANTE` de margen. Desde la cabecera eso es haber tocado;
+   * desde una intersección, ir ya por delante de ella. Es la condición que
+   * pone el Doc 4444 a una autorización condicional: el que la causa es el
+   * primero que pasa por delante del otro. Ver `condicionalDetrasDe` en
+   * `flight/turno-de-pista.ts`.
+   */
+  pasoPorDelante(matricula: string, x: number, z: number): boolean;
   /**
    * **Hacia qué lado te pide la torre la vuelta de espera**: hacia fuera del
    * circuito, que es lo de siempre, o hacia la pista si por fuera pasa alguien.
@@ -6356,6 +6374,15 @@ export function crearTrafico(
       return [...aviones]
         .filter(([, quien]) => encimaDeLaPista(quien))
         .map(([matricula]) => matricula);
+    },
+    pasoPorDelante(matricula, x, z) {
+      const quien = aviones.get(matricula);
+      const c = quien?.caminos;
+      if (!quien || !c || quien.marca.camino !== c.llegada) return false;
+      if (quien.recorrido < c.toca || quien.recorrido >= c.fuera - 0.5) return false;
+      const suyo = enEjesDePista(quien.grupo.position.x, quien.grupo.position.z, runway.x, runway.z, runway.heading);
+      const tuyo = enEjesDePista(x, z, runway.x, runway.z, runway.heading);
+      return suyo.along > tuyo.along + PASADO_POR_DELANTE;
     },
     secuencia() {
       const fila: ReturnType<Trafico["secuencia"]> = [];

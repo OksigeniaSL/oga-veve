@@ -4758,6 +4758,13 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
   let rojaMasLarga = 0;
   let rojaMasLargaDonde = "";
   /**
+   * **Y la condicional detrás del que aterriza** (H115): por quién, cuándo se
+   * dio, cuándo se quedó alineado, cuándo la dejó él y cuándo se empezó a
+   * correr. La roja acaba al darla; lo de después se espera en el eje, con la
+   * lámpara a destellos, y no es una roja. Ver `mirarLaCondicional`.
+   */
+  const condicionales = [];
+  /**
    * **Y lo que dura a reloj de pared lo que se habla mientras tanto.** El
    * banco corre el juego a ×12 y las voces suenan a su paso: la frecuencia
    * espera a que acabe la que suena, y cada segundo de voz se come doce de
@@ -6311,6 +6318,15 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
         }
       }
       if (enElDestino && aterrizaConAfis && o.lamparaEncendida?.()) lamparaEnUnAfis++;
+      // La condicional detrás del que aterriza: ver `condicionales`.
+      {
+        const quien = o.detrasDe?.() ?? null;
+        const u = condicionales.at(-1);
+        if (quien && (!u || u.hasta !== null))
+          condicionales.push({ quien, desde: +t.toFixed(0), alineado: null, hasta: null, corre: null });
+        else if (!quien && u && u.hasta === null) u.hasta = +t.toFixed(0);
+        if (u && u.corre === null && (fase === "despegando" || fase === "comprometido")) u.corre = +t.toFixed(0);
+      }
       if (fase === "esperando") {
         const delante = o.salenAntes?.() ?? [];
         for (const m of delante) fila.porDelante.add(m);
@@ -7649,8 +7665,20 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
         c.throttle = porElSuelo(s) < 8 ? 0.5 : 0;
         c.aileron = s.onRunway ? alRumbo(s, rumboPista) : timon(s, ruta);
         if (s.onRunway && Math.abs(error(rumboPista, s.heading)) < 0.15) {
-          etapa = "despegar";
-          timonDeLaCarrera = 0;
+          /*
+           * **Y alineado detrás del que aterriza, se espera en el eje** (H115):
+           * la condicional da la pista para entrar y alinearse, no para
+           * despegar; la verde fija llega cuando él la deja.
+           */
+          if (o.detrasDe?.()) {
+            c.throttle = 0;
+            c.brakes = 1;
+            const u = condicionales.at(-1);
+            if (u && u.alineado === null) u.alineado = +t.toFixed(0);
+          } else {
+            etapa = "despegar";
+            timonDeLaCarrera = 0;
+          }
         }
       }
       // Los flaps de despegue, ya en la pista: ver `SUBIDA_LIMPIA`.
@@ -9608,6 +9636,7 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
     rojaMasLargaDonde,
     rojaMasLargaJuego,
     rojaMasLargaVoz,
+    condicionales,
     fila: { ...fila, porDelante: [...fila.porDelante] },
     deFrente,
     deFrenteDonde,
@@ -11192,6 +11221,28 @@ comprobar(
     : "no hubo roja") + ` · se permiten ${rojaPermitida} s`,
   "«me tiene esperando por ese avión un buen rato, ¿me dejará salir?»: la roja no se apagaba nunca",
 );
+/*
+ * **Y con la condicional, no se corre antes de que él deje la pista** (H115):
+ * la roja acaba al alinearse detrás del que aterriza, y el despegue espera en
+ * el eje a la verde fija.
+ */
+if (vuelo.condicionales?.length) {
+  console.log(
+    `  la condicional: ${vuelo.condicionales
+      .map(
+        (c) =>
+          `detrás de ${c.quien}, dada a los ${c.desde} s, alineado a los ${c.alineado ?? "—"} s, ` +
+          `libre a los ${c.hasta ?? "—"} s, corriendo a los ${c.corre ?? "—"} s`,
+      )
+      .join(" · ")}`,
+  );
+  comprobar(
+    "y con la condicional no se corre antes de que el que aterriza deje la pista",
+    vuelo.condicionales.every((c) => c.corre === null || (c.hasta !== null && c.corre >= c.hasta)),
+    vuelo.condicionales.map((c) => `${c.quien}: libre a los ${c.hasta ?? "—"} s, corriendo a los ${c.corre ?? "—"} s`).join(" · "),
+    "la condicional da la pista para entrar y alinearse, no para despegar",
+  );
+}
 
 /*
  * **Y en la fila de salida, sale primero el que esperaba antes**, y la

@@ -1470,5 +1470,111 @@
     "{c4}",
     "{c5}",
     "torre.solo.continueApproach"
+  ],
+  "torre.solo.detrasAlinee": [
+    "torre.solo.detrasAlinee"
+  ],
+  "torre.solo.detras": [
+    "torre.solo.detras"
+  ],
+  "torre.solo.behindLineUpAndWait": [
+    "torre.solo.behindLineUpAndWait"
+  ],
+  "torre.solo.behind": [
+    "torre.solo.behind"
+  ],
+  "torre.detras": [
+    "{c1}",
+    "{c2}",
+    "{c3}",
+    "{c4}",
+    "{c5}",
+    "torre.solo.detrasAlinee",
+    "{p1}",
+    "{p2}",
+    "torre.solo.detras"
+  ],
+  "torre.detras.L": [
+    "{c1}",
+    "{c2}",
+    "{c3}",
+    "{c4}",
+    "{c5}",
+    "torre.solo.detrasAlinee",
+    "{p1}",
+    "{p2}",
+    "lado.es.izquierda",
+    "torre.solo.detras"
+  ],
+  "torre.detras.R": [
+    "{c1}",
+    "{c2}",
+    "{c3}",
+    "{c4}",
+    "{c5}",
+    "torre.solo.detrasAlinee",
+    "{p1}",
+    "{p2}",
+    "lado.es.derecha",
+    "torre.solo.detras"
+  ],
+  "torre.detras.C": [
+    "{c1}",
+    "{c2}",
+    "{c3}",
+    "{c4}",
+    "{c5}",
+    "torre.solo.detrasAlinee",
+    "{p1}",
+    "{p2}",
+    "lado.es.central",
+    "torre.solo.detras"
+  ],
+  "torre.lineUpBehind": [
+    "{c1}",
+    "{c2}",
+    "{c3}",
+    "{c4}",
+    "{c5}",
+    "torre.solo.behindLineUpAndWait",
+    "{r1}",
+    "{r2}",
+    "torre.solo.behind"
+  ],
+  "torre.lineUpBehind.L": [
+    "{c1}",
+    "{c2}",
+    "{c3}",
+    "{c4}",
+    "{c5}",
+    "torre.solo.behindLineUpAndWait",
+    "{r1}",
+    "{r2}",
+    "lado.left",
+    "torre.solo.behind"
+  ],
+  "torre.lineUpBehind.R": [
+    "{c1}",
+    "{c2}",
+    "{c3}",
+    "{c4}",
+    "{c5}",
+    "torre.solo.behindLineUpAndWait",
+    "{r1}",
+    "{r2}",
+    "lado.right",
+    "torre.solo.behind"
+  ],
+  "torre.lineUpBehind.C": [
+    "{c1}",
+    "{c2}",
+    "{c3}",
+    "{c4}",
+    "{c5}",
+    "torre.solo.behindLineUpAndWait",
+    "{r1}",
+    "{r2}",
+    "lado.center",
+    "torre.solo.behind"
   ]
 }

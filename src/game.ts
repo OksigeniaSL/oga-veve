@@ -81,6 +81,7 @@ import {
   esTuPermisoDeAterrizar,
   NOMBRA_LA_PISTA,
   PISTA_DETRAS,
+  CONDICION_REPETIDA,
   PISTA_EN_MEDIO,
   PISTA_EN_USO_DELANTE,
   respondeAUnaEmergencia,
@@ -1642,6 +1643,7 @@ import {
   LOCALE_NAMES,
   cycleLocale,
   getLocale,
+  hayTextoEnEsteIdioma,
   hayTexto,
   t,
   type TranslationKey,
@@ -7007,6 +7009,8 @@ export class Game {
       return p.y - this.cotaDePistaEn(this.elCampo(), p.x, p.z);
     },
     enTierra: () => this.flight.state.onGround,
+    // Para la condicional: ver `condicionalDetrasDe` en `flight/turno-de-pista.ts`.
+    tuSitio: () => this.flight.state.position,
     // La de la ficha: ver `categoriaDeEstela` en `flight/estela.ts`.
     miEstela: () => categoriaDeEstela(this.aircraft.mass),
     decirAOtro: (dice) => this.decirleAOtro(dice),
@@ -13856,6 +13860,11 @@ export class Game {
     return this.turno.porQueEsperasDe;
   }
 
+  /** Detrás de quién te dejó alinearte la torre, para el banco. Ver `mirarLaCondicional`. */
+  get detrasDeParaBanco(): string | null {
+    return this.turno.esperasDetrasDe;
+  }
+
   /**
    * **Para el banco: que uno de la frecuencia salga ya a rodar**, y ver la
    * fila de salida sin esperar a que el sorteo la dé. Ver `sacarARodar`.
@@ -14007,9 +14016,12 @@ export class Game {
     // `PISTA_DETRAS`.
     // Y las de un AFIS, con la pista donde la pone quien informa: «runway
     // zero two free», «runway in use zero two, no reported traffic».
+    const repite = CONDICION_REPETIDA[base];
     const texto = !pista
       ? `${antes}, ${dice}`
-      : PISTA_DETRAS.has(base)
+      : repite
+        ? `${antes}, ${dice} runway ${pista.dicho}, ${repite}`
+        : PISTA_DETRAS.has(base)
         ? `${antes}, ${dice} ${pista.dicho}`
         : PISTA_EN_MEDIO.has(base)
           ? `${antes}, runway ${pista.dicho} ${dice}`
@@ -14306,6 +14318,8 @@ export class Game {
       this.vecesDelPorque.clear();
       this.porQuePendiente = null;
       this.filaPedida = null;
+      // Y los de quien entra detrás del que aterriza, la condicional (H115).
+      if (this.turno.esperasDetrasDe !== null && !afis) return this.decirLaCondicional(pistaEs);
       const regreso = comoSeDiceAqui(
         "torre.regreso",
         hablaDe(this.elCampo().escenario.aerodrome?.id),
@@ -14538,6 +14552,38 @@ export class Game {
       if (dicha && porQueDe) this.yaContadoAlSalir(porQueDe);
     }
     return !!clave;
+  }
+
+  /**
+   * **La condicional, detrás del que aterriza** (H115): los destellos verdes
+   * con su frase en castellano —«detrás del tránsito que aterriza, alinee y
+   * espere pista dos cero, detrás»; en Canarias, «alinee y mantenga», como lo
+   * dice el RD 1180/2018— en los cuatro peldaños, y de Taguató para arriba,
+   * detrás, la fraseología, «behind the landing traffic, line up and wait
+   * runway two zero, behind». Con las mismas reglas que la lámpara de siempre:
+   * en `mando`, retirada al cambiar de color y solo con su grabación. Ver
+   * `condicionalDetrasDe` en `flight/turno-de-pista.ts` y `torre.lineUpBehind`
+   * en `audio/torre.ts`.
+   */
+  private decirLaCondicional(pistaEs: ReturnType<typeof pistaEnCastellano>): boolean {
+    const habla = hablaDe(this.elCampo().escenario.aerodrome?.id);
+    const base = comoSeDiceAqui("torre.detras", habla) as TranslationKey;
+    const suya = `${base}${pistaEs?.sufijo ?? ""}`;
+    const conQue = { ...rellenoDe(this.miIndicativo), ...(pistaEs?.relleno ?? {}) };
+    if (!this.instructor.vozDe(suya, conQue)) {
+      this.apuntarCanto(`${suya}: sin grabar, no se pide`);
+      return false;
+    }
+    this.torre.decir(
+      t(base, { indicativo: this.miIndicativo.dicho, pista: this.laPista(pistaEs, "dicho") }),
+      suya,
+      "mando",
+      conQue,
+    );
+    this.nombrar("torre.lineUpBehind", this.turno.esperasDetrasDe);
+    if (this.tier.instruments === "numeric" || this.tier.instruments === "full")
+      this.porRadioClave("torre.lineUpBehind", "mando");
+    return true;
   }
 
   /**
@@ -31389,7 +31435,17 @@ export class Game {
    */
   private decirElGasSuelto(vista: Vista): void {
     const conduce = anticipacionDeRodaje(this.tier.assists.taxiAssist) >= 1;
-    if (conduce && vista.fase === "alineando" && vista.mirandoLaPista) {
+    /*
+     * Y alineado detrás del que aterriza, todavía no (H115): se espera en el
+     * eje a la verde fija, que llega cuando él deja la pista. Ver
+     * `mirarLaCondicional` en `flight/turno-de-pista.ts`.
+     */
+    if (
+      conduce &&
+      vista.fase === "alineando" &&
+      vista.mirandoLaPista &&
+      this.turno.esperasDetrasDe === null
+    ) {
       if (this.gasSueltoDicho) return;
       this.gasSueltoDicho = true;
       /*
@@ -32239,7 +32295,28 @@ export class Game {
      * antes del paso, con la frecuencia como está ahora. Ver `pistaDeOtros`
      * en `flight/turno-de-pista.ts`.
      */
-    this.plan.pistaDeOtros = this.turno.pistaDeOtros;
+    /*
+     * **Y detrás del que aterriza, la condicional** (H115): pasado por delante
+     * de tu punto de espera, la torre te deja entrar y alinearte detrás de él,
+     * y la roja ya no te sujeta; el despegue espera a que la deje. Ver
+     * `mirarLaCondicional` en `flight/turno-de-pista.ts`.
+     */
+    /*
+     * **Y solo con su frase en el idioma de quien juega.** El guaraní no la
+     * tiene, y en guaraní se queda lo de siempre: la roja hasta que la pista
+     * está libre, y la verde con su frase. **Ni con un remonte por delante**:
+     * entrar a rodar la pista hacia atrás con el que aterriza en ella no es la
+     * condicional de la norma.
+     */
+    this.turno.mirarLaCondicional(
+      faseDeAntes,
+      () =>
+        hayTextoEnEsteIdioma("torre.detras") &&
+        this.plan?.comoSeSaldraDesdeAqui()?.desde !== "remonte",
+    );
+    const detras = this.turno.esperasDetrasDe !== null;
+    this.plan.pistaDeOtros = this.turno.pistaDeOtros && !detras;
+    this.plan.detrasDelQueAterriza = detras;
     // Y lo que dice que uno se va al aire de verdad: ver `Vuelo.trasIrse`.
     this.plan.paraIrse = {
       gas: this.input.controls.throttle,
@@ -32458,7 +32535,12 @@ export class Game {
     if (!laLlevaSinRadio && !this.laTorreMandaEnLaLuz) {
       this.luzDeTorre(
         enTierraEsperando
-          ? luzDeLaSalida(vista.fase, vista.luzVerde, this.plan.dondeSeGira !== null)
+          ? luzDeLaSalida(
+              vista.fase,
+              vista.luzVerde,
+              this.plan.dondeSeGira !== null,
+              this.turno.esperasDetrasDe !== null,
+            )
           : null,
       );
     }

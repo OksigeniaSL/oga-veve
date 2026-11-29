@@ -109,6 +109,12 @@ export interface DibujoDelTurno {
    * `world/trafico.ts`.
    */
   quienDejaLaPistaPorSuRaya?(matricula: string): string | null;
+  /**
+   * **Si el que aterriza ya ha pasado por delante de tu sitio** (H115). Sin
+   * esto, no: sin saberlo no hay condicional. Ver `pasoPorDelante` en
+   * `world/trafico.ts` y `condicionalDetrasDe`.
+   */
+  pasoPorDelante?(matricula: string, x: number, z: number): boolean;
   /** Y quién le tapa la salida al que va a llegar. Ver `quienTapaSuSalida`. */
   quienTapaSuSalida?(matricula: string): string | null;
   /**
@@ -168,6 +174,12 @@ export interface AlrededorDelTurno {
   miEstela?(): CategoriaDeEstela;
   /** Tu altura sobre la pista, m. */
   alto(): number;
+  /**
+   * **Dónde estás, en el plano**, m: lo que mira la torre para saber si el que
+   * aterriza ya te ha pasado por delante. Sin esto no se sabe, y no hay
+   * condicional. Ver `condicionalDetrasDe`.
+   */
+  tuSitio?(): { readonly x: number; readonly z: number } | null;
   /**
    * Si estás en el suelo. Sin esto, se mira la altura: a menos de un metro.
    * Ver `mirarTuSalida` y `retenidos`.
@@ -395,6 +407,22 @@ export const RETENCION_SIN_RADIO = 1200;
  */
 export const LO_QUE_SUELTA_COMO_MUCHO = 30;
 
+/**
+ * **Las piezas de la roja que son el que aterriza y nada más** (H115): él con
+ * su permiso en la frecuencia, él encima de la pista en el dibujo, y su «pista
+ * libre» por sonar. Con cualquier otra —la fila, una estela, otro que llega, la
+ * calle única— hay alguien más con la pista antes que tú, y no hay
+ * condicional. Ver `condicionalDetrasDe`.
+ */
+const SOLO_EL_QUE_ATERRIZA: ReadonlySet<string> = new Set(["frecuencia", "dibujo", "pista libre por sonar"]);
+
+/**
+ * Las fases en las que se espera detrás del que aterriza con la condicional
+ * dada: en la doble raya hasta que la pista es tuya, y entrando y alineado
+ * hasta que él la deja. Ver `mirarLaCondicional`.
+ */
+const DETRAS_DEL_QUE_ATERRIZA: ReadonlySet<string> = new Set(["esperando", "autorizado", "alineando"]);
+
 /** Las llamadas con las que uno que llega entra en la frecuencia. */
 const ENTRA_A_ATERRIZAR: ReadonlySet<string> = new Set(["otro.enCola", "otro.final"]);
 
@@ -503,6 +531,13 @@ export class TurnoDePista {
 
   /** Si en el paso anterior se estaba en final. Ver `paso`. */
   private enFinal = false;
+
+  /**
+   * **Detrás de quién te ha dejado alinearte la torre** (H115): la matrícula
+   * del que aterriza, desde que la condicional se da hasta que deja la pista.
+   * Ver `mirarLaCondicional`.
+   */
+  private detrasDe: string | null = null;
 
   /**
    * La orden que le quita la pista a otro, **mientras espera turno en la
@@ -961,6 +996,98 @@ export class TurnoDePista {
     return null;
   }
 
+  /**
+   * **Detrás de quién puede la torre dejarte alinear ya** (H115): la
+   * matrícula del que aterriza, o `null`.
+   *
+   * La roja más larga de Pettirossi con el JAZ 20 era ésta: saliendo por una
+   * intersección, uno a cinco kilómetros y medio que viene a aterrizar no
+   * deja salir —hay que pasar el final de la pista antes de que él cruce su
+   * umbral (Doc 4444, 7.10.1)—, y la torre retiene, que está bien. Pero
+   * después él toca, pasa por delante de tu intersección y rueda uno o dos
+   * kilómetros frenando suave, y te dejaba en la roja otro minuto y medio,
+   * hasta que dejaba la pista: 177 s, dos veces, en las rondas de las tandas
+   * 29 y 35. Lo que hace una torre en cuanto ha pasado por delante es la
+   * autorización condicional: «behind the landing traffic, line up and wait,
+   * behind», y el despegue cuando la deja.
+   *
+   * Y con sus condiciones, que son las del Doc 4444 (capítulo 12, las
+   * autorizaciones condicionales): una sola condición y de un solo
+   * movimiento, el primero que pasa por delante de ti; con él visto por la
+   * torre y por quien vuela, y por radio, que es como se colaciona (DINAC
+   * R11, 3.7.3.1.1). Así que solo si:
+   *
+   * - hay torre que hable contigo —un AFIS no hace esperar a nadie en el eje—
+   *   y te queda radio;
+   * - esperas por uno que aterriza, y **toda la roja es él**: en la frecuencia
+   *   y encima de la pista no hay nadie más, ni fila, ni estela, ni otro que
+   *   llega, ni la calle única ocupada;
+   * - **nadie más vuela la final**: un segundo en final corta tiene la pista
+   *   antes que tú;
+   * - y **ya ha pasado por delante de tu punto de espera**: desde una
+   *   intersección, rodando por delante de ella; desde la cabecera, ya en el
+   *   suelo. Ver `pasoPorDelante` en `world/trafico.ts`.
+   */
+  get condicionalDetrasDe(): string | null {
+    if (!this.conTorre || this.de.afis?.() || this.de.sinRadio?.()) return null;
+    const trafico = this.de.trafico();
+    const donde = this.de.tuSitio?.();
+    if (!trafico?.pasoPorDelante || !donde) return null;
+    const por = this.porQueEsperasDe;
+    const m = por?.porque === "aterriza" ? por.matricula : null;
+    if (!m) return null;
+    if (this.de.radio.ocupanLaPista.some((o) => o.matricula !== m)) return null;
+    if ((trafico.ocupanLaPista?.() ?? []).some((otro) => otro !== m)) return null;
+    if (this.piezasDeLaPistaDeOtros.some((p) => !SOLO_EL_QUE_ATERRIZA.has(p))) return null;
+    for (const otro of this.de.radio.matriculas)
+      if (otro !== m && trafico.enFinal(otro) !== null) return null;
+    return trafico.pasoPorDelante(m, donde.x, donde.z) ? m : null;
+  }
+
+  /**
+   * **Detrás de quién esperas con la condicional dada**, o `null`. Mientras
+   * tanto la pista te la han dado para entrar y alinearte, y no para
+   * despegar: la lámpara destella y el despegue espera a que él la deje. Ver
+   * `luzDeLaSalida` y `Vuelo.detrasDe`.
+   */
+  get esperasDetrasDe(): string | null {
+    return this.detrasDe;
+  }
+
+  /**
+   * **La condicional, en cada paso, antes del de tu vuelo** (H115). En la
+   * doble raya se mira entera cada vez —si llega otro a la final antes de que
+   * la pista sea tuya, ya no vale—; dada, se queda hasta que el que aterriza
+   * deja la pista, en la frecuencia y en el dibujo, y su «pista libre» ha
+   * sonado. O hasta que ya no estés saliendo. Ver `condicionalDetrasDe`.
+   */
+  mirarLaCondicional(
+    fase: string,
+    /**
+     * Y si quien pregunta puede darla: con su frase en el idioma de quien
+     * juega, y sin un remonte por delante. Solo se pregunta si toca. Ver
+     * `avanzarPlan` en `game.ts`.
+     */
+    puede: () => boolean = () => true,
+  ): void {
+    if (!DETRAS_DEL_QUE_ATERRIZA.has(fase)) {
+      this.detrasDe = null;
+      return;
+    }
+    if (fase === "esperando") {
+      const m = this.condicionalDetrasDe;
+      this.detrasDe = m && puede() ? m : null;
+      return;
+    }
+    const m = this.detrasDe;
+    if (!m) return;
+    const sigue =
+      this.de.radio.ocupanLaPista.some((o) => o.matricula === m) ||
+      (this.de.trafico()?.ocupanLaPista?.() ?? []).includes(m) ||
+      this.de.boca.esperaAlguna(sueltaLaPista);
+    if (!sigue) this.detrasDe = null;
+  }
+
   /** Los segundos que te faltan para el umbral, si vuelas la final y te pueden hablar; si no, `null`. */
   private get alUmbralEnFinal(): number | null {
     if (this.de.sinRadio?.()) return null;
@@ -1034,7 +1161,13 @@ export class TurnoDePista {
   esperandoLaPista(fase: string): boolean {
     return (
       (fase === "esperando" && this.de.torre()) ||
-      (fase === "final" && this.numeroDos !== null)
+      (fase === "final" && this.numeroDos !== null) ||
+      /*
+       * **Y alineándote detrás del que aterriza** (H115): lo que se espera es su
+       * «pista libre», y en estas fases la frecuencia calla; sin esto no la
+       * decía nunca y el despegue no llegaba. Ver `mirarLaCondicional`.
+       */
+      (this.detrasDe !== null && DETRAS_DEL_QUE_ATERRIZA.has(fase))
     );
   }
 
@@ -1205,6 +1338,13 @@ export class TurnoDePista {
     this.numeroDos =
       fase === "final" && this.de.torre() ? this.quienVaDelante() : null;
     /*
+     * **Y al que aterriza delante de ti con la condicional, nada** (H115): la
+     * pista te la dan para entrar detrás de él, y sigue siendo suya hasta que
+     * la deja. Mandarle al aire con las ruedas en el suelo no lo hace nadie.
+     * Ver `mirarLaCondicional`.
+     */
+    const respetar = this.numeroDos ?? (fase === "final" ? null : this.detrasDe);
+    /*
      * **Y al de la calle, la salida con la pista libre.** La frecuencia da
      * por suelta la pista en cuanto dice «cleared for take-off», y el que lo
      * recibió todavía la corre su medio minuto largo: eso solo lo sabe el
@@ -1225,7 +1365,7 @@ export class TurnoDePista {
       : this.conCalleUnica
         ? this.losDeLaCalleQueSeVanAntes()
         : this.conTorre && enTuSalida;
-    const dichas = this.de.radio.despejarLaPista(this.numeroDos, laCalle);
+    const dichas = this.de.radio.despejarLaPista(respetar, laCalle);
     const trafico = this.de.trafico();
     for (const dice of dichas)
       trafico?.anuncia(
@@ -1875,6 +2015,7 @@ export class TurnoDePista {
     this.de.boca.retirar(esDeLaFrecuencia);
     this.de.radio.reiniciar(aerodromo);
     this.numeroDos = null;
+    this.detrasDe = null;
     this.despejeSinDecir = null;
     this.aterrizajeSinAutorizar = false;
     this.enFinal = false;

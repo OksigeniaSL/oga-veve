@@ -172,3 +172,7 @@ deviation left of route approved, advise clear of weather
 regreso por pista
 continúe aproximación
 continue approach
+detrás del tráfico que aterriza, alinee y mantenga pista
+detrás
+behind the landing traffic, line up and wait runway
+behind

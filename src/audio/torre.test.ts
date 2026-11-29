@@ -25,7 +25,7 @@ import {
 import { informacionEnPiezas } from "../flight/informacion-de-trafico";
 import fuenteDelJuego from "../game.ts?raw";
 import frases from "../../docs/voces/frases.json";
-import { pistaEnCastellano } from "../flight/matricula";
+import { pistaEnCastellano, pistaEnPiezas } from "../flight/matricula";
 
 describe("lo que dice la torre", () => {
   const grabadas = Object.keys(
@@ -43,6 +43,8 @@ describe("lo que dice la torre", () => {
     "torre.roja",
     // Y los destellos de quien remonta, «regreso por pista» (H41i).
     "torre.regreso",
+    // Y los de quien entra detrás del que aterriza, la condicional (H115). Ver `decirLaCondicional`.
+    "torre.detras",
     // Y «continúe aproximación», que también se pide por su clave (H96). Ver `decirQueSigas`.
     "torre.continue",
     "torre.aterrizar",
@@ -487,6 +489,50 @@ describe("los destellos de quien remonta, grabados", () => {
   it("y la lámpara la pide solo si su toma está en el pack", () => {
     expect(fuenteDelJuego).toMatch(
       /"torre\.regreso",[\s\S]{0,400}if \(!this\.instructor\.vozDe\(suya, conQue\)\)/,
+    );
+  });
+});
+
+/**
+ * **La condicional detrás del que aterriza, grabada** (H115): en castellano,
+ * «detrás del tránsito que aterriza, alinee y espere pista dos cero, detrás»
+ * —«alinee y mantenga» y «tráfico» en Canarias—, y en fraseología «behind the
+ * landing traffic, line up and wait runway two zero, behind», con cada torre y
+ * cada lado. Y el juego no la pide sin su toma.
+ */
+describe("la condicional detrás del que aterriza, grabada", () => {
+  const yo = {
+    c1: "fonetico.zulu",
+    c2: "fonetico.papa",
+    c3: "fonetico.alfa",
+    c4: "fonetico.bravo",
+    c5: "fonetico.charlie",
+  };
+  it("se monta entera en las dos voces, en castellano y en fraseología, con cada lado", () => {
+    const es = { ...yo, ...pistaEnCastellano("20")?.relleno };
+    const en = { ...yo, ...pistaEnPiezas("20")?.relleno };
+    for (const lado of ["", ".L", ".R", ".C"]) {
+      for (const [m, pre] of [
+        [manifiesto, "torre"],
+        [canarias, "torre.canario"],
+      ] as const) {
+        const castellano = recetaDe(m as Manifiesto, `${pre}.detras${lado}`, es);
+        expect(castellano, `${pre}.detras${lado}`).not.toBeNull();
+        expect(castellano!.at(-1), `${pre}.detras${lado}`).toBe(`${pre}.solo.detras`);
+        const radio = recetaDe(m as Manifiesto, `${pre}.lineUpBehind${lado}`, en);
+        expect(radio, `${pre}.lineUpBehind${lado}`).not.toBeNull();
+        expect(radio!.at(-1), `${pre}.lineUpBehind${lado}`).toBe(`${pre}.solo.behind`);
+      }
+    }
+    expect(ESPERAN_SU_TOMA.has("torre.lineUpBehind")).toBe(false);
+    expect(claveDeTorre("behind the landing traffic, line up and wait")).toBe("torre.lineUpBehind");
+    expect(enUnAfis("torre.lineUpBehind"), "un AFIS no la da").toBeNull();
+    expect(NOMBRA_LA_PISTA.has("torre.lineUpBehind")).toBe(true);
+  });
+
+  it("y la lámpara la pide solo si su toma está en el pack", () => {
+    expect(fuenteDelJuego).toMatch(
+      /"torre\.detras",[\s\S]{0,400}if \(!this\.instructor\.vozDe\(suya, conQue\)\)/,
     );
   });
 });

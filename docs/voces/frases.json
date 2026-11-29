@@ -24108,5 +24108,61 @@
     "idioma": "es-PY",
     "texto": "Te hace la seña de cortar: apagá los motores",
     "para": "lo que toca hacer ahora, en vuelo y en tierra: la seña de cortar, en un avión de más de un motor"
+  },
+  {
+    "id": "torre.solo.detrasAlinee",
+    "voz": "torre",
+    "idioma": "es",
+    "texto": "detrás del tránsito que aterriza, alinee y espere pista",
+    "para": "la condicional en el punto de espera: detrás del que aterriza, entrá y alineate, y esperá el despegue; las cifras de la pista van entre medias"
+  },
+  {
+    "id": "torre.solo.detras",
+    "voz": "torre",
+    "idioma": "es",
+    "texto": "detrás",
+    "para": "la condicional en el punto de espera: detrás del que aterriza, entrá y alineate, y esperá el despegue; las cifras de la pista van entre medias"
+  },
+  {
+    "id": "torre.solo.behindLineUpAndWait",
+    "voz": "torre",
+    "idioma": "en",
+    "texto": "behind the landing traffic, line up and wait runway",
+    "para": "la condicional en el punto de espera: detrás del que aterriza, entrá y alineate, y esperá el despegue; las cifras de la pista van entre medias"
+  },
+  {
+    "id": "torre.solo.behind",
+    "voz": "torre",
+    "idioma": "en",
+    "texto": "behind",
+    "para": "la condicional en el punto de espera: detrás del que aterriza, entrá y alineate, y esperá el despegue; las cifras de la pista van entre medias"
+  },
+  {
+    "id": "torre.canario.solo.detrasAlinee",
+    "voz": "torre-canarias",
+    "idioma": "es",
+    "texto": "detrás del tráfico que aterriza, alinee y mantenga pista",
+    "para": "la condicional en el punto de espera: detrás del que aterriza, entrá y alineate, y esperá el despegue; las cifras de la pista van entre medias"
+  },
+  {
+    "id": "torre.canario.solo.detras",
+    "voz": "torre-canarias",
+    "idioma": "es",
+    "texto": "detrás",
+    "para": "la condicional en el punto de espera: detrás del que aterriza, entrá y alineate, y esperá el despegue; las cifras de la pista van entre medias"
+  },
+  {
+    "id": "torre.canario.solo.behindLineUpAndWait",
+    "voz": "torre-canarias",
+    "idioma": "en",
+    "texto": "behind the landing traffic, line up and wait runway",
+    "para": "la condicional en el punto de espera: detrás del que aterriza, entrá y alineate, y esperá el despegue; las cifras de la pista van entre medias"
+  },
+  {
+    "id": "torre.canario.solo.behind",
+    "voz": "torre-canarias",
+    "idioma": "en",
+    "texto": "behind",
+    "para": "la condicional en el punto de espera: detrás del que aterriza, entrá y alineate, y esperá el despegue; las cifras de la pista van entre medias"
   }
 ]
