@@ -11924,3 +11924,190 @@ mientras dura (`o.detrasDe`), y se comprueba aparte que va siempre por delante d
   torre retuvo igual, porque la base llegó enseguida, pero con nada más que retenga podría darte la pista antes.
 - **El permiso de aterrizar a 51 m** a la vuelta de Pettirossi (arriba): no se ha mirado.
 - Lo que H115 dejó escrito del que llega por la base mientras esperas en el eje, sin cambios.
+
+## Enmienda H117 (29-11-2026): la recogida del banco con la masa del día
+
+H114 lo dejó abierto: con la Vref de su peso, los aviones más ligeros que su ficha tocaban más duro en la mesa —el 747
+a 235,7 t, de 25 a 53 duras de trescientas en Los Rodeos—, con dos sospechosos sin trazar: **la ley de recogida del
+banco**, hecha y medida con la masa de la ficha (`loQueTardaLaTrayectoria` lee su masa y su Vref), y **el modelo**,
+que con cualquier masa deja las inercias de la ficha (`ponerMasa`). Y en la ronda de la tanda 35 el 747 del banco
+tocó en Los Rodeos a 3,03 y a 2,02 m/s.
+
+### Los dos sospechosos, con la mesa
+
+`mesa-de-la-recogida.mjs` con la mano del banco, Los Rodeos (040/12, σ_w 1,05), **novecientas finales por caso** y
+las mismas semillas; largas, pasadas de la zona del juego; duras, de más de 2 m/s; buenas, en la zona y a 2 m/s o
+menos. «Empieza», las ruedas al empezar a recoger; «morro», lo que tarda en subir el primer grado; «trayectoria», lo
+que tarda en quitarse la mitad de lo que bajaba; todo mediana. «Aviso», lo más cerca del avisador en las novecientas.
+Las inercias se cambian en la ficha que vuela la mesa (`ficha`), no en el juego. El 747:
+
+| Caso | Vref | Largas | Duras | Buenas | Empieza | Morro | Trayectoria | Aviso |
+|---|---|---|---|---|---|---|---|---|
+| La ficha, 255,8 t | 142,0 kt | 95 | 123 | 695 | 9,58 m | 1,42 s | 2,80 s | −2,94° |
+| Con la que llega, 252,9 t | 141,2 | 103 | 100 | 707 | 9,73 | 1,42 | 2,83 | −3,33° |
+| Con la reserva, 235,7 t | 136,3 | 106 | **154** | 657 | 10,58 | 1,52 | 2,93 | −2,62° |
+| … y lo que tarda su trayectoria, el de hoy (A) | 136,3 | 107 | 156 | 653 | 10,52 | 1,48 | 2,90 | −2,62° |
+| … y las inercias de su combustible (B) | 136,3 | 83 | **131** | 692 | 10,19 | 1,47 | 2,92 | −2,63° |
+| … y las inercias con toda la masa | 136,3 | 72 | 100 | 736 | 9,87 | 1,48 | 2,90 | −1,82° |
+| La reserva a la Vref de la ficha | 142,0 | 117 | 77 | 717 | 9,61 | 1,42 | 2,83 | −4,28° |
+| La ficha a la Vref de la reserva | 136,3 | 93 | 197 | 631 | 10,12 | 1,53 | 2,85 | −2,31° |
+
+**Lo que cambia entre la ficha y el ligero**: empieza un metro más arriba, el morro tarda un 7 % más en subir el
+primer grado, la trayectoria un 5 % más en quitarse la mitad de la bajada —aunque la T de la fórmula *baja*, de 2,33 a
+2,24 s— y el ala sube algo más, a 2,6° del avisador. En las duras, lo mismo y más: empiezan a 11,45 m y el morro tarda
+1,58 s.
+
+**A, la ley del banco, no pesa.** Con la T del día, de las novecientas vuelan igual 530 y, en las demás, tres duras
+dejan de serlo y cinco pasan a serlo. Es lo que da la cuenta: T solo entra en lo que sube la altura de recoger por lo
+que se nota en el asiento, `(1 − n)·g·T`, y un 4 % de T es una décima de metro por segundo. Con la masa con la que
+llega es la de la ficha (2,32 frente a 2,33 s).
+
+**B, las inercias, sí.** A su Vref el ligero lleva un 8 % menos de presión dinámica —la Vref va con la raíz de la
+masa, y la presión con la masa—, y con la misma inercia de cabeceo la misma palanca le da un 8 % menos de
+aceleración al morro. Con las inercias que le tocan por el combustible que no lleva (abajo), de 154 a 131 duras, con
+la ficha en 123; con las inercias con toda la masa, que es lo más que pueden dar, 100.
+
+**Y la velocidad.** La ficha volada a la Vref del ligero, sin quitarle masa, toca 197 veces duro: el mismo peso más
+despacio es menos margen al avisador (−2,31°) y el morro aún más lento. Al ligero con su Vref le pasa lo mismo a
+medias.
+
+El 787 y el JAZ 90 van en el mismo sentido, dentro de lo que la mesa mueve sola (largas / duras, y las buenas):
+
+| Caso | 787 | JAZ 90 | JAZ 90, aviso |
+|---|---|---|---|
+| La ficha (192,8 y 30,0 t) | 45 / 16 (839) | 1 / 16 (883) | +1,34° |
+| Con la que llega (194,2 y 29,48 t) | 44 / 13 (843) | 0 / 14 (886) | +0,94° |
+| Con la reserva (177,7 y 26,5 t) | 33 / 20 (847) | 0 / 26 (874) | +0,57° |
+| … y la T de hoy | 33 / 20 (847) | no la usa: no recoge a la de su manual | |
+| … y las inercias de su combustible | 30 / 19 (851) | 0 / 17 (883) | +0,73° |
+| … y las inercias con toda la masa | 29 / 17 (854) | 0 / 21 (879) | +0,82° |
+| La reserva a la Vref de la ficha | 52 / 11 (837) | 2 / 13 (885) | −2,54° |
+| La ficha a la Vref de la reserva | 35 / 24 (841) | 0 / 62 (838) | +4,57° |
+
+### El modelo: las inercias con el combustible
+
+La CR-2144 (Heffley y Jewell, 1972, p. 212, figura IX-1), de donde salen la masa y las inercias del JAZ 120, da el 747
+con la misma carga —hasta su máximo sin combustible— y dos pesos, con el centro de gravedad en el mismo sitio, al
+25 % de la cuerda. Lo que cambia entre los dos es combustible:
+
+| Condición | W | Ix | Iy | Iz (slug-ft²) |
+|---|---|---|---|---|
+| Aproximación, a su máximo al aterrizar (la ficha) | 564.000 lb, 255,8 t | 13,7·10⁶ | 30,5·10⁶ | 43,1·10⁶ |
+| Nominal, el de despegue menos el 40 % del combustible | 636.600 lb, 288,8 t | 18,2·10⁶ | 33,1·10⁶ | 49,7·10⁶ |
+
+Treinta y tres toneladas de combustible suben la masa un 12,9 % y las inercias un 32,8 % la de alabeo, un 8,5 % la de
+cabeceo y un 15,3 % la de guiñada: por cada 1 % de masa en combustible, **2,55 % de alabeo, 0,66 % de cabeceo y
+1,19 % de guiñada**. Es lo que dice dónde va: en las alas, lejos del eje de alabeo —13,6 m de radio de giro en esas
+cifras, por 8,5 del avión entero—, y en cabeceo a 10,3 m, más cerca del centro de gravedad que el avión (12,7). Ni la
+inercia fija de ahora ni una que vaya con la masa: la de cabeceo se mueve dos tercios de lo proporcional y la de
+alabeo dos veces y media. Lo que dice `ponerMasa` —«el combustible […] va en las alas, a la altura del centro de
+gravedad; lo que se notaría […] es algo más de inercia de alabeo y de guiñada»— es cierto en lo que más se mueve,
+pero no en que el cabeceo se quede quieto: un 5 % a 235,7 t, y es el que manda en la recogida.
+
+**Lo que se propone, y no se hace aquí**, porque toca a cómo vuela todo el mundo y va en un encargo suyo: que
+`ponerMasa` mueva las inercias con el combustible, `I = I_ficha · (1 + c · Δm / m_ficha)`, con esos tres
+coeficientes. Lo que daría, y lo que le hace al morro —la aceleración que da la misma palanca a la Vref del día,
+frente a la ficha, con la inercia de ahora y con la propuesta—:
+
+| Avión | Masa | Alabeo | Cabeceo | Guiñada | Morro, ahora → propuesto |
+|---|---|---|---|---|---|
+| 747 | 252,9 t (con la que llega) | −2,9 % | −0,8 % | −1,4 % | 0,99 → 1,00 |
+| 747 | 235,7 t (con la reserva) | −20,1 % | −5,2 % | −9,4 % | 0,92 → 0,97 |
+| 747 | 333,4 t (a su máximo al despegue, de vuelta) | +77 % | +20 % | +36 % | 1,30 → 1,09 |
+| 787 | 177,7 t (con la reserva) | −19,9 % | −5,2 % | −9,3 % | 0,92 → 0,97 |
+| JAZ 90 | 26,5 t (con la reserva) | −29,8 % | −7,7 % | −13,9 % | 0,88 → 0,96 |
+
+En la mesa, la fila «las inercias de su combustible» de arriba: el 747 a 235,7 t, de 154 a 131 duras y de 106 a 83
+largas; el 787 y el JAZ 90, dentro del ruido. Tres reservas antes de hacerlo:
+
+- **Los coeficientes son los del 747.** Para el 787 y el JAZ 90 no hay aquí dos pesos publicados: con el combustible
+  en el ala es la misma idea, pero es extrapolar.
+- **Es combustible, no carga.** El pasaje y la bodega van a lo largo del fuselaje, con un radio de cabeceo mayor que
+  el del avión entero —en el 747, repartidos por una cabina de unos 57 m, unos 16 m frente a 12,7; cuenta propia, sin
+  fuente—: quitar carga baja la inercia de cabeceo *más* que en proporción. La hoja de carga del juego
+  mueve las dos cosas en `masaDeAhora`, y la CR-2144 solo da la primera. Hay que separar en `ponerMasa` lo que es
+  combustible de lo que es carga, y para la carga hace falta otra fuente.
+- **Las inercias del JAZ 90 parecen cortas.** Su cabeceo, 300.000 kg·m² a 30 t, es un radio de giro de 3,2 m en un
+  avión de 29,9 m; el 747 de la CR-2144 lo tiene a un 18 % del largo, y con esa proporción el E170 andaría por 5,4 m
+  y unos 870.000 kg·m². El combustible de su ala, escalado del 747, giraría a 4,4 m: más lejos que el avión entero,
+  que no puede ser. No se ha mirado de dónde sale su cifra; pide mirarse antes de aplicarle los coeficientes.
+
+### Lo que no se cambia, en el banco
+
+**La ley de recogida con la masa y la Vref del día no se pone: lo medido no lo justifica.** Se probó tal cual
+—`loQueTardaLaTrayectoria` con la masa y la Vref de `o.avion()`, que el banco vuela desde H114— y no cambia nada que
+la mesa distinga de lo que mueve sola. Las mismas semillas, novecientas finales por caso, la ley de ahora → la del
+día; la última columna, las finales que vuelan exactamente igual:
+
+| Caso | Masa | Largas | Duras | Buenas | La peor, m/s | Iguales |
+|---|---|---|---|---|---|---|
+| JAZ 90, La Palma (zona 500) | 29,48 t | 4 → 4 | 60 → 60 | 836 → 836 | 2,80 → 2,80 | 900 |
+| JAZ 90, La Palma (zona 500) | 26,5 t | 7 → 7 | 57 → 57 | 836 → 836 | 2,75 → 2,75 | 900 |
+| JAZ 90, Gran Canaria | 29,48 t | 0 → 0 | 22 → 22 | 878 → 878 | 3,12 → 3,12 | 900 |
+| JAZ 90, Gran Canaria | 26,5 t | 0 → 0 | 33 → 33 | 867 → 867 | 2,79 → 2,79 | 900 |
+| JAZ 90, Los Rodeos | 29,48 t | 0 → 0 | 14 → 14 | 886 → 886 | 2,48 → 2,48 | 900 |
+| JAZ 90, Los Rodeos | 26,5 t | 0 → 0 | 26 → 26 | 874 → 874 | 2,96 → 2,96 | 900 |
+| JAZ 110, La Palma (zona 500) | 194,2 t | 249 → 249 | 23 → 23 | 631 → 631 | 3,00 → 3,00 | 718 |
+| JAZ 110, La Palma (zona 500) | 177,7 t | 248 → 246 | 30 → 27 | 623 → 628 | 2,46 → 2,47 | 516 |
+| JAZ 110, Gran Canaria | 194,2 t | 53 → 53 | 12 → 13 | 835 → 834 | 2,36 → 2,36 | 714 |
+| JAZ 110, Gran Canaria | 177,7 t | 49 → 46 | 21 → 21 | 831 → 834 | 2,56 → 2,60 | 531 |
+| JAZ 110, Los Rodeos | 194,2 t | 44 → 44 | 13 → 13 | 843 → 843 | 3,69 → 3,69 | 720 |
+| JAZ 110, Los Rodeos | 177,7 t | 33 → 33 | 20 → 20 | 847 → 847 | 3,09 → 3,10 | 514 |
+| JAZ 110, Los Rodeos | 254,7 t (su máximo al despegue) | 153 → 157 | 6 → 7 | 741 → 736 | 2,45 → 2,45 | 650 |
+| JAZ 120, La Palma (zona 500) | 252,9 t | 290 → 291 | 83 → 83 | 546 → 545 | 3,00 → 3,00 | 588 |
+| JAZ 120, La Palma (zona 500) | 235,7 t | 295 → 297 | 115 → 121 | 515 → 507 | 4,37 → 4,37 | 519 |
+| JAZ 120, Gran Canaria | 252,9 t | 66 → 66 | 77 → 77 | 758 → 758 | 3,57 → 3,57 | 634 |
+| JAZ 120, Gran Canaria | 235,7 t | 69 → 71 | 110 → 110 | 726 → 724 | 7,04 → 7,04 | 543 |
+| JAZ 120, Los Rodeos | 252,9 t | 103 → 103 | 100 → 101 | 707 → 707 | 3,73 → 3,73 | 668 |
+| JAZ 120, Los Rodeos | 235,7 t | 106 → 107 | 154 → 156 | 657 → 653 | 4,30 → 4,30 | 530 |
+| JAZ 120, Los Rodeos | 333,4 t (su máximo al despegue) | 437 → 434 | 33 → 34 | 443 → 446 | 3,04 → 2,91 | 681 |
+
+El JAZ 90 sale igual final a final porque no recoge a la altura de su manual y la T no entra en su ley. Lo que más se
+mueve es el 747 en La Palma a 235,7 t, seis duras más: de las 381 finales que cambian, ocho pasan a duras y dos dejan
+de serlo, dentro de lo que se mueve una cuenta de novecientas cuando un tercio de las finales cambia de rachas al
+empezar a recoger un fotograma antes o después (H114). Ni al máximo al despegue, con la T un 14 % más larga que la de
+la ficha, se nota. Lo que se lleva el ligero no está en la ley del banco: está en su morro.
+
+La mesa sí cambia: apunta en la traza el ángulo al que suena el avisador con lo que lleva (`aviso`), que es con lo
+que se ha mirado el JAZ 90.
+
+### El JAZ 90 y el avisador
+
+Sin nada que cambie en su ley, queda donde estaba, y más cerca de lo que decía H114 con trescientas: con novecientas
+finales lo pasa **también con la ficha** (+1,34°), con la masa con la que llega (+0,94°) y con la reserva (+0,57°).
+De las nueve finales que se le acercan a menos de medio grado con 26,5 t, en Los Rodeos, las cuatro que lo pasan lo
+pasan con la palanca de −0,13 a 0, con el tope del ángulo en 0,16 con todo fuera: **no tira la mano**. Lo que hay en
+ese instante es una racha vertical hacia arriba de 2,4 a 4,9 m/s —a 57 m/s, de 2,4° a 4,9° de ángulo—, o, en la que
+más lo pasa, el salto de una de −4,6 a +1,2 en segundo y medio; con la carga en 1,2 a 1,45 g y entre 0,4 y 4 m de
+ruedas. Es la racha, no la recogida. Por eso pesa la velocidad: el JAZ 90 ligero volando la Vref de la ficha, siete
+nudos más, se queda a −2,54°, y la ficha a la Vref del ligero llega a +4,57°.
+
+Lo de verdad aquí es la corrección por racha de la velocidad de aproximación, que es para esto, y el banco no la
+lleva: `enElUmbral` es la mitad del viento de cara hasta cinco nudos, sin racha. La cifra de Embraer no se ha leído en
+este encargo, que no entraba.
+
+### Pruebas
+
+`recogida-del-banco.test.mjs`, `la-puerta-del-reactor.test.mjs`, `recogida-del-reactor.test.mjs` y
+`la-toma-que-se-deja-volando.test.mjs`, que copian el piloto como texto: 47 de 47 con la ley del día puesta, y con el
+banco de vuelta como estaba, 47 de 47 otra vez (sobre 75a40ddd). Se escribieron tres pruebas para la ley del día —la
+T con la raíz de la masa, el banco pidiéndola así y una mesa de cien finales que la viera mover el arranque de la
+recogida— y se quitaron con ella; la de la mesa no veía a cien finales ningún arranque distinto en el 747 a 252,9 t en
+Gran Canaria, que es lo mismo que dice la tabla. No se toca `src/`: no se ha corrido el vitest entero.
+
+### Volado
+
+No se ha volado. La ronda de la tanda 36 tenía el navegador ocupado, y el banco que se iba a probar no cambia: lo que
+volaría `tenerife-norte taguato 1 jaz-120` es el piloto de cec894f7.
+
+### Lo que queda
+
+- **Las inercias con el combustible en `ponerMasa`**, con los números de arriba y sus tres reservas: es lo que se
+  lleva las duras del ligero. Va en un encargo suyo.
+- **Las del JAZ 90**, que parecen un tercio de lo que le tocaría por su tamaño.
+- **La corrección por racha en la final del banco**, que es lo que tiene el JAZ 90 al avisador.
+- **El 747 de Gran Canaria a 235,7 t toca una vez a 7,04 m/s** en las novecientas, con la ley de ahora y con la del
+  día: no se ha mirado.
+- **Las duras del 747 en Los Rodeos con la masa con la que llega**: cien de novecientas, la peor a 3,73 m/s, como
+  dijo H114. En la ronda de la tanda 35 tocó a 3,03 y 2,02; el encargo apuntaba a dónde empezaba a recoger (9,7 m
+  frente a 12,2), y la mesa no lo separa de lo que hace la racha en el primer medio segundo (H113).
