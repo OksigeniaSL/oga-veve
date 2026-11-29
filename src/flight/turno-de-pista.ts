@@ -114,7 +114,7 @@ export interface DibujoDelTurno {
    * esto, no: sin saberlo no hay condicional. Ver `pasoPorDelante` en
    * `world/trafico.ts` y `condicionalDetrasDe`.
    */
-  pasoPorDelante?(matricula: string, x: number, z: number): boolean;
+  pasoPorDelante?(matricula: string, x: number, z: number, vista?: number): boolean;
   /** Y quién le tapa la salida al que va a llegar. Ver `quienTapaSuSalida`. */
   quienTapaSuSalida?(matricula: string): string | null;
   /**
@@ -180,6 +180,12 @@ export interface AlrededorDelTurno {
    * condicional. Ver `condicionalDetrasDe`.
    */
   tuSitio?(): { readonly x: number; readonly z: number } | null;
+  /**
+   * **Lo que se ve desde el campo**, m: la visibilidad de su parte. Sin esto,
+   * todo. Ver `condicionalDetrasDe`: la condicional solo se da con el otro a
+   * la vista.
+   */
+  vista?(): number;
   /**
    * Si estás en el suelo. Sin esto, se mira la altura: a menos de un metro.
    * Ver `mirarTuSalida` y `retenidos`.
@@ -1026,7 +1032,10 @@ export class TurnoDePista {
    *   antes que tú;
    * - y **ya ha pasado por delante de tu punto de espera**: desde una
    *   intersección, rodando por delante de ella; desde la cabecera, ya en el
-   *   suelo. Ver `pasoPorDelante` en `world/trafico.ts`.
+   *   suelo. Ver `pasoPorDelante` en `world/trafico.ts`;
+   * - **y se le ve**: a no más de la visibilidad del campo de ti. Lo que ve la
+   *   torre se da por lo mismo: el juego no tiene la torre en otro sitio que
+   *   el campo.
    */
   get condicionalDetrasDe(): string | null {
     if (!this.conTorre || this.de.afis?.() || this.de.sinRadio?.()) return null;
@@ -1041,7 +1050,7 @@ export class TurnoDePista {
     if (this.piezasDeLaPistaDeOtros.some((p) => !SOLO_EL_QUE_ATERRIZA.has(p))) return null;
     for (const otro of this.de.radio.matriculas)
       if (otro !== m && trafico.enFinal(otro) !== null) return null;
-    return trafico.pasoPorDelante(m, donde.x, donde.z) ? m : null;
+    return trafico.pasoPorDelante(m, donde.x, donde.z, this.de.vista?.()) ? m : null;
   }
 
   /**

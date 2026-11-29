@@ -40,9 +40,11 @@ interface Escena {
   enFinal: Record<string, number>;
   /** Si el que aterriza ya pasó por delante de tu sitio. */
   pasado: boolean;
+  /** A cuánto está de ti, m. */
+  lejos?: number;
 }
 
-function turnoCon(e: Escena, extra: { afis?: boolean; sinRadio?: boolean } = {}) {
+function turnoCon(e: Escena, extra: { afis?: boolean; sinRadio?: boolean; vista?: number } = {}) {
   // Lo que el turno le pregunta a la frecuencia, y nada más.
   const radio = {
     get ocupanLaPista() {
@@ -65,7 +67,7 @@ function turnoCon(e: Escena, extra: { afis?: boolean; sinRadio?: boolean } = {})
     todaviaNo: () => false,
     enFinal: (m) => e.enFinal[m] ?? null,
     ocupanLaPista: () => e.encima,
-    pasoPorDelante: () => e.pasado,
+    pasoPorDelante: (_m, _x, _z, vista = Infinity) => e.pasado && (e.lejos ?? 0) <= vista,
   };
   return new TurnoDePista({
     radio,
@@ -78,6 +80,7 @@ function turnoCon(e: Escena, extra: { afis?: boolean; sinRadio?: boolean } = {})
     enTierra: () => true,
     tuSitio: () => ({ x: 0, z: 0 }),
     afis: () => extra.afis ?? false,
+    vista: () => extra.vista ?? 10000,
     sinRadio: () => extra.sinRadio ?? false,
     decirAOtro: () => null,
     autorizarte: () => {},
@@ -159,6 +162,12 @@ describe("la condicional detrás del que aterriza: cuándo se da", () => {
     expect(turnoCon(encima).condicionalDetrasDe).toBeNull();
     expect(turnoCon(rodandoDelante(), { afis: true }).condicionalDetrasDe).toBeNull();
     expect(turnoCon(rodandoDelante(), { sinRadio: true }).condicionalDetrasDe).toBeNull();
+  });
+
+  it("ni sin verle: con niebla, a más de la visibilidad del campo", () => {
+    const lejos = { ...rodandoDelante(), lejos: 1400 };
+    expect(turnoCon(lejos, { vista: 800 }).condicionalDetrasDe).toBeNull();
+    expect(turnoCon(lejos, { vista: 5000 }).condicionalDetrasDe).toBe("ZP-ODP");
   });
 
   it("y si llega otro a la final antes de que la pista sea tuya, ya no vale", () => {

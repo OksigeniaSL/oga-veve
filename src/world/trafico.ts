@@ -2462,8 +2462,12 @@ export interface Trafico {
    * pone el Doc 4444 a una autorización condicional: el que la causa es el
    * primero que pasa por delante del otro. Ver `condicionalDetrasDe` en
    * `flight/turno-de-pista.ts`.
+   *
+   * **Y que se le vea**: con `vista`, la visibilidad del campo en metros, a no
+   * más de eso de ti. La condicional es solo con los dos aviones a la vista de
+   * la torre y de quien la recibe.
    */
-  pasoPorDelante(matricula: string, x: number, z: number): boolean;
+  pasoPorDelante(matricula: string, x: number, z: number, vista?: number): boolean;
   /**
    * **Hacia qué lado te pide la torre la vuelta de espera**: hacia fuera del
    * circuito, que es lo de siempre, o hacia la pista si por fuera pasa alguien.
@@ -6375,11 +6379,12 @@ export function crearTrafico(
         .filter(([, quien]) => encimaDeLaPista(quien))
         .map(([matricula]) => matricula);
     },
-    pasoPorDelante(matricula, x, z) {
+    pasoPorDelante(matricula, x, z, vista = Infinity) {
       const quien = aviones.get(matricula);
       const c = quien?.caminos;
       if (!quien || !c || quien.marca.camino !== c.llegada) return false;
       if (quien.recorrido < c.toca || quien.recorrido >= c.fuera - 0.5) return false;
+      if (Math.hypot(quien.grupo.position.x - x, quien.grupo.position.z - z) > vista) return false;
       const suyo = enEjesDePista(quien.grupo.position.x, quien.grupo.position.z, runway.x, runway.z, runway.heading);
       const tuyo = enEjesDePista(x, z, runway.x, runway.z, runway.heading);
       return suyo.along > tuyo.along + PASADO_POR_DELANTE;

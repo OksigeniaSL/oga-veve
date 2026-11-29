@@ -7011,6 +7011,7 @@ export class Game {
     enTierra: () => this.flight.state.onGround,
     // Para la condicional: ver `condicionalDetrasDe` en `flight/turno-de-pista.ts`.
     tuSitio: () => this.flight.state.position,
+    vista: () => (this.elCampo().escenario.meteo ?? TIEMPO_DE_CASA).visibilidadM,
     // La de la ficha: ver `categoriaDeEstela` en `flight/estela.ts`.
     miEstela: () => categoriaDeEstela(this.aircraft.mass),
     decirAOtro: (dice) => this.decirleAOtro(dice),
@@ -13859,6 +13860,22 @@ export class Game {
   get porQueEsperasParaBanco(): EsperaPor | null {
     return this.turno.porQueEsperasDe;
   }
+
+  /**
+   * **Si desde donde esperas se sale remontando**, para la condicional (H115):
+   * la cuenta traza la entrada en la pista, y parado en la doble raya no
+   * cambia, así que se mira como mucho cada dos segundos y no en cada
+   * fotograma. Ver `mirarLaCondicional` en `flight/turno-de-pista.ts`.
+   */
+  private remontaDesdeLaEspera(): boolean {
+    const ahora = this.relojDelJuego;
+    const visto = this.remonteMirado;
+    if (visto && ahora >= visto.cuando && ahora - visto.cuando < 2) return visto.remonta;
+    const remonta = this.plan?.comoSeSaldraDesdeAqui()?.desde === "remonte";
+    this.remonteMirado = { cuando: ahora, remonta };
+    return remonta;
+  }
+  private remonteMirado: { cuando: number; remonta: boolean } | null = null;
 
   /** Detrás de quién te dejó alinearte la torre, para el banco. Ver `mirarLaCondicional`. */
   get detrasDeParaBanco(): string | null {
@@ -32310,9 +32327,7 @@ export class Game {
      */
     this.turno.mirarLaCondicional(
       faseDeAntes,
-      () =>
-        hayTextoEnEsteIdioma("torre.detras") &&
-        this.plan?.comoSeSaldraDesdeAqui()?.desde !== "remonte",
+      () => hayTextoEnEsteIdioma("torre.detras") && !this.remontaDesdeLaEspera(),
     );
     const detras = this.turno.esperasDetrasDe !== null;
     this.plan.pistaDeOtros = this.turno.pistaDeOtros && !detras;
