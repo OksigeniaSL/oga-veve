@@ -82,7 +82,7 @@ import {
 } from "./recogida-del-reactor.mjs";
 import { elEjeDeLaCarrera } from "./el-eje-de-la-carrera.mjs";
 import { LEY_DEL_REACTOR, palancaDeLaFrustrada } from "./la-frustrada.mjs";
-import { alAirePorLarga } from "./al-aire-por-larga.mjs";
+import { aguantaHastaPasarLaZona, alAirePorLarga } from "./al-aire-por-larga.mjs";
 import { laTomaQueSeDejaVolando } from "./la-toma-que-se-deja-volando.mjs";
 
 const ESCENARIO = process.argv[2] ?? "tenerife-norte";
@@ -262,10 +262,32 @@ const OBEDIENTE = process.env.OGA_OBEDIENTE === "1";
  * primera aproximación el punto de la senda va cien metros más allá y el de
  * la recogida, a cincuenta del final de la zona (`TOMA_LARGA_ANTES_DEL_FIN`):
  * el 787 en La Palma llega al final de la zona con las ruedas a un metro, como en esa ronda, y se va. Con doscientos llegaba a
- * seis y se iba limpio, sin rozar: no se veía nada. La segunda se vuela como
- * siempre. Lo que mide es lo que pasa en esa ida, no el piloto.
+ * seis y se iba limpio, sin rozar: no se veía nada. Y el que toca por su
+ * cuenta, el JAZ 90, se aguanta a un metro hasta pasar la zona, con el gas de
+ * la senda (H116, `aguantaHastaPasarLaZona` en `al-aire-por-larga.mjs`): con
+ * el punto solo, tocaba dentro. La segunda se vuela como siempre. Lo que mide
+ * es lo que pasa en esa ida, no el piloto.
  */
 const TOMA_LARGA = process.env.OGA_TOMA_LARGA === "1";
+/**
+ * **Y uno que llega mientras esperas en la doble raya, si se pide**:
+ * `OGA_LLEGA_AL_ESPERAR=1` (H116). Es lo que hace falta para ver la
+ * condicional detrás del que aterriza (H115) en un vuelo entero: en las tres
+ * tiradas de H115 no llegó nadie mientras se esperaba, y ni
+ * `OGA_PISTA_OCUPADA` —que actúa al llegar al destino— ni `OGA_FILA_DE_SALIDA`
+ * —que saca a uno que sale— lo ponen.
+ *
+ * Con lo que el juego ya tiene: uno de la frecuencia que no ha dicho nada
+ * pasa al guion de quien llega (`traerAAterrizar` en `flight/radio.ts`), y
+ * desde ahí es un vuelo como cualquiera. Se le trae **durante el rodaje de
+ * ida**, no al llegar a la raya: allí la frecuencia calla y su viento en cola
+ * no sonaría; y a su hora, cuando lo que te falta para la raya es lo que él
+ * tarda de su viento en cola a la final (`ADELANTO_DEL_QUE_LLEGA`). Llegas a
+ * la raya con él en la base o en final: la torre te retiene por él —no cabe
+ * salir antes de que cruce su umbral (Doc 4444, 7.10.1)—, toca y pasa por
+ * delante de ti.
+ */
+const LLEGA_AL_ESPERAR = process.env.OGA_LLEGA_AL_ESPERAR === "1";
 if (OBEDIENTE && TRAMO !== "guyrami") {
   console.log(
     "\n  ✗ OGA_OBEDIENTE es para Guyrami: es el peldaño donde el gas lo lleva la ayuda\n" +
@@ -847,11 +869,36 @@ await page.addScriptTag({
  * la regla del juego `recogida-del-banco.test.mjs`.
  */
 await page.addScriptTag({
-  content: `globalThis.__alAirePorLarga = ${alAirePorLarga.toString()};`,
+  content: `globalThis.__alAirePorLarga = ${alAirePorLarga.toString()}; globalThis.__aguantaHastaPasarLaZona = ${aguantaHastaPasarLaZona.toString()};`,
 });
 
-const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, cruceroPedido, trazarCoche, aTiempoReal, pistaOcupadaPedida, bamboleo, obedienteEnElBanco, filaPedida, rutaPedida, tomaLargaPedida]) => {
+const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, cruceroPedido, trazarCoche, aTiempoReal, pistaOcupadaPedida, bamboleo, obedienteEnElBanco, filaPedida, rutaPedida, tomaLargaPedida, llegaPedido]) => {
   const o = globalThis.__oga;
+  /*
+   * **Y con `OGA_LLEGA_AL_ESPERAR=1`, el que llega mientras esperas** (H116):
+   * cuándo se le trajo, por quién, lo que te faltaba de rodaje, y dónde
+   * estaba él al llegar tú a la raya. Ver `LLEGA_AL_ESPERAR`.
+   *
+   * `ADELANTO_DEL_QUE_LLEGA`, s: lo que tarda de su viento en cola a la
+   * entrada en final, que es como se pone esa marca (`deColaAFinal` en
+   * `world/trafico.ts`: la espera más larga de la radio y su respuesta, 75 +
+   * 5). Con él trayéndose a esos segundos de la raya, al llegar está en la
+   * base o entrando en final, con la final por volar.
+   */
+  const ADELANTO_DEL_QUE_LLEGA = 80;
+  /**
+   * A cuántos metros de la raya se le espera si todavía no ha girado a la
+   * base, y cuánto más de lo que tarda él, s, como mucho. Más de los 45 m a
+   * los que el juego, parado, te da por llegado (`LLEGADA` en
+   * `flight/vuelo.ts`), con lo que se tarda en frenar: parado antes, sigues
+   * rodando para el plan y la torre todavía no te mira. Ver «Y si se llega a
+   * la raya antes de que él gire a la base».
+   */
+  const ANTES_DE_LA_RAYA = 90;
+  const MAS_DE_ESPERA = 60;
+  const llegaAlEsperar = llegaPedido
+    ? { quien: null, traido: null, faltaban: null, alLlegar: null, intentos: 0, esperado: 0 }
+    : null;
   /*
    * **Y con `OGA_FILA_DE_SALIDA=1`, uno de la frecuencia sale a rodar ya**,
    * antes que tú: si llega a su doble raya antes de que llegues a la tuya,
@@ -1561,7 +1608,27 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
         // Sin pista a la que medir: el perfil, como siempre.
       }
     }
-    const pide = alPunto ?? delPerfil;
+    /*
+     * **Y la toma larga a propósito, aguantada a un metro hasta pasar la zona**
+     * (H116), en los reactores que no recogen a la de su manual. El punto de
+     * arriba le quita el empujón al que flota —el 787 llega así al final de la
+     * zona con las ruedas a un metro, y a él no se le toca—, pero no aguanta en
+     * el aire al que toca por su cuenta: el JAZ 90 en Tukã tocó cuatro veces
+     * dentro de la zona de Los Rodeos. Aquí no se baja de un metro, y pasada la
+     * zona se va al aire (`alAirePorLarga`). Ver `aguantaHastaPasarLaZona` en
+     * `scripts/al-aire-por-larga.mjs`.
+     */
+    const aguantada =
+      forzandoLaLarga() && !RECOGIDA_DEL_MANUAL
+        ? globalThis.__aguantaHastaPasarLaZona({
+            pide: delPerfil,
+            ruedas,
+            pasado: -alUmbral(s),
+            zona: recogida.zona,
+          })
+        : null;
+    if (aguantada !== null) alPunto = null;
+    const pide = aguantada ?? alPunto ?? delPerfil;
     /*
      * Y en el último metro y medio no se empuja: si baja menos de lo pedido,
      * se deja que se pose. Empujando ahí, el JAZ 60 pasó de bajar a 0,6 a
@@ -1643,7 +1710,15 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
      * subida— que esa aceleración pide.
      */
     const pendiente = (recogida.caida - alSuelo) / recogida.altura;
-    const acelera = pendiente * Math.max(0, -contraLaPista);
+    /*
+     * Y aguantando la toma larga a propósito (H116), además lo que falta para
+     * el metro, en un segundo: lo que nota en el asiento el que tira para no
+     * bajar de ahí. Sin esto, el término de la carga se comía lo que tiraba el
+     * lazo —la mano del perfil no pide más aceleración que la del perfil— y
+     * el JAZ 90 llegaba al metro bajando a metro y medio por segundo.
+     */
+    const acelera =
+      pendiente * Math.max(0, -contraLaPista) + (aguantada !== null ? Math.max(0, falta) : 0);
     /*
      * Una centésima de radián por cada metro por segundo al cuadrado que pide:
      * con dos, el JAZ 90 se pasaba en la recogida, se nivelaba a metro y medio
@@ -1702,7 +1777,8 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
      * **Y un bimotor de hélice que se hunde, con el doble de mano** (H34d).
      * Ver `BIMOTOR_EN_LA_RECOGIDA`.
      */
-    const kpQueSeHunde = BIMOTOR_EN_LA_RECOGIDA && falta > 0 ? kp * 2 : kp;
+    const kpQueSeHunde =
+      (BIMOTOR_EN_LA_RECOGIDA && falta > 0) || aguantada !== null ? kp * 2 : kp;
     /*
      * **Y lo que pica el suelo, sumado** (H56): en el colchón la cola empuja
      * menos y el morro cae, y quien sabe que el suelo pica tira más en los
@@ -1812,7 +1888,10 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
     const aRas =
       (envergadura > 30 || RECOGIDA_DE_REACTOR) && ruedas < 1.5 && pide - contraLaPista < 0;
     const sostiene =
-      (falta < -0.6 || aRas) && recogida.ultimoMando !== undefined && alPunto === null;
+      (falta < -0.6 || aRas) &&
+      recogida.ultimoMando !== undefined &&
+      alPunto === null &&
+      aguantada === null;
     recogida.sostiene = sostiene;
     recogida.alPunto = alPunto !== null;
     // Sostener la palanca es sostener el morro: con lo que pica el suelo de
@@ -1991,11 +2070,22 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
             floto: recogida.floto === true,
           })
         : RECOGIDA_DE_REACTOR
-            ? globalThis.__gasDelReactorEnLaRecogida({
-                gas: recogida.gas ?? 0,
-                ruedas,
-                floto: recogida.flotoElReactor === true,
-              })
+            ? /*
+               * Y aguantando la toma larga a propósito (H116), el gas de la
+               * senda mientras no vaya más deprisa que al empezar a recoger:
+               * al ralentí, el JAZ 90 se quedaba en la zona sin velocidad para
+               * sostener el metro, con el ala contra el tope del ángulo; y
+               * con el gas siempre, la racha que lo sube lo dejaba flotando a
+               * seis o diez metros. Lo que se quiere ver es la ida al aire
+               * rozando, no una toma corta por falta de gas.
+               */
+              aguantada !== null && s.airspeed < recogida.velocidad
+              ? (recogida.gas ?? 0)
+              : globalThis.__gasDelReactorEnLaRecogida({
+                  gas: recogida.gas ?? 0,
+                  ruedas,
+                  floto: recogida.flotoElReactor === true,
+                })
             : 0;
   };
   /**
@@ -4488,6 +4578,8 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
   /** Y lo mismo a la ida: lo rodado y lo trazado. Ver «el rodaje de ida». */
   let idaMetros = 0;
   let largoDeLaIda = 0;
+  /** Lo que queda de ida, m: lo que queda de ruta. Ver `ANTES_DE_LA_RAYA`. */
+  let quedaDeIda = Infinity;
   /** Y lo que tarda esa ida rodada como pide el juego, s. Ver «el rodaje de ida». */
   let idaComoPideElJuego = 0;
   let antesIda = null;
@@ -4703,6 +4795,14 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
   /** Y cuántas se fue por pasarse la zona de toma sin tocar (H108). */
   let frustradasPorLaToma = 0;
   /**
+   * **Y lo que pasó en la primera de esas idas** (H116): dónde y a qué altura
+   * de ruedas se fue, si rozó la pista en los veinte segundos siguientes, la
+   * velocidad al rozar y la más alta después, y lo más alto que llegó. Con el
+   * tope de rodaje de Guyrami y Tukã, el que roza tiene que poder acelerar y
+   * subir (0e210ea9). Ver `TOMA_LARGA`.
+   */
+  let idaPorLaToma = null;
+  /**
    * Lo que se lleva más allá el punto de la senda en la primera aproximación
    * con `OGA_TOMA_LARGA`, m. Ver `TOMA_LARGA`.
    */
@@ -4729,7 +4829,9 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
    * 787; al que toca por su cuenta no lo aguanta en el aire. El JAZ 90 en
    * Tukã tocó a 581 m con el punto en 550 y a 527 con el punto en 600, dentro
    * de la zona las dos (tramos de la ronda de la tanda 35). Forzarle la toma
-   * larga pide otra palanca: aguantar a un metro hasta pasar la zona.
+   * larga pide otra palanca: aguantar a un metro hasta pasar la zona, que es
+   * lo que hace `aguantaHastaPasarLaZona` en los que no recogen a la de su
+   * manual (H116); en el 787 y el 747 sigue mandando el punto.
    */
   const TOMA_LARGA_ANTES_DEL_FIN = 50;
   const forzandoLaLarga = () =>
@@ -4767,6 +4869,16 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
   let rojaDesde = null;
   let rojaMasLarga = 0;
   let rojaMasLargaDonde = "";
+  /**
+   * **Y la condicional detrás del que aterriza** (H115): por quién, cuándo se
+   * dio, cuándo se quedó alineado, cuándo la dejó él y cuándo se empezó a
+   * correr. La roja acaba al darla; lo de después se espera en el eje, con la
+   * lámpara a destellos, y no es una roja. Ver `mirarLaCondicional`.
+   */
+  const condicionales = [];
+  /** Las muestras con el de la condicional encima de la pista y detrás de ti, y la primera. */
+  let condicionalPorDetras = 0;
+  let condicionalPorDetrasDonde = null;
   /**
    * **Y lo que dura a reloj de pared lo que se habla mientras tanto.** El
    * banco corre el juego a ×12 y las voces suenan a su paso: la frecuencia
@@ -4981,6 +5093,12 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
    * rodaje. Ver «el rodaje de ida no aburre».
    */
   let perdidoPorTrafico = 0;
+  /**
+   * **Y arrancado y parado detrás de uno de tu raya, cuánto dijo «andá»** la
+   * tarjeta, s seguidos: lo más y si se vio el caso. Ver `RetenidoAlArrancar`
+   * en `src/flight/retenido-al-arrancar.ts` y «arrancado y parado detrás».
+   */
+  const andaConUnoDelante = { visto: false, ahora: 0, mas: 0 };
   const porQuienSePerdio = new Map();
   let detrasDesde = null;
   /**
@@ -5988,7 +6106,15 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
        */
       const tuya = o.pistaEsTuya ? o.pistaEsTuya() : PISTA_TUYA.has(fase);
       if (!tuya) yaTeLaDieron = false;
-      const otros = tuya ? (o.pistaDeLosDemas?.() ?? []) : [];
+      /*
+       * **Menos el que aterriza delante con la condicional** (H115): la torre
+       * te deja entrar y alinearte detrás de él, que sigue con su permiso y
+       * encima de la pista hasta dejarla. Es lo que dice la norma, no la pista
+       * de dos; que vaya siempre por delante de ti se mira aparte, en
+       * `condicionalPorDetras`.
+       */
+      const detras = o.detrasDe?.() ?? null;
+      const otros = tuya ? (o.pistaDeLosDemas?.() ?? []).filter((x) => x.matricula !== detras) : [];
       if (otros.length) {
         pistaDeOtros++;
         pistaDeOtrosDonde ??= `${t.toFixed(0)} s en «${fase}»: ${otros
@@ -6002,7 +6128,7 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
         const fz = -Math.cos(rumbo);
         const cota = o.cotaDePistaDeAhora?.(p.x, p.z) ?? 0;
         for (const a of o.trafico?.() ?? []) {
-          if (!a.llegando) continue;
+          if (!a.llegando || a.matricula === detras) continue;
           const along = (a.x - p.x) * fx + (a.z - p.z) * fz;
           const across = Math.abs(-(a.x - p.x) * fz + (a.z - p.z) * fx);
           if (
@@ -6146,9 +6272,30 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
         }
       }
       {
+        // Y el que aterriza delante con la condicional, tampoco: ver `detras` arriba.
+        const detras = o.detrasDe?.() ?? null;
         const encima = (o.trafico?.() ?? [])
-          .filter((a) => a.enLaPista)
+          .filter((a) => a.enLaPista && a.matricula !== detras)
           .map((a) => a.matricula);
+        /*
+         * **Y con la condicional, él siempre por delante de ti** (H115): pasado
+         * por delante de tu punto de espera, a lo largo de la pista va más allá
+         * de donde estás. Si alguna vez quedara detrás, la condicional no sería
+         * la de la norma. Ver `condicionalPorDetras`.
+         */
+        const p = detras && s.onGround ? pistaAhora() : null;
+        const suyo = p ? (o.trafico?.() ?? []).find((a) => a.matricula === detras && a.enLaPista) : null;
+        if (p && suyo) {
+          const rumbo = (p.heading * Math.PI) / 180;
+          const fx = Math.sin(rumbo);
+          const fz = -Math.cos(rumbo);
+          const suyoAlong = (suyo.x - p.x) * fx + (suyo.z - p.z) * fz;
+          const tuyoAlong = (s.position.x - p.x) * fx + (s.position.z - p.z) * fz;
+          if (suyoAlong <= tuyoAlong) {
+            condicionalPorDetras++;
+            condicionalPorDetrasDonde ??= `${t.toFixed(0)} s en «${fase}»: ${detras} ${Math.round(tuyoAlong - suyoAlong)} m detrás de ti`;
+          }
+        }
         if (s.onGround && ENCIMA_DE_LA_PISTA.has(fase)) encima.push("tú");
         if (encima.length > 1) {
           dosEnLaPista++;
@@ -6352,6 +6499,15 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
         }
       }
       if (enElDestino && aterrizaConAfis && o.lamparaEncendida?.()) lamparaEnUnAfis++;
+      // La condicional detrás del que aterriza: ver `condicionales`.
+      {
+        const quien = o.detrasDe?.() ?? null;
+        const u = condicionales.at(-1);
+        if (quien && (!u || u.hasta !== null))
+          condicionales.push({ quien, desde: +t.toFixed(0), alineado: null, hasta: null, corre: null });
+        else if (!quien && u && u.hasta === null) u.hasta = +t.toFixed(0);
+        if (u && u.corre === null && (fase === "despegando" || fase === "comprometido")) u.corre = +t.toFixed(0);
+      }
       if (fase === "esperando") {
         const delante = o.salenAntes?.() ?? [];
         for (const m of delante) fila.porDelante.add(m);
@@ -7448,6 +7604,18 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
      * toma buena es la de la vuelta siguiente. El obediente no: hace lo que le
      * dicen, y esto se lo dice el juego.
      */
+    // Lo que pasa en los veinte segundos de después de la ida por la toma: ver `idaPorLaToma`.
+    if (idaPorLaToma && t - idaPorLaToma.t <= 20) {
+      const nudos = s.airspeed / 0.514444;
+      if (s.onGround && !idaPorLaToma.rozo)
+        idaPorLaToma.rozo = { t: +t.toFixed(1), pasado: Math.round(-alUmbral(s)), nudos: Math.round(nudos), gas: +c.throttle.toFixed(2) };
+      if (idaPorLaToma.rozo) idaPorLaToma.masNudos = Math.max(idaPorLaToma.masNudos, Math.round(nudos));
+      try {
+        idaPorLaToma.masAlto = Math.max(idaPorLaToma.masAlto, Math.round(alto(s)));
+      } catch {
+        // Sin pista a la que medir.
+      }
+    }
     if (etapa === "final" && !s.onGround && !obedienteEnElBanco) {
       const r = pistaAhora();
       const pasado = -alUmbral(s);
@@ -7460,6 +7628,15 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
         })
       ) {
         frustradasPorLaToma++;
+        idaPorLaToma ??= {
+          t: +t.toFixed(1),
+          pasado: Math.round(pasado),
+          ruedas: +(alto(s) - (suyas.tren ?? 0)).toFixed(2),
+          nudos: Math.round(s.airspeed / 0.514444),
+          rozo: null,
+          masNudos: 0,
+          masAlto: 0,
+        };
         rumboDeSalida = porDelante()?.h ?? rumboDeSalida;
         aDonde = 1;
         etapa = "subir";
@@ -7572,13 +7749,57 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
         for (let i = 0; i < r.length - 1; i++)
           suma += Math.hypot(r[i + 1][0] - r[i][0], r[i + 1][1] - r[i][1]);
         largoDeLaIda = Math.max(largoDeLaIda, suma);
+        quedaDeIda = suma;
         idaComoPideElJuego = Math.max(idaComoPideElJuego, o.segundosDeLaRuta?.() ?? 0);
+        /*
+         * El que llega mientras esperas: se le trae cuando lo que te falta
+         * para la raya —lo que queda de ruta, a lo que tarda la ruta entera—
+         * es lo que tarda él de su viento en cola a la final. Si nadie de la
+         * frecuencia está libre, se vuelve a pedir en el paso siguiente. Ver
+         * `LLEGA_AL_ESPERAR`.
+         */
+        if (llegaAlEsperar && !llegaAlEsperar.quien && largoDeLaIda > 0) {
+          const faltan = (suma / largoDeLaIda) * idaComoPideElJuego;
+          if (faltan <= ADELANTO_DEL_QUE_LLEGA) {
+            llegaAlEsperar.intentos++;
+            const quien = o.traerAAterrizar?.() ?? null;
+            if (quien) {
+              llegaAlEsperar.quien = quien;
+              llegaAlEsperar.traido = +t.toFixed(0);
+              llegaAlEsperar.faltaban = Math.round(faltan);
+            }
+          }
+        }
       }
       // La velocidad la pide el juego, y al final de la ruta pide cero: el
       // avión se para solo encima de la raya. Ver `calcularVelocidades`.
       const quiere = o.rodaje() ?? 9;
       c.throttle = porElSuelo(s) < quiere ? 0.6 : 0;
       c.brakes = porElSuelo(s) > quiere + 2 ? 1 : 0;
+      /*
+       * **Y si se llega a la raya antes de que él gire a la base, se le espera
+       * a unos metros de ella**, con el freno puesto, hasta que esté en la
+       * fila de llegadas (`secuencia`). El momento de traerle sale de lo que
+       * el juego calcula que falta de ida, y eso no es lo que se tarda: en
+       * Pettirossi la ida son 52 s y él tarda 80 de su viento en cola a la
+       * final, y en Los Rodeos se calcularon 62 s y se rodaron 25. En las dos,
+       * en la ronda de la tanda 36, se llegó a la raya con él todavía sin
+       * girar, la torre dejó salir antes que él, que es lo que toca, y no hubo
+       * condicional que mirar. Esperar el tiempo calculado no lo arregla:
+       * hay que mirar dónde está él. Con tope, `MAS_DE_ESPERA` después de lo
+       * que él tarda: si no gira, se sigue y el rojo lo dice. Lo esperado
+       * no es rodaje y se descuenta de la ida. Ver `ADELANTO_DEL_QUE_LLEGA`.
+       */
+      if (
+        llegaAlEsperar?.quien &&
+        quedaDeIda < ANTES_DE_LA_RAYA &&
+        t - llegaAlEsperar.traido < ADELANTO_DEL_QUE_LLEGA + MAS_DE_ESPERA &&
+        !(o.secuencia?.() ?? []).some((x) => x.matricula === llegaAlEsperar.quien)
+      ) {
+        llegaAlEsperar.esperado += paso;
+        c.throttle = 0;
+        c.brakes = 1;
+      }
       c.aileron = timon(s, ruta);
       if (tiempoDeRodajeIda - (trazaIda.at(-1)?.t ?? -9) >= 2)
         trazaIda.push({
@@ -7613,6 +7834,13 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
           if (quiere < 0.5 && delante) anotar(`detrás de uno ${quien}`, paso);
           else if (quiere < 0.5 && cortada) anotar("dando paso a uno que viene de frente", paso);
         }
+        if (fase === "arrancando" && porElSuelo(s) < 0.5 && quiere < 0.5 && delante) {
+          andaConUnoDelante.visto = true;
+          if (tarjeta?.dibujo === "helice") {
+            andaConUnoDelante.ahora += paso;
+            andaConUnoDelante.mas = Math.max(andaConUnoDelante.mas, andaConUnoDelante.ahora);
+          } else andaConUnoDelante.ahora = 0;
+        } else andaConUnoDelante.ahora = 0;
         /*
          * Rodando detrás, de segundo en segundo y no muestra a muestra: lo
          * recorrido viene en metros enteros, y en una décima de segundo se
@@ -7629,7 +7857,21 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
           }
         } else detrasDesde = null;
       }
-      if (fase === "esperando" || fase === "autorizado") etapa = "esperar";
+      if (fase === "esperando" || fase === "autorizado") {
+        etapa = "esperar";
+        // Y dónde está el que llega al llegar tú a la raya. Ver `LLEGA_AL_ESPERAR`.
+        if (llegaAlEsperar && llegaAlEsperar.alLlegar === null) {
+          const suyo = (o.secuencia?.() ?? []).find((x) => x.matricula === llegaAlEsperar.quien);
+          const por = o.porQueEsperas?.() ?? null;
+          llegaAlEsperar.alLlegar = {
+            t: +t.toFixed(0),
+            fase,
+            alUmbral: suyo ? Math.round(suyo.alUmbral) : null,
+            enFinal: suyo?.enFinal ?? null,
+            porQue: por ? `${por.porque} ${por.matricula ?? "—"}` : null,
+          };
+        }
+      }
     } else if (etapa === "esperar") {
       c.throttle = 0;
       c.brakes = 1;
@@ -7701,8 +7943,20 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
         c.throttle = porElSuelo(s) < 8 ? 0.5 : 0;
         c.aileron = s.onRunway ? alRumbo(s, rumboPista) : timon(s, ruta);
         if (s.onRunway && Math.abs(error(rumboPista, s.heading)) < 0.15) {
-          etapa = "despegar";
-          timonDeLaCarrera = 0;
+          /*
+           * **Y alineado detrás del que aterriza, se espera en el eje** (H115):
+           * la condicional da la pista para entrar y alinearse, no para
+           * despegar; la verde fija llega cuando él la deja.
+           */
+          if (o.detrasDe?.()) {
+            c.throttle = 0;
+            c.brakes = 1;
+            const u = condicionales.at(-1);
+            if (u && u.alineado === null) u.alineado = +t.toFixed(0);
+          } else {
+            etapa = "despegar";
+            timonDeLaCarrera = 0;
+          }
         }
       }
       // Los flaps de despegue, ya en la pista: ver `SUBIDA_LIMPIA`.
@@ -9660,6 +9914,10 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
     rojaMasLargaDonde,
     rojaMasLargaJuego,
     rojaMasLargaVoz,
+    condicionales,
+    condicionalPorDetras,
+    condicionalPorDetrasDonde,
+    llegaAlEsperar,
     fila: { ...fila, porDelante: [...fila.porDelante] },
     deFrente,
     deFrenteDonde,
@@ -9774,6 +10032,7 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
     frustradasPorLaPista,
     frustradasPorElJuego,
     frustradasPorLaToma,
+    idaPorLaToma,
     ordenesDeIrse,
     entradasEnLaPista,
     laFinalDeAlli: { ...laFinalDeAlli, subidaMaxima: Math.round(laFinalDeAlli.subidaMaxima) },
@@ -9830,6 +10089,7 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
     hitos,
     carrera: carrera.slice(0, 40),
     mudoMaximo: +mudoMaximo.toFixed(1),
+    andaConUnoDelante: { visto: andaConUnoDelante.visto, mas: +andaConUnoDelante.mas.toFixed(1) },
     mudoDonde,
     mudoAntes,
     puertas,
@@ -10063,7 +10323,7 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
     return lectura;
   })();
   return resultado;
-}, [VECES, DESTINO, TRAMO, CRUCERO_PEDIDO, !!process.env.OGA_TRAZA_COCHE, A_TIEMPO_REAL, process.env.OGA_PISTA_OCUPADA === "1", BAMBOLEO, OBEDIENTE, process.env.OGA_FILA_DE_SALIDA === "1", RUTA_PEDIDA, TOMA_LARGA]);
+}, [VECES, DESTINO, TRAMO, CRUCERO_PEDIDO, !!process.env.OGA_TRAZA_COCHE, A_TIEMPO_REAL, process.env.OGA_PISTA_OCUPADA === "1", BAMBOLEO, OBEDIENTE, process.env.OGA_FILA_DE_SALIDA === "1", RUTA_PEDIDA, TOMA_LARGA, LLEGA_AL_ESPERAR]);
 fotografiando = false;
 await fotos;
 /** Lo que de verdad sonó en el vuelo. Ver `scripts/oido.mjs`. */
@@ -11248,6 +11508,58 @@ comprobar(
     : "no hubo roja") + ` · se permiten ${rojaPermitida} s`,
   "«me tiene esperando por ese avión un buen rato, ¿me dejará salir?»: la roja no se apagaba nunca",
 );
+/*
+ * **Y con la condicional, no se corre antes de que él deje la pista** (H115):
+ * la roja acaba al alinearse detrás del que aterriza, y el despegue espera en
+ * el eje a la verde fija.
+ */
+/*
+ * **Y con `OGA_LLEGA_AL_ESPERAR=1`, que llegó alguien y que la condicional se
+ * dio** (H116): sin ella, lo de abajo no mide nada. Ver `LLEGA_AL_ESPERAR`.
+ */
+if (LLEGA_AL_ESPERAR) {
+  const l = vuelo.llegaAlEsperar ?? {};
+  const a = l.alLlegar;
+  comprobar(
+    "OGA_LLEGA_AL_ESPERAR: llega uno mientras esperas y la torre te deja alinearte detrás de él",
+    !!l.quien && (vuelo.condicionales ?? []).some((c) => c.quien === l.quien),
+    [
+      l.quien
+        ? `${l.quien}, traído a los ${l.traido} s con ${l.faltaban} s de rodaje por delante${l.esperado ? ` (y ${Math.round(l.esperado)} s esperándole a unos metros de la raya)` : ""}`
+        : `no se pudo traer a nadie (${l.intentos ?? 0} intento(s))`,
+      a
+        ? `al llegar a la raya (${a.t} s, ${a.fase}): ${a.alUmbral === null ? "todavía sin girar a la base" : `${a.alUmbral} s al umbral${a.enFinal ? ", en final" : ""}`}, esperando por ${a.porQue ?? "nadie"}`
+        : "no se llegó a la raya",
+      `condicional ${(vuelo.condicionales ?? []).length ? `detrás de ${vuelo.condicionales.map((c) => c.quien).join(", ")}` : "no dada"}`,
+    ].join(" · "),
+    "la condicional detrás del que aterriza, volada en el navegador",
+  );
+}
+if (vuelo.condicionales?.length) {
+  console.log(
+    `  la condicional: ${vuelo.condicionales
+      .map(
+        (c) =>
+          `detrás de ${c.quien}, dada a los ${c.desde} s, alineado a los ${c.alineado ?? "—"} s, ` +
+          `libre a los ${c.hasta ?? "—"} s, corriendo a los ${c.corre ?? "—"} s`,
+      )
+      .join(" · ")}`,
+  );
+  comprobar(
+    "y con la condicional no se corre antes de que el que aterriza deje la pista",
+    vuelo.condicionales.every((c) => c.corre === null || (c.hasta !== null && c.corre >= c.hasta)),
+    vuelo.condicionales.map((c) => `${c.quien}: libre a los ${c.hasta ?? "—"} s, corriendo a los ${c.corre ?? "—"} s`).join(" · "),
+    "la condicional da la pista para entrar y alinearse, no para despegar",
+  );
+  comprobar(
+    "y con la condicional, el que aterriza va siempre por delante de ti en la pista",
+    (vuelo.condicionalPorDetras ?? 0) === 0,
+    vuelo.condicionalPorDetras
+      ? `${vuelo.condicionalPorDetras} muestras, la primera a los ${vuelo.condicionalPorDetrasDonde}`
+      : "siempre por delante mientras duró",
+    "la condicional es detrás del primero que pasa por delante de ti (Doc 4444)",
+  );
+}
 
 /*
  * **Y en la fila de salida, sale primero el que esperaba antes**, y la
@@ -11576,14 +11888,24 @@ const topeDeIda = Math.round(
  * dice cuánto, para que un descuento enorme se vea.
  */
 const idaPorTrafico = vuelo.idaPorTrafico ?? 0;
-const idaRodando = vuelo.ida - idaPorTrafico;
+/*
+ * **Y con `OGA_LLEGA_AL_ESPERAR`, lo que el banco espera al que llega
+ * tampoco**: es la palanca, no el plan. Ver «Y si se llega a la raya antes de
+ * que él gire a la base».
+ */
+const idaEsperandoAlQueLlega = Math.round(vuelo.llegaAlEsperar?.esperado ?? 0);
+const idaRodando = vuelo.ida - idaPorTrafico - idaEsperandoAlQueLlega;
 comprobar(
   "el rodaje de ida no aburre",
   vuelo.ida > 0 && idaRodando <= topeDeIda,
   `${vuelo.ida} s del puesto al punto de espera` +
     (idaPorTrafico > 0
-      ? `, ${idaPorTrafico} s de ellos perdidos por tráfico (${(vuelo.idaPorQuien ?? []).join(", ")}): ${idaRodando} s rodando`
+      ? `, ${idaPorTrafico} s de ellos perdidos por tráfico (${(vuelo.idaPorQuien ?? []).join(", ")})`
       : "") +
+    (idaEsperandoAlQueLlega > 0
+      ? `, ${idaEsperandoAlQueLlega} s esperando al que llega (OGA_LLEGA_AL_ESPERAR)`
+      : "") +
+    (idaPorTrafico > 0 || idaEsperandoAlQueLlega > 0 ? `: ${idaRodando} s rodando` : "") +
     ` · ${vuelo.largoDeLaIda} m trazados, ` +
     `${vuelo.idaMetros} m rodados, a ${(vuelo.idaMetros / Math.max(1, idaRodando)).toFixed(1)} m/s de media · tope ${topeDeIda} s`,
   "«es aburrido pasarse cuatro minutos en una pista, eso un niño no lo aguanta»",
@@ -11700,6 +12022,30 @@ comprobar(
     (vuelo.mudoMaximo >= 6 && vuelo.mudoAntes ? ` · antes: ${vuelo.mudoAntes}` : ""),
   "«la llave salió, se apagó a los seis segundos, y ya no había forma de enterarse»",
 );
+
+/*
+ * **Y arrancado y parado detrás de uno de tu raya, la tarjeta no dice «andá».**
+ * La de «arrancando», «Soltá el freno y andá despacito», se queda hasta que se
+ * echa a andar; con otro de tu fila parado delante y la raya cortada antes de
+ * él, es la de rodar. Con los dos segundos de margen del cambio y lo que tarda
+ * la muestra, tres y medio. En La Palma, con el 787 suelto del tractor, fueron
+ * treinta segundos de «andá» (la traza de H114). Ver
+ * `src/flight/retenido-al-arrancar.ts`.
+ */
+if (vuelo.andaConUnoDelante?.visto)
+  comprobar(
+    "y arrancado y parado detrás de uno de tu raya, la tarjeta no dice «andá»",
+    vuelo.andaConUnoDelante.mas < 3.5,
+    `lo más, ${vuelo.andaConUnoDelante.mas} s seguidos con «Soltá el freno y andá despacito» y uno parado delante`,
+    "treinta segundos de «andá» con un avión delante de la nariz, en La Palma (H114)",
+  );
+else
+  resultados.push({
+    nombre: "y arrancado y parado detrás de uno de tu raya, la tarjeta no dice «andá»",
+    ok: true,
+    sinMedir: true,
+    detalle: "no se midió: nadie te paró al arrancar",
+  });
 
 comprobarSiVolo(
   "la raya verde no falta mientras se rueda",
@@ -12618,6 +12964,34 @@ const NUMERO_EN_UNA_BOCA =
       `${vuelo.frustradasPorLaToma ?? 0} al aire por pasarse la zona · ${idas} con «así no, nos vamos al aire» · ${rozando} rozando la pista`,
       "la ida al aire por toma larga, volada en el navegador",
     );
+  /*
+   * **Y si roza la pista al irse, acelera y sube** (H116): con el tope de
+   * rodaje de Guyrami y Tukã, el gas tiene que soltarse con «nos vamos al
+   * aire» (0e210ea9). Sin roce, no se midió.
+   */
+  if (TOMA_LARGA && vuelo.idaPorLaToma) {
+    const i = vuelo.idaPorLaToma;
+    const dicho =
+      `se fue a los ${i.t} s, ${i.pasado} m pasado el umbral, con las ruedas a ${i.ruedas} m y ${i.nudos} kt; ` +
+      (i.rozo
+        ? `rozó a los ${i.rozo.t} s, a ${i.rozo.pasado} m, a ${i.rozo.nudos} kt con el gas a ${i.rozo.gas}; después hasta ${i.masNudos} kt y ${i.masAlto} m`
+        : `sin rozar; subió a ${i.masAlto} m en veinte segundos`);
+    if (!i.rozo)
+      resultados.push({
+        nombre: "y si roza al irse por la toma larga, acelera y sube",
+        ok: true,
+        sinMedir: true,
+        detalle: `no se midió: ${dicho}`,
+        porque: "el tope de rodaje con «nos vamos al aire» después de tocar",
+      });
+    else
+      comprobar(
+        "y si roza al irse por la toma larga, acelera y sube",
+        i.masNudos > i.rozo.nudos && i.masAlto > 30,
+        dicho,
+        "el tope de rodaje con «nos vamos al aire» después de tocar",
+      );
+  }
 }
 
 /*

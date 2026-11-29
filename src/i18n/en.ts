@@ -346,6 +346,8 @@ export const EN: Dictionary = {
   // Y los destellos de quien remonta: «backtrack runway (number)», Doc 4444,
   // 12.3.4.7 p. Ver `torre.regreso` en `es-PY.ts`.
   "torre.regreso": "{indicativo}, backtrack runway",
+  // Y la condicional detrás del que aterriza (H115). Ver `torre.detras` en `es-PY.ts`.
+  "torre.detras": "{indicativo}, behind the landing traffic, line up and wait runway {pista}, behind",
   // La torre canaria dice lo mismo en inglés: lo que cambia entre las dos es
   // el castellano y la voz. Ver `i18n/habla.ts`.
   "torre.afisLibre": "{indicativo}, runway free",
@@ -363,6 +365,7 @@ export const EN: Dictionary = {
   "torre.canario.verde": "{indicativo}, cleared for take-off",
   "torre.canario.roja": "{indicativo}, hold short of runway",
   "torre.canario.regreso": "{indicativo}, backtrack runway",
+  "torre.canario.detras": "{indicativo}, behind the landing traffic, line up and wait runway {pista}, behind",
   // Con la pista todavía ocupada en final: Doc 4444, 12.3.4.15 d.
   "torre.continue": "{indicativo}, continue approach",
   "torre.canario.continue": "{indicativo}, continue approach",

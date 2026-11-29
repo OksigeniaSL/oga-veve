@@ -68,6 +68,17 @@ export const CLAVE_DE_TORRE: Readonly<Record<string, string>> = {
    * no puede pasar es que se quede escondida otra vez, y por eso está escrito.
    */
   "line up and wait": "torre.lineUpWait",
+  /*
+   * **Y a ti, la condicional, detrás del que aterriza** (H115): en cuanto ha
+   * pasado por delante de tu punto de espera, entras y te alineas detrás de
+   * él, y el despegue llega cuando deja la pista. En el orden del Doc 4444
+   * para las autorizaciones condicionales (capítulo 12): el indicativo, la
+   * condición, la autorización y la condición repetida —«behind the landing
+   * traffic, line up and wait runway two zero, behind»—. La pista va en medio
+   * y «behind» detrás: ver `CONDICION_REPETIDA`. Ver `condicionalDetrasDe` en
+   * `flight/turno-de-pista.ts`.
+   */
+  "behind the landing traffic, line up and wait": "torre.lineUpBehind",
   "cleared for take-off": "torre.clearedTakeoff",
   // Y la de llegada.
   "cleared to land": "torre.clearedLand",
@@ -244,6 +255,8 @@ export const EN_UN_AFIS: Readonly<Record<string, string | null>> = {
    * en el mismo instante. Ver `enUnAfis`.
    */
   "torre.lineUpWait": null,
+  // Ni la condicional: no hace esperar a nadie en el eje, y no se da (H115).
+  "torre.lineUpBehind": null,
   "torre.clearedLand": "torre.afisFree",
   "torre.clearedTakeoff": "torre.afisFreeTakeoff",
   "torre.goAround": "torre.afisOccupied",
@@ -365,6 +378,17 @@ export const AL_QUE_REMONTA: Readonly<Record<string, string>> = {
 };
 
 /**
+ * **Las que repiten la condición detrás de la pista** (H115): la condicional
+ * se da con la pista en medio y la condición otra vez al final, «…, line up
+ * and wait runway two zero, behind» (Doc 4444, capítulo 12, autorizaciones
+ * condicionales: «brief reiteration of the condition»). Solo cambia el texto
+ * de respaldo; la receta lleva su «behind». Ver `deTorre` en `game.ts`.
+ */
+export const CONDICION_REPETIDA: Readonly<Record<string, string>> = {
+  "torre.lineUpBehind": "behind",
+};
+
+/**
  * Cuáles de esas órdenes **nombran la pista**, y por tanto llevan su lado.
  *
  * «Cleared for take-off» se dice con la pista delante —«runway zero three
@@ -381,6 +405,7 @@ export const NOMBRA_LA_PISTA: ReadonlySet<string> = new Set([
   "torre.clearedTakeoff",
   "torre.clearedLand",
   "torre.lineUpWait",
+  "torre.lineUpBehind",
   ...PISTA_DETRAS,
   /*
    * Y las de un AFIS, que nombran la pista para informar. **Sin lado**: los
@@ -470,9 +495,12 @@ export function esDeLaLampara(
  *
  * Y «continúe aproximación» (H96): con el permiso dado o la orden de irse al
  * aire, ya no lo es.
+ *
+ * Y la condicional detrás del que aterriza (H115), en castellano y en
+ * fraseología: con la verde fija, el que aterrizaba ya dejó la pista.
  */
 const DE_LA_LAMPARA =
-  /^(?:torre|palabra)\.(?:[a-z]+\.)?(?:roja|verde|regreso|aterrizar|continue(?:Approach)?|alAire|holdShort(?:Landing|Departing|NumberTwo|NumberThree|Wake)?|numeroDos|numeroTres|lineUpWait|clearedTakeoff|clearedLand|goAround(?:EnUso|SinPermiso)?|afis(?:Libre(?:EnFinal)?|Ocupada|SinTrafico|Trafico(?:Aterriza|Despega)|Free(?:Takeoff)?|Occupied|NoTraffic|InUse(?:Landing|Departing)))(?:\.[LCR])?(?:@|$)/;
+  /^(?:torre|palabra)\.(?:[a-z]+\.)?(?:roja|verde|regreso|detras|aterrizar|continue(?:Approach)?|alAire|holdShort(?:Landing|Departing|NumberTwo|NumberThree|Wake)?|numeroDos|numeroTres|lineUpWait|lineUpBehind|clearedTakeoff|clearedLand|goAround(?:EnUso|SinPermiso)?|afis(?:Libre(?:EnFinal)?|Ocupada|SinTrafico|Trafico(?:Aterriza|Despega)|Free(?:Takeoff)?|Occupied|NoTraffic|InUse(?:Landing|Departing)))(?:\.[LCR])?(?:@|$)/;
 
 /**
  * Si esta frase es **la torre dándole la pista a otro avión para que se quede

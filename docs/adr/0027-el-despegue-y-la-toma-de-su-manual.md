@@ -11704,3 +11704,223 @@ marca, el pictograma, la velocidad de recoger los flaps—, ninguna tarjeta; no 
   cuenta con la ficha (`cabeEn`, `frenaEn`); solo las sondas las piden con `avionConPeso`.
 - **La protección de la ayuda** (`velocidadesDeLaAyuda`, `fdm.ts`) mezcla la pérdida de la masa de ahora con un tope
   por la Vref de la ficha; con el avión ligero queda algo más prudente. No se ha tocado.
+
+## Enmienda H115 (29-11-2026): la condicional detrás del que aterriza
+
+En las rondas de las tandas 29 y 35, el JAZ 20 esperó en Pettirossi 177 s en la roja, con el banco permitiendo 170.
+Las dos veces lo mismo (`vuelo-pettirossi-20.log` de la ronda c64, «la roja, cada cinco segundos», ZP-ODP de los 56 a
+los 231 s):
+
+- sale desde una **intersección**, y ZP-ODP viene a aterrizar a 5,7 km, unos 80 s de tocar: no cabe salir, porque
+  hay que pasar el final de la pista antes de que él cruce su umbral (Doc 4444, 7.10.1), y la torre retiene. Eso
+  está bien y no se toca;
+- a los 136 s toca, a los ~161 s pasa a 51 m por delante de quien espera, y rueda hasta su salida, a 19.027 m de su
+  camino, frenando suave: la roja sigue hasta los 231 s, sujeta solo por él («frecuencia» y «dibujo»).
+
+### Lo de verdad
+
+- **La autorización condicional** (Doc 4444, capítulo 12, «Conditional clearances»; 12.2.7 en la 16.ª edición, el
+  número sin verificar: el Doc 4444 no está en las fuentes locales): solo se usa con los aviones de la condición
+  **vistos por el controlador y por el piloto**; el que la causa es **el primero que pasa por delante** del otro; y
+  se da en este orden: indicativo, condición, autorización y **la condición repetida**, «…, BEHIND (aircraft) ON
+  SHORT FINAL, LINE UP BEHIND». Con la fraseología de hoy, «line up and wait runway (número)».
+- La DINAC solo las nombra: se colacionan (DINAC R11, 3.7.3.1.1). La fraseología en español del juego sigue a las
+  dos orillas: «alinee y espere» en la torre de casa y «alinee y mantenga», con «tráfico», en la canaria, que es lo
+  que usa España (RD 1180/2018, anexo V; el párrafo, por verificar).
+- El despegue va en otra transmisión, cuando el que aterriza ha dejado la pista (Doc 4444, 7.9.3.4, y la misma
+  regla que ya separaba la pista dada del despegue dado en el remonte, H41h/H41j).
+- La lámpara: no hay señal de luz para «line up and wait». Los destellos verdes son «autorizado para rodaje» (SERA,
+  AP 1-1), que es lo que es entrar y alinearse con permiso, como el remonte; la verde fija, el despegue.
+
+### Lo que se pone
+
+- **`TurnoDePista.condicionalDetrasDe`** (`flight/turno-de-pista.ts`): la matrícula del que aterriza si hay torre
+  (no AFIS) y te queda radio; esperas por él («aterriza»); toda la roja es él —en la frecuencia y encima de la pista
+  nadie más, y de las piezas de `pistaDeOtros` solo «frecuencia», «dibujo» y su «pista libre» por sonar—; nadie más
+  de la frecuencia vuela la final; y el dibujo dice que **ya ha pasado por delante de tu punto de espera**
+  (`Trafico.pasoPorDelante`, `world/trafico.ts`): rodando por la pista y, a lo largo de ella, más allá de tu sitio
+  con `PASADO_POR_DELANTE` (60 m) de margen. Desde la cabecera eso es haber tocado; desde una intersección, ir ya
+  por delante de ella. **Y que se le vea**: a no más de la visibilidad del parte del campo de ti; lo que ve la torre se da por
+  lo mismo, que el juego no la tiene en otro sitio que el campo.
+- **`mirarLaCondicional`**: en la doble raya se mira entera cada paso; dada, se queda hasta que él deja la pista en
+  la frecuencia y en el dibujo y su «pista libre» ha sonado. `game.ts` la pregunta antes del paso del plan: con ella
+  `Vuelo.pistaDeOtros` ya no sujeta la roja (la pista se da, `verde`), y `Vuelo.detrasDe` hace que `luzDeLaSalida`
+  dé destellos y no la verde fija; en el eje se espera en «alineando», y la verde fija con su «cleared for take-off»
+  llega por el camino de siempre cuando él la deja. Mientras tanto la frecuencia le deja decir su «pista libre»
+  (`esperandoLaPista`), `alSerTuya` no le quita la pista ni le manda al aire, y «gas a fondo» no se dice.
+- **Solo con su frase en el idioma de quien juega**: el guaraní no la tiene y no se toca, así que en guaraní se queda
+  lo de siempre, la roja hasta la pista libre. **Ni con un remonte por delante.**
+- **La frase**, con las reglas de la lámpara (`mando`, retirada al cambiar de color, solo con su toma): en los cuatro
+  peldaños «(indicativo), detrás del tránsito que aterriza, alinee y espere pista (número), detrás» —en Canarias,
+  «detrás del tráfico que aterriza, alinee y mantenga pista (número), detrás»—, y de Taguató para arriba, detrás, la
+  fraseología, «(indicativo), behind the landing traffic, line up and wait runway (número), behind»
+  (`torre.lineUpBehind`). Ocho piezas grabadas el 29-11-2026 con `eleven_multilingual_v2`, las dos voces de torre,
+  y sus recetas con cada lado.
+- **El banco**: su piloto espera frenado en el eje mientras `detrasDe`; apunta la condicional (por quién, dada,
+  alineado, libre, corriendo) y comprueba que no se corre antes de que el otro deje la pista. «Ninguna roja dura más
+  de lo que dura de verdad» no se toca: mide la fase «esperando», que es lo que se espera en la doble raya, y con la
+  condicional acaba al alinearse; lo de después se espera en el eje con la lámpara a destellos, y de verdad no es
+  una roja.
+
+### Pruebas
+
+- `condicional-detras.test.ts`: con frecuencia y dibujo hechos a mano, la condicional sale con él solo y ya pasado,
+  y se queda hasta que deja la pista en la frecuencia y en el dibujo; no sale antes de que haya pasado tu punto, ni
+  con un segundo en final corta —cante su final o no—, ni con otro alineado o encima de la pista, ni en un AFIS, ni
+  sin radio, ni sin verle; y se cae si llega otro a la final antes de que la pista sea tuya. Con el tráfico de verdad
+  de Pettirossi (40 frecuencias): desde la cabecera, nunca con él en el aire; desde una intersección a 900 m del
+  umbral, solo cuando va más allá de ella con su margen. Ninguna pasa sin el cambio: lo que miran no existía.
+- **La roja, antes y después**, en Pettirossi, con 120 frecuencias como `roja-de-verdad.test.ts`: desde la cabecera,
+  la más larga 97,5 s → 97,5 s, 14 de 120 más cortas, hasta 61,5 s menos; desde la intersección, 97,5 s → 97,5 s, 4
+  de 120 más cortas, hasta 50 s menos; ninguna más larga. La más larga de esa mesa no la sujeta uno que ya rueda
+  delante, así que no se mueve. `roja-de-verdad.test.ts` no cambia: su dibujo no dice dónde esperas ni si el otro
+  ha pasado, así que en él no hay condicional.
+- `torre.test.ts`: la condicional se monta en las dos voces, en castellano y en fraseología, con cada lado, y la
+  lámpara no la pide sin su toma. `habla.test.ts` («no vosea») tomaba «detrás» por un voseo, porque acaba en vocal
+  con tilde y ese: se le quita esa palabra, con nombre, antes de mirar.
+- `recogida-del-banco.test.mjs` y `la-puerta-del-reactor.test.mjs`, que copian el piloto del banco como texto,
+  pasan.
+
+### Volado
+
+`verificar-vuelo-entero.mjs` sobre la rama con el cambio, el 29-11-2026 (los dos primeros, f95a9703; el tercero,
+con la visibilidad, bc0510b8):
+
+| Vuelo | Roja más larga | La condicional | Comprobaciones |
+|---|---|---|---|
+| `pettirossi taguato 1 jaz-20` | 34 s, a los 56 s, nadie en la pista | no coincidió nadie llegando: no se dio | 60 de 60 |
+| `tenerife-norte taguato 1 jaz-90` | 33 s, a los 248 s, nadie en la pista | no coincidió nadie llegando: no se dio | 63 de 63 |
+| `pettirossi taguato 1 jaz-20` | 40 s, a los 56 s, nadie en la pista | no coincidió nadie llegando: no se dio | 60 de 60 |
+
+En ninguno de los tres llegaba nadie mientras se esperaba en la doble raya, y el banco no tiene palanca para ponerlo:
+`OGA_PISTA_OCUPADA` mete a uno en tu pista al llegar al destino, y `OGA_FILA_DE_SALIDA` saca a rodar a uno que sale.
+Lo que dicen es que con el cambio el vuelo entero sigue entero y la roja sigue en lo suyo. La condicional en el
+navegador queda por ver.
+
+### Lo que queda
+
+- **La condicional en el navegador.** Ningún banco la ha dado todavía. Con ella, el banco apunta por quién, cuándo se
+  dio, cuándo se quedó alineado, cuándo quedó libre la pista y cuándo se empezó a correr, y comprueba que no se
+  corre antes. Una palanca que ponga a uno en final al llegar a la doble raya lo haría salir siempre.
+- **El que llega por la base mientras esperas en el eje.** Se mira que nadie más vuele la final y que nadie de la
+  base «estorbe tu salida»; pero esa cuenta (`estorbanTuSalida`) es con lo que tardarías en irte si te dieran la
+  pista ya, y con la condicional sales cuando el otro deja la pista, uno o dos minutos después. Si uno gira a final
+  mientras tanto, la red es la de siempre: contigo en la pista sigue hasta el umbral o se va al aire en la decisión.
+  Contarle a `estorbanTuSalida` lo que falta para que la deje el de delante lo cerraría del todo.
+- **Si el JAZ 20 saldría antes de verdad en Pettirossi.** Con ZP-ODP a unos 80 s de tocar, saliendo por la
+  intersección, la cuenta del Doc 4444, 7.10.1 —el que llega no cruza el umbral hasta que el que sale ha pasado el
+  final de la pista **o ha empezado a virar**— no da por el final de la pista, pero una avioneta que vira pronto
+  tras despegar sí podría caber. Y donde el Estado las aprueba, las separaciones reducidas en la pista (Doc 4444,
+  7.11) dejan a los aviones de la categoría más ligera mucho más cerca. El juego no cuenta ninguna de las dos: se ha
+  dejado como estaba.
+- **En guaraní no hay condicional**, porque la frase no tiene guaraní y el guaraní no se toca.
+- **Las piezas canarias van algo rápidas**: «detrás del tráfico que aterriza, alinee y mantenga pista», 2,9 s (unos
+  19 caracteres por segundo), y su «behind the landing traffic, line up and wait runway», 2,6 s (unos 20); las de
+  casa, 3,7 y 2,9 s (15 y 18). No se han regrabado.
+- **Los números de párrafo** del Doc 4444 (capítulo 12) y del RD 1180/2018 para la condicional no se han podido
+  comprobar aquí: el Doc 4444 no está en las fuentes locales.
+
+## Enmienda H116 (29-11-2026): dos palancas del banco, para ver lo que no se había visto
+
+Dos cosas de la tanda 35 estaban hechas y probadas con pruebas, pero no se habían visto en el navegador, porque el
+banco del vuelo entero no sabía provocarlas: la condicional detrás del que aterriza (H115), que en las tres tiradas de
+H115 no se dio porque nadie llegó mientras se esperaba en la doble raya; y el tope de rodaje con «nos vamos al aire»
+después de tocar (0e210ea9), que pide una toma larga del JAZ 90 en Tukã que roce la pista al irse, y con
+`OGA_TOMA_LARGA` el JAZ 90 tocó cuatro veces dentro de la zona de Los Rodeos (512, 518, 581 y 527 m, con la zona
+acabando en 600).
+
+### Lo que se pone
+
+**`OGA_LLEGA_AL_ESPERAR=1`**: con lo que el juego ya tiene, como `OGA_FILA_DE_SALIDA`. Uno de la frecuencia que no ha
+dicho nada pasa al guion de quien llega (`Frecuencia.traerAAterrizar`, junto a `sacarARodar`; `traerAAterrizar` en
+las sondas), y desde ahí es un vuelo como cualquiera: canta su viento en cola, el dibujo lo pone en su marca, gira,
+canta final, la torre le autoriza, toca, rueda y canta «pista libre». Se le trae **durante el rodaje de ida** y no al
+llegar a la raya: en «esperando» la frecuencia calla (`CALLADAS`) y solo habla quien ocupa la pista o va a cantar
+final, así que un viento en cola no sonaría; y empezarle ya en «final», sin haber llamado, lo retira
+`retirarLosQueNoEstan`, que es como debe ser. Se le trae cuando lo que falta de rodaje —lo que queda de ruta, a lo que
+tarda la ruta entera, `segundosDeLaRuta`— es lo que él tarda de su viento en cola a la entrada en final: 80 s, la
+espera más larga de la radio y su respuesta (`deColaAFinal`, `ADELANTO_DEL_QUE_LLEGA`). Llegas a la raya con él en
+la base o entrando en final: la torre te retiene por él —no cabe salir antes de que cruce su umbral (Doc 4444,
+7.10.1)— y toca y pasa por delante de ti después. El banco apunta por quién, cuándo, lo que faltaba de rodaje y dónde
+estaba él al llegar a la raya, y comprueba que la condicional se dio detrás de él.
+
+**La toma larga forzada del JAZ 90, aguantada a un metro hasta pasar la zona.** El punto de toma a cincuenta metros
+del final de la zona solo le quita el empujón al que flota; al que toca por su cuenta no lo aguanta en el aire. En la
+primera aproximación con `OGA_TOMA_LARGA`, en los reactores que no recogen a la altura de su manual, la recogida no
+baja de lo que deja las ruedas a un metro (`aguantaHastaPasarLaZona` en `scripts/al-aire-por-larga.mjs`: un suelo que
+se acerca al metro en tres segundos y por debajo pide subir); y pasada la zona, `alAirePorLarga` se va al aire. Con
+el suelo solo no bastaba —en la mesa tocaban dentro seis de ocho; con lo de la carga, seis de doce; con el gas, una de
+doce; y con la mano, dos de veinte—, por tres cosas de la mano del banco, todas solo mientras aguanta:
+
+- **el término de la carga** (`porLoQueAceleraElReactor`) se comía lo que tiraba el lazo: la mano del perfil no pide
+  más aceleración hacia arriba que la del perfil, y el JAZ 90 llegaba al metro bajando a metro y medio por segundo.
+  Se le suma lo que falta para el metro, en un segundo;
+- **el gas al ralentí** dejaba al JAZ 90 en la zona sin velocidad para sostener el metro, con la palanca contra el
+  tope del ángulo de `limitarElAngulo` (0,225). Se deja el de la senda mientras no vaya más deprisa que al empezar a
+  recoger; con él siempre, la racha que lo subía lo dejaba a seis o diez metros;
+- y **sostener la actitud** del que flota, con el lazo a la mitad de mano: se lleva el doble, y sin sostener.
+
+No es lo que se enseña —«Do not allow the airplane to float»—: es lo que hace falta para provocar una vez lo que el
+juego tiene que saber resolver. **El 787 y el 747 no se tocan**, y no por lo mismo: el 787 ya llega así (en la mesa,
+quince de veinte pasan el final de la zona de La Palma con las ruedas de 0,5 a 1,2 m, salvo una a 2,4, y cinco tocan
+dentro, de 477 a 490 m); el 747 no —con el punto, dieciséis de veinte tocan dentro de la zona de Los Rodeos; con el aguante, ninguna,
+pero pasan el final de la zona entre dos y seis metros, su morro tarda más—, y su recogida no entra en este encargo.
+
+Y el banco apunta lo que pasa en esa ida (`idaPorLaToma`): dónde y a qué altura se fue, si rozó la pista en los
+veinte segundos siguientes, a qué velocidad y con qué gas, y la más alta y lo más alto después; y comprueba que si
+roza, acelera y sube.
+
+**Y lo que la condicional pedía al banco, no al juego.** En su primera vuelta, en Pettirossi, la condicional hizo lo
+que dice H115 y tres comprobaciones del banco la dieron por mala: «la pista que es tuya no la tiene nadie más», «nadie
+baja a tu pista mientras es tuya» y «en la pista uno por vez» contaban al que aterriza delante, que con la condicional
+sigue con su permiso y encima de la pista hasta dejarla, que es lo que dice la norma. Se le deja fuera de esas tres
+mientras dura (`o.detrasDe`), y se comprueba aparte que va siempre por delante de ti en la pista
+(`condicionalPorDetras`). Del juego no se ha cambiado nada de H115.
+
+### Pruebas
+
+- `recogida-del-banco.test.mjs`, «la toma larga a propósito del banco se pasa la zona en el aire (H116)», con la mesa
+  de la recogida y el texto del banco (la mesa vuela ahora la primera aproximación de `OGA_TOMA_LARGA` si se le pide,
+  y apunta las ruedas al final de la zona): el aguante pide no bajar del metro y nada pasada la zona, también como
+  texto; el banco lo pide solo así; veinte finales del JAZ 90 en Los Rodeos —sin el aguante (el mismo texto con
+  `false` en su condición), las veinte tocan dentro, de 301 a 526 m; con él, dos, a 494 y 575 m, y las demás pasan el
+  final de la zona con las ruedas de 0,4 a 3,5 m, 1,8 de mediana—; y el 787 en La Palma y el 747 en Los Rodeos vuelan
+  su toma larga igual, toma a toma. La del JAZ 90 cae sin el cambio.
+- `recogida-del-banco.test.mjs`, `la-puerta-del-reactor.test.mjs`, `recogida-del-reactor.test.mjs` y
+  `la-toma-que-se-deja-volando.test.mjs`, que copian el piloto como texto: 47 de 47, en a1c49dc8.
+- Se toca `src/` (`traerAAterrizar` en la frecuencia, el juego y las sondas): el vitest entero, una vez, sobre
+  e5766c24: 622 de 622 ficheros, 12.398 pruebas. Lo de después, a1c49dc8, es solo del banco, y sus cuatro ficheros de
+  arriba se repitieron sobre él.
+
+### Volado
+
+`verificar-vuelo-entero.mjs`, el 29-11-2026, reloj ×1, en el puerto 5694:
+
+| Vuelo | Sobre | Lo que salió | Comprobaciones |
+|---|---|---|---|
+| `OGA_LLEGA_AL_ESPERAR=1 … pettirossi taguato 1 jaz-20` | 0e039a25 | La torre ofrece la intersección (a 1.376 m del umbral) y se sale por ella. ZP-OUB, traído al empezar el rodaje —el rodaje entero, 52 s, ya cabía en los 80—; al llegar a la raya, a los 56 s, seguía en el viento en cola. «Hold short, landing traffic» a los 68 s; final a los 96; **la condicional a los 164 s**, en castellano y detrás en fraseología (`torre.detras`, `torre.lineUpBehind`); destellos a los 167 («autorizado»), en la pista a los 173, alineado y frenado a los 180; pista libre y despegando a los 231. **Roja más larga, 110 s** (de 56 a 166), que sin la condicional habría ido hasta los 231: 175 s, por encima de los 170 que permite el banco, el caso de H115 | 59 de 63: tres eran las del banco que no contaban con la condicional (arriba, a1c49dc8); la cuarta, el permiso de aterrizar a la vuelta a 51 m con el listón en 60, la pista de otro hasta ese mismo segundo —uno que salía, con «hold position» y «continue approach»—, no se ha mirado |
+| `OGA_TOMA_LARGA=1 … tenerife-norte tuka 1 jaz-90` | e5766c24 | **La primera se pasa la zona y se va al aire** a 604 m, con las ruedas a 2 m y 123 kt; **sin rozar**, y a 237 m en veinte segundos. La segunda toca a 376 m. Y salió sola una condicional en la torre canaria, sin palanca: detrás de EC-XUE, dada a los 260 s, «detrás del tráfico que aterriza, alinee y mantenga» (`torre.canario.detras`; en Tukã sin el inglés), destellos a los 288, en la pista a los 314, libre a los 318 y despegando a los 326; roja más larga, 32 s | 68 de 71: las tres, las mismas del banco con la condicional (esta copia era anterior a a1c49dc8) |
+| `OGA_LLEGA_AL_ESPERAR=1 … tenerife-norte taguato 1 jaz-90` | a1c49dc8 | **No se pudo traer a nadie**: los dos de la frecuencia iban por la mitad de su vuelo todo el rato en que se pidió (680 veces, los últimos 68 s del rodaje de 250). La roja más larga, 82 s a los 250 s, fue por uno que salía delante (EC-EQO, «line up and wait»); sin condicional | 64 de 65: la que cae es la de la palanca |
+| `OGA_TOMA_LARGA=1 … la-palma taguato 1 jaz-110` | e5766c24 | Lo de siempre, sin tocarle nada: se va al aire a 501 m (la zona, 500) con las ruedas a 1,47 m y 147 kt, **roza** a 593 m a 145 kt con el gas a fondo, y después llega a 159 kt y 210 m. La segunda toca a 499 m. Es el roce con la ida al aire que se quería ver, pero en Taguató, que no lleva el tope de rodaje de Guyrami y Tukã | 66 de 66 |
+
+### Lo que queda
+
+- **El tope de rodaje en el navegador sigue sin verse.** El JAZ 90 se fue al aire a dos metros y no rozó. El aguante
+  no clava el metro: en la mesa, las ruedas pasan el final de la zona a 1,8 m de mediana (de 0,4 a 3,5), con el lazo
+  del banco y las rachas de Los Rodeos, y a dos metros los motores cogen empuje antes de que las ruedas lleguen. Con
+  el aguante en dos segundos, en vez de tres, tocaban dentro siete de veinte; en cuatro, una, pero pasaban más
+  altas. Apretar el lazo para que se quede en el metro pide más mesa de la que cabía. Lo que el tope hace con el
+  modelo lo prueba `irse-tras-tocar-con-tope.test.ts`.
+- **El 747 con `OGA_TOMA_LARGA` no llega a la ida al aire por toma larga**: en la mesa, dieciséis de veinte tocan dentro
+  de la zona de Los Rodeos. El aguante se la quitaría a todas, pero pasan el final entre dos y seis metros. Su recogida no
+  entraba.
+- **El 787 en La Palma** tampoco la da siempre: en la mesa, cinco de veinte tocan dentro, de 477 a 490 m.
+- **La palanca del que llega necesita a alguien libre en la frecuencia.** En Los Rodeos, en la ronda de Taguató, los
+  dos iban por la mitad de su vuelo los 68 s en que se pidió, y no llegó nadie: la condicional con su fraseología en
+  inglés, la de Taguató para arriba, sigue sin verse en la torre canaria (la castellana sí, sola, en Tukã). Abrir la
+  ventana antes, o seguir pidiéndolo hasta que alguien acabe su vuelo, lo traería a otra hora; no se ha probado.
+- **La palanca del que llega da por hecho un rodaje más largo que la base y la final del otro.** Con uno más corto
+  —el de Pettirossi, 52 s— se le trae al empezar a rodar y se llega a la raya con él en el viento en cola; allí la
+  torre retuvo igual, porque la base llegó enseguida, pero con nada más que retenga podría darte la pista antes.
+- **El permiso de aterrizar a 51 m** a la vuelta de Pettirossi (arriba): no se ha mirado.
+- Lo que H115 dejó escrito del que llega por la base mientras esperas en el eje, sin cambios.

@@ -2270,6 +2270,14 @@ export class PlanDeVuelo {
   }
 
   /**
+   * Si la pista te la dieron detrás del que aterriza y él todavía no la ha
+   * dejado (H115). Ver `Vuelo.detrasDe`.
+   */
+  set detrasDelQueAterriza(si: boolean) {
+    this.vuelo.detrasDe = si;
+  }
+
+  /**
    * Si la lista de antes de despegar está a medias: la torre no te mira hasta
    * que se lea. Ver `Vuelo.listaPorLeer`.
    */

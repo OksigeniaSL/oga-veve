@@ -455,6 +455,14 @@ export const ES_PY = {
    */
   "torre.regreso": "{indicativo}, regreso por pista",
   /*
+   * **Y los destellos de quien entra detrás del que aterriza** (H115): la
+   * autorización condicional, en el orden del Doc 4444 —indicativo, condición,
+   * autorización y la condición repetida—, con «alinee y espere» por «line up
+   * and wait», y la pista en el hueco. Ver `torre.lineUpBehind` en
+   * `audio/torre.ts` y `condicionalDetrasDe` en `flight/turno-de-pista.ts`.
+   */
+  "torre.detras": "{indicativo}, detrás del tránsito que aterriza, alinee y espere pista {pista}, detrás",
+  /*
    * **Y a quien llega con la pista todavía ocupada** (H96): que siga, y el
    * permiso llega cuando la tenga libre. «Continúe aproximación [prepare
    * posible motor y al aire]» en el RD 1180/2018, anexo V, 1.4.16 d; «continue
@@ -555,6 +563,8 @@ export const ES_PY = {
   "torre.canario.verde": "{indicativo}, autorizado a despegar",
   "torre.canario.roja": "{indicativo}, mantenga fuera de pista",
   "torre.canario.regreso": "{indicativo}, regreso por pista",
+  // En España, «alinee y mantenga» y «tráfico». Ver `torre.detras`.
+  "torre.canario.detras": "{indicativo}, detrás del tráfico que aterriza, alinee y mantenga pista {pista}, detrás",
   // RD 1180/2018, anexo V, 1.4.16 d. Ver `torre.continue`.
   "torre.canario.continue": "{indicativo}, continúe aproximación",
   "torre.canario.aterrizar": "{indicativo}, autorizado para aterrizar",

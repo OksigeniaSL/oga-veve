@@ -11,9 +11,10 @@
 # descubren los fallos. En cada push eran de quince a treinta y cinco minutos
 # de GitHub (noviembre de 2026) para confirmar lo que el portátil ya sabía.
 #
-# Node 20 es el mínimo declarado en `package.json` y 22 el más alto que se
+# Node 22 es el mínimo declarado en `package.json` y 24 el más alto que se
 # prueba: los dos, porque ahora esto corre poco y es donde una regresión de
-# runtime hay que cazarla.
+# runtime hay que cazarla. Hasta la tanda 36 eran 20 y 22; Node 20 salió de
+# soporte en abril de 2026.
 name: CI
 
 on:
@@ -110,8 +111,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Ver `engines` en `package.json`.
-        node: ['20', '22']
+        # Ver `engines` en `package.json` y la cabecera de este fichero.
+        node: ['22', '24']
 
     steps:
       - name: Checkout

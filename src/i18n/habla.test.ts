@@ -72,9 +72,16 @@ describe("lo que dice la torre canaria", () => {
      * "salí"». Un imperativo voseado acaba en vocal acentuada —podés, esperá,
      * volá, salí— y eso en Canarias no lo dice nadie.
      */
+    /*
+     * Menos las palabras que acaban así sin ser un imperativo: «detrás», la
+     * condición de la condicional (H115), que es la fraseología de las dos
+     * orillas. Se quitan de una en una, con nombre: la regla sigue mirando
+     * todo lo demás.
+     */
+    const NO_SON_VOSEO = /(?<!\w)detrás(?!\w)/gu;
     for (const clave of Object.keys(dicc)) {
       if (!clave.includes(".canario.")) continue;
-      expect(dicc[clave]).not.toMatch(/\b\w+[áéíó]s?\b(?!\w)/u);
+      expect(dicc[clave]!.replace(NO_SON_VOSEO, "")).not.toMatch(/\b\w+[áéíó]s?\b(?!\w)/u);
     }
   });
 

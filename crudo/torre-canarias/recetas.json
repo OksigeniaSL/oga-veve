@@ -1476,5 +1476,111 @@
     "{c4}",
     "{c5}",
     "torre.canario.solo.continueApproach"
+  ],
+  "torre.canario.solo.detrasAlinee": [
+    "torre.canario.solo.detrasAlinee"
+  ],
+  "torre.canario.solo.detras": [
+    "torre.canario.solo.detras"
+  ],
+  "torre.canario.solo.behindLineUpAndWait": [
+    "torre.canario.solo.behindLineUpAndWait"
+  ],
+  "torre.canario.solo.behind": [
+    "torre.canario.solo.behind"
+  ],
+  "torre.canario.detras": [
+    "{c1}",
+    "{c2}",
+    "{c3}",
+    "{c4}",
+    "{c5}",
+    "torre.canario.solo.detrasAlinee",
+    "{p1}",
+    "{p2}",
+    "torre.canario.solo.detras"
+  ],
+  "torre.canario.detras.L": [
+    "{c1}",
+    "{c2}",
+    "{c3}",
+    "{c4}",
+    "{c5}",
+    "torre.canario.solo.detrasAlinee",
+    "{p1}",
+    "{p2}",
+    "lado.es.izquierda",
+    "torre.canario.solo.detras"
+  ],
+  "torre.canario.detras.R": [
+    "{c1}",
+    "{c2}",
+    "{c3}",
+    "{c4}",
+    "{c5}",
+    "torre.canario.solo.detrasAlinee",
+    "{p1}",
+    "{p2}",
+    "lado.es.derecha",
+    "torre.canario.solo.detras"
+  ],
+  "torre.canario.detras.C": [
+    "{c1}",
+    "{c2}",
+    "{c3}",
+    "{c4}",
+    "{c5}",
+    "torre.canario.solo.detrasAlinee",
+    "{p1}",
+    "{p2}",
+    "lado.es.central",
+    "torre.canario.solo.detras"
+  ],
+  "torre.canario.lineUpBehind": [
+    "{c1}",
+    "{c2}",
+    "{c3}",
+    "{c4}",
+    "{c5}",
+    "torre.canario.solo.behindLineUpAndWait",
+    "{r1}",
+    "{r2}",
+    "torre.canario.solo.behind"
+  ],
+  "torre.canario.lineUpBehind.L": [
+    "{c1}",
+    "{c2}",
+    "{c3}",
+    "{c4}",
+    "{c5}",
+    "torre.canario.solo.behindLineUpAndWait",
+    "{r1}",
+    "{r2}",
+    "lado.left",
+    "torre.canario.solo.behind"
+  ],
+  "torre.canario.lineUpBehind.R": [
+    "{c1}",
+    "{c2}",
+    "{c3}",
+    "{c4}",
+    "{c5}",
+    "torre.canario.solo.behindLineUpAndWait",
+    "{r1}",
+    "{r2}",
+    "lado.right",
+    "torre.canario.solo.behind"
+  ],
+  "torre.canario.lineUpBehind.C": [
+    "{c1}",
+    "{c2}",
+    "{c3}",
+    "{c4}",
+    "{c5}",
+    "torre.canario.solo.behindLineUpAndWait",
+    "{r1}",
+    "{r2}",
+    "lado.center",
+    "torre.canario.solo.behind"
   ]
 }
