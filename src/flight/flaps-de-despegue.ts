@@ -44,6 +44,7 @@
 import type { Fase } from "./vuelo";
 import { laInstructoraLoExplica, type Peldano } from "./escalera";
 import { muescaDeAproximacion, muescasDeLaPalanca, flapsDeDespegue, MUESCA_DE_DESPEGUE } from "./flaps";
+import { vrefDelDia } from "./aircraft";
 
 const PIE = 0.3048;
 const NUDO = 0.514444;
@@ -392,8 +393,11 @@ export interface FichaDeLaRecogida {
   readonly llevaFlaps: boolean;
   readonly muescasDeFlaps: readonly number[];
   readonly recogeLosFlaps?: ComoSeRecogen;
-  /** La Vref, m/s. */
+  /** La Vref de la ficha, m/s, a su masa (`mass`, kg). */
   readonly approachSpeed: number;
+  readonly mass: number;
+  /** Lo que pesa ahora, kg, si no es la ficha: ver `conMasa` y `vrefDelDia`. */
+  readonly masaDeAhora?: number;
   /** La de circuito, m/s: la de maniobra de los primeros flaps de un avión de hélice. */
   readonly velocidadDeCircuito: number;
 }
@@ -405,11 +409,13 @@ export interface FichaDeLaRecogida {
  * clase: a la altura de aceleración y a la velocidad de maniobra de la
  * primera muesca de la escalera —la Vref y cincuenta en un reactor, la de
  * circuito en uno de hélice—, que es la que el juego ya pide con esos flaps
- * fuera en la aproximación.
+ * fuera en la aproximación. La Vref es la del peso que lleve `a`
+ * (`vrefDelDia`, H114): un 747 que sale con 333 t recoge sobre la suya de 162
+ * nudos, y no sobre los 142 de la ficha.
  */
 export function comoSeRecogen(a: FichaDeLaRecogida, deChorro: boolean): ComoSeRecogen {
   if (a.recogeLosFlaps) return a.recogeLosFlaps;
-  const vref = a.approachSpeed / NUDO;
+  const vref = vrefDelDia(a) / NUDO;
   return {
     pies: ALTURA_DE_ACELERACION,
     kt: Math.round(deChorro ? vref + RECOGE_SOBRE_LA_VREF : a.velocidadDeCircuito / NUDO),

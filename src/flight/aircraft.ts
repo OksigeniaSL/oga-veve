@@ -583,6 +583,31 @@ export function vrefDeSuCategoria(a: {
   return a.approachSpeed * Math.sqrt(Math.max(a.mass, maxima) / a.mass);
 }
 
+/**
+ * **La Vref de hoy**, m/s: la de la ficha con la raíz de la masa que lleva `a`
+ * —con `conMasa`, la de ahora con su combustible y su carga—. Con la ficha
+ * misma, la de la ficha.
+ *
+ * La Vref es 1,23 veces la pérdida de un g con los flaps de aterrizar **a la
+ * masa de aterrizaje de ese vuelo** (CS 25.125 y 14 CFR 25.125), y la pérdida
+ * va con la raíz de la masa: un E170 vacío con su reserva, 21 t, cruza el
+ * umbral a 99 nudos y no a los 118 de la ficha; lleno hasta su máximo al
+ * despegue y de vuelta enseguida, a 131. El modelo de vuelo ya sostiene el ala
+ * con esa masa; pedirle la Vref de otra era cruzar rápido y flotar al ligero, y
+ * al pesado acercarlo a la pérdida. Es lo mismo que la V2 de `conUnMotor`.
+ * ADR 0027, enmienda H114.
+ *
+ * La categoría de aproximación no: esa es del tipo, a su masa máxima al
+ * aterrizar, y no cambia con la carga. Ver `vrefDeSuCategoria`.
+ */
+export function vrefDelDia(a: {
+  readonly approachSpeed: number;
+  readonly mass: number;
+  readonly masaDeAhora?: number;
+}): number {
+  return a.approachSpeed * Math.sqrt(masaDe(a) / a.mass);
+}
+
 /** Las categorías de aproximación de la OACI; la H es la de los helicópteros. */
 export type CategoriaDeAproximacion = "A" | "B" | "C" | "D" | "E" | "H";
 
@@ -1404,9 +1429,13 @@ export interface AircraftConfig {
    * come la pista; lento, se cae los últimos metros.
    *
    * Va por aeronave porque **es** de la aeronave: sale de su velocidad de
-   * pérdida, y una avioneta y un avión grande no se parecen en nada aquí. Un
-   * número por avión es todo lo que este simulador puede sostener
-   * honestamente — el de verdad depende además del peso de ese día.
+   * pérdida, y una avioneta y un avión grande no se parecen en nada aquí.
+   *
+   * **Es la de la masa de la ficha** (`mass`). La que se vuela es la del peso
+   * de ese día, con la raíz de la masa: `vrefDelDia`, con la que el juego pinta
+   * la marca, cuenta la final y juzga la toma desde la enmienda H114 del ADR
+   * 0027. En el modelo sencillo de Guyrami no, porque allí lo más despacio que
+   * vuela el avión sale de esta cifra y no se mueve con la masa.
    */
   approachSpeed: number;
   /**
