@@ -4723,6 +4723,13 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
    * el automático del juego (`CON_EL_AUTOMATICO`). Así que el punto se pide
    * aquí, sin el tope: cincuenta metros antes del final de la zona, que en La
    * Palma es lo de siempre (450).
+   *
+   * **Y lo que no alcanza**: el punto solo pide bajar más de lo que pide el
+   * perfil, nunca menos. Le quita el empujón que lo posaba al que flota, el
+   * 787; al que toca por su cuenta no lo aguanta en el aire. El JAZ 90 en
+   * Tukã tocó a 581 m con el punto en 550 y a 527 con el punto en 600, dentro
+   * de la zona las dos (tramos de la ronda de la tanda 35). Forzarle la toma
+   * larga pide otra palanca: aguantar a un metro hasta pasar la zona.
    */
   const TOMA_LARGA_ANTES_DEL_FIN = 50;
   const forzandoLaLarga = () =>
