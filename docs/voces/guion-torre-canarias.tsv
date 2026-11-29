@@ -172,3 +172,7 @@
 172	torre.canario.solo.regresoPorPista	regreso por pista
 173	torre.canario.solo.continueAproximacion	continúe aproximación
 174	torre.canario.solo.continueApproach	continue approach
+175	torre.canario.solo.detrasAlinee	detrás del tráfico que aterriza, alinee y mantenga pista
+176	torre.canario.solo.detras	detrás
+177	torre.canario.solo.behindLineUpAndWait	behind the landing traffic, line up and wait runway
+178	torre.canario.solo.behind	behind

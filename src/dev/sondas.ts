@@ -1111,6 +1111,8 @@ export function abrirLaVentanaDePruebas(juego: Game): void {
     salenAntes: () => juego.salenAntesParaBanco,
     /** Por qué se espera en la roja, y por quién. Ver `porQueEsperasDe`. */
     porQueEsperas: () => juego.porQueEsperasParaBanco,
+    // Y detrás de quién te dejó alinearte, con la condicional (H115).
+    detrasDe: () => juego.detrasDeParaBanco,
     /** Por qué la torre no te mira en la doble raya. Ver `noTeMiraParaBanco`. */
     noTeMira: () => juego.noTeMiraParaBanco,
     /** Que uno de la frecuencia salga ya a rodar. Ver `sacarARodar`. */

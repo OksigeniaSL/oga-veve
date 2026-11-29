@@ -593,6 +593,16 @@ export class Vuelo {
   pistaDeOtros = false;
 
   /**
+   * **Si la pista te la dieron detrás del que aterriza** (H115), con la
+   * condicional, y él todavía no la ha dejado. Lo pone el juego, como
+   * `pistaDeOtros`, que entonces ya no te sujeta en la roja: entras y te
+   * alineas con los destellos, y la autorización de despegar —la verde fija—
+   * espera a que él la deje. Ver `luzDeLaSalida` y `mirarLaCondicional` en
+   * `flight/turno-de-pista.ts`.
+   */
+  detrasDe = false;
+
+  /**
    * **Si quien vuela todavía está leyendo la lista de antes de despegar**: los
    * flaps y el compensador, en el punto de espera. Lo pone el juego, que es
    * quien la lee. Ver `laListaEstaLeida` en `flight/flaps-de-despegue.ts`.
@@ -739,7 +749,7 @@ export class Vuelo {
      * el mismo fotograma la bandera todavía no está puesta y los destellos
      * parecerían la verde fija.
      */
-    if (luzDeLaSalida(this.fase, this.verde, s.backTaxi) === "verde")
+    if (luzDeLaSalida(this.fase, this.verde, s.backTaxi, this.detrasDe) === "verde")
       this.despegueDado = true;
 
     this.atenderALaTorre(s, dt);

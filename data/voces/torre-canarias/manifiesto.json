@@ -331,6 +331,14 @@
       "ms": 1184,
       "h": "387754b82d"
     },
+    "torre.canario.solo.behind": {
+      "ms": 759,
+      "h": "b4a3c762c8"
+    },
+    "torre.canario.solo.behindLineUpAndWait": {
+      "ms": 2562,
+      "h": "3ecff3c7ec"
+    },
     "torre.canario.solo.birdsOnFinal": {
       "ms": 1319,
       "h": "9c12920809"
@@ -386,6 +394,14 @@
     "torre.canario.solo.desvioIzquierda": {
       "ms": 3407,
       "h": "22180ebaa7"
+    },
+    "torre.canario.solo.detras": {
+      "ms": 715,
+      "h": "3a6b3f7980"
+    },
+    "torre.canario.solo.detrasAlinee": {
+      "ms": 2919,
+      "h": "d7b601bc1f"
     },
     "torre.canario.solo.expediteVacating": {
       "ms": 1182,
@@ -2178,6 +2194,112 @@
       "{c4}",
       "{c5}",
       "torre.canario.solo.continueApproach"
+    ],
+    "torre.canario.solo.detrasAlinee": [
+      "torre.canario.solo.detrasAlinee"
+    ],
+    "torre.canario.solo.detras": [
+      "torre.canario.solo.detras"
+    ],
+    "torre.canario.solo.behindLineUpAndWait": [
+      "torre.canario.solo.behindLineUpAndWait"
+    ],
+    "torre.canario.solo.behind": [
+      "torre.canario.solo.behind"
+    ],
+    "torre.canario.detras": [
+      "{c1}",
+      "{c2}",
+      "{c3}",
+      "{c4}",
+      "{c5}",
+      "torre.canario.solo.detrasAlinee",
+      "{p1}",
+      "{p2}",
+      "torre.canario.solo.detras"
+    ],
+    "torre.canario.detras.L": [
+      "{c1}",
+      "{c2}",
+      "{c3}",
+      "{c4}",
+      "{c5}",
+      "torre.canario.solo.detrasAlinee",
+      "{p1}",
+      "{p2}",
+      "lado.es.izquierda",
+      "torre.canario.solo.detras"
+    ],
+    "torre.canario.detras.R": [
+      "{c1}",
+      "{c2}",
+      "{c3}",
+      "{c4}",
+      "{c5}",
+      "torre.canario.solo.detrasAlinee",
+      "{p1}",
+      "{p2}",
+      "lado.es.derecha",
+      "torre.canario.solo.detras"
+    ],
+    "torre.canario.detras.C": [
+      "{c1}",
+      "{c2}",
+      "{c3}",
+      "{c4}",
+      "{c5}",
+      "torre.canario.solo.detrasAlinee",
+      "{p1}",
+      "{p2}",
+      "lado.es.central",
+      "torre.canario.solo.detras"
+    ],
+    "torre.canario.lineUpBehind": [
+      "{c1}",
+      "{c2}",
+      "{c3}",
+      "{c4}",
+      "{c5}",
+      "torre.canario.solo.behindLineUpAndWait",
+      "{r1}",
+      "{r2}",
+      "torre.canario.solo.behind"
+    ],
+    "torre.canario.lineUpBehind.L": [
+      "{c1}",
+      "{c2}",
+      "{c3}",
+      "{c4}",
+      "{c5}",
+      "torre.canario.solo.behindLineUpAndWait",
+      "{r1}",
+      "{r2}",
+      "lado.left",
+      "torre.canario.solo.behind"
+    ],
+    "torre.canario.lineUpBehind.R": [
+      "{c1}",
+      "{c2}",
+      "{c3}",
+      "{c4}",
+      "{c5}",
+      "torre.canario.solo.behindLineUpAndWait",
+      "{r1}",
+      "{r2}",
+      "lado.right",
+      "torre.canario.solo.behind"
+    ],
+    "torre.canario.lineUpBehind.C": [
+      "{c1}",
+      "{c2}",
+      "{c3}",
+      "{c4}",
+      "{c5}",
+      "torre.canario.solo.behindLineUpAndWait",
+      "{r1}",
+      "{r2}",
+      "lado.center",
+      "torre.canario.solo.behind"
     ]
   }
 }

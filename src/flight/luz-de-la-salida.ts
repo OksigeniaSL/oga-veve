@@ -23,6 +23,13 @@
  * van las dos en la misma transmisión. Mientras remonta, rueda por la pista
  * con permiso de la torre: eso son los destellos verdes.
  *
+ * **Y a quien la torre deja alinearse detrás del que aterriza** (H115), lo
+ * mismo: la condicional le da la pista para entrar y alinearse —«behind the
+ * landing traffic, line up and wait, behind»—, y no para despegar, que llega
+ * en otra transmisión cuando el otro la deja. Entra rodando con permiso de la
+ * torre, y eso son los destellos; la verde fija, con su «cleared for
+ * take-off», cuando la pista está libre.
+ *
  * Solo la decisión, sin DOM ni audio: la pinta y la dice `luzDeTorre` en
  * `game.ts`.
  */
@@ -38,6 +45,8 @@ export type LuzDeLaTorre = "verde" | "roja" | "rodar" | null;
  * - `remontePorDelante`: si el plan tiene todavía una media vuelta del remonte
  *   por dar (`PlanDeVuelo.dondeSeGira`). Se baja al acabar la vuelta, que es
  *   cuando el avión ya mira hacia donde se despega.
+ * - `detrasDelQueAterriza`: si la pista se dio con la condicional y el que
+ *   aterriza todavía no la ha dejado (`TurnoDePista.esperasDetrasDe`).
  *
  * Fuera de las fases de salir en tierra, apagada: en el aire la verde quiere
  * decir otra cosa, y en la carrera ya no hay nada que mirar.
@@ -46,9 +55,12 @@ export function luzDeLaSalida(
   fase: string,
   verde: boolean,
   remontePorDelante: boolean,
+  detrasDelQueAterriza = false,
 ): LuzDeLaTorre {
   if (fase === "esperando") return "roja";
   if (!verde) return null;
+  if (detrasDelQueAterriza && (fase === "autorizado" || fase === "alineando" || fase === "back-taxi"))
+    return "rodar";
   if (remontePorDelante && (fase === "autorizado" || fase === "back-taxi")) return "rodar";
   /*
    * Y en el back-taxi con la vuelta ya dada, también (H41j): es el medio

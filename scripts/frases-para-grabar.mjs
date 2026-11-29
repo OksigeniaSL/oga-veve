@@ -3654,6 +3654,41 @@ const tsv = [
 writeFileSync(`${SALIDA}/frases.tsv`, tsv + "\n");
 
 /*
+ * **Y la condicional, detrás del que aterriza** (29-11-2026, H115): en cuanto
+ * ha pasado por delante del punto de espera, la torre deja alinearse detrás de
+ * él. En castellano las piezas de `torre.detras` y `torre.canario.detras` —«…
+ * alinee y espere pista» en casa, «… alinee y mantenga pista» en Canarias, y
+ * «detrás» al final—, y en fraseología las de `torre.lineUpBehind`; la
+ * matrícula y las cifras las pone la receta. Con las dos voces de torre y
+ * detrás de todo, por lo mismo que las de arriba. Ver `decirLaCondicional` en
+ * `src/game.ts` y el ADR 0027, enmienda H115.
+ */
+const DE_LA_CONDICIONAL = ["torre", "torre-canarias"].flatMap((voz) => {
+  const solo = voz === "torre" ? "torre.solo" : "torre.canario.solo";
+  const alinee =
+    voz === "torre"
+      ? "detrás del tránsito que aterriza, alinee y espere pista"
+      : "detrás del tráfico que aterriza, alinee y mantenga pista";
+  return [
+    [voz, `${solo}.detrasAlinee`, alinee, "es"],
+    [voz, `${solo}.detras`, "detrás", "es"],
+    [voz, `${solo}.behindLineUpAndWait`, "behind the landing traffic, line up and wait runway", "en"],
+    [voz, `${solo}.behind`, "behind", "en"],
+  ];
+});
+for (const [voz, id, texto, idioma] of DE_LA_CONDICIONAL) {
+  if (filas.some((f) => f.id === id)) continue;
+  filas.push({
+    id,
+    voz,
+    idioma,
+    texto,
+    para: "la condicional en el punto de espera: detrás del que aterriza, entrá y alineate, y esperá el despegue; las cifras de la pista van entre medias",
+  });
+  total += texto.length;
+}
+
+/*
  * Y un fichero por voz con **solo el texto**, una frase por línea y en el
  * orden de la tabla: es lo que se pega de una vez en el estudio, y lo que
  * vuelve son los audios en ese mismo orden.
