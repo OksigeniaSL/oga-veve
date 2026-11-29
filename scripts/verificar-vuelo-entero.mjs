@@ -5081,6 +5081,12 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
    * rodaje. Ver «el rodaje de ida no aburre».
    */
   let perdidoPorTrafico = 0;
+  /**
+   * **Y arrancado y parado detrás de uno de tu raya, cuánto dijo «andá»** la
+   * tarjeta, s seguidos: lo más y si se vio el caso. Ver `RetenidoAlArrancar`
+   * en `src/flight/retenido-al-arrancar.ts` y «arrancado y parado detrás».
+   */
+  const andaConUnoDelante = { visto: false, ahora: 0, mas: 0 };
   const porQuienSePerdio = new Map();
   let detrasDesde = null;
   /**
@@ -7791,6 +7797,13 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
           if (quiere < 0.5 && delante) anotar(`detrás de uno ${quien}`, paso);
           else if (quiere < 0.5 && cortada) anotar("dando paso a uno que viene de frente", paso);
         }
+        if (fase === "arrancando" && porElSuelo(s) < 0.5 && quiere < 0.5 && delante) {
+          andaConUnoDelante.visto = true;
+          if (tarjeta?.dibujo === "helice") {
+            andaConUnoDelante.ahora += paso;
+            andaConUnoDelante.mas = Math.max(andaConUnoDelante.mas, andaConUnoDelante.ahora);
+          } else andaConUnoDelante.ahora = 0;
+        } else andaConUnoDelante.ahora = 0;
         /*
          * Rodando detrás, de segundo en segundo y no muestra a muestra: lo
          * recorrido viene en metros enteros, y en una décima de segundo se
@@ -10039,6 +10052,7 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
     hitos,
     carrera: carrera.slice(0, 40),
     mudoMaximo: +mudoMaximo.toFixed(1),
+    andaConUnoDelante: { visto: andaConUnoDelante.visto, mas: +andaConUnoDelante.mas.toFixed(1) },
     mudoDonde,
     mudoAntes,
     puertas,
@@ -11961,6 +11975,30 @@ comprobar(
     (vuelo.mudoMaximo >= 6 && vuelo.mudoAntes ? ` · antes: ${vuelo.mudoAntes}` : ""),
   "«la llave salió, se apagó a los seis segundos, y ya no había forma de enterarse»",
 );
+
+/*
+ * **Y arrancado y parado detrás de uno de tu raya, la tarjeta no dice «andá».**
+ * La de «arrancando», «Soltá el freno y andá despacito», se queda hasta que se
+ * echa a andar; con otro de tu fila parado delante y la raya cortada antes de
+ * él, es la de rodar. Con los dos segundos de margen del cambio y lo que tarda
+ * la muestra, tres y medio. En La Palma, con el 787 suelto del tractor, fueron
+ * treinta segundos de «andá» (la traza de H114). Ver
+ * `src/flight/retenido-al-arrancar.ts`.
+ */
+if (vuelo.andaConUnoDelante?.visto)
+  comprobar(
+    "y arrancado y parado detrás de uno de tu raya, la tarjeta no dice «andá»",
+    vuelo.andaConUnoDelante.mas < 3.5,
+    `lo más, ${vuelo.andaConUnoDelante.mas} s seguidos con «Soltá el freno y andá despacito» y uno parado delante`,
+    "treinta segundos de «andá» con un avión delante de la nariz, en La Palma (H114)",
+  );
+else
+  resultados.push({
+    nombre: "y arrancado y parado detrás de uno de tu raya, la tarjeta no dice «andá»",
+    ok: true,
+    sinMedir: true,
+    detalle: "no se midió: nadie te paró al arrancar",
+  });
 
 comprobarSiVolo(
   "la raya verde no falta mientras se rueda",
