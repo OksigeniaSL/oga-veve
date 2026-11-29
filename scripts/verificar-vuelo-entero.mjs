@@ -4864,6 +4864,9 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
    * lámpara a destellos, y no es una roja. Ver `mirarLaCondicional`.
    */
   const condicionales = [];
+  /** Las muestras con el de la condicional encima de la pista y detrás de ti, y la primera. */
+  let condicionalPorDetras = 0;
+  let condicionalPorDetrasDonde = null;
   /**
    * **Y lo que dura a reloj de pared lo que se habla mientras tanto.** El
    * banco corre el juego a ×12 y las voces suenan a su paso: la frecuencia
@@ -6085,7 +6088,15 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
        */
       const tuya = o.pistaEsTuya ? o.pistaEsTuya() : PISTA_TUYA.has(fase);
       if (!tuya) yaTeLaDieron = false;
-      const otros = tuya ? (o.pistaDeLosDemas?.() ?? []) : [];
+      /*
+       * **Menos el que aterriza delante con la condicional** (H115): la torre
+       * te deja entrar y alinearte detrás de él, que sigue con su permiso y
+       * encima de la pista hasta dejarla. Es lo que dice la norma, no la pista
+       * de dos; que vaya siempre por delante de ti se mira aparte, en
+       * `condicionalPorDetras`.
+       */
+      const detras = o.detrasDe?.() ?? null;
+      const otros = tuya ? (o.pistaDeLosDemas?.() ?? []).filter((x) => x.matricula !== detras) : [];
       if (otros.length) {
         pistaDeOtros++;
         pistaDeOtrosDonde ??= `${t.toFixed(0)} s en «${fase}»: ${otros
@@ -6099,7 +6110,7 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
         const fz = -Math.cos(rumbo);
         const cota = o.cotaDePistaDeAhora?.(p.x, p.z) ?? 0;
         for (const a of o.trafico?.() ?? []) {
-          if (!a.llegando) continue;
+          if (!a.llegando || a.matricula === detras) continue;
           const along = (a.x - p.x) * fx + (a.z - p.z) * fz;
           const across = Math.abs(-(a.x - p.x) * fz + (a.z - p.z) * fx);
           if (
@@ -6243,9 +6254,30 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
         }
       }
       {
+        // Y el que aterriza delante con la condicional, tampoco: ver `detras` arriba.
+        const detras = o.detrasDe?.() ?? null;
         const encima = (o.trafico?.() ?? [])
-          .filter((a) => a.enLaPista)
+          .filter((a) => a.enLaPista && a.matricula !== detras)
           .map((a) => a.matricula);
+        /*
+         * **Y con la condicional, él siempre por delante de ti** (H115): pasado
+         * por delante de tu punto de espera, a lo largo de la pista va más allá
+         * de donde estás. Si alguna vez quedara detrás, la condicional no sería
+         * la de la norma. Ver `condicionalPorDetras`.
+         */
+        const p = detras && s.onGround ? pistaAhora() : null;
+        const suyo = p ? (o.trafico?.() ?? []).find((a) => a.matricula === detras && a.enLaPista) : null;
+        if (p && suyo) {
+          const rumbo = (p.heading * Math.PI) / 180;
+          const fx = Math.sin(rumbo);
+          const fz = -Math.cos(rumbo);
+          const suyoAlong = (suyo.x - p.x) * fx + (suyo.z - p.z) * fz;
+          const tuyoAlong = (s.position.x - p.x) * fx + (s.position.z - p.z) * fz;
+          if (suyoAlong <= tuyoAlong) {
+            condicionalPorDetras++;
+            condicionalPorDetrasDonde ??= `${t.toFixed(0)} s en «${fase}»: ${detras} ${Math.round(tuyoAlong - suyoAlong)} m detrás de ti`;
+          }
+        }
         if (s.onGround && ENCIMA_DE_LA_PISTA.has(fase)) encima.push("tú");
         if (encima.length > 1) {
           dosEnLaPista++;
@@ -9833,6 +9865,8 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
     rojaMasLargaJuego,
     rojaMasLargaVoz,
     condicionales,
+    condicionalPorDetras,
+    condicionalPorDetrasDonde,
     llegaAlEsperar,
     fila: { ...fila, porDelante: [...fila.porDelante] },
     deFrente,
@@ -11465,6 +11499,14 @@ if (vuelo.condicionales?.length) {
     vuelo.condicionales.every((c) => c.corre === null || (c.hasta !== null && c.corre >= c.hasta)),
     vuelo.condicionales.map((c) => `${c.quien}: libre a los ${c.hasta ?? "—"} s, corriendo a los ${c.corre ?? "—"} s`).join(" · "),
     "la condicional da la pista para entrar y alinearse, no para despegar",
+  );
+  comprobar(
+    "y con la condicional, el que aterriza va siempre por delante de ti en la pista",
+    (vuelo.condicionalPorDetras ?? 0) === 0,
+    vuelo.condicionalPorDetras
+      ? `${vuelo.condicionalPorDetras} muestras, la primera a los ${vuelo.condicionalPorDetrasDonde}`
+      : "siempre por delante mientras duró",
+    "la condicional es detrás del primero que pasa por delante de ti (Doc 4444)",
   );
 }
 
