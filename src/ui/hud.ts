@@ -5367,6 +5367,15 @@ export class Hud {
   }
 
   /**
+   * **La Vref de ahora**, m/s: la del peso de hoy, que baja con lo que se quema.
+   * La escala del pictograma y su marca la siguen sin rehacer nada. Ver
+   * `vrefDeAhora` en `game.ts` (H114).
+   */
+  ponerVref(vref: number): void {
+    if (vref > 0) this.vref = vref;
+  }
+
+  /**
    * Cómo se habla en el aeródromo de hoy.
    *
    * Lo llama el juego al montar el escenario, y lo mira el cartel de la luz de

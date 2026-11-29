@@ -21,8 +21,13 @@ describe("qué tarjeta vuelve cuando un aviso de paso se lleva la que esperaba",
     expect(queSeRepone("arrancando", true, "saludo")).toBe("pasador");
   });
 
-  it("y arrancar sin tractor es de paso: dura lo que tarda el motor en coger vueltas", () => {
-    expect(queSeRepone("arrancando", false, "")).toBeNull();
+  it("y arrancado sin tractor, o ya suelto, la de la fase: dura hasta que se echa a andar", () => {
+    expect(queSeRepone("arrancando", false, "")).toBe("la-fase");
+    expect(queSeRepone("arrancando", false, "libre")).toBe("la-fase");
+  });
+
+  it("apagado sí es de paso: es el final del vuelo", () => {
+    expect(queSeRepone("apagado", false, "")).toBeNull();
   });
 
   it("el tractor espera con su dibujo empujando y al enseñar el pasador, no antes ni después", () => {

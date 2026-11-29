@@ -1462,16 +1462,14 @@ describe("las órdenes que se quedan puestas", () => {
    * dónde abandonar la pista»—. Se arregló así cuatro veces, siempre por el
    * mismo camino: alguien lo notaba jugando o lo cazaba el banco del vuelo
    * entero. La última, nueve segundos en blanco corriendo por el asfalto a
-   * treinta y cuatro metros por segundo.
+   * treinta y cuatro metros por segundo. Y la quinta, arrancado y quieto
+   * detrás de otro de tu fila, que se daba por corta y dura lo que tarde
+   * quien juega en echar a andar.
    *
-   * Las dos excepciones son de verdad cortas: arrancar dura lo que tarda la
-   * hélice en coger vueltas, y apagado es el final del vuelo. Con el tractor,
-   * arrancar dura el empuje entero, pero la tarjeta es la del tractor y la
-   * devuelve él: ver `la-tarjeta-que-se-repone.ts`.
+   * La excepción es de verdad corta: apagado es el final del vuelo.
    */
   it("ninguna fase de tierra que dure deja la pantalla en blanco", () => {
     expect(EN_EL_SUELO.filter((f) => !SE_QUEDAN.has(f))).toEqual([
-      "arrancando",
       "apagado",
     ]);
   });

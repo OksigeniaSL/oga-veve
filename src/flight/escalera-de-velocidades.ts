@@ -49,7 +49,7 @@
  * `flight/gases-automaticos.ts`.
  */
 
-import { esDeChorro, type AircraftConfig } from "./aircraft";
+import { esDeChorro, vrefDelDia, type AircraftConfig } from "./aircraft";
 import { MUESCA_DE_DESPEGUE, muescaDeAproximacion, muescaDeAterrizaje } from "./flaps";
 import { AIRE_ESTANDAR, airDensity, SEA_LEVEL_DENSITY, velocidadDelSonido, type Aire } from "./atmosphere";
 
@@ -396,9 +396,14 @@ function verdaderaDeCrucero(a: AircraftConfig, altitud: number, aire: Aire): num
   return a.cruiseSpeed / Math.cbrt(densa);
 }
 
-/** La Vref de la ficha, en nudos. */
+/**
+ * **La Vref de hoy, en nudos**: la del peso que lleve `a` —con `conMasa`, el de
+ * ahora—, y con la ficha, la de la ficha. De ella cuelgan la final y los
+ * escalones de los flaps, que en un avión de verdad también se cuentan sobre la
+ * Vref del día. Ver `vrefDelDia` (H114).
+ */
 export function vrefKt(a: AircraftConfig): number {
-  return a.approachSpeed / NUDO;
+  return vrefDelDia(a) / NUDO;
 }
 
 /**

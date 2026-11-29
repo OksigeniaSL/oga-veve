@@ -172,6 +172,11 @@ export interface MundoDeLaAproximacion {
    * calma, nudos. Ver `AproximacionEnLaPuerta.porElVientoKt` en `minimos.ts`.
    */
   readonly porElVientoKt?: () => number;
+  /**
+   * La Vref de ahora, m/s: la de su peso de hoy (`vrefDelDia`, H114). Sin ella,
+   * la de la ficha.
+   */
+  readonly vrefDeAhora?: () => number;
 }
 
 /** Y lo que cambia en cada fotograma. */
@@ -742,7 +747,7 @@ export class LaAproximacion {
     torcido -= 180;
     const motivo = porQueNoEstaEstabilizada({
       kt: puerta.kt,
-      referenciaKt: this.mundo.avion().approachSpeed * 1.943844,
+      referenciaKt: (this.mundo.vrefDeAhora?.() ?? this.mundo.avion().approachSpeed) * 1.943844,
       porElVientoKt: this.mundo.porElVientoKt?.() ?? 0,
       vertical: puerta.vertical,
       delEje: across,

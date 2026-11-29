@@ -600,7 +600,9 @@ export function abrirLaVentanaDePruebas(juego: Game): void {
         cmAlpha: juego.aircraft.aero.cmAlpha,
         cmElevator: juego.aircraft.aero.cmElevator,
       },
-      aproximacion: juego.aircraft.approachSpeed,
+      // La Vref de su peso de ahora, que es la que vuela el juego (H114); la de la ficha, al lado.
+      aproximacion: juego.vrefDeAhora(),
+      aproximacionDeLaFicha: juego.aircraft.approachSpeed,
       crucero: juego.aircraft.cruiseSpeed,
       // Y a qué vuela el circuito, que es lo que el banco tiene que volar
       // en él. Ver `velocidadDeCircuito` en `aircraft.ts`.
@@ -735,7 +737,7 @@ export function abrirLaVentanaDePruebas(juego: Game): void {
        * El piloto del banco se los quitaba a la avioneta a los treinta metros,
        * a la velocidad que llevara (enmienda H34d del ADR 0027).
        */
-      recogeLosFlaps: comoSeRecogen(juego.aircraft, esDeChorro(juego.aircraft)),
+      recogeLosFlaps: comoSeRecogen(juego.avionDeLaVref(), esDeChorro(juego.aircraft)),
       /*
        * Y los colores de su ficha, que es quien manda sobre el modelo.
        *
@@ -2742,7 +2744,7 @@ export function abrirLaVentanaDePruebas(juego: Game): void {
      */
     planeo: () => ({
       ...planeoDe(juego.avionConPeso()),
-      vref: juego.aircraft.approachSpeed,
+      vref: juego.vrefDeAhora(),
       // La de los flaps de aterrizaje, que es la que mira el piloto del banco
       // para sacarlos del todo. La placa entera, al lado.
       vfeKt: vfeDeAterrizaje(juego.aircraft.vfePorMuesca),

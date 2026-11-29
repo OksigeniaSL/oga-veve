@@ -116,12 +116,13 @@ export function porLoQueAceleraElReactor(p) {
  *   caida: number,      // lo que bajaba la senda al empezar a recoger, m/s
  *   altura?: number,    // m de ruedas a los que empezó la recogida (H34f)
  *   zona?: number,      // m pasado el umbral donde acaba la zona de toma del juego (H108)
+ *   punto?: number,     // m pasado el umbral: otro punto, sin el tope; la toma larga a propósito del banco (`OGA_TOMA_LARGA`)
  * }} p
  * @returns {number | null}
  */
 export function pideAlPuntoDeToma(p) {
   // Los ciento cincuenta metros dentro de la zona, aquí porque esto viaja como texto.
-  const punto = Math.min(1500 * 0.3048, (p.zona ?? Infinity) - 150);
+  const punto = p.punto ?? Math.min(1500 * 0.3048, (p.zona ?? Infinity) - 150);
   const quedan = Math.max(0.5, (punto - p.pasado) / Math.max(1, p.porElSuelo));
   // Los cuatro pies por segundo de una toma firme, repetidos aquí porque esto viaja como texto.
   const firme = 4 * 0.3048;

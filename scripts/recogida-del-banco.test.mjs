@@ -131,6 +131,24 @@ describe("el punto de toma de un reactor, dentro de la zona del juego", () => {
         if (antes !== null) expect(ahora).toBeCloseTo(antes, 0);
       }
   });
+
+  it("y la toma larga a propósito del banco pide su punto sin el tope de los 1.500 pies", () => {
+    // En Los Rodeos, a 480 m y a un metro: con el tope, el punto (457) ya pasó y pide bajar; con el de la larga, a
+    // cincuenta del final de la zona (550), todavía no. Con la zona más lejos, como se hacía, el tope lo dejaba igual.
+    const aqui = { ...enLaPalma, pasado: 480, ruedas: 1 };
+    expect(pideAlPuntoDeToma({ ...aqui, zona: 600 })).toBeLessThan(-1.2);
+    expect(pideAlPuntoDeToma({ ...aqui, zona: 800 })).toBeLessThan(-1.2);
+    expect(pideAlPuntoDeToma({ ...aqui, zona: 600, punto: 550 })).toBeNull();
+    // Y en La Palma da lo que daba la zona cien metros más allá: 450.
+    for (const pasado of [300, 400, 440])
+      expect(pideAlPuntoDeToma({ ...enLaPalma, pasado, zona: 500, punto: 450 })).toBe(
+        pideAlPuntoDeToma({ ...enLaPalma, pasado, zona: 600 }),
+      );
+  });
+
+  it("y el banco se lo pide así, con el punto y la zona de siempre", () => {
+    expect(banco).toMatch(/zona: recogida\.zona,\s*\.\.\.\(forzandoLaLarga\(\) \? \{ punto: recogida\.zona - TOMA_LARGA_ANTES_DEL_FIN \} : \{\}\)/);
+  });
 });
 
 describe("la mesa vuela lo que vuela el banco (H111)", () => {

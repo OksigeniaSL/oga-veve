@@ -14,6 +14,8 @@ import {
   Perdido,
   rumboDeVuelta,
   VUELTA,
+  anchoDeUnaVuelta,
+  vueltaDe,
   type LoQueVeLaVuelta,
 } from "./perdido";
 import { mandosPara, memoriaNueva, porElLadoCorto } from "./piloto-automatico";
@@ -102,6 +104,49 @@ describe("el aviso no vuelve por reloj", () => {
           : 0;
       }
     expect(dichas).toBe(1);
+  });
+
+  it("y un reactor, que vira mucho más ancho, tampoco lo repite a cada vuelta", () => {
+    const p = new Perdido();
+    let dichas = 0;
+    // A 128 m/s —250 nudos— con veinticinco grados de alabeo: 3,6 km de radio,
+    // a veinticinco kilómetros del campo. Cada vuelta lo acerca 7,2 km.
+    const velocidad = 128;
+    const radio = anchoDeUnaVuelta(velocidad) / 2;
+    expect(radio).toBeGreaterThan(3_500);
+    for (let vuelta = 0; vuelta < 10; vuelta++)
+      for (let a = 0; a < 360; a += 2) {
+        const r = (a * Math.PI) / 180;
+        dichas += p.paso(
+          lejosYDeEspaldas({
+            alCampoMasCercano: 25_000 + radio * Math.cos(r),
+            relativo: porElLadoCorto(0, r),
+            velocidad,
+          }),
+        ).decirlo
+          ? 1
+          : 0;
+      }
+    expect(dichas).toBe(1);
+  });
+
+  it("y si el reactor se vuelve de verdad hacia casa, más de lo que acerca su vuelta, sí se repite", () => {
+    const p = new Perdido();
+    const velocidad = 128;
+    expect(p.paso(lejosYDeEspaldas({ alCampoMasCercano: 30_000, velocidad })).decirlo).toBe(true);
+    const cerca = 30_000 - vueltaDe(velocidad) - 100;
+    p.paso(lejosYDeEspaldas({ alCampoMasCercano: 30_000, relativo: 0, velocidad }));
+    p.paso(lejosYDeEspaldas({ alCampoMasCercano: cerca, relativo: 0, velocidad }));
+    expect(p.paso(lejosYDeEspaldas({ alCampoMasCercano: cerca, velocidad }))).toEqual({
+      perdido: true,
+      decirlo: true,
+    });
+  });
+
+  it("la vuelta de la avioneta cabe en los tres kilómetros de siempre", () => {
+    expect(anchoDeUnaVuelta(50)).toBeLessThan(VUELTA);
+    expect(vueltaDe(50)).toBe(VUELTA);
+    expect(vueltaDe()).toBe(VUELTA);
   });
 
   it("se vuelve a decir si se volvió de verdad hacia casa y se vuelve a perder", () => {

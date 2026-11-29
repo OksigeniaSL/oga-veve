@@ -9,12 +9,14 @@
  *
  * Con el tractor enganchado y los motores en marcha, la fase —«arrancando»—
  * se calla y la tarjeta es la del tractor: el tractor mientras empuja y el
- * pasador cuando la persona de tierra lo enseña. «Arrancando» no está en
- * `SE_QUEDAN` porque sin tractor dura lo que tarda el motor en coger
- * vueltas; con él dura el empuje entero, dos minutos y medio en el 787 de La
- * Palma. Y ahí nadie la devolvía, porque el tractor solo pone su tarjeta
- * cuando cambia lo que hace: en la ronda de la tanda 34, veinticinco segundos
- * sin tarjeta hasta que se soltó el avión.
+ * pasador cuando la persona de tierra lo enseña, dos minutos y medio en el
+ * 787 de La Palma. El tractor solo pone su tarjeta cuando cambia lo que hace,
+ * así que si un aviso de paso se la lleva, nadie más la devuelve.
+ *
+ * No era el silencio de la ronda de la tanda 34, que se atribuyó a esto: la
+ * traza del banco lo dejó después, ya suelto el avión, con la tarjeta de
+ * «arrancando» caducada y el avión quieto detrás de otro de su fila. Eso se
+ * arregló en `SE_QUEDAN`. Esto tapa el otro agujero, que no se ha visto.
  */
 import { SE_QUEDAN, type Fase } from "./vuelo";
 

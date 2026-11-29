@@ -42,8 +42,8 @@
  *
  * Se dice al perderse, y no vuelve a decirse porque pase un rato. Vuelve
  * cuando **pasa algo**: que se haya vuelto de verdad hacia casa —más cerca de
- * los campos, por lo menos `VUELTA`, que lo más lejos a lo que llegó— y se
- * vuelva a perder; o que se haya vuelto hasta el campo, o se haya aterrizado.
+ * los campos que lo más lejos a lo que llegó, por más de lo que acerca una
+ * vuelta en círculo de ese avión: ver `vueltaDe`— y se vuelva a perder; o que se haya vuelto hasta el campo, o se haya aterrizado.
  * Dar vueltas en círculo lejos de todo no acerca a nada, y así la instructora
  * no lo repite a cada vuelta.
  *
@@ -77,9 +77,38 @@ export const MAR_ADENTRO = 5_000;
 /**
  * **Cuánto hay que acercarse para que vuelva a contar**, m: tres kilómetros
  * más cerca que lo más lejos a lo que se llegó. Más que el ancho de un viraje
- * entero de una avioneta, para que dar vueltas en el sitio no lo rearme.
+ * entero de una avioneta, para que dar vueltas en el sitio no lo rearme. Es
+ * el suelo: el avión que vira más ancho lleva el suyo, ver `vueltaDe`.
  */
 export const VUELTA = 3_000;
+
+/** El alabeo de un viraje normal cuando los tres grados por segundo piden más, rad. */
+const ALABEO_DE_UN_VIRAJE = (25 * Math.PI) / 180;
+
+/**
+ * **Lo ancho que es una vuelta entera a esa velocidad**, m: el diámetro de un
+ * viraje normal, a tres grados por segundo o con veinticinco grados de
+ * alabeo si los tres grados piden más, que es como se vira una espera (OACI,
+ * PANS-OPS, volumen I). A 50 m/s, 1,9 km; a 128 m/s, que es un reactor a 250
+ * nudos, 7,2 km.
+ * @param velocidad respecto al aire, m/s
+ */
+export function anchoDeUnaVuelta(velocidad: number): number {
+  const aRitmo = velocidad / ((3 * Math.PI) / 180);
+  const conAlabeo = (velocidad * velocidad) / (9.81 * Math.tan(ALABEO_DE_UN_VIRAJE));
+  return 2 * Math.max(aRitmo, conAlabeo);
+}
+
+/**
+ * **Cuánto hay que acercarse a esa velocidad para que vuelva a contar**, m:
+ * `VUELTA`, o vez y media lo ancho de su vuelta si es más. Los tres
+ * kilómetros eran vez y media la vuelta de una avioneta; a un reactor
+ * perdido lejos de todo, cada vuelta en círculo lo acercaba siete kilómetros
+ * y lo rearmaba, y la instructora lo habría repetido a cada vuelta.
+ */
+export function vueltaDe(velocidad = 0): number {
+  return Math.max(VUELTA, 1.5 * anchoDeUnaVuelta(velocidad));
+}
 
 /**
  * **Y cerca de un campo ya no hay nada perdido**, m: cuatro kilómetros, que es
@@ -134,6 +163,8 @@ export interface LoQueVeLaVuelta {
   readonly haciaUnCampo: boolean;
   /** Si debajo hay mar. */
   readonly sobreElMar: boolean;
+  /** La velocidad respecto al aire, m/s: la que dice lo ancho que vira. Ver `vueltaDe`. */
+  readonly velocidad?: number;
 }
 
 /** Lo que sale de cada paso. */
@@ -215,7 +246,7 @@ export class Perdido {
        * más lejos a lo que llegó, por más de lo que acerca una vuelta en
        * círculo. Si se vuelve a perder, se vuelve a decir.
        */
-      if (lejos < this.masLejos - VUELTA) this.armado = true;
+      if (lejos < this.masLejos - vueltaDe(v.velocidad)) this.armado = true;
     }
     const giro = Math.abs(v.relativo);
     if (this.perdidoAhora) {

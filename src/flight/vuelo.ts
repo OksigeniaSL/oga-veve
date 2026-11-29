@@ -1391,6 +1391,17 @@ export class Vuelo {
  */
 export const SE_QUEDAN: ReadonlySet<Fase> = new Set<Fase>([
   "estacionado",
+  /*
+   * **Y arrancado, hasta que se echa a andar.** Se dejó fuera porque «arrancar
+   * dura lo que tarda la hélice en coger vueltas», y no es lo que mide la
+   * fase: es motor en marcha y quieto, y dura hasta que quien juega suelta el
+   * freno y anda. Detrás de un tractor, además, el plan puede tenerte quieto
+   * detrás de otro de tu fila: en La Palma, con el 787, «Soltá el freno y andá
+   * despacito» se apagaba a los seis segundos de soltarse el avión y la
+   * pantalla se quedaba en blanco 25 y 29,5 s, hasta que el de delante dejaba
+   * sitio. Es la quinta vez que se arregla por el mismo camino.
+   */
+  "arrancando",
   "en-puesto",
   "esperando",
   "aterrizado",

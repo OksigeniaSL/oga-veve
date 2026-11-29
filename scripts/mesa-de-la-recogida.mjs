@@ -155,7 +155,8 @@ const GRADO = Math.PI / 180;
  *   —`{ cabecera, otraPunta, largo, grados }`, m y °C— y `vientoDesde`, de
  *   dónde sopla en grados a la derecha de su rumbo; `mano`, la del alerón
  *   del banco en la final, de `laManoDelBanco` (H108); `paso`, s, lo que dura
- *   un fotograma (H111).
+ *   un fotograma (H111); `vref`, m/s, la que se vuela si no es la de la ficha:
+ *   la del peso de hoy, `vrefDelDia` (H114), que es la que lee el banco.
  */
 export function vuelaLaFinal(p) {
   /*
@@ -175,11 +176,13 @@ export function vuelaLaFinal(p) {
   const cota = (x, z) => CABECERA - cae * Math.max(0, Math.min(LARGO, -z));
   const tren = a.gearHeight;
   const flaps = muescaDeAterrizaje(a);
+  // La Vref que se vuela: la de la ficha, o la que se pida (H114).
+  const vref = p.vref ?? a.approachSpeed;
   const suyas = {
     id: a.id,
     tren,
     envergadura: a.wingSpan,
-    aproximacion: a.approachSpeed,
+    aproximacion: vref,
     propulsion: propulsionDe(a),
     motores: a.motores ?? 1,
   };
@@ -193,7 +196,7 @@ export function vuelaLaFinal(p) {
     return i > 10 ? (indicada * s.airspeed) / i : indicada;
   };
   const y0 = CABECERA + (puntoDeToma - x0) * SENDA + tren;
-  const v0 = (a.approachSpeed + 5 * NUDO) / Math.sqrt(airDensity(y0, aire) / 1.225);
+  const v0 = (vref + 5 * NUDO) / Math.sqrt(airDensity(y0, aire) / 1.225);
   m.reset({
     position: new Vector3(0, y0, -x0),
     heading: 0,
@@ -314,7 +317,7 @@ export function vuelaLaFinal(p) {
       const deCara = Math.max(0, s.airspeed - porElSuelo(s));
       const enElUmbral = Math.min(margen, deCara / 2);
       const queda = Math.max(0, Math.min(1, falta / 1500));
-      const quiere = enVerdadera(s, a.approachSpeed + enElUmbral + (margen - enElUmbral) * queda);
+      const quiere = enVerdadera(s, vref + enElUmbral + (margen - enElUmbral) * queda);
       const err = quiere - s.airspeed;
       const deHelice = suyas.propulsion === "helice";
       const tarda = deHelice && a.respuestaDelMotor.subida > 0;

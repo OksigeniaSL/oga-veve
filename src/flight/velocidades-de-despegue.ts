@@ -40,7 +40,7 @@
  * y la V2 no.
  */
 
-import { masaDe, type AircraftConfig } from "./aircraft";
+import { masaDe, vrefDelDia, type AircraftConfig } from "./aircraft";
 import { SEA_LEVEL_DENSITY, GRAVITY } from "./atmosphere";
 import { empujeLleno } from "./fdm";
 import {
@@ -371,19 +371,20 @@ export function maniobraCon(a: AircraftConfig, flaps = 0): number {
  *
  * En el avión sin flaps no hay muesca que contar: la de aterrizar es la
  * limpia, y manda su Vref. Y nunca por debajo de la Vref, con los flaps que
- * sea: con el avión más ligero que la ficha la de maniobra baja, y la Vref de
- * la ficha no.
+ * sea. La Vref es la de la masa que lleve `a` (`vrefDelDia`, H114): baja con el
+ * peso igual que la de maniobra.
  */
 export function minimaConFlaps(a: AircraftConfig, flaps: number): number {
-  if (!a.llevaFlaps) return a.approachSpeed;
+  const vref = vrefDelDia(a);
+  if (!a.llevaFlaps) return vref;
   const deAterrizar = muescasDeLaPalanca(a)[muescaDeAterrizaje(a)] ?? 1;
   /*
    * Con la palanca ya en la de aterrizar y los flaps llegando: a una centésima
    * del recorrido, que es lo que tiembla una posición que viene de sumar pasos
    * de tiempo.
    */
-  if (flaps >= deAterrizar - 0.01) return a.approachSpeed;
-  return Math.max(a.approachSpeed, maniobraCon(a, flaps));
+  if (flaps >= deAterrizar - 0.01) return vref;
+  return Math.max(vref, maniobraCon(a, flaps));
 }
 
 /**
@@ -424,7 +425,7 @@ export const MINIMA_DEL_AUTOMATICO_SOBRE_LA_PERDIDA = 1.2;
  * y 1,2 veces la pérdida con los flaps que lleva.
  *
  * `a`, con lo que pesa ahora (`conMasa`): la pérdida es la de esa masa, y la
- * Vref de la ficha no se mueve con ella.
+ * Vref también (`vrefDelDia`, H114).
  */
 export function minimaDelAutomatico(a: AircraftConfig, flaps: number): number {
   const f = Math.max(0, Math.min(1, flaps));
@@ -433,7 +434,7 @@ export function minimaDelAutomatico(a: AircraftConfig, flaps: number): number {
    * siempre le tocaba la Vref y un diez, por encima de su final a la Vref y
    * cinco, y el automático le habría bajado el morro en ella.
    */
-  const deSiempre = a.approachSpeed * (1.1 - 0.15 * (a.llevaFlaps ? f : 1));
+  const deSiempre = vrefDelDia(a) * (1.1 - 0.15 * (a.llevaFlaps ? f : 1));
   return Math.max(deSiempre, MINIMA_DEL_AUTOMATICO_SOBRE_LA_PERDIDA * perdidaCon(a, f));
 }
 
