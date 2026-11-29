@@ -13894,6 +13894,14 @@ export class Game {
   }
 
   /**
+   * **Y que uno de la frecuencia venga ya a aterrizar** (H116), para ver la
+   * condicional detrás del que aterriza. Ver `traerAAterrizar`.
+   */
+  traerAAterrizarParaBanco(): string | null {
+    return this.radio.traerAAterrizar();
+  }
+
+  /**
    * **La retención más larga de la torre en este vuelo**, s: lo más que tuvo
    * a uno en su puesto o fuera del circuito por la salida de otro. Para el
    * banco. Ver `retenidos` en `flight/turno-de-pista.ts`.

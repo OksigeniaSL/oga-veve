@@ -718,6 +718,28 @@ export class Frecuencia {
   }
 
   /**
+   * **Para el banco: uno que todavía no ha dicho nada viene a aterrizar ya**
+   * (H116), con el guion de quien llega y sin esperar su turno: canta su
+   * viento en cola en cuanto el canal le deja, y desde ahí es un vuelo como
+   * cualquiera. Devuelve su matrícula, o `null` si todos van por la mitad de
+   * su vuelo. Es lo que deja ver la condicional detrás del que aterriza en un
+   * vuelo entero: ver `OGA_LLEGA_AL_ESPERAR` en
+   * `scripts/verificar-vuelo-entero.mjs`.
+   *
+   * Desde su viento en cola y no desde la final: en la doble raya la
+   * frecuencia calla —ver `CALLADAS`— y uno que no hubiera llamado antes no
+   * llamaría, y quien aparece en final sin haber llamado no está en el mundo
+   * (`retirar`). El banco lo trae a su hora durante el rodaje.
+   */
+  traerAAterrizar(): string | null {
+    const a = this.aviones.find((x) => x.paso === 0);
+    if (!a) return null;
+    a.guion = "llega";
+    a.falta = 0;
+    return a.indicativo.matricula;
+  }
+
+  /**
    * **Lo que va a decir ese avión cuando le toque**, y si es lo primero de su
    * vuelo: antes de eso no está en el mundo. `null` si no está en la
    * frecuencia. Ver `retenidos` en `flight/turno-de-pista.ts`.

@@ -27,6 +27,7 @@ import { muescaDeAterrizaje } from "../src/flight/flaps";
 import { bankAngleOf, pitchAngleOf } from "../src/ui/actitud";
 import { gasDelBimotorEnLaRecogida } from "./gas-de-la-recogida.mjs";
 import * as reactor from "./recogida-del-reactor.mjs";
+import { aguantaHastaPasarLaZona } from "./al-aire-por-larga.mjs";
 import * as turbohelice from "./recogida-del-turbohelice.mjs";
 
 /** El texto del banco entre dos marcas, la primera incluida. */
@@ -53,7 +54,7 @@ export const textoDelBanco = () =>
  * **La recogida del banco, montada**: una función que recibe lo de fuera —el
  * avión, la sonda, la pista— y devuelve la mano.
  */
-export function laRecogidaDelBanco(texto, { antesDeH72 = false } = {}) {
+export function laRecogidaDelBanco(texto, { antesDeH72 = false, tomaLarga = false } = {}) {
   // La de antes de H72 es el mismo texto sin la mano del turbohélice.
   const t = antesDeH72
     ? texto.replace(/(\n  const TURBOHELICE_EN_LA_RECOGIDA =)[^;]*;/, "$1 false;")
@@ -74,8 +75,14 @@ export function laRecogidaDelBanco(texto, { antesDeH72 = false } = {}) {
      * y la mesa volaba sin punto: 31 largas de cien en La Palma, las de antes de
      * H108, sin que nada lo dijera. Ver \`conElPunto\`.
      */
-    const forzandoLaLarga = () => false;
+    /*
+     * **O se vuela, si se pide** (H116): la primera aproximación de
+     * \`OGA_TOMA_LARGA\`, con su punto y su aguante. La mesa no se va al aire:
+     * vuela hasta tocar, y lo que mide es dónde.
+     */
+    const forzandoLaLarga = () => ${tomaLarga ? "true" : "false"};
     ${constante(t, "TOMA_LARGA_DE_MAS")}
+    ${constante(t, "TOMA_LARGA_ANTES_DEL_FIN")}
     ${constante(t, "RITMO_AL_TOCAR")}
     ${constante(t, "SEGUNDOS_DE_RECOGIDA")}
     ${constante(t, "RECOGIDA_DE_REACTOR")}
@@ -256,6 +263,8 @@ export function vuelaLaFinal(p) {
     __alturaDeLaRecogidaDelManual: reactor.alturaDeLaRecogidaDelManual,
     __loQueTardaLaTrayectoria: reactor.loQueTardaLaTrayectoria,
     __topeDelAnguloAlRecoger: reactor.topeDelAnguloAlRecoger,
+    // Y la toma larga a propósito del banco (H116).
+    __aguantaHastaPasarLaZona: aguantaHastaPasarLaZona,
   });
   // Dónde acaba la zona de toma, la del juego con lo que mide esta pista (H108).
   const zonaDeTomaDeAhora = () => finDeLaZonaDeToma(LARGO);
@@ -278,6 +287,14 @@ export function vuelaLaFinal(p) {
    * y lo que no puede hacer es acercarlo al aviso.
    */
   let alAviso = -Infinity;
+  /*
+   * Y las ruedas al pasar el final de la zona, m, y lo más bajo que llegaron
+   * recogiendo antes de él (H116): la toma larga a propósito del banco las
+   * aguanta a un metro. `null`, si tocó antes.
+   */
+  const zona = finDeLaZonaDeToma(LARGO);
+  let alFinDeLaZona = null;
+  let masBajasEnLaZona = Infinity;
   for (let i = 0; i < 240 / DT; i++) {
     const s = m.state;
     const ruedas = alto(s) - tren;
@@ -306,8 +323,12 @@ export function vuelaLaFinal(p) {
         eje: s.position.x,
         conElPunto,
         alAviso,
+        alFinDeLaZona,
+        masBajasEnLaZona,
         traza,
       };
+    if (mano.recogida && -s.position.z <= zona) masBajasEnLaZona = Math.min(masBajasEnLaZona, ruedas);
+    if (alFinDeLaZona === null && -s.position.z > zona) alFinDeLaZona = ruedas;
     caida = -(s.velocity.y + cae * porElSuelo(s));
     // El tic del banco, diez veces por segundo.
     if (reloj >= proximo) {
