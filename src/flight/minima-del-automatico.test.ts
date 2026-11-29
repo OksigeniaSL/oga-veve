@@ -9,7 +9,7 @@
  */
 
 import { describe, expect, it } from "vitest";
-import { AIRCRAFT, aircraftById, conMasa, type AircraftConfig } from "./aircraft";
+import { AIRCRAFT, aircraftById, conMasa, vrefDelDia, type AircraftConfig } from "./aircraft";
 import { MARGEN_DEL_AVISADOR } from "./avisos-de-actitud";
 import { flapsQuePide, velocidadQueToca } from "./escalera-de-velocidades";
 import { muescaDeAterrizaje, muescasDeLaPalanca } from "./flaps";
@@ -29,9 +29,12 @@ const NUDO = 0.514444;
 const AVIONES = AIRCRAFT.filter((a) => !a.helicoptero);
 const muescasDe = (a: AircraftConfig): readonly number[] =>
   a.llevaFlaps ? muescasDeLaPalanca(a) : [0];
-/** La de siempre, con la limpia del avión sin flaps contada como la de aterrizar. */
+/**
+ * La de siempre, con la limpia del avión sin flaps contada como la de aterrizar.
+ * Sobre la Vref de la masa que lleva el avión, que baja con ella (H114).
+ */
 const deSiempre = (a: AircraftConfig, f: number) =>
-  a.approachSpeed * (1.1 - 0.15 * (a.llevaFlaps ? f : 1));
+  vrefDelDia(a) * (1.1 - 0.15 * (a.llevaFlaps ? f : 1));
 
 /** Lo más que se puede inclinar a esta velocidad sin que suene el avisador, grados. */
 const loQueSeVira = (a: AircraftConfig, flaps: number, v: number): number => {

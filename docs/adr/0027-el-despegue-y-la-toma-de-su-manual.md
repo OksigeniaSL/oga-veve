@@ -11522,3 +11522,185 @@ cifra es la de la mesa.
   los últimos cinco segundos, con el tope en 5,08 (FSF ALAR 7.1), a 2,6 m de la senda y 19,7 m del eje. La puerta de la
   primera no queda en el log: el banco la olvida al irse al aire, que es lo que debe medir. No se ha reproducido: la
   tirada del 747 de esta enmienda murió por memoria (arriba) y la mesa del arco no llegó a tener sitio.
+
+## Enmienda H114 (29-11-2026): la Vref con la masa del día
+
+H111 lo dejó escrito: el juego le pone al avión la masa del vuelo (`masaDeAhora`, con su combustible y su carga) y
+el ala la sostiene con ella, pero la Vref que le pide es la de la ficha, una cifra fija por avión. Y el 787 del banco
+seguía flotando en La Palma: 76 tomas largas de trescientas en la mesa tras H113. La pregunta era si una cosa
+explicaba la otra.
+
+### Lo de verdad
+
+- La Vref no puede bajar de **1,23 veces la pérdida de un g con los flaps de aterrizar** (CS 25.125 b 2 i y 14 CFR
+  25.125, como ya cita H20e), y esa pérdida es la de la masa de aterrizaje de ese vuelo. La pérdida va con la raíz de
+  la masa, y la Vref con ella: es la tabla de Vref por peso de cualquier manual. Lo mismo que la V2, que el juego ya
+  cuenta así (`conUnMotor`, `velocidades-de-despegue.ts`).
+- La categoría de aproximación no: se cuenta con la Vref a la masa máxima al aterrizar (PANS-OPS; ver H20e y
+  `vrefDeSuCategoria`), y no cambia con la carga.
+
+### Lo medido
+
+**Con qué masa toca cada uno en el banco.** El banco apunta ahora `masaDeAhora` en el primer contacto y al salir
+(«pesando … t (salió con …)»). Reloj ×12, que no cambia lo que se quema por segundo de juego:
+
+| Vuelo | Sale con | Toca con | Su ficha | Vref de la ficha | Vref de esa masa |
+|---|---|---|---|---|---|
+| `la-palma taguato 12 jaz-110` | 195,4 t | **194,2 t** | 192,8 t (su máximo al aterrizar) | 144,0 kt | **144,5 kt** |
+| `tenerife-norte taguato 12 jaz-120` | 254,6 t | **252,9 t** | 255,8 t | 142,0 kt | **141,2 kt** |
+| `tenerife-norte taguato 1 jaz-90` (el vuelo entero de abajo, ya con el cambio) | 29,65 t | **29,48 t** | 30,0 t | 117,7 kt | **116,7 kt** |
+
+**El 787 del banco toca más pesado que su ficha, no más ligero**: el vuelo del banco da una vuelta al campo, pero el
+juego carga combustible para el destino de salida por defecto —el campo más cercano, `destinoDeSalida`— y su
+alternativo, 20,4 t, y quema 1,15 en la vuelta. Su Vref del día es medio nudo **más alta** que la de la ficha. La
+cuenta de un vuelo local sin destino (`cargaParaElPlan(a, {0, 0})`) daba 191,3 t al salir; no es la del banco.
+
+**La masa no explica lo que flota el 787 en La Palma.** Va en el sentido contrario, y es medio nudo. Al 747 y al JAZ
+90 les quita uno: llegan casi con la masa de la ficha.
+
+**Donde sí pesa es en la hoja de carga** (con la reserva final en los depósitos, lo menos con lo que se aterriza):
+
+| Avión | Vacío | Lleno | A su peso máximo al despegue, de vuelta enseguida | Ficha |
+|---|---|---|---|---|
+| JAZ 90 | 21,1 t → **98,8 kt** | 28,5 t → 114,8 | 37,2 t → **131,1** | 117,7 |
+| JAZ 120 | 192,8 t → **123,3** | 235,7 t → 136,3 | 333,4 t → **162,1** | 142,0 |
+| JAZ 110 (sin hoja de su tipo) | con la reserva, 177,7 t → 138,2 | | 254,7 t → 165,5 | 144,0 |
+
+Con la Vref de la ficha, un E170 vacío cruzaba el umbral diecinueve nudos rápido y flotaba; y uno cargado hasta su
+máximo y de vuelta enseguida aproximaba a 1,10 veces su pérdida de un g —la del modelo es 95,6 kt a la masa de la
+ficha (H20e), 106,5 a 37,2 t—, por debajo del 1,23 de la norma. Con la del día, 1,231 a cualquier masa. Eso es lo que
+lo justifica, y no el banco: **Seguridad, Seguridad, Seguridad**, y lo que se enseña es real.
+
+### Lo que se cambia
+
+- **`vrefDelDia`** (`aircraft.ts`): la de la ficha por la raíz de `masaDe(a) / a.mass`. Con la ficha misma devuelve
+  la ficha sin tocar una coma. `approachSpeed` sigue siendo la cifra de la ficha a `mass`, y su comentario lo dice.
+- **`vrefKt`** (`escalera-de-velocidades.ts`) pasa a `vrefDelDia`: la final, los escalones de flaps (Vref+50, +20) y
+  la maniobra limpia (Vref+80) cuelgan de la Vref del día, como en un avión de verdad. **`minimaConFlaps`** y
+  **`minimaDelAutomatico`**, que el juego ya llamaba con `avionConPeso`, también. Y **`comoSeRecogen`**: el reactor
+  sin cifra de manual recoge los flaps de despegue sobre la Vref de su peso (el 747 a 333 t, a 212 nudos y no a 192).
+- **El juego** (`vrefDeAhora` y `avionDeLaVref` en `game.ts`) la usa en todo lo que se vuela: la marca del anemómetro
+  y del pictograma (`hud.ponerVref`, cada imagen), la tripulación de línea (se le pregunta cada vez), el gas de la
+  final, la velocidad a la que se coloca el avión en un ejercicio, la escalera, el juicio de rápido o lento en la
+  final y al tocar, la puerta de estabilizada (`LaAproximacion`, `vrefDeAhora`), el 80 % de la toma larga, los
+  sellos, la tarjeta de la toma, la tarjeta del tiempo y lo que lee el piloto del banco (`avion().aproximacion`,
+  `planeo().vref`; la de la ficha queda al lado en `aproximacionDeLaFicha`).
+- **En el modelo sencillo de Guyrami, la de la ficha.** El sencillo no tiene pérdida: lo más despacio que vuela es
+  `approachSpeed · 0,9` menos lo que sostienen los flaps (`sueloDeVuelo`, `arcade.ts`), y eso no se mueve con la
+  masa. Bajarle la marca sería acercarlo a ese suelo sin que el modelo lo sostenga más. **Y en el helicóptero**,
+  que no cruza un umbral: su «aproximación» es la de llegar a posarse.
+- Se quedan con la ficha, porque son del tipo y no del vuelo, o porque no son la velocidad que se pide: la categoría y el tamaño del circuito, la Vso de
+  certificación (viento cruzado demostrado, percance), la ficha técnica, el GPWS, la protección de la ayuda en el
+  modelo, las escalas de la mano y de las bisecciones, las distancias de `carrera.ts` (el juego las cuenta con la
+  ficha) y los bancos de mirar.
+- La mesa de la recogida acepta la Vref que se le pida (`vref`).
+
+### La mesa
+
+`mesa-de-la-recogida.mjs` con la mano del banco, las mismas semillas; largas, pasadas de la zona del juego; duras, de
+más de 2 m/s; «ficha», la de H113 (la masa y la Vref de la ficha); «antes», la masa con la que toca y la Vref de la
+ficha; «después», la misma masa y su Vref.
+
+**Con la masa con la que llegan**, novecientas finales de cada caso (las trescientas de H113 y seiscientas más),
+largas / duras, y entre paréntesis las buenas —en la zona y a 2 m/s o menos—:
+
+| Caso | Masa al tocar | Vref, antes → después | Ficha (como H113) | Antes | Después |
+|---|---|---|---|---|---|
+| JAZ 90, La Palma | 29,3 t | 117,7 → 116,3 | 6 / 61 (833) | 3 / 45 (852) | 6 / 40 (854) |
+| JAZ 90, Gran Canaria | | | 1 / 26 (873) | 0 / 28 (872) | 1 / 35 (864) |
+| JAZ 90, Los Rodeos | | | 1 / 16 (883) | 0 / 16 (884) | 0 / 12 (888) |
+| JAZ 110, La Palma (zona 500) | 194,2 t | 144,0 → 144,5 | 233 / 25 (646) | 255 / 26 (620) | 244 / 27 (633) |
+| JAZ 110, Gran Canaria | | | 45 / 7 (848) | 46 / 16 (838) | 51 / 9 (840) |
+| JAZ 110, Los Rodeos | | | 45 / 16 (839) | 48 / 14 (838) | 40 / 18 (842) |
+| JAZ 120, La Palma (zona 500) | 252,9 t | 142,0 → 141,2 | 293 / 78 (541) | 304 / 82 (531) | 298 / 88 (532) |
+| JAZ 120, Gran Canaria | | | 60 / 75 (769) | 76 / 78 (751) | 64 / 83 (754) |
+| JAZ 120, Los Rodeos | | | 95 / 123 (695) | 96 / 86 (726) | 108 / 99 (701) |
+
+La masa del 787 es la medida en La Palma y la del 747 la medida en Los Rodeos, y cada una se vuela en los tres campos:
+el destino por defecto, y con él el combustible, cambia de un campo a otro, y en los otros dos no se ha medido. La del JAZ 90 es la de un vuelo local sin destino al
+salir (29,3 t): por debajo de la que lleva en el banco, que carga además el tramo del destino por defecto, y por eso
+la que más separa las dos Vref; lo que midió el vuelo entero está en «Volado».
+
+Nada va a peor más allá de lo que la mesa mueve sola. **Lo que la mesa mueve sola es mucho**: con las mismas semillas,
+un cambio pequeño de masa o de velocidad cambia en qué momento de las rachas empieza cada recogida, y las cuentas
+saltan. El 747 en Los Rodeos, a 142 nudos todas, con 252,0, 252,9, 253,7 y 255,8 t: 85, 86, 114 y 123 duras, y 718,
+726, 690 y 695 buenas; sin tocar la velocidad, un 0,3 % de masa mueve treinta duras. El «después» del 747 allí, 99 y
+701, cae dentro, y en La Palma y Gran Canaria va al otro lado. Y el 787 con trescientas finales daba en Gran Canaria
+8 → 21 largas, que con novecientas son 46 → 51. La columna «ficha» con las trescientas primeras reproduce H113 (el
+787: 76/10, 12/2, 15/9).
+
+**Con lo menos que se lleva sin hoja** (solo la reserva final), donde la diferencia es de seis o siete nudos,
+trescientas finales:
+
+| Caso | Masa | Vref | Largas | Duras | Buenas |
+|---|---|---|---|---|---|
+| JAZ 90, La Palma | 26,5 t | 117,7 → 110,7 | 3 → 2 | 14 → **20** | 284 → 278 |
+| JAZ 90, Gran Canaria | | | 0 → 0 | 9 → **14** | 291 → 286 |
+| JAZ 90, Los Rodeos | | | 1 → 0 | 5 → 3 | 294 → 297 |
+| JAZ 110, La Palma (zona 500) | 177,7 t | 144,0 → 138,2 | 90 → **78** | 7 → **15** | 203 → 207 |
+| JAZ 110, Gran Canaria | | | 14 → 11 | 3 → 2 | 283 → 287 |
+| JAZ 110, Los Rodeos | | | 18 → **9** | 3 → **11** | 279 → 280 |
+| JAZ 120, La Palma (zona 500) | 235,7 t | 142,0 → 136,3 | 91 → 91 | 22 → **42** | 192 → 171 |
+| JAZ 120, Gran Canaria | | | 24 → 24 | 16 → **35** | 261 → 242 |
+| JAZ 120, Los Rodeos | | | 45 → **37** | 25 → **53** | 237 → 216 |
+
+Las largas bajan o se quedan; **las duras suben** en el 747 y algo en el 787 y en el JAZ 90 de La Palma. Por qué, con
+la traza de ciento cincuenta finales del 747 en La Palma a 235,7 t: con su Vref llega al umbral como la ficha con la
+suya —el ala, recogiendo, a 3,7° del avisador; la ficha a 4,7°; con la Vref de la ficha, a 5,8°—, y empieza a recoger
+más alto (10,5 m frente a 9,2), pero toca más duro que la ficha (17 de 150 frente a 12). La misma ficha volada a esa
+velocidad, sin quitarle masa, toca más duro todavía (25), con el ala a 1,7° del avisador. Lo que pierde el ligero es
+lo que tenía de más: siete nudos sobre su Vref, que el piloto del banco gastaba en recoger. Lo que queda tiene dos
+sospechosos, y ninguno se ha trazado hasta el final: la ley de recogida del banco, hecha y medida con la masa de la
+ficha (`loQueTardaLaTrayectoria` lee su masa y su Vref; el tope del ángulo y el perfil se afinaron ahí), y el modelo,
+que con cualquier masa deja las inercias de la ficha (`ponerMasa` en `fdm.ts`): con un 8 % menos de presión dinámica y
+la misma inercia en cabeceo, el morro del ligero gira más despacio. La ley del banco no entra en este encargo (H113
+acaba de cambiarla). **No toca a los vuelos del banco**, que llegan con la masa de la ficha o por encima.
+
+Y el JAZ 90 de Los Rodeos a 26,5 t llega con su Vref al avisador recogiendo (0,05° por encima en ciento cincuenta;
+1,4 en trescientas): es lo de H113 —con la ficha, a 0,16° por debajo—, que con la Vref de la ficha el ligero se
+ahorraba por ir siete nudos rápido.
+
+### Pruebas
+
+`vref-del-dia.test.ts`: la de la ficha con la ficha; la raíz de la masa (el E170 a 98,8 y a 131,1, el 747 a 162,1);
+la categoría que no se mueve; la escalera, las mínimas y la recogida de los flaps con la masa; y en `game.ts`, que
+ninguna velocidad que se vuela lee ya la Vref de la ficha salvo las dos del helicóptero, que `avionDeLaVref` deja la
+ficha en el sencillo y en el helicóptero, y que la leen la sonda del banco y la puerta. Sin el arreglo —con
+`vrefDelDia` devolviendo la de la ficha y el `game.ts` de antes—, siete de nueve caen; las dos que pasan son las de
+guarda (la ficha y la categoría). `recogida-del-banco.test.mjs` y `la-puerta-del-reactor.test.mjs`, verdes: copian el
+piloto como texto y no se ha tocado el piloto. El vitest entero, una vez, con la rama en b7517346: 620 de 621
+ficheros. El que cayó, `minima-del-automatico.test.ts` (ocho pruebas, una por avión), pedía que con dos tercios de la
+masa la mínima del automático no bajara de «la de siempre» contada con la Vref de la ficha, que es lo que este cambio
+deja de hacer: la de siempre se cuenta ahora sobre la Vref del día, y lo que la prueba protege —1,2 veces la pérdida de
+esos flaps, el avisador callado al tope de alabeo del automático— no cambia (ed4d6901). Repetido ese fichero con
+`vref-del-dia.test.ts`, 45 de 45; el vitest entero no se ha vuelto a correr.
+
+### Volado
+
+`verificar-vuelo-entero.mjs` sobre la rama con el cambio (b7517346), el 29-11-2026, reloj ×1:
+
+| Vuelo | Masa al tocar (salió con) | Vref | Recoge desde | Toca | Caída | Gafas | Comprobaciones |
+|---|---|---|---|---|---|---|---|
+| `la-palma taguato 1 jaz-110` | 194,2 t (195,4) | 144,5 kt | 9,1 m, 132 m pasado el umbral, bajando 3,5 m/s a 150 kt | 496 m (zona, 500), a 0,3 m del eje, a 141,7 kt | 1,35 m/s | sí | 61 de 62 |
+| `tenerife-norte taguato 1 jaz-90` | 29,48 t (29,65) | 116,7 kt | 11,5 m, 11 m antes del umbral, bajando 3,6 m/s a 120 kt | 420 m (zona, 600), a 2,5 m del eje, a 115,6 kt | 0,37 m/s | sí | 64 de 64 |
+
+El rojo del 787 es «la pantalla nunca se queda muda en tierra»: 29,5 s sin tarjeta a los 198 s, en «arrancando», tras
+soltar el tractor. Es el mismo de la ronda c61 (25,2 s a los 193 s, en «arrancando»), anterior al arreglo de la
+tarjeta del tractor (9561378d), que la ronda c63 dio por verde; ha vuelto. Lo que este cambio hace en tierra son cifras —la
+marca, el pictograma, la velocidad de recoger los flaps—, ninguna tarjeta; no se ha investigado. En la tirada de medida, sin el cambio y a
+×12, el mismo 787 tocó a 478 m; en H113, a 454. Una tirada no es una cifra: la cifra es la de la mesa.
+
+### Lo que queda
+
+- **Lo que flota el 787 en La Palma no es la masa.** Sigue siendo lo de H111 y H113: la pista de 2.058 m que baja un
+  0,5 %, las rachas de la mesa y la recogida del banco.
+- **La recogida del banco con el avión ligero** toca más duro con la Vref de verdad (arriba): o es de la ley de
+  recogida, que lee la masa y la Vref de la ficha en `loQueTardaLaTrayectoria`, o de las inercias de la ficha que el
+  modelo deja con cualquier masa, o de las dos. Pide trazarlo con la masa y la Vref del día antes de volar el banco con
+  una hoja ligera.
+- **El vuelo del banco carga combustible para el campo más cercano** aunque vuele una vuelta al de casa: el 787 sale
+  con cuatro toneladas de más sobre un vuelo local. Es como carga el juego sin destino elegido; no se ha tocado.
+- **Las distancias de `carrera.ts`** (`velocidadDeToma`, la Vref por 0,95) siguen con la ficha, porque el juego las
+  cuenta con la ficha (`cabeEn`, `frenaEn`); solo las sondas las piden con `avionConPeso`.
+- **La protección de la ayuda** (`velocidadesDeLaAyuda`, `fdm.ts`) mezcla la pérdida de la masa de ahora con un tope
+  por la Vref de la ficha; con el avión ligero queda algo más prudente. No se ha tocado.

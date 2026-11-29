@@ -62,6 +62,7 @@ import {
   esDeChorro,
   tieneReversa,
   velocidadDePerdida,
+  vrefDelDia,
   type AircraftConfig,
 } from "./flight/aircraft";
 import { dibujoDelGasTactil } from "./ui/pictogramas";
@@ -4243,6 +4244,30 @@ export class Game {
     return avion;
   }
 
+  /**
+   * **El avión con el que se cuenta la Vref**: el de su peso de ahora
+   * (`avionConPeso`), salvo en el modelo sencillo de Guyrami y en el
+   * helicóptero, que se quedan con la ficha. El sencillo no tiene pérdida: lo
+   * más despacio que vuela sale de la Vref de la ficha (`sueloDeVuelo` en
+   * `arcade.ts`) y no se mueve con la masa, y bajarle la marca sería acercarlo
+   * a ese suelo. El helicóptero no cruza un umbral: su «aproximación» es la de
+   * llegar a posarse. Ver `vrefDelDia` (H114).
+   */
+  avionDeLaVref(): AircraftConfig {
+    if (this.tier.model === "simple" || this.aircraft.helicoptero) return this.aircraft;
+    return this.avionConPeso();
+  }
+
+  /**
+   * **La Vref de ahora**, m/s, indicada: la de la ficha con la raíz de lo que
+   * pesa el avión ahora. Es la que se vuela —la marca del anemómetro, la final,
+   * el juicio de rápido o lento— y la que lee el piloto del banco. Ver
+   * `avionDeLaVref` (H114).
+   */
+  vrefDeAhora(): number {
+    return vrefDelDia(this.avionDeLaVref());
+  }
+
   /** Ver `avionConPeso`. */
   private conPesoGuardado: {
     readonly ficha: AircraftConfig;
@@ -7806,6 +7831,8 @@ export class Game {
       hechos: this.hechos,
       vaca: this.vaca,
       campoDeAhora: () => this.campoParaLaAproximacion(),
+      // Y la Vref de su peso de hoy, que es contra la que mira la puerta (H114).
+      vrefDeAhora: () => this.vrefDeAhora(),
       // Y el margen del viento de hoy, que la puerta cuenta. Ver `margenDeLaFinal`.
       porElVientoKt: () =>
         Math.max(0, margenDeLaFinal(this.aircraft, this.vientoDeLaFinal()) - FINAL_SOBRE_VREF),
@@ -8979,9 +9006,13 @@ export class Game {
     this.olvidarLaHierba();
     this.baliza.reiniciar();
     this.remolquePorMirar = true;
+    const juego = this;
     this.tripulacionDeLinea = new VueloDeLinea({
       vr: this.aircraft.rotationSpeed,
-      vref: this.aircraft.approachSpeed,
+      // La de ahora, preguntada cada vez: baja con lo que se quema (H114).
+      get vref() {
+        return juego.vrefDeAhora();
+      },
       alturaDeLaRecogida: laRecogidaDe(this.aircraft).nariz,
       alturaDelGas: laRecogidaDe(this.aircraft).gas,
       reversa: tieneReversa(this.aircraft),
@@ -9689,7 +9720,7 @@ export class Game {
       ritmoDeLaSenda: -s.groundSpeed * Math.tan(angulo),
       pistaQueQueda: this.runwayRemaining(),
       // Con lo que lleve sacado, que es como lo cuenta el modelo. Ver `gasPara`.
-      gasDeLaFinal: this.flight.gasPara(this.aircraft.approachSpeed, {
+      gasDeLaFinal: this.flight.gasPara(this.vrefDeAhora(), {
         flaps: c.flaps,
         tren: c.tren,
       }),
@@ -10758,7 +10789,8 @@ export class Game {
       s.touchdownSinkRate,
       s.crashed,
       this.tocoEnElCampoDeVuelo(),
-      this.aircraft.approachSpeed,
+      // La de su peso de hoy: rápida o lenta, contra la que tocaba (H114).
+      this.vrefDeAhora(),
       dt,
       this.flight.velocidadMaxima(),
       // Y con qué tren tocó. Ver `trenAlTocar`.
@@ -11626,7 +11658,7 @@ export class Game {
     const indicada = Math.round(
       indicatedAirspeed(s.airspeed, s.position.y, this.flight.aireDelDia()) * NUDOS,
     );
-    const vref = Math.round(this.aircraft.approachSpeed * NUDOS);
+    const vref = Math.round(this.vrefDeAhora() * NUDOS);
     const alto = Math.round(s.heightAboveGround);
     /*
      * **Y el ángulo de ataque, la carga y los flaps.**
@@ -17738,7 +17770,7 @@ export class Game {
         velocidad: this.indicadaAhora(),
         vertical: s.verticalSpeed,
         avisoDePerdida: avisaLaPerdida(s),
-        vref: this.aircraft.approachSpeed,
+        vref: this.vrefDeAhora(),
         rodajeMaximo: velocidadesEnTierra(this.aircraft).rectaLarga,
         enPista: {
           along: ejes.along,
@@ -19908,8 +19940,8 @@ export class Game {
               ? // A la del circuito, como quien ya ha bajado para la aproximación.
                 this.aircraft.velocidadDeCircuito
               : configurado
-              ? this.aircraft.approachSpeed * 1.1
-              : this.flight.velocidadDeEntradaEnFinal(this.aircraft.approachSpeed);
+              ? this.vrefDeAhora() * 1.1
+              : this.flight.velocidadDeEntradaEnFinal(this.vrefDeAhora());
     const enLaAguja = this.dondeEmpiezaConRadio(colocacion);
     /*
      * El modelo, con lo que pesa ya con el depósito del ejercicio: con eso
@@ -23014,6 +23046,8 @@ export class Game {
     this.seguirLaRuta();
     // Y la ventanilla ALT: el control, el avisador y el plan. Ver abajo.
     this.atenderALaVentanilla();
+    // La Vref del pictograma, la de lo que pesa ahora: baja con lo que se quema (H114).
+    this.hud.ponerVref(this.vrefDeAhora());
     // Las pantallas de la cabina, si el avión las trae. Van aquí y no en el
     // HUD porque son parte del avión: se ven desde dentro y desde fuera, y se
     // apagan solas cuando se cambia a un modelo que no las tiene. Todos los
@@ -23051,8 +23085,8 @@ export class Game {
          * `indicadaDelReloj`.
          */
         velocidad: this.indicadaDelReloj(),
-        // Y a cuál hay que ir para aterrizar, que es lo que la cinta no decía.
-        vref: this.aircraft.approachSpeed,
+        // Y a cuál hay que ir para aterrizar, que es lo que la cinta no decía: la de su peso de hoy (H114).
+        vref: this.vrefDeAhora(),
         altura: this.flight.state.position.y,
         vertical: this.flight.state.verticalSpeed,
         rumbo: this.flight.state.heading,
@@ -23627,7 +23661,7 @@ export class Game {
     const clave = comoSeAterriza(this.tier.avisos, claseDeRecogida(this.aircraft));
     if (!clave) return;
     const canales = canalesDe(this.tier.avisos);
-    const kt = Math.round(vrefKt(this.aircraft) + 5);
+    const kt = Math.round(vrefKt(this.avionDeLaVref()) + 5);
     const u = UNIT_SYSTEMS[this.tier.units];
     const rotulo = !canales.texto
       ? ""
@@ -28444,7 +28478,7 @@ export class Game {
    * cruzan más despacio que eso, no cambian.
    */
   private velocidadDelRumbo(): number {
-    return Math.min(this.aircraft.cruiseSpeed, TOPE_POR_DEBAJO_DE_DIEZ_MIL, maniobraLimpiaKt(this.aircraft) * NUDO);
+    return Math.min(this.aircraft.cruiseSpeed, TOPE_POR_DEBAJO_DE_DIEZ_MIL, maniobraLimpiaKt(this.avionDeLaVref()) * NUDO);
   }
 
   /** «Rumbo de noche», para el banco. */
@@ -37588,7 +37622,8 @@ export class Game {
     const p = this.navegacion.progreso;
     const altitud = this.altitudIndicada();
     const ventanilla = this.ventanillaEnMetros();
-    let v = velocidadQueToca(this.aircraft, {
+    // Con la Vref de su peso de hoy, de la que cuelgan la final y los flaps (H114).
+    let v = velocidadQueToca(this.avionDeLaVref(), {
       altitud,
       restante: this.navegacion.plan && p ? p.restante : null,
       bajando: this.navegacion.bajando,
@@ -37609,7 +37644,7 @@ export class Game {
        * Recién llegado, la de la final, que es la que quedó puesta: la de
        * despegar se pone en el puesto, para la salida. Ver `RECIEN_LLEGADO`.
        */
-      v = { kt: Math.round(vrefKt(this.aircraft) + 5), mach: null, tramo: "final", peldano: "final" };
+      v = { kt: Math.round(vrefKt(this.avionDeLaVref()) + 5), mach: null, tramo: "final", peldano: "final" };
     } else if (s.onGround) {
       /*
        * En tierra, la de la subida inicial: la Vr y veinte nudos, la de subir
@@ -37623,14 +37658,14 @@ export class Game {
         tramo: "subida",
         peldano: "subida",
       };
-    } else if (this.rumboDeNoche && this.rumboDeNoche.fase !== "cerrada" && v.kt > maniobraLimpiaKt(this.aircraft)) {
+    } else if (this.rumboDeNoche && this.rumboDeNoche.fase !== "cerrada" && v.kt > maniobraLimpiaKt(this.avionDeLaVref())) {
       /*
        * **Y siguiendo el río de «Rumbo de noche», como mucho la de maniobra
        * limpia** (H26u): es ir virando a mil quinientos pies cerca del campo, y
        * sin plan la escalera daba los 250 del crucero bajo los diez mil pies,
        * con los que la curva del río no se sigue. Ver `velocidadDelRumbo`.
        */
-      v = { kt: Math.round(maniobraLimpiaKt(this.aircraft)), mach: null, tramo: "terminal", peldano: "terminal" };
+      v = { kt: Math.round(maniobraLimpiaKt(this.avionDeLaVref())), mach: null, tramo: "terminal", peldano: "terminal" };
     }
     if (this.tier.model === "simple") {
       /*
@@ -37689,7 +37724,7 @@ export class Game {
   private referenciaDeLaFinal(): { readonly vref: number; readonly porElViento: number } {
     const sobra = margenDeLaFinal(this.aircraft, this.vientoDeLaFinal()) - FINAL_SOBRE_VREF;
     return referenciaEnVerdadera(
-      this.aircraft.approachSpeed,
+      this.vrefDeAhora(),
       sobra * NUDO,
       this.flight.state.position.y,
       this.flight.aireDelDia(),
@@ -39969,7 +40004,8 @@ export class Game {
       kt: indicatedAirspeed(s.airspeed, s.position.y, this.flight.aireDelDia()) * NUDOS,
       // La placa lleva una cifra por muesca sacada. Ver `vfePorMuesca`.
       vfe: muesca > 0 ? (a.vfePorMuesca[muesca - 1] ?? 0) : 0,
-      cuando: comoSeRecogen(a, esDeChorro(a)),
+      // Sobre la Vref de su peso de hoy, como la escalera (H114).
+      cuando: comoSeRecogen(this.avionDeLaVref(), esDeChorro(a)),
       peldano: this.tier.avisos,
       dt,
     });
@@ -41536,7 +41572,7 @@ export class Game {
       queda: hastaElFinDeToma(pista) - along,
       paraAterrizar: paraAterrizarDe(pista),
       porElSuelo: s.groundSpeed,
-      aproximacion: this.aircraft.approachSpeed,
+      aproximacion: this.vrefDeAhora(),
       reversa: this.input.controls.reversa > 0,
       /*
        * Con freno a fondo y lo que lleve el avión, y mirado como mucho cuatro
@@ -43739,7 +43775,7 @@ export class Game {
         ? {}
         : {
             aproximacion: {
-              vrefKt: vrefKt(this.aircraft),
+              vrefKt: vrefKt(this.avionDeLaVref()),
               margenKt: (viento: VientoDeLaFinal) => margenDeLaFinal(this.aircraft, viento),
             },
           }),
@@ -43866,7 +43902,8 @@ export class Game {
     // Y con la insignia va la escala del pictograma de velocidad, que es de
     // la aeronave y cambia con ella. Ver `Hud.setAeronave`.
     this.hud.setAeronave(
-      this.aircraft.approachSpeed,
+      // La de ahora; la sigue `ponerVref` mientras se quema (H114).
+      this.vrefDeAhora(),
       // Y el techo del modelo de hoy, que es donde tiene que estar el pájaro.
       this.flight.velocidadMaxima(),
       // Y la velocidad de rotación, que es la que se marca en la pantalla en

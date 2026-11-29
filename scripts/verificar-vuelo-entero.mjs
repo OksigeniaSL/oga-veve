@@ -9294,6 +9294,12 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
             gas: o.controles?.()?.throttle ?? null,
             vref: o.avion?.()?.aproximacion ?? null,
             vmax: o.velocidadMaxima?.() ?? null,
+            /*
+             * Y **lo que pesaba al tocar**, kg, con lo que quedaba en los
+             * depósitos (H114): la Vref de verdad sale de esta masa, y el banco
+             * no lo decía. Ver `masaDeAhora`.
+             */
+            masa: o.avion?.()?.masa ?? null,
           };
         toco = t;
         /*
@@ -9830,6 +9836,8 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
     despego: +despego.toFixed(0),
     toco: +toco.toFixed(0),
     alTocar,
+    // Y lo que pesaba al empezar, con el combustible del plan (H114).
+    masaAlSalir: suyas.masa ?? null,
     tocoDesviado: +tocoDesviado.toFixed(1),
     tocoPasadoElUmbral: Math.round(tocoPasadoElUmbral),
     pistaParaTocar: Math.round(pistaParaTocar),
@@ -12052,7 +12060,11 @@ if (vuelo.toco > 0) {
           (vuelo.alTocar.vref
             ? ` (Vref ${(vuelo.alTocar.vref * 1.94384).toFixed(1)}, rápida desde ${(listonDeToma(vuelo.alTocar) * 1.94384).toFixed(1)}, ${((listonDeToma(vuelo.alTocar) - vuelo.alTocar.ias) * 1.94384).toFixed(1)} por debajo)`
             : "") +
-          (vuelo.alTocar.gas !== null ? ` con el gas a ${vuelo.alTocar.gas.toFixed(2)}` : "")
+          (vuelo.alTocar.gas !== null ? ` con el gas a ${vuelo.alTocar.gas.toFixed(2)}` : "") +
+          (vuelo.alTocar.masa
+            ? ` · pesando ${(vuelo.alTocar.masa / 1000).toFixed(2)} t` +
+              (vuelo.masaAlSalir ? ` (salió con ${(vuelo.masaAlSalir / 1000).toFixed(2)})` : "")
+            : "")
         : ""),
     "«quiero ser piloto con las gafas de sol»",
   );
