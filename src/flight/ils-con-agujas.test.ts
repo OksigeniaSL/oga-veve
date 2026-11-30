@@ -53,7 +53,7 @@ import {
 import type { PuntoDelMundo } from "./seguir-la-aguja";
 import { dondeCae } from "../world/entre-aerodromos";
 import { seVeLaPista } from "./minimos";
-import { atisEnTexto, vientoDeCasa } from "../world/meteo";
+import { atisEnGrupos, vientoDeCasa } from "../world/meteo";
 import {
   cuantoDentro,
   densidadEnLaCapa,
@@ -188,7 +188,9 @@ describe("dónde se ofrece y dónde empieza", () => {
   });
 
   it("la tarjeta lo escribe como una carta de aproximación", () => {
-    expect(rotuloDelIls(IFV)).toBe("ILS 01 · IFV 109.50 · 005");
+    // Los grupos sueltos, cada uno con su rótulo y sin partirse por dentro.
+    expect(rotuloDelIls(IFV)).toBe("ILS\u00a001 IFV\u00a0109.50 CRS\u00a0005");
+    expect(rotuloDelIls(IFV)).not.toContain("·");
   });
 
   it("a doce millas, cinco grados apartado del lado del viento, cortando a treinta y por debajo de la senda", () => {
@@ -395,7 +397,7 @@ describe("el día del ejercicio: la nube, rota justo antes de los mínimos", () 
     expect(m).toMatchObject({ vientoDe: 25, vientoKt: 20, tapadura: 1, lluvia: "nada", fuente: "mano" });
     expect(m.techoM! / 0.3048).toBeCloseTo(300, 6);
     // Y lo que dice el parte es lo que hay: OVC003, no un redondeo.
-    expect(atisEnTexto("GCFV", "01", m)).toContain("OVC 300FT");
+    expect(atisEnGrupos("GCFV", "01", m)).toContain("OVC 300FT");
   });
 
   it("por encima de la altura de decisión: en los mínimos la pista se ve", () => {

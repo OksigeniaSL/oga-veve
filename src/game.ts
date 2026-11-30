@@ -346,7 +346,7 @@ import {
   type Leccion,
 } from "./flight/lecciones";
 import {
-  atisEnTexto,
+  atisEnGrupos,
   deFrente,
   pedirMetar,
   proxyDelParte,
@@ -4644,7 +4644,7 @@ export class Game {
       bomberos: this.bomberos.puestos,
       camiones: this.bomberos.cuantos,
       prioridad: this.conPrioridad,
-      mensajes: this.mensajesDeMotor.map((m) => m.texto),
+      mensajes: this.mensajesDeMotor.map((m) => (m.posicion ? `${m.texto} ${m.posicion}` : m.texto)),
       descenso: this.descensoDeEmergencia
         ? {
             segundos: this.descensoDeEmergencia.segundos,
@@ -18762,7 +18762,7 @@ export class Game {
    * destino era el de la salida y no se decía en ningún sitio.
    *
    * De Taguató para arriba, en la tira de la radio y escrito como se imprime
-   * en cabina —ver `atisEnTexto`—, a sesenta kilómetros del destino o al pasar
+   * en cabina —ver `atisEnGrupos`—, a sesenta kilómetros del destino o al pasar
    * un poco de la mitad del camino si la ruta es más corta: lo bastante
    * lejos para ponerse la presión con calma. Abajo no se escribe: ahí el
    * viento lo dice la manga, dibujado.
@@ -18786,11 +18786,11 @@ export class Game {
     /*
      * **Y donde no hay nadie en la radio, no hay parte que oír**: en Ayolas o
      * en la pista de casa el viento lo dice la manga. Y donde contesta un
-     * AFIS, te lo da él, con su nombre. Ver `atisEnTexto`.
+     * AFIS, te lo da él, con su nombre. Ver `atisEnGrupos`.
      */
     if (sinTorre(esc.aerodrome)) return;
     this.hud.radio(
-      atisEnTexto(
+      atisEnGrupos(
         destino.oaci ?? esc.aerodrome?.id ?? destino.id,
         cabeceraEnUso(esc),
         esc.meteo ?? TIEMPO_DE_CASA,
@@ -29287,8 +29287,8 @@ export class Game {
         /*
          * **El ILS, puesto**: quien prepara una aproximación lo sintoniza y lo
          * identifica antes de empezarla, y poner el localizador pone el curso
-         * de la final en el OBS. El número, escrito y no dicho: «ILS 01 · IFV
-         * 109.50 · 005», como en la cabecera de una carta de aproximación.
+         * de la final en el OBS. El número, escrito y no dicho: «ILS 01 IFV
+         * 109.50 CRS 005», como en la cabecera de una carta de aproximación.
          */
         const g = this.ils;
         if (!g) return;
@@ -29517,7 +29517,7 @@ export class Game {
         /*
          * La NAV con el VOR del campo, como la deja la salida, y el OBS
          * apartado del radial: lo primero es centrar la barra. **Las dos
-         * radios, escritas y no dichas**: «FTV · LTE» en la tarjeta, como en
+         * radios, escritas y no dichas**: «FTV, LTE» en la tarjeta, como en
          * una carta; la voz es genérica y vale en todo campo.
          */
         const radio = this.radioAlDia();

@@ -10,7 +10,8 @@
 
 /** Una frase que espera turno en la tira. `paraTi` como en `Hud.radio`. */
 export interface FraseDeLaTira {
-  readonly texto: string;
+  /** Una frase, o los grupos de un parte escrito. Ver `Hud.radio`. */
+  readonly texto: string | readonly string[];
   readonly segundos: number;
   readonly paraTi: boolean | null;
 }

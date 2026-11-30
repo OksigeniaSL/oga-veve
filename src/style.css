@@ -12608,6 +12608,21 @@ button.motor__tecla::after {
 }
 
 /*
+ * **Datos sueltos, cada uno en su caja y el hueco entre ellos**, en vez de los
+ * puntos medios que los unían: los grupos del ATIS del destino, como en un
+ * ATIS impreso; las firmas de la fotografía; y en la carta, el título, la
+ * frustrada y su máxima, y las fuentes del AIP. Al partirse el renglón, un
+ * dato baja entero. Ver `piezasEnHtml` en `ui/carta/carta-de-aproximacion.ts`.
+ */
+.radio__grupos,
+.atribucion__lista,
+.piezas {
+  display: inline-flex;
+  flex-wrap: wrap;
+  column-gap: 0.8em;
+}
+
+/*
  * El reloj de horas de la pantalla de fin: un arco y una fila de avioncitos.
  *
  * Va debajo de la manga y en pequeño, y ese orden es el mensaje: primero qué

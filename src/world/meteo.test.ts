@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { atisEnTexto, deFrente, leerMetar, TIEMPO_DE_CASA } from "./meteo";
+import { atisEnGrupos, deFrente, leerMetar, TIEMPO_DE_CASA } from "./meteo";
 
 describe("leerMetar", () => {
   it("lee el de Tenerife Norte, que es el que puso la 30 en uso", () => {
@@ -185,8 +185,8 @@ describe("el granizo del parte", () => {
 
   it("y lo dice el ATIS escrito, que es lo que se lee antes de oírlo", () => {
     const m = leerMetar("METAR GCXO 021300Z 31012KT 3000 TSRAGR BKN010CB 19/17 Q1017")!;
-    expect(atisEnTexto("GCXO", "30", m)).toContain("GR");
+    expect(atisEnGrupos("GCXO", "30", m)).toContain("GR");
     const sin = leerMetar("METAR GCXO 021300Z 31012KT 3000 TSRA BKN010CB 19/17 Q1017")!;
-    expect(atisEnTexto("GCXO", "30", sin)).not.toContain("GR");
+    expect(atisEnGrupos("GCXO", "30", sin)).not.toContain("GR");
   });
 });

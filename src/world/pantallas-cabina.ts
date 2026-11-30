@@ -3020,9 +3020,30 @@ function pintarMensajes(
         : m.clase === "hecho"
           ? TINTA
           : PALETA.auxiliar;
-    escribir(g, m.texto, 24, y + 17 + i * 16, "600 14px " + FUENTE, color, "left");
+    const fila = y + 17 + i * 16;
+    const letra = "600 14px " + FUENTE;
+    escribir(g, m.texto, 24, fila, letra, color, "left");
+    /*
+     * **La acción, con el mando a la izquierda y su posición a la derecha**, y
+     * la fila de puntos en medio: «THR LEVER 1 ........ IDLE». Es como escribe
+     * sus acciones una pantalla de avisos y como va una lista de comprobación
+     * impresa, y lo que quien aprenda aquí se va a encontrar en una cabina.
+     */
+    if (m.posicion) {
+      const derecha = ANCHO - 44;
+      escribir(g, m.posicion, derecha, fila, letra, color, "right");
+      if (peldanoDeAhora >= desdePara(m.texto) && peldanoDeAhora >= desdePara(m.posicion)) {
+        g.save();
+        g.font = letra;
+        const desde = 24 + g.measureText(m.texto).width + 6;
+        const hasta = derecha - g.measureText(m.posicion).width - 6;
+        g.fillStyle = color;
+        for (let x = desde; x + 2 <= hasta; x += 5) g.fillRect(Math.round(x), fila + 4, 2, 2);
+        g.restore();
+      }
+    }
     if (m.clase === "hecho")
-      escribir(g, "✓", ANCHO - 26, y + 17 + i * 16, "700 14px " + FUENTE, PALETA.normal, "right");
+      escribir(g, "✓", ANCHO - 26, fila, "700 14px " + FUENTE, PALETA.normal, "right");
   });
 }
 

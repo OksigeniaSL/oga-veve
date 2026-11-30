@@ -65,7 +65,7 @@ describe("cada aproximación del juego, o con su carta o pendiente", () => {
       ["SGPJ", "03"], ["SGPJ", "21"], ["SGEN", "20"], ["GCRR", "21"], ["GCLA", "18"],
     ] as const)
       expect(cartaDeAproximacion(oaci, cab), `${oaci} ${cab}`).not.toBeNull();
-    expect(cartaDeAproximacion("gcxo", "12")?.carta).toMatch(/IAC 1/);
+    expect(cartaDeAproximacion("gcxo", "12")?.carta[0]).toMatch(/IAC 1$/);
     expect(cartaDeAproximacion(null, null)).toBeNull();
   });
 
@@ -85,17 +85,26 @@ describe("cada aproximación del juego, o con su carta o pendiente", () => {
 
   it("cada carta es la del procedimiento que ya vuela el juego, con el mismo nombre", () => {
     for (const { oaci, cabecera, c } of todas)
-      expect(procedimientosDe(oaci)?.aproximaciones[cabecera]?.carta, `${oaci} ${cabecera}`).toBe(c.carta);
+      expect(procedimientosDe(oaci)?.aproximaciones[cabecera]?.carta, `${oaci} ${cabecera}`).toEqual(c.carta);
   });
 
   it("cada dato lleva su fuente: el AIP, la página y la enmienda", () => {
     for (const { oaci, cabecera, c } of todas) {
-      expect(c.fuente, `${oaci} ${cabecera}`).toMatch(/^AIP (España, ENAIRE|Paraguay, DINAC)/);
-      expect(c.fuente, `${oaci} ${cabecera}`).toMatch(/IAC \d+[.-]\d|AD 2\.\d+-\d+/);
+      // La primera pieza, el AIP; las demás, sueltas, en cualquier orden.
+      expect(c.fuente[0], `${oaci} ${cabecera}`).toMatch(/^AIP (España, ENAIRE|Paraguay, DINAC)$/);
+      const entera = c.fuente.join(" ");
+      expect(entera, `${oaci} ${cabecera}`).toMatch(/IAC \d+[.-]\d|AD 2\.\d+-\d+/);
       // La enmienda: AIRAC, o la de fuera de ciclo de ENAIRE, «AMDT 408/26».
-      expect(c.fuente, `${oaci} ${cabecera}`).toMatch(/AIRAC|AMDT \d+\/\d+/);
+      expect(entera, `${oaci} ${cabecera}`).toMatch(/AIRAC|AMDT \d+\/\d+/);
       // Y la fecha de la página.
-      expect(c.fuente, `${oaci} ${cabecera}`).toMatch(/\d\d[- ][A-Z]{3}[- ]\d\d/);
+      expect(entera, `${oaci} ${cabecera}`).toMatch(/\d\d[- ][A-Z]{3}[- ]\d\d/);
+    }
+  });
+
+  it("la carta, su página y su título por separado, como en el índice del AIP", () => {
+    for (const { oaci, cabecera, c } of todas) {
+      expect(c.carta[0], `${oaci} ${cabecera}`).toMatch(/^AD 2(\.\d+-\d+|-[A-Z]{4} IAC \d+)$/);
+      expect(c.carta[1], `${oaci} ${cabecera}`).toMatch(/^RNP /);
     }
   });
 });
@@ -285,6 +294,6 @@ describe("los mínimos, la MSA y la frustrada", () => {
 
   it("las LPV de Canarias llevan el SUP que las deja fuera de servicio", () => {
     for (const { oaci, cabecera, c } of todas)
-      if (/LPV/.test(c.carta)) expect(c.notas?.some((n) => /SUP 15[5-9]\/26/.test(n)), `${oaci} ${cabecera}`).toBe(true);
+      if (/LPV/.test(c.carta[1])) expect(c.notas?.some((n) => /SUP 15[5-9]\/26/.test(n)), `${oaci} ${cabecera}`).toBe(true);
   });
 });

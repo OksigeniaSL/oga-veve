@@ -64,7 +64,7 @@ import { frecuenciasDeLaCarta, RADIO } from "../world/frecuencias-publicadas";
 import { estacionesDe, RADIOAYUDAS, type Estacion } from "../world/radioayudas-publicadas";
 import { dondeCae } from "../world/entre-aerodromos";
 import { cajaDeRadioayuda, plumaEnSvg, simboloDeRadioayuda, simboloEnSvg } from "./carta/radioayudas";
-import { cartaDeAproximacionDeLaFicha } from "./carta/carta-de-aproximacion";
+import { cartaDeAproximacionDeLaFicha, piezasEnHtml } from "./carta/carta-de-aproximacion";
 import { atributosDe, marcaDeEstacion, quitarRotulo, tocableDeServicio } from "./carta/tocar-la-carta";
 import { AIRCRAFT, categoriaDeAproximacion } from "../flight/aircraft";
 import { DESTACADOS } from "../world/lo-destacado";
@@ -432,14 +432,14 @@ function listaDeRadioayudas(oaci: string): string {
   if (!publicadas) return "";
   const estaciones = estacionesDe(oaci);
   if (!estaciones.length)
-    return `<p class="ficha-carta__pie ficha-carta__sin-radio">${t("carta.sinRadioayudas")}</p><small class="ficha-carta__pie ficha-carta__fuente">${publicadas.fuente}${publicadas.sinNinguna ? ` · ${publicadas.sinNinguna}` : ""}</small>`;
+    return `<p class="ficha-carta__pie ficha-carta__sin-radio">${t("carta.sinRadioayudas")}</p><small class="ficha-carta__pie ficha-carta__fuente">${piezasEnHtml([...publicadas.fuente, publicadas.sinNinguna ?? ""])}</small>`;
   const una = (s: Estacion): string => {
     const c = cajaDeRadioayuda(s);
     return `<li ${marcaDeEstacion(s)}><span class="ficha-carta__simbolo${s.clase === "ILS" ? " ficha-carta__simbolo--ils" : ""}">${simboloDeRadioayuda(s.clase)}</span><span class="ficha-carta__caja"><b>${c.titulo}</b>${
       c.canal ? ` <span>${c.canal}</span>` : ""
     }<i class="ficha-carta__morse">${c.morse}</i></span></li>`;
   };
-  return `<ul class="ficha-carta__lista ficha-carta__ayudas">${estaciones.map(una).join("")}</ul><small class="ficha-carta__pie ficha-carta__fuente">${publicadas.fuente}</small>`;
+  return `<ul class="ficha-carta__lista ficha-carta__ayudas">${estaciones.map(una).join("")}</ul><small class="ficha-carta__pie ficha-carta__fuente">${piezasEnHtml(publicadas.fuente)}</small>`;
 }
 
 /** Lo que mide un texto, a ojo: Barlow estrecha anda por el 0,47 del cuerpo. */
@@ -887,7 +887,7 @@ function fichaDelCampo(e: Scenario, p: readonly [number, number], d: DeLaCarta):
                 .join(" ")}</li>`;
             },
           )
-          .join("")}</ul><small class="ficha-carta__pie ficha-carta__fuente">${publicada.fuente}</small>`
+          .join("")}</ul><small class="ficha-carta__pie ficha-carta__fuente">${piezasEnHtml(publicada.fuente)}</small>`
       : `<p class="ficha-carta__pie ficha-carta__sin-radio">${t(publicada ? "carta.sinFrecuencia" : "carta.sinAip")}</p>`;
   /*
    * Los datos, solo para quien lee: en Guyrami no hay ni una letra que haga

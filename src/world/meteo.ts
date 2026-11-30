@@ -555,8 +555,15 @@ export function tiempoEntreCampos(
  *
  * Las nubes: la capa que hace techo, con su base en pies sobre el campo, o
  * NSC —«no significant cloud»— si el parte no trae ninguna que tape.
+ *
+ * **En grupos, y no en una línea.** Iban unidos con puntos medios, «SGAS ATIS
+ * · RWY 02 · …», que es una de las huellas de hecho con IA de la norma común
+ * y no lo que se imprime: un ATIS o un METAR impreso separa sus grupos con
+ * espacio. Cada grupo lleva espacios dentro («RWY 02», «QNH 1013»), así que
+ * quien lo pinta pone cada uno en su elemento y el hueco entre ellos lo pone
+ * la hoja: la tira de la radio y la tarjeta del tiempo.
  */
-export function atisEnTexto(
+export function atisEnGrupos(
   oaci: string,
   pista: string | null,
   meteo: Meteo,
@@ -567,7 +574,7 @@ export function atisEnTexto(
    * nombre. Ver `Aerodrome.afis`.
    */
   quien: "ATIS" | "AFIS" = "ATIS",
-): string {
+): readonly string[] {
   const magnetico = (d: number): string =>
     String(Math.round((((d - declinacion) % 360) + 360) % 360) || 360).padStart(
       3,
@@ -615,5 +622,5 @@ export function atisEnTexto(
     nubes,
     `T${Math.round(meteo.temp)}`,
     `QNH ${Math.round(meteo.qnh)}`,
-  ].join(" · ");
+  ];
 }
