@@ -22,7 +22,7 @@ import { TAGUATO } from "../src/flight/tiers";
 import { neutralControls } from "../src/flight/model";
 import { Rafagas } from "../src/flight/rafagas";
 import { airDensity, SEA_LEVEL_DENSITY } from "../src/flight/atmosphere";
-import { autoridadDelTimon, mandosPara, memoriaNueva } from "../src/flight/piloto-automatico";
+import { amortiguaElMorro, autoridadDelTimon, mandosPara, memoriaNueva } from "../src/flight/piloto-automatico";
 import { muescaDeAterrizaje } from "../src/flight/flaps";
 import { bankAngleOf, pitchAngleOf } from "../src/ui/actitud";
 import {
@@ -150,6 +150,7 @@ function vuelaLaFinal(
           ritmoDeCabeceo: s.pitchRate,
           timon: i === 0 ? c.elevator : undefined,
           autoridadDelTimon: autoridadDelTimon(a, airDensity(s.position.y), s.airspeed),
+          amortiguaElMorro: amortiguaElMorro(a, airDensity(s.position.y), s.airspeed),
           subeElAire: r.y,
         },
         { rumbo: null, altitud: pedida, ritmo: -porElSuelo * SENDA, velocidad: null },

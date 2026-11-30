@@ -45,7 +45,7 @@ import { CAMERA_MODES } from "../cameras";
 import { PANELES_DEL_VUELO, type PanelDelVuelo } from "../ui/paneles";
 import { bankAngleOf, pitchAngleOf } from "../ui/actitud";
 import { airDensity, indicatedAirspeed } from "../flight/atmosphere";
-import { autoridadDelTimon } from "../flight/piloto-automatico";
+import { amortiguaElMorro, autoridadDelTimon } from "../flight/piloto-automatico";
 import { t, type TranslationKey } from "../i18n";
 import { cabeceraEnUso } from "../world/terrain";
 import { oaciDe } from "../world/scenarios";
@@ -2484,6 +2484,16 @@ export function abrirLaVentanaDePruebas(juego: Game): void {
      */
     autoridadDelTimon: () =>
       autoridadDelTimon(
+        juego.aircraft,
+        airDensity(juego.flight.state.position.y, juego.flight.aireDelDia()),
+        juego.flight.state.airspeed,
+      ),
+    /**
+     * Y lo que se amortigua solo su morro, también como en el juego (H120). Ver
+     * `AMORTIGUAMIENTO_SUFICIENTE`.
+     */
+    amortiguaElMorro: () =>
+      amortiguaElMorro(
         juego.aircraft,
         airDensity(juego.flight.state.position.y, juego.flight.aireDelDia()),
         juego.flight.state.airspeed,

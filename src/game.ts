@@ -1996,6 +1996,7 @@ import { calorQuePesa } from "./flight/caliente-y-alto";
 import {
   aCuantoCaptura,
   loSolto,
+  amortiguaElMorro,
   autoridadDelTimon,
   mandosPara,
   memoriaNueva,
@@ -37601,6 +37602,8 @@ export class Game {
           airDensity(s.position.y, aire),
           s.airspeed,
         ),
+        // Y lo que se amortigua solo: ver `AMORTIGUAMIENTO_SUFICIENTE` (H120).
+        amortiguaElMorro: amortiguaElMorro(this.aircraft, airDensity(s.position.y, aire), s.airspeed),
         // Y el aire que sube o baja, que pide morro sin esperar a que el
         // avión se aparte de la senda: ver `porElAire`.
         subeElAire: this.subeElAireAhora,
@@ -38036,6 +38039,8 @@ export class Game {
           airDensity(s.position.y, aire),
           s.airspeed,
         ),
+        // Y lo que se amortigua solo: ver `AMORTIGUAMIENTO_SUFICIENTE` (H120).
+        amortiguaElMorro: amortiguaElMorro(this.aircraft, airDensity(s.position.y, aire), s.airspeed),
         // Y lo que pide el ala inclinada por quien vuela: ver `porElViraje`.
         ...this.anguloSinSustentacion(),
         ...(modelo.mandoParaSubir
