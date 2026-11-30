@@ -1828,3 +1828,166 @@ o que la del manual no vaya a peor con el lazo nuevo.
 
 En la rama de la tanda 37, con el automático de siempre: `recogida-del-banco`, `recogida-del-reactor`, `el-mismo-aire`,
 `la-puerta-del-reactor` y `la-toma-que-se-deja-volando`, 49 de 49.
+
+## Enmienda H124 (30-11-2026): la prueba de los treinta pies, partida en dos, y el amortiguador de H120, todavía fuera
+
+H123 dejó la prueba «el 787 y el 747 empiezan a recoger a treinta pies y tocan menos duro, sin pasarse más de la zona»
+con el mismo aire, y con el amortiguador de H120 seguía sin pasar: el amortiguador mejora **las dos** recogidas, la de
+antes de 62 a 41 duras y la del manual a 27, y la ventaja del 40 % que se le pide a la del manual se fijó con el lazo de
+antes. La prueba medía dos cosas a la vez, la ley de recogida y el automático, y cada una tiene su pregunta.
+
+### Las dos pruebas
+
+1. **La ley de recogida** (H113): la recogida de antes contra la del manual, con todo lo demás quieto, el automático
+   incluido. Las dos vuelan **el automático con el que se afinó**, el de 3461eb64, puesto a propósito
+   (`automaticoDeAntes` en `mesa-de-la-recogida.mjs`: sin `amortiguaElMorro`). Los umbrales, los de siempre: duras como
+   mucho el 60 % de las de antes, en cada caso ni más duras ni más largas, la peor de antes por encima de 4,5 m/s, la de
+   ahora por debajo de 3,2, y el ala a más de 2° del avisador.
+2. **El automático**: la recogida que vuela el juego, la del manual, con el automático de antes y con el del juego;
+   caso a caso, ni más duras, ni más largas, ni la peor más dura que con el de antes, salvo lo que mueva el reparto.
+
+Las tres vuelan el aire de la referencia de H123 (la recogida de antes con el automático de antes, grabada final a
+final), que no cambia con nada de lo que se compara.
+
+### Lo medido
+
+Cien finales por caso y el mismo aire.
+
+| | Antes de partirla: la de antes → la del manual | La ley (1) | El automático (2): el de antes → el del juego |
+|---|---|---|---|
+| Con el lazo de antes | duras 62 → 32 · largas 101 → 85 · la peor 4,75 → 2,99. Pasa | lo mismo, final a final. Pasa | los dos son el mismo: mide cero |
+| Con el amortiguador | duras 41 → 27 · largas 80 → 74 · la peor 5,56 → 2,75. No pasa | duras 62 → 32 · largas 101 → 85 · la peor 4,75 → 2,99. Pasa | duras 32 → 27 · largas 85 → 74 · la peor 2,99 → 2,75 |
+
+La ley mide con el amortiguador exactamente lo que medía sin él, porque vuela el automático de antes. La segunda, caso a
+caso:
+
+| Con el amortiguador | Duras | Largas | La peor, m/s | Lo que baja al tocar, de media | Finales que cambian |
+|---|---|---|---|---|---|
+| 787, La Palma | 4 → 4 | **28 → 30** | 2,25 → 2,17 | 1,239 → 1,224 | 73 |
+| 787, Gran Canaria | **2 → 3** | 5 → 5 | 2,447 → 2,456 | 1,081 → 1,078 | 75 |
+| 787, Los Rodeos | 1 → 1 | 6 → 5 | 2,499 → 2,510 | 1,079 → 1,076 | 93 |
+| 747, La Palma | 7 → 4 | 32 → 23 | 2,55 → 2,18 | 1,213 → 1,166 | 99 |
+| 747, Gran Canaria | **7 → 8** | 3 → 2 | **2,42 → 2,62** | 1,201 → 1,236 | 100 |
+| 747, Los Rodeos | 11 → 7 | 11 → 9 | 2,99 → 2,75 | 1,262 → 1,222 | 100 |
+
+### El margen de la segunda: lo que mueve un cuarto de punto con el mismo aire
+
+H121 midió que, cada lazo en su aire, mover el amortiguador un cuarto de punto cambiaba la prueba (el 787 en La Palma,
+de 30 a 31 largas). Con el mismo aire —el amortiguador de cada lazo por 1,0025 y por 0,9975, contra el mismo lazo sin
+mover, cien finales por caso—, **lo más que cambia un caso son cero duras, una larga y una centésima en la peor** (la
+larga: el 747 en Los Rodeos con el de antes por 1,0025, de 11 a 10, y el 747 en La Palma con el nuevo por 0,9975, de 23 a
+24; la centésima, el 747 en Gran Canaria). Con el mismo aire un cuarto de punto casi no mueve ninguna final: lo que veía
+H121 era el reparto de las rachas, y con el mismo aire se ha ido. Es el margen que se pone: cero duras, una larga, 0,01
+m/s.
+
+### Con ese margen, el amortiguador no pasa la segunda, y no vuelve
+
+No pasan el 787 en La Palma (dos largas más), el 787 en Gran Canaria (una dura más) y el 747 en Gran Canaria (una dura más
+y la peor dos décimas más dura); el 787 en Los Rodeos se queda en el borde de la centésima. **El código del juego sigue
+siendo el de dbe3d093.** Y la prueba partida no entra sin el amortiguador: sin él los dos automáticos son el mismo y la
+segunda compararía un lazo consigo mismo. Está escrita y medida, y entra con él.
+
+Por qué esas casillas. Un cuarto de punto no mueve ninguna final; el amortiguador las mueve casi todas —en el 747, las
+cien—, décimas de metro por segundo arriba o abajo cada una. En el 747 en Gran Canaria, +0,035 m/s de media con 0,40 de
+una final a otra: pasan a duras cinco finales (la 36, de 1,04 a 2,62 m/s; la 61, de 0,41 a 2,11) y dejan de serlo cuatro
+(la 35, de 2,40 a 1,97). En el 787 en La Palma cruzan los 500 m de la zona tres —de 477 a 527 m, de 499 a 511 y de 499 a
+501— y vuelve una, de 501 a 497; lo que baja al tocar, de media, mejora. En el 787 en Gran Canaria, la 56, de 1,99 a 2,03.
+Lo que cuenta la prueba en cada caso es la resta de dos corrientes de finales que van y vienen, y cuánto varía esa resta
+de cien finales en cien finales no lo mide un cambio que no mueve ninguna: **el margen medido así es el de una medida en
+la que no cambia nada**. Con novecientas finales (abajo), el 747 en Gran Canaria con la masa con la que llega va de 78 a
+72 duras y de 56 a 40 largas, y en bloques de cien la resta va de −3 a +2.
+
+### La mesa pareada
+
+`mesa-de-la-recogida.mjs` con la mano del banco y la Vref de cada masa, **novecientas finales por caso**, cada final
+volada con el lazo de antes grabando su racha y con el amortiguador en ese aire, y al revés; y además con el lazo de antes
+movido un cuarto de punto en el aire del de antes, que es el reparto con novecientas. Las cuatro primeras columnas
+coinciden final a final con la tabla de H121: el código que vuela es el mismo. Las dos últimas, lo que cambian las duras y
+las largas del lazo de antes al amortiguador en cada bloque de cien semillas, en el aire del de antes.
+
+| Avión | Campo | Masa | En el aire del de antes: duras · largas · la peor, antes → amortiguador | En el aire del amortiguador: antes → amortiguador | Reparto, ¼ de punto: duras · largas · la peor | Duras por bloque de cien, amortiguador − antes | Largas por bloque de cien |
+|---|---|---|---|---|---|---|---|
+| 747 | Los Rodeos | 252,90 t | 92 → 69 · 100 → 91 · 3,91 → 3,35 | 93 → 63 · 102 → 100 · 3,51 → 2,96 | 0 · 1 · 0,03 | +1 0 −6 −2 −5 −1 −3 −7 0 | +3 +2 −7 −4 −3 −6 +4 +2 +1 |
+| 747 | Los Rodeos | 235,70 t | 129 → 81 · 83 → 65 · 5,12 → 3,35 | 112 → 78 · 99 → 66 · 3,77 → 3,46 | 1 · 1 · 0,01 | −6 −3 0 −2 −4 −3 −6 −14 −10 | −1 −2 +1 −2 −4 −4 −5 −2 0 |
+| 747 | Gran Canaria | 252,90 t | 78 → 72 · 56 → 40 · 3,57 → 3,48 | 74 → 68 · 64 → 41 · 3,73 → 3,39 | 1 · 0 · 0,00 | +2 0 −3 0 −3 −1 +1 −2 0 | −2 −8 +1 −3 +2 −1 −6 −1 +2 |
+| 747 | Gran Canaria | 235,70 t | 93 → 87 · 78 → 54 · 4,45 → 3,48 | 87 → 66 · 67 → 41 · 3,66 → 3,32 | 1 · 1 · 0,00 | −4 +2 −1 +2 −7 −3 −1 +5 +1 | −3 −3 +1 −1 −4 −4 −4 −4 −2 |
+| 747 | La Palma | 252,90 t | 83 → 53 · 296 → 220 · 3,39 → 3,10 | 68 → 50 · 291 → 249 · 3,17 → 2,96 | 0 · 1 · 0,00 | −3 −8 −7 −4 −2 −3 −4 +1 0 | −7 −4 −4 −12 −10 −8 −13 −10 −9 |
+| 747 | La Palma | 235,70 t | 110 → 69 · 290 → 250 · 3,72 → 3,19 | 75 → 62 · 281 → 245 · 3,37 → 3,04 | 1 · 1 · 0,00 | −3 −3 −9 −9 −2 −3 −7 −1 −5 | −5 −6 −4 −6 −6 +1 +3 −5 −12 |
+| 787 | Los Rodeos | 194,20 t | 14 → 15 · 41 → 37 · 3,73 → 3,68 | 17 → 17 · 37 → 37 · 2,68 → 2,92 | 0 · 0 · 0,00 | 0 0 0 0 +1 0 0 0 0 | −1 −1 0 0 −1 −1 0 0 0 |
+| 787 | Los Rodeos | 177,70 t | 19 → 16 · 29 → 29 · 3,33 → 3,27 | 18 → 18 · 32 → 29 · 3,33 → 3,27 | 0 · 0 · 0,00 | −1 0 −1 +1 −1 0 0 −1 0 | −1 +1 −1 −1 0 +1 +1 0 0 |
+| 787 | Gran Canaria | 194,20 t | 12 → 13 · 48 → 48 · 2,36 → 2,38 | 7 → 10 · 44 → 43 · 2,36 → 2,38 | 1 · 0 · 0,00 | 0 0 0 +1 0 0 0 0 0 | 0 +1 0 0 −1 0 −1 −1 +1 |
+| 787 | Gran Canaria | 177,70 t | 25 → 24 · 56 → 47 · 3,19 → 3,19 | 24 → 23 · 61 → 53 · 2,61 → 2,63 | 0 · 0 · 0,00 | +1 0 0 0 0 0 −2 0 0 | −1 −2 −1 0 −2 −1 0 −1 0 |
+| 787 | La Palma | 194,20 t | 26 → 26 · 253 → 249 · 2,99 → 3,01 | 27 → 26 · 260 → 251 · 2,99 → 3,01 | 0 · 0 · 0,00 | 0 0 0 0 0 0 0 0 0 | −2 −1 0 +1 +1 −3 −1 +1 −1 |
+| 787 | La Palma | 177,70 t | 20 → 18 · 236 → 226 · 2,51 → 2,47 | 22 → 17 · 240 → 228 · 2,40 → 2,38 | 0 · 0 · 0,00 | −1 0 0 −1 0 +1 0 0 −1 | −2 −3 +1 −4 −1 −1 +2 0 0 |
+| JAZ 90 | Los Rodeos | 29,48 t | 14 → 14 · 0 → 0 · 2,48 → 2,55 | 15 → 14 · 0 → 0 · 2,48 → 2,55 | 0 · 0 · 0,00 | 0 0 0 0 −1 0 0 0 0 | 0 0 0 0 0 0 0 0 0 |
+| JAZ 90 | Los Rodeos | 26,50 t | 26 → 25 · 0 → 0 · 2,96 → 2,98 | 32 → 30 · 0 → 0 · 2,91 → 2,95 | 0 · 0 · 0,00 | 0 0 0 0 0 −1 0 0 0 | 0 0 0 0 0 0 0 0 0 |
+| JAZ 90 | Gran Canaria | 29,48 t | 22 → 22 · 0 → 0 · 3,12 → 3,12 | 22 → 22 · 0 → 0 · 3,12 → 3,12 | 0 · 0 · 0,00 | 0 0 0 0 0 0 0 0 0 | 0 0 0 0 0 0 0 0 0 |
+| JAZ 90 | Gran Canaria | 26,50 t | 33 → 33 · 0 → 0 · 2,79 → 2,82 | 46 → 45 · 0 → 0 · 2,87 → 2,84 | 0 · 0 · 0,00 | 0 0 0 0 0 0 0 0 0 | 0 0 0 0 0 0 0 0 0 |
+| JAZ 90 | La Palma | 29,48 t | 60 → 60 · 4 → 4 · 2,80 → 2,81 | 57 → 57 · 4 → 4 · 2,80 → 2,81 | 0 · 0 · 0,00 | 0 0 0 0 0 0 0 0 0 | 0 0 0 0 0 0 0 0 0 |
+| JAZ 90 | La Palma | 26,50 t | 57 → 58 · 7 → 7 · 2,75 → 2,75 | 50 → 52 · 6 → 6 · 2,63 → 2,64 | 0 · 0 · 0,00 | 0 0 0 0 0 0 +1 0 0 | 0 0 0 0 0 0 0 0 0 |
+
+**El 747 gana en los seis casos**, como medía H121: de 585 a 431 duras y de 903 a 720 largas en el aire del lazo de antes,
+de 509 a 387 y de 904 a 742 en el del amortiguador, y lo que baja al tocar, de media, de 1,26–1,35 a 1,18–1,29 m/s en el
+aire del de antes. **El 787 y el JAZ 90 se quedan donde estaban**: el 787, de 116 a 112 duras y de 663 a 636 largas en el
+aire del de antes y de 115 a 111 y de 674 a 641 en el otro; el JAZ 90, de 212 a 212 y de 222 a 220 duras, con las mismas
+largas.
+
+Con el margen del cuarto de punto, que con novecientas da como mucho una dura, una larga y tres centésimas, **van a peor
+algunas casillas pequeñas, y todas por lo mismo**:
+
+- **El 787 en Gran Canaria con la masa con la que llega**, de 12 a 13 duras en el aire del de antes y de 7 a 10 en el del
+  amortiguador. Las finales que pasan a duras son tres que estaban en el borde —de 1,98 a 2,04 m/s, de 2,00 a 2,01 y de
+  1,95 a 2,03—, ninguna deja de serlo, y lo que baja al tocar no cambia: +0,001 m/s de media, con 0,06 de una final a otra.
+- **El 787 en Los Rodeos con esa masa**, de 14 a 15 duras en un aire (la 476, de 1,88 a 2,06) y la peor de 2,68 a 2,92 en
+  el otro (la 586). Lo que baja al tocar mejora, de 1,094 a 1,084 y de 1,079 a 1,074.
+- **El JAZ 90 en La Palma con la reserva**, de 57 a 58 duras en un aire y de 50 a 52 en el otro: la 649, de 1,997 a 2,015
+  m/s, y la 805, de 1,99 a 2,09. Lo que baja al tocar mejora, −0,001 y −0,003 m/s de media.
+- **La peor, unas centésimas más dura** en el JAZ 90 en Los Rodeos (2,48 a 2,55, la 143; de media, 0,958 a 0,959), en Gran
+  Canaria con la reserva (2,79 a 2,82) y en el 787 en La Palma (2,99 a 3,01).
+
+El amortiguador mueve en el 787 tres de cada cuatro finales y en el JAZ 90 de una de cada cuatro a una de cada dos, unas
+centésimas cada una; la cuenta de las que pasan de 2 m/s o de la zona cambia con las que estaban en el borde. **Nada va a
+peor de media en ningún caso**: lo que baja al tocar empeora como mucho una milésima.
+
+### Lo que la segunda prueba deja por decidir
+
+- **Con qué se mide su margen.** El cuarto de punto con el mismo aire da cero duras, y un lazo que cambia todas las
+  finales mueve la cuenta de cien de bloque en bloque de semillas: en el 747, de −14 a +5 duras y de −13 a +4 largas; en
+  el 787, de −2 a +1 duras y de −4 a +2 largas; en el JAZ 90, de −1 a +1 duras; y la peor, de −2,48 a +0,38 m/s en el
+  747 y de −0,25 a +0,21 en el 787. O el margen sale de cómo varía la resta de bloque en bloque —con eso caben las tres
+  casillas que no pasan: dos largas en el 787, una dura en el 787 y en el 747, y dos décimas en la peor del 747—, o la
+  segunda vuela más finales. Mirar solo lo que baja al tocar de media no basta con cien: en el 747 en Gran Canaria es
+  0,035 m/s más con el amortiguador en estas cien finales, y en los bloques de cien de la mesa, con 2,9 t menos, nunca
+  pasa de 0,007. Con la masa de la ficha y novecientas finales no se ha volado.
+- **La de «el JAZ 120 con veinte nudos de cara y rachas deja de flotar»** (`recogida-del-reactor.test.mjs`) mezcla lo mismo:
+  prueba el punto de toma de la recogida con el automático del juego, y con el amortiguador ya no flota ninguna de las
+  sesenta sin el punto —la prueba pide que alguna flote, para ver que el punto la quita—. Es una prueba de la ley con el
+  automático dentro; con el amortiguador habrá que volarla con el automático con el que se afinó, como la primera.
+- Lo de H121 sigue: la semilla 80 con cualquier lazo (la corrección por racha cerca del suelo), la recogida del piloto del
+  banco con un morro lento y las inercias de su clase en el JAZ 90, y el automático con las inercias y la masa de la ficha.
+
+### Pruebas
+
+Con el amortiguador y la prueba partida, en un árbol que no entra (con candado, dos hilos): `recogida-del-banco`,
+`recogida-del-reactor`, `la-puerta-del-reactor`, `la-toma-que-se-deja-volando`, `el-mismo-aire`, `inercias-del-dia`,
+`senda-con-el-automatico` —con las tres de H120, «y con el morro pesado, sin columpio»—, `piloto-automatico`, `final-fina`,
+`camino-anticipado`, `compensacion-del-viraje`, `arco-a-la-final` y las dos del enganche: 259 bien, 4 saltadas y dos mal.
+La ley, bien, con sus umbrales sin tocar. Las dos que no: **«y el automático del juego no deja peor la recogida que vuela,
+con el mismo aire»** (el 787 en La Palma, 30 largas donde caben 29), que es la de arriba, y **«el JAZ 120 con veinte nudos
+de cara y rachas deja de flotar»**, sin ninguna que flote sin el punto. `tsc`, limpio.
+
+En la rama como queda el código es el de dbe3d093, letra a letra; cambia solo este texto.
+
+### Volado
+
+Con el amortiguador y la prueba partida, el 30-11-2026, reloj ×1, puerto 5694:
+
+- `verificar-vuelo-entero.mjs tenerife-norte taguato 1 jaz-120`, con 5 GB: **63 de 64**. Toca a 585 m del umbral (la
+  zona, hasta 600), a 6,7 m del eje, **a 1,25 m/s**, con 252,9 t; recoge a 14,4 m de ruedas bajando 3,6 m/s a 142 kt, y
+  gafas. La que no: la final no llega estabilizada a su puerta —a 500 pies, 147 kt (Vref 142), a 20,6 m del eje, virando
+  todavía a 1.249 m y bajando 5,1 m/s de media—. Es la vuelta a la final, no el cabeceo; sin el amortiguador no se ha
+  volado esta vez, así que no se sabe si es suya.
+- `verificar-vuelo-entero.mjs tenerife-norte taguato 1 jaz-90`, con 4 GB: **66 de 66**. La puerta a 120 kt (Vref 117)
+  bajando 3,7 m/s; toca a 403 m del umbral, a 0,9 m del eje, a 0,69 m/s, y gafas.
+
+El vitest entero no se ha corrido: el código de la rama es el de dbe3d093 y ninguna prueba lee los ADR.
