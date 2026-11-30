@@ -1605,8 +1605,11 @@ Corridas con vitest, con `recogida-del-banco.test.mjs`, `la-puerta-del-reactor.t
   Los Rodeos pasa de 7 a 8 largas, una final, y se deja una de margen por caso; y **la peor pasa de 2,99 a 4,01 m/s**:
   el 747 en Los Rodeos, la semilla 80, que empieza a recoger a 13 m bajando 3,9; la siguiente de esos cien, 2,43. En
   novecientas finales con la masa de la ficha, el 747 en Los Rodeos va de 123 a 65 duras, y la peor, de 3,86 a esa
-  misma 4,01. Es una final y no se ha separado; la prueba pide ahora que la peor sea menor que la de la recogida de
-  antes (5,00), y no menos de 3,2.
+  misma 4,01. Es reparto de rachas, no el lazo: con el nuevo llega a la recogida con otra racha, una ascendente de 1,2
+  m/s el segundo de antes, para la que el automático baja el morro de 2,4 a 1,0° (`porElAire`), y empieza a recoger a 13
+  m bajando 3,9 con el morro a un grado; el del 747 tarda dos segundos en responder y toca a 4,01. Con el lazo de antes
+  la misma semilla empieza a 11,5 m, en aire quieto, y toca a 0,82. La prueba pide ahora que la peor sea menor que la de
+  la recogida de antes (5,00), y no menos de 3,2.
 
 Esas dos se volvieron a correr ya cambiadas con un vitest de mentira —`describe`, `it` y un `expect` pequeño, con vite—,
 porque el turno de vitest de la máquina no volvió a llegar: las catorce de `recogida-del-reactor.test.mjs` y la de los treinta pies, bien. **El vitest entero no se ha corrido**: el turno estaba tomado por otras tandas y el sitio de la máquina no llegó antes de entregar.
@@ -1621,7 +1624,8 @@ las inercias de su clase. Gran Canaria no se voló.
 
 ### Lo que queda
 
-- **La semilla 80 del 747 en Los Rodeos**, que con el lazo nuevo toca a 4,01 m/s donde la peor de antes era 3,86.
+- **La semilla 80 del 747 en Los Rodeos**, que con el lazo nuevo toca a 4,01 m/s donde la peor de antes era 3,86: una
+  ascendente justo antes de recoger, el morro abajo por ella y la recogida desde trece metros con un morro que tarda.
 - **La recogida del piloto del banco con un morro lento**, y con ella las inercias de su clase en el JAZ 90, su
   combustible y su carga del Fokker 100. Están medidas arriba y escritas en su ficha.
 - **El automático sigue contando con las inercias y la masa de la ficha**, no con las del día: en el 747 ligero, un 5 %
