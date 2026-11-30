@@ -17,7 +17,7 @@ import { aircraftById } from "./aircraft";
 import { airDensity, SEA_LEVEL_DENSITY } from "./atmosphere";
 import { CoefficientFlightModel } from "./fdm";
 import { neutralControls } from "./model";
-import { amortiguaElMorro, autoridadDelTimon, mandosPara, memoriaNueva } from "./piloto-automatico";
+import { autoridadDelTimon, mandosPara, memoriaNueva } from "./piloto-automatico";
 import { Rafagas } from "./rafagas";
 import { TAGUATO } from "./tiers";
 import { bankAngleOf, pitchAngleOf } from "../ui/actitud";
@@ -106,7 +106,6 @@ function vuela(id: string, sabe: boolean, p: { sigma?: number; semilla?: number 
         ritmoDeCabeceo: s.pitchRate,
         ...(i === 0 ? { timon: m.timonDeEquilibrio(1) } : {}),
         autoridadDelTimon: autoridadDelTimon(a, airDensity(s.position.y), s.airspeed),
-        amortiguaElMorro: amortiguaElMorro(a, airDensity(s.position.y), s.airspeed),
         subeElAire: sube,
         ...(sabe ? { anguloSinSustentacion: m.anguloSinSustentacion() } : {}),
       },

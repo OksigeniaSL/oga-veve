@@ -3693,13 +3693,6 @@ export const ARAI: AircraftConfig = {
    * a 4,08 m/s. Ponerlas pide antes su lazo de cabeceo. Y por lo mismo no lleva
    * todavía las inercias del combustible ni de la carga: con estas, el
    * combustible del Fokker 100 giraría más lejos que el avión entero.
-   *
-   * **El lazo del automático ya vuela con ellas** (enmienda H120): con el
-   * amortiguador a la medida de lo que se amortigua solo el morro
-   * (`AMORTIGUAMIENTO_SUFICIENTE`), la final con las de su clase va tan quieta
-   * como con estas. Lo que falta es la recogida del piloto del banco, afinada
-   * con este morro: con las de su clase toca duro en un tercio de las finales
-   * de la mesa, donde con estas casi en ninguna.
    */
   inertia: { xx: 243000, yy: 300000, zz: 487000 },
   /*

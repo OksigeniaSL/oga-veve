@@ -1428,8 +1428,6 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
         timon: engancha ? (palancaQueLleva ?? mandos.elevator) : undefined,
         // Lo mismo que le da el juego. Ver `AUTORIDAD_SUFICIENTE`.
         autoridadDelTimon: o.autoridadDelTimon?.(),
-        // Y lo que se amortigua solo su morro (H120): ver `AMORTIGUAMIENTO_SUFICIENTE`.
-        amortiguaElMorro: o.amortiguaElMorro?.(),
         // Y el aire que sube o baja, también como en el juego: ver `porElAire`.
         subeElAire: o.subeElAire?.() ?? 0,
         // Y lo que pide el ala inclinada, también como en el juego: ver

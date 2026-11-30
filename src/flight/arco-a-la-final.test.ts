@@ -29,7 +29,7 @@ import { aircraftById } from "./aircraft";
 import { airDensity, SEA_LEVEL_DENSITY } from "./atmosphere";
 import { CoefficientFlightModel } from "./fdm";
 import { neutralControls } from "./model";
-import { amortiguaElMorro, autoridadDelTimon, mandosPara, memoriaNueva } from "./piloto-automatico";
+import { autoridadDelTimon, mandosPara, memoriaNueva } from "./piloto-automatico";
 import { TAGUATO } from "./tiers";
 import { bankAngleOf, pitchAngleOf } from "../ui/actitud";
 
@@ -102,7 +102,6 @@ function arco(tope: (gs: number) => number): Arco {
         ritmoDeCabeceo: s.pitchRate,
         ...(i === 0 ? { timon: c.elevator } : {}),
         autoridadDelTimon: autoridadDelTimon(a, airDensity(s.position.y), s.airspeed),
-        amortiguaElMorro: amortiguaElMorro(a, airDensity(s.position.y), s.airspeed),
         subeElAire: 0,
       },
       { rumbo: null, altitud: pedida, ritmo, velocidad: null },

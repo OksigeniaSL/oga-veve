@@ -22,7 +22,7 @@ import { finDeLaZonaDeToma } from "../src/flight/toma-larga";
 import { neutralControls } from "../src/flight/model";
 import { Rafagas } from "../src/flight/rafagas";
 import { airDensity, aireDelParte, indicadaDe } from "../src/flight/atmosphere";
-import { amortiguaElMorro, autoridadDelTimon, mandosPara, memoriaNueva } from "../src/flight/piloto-automatico";
+import { autoridadDelTimon, mandosPara, memoriaNueva } from "../src/flight/piloto-automatico";
 import { muescaDeAterrizaje } from "../src/flight/flaps";
 import { bankAngleOf, pitchAngleOf } from "../src/ui/actitud";
 import { gasDelBimotorEnLaRecogida } from "./gas-de-la-recogida.mjs";
@@ -411,8 +411,6 @@ export function vuelaLaFinal(p) {
           ritmoDeCabeceo: s.pitchRate,
           timon: i === 0 ? m.timonDeEquilibrio(flaps) - mandos.trim : undefined,
           autoridadDelTimon: autoridadDelTimon(a, airDensity(s.position.y, aire), s.airspeed),
-          // Y lo que se amortigua solo su morro (H120).
-          amortiguaElMorro: amortiguaElMorro(a, airDensity(s.position.y, aire), s.airspeed),
           subeElAire: sopla.y,
         },
         { rumbo: null, altitud: pedida, ritmo: senda.ritmo, velocidad: null },

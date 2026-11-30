@@ -20,7 +20,7 @@ import { AIRCRAFT, aircraftById, type AircraftConfig } from "./aircraft";
 import { airDensity, SEA_LEVEL_DENSITY } from "./atmosphere";
 import { CoefficientFlightModel } from "./fdm";
 import { neutralControls } from "./model";
-import { amortiguaElMorro, autoridadDelTimon, mandosPara, memoriaNueva, type Objetivos } from "./piloto-automatico";
+import { autoridadDelTimon, mandosPara, memoriaNueva, type Objetivos } from "./piloto-automatico";
 import { TAGUATO } from "./tiers";
 import { bankAngleOf, pitchAngleOf } from "../ui/actitud";
 
@@ -94,7 +94,6 @@ function picoEnElArco(a: AircraftConfig, compensa: boolean): number {
         ritmoDeCabeceo: s.pitchRate,
         ...(i === 0 ? { timon: c.elevator } : {}),
         autoridadDelTimon: autoridadDelTimon(a, airDensity(s.position.y), s.airspeed),
-        amortiguaElMorro: amortiguaElMorro(a, airDensity(s.position.y), s.airspeed),
         subeElAire: 0,
         ...(compensa ? { anguloSinSustentacion: m.anguloSinSustentacion() } : {}),
       },
@@ -149,7 +148,6 @@ function apartaEnElViraje(a: AircraftConfig, caso: "circuito" | "crucero", compe
         ritmoDeCabeceo: s.pitchRate,
         ...(i === 0 ? { timon: m.timonAhora() } : {}),
         autoridadDelTimon: autoridadDelTimon(a, airDensity(s.position.y), s.airspeed),
-        amortiguaElMorro: amortiguaElMorro(a, airDensity(s.position.y), s.airspeed),
         subeElAire: 0,
         ...(compensa ? { anguloSinSustentacion: m.anguloSinSustentacion() } : {}),
       },

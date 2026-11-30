@@ -14,13 +14,11 @@
  */
 import { describe, expect, it } from "vitest";
 import { Vector3 } from "three";
-import { AIRCRAFT, ARAI, TIJERETA, YVAGA, type AircraftConfig } from "./aircraft";
+import { AIRCRAFT, TIJERETA, type AircraftConfig } from "./aircraft";
 import { CoefficientFlightModel, empujeLleno, empujeQueSostiene } from "./fdm";
 import { neutralControls } from "./model";
 import {
-  AMORTIGUAMIENTO_SUFICIENTE,
   AUTORIDAD_SUFICIENTE,
-  amortiguaElMorro,
   autoridadDelTimon,
   mandosPara,
   memoriaNueva,
@@ -42,8 +40,6 @@ function golpeEnLaSenda(
   flaps: number,
   rampa: number,
   conAutoridad: boolean,
-  // Y si se le dice lo que se amortigua solo su morro (H120).
-  conElMorro = true,
 ): { aLosVeinte: number; aLosCuarenta: number; elevador: number[] } {
   const rho = airDensity(ALTO);
   const tas = ias * Math.sqrt(SEA_LEVEL_DENSITY / rho);
@@ -84,12 +80,7 @@ function golpeEnLaSenda(
         ritmoDeCabeceo: s.pitchRate,
         ...(timon !== undefined ? { timon } : {}),
         ...(conAutoridad
-          ? {
-              autoridadDelTimon: autoridadDelTimon(a, airDensity(s.position.y), s.airspeed),
-              ...(conElMorro
-                ? { amortiguaElMorro: amortiguaElMorro(a, airDensity(s.position.y), s.airspeed) }
-                : {}),
-            }
+          ? { autoridadDelTimon: autoridadDelTimon(a, airDensity(s.position.y), s.airspeed) }
           : {}),
       },
       { rumbo: null, altitud: ALTO + baja * t, ritmo: baja, velocidad: null },
@@ -181,43 +172,5 @@ describe("y no era cosa del freno", () => {
     const frena = empuje / a.mass / NUDO;
     expect(frena).toBeGreaterThan(2);
     expect(frena).toBeLessThan(3);
-  });
-});
-
-describe("y con el morro pesado, sin columpio (H120)", () => {
-  /*
-   * **El JAZ 90 con las inercias de su clase**, las que se le pusieron y se le
-   * quitaron en H118: un radio de cabeceo de 5,5 m, el triple de inercia. Con el
-   * amortiguador de siempre, el modo de dentro del lazo de cabeceo queda en ζ 0,04
-   * y se columpia cada 6,3 s: medido así, 0,36 m/s a los veinte segundos del golpe
-   * y 0,15 a los cuarenta, sin apagarse. Con lo que le falta a su morro sumado al
-   * amortiguador (`AMORTIGUAMIENTO_SUFICIENTE`), 0,12 y 0,01.
-   */
-  const deSuClase: AircraftConfig = {
-    ...ARAI,
-    inertia: { xx: 358000, yy: 919000, zz: 1270000 },
-  };
-  it("el JAZ 90 con las inercias de su clase apaga el golpe", () => {
-    const r = golpeEnLaSenda(deSuClase, deSuClase.approachSpeed + 5 * NUDO, 1, TRES_GRADOS, true);
-    expect(r.aLosVeinte, `${r.aLosVeinte.toFixed(2)} m/s`).toBeLessThan(0.25);
-    expect(r.aLosCuarenta, `${r.aLosCuarenta.toFixed(2)} m/s`).toBeLessThan(0.05);
-  });
-  it("y sin decirle lo que se amortigua su morro, se columpia: es eso", () => {
-    const r = golpeEnLaSenda(deSuClase, deSuClase.approachSpeed + 5 * NUDO, 1, TRES_GRADOS, true, false);
-    expect(r.aLosCuarenta, `${r.aLosCuarenta.toFixed(2)} m/s`).toBeGreaterThan(0.1);
-  });
-  it("lo que se amortigua solo el morro: el JAZ 90 de la ficha llega, el de su clase y el 747 no", () => {
-    const aqui = (a: AircraftConfig) =>
-      amortiguaElMorro(
-        a,
-        airDensity(ALTO),
-        (a.approachSpeed + 5 * NUDO) * Math.sqrt(SEA_LEVEL_DENSITY / airDensity(ALTO)),
-      );
-    expect(aqui(ARAI)).toBeGreaterThanOrEqual(AMORTIGUAMIENTO_SUFICIENTE);
-    expect(aqui(deSuClase)).toBeLessThan(0.7);
-    expect(aqui(YVAGA)).toBeLessThan(0.9);
-    // Del JAZ 60 para abajo, de sobra: su amortiguador no cambia.
-    for (const a of retractiles.filter((x) => x.mass < 10000))
-      expect(aqui(a), a.id).toBeGreaterThan(1.3);
   });
 });

@@ -240,13 +240,9 @@ describe("la recogida de los reactores grandes, a la altura de su manual (H113)"
         // Recogía a 12,7–13,3 m de mediana, 42–44 ft; ahora, a 9,1–9,7, los treinta pies.
         expect(desde(antes), cual).toBeGreaterThan(12);
         expect(desde(ahora), cual).toBeLessThan(10);
-        /*
-         * Y en ninguno a peor: ni más duras, ni más largas que una de más. Con el
-         * amortiguador del automático a la medida del morro (H120), el 787 en Los
-         * Rodeos pasa de 7 a 8 largas de cien: una final que cambia de bando.
-         */
+        // Y en ninguno a peor: ni más duras ni más largas.
         expect(ahora.duras, cual).toBeLessThanOrEqual(antes.duras);
-        expect(ahora.largas, cual).toBeLessThanOrEqual(antes.largas + 1);
+        expect(ahora.largas, cual).toBeLessThanOrEqual(antes.largas);
         durasAntes += antes.duras;
         durasAhora += ahora.duras;
         largasAntes += antes.largas;
@@ -259,19 +255,11 @@ describe("la recogida de los reactores grandes, a la altura de su manual (H113)"
      * Medido, cien finales de cada caso: las duras, de 62 a 29; las largas, de
      * 101 a 88; la peor, de 4,75 a 2,99 m/s. Y el ala, como poco a 3,5° del
      * avisador.
-     *
-     * Con el amortiguador del automático a la medida del morro (H120): las duras,
-     * de 49 a 28; las largas, de 94 a 81; la peor, de 5,00 a **4,01**, y el ala a
-     * 2,0° del avisador. Esa peor es una: el 747 en Los Rodeos, la semilla 80,
-     * que empieza a recoger a 13 m bajando 3,9 m/s; la siguiente de esos cien,
-     * a 2,43. En novecientas finales con la masa de la ficha, las duras del 747
-     * en Los Rodeos van de 123 a 65, y la peor, de 3,86 a esa misma 4,01. Queda
-     * apuntada en el ADR 0019, enmienda H120.
      */
     expect(durasAhora).toBeLessThanOrEqual(durasAntes * 0.6);
     expect(largasAhora).toBeLessThan(largasAntes);
     expect(peorAntes).toBeGreaterThan(4.5);
-    expect(peorAhora).toBeLessThan(peorAntes);
+    expect(peorAhora).toBeLessThan(3.2);
     expect(alAviso).toBeLessThan((-2 * Math.PI) / 180);
   });
 

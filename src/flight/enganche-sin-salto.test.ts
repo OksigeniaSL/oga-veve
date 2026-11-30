@@ -24,7 +24,7 @@ import {
   memoriaDeGasesNueva,
 } from "./gases-automaticos";
 import { neutralControls } from "./model";
-import { amortiguaElMorro, autoridadDelTimon, mandosPara, memoriaNueva } from "./piloto-automatico";
+import { autoridadDelTimon, mandosPara, memoriaNueva } from "./piloto-automatico";
 import { TAGUATO } from "./tiers";
 import { minimaDelAutomatico, perdidaCon } from "./velocidades-de-despegue";
 import { pitchAngleOf } from "../ui/actitud";
@@ -98,7 +98,6 @@ function soltarYEnganchar(
     verdadera: s.airspeed,
     ritmoDeCabeceo: s.pitchRate,
     autoridadDelTimon: autoridadDelTimon(a, airDensity(s.position.y, AIRE), s.airspeed),
-    amortiguaElMorro: amortiguaElMorro(a, airDensity(s.position.y, AIRE), s.airspeed),
     ...(timon !== undefined ? { timon } : {}),
   });
   // La subida de antes: a 3 m/s, con el gas que sostiene la velocidad de partida.
