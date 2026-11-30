@@ -1780,6 +1780,23 @@ export function antesDeTuPermiso(velocidad = VUELA_A): number {
 }
 
 /**
+ * **Lo que vuela quien llega de la altura de decisión al umbral**, s, a
+ * `velocidad` por una senda de `senda` radianes: sesenta metros sobre la de
+ * tres grados son 1.145 m, 34,7 s a los 33 m/s del JAZ 20 y 18,9 a los 60,5
+ * del JAZ 90.
+ *
+ * Es lo que tiene que cubrir el margen de la vuelta de espera: con otro en la
+ * pista la torre no autoriza, y el permiso tiene que haber llegado en la
+ * decisión (H96). Eran treinta segundos para todos, y una torre de verdad
+ * separa por lo que tarda quien llega: al reactor le sobraban once, y en El
+ * Hierro se le pedían vueltas que sin darlas no llevaban a nada; al JAZ 20 le
+ * podían faltar cinco (H127). Ver `loQueTardaEnIrse`.
+ */
+export function deLaDecisionAlUmbral(velocidad: number, senda: number): number {
+  return ALTURA_DE_DECISION / Math.tan(senda) / Math.max(15, velocidad);
+}
+
+/**
  * **La separación que le toca a quien viene detrás**, s: los dos minutos, y
  * nunca menos que lo que tarda en volar tres millas.
  *
@@ -2039,6 +2056,10 @@ export const TU = "quien-juega";
  * **Lo que se deja de margen al dejar rodar a uno que sale por delante de
  * quien llega**, s: si con esto todavía no se ha ido cuando el otro cruza el
  * umbral, no se le deja rodar. Ver `tiempoParaIrse`.
+ *
+ * La cuenta de la vuelta ya no lo usa: ésa se queda con lo que vuela quien
+ * llega de la decisión al umbral (`deLaDecisionAlUmbral`, H127). Dejar rodar
+ * se decide antes, con la cuenta por arriba (H125).
  */
 const MARGEN_PARA_IRSE = 30;
 
@@ -2070,6 +2091,13 @@ export interface QuienJuega {
   readonly enLaPista: boolean;
   /** A cuánto se acerca, m/s. Es lo que decide su separación. */
   readonly velocidad?: number;
+  /**
+   * **Y a cuánto cruzará el umbral**, m/s: su Vref de ahora. No es lo que
+   * lleva en el viento en cola, sino lo que volará de la decisión al umbral,
+   * que es lo que cuenta la torre antes de pedirle una vuelta por uno que sale
+   * (`deLaDecisionAlUmbral`). Sin esto, `velocidad`.
+   */
+  readonly aproxima?: number;
   /**
    * **Y cuánto le falta para el umbral como lo ve la torre**, s: también en
    * el circuito —el viento en cola, la base—, no solo en la final. La torre
@@ -2185,7 +2213,8 @@ export interface QuienTapaTuSalida {
   /**
    * Lo que tarda en irse si se le da la pista ahora, s: hasta su doble raya,
    * lo que remonte, entrar, alinearse, correr y pasar el final de la pista,
-   * con su margen. El mismo que mira `enTuSalida`.
+   * con el margen de lo que vuelas tú de la decisión al umbral
+   * (`deLaDecisionAlUmbral`). El mismo que mira `enTuSalida`.
    */
   readonly leHace: number;
   /**
@@ -3585,7 +3614,7 @@ export function crearTrafico(
   /**
    * **Lo que tarda en irse desde su doble raya**, s, con `remontado` metros
    * del remonte ya hechos: el resto del remonte, entrar, alinearse, correr y
-   * volar hasta el final de la pista, con su margen. Para el que ya está en
+   * volar hasta el final de la pista, con su `margen`. Para el que ya está en
    * la pista y por delante, sin margen y desde donde va, `loQueLeQuedaEnLaPista`.
    * Con `entrarPorArriba`, entrar y alinearse con los veinte segundos de
    * siempre: ver `tiempoParaIrse`.
@@ -3595,12 +3624,31 @@ export function crearTrafico(
     c: Caminos,
     remontado: number,
     entrarPorArriba = false,
+    margen = MARGEN_PARA_IRSE,
   ): number =>
     segundosDeRemonte(c, c.espera + remontado) +
     (entrarPorArriba ? ENTRAR_Y_ALINEARSE : segundosDeEntrar(c, c.espera + remontado)) +
     tiempoDeCarrera(tipo) +
     Math.max(0, runway.length - tipo.carrera) / velocidadDeDespegue(tipo) +
-    MARGEN_PARA_IRSE;
+    margen;
+
+  /**
+   * **El margen de la vuelta**, s: lo que vuelas tú de la decisión al umbral,
+   * a tu Vref y por la senda de esta pista. Lo que tiene que pasar antes de que
+   * llegues no es solo que el que sale haya dejado la pista: es que te hayan
+   * podido dar el permiso, y eso tiene que ser antes de la decisión (H96).
+   *
+   * Eran treinta segundos para todos (`MARGEN_PARA_IRSE`). En El Hierro, con
+   * el JAZ 90, el de tu salida dejaba la pista de 23 a 30 s antes de tu umbral,
+   * el permiso te llegaba a tiempo, y la torre te pedía la vuelta igual: llegas
+   * a la decisión a 19 s del umbral, no a 30. Al JAZ 20, que llega a ella a 35,
+   * los treinta le podían quedar cortos: el permiso le llega tarde con la pista
+   * libre a 29,8 s de su umbral, y a tiempo con ella libre a 35,2 (H127).
+   */
+  const margenDeTuVuelta = (): number => {
+    const tu = opciones.quienJuega?.();
+    return deLaDecisionAlUmbral(tu?.aproxima ?? tu?.velocidad ?? VUELA_A, sendaDe(runway));
+  };
 
   /** Ver `Trafico.quienDejaLaPistaPorSuRaya`. */
   const quienDejaLaPistaPorSuRaya = (matricula: string): string | null => {
@@ -3719,7 +3767,8 @@ export function crearTrafico(
   /**
    * **Lo que tarda en irse uno que sale**, si se le da la pista ahora: hasta
    * su doble raya, lo que remonte, entrar, alinearse, correr y pasar el final
-   * de la pista, con su margen; lo que espera antes a que la dejen libre los
+   * de la pista, con el margen de lo que vuelas tú de la decisión al umbral
+   * (`margenDeTuVuelta`); lo que espera antes a que la dejen libre los
    * demás; y si ya está en ella. Es lo que comparan con tu llegada
    * `tapanTuSalida`, `enTuSalida` y `seVaAntesQueTu`, con `leDaTiempo`: una
    * cuenta sola, para que la torre no le dé la salida a uno y en el mismo paso
@@ -3733,7 +3782,7 @@ export function crearTrafico(
     const hastaLaRaya = Math.max(0, c.espera - b.recorrido) / RUEDA_A;
     const remontado = Math.max(0, b.recorrido - c.espera);
     return {
-      leHace: hastaLaRaya + hastaIrseDesdeLaRaya(b.tipo, c, remontado),
+      leHace: hastaLaRaya + hastaIrseDesdeLaRaya(b.tipo, c, remontado, false, margenDeTuVuelta()),
       espera: pistaLibreEn(matricula),
       enLaPista: encimaDeLaPista(b),
     };
