@@ -32,7 +32,8 @@ export class CreditsScreen {
       clase: "creditos__panel",
       acciones: [CERRAR()],
       cuerpo: `
-        <p><strong>Óga Veve</strong> — ${t("app.tagline")}</p>
+        <!-- El nombre y debajo lo que es, sin una raya que los una. -->
+        <p><strong>Óga Veve</strong><br />${t("app.tagline")}</p>
         <p>${t("credits.madeBy")}</p>
         <p class="creditos__destacado">${t("credits.educational")}</p>
         <!--

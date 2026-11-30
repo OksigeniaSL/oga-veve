@@ -2,10 +2,11 @@
  * El pie de Oksigenia: la firma, el correo, el sello y las redes.
  *
  * Es la norma común de todos los productos de Oksigenia (hq,
- * `shared/sitios-publicos.md`, «Firma de Oksigenia»): detrás de «<Producto> ·
+ * `shared/sitios-publicos.md`, «Firma de Oksigenia»): detrás de «<Producto>,
  * un producto de Oksigenia», el correo de contacto y el sello de seguridad, y
  * debajo las redes, en un orden fijo. El modelo es el pie de jepyso.com, y los
- * dibujos salen de ahí.
+ * dibujos salen de ahí. **Sin puntos medios entre los datos**: cada uno va en
+ * su elemento y los separa la hoja, que «A · B · C» es huella de hecho con IA.
  *
  * **Los iconos van escritos aquí, en línea**, y no pedidos a cada red: un
  * icono servido por GitHub o por YouTube es una petición a terceros desde el

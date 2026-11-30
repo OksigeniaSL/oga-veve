@@ -205,16 +205,16 @@ export const ES_PY = {
   "mission.teno.tripulacion.cierre":
     "Evacuación terminada. En 2016 fueron 123 personas y cinco perros, en dos Super Puma como este y otros tres helicópteros.",
 
-  "scenario.guarani.name": "Guaraní · Ciudad del Este",
-  "scenario.estigarribia.name": "Mariscal Estigarribia · el Chaco",
-  "scenario.pedroJuan.name": "Pedro Juan Caballero · Amambay",
-  "scenario.encarnacion.name": "Encarnación · el Paraná",
-  "scenario.concepcion.name": "Concepción · el norte",
-  "scenario.ayolas.name": "Ayolas · Yacyretá",
-  "scenario.pilar.name": "Pilar · Ñeembucú",
+  "scenario.guarani.name": "Guaraní, Ciudad del Este",
+  "scenario.estigarribia.name": "Mariscal Estigarribia, el Chaco",
+  "scenario.pedroJuan.name": "Pedro Juan Caballero, Amambay",
+  "scenario.encarnacion.name": "Encarnación, el Paraná",
+  "scenario.concepcion.name": "Concepción, el norte",
+  "scenario.ayolas.name": "Ayolas, Yacyretá",
+  "scenario.pilar.name": "Pilar, Ñeembucú",
   "scenario.valle.name": "Valle de la Cordillera",
   "scenario.pettirossi.name": "Silvio Pettirossi",
-  "scenario.yvytu.name": "Yvytu Rape · Granja Óga",
+  "scenario.yvytu.name": "Yvytu Rape, Granja Óga",
   "scenario.chaco.name": "Llanura del Chaco",
   "scenario.tenerife.name": "Tenerife Norte",
   "scenario.laPalma.name": "La Palma",
@@ -264,7 +264,7 @@ export const ES_PY = {
    */
   "tutor.pedales":
     "Abajo tenés los pedales del timón: en tierra, con ellos se dobla. Pisá el de la izquierda para ir a la izquierda.",
-  "help.assist": "M — nivel de dificultad",
+  "help.assist": "M: nivel de dificultad",
   "help.start": "Empujá el motor a tope y tirá suave cuando corra",
 
   "teclas.title": "Teclas",
@@ -369,8 +369,12 @@ export const ES_PY = {
    * (`ui/pie-de-oksigenia.ts`); aquí arriba queda la marca con la que sale.
    */
   "credits.madeBy": "Se publica bajo la marca Granja Óga.",
-  // La firma común de los productos de Oksigenia, con su forma de la norma.
-  "credits.firma": "Óga Veve · un producto de Oksigenia",
+  /*
+   * La firma común de los productos de Oksigenia, con su forma de la norma:
+   * una coma y no un punto medio, que «A · B» es huella de hecho con IA (hq,
+   * `shared/sitios-publicos.md`, cambiado el 29-11-2026).
+   */
+  "credits.firma": "Óga Veve, un producto de Oksigenia",
   "credits.sello": "Comprobá la seguridad de esta web",
   "credits.redes": "Oksigenia en las redes",
   "credits.red": "Oksigenia en {red}",
@@ -400,7 +404,7 @@ export const ES_PY = {
   "credits.osm":
     "Aeródromos, calles de rodaje, plataformas y ciudades a partir de datos de © colaboradores de OpenStreetMap, bajo licencia ODbL.",
   "credits.ortoEs":
-    "Ortofoto de España: PNOA © Instituto Geográfico Nacional de España, CC BY 4.0 · scne.es.",
+    "Ortofoto de España: PNOA © Instituto Geográfico Nacional de España, CC BY 4.0, scne.es.",
   // La cadena que pide EOX, literal. Ver CREDITOS.md.
   "credits.ortoPy":
     "Ortofoto de Paraguay: EOxCloudless (cloudless.eox.at) de EOX IT Services GmbH — contiene datos Copernicus Sentinel modificados, 2020.",
@@ -3243,13 +3247,13 @@ export const ES_PY = {
    * avión no llega, debajo del dibujo, para quien lee. Lo que pide el avión y
    * lo que tiene la pista, en metros, que es como lo pone un manual de vuelo.
    */
-  "hangar.nocabe.largo": "pide {pide} m · hay {hay} m",
-  "hangar.nocabe.ancho": "pide {pide} m de ancho · hay {hay} m",
+  "hangar.nocabe.largo": "pide {pide} m, hay {hay} m",
+  "hangar.nocabe.ancho": "pide {pide} m de ancho, hay {hay} m",
   /*
    * Y la de los bomberos, desde el peldaño de las cifras: la categoría del
    * aeropuerto y la más baja que acepta el avión. Ver `flight/bomberos.ts`.
    */
-  "hangar.nocabe.categoria": "categoría {hay} · pide {pide}",
+  "hangar.nocabe.categoria": "categoría {hay}, pide {pide}",
   // Para el lector de pantalla: tocar la ficha cambia de avión y va allí.
   "hangar.nocabe.con": "Tocá para ir con el {avion}",
   "hangar.conque": "¿Con qué volás?",
@@ -3515,7 +3519,7 @@ export const ES_PY = {
   "ejercicio.bomberosUno":
     "¿Ves el camión junto a la pista? Son los bomberos del aeropuerto. Esperan siempre que un avión vuelve con una emergencia: es lo normal",
   // La tarjeta de los bomberos en el peldaño de las cifras. Ver `ponerLosBomberos`.
-  "palabra.bomberosCategoria": "Bomberos · categoría {n}",
+  "palabra.bomberosCategoria": "Bomberos de categoría {n}",
   "ejercicio.bomberosFrenos":
     "Vienen los bomberos a mirar los frenos: frenar tan fuerte los calienta mucho. Es lo normal",
   // Y el cierre, que nunca es un reproche.
@@ -3994,7 +3998,7 @@ export const ES_PY = {
    */
   "ejercicio.estima.destino": "{sitio}",
   // El plan, escrito en la tarjeta delante de la frase: el rótulo de cabina no se traduce.
-  "ejercicio.estima.plan": "HDG {rumbo} · {tiempo}",
+  "ejercicio.estima.plan": "HDG {rumbo} durante {tiempo}",
   "ejercicio.estima.antes":
     "Rumbo y reloj, sin mapa ni radio. Mantené el rumbo de la tarjeta hasta que el reloj llegue a cero, y ahí mirá abajo",
   "ejercicio.estima.porQue":
@@ -4022,7 +4026,7 @@ export const ES_PY = {
    * de la estima: de dónde se viene, el QNH y los pies se escriben en la
    * tarjeta, no se dicen. Cortas, para decirlas en calma.
    */
-  "ejercicio.altimetro.plan": "{de} · QNH {qnh} · ALT {alt} ft",
+  "ejercicio.altimetro.plan": "Desde {de}, QNH {qnh} y ALT {alt} ft",
   "ejercicio.altimetro.antes":
     "Venimos de lejos, con la presión de allá en la ventanilla. Mantené la aguja en la altura de la tarjeta, hacia el cerro",
   "ejercicio.altimetro.qnhDeAca": "QNH {qnh}",
@@ -4105,7 +4109,7 @@ export const ES_PY = {
   "ejercicio.pitot.calido": "Hoy acá arriba no hace tanto frío: el pitot no se hiela. Otro día probamos",
   // Los números de la tarjeta, de Taguató para arriba, que es donde está el ejercicio.
   "ejercicio.pitot.frio": "Afuera: {n} °C",
-  "ejercicio.pitot.cuanto": "De verdad {real} {u} · aguja {aguja} {u}",
+  "ejercicio.pitot.cuanto": "De verdad {real} {u}, y la aguja marca {aguja} {u}",
   // El panel del final: se lee, no se dice.
   "ejercicio.pitot.cierre":
     "Con nube y frío, el hielo tapa el pitot y la aguja se queda quieta aunque el avión acelere. Entonces se vuela con la actitud y el gas. La calefacción del pitot se prende antes de entrar en la nube",
@@ -4662,7 +4666,7 @@ export const ES_PY = {
   "figura.altimetro.bajo": "Bajo",
   "figura.altimetro.alto": "Alto",
   "figura.altimetro.altisimo": "Altísimo",
-  "figura.altimetro.lee": "fina {fina} · corta {corta} · larga {larga}",
+  "figura.altimetro.lee": "fina {fina}, corta {corta}, larga {larga}",
   "figura.altimetro.bien": "QNH ajustado",
   "figura.altimetro.mal": "Sin ajustar: {pies} ft",
   "figura.altimetro.marca": "el altímetro marca {pies}",
@@ -5064,11 +5068,11 @@ export const ES_PY = {
    * Y las cifras, desde el tercero: lo de hoy contra lo que aguanta el avión.
    * Las unidades son las de cabina —nudos y pies— y no se traducen.
    */
-  "parte.cifras.cruzado": "viento de costado hoy: {hoy} · este avión, probado hasta {limite}",
-  "parte.cifras.visibilidad": "se ve hoy: {hoy} · este avión necesita {limite}",
-  "parte.cifras.techo": "nubes hoy a {hoy} · este avión necesita {limite}",
-  "parte.cifras.tormenta": "tormenta encima del campo hoy · con tormenta no se sale",
-  "parte.cifras.pista": "pista que necesita hoy: {hoy} · esta pista tiene {limite}",
+  "parte.cifras.cruzado": "viento de costado hoy: {hoy}, y este avión está probado hasta {limite}",
+  "parte.cifras.visibilidad": "se ve hoy: {hoy}, y este avión necesita {limite}",
+  "parte.cifras.techo": "nubes hoy a {hoy}, y este avión necesita {limite}",
+  "parte.cifras.tormenta": "tormenta encima del campo hoy, y con tormenta no se sale",
+  "parte.cifras.pista": "pista que necesita hoy: {hoy}, y esta pista tiene {limite}",
   /* De dónde sale el límite, a la vista: no es un número inventado. */
   "parte.origen.demostrado": "demostrado en su certificación",
   "parte.origen.norma": "el mínimo que exige la norma",

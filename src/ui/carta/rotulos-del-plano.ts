@@ -131,7 +131,7 @@ export interface PlanoPorRotular {
   readonly campos: readonly CampoDelPlano[];
   /** Los puntos de la ruta cuyo nombre toca escribir: desde el calco de las cifras. */
   readonly puntos: readonly PuntoDelPlano[];
-  /** El umbral de llegada con su cota: «RW19 · ELEV 108 FT». */
+  /** El umbral de llegada con su cota: «RW19» y debajo «ELEV 108 FT». */
   readonly umbral: { readonly x: number; readonly y: number; readonly nombre: string; readonly cota: string } | null;
   /** Los hitos cuyo nombre ya se ha oído. */
   readonly hitos: readonly { readonly x: number; readonly y: number; readonly nombre: string }[];
@@ -295,7 +295,8 @@ export function rotularElPlano(p: PlanoPorRotular, medir: Medir): { puestos: Rot
     const renglon = (texto: string): Renglon => ({ texto, color: TINTAS.cota, cifras: true, cuerpo: CUERPOS.cota });
     lista.push({
       que: u.nombre,
-      formas: [[renglon(`${u.nombre} · ${u.cota}`)], [renglon(u.nombre)]],
+      // El nombre y debajo su cota, cada dato en su renglón; si no caben, el nombre solo.
+      formas: [[renglon(u.nombre), renglon(u.cota)], [renglon(u.nombre)]],
       // Junto al aro del destino, que va encima del umbral.
       sitios: alrededor(u.x, u.y, 10),
     });

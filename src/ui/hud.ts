@@ -99,6 +99,7 @@ import {
 } from "./pantalla-completa";
 import { avisaLaPerdida } from "../flight/avisos-de-actitud";
 import { DURA_EL_SENALADO, type Pieza } from "../flight/lo-que-se-nombra";
+import { nombreCorto } from "./nombre-del-campo";
 /**
  * Cuánto hay que arrastrar el dedo por la rueda de la ventanilla ALT para un
  * millar, en píxeles de pantalla: dieciocho, lo que se mueve un pulgar sin
@@ -199,8 +200,9 @@ const MILLA_HUD = 1852;
 const RITMO_DEL_CUADRO_GRANDE = 1 / 40;
 
 /**
- * Lo que queda del plan, en cifras: «64/100 NM · 14 min», o con la hora de
- * llegada en el peldaño de cabina, «64/100 NM · ETA 2226.6z».
+ * Lo que queda del plan, en cifras: «64/100 NM, 14 min», o con la hora de
+ * llegada en el peldaño de cabina, «64/100 NM, ETA 2226.6z». Con coma, como
+ * se escriben dos lecturas seguidas, y no con un punto medio.
  */
 function cuentaDe(
   t: { readonly restante: number; readonly total: number; readonly segundos: number; readonly hora: string | null },
@@ -214,7 +216,7 @@ function cuentaDe(
       : Number.isFinite(t.segundos)
         ? `${Math.max(1, Math.round(t.segundos / 60))} min`
         : "";
-  return cuando ? `${cuanto} · ${cuando}` : cuanto;
+  return cuando ? `${cuanto}, ${cuando}` : cuanto;
 }
 
 /**
@@ -796,7 +798,7 @@ export class Hud {
   private sound!: HTMLElement;
   private hint!: HTMLElement;
 
-  private badgeText = "";
+  private badgeText: readonly string[] = [];
   /** La última banda de velocidad, para poder pintarla en el pictograma. */
   private bandaActual: "lento" | "bien" | "rapido" | null = null;
   /**
@@ -2660,7 +2662,7 @@ export class Hud {
       this.alSeguir?.();
     });
 
-    this.badge.textContent = this.badgeText;
+    this.pintarInsignia();
     this.tablero.bind(this.root, this.ficha);
     this.cuadroTel.bind(this.root, this.ficha);
     // El marcado es nuevo, con el cuadro entero: nada puesto en grande.
@@ -2958,7 +2960,7 @@ export class Hud {
     this.home.classList.toggle("casa--destino", modo === "destino");
     if (this.homeGloss) {
       /*
-       * El nombre corto: lo de antes del punto medio. «Guaraní · Ciudad del
+       * El nombre corto: lo de antes de la coma. «Guaraní, Ciudad del
        * Este» ocupaba dos líneas y echaba la tarjeta por debajo de la pantalla
        * en una tablet táctil; el aeropuerto se llama Guaraní, y la ciudad ya
        * la dice el aviso al cambiar de destino.
@@ -2974,7 +2976,7 @@ export class Hud {
         modo === "destino" && this.cuentaDelTrayecto
           ? this.cuentaDelTrayecto
           : modo === "destino" && nombre
-            ? (nombre.split(" · ")[0] ?? nombre)
+            ? nombreCorto(nombre)
             : t(toObjective ? "hud.objective" : modo === "helipuerto" ? "hud.helipuerto" : "hud.home"));
     }
     /*
@@ -3057,7 +3059,7 @@ export class Hud {
     // escribe nada: ahí habla el dibujo de la tarjeta.
     if (this.instruments !== "none" && !this.destinoCallado)
       this.flash(
-        destino.oaci ? `${destino.nombre} · ${destino.oaci}` : destino.nombre,
+        destino.oaci ? `${destino.nombre} (${destino.oaci})` : destino.nombre,
         4,
       );
   }
@@ -5729,9 +5731,28 @@ export class Hud {
     this.habla = habla;
   }
 
-  setBadge(text: string): void {
-    this.badgeText = text;
-    this.badge.textContent = text;
+  /**
+   * La insignia de arriba: el avión, el campo y el peldaño, **cada dato en su
+   * elemento** y el hueco puesto por la hoja (`.insignia__datos`). Iban en una
+   * cadena unida con puntos medios, que es una de las huellas de hecho con IA
+   * (hq, `shared/forma-de-trabajar.md`). Entre uno y otro va un espacio, que
+   * no se ve en la caja flexible pero sí lo oye el lector de pantalla.
+   */
+  setBadge(partes: readonly string[]): void {
+    this.badgeText = partes;
+    this.pintarInsignia();
+  }
+
+  private pintarInsignia(): void {
+    const datos = document.createElement("span");
+    datos.className = "insignia__datos";
+    this.badgeText.forEach((parte, i) => {
+      if (i > 0) datos.append(" ");
+      const uno = document.createElement("span");
+      uno.textContent = parte;
+      datos.append(uno);
+    });
+    this.badge.replaceChildren(datos);
   }
 
   /** Mensaje efímero: cambio de modo, de cámara, de idioma. */

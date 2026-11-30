@@ -220,7 +220,7 @@ export function comoSeDice(tipo: Tocable, peldano: Peldano, rotuloPropio?: strin
     rotulo: c.texto ? rotulo : null,
     glosa: c.texto ? glosa : null,
     texto: c.texto && !c.corto ? texto : null,
-    nombre: rotulo ? `${rotulo} · ${glosa}` : glosa,
+    nombre: rotulo ? `${rotulo}, ${glosa}` : glosa,
     voz: { clave: fraseDe(tipo), texto },
   };
 }

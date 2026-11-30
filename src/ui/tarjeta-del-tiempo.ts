@@ -99,7 +99,10 @@ export function cifraDeAproximacion(
  * —y entonces se parte antes que salirse—. Ver `.parte__grupo` en la hoja.
  */
 function grupos(lista: readonly string[]): string {
-  return lista.map((g) => `<span class="parte__grupo">${g}</span>`).join(" · ");
+  // Separados por el hueco de la hoja, como los grupos de un METAR impreso, y
+  // no por puntos medios, que eran una huella de hecho con IA. El espacio de
+  // en medio no se ve en la caja flexible y el lector de pantalla lo oye.
+  return lista.map((g) => `<span class="parte__grupo">${g}</span>`).join(" ");
 }
 
 /** Los tres botones de la decisión que dicen qué hacen al señalarlos. */

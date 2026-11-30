@@ -71,7 +71,7 @@ describe("la negativa argumentada de la tarjeta del tiempo", () => {
     const c = comparar(tfn, "cruzado", limites25)!;
     const html = porqueDibujado(tfn, "cruzado", limites25, "cifra");
     expect(html).toContain(
-      `viento de costado hoy: ${Math.round(c.hoy)} kt · este avión, probado hasta ${Math.round(c.limite)} kt`,
+      `viento de costado hoy: ${Math.round(c.hoy)} kt, y este avión está probado hasta ${Math.round(c.limite)} kt`,
     );
     expect(html).toContain("el mínimo que exige la norma");
   });
@@ -96,7 +96,7 @@ describe("la negativa argumentada de la tarjeta del tiempo", () => {
     expect(cifraDelParte(techo.hoy, techo.unidad, "techo")).toBe("600 ft");
     expect(cifraDelParte(techo.limite, techo.unidad, "techo")).toBe("1500 ft");
     const html = porqueDibujado(p, "techo", l, "cifra");
-    expect(html).toContain("nubes hoy a 600 ft · este avión necesita 1500 ft");
+    expect(html).toContain("nubes hoy a 600 ft, y este avión necesita 1500 ft");
     expect(html).toContain("para volar mirando afuera");
   });
 
@@ -123,7 +123,7 @@ describe("la negativa argumentada de la tarjeta del tiempo", () => {
     expect(p.pasa).toContain("pista");
     expect(decidir([p]).salir).toBe(false);
     const html = porqueDibujado(p, "pista", l, "cifra");
-    expect(html).toContain("pista que necesita hoy: 3.420 m · esta pista tiene 3.100 m");
+    expect(html).toContain("pista que necesita hoy: 3.420 m, y esta pista tiene 3.100 m");
     expect(html).toContain("su manual, con el margen de su certificación");
   });
 

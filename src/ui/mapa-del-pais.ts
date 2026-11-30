@@ -79,6 +79,7 @@ import {
 } from "./carta/rotulos";
 import { selloDe } from "./sellos";
 import { retratoDe, TAMANO_DE_RETRATO } from "./retratos";
+import { nombreCorto } from "./nombre-del-campo";
 
 /** Una ruta desde el sitio de salida, tal como la ve este avión. */
 export interface RutaEnElMapa {
@@ -488,7 +489,7 @@ const conEtiqueta = (e: Etiqueta): string => `data-e='${JSON.stringify(e)}'`;
  */
 const FORMAS_DE_ROTULO = 5;
 
-/** El rumbo magnético y las millas de una ruta, como se escriben en una carta: «247° · 38 NM». */
+/** El rumbo magnético y las millas de una ruta, como se escriben en una carta: «247°» y «38 NM», cada cifra en su elemento. */
 function rumboYMillas(
   desde: readonly [number, number],
   hasta: readonly [number, number],
@@ -632,7 +633,7 @@ export function mapaDelPais(
         .join(" ");
       /*
        * Y desde el calco de las cifras, **el rumbo y las millas**, como se
-       * escriben en una carta: «247° · 38 NM». Rumbo magnético —el que se
+       * escriben en una carta: «247°» y «38 NM», cada cifra en su elemento. Rumbo magnético —el que se
        * vuela con la brújula—, con la declinación de hoy en la salida.
        */
       if (calcos.cifras) {
@@ -648,7 +649,7 @@ export function mapaDelPais(
             y2: by,
             raya: rayasPuestas,
             orden: destino.id === elegido ? 30 : cabe ? 31 : 32,
-          })} style="left: ${((ax + (bx - ax) * 0.6) * 100).toFixed(2)}%; top: ${((ay + (by - ay) * 0.6) * 100).toFixed(2)}%">${rumbo} · ${millas} NM</span>`,
+          })} style="left: ${((ax + (bx - ax) * 0.6) * 100).toFixed(2)}%; top: ${((ay + (by - ay) * 0.6) * 100).toFixed(2)}%"><span>${rumbo}</span> <span>${millas} NM</span></span>`,
         );
       }
       rayasPuestas++;
@@ -707,7 +708,7 @@ export function mapaDelPais(
     const radio = frecuenciasDeLaCarta(oaci);
     const elevFt = e.aerodrome?.elevationM != null ? Math.round(e.aerodrome.elevationM / PIE) : null;
     const pistaPrincipal = e.aerodrome?.runways[0];
-    const nombre = t(e.nameKey as TranslationKey).split(" · ")[0] ?? "";
+    const nombre = nombreCorto(t(e.nameKey as TranslationKey));
     // Un campo sin ruta desde aquí se ve que existe, más pequeño.
     const suTamano = sinRuta ? Math.round(tamano * 0.8) : tamano;
     puntos.push(
@@ -732,8 +733,8 @@ export function mapaDelPais(
       calcos.nombres ? `<span class="pais__rotulo-nombre">${nombre}</span>` : "",
       `<span class="pais__numeros pais__oaci">${oaci}${cifras}</span>`,
       calcos.radio && radio?.torre
-        ? `<span class="pais__numeros pais__radio">${radio.torre.servicio} ${radio.torre.f.cifra}${radio.torre.f.canal833 ? " C" : ""}${
-            radio.atis ? ` · ATIS ${radio.atis.cifra}${radio.atis.canal833 ? " C" : ""}` : ""
+        ? `<span class="pais__numeros pais__radio"><span>${radio.torre.servicio} ${radio.torre.f.cifra}${radio.torre.f.canal833 ? " C" : ""}</span>${
+            radio.atis ? ` <span>ATIS ${radio.atis.cifra}${radio.atis.canal833 ? " C" : ""}</span>` : ""
           }</span>`
         : "",
     ]
@@ -859,7 +860,7 @@ function fichaDelCampo(e: Scenario, p: readonly [number, number], d: DeLaCarta):
   const sello = selloDe(e, nombre);
   const pistas = (e.aerodrome?.runways ?? [])
     .filter((pista) => Object.keys(pista.thresholds).length >= 2)
-    .map((pista) => `<li ${atributosDe("pista", `RWY ${numerosDe(pista)}`)}>RWY ${numerosDe(pista)} · ${Math.round(largoDe(pista)).toLocaleString("en-US").replace(/,/g, " ")} m</li>`)
+    .map((pista) => `<li ${atributosDe("pista", `RWY ${numerosDe(pista)}`)}><span>RWY ${numerosDe(pista)}</span> <span>${Math.round(largoDe(pista)).toLocaleString("en-US").replace(/,/g, " ")} m</span></li>`)
     .join("");
   const rumbo = esSalida ? "" : (() => {
     const { rumbo: r, millas } = rumboYMillas(d.aqui, p, d.decAqui);
