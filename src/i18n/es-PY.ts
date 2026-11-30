@@ -3260,7 +3260,7 @@ export const ES_PY = {
   "hangar.como": "¿Qué piloto sos?",
   "hangar.despegar": "¡Despegar!",
   "pie.hecho": "Hecho en Capiibary, Paraguay.",
-  "pie.oksigenia": "Desarrollado por Oksigenia",
+  "pie.oksigenia": "Óga Veve, un producto de Oksigenia",
   "pie.codigo": "Código fuente",
   "pie.promesa": "Sin cuentas ni permisos: abrís y volás.",
   "hangar.volver": "Elegir otro sitio",
@@ -3703,7 +3703,7 @@ export const ES_PY = {
    * **«Dos radiales que se cortan»** (#51, ADR 0030, enmienda H26g): con una
    * sola NAV, el radial del VOR del campo, el de la otra radio, y la cruz de
    * las dos rayas en el plano. Genéricas: las dos radios y los radiales
-   * leídos se escriben en la tarjeta («FTV · LTE», «R-102 FTV»), no se dicen.
+   * leídos se escriben en la tarjeta («FTV, LTE», «R-102 FTV»), no se dicen.
    * Grabadas en calma.
    */
   "ejercicio.cruce.antes":
@@ -3721,7 +3721,7 @@ export const ES_PY = {
    * la pista, el localizador cortado de costado, la senda capturada desde
    * abajo y las dos agujas en cruz hasta los mínimos; ahí, la pista o la
    * frustrada, que se felicita igual. Genéricas: el ILS, su frecuencia y su
-   * curso se escriben en la tarjeta («ILS 01 · IFV 109.50 · 005»), no se
+   * curso se escriben en la tarjeta («ILS 01 IFV 109.50 CRS 005»), no se
    * dicen. Grabadas en calma.
    */
   "ejercicio.ils.antes":

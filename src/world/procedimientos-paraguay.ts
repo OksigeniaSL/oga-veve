@@ -63,7 +63,7 @@
  */
 
 import type { Papel } from "../flight/ruta";
-import type { Procedimientos, Publicado } from "./procedimientos";
+import type { CartaPublicada, Procedimientos, Publicado } from "./procedimientos";
 
 const FUENTE =
   "AIP Paraguay (DINAC), AD 2 SGAS SGES SGME SGPJ SGEN, ENR 4.1 y ENR 4.3, AMDT AIRAC 01/2026";
@@ -84,11 +84,11 @@ function punto(trozo: string): Publicado {
 
 const puntos = (ruta: string): Publicado[] => ruta.split(" ").map(punto);
 
-function aproximacion(carta: string, ramas: readonly string[]) {
+function aproximacion(carta: CartaPublicada, ramas: readonly string[]) {
   return { carta, ramas: ramas.map(puntos) };
 }
 
-function salida(nombre: string, carta: string, ruta: string) {
+function salida(nombre: string, carta: CartaPublicada, ruta: string) {
   return {
     nombre,
     carta,
@@ -182,12 +182,12 @@ export const PARAGUAY: Readonly<Record<string, Procedimientos>> = {
   SGAS: {
     fuente: FUENTE,
     aproximaciones: {
-      "02": aproximacion("AD 2.1-17 · RNP Z RWY 02", [
+      "02": aproximacion(["AD 2.1-17", "RNP Z RWY 02"], [
         "ATESO:iaf:3000 VURDO:if:1930 OSUNU:faf:1930",
         "MULSO:iaf:3000 VURDO:if:1930 OSUNU:faf:1930",
         "TELIT:iaf:3000 VURDO:if:1930 OSUNU:faf:1930",
       ]),
-      "20": aproximacion("AD 2.1-18 · RNP Z RWY 20", [
+      "20": aproximacion(["AD 2.1-18", "RNP Z RWY 20"], [
         "LITUM:iaf:3000 LONEL:if:1890 BURVA:faf:1890",
         "PAKOR:iaf:3000 LONEL:if:1890 BURVA:faf:1890",
         "BIVAL:iaf:3000 LONEL:if:1890 BURVA:faf:1890",
@@ -195,49 +195,49 @@ export const PARAGUAY: Readonly<Record<string, Procedimientos>> = {
     },
     salidas: {
       "02": [
-        salida("ROLOK", "AD 2.1-23 · SID RNAV ROLOK RWY 02", "BURVA ROPAV AS201 ROLOK"),
-        salida("SUSRU", "AD 2.1-25 · SID RNAV SUSRU-UKELA-OBLUM RWY 02", "LONEL AS203 SUSRU"),
-        salida("UKELA", "AD 2.1-25 · SID RNAV SUSRU-UKELA-OBLUM RWY 02", "LONEL UKELA"),
-        salida("OBLUM", "AD 2.1-25 · SID RNAV SUSRU-UKELA-OBLUM RWY 02", "LONEL OBLUM"),
-        salida("UPOVA", "AD 2.1-27 · SID RNAV UPOVA-EDRAV RWY 02", "BURVA ROPAV AS205 MULSO UPOVA"),
-        salida("EDRAV", "AD 2.1-27 · SID RNAV UPOVA-EDRAV RWY 02", "BURVA ROPAV AS205 MULSO UPOVA AS206 EDRAV"),
-        salida("ARPAS", "AD 2.1-29 · SID ARPAS RWY 02 (convencional)", "BURVA VAS ARPAS"),
-        salida("ICORA · EKESA", "AD 2.1-31 · SID ICORA RWY 02 (convencional)", "BURVA ICORA EKESA"),
-        salida("ICORA · KIDUS", "AD 2.1-31 · SID ICORA RWY 02 (convencional)", "BURVA ICORA KIDUS"),
-        salida("ITAPE · VALIT", "AD 2.1-33 · SID ITAPE RWY 02 (convencional)", "BURVA VAS ITAPE VALIT"),
-        salida("ITAPE · ASATI", "AD 2.1-33 · SID ITAPE RWY 02 (convencional)", "BURVA VAS ITAPE ASATI"),
-        salida("KALOM", "AD 2.1-35 · SID KALOM RWY 02 (convencional)", "BURVA VAS KALOM"),
-        salida("ORUMA · UKELA", "AD 2.1-37 · SID ORUMA RWY 02 (convencional)", "BURVA ORUMA UKELA"),
-        salida("ORUMA · OBLUM", "AD 2.1-37 · SID ORUMA RWY 02 (convencional)", "BURVA ORUMA OBLUM"),
-        salida("ROCIO · ISEVO", "AD 2.1-39 · SID ROCIO RWY 02 (convencional)", "BURVA ROCIO ISEVO"),
-        salida("ROCIO · EROTI", "AD 2.1-39 · SID ROCIO RWY 02 (convencional)", "BURVA ROCIO EROTI"),
-        salida("ROCIO · ROLOK", "AD 2.1-39 · SID ROCIO RWY 02 (convencional)", "BURVA ROCIO ROLOK"),
+        salida("ROLOK", ["AD 2.1-23", "SID RNAV ROLOK RWY 02"], "BURVA ROPAV AS201 ROLOK"),
+        salida("SUSRU", ["AD 2.1-25", "SID RNAV SUSRU-UKELA-OBLUM RWY 02"], "LONEL AS203 SUSRU"),
+        salida("UKELA", ["AD 2.1-25", "SID RNAV SUSRU-UKELA-OBLUM RWY 02"], "LONEL UKELA"),
+        salida("OBLUM", ["AD 2.1-25", "SID RNAV SUSRU-UKELA-OBLUM RWY 02"], "LONEL OBLUM"),
+        salida("UPOVA", ["AD 2.1-27", "SID RNAV UPOVA-EDRAV RWY 02"], "BURVA ROPAV AS205 MULSO UPOVA"),
+        salida("EDRAV", ["AD 2.1-27", "SID RNAV UPOVA-EDRAV RWY 02"], "BURVA ROPAV AS205 MULSO UPOVA AS206 EDRAV"),
+        salida("ARPAS", ["AD 2.1-29", "SID ARPAS RWY 02 (convencional)"], "BURVA VAS ARPAS"),
+        salida("ICORA · EKESA", ["AD 2.1-31", "SID ICORA RWY 02 (convencional)"], "BURVA ICORA EKESA"),
+        salida("ICORA · KIDUS", ["AD 2.1-31", "SID ICORA RWY 02 (convencional)"], "BURVA ICORA KIDUS"),
+        salida("ITAPE · VALIT", ["AD 2.1-33", "SID ITAPE RWY 02 (convencional)"], "BURVA VAS ITAPE VALIT"),
+        salida("ITAPE · ASATI", ["AD 2.1-33", "SID ITAPE RWY 02 (convencional)"], "BURVA VAS ITAPE ASATI"),
+        salida("KALOM", ["AD 2.1-35", "SID KALOM RWY 02 (convencional)"], "BURVA VAS KALOM"),
+        salida("ORUMA · UKELA", ["AD 2.1-37", "SID ORUMA RWY 02 (convencional)"], "BURVA ORUMA UKELA"),
+        salida("ORUMA · OBLUM", ["AD 2.1-37", "SID ORUMA RWY 02 (convencional)"], "BURVA ORUMA OBLUM"),
+        salida("ROCIO · ISEVO", ["AD 2.1-39", "SID ROCIO RWY 02 (convencional)"], "BURVA ROCIO ISEVO"),
+        salida("ROCIO · EROTI", ["AD 2.1-39", "SID ROCIO RWY 02 (convencional)"], "BURVA ROCIO EROTI"),
+        salida("ROCIO · ROLOK", ["AD 2.1-39", "SID ROCIO RWY 02 (convencional)"], "BURVA ROCIO ROLOK"),
       ],
       "20": [
-        salida("ROLOK", "AD 2.1-24 · SID RNAV ROLOK RWY 20", "OSUNU ITASO AS202 ROLOK"),
-        salida("SUSRU", "AD 2.1-26 · SID RNAV SUSRU-UKELA-OBLUM RWY 20", "VURDO TELIT SUSRU"),
-        salida("UKELA", "AD 2.1-26 · SID RNAV SUSRU-UKELA-OBLUM RWY 20", "VURDO TELIT UKELA"),
-        salida("OBLUM", "AD 2.1-26 · SID RNAV SUSRU-UKELA-OBLUM RWY 20", "VURDO TELIT AS204 OBLUM"),
-        salida("EDRAV", "AD 2.1-28 · SID RNAV EDRAV-KONTO RWY 20", "ATESO PONSI AS207 EDRAV"),
-        salida("KONTO", "AD 2.1-28 · SID RNAV EDRAV-KONTO RWY 20", "ATESO PONSI AS207 EDRAV KONTO"),
-        salida("ARPAS", "AD 2.1-30 · SID ARPAS RWY 20 (convencional)", "OSUNU ARPAS"),
-        salida("ICORA · EKESA", "AD 2.1-32 · SID ICORA RWY 20 (convencional)", "OSUNU VAS ICORA EKESA"),
-        salida("ICORA · KIDUS", "AD 2.1-32 · SID ICORA RWY 20 (convencional)", "OSUNU VAS ICORA KIDUS"),
-        salida("ITAPE · VALIT", "AD 2.1-34 · SID ITAPE RWY 20 (convencional)", "OSUNU ITAPE VALIT"),
-        salida("ITAPE · ASATI", "AD 2.1-34 · SID ITAPE RWY 20 (convencional)", "OSUNU ITAPE ASATI"),
-        salida("KALOM", "AD 2.1-36 · SID KALOM RWY 20 (convencional)", "OSUNU VAS KALOM"),
-        salida("ORUMA · UKELA", "AD 2.1-38 · SID ORUMA RWY 20 (convencional)", "OSUNU VAS ORUMA UKELA"),
-        salida("ORUMA · OBLUM", "AD 2.1-38 · SID ORUMA RWY 20 (convencional)", "OSUNU VAS ORUMA OBLUM"),
-        salida("ROCIO · ISEVO", "AD 2.1-40 · SID ROCIO RWY 20 (convencional)", "OSUNU VAS ROCIO ISEVO"),
-        salida("ROCIO · EROTI", "AD 2.1-40 · SID ROCIO RWY 20 (convencional)", "OSUNU VAS ROCIO EROTI"),
-        salida("ROCIO · ROLOK", "AD 2.1-40 · SID ROCIO RWY 20 (convencional)", "OSUNU VAS ROCIO ROLOK"),
+        salida("ROLOK", ["AD 2.1-24", "SID RNAV ROLOK RWY 20"], "OSUNU ITASO AS202 ROLOK"),
+        salida("SUSRU", ["AD 2.1-26", "SID RNAV SUSRU-UKELA-OBLUM RWY 20"], "VURDO TELIT SUSRU"),
+        salida("UKELA", ["AD 2.1-26", "SID RNAV SUSRU-UKELA-OBLUM RWY 20"], "VURDO TELIT UKELA"),
+        salida("OBLUM", ["AD 2.1-26", "SID RNAV SUSRU-UKELA-OBLUM RWY 20"], "VURDO TELIT AS204 OBLUM"),
+        salida("EDRAV", ["AD 2.1-28", "SID RNAV EDRAV-KONTO RWY 20"], "ATESO PONSI AS207 EDRAV"),
+        salida("KONTO", ["AD 2.1-28", "SID RNAV EDRAV-KONTO RWY 20"], "ATESO PONSI AS207 EDRAV KONTO"),
+        salida("ARPAS", ["AD 2.1-30", "SID ARPAS RWY 20 (convencional)"], "OSUNU ARPAS"),
+        salida("ICORA · EKESA", ["AD 2.1-32", "SID ICORA RWY 20 (convencional)"], "OSUNU VAS ICORA EKESA"),
+        salida("ICORA · KIDUS", ["AD 2.1-32", "SID ICORA RWY 20 (convencional)"], "OSUNU VAS ICORA KIDUS"),
+        salida("ITAPE · VALIT", ["AD 2.1-34", "SID ITAPE RWY 20 (convencional)"], "OSUNU ITAPE VALIT"),
+        salida("ITAPE · ASATI", ["AD 2.1-34", "SID ITAPE RWY 20 (convencional)"], "OSUNU ITAPE ASATI"),
+        salida("KALOM", ["AD 2.1-36", "SID KALOM RWY 20 (convencional)"], "OSUNU VAS KALOM"),
+        salida("ORUMA · UKELA", ["AD 2.1-38", "SID ORUMA RWY 20 (convencional)"], "OSUNU VAS ORUMA UKELA"),
+        salida("ORUMA · OBLUM", ["AD 2.1-38", "SID ORUMA RWY 20 (convencional)"], "OSUNU VAS ORUMA OBLUM"),
+        salida("ROCIO · ISEVO", ["AD 2.1-40", "SID ROCIO RWY 20 (convencional)"], "OSUNU VAS ROCIO ISEVO"),
+        salida("ROCIO · EROTI", ["AD 2.1-40", "SID ROCIO RWY 20 (convencional)"], "OSUNU VAS ROCIO EROTI"),
+        salida("ROCIO · ROLOK", ["AD 2.1-40", "SID ROCIO RWY 20 (convencional)"], "OSUNU VAS ROCIO ROLOK"),
       ],
     },
   },
   SGEN: {
     fuente: FUENTE,
     aproximaciones: {
-      "20": aproximacion("AD 2.5-10 · RNP Z RWY 20", [
+      "20": aproximacion(["AD 2.5-10", "RNP Z RWY 20"], [
         "EN007:iaf:3000 EN010:if:2300 EN011:faf:2300",
         "EN008:iaf:3000 EN010:if:2300 EN011:faf:2300",
         "EN009:iaf:3000 EN010:if:2300 EN011:faf:2300",
@@ -249,12 +249,12 @@ export const PARAGUAY: Readonly<Record<string, Procedimientos>> = {
   SGES: {
     fuente: FUENTE,
     aproximaciones: {
-      "05": aproximacion("AD 2.2-13 · RNP Z RWY 05", [
+      "05": aproximacion(["AD 2.2-13", "RNP Z RWY 05"], [
         "PULMI:iaf:3000 NINDA:if:2500 GILMO:faf:2490",
         "IROKO:iaf:3000 NINDA:if:2500 GILMO:faf:2490",
         "ILNIS:iaf:3000 NINDA:if:2500 GILMO:faf:2490",
       ]),
-      "23": aproximacion("AD 2.2-14 · RNP Z RWY 23", [
+      "23": aproximacion(["AD 2.2-14", "RNP Z RWY 23"], [
         "KORDI:iaf:3000 ROGER:if:2500 MOLMA:faf:2420",
         "SATMO:iaf:3000 ROGER:if:2500 MOLMA:faf:2420",
         "TEROM:iaf:3000 ROGER:if:2500 MOLMA:faf:2420",
@@ -262,28 +262,28 @@ export const PARAGUAY: Readonly<Record<string, Procedimientos>> = {
     },
     salidas: {
       "05": [
-        salida("MOLMA · COSTA", "AD 2.2-19 · SID MOLMA RWY 05 (convencional)", "MOLMA VES COSTA"),
-        salida("MOLMA · ALGEL", "AD 2.2-19 · SID MOLMA RWY 05 (convencional)", "MOLMA VES ALGEL"),
-        salida("MOLMA · UDENO", "AD 2.2-19 · SID MOLMA RWY 05 (convencional)", "MOLMA VES UDENO"),
-        salida("MOLMA · ALDOS", "AD 2.2-19 · SID MOLMA RWY 05 (convencional)", "MOLMA VES ALDOS"),
+        salida("MOLMA · COSTA", ["AD 2.2-19", "SID MOLMA RWY 05 (convencional)"], "MOLMA VES COSTA"),
+        salida("MOLMA · ALGEL", ["AD 2.2-19", "SID MOLMA RWY 05 (convencional)"], "MOLMA VES ALGEL"),
+        salida("MOLMA · UDENO", ["AD 2.2-19", "SID MOLMA RWY 05 (convencional)"], "MOLMA VES UDENO"),
+        salida("MOLMA · ALDOS", ["AD 2.2-19", "SID MOLMA RWY 05 (convencional)"], "MOLMA VES ALDOS"),
       ],
       "23": [
-        salida("GILMO · COSTA", "AD 2.2-20 · SID GILMO RWY 23 (convencional)", "GILMO COSTA"),
-        salida("GILMO · ALGEL", "AD 2.2-20 · SID GILMO RWY 23 (convencional)", "GILMO ALGEL"),
-        salida("GILMO · UDENO", "AD 2.2-20 · SID GILMO RWY 23 (convencional)", "GILMO UDENO"),
-        salida("GILMO · ALDOS", "AD 2.2-20 · SID GILMO RWY 23 (convencional)", "GILMO ALDOS"),
+        salida("GILMO · COSTA", ["AD 2.2-20", "SID GILMO RWY 23 (convencional)"], "GILMO COSTA"),
+        salida("GILMO · ALGEL", ["AD 2.2-20", "SID GILMO RWY 23 (convencional)"], "GILMO ALGEL"),
+        salida("GILMO · UDENO", ["AD 2.2-20", "SID GILMO RWY 23 (convencional)"], "GILMO UDENO"),
+        salida("GILMO · ALDOS", ["AD 2.2-20", "SID GILMO RWY 23 (convencional)"], "GILMO ALDOS"),
       ],
     },
   },
   SGME: {
     fuente: FUENTE,
     aproximaciones: {
-      "01": aproximacion("AD 2.3-12 · RNP Z RWY 01", [
+      "01": aproximacion(["AD 2.3-12", "RNP Z RWY 01"], [
         "DIDIP:iaf:3000 VASIK:if:2200 BUPNI:faf:2200",
         "ELALA:iaf:3000 VASIK:if:2200 BUPNI:faf:2200",
         "NIPKA:iaf:3000 VASIK:if:2200 BUPNI:faf:2200",
       ]),
-      "19": aproximacion("AD 2.3-13 · RNP Z RWY 19", [
+      "19": aproximacion(["AD 2.3-13", "RNP Z RWY 19"], [
         "VOVGI:iaf:3000 SUGVO:if:2200 POPNA:faf:2200",
         "BUXAG:iaf:3000 SUGVO:if:2200 POPNA:faf:2200",
         "DEXIX:iaf:3000 SUGVO:if:2200 POPNA:faf:2200",
@@ -295,11 +295,11 @@ export const PARAGUAY: Readonly<Record<string, Procedimientos>> = {
   SGPJ: {
     fuente: FUENTE,
     aproximaciones: {
-      "03": aproximacion("AD 2.4-11 · RNP Z RWY 03", [
+      "03": aproximacion(["AD 2.4-11", "RNP Z RWY 03"], [
         "PJ337:iaf:4000 PJ336:if:3600 PJ335:faf:3490",
         "PJ338:iaf:4000 PJ336:if:3600 PJ335:faf:3490",
       ]),
-      "21": aproximacion("AD 2.4-12 · RNP Z RWY 21", [
+      "21": aproximacion(["AD 2.4-12", "RNP Z RWY 21"], [
         "PJ227:iaf:4000 PJ226:if:3600 PJ225:faf:3490",
         "PJ228:iaf:4000 PJ226:if:3600 PJ225:faf:3490",
       ]),

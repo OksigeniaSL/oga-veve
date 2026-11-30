@@ -331,7 +331,7 @@ try {
   const lado = (p) => ((p ?? 0) >= 0 ? "derecha" : "izquierda");
   comprobar(
     "la tarjeta escribe el ILS y dibuja la aguja del lado en que está",
-    r.textoDeLaTarjeta.includes(r.ej.ils.rotulo) && r.tarjeta === `ils-a-la-${lado(r.ej.agujas?.loc)}`,
+    r.textoDeLaTarjeta.includes(r.ej.ils.rotulo.replace(/\s+/g, " ")) && r.tarjeta === `ils-a-la-${lado(r.ej.agujas?.loc)}`,
     `«${r.textoDeLaTarjeta.slice(0, 80)}», ${r.tarjeta}`,
   );
   comprobar(

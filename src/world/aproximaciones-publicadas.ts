@@ -54,6 +54,7 @@
  *   `Minimo.porCategoria`.
  */
 
+import type { CartaPublicada } from "./procedimientos";
 import { aGrados } from "./radioayudas-publicadas";
 
 /** Las categorías de avión de la OACI, por su velocidad en el umbral. */
@@ -191,10 +192,13 @@ export interface Frustrada {
 
 /** Lo que imprime la carta de aproximación de una cabecera. */
 export interface CartaDeAproximacion {
-  /** El nombre de la carta, el mismo que en `procedimientos-*.ts`. */
-  readonly carta: string;
-  /** Las páginas y su enmienda. */
-  readonly fuente: string;
+  /** La carta, su página y su título, la misma que en `procedimientos-*.ts`. */
+  readonly carta: CartaPublicada;
+  /**
+   * De dónde sale: el AIP, las páginas y su enmienda, cada pieza aparte para
+   * pintarla en su elemento, sin puntos medios entre ellas.
+   */
+  readonly fuente: readonly string[];
   /**
    * **«circuito» si la carta no tiene final directa**: la restringe a los
    * mínimos en circuito «por ángulo excesivo entre la derrota de aproximación
@@ -273,8 +277,8 @@ const lpvFueraDeServicio = (sup: string) =>
 export const APROXIMACIONES: Readonly<Record<string, Readonly<Record<string, CartaDeAproximacion>>>> = {
   GCXO: {
     "12": {
-      carta: "AD 2-GCXO IAC 1 · RNP Z RWY 12 (LPV ONLY)",
-      fuente: `${ES} · AD 2-GCXO IAC 1.1 y 1.2 (WEF 11-JUN-26, AIRAC AMDT 05/26) y 1.3 (WEF 03-SEP-26, AIRAC AMDT 08/26)`,
+      carta: ["AD 2-GCXO IAC 1", "RNP Z RWY 12 (LPV ONLY)"],
+      fuente: [ES, "AD 2-GCXO IAC 1.1 y 1.2 (WEF 11-JUN-26, AIRAC AMDT 05/26) y 1.3 (WEF 03-SEP-26, AIRAC AMDT 08/26)"],
       msa: { tipo: "MSA", centro: "ARP", radioMillas: 25, sectores: circulo(14500) },
       perfil: {
         puntos: [
@@ -303,8 +307,8 @@ export const APROXIMACIONES: Readonly<Record<string, Readonly<Record<string, Car
       notas: [lpvFueraDeServicio("SUP 159/26"), "NO CIRCLING en el sector rayado al sur de la pista, de 286º a 123º."],
     },
     "30": {
-      carta: "AD 2-GCXO IAC 6 · RNP Z RWY 30 (LPV ONLY)",
-      fuente: `${ES} · AD 2-GCXO IAC 6.1 a 6.3 (WEF 11-JUN-26, AIRAC AMDT 05/26)`,
+      carta: ["AD 2-GCXO IAC 6", "RNP Z RWY 30 (LPV ONLY)"],
+      fuente: [ES, "AD 2-GCXO IAC 6.1 a 6.3 (WEF 11-JUN-26, AIRAC AMDT 05/26)"],
       msa: { tipo: "MSA", centro: "ARP", radioMillas: 25, sectores: circulo(14500) },
       perfil: {
         puntos: [
@@ -336,8 +340,8 @@ export const APROXIMACIONES: Readonly<Record<string, Readonly<Record<string, Car
   },
   GCTS: {
     "07": {
-      carta: "AD 2-GCTS IAC 1 · RNP Z RWY 07 (LPV ONLY)",
-      fuente: `${ES} · AD 2-GCTS IAC 1.1 a 1.3 (WEF 11-JUN-26, AIRAC AMDT 05/26)`,
+      carta: ["AD 2-GCTS IAC 1", "RNP Z RWY 07 (LPV ONLY)"],
+      fuente: [ES, "AD 2-GCTS IAC 1.1 a 1.3 (WEF 11-JUN-26, AIRAC AMDT 05/26)"],
       msa: { tipo: "MSA", centro: "ARP", radioMillas: 25, sectores: circulo(14300) },
       perfil: {
         puntos: [
@@ -365,8 +369,8 @@ export const APROXIMACIONES: Readonly<Record<string, Readonly<Record<string, Car
       notas: [lpvFueraDeServicio("SUP 158/26"), "NO CIRCLING en el sector rayado al norte de la pista, de 261º a 064º."],
     },
     "25": {
-      carta: "AD 2-GCTS IAC 7 · RNP Z RWY 25 (LPV ONLY)",
-      fuente: `${ES} · AD 2-GCTS IAC 7.1 a 7.3 (WEF 11-JUN-26, AIRAC AMDT 05/26)`,
+      carta: ["AD 2-GCTS IAC 7", "RNP Z RWY 25 (LPV ONLY)"],
+      fuente: [ES, "AD 2-GCTS IAC 7.1 a 7.3 (WEF 11-JUN-26, AIRAC AMDT 05/26)"],
       msa: { tipo: "MSA", centro: "ARP", radioMillas: 25, sectores: circulo(14300) },
       perfil: {
         puntos: [
@@ -400,8 +404,8 @@ export const APROXIMACIONES: Readonly<Record<string, Readonly<Record<string, Car
   },
   GCLP: {
     "03L": {
-      carta: "AD 2-GCLP IAC 8 · RNP RWY 03L (LPV ONLY)",
-      fuente: `${ES} · AD 2-GCLP IAC 8.1 a 8.5 (WEF 11-JUN-26, AIRAC AMDT 05/26)`,
+      carta: ["AD 2-GCLP IAC 8", "RNP RWY 03L (LPV ONLY)"],
+      fuente: [ES, "AD 2-GCLP IAC 8.1 a 8.5 (WEF 11-JUN-26, AIRAC AMDT 05/26)"],
       msa: { tipo: "MSA", centro: "ARP", radioMillas: 25, sectores: circulo(8500) },
       perfil: {
         puntos: [
@@ -430,8 +434,8 @@ export const APROXIMACIONES: Readonly<Record<string, Readonly<Record<string, Car
       notas: [lpvFueraDeServicio("SUP 156/26"), "NO CIRCLING en el sector rayado al oeste de la pista, de 033º a 195º."],
     },
     "21R": {
-      carta: "AD 2-GCLP IAC 17 · RNP Z RWY 21R (LPV ONLY)",
-      fuente: `${ES} · AD 2-GCLP IAC 17.1 a 17.4 (WEF 11-JUN-26, AIRAC AMDT 05/26)`,
+      carta: ["AD 2-GCLP IAC 17", "RNP Z RWY 21R (LPV ONLY)"],
+      fuente: [ES, "AD 2-GCLP IAC 17.1 a 17.4 (WEF 11-JUN-26, AIRAC AMDT 05/26)"],
       msa: { tipo: "MSA", centro: "ARP", radioMillas: 25, sectores: circulo(8500) },
       perfil: {
         puntos: [
@@ -467,8 +471,8 @@ export const APROXIMACIONES: Readonly<Record<string, Readonly<Record<string, Car
      * es el umbral, que en las dos está desplazado («DTHR»).
      */
     "01": {
-      carta: "AD 2-GCFV IAC 8 · RNP RWY 01",
-      fuente: `${ES} · AD 2-GCFV IAC 8.1 a 8.3 (09-JUL-26, AMDT 408/26)`,
+      carta: ["AD 2-GCFV IAC 8", "RNP RWY 01"],
+      fuente: [ES, "AD 2-GCFV IAC 8.1 a 8.3 (09-JUL-26, AMDT 408/26)"],
       msa: { tipo: "MSA", centro: "ARP", radioMillas: 25, sectores: circulo(3500) },
       perfil: {
         puntos: [
@@ -497,8 +501,8 @@ export const APROXIMACIONES: Readonly<Record<string, Readonly<Record<string, Car
       notas: ["NO CIRCLING en el sector rayado al oeste de la pista, de 357º a 194º.", "TIMING NOT AUTHORISED (FAF-MAPT)."],
     },
     "19": {
-      carta: "AD 2-GCFV IAC 16 · RNP RWY 19",
-      fuente: `${ES} · AD 2-GCFV IAC 16.1 a 16.3 (09-JUL-26, AMDT 408/26)`,
+      carta: ["AD 2-GCFV IAC 16", "RNP RWY 19"],
+      fuente: [ES, "AD 2-GCFV IAC 16.1 a 16.3 (09-JUL-26, AMDT 408/26)"],
       msa: { tipo: "MSA", centro: "ARP", radioMillas: 25, sectores: circulo(3500) },
       perfil: {
         puntos: [
@@ -531,8 +535,8 @@ export const APROXIMACIONES: Readonly<Record<string, Readonly<Record<string, Car
   },
   GCRR: {
     "03": {
-      carta: "AD 2-GCRR IAC 1 · RNP Z RWY 03 (LPV ONLY)",
-      fuente: `${ES} · AD 2-GCRR IAC 1-1 a 1-3 (WEF 03-SEP-26, AIRAC AMDT 08/26)`,
+      carta: ["AD 2-GCRR IAC 1", "RNP Z RWY 03 (LPV ONLY)"],
+      fuente: [ES, "AD 2-GCRR IAC 1-1 a 1-3 (WEF 03-SEP-26, AIRAC AMDT 08/26)"],
       msa: { tipo: "MSA", centro: "ARP", radioMillas: 25, sectores: circulo(3500) },
       perfil: {
         puntos: [
@@ -566,8 +570,8 @@ export const APROXIMACIONES: Readonly<Record<string, Readonly<Record<string, Car
       ],
     },
     "21": {
-      carta: "AD 2-GCRR IAC 7 · RNP RWY 21, y VPT 1 · maniobra visual a la 21",
-      fuente: `${ES} · AD 2-GCRR IAC 7-1 a 7-3 (WEF 03-SEP-26, AIRAC AMDT 08/26)`,
+      carta: ["AD 2-GCRR IAC 7", "RNP RWY 21 y VPT 1 (maniobra visual a la 21)"],
+      fuente: [ES, "AD 2-GCRR IAC 7-1 a 7-3 (WEF 03-SEP-26, AIRAC AMDT 08/26)"],
       final: "circuito",
       msa: { tipo: "MSA", centro: "ARP", radioMillas: 25, sectores: circulo(3500) },
       perfil: {
@@ -598,8 +602,8 @@ export const APROXIMACIONES: Readonly<Record<string, Readonly<Record<string, Car
   },
   GCLA: {
     "18": {
-      carta: "AD 2-GCLA IAC 4 · RNP A (en circuito a la 18)",
-      fuente: `${ES} · AD 2-GCLA IAC 4.1 y 4.2 (WEF 02-OCT-25, AIRAC AMDT 10/25)`,
+      carta: ["AD 2-GCLA IAC 4", "RNP A (en circuito a la 18)"],
+      fuente: [ES, "AD 2-GCLA IAC 4.1 y 4.2 (WEF 02-OCT-25, AIRAC AMDT 10/25)"],
       final: "circuito",
       msa: { tipo: "MSA", centro: "ARP", radioMillas: 25, sectores: circulo(10000) },
       perfil: {
@@ -627,8 +631,8 @@ export const APROXIMACIONES: Readonly<Record<string, Readonly<Record<string, Car
       ],
     },
     "36": {
-      carta: "AD 2-GCLA IAC 1 · RNP Z RWY 36 (LPV ONLY)",
-      fuente: `${ES} · AD 2-GCLA IAC 1.1 a 1.3 (WEF 02-OCT-25, AIRAC AMDT 10/25)`,
+      carta: ["AD 2-GCLA IAC 1", "RNP Z RWY 36 (LPV ONLY)"],
+      fuente: [ES, "AD 2-GCLA IAC 1.1 a 1.3 (WEF 02-OCT-25, AIRAC AMDT 10/25)"],
       msa: { tipo: "MSA", centro: "ARP", radioMillas: 25, sectores: circulo(10000) },
       perfil: {
         puntos: [
@@ -665,8 +669,8 @@ export const APROXIMACIONES: Readonly<Record<string, Readonly<Record<string, Car
      * millas al punto intermedio, en sus tres zonas, y las tres a 3000 ft.
      */
     "02": {
-      carta: "AD 2.1-17 · RNP Z RWY 02",
-      fuente: `${PY} · AD 2.1-17 y su tabla de codificación AD 2.1-17.1 · 01 OCT 2026 · AMDT AIRAC 02`,
+      carta: ["AD 2.1-17", "RNP Z RWY 02"],
+      fuente: [PY, "AD 2.1-17 y su tabla de codificación AD 2.1-17.1", "01 OCT 2026", "AMDT AIRAC 02"],
       msa: {
         tipo: "TAA",
         centro: "VURDO",
@@ -709,8 +713,8 @@ export const APROXIMACIONES: Readonly<Record<string, Readonly<Record<string, Car
       notas: ["PROCEDIMIENTO Baro VNAV NO AUTORIZADO BAJO 0° C // Baro VNAV PROCEDURE NOT AUTHORIZED BELOW 0° C."],
     },
     "20": {
-      carta: "AD 2.1-18 · RNP Z RWY 20",
-      fuente: `${PY} · AD 2.1-18 y su tabla de codificación AD 2.1-18.1 · 01 OCT 2026 · AMDT AIRAC 02`,
+      carta: ["AD 2.1-18", "RNP Z RWY 20"],
+      fuente: [PY, "AD 2.1-18 y su tabla de codificación AD 2.1-18.1", "01 OCT 2026", "AMDT AIRAC 02"],
       msa: {
         tipo: "TAA",
         centro: "LONEL",
@@ -760,8 +764,8 @@ export const APROXIMACIONES: Readonly<Record<string, Readonly<Record<string, Car
      * llevan MSA de verdad, un círculo de 25 NM al ARP, y no TAA.
      */
     "05": {
-      carta: "AD 2.2-13 · RNP Z RWY 05",
-      fuente: `${PY} · AD 2.2-13 y su tabla de codificación AD 2.2-13.1 · 28 NOV 2024 · paquete AMDT AIRAC 02/2026`,
+      carta: ["AD 2.2-13", "RNP Z RWY 05"],
+      fuente: [PY, "AD 2.2-13 y su tabla de codificación AD 2.2-13.1", "28 NOV 2024", "paquete AMDT AIRAC 02/2026"],
       msa: { tipo: "MSA", centro: "ARP", radioMillas: 25, sectores: circulo(3000), nota: "MSA 25 NM ARP, S25°27’28.87” W054°50’37.21”." },
       perfil: {
         puntos: [
@@ -791,8 +795,8 @@ export const APROXIMACIONES: Readonly<Record<string, Readonly<Record<string, Car
       notas: [BARO_VNAV, GNSS],
     },
     "23": {
-      carta: "AD 2.2-14 · RNP Z RWY 23",
-      fuente: `${PY} · AD 2.2-14 y su tabla de codificación AD 2.2-14.1 · 28 NOV 2024 · paquete AMDT AIRAC 02/2026`,
+      carta: ["AD 2.2-14", "RNP Z RWY 23"],
+      fuente: [PY, "AD 2.2-14 y su tabla de codificación AD 2.2-14.1", "28 NOV 2024", "paquete AMDT AIRAC 02/2026"],
       msa: { tipo: "MSA", centro: "ARP", radioMillas: 25, sectores: circulo(3000), nota: "MSA 25 NM ARP, S25°27’28.87” W054°50’37.21”." },
       perfil: {
         puntos: [
@@ -824,8 +828,8 @@ export const APROXIMACIONES: Readonly<Record<string, Readonly<Record<string, Car
   SGME: {
     // Mariscal Estigarribia (AD 2.3-12 y 2.3-13, 07 AUG 2025, y sus tablas .1).
     "01": {
-      carta: "AD 2.3-12 · RNP Z RWY 01",
-      fuente: `${PY} · AD 2.3-12 y su tabla de codificación AD 2.3-12.1 · 07 AUG 2025 · paquete AMDT AIRAC 02/2026`,
+      carta: ["AD 2.3-12", "RNP Z RWY 01"],
+      fuente: [PY, "AD 2.3-12 y su tabla de codificación AD 2.3-12.1", "07 AUG 2025", "paquete AMDT AIRAC 02/2026"],
       msa: taa("VASIK", 3000, "Tres zonas —la directa y las dos de base, por NIPKA y por ELALA—"),
       perfil: {
         puntos: [
@@ -852,8 +856,8 @@ export const APROXIMACIONES: Readonly<Record<string, Readonly<Record<string, Car
       notas: [BARO_VNAV, GNSS],
     },
     "19": {
-      carta: "AD 2.3-13 · RNP Z RWY 19",
-      fuente: `${PY} · AD 2.3-13 y su tabla de codificación AD 2.3-13.1 · 07 AUG 2025 · paquete AMDT AIRAC 02/2026`,
+      carta: ["AD 2.3-13", "RNP Z RWY 19"],
+      fuente: [PY, "AD 2.3-13 y su tabla de codificación AD 2.3-13.1", "07 AUG 2025", "paquete AMDT AIRAC 02/2026"],
       msa: taa("SUGVO", 3000, "Tres zonas —la directa y las dos de base, por BUXAG y por DEXIX—"),
       perfil: {
         puntos: [
@@ -891,8 +895,8 @@ export const APROXIMACIONES: Readonly<Record<string, Readonly<Record<string, Car
      * .1): la categoría D, «N.A» en las dos. La TAA, de dos zonas.
      */
     "03": {
-      carta: "AD 2.4-11 · RNP Z RWY 03",
-      fuente: `${PY} · AD 2.4-11 y su tabla de codificación AD 2.4-11.1 · 07 AUG 2025 · paquete AMDT AIRAC 02/2026`,
+      carta: ["AD 2.4-11", "RNP Z RWY 03"],
+      fuente: [PY, "AD 2.4-11 y su tabla de codificación AD 2.4-11.1", "07 AUG 2025", "paquete AMDT AIRAC 02/2026"],
       msa: taa("PJ336", 4000, "Dos zonas —la directa y la de base por PJ338—"),
       perfil: {
         puntos: [
@@ -919,8 +923,8 @@ export const APROXIMACIONES: Readonly<Record<string, Readonly<Record<string, Car
       notas: [BARO_VNAV, GNSS, "CAT D: N.A."],
     },
     "21": {
-      carta: "AD 2.4-12 · RNP Z RWY 21",
-      fuente: `${PY} · AD 2.4-12 y su tabla de codificación AD 2.4-12.1 · 07 AUG 2025 · paquete AMDT AIRAC 02/2026`,
+      carta: ["AD 2.4-12", "RNP Z RWY 21"],
+      fuente: [PY, "AD 2.4-12 y su tabla de codificación AD 2.4-12.1", "07 AUG 2025", "paquete AMDT AIRAC 02/2026"],
       msa: taa("PJ226", 4000, "Dos zonas —la directa y la de base por PJ228—"),
       perfil: {
         puntos: [
@@ -955,8 +959,8 @@ export const APROXIMACIONES: Readonly<Record<string, Readonly<Record<string, Car
   SGEN: {
     // Encarnación (AD 2.5-10, 01 OCT 2026, y su tabla .1): la carta solo tiene columnas A, B y C.
     "20": {
-      carta: "AD 2.5-10 · RNP Z RWY 20",
-      fuente: `${PY} · AD 2.5-10 y su tabla de codificación AD 2.5-10.1 · 01 OCT 2026 · AMDT AIRAC 02`,
+      carta: ["AD 2.5-10", "RNP Z RWY 20"],
+      fuente: [PY, "AD 2.5-10 y su tabla de codificación AD 2.5-10.1", "01 OCT 2026", "AMDT AIRAC 02"],
       msa: taa("EN010", 3000, "Tres zonas —la directa y las dos de base, por EN009 y por EN008—"),
       perfil: {
         puntos: [

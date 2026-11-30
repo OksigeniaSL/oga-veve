@@ -56,7 +56,7 @@ describe("cada campo con AIP, con su AD 2.19", () => {
     for (const [oaci, r] of Object.entries(RADIOAYUDAS))
       for (const a of r.ayudas) {
         expect(a.pagina, `${oaci} ${a.id}`).toBeTruthy();
-        expect(r.fuente, oaci).toContain(oaci === "LECU" ? "LECU/LEVS" : /^S/.test(oaci) ? "AD 2." : oaci);
+        expect(r.fuente.join(" "), oaci).toContain(oaci === "LECU" ? "LECU/LEVS" : /^S/.test(oaci) ? "AD 2." : oaci);
       }
   });
 

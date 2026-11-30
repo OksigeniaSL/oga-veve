@@ -5771,16 +5771,31 @@ export class Hud {
    * al moverse —cada tesela trae la suya— pero cambia despacio, y reescribir
    * el DOM sesenta veces por segundo para poner lo mismo no lo hace nadie.
    */
-  setAtribucion(texto: string): void {
+  setAtribucion(firmas: readonly string[]): void {
     const caja = this.atribucionCaja;
-    if (!caja || texto === this.atribucionPuesta) return;
-    this.atribucionPuesta = texto;
-    caja.textContent = texto;
-    caja.hidden = texto === "";
+    const clave = firmas.join("\n");
+    if (!caja || clave === this.atribucionPuesta) return;
+    this.atribucionPuesta = clave;
+    // Cada casa en su elemento, con el hueco de la hoja: ver `escribirEnLaTira`.
+    const lista = document.createElement("span");
+    lista.className = "atribucion__lista";
+    firmas.forEach((f, i) => {
+      if (i > 0) lista.append(" ");
+      const una = document.createElement("span");
+      una.textContent = f;
+      lista.append(una);
+    });
+    caja.replaceChildren(lista);
+    caja.hidden = firmas.length === 0;
   }
 
   radio(
-    texto: string,
+    /*
+     * Una frase, o los grupos de un parte escrito («SGAS ATIS», «RWY 02»,
+     * «QNH 1013»): cada grupo va en su elemento y el hueco lo pone la hoja,
+     * como en un ATIS impreso. Ver `atisEnGrupos`.
+     */
+    texto: string | readonly string[],
     segundos = 6,
     /**
      * **Si es para vos.** La torre le habla a todos por la misma frecuencia,
@@ -5837,7 +5852,12 @@ export class Hud {
       this.radioTurno = window.setTimeout(() => this.siguienteDeLaRadio(), RADIO_A_LA_VISTA_MS);
   }
 
-  private ponerLaRadio(caja: HTMLElement, texto: string, segundos: number, paraTi: boolean | null): void {
+  private ponerLaRadio(
+    caja: HTMLElement,
+    texto: string | readonly string[],
+    segundos: number,
+    paraTi: boolean | null,
+  ): void {
     this.radioDesde = performance.now();
     caja.classList.toggle("radio--tuya", paraTi === true);
     caja.classList.toggle("radio--otro", paraTi === false);
@@ -5859,9 +5879,9 @@ export class Hud {
       placa.textContent = this.miMatricula;
       const dice = document.createElement("span");
       dice.className = "radio__texto";
-      dice.textContent = texto;
+      escribirEnLaTira(dice, texto);
       caja.append(placa, dice);
-    } else caja.textContent = texto;
+    } else escribirEnLaTira(caja, texto);
     window.clearTimeout(this.radioReloj);
     /*
      * **Y su rato a la vista, no de reloj** (ADR 0030, enmienda H28g). Si el
@@ -6075,6 +6095,29 @@ function gauge(
  */
 function optional(root: HTMLElement, name: string): HTMLElement | null {
   return root.querySelector<HTMLElement>(`[data-hud="${name}"]`);
+}
+
+/**
+ * Escribe en la tira de la radio una frase o los grupos de un parte. Los
+ * grupos, cada uno en su elemento dentro de una caja flexible, que pone el
+ * hueco entre ellos y no deja un separador colgando al partirse el renglón;
+ * el espacio de en medio no se ve en la caja flexible y el lector de pantalla
+ * lo oye, que si no leería «SGAS ATISRWY 02».
+ */
+function escribirEnLaTira(donde: HTMLElement, texto: string | readonly string[]): void {
+  if (typeof texto === "string") {
+    donde.textContent = texto;
+    return;
+  }
+  const grupos = document.createElement("span");
+  grupos.className = "radio__grupos";
+  texto.forEach((g, i) => {
+    if (i > 0) grupos.append(" ");
+    const uno = document.createElement("span");
+    uno.textContent = g;
+    grupos.append(uno);
+  });
+  donde.replaceChildren(grupos);
 }
 
 function pick(root: HTMLElement, name: string): HTMLElement {

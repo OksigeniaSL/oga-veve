@@ -66,7 +66,11 @@ export interface ServicioPublicado {
 
 /** La radio de un aeródromo, con la página de donde sale. */
 export interface RadioPublicada {
-  readonly fuente: string;
+  /**
+   * De dónde sale: el AIP, la página y su fecha, cada pieza aparte para
+   * pintarla en su elemento, sin puntos medios entre ellas.
+   */
+  readonly fuente: readonly string[];
   readonly servicios: readonly ServicioPublicado[];
 }
 
@@ -101,7 +105,7 @@ export function frecuenciasDeLaCarta(
 /** Por indicativo OACI. */
 export const RADIO: Readonly<Record<string, RadioPublicada>> = {
   GCXO: {
-    fuente: "AIP España, ENAIRE · AD 2-GCXO-9 · WEF 01-OCT-26",
+    fuente: ["AIP España, ENAIRE", "AD 2-GCXO-9", "WEF 01-OCT-26"],
     servicios: [
       { servicio: "APP", indicativo: "Tenerife Norte APP", frecuencias: [
         { tal: "124.800 MHz", cifra: "124.800", mhz: 124.8, nota: "APP", horario: "HR ATS" },
@@ -120,7 +124,7 @@ export const RADIO: Readonly<Record<string, RadioPublicada>> = {
     ],
   },
   GCTS: {
-    fuente: "AIP España, ENAIRE · AD 2-GCTS-9 y AD 2-GCTS-10 (la tabla sigue en la -10 desde 120.300) · 01-OCT-26",
+    fuente: ["AIP España, ENAIRE", "AD 2-GCTS-9 y AD 2-GCTS-10 (la tabla sigue en la -10 desde 120.300)", "01-OCT-26"],
     servicios: [
       { servicio: "APP", indicativo: "Tenerife Sur APP", frecuencias: [
         { tal: "127.700 MHz", cifra: "127.700", mhz: 127.7, nota: "APP/L Primary", horario: "H24" },
@@ -139,7 +143,7 @@ export const RADIO: Readonly<Record<string, RadioPublicada>> = {
     ],
   },
   GCLP: {
-    fuente: "AIP España, ENAIRE · AD 2-GCLP-14 · WEF 01-OCT-26",
+    fuente: ["AIP España, ENAIRE", "AD 2-GCLP-14", "WEF 01-OCT-26"],
     servicios: [
       { servicio: "APP", indicativo: "Gran Canaria APP", frecuencias: [
         { tal: "121.300 MHz", cifra: "121.300", mhz: 121.3, horario: "H24" },
@@ -159,7 +163,7 @@ export const RADIO: Readonly<Record<string, RadioPublicada>> = {
     ],
   },
   GCRR: {
-    fuente: "AIP España, ENAIRE · AD 2-GCRR-9 · WEF 03-SEP-26",
+    fuente: ["AIP España, ENAIRE", "AD 2-GCRR-9", "WEF 03-SEP-26"],
     servicios: [
       { servicio: "APP", indicativo: "Canarias APP", frecuencias: [
         { tal: "129.300 MHz", cifra: "129.300", mhz: 129.3, horario: "HR AD" },
@@ -176,7 +180,7 @@ export const RADIO: Readonly<Record<string, RadioPublicada>> = {
     ],
   },
   GCFV: {
-    fuente: "AIP España, ENAIRE · AD 2-GCFV-9 · 09-JUL-26",
+    fuente: ["AIP España, ENAIRE", "AD 2-GCFV-9", "09-JUL-26"],
     servicios: [
       { servicio: "APP", indicativo: "Canarias APP", frecuencias: [
         { tal: "129.300 MHz", cifra: "129.300", mhz: 129.3, nota: "Canarias ACC", horario: "HR AD" },
@@ -193,7 +197,7 @@ export const RADIO: Readonly<Record<string, RadioPublicada>> = {
     ],
   },
   GCLA: {
-    fuente: "AIP España, ENAIRE · AD 2-GCLA-8 · WEF 01-OCT-26",
+    fuente: ["AIP España, ENAIRE", "AD 2-GCLA-8", "WEF 01-OCT-26"],
     servicios: [
       { servicio: "APP", indicativo: "Canarias APP", frecuencias: [
         { tal: "126.100 MHz", cifra: "126.100", mhz: 126.1, horario: "HR AD" },
@@ -211,7 +215,7 @@ export const RADIO: Readonly<Record<string, RadioPublicada>> = {
     ],
   },
   GCHI: {
-    fuente: "AIP España, ENAIRE · AD 2-GCHI-8 · WEF 11-JUN-26",
+    fuente: ["AIP España, ENAIRE", "AD 2-GCHI-8", "WEF 11-JUN-26"],
     servicios: [
       { servicio: "APP", indicativo: "Canarias APP", frecuencias: [
         { tal: "125.350 MHz", cifra: "125.350", mhz: 125.35, horario: "H24" },
@@ -228,7 +232,7 @@ export const RADIO: Readonly<Record<string, RadioPublicada>> = {
     ],
   },
   GCGM: {
-    fuente: "AIP España, ENAIRE · AD 2-GCGM-7 · 09-JUL-26",
+    fuente: ["AIP España, ENAIRE", "AD 2-GCGM-7", "09-JUL-26"],
     servicios: [
       { servicio: "AFIS", indicativo: "La Gomera Información", frecuencias: [
         { tal: "118.375 MHz", cifra: "118.375", mhz: 118.375, horario: "HR AD" },
@@ -237,7 +241,7 @@ export const RADIO: Readonly<Record<string, RadioPublicada>> = {
     ],
   },
   LECU: {
-    fuente: "AIP España, ENAIRE · AD 2-LECU/LEVS-8 · WEF 06-AUG-26",
+    fuente: ["AIP España, ENAIRE", "AD 2-LECU/LEVS-8", "WEF 06-AUG-26"],
     servicios: [
       /*
        * Los canales con «C» van como en Barajas, con su `canal833`: la primera
@@ -269,7 +273,7 @@ export const RADIO: Readonly<Record<string, RadioPublicada>> = {
    * de datos— y no sale.
    */
   LEMD: {
-    fuente: "AIP España, ENAIRE · AD 2-LEMD-15 y AD 2-LEMD-16 (la tabla sigue en la -16 desde 127.505 C) · AIRAC AMDT 10/26 · WEF 29-OCT-26",
+    fuente: ["AIP España, ENAIRE", "AD 2-LEMD-15 y AD 2-LEMD-16 (la tabla sigue en la -16 desde 127.505 C)", "AIRAC AMDT 10/26", "WEF 29-OCT-26"],
     servicios: [
       { servicio: "APP", indicativo: "Madrid APP", frecuencias: [
         { tal: "118.400 MHz", cifra: "118.400", mhz: 118.4, nota: "APP/I", horario: "H24" },
@@ -317,7 +321,7 @@ export const RADIO: Readonly<Record<string, RadioPublicada>> = {
     ],
   },
   SGAS: {
-    fuente: "AIP Paraguay, DINAC · AD 2.1-7 · 07 AUG 2025",
+    fuente: ["AIP Paraguay, DINAC", "AD 2.1-7", "07 AUG 2025"],
     servicios: [
       { servicio: "ACC", indicativo: "Asunción Control", frecuencias: [
         { tal: "128.4 MHZ ER", cifra: "128.4", mhz: 128.4, horario: "H24" },
@@ -340,7 +344,7 @@ export const RADIO: Readonly<Record<string, RadioPublicada>> = {
     ],
   },
   SGES: {
-    fuente: "AIP Paraguay, DINAC · AD 2.2-8 · 18 APR 2024",
+    fuente: ["AIP Paraguay, DINAC", "AD 2.2-8", "18 APR 2024"],
     servicios: [
       { servicio: "APP", indicativo: "Guaraní Aproximación", frecuencias: [
         { tal: "119.3 MHZ", cifra: "119.3", mhz: 119.3, nota: "Fx Primaria", horario: "H24" },
@@ -364,7 +368,7 @@ export const RADIO: Readonly<Record<string, RadioPublicada>> = {
     ],
   },
   SGME: {
-    fuente: "AIP Paraguay, DINAC · AD 2.3-7 · 06 DEC 18",
+    fuente: ["AIP Paraguay, DINAC", "AD 2.3-7", "06 DEC 18"],
     servicios: [
       { servicio: "AFIS", indicativo: "MARISCAL AFIS", frecuencias: [
         { tal: "118.8 MHZ", cifra: "118.8", mhz: 118.8, horario: "H24" },
@@ -372,7 +376,7 @@ export const RADIO: Readonly<Record<string, RadioPublicada>> = {
     ],
   },
   SGPJ: {
-    fuente: "AIP Paraguay, DINAC · AD 2.4-7 · 16 MAY 2024",
+    fuente: ["AIP Paraguay, DINAC", "AD 2.4-7", "16 MAY 2024"],
     servicios: [
       { servicio: "AFIS", indicativo: "PEDRO JUAN AFIS", frecuencias: [
         { tal: "120.5 MHZ", cifra: "120.5", mhz: 120.5, horario: "H24" },
@@ -380,7 +384,7 @@ export const RADIO: Readonly<Record<string, RadioPublicada>> = {
     ],
   },
   SGEN: {
-    fuente: "AIP Paraguay, DINAC · AD 2.5-7 · 01 OCT 2026",
+    fuente: ["AIP Paraguay, DINAC", "AD 2.5-7", "01 OCT 2026"],
     servicios: [
       { servicio: "TWR", indicativo: "ENCARNACIÓN TWR", frecuencias: [
         { tal: "118.0 MHZ", cifra: "118.0", mhz: 118.0, nota: "Fx Primaria", horario: "H24" },
@@ -392,7 +396,7 @@ export const RADIO: Readonly<Record<string, RadioPublicada>> = {
     ],
   },
   SGCO: {
-    fuente: "AIP Paraguay, DINAC · AD 2.6-7 · 07 AUG 2025",
+    fuente: ["AIP Paraguay, DINAC", "AD 2.6-7", "07 AUG 2025"],
     servicios: [
       { servicio: "TWR", indicativo: "CONCEPCIÓN AFIS", frecuencias: [
         { tal: "118.4 MHZ", cifra: "118.4", mhz: 118.4, horario: "H24" },
@@ -400,7 +404,7 @@ export const RADIO: Readonly<Record<string, RadioPublicada>> = {
     ],
   },
   SGPI: {
-    fuente: "AIP Paraguay, DINAC · AD 2.8-7 · 16 MAY 2024",
+    fuente: ["AIP Paraguay, DINAC", "AD 2.8-7", "16 MAY 2024"],
     servicios: [
       { servicio: "AFIS", indicativo: "PILAR AFIS", frecuencias: [
         { tal: "122.0 MHz", cifra: "122.0", mhz: 122.0, horario: "HJ" },
@@ -408,7 +412,7 @@ export const RADIO: Readonly<Record<string, RadioPublicada>> = {
     ],
   },
   SGAY: {
-    fuente: "AIP Paraguay, DINAC · AD 3.1-3 · 02 NOV 2023",
+    fuente: ["AIP Paraguay, DINAC", "AD 3.1-3", "02 NOV 2023"],
     servicios: [],
   },
 };

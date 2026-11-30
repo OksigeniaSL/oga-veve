@@ -59,7 +59,7 @@
  */
 
 import type { Papel } from "../flight/ruta";
-import type { Arranque, Procedimientos, Publicado, Salida } from "./procedimientos";
+import type { Arranque, CartaPublicada, Procedimientos, Publicado, Salida } from "./procedimientos";
 
 const FUENTE =
   "AIP España (ENAIRE), AD 2 GCXO GCTS GCLP GCFV GCRR GCLA GCHI GCGM, ENR 4.1 y ENR 4.4, AIRAC AMDT 08/26 (WEF 03-SEP-2026)";
@@ -80,7 +80,7 @@ function punto(trozo: string): Publicado {
 
 const puntos = (ruta: string): Publicado[] => ruta.split(" ").map(punto);
 
-function aproximacion(carta: string, ramas: readonly string[]) {
+function aproximacion(carta: CartaPublicada, ramas: readonly string[]) {
   return { carta, ramas: ramas.map(puntos) };
 }
 
@@ -88,7 +88,7 @@ function aproximacion(carta: string, ramas: readonly string[]) {
  * Una aproximación **en circuito**: lo publicado hasta su punto de final, y
  * de ahí a la vista al eje, a `millas` del umbral. Ver `Aproximacion.aLaVista`.
  */
-function enCircuito(carta: string, ramas: readonly string[], millas: number) {
+function enCircuito(carta: CartaPublicada, ramas: readonly string[], millas: number) {
   return { carta, ramas: ramas.map(puntos), aLaVista: millas };
 }
 
@@ -97,11 +97,11 @@ function enCircuito(carta: string, ramas: readonly string[], millas: number) {
  * lo publicado hasta su punto de final y de ahí por los puntos de la VPT.
  * Ver `Aproximacion.vpt`.
  */
-function conVpt(carta: string, ramas: readonly string[], vpt: string) {
+function conVpt(carta: CartaPublicada, ramas: readonly string[], vpt: string) {
   return { carta, ramas: ramas.map(puntos), vpt: puntos(vpt) };
 }
 
-function salida(nombre: string, carta: string, ruta: string, arranque?: Arranque): Salida {
+function salida(nombre: string, carta: CartaPublicada, ruta: string, arranque?: Arranque): Salida {
   return {
     nombre,
     carta,
@@ -400,7 +400,7 @@ export const CANARIAS: Readonly<Record<string, Procedimientos>> = {
   GCFV: {
     fuente: FUENTE,
     aproximaciones: {
-      "01": aproximacion("AD 2-GCFV IAC 8 · RNP RWY 01", [
+      "01": aproximacion(["AD 2-GCFV IAC 8", "RNP RWY 01"], [
         "SOTAD:iaf:5000 DEMEX:ruta:2700 LIRBU:if:2700 FV07S:faf:2500",
       ]),
       /*
@@ -408,32 +408,32 @@ export const CANARIAS: Readonly<Record<string, Procedimientos>> = {
        * perfil (IAC 16.1). En la tabla codificada su tramo es un «TF» como los
        * demás, que es el tipo de tramo y no el papel del punto.
        */
-      "19": aproximacion("AD 2-GCFV IAC 16 · RNP RWY 19", [
+      "19": aproximacion(["AD 2-GCFV IAC 16", "RNP RWY 19"], [
         "BAMKU:iaf:6000 ROXES:ruta:3000 NOBLI:ruta:3000 RATAT:ruta:3000 TUVIL:if:3000 FV737:ruta:2300 FV04N:faf:1500",
       ]),
     },
     salidas: {
       "01": [
-        salida("KORAL9Q", "AD 2-GCFV SID 2 · SID RNAV RWY 01", "FV672 LTE LZR DIBIB POKAB GAMVA KORAL", FV01),
-        salida("SAMAR9Q", "AD 2-GCFV SID 2 · SID RNAV RWY 01", "FV672 LTE YOLAS PEPES SAMAR", FV01),
-        salida("VASTO9Q", "AD 2-GCFV SID 2 · SID RNAV RWY 01", "FV672 LTE YOLAS VASTO", FV01),
-        salida("SAMAR1S", "AD 2-GCFV SID 3 · SID RNAV RWY 01", "ADOVO FV672 LTE YOLAS PEPES SAMAR", FV01),
-        salida("VASTO1S", "AD 2-GCFV SID 3 · SID RNAV RWY 01", "ADOVO FV672 LTE YOLAS VASTO", FV01),
-        salida("KORAL1S", "AD 2-GCFV SID 1 · SID RWY 01 (convencional)", "ADOVO TADEK LZR DIBIB GAMVA KORAL", FV01),
-        salida("LARYS5Q", "AD 2-GCFV SID 1 · SID RWY 01 (convencional)", "ADOVO LARYS", FV01),
-        salida("LORPO4Q", "AD 2-GCFV SID 1 · SID RWY 01 (convencional)", "ADOVO BETAN LORPO", FV01),
-        salida("LUNOB4Q", "AD 2-GCFV SID 1 · SID RWY 01 (convencional)", "ADOVO MAPED LUNOB", FV01),
-        salida("MAPED4Q", "AD 2-GCFV SID 1 · SID RWY 01 (convencional)", "ADOVO MAPED", FV01),
+        salida("KORAL9Q", ["AD 2-GCFV SID 2", "SID RNAV RWY 01"], "FV672 LTE LZR DIBIB POKAB GAMVA KORAL", FV01),
+        salida("SAMAR9Q", ["AD 2-GCFV SID 2", "SID RNAV RWY 01"], "FV672 LTE YOLAS PEPES SAMAR", FV01),
+        salida("VASTO9Q", ["AD 2-GCFV SID 2", "SID RNAV RWY 01"], "FV672 LTE YOLAS VASTO", FV01),
+        salida("SAMAR1S", ["AD 2-GCFV SID 3", "SID RNAV RWY 01"], "ADOVO FV672 LTE YOLAS PEPES SAMAR", FV01),
+        salida("VASTO1S", ["AD 2-GCFV SID 3", "SID RNAV RWY 01"], "ADOVO FV672 LTE YOLAS VASTO", FV01),
+        salida("KORAL1S", ["AD 2-GCFV SID 1", "SID RWY 01 (convencional)"], "ADOVO TADEK LZR DIBIB GAMVA KORAL", FV01),
+        salida("LARYS5Q", ["AD 2-GCFV SID 1", "SID RWY 01 (convencional)"], "ADOVO LARYS", FV01),
+        salida("LORPO4Q", ["AD 2-GCFV SID 1", "SID RWY 01 (convencional)"], "ADOVO BETAN LORPO", FV01),
+        salida("LUNOB4Q", ["AD 2-GCFV SID 1", "SID RWY 01 (convencional)"], "ADOVO MAPED LUNOB", FV01),
+        salida("MAPED4Q", ["AD 2-GCFV SID 1", "SID RWY 01 (convencional)"], "ADOVO MAPED", FV01),
       ],
       "19": [
-        salida("KORAL7R", "AD 2-GCFV SID 5 · SID RNAV RWY 19", "FV780 FV781 ARGOX LTE DIBIB POKAB GAMVA KORAL"),
-        salida("SAMAR7R", "AD 2-GCFV SID 5 · SID RNAV RWY 19", "FV780 FV781 ARGOX PEPES SAMAR"),
-        salida("VASTO8R", "AD 2-GCFV SID 5 · SID RNAV RWY 19", "FV780 FV781 ARGOX YOLAS VASTO"),
-        salida("KORAL1W", "AD 2-GCFV SID 4 · SID RWY 19 (convencional)", "TADEK LZR KORAL", FV19),
-        salida("LARYS4R", "AD 2-GCFV SID 4 · SID RWY 19 (convencional)", "RASEP LARYS", FV19_AL_OESTE),
-        salida("LORPO4R", "AD 2-GCFV SID 4 · SID RWY 19 (convencional)", "LORPO", FV19_AL_OESTE),
-        salida("LUNOB3R", "AD 2-GCFV SID 4 · SID RWY 19 (convencional)", "MAPED LUNOB", FV19),
-        salida("MAPED3R", "AD 2-GCFV SID 4 · SID RWY 19 (convencional)", "MAPED", FV19),
+        salida("KORAL7R", ["AD 2-GCFV SID 5", "SID RNAV RWY 19"], "FV780 FV781 ARGOX LTE DIBIB POKAB GAMVA KORAL"),
+        salida("SAMAR7R", ["AD 2-GCFV SID 5", "SID RNAV RWY 19"], "FV780 FV781 ARGOX PEPES SAMAR"),
+        salida("VASTO8R", ["AD 2-GCFV SID 5", "SID RNAV RWY 19"], "FV780 FV781 ARGOX YOLAS VASTO"),
+        salida("KORAL1W", ["AD 2-GCFV SID 4", "SID RWY 19 (convencional)"], "TADEK LZR KORAL", FV19),
+        salida("LARYS4R", ["AD 2-GCFV SID 4", "SID RWY 19 (convencional)"], "RASEP LARYS", FV19_AL_OESTE),
+        salida("LORPO4R", ["AD 2-GCFV SID 4", "SID RWY 19 (convencional)"], "LORPO", FV19_AL_OESTE),
+        salida("LUNOB3R", ["AD 2-GCFV SID 4", "SID RWY 19 (convencional)"], "MAPED LUNOB", FV19),
+        salida("MAPED3R", ["AD 2-GCFV SID 4", "SID RWY 19 (convencional)"], "MAPED", FV19),
       ],
     },
   },
@@ -443,12 +443,12 @@ export const CANARIAS: Readonly<Record<string, Procedimientos>> = {
     },
     salidas: {
       "09": [
-        salida("ARR/DEP", "AD 2-GCGM ARR/DEP 1 · Rutas de llegada y salida (CAT A & B), RWY 09/27", "W2 GM921 GM922 BOXCO"),
-        salida("ARR/DEP", "AD 2-GCGM ARR/DEP 1 · Rutas de llegada y salida (CAT A & B), RWY 09/27", "S2 ESIQE"),
+        salida("ARR/DEP", ["AD 2-GCGM ARR/DEP 1", "Rutas de llegada y salida (CAT A & B), RWY 09/27"], "W2 GM921 GM922 BOXCO"),
+        salida("ARR/DEP", ["AD 2-GCGM ARR/DEP 1", "Rutas de llegada y salida (CAT A & B), RWY 09/27"], "S2 ESIQE"),
       ],
       "27": [
-        salida("ARR/DEP", "AD 2-GCGM ARR/DEP 1 · Rutas de llegada y salida (CAT A & B), RWY 09/27", "W2 GM921 GM922 BOXCO"),
-        salida("ARR/DEP", "AD 2-GCGM ARR/DEP 1 · Rutas de llegada y salida (CAT A & B), RWY 09/27", "S2 ESIQE"),
+        salida("ARR/DEP", ["AD 2-GCGM ARR/DEP 1", "Rutas de llegada y salida (CAT A & B), RWY 09/27"], "W2 GM921 GM922 BOXCO"),
+        salida("ARR/DEP", ["AD 2-GCGM ARR/DEP 1", "Rutas de llegada y salida (CAT A & B), RWY 09/27"], "S2 ESIQE"),
       ],
     },
   },
@@ -458,10 +458,10 @@ export const CANARIAS: Readonly<Record<string, Procedimientos>> = {
     },
     salidas: {
       "16": [
-        salida("YELBE1X", "AD 2-GCHI SID 1 · SID RNAV RWY 16", "HI400 YELBE"),
-        salida("ARACO1X", "AD 2-GCHI SID 2 · SID RWY 16 (convencional)", "ARACO", HI16),
-        salida("LPC2X", "AD 2-GCHI SID 2 · SID RWY 16 (convencional)", "TOMOS LPC", HI16_AL_ESTE),
-        salida("TFN2X", "AD 2-GCHI SID 2 · SID RWY 16 (convencional)", "MOROD TESEL TFN", HI16),
+        salida("YELBE1X", ["AD 2-GCHI SID 1", "SID RNAV RWY 16"], "HI400 YELBE"),
+        salida("ARACO1X", ["AD 2-GCHI SID 2", "SID RWY 16 (convencional)"], "ARACO", HI16),
+        salida("LPC2X", ["AD 2-GCHI SID 2", "SID RWY 16 (convencional)"], "TOMOS LPC", HI16_AL_ESTE),
+        salida("TFN2X", ["AD 2-GCHI SID 2", "SID RWY 16 (convencional)"], "MOROD TESEL TFN", HI16),
       ],
     },
   },
@@ -479,53 +479,53 @@ export const CANARIAS: Readonly<Record<string, Procedimientos>> = {
        * media, y a cuatro ya pisa la costa de Puntallana. Ver `enCircuito`.
        */
       "18": enCircuito(
-        "AD 2-GCLA IAC 4 · RNP A (en circuito a la 18)",
+        ["AD 2-GCLA IAC 4", "RNP A (en circuito a la 18)"],
         ["NASOL:iaf:4500 VENZA:if:4000 LA505:faf:3000"],
         2.5,
       ),
-      "36": aproximacion("AD 2-GCLA IAC 1 · RNP Z RWY 36 (LPV ONLY)", [
+      "36": aproximacion(["AD 2-GCLA IAC 1", "RNP Z RWY 36 (LPV ONLY)"], [
         "ARACO:iaf:4500 LA400:ruta:3000 RECKA:if:2400 LA07S:faf:2400",
       ]),
     },
     salidas: {
       "18": [
-        salida("YEQAY1U", "AD 2-GCLA SID 1 · SID RNAV RWY 18/36", "ARACO YEQAY", LA18),
-        salida("BIMBO6U", "AD 2-GCLA SID 2 · SID RWY 18 / RWY 36 (convencional)", "ARACO TFN BRICK KASAS BIMBO", LA18),
-        salida("GDV4U", "AD 2-GCLA SID 2 · SID RWY 18 / RWY 36 (convencional)", "ARACO TFN ARTEM GDV", LA18),
-        salida("KONBA2U", "AD 2-GCLA SID 2 · SID RWY 18 / RWY 36 (convencional)", "ARACO TFN BRICK KASAS KONBA", LA18),
-        salida("KORAL7U", "AD 2-GCLA SID 2 · SID RWY 18 / RWY 36 (convencional)", "ARACO TFN LARYS LZR KORAL", LA18),
-        salida("LALTO1U", "AD 2-GCLA SID 2 · SID RWY 18 / RWY 36 (convencional)", "ARACO TFN ARTEM GDV XIBUS LALTO", LA18),
-        salida("LARYS2U", "AD 2-GCLA SID 2 · SID RWY 18 / RWY 36 (convencional)", "ARACO TFN LARYS", LA18),
-        salida("SAMAR6U", "AD 2-GCLA SID 2 · SID RWY 18 / RWY 36 (convencional)", "ARACO TFN BRICK KASAS SAMAR", LA18),
-        salida("SARAY1U", "AD 2-GCLA SID 2 · SID RWY 18 / RWY 36 (convencional)", "ARACO TFN LARYS SARAY", LA18),
-        salida("TFN4U", "AD 2-GCLA SID 2 · SID RWY 18 / RWY 36 (convencional)", "ARACO TFN", LA18),
-        salida("VASTO5U", "AD 2-GCLA SID 2 · SID RWY 18 / RWY 36 (convencional)", "ARACO TFN LARYS SARAY VASTO", LA18),
+        salida("YEQAY1U", ["AD 2-GCLA SID 1", "SID RNAV RWY 18/36"], "ARACO YEQAY", LA18),
+        salida("BIMBO6U", ["AD 2-GCLA SID 2", "SID RWY 18 / RWY 36 (convencional)"], "ARACO TFN BRICK KASAS BIMBO", LA18),
+        salida("GDV4U", ["AD 2-GCLA SID 2", "SID RWY 18 / RWY 36 (convencional)"], "ARACO TFN ARTEM GDV", LA18),
+        salida("KONBA2U", ["AD 2-GCLA SID 2", "SID RWY 18 / RWY 36 (convencional)"], "ARACO TFN BRICK KASAS KONBA", LA18),
+        salida("KORAL7U", ["AD 2-GCLA SID 2", "SID RWY 18 / RWY 36 (convencional)"], "ARACO TFN LARYS LZR KORAL", LA18),
+        salida("LALTO1U", ["AD 2-GCLA SID 2", "SID RWY 18 / RWY 36 (convencional)"], "ARACO TFN ARTEM GDV XIBUS LALTO", LA18),
+        salida("LARYS2U", ["AD 2-GCLA SID 2", "SID RWY 18 / RWY 36 (convencional)"], "ARACO TFN LARYS", LA18),
+        salida("SAMAR6U", ["AD 2-GCLA SID 2", "SID RWY 18 / RWY 36 (convencional)"], "ARACO TFN BRICK KASAS SAMAR", LA18),
+        salida("SARAY1U", ["AD 2-GCLA SID 2", "SID RWY 18 / RWY 36 (convencional)"], "ARACO TFN LARYS SARAY", LA18),
+        salida("TFN4U", ["AD 2-GCLA SID 2", "SID RWY 18 / RWY 36 (convencional)"], "ARACO TFN", LA18),
+        salida("VASTO5U", ["AD 2-GCLA SID 2", "SID RWY 18 / RWY 36 (convencional)"], "ARACO TFN LARYS SARAY VASTO", LA18),
       ],
       "36": [
-        salida("YEQAY1T", "AD 2-GCLA SID 1 · SID RNAV RWY 18/36", "VANUR YEQAY", LA36),
-        salida("BIMBO6T", "AD 2-GCLA SID 2 · SID RWY 18 / RWY 36 (convencional)", "VANUR BRICK KASAS BIMBO", LA36),
-        salida("GDV4T", "AD 2-GCLA SID 2 · SID RWY 18 / RWY 36 (convencional)", "VANUR TFN ARTEM GDV", LA36),
-        salida("KONBA2T", "AD 2-GCLA SID 2 · SID RWY 18 / RWY 36 (convencional)", "VANUR BRICK KASAS KONBA", LA36),
-        salida("KORAL7T", "AD 2-GCLA SID 2 · SID RWY 18 / RWY 36 (convencional)", "VANUR TFN LARYS LZR KORAL", LA36),
-        salida("LALTO1T", "AD 2-GCLA SID 2 · SID RWY 18 / RWY 36 (convencional)", "VANUR TFN ARTEM GDV XIBUS LALTO", LA36),
-        salida("LARYS2T", "AD 2-GCLA SID 2 · SID RWY 18 / RWY 36 (convencional)", "VANUR TFN LARYS", LA36),
-        salida("SAMAR6T", "AD 2-GCLA SID 2 · SID RWY 18 / RWY 36 (convencional)", "VANUR BRICK KASAS SAMAR", LA36),
-        salida("SARAY1T", "AD 2-GCLA SID 2 · SID RWY 18 / RWY 36 (convencional)", "VANUR TFN LARYS SARAY", LA36),
-        salida("TFN4T", "AD 2-GCLA SID 2 · SID RWY 18 / RWY 36 (convencional)", "VANUR TFN", LA36),
-        salida("VASTO5T", "AD 2-GCLA SID 2 · SID RWY 18 / RWY 36 (convencional)", "VANUR TFN LARYS SARAY VASTO", LA36),
+        salida("YEQAY1T", ["AD 2-GCLA SID 1", "SID RNAV RWY 18/36"], "VANUR YEQAY", LA36),
+        salida("BIMBO6T", ["AD 2-GCLA SID 2", "SID RWY 18 / RWY 36 (convencional)"], "VANUR BRICK KASAS BIMBO", LA36),
+        salida("GDV4T", ["AD 2-GCLA SID 2", "SID RWY 18 / RWY 36 (convencional)"], "VANUR TFN ARTEM GDV", LA36),
+        salida("KONBA2T", ["AD 2-GCLA SID 2", "SID RWY 18 / RWY 36 (convencional)"], "VANUR BRICK KASAS KONBA", LA36),
+        salida("KORAL7T", ["AD 2-GCLA SID 2", "SID RWY 18 / RWY 36 (convencional)"], "VANUR TFN LARYS LZR KORAL", LA36),
+        salida("LALTO1T", ["AD 2-GCLA SID 2", "SID RWY 18 / RWY 36 (convencional)"], "VANUR TFN ARTEM GDV XIBUS LALTO", LA36),
+        salida("LARYS2T", ["AD 2-GCLA SID 2", "SID RWY 18 / RWY 36 (convencional)"], "VANUR TFN LARYS", LA36),
+        salida("SAMAR6T", ["AD 2-GCLA SID 2", "SID RWY 18 / RWY 36 (convencional)"], "VANUR BRICK KASAS SAMAR", LA36),
+        salida("SARAY1T", ["AD 2-GCLA SID 2", "SID RWY 18 / RWY 36 (convencional)"], "VANUR TFN LARYS SARAY", LA36),
+        salida("TFN4T", ["AD 2-GCLA SID 2", "SID RWY 18 / RWY 36 (convencional)"], "VANUR TFN", LA36),
+        salida("VASTO5T", ["AD 2-GCLA SID 2", "SID RWY 18 / RWY 36 (convencional)"], "VANUR TFN LARYS SARAY VASTO", LA36),
       ],
     },
   },
   GCLP: {
     fuente: FUENTE,
     aproximaciones: {
-      "03L": aproximacion("AD 2-GCLP IAC 8 · RNP RWY 03L (LPV ONLY)", [
+      "03L": aproximacion(["AD 2-GCLP IAC 8", "RNP RWY 03L (LPV ONLY)"], [
         "ENETA:iaf:5000 BAFEM COCTO LIFBI TISCA ADOKI FALPU:if:2500 LP6SW:faf:2000",
         "LALTO:iaf:5000 LACOR NIDES TISCA ADOKI FALPU:if:2500 LP6SW:faf:2000",
         "LPC:iaf:7500 LP415:ruta:6000 TISCA ADOKI FALPU:if:2500 LP6SW:faf:2000",
         "TOMOS:iaf:5000 DRANO FALPU:if:2500 LP6SW:faf:2000",
       ]),
-      "21R": aproximacion("AD 2-GCLP IAC 17 · RNP Z RWY 21R (LPV ONLY)", [
+      "21R": aproximacion(["AD 2-GCLP IAC 17", "RNP Z RWY 21R (LPV ONLY)"], [
         "ENETA:iaf:5000 NINGU SUFEM LECOP TOCUN TIPUX:if:2500 LP6NW:faf:1900",
         "LALTO:iaf:5000 GOPIM LIFED SUFEM LECOP TOCUN TIPUX:if:2500 LP6NW:faf:1900",
         "LPC:iaf:7500 SUFEM LECOP TOCUN TIPUX:if:2500 LP6NW:faf:1900",
@@ -534,47 +534,47 @@ export const CANARIAS: Readonly<Record<string, Procedimientos>> = {
     },
     salidas: {
       "03L": [
-        salida("MOVAS1A", "AD 2-GCLP SID 1 · SID RWY 03L / RWY 03R", "ECKOS DRANO SARWO MOVAS"),
-        salida("ARACO4A", "AD 2-GCLP SID 1 · SID RWY 03L / RWY 03R (convencional)", "ECKOS GDV ARTEM TFN TESEL ARACO"),
-        salida("BIMBO7A", "AD 2-GCLP SID 1 · SID RWY 03L / RWY 03R (convencional)", "ECKOS ISLET COLON THAIS NERVO KASAS BIMBO"),
-        salida("COSTI4A", "AD 2-GCLP SID 1 · SID RWY 03L / RWY 03R (convencional)", "ECKOS COSTI"),
-        salida("HIE5A", "AD 2-GCLP SID 1 · SID RWY 03L / RWY 03R (convencional)", "ECKOS DRANO HIE"),
-        salida("KONBA6A", "AD 2-GCLP SID 1 · SID RWY 03L / RWY 03R (convencional)", "ECKOS ISLET COLON THAIS NERVO KASAS KONBA"),
-        salida("KOPUD1A", "AD 2-GCLP SID 1 · SID RWY 03L / RWY 03R (convencional)", "ECKOS KOPUD"),
-        salida("KORAL9A", "AD 2-GCLP SID 1 · SID RWY 03L / RWY 03R (convencional)", "ECKOS ISLET LZR KORAL"),
-        salida("LOMAS1A", "AD 2-GCLP SID 1 · SID RWY 03L / RWY 03R (convencional)", "ECKOS DRANO LOMAS"),
-        salida("ODEGI2A", "AD 2-GCLP SID 1 · SID RWY 03L / RWY 03R (convencional)", "ECKOS DRANO ODEGI"),
-        salida("RASEP2A", "AD 2-GCLP SID 1 · SID RWY 03L / RWY 03R (convencional)", "ECKOS ISLET RASEP"),
-        salida("REMGI2A", "AD 2-GCLP SID 1 · SID RWY 03L / RWY 03R (convencional)", "ECKOS REMGI"),
-        salida("SAMAR8A", "AD 2-GCLP SID 1 · SID RWY 03L / RWY 03R (convencional)", "ECKOS ISLET COLON LARYS SARAY SAMAR"),
-        salida("SARAY2A", "AD 2-GCLP SID 1 · SID RWY 03L / RWY 03R (convencional)", "ECKOS ISLET COLON LARYS SARAY"),
-        salida("TFN4A", "AD 2-GCLP SID 1 · SID RWY 03L / RWY 03R (convencional)", "ECKOS GDV ARTEM TFN"),
-        salida("VASTO8A", "AD 2-GCLP SID 1 · SID RWY 03L / RWY 03R (convencional)", "ECKOS ISLET COLON LARYS SARAY VASTO"),
+        salida("MOVAS1A", ["AD 2-GCLP SID 1", "SID RWY 03L / RWY 03R"], "ECKOS DRANO SARWO MOVAS"),
+        salida("ARACO4A", ["AD 2-GCLP SID 1", "SID RWY 03L / RWY 03R (convencional)"], "ECKOS GDV ARTEM TFN TESEL ARACO"),
+        salida("BIMBO7A", ["AD 2-GCLP SID 1", "SID RWY 03L / RWY 03R (convencional)"], "ECKOS ISLET COLON THAIS NERVO KASAS BIMBO"),
+        salida("COSTI4A", ["AD 2-GCLP SID 1", "SID RWY 03L / RWY 03R (convencional)"], "ECKOS COSTI"),
+        salida("HIE5A", ["AD 2-GCLP SID 1", "SID RWY 03L / RWY 03R (convencional)"], "ECKOS DRANO HIE"),
+        salida("KONBA6A", ["AD 2-GCLP SID 1", "SID RWY 03L / RWY 03R (convencional)"], "ECKOS ISLET COLON THAIS NERVO KASAS KONBA"),
+        salida("KOPUD1A", ["AD 2-GCLP SID 1", "SID RWY 03L / RWY 03R (convencional)"], "ECKOS KOPUD"),
+        salida("KORAL9A", ["AD 2-GCLP SID 1", "SID RWY 03L / RWY 03R (convencional)"], "ECKOS ISLET LZR KORAL"),
+        salida("LOMAS1A", ["AD 2-GCLP SID 1", "SID RWY 03L / RWY 03R (convencional)"], "ECKOS DRANO LOMAS"),
+        salida("ODEGI2A", ["AD 2-GCLP SID 1", "SID RWY 03L / RWY 03R (convencional)"], "ECKOS DRANO ODEGI"),
+        salida("RASEP2A", ["AD 2-GCLP SID 1", "SID RWY 03L / RWY 03R (convencional)"], "ECKOS ISLET RASEP"),
+        salida("REMGI2A", ["AD 2-GCLP SID 1", "SID RWY 03L / RWY 03R (convencional)"], "ECKOS REMGI"),
+        salida("SAMAR8A", ["AD 2-GCLP SID 1", "SID RWY 03L / RWY 03R (convencional)"], "ECKOS ISLET COLON LARYS SARAY SAMAR"),
+        salida("SARAY2A", ["AD 2-GCLP SID 1", "SID RWY 03L / RWY 03R (convencional)"], "ECKOS ISLET COLON LARYS SARAY"),
+        salida("TFN4A", ["AD 2-GCLP SID 1", "SID RWY 03L / RWY 03R (convencional)"], "ECKOS GDV ARTEM TFN"),
+        salida("VASTO8A", ["AD 2-GCLP SID 1", "SID RWY 03L / RWY 03R (convencional)"], "ECKOS ISLET COLON LARYS SARAY VASTO"),
       ],
       "21R": [
-        salida("MOVAS1D", "AD 2-GCLP SID 2 · SID RWY 21L / RWY 21R", "DRANO SARWO MOVAS"),
-        salida("ARACO3B", "AD 2-GCLP SID 2 · SID RWY 21L / RWY 21R (convencional)", "LPC GDV ARTEM TFN TESEL ARACO"),
-        salida("BIMBO4B", "AD 2-GCLP SID 2 · SID RWY 21L / RWY 21R (convencional)", "LPC COLON THAIS NERVO KASAS BIMBO"),
-        salida("COSTI4B", "AD 2-GCLP SID 2 · SID RWY 21L / RWY 21R (convencional)", "LPC COSTI"),
-        salida("HIE3B", "AD 2-GCLP SID 2 · SID RWY 21L / RWY 21R (convencional)", "LPC HIE"),
-        salida("KONBA3B", "AD 2-GCLP SID 2 · SID RWY 21L / RWY 21R (convencional)", "LPC COLON THAIS NERVO KASAS KONBA"),
-        salida("KOPUD1B", "AD 2-GCLP SID 2 · SID RWY 21L / RWY 21R (convencional)", "LPC TUPIK KOPUD"),
-        salida("KORAL7B", "AD 2-GCLP SID 2 · SID RWY 21L / RWY 21R (convencional)", "LPC LZR KORAL"),
-        salida("LOMAS1B", "AD 2-GCLP SID 2 · SID RWY 21L / RWY 21R (convencional)", "LPC LOMAS"),
-        salida("ODEGI2B", "AD 2-GCLP SID 2 · SID RWY 21L / RWY 21R (convencional)", "LPC ODEGI"),
-        salida("RASEP1B", "AD 2-GCLP SID 2 · SID RWY 21L / RWY 21R (convencional)", "LPC RASEP"),
-        salida("REMGI2B", "AD 2-GCLP SID 2 · SID RWY 21L / RWY 21R (convencional)", "LPC REMGI"),
-        salida("SAMAR5B", "AD 2-GCLP SID 2 · SID RWY 21L / RWY 21R (convencional)", "LPC COLON LARYS SARAY SAMAR"),
-        salida("SARAY1B", "AD 2-GCLP SID 2 · SID RWY 21L / RWY 21R (convencional)", "LPC COLON LARYS SARAY"),
-        salida("TFN3B", "AD 2-GCLP SID 2 · SID RWY 21L / RWY 21R (convencional)", "LPC GDV ARTEM TFN"),
-        salida("VASTO5B", "AD 2-GCLP SID 2 · SID RWY 21L / RWY 21R (convencional)", "LPC COLON LARYS SARAY VASTO"),
+        salida("MOVAS1D", ["AD 2-GCLP SID 2", "SID RWY 21L / RWY 21R"], "DRANO SARWO MOVAS"),
+        salida("ARACO3B", ["AD 2-GCLP SID 2", "SID RWY 21L / RWY 21R (convencional)"], "LPC GDV ARTEM TFN TESEL ARACO"),
+        salida("BIMBO4B", ["AD 2-GCLP SID 2", "SID RWY 21L / RWY 21R (convencional)"], "LPC COLON THAIS NERVO KASAS BIMBO"),
+        salida("COSTI4B", ["AD 2-GCLP SID 2", "SID RWY 21L / RWY 21R (convencional)"], "LPC COSTI"),
+        salida("HIE3B", ["AD 2-GCLP SID 2", "SID RWY 21L / RWY 21R (convencional)"], "LPC HIE"),
+        salida("KONBA3B", ["AD 2-GCLP SID 2", "SID RWY 21L / RWY 21R (convencional)"], "LPC COLON THAIS NERVO KASAS KONBA"),
+        salida("KOPUD1B", ["AD 2-GCLP SID 2", "SID RWY 21L / RWY 21R (convencional)"], "LPC TUPIK KOPUD"),
+        salida("KORAL7B", ["AD 2-GCLP SID 2", "SID RWY 21L / RWY 21R (convencional)"], "LPC LZR KORAL"),
+        salida("LOMAS1B", ["AD 2-GCLP SID 2", "SID RWY 21L / RWY 21R (convencional)"], "LPC LOMAS"),
+        salida("ODEGI2B", ["AD 2-GCLP SID 2", "SID RWY 21L / RWY 21R (convencional)"], "LPC ODEGI"),
+        salida("RASEP1B", ["AD 2-GCLP SID 2", "SID RWY 21L / RWY 21R (convencional)"], "LPC RASEP"),
+        salida("REMGI2B", ["AD 2-GCLP SID 2", "SID RWY 21L / RWY 21R (convencional)"], "LPC REMGI"),
+        salida("SAMAR5B", ["AD 2-GCLP SID 2", "SID RWY 21L / RWY 21R (convencional)"], "LPC COLON LARYS SARAY SAMAR"),
+        salida("SARAY1B", ["AD 2-GCLP SID 2", "SID RWY 21L / RWY 21R (convencional)"], "LPC COLON LARYS SARAY"),
+        salida("TFN3B", ["AD 2-GCLP SID 2", "SID RWY 21L / RWY 21R (convencional)"], "LPC GDV ARTEM TFN"),
+        salida("VASTO5B", ["AD 2-GCLP SID 2", "SID RWY 21L / RWY 21R (convencional)"], "LPC COLON LARYS SARAY VASTO"),
       ],
     },
   },
   GCRR: {
     fuente: FUENTE,
     aproximaciones: {
-      "03": aproximacion("AD 2-GCRR IAC 1 · RNP Z RWY 03 (LPV ONLY)", [
+      "03": aproximacion(["AD 2-GCRR IAC 1", "RNP Z RWY 03 (LPV ONLY)"], [
         "BAPAL:iaf:5000 GARGO:ruta:2300 LOBSO:ruta:2300 GOLFY:if:2300 RR05S:faf:1700",
       ]),
       /*
@@ -588,7 +588,7 @@ export const CANARIAS: Readonly<Record<string, Procedimientos>> = {
        * de milla. Ver `conVpt`.
        */
       "21": conVpt(
-        "AD 2-GCRR IAC 7 · RNP RWY 21, y VPT 1 · maniobra visual a la 21",
+        ["AD 2-GCRR IAC 7", "RNP RWY 21 y VPT 1 (maniobra visual a la 21)"],
         [
           "LUNOB:iaf:6000 TUXAM:ruta:4000 RR550:ruta:3500 SONUS:if:3000 RR03E:faf:2700 RR551:ruta:1700",
           "NAVIM:iaf:5000 SONUS:if:3000 RR03E:faf:2700 RR551:ruta:1700",
@@ -598,91 +598,91 @@ export const CANARIAS: Readonly<Record<string, Procedimientos>> = {
     },
     salidas: {
       "03": [
-        salida("BAMKU2M", "AD 2-GCRR SID 1 · SID RNAV RWY 03", "RIPIX RR450 UMOTO FV731 FV732 BAMKU"),
-        salida("DESUM1M", "AD 2-GCRR SID 1 · SID RNAV RWY 03", "RIPIX RR450 KUCOS DESUM"),
-        salida("KORAL7M", "AD 2-GCRR SID 1 · SID RNAV RWY 03", "RIPIX RR450 DIBIB POKAB GAMVA KORAL"),
-        salida("SAMAR6M", "AD 2-GCRR SID 1 · SID RNAV RWY 03", "RIPIX RR450 PEPES SAMAR"),
-        salida("SOTAD3M", "AD 2-GCRR SID 1 · SID RNAV RWY 03", "RIPIX RR450 TENDA TOSPU IBOLO FV621 FV622 FV623 SOTAD"),
-        salida("VASTO7M", "AD 2-GCRR SID 1 · SID RNAV RWY 03", "RIPIX RR450 KUCOS VASTO"),
-        salida("DESUM1Y", "AD 2-GCRR SID 2 · SID RNAV RWY 03", "RR450 KUCOS EDUPI DESUM", RR03),
-        salida("SAMAR1Y", "AD 2-GCRR SID 2 · SID RNAV RWY 03", "RR450 PEPES SAMAR", RR03),
-        salida("VASTO2Y", "AD 2-GCRR SID 2 · SID RNAV RWY 03", "RR450 KUCOS MANZU VASTO", RR03),
-        salida("KEMEV3M", "AD 2-GCRR SID 3 · SID RWY 03 (convencional)", "LZR ELNAN SOMOB RULOB KEMEV", RR03),
-        salida("KORAL1P", "AD 2-GCRR SID 3 · SID RWY 03 (convencional)", "ALUGO KORAL", RR03),
-        salida("LARYS1M", "AD 2-GCRR SID 3 · SID RWY 03 (convencional)", "LZR LARYS", RR03),
-        salida("LORPO3M", "AD 2-GCRR SID 3 · SID RWY 03 (convencional)", "LZR ELNAN SOMOB KOSIB LORPO", RR03),
-        salida("TENDA7M", "AD 2-GCRR SID 3 · SID RWY 03 (convencional)", "LINDE TENDA", RR03),
+        salida("BAMKU2M", ["AD 2-GCRR SID 1", "SID RNAV RWY 03"], "RIPIX RR450 UMOTO FV731 FV732 BAMKU"),
+        salida("DESUM1M", ["AD 2-GCRR SID 1", "SID RNAV RWY 03"], "RIPIX RR450 KUCOS DESUM"),
+        salida("KORAL7M", ["AD 2-GCRR SID 1", "SID RNAV RWY 03"], "RIPIX RR450 DIBIB POKAB GAMVA KORAL"),
+        salida("SAMAR6M", ["AD 2-GCRR SID 1", "SID RNAV RWY 03"], "RIPIX RR450 PEPES SAMAR"),
+        salida("SOTAD3M", ["AD 2-GCRR SID 1", "SID RNAV RWY 03"], "RIPIX RR450 TENDA TOSPU IBOLO FV621 FV622 FV623 SOTAD"),
+        salida("VASTO7M", ["AD 2-GCRR SID 1", "SID RNAV RWY 03"], "RIPIX RR450 KUCOS VASTO"),
+        salida("DESUM1Y", ["AD 2-GCRR SID 2", "SID RNAV RWY 03"], "RR450 KUCOS EDUPI DESUM", RR03),
+        salida("SAMAR1Y", ["AD 2-GCRR SID 2", "SID RNAV RWY 03"], "RR450 PEPES SAMAR", RR03),
+        salida("VASTO2Y", ["AD 2-GCRR SID 2", "SID RNAV RWY 03"], "RR450 KUCOS MANZU VASTO", RR03),
+        salida("KEMEV3M", ["AD 2-GCRR SID 3", "SID RWY 03 (convencional)"], "LZR ELNAN SOMOB RULOB KEMEV", RR03),
+        salida("KORAL1P", ["AD 2-GCRR SID 3", "SID RWY 03 (convencional)"], "ALUGO KORAL", RR03),
+        salida("LARYS1M", ["AD 2-GCRR SID 3", "SID RWY 03 (convencional)"], "LZR LARYS", RR03),
+        salida("LORPO3M", ["AD 2-GCRR SID 3", "SID RWY 03 (convencional)"], "LZR ELNAN SOMOB KOSIB LORPO", RR03),
+        salida("TENDA7M", ["AD 2-GCRR SID 3", "SID RWY 03 (convencional)"], "LINDE TENDA", RR03),
       ],
       "21": [
-        salida("BAMKU3N", "AD 2-GCRR SID 4 · SID RNAV RWY 21", "FOCCU UMOTO FV731 FV732 BAMKU"),
-        salida("DESUM2N", "AD 2-GCRR SID 4 · SID RNAV RWY 21", "FOCCU MAPOV PERER ARVEM DESUM"),
-        salida("KORAL9N", "AD 2-GCRR SID 4 · SID RNAV RWY 21", "FOCCU MAPOV AMAPI KORAL"),
-        salida("SAMAR8N", "AD 2-GCRR SID 4 · SID RNAV RWY 21", "FOCCU MAPOV PERER ARVEM PEPES SAMAR"),
-        salida("SOTAD3N", "AD 2-GCRR SID 4 · SID RNAV RWY 21", "FOCCU TENDA TOSPU IBOLO FV621 FV622 FV623 SOTAD"),
-        salida("VASTO8N", "AD 2-GCRR SID 4 · SID RNAV RWY 21", "FOCCU MAPOV PERER ARVEM VASTO"),
-        salida("KEMEV3N", "AD 2-GCRR SID 5 · SID RWY 21 (convencional)", "GOMSU RULOB KEMEV", RR21),
-        salida("KORAL1G", "AD 2-GCRR SID 5 · SID RWY 21 (convencional)", "LZR KORAL", RR21_KORAL),
-        salida("LARYS1N", "AD 2-GCRR SID 5 · SID RWY 21 (convencional)", "MAPED LARYS", RR21),
-        salida("LORPO1N", "AD 2-GCRR SID 5 · SID RWY 21 (convencional)", "GOMSU KOSIB LORPO", RR21),
-        salida("TENDA3N", "AD 2-GCRR SID 5 · SID RWY 21 (convencional)", "TENDA", RR21),
+        salida("BAMKU3N", ["AD 2-GCRR SID 4", "SID RNAV RWY 21"], "FOCCU UMOTO FV731 FV732 BAMKU"),
+        salida("DESUM2N", ["AD 2-GCRR SID 4", "SID RNAV RWY 21"], "FOCCU MAPOV PERER ARVEM DESUM"),
+        salida("KORAL9N", ["AD 2-GCRR SID 4", "SID RNAV RWY 21"], "FOCCU MAPOV AMAPI KORAL"),
+        salida("SAMAR8N", ["AD 2-GCRR SID 4", "SID RNAV RWY 21"], "FOCCU MAPOV PERER ARVEM PEPES SAMAR"),
+        salida("SOTAD3N", ["AD 2-GCRR SID 4", "SID RNAV RWY 21"], "FOCCU TENDA TOSPU IBOLO FV621 FV622 FV623 SOTAD"),
+        salida("VASTO8N", ["AD 2-GCRR SID 4", "SID RNAV RWY 21"], "FOCCU MAPOV PERER ARVEM VASTO"),
+        salida("KEMEV3N", ["AD 2-GCRR SID 5", "SID RWY 21 (convencional)"], "GOMSU RULOB KEMEV", RR21),
+        salida("KORAL1G", ["AD 2-GCRR SID 5", "SID RWY 21 (convencional)"], "LZR KORAL", RR21_KORAL),
+        salida("LARYS1N", ["AD 2-GCRR SID 5", "SID RWY 21 (convencional)"], "MAPED LARYS", RR21),
+        salida("LORPO1N", ["AD 2-GCRR SID 5", "SID RWY 21 (convencional)"], "GOMSU KOSIB LORPO", RR21),
+        salida("TENDA3N", ["AD 2-GCRR SID 5", "SID RWY 21 (convencional)"], "TENDA", RR21),
       ],
     },
   },
   GCTS: {
     fuente: FUENTE,
     aproximaciones: {
-      "07": aproximacion("AD 2-GCTS IAC 1 · RNP Z RWY 07 (LPV ONLY)", [
+      "07": aproximacion(["AD 2-GCTS IAC 1", "RNP Z RWY 07 (LPV ONLY)"], [
         "KUTUR:iaf:3000 TS717:ruta:3000 TS710:if:2500 TS705:faf:1900",
         "XANOS:iaf:3000 TS710:if:2500 TS705:faf:1900",
       ]),
-      "25": aproximacion("AD 2-GCTS IAC 7 · RNP Z RWY 25 (LPV ONLY)", [
+      "25": aproximacion(["AD 2-GCTS IAC 7", "RNP Z RWY 25 (LPV ONLY)"], [
         "KUTUR:iaf:3000 TS559 TS518 TS511:if:2500 TS506:faf:2200",
         "QITTI:iaf:4000 TS518 TS511:if:2500 TS506:faf:2200",
       ]),
     },
     salidas: {
       "07": [
-        salida("BIMBO2E", "AD 2-GCTS SID 1 · SID RNAV RWY 07", "TS506 FUFFU LUCSI KASAS BIMBO"),
-        salida("DESUM1E", "AD 2-GCTS SID 1 · SID RNAV RWY 07", "TS506 PELIN GDV SARAY DESUM"),
-        salida("FUFFU1E", "AD 2-GCTS SID 1 · SID RNAV RWY 07", "TS506 FUFFU"),
-        salida("GDV1E", "AD 2-GCTS SID 1 · SID RNAV RWY 07", "TS506 PELIN GDV"),
-        salida("HIE1E", "AD 2-GCTS SID 1 · SID RNAV RWY 07", "TS506 TS971 TS972 HIE"),
-        salida("KASAS2E", "AD 2-GCTS SID 1 · SID RNAV RWY 07", "TS506 FUFFU LUCSI KASAS"),
-        salida("KONBA2E", "AD 2-GCTS SID 1 · SID RNAV RWY 07", "TS506 FUFFU LUCSI KASAS KONBA"),
-        salida("KORAL1E", "AD 2-GCTS SID 1 · SID RNAV RWY 07", "TS506 PELIN GDV KORAL"),
-        salida("MOROD1E", "AD 2-GCTS SID 1 · SID RNAV RWY 07", "TS506 TS971 TS972 TS901 MOROD"),
-        salida("ODEGI1E", "AD 2-GCTS SID 1 · SID RNAV RWY 07", "TS506 QITTI MATUD ODEGI"),
-        salida("PELIN1E", "AD 2-GCTS SID 1 · SID RNAV RWY 07", "TS506 PELIN"),
-        salida("RASEP1E", "AD 2-GCTS SID 1 · SID RNAV RWY 07", "TS506 PELIN GDV RASEP"),
-        salida("REMGI1E", "AD 2-GCTS SID 1 · SID RNAV RWY 07", "TS506 QITTI REMGI"),
-        salida("VASTO1E", "AD 2-GCTS SID 1 · SID RNAV RWY 07", "TS506 PELIN GDV SARAY VASTO"),
+        salida("BIMBO2E", ["AD 2-GCTS SID 1", "SID RNAV RWY 07"], "TS506 FUFFU LUCSI KASAS BIMBO"),
+        salida("DESUM1E", ["AD 2-GCTS SID 1", "SID RNAV RWY 07"], "TS506 PELIN GDV SARAY DESUM"),
+        salida("FUFFU1E", ["AD 2-GCTS SID 1", "SID RNAV RWY 07"], "TS506 FUFFU"),
+        salida("GDV1E", ["AD 2-GCTS SID 1", "SID RNAV RWY 07"], "TS506 PELIN GDV"),
+        salida("HIE1E", ["AD 2-GCTS SID 1", "SID RNAV RWY 07"], "TS506 TS971 TS972 HIE"),
+        salida("KASAS2E", ["AD 2-GCTS SID 1", "SID RNAV RWY 07"], "TS506 FUFFU LUCSI KASAS"),
+        salida("KONBA2E", ["AD 2-GCTS SID 1", "SID RNAV RWY 07"], "TS506 FUFFU LUCSI KASAS KONBA"),
+        salida("KORAL1E", ["AD 2-GCTS SID 1", "SID RNAV RWY 07"], "TS506 PELIN GDV KORAL"),
+        salida("MOROD1E", ["AD 2-GCTS SID 1", "SID RNAV RWY 07"], "TS506 TS971 TS972 TS901 MOROD"),
+        salida("ODEGI1E", ["AD 2-GCTS SID 1", "SID RNAV RWY 07"], "TS506 QITTI MATUD ODEGI"),
+        salida("PELIN1E", ["AD 2-GCTS SID 1", "SID RNAV RWY 07"], "TS506 PELIN"),
+        salida("RASEP1E", ["AD 2-GCTS SID 1", "SID RNAV RWY 07"], "TS506 PELIN GDV RASEP"),
+        salida("REMGI1E", ["AD 2-GCTS SID 1", "SID RNAV RWY 07"], "TS506 QITTI REMGI"),
+        salida("VASTO1E", ["AD 2-GCTS SID 1", "SID RNAV RWY 07"], "TS506 PELIN GDV SARAY VASTO"),
       ],
       "25": [
-        salida("BIMBO2F", "AD 2-GCTS SID 2 · SID RNAV RWY 25", "TFS TS951 TS952 TS518 FUFFU LUCSI KASAS BIMBO"),
-        salida("DESUM1F", "AD 2-GCTS SID 2 · SID RNAV RWY 25", "TFS TS951 TS952 TS518 PELIN GDV SARAY DESUM"),
-        salida("FUFFU1F", "AD 2-GCTS SID 2 · SID RNAV RWY 25", "TFS TS951 TS952 TS518 FUFFU"),
-        salida("GDV1F", "AD 2-GCTS SID 2 · SID RNAV RWY 25", "TFS TS951 TS952 TS518 PELIN GDV"),
-        salida("HIE1F", "AD 2-GCTS SID 2 · SID RNAV RWY 25", "TFS TS953 HIE"),
-        salida("KASAS2F", "AD 2-GCTS SID 2 · SID RNAV RWY 25", "TFS TS951 TS952 TS518 FUFFU LUCSI KASAS"),
-        salida("KONBA2F", "AD 2-GCTS SID 2 · SID RNAV RWY 25", "TFS TS951 TS952 TS518 FUFFU LUCSI KASAS KONBA"),
-        salida("KORAL1F", "AD 2-GCTS SID 2 · SID RNAV RWY 25", "TFS TS951 TS952 TS518 PELIN GDV KORAL"),
-        salida("MOROD1F", "AD 2-GCTS SID 2 · SID RNAV RWY 25", "TFS TS901 MOROD"),
-        salida("ODEGI1F", "AD 2-GCTS SID 2 · SID RNAV RWY 25", "TFS TS953 VIZON ODEGI"),
-        salida("PELIN1F", "AD 2-GCTS SID 2 · SID RNAV RWY 25", "TFS TS951 TS952 TS518 PELIN"),
-        salida("RASEP1F", "AD 2-GCTS SID 2 · SID RNAV RWY 25", "TFS TS951 TS952 TS518 PELIN GDV RASEP"),
-        salida("REMGI1F", "AD 2-GCTS SID 2 · SID RNAV RWY 25", "TFS TS953 VIZON REMGI"),
-        salida("VASTO1F", "AD 2-GCTS SID 2 · SID RNAV RWY 25", "TFS TS951 TS952 TS518 PELIN GDV SARAY VASTO"),
+        salida("BIMBO2F", ["AD 2-GCTS SID 2", "SID RNAV RWY 25"], "TFS TS951 TS952 TS518 FUFFU LUCSI KASAS BIMBO"),
+        salida("DESUM1F", ["AD 2-GCTS SID 2", "SID RNAV RWY 25"], "TFS TS951 TS952 TS518 PELIN GDV SARAY DESUM"),
+        salida("FUFFU1F", ["AD 2-GCTS SID 2", "SID RNAV RWY 25"], "TFS TS951 TS952 TS518 FUFFU"),
+        salida("GDV1F", ["AD 2-GCTS SID 2", "SID RNAV RWY 25"], "TFS TS951 TS952 TS518 PELIN GDV"),
+        salida("HIE1F", ["AD 2-GCTS SID 2", "SID RNAV RWY 25"], "TFS TS953 HIE"),
+        salida("KASAS2F", ["AD 2-GCTS SID 2", "SID RNAV RWY 25"], "TFS TS951 TS952 TS518 FUFFU LUCSI KASAS"),
+        salida("KONBA2F", ["AD 2-GCTS SID 2", "SID RNAV RWY 25"], "TFS TS951 TS952 TS518 FUFFU LUCSI KASAS KONBA"),
+        salida("KORAL1F", ["AD 2-GCTS SID 2", "SID RNAV RWY 25"], "TFS TS951 TS952 TS518 PELIN GDV KORAL"),
+        salida("MOROD1F", ["AD 2-GCTS SID 2", "SID RNAV RWY 25"], "TFS TS901 MOROD"),
+        salida("ODEGI1F", ["AD 2-GCTS SID 2", "SID RNAV RWY 25"], "TFS TS953 VIZON ODEGI"),
+        salida("PELIN1F", ["AD 2-GCTS SID 2", "SID RNAV RWY 25"], "TFS TS951 TS952 TS518 PELIN"),
+        salida("RASEP1F", ["AD 2-GCTS SID 2", "SID RNAV RWY 25"], "TFS TS951 TS952 TS518 PELIN GDV RASEP"),
+        salida("REMGI1F", ["AD 2-GCTS SID 2", "SID RNAV RWY 25"], "TFS TS953 VIZON REMGI"),
+        salida("VASTO1F", ["AD 2-GCTS SID 2", "SID RNAV RWY 25"], "TFS TS951 TS952 TS518 PELIN GDV SARAY VASTO"),
       ],
     },
   },
   GCXO: {
     fuente: FUENTE,
     aproximaciones: {
-      "12": aproximacion("AD 2-GCXO IAC 1 · RNP Z RWY 12 (LPV ONLY)", [
+      "12": aproximacion(["AD 2-GCXO IAC 1", "RNP Z RWY 12 (LPV ONLY)"], [
         "BASUX:iaf:6000 XO610 XO11W:if XO06W:faf:4000",
         "TFN:iaf:7000 XO600:ruta:5500 YOSMA XO610 XO11W:if XO06W:faf:4000",
       ]),
-      "30": aproximacion("AD 2-GCXO IAC 6 · RNP Z RWY 30 (LPV ONLY)", [
+      "30": aproximacion(["AD 2-GCXO IAC 6", "RNP Z RWY 30 (LPV ONLY)"], [
         "BASUX:iaf:8000 XO705:ruta:8000 LRO XO710 XO715:ruta:6000 XO720 XO725 BUNIX:if:5000 XO69E:faf:4300",
         "CANDE:iaf:7000 XO725 BUNIX:if:5000 XO69E:faf:4300",
         "TFN:iaf:7000 XO700 BUNIX:if:5000 XO69E:faf:4300",
@@ -690,33 +690,33 @@ export const CANARIAS: Readonly<Record<string, Procedimientos>> = {
     },
     salidas: {
       "12": [
-        salida("YEQAY1C", "AD 2-GCXO SID 1 · SID RNAV RWY 12", "XO400 XO401 TESEL YEQAY"),
-        salida("ARACO4K", "AD 2-GCXO SID 2 · SID RWY 12 (convencional)", "TFN TESEL ARACO", XO12_AL_OESTE),
-        salida("BIMBO7K", "AD 2-GCXO SID 2 · SID RWY 12 (convencional)", "KASAS BIMBO", XO12_AL_NORTE),
-        salida("GDV4K", "AD 2-GCXO SID 2 · SID RWY 12 (convencional)", "GDV"),
-        salida("HIE6K", "AD 2-GCXO SID 2 · SID RWY 12 (convencional)", "TFN TESEL MOROD HIE", XO12_AL_OESTE),
-        salida("KONBA6K", "AD 2-GCXO SID 2 · SID RWY 12 (convencional)", "KASAS KONBA", XO12_AL_NORTE),
-        salida("KORAL8K", "AD 2-GCXO SID 2 · SID RWY 12 (convencional)", "LARYS LZR KORAL", XO12_AL_NORTE),
-        salida("LALTO1K", "AD 2-GCXO SID 2 · SID RWY 12 (convencional)", "GDV XIBUS LALTO"),
-        salida("LARYS2K", "AD 2-GCXO SID 2 · SID RWY 12 (convencional)", "LARYS", XO12_AL_NORTE),
-        salida("SAMAR7K", "AD 2-GCXO SID 2 · SID RWY 12 (convencional)", "KASAS SAMAR", XO12_AL_NORTE),
-        salida("SARAY2K", "AD 2-GCXO SID 2 · SID RWY 12 (convencional)", "LARYS SARAY", XO12_AL_NORTE),
-        salida("VASTO6K", "AD 2-GCXO SID 2 · SID RWY 12 (convencional)", "LARYS SARAY VASTO", XO12_AL_NORTE),
+        salida("YEQAY1C", ["AD 2-GCXO SID 1", "SID RNAV RWY 12"], "XO400 XO401 TESEL YEQAY"),
+        salida("ARACO4K", ["AD 2-GCXO SID 2", "SID RWY 12 (convencional)"], "TFN TESEL ARACO", XO12_AL_OESTE),
+        salida("BIMBO7K", ["AD 2-GCXO SID 2", "SID RWY 12 (convencional)"], "KASAS BIMBO", XO12_AL_NORTE),
+        salida("GDV4K", ["AD 2-GCXO SID 2", "SID RWY 12 (convencional)"], "GDV"),
+        salida("HIE6K", ["AD 2-GCXO SID 2", "SID RWY 12 (convencional)"], "TFN TESEL MOROD HIE", XO12_AL_OESTE),
+        salida("KONBA6K", ["AD 2-GCXO SID 2", "SID RWY 12 (convencional)"], "KASAS KONBA", XO12_AL_NORTE),
+        salida("KORAL8K", ["AD 2-GCXO SID 2", "SID RWY 12 (convencional)"], "LARYS LZR KORAL", XO12_AL_NORTE),
+        salida("LALTO1K", ["AD 2-GCXO SID 2", "SID RWY 12 (convencional)"], "GDV XIBUS LALTO"),
+        salida("LARYS2K", ["AD 2-GCXO SID 2", "SID RWY 12 (convencional)"], "LARYS", XO12_AL_NORTE),
+        salida("SAMAR7K", ["AD 2-GCXO SID 2", "SID RWY 12 (convencional)"], "KASAS SAMAR", XO12_AL_NORTE),
+        salida("SARAY2K", ["AD 2-GCXO SID 2", "SID RWY 12 (convencional)"], "LARYS SARAY", XO12_AL_NORTE),
+        salida("VASTO6K", ["AD 2-GCXO SID 2", "SID RWY 12 (convencional)"], "LARYS SARAY VASTO", XO12_AL_NORTE),
       ],
       "30": [
-        salida("HIE1Z", "AD 2-GCXO SID 3 · SID RNAV RWY 30", "XO500 TESEL MOROD HIE"),
-        salida("YEQAY1J", "AD 2-GCXO SID 3 · SID RNAV RWY 30", "XO500 TESEL YEQAY"),
-        salida("ARACO2J", "AD 2-GCXO SID 4 · SID RWY 30 (convencional)", "TESEL ARACO", XO30),
-        salida("BIMBO6J", "AD 2-GCXO SID 4 · SID RWY 30 (convencional)", "TFN KASAS BIMBO", XO30_AL_VOR),
-        salida("GDV4J", "AD 2-GCXO SID 4 · SID RWY 30 (convencional)", "TFN ARTEM GDV", XO30_AL_VOR),
-        salida("HIE4J", "AD 2-GCXO SID 4 · SID RWY 30 (convencional)", "TESEL MOROD HIE", XO30),
-        salida("KONBA5J", "AD 2-GCXO SID 4 · SID RWY 30 (convencional)", "TFN KASAS KONBA", XO30_AL_VOR),
-        salida("KORAL7J", "AD 2-GCXO SID 4 · SID RWY 30 (convencional)", "TFN LARYS LZR KORAL", XO30_AL_VOR),
-        salida("LALTO1J", "AD 2-GCXO SID 4 · SID RWY 30 (convencional)", "TFN ARTEM GDV XIBUS LALTO", XO30_AL_VOR),
-        salida("LARYS2J", "AD 2-GCXO SID 4 · SID RWY 30 (convencional)", "TFN LARYS", XO30_AL_VOR),
-        salida("SAMAR6J", "AD 2-GCXO SID 4 · SID RWY 30 (convencional)", "TFN KASAS SAMAR", XO30_AL_VOR),
-        salida("SARAY2J", "AD 2-GCXO SID 4 · SID RWY 30 (convencional)", "TFN LARYS SARAY", XO30_AL_VOR),
-        salida("VASTO5J", "AD 2-GCXO SID 4 · SID RWY 30 (convencional)", "TFN LARYS SARAY VASTO", XO30_AL_VOR),
+        salida("HIE1Z", ["AD 2-GCXO SID 3", "SID RNAV RWY 30"], "XO500 TESEL MOROD HIE"),
+        salida("YEQAY1J", ["AD 2-GCXO SID 3", "SID RNAV RWY 30"], "XO500 TESEL YEQAY"),
+        salida("ARACO2J", ["AD 2-GCXO SID 4", "SID RWY 30 (convencional)"], "TESEL ARACO", XO30),
+        salida("BIMBO6J", ["AD 2-GCXO SID 4", "SID RWY 30 (convencional)"], "TFN KASAS BIMBO", XO30_AL_VOR),
+        salida("GDV4J", ["AD 2-GCXO SID 4", "SID RWY 30 (convencional)"], "TFN ARTEM GDV", XO30_AL_VOR),
+        salida("HIE4J", ["AD 2-GCXO SID 4", "SID RWY 30 (convencional)"], "TESEL MOROD HIE", XO30),
+        salida("KONBA5J", ["AD 2-GCXO SID 4", "SID RWY 30 (convencional)"], "TFN KASAS KONBA", XO30_AL_VOR),
+        salida("KORAL7J", ["AD 2-GCXO SID 4", "SID RWY 30 (convencional)"], "TFN LARYS LZR KORAL", XO30_AL_VOR),
+        salida("LALTO1J", ["AD 2-GCXO SID 4", "SID RWY 30 (convencional)"], "TFN ARTEM GDV XIBUS LALTO", XO30_AL_VOR),
+        salida("LARYS2J", ["AD 2-GCXO SID 4", "SID RWY 30 (convencional)"], "TFN LARYS", XO30_AL_VOR),
+        salida("SAMAR6J", ["AD 2-GCXO SID 4", "SID RWY 30 (convencional)"], "TFN KASAS SAMAR", XO30_AL_VOR),
+        salida("SARAY2J", ["AD 2-GCXO SID 4", "SID RWY 30 (convencional)"], "TFN LARYS SARAY", XO30_AL_VOR),
+        salida("VASTO5J", ["AD 2-GCXO SID 4", "SID RWY 30 (convencional)"], "TFN LARYS SARAY VASTO", XO30_AL_VOR),
       ],
     },
   },

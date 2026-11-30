@@ -60,10 +60,19 @@ export function cabecerasConCarta(e: Scenario): string[] {
 /** Cómo se escribe el rótulo de un punto en el perfil: el punto de frustrada es «MAPt», como en la carta. */
 const rotuloEscrito = (p: PuntoDelPerfil): string => (p.rotulo === "MAPT" ? "MAPt" : (p.rotulo ?? ""));
 
-/** El nombre del procedimiento, sin la página: «RNP Z RWY 12 (LPV ONLY)». */
-function nombreDelProcedimiento(c: CartaDeAproximacion): string {
-  const partes = c.carta.split(" · ");
-  return partes.slice(1).join(" · ") || c.carta;
+/**
+ * **Datos sueltos, cada uno en su elemento**: «AIP España, ENAIRE», «AD
+ * 2-GCFV IAC 8.1 a 8.3», «09-JUL-26». El hueco entre ellos lo pone la hoja
+ * (`.piezas`), y al partirse el renglón cada dato baja entero, sin dejar un
+ * separador colgando. Iban unidos con puntos medios, que es una de las
+ * huellas de hecho con IA de la norma común. El espacio de en medio no se ve
+ * en la caja flexible y el lector de pantalla lo oye.
+ */
+export function piezasEnHtml(piezas: readonly string[], clase = ""): string {
+  return `<span class="piezas${clase ? ` ${clase}` : ""}">${piezas
+    .filter((p) => p !== "")
+    .map((p) => `<span>${p}</span>`)
+    .join(" ")}</span>`;
 }
 
 /**
@@ -391,7 +400,7 @@ function pagina(e: Scenario, cabecera: string, c: CartaDeAproximacion, i: number
         `<label class="iac__pestana${j === i ? " iac__pestana--esta" : ""}" for="${llave}-${j}">RWY ${cab}</label>`,
     )
     .join("");
-  const frustrada = `<div class="iac__frustrada" ${atributosDe("frustrada", `MISSED APCH ${c.frustrada.pies}`)}><b><svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M2 15 Q2 5 13 5 M9 1.5 L13 5 L9 8.5" /></svg>${c.frustrada.pies}${c.frustrada.maximaPies ? ` · MAX ${c.frustrada.maximaPies}` : ""}</b><p>${c.frustrada.texto}</p></div>`;
+  const frustrada = `<div class="iac__frustrada" ${atributosDe("frustrada", `MISSED APCH ${c.frustrada.pies}`)}><b><svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M2 15 Q2 5 13 5 M9 1.5 L13 5 L9 8.5" /></svg>${piezasEnHtml([String(c.frustrada.pies), c.frustrada.maximaPies ? `MAX ${c.frustrada.maximaPies}` : ""])}</b><p>${c.frustrada.texto}</p></div>`;
   const msa = `<div class="iac__msa" ${atributosDe(c.msa.tipo === "TAA" ? "taa" : "msa", `${c.msa.tipo} ${c.msa.radioMillas} NM ${c.msa.centro}`)}>${msaEnSvg(c.msa)}${c.msa.nota ? `<p>${c.msa.nota}</p>` : ""}</div>`;
   return `
     <div class="iac iac--${i}" data-cabecera="${cabecera}">
@@ -399,7 +408,7 @@ function pagina(e: Scenario, cabecera: string, c: CartaDeAproximacion, i: number
         <label class="iac__volver" for="${llave}-no">
           <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 5 L8 12 L15 19" /></svg>
         </label>
-        <b class="iac__titulo">${oaci} · ${nombreDelProcedimiento(c)}</b>
+        <b class="iac__titulo">${piezasEnHtml([oaci, c.carta[1]])}</b>
         <span class="iac__pestanas">${pestanas}</span>
       </div>
       <div class="iac__cuerpo">
@@ -413,7 +422,7 @@ function pagina(e: Scenario, cabecera: string, c: CartaDeAproximacion, i: number
           ${frustrada}
         </div>
         <div class="iac__pie">
-          <small>${c.altitudDeTransicion !== null ? `TA ${c.altitudDeTransicion} · ` : ""}${c.carta} · ${c.fuente}</small>
+          <small>${piezasEnHtml([c.altitudDeTransicion !== null ? `TA ${c.altitudDeTransicion}` : "", ...c.carta, ...c.fuente])}</small>
           <small class="iac__descargo">${t("carta.descargo")}</small>
         </div>
       </div>

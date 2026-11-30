@@ -2195,7 +2195,7 @@ try {
       av.mensajes.length === 0 &&
         !r.todoCantado.some((k) => /^motor parado→/.test(k)) &&
         (NO_AGUANTA
-          ? (ej?.mensajes ?? []).some((m) => /THR LEVER . · IDLE/.test(m)) && !(ej?.mensajes ?? []).some((m) => /FAIL/.test(m))
+          ? (ej?.mensajes ?? []).some((m) => /THR LEVER . IDLE/.test(m)) && !(ej?.mensajes ?? []).some((m) => /FAIL/.test(m))
           : (ej?.mensajes ?? []).length === 0),
       `mientras iba: ${av.mensajes.join(" / ") || "ninguno"} · al final: ${(ej?.mensajes ?? []).join(" / ") || "ninguno"}`,
     );

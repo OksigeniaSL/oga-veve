@@ -65,10 +65,18 @@ export interface Publicado {
   readonly minimaPies: number | null;
 }
 
+/**
+ * **Una carta del AIP: su página y su título**, «AD 2-GCFV IAC 8» y «RNP RWY
+ * 01». Por separado, como los separa el índice del AIP en dos columnas y como
+ * se pintan, cada uno en su elemento. Iban en una cadena unidos con un punto
+ * medio, que es una de las huellas de hecho con IA de la norma común.
+ */
+export type CartaPublicada = readonly [pagina: string, titulo: string];
+
 /** Una aproximación publicada a una cabecera. */
 export interface Aproximacion {
-  /** El nombre de su carta, que es por donde se comprueba. */
-  readonly carta: string;
+  /** Su carta, que es por donde se comprueba. */
+  readonly carta: CartaPublicada;
   /**
    * Sus ramas: cada una empieza en su punto de inicio y acaba en el de final.
    * El umbral no va: lo pone el aeródromo del juego, que es donde se toca.
@@ -145,7 +153,7 @@ export interface Arranque {
 /** Una salida publicada: su nombre, su carta, sus puntos y cómo empieza. */
 export interface Salida {
   readonly nombre: string;
-  readonly carta: string;
+  readonly carta: CartaPublicada;
   readonly fijos: readonly Publicado[];
   /** Ver `Arranque`. Sin él, lo de una salida sin carta. */
   readonly arranque?: Arranque;
