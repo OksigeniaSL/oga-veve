@@ -1799,3 +1799,32 @@ salió sin lanzarse; no se insistió. El código del juego de esta rama es el de
   recogida desde trece metros con un morro que tarda. Es la corrección por racha cerca del suelo, que no entraba aquí.
 - Lo que dejó H120 sigue: la recogida del piloto del banco con un morro lento, y con ella las inercias de su clase en el
   JAZ 90; el automático con las inercias y la masa de la ficha.
+
+## Enmienda H123 (30-11-2026): la prueba de los treinta pies, con el mismo aire
+
+H121 midió que la prueba «el 787 y el 747 empiezan a recoger a treinta pies y tocan menos duro, sin pasarse más de la
+zona» veía el reparto de las rachas y no la recogida: `Rafagas` reparte la racha por el camino recorrido, y dos finales
+con la misma semilla y otro lazo se encuentran otro aire. Ahora la prueba vuela primero la recogida de antes (`deH111`)
+grabando la racha de cada final (`elAireDe`, sobre `grabarRachas`), y las dos recogidas que compara vuelan **en ese
+aire** (`enElAire`). Lo mismo la de «el JAZ 120… deja de flotar», cuyas dos parejas comparan en el aire de la primera.
+**Los umbrales no se han tocado.**
+
+### Lo medido
+
+Con el automático del juego (el de 3461eb64), cien finales por caso:
+
+- cada recogida en su aire, como antes: duras de 62 a 29, largas de 101 a 88, la peor de 4,75 a 2,99 m/s;
+- con el mismo aire: duras de 62 a 32, largas de 101 a 85, la peor de 4,75 a 2,99, el ala a 3,51° del avisador. Pasa.
+
+Con el amortiguador de H120 (2b44a4d3), el mismo aire, la referencia volada con el automático de antes: duras de 41 a
+27, largas de 80 a 74, la peor de 5,56 a 2,75. **No pasa**: 27 duras son más del 60 % de 41, y las largas del 747 en La
+Palma (22 a 23) y en Los Rodeos (7 a 9) suben. No es que la recogida de ahora empeore: es que el amortiguador mejora
+también la recogida de antes (62 a 41 duras), y la prueba mide la ventaja de una sobre otra con un margen fijado con el
+lazo de antes. Así que, como estaba dicho, **el amortiguador de H120 no vuelve en esta tanda**. Volverá cuando se
+decida qué tiene que medir la prueba con un automático mejor: si la ventaja de la recogida del manual sobre la de antes,
+o que la del manual no vaya a peor con el lazo nuevo.
+
+### Pruebas
+
+En la rama de la tanda 37, con el automático de siempre: `recogida-del-banco`, `recogida-del-reactor`, `el-mismo-aire`,
+`la-puerta-del-reactor` y `la-toma-que-se-deja-volando`, 49 de 49.
