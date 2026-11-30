@@ -21,7 +21,7 @@ import { aireDelParte, airDensity, SEA_LEVEL_DENSITY } from "./atmosphere";
 import { CoefficientFlightModel } from "./fdm";
 import { GAS_DE_SUBIDA, gasDeSubida, llevaGasesAutomaticos } from "./gases-automaticos";
 import { neutralControls } from "./model";
-import { autoridadDelTimon, mandosPara, memoriaNueva } from "./piloto-automatico";
+import { amortiguaElMorro, autoridadDelTimon, mandosPara, memoriaNueva } from "./piloto-automatico";
 import { TAGUATO } from "./tiers";
 import { minimaDelAutomatico, perdidaCon } from "./velocidades-de-despegue";
 import { pitchAngleOf } from "../ui/actitud";
@@ -90,6 +90,7 @@ function enganchar(id: string, nudos: number, timonDeMas: number | null = null, 
     verdadera: s.airspeed,
     ritmoDeCabeceo: s.pitchRate,
     autoridadDelTimon: autoridadDelTimon(a, airDensity(s.position.y, AIRE), s.airspeed),
+    amortiguaElMorro: amortiguaElMorro(a, airDensity(s.position.y, AIRE), s.airspeed),
     ...(timon !== undefined ? { timon } : {}),
   });
   // La subida de antes: a 3 m/s, con el gas que sostiene la velocidad de partida.
