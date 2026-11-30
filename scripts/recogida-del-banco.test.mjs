@@ -54,7 +54,7 @@ const CAMPOS = {
 };
 const FINALES = 100;
 
-function vuela(texto, avion, donde, { tomaLarga = false, finales = FINALES, enElAire } = {}) {
+function vuela(texto, avion, donde, { tomaLarga = false, finales = FINALES, enElAire, automaticoDeAntes } = {}) {
   return mesa(
     {
       ...CAMPOS[donde],
@@ -62,6 +62,7 @@ function vuela(texto, avion, donde, { tomaLarga = false, finales = FINALES, enEl
       recogida: laRecogidaDelBanco(texto, { tomaLarga }),
       mano: laManoDelBanco(texto, avion),
       ...(enElAire ? { enElAire } : {}),
+      ...(automaticoDeAntes ? { automaticoDeAntes } : {}),
     },
     finales,
   );
@@ -225,7 +226,51 @@ describe("la recogida de los reactores grandes, a la altura de su manual (H113)"
     expect(deH111).not.toBe(banco);
   });
 
+  /*
+   * **La ley de recogida y el automático, cada uno en su prueba** (H124). La de
+   * los treinta pies comparaba la recogida del manual con la de antes con el
+   * automático que tuviera el juego, y pedía a la del manual un 40 % de ventaja
+   * en duras: con un automático mejor mejoran las dos recogidas, y la ventaja
+   * medida con el lazo de antes ya no se cumplía aunque la del manual tocara más
+   * suave que nunca (H123). Una prueba mide una cosa: la primera, la ley, con
+   * todo lo demás quieto —el automático con el que se afinó, puesto a
+   * propósito—; la segunda, el automático, con la recogida que vuela el juego.
+   *
+   * Las tres vuelan **el mismo aire**: el de lo de antes entero —la recogida de
+   * antes y el automático de antes—, grabado final a final (H123; ver
+   * `elAireDe`). Cada una en su aire, lo que se medía era también el reparto de
+   * las rachas: con el lazo de antes y su amortiguador movido un cuarto de
+   * punto, el 787 en La Palma pasaba de 30 a 31 largas (H121).
+   */
+  const DE_ANTES = { automaticoDeAntes: true };
+  const casos = new Map();
+  function elCaso(avion, donde) {
+    const cual = `${avion} en ${donde}`;
+    if (!casos.has(cual)) {
+      const enElAire = elAireDe(
+        { ...CAMPOS[donde], avion, recogida: laRecogidaDelBanco(deH111), mano: laManoDelBanco(deH111, avion), ...DE_ANTES },
+        FINALES,
+      );
+      const ya = {};
+      casos.set(cual, {
+        cual,
+        // La recogida de antes, con el automático de antes.
+        leyDeAntes: () => (ya.a ??= vuela(deH111, avion, donde, { enElAire, ...DE_ANTES })),
+        // La del manual, con el automático de antes.
+        leyDeAhora: () => (ya.b ??= vuela(banco, avion, donde, { enElAire, ...DE_ANTES })),
+        // La del manual, con el automático del juego.
+        conElDelJuego: () => (ya.c ??= vuela(banco, avion, donde, { enElAire })),
+      });
+    }
+    return casos.get(cual);
+  }
+  const todos = () => ["jaz-110", "jaz-120"].flatMap((avion) => Object.keys(CAMPOS).map((donde) => elCaso(avion, donde)));
+
   it("el 787 y el 747 empiezan a recoger a treinta pies y tocan menos duro, sin pasarse más de la zona", () => {
+    /*
+     * **La ley**, con el automático con el que se afinó (H113): el de antes del
+     * amortiguador de H120 (`automaticoDeAntes`), en las dos recogidas.
+     */
     let durasAntes = 0;
     let durasAhora = 0;
     let largasAntes = 0;
@@ -233,47 +278,81 @@ describe("la recogida de los reactores grandes, a la altura de su manual (H113)"
     let peorAntes = 0;
     let peorAhora = 0;
     let alAviso = -Infinity;
-    for (const avion of ["jaz-110", "jaz-120"])
-      for (const donde of Object.keys(CAMPOS)) {
-        /*
-         * **Las dos, con el mismo aire** (H123): el de lo de antes entero —la
-         * recogida de antes—, grabado final a final, y las dos recogidas
-         * volándolo. Cada una en su aire, lo que se medía era también el
-         * reparto de las rachas: con el lazo de antes y su amortiguador movido
-         * un cuarto de punto, el 787 en La Palma pasaba de 30 a 31 largas y la
-         * prueba no pasaba (H121). Ver `elAireDe`.
-         */
-        const enElAire = elAireDe(
-          { ...CAMPOS[donde], avion, recogida: laRecogidaDelBanco(deH111), mano: laManoDelBanco(deH111, avion) },
-          FINALES,
-        );
-        const antes = vuela(deH111, avion, donde, { enElAire });
-        const ahora = vuela(banco, avion, donde, { enElAire });
-        const cual = `${avion} en ${donde}`;
-        // Recogía a 12,7–13,3 m de mediana, 42–44 ft; ahora, a 9,1–9,7, los treinta pies.
-        expect(desde(antes), cual).toBeGreaterThan(12);
-        expect(desde(ahora), cual).toBeLessThan(10);
-        // Y en ninguno a peor: ni más duras ni más largas.
-        expect(ahora.duras, cual).toBeLessThanOrEqual(antes.duras);
-        expect(ahora.largas, cual).toBeLessThanOrEqual(antes.largas);
-        durasAntes += antes.duras;
-        durasAhora += ahora.duras;
-        largasAntes += antes.largas;
-        largasAhora += ahora.largas;
-        peorAntes = Math.max(peorAntes, antes.laMasDura);
-        peorAhora = Math.max(peorAhora, ahora.laMasDura);
-        alAviso = Math.max(alAviso, ahora.alAviso);
-      }
+    for (const c of todos()) {
+      const antes = c.leyDeAntes();
+      const ahora = c.leyDeAhora();
+      // Recogía a 12,7–13,3 m de mediana, 42–44 ft; ahora, a 9,1–9,7, los treinta pies.
+      expect(desde(antes), c.cual).toBeGreaterThan(12);
+      expect(desde(ahora), c.cual).toBeLessThan(10);
+      // Y en ninguno a peor: ni más duras ni más largas.
+      expect(ahora.duras, c.cual).toBeLessThanOrEqual(antes.duras);
+      expect(ahora.largas, c.cual).toBeLessThanOrEqual(antes.largas);
+      durasAntes += antes.duras;
+      durasAhora += ahora.duras;
+      largasAntes += antes.largas;
+      largasAhora += ahora.largas;
+      peorAntes = Math.max(peorAntes, antes.laMasDura);
+      peorAhora = Math.max(peorAhora, ahora.laMasDura);
+      alAviso = Math.max(alAviso, ahora.alAviso);
+    }
     /*
-     * Medido, cien finales de cada caso: las duras, de 62 a 29; las largas, de
-     * 101 a 88; la peor, de 4,75 a 2,99 m/s. Y el ala, como poco a 3,5° del
-     * avisador.
+     * Medido, cien finales de cada caso y el mismo aire: las duras, de 62 a 32;
+     * las largas, de 101 a 85; la peor, de 4,75 a 2,99 m/s. Y el ala, como poco
+     * a 3,5° del avisador.
      */
     expect(durasAhora).toBeLessThanOrEqual(durasAntes * 0.6);
     expect(largasAhora).toBeLessThan(largasAntes);
     expect(peorAntes).toBeGreaterThan(4.5);
     expect(peorAhora).toBeLessThan(3.2);
     expect(alAviso).toBeLessThan((-2 * Math.PI) / 180);
+  });
+
+  /*
+   * **Lo que varía la resta cuando nada va a peor** (H126). La segunda prueba
+   * cuenta, en cien finales, las duras, las largas y la peor con un automático
+   * menos las del otro. Con el mismo aire, el lazo del juego mueve casi todas
+   * las finales unas décimas arriba o abajo, y la cuenta cambia con las que
+   * estaban en el borde: de un bloque de cien semillas a otro esa resta va y
+   * viene aunque de media no vaya a peor. El margen de cada casilla es lo que
+   * va y viene: **dos desviaciones típicas de la resta en cien semillas**,
+   * medidas con cuatro mil finales de cada caso —las de la prueba y tres mil
+   * novecientas más, volando lo mismo que aquí— en bloques de cien semillas
+   * sorteadas, y escritas redondeadas hacia abajo. En el 747 salen de cuatro
+   * a cinco duras —el amortiguador le mueve las cien finales, y tiene muchas
+   * cerca de los 2 m/s—; en el 787, una. Volando otros cien en vez de la 1 a
+   * la 100, con estos márgenes pasaría entera en 32 de los cuarenta bloques de
+   * la mesa, y con el de H124, en 5: son dieciocho casillas con dos
+   * desviaciones cada una (ADR 0019, H126).
+   *
+   * Lo que medía H124 —el amortiguador movido un cuarto de punto, que con el
+   * mismo aire no mueve casi ninguna final— era el margen de una medida en la
+   * que no cambia nada: cero duras, una larga y una centésima. Subiendo las
+   * finales no se encuentra con éste: el cuarto de punto sigue sin mover
+   * finales, y lo que va y viene la resta de un lazo que las mueve todas crece
+   * en número con la raíz de las finales.
+   *
+   * Medido con el amortiguador de H120. Un lazo que mueva las finales más que
+   * éste tiene que volver a medirlo.
+   */
+  const MARGEN = {
+    "jaz-110 en La Palma": { duras: 1.2, largas: 3.1, peor: 0.08 },
+    "jaz-110 en Gran Canaria": { duras: 1.0, largas: 1.3, peor: 0.13 },
+    "jaz-110 en Los Rodeos": { duras: 1.1, largas: 1.9, peor: 0.22 },
+    "jaz-120 en La Palma": { duras: 4.5, largas: 7.6, peor: 0.6 },
+    "jaz-120 en Gran Canaria": { duras: 4.6, largas: 4.4, peor: 0.75 },
+    "jaz-120 en Los Rodeos": { duras: 5.4, largas: 6.6, peor: 0.79 },
+  };
+
+  it("y el automático del juego no deja peor la recogida que vuela, con el mismo aire", () => {
+    for (const c of todos()) {
+      const antes = c.leyDeAhora();
+      const ahora = c.conElDelJuego();
+      const margen = MARGEN[c.cual];
+      expect(margen, c.cual).toBeDefined();
+      expect(ahora.duras, c.cual).toBeLessThanOrEqual(antes.duras + margen.duras);
+      expect(ahora.largas, c.cual).toBeLessThanOrEqual(antes.largas + margen.largas);
+      expect(ahora.laMasDura, c.cual).toBeLessThanOrEqual(antes.laMasDura + margen.peor);
+    }
   });
 
   it("y el JAZ 90 recoge como recogía", () => {
