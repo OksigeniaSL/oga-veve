@@ -310,7 +310,7 @@ export const EN: Dictionary = {
   "hud.engineOn": "Engine running",
   "credits.title": "Credits",
   "credits.madeBy": "Published under the Granja Óga brand.",
-  "credits.firma": "Óga Veve · an Oksigenia product",
+  "credits.firma": "Óga Veve, an Oksigenia product",
   "credits.sello": "Check this site's security",
   "credits.redes": "Oksigenia on social media",
   "credits.red": "Oksigenia on {red}",

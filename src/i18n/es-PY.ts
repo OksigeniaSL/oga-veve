@@ -369,8 +369,12 @@ export const ES_PY = {
    * (`ui/pie-de-oksigenia.ts`); aquí arriba queda la marca con la que sale.
    */
   "credits.madeBy": "Se publica bajo la marca Granja Óga.",
-  // La firma común de los productos de Oksigenia, con su forma de la norma.
-  "credits.firma": "Óga Veve · un producto de Oksigenia",
+  /*
+   * La firma común de los productos de Oksigenia, con su forma de la norma:
+   * una coma y no un punto medio, que «A · B» es huella de hecho con IA (hq,
+   * `shared/sitios-publicos.md`, cambiado el 29-11-2026).
+   */
+  "credits.firma": "Óga Veve, un producto de Oksigenia",
   "credits.sello": "Comprobá la seguridad de esta web",
   "credits.redes": "Oksigenia en las redes",
   "credits.red": "Oksigenia en {red}",

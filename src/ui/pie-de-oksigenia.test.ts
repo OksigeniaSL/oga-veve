@@ -37,7 +37,8 @@ describe("el pie de Oksigenia", () => {
   it("firma, da el correo y lleva al sello, con voseo", () => {
     const html = pieDeOksigenia();
     expect(html).toContain(`href="${OKSIGENIA}"`);
-    expect(html).toContain("Óga Veve · un producto de Oksigenia");
+    expect(html).toContain("Óga Veve, un producto de Oksigenia");
+    expect(html).not.toContain("·");
     expect(html).toContain(`href="mailto:${CORREO}"`);
     expect(html).toContain(`href="${SELLO}"`);
     expect(html).toContain("Comprobá la seguridad de esta web");
@@ -78,7 +79,8 @@ describe("el pie de Oksigenia", () => {
     vi.stubGlobal("document", { documentElement: {} });
     setLocale("en");
     const html = pieDeOksigenia();
-    expect(html).toContain("Óga Veve · an Oksigenia product");
+    expect(html).toContain("Óga Veve, an Oksigenia product");
+    expect(html).not.toContain("·");
     expect(html).toContain("Check this site's security");
     expect(html).toContain('aria-label="Oksigenia on GitHub"');
   });

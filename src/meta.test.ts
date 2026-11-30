@@ -174,7 +174,7 @@ describe("el pie de Oksigenia sin JavaScript", () => {
   const sinJs = /<noscript>([\s\S]*?)<\/noscript>/.exec(html)?.[1] ?? "";
 
   it("firma, da el correo y lleva al sello de su dominio", () => {
-    expect(sinJs).toContain("Óga Veve · un producto de Oksigenia");
+    expect(sinJs).toContain("Óga Veve, un producto de Oksigenia");
     expect(sinJs).toContain(`href="${OKSIGENIA}"`);
     expect(sinJs).toContain(`href="mailto:${CORREO}"`);
     // El sello es el del dominio donde vive el juego, no uno puesto a mano.
@@ -189,6 +189,23 @@ describe("el pie de Oksigenia sin JavaScript", () => {
   it("y conserva la marca con la que sale y el código abierto", () => {
     expect(sinJs).toContain('href="https://granjaoga.com/"');
     expect(sinJs).toContain('href="https://github.com/OksigeniaSL/oga-veve"');
+  });
+
+  /*
+   * **Sin puntos medios entre los datos** (hq, `shared/sitios-publicos.md`):
+   * «A · B · C» es huella de hecho con IA. Cada dato va en su elemento y el
+   * hueco lo pone el `gap` de la caja, que además no deja un punto colgando
+   * al final del renglón cuando la línea se parte.
+   */
+  it("y separa los datos con la caja, no con puntos medios", () => {
+    const pie = /<footer[\s\S]*?<\/footer>/.exec(sinJs)?.[0] ?? "";
+    expect(pie).not.toBe("");
+    expect(pie).not.toContain("·");
+    for (const linea of pie.match(/<p\s[^>]*>/g) ?? []) {
+      expect(linea).toMatch(/display:\s*flex/);
+      expect(linea).toMatch(/flex-wrap:\s*wrap/);
+      expect(linea).toMatch(/gap:/);
+    }
   });
 
   it("y las redes, las mismas que los créditos, en el mismo orden y con su nombre", () => {
