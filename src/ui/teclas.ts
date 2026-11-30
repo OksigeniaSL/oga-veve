@@ -581,14 +581,18 @@ export class KeyScreen {
         // Sin repetidos: las dos mayúsculas o los dos controles se ven como
         // una sola tecla, que es como los ve quien está mirando el teclado.
         .filter((nombre, i, todas) => todas.indexOf(nombre) === i)
-        .join(" · ");
+        // Cada tecla en su elemento, y el hueco lo pone la hoja: unidas con
+        // puntos medios eran una huella de hecho con IA. El espacio de en
+        // medio no se ve en la caja flexible y el lector de pantalla lo oye.
+        .map((nombre) => `<span>${nombre}</span>`)
+        .join(" ");
       return `
         <tr>
           <th scope="row">${t(this.nombreDe(accion))}</th>
           <td>
             <button class="teclas__tecla${esperando ? " teclas__tecla--esperando" : ""}"
                     type="button" data-accion="${accion}">
-              ${esperando ? t("teclas.pulsa") : teclas}
+              ${esperando ? t("teclas.pulsa") : `<span class="teclas__varias">${teclas}</span>`}
             </button>
           </td>
         </tr>

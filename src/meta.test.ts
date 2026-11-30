@@ -142,7 +142,7 @@ describe("lo que necesita un buscador", () => {
 
   it("y un título y una descripción que dicen las dos regiones", () => {
     expect(/<title>([^<]+)<\/title>/.exec(html)?.[1]).toBe(
-      "Óga Veve — Volá sobre Paraguay y Canarias",
+      "Óga Veve: volá sobre Paraguay y Canarias",
     );
     const descripcion = /name="description"\s+content="([^"]+)"/.exec(html)?.[1] ?? "";
     expect(descripcion).toContain("Paraguay y de Canarias");

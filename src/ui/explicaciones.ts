@@ -261,7 +261,8 @@ export function comoSeEnsena(
     rotulo: canales.texto ? (e.rotulo ?? null) : null,
     palabra: canales.texto ? t(e.corta) : null,
     texto: canales.texto && !canales.corto ? textoEntero : null,
-    nombre: e.rotulo ? `${e.rotulo} · ${t(e.corta)}` : t(e.corta),
+    // Con coma: es lo que lee el lector de pantalla, y la coma es una pausa.
+    nombre: e.rotulo ? `${e.rotulo}, ${t(e.corta)}` : t(e.corta),
     voz: { clave: claveDeVoz, texto: textoEntero },
     suena: video === null && grabada(claveDeVoz),
     video,
