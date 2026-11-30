@@ -57,6 +57,11 @@ const palancaDeAntes = new Function(`${SIN_TAMANO}\nreturn palancaDelReactorEnLa
  * Una final del JAZ 120 sobre una pista llana a 24 m, con el viento de cara y
  * las rachas de la semilla, hasta tocar. Devuelve a cuántos metros del umbral
  * toca y a cuánto baja.
+ *
+ * Y con `aire`, la racha: `grabar`, una lista donde apuntar la de cada
+ * fotograma —y cinco segundos más tras tocar, para la que toque más tarde—, o
+ * `dadas`, la de otra final, para volar ésta con su mismo aire (H123; ver
+ * `elAireDe` en `mesa-de-la-recogida.mjs`).
  */
 function vuelaLaFinal(
   palancaDeLaRecogida,
@@ -66,6 +71,7 @@ function vuelaLaFinal(
   alPunto = false,
   conVref = undefined,
   gasDeAntes = false,
+  aire = {},
 ) {
   const a = aircraftById("jaz-120");
   const vref = conVref ?? a.approachSpeed;
@@ -118,7 +124,24 @@ function vuelaLaFinal(
       cuerda: a.chord,
       rumbo: Math.atan2(s.velocity.x, -s.velocity.z),
     });
-    m.ponerRacha(r.x, r.y, r.z, r.alabeo);
+    const sopla = aire.dadas ? (aire.dadas[i] ?? { x: 0, y: 0, z: 0, alabeo: 0 }) : r;
+    aire.grabar?.push({ x: sopla.x, y: sopla.y, z: sopla.z, alabeo: sopla.alabeo });
+    m.ponerRacha(sopla.x, sopla.y, sopla.z, sopla.alabeo);
+    if (s.onGround && aire.grabar)
+      for (let j = 0; j < 5 / DT; j++) {
+        const q = rafagas.paso(DT, {
+          sigma,
+          constancia: 0.6,
+          sobreElSuelo: tren + 1,
+          enTierra: false,
+          velocidad: s.airspeed,
+          densidad: airDensity(s.position.y),
+          envergadura: a.wingSpan,
+          cuerda: a.chord,
+          rumbo: Math.atan2(s.velocity.x, -s.velocity.z),
+        });
+        aire.grabar.push({ x: q.x, y: q.y, z: q.z, alabeo: q.alabeo });
+      }
     if (s.onGround) return { metros: along, caida };
     /*
      * **Y las alas, sostenidas**, como las sostiene el piloto del banco
@@ -150,7 +173,7 @@ function vuelaLaFinal(
           ritmoDeCabeceo: s.pitchRate,
           timon: i === 0 ? c.elevator : undefined,
           autoridadDelTimon: autoridadDelTimon(a, airDensity(s.position.y), s.airspeed),
-          subeElAire: r.y,
+          subeElAire: sopla.y,
         },
         { rumbo: null, altitud: pedida, ritmo: -porElSuelo * SENDA, velocidad: null },
         DT,
@@ -212,19 +235,38 @@ function vuelaLaFinal(
 }
 
 /** Cuántas de las finales de las semillas tocan pasados los 600 m, y cuántas a más de 2 m/s. */
-function mesa(palancaDeLaRecogida, semillas, alPunto = false, conVref = undefined, gasDeAntes = false) {
+function mesa(palancaDeLaRecogida, semillas, alPunto = false, conVref = undefined, gasDeAntes = false, enElAire = undefined) {
   let largas = 0;
   let duras = 0;
   let laMasLarga = 0;
   let laMasDura = 0;
   for (let k = 1; k <= semillas; k++) {
-    const r = vuelaLaFinal(palancaDeLaRecogida, k, 10.3, 1, alPunto, conVref, gasDeAntes);
+    const r = vuelaLaFinal(palancaDeLaRecogida, k, 10.3, 1, alPunto, conVref, gasDeAntes, {
+      ...(enElAire ? { dadas: enElAire[k - 1] } : {}),
+    });
     if (r.metros > 600) largas++;
     if (r.caida > 2) duras++;
     laMasLarga = Math.max(laMasLarga, r.metros);
     laMasDura = Math.max(laMasDura, r.caida);
   }
   return { largas, duras, laMasLarga, laMasDura };
+}
+
+/**
+ * **El aire de una referencia, semilla a semilla** (H123): cada final volada
+ * grabando su racha, para que las dos que se comparan la vuelen después con
+ * `mesa` y `enElAire`. Cada una en su aire, lo que se compara es también el
+ * reparto de las rachas, que es otro en cuanto una trayectoria se aparta de la
+ * otra (ver `elAireDe` en `mesa-de-la-recogida.mjs`).
+ */
+function elAireDe(palancaDeLaRecogida, semillas, alPunto = false, conVref = undefined, gasDeAntes = false) {
+  const aire = [];
+  for (let k = 1; k <= semillas; k++) {
+    const grabar = [];
+    vuelaLaFinal(palancaDeLaRecogida, k, 10.3, 1, alPunto, conVref, gasDeAntes, { grabar });
+    aire.push(grabar);
+  }
+  return aire;
 }
 
 describe("la recogida de un reactor", () => {
@@ -359,8 +401,14 @@ describe("la recogida de un reactor va a la pista en su punto", () => {
      * se queda donde se vio el fallo.
      */
     const deH53 = 146 * NUDO;
-    const sinPunto = mesa(palancaDelReactorEnLaRecogida, 60, false, deH53);
-    const conPunto = mesa(palancaDelReactorEnLaRecogida, 60, true, deH53);
+    /*
+     * **Las dos, con el mismo aire** (H123): el de la final sin el punto,
+     * grabado final a final. Cada una en su aire, que una flotara o no dependía
+     * también de la racha que le tocaba a cada trayectoria. Ver `elAireDe`.
+     */
+    const aireDeH53 = elAireDe(palancaDelReactorEnLaRecogida, 60, false, deH53);
+    const sinPunto = mesa(palancaDelReactorEnLaRecogida, 60, false, deH53, false, aireDeH53);
+    const conPunto = mesa(palancaDelReactorEnLaRecogida, 60, true, deH53, false, aireDeH53);
     expect(sinPunto.largas).toBeGreaterThan(0);
     /*
      * Sosteniendo la actitud (H64), sin el punto flota una (la más larga a
@@ -417,11 +465,13 @@ describe("la recogida de un reactor va a la pista en su punto", () => {
      * metros pasada. Las de más de 2 m/s, de 4 a 3. La más larga, la de
      * la semilla 56, de 716 a 722 m.
      */
-    const delJuego = mesa(palancaDelReactorEnLaRecogida, 60, true);
+    // Y el gas de ahora contra el de antes, también con el mismo aire: el del de antes (H123).
+    const aireDelJuego = elAireDe(palancaDelReactorEnLaRecogida, 60, true, undefined, true);
+    const delJuego = mesa(palancaDelReactorEnLaRecogida, 60, true, undefined, false, aireDelJuego);
     expect(delJuego.laMasDura).toBeLessThan(DURO_DE_TRANSPORTE);
     expect(delJuego.largas).toBeLessThanOrEqual(2);
     expect(delJuego.laMasLarga).toBeLessThan(750);
-    const conElGasDeAntes = mesa(palancaDelReactorEnLaRecogida, 60, true, undefined, true);
+    const conElGasDeAntes = mesa(palancaDelReactorEnLaRecogida, 60, true, undefined, true, aireDelJuego);
     /*
      * **Y desde que el motor tarda lo que tarda** (ADR 0034), con el gas de la
      * final del banco más amortiguado, en estas sesenta ya no flota ninguna,
