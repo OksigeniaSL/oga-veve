@@ -185,4 +185,19 @@ describe("las estaciones de la carta", () => {
       for (const a of r.ayudas) if (a.id) expect(ids.has(a.id), `${oaci} ${a.instalacion} ${a.id}`).toBe(true);
     }
   });
+
+  /*
+   * **Las fuentes que se ven en la ficha de un campo son citas**: el AIP, la
+   * página, la enmienda y la fecha. Llevaban notas de quien las transcribió
+   * —«la pista del ILS, de su carta…», «la tabla sigue en la -10…», «la lista
+   * de cabotaje no tiene apartado de radioayudas»—, en castellano de España, a
+   * la vista de quien juega (AGENTS.md, regla 1). Las notas van en comentarios.
+   */
+  it("y lo que se cita en la ficha es la cita, sin notas de quien la transcribió", () => {
+    const nota = /[;()]|\b(?:la|el|de|su|sigue|tiene|no|desde)\b/;
+    for (const [oaci, r] of Object.entries(RADIOAYUDAS))
+      for (const pieza of [...r.fuente, r.sinNinguna ?? ""]) expect(pieza, `${oaci} radioayudas`).not.toMatch(nota);
+    for (const [oaci, r] of Object.entries(RADIO))
+      for (const pieza of r.fuente) expect(pieza, `${oaci} radio`).not.toMatch(nota);
+  });
 });

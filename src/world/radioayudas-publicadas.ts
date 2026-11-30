@@ -295,7 +295,8 @@ export const RADIOAYUDAS: Readonly<Record<string, RadioayudasDelCampo>> = {
   },
 
   SGAS: {
-    fuente: [PY, "AD 2.1-8", "09 SEP 2021; la pista del ILS, de su carta AD 2.1-15 «ILS or LOC Z RWY 20»"],
+    // La pista del ILS, de su carta AD 2.1-15 «ILS or LOC Z RWY 20».
+    fuente: [PY, "AD 2.1-8", "09 SEP 2021", "AD 2.1-15"],
     ayudas: [
       { instalacion: "DVOR/DME", id: "VAS", frecuencia: "115.9MHZ", canal: "CH 106 X", horario: "H24", lat: "S25°14’39’’", lon: "W057°31’19’’", pagina: "AD 2.1-8" },
       { instalacion: "LOC", id: "IPST", frecuencia: "109.5MHZ", horario: "H24", lat: "S25°15’25’’", lon: "W057°31’24’’", pista: "20", cat: "ILS/LLZ Categoría I", pagina: "AD 2.1-8", eje: { desde: ["S25°13’30,23’’", "W057°30’55,94’’"], hasta: ["S25°15’16,64’’", "W057°31’21,81’’"], pagina: "AD 2.1-5 · 01 OCT 2026" } },
@@ -303,7 +304,8 @@ export const RADIOAYUDAS: Readonly<Record<string, RadioayudasDelCampo>> = {
     ],
   },
   SGES: {
-    fuente: [PY, "AD 2.2-8", "18 APR 2024; la pista del ILS, de su carta AD 2.2-12 «ILS Y RWY 23»"],
+    // La pista del ILS, de su carta AD 2.2-12 «ILS Y RWY 23».
+    fuente: [PY, "AD 2.2-8", "18 APR 2024", "AD 2.2-12"],
     ayudas: [
       { instalacion: "VOR/DME", id: "VES", frecuencia: "116.3 MHZ", canal: "CH 110 X", horario: "H24", lat: "S25°27’36’’", lon: "W054°51’00’’", pagina: "AD 2.2-8" },
       { instalacion: "LOC", id: "ICES", frecuencia: "111.3 MHZ", horario: "H24", lat: "S25°28’09’’", lon: "W054°51’23’’", pista: "23", cat: "ILS/LLZ Categoría I", pagina: "AD 2.2-8", eje: { desde: ["S25°26’38,099’’", "W054°49’57,316’’"], hasta: ["S25°28’01,471’’", "W054°51’16,550’’"], pagina: "AD 2.2-5 · 30 OCT 2025" } },
@@ -334,7 +336,8 @@ export const RADIOAYUDAS: Readonly<Record<string, RadioayudasDelCampo>> = {
     ayudas: [{ instalacion: "NDB", id: "PJC", frecuencia: "353 KHZ", horario: "H24", lat: "S22°38’29’’", lon: "W055°50’01’’", pagina: "AD 2.4-8" }],
   },
   SGEN: {
-    fuente: [PY, "AD 2.5-7", "01 OCT 2026; la pista del ILS, de su carta AD 2.5-9 «ILS OR LOC Z RWY 20»"],
+    // La pista del ILS, de su carta AD 2.5-9 «ILS OR LOC Z RWY 20».
+    fuente: [PY, "AD 2.5-7", "01 OCT 2026", "AD 2.5-9"],
     ayudas: [
       { instalacion: "VOR/DME", id: "VEN", frecuencia: "116.9 MHZ", canal: "CH 116 X", horario: "H24", lat: "S27°13’51’’", lon: "W055°50’10’’", pagina: "AD 2.5-7" },
       { instalacion: "LOC", id: "IENC", frecuencia: "108.5 MHZ", horario: "H24", lat: "S27°14’10”", lon: "W55°50’22”", pista: "20", cat: "ILS/LLZ Categoría I", pagina: "AD 2.5-7", eje: { desde: ["S27°13’05,53’’", "W055°50’06,80’’"], hasta: ["S27°14’08,97’’", "W055°50’22,48’’"], pagina: "AD 2.5-5 · 30 OCT 2025" } },
@@ -353,7 +356,8 @@ export const RADIOAYUDAS: Readonly<Record<string, RadioayudasDelCampo>> = {
   SGAY: {
     fuente: [PY, "AD 3.1-3", "02 NOV 2023"],
     ayudas: [],
-    sinNinguna: "AD 3: la lista de cabotaje no tiene apartado de radioayudas",
+    // La lista de cabotaje (AD 3) no tiene apartado de radioayudas.
+    sinNinguna: "AD 3: NIL",
   },
 };
 

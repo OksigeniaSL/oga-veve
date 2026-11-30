@@ -124,7 +124,8 @@ export const RADIO: Readonly<Record<string, RadioPublicada>> = {
     ],
   },
   GCTS: {
-    fuente: ["AIP España, ENAIRE", "AD 2-GCTS-9 y AD 2-GCTS-10 (la tabla sigue en la -10 desde 120.300)", "01-OCT-26"],
+    // La tabla sigue en la -10 desde 120.300.
+    fuente: ["AIP España, ENAIRE", "AD 2-GCTS-9", "AD 2-GCTS-10", "01-OCT-26"],
     servicios: [
       { servicio: "APP", indicativo: "Tenerife Sur APP", frecuencias: [
         { tal: "127.700 MHz", cifra: "127.700", mhz: 127.7, nota: "APP/L Primary", horario: "H24" },
@@ -273,7 +274,8 @@ export const RADIO: Readonly<Record<string, RadioPublicada>> = {
    * de datos— y no sale.
    */
   LEMD: {
-    fuente: ["AIP España, ENAIRE", "AD 2-LEMD-15 y AD 2-LEMD-16 (la tabla sigue en la -16 desde 127.505 C)", "AIRAC AMDT 10/26", "WEF 29-OCT-26"],
+    // La tabla sigue en la -16 desde 127.505 C.
+    fuente: ["AIP España, ENAIRE", "AD 2-LEMD-15", "AD 2-LEMD-16", "AIRAC AMDT 10/26", "WEF 29-OCT-26"],
     servicios: [
       { servicio: "APP", indicativo: "Madrid APP", frecuencias: [
         { tal: "118.400 MHz", cifra: "118.400", mhz: 118.4, nota: "APP/I", horario: "H24" },
