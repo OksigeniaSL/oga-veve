@@ -500,10 +500,37 @@ export function vuelaLaFinal(p) {
   return { metros: Infinity, caida, ultima: caida, empezo, segundos: Infinity, conElPunto, alAviso, traza };
 }
 
-/** Muchas finales, y su cuenta. */
+/**
+ * **El aire de una referencia, semilla a semilla** (H123): cada final de `p`
+ * volada grabando su racha, para que otras la vuelen después con `mesa` y
+ * `enElAire`.
+ *
+ * Dos mesas que comparan dos recogidas, o dos automáticos, con las mismas
+ * semillas y cada una en su aire no miden solo el cambio: miden también el
+ * reparto de las rachas, que es otro en cuanto una trayectoria se aparta de la
+ * otra (ver la cabecera de `vuelaLaFinal`). Con el lazo de antes y el
+ * amortiguador movido un cuarto de punto, la prueba de los treinta pies ya no
+ * pasaba (H121). Así que las dos vuelan el aire de una tercera, que no cambia
+ * con lo que se compara.
+ */
+export function elAireDe(p, semillas) {
+  const aire = [];
+  for (let k = 1; k <= semillas; k++) {
+    const grabadas = [];
+    vuelaLaFinal({ ...p, semilla: k, grabarRachas: grabadas });
+    aire.push(grabadas);
+  }
+  return aire;
+}
+
+/**
+ * Muchas finales, y su cuenta. Con `enElAire`, la lista de `elAireDe`: cada
+ * final vuela la racha de esa semilla en la referencia.
+ */
 export function mesa(p, semillas) {
   const r = [];
-  for (let k = 1; k <= semillas; k++) r.push(vuelaLaFinal({ ...p, semilla: k }));
+  for (let k = 1; k <= semillas; k++)
+    r.push(vuelaLaFinal({ ...p, semilla: k, ...(p.enElAire ? { rachasDadas: p.enElAire[k - 1] } : {}) }));
   const orden = (f) => r.map(f).sort((x, y) => x - y);
   const q = (v, f) => v[Math.min(v.length - 1, Math.floor(v.length * f))];
   const caidas = orden((x) => x.caida);
