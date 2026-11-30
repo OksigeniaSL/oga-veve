@@ -66,6 +66,8 @@ function vuelaLaFinal(
   alPunto = false,
   conVref = undefined,
   gasDeAntes = false,
+  // Y si el automático sabe lo que se amortigua solo su morro (H120).
+  conElMorro = true,
 ) {
   const a = aircraftById("jaz-120");
   const vref = conVref ?? a.approachSpeed;
@@ -150,7 +152,7 @@ function vuelaLaFinal(
           ritmoDeCabeceo: s.pitchRate,
           timon: i === 0 ? c.elevator : undefined,
           autoridadDelTimon: autoridadDelTimon(a, airDensity(s.position.y), s.airspeed),
-          amortiguaElMorro: amortiguaElMorro(a, airDensity(s.position.y), s.airspeed),
+          ...(conElMorro ? { amortiguaElMorro: amortiguaElMorro(a, airDensity(s.position.y), s.airspeed) } : {}),
           subeElAire: r.y,
         },
         { rumbo: null, altitud: pedida, ritmo: -porElSuelo * SENDA, velocidad: null },
@@ -213,13 +215,13 @@ function vuelaLaFinal(
 }
 
 /** Cuántas de las finales de las semillas tocan pasados los 600 m, y cuántas a más de 2 m/s. */
-function mesa(palancaDeLaRecogida, semillas, alPunto = false, conVref = undefined, gasDeAntes = false) {
+function mesa(palancaDeLaRecogida, semillas, alPunto = false, conVref = undefined, gasDeAntes = false, conElMorro = true) {
   let largas = 0;
   let duras = 0;
   let laMasLarga = 0;
   let laMasDura = 0;
   for (let k = 1; k <= semillas; k++) {
-    const r = vuelaLaFinal(palancaDeLaRecogida, k, 10.3, 1, alPunto, conVref, gasDeAntes);
+    const r = vuelaLaFinal(palancaDeLaRecogida, k, 10.3, 1, alPunto, conVref, gasDeAntes, conElMorro);
     if (r.metros > 600) largas++;
     if (r.caida > 2) duras++;
     laMasLarga = Math.max(laMasLarga, r.metros);
@@ -359,9 +361,15 @@ describe("la recogida de un reactor va a la pista en su punto", () => {
      * en estas sesenta ya no flota ninguna sin el punto: la prueba de la regla
      * se queda donde se vio el fallo.
      */
+    /*
+     * **Y con el automático de entonces** (H120): el que sabe lo que se amortigua
+     * solo su morro ya no deja flotar ninguna de estas sesenta, ni sin el punto
+     * —la más larga, a 479 m—, y la regla no tendría qué quitar. Se mira donde
+     * se vio el fallo: sin decírselo, que reproduce lo de abajo final a final.
+     */
     const deH53 = 146 * NUDO;
-    const sinPunto = mesa(palancaDelReactorEnLaRecogida, 60, false, deH53);
-    const conPunto = mesa(palancaDelReactorEnLaRecogida, 60, true, deH53);
+    const sinPunto = mesa(palancaDelReactorEnLaRecogida, 60, false, deH53, false, false);
+    const conPunto = mesa(palancaDelReactorEnLaRecogida, 60, true, deH53, false, false);
     expect(sinPunto.largas).toBeGreaterThan(0);
     /*
      * Sosteniendo la actitud (H64), sin el punto flota una (la más larga a
