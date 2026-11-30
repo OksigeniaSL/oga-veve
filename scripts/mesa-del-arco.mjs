@@ -22,7 +22,7 @@ import { maniobraCon } from "../src/flight/velocidades-de-despegue";
 import { neutralControls } from "../src/flight/model";
 import { Rafagas } from "../src/flight/rafagas";
 import { airDensity, aireDelParte, indicadaDe } from "../src/flight/atmosphere";
-import { autoridadDelTimon, mandosPara, memoriaNueva } from "../src/flight/piloto-automatico";
+import { amortiguaElMorro, autoridadDelTimon, mandosPara, memoriaNueva } from "../src/flight/piloto-automatico";
 import { bankAngleOf, pitchAngleOf } from "../src/ui/actitud";
 import { alturaDelCircuito, escalaDelCircuitoDe, verticesDelCircuito } from "../src/world/circuito";
 import { alturaDeLaRecogidaDelManual, loQueTardaLaTrayectoria } from "./recogida-del-reactor.mjs";
@@ -284,6 +284,8 @@ export function vuelaElArco(p) {
     anguloSinSustentacion: () => m.anguloSinSustentacion(),
     autoridadDelTimon: () =>
       autoridadDelTimon(a, airDensity(m.state.position.y, aire), m.state.airspeed),
+    amortiguaElMorro: () =>
+      amortiguaElMorro(a, airDensity(m.state.position.y, aire), m.state.airspeed),
     subeElAire: () => subeElAire,
     actitud: () => ({
       cabeceo: pitchAngleOf(m.state.orientation),

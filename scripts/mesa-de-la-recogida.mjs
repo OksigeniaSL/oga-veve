@@ -22,7 +22,7 @@ import { finDeLaZonaDeToma } from "../src/flight/toma-larga";
 import { neutralControls } from "../src/flight/model";
 import { Rafagas } from "../src/flight/rafagas";
 import { airDensity, aireDelParte, indicadaDe } from "../src/flight/atmosphere";
-import { autoridadDelTimon, mandosPara, memoriaNueva } from "../src/flight/piloto-automatico";
+import { amortiguaElMorro, autoridadDelTimon, mandosPara, memoriaNueva } from "../src/flight/piloto-automatico";
 import { muescaDeAterrizaje } from "../src/flight/flaps";
 import { bankAngleOf, pitchAngleOf } from "../src/ui/actitud";
 import { gasDelBimotorEnLaRecogida } from "./gas-de-la-recogida.mjs";
@@ -166,7 +166,11 @@ const GRADO = Math.PI / 180;
  *   la del peso de hoy, `vrefDelDia` (H114), que es la que lee el banco;
  *   `grabarRachas`, una lista donde apuntar la racha de cada fotograma, y
  *   `rachasDadas`, la lista de otra final, para volar esta con su mismo aire
- *   (H121).
+ *   (H121); `automaticoDeAntes`, el automático sin lo que se amortigua solo el
+ *   morro (`amortiguaElMorro`, H120): el de 3461eb64, con el que se afinó la
+ *   recogida del manual (H113). Lo vuelan la referencia del aire de la prueba
+ *   de los treinta pies y la prueba de la ley de recogida, que no tiene que
+ *   cambiar con el lazo del juego (H124).
  *
  * **Con la misma semilla no se vuela el mismo aire.** `Rafagas` reparte los
  * baches y los tramos de racha por el camino recorrido y por la altura, así que
@@ -445,6 +449,10 @@ export function vuelaLaFinal(p) {
           ritmoDeCabeceo: s.pitchRate,
           timon: i === 0 ? m.timonDeEquilibrio(flaps) - mandos.trim : undefined,
           autoridadDelTimon: autoridadDelTimon(a, airDensity(s.position.y, aire), s.airspeed),
+          // Y lo que se amortigua solo su morro (H120), salvo con el automático de antes (H123).
+          ...(p.automaticoDeAntes
+            ? {}
+            : { amortiguaElMorro: amortiguaElMorro(a, airDensity(s.position.y, aire), s.airspeed) }),
           subeElAire: sopla.y,
         },
         { rumbo: null, altitud: pedida, ritmo: senda.ritmo, velocidad: null },
@@ -511,7 +519,8 @@ export function vuelaLaFinal(p) {
  * otra (ver la cabecera de `vuelaLaFinal`). Con el lazo de antes y el
  * amortiguador movido un cuarto de punto, la prueba de los treinta pies ya no
  * pasaba (H121). Así que las dos vuelan el aire de una tercera, que no cambia
- * con lo que se compara.
+ * con lo que se compara: la del automático de antes de H120
+ * (`automaticoDeAntes`), si se le pide.
  */
 export function elAireDe(p, semillas) {
   const aire = [];

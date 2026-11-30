@@ -22,7 +22,7 @@ import { TAGUATO } from "../src/flight/tiers";
 import { neutralControls } from "../src/flight/model";
 import { Rafagas } from "../src/flight/rafagas";
 import { airDensity, SEA_LEVEL_DENSITY } from "../src/flight/atmosphere";
-import { autoridadDelTimon, mandosPara, memoriaNueva } from "../src/flight/piloto-automatico";
+import { amortiguaElMorro, autoridadDelTimon, mandosPara, memoriaNueva } from "../src/flight/piloto-automatico";
 import { muescaDeAterrizaje } from "../src/flight/flaps";
 import { bankAngleOf, pitchAngleOf } from "../src/ui/actitud";
 import {
@@ -61,7 +61,8 @@ const palancaDeAntes = new Function(`${SIN_TAMANO}\nreturn palancaDelReactorEnLa
  * Y con `aire`, la racha: `grabar`, una lista donde apuntar la de cada
  * fotograma —y cinco segundos más tras tocar, para la que toque más tarde—, o
  * `dadas`, la de otra final, para volar ésta con su mismo aire (H123; ver
- * `elAireDe` en `mesa-de-la-recogida.mjs`).
+ * `elAireDe` en `mesa-de-la-recogida.mjs`). Y `automaticoDeAntes`, el
+ * automático sin lo que se amortigua solo el morro: el de la referencia.
  */
 function vuelaLaFinal(
   palancaDeLaRecogida,
@@ -173,6 +174,10 @@ function vuelaLaFinal(
           ritmoDeCabeceo: s.pitchRate,
           timon: i === 0 ? c.elevator : undefined,
           autoridadDelTimon: autoridadDelTimon(a, airDensity(s.position.y), s.airspeed),
+          // Y lo que se amortigua solo su morro (H120), salvo en la referencia del aire (H123).
+          ...(aire.automaticoDeAntes
+            ? {}
+            : { amortiguaElMorro: amortiguaElMorro(a, airDensity(s.position.y), s.airspeed) }),
           subeElAire: sopla.y,
         },
         { rumbo: null, altitud: pedida, ritmo: -porElSuelo * SENDA, velocidad: null },
@@ -234,8 +239,20 @@ function vuelaLaFinal(
   return { metros: Infinity, caida };
 }
 
-/** Cuántas de las finales de las semillas tocan pasados los 600 m, y cuántas a más de 2 m/s. */
-function mesa(palancaDeLaRecogida, semillas, alPunto = false, conVref = undefined, gasDeAntes = false, enElAire = undefined) {
+/**
+ * Cuántas de las finales de las semillas tocan pasados los 600 m, y cuántas a
+ * más de 2 m/s. Con `automaticoDeAntes`, con el automático con el que se afinó
+ * la recogida: el de antes de H120 (H126).
+ */
+function mesa(
+  palancaDeLaRecogida,
+  semillas,
+  alPunto = false,
+  conVref = undefined,
+  gasDeAntes = false,
+  enElAire = undefined,
+  automaticoDeAntes = false,
+) {
   let largas = 0;
   let duras = 0;
   let laMasLarga = 0;
@@ -243,6 +260,7 @@ function mesa(palancaDeLaRecogida, semillas, alPunto = false, conVref = undefine
   for (let k = 1; k <= semillas; k++) {
     const r = vuelaLaFinal(palancaDeLaRecogida, k, 10.3, 1, alPunto, conVref, gasDeAntes, {
       ...(enElAire ? { dadas: enElAire[k - 1] } : {}),
+      ...(automaticoDeAntes ? { automaticoDeAntes } : {}),
     });
     if (r.metros > 600) largas++;
     if (r.caida > 2) duras++;
@@ -257,13 +275,14 @@ function mesa(palancaDeLaRecogida, semillas, alPunto = false, conVref = undefine
  * grabando su racha, para que las dos que se comparan la vuelen después con
  * `mesa` y `enElAire`. Cada una en su aire, lo que se compara es también el
  * reparto de las rachas, que es otro en cuanto una trayectoria se aparta de la
- * otra (ver `elAireDe` en `mesa-de-la-recogida.mjs`).
+ * otra (ver `elAireDe` en `mesa-de-la-recogida.mjs`). La referencia vuela el
+ * automático de antes de H120, que no cambia con el lazo del juego.
  */
 function elAireDe(palancaDeLaRecogida, semillas, alPunto = false, conVref = undefined, gasDeAntes = false) {
   const aire = [];
   for (let k = 1; k <= semillas; k++) {
     const grabar = [];
-    vuelaLaFinal(palancaDeLaRecogida, k, 10.3, 1, alPunto, conVref, gasDeAntes, { grabar });
+    vuelaLaFinal(palancaDeLaRecogida, k, 10.3, 1, alPunto, conVref, gasDeAntes, { grabar, automaticoDeAntes: true });
     aire.push(grabar);
   }
   return aire;
@@ -402,13 +421,24 @@ describe("la recogida de un reactor va a la pista en su punto", () => {
      */
     const deH53 = 146 * NUDO;
     /*
-     * **Las dos, con el mismo aire** (H123): el de la final sin el punto,
-     * grabado final a final. Cada una en su aire, que una flotara o no dependía
-     * también de la racha que le tocaba a cada trayectoria. Ver `elAireDe`.
+     * **Las dos, con el mismo aire** (H123): el de la final sin el punto y con
+     * el automático de antes de H120, grabado final a final. Cada una en su
+     * aire, que una flotara o no dependía también de la racha que le tocaba a
+     * cada trayectoria. Ver `elAireDe`.
      */
     const aireDeH53 = elAireDe(palancaDelReactorEnLaRecogida, 60, false, deH53);
-    const sinPunto = mesa(palancaDelReactorEnLaRecogida, 60, false, deH53, false, aireDeH53);
-    const conPunto = mesa(palancaDelReactorEnLaRecogida, 60, true, deH53, false, aireDeH53);
+    /*
+     * **Y con el automático con el que se afinó la recogida** (H126): esta es
+     * una prueba de la ley —el punto de toma y el gas de la recogida—, no del
+     * lazo de la final. Con el amortiguador de cabeceo de H120 ya no flota
+     * ninguna de las sesenta sin el punto (H124), y una prueba que pide que
+     * flote alguna para ver que el punto la quita se quedaría sin nada que ver.
+     * Así que las cuatro mesas de aquí vuelan el automático de antes, como la
+     * ley de los treinta pies en `recogida-del-banco.test.mjs`.
+     */
+    const DE_ANTES = true;
+    const sinPunto = mesa(palancaDelReactorEnLaRecogida, 60, false, deH53, false, aireDeH53, DE_ANTES);
+    const conPunto = mesa(palancaDelReactorEnLaRecogida, 60, true, deH53, false, aireDeH53, DE_ANTES);
     expect(sinPunto.largas).toBeGreaterThan(0);
     /*
      * Sosteniendo la actitud (H64), sin el punto flota una (la más larga a
@@ -467,11 +497,11 @@ describe("la recogida de un reactor va a la pista en su punto", () => {
      */
     // Y el gas de ahora contra el de antes, también con el mismo aire: el del de antes (H123).
     const aireDelJuego = elAireDe(palancaDelReactorEnLaRecogida, 60, true, undefined, true);
-    const delJuego = mesa(palancaDelReactorEnLaRecogida, 60, true, undefined, false, aireDelJuego);
+    const delJuego = mesa(palancaDelReactorEnLaRecogida, 60, true, undefined, false, aireDelJuego, DE_ANTES);
     expect(delJuego.laMasDura).toBeLessThan(DURO_DE_TRANSPORTE);
     expect(delJuego.largas).toBeLessThanOrEqual(2);
     expect(delJuego.laMasLarga).toBeLessThan(750);
-    const conElGasDeAntes = mesa(palancaDelReactorEnLaRecogida, 60, true, undefined, true, aireDelJuego);
+    const conElGasDeAntes = mesa(palancaDelReactorEnLaRecogida, 60, true, undefined, true, aireDelJuego, DE_ANTES);
     /*
      * **Y desde que el motor tarda lo que tarda** (ADR 0034), con el gas de la
      * final del banco más amortiguado, en estas sesenta ya no flota ninguna,
@@ -484,6 +514,15 @@ describe("la recogida de un reactor va a la pista en su punto", () => {
     // Medido: las duras, 7 con el gas de antes y 8 con el de ahora; la peor, igual.
     expect(delJuego.duras).toBeLessThanOrEqual(conElGasDeAntes.duras + 2);
     expect(delJuego.laMasDura).toBeLessThanOrEqual(conElGasDeAntes.laMasDura + 1e-9);
+    /*
+     * **Y con el automático del juego**, lo que no es comparar leyes sino lo
+     * que vuela el juego: a su Vref, ninguna que la norma llame dura, y como
+     * mucho dos largas, ninguna pasada de los 750 m (H126).
+     */
+    const conElDelJuego = mesa(palancaDelReactorEnLaRecogida, 60, true, undefined, false, aireDelJuego);
+    expect(conElDelJuego.laMasDura).toBeLessThan(DURO_DE_TRANSPORTE);
+    expect(conElDelJuego.largas).toBeLessThanOrEqual(2);
+    expect(conElDelJuego.laMasLarga).toBeLessThan(750);
   });
 
   it("y bajo el punto, el morro no baja de la actitud de recoger más dos grados (H34h)", () => {

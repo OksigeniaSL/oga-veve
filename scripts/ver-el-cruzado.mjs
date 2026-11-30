@@ -288,6 +288,7 @@ try {
               ritmoDeCabeceo: s.pitchRate,
               timon: engancha ? c.elevator : undefined,
               autoridadDelTimon: o.autoridadDelTimon?.(),
+              amortiguaElMorro: o.amortiguaElMorro?.(),
               subeElAire: o.subeElAire?.() ?? 0,
               anguloSinSustentacion: o.anguloSinSustentacion?.(),
             },

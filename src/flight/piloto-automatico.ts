@@ -513,6 +513,77 @@ export function autoridadDelTimon(
 }
 
 /**
+ * **Lo que el morro se amortigua solo, sin automático, como poco**, 1/s: lo que
+ * tiene que sumar el del avión y el del automático para que el lazo de dentro no
+ * se columpie. El que tenía el JAZ 90 a su Vref con el morro con el que se
+ * afinaron `SERVO` y `AMORTIGUA`, 1,06 (ADR 0019, enmienda H120).
+ *
+ * `AUTORIDAD_SUFICIENTE` refuerza el timón del automático hasta que mueve medio
+ * radián por segundo al cuadrado, y con eso su rigidez y su amortiguador quedan
+ * fijos: solos, un lazo de ζ 0,12. Lo que amortiguaba el resto era el avión, su
+ * `cmQ` y la pendiente de sustentación (`amortiguaElMorro`), y eso también va a la
+ * inversa con la inercia: el JAZ 90 con la de cabeceo de su clase se queda en
+ * 0,62, el integrador del servo a un radián por segundo le quita casi todo, y el
+ * modo de dentro queda en ζ 0,04 —el columpio de ±5° cada seis segundos de
+ * H118—. El 747 de la CR-2144, en 0,84: ζ 0,09, cada siete segundos.
+ *
+ * Así que por debajo de esto, el amortiguador del automático pone lo que le
+ * falta al avión, en las mismas unidades: es lo que hace el amortiguador de
+ * cabeceo que lleva el canal de cabeceo de un automático de verdad («pitch
+ * damper control», Garmin, *AXIS Pilot's Guide*, 190-03123-01), con la ganancia
+ * a la medida de cada avión. Por encima no cambia nada: del JAZ 60 para abajo,
+ * su morro se amortigua de sobra.
+ */
+export const AMORTIGUAMIENTO_SUFICIENTE = 1.0;
+
+/**
+ * **Lo que se amortigua solo el morro, aquí y ahora**, 1/s: `−Mq + Zα/V`, el
+ * doble del amortiguamiento por la frecuencia del corto periodo, `2ζω`.
+ *
+ * `−Mq` es el par que frena el giro del morro, `q̄·S·c̄·(−cmQ)·c̄/(2V)/Iyy`, con el
+ * mismo suelo de velocidad que pone el modelo (`fdm.ts`: un tercio largo de la
+ * de crucero), y `Zα/V`, lo que tarda el ala en llevar el camino detrás del
+ * morro, `q̄·S·CLα/(m·V)`. Lo sabe quien sabe qué avión es, como
+ * `autoridadDelTimon`. Ver `AMORTIGUAMIENTO_SUFICIENTE`.
+ */
+export function amortiguaElMorro(
+  a: {
+    readonly mass: number;
+    readonly masaDeAhora?: number;
+    readonly wingArea: number;
+    readonly chord: number;
+    readonly cruiseSpeed: number;
+    readonly inertia: { readonly yy: number };
+    readonly aero: { readonly cmQ: number; readonly clAlpha: number };
+  },
+  densidad: number,
+  verdadera: number,
+): number {
+  const v = Math.max(verdadera, 1);
+  const q = 0.5 * densidad * v * v;
+  const delGiro =
+    (q * a.wingArea * a.chord * -a.aero.cmQ * a.chord) /
+    (2 * Math.max(v, a.cruiseSpeed * 0.35) * a.inertia.yy);
+  const delAla = (q * a.wingArea * a.aero.clAlpha) / ((a.masaDeAhora ?? a.mass) * v);
+  return delGiro + delAla;
+}
+
+/**
+ * **Cuánto se refuerza el amortiguador del automático**, como el `refuerzo` del
+ * servo y por encima de él: con lo que le falta al morro hasta
+ * `AMORTIGUAMIENTO_SUFICIENTE`, contado en timón con lo que mueve el timón.
+ *
+ * Y lo que se suma, como mucho tres veces el amortiguador de siempre: el mismo
+ * tope que el del refuerzo, y por lo mismo —casi parado, la cuenta pediría un
+ * amortiguador enorme contra un timón que ya no hace nada—.
+ */
+function refuerzoDelAmortiguador(e: Estado, refuerzo: number): number {
+  if (!e.autoridadDelTimon || e.amortiguaElMorro === undefined) return refuerzo;
+  const falta = Math.max(0, AMORTIGUAMIENTO_SUFICIENTE - e.amortiguaElMorro);
+  return refuerzo + Math.min(REFUERZO_MAXIMO, falta / (e.autoridadDelTimon * AMORTIGUA));
+}
+
+/**
  * Cuánto hay que mover un mando para que cuente como que lo tocaste.
  *
  * Una décima. Por debajo de eso es el centrado del teclado o el temblor de un
@@ -655,6 +726,12 @@ export interface Estado {
    * `autoridadDelTimon`. Sin él, las ganancias de siempre.
    */
   readonly autoridadDelTimon?: number;
+  /**
+   * Y lo que se amortigua solo su morro, aquí y ahora, 1/s. Ver
+   * `amortiguaElMorro` y `AMORTIGUAMIENTO_SUFICIENTE`. Sin él, el amortiguador
+   * de siempre.
+   */
+  readonly amortiguaElMorro?: number;
   /**
    * **Lo que sube el aire aquí**, m/s, positivo hacia arriba: una ascendente,
    * una térmica, la racha de la turbulencia, la estela del de delante. Sin él,
@@ -1025,13 +1102,15 @@ export function mandosPara(
       const refuerzo = e.autoridadDelTimon
         ? Math.min(REFUERZO_MAXIMO, Math.max(1, AUTORIDAD_SUFICIENTE / e.autoridadDelTimon))
         : 1;
+      // Y el amortiguador, con lo que no se amortigua solo el morro (H120).
+      const amortigua = AMORTIGUA * refuerzoDelAmortiguador(e, refuerzo);
       if (recienCogido && e.timon !== undefined) {
         /*
          * **Y el primer fotograma da el timón que lleva el avión** (H57b): la
          * memoria del servo se pone para que la orden, con el amortiguador
          * dentro, sea ésa. Ver `Estado.timon`.
          */
-        m.timon = acotar(e.timon - AMORTIGUA * refuerzo * falta, 1);
+        m.timon = acotar(e.timon - amortigua * falta, 1);
       } else {
         m.timon = acotar(m.timon + SERVO * refuerzo * falta * dt, 1);
         /*
@@ -1043,7 +1122,7 @@ export function mandosPara(
           m.timon = acotar(m.timon + FRENO_DEL_GIRO * deMas * dt, 1);
         }
       }
-      elevator = acotar(m.timon + AMORTIGUA * refuerzo * falta, 1);
+      elevator = acotar(m.timon + amortigua * falta, 1);
     }
   } else {
     m.ritmo = e.vertical;
