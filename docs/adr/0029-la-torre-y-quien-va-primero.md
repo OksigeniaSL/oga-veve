@@ -5393,3 +5393,21 @@ salida—, que los 11 s de más tapaban por casualidad: dejar rodar a uno no mir
   pueden faltar cinco: la tirada con el permiso tarde y sin vuelta pedida (332, 600/560, semilla 19, la misma antes y después)
   puede ser eso; no se ha mirado. Contar el margen con la velocidad de quien llega sería lo de verdad; no se ha probado, que
   cambia la cuenta de todos y pide la mesa y el vitest enteros otra vez.
+
+### Y las tres vueltas nuevas, arregladas (30-11-2026, al juntar)
+
+La cuenta de dejar rodar (`tiempoParaIrse`) vuelve a contar entrar y alinearse con los veinte segundos de siempre
+(`hastaIrseDesdeLaRaya(…, entrarPorArriba)`); la de la vuelta y la de quién tiene la pista se quedan con la de H125. Son
+decisiones con costes distintos: contar de más al dejar rodar retiene al que sale un rato más en su puesto, que no le
+cuesta nada a nadie; contar de menos lo deja rodar hasta tu salida cuando otro que está ya en la final aterriza delante, y
+entonces ni sale él ni entras tú (H41d). Con las mismas mesas de H125:
+
+| mesa | antes → H125 | antes → H125 con esto |
+|---|---|---|
+| las 29 parejas con torre (348) | 13 tiradas cambian, **3 a peor** | 10 cambian, **0 a peor** |
+| El Hierro con torre (420) | 40 cambian, 0 a peor | 40 cambian, 0 a peor |
+| El Hierro sin dar la vuelta (420) | 40 cambian, 0 a peor | 40 cambian, 0 a peor |
+| El Hierro con AFIS (420) | 40 cambian, 0 a peor | 40 cambian, 0 a peor |
+
+Las tres vueltas nuevas dejan de pedirse y las cuarenta que no llevaban a nada siguen sin pedirse. Lo de mirar al que ya
+está en la final sin permiso sigue siendo lo mejor, y queda.

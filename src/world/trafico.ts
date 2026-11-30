@@ -3568,19 +3568,36 @@ export function crearTrafico(
    * final de la pista, con su margen. Si quien aterriza cruza el umbral
    * antes, el que sale se lo encontraría en su doble raya sin que nadie le
    * pudiera dar la pista: no se le deja rodar. Ver `llegaAntesDeQueSalga`.
+   *
+   * **Y aquí entrar y alinearse se cuentan por arriba**, con los veinte
+   * segundos de siempre aunque remonte. Es otra decisión que la de la vuelta:
+   * contar de más aquí retiene al que sale un rato más en su puesto, que no
+   * cuesta nada a nadie; contar de menos lo deja rodar hasta tu salida justo
+   * cuando otro que está ya en la final aterriza delante, y entonces ni sale él
+   * ni entras tú (H41d). Con la cuenta ajustada de H125 pasó así tres veces en
+   * las 348 tiradas de El Hierro con torre: tocabas a los 760 s con la vuelta, o
+   * a los 1.256 tras irte dos veces al aire sin ella, donde antes tocabas a los
+   * 650 sin nada.
    */
   const tiempoParaIrse = (tipo: TipoDeTrafico, c: Caminos): number =>
-    Math.max(c.espera / RUEDA_A, ESPERA_MAXIMA) + hastaIrseDesdeLaRaya(tipo, c, 0);
+    Math.max(c.espera / RUEDA_A, ESPERA_MAXIMA) + hastaIrseDesdeLaRaya(tipo, c, 0, true);
 
   /**
    * **Lo que tarda en irse desde su doble raya**, s, con `remontado` metros
    * del remonte ya hechos: el resto del remonte, entrar, alinearse, correr y
    * volar hasta el final de la pista, con su margen. Para el que ya está en
    * la pista y por delante, sin margen y desde donde va, `loQueLeQuedaEnLaPista`.
+   * Con `entrarPorArriba`, entrar y alinearse con los veinte segundos de
+   * siempre: ver `tiempoParaIrse`.
    */
-  const hastaIrseDesdeLaRaya = (tipo: TipoDeTrafico, c: Caminos, remontado: number): number =>
+  const hastaIrseDesdeLaRaya = (
+    tipo: TipoDeTrafico,
+    c: Caminos,
+    remontado: number,
+    entrarPorArriba = false,
+  ): number =>
     segundosDeRemonte(c, c.espera + remontado) +
-    segundosDeEntrar(c, c.espera + remontado) +
+    (entrarPorArriba ? ENTRAR_Y_ALINEARSE : segundosDeEntrar(c, c.espera + remontado)) +
     tiempoDeCarrera(tipo) +
     Math.max(0, runway.length - tipo.carrera) / velocidadDeDespegue(tipo) +
     MARGEN_PARA_IRSE;
