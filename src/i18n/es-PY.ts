@@ -3260,7 +3260,7 @@ export const ES_PY = {
   "hangar.como": "¿Qué piloto sos?",
   "hangar.despegar": "¡Despegar!",
   "pie.hecho": "Hecho en Capiibary, Paraguay.",
-  "pie.oksigenia": "Desarrollado por Oksigenia",
+  "pie.oksigenia": "Óga Veve, un producto de Oksigenia",
   "pie.codigo": "Código fuente",
   "pie.promesa": "Sin cuentas ni permisos: abrís y volás.",
   "hangar.volver": "Elegir otro sitio",

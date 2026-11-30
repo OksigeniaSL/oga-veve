@@ -1365,7 +1365,7 @@ export const EN: Dictionary = {
   "hangar.como": "Which pilot are you?",
   "hangar.despegar": "Take off!",
   "pie.hecho": "Made in Capiibary, Paraguay.",
-  "pie.oksigenia": "Built by Oksigenia",
+  "pie.oksigenia": "Óga Veve, an Oksigenia product",
   "pie.codigo": "Source code",
   "pie.promesa": "No accounts, no permissions: open it and fly.",
   "hangar.volver": "Pick another place",
