@@ -5211,3 +5211,185 @@ taguato 1 jaz-90`: **63 de 63 comprobaciones y 3 sin medir**, sin nadie delante 
 - Lo de H107b sigue: sin nadie detrás, el alineado espera su vez en la radio hasta 75 s; lo que no mira `seEchariaEncima`; el que
   entra a remontar, que no mira a los del viento en cola; la clase de H104; y quien juega en la mesa con radio, que no obedece la
   frustrada salvo con `FRUSTRA=orden`.
+
+## Enmienda H125 (30-11-2026): lo que tarda en irse el que remonta, contado como es
+
+### El caso
+
+H104c dejó escrito que en El Hierro la torre pide vueltas de espera que no hacen falta. Semilla 9, 360/330, JAZ 20 por la
+152, con lo 2 puesto: a los 153 s, con 236 s para tu toma, la torre contaba que a EC-JFX le hacían falta 184 s más 53 de esperar
+a EC-GCZ, 237, y pedía la vuelta por un segundo; a EC-JFX se le dio la salida 17 s después y no 53, y a los 309 pasaba de los
+veinte metros: se fue en 156 s, no en 237. Sin lo 2 pasa igual: por la 332, semillas 10 y 13. Una torre de verdad no pide una vuelta por un segundo de una
+cuenta inflada: la pide porque no cabes. Lo que hay que contar es lo que tarda de verdad el que remonta, con lo que el juego ya
+sabe de él.
+
+Todo lo de esta enmienda es con el código de main (dbe3d093), sin lo 2 de H102 (83ffdfe2 sigue fuera).
+
+### Lo medido: qué pieza infla la cuenta
+
+La mesa es la de las pruebas de `salida-tapada.test.ts` (`llegarConDosQueSalen`), fuera de vitest, con una traza más: a cada paso,
+para cada salida de tu calle, lo que cuenta la torre (`leHace` y `espera` de `loQueTardaEnIrse`), y para cada salida cuándo entra
+en la pista, cuándo pisa el eje acabado el remonte, cuándo despega, cuándo pasa de 20 m y cuándo deja de estar encima de la
+pista. Las piezas contadas salen de las funciones del juego (`tiempoDeCarrera`, `velocidadDeDespegue`, `ENTRAR_Y_ALINEARSE`,
+`MARGEN_PARA_IRSE`); el remonte, por diferencia. El Hierro, las dos cabeceras, JAZ 20 y el más grande, las cinco parejas de la
+prueba y las semillas 1 a 21: 420 tiradas.
+
+En las 40 vueltas que la torre pidió por una salida que remonta y de las que la traza tiene las piezas, s (de las 57 pedidas,
+las otras 17 son con los dos saliendo a los 560 y 530 s, y la traza no las casa con una salida en su raya):
+
+| pieza | contado | real | sobra |
+|---|---|---|---|
+| espera a la que tiene la pista (`pistaLibreEn`) | 105,8 (52,7…153,8) | 77,4 (4,6…142,4) | **28,4, de 11,4 a 48,1** |
+| entrar + remonte, de la raya al eje | 91,0 por la 332 · 121,1 por la 152 | 80,0 · 110,0 | **11,0 a 11,3** |
+| carrera, de alinearse a despegar | 25,2 | 25,9 | −0,7 |
+| volar hasta pasar el final | 7,5 | 6,5 | 1,0 |
+| margen (`MARGEN_PARA_IRSE`) | 30 | — | 30 |
+| **total, hasta dejar la pista** | **286,9** | **216,7** | **70,2 (60,3…89,5)** |
+| total, hasta pasar los 20 m | 286,9 | 212,7 | 74,2 |
+
+Cada cinco segundos con la salida en su raya y otro en la pista (1.312 muestras), lo mismo: la espera sobra 22,9 de media,
+entrar y remonte 11,2, carrera y vuelo menos de un segundo.
+
+- **La espera a la que tiene la pista.** `pistaLibreEn` contaba al que ya está en ella con lo de salir desde su doble raya
+  (`hastaIrseDesdeLaRaya` menos el margen): remontando, los 20 s de entrar y alinearse que ya había hecho —por la 332, semilla
+  10, a los 95 s cuenta 113,0 y le quedan 93,0—; corriendo, o ya en el aire sobre el asfalto, eso y la carrera entera, 52,7 s
+  siempre: en esa semilla la vuelta se pide a los 183 s con 52,7 contados, y la pista queda libre a los 187,6.
+- **Entrar y alinearse en el que remonta.** Los 20 s de `ENTRAR_Y_ALINEARSE` iban encima de un remonte que ya acaba alineado: la
+  media vuelta va dentro, a `VIRA_A`. Por la 332 se contaban 71 + 20 = 91 s de la raya al eje y se ruedan 80: 71 de remonte y 9
+  hasta pisar el eje, que a paso de calle desde la raya (`(entra − espera) / RUEDA_A`) son 9,5.
+- **Y una tercera, vista al arreglar la primera.** Contado el de delante desde donde va, la cuenta subía 8 s de golpe al alinearse
+  él: `loQueLeFaltaParaDejarla` cuenta cada tramo de 25 m a lo que va al empezarlo, y recién alineado el primero es a 2 m/s. En la
+  152, semilla 17, daba 41 s a quien le quedaban 32, y pedía una vuelta que sin darla no llevaba a nada.
+
+**El margen se queda, porque la mesa dice para qué es.** En la 152 con 360/330, de la semilla 9 a la 21, el de tu salida deja la
+pista entre 247 y 285 s después de pedirse la vuelta, y tú llegas a los 299,8. Sin dar la vuelta, el permiso te llega por debajo
+de la decisión (H96) en las seis semillas en que la deja a 270 s o más —a menos de 30 de tu umbral: la 9, la 10, la 12, la 13, la
+16 y la 19— y en ninguna de las siete en que la deja a 265 o menos. En estas tiradas, lo real más 30 separa justo las dos. Lo que
+las separa de verdad es lo que vuela quien llega de la decisión al umbral, porque el permiso tiene que llegar antes: al JAZ 20,
+34,7 s, y los 30 le van cerca; a un reactor, bastante menos (ver «Lo que queda»).
+
+### Lo puesto
+
+En `world/trafico.ts`:
+
+- **`loQueLeQuedaEnLaPista`**: lo que le queda al que ya está en la pista para pasar su final, sin margen y desde donde va.
+  Remontando, el resto del remonte, su carrera y lo que vuela; alineado, `loQueLeFaltaParaDejarla`, con el tope de su carrera
+  entera y lo que vuela, que es lo que le queda parado. Es lo que cuenta `pistaLibreEn` de una salida, en vez de
+  `hastaIrseDesdeLaRaya − MARGEN_PARA_IRSE`. Es la misma cuenta que ya hacía `suTurnoDeSalir` (H102) para el que cede su turno.
+- **`segundosDeEntrar`**: lo que le queda al que sale para pisar el eje. Con el remonte trazado, de donde está a `remonte.entra`
+  a paso de calle; sin él, `ENTRAR_Y_ALINEARSE`, como antes. Lo usa `hastaIrseDesdeLaRaya` en vez de los 20 s fijos, y con ello
+  las cuatro cuentas que pasan por ella: `loQueTardaEnIrse`, `tiempoParaIrse` (dejar rodar a uno hacia tu salida),
+  `suTurnoDeSalir` y la de arriba.
+
+`MARGEN_PARA_IRSE` no cambia, ni la carrera, ni el vuelo, ni el remonte de quien no lo tiene trazado.
+
+### La mesa, antes y después
+
+**La mesa de H104c**, la de las pruebas de El Hierro con la traza de arriba, con el código de main antes y después. Las cinco
+parejas de la prueba, semillas 1 a 21, las dos cabeceras, JAZ 20 y el más grande: 420 tiradas con torre dando la vuelta y otras
+420 sin darla. «Hace falta» es lo que pide la prueba de no dar la vuelta: sin darla, o te vas al aire, o se retiene al de tu
+salida, o el permiso te llega por debajo de la decisión.
+
+| sin dar la vuelta (420) | vueltas pedidas | hacen falta | sin nada | idas al aire | retenidos | permisos tardíos | permiso tardío sin vuelta | fallos · sin permiso · contradicciones |
+|---|---|---|---|---|---|---|---|---|
+| por la 152 (210) | 51 → 15 | 11 → 11 | 40 → 4 | 0 | 0 | 11 → 11 | 0 | 0 · 0 · 0 |
+| por la 332 (210) | 6 → 2 | 2 → 2 | 4 → 0 | 0 | 0 | 3 → 3 | 1 → 1 | 0 · 0 · 0 |
+| **las dos** | **57 → 17** | **13 → 13** | **44 → 4** | 0 | 0 | **14 → 14** | 1 → 1 | 0 · 0 · 0 |
+
+Tirada a tirada, lo único que cambia son 40 vueltas que dejan de pedirse, y ninguna de ellas llevaba a nada; ni una tirada más
+con vuelta, ni una con ida al aire, retenido, permiso tardío, fallo o contradicción que no estuviera. Con torre y dando la vuelta,
+las mismas 40, y se toca de media a los 522,4 s en vez de a los 532,9. En las muestras de cada cinco segundos con la salida en su
+raya y otro en la pista, lo contado pasa de sobrar 64,4 s a sobrar 29,1: el margen.
+
+**Las cuatro que quedan sin nada** son del JAZ 90 por la 152 con 360/330, semillas 10, 13, 16 y 19: las mismas salidas que con el
+JAZ 20 sí hacen falta —el de tu salida deja la pista de 24 a 30 s antes de tu umbral—, pero el reactor llega a la decisión a unos
+19 s del umbral y no a 35, y el permiso le llega a tiempo. Ya estaban antes. Ver «Lo que queda».
+
+**Lo 2 de H102 con la cuenta buena**, fuera de la mesa (83ffdfe2 aplicado encima, en una copia): el caso de H104c, 152, semilla
+9, 360/330, ya no pide la vuelta; a EC-JFX se le da la salida a los 170, despega a los 309 y tocas a los 390. Pero las cuatro
+pruebas de El Hierro —las tres de H104c y la nueva— se quedan sin caso: con lo 2 y la cadencia, en estas tiradas no se pide
+ninguna vuelta, ni de las que hacen falta ni de las otras.
+
+**La de corre-todo que usó H104b**: la mesa de H104 no se ha encontrado —estaba en una carpeta de trabajo que ya no existe—, y
+se ha usado la de la que sale, `mesa-h98/mesa98.ts` con su `corre-todo.sh`, con los mismos 2.820 vuelos con radio (Los Rodeos,
+los siete campos de 60 y los seis que remontan). Tal como la corrió H104b, **sale igual vuelo a vuelo, 2.820 de 2.820**: en ella
+quien juega no dice por dónde dejará la pista (`saleDeLaPista`), y sin eso la torre no mira tu salida, que es donde vive esta
+cuenta. Con `CON_SALIDA=1 DA_VUELTA=1`, que sí lo dice y da la vuelta pedida: no dio el tiempo para los 2.820. En los 900 que acabaron —Los Rodeos, 600, y Gran Canaria, Lanzarote, La Palma, Pettirossi y
+Tenerife Sur, 60 cada uno— **salen iguales 895**, y las cifras de cada campo (frustradas, tomas, salidas, roja de quien juega,
+espera por llegada, encuentros a menos de 300 m, toma con la pista ocupada, vueltas pedidas a ti) no cambian en ninguno. Los cinco
+que cambian son de La Palma, con el JAZ 20: en la semilla 9 la torre te pide una vuelta en vez de dos y tocas a los 828 s en vez
+de a los 944; en la 5, 16, 17 y 19 la vuelta se pide 7 s más tarde, con lo mismo después. Nada a peor. Los seis campos que
+remontan no se llegaron a correr así.
+
+**Con AFIS**: El Hierro contestado como un AFIS, las mismas 420 tiradas, irte cuando la instructora lo propone: los avisos bajan de 72 a 29 y
+las propuestas de irte de 38 a 29. Se van en las mismas tiradas que las vueltas sin nada de arriba: 39 avisos por la 152 y 4 por
+la 332 (360/330, semillas 10, 13, 16 y 19), y con ellos nueve propuestas, todas por la 152 con 360/330 y en las semillas 14, 17 y
+20, en las que con torre la vuelta no hacía falta: con el JAZ 20 y la semilla 17 se proponía irse tres veces seguidas y se tocaba
+a los 841 s; ahora, a los 390. Por la 332 se quedan las dos propuestas que había. Ninguna tirada con un fallo, un aviso o una
+propuesta que no estuviera.
+
+**Las 29 parejas de H104c**, de 700/670 a 140/110 s, semillas 1 a 3, con torre: 348 tiradas, JAZ 20 y el más grande, solo dando la vuelta.
+Las vueltas pedidas bajan de 19 a 12: se van diez (152 con 340/310, semillas 1 y 2, 580/550 semilla 3 y 660/630 semilla 1, con los
+dos aviones; 332 con 580/550 semilla 3 y 680/650 semilla 1, con el JAZ 20), y se toca 110 s antes en cada una. **Y aquí sí sale
+algo a peor: tres vueltas nuevas**, por la 332 con 520/490 y semilla 3 con el JAZ 20, y por la 152 con 620/590 y semilla 1 con
+los dos aviones. Ni idas al aire, ni retenidos, ni permisos tardíos, ni fallos que no estuvieran. Las tres son lo mismo, y no es esta cuenta sino la de dejar rodar (`tiempoParaIrse`), que pasa por `hastaIrseDesdeLaRaya` y con
+`segundosDeEntrar` cuenta 11 s menos al que remonta. Por la 152, semilla 1: antes, a EC-FCB se le tenía en su puesto, y tocabas a
+los 650 sin nada; ahora se le deja rodar a la doble raya de tu salida a los 398 s, a los 418 se le da el aterrizaje a EC-ZWI,
+que está en la final delante de ti y no contaba porque aún no tenía permiso, y EC-FCB ya no se va antes que tú: la torre te pide la
+vuelta y tocas a los 760; sin darla, te manda al aire dos veces con la pista ocupada y tocas a los 1.256. Por la 332, semilla 3, lo
+mismo con EC-EJH y EC-GOW: sin darla, una ida al aire. Es el caso de H41d —un tercero que aterriza delante del que espera en tu
+salida—, que los 11 s de más tapaban por casualidad: dejar rodar a uno no mira a quien está en la final sin permiso todavía.
+
+### Las pruebas
+
+- **Nueva**, en `salida-tapada.test.ts`: «El Hierro, con más semillas: la vuelta que se pide hace falta, y la que hace falta se
+  pide». El Hierro, las dos cabeceras, JAZ 20, los dos saliendo a los 420 y 400 s o a los 360 y 330, semillas 9 a 21, sin dar la
+  vuelta: 52 tiradas. Toda vuelta pedida tiene que llevar a algo —irse al aire, retener al de tu salida o el permiso por debajo de
+  la decisión— y alguna tiene que pedirse. Sin el arreglo, 17 vueltas sin nada; con él, ninguna, y se piden las seis que hacen
+  falta (la 152 con 360/330, semillas 9, 10, 12, 13, 16 y 19).
+- **Las tres de El Hierro siguen viendo su caso** con la cuenta buena, sin tocarlas: con torre se pide alguna vuelta, sin darla
+  lleva al permiso tardío, y con el AFIS se avisa y se propone irse. El caso que les queda es el de verdad, el de H41d: con los dos
+  saliendo a los 560 y 530 s, semilla 3, por la 332, EC-GOW aterriza delante con EC-EJH esperando en la doble raya de tu salida;
+  la torre cuenta 143 + 119 = 262 s con 249 para tu toma y pide la vuelta. Sin darla, EC-EJH sale a los 455 y deja la pista 22 s
+  antes de tu umbral: el permiso llega por debajo de la decisión. Lo real (227 s) más el margen (257) tampoco cabe en 249.
+- **Vista fallar sin el arreglo**: la prueba nueva, tal cual y fuera de vitest, con el código de main, falla con su lista de
+  vueltas sin nada; la mesa, con el mismo montaje, da las 17: por la 332 con 360/330, semillas 10, 13, 16 y 19; por la 152 con
+  420/400, semillas 9, 10, 12, 13, 16 y 19, y con 360/330, 11, 14, 15, 17, 18, 20 y 21.
+- **El vitest entero**, una vez y con el arreglo: en `--pool=threads` con dos hilos y 2 GB, **626 ficheros y 12.430 pruebas en verde**, 32 saltadas y una pendiente;
+  ninguna roja (1.583 s).
+- **Navegador**: `node scripts/verificar-vuelo-entero.mjs el-hierro taguato 1 jaz-20` en el puerto 5693, con 4 GB y con el
+  arreglo: **60 de 60 comprobaciones y 3 sin medir** (ninguna historia contada, nadie en la pista al llegar a la raya, nadie que te
+  parara al arrancar). En ese vuelo la torre no pidió ninguna vuelta: el caso de la mesa no se dio.
+
+### Lo probado que no fue
+
+- **Solo la espera** (`loQueLeQuedaEnLaPista` sin `segundosDeEntrar` ni el tope): la espera ya da lo real —por la 332, semilla 10,
+  93,0 contados y 93,0 reales a los 95 s; 2,5 y 3,0 a los 185—, pero el total sigue 41 s por encima, 30 del margen y 11 de entrar.
+  En las 52 tiradas de la prueba nueva quedan 6 vueltas sin nada, de 17.
+- **Sin el tope en el alineado**: por la 152, en esas mismas tiradas, dos vueltas sin nada (360/330, semillas 17 y 20), las dos por
+  el salto de 8 s al alinearse el de delante.
+- **Quitar el margen** no se ha probado: la mesa dice que es lo que separa las vueltas que hacen falta de las que no.
+
+### Lo que queda
+
+- **`loQueLeFaltaParaDejarla` y su primer tramo.** Cuenta cada tramo de 25 m a lo que va al empezarlo, y recién alineado el primero
+  va a 2 m/s: 8 o 9 s de más en el arranque. Aquí solo se le pone tope en la cuenta nueva; lo siguen usando tal cual
+  `libreDentroDe` y `suTurnoDeSalir`.
+- **Entrar y alinearse en quien no remonta** sigue en 20 s fijos (`ENTRAR_Y_ALINEARSE`): no se ha medido aquí, que en El Hierro
+  remontan todos.
+- **La espera real puede pasar de la contada** cuando el de delante todavía no ha entrado en la pista o lo retiene otra cosa (la
+  radio, tú mismo): en las muestras cada cinco segundos, hasta 18 s. La cuenta es de lo que hay en la pista, como antes.
+- **Lo 2 de H102 con la cuenta buena.** H104c lo dejó fuera porque las tres de El Hierro no veían su caso y la torre pedía vueltas
+  de más por esta cuenta. Con ella, la de más ya no se pide (arriba); el caso que les falta a las
+  pruebas sigue sin salir con lo 2, en ninguna de estas tiradas. Lo que dijo H104c del montaje sigue en pie.
+- **Las tres vueltas nuevas de las 29 parejas** (arriba). O la cuenta de dejar rodar vuelve a los 20 s fijos de entrar —es la
+  única de las cuatro en que se decide antes de saber quién aterrizará delante—, o, mejor, mira también al que ya está en la
+  final aunque no tenga el permiso, que es lo que de verdad lo pone delante. No se ha probado: apareció al final de la tanda, con
+  el vitest entero ya corrido. **Hasta decidirlo, el commit del código puede no juntarse.**
+- **El margen por avión.** Lo que el margen tiene que cubrir es lo que vuela cada uno de la decisión al umbral, que es cuando el
+  permiso tiene que haber llegado: 60 m sobre la senda de 3°, 1.145 m, son 34,7 s a los 33 m/s del JAZ 20 y unos 19 s a los
+  60 del JAZ 90. Con el JAZ 20 la mesa lo confirma: el permiso llega tarde con el de tu salida dejando la pista a 29,8 s de tu
+  umbral y no con 35,2. Con 30 s fijos, al JAZ 90 le sobran unos once —las cuatro vueltas sin nada que quedan— y al JAZ 20 le
+  pueden faltar cinco: la tirada con el permiso tarde y sin vuelta pedida (332, 600/560, semilla 19, la misma antes y después)
+  puede ser eso; no se ha mirado. Contar el margen con la velocidad de quien llega sería lo de verdad; no se ha probado, que
+  cambia la cuenta de todos y pide la mesa y el vitest enteros otra vez.
