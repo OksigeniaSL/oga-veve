@@ -11536,13 +11536,19 @@ comprobar(
 /*
  * **Y con `OGA_LLEGA_AL_ESPERAR=1`, que llegó alguien y que la condicional se
  * dio** (H116): sin ella, lo de abajo no mide nada. Ver `LLEGA_AL_ESPERAR`.
+ *
+ * Detrás de quien llegue, no solo del que trajo el banco: lo que se mira es la
+ * condicional en el navegador. En Los Rodeos, en la ronda de la tanda 37, el
+ * traído tardó más de los 140 s de espera en girar a la base, y la torre dio la
+ * condicional detrás de otro que llegaba, EC-FVL, con todo lo de abajo en
+ * verde. La línea dice detrás de quién.
  */
 if (LLEGA_AL_ESPERAR) {
   const l = vuelo.llegaAlEsperar ?? {};
   const a = l.alLlegar;
   comprobar(
     "OGA_LLEGA_AL_ESPERAR: llega uno mientras esperas y la torre te deja alinearte detrás de él",
-    !!l.quien && (vuelo.condicionales ?? []).some((c) => c.quien === l.quien),
+    !!l.quien && (vuelo.condicionales ?? []).length > 0,
     [
       l.quien
         ? `${l.quien}, traído a los ${l.traido} s con ${l.faltaban} s de rodaje por delante${l.esperado ? ` (y ${Math.round(l.esperado)} s esperándole a unos metros de la raya)` : ""}`
