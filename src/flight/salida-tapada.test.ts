@@ -882,6 +882,38 @@ describe("y si no das la vuelta", () => {
     expect(vueltas).toBeGreaterThan(0);
     expect(frustradas + tardios).toBeGreaterThan(0);
   }, 1_200_000);
+
+  /*
+   * **Con más semillas, la vuelta que se pide hace falta** (H125). De la 9 en
+   * adelante, con los dos saliendo a los 420 y 400 s o a los 360 y 330, el de
+   * tu salida remonta la pista detrás de otro que la remonta y corre. La torre
+   * le contaba al de delante, ya en la pista, lo de salir desde su doble raya
+   * —entrar y alinearse otra vez y la carrera entera, aunque fuera volando
+   * sobre el asfalto—, y al de tu salida veinte segundos de entrar encima de
+   * un remonte que ya acaba alineado: pedía la vuelta por un segundo de una
+   * cuenta que se pasaba de 60 a 90, y sin darla no pasaba nada (17 de 52
+   * tiradas). Contado como es, se pide solo cuando sin ella el permiso llega
+   * tarde: el de tu salida deja la pista a menos de `MARGEN_PARA_IRSE` de tu
+   * umbral.
+   */
+  it("El Hierro, con más semillas: la vuelta que se pide hace falta, y la que hace falta se pide", () => {
+    const sinNada: string[] = [];
+    let hacenFalta = 0;
+    for (const esc of cabeceras(SCENARIOS.find((e) => e.id === "el-hierro")!))
+      for (const salen of [
+        [420, 400],
+        [360, 330],
+      ])
+        for (let semilla = 9; semilla <= 21; semilla++) {
+          const m = llegarConDosQueSalen(esc, AIRCRAFT[0]!, salen, semilla, true, false, undefined, false, null, null, false);
+          const donde = `El Hierro ${Math.round(esc.runway.heading)}°, salen ${salen.join("/")} s antes, semilla ${semilla}`;
+          if (!m.vueltas) continue;
+          if (m.frustradas || m.retenidos || m.permisoTardio) hacenFalta++;
+          else sinNada.push(`${donde}: sin vuelta, sin irse al aire, sin retener a nadie y sin permiso tardío`);
+        }
+    expect(sinNada).toEqual([]);
+    expect(hacenFalta).toBeGreaterThan(0);
+  }, 1_200_000);
 });
 
 describe("con AFIS: te lo cuenta, y decide quien vuela", () => {

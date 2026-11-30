@@ -1052,6 +1052,24 @@ function segundosDeRemonte(c: Caminos, r: number): number {
 }
 
 /**
+ * **Lo que le queda al que sale para entrar en la pista y alinearse**, s, a
+ * `r` metros de su salida. Con el remonte trazado, de donde está hasta pisar
+ * el eje a paso de calle: la media vuelta para alinearse ya va en el remonte,
+ * a su paso (`tiempoDeRemonte`). Sin él, `ENTRAR_Y_ALINEARSE`, que es una
+ * cuenta por arriba.
+ *
+ * Al que remonta se le sumaban los veinte segundos encima del remonte, que ya
+ * acaba alineado: en El Hierro, de la doble raya al eje se contaban 91 s y se
+ * rodaban 80, y de ellos 9 hasta pisar el eje, que es lo que da esta cuenta
+ * (H125).
+ */
+function segundosDeEntrar(c: Caminos, r: number): number {
+  const remonte = c.enTierra?.remonte;
+  if (!remonte) return ENTRAR_Y_ALINEARSE;
+  return Math.max(0, remonte.entra - Math.max(r, c.espera)) / RUEDA_A;
+}
+
+/**
  * **Lo que tarda en correr su carrera**, s: de alinearse a despegar. Ver
  * `enSuCarrera`.
  */
@@ -1902,7 +1920,8 @@ const SOBRE_EL_RELIEVE = 250;
 
 /**
  * **Lo que tarda el que sale en dejar la pista**, s, además de su carrera: lo
- * que rueda desde la doble raya hasta alinearse. Ver `enLaPistaDesde`.
+ * que rueda desde la doble raya hasta alinearse. Ver `enLaPistaDesde`. Al que
+ * remonta se le cuenta lo suyo, que se sabe: ver `segundosDeEntrar`.
  */
 const ENTRAR_Y_ALINEARSE = 20;
 
@@ -3549,18 +3568,36 @@ export function crearTrafico(
    * final de la pista, con su margen. Si quien aterriza cruza el umbral
    * antes, el que sale se lo encontraría en su doble raya sin que nadie le
    * pudiera dar la pista: no se le deja rodar. Ver `llegaAntesDeQueSalga`.
+   *
+   * **Y aquí entrar y alinearse se cuentan por arriba**, con los veinte
+   * segundos de siempre aunque remonte. Es otra decisión que la de la vuelta:
+   * contar de más aquí retiene al que sale un rato más en su puesto, que no
+   * cuesta nada a nadie; contar de menos lo deja rodar hasta tu salida justo
+   * cuando otro que está ya en la final aterriza delante, y entonces ni sale él
+   * ni entras tú (H41d). Con la cuenta ajustada de H125 pasó así tres veces en
+   * las 348 tiradas de El Hierro con torre: tocabas a los 760 s con la vuelta, o
+   * a los 1.256 tras irte dos veces al aire sin ella, donde antes tocabas a los
+   * 650 sin nada.
    */
   const tiempoParaIrse = (tipo: TipoDeTrafico, c: Caminos): number =>
-    Math.max(c.espera / RUEDA_A, ESPERA_MAXIMA) + hastaIrseDesdeLaRaya(tipo, c, 0);
+    Math.max(c.espera / RUEDA_A, ESPERA_MAXIMA) + hastaIrseDesdeLaRaya(tipo, c, 0, true);
 
   /**
    * **Lo que tarda en irse desde su doble raya**, s, con `remontado` metros
    * del remonte ya hechos: el resto del remonte, entrar, alinearse, correr y
-   * volar hasta el final de la pista, con su margen.
+   * volar hasta el final de la pista, con su margen. Para el que ya está en
+   * la pista y por delante, sin margen y desde donde va, `loQueLeQuedaEnLaPista`.
+   * Con `entrarPorArriba`, entrar y alinearse con los veinte segundos de
+   * siempre: ver `tiempoParaIrse`.
    */
-  const hastaIrseDesdeLaRaya = (tipo: TipoDeTrafico, c: Caminos, remontado: number): number =>
+  const hastaIrseDesdeLaRaya = (
+    tipo: TipoDeTrafico,
+    c: Caminos,
+    remontado: number,
+    entrarPorArriba = false,
+  ): number =>
     segundosDeRemonte(c, c.espera + remontado) +
-    ENTRAR_Y_ALINEARSE +
+    (entrarPorArriba ? ENTRAR_Y_ALINEARSE : segundosDeEntrar(c, c.espera + remontado)) +
     tiempoDeCarrera(tipo) +
     Math.max(0, runway.length - tipo.carrera) / velocidadDeDespegue(tipo) +
     MARGEN_PARA_IRSE;
@@ -3648,11 +3685,35 @@ export function crearTrafico(
         const rodando = Math.max(0, c.fuera - Math.max(r, c.toca)) / SALE_DE_LA_PISTA_A;
         espera = Math.max(espera, hastaTocar + rodando);
       } else if (b.marca.camino === c.salida && encimaDeLaPista(b)) {
-        const remontado = Math.max(0, r - c.espera);
-        espera = Math.max(espera, hastaIrseDesdeLaRaya(b.tipo, c, remontado) - MARGEN_PARA_IRSE);
+        espera = Math.max(espera, loQueLeQuedaEnLaPista(b, c));
       }
     }
     return espera;
+  };
+
+  /**
+   * **Lo que le queda al que sale y ya está en la pista hasta pasar su
+   * final**, s, sin margen y desde donde está: remontando, el resto del
+   * remonte, su carrera y lo que vuela; alineado, lo que le falta de verdad
+   * (`loQueLeFaltaParaDejarla`), y nunca más que su carrera entera y lo que
+   * vuela, que es lo que le queda parado.
+   *
+   * Se le contaba como si saliera otra vez de su doble raya: entrar y
+   * alinearse, veinte segundos que ya había hecho, y la carrera entera aunque
+   * fuera por la mitad o ya volando sobre el asfalto. En El Hierro, con uno
+   * corriendo delante, la cuenta decía 53 s cuando le quedaban de 3 a 17, y la
+   * torre pedía una vuelta por un segundo al que llegaba (H125).
+   *
+   * El tope, porque `loQueLeFaltaParaDejarla` cuenta cada tramo de veinticinco
+   * metros a lo que va al empezarlo: recién alineado, a dos metros por segundo
+   * el primero entero, y daba 41 s a uno al que le quedaban 32.
+   */
+  const loQueLeQuedaEnLaPista = (b: Volando, c: Caminos): number => {
+    const t = c.enTierra;
+    const vuela = Math.max(0, runway.length - b.tipo.carrera) / velocidadDeDespegue(b.tipo);
+    const parado = tiempoDeCarrera(b.tipo) + vuela;
+    if (t && b.recorrido >= t.eje - 1) return Math.min(loQueLeFaltaParaDejarla(b), parado);
+    return segundosDeEntrar(c, b.recorrido) + segundosDeRemonte(c, b.recorrido) + parado;
   };
 
   /**
