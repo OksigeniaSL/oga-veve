@@ -96,7 +96,11 @@ export interface AyudaPublicada {
 
 /** Las radioayudas de un aeródromo, con la fuente. `ayudas` vacío es NIL. */
 export interface RadioayudasDelCampo {
-  readonly fuente: string;
+  /**
+   * De dónde sale: el AIP, la página y su fecha, cada pieza aparte para
+   * pintarla en su elemento, sin puntos medios entre ellas.
+   */
+  readonly fuente: readonly string[];
   readonly ayudas: readonly AyudaPublicada[];
   /** Por qué no hay ninguna, si no hay: «AD 2.8-19: NIL». */
   readonly sinNinguna?: string;
@@ -154,7 +158,7 @@ const PY = "AIP Paraguay, DINAC";
 /** Por indicativo OACI. */
 export const RADIOAYUDAS: Readonly<Record<string, RadioayudasDelCampo>> = {
   GCXO: {
-    fuente: `${ES} · ${XO} · AIRAC AMDT 10/26 · WEF 29-OCT-26`,
+    fuente: [ES, XO, "AIRAC AMDT 10/26", "WEF 29-OCT-26"],
     ayudas: [
       fila(XO, "DVOR", "TFN", "117.700 MHz", "283212.6N", "0161607.6W", { declinacion: "4° W" }),
       fila(XO, "DME", "TFN", "CH 124X", "283212.9N", "0161607.2W"),
@@ -169,7 +173,7 @@ export const RADIOAYUDAS: Readonly<Record<string, RadioayudasDelCampo>> = {
     ],
   },
   GCTS: {
-    fuente: `${ES} · ${TS} y ${TS11} · AIRAC AMDT 10/26 · WEF 29-OCT-26`,
+    fuente: [ES, `${TS} y ${TS11}`, "AIRAC AMDT 10/26", "WEF 29-OCT-26"],
     ayudas: [
       fila(TS, "DVOR", "TFS", "116.400 MHz", "280008.8N", "0164116.5W", { declinacion: "4º W" }),
       fila(TS, "DME", "TFS", "CH 111X", "280008.8N", "0164115.0W"),
@@ -182,7 +186,7 @@ export const RADIOAYUDAS: Readonly<Record<string, RadioayudasDelCampo>> = {
     ],
   },
   GCLP: {
-    fuente: `${ES} · ${LP} y ${LP15} · AIRAC AMDT 09/26 · WEF 01-OCT-26`,
+    fuente: [ES, `${LP} y ${LP15}`, "AIRAC AMDT 09/26", "WEF 01-OCT-26"],
     ayudas: [
       fila(LP, "DVOR", "GDV", "112.900 MHz", "280437.5N", "0152544.4W", { declinacion: "3º W" }),
       fila(LP15, "DME", "GDV", "CH 76X", "280437.6N", "0152542.8W"),
@@ -197,7 +201,7 @@ export const RADIOAYUDAS: Readonly<Record<string, RadioayudasDelCampo>> = {
     ],
   },
   GCRR: {
-    fuente: `${ES} · ${RR} y ${RR10} · AMDT 412/26 · 29-OCT-26`,
+    fuente: [ES, `${RR} y ${RR10}`, "AMDT 412/26", "29-OCT-26"],
     ayudas: [
       fila(RR, "DVOR", "LTE", "114.400 MHz", "285653.4N", "0133604.8W", { declinacion: "3° W" }),
       fila(RR, "DME", "LTE", "CH 91X", "285653.1N", "0133604.4W"),
@@ -209,7 +213,7 @@ export const RADIOAYUDAS: Readonly<Record<string, RadioayudasDelCampo>> = {
     ],
   },
   GCFV: {
-    fuente: `${ES} · ${FV} · AMDT 408/26 · 09-JUL-26`,
+    fuente: [ES, FV, "AMDT 408/26", "09-JUL-26"],
     ayudas: [
       fila(FV, "DVOR", "FTV", "114.100 MHz", "282550.8N", "0135152.2W", { declinacion: "3°W" }),
       fila(FV, "DME", "FTV", "CH 88X", "282551.3N", "0135152.2W"),
@@ -225,14 +229,14 @@ export const RADIOAYUDAS: Readonly<Record<string, RadioayudasDelCampo>> = {
     ],
   },
   GCLA: {
-    fuente: `${ES} · ${LA} · AIRAC AMDT 09/26 · WEF 01-OCT-26`,
+    fuente: [ES, LA, "AIRAC AMDT 09/26", "WEF 01-OCT-26"],
     ayudas: [
       fila(LA, "NDB", "BX", "389.000 kHz", "283606.1N", "0174524.6W", { declinacion: "4º W" }),
       fila(LA, "DME", "BV", "112.400 MHz / CH 71X", "283606.3N", "0174524.3W"),
     ],
   },
   GCHI: {
-    fuente: `${ES} · ${HI} · AIRAC AMDT 05/26 · WEF 11-JUN-26`,
+    fuente: [ES, HI, "AIRAC AMDT 05/26", "WEF 11-JUN-26"],
     ayudas: [
       fila(HI, "NDB", "HIE", "376.000 kHz", "274858.2N", "0175311.0W", { declinacion: "4º W" }),
       // El AIP pone el canal encima y la frecuencia emparejada debajo, «113.20 MHz».
@@ -240,18 +244,18 @@ export const RADIOAYUDAS: Readonly<Record<string, RadioayudasDelCampo>> = {
     ],
   },
   GCGM: {
-    fuente: `${ES} · ${GM} y ${GM8} · AMDT 408/26 · 09-JUL-26`,
+    fuente: [ES, `${GM} y ${GM8}`, "AMDT 408/26", "09-JUL-26"],
     ayudas: [
       fila(GM, "DVOR", "LGM", "116.000 MHz", "280143.5N", "0171253.6W", { declinacion: "4º W" }),
       fila(GM8, "DME", "LGM", "CH 107X", "280143.0N", "0171253.3W"),
     ],
   },
   LECU: {
-    fuente: `${ES} · ${CU} · AIRAC AMDT 07/26 · WEF 06-AUG-26`,
+    fuente: [ES, CU, "AIRAC AMDT 07/26", "WEF 06-AUG-26"],
     ayudas: [fila(CU, "NDB", "CVT", "417.000 kHz", "402204.0N", "0034624.2W", { declinacion: "0°" })],
   },
   LEMD: {
-    fuente: `${ES} · ${MD} a ${MD18} · AIRAC AMDT 10/26 · WEF 29-OCT-26`,
+    fuente: [ES, `${MD} a ${MD18}`, "AIRAC AMDT 10/26", "WEF 29-OCT-26"],
     ayudas: [
       fila(MD, "DVOR", "BRA", "116.450 MHz", "402808.9N", "0033327.1W", { declinacion: "0º" }),
       fila(MD, "DME", "BRA", "CH 111Y", "402808.6N", "0033327.5W"),
@@ -291,7 +295,8 @@ export const RADIOAYUDAS: Readonly<Record<string, RadioayudasDelCampo>> = {
   },
 
   SGAS: {
-    fuente: `${PY} · AD 2.1-8 · 09 SEP 2021; la pista del ILS, de su carta AD 2.1-15 «ILS or LOC Z RWY 20»`,
+    // La pista del ILS, de su carta AD 2.1-15 «ILS or LOC Z RWY 20».
+    fuente: [PY, "AD 2.1-8", "09 SEP 2021", "AD 2.1-15"],
     ayudas: [
       { instalacion: "DVOR/DME", id: "VAS", frecuencia: "115.9MHZ", canal: "CH 106 X", horario: "H24", lat: "S25°14’39’’", lon: "W057°31’19’’", pagina: "AD 2.1-8" },
       { instalacion: "LOC", id: "IPST", frecuencia: "109.5MHZ", horario: "H24", lat: "S25°15’25’’", lon: "W057°31’24’’", pista: "20", cat: "ILS/LLZ Categoría I", pagina: "AD 2.1-8", eje: { desde: ["S25°13’30,23’’", "W057°30’55,94’’"], hasta: ["S25°15’16,64’’", "W057°31’21,81’’"], pagina: "AD 2.1-5 · 01 OCT 2026" } },
@@ -299,7 +304,8 @@ export const RADIOAYUDAS: Readonly<Record<string, RadioayudasDelCampo>> = {
     ],
   },
   SGES: {
-    fuente: `${PY} · AD 2.2-8 · 18 APR 2024; la pista del ILS, de su carta AD 2.2-12 «ILS Y RWY 23»`,
+    // La pista del ILS, de su carta AD 2.2-12 «ILS Y RWY 23».
+    fuente: [PY, "AD 2.2-8", "18 APR 2024", "AD 2.2-12"],
     ayudas: [
       { instalacion: "VOR/DME", id: "VES", frecuencia: "116.3 MHZ", canal: "CH 110 X", horario: "H24", lat: "S25°27’36’’", lon: "W054°51’00’’", pagina: "AD 2.2-8" },
       { instalacion: "LOC", id: "ICES", frecuencia: "111.3 MHZ", horario: "H24", lat: "S25°28’09’’", lon: "W054°51’23’’", pista: "23", cat: "ILS/LLZ Categoría I", pagina: "AD 2.2-8", eje: { desde: ["S25°26’38,099’’", "W054°49’57,316’’"], hasta: ["S25°28’01,471’’", "W054°51’16,550’’"], pagina: "AD 2.2-5 · 30 OCT 2025" } },
@@ -307,7 +313,7 @@ export const RADIOAYUDAS: Readonly<Record<string, RadioayudasDelCampo>> = {
     ],
   },
   SGME: {
-    fuente: `${PY} · AD 2.3-8 · 07 APR 2026`,
+    fuente: [PY, "AD 2.3-8", "07 APR 2026"],
     ayudas: [
       {
         instalacion: "LOC",
@@ -326,11 +332,12 @@ export const RADIOAYUDAS: Readonly<Record<string, RadioayudasDelCampo>> = {
     ],
   },
   SGPJ: {
-    fuente: `${PY} · AD 2.4-8 · 19 JUL 18`,
+    fuente: [PY, "AD 2.4-8", "19 JUL 18"],
     ayudas: [{ instalacion: "NDB", id: "PJC", frecuencia: "353 KHZ", horario: "H24", lat: "S22°38’29’’", lon: "W055°50’01’’", pagina: "AD 2.4-8" }],
   },
   SGEN: {
-    fuente: `${PY} · AD 2.5-7 · 01 OCT 2026; la pista del ILS, de su carta AD 2.5-9 «ILS OR LOC Z RWY 20»`,
+    // La pista del ILS, de su carta AD 2.5-9 «ILS OR LOC Z RWY 20».
+    fuente: [PY, "AD 2.5-7", "01 OCT 2026", "AD 2.5-9"],
     ayudas: [
       { instalacion: "VOR/DME", id: "VEN", frecuencia: "116.9 MHZ", canal: "CH 116 X", horario: "H24", lat: "S27°13’51’’", lon: "W055°50’10’’", pagina: "AD 2.5-7" },
       { instalacion: "LOC", id: "IENC", frecuencia: "108.5 MHZ", horario: "H24", lat: "S27°14’10”", lon: "W55°50’22”", pista: "20", cat: "ILS/LLZ Categoría I", pagina: "AD 2.5-7", eje: { desde: ["S27°13’05,53’’", "W055°50’06,80’’"], hasta: ["S27°14’08,97’’", "W055°50’22,48’’"], pagina: "AD 2.5-5 · 30 OCT 2025" } },
@@ -338,18 +345,19 @@ export const RADIOAYUDAS: Readonly<Record<string, RadioayudasDelCampo>> = {
     ],
   },
   SGCO: {
-    fuente: `${PY} · AD 2.6-7 · 07 AUG 2025`,
+    fuente: [PY, "AD 2.6-7", "07 AUG 2025"],
     ayudas: [{ instalacion: "NDB", id: "CON", frecuencia: "405 KHZ", horario: "H24", lat: "S23°26’18’’", lon: "W057°25’50’’", pagina: "AD 2.6-7" }],
   },
   SGPI: {
-    fuente: `${PY} · AD 2.8-7 · 16 MAY 2024`,
+    fuente: [PY, "AD 2.8-7", "16 MAY 2024"],
     ayudas: [],
     sinNinguna: "AD 2.8-19: NIL",
   },
   SGAY: {
-    fuente: `${PY} · AD 3.1-3 · 02 NOV 2023`,
+    fuente: [PY, "AD 3.1-3", "02 NOV 2023"],
     ayudas: [],
-    sinNinguna: "AD 3: la lista de cabotaje no tiene apartado de radioayudas",
+    // La lista de cabotaje (AD 3) no tiene apartado de radioayudas.
+    sinNinguna: "AD 3: NIL",
   },
 };
 

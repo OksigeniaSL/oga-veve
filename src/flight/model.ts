@@ -599,8 +599,13 @@ export interface FlightModel {
    * vuelo largo tiene que salir más pesado, correr más pista y aterrizar más
    * ligero, «como se hace en el mundo real», que es lo que pidió Enrique.
    * Opcional para los modelos de prueba, que no lo necesitan.
+   *
+   * **Y cuánto de eso es combustible**, kg, si se sabe: el modelo de
+   * coeficientes mueve con él las inercias, el combustible desde las alas y la
+   * carga desde el fuselaje (ADR 0019, enmienda H118). El sencillo y el
+   * helicóptero no lo miran.
    */
-  ponerMasa?(kg: number): void;
+  ponerMasa?(kg: number, combustible?: number): void;
   /** Y la que tiene puesta, kg. */
   masaAhora?(): number;
   /**

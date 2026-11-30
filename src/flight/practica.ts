@@ -984,15 +984,26 @@ export class Practica {
  * falta por hacer.
  */
 export interface MensajeDeMotor {
+  /** El mensaje, o el mando de una acción: «ENG 1 FAIL», «THR LEVER 1». */
   readonly texto: string;
+  /**
+   * La posición en que queda el mando, si es una acción: «IDLE». Va aparte
+   * porque se pinta aparte, a la derecha y con la fila de puntos en medio,
+   * «THR LEVER 1 ........ IDLE», como escribe sus acciones una pantalla de
+   * avisos o una lista de comprobación de verdad. Iban unidos con un punto
+   * medio, que no lo escribe ninguna cabina y es una de las huellas de hecho
+   * con IA de la norma común.
+   */
+  readonly posicion?: string;
   readonly clase: "precaucion" | "hecho" | "pendiente";
 }
 
 /**
  * **Lo que dice la pantalla de motores de un motor parado**, como lo escribe
  * una cabina de pantallas: el mensaje de precaución arriba —«ENG 1 FAIL»— y
- * debajo, en cuanto se asegura, lo que se hizo, cada cosa con su nombre y su
- * posición. En inglés de cabina, como todos los rótulos de instrumento.
+ * debajo, en cuanto se asegura, lo que se hizo, cada mando con su nombre y su
+ * posición, «THR LEVER 1 ........ IDLE». En inglés de cabina, como todos los
+ * rótulos de instrumento.
  *
  * Según el motor, porque no se hace lo mismo:
  *
@@ -1016,13 +1027,13 @@ export function listaDelMotor(
   if (a.sound.engine === "turboprop")
     return [
       falla,
-      { texto: `AUTOFEATHER ${n} · FEATHERED`, clase },
-      { texto: `COND LEVER ${n} · FUEL OFF`, clase },
+      { texto: `AUTOFEATHER ${n}`, posicion: "FEATHERED", clase },
+      { texto: `COND LEVER ${n}`, posicion: "FUEL OFF", clase },
     ];
   return [
     falla,
-    { texto: `THR LEVER ${n} · IDLE`, clase },
-    { texto: `FUEL CONTROL ${n} · CUTOFF`, clase },
+    { texto: `THR LEVER ${n}`, posicion: "IDLE", clase },
+    { texto: `FUEL CONTROL ${n}`, posicion: "CUTOFF", clase },
   ];
 }
 

@@ -114,8 +114,15 @@ describe("la carta de aproximación de la ficha", () => {
   it("la frustrada en inglés y tal cual, con su altitud y su techo", () => {
     const html = cartaDeAproximacionDeLaFicha(scenarioById("tenerife-norte"), "A")!.paginas;
     expect(html).toContain(carta("GCXO", "30").frustrada.texto);
-    expect(html).toContain("3500 · MAX 6000");
-    expect(html).toContain(carta("GCXO", "12").fuente);
+    // La altitud y su techo, cada uno en su elemento y sin punto medio entre ellos.
+    expect(html).toContain('<span class="piezas"><span>3500</span> <span>MAX 6000</span></span>');
+    expect(html).not.toMatch(/\S · \S/);
+    for (const pieza of carta("GCXO", "12").fuente) expect(html).toContain(`<span>${pieza}</span>`);
+  });
+
+  it("el título, el campo y el procedimiento cada uno en su elemento, como en la cabecera de la carta", () => {
+    const html = cartaDeAproximacionDeLaFicha(scenarioById("tenerife-norte"), "A")!.paginas;
+    expect(html).toContain('<b class="iac__titulo"><span class="piezas"><span>GCXO</span> <span>RNP Z RWY 12 (LPV ONLY)</span></span></b>');
   });
 
   it("la planta pone cada punto con nombre, con su rótulo", () => {

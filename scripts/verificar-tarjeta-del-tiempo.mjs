@@ -94,28 +94,19 @@ function medirLaLinea() {
     const campo = p.closest(".parte__campo")?.getBoundingClientRect() ?? caja;
     if (p.scrollWidth > p.clientWidth + 0.5 || caja.right > campo.right + 0.5)
       malos.push(`se sale de su caja (${p.scrollWidth} de ${p.clientWidth})`);
-    // Los nodos de texto en orden, para pasar de un índice del texto a su sitio.
-    const nodos = [];
-    const paseo = document.createTreeWalker(p, NodeFilter.SHOW_TEXT);
-    for (let n = paseo.nextNode(), desde = 0; n; n = paseo.nextNode()) {
-      nodos.push({ n, desde, hasta: desde + n.data.length });
-      desde += n.data.length;
-    }
-    const sitio = (i) => {
-      const x = nodos.find((k) => i >= k.desde && i <= k.hasta) ?? nodos[nodos.length - 1];
-      return [x.n, i - x.desde];
-    };
+    /*
+     * Grupo a grupo, por su elemento: ya no van unidos con « · » en el texto,
+     * cada uno es su `.parte__grupo` y el hueco lo pone la hoja.
+     */
     const tops = new Set();
-    let i = 0;
-    for (const grupo of texto.split(" · ")) {
+    for (const el of p.querySelectorAll(".parte__grupo")) {
+      const grupo = el.textContent ?? "";
       const r = document.createRange();
-      r.setStart(...sitio(i));
-      r.setEnd(...sitio(i + grupo.length));
+      r.selectNodeContents(el);
       const filas = new Set([...r.getClientRects()].filter((c) => c.width > 0).map((c) => Math.round(c.top)));
       for (const f of filas) tops.add(f);
       if (filas.size > 1) malos.push(`«${grupo}» partido en ${filas.size} líneas`);
-      if (r.getBoundingClientRect().right > caja.right + 0.5) malos.push(`«${grupo}» se sale`);
-      i += grupo.length + 3;
+      if (el.getBoundingClientRect().right > caja.right + 0.5) malos.push(`«${grupo}» se sale`);
     }
     lineas.push(`${Math.round(caja.width)} px, ${tops.size} líneas: ${texto}`);
   }

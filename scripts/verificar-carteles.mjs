@@ -3222,7 +3222,7 @@ for (const [ancho, alto, dedo] of PANTALLAS.filter(([w, h]) => w > h))
 
 /*
  * **La pantalla de inicio, de pie y en el portátil.** En un teléfono de pie el
- * pie —Granja Óga, Hecho en Capiibary, Desarrollado por Oksigenia, Código
+ * pie —Granja Óga, Hecho en Capiibary, la firma de Oksigenia, Código
  * fuente— quedaba pegado a la izquierda debajo de los idiomas, que van
  * centrados; y el logotipo no contrastaba con el verde, también en el
  * portátil. Se mira que cada línea del pie quede centrada y que el sello

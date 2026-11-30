@@ -197,16 +197,16 @@ export const EN: Dictionary = {
   "mission.teno.tripulacion.cierre":
     "Evacuation complete. In 2016 it was 123 people and five dogs, in two Super Pumas like this one and three other helicopters.",
 
-  "scenario.guarani.name": "Guaraní · Ciudad del Este",
-  "scenario.estigarribia.name": "Mariscal Estigarribia · the Chaco",
-  "scenario.pedroJuan.name": "Pedro Juan Caballero · Amambay",
-  "scenario.encarnacion.name": "Encarnación · the Paraná",
-  "scenario.concepcion.name": "Concepción · the north",
-  "scenario.ayolas.name": "Ayolas · Yacyretá",
-  "scenario.pilar.name": "Pilar · Ñeembucú",
+  "scenario.guarani.name": "Guaraní, Ciudad del Este",
+  "scenario.estigarribia.name": "Mariscal Estigarribia, the Chaco",
+  "scenario.pedroJuan.name": "Pedro Juan Caballero, Amambay",
+  "scenario.encarnacion.name": "Encarnación, the Paraná",
+  "scenario.concepcion.name": "Concepción, the north",
+  "scenario.ayolas.name": "Ayolas, Yacyretá",
+  "scenario.pilar.name": "Pilar, Ñeembucú",
   "scenario.valle.name": "Cordillera Valley",
   "scenario.pettirossi.name": "Silvio Pettirossi",
-  "scenario.yvytu.name": "Yvytu Rape · Granja Óga",
+  "scenario.yvytu.name": "Yvytu Rape, Granja Óga",
   "scenario.chaco.name": "Chaco Plain",
   "scenario.tenerife.name": "Tenerife North",
   "scenario.laPalma.name": "La Palma",
@@ -238,7 +238,7 @@ export const EN: Dictionary = {
   "palabra.joystick": "Joystick",
   "tutor.pedales":
     "Down there are the rudder pedals: on the ground, they steer the plane. Press the left one to go left.",
-  "help.assist": "M — difficulty tier",
+  "help.assist": "M: difficulty tier",
   "help.start": "Throttle all the way up, then ease back when she runs",
 
   "teclas.title": "Controls",
@@ -310,7 +310,7 @@ export const EN: Dictionary = {
   "hud.engineOn": "Engine running",
   "credits.title": "Credits",
   "credits.madeBy": "Published under the Granja Óga brand.",
-  "credits.firma": "Óga Veve · an Oksigenia product",
+  "credits.firma": "Óga Veve, an Oksigenia product",
   "credits.sello": "Check this site's security",
   "credits.redes": "Oksigenia on social media",
   "credits.red": "Oksigenia on {red}",
@@ -327,7 +327,7 @@ export const EN: Dictionary = {
   "credits.osm":
     "Aerodromes, taxiways, aprons and towns from data © OpenStreetMap contributors, under the ODbL licence.",
   "credits.ortoEs":
-    "Aerial imagery of Spain: PNOA © Instituto Geográfico Nacional de España, CC BY 4.0 · scne.es.",
+    "Aerial imagery of Spain: PNOA © Instituto Geográfico Nacional de España, CC BY 4.0, scne.es.",
   "credits.ortoPy":
     "Aerial imagery of Paraguay: EOxCloudless (cloudless.eox.at) by EOX IT Services GmbH — contains modified Copernicus Sentinel data, 2020.",
   "credits.carta":
@@ -1359,13 +1359,13 @@ export const EN: Dictionary = {
   "hangar.nocabe.bomberos": "this airport's fire crew can't cover this aeroplane",
   "hangar.nocabe.largo": "needs {pide} m, has {hay} m",
   "hangar.nocabe.ancho": "needs {pide} m wide, has {hay} m",
-  "hangar.nocabe.categoria": "category {hay} · needs {pide}",
+  "hangar.nocabe.categoria": "category {hay}, needs {pide}",
   "hangar.nocabe.con": "Tap to fly there in the {avion}",
   "hangar.conque": "What are you flying?",
   "hangar.como": "Which pilot are you?",
   "hangar.despegar": "Take off!",
   "pie.hecho": "Made in Capiibary, Paraguay.",
-  "pie.oksigenia": "Built by Oksigenia",
+  "pie.oksigenia": "Óga Veve, an Oksigenia product",
   "pie.codigo": "Source code",
   "pie.promesa": "No accounts, no permissions: open it and fly.",
   "hangar.volver": "Pick another place",
@@ -1566,7 +1566,7 @@ export const EN: Dictionary = {
     "See the trucks by the runway? That's the airport fire service. They always wait when a plane comes back with an emergency: it's normal",
   "ejercicio.bomberosUno":
     "See the truck by the runway? That's the airport fire service. They always wait when a plane comes back with an emergency: it's normal",
-  "palabra.bomberosCategoria": "Fire service · category {n}",
+  "palabra.bomberosCategoria": "Category {n} fire service",
   "ejercicio.bomberosFrenos":
     "The fire service is coming to check the brakes: braking that hard makes them very hot. It's normal",
   "ejercicio.bien":
@@ -1882,7 +1882,7 @@ export const EN: Dictionary = {
   "ejercicio.rumbo.cierre":
     "At night, the heading is the road. Really, night takes half an hour to fall: here we sped it up",
   "ejercicio.estima.destino": "{sitio}",
-  "ejercicio.estima.plan": "HDG {rumbo} · {tiempo}",
+  "ejercicio.estima.plan": "HDG {rumbo} for {tiempo}",
   "ejercicio.estima.antes":
     "Heading and clock, no map and no radio. Hold the heading on the card until the clock reaches zero, then look down",
   "ejercicio.estima.porQue":
@@ -1902,7 +1902,7 @@ export const EN: Dictionary = {
   "ejercicio.estima.lejos": "{n} {u} away",
   "ejercicio.estima.cierre":
     "Speed times time is distance: with the heading corrected for the wind and a clock, you get to a place you can't see",
-  "ejercicio.altimetro.plan": "{de} · QNH {qnh} · ALT {alt} ft",
+  "ejercicio.altimetro.plan": "From {de}, QNH {qnh} and ALT {alt} ft",
   "ejercicio.altimetro.antes":
     "We come from far away, with their pressure still in the window. Hold the needle at the altitude on the card, towards the hill",
   "ejercicio.altimetro.qnhDeAca": "QNH {qnh}",
@@ -1951,7 +1951,7 @@ export const EN: Dictionary = {
   "ejercicio.pitot.prevenido": "Well done! With the heat on beforehand, the pitot doesn't freeze",
   "ejercicio.pitot.calido": "Up here it isn't cold enough today: the pitot won't freeze. We'll try another day",
   "ejercicio.pitot.frio": "Outside: {n} °C",
-  "ejercicio.pitot.cuanto": "Actual {real} {u} · needle {aguja} {u}",
+  "ejercicio.pitot.cuanto": "Actual {real} {u}, and the needle shows {aguja} {u}",
   "ejercicio.pitot.cierre":
     "In cloud and cold, ice blocks the pitot and the needle stays still even as the plane speeds up. Then you fly by attitude and power. Pitot heat goes on before you enter the cloud",
   "ejercicio.gps.antes": "There's a NOTAM: the GPS may be jammed. Plan B is set: the home VOR in the NAV",
@@ -2736,7 +2736,7 @@ export const EN: Dictionary = {
   "figura.altimetro.bajo": "Low",
   "figura.altimetro.alto": "High",
   "figura.altimetro.altisimo": "Very high",
-  "figura.altimetro.lee": "thin {fina} · short {corta} · long {larga}",
+  "figura.altimetro.lee": "thin {fina}, short {corta}, long {larga}",
   "figura.altimetro.bien": "QNH set",
   "figura.altimetro.mal": "Not set: {pies} ft",
   "figura.altimetro.marca": "the altimeter reads {pies}",
@@ -3266,11 +3266,11 @@ export const EN: Dictionary = {
   "parte.palabra.techo": "Low cloud",
   "parte.palabra.tormenta": "Thunderstorm",
   "parte.palabra.pista": "Runway too short",
-  "parte.cifras.cruzado": "crosswind today: {hoy} · this plane, tested up to {limite}",
-  "parte.cifras.visibilidad": "visibility today: {hoy} · this plane needs {limite}",
-  "parte.cifras.techo": "cloud base today {hoy} · this plane needs {limite}",
-  "parte.cifras.tormenta": "thunderstorm over the field today · no departing into a storm",
-  "parte.cifras.pista": "runway needed today: {hoy} · this runway has {limite}",
+  "parte.cifras.cruzado": "crosswind today: {hoy}, and this plane is tested up to {limite}",
+  "parte.cifras.visibilidad": "visibility today: {hoy}, and this plane needs {limite}",
+  "parte.cifras.techo": "cloud base today {hoy}, and this plane needs {limite}",
+  "parte.cifras.tormenta": "thunderstorm over the field today, and you don't depart into a storm",
+  "parte.cifras.pista": "runway needed today: {hoy}, and this runway has {limite}",
   "parte.origen.demostrado": "demonstrated in its certification",
   "parte.origen.norma": "the minimum the rules require",
   "parte.origen.visual": "the minimum the rules require to fly by looking outside",

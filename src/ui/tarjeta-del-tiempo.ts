@@ -36,7 +36,7 @@ import {
 } from "../flight/parte-de-salida";
 import type { VientoDeLaFinal } from "../flight/escalera-de-velocidades";
 import { getLocale, t, type TranslationKey } from "../i18n";
-import { atisEnTexto } from "../world/meteo";
+import { atisEnGrupos } from "../world/meteo";
 import { armarPanel } from "./concha";
 import { mangaDeViento } from "./manga-de-viento";
 import { botonDeNoExplicar } from "./no-volver-a-explicar";
@@ -99,7 +99,10 @@ export function cifraDeAproximacion(
  * —y entonces se parte antes que salirse—. Ver `.parte__grupo` en la hoja.
  */
 function grupos(lista: readonly string[]): string {
-  return lista.map((g) => `<span class="parte__grupo">${g}</span>`).join(" · ");
+  // Separados por el hueco de la hoja, como los grupos de un METAR impreso, y
+  // no por puntos medios, que eran una huella de hecho con IA. El espacio de
+  // en medio no se ve en la caja flexible y el lector de pantalla lo oye.
+  return lista.map((g) => `<span class="parte__grupo">${g}</span>`).join(" ");
 }
 
 /** Los tres botones de la decisión que dicen qué hacen al señalarlos. */
@@ -552,15 +555,13 @@ export class TarjetaDelTiempo {
     const boca = p.relativo === null ? null : ((p.relativo % 360) + 360) % 360;
     const texto = cifras
       ? `<p class="parte__cifras">${grupos([
-          ...atisEnTexto(
+          ...atisEnGrupos(
             p.campo.oaci,
             p.campo.pista,
             m,
             v.declinacion?.(p.campo.oaci) ?? 0,
             // Son las cifras del parte, no un ATIS: un campo sin torre no lo tiene.
-          )
-            .replace(`${p.campo.oaci} ATIS`, p.campo.oaci)
-            .split(" · "),
+          ).map((g) => (g === `${p.campo.oaci} ATIS` ? p.campo.oaci : g)),
           ...(m.rachaKt ? [`G${Math.round(m.rachaKt)}KT`] : []),
           ...(p.cruzadoKt >= 1 ? [`XWIND ${Math.round(p.cruzadoKt)}KT`] : []),
           ...this.deAproximacion(p, v),

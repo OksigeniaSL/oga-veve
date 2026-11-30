@@ -105,6 +105,7 @@ import { LOCALES, LOCALE_NAMES, getLocale, setLocale, t } from "../i18n";
 import { cielo, marca, pie } from "./marca";
 import { elegirMundo, mundoElegido } from "./mundo";
 import { hayPizarra, ponerPizarra, PIZARRA } from "./pizarra";
+import { nombreCorto, partesDelNombre } from "./nombre-del-campo";
 import {
   leerProgreso,
   leerTexto,
@@ -533,16 +534,16 @@ export function pieles(escenario: Scenario): { cielo: string; suelo: string } {
 /** El idioma en el formato que entiende `Intl`. */
 const idioma = (): string => (getLocale() === "gug" ? "es-PY" : getLocale());
 
-/**
- * El nombre de un sitio sin lo de detrás del punto medio, para la barra.
+/*
+ * El nombre de un sitio sin lo de detrás de la coma, para la barra
+ * (`nombreCorto`, en `nombre-del-campo.ts`, y de aquí lo toma el cuaderno).
  *
- * «Mariscal Estigarribia · el Chaco» no cabe en el paso de un teléfono: en dos
- * renglones salía «Mariscal Estigarribia · e…», que es peor que no poner la
+ * «Mariscal Estigarribia, el Chaco» no cabe en el paso de un teléfono: en dos
+ * renglones salía «Mariscal Estigarribia, e…», que es peor que no poner la
  * coletilla. La tarjeta del destino del vuelo ya lo corta igual, y la ficha,
  * que tiene sitio, lo lleva entero.
  */
-export const nombreCorto = (nombre: string): string =>
-  nombre.split(" · ")[0] ?? nombre;
+export { nombreCorto };
 
 // ── La pantalla ──────────────────────────────────────────────────────────
 
@@ -778,16 +779,16 @@ const CIRCUITO = `
 
 /**
  * **El nombre de un campo y su comarca**, por separado: «Pedro Juan
- * Caballero» y «· Amambay». En la ficha estrecha de la pizarra, con la carta
+ * Caballero» y «, Amambay». En la ficha estrecha de la pizarra, con la carta
  * de pie, la comarca no cabe y se aparta —sigue ahí para el lector de
  * pantalla, y entera en la ficha de la carta al tocar el campo—; cortar el
- * nombre con «…» dejaba «Yvytu Rape · Granja Ó…». Ver `style.css`,
+ * nombre con «…» dejaba «Yvytu Rape, Granja Ó…». Ver `style.css`,
  * «¿A dónde vas?», entera y sin desplazar.
  */
-function nombreYComarca(nombre: string): string {
-  const i = nombre.indexOf(" · ");
-  if (i < 0) return nombre;
-  return `${nombre.slice(0, i)}<span class="ficha__comarca"> · ${nombre.slice(i + 3)}</span>`;
+function nombreYComarca(entero: string): string {
+  const { nombre, sitio } = partesDelNombre(entero);
+  if (!sitio) return entero;
+  return `${nombre}<span class="ficha__comarca">, ${sitio}</span>`;
 }
 
 /**

@@ -9,7 +9,7 @@
  */
 import { describe, expect, it } from "vitest";
 import {
-  atisEnTexto,
+  atisEnGrupos,
   deFrente,
   leerMetar,
   tiempoEntreCampos,
@@ -138,16 +138,21 @@ describe("con viento flojo manda la pista preferente de cada campo", () => {
 describe("el ATIS del destino", () => {
   it("dice pista, viento en magnéticos, visibilidad, nubes, temperatura y QNH", () => {
     const m = leerMetar("GCHI 272100Z 02012KT 9999 BKN030 22/17 Q1017")!;
-    const atis = atisEnTexto("GCHI", "34", m, 7.4);
-    expect(atis).toBe(
-      "GCHI ATIS · RWY 34 · WIND 013/12KT · VIS 10KM · BKN 3000FT · T22 · QNH 1017",
-    );
+    const atis = atisEnGrupos("GCHI", "34", m, 7.4);
+    expect(atis).toEqual(["GCHI ATIS", "RWY 34", "WIND 013/12KT", "VIS 10KM", "BKN 3000FT", "T22", "QNH 1017"]);
   });
 
   it("y la calma, el agua y el cielo limpio, con sus abreviaturas", () => {
     const m = leerMetar("SGAS 272100Z 00000KT 4000 -RA 30/25 Q1003")!;
-    expect(atisEnTexto("SGAS", "02", m)).toBe(
-      "SGAS ATIS · RWY 02 · WIND CALM · VIS 4000M · -RA · NSC · T30 · QNH 1003",
-    );
+    expect(atisEnGrupos("SGAS", "02", m)).toEqual([
+      "SGAS ATIS",
+      "RWY 02",
+      "WIND CALM",
+      "VIS 4000M",
+      "-RA",
+      "NSC",
+      "T30",
+      "QNH 1003",
+    ]);
   });
 });

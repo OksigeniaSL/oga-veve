@@ -521,6 +521,15 @@ nada.
   en la tarjeta del tiempo de antes de salir («No volver a explicar», desde la segunda vez; pedido el 27 de octubre
   de 2026), en la pantalla de las teclas y en el panel del final del vuelo, con un solo módulo para las tres
   (`src/flight/explicacion-al-abrir.ts`) y un solo botón (`src/ui/no-volver-a-explicar.ts`).
+- **No: las huellas de «hecho con IA»** de la norma común de Oksigenia (29 de noviembre de 2026): datos unidos con
+  puntos medios, la franja de color a un lado de una tarjeta, `text-wrap: balance` en un párrafo. «Pilar · Ñeembucú»
+  pasó a «Pilar, Ñeembucú» y la firma del pie, a «Óga Veve, un producto de Oksigenia». **Sí:** cada dato en su
+  elemento y el hueco puesto por la hoja (`gap`), o la frase dicha como se diría; y en cabina, como en una de verdad:
+  el ATIS en sus grupos, como se imprime, y una acción de la pantalla de motores con el mando a la izquierda, su
+  posición a la derecha y la fila de puntos en medio («THR LEVER 1 ........ IDLE»). Lo vigila
+  `src/i18n/sin-puntos-medios.test.ts`, y antes de entregar se pasa `huellas.py` del kit de arte de hq. Lo que esa
+  lista marcaría y este fichero pide se queda: las mayúsculas espaciadas de los rótulos de cabina, de los códigos y de
+  la carta (§3) y la concha que entra desde 10 px más abajo (§4).
 - **Sí (arte):** el dato real primero y el dibujo después; cada recurso con su crédito en `CREDITOS.md` antes de
   entrar; el papel cálido y la tinta fría; el magenta solo para la ruta y los objetivos.
 - **No (arte):** degradados ni brillos en el papel; el magenta para adornar; un dibujo que no se pueda comprobar contra

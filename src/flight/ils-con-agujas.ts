@@ -495,9 +495,23 @@ export class IlsConAgujas {
   }
 }
 
-/** Lo que se escribe en la tarjeta, como en una carta de aproximación: «ILS 01 · IFV 109.50 · 005». */
+/**
+ * Lo que se escribe en la tarjeta, como en la cabecera de una carta de
+ * aproximación o en la esquina de un PFD: «ILS 01 IFV 109.50 CRS 005».
+ *
+ * Cada grupo lleva su rótulo —el ILS y su pista, el indicativo y la
+ * frecuencia, `CRS` y el curso—, así que se leen sueltos sin nada entre
+ * ellos. Iban unidos con puntos medios, «ILS 01 · IFV 109.50 · 005», que es
+ * una de las huellas de hecho con IA de la norma común, y el curso iba sin
+ * su rótulo. Dentro de cada grupo, un espacio que no se parte: al bajar de
+ * renglón en la tarjeta, el grupo baja entero y no deja «IFV» arriba y la
+ * frecuencia abajo.
+ */
 export function rotuloDelIls(e: Emisora): string {
   const s = e.estacion;
   const curso = s.curso ? /(\d{3})/.exec(s.curso)?.[1] : null;
-  return [`ILS ${s.pista ?? ""}`.trim(), `${s.id} ${e.mhz.toFixed(2)}`, curso].filter(Boolean).join(" · ");
+  return [`ILS ${s.pista ?? ""}`.trim(), `${s.id} ${e.mhz.toFixed(2)}`, curso ? `CRS ${curso}` : null]
+    .filter((g): g is string => !!g)
+    .map((g) => g.replace(/ /g, "\u00a0"))
+    .join(" ");
 }

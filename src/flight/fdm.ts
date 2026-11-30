@@ -58,6 +58,7 @@ import {
   conCentrado,
   conMasa,
   esDeChorro,
+  inerciasDelDia,
   loQueDaElMotor,
   masaDe,
   parteDelEmpuje,
@@ -950,17 +951,43 @@ export class CoefficientFlightModel implements FlightModel {
    * **Lo que pesa ahora**, kg: la masa sin combustible más lo que queda en los
    * depósitos. Ver `ponerMasa` en `model.ts`.
    *
-   * Cambia la masa y nada más: las inercias se quedan las de la ficha. El
-   * combustible es, como mucho, un quinto del avión y va en las alas, a la
-   * altura del centro de gravedad; lo que se notaría con los depósitos llenos
-   * es algo más de inercia de alabeo y de guiñada, y eso no se cuenta.
+   * **Y las inercias con ella**, cada kilo desde donde va: el combustible desde
+   * las alas y la carga desde el fuselaje (`inerciasDelDia`). Era la masa y
+   * nada más, con las inercias de la ficha, y no es lo que pasa: el 747 de la
+   * NASA con treinta y tres toneladas más de combustible gira un 33 % más
+   * despacio en alabeo y un 8,5 % en cabeceo (CR-2144). Con la misma inercia, el
+   * ligero a su Vref —menos presión, la misma palanca— movía el morro un 8 % más
+   * despacio que la ficha, y tocaba más duro. Se dice con `combustible`; sin él,
+   * lo que va de la ficha a esta masa es combustible. ADR 0019, enmienda H118.
    *
    * Y no se rehace por menos de medio kilo: el fotograma de un avión de línea
    * quema décimas.
    */
-  ponerMasa(kg: number): void {
-    if (Math.abs(kg - masaDe(this.aircraft)) < 0.5) return;
-    this.aircraft = conCentrado(conMasa(this.ficha, kg), centradoDe(this.aircraft));
+  ponerMasa(kg: number, combustible?: number): void {
+    const c = combustible !== undefined && Number.isFinite(combustible) ? combustible : undefined;
+    const igualCombustible =
+      c === undefined
+        ? this.combustiblePuesto === undefined
+        : this.combustiblePuesto !== undefined && Math.abs(c - this.combustiblePuesto) < 0.5;
+    if (Math.abs(kg - masaDe(this.aircraft)) < 0.5 && igualCombustible) return;
+    this.combustiblePuesto = c;
+    const conPeso = conMasa(this.ficha, kg);
+    const inertia = inerciasDelDia(this.ficha, kg, c);
+    const lasDeLaFicha =
+      inertia.xx === this.ficha.inertia.xx &&
+      inertia.yy === this.ficha.inertia.yy &&
+      inertia.zz === this.ficha.inertia.zz;
+    // Con la masa y las inercias de la ficha, la ficha misma: ver `conMasa`.
+    const avion = lasDeLaFicha ? conPeso : { ...conPeso, inertia };
+    this.aircraft = conCentrado(avion, centradoDe(this.aircraft));
+  }
+
+  /** El combustible que se dijo en `ponerMasa`, kg, o `undefined`. */
+  private combustiblePuesto: number | undefined = undefined;
+
+  /** Las inercias de ahora, kg·m². Ver `ponerMasa`; las lee el banco. */
+  inerciasAhora(): { readonly xx: number; readonly yy: number; readonly zz: number } {
+    return this.aircraft.inertia;
   }
 
   /**

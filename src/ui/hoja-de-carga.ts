@@ -616,7 +616,7 @@ function vistaDelCentrado(v: VueloDeLaHoja, c: Centro): string {
         ${
           canales.cifra
             ? `<div class="hoja__cifras">
-                <span>${canales.cabina ? "CG " : ""}<b>${cm(c.cg.brazo)}</b>${canales.cabina ? ` · ${mac(c.cg.brazo)} MAC` : ""}</span>
+                <span>${canales.cabina ? "CG " : ""}<b>${cm(c.cg.brazo)}</b>${canales.cabina ? ` (${mac(c.cg.brazo)} MAC)` : ""}</span>
                 <span>${Math.round(l.delante * 100).toLocaleString(idioma())}–${cm(l.detras)}</span>
               </div>`
             : ""

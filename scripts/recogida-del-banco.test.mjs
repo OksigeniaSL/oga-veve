@@ -14,7 +14,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { finDeLaZonaDeToma, TomaLarga } from "../src/flight/toma-larga";
 import { aguantaHastaPasarLaZona, alAirePorLarga } from "./al-aire-por-larga.mjs";
-import { laManoDelBanco, laRecogidaDelBanco, mesa, textoDelBanco } from "./mesa-de-la-recogida.mjs";
+import { elAireDe, laManoDelBanco, laRecogidaDelBanco, mesa, textoDelBanco } from "./mesa-de-la-recogida.mjs";
 import { pideAlPuntoDeToma } from "./recogida-del-reactor.mjs";
 
 const banco = textoDelBanco();
@@ -54,13 +54,14 @@ const CAMPOS = {
 };
 const FINALES = 100;
 
-function vuela(texto, avion, donde, { tomaLarga = false, finales = FINALES } = {}) {
+function vuela(texto, avion, donde, { tomaLarga = false, finales = FINALES, enElAire } = {}) {
   return mesa(
     {
       ...CAMPOS[donde],
       avion,
       recogida: laRecogidaDelBanco(texto, { tomaLarga }),
       mano: laManoDelBanco(texto, avion),
+      ...(enElAire ? { enElAire } : {}),
     },
     finales,
   );
@@ -234,8 +235,20 @@ describe("la recogida de los reactores grandes, a la altura de su manual (H113)"
     let alAviso = -Infinity;
     for (const avion of ["jaz-110", "jaz-120"])
       for (const donde of Object.keys(CAMPOS)) {
-        const antes = vuela(deH111, avion, donde);
-        const ahora = vuela(banco, avion, donde);
+        /*
+         * **Las dos, con el mismo aire** (H123): el de lo de antes entero —la
+         * recogida de antes—, grabado final a final, y las dos recogidas
+         * volándolo. Cada una en su aire, lo que se medía era también el
+         * reparto de las rachas: con el lazo de antes y su amortiguador movido
+         * un cuarto de punto, el 787 en La Palma pasaba de 30 a 31 largas y la
+         * prueba no pasaba (H121). Ver `elAireDe`.
+         */
+        const enElAire = elAireDe(
+          { ...CAMPOS[donde], avion, recogida: laRecogidaDelBanco(deH111), mano: laManoDelBanco(deH111, avion) },
+          FINALES,
+        );
+        const antes = vuela(deH111, avion, donde, { enElAire });
+        const ahora = vuela(banco, avion, donde, { enElAire });
         const cual = `${avion} en ${donde}`;
         // Recogía a 12,7–13,3 m de mediana, 42–44 ft; ahora, a 9,1–9,7, los treinta pies.
         expect(desde(antes), cual).toBeGreaterThan(12);

@@ -6,6 +6,8 @@
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { setLocale } from "../i18n";
+import { EN } from "../i18n/en";
+import { ES_PY } from "../i18n/es-PY";
 import { CORREO, OKSIGENIA, pieDeOksigenia, REDES, SELLO } from "./pie-de-oksigenia";
 
 /*
@@ -37,7 +39,8 @@ describe("el pie de Oksigenia", () => {
   it("firma, da el correo y lleva al sello, con voseo", () => {
     const html = pieDeOksigenia();
     expect(html).toContain(`href="${OKSIGENIA}"`);
-    expect(html).toContain("Óga Veve · un producto de Oksigenia");
+    expect(html).toContain("Óga Veve, un producto de Oksigenia");
+    expect(html).not.toContain("·");
     expect(html).toContain(`href="mailto:${CORREO}"`);
     expect(html).toContain(`href="${SELLO}"`);
     expect(html).toContain("Comprobá la seguridad de esta web");
@@ -78,8 +81,20 @@ describe("el pie de Oksigenia", () => {
     vi.stubGlobal("document", { documentElement: {} });
     setLocale("en");
     const html = pieDeOksigenia();
-    expect(html).toContain("Óga Veve · an Oksigenia product");
+    expect(html).toContain("Óga Veve, an Oksigenia product");
+    expect(html).not.toContain("·");
     expect(html).toContain("Check this site's security");
     expect(html).toContain('aria-label="Oksigenia on GitHub"');
+  });
+
+  /*
+   * **Y el pie del hangar firma igual.** Decía «Desarrollado por Oksigenia»,
+   * que no es la firma de la norma (hq, `shared/sitios-publicos.md`): una
+   * misma casa no firma de dos maneras en el mismo juego. El guaraní no se
+   * toca.
+   */
+  it("el pie del hangar lleva la misma firma, en castellano y en inglés", () => {
+    expect(ES_PY["pie.oksigenia"]).toBe(ES_PY["credits.firma"]);
+    expect(EN["pie.oksigenia"]).toBe(EN["credits.firma"]);
   });
 });

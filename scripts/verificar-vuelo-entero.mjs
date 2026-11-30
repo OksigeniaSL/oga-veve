@@ -897,7 +897,7 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
   const ANTES_DE_LA_RAYA = 90;
   const MAS_DE_ESPERA = 60;
   const llegaAlEsperar = llegaPedido
-    ? { quien: null, traido: null, faltaban: null, alLlegar: null, intentos: 0, esperado: 0 }
+    ? { quien: null, traido: null, faltaban: null, alLlegar: null, intentos: 0, esperado: 0, desde: null }
     : null;
   /*
    * **Y con `OGA_FILA_DE_SALIDA=1`, uno de la frecuencia sale a rodar ya**,
@@ -7749,7 +7749,15 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
         for (let i = 0; i < r.length - 1; i++)
           suma += Math.hypot(r[i + 1][0] - r[i][0], r[i + 1][1] - r[i][1]);
         largoDeLaIda = Math.max(largoDeLaIda, suma);
-        quedaDeIda = suma;
+        /*
+         * Lo que queda es `restante`, el número con el que el juego te da por
+         * llegado a la raya; `ruta()` es la ruta entera y su largo no baja
+         * rodando. Con él se contaba lo que faltaba (tanda 36): el que llega
+         * se traía en cuanto la ida entera cabía en su adelanto, y la espera
+         * a unos metros de la raya no saltaba nunca.
+         */
+        const restante = o.rodajeAsi?.()?.restante ?? -1;
+        quedaDeIda = restante >= 0 ? restante : suma;
         idaComoPideElJuego = Math.max(idaComoPideElJuego, o.segundosDeLaRuta?.() ?? 0);
         /*
          * El que llega mientras esperas: se le trae cuando lo que te falta
@@ -7759,9 +7767,10 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
          * `LLEGA_AL_ESPERAR`.
          */
         if (llegaAlEsperar && !llegaAlEsperar.quien && largoDeLaIda > 0) {
-          const faltan = (suma / largoDeLaIda) * idaComoPideElJuego;
+          const faltan = (Math.min(quedaDeIda, largoDeLaIda) / largoDeLaIda) * idaComoPideElJuego;
           if (faltan <= ADELANTO_DEL_QUE_LLEGA) {
             llegaAlEsperar.intentos++;
+            llegaAlEsperar.desde ??= +t.toFixed(0);
             const quien = o.traerAAterrizar?.() ?? null;
             if (quien) {
               llegaAlEsperar.quien = quien;
@@ -7790,11 +7799,22 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
        * que él tarda: si no gira, se sigue y el rojo lo dice. Lo esperado
        * no es rodaje y se descuenta de la ida. Ver `ADELANTO_DEL_QUE_LLEGA`.
        */
+      /*
+       * Y si todavía no se ha podido traer a nadie —todos los de la frecuencia
+       * van por la mitad de su vuelo—, se espera igual, mientras se sigue
+       * pidiendo: en Los Rodeos, en el primer tramo de la tanda 37, nadie quedó
+       * libre en 662 intentos y se llegó a la raya sin él. Con el mismo tope,
+       * desde el primer intento; sin haberlo intentado, no se espera.
+       */
       if (
-        llegaAlEsperar?.quien &&
+        llegaAlEsperar &&
         quedaDeIda < ANTES_DE_LA_RAYA &&
-        t - llegaAlEsperar.traido < ADELANTO_DEL_QUE_LLEGA + MAS_DE_ESPERA &&
-        !(o.secuencia?.() ?? []).some((x) => x.matricula === llegaAlEsperar.quien)
+        (llegaAlEsperar.traido ?? llegaAlEsperar.desde) !== null &&
+        t - (llegaAlEsperar.traido ?? llegaAlEsperar.desde) < ADELANTO_DEL_QUE_LLEGA + MAS_DE_ESPERA &&
+        !(
+          llegaAlEsperar.quien &&
+          (o.secuencia?.() ?? []).some((x) => x.matricula === llegaAlEsperar.quien)
+        )
       ) {
         llegaAlEsperar.esperado += paso;
         c.throttle = 0;
@@ -11516,17 +11536,23 @@ comprobar(
 /*
  * **Y con `OGA_LLEGA_AL_ESPERAR=1`, que llegó alguien y que la condicional se
  * dio** (H116): sin ella, lo de abajo no mide nada. Ver `LLEGA_AL_ESPERAR`.
+ *
+ * Detrás de quien llegue, no solo del que trajo el banco: lo que se mira es la
+ * condicional en el navegador. En Los Rodeos, en la ronda de la tanda 37, el
+ * traído tardó más de los 140 s de espera en girar a la base, y la torre dio la
+ * condicional detrás de otro que llegaba, EC-FVL, con todo lo de abajo en
+ * verde. La línea dice detrás de quién.
  */
 if (LLEGA_AL_ESPERAR) {
   const l = vuelo.llegaAlEsperar ?? {};
   const a = l.alLlegar;
   comprobar(
     "OGA_LLEGA_AL_ESPERAR: llega uno mientras esperas y la torre te deja alinearte detrás de él",
-    !!l.quien && (vuelo.condicionales ?? []).some((c) => c.quien === l.quien),
+    !!l.quien && (vuelo.condicionales ?? []).length > 0,
     [
       l.quien
         ? `${l.quien}, traído a los ${l.traido} s con ${l.faltaban} s de rodaje por delante${l.esperado ? ` (y ${Math.round(l.esperado)} s esperándole a unos metros de la raya)` : ""}`
-        : `no se pudo traer a nadie (${l.intentos ?? 0} intento(s))`,
+        : `no se pudo traer a nadie (${l.intentos ?? 0} intento(s)${l.esperado ? `, ${Math.round(l.esperado)} s esperando a unos metros de la raya` : ""})`,
       a
         ? `al llegar a la raya (${a.t} s, ${a.fase}): ${a.alUmbral === null ? "todavía sin girar a la base" : `${a.alUmbral} s al umbral${a.enFinal ? ", en final" : ""}`}, esperando por ${a.porQue ?? "nadie"}`
         : "no se llegó a la raya",

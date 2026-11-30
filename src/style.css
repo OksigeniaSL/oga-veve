@@ -4075,6 +4075,16 @@ button.motor__tecla::after {
 }
 
 /*
+ * El avión, el campo y el peldaño de la insignia, cada uno en su elemento y
+ * separados por el hueco, no por puntos medios. Ver `Hud.setBadge`.
+ */
+.insignia__datos {
+  display: inline-flex;
+  flex-wrap: wrap;
+  column-gap: 0.8em;
+}
+
+/*
  * **La altura sobre la pista, en grande** (`Hud.alturaEnGrande`): el peldaño
  * de Taguato empieza a leer una altura, y la escalera la promete grande. Es
  * `--voz-cifra`, la voz de las cifras, con su unidad a la letra de la glosa y
@@ -4992,11 +5002,16 @@ button.motor__tecla::after {
   font-size: 15px;
 }
 
+/*
+ * Lo de gratis, destacado con un fondo ocre y su filo alrededor. Llevó una
+ * franja gruesa a la izquierda y el radio solo a la derecha, que es una de las
+ * huellas de hecho con IA (hq, `shared/forma-de-trabajar.md`).
+ */
 .creditos__destacado {
   background: rgba(221, 146, 63, 0.16);
-  border-left: 3px solid var(--ocre);
+  border: 1px solid rgba(221, 146, 63, 0.45);
   padding: 10px 14px;
-  border-radius: 0 10px 10px 0;
+  border-radius: var(--r-s);
 }
 
 .creditos__panel a {
@@ -7690,6 +7705,14 @@ button.motor__tecla::after {
   font: inherit;
   font-size: 14px;
   cursor: pointer;
+}
+
+/* Las teclas de una acción, cada una en su elemento. Ver `tablaDeCambios`. */
+.teclas__varias {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  column-gap: 0.9em;
 }
 
 .teclas__tecla:focus-visible,
@@ -11675,11 +11698,16 @@ button.motor__tecla::after {
   letter-spacing: 0.04em;
 }
 
+/*
+ * `pretty` y no `balance`: evita la palabra sola en el último renglón sin
+ * acortar los de arriba, y la frase ocupa su caja (DESIGN.md, «El texto ocupa
+ * su caja»). `balance` en un párrafo es huella de hecho con IA.
+ */
 .senal__texto {
   font-size: clamp(17px, 2.2vw, 21px);
   font-weight: 600;
   line-height: 1.3;
-  text-wrap: balance;
+  text-wrap: pretty;
 }
 
 .senal__texto:empty {
@@ -12577,6 +12605,21 @@ button.motor__tecla::after {
 
 .radio--otro {
   opacity: 0.85;
+}
+
+/*
+ * **Datos sueltos, cada uno en su caja y el hueco entre ellos**, en vez de los
+ * puntos medios que los unían: los grupos del ATIS del destino, como en un
+ * ATIS impreso; las firmas de la fotografía; y en la carta, el título, la
+ * frustrada y su máxima, y las fuentes del AIP. Al partirse el renglón, un
+ * dato baja entero. Ver `piezasEnHtml` en `ui/carta/carta-de-aproximacion.ts`.
+ */
+.radio__grupos,
+.atribucion__lista,
+.piezas {
+  display: inline-flex;
+  flex-wrap: wrap;
+  column-gap: 0.8em;
 }
 
 /*
@@ -14070,10 +14113,18 @@ button.motor__tecla::after {
   height: 6px;
 }
 
+/*
+ * El rumbo y las millas de una ruta, y la torre y el ATIS de un campo: cada
+ * cifra en su elemento y el hueco de la hoja entre ellas, como en una carta
+ * impresa, y no unidas con un punto medio.
+ */
 .pais__cifra-ruta {
   transform: translate(-50%, -50%);
   font-size: 13px;
   color: var(--carta-ruta-texto);
+  display: inline-flex;
+  column-gap: 0.45em;
+  white-space: nowrap;
 }
 
 .pais__cifra-ruta--no {
@@ -14277,6 +14328,8 @@ button.motor__tecla::after {
 .pais__radio {
   font-size: 12px;
   color: var(--carta-tinta-aero);
+  display: inline-flex;
+  column-gap: 0.6em;
 }
 
 /*
@@ -14598,6 +14651,13 @@ button.motor__tecla::after {
 
 .ficha-carta__datos li {
   break-inside: avoid;
+}
+
+/* La pista y su largo, cada dato en su elemento: «RWY 02/20» y «3 353 m». */
+.ficha-carta__cifras li {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 0.6em;
 }
 
 .ficha-carta__oaci {
@@ -16471,7 +16531,8 @@ oksigenia-access-panel::part(trigger):focus-visible {
   font-size: 14px;
   line-height: 1.3;
   color: var(--tinta-suave);
-  text-wrap: balance;
+  /* `pretty` y no `balance`, como en `.senal__texto`. */
+  text-wrap: pretty;
 }
 
 .a-inicio__cerrar {
@@ -19722,6 +19783,9 @@ body.con-vuelta #tactil {
 .parte__estrella { fill: #f2c230; }
 
 .parte__cifras {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 1.2em;
   margin: 8px 0 0;
   font: 13px/1.35 ui-monospace, monospace;
   color: #8fd3ff;

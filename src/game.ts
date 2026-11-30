@@ -67,6 +67,7 @@ import {
 } from "./flight/aircraft";
 import { dibujoDelGasTactil } from "./ui/pictogramas";
 import { HELICOPTERO_DESDE_ARRIBA } from "./ui/dibujos-del-helicoptero";
+import { nombreCorto } from "./ui/nombre-del-campo";
 import { InputManager } from "./flight/input";
 import type { LoQueVeLaMano } from "./flight/mano";
 import {
@@ -345,7 +346,7 @@ import {
   type Leccion,
 } from "./flight/lecciones";
 import {
-  atisEnTexto,
+  atisEnGrupos,
   deFrente,
   pedirMetar,
   proxyDelParte,
@@ -4166,6 +4167,14 @@ export class Game {
   }
 
   /**
+   * **Lo que de esa masa es combustible**, kg: lo demás es la carga. El modelo
+   * mueve con cada uno las inercias desde donde va. Ver `ponerMasa` (H118).
+   */
+  private combustibleDeAhora(): number {
+    return Math.max(0, Number.isFinite(this.combustible) ? this.combustible : 0);
+  }
+
+  /**
    * **Cuánto se ha ido el centro de gravedad del de su modelo**, m hacia la
    * cola, con la hoja de este avión y el combustible de ahora. Sin hoja —la
    * carga de su ficha— o sin hoja de centrado en su manual, cero: vuela como
@@ -4635,7 +4644,7 @@ export class Game {
       bomberos: this.bomberos.puestos,
       camiones: this.bomberos.cuantos,
       prioridad: this.conPrioridad,
-      mensajes: this.mensajesDeMotor.map((m) => m.texto),
+      mensajes: this.mensajesDeMotor.map((m) => (m.posicion ? `${m.texto} ${m.posicion}` : m.texto)),
       descenso: this.descensoDeEmergencia
         ? {
             segundos: this.descensoDeEmergencia.segundos,
@@ -5036,7 +5045,7 @@ export class Game {
      */
     if (this.vecinos.length === 0) {
       const sitios = this.noCaben.map(
-        (e) => t(e.nameKey as never).split(" · ")[0] ?? e.id,
+        (e) => nombreCorto(t(e.nameKey as never)) || e.id,
       );
       this.hud.soloVueltaAlCampo(
         sitios.length
@@ -8772,7 +8781,7 @@ export class Game {
      * avisos, debajo de la presentación (ADR 0031, H26n). Ahí habla el
      * ejercicio.
      */
-    else if (!this.ejercicioDeHoy?.colocacion) this.hud.flash(`${t("help.start")} · ${t("help.assist")}`, 8);
+    else if (!this.ejercicioDeHoy?.colocacion) this.hud.flash(`${t("help.start")}. ${t("help.assist")}`, 8);
 
     /*
      * **Y si no hay voz, se dice.**
@@ -12403,7 +12412,7 @@ export class Game {
     if (!siguiente) return;
     this.recordar(llave, siguiente.id);
     this.siguienteParaBanco = siguiente.id;
-    const nombre = t(siguiente.nameKey as TranslationKey).split(" · ")[0] ?? siguiente.id;
+    const nombre = nombreCorto(t(siguiente.nameKey as TranslationKey)) || siguiente.id;
     const rutas = rutasDesdeAqui({ aqui, avion: this.aircraft, escenarios: SCENARIOS }).map(
       (destino) => ({ destino, cabe: true, con: null }),
     );
@@ -16152,11 +16161,13 @@ export class Game {
       Math.random,
       {
         /*
-         * Y el nombre **dicho**, no escrito. Cinco campos llevan un punto
-         * medio que en pantalla separa el aeropuerto de su ciudad —«Guaraní ·
-         * Ciudad del Este»— y que en voz alta no es nada: se lee como un
-         * tropiezo o no se lee. En coma es una frase: «bienvenidos a Guaraní,
-         * Ciudad del Este», que además es como lo diría cualquiera.
+         * Y el nombre **dicho**, no escrito. Cinco campos llevaban un punto
+         * medio que separaba el aeropuerto de su ciudad —«Guaraní · Ciudad
+         * del Este»— y que en voz alta no es nada: se lee como un tropiezo o
+         * no se lee. En coma es una frase: «bienvenidos a Guaraní, Ciudad del
+         * Este», que además es como lo diría cualquiera. Ahora el
+         * castellano y el inglés ya lo escriben así también en pantalla; el
+         * cambio queda por el guaraní, que no se toca y lo sigue llevando.
          */
         campo: t(donde.nameKey as TranslationKey).replace(" · ", ", "),
       },
@@ -18751,7 +18762,7 @@ export class Game {
    * destino era el de la salida y no se decía en ningún sitio.
    *
    * De Taguató para arriba, en la tira de la radio y escrito como se imprime
-   * en cabina —ver `atisEnTexto`—, a sesenta kilómetros del destino o al pasar
+   * en cabina —ver `atisEnGrupos`—, a sesenta kilómetros del destino o al pasar
    * un poco de la mitad del camino si la ruta es más corta: lo bastante
    * lejos para ponerse la presión con calma. Abajo no se escribe: ahí el
    * viento lo dice la manga, dibujado.
@@ -18775,11 +18786,11 @@ export class Game {
     /*
      * **Y donde no hay nadie en la radio, no hay parte que oír**: en Ayolas o
      * en la pista de casa el viento lo dice la manga. Y donde contesta un
-     * AFIS, te lo da él, con su nombre. Ver `atisEnTexto`.
+     * AFIS, te lo da él, con su nombre. Ver `atisEnGrupos`.
      */
     if (sinTorre(esc.aerodrome)) return;
     this.hud.radio(
-      atisEnTexto(
+      atisEnGrupos(
         destino.oaci ?? esc.aerodrome?.id ?? destino.id,
         cabeceraEnUso(esc),
         esc.meteo ?? TIEMPO_DE_CASA,
@@ -18966,7 +18977,7 @@ export class Game {
      */
     const rotulo =
       conCifras && dicho.rotulo
-        ? `${dicho.rotulo} · ${Math.round((ALABEO_DE_LA_VUELTA * 180) / Math.PI)}°`
+        ? `${dicho.rotulo} (${Math.round((ALABEO_DE_LA_VUELTA * 180) / Math.PI)}°)`
         : dicho.rotulo;
     this.hud.senal.mostrar(derecha ? "vuelta-derecha" : "vuelta-izquierda", rotulo, null, {
       segundos: TOPE_DE_LA_VUELTA,
@@ -20022,7 +20033,7 @@ export class Game {
      * equilibra el ala al colocarlo y cuenta el gas de abajo. Lo ponía el
      * primer fotograma, tarde para las dos cosas.
      */
-    this.flight.ponerMasa?.(this.masaDeAhora());
+    this.flight.ponerMasa?.(this.masaDeAhora(), this.combustibleDeAhora());
     this.flight.ponerCentrado?.(this.centradoDeAhora());
     /*
      * Los flaps con los que empieza: limpio en un ejercicio, los de aterrizar
@@ -20392,7 +20403,7 @@ export class Game {
     this.vueloLargo = { perfil, reloj: new RelojDelVuelo(-(RODAJE_DE_SALIDA + SE_EMBARCA_ANTES), this.relojDelJuego) };
     this.ponerElCieloDe(origen, new Date(perfil.horario.salida.getTime() - SE_EMBARCA_ANTES * 1000));
     this.combustible = cargaDelVueloLargo(this.aircraft, perfil);
-    this.flight.ponerMasa?.(this.masaDeAhora());
+    this.flight.ponerMasa?.(this.masaDeAhora(), this.combustibleDeAhora());
     this.flight.ponerCentrado?.(this.centradoDeAhora());
     const campo = this.laCasa;
     const camino = caminoDeLaSalida(origen, finalDeLaPista(campo), campo.pista.length, perfil);
@@ -20633,7 +20644,7 @@ export class Game {
     this.input.servoDelGas(this.flight.gasPara(e.velocidad, { flaps: 0, tren: 0 }));
     this.tripulacionDeLinea?.ponerEnCrucero(e.velocidad);
     this.combustible = e.combustible;
-    this.flight.ponerMasa?.(this.masaDeAhora());
+    this.flight.ponerMasa?.(this.masaDeAhora(), this.combustibleDeAhora());
     this.flight.ponerCentrado?.(this.centradoDeAhora());
     this.cabinaDelAvion.reiniciar(e.altitud, false, this.aircraft);
     this.cabinaPorPoner = false;
@@ -25258,7 +25269,7 @@ export class Game {
      * según tipo de avión, peso, viento, etc., en cada momento». Con esto un
      * vuelo largo sale más pesado y aterriza más ligero. Ver `ponerMasa`.
      */
-    this.flight.ponerMasa?.(this.masaDeAhora());
+    this.flight.ponerMasa?.(this.masaDeAhora(), this.combustibleDeAhora());
     this.flight.ponerCentrado?.(this.centradoDeAhora());
 
     /*
@@ -25372,7 +25383,7 @@ export class Game {
     const unidades = UNIT_SYSTEMS[this.tier.units];
     const rotulo =
       canalesDe(this.tier.avisos).cifra && dicho.rotulo
-        ? `${dicho.rotulo} · ${Math.round(unidades.speed(planeo.velocidad))} ${unidades.speedLabel()}`
+        ? `${dicho.rotulo} (${Math.round(unidades.speed(planeo.velocidad))} ${unidades.speedLabel()})`
         : dicho.rotulo;
     /*
      * El dibujo, el de lo que ha pasado: el depósito vacío si fue el
@@ -25831,7 +25842,7 @@ export class Game {
     const velocidad = Math.round(
       u.speed(velocidadDelDescenso(this.aircraft, d.objetivo, this.flight.aireDelDia())),
     );
-    return `${t("palabra.descensoDeEmergencia")} · ${altura} ${u.altitudeLabel()} · ${velocidad} ${u.speedLabel()}`;
+    return `${t("palabra.descensoDeEmergencia")}: ${altura} ${u.altitudeLabel()}, ${velocidad} ${u.speedLabel()}`;
   }
 
   /**
@@ -25849,7 +25860,7 @@ export class Game {
     const canales = canalesDe(this.tier.avisos);
     const tuc = concienciaUtil(d.alturaAlEmpezar);
     const rotulo = canales.cifra
-      ? `${t("palabra.mascara")} · ${Math.round(tuc.min)}–${Math.round(tuc.max)} s`
+      ? `${t("palabra.mascara")}: ${Math.round(tuc.min)}–${Math.round(tuc.max)} s`
       : dicho.rotulo;
     this.hud.senal.mostrar("mascara", rotulo, null, { segundos: 5, prioridad: IMPORTANTE });
     this.cantar("cabin", dicho.texto, dicho.id, "urgente");
@@ -25911,7 +25922,7 @@ export class Game {
       ? ""
       : canales.corto
         ? t("palabra.yaSeRespira")
-        : `${t("palabra.yaSeRespira")} · ${Math.floor(segundos / 60)} min ${segundos % 60} s`;
+        : `${t("palabra.yaSeRespira")}: ${Math.floor(segundos / 60)} min ${segundos % 60} s`;
     this.hud.senal.mostrar("corregido", rotulo, null, { segundos: 8, prioridad: IMPORTANTE });
     /*
      * Lo que no se llegó a decir bajando ya no toca: se está abajo. Aquí y
@@ -27176,7 +27187,7 @@ export class Game {
     const dicho = this.avisoCon(frase, "palabra.practica");
     const rotulo =
       canalesDe(this.tier.avisos).cifra && dicho.rotulo
-        ? `${u.nombre} ${Math.round(unidades.speed(velocidad))} ${unidades.speedLabel()} · ${dicho.rotulo}`
+        ? `${u.nombre} ${Math.round(unidades.speed(velocidad))} ${unidades.speedLabel()}. ${dicho.rotulo}`
         : dicho.rotulo;
     this.hud.senal.mostrar("velocidad", rotulo, null, {
       segundos: 8,
@@ -27208,7 +27219,7 @@ export class Game {
     if (this.mensajesDeMotor.length === 0)
       this.hud.senal.mostrar(
         "motor-parado",
-        `PROP ${motor + 1} · FEATHER ✓`,
+        `PROP ${motor + 1} FEATHER ✓`,
         null,
         { segundos: 6, prioridad: IMPORTANTE },
       );
@@ -28897,7 +28908,7 @@ export class Game {
         const plan = c
           ? t("ejercicio.estima.plan", { rumbo: rumboDeTresCifras(c.rumboMagnetico), tiempo: minutosYSegundos(c.tiempo) })
           : "";
-        const cabeza = [sitio, plan].filter(Boolean).join(" · ");
+        const cabeza = [sitio, plan].filter(Boolean).join(": ");
         this.hud.senal.mostrar("estima-rumbo", cabeza && frase ? `${cabeza}. ${frase}` : cabeza || frase, null, {
           segundos: 20,
           prioridad: IMPORTANTE,
@@ -29276,8 +29287,8 @@ export class Game {
         /*
          * **El ILS, puesto**: quien prepara una aproximación lo sintoniza y lo
          * identifica antes de empezarla, y poner el localizador pone el curso
-         * de la final en el OBS. El número, escrito y no dicho: «ILS 01 · IFV
-         * 109.50 · 005», como en la cabecera de una carta de aproximación.
+         * de la final en el OBS. El número, escrito y no dicho: «ILS 01 IFV
+         * 109.50 CRS 005», como en la cabecera de una carta de aproximación.
          */
         const g = this.ils;
         if (!g) return;
@@ -29500,20 +29511,20 @@ export class Game {
       this.decirDelEjercicio(clave, "mando");
     };
     const leidas = (): string =>
-      (g?.leidas ?? []).map((r) => Game.radialEscrito(r.radial, r.estacion.emisora.estacion.id)).join(" · ");
+      (g?.leidas ?? []).map((r) => Game.radialEscrito(r.radial, r.estacion.emisora.estacion.id)).join(", ");
     switch (suceso.que) {
       case "presentar": {
         /*
          * La NAV con el VOR del campo, como la deja la salida, y el OBS
          * apartado del radial: lo primero es centrar la barra. **Las dos
-         * radios, escritas y no dichas**: «FTV · LTE» en la tarjeta, como en
+         * radios, escritas y no dichas**: «FTV, LTE» en la tarjeta, como en
          * una carta; la voz es genérica y vale en todo campo.
          */
         const radio = this.radioAlDia();
         const c = this.dondeEmpiezaElCruce();
         if (g) radio.poner("nav", g.primera.emisora.mhz);
         if (c) radio.curso = c.curso;
-        const dos = g ? `${g.primera.emisora.estacion.id} · ${g.segunda.emisora.estacion.id}` : "";
+        const dos = g ? `${g.primera.emisora.estacion.id}, ${g.segunda.emisora.estacion.id}` : "";
         const frase = this.rotulo("ejercicio.cruce.antes", "palabra.practica");
         const rotulo = dos && frase ? `${dos}. ${frase}` : dos || frase;
         this.hud.senal.mostrar(aTope("primera"), rotulo, null, { segundos: 30, prioridad: IMPORTANTE });
@@ -31920,9 +31931,9 @@ export class Game {
     const rotulo = !canales.texto
       ? ""
       : canales.cifra && mirada.hito.altura !== undefined
-        ? `${mirada.hito.nombre} · ${Math.round(mirada.hito.altura)}°`
+        ? `${mirada.hito.nombre} (${Math.round(mirada.hito.altura)}°)`
         : canales.cifra && mirada.hito.ele !== null
-          ? `${mirada.hito.nombre} · ${mirada.hito.ele} m`
+          ? `${mirada.hito.nombre} (${mirada.hito.ele} m)`
           : mirada.hito.nombre;
     const dibujo = comoDibujo(`hito-${mirada.hito.clase}-${mirada.lado}`);
     /*
@@ -32827,9 +32838,9 @@ export class Game {
       // Y con el tractor enganchado, la suya. Ver `tarjetaDelRemolque`.
       const delRemolque = this.tarjetaDelRemolque(vista);
       const tecla = delRemolque?.baliza
-        ? ` · ${nombreDeTecla(this.input.preferredKey("baliza"))}`
+        ? ` (${nombreDeTecla(this.input.preferredKey("baliza"))})`
         : deLaFase.teclaDelRotulo
-          ? ` · ${nombreDeTecla(this.input.preferredKey(deLaFase.teclaDelRotulo))}`
+          ? ` (${nombreDeTecla(this.input.preferredKey(deLaFase.teclaDelRotulo))})`
           : "";
       // Y «los motores» en los de más de uno. Ver `i18n/motores.ts`.
       const clave = conSusMotores(delRemolque ? delRemolque.clave : deLaFase.clave, this.aircraft.motoresA.length);
@@ -32934,7 +32945,7 @@ export class Game {
           this.instructor.decir(frase, clave);
         // Y el rótulo grande tampoco: la tarjeta, que se queda, ya lo dice.
         if (conLetras && !yaDichoEnLaPista && !soloLaTarjetaTrasIrse) {
-          this.hud.flash(`${frase}${tecla}${letra ? ` · ${letra}` : ""}`, 5);
+          this.hud.flash(`${frase}${tecla}${letra ? `, ${letra}` : ""}`, 5);
         }
         if (vista.fase === "autorizado" || vista.fase === "apagado")
           this.avisar("success");
@@ -40601,7 +40612,7 @@ export class Game {
       const idioma = getLocale() === "gug" ? "es-PY" : getLocale();
       if (grados !== undefined) partes.push(`${grados.toLocaleString(idioma)}°`);
     }
-    return partes.join(" · ");
+    return partes.join(", ");
   }
 
   /**
@@ -40621,27 +40632,27 @@ export class Game {
           : `${Math.round(pies / 100) * 100} FT`;
     switch (p.que) {
       case "subir":
-        return `CLIMB ${altura(p.objetivo.pies)} · ${kt}`;
+        return `CLIMB ${altura(p.objetivo.pies)}, ${kt}`;
       case "acelerar":
       case "frenar":
       case "mantener":
         return kt;
       case "crucero": {
         const mach = this.laVelocidadQueToca().mach;
-        return `TOP OF CLIMB · ${mach !== null ? `M.${Math.round(mach * 100)}` : kt}`;
+        return `TOP OF CLIMB, ${mach !== null ? `M.${Math.round(mach * 100)}` : kt}`;
       }
       case "bajar":
         return "TOP OF DESCENT";
       case "nivelar":
         return `LEVEL ${altura(p.objetivo.pies)}`;
       case "flaps":
-        return `FLAPS ${this.aircraft.muescasDeFlaps[p.objetivo.muesca ?? 1] ?? ""} · ${kt}`;
+        return `FLAPS ${this.aircraft.muescasDeFlaps[p.objetivo.muesca ?? 1] ?? ""}, ${kt}`;
       case "tren":
         return "GEAR DOWN";
       case "recogerAerofrenos":
-        return `SPEEDBRAKE DOWN · ${kt}`;
+        return `SPEEDBRAKE DOWN, ${kt}`;
       case "senda":
-        return `FINAL · ${kt}`;
+        return `FINAL, ${kt}`;
       // Como la escribe la carta junto a la pista. Ver `cotaEscrita`.
       case "cota":
         return `ELEV ${p.objetivo.pies ?? 0} FT`;
@@ -42545,7 +42556,7 @@ export class Game {
           });
     // Nace con lo que pesa el avión ahora, no con la ficha: cambiar de peldaño
     // en el aire no le quita el combustible. Ver `ponerMasa`.
-    if (this.combustible > 0) modelo.ponerMasa?.(this.masaDeAhora());
+    if (this.combustible > 0) modelo.ponerMasa?.(this.masaDeAhora(), this.combustibleDeAhora());
     if (modelo instanceof CoefficientFlightModel) modelo.ponerCentrado(this.centradoDeAhora());
     /*
      * Y el timón de este avión, para el pie de tecla en la carrera: solo en el
@@ -44023,9 +44034,7 @@ export class Game {
     // El campo donde se está, que en el aeropuerto de llegada no es el de
     // salida: con el de salida la insignia decía un sitio que no era.
     const campo = this.elCampoMontado().escenario;
-    this.hud.setBadge(
-      `${this.aircraft.name} · ${t(campo.nameKey as never)} · ${this.tier.name}`,
-    );
+    this.hud.setBadge([this.aircraft.name, t(campo.nameKey as never), this.tier.name]);
     // Y con la insignia va la escala del pictograma de velocidad, que es de
     // la aeronave y cambia con ella. Ver `Hud.setAeronave`.
     this.hud.setAeronave(

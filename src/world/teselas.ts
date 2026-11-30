@@ -144,7 +144,7 @@ export interface Teselas {
    * error que las otras cuatro fuentes —anotado y no enseñado—, y aquí era
    * peor, porque lo que estaba escrito era que sí.
    */
-  readonly atribucion: string;
+  readonly atribucion: readonly string[];
   /**
    * La altura del mundo fotografiado en un punto, o `null` si no llega el rayo.
    *
@@ -498,8 +498,9 @@ export function crearTeselas(
       const quienes: { value?: string }[] = [];
       teselas.getAttributions(quienes as never);
       const lista = quienes.map((a) => a.value).filter((v): v is string => !!v);
-      // Sin repetir: la misma casa firma muchas teselas a la vez.
-      return [...new Set(lista)].join(" · ");
+      // Sin repetir: la misma casa firma muchas teselas a la vez. Cada una va
+      // en su elemento, sin puntos medios entre ellas: ver `Hud.setAtribucion`.
+      return [...new Set(lista)];
     },
     get desfase() {
       return desfase;

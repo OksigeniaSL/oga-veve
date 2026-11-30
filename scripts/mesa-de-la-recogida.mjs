@@ -163,7 +163,18 @@ const GRADO = Math.PI / 180;
  *   dónde sopla en grados a la derecha de su rumbo; `mano`, la del alerón
  *   del banco en la final, de `laManoDelBanco` (H108); `paso`, s, lo que dura
  *   un fotograma (H111); `vref`, m/s, la que se vuela si no es la de la ficha:
- *   la del peso de hoy, `vrefDelDia` (H114), que es la que lee el banco.
+ *   la del peso de hoy, `vrefDelDia` (H114), que es la que lee el banco;
+ *   `grabarRachas`, una lista donde apuntar la racha de cada fotograma, y
+ *   `rachasDadas`, la lista de otra final, para volar esta con su mismo aire
+ *   (H121).
+ *
+ * **Con la misma semilla no se vuela el mismo aire.** `Rafagas` reparte los
+ * baches y los tramos de racha por el camino recorrido y por la altura, así que
+ * dos finales que se separan un palmo —otro lazo, otra recogida— se cruzan
+ * enseguida con rachas distintas: la semilla 80 del 747 en Los Rodeos llevaba
+ * 0,16 m/s de racha justo antes de recoger con un automático y 1,20 con otro.
+ * Para saber qué hace un cambio con el mismo aire, se vuela una final grabando
+ * su racha y la otra repitiéndola (H121).
  */
 export function vuelaLaFinal(p) {
   /*
@@ -309,8 +320,31 @@ export function vuelaLaFinal(p) {
       cuerda: a.chord,
       rumbo: Math.atan2(s.velocity.x, -s.velocity.z),
     });
-    const sopla = p.sinRacha?.(mano.recogida !== null) ? { x: 0, y: 0, z: 0, alabeo: 0 } : r;
+    let sopla = p.sinRacha?.(mano.recogida !== null) ? { x: 0, y: 0, z: 0, alabeo: 0 } : r;
+    // O la de otra final, fotograma a fotograma (H121). Ver la cabecera.
+    if (p.rachasDadas) sopla = p.rachasDadas[i] ?? { x: 0, y: 0, z: 0, alabeo: 0 };
+    p.grabarRachas?.push({ x: sopla.x, y: sopla.y, z: sopla.z, alabeo: sopla.alabeo });
     m.ponerRacha(sopla.x, sopla.y, sopla.z, sopla.alabeo);
+    /*
+     * Y quien graba sigue cinco segundos después de tocar, con el aire de un
+     * metro sobre la pista: la final que la repite y toca más tarde no los vuela
+     * en aire quieto.
+     */
+    if ((s.onGround || s.crashed) && p.grabarRachas)
+      for (let j = 0; j < 5 / DT; j++) {
+        const q = rafagas.paso(DT, {
+          sigma: p.sigma ?? 1.05,
+          constancia: 0.6,
+          sobreElSuelo: tren + 1,
+          enTierra: false,
+          velocidad: s.airspeed,
+          densidad: airDensity(s.position.y, aire),
+          envergadura: a.wingSpan,
+          cuerda: a.chord,
+          rumbo: Math.atan2(s.velocity.x, -s.velocity.z),
+        });
+        p.grabarRachas.push({ x: q.x, y: q.y, z: q.z, alabeo: q.alabeo });
+      }
     if (s.onGround || s.crashed)
       return {
         metros: -s.position.z,
@@ -440,6 +474,8 @@ export function vuelaLaFinal(p) {
         el: mandos.elevator,
         pedida,
         al: s.alpha / GRADO,
+        // Y a qué ángulo suena el avisador con lo que lleva (H117).
+        aviso: s.stallWarningAlpha / GRADO,
         cab: pitchAngleOf(s.orientation) / GRADO,
         n: s.loadFactor,
         ry: sopla.y,
@@ -464,10 +500,37 @@ export function vuelaLaFinal(p) {
   return { metros: Infinity, caida, ultima: caida, empezo, segundos: Infinity, conElPunto, alAviso, traza };
 }
 
-/** Muchas finales, y su cuenta. */
+/**
+ * **El aire de una referencia, semilla a semilla** (H123): cada final de `p`
+ * volada grabando su racha, para que otras la vuelen después con `mesa` y
+ * `enElAire`.
+ *
+ * Dos mesas que comparan dos recogidas, o dos automáticos, con las mismas
+ * semillas y cada una en su aire no miden solo el cambio: miden también el
+ * reparto de las rachas, que es otro en cuanto una trayectoria se aparta de la
+ * otra (ver la cabecera de `vuelaLaFinal`). Con el lazo de antes y el
+ * amortiguador movido un cuarto de punto, la prueba de los treinta pies ya no
+ * pasaba (H121). Así que las dos vuelan el aire de una tercera, que no cambia
+ * con lo que se compara.
+ */
+export function elAireDe(p, semillas) {
+  const aire = [];
+  for (let k = 1; k <= semillas; k++) {
+    const grabadas = [];
+    vuelaLaFinal({ ...p, semilla: k, grabarRachas: grabadas });
+    aire.push(grabadas);
+  }
+  return aire;
+}
+
+/**
+ * Muchas finales, y su cuenta. Con `enElAire`, la lista de `elAireDe`: cada
+ * final vuela la racha de esa semilla en la referencia.
+ */
 export function mesa(p, semillas) {
   const r = [];
-  for (let k = 1; k <= semillas; k++) r.push(vuelaLaFinal({ ...p, semilla: k }));
+  for (let k = 1; k <= semillas; k++)
+    r.push(vuelaLaFinal({ ...p, semilla: k, ...(p.enElAire ? { rachasDadas: p.enElAire[k - 1] } : {}) }));
   const orden = (f) => r.map(f).sort((x, y) => x - y);
   const q = (v, f) => v[Math.min(v.length - 1, Math.floor(v.length * f))];
   const caidas = orden((x) => x.caida);

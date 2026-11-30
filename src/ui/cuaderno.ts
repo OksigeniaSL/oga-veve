@@ -55,7 +55,7 @@
  * peldaño de la palabra, como en el cuadro.
  */
 
-import { t } from "../i18n";
+import { getLocale, t } from "../i18n";
 import {
   barrasDe,
   camposConSello,
@@ -471,15 +471,20 @@ export class CuadernoScreen {
       </div>`;
   }
 
-  /** Lo que falta, en palabras: «3 × aterrizajes · 1 × frustradas». */
+  /**
+   * Lo que falta, en palabras: «3 × aterrizajes y 1 × frustradas», como una
+   * lista dicha y no unida con puntos medios.
+   */
   private faltaEnPalabras(f: Omit<Requisito, "grado">): string {
-    return [
+    const lista = [
       f.aterrizajes ? `${f.aterrizajes} × ${t("cuaderno.aterrizajes")}` : "",
       f.aerodromos ? `${f.aerodromos} × ${t("cuaderno.aerodromos")}` : "",
       f.frustradas ? `${f.frustradas} × ${t("cuaderno.frustradas")}` : "",
-    ]
-      .filter(Boolean)
-      .join(" · ");
+    ].filter(Boolean);
+    // El guaraní, con la lista del castellano: `Intl` no sabe guaraní.
+    return new Intl.ListFormat(getLocale() === "gug" ? "es-PY" : getLocale(), {
+      type: "conjunction",
+    }).format(lista);
   }
 
   /**
