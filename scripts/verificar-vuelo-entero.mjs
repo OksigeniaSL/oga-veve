@@ -897,7 +897,7 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
   const ANTES_DE_LA_RAYA = 90;
   const MAS_DE_ESPERA = 60;
   const llegaAlEsperar = llegaPedido
-    ? { quien: null, traido: null, faltaban: null, alLlegar: null, intentos: 0, esperado: 0 }
+    ? { quien: null, traido: null, faltaban: null, alLlegar: null, intentos: 0, esperado: 0, desde: null }
     : null;
   /*
    * **Y con `OGA_FILA_DE_SALIDA=1`, uno de la frecuencia sale a rodar ya**,
@@ -7770,6 +7770,7 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
           const faltan = (Math.min(quedaDeIda, largoDeLaIda) / largoDeLaIda) * idaComoPideElJuego;
           if (faltan <= ADELANTO_DEL_QUE_LLEGA) {
             llegaAlEsperar.intentos++;
+            llegaAlEsperar.desde ??= +t.toFixed(0);
             const quien = o.traerAAterrizar?.() ?? null;
             if (quien) {
               llegaAlEsperar.quien = quien;
@@ -7798,11 +7799,22 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
        * que él tarda: si no gira, se sigue y el rojo lo dice. Lo esperado
        * no es rodaje y se descuenta de la ida. Ver `ADELANTO_DEL_QUE_LLEGA`.
        */
+      /*
+       * Y si todavía no se ha podido traer a nadie —todos los de la frecuencia
+       * van por la mitad de su vuelo—, se espera igual, mientras se sigue
+       * pidiendo: en Los Rodeos, en el primer tramo de la tanda 37, nadie quedó
+       * libre en 662 intentos y se llegó a la raya sin él. Con el mismo tope,
+       * desde el primer intento; sin haberlo intentado, no se espera.
+       */
       if (
-        llegaAlEsperar?.quien &&
+        llegaAlEsperar &&
         quedaDeIda < ANTES_DE_LA_RAYA &&
-        t - llegaAlEsperar.traido < ADELANTO_DEL_QUE_LLEGA + MAS_DE_ESPERA &&
-        !(o.secuencia?.() ?? []).some((x) => x.matricula === llegaAlEsperar.quien)
+        (llegaAlEsperar.traido ?? llegaAlEsperar.desde) !== null &&
+        t - (llegaAlEsperar.traido ?? llegaAlEsperar.desde) < ADELANTO_DEL_QUE_LLEGA + MAS_DE_ESPERA &&
+        !(
+          llegaAlEsperar.quien &&
+          (o.secuencia?.() ?? []).some((x) => x.matricula === llegaAlEsperar.quien)
+        )
       ) {
         llegaAlEsperar.esperado += paso;
         c.throttle = 0;
@@ -11534,7 +11546,7 @@ if (LLEGA_AL_ESPERAR) {
     [
       l.quien
         ? `${l.quien}, traído a los ${l.traido} s con ${l.faltaban} s de rodaje por delante${l.esperado ? ` (y ${Math.round(l.esperado)} s esperándole a unos metros de la raya)` : ""}`
-        : `no se pudo traer a nadie (${l.intentos ?? 0} intento(s))`,
+        : `no se pudo traer a nadie (${l.intentos ?? 0} intento(s)${l.esperado ? `, ${Math.round(l.esperado)} s esperando a unos metros de la raya` : ""})`,
       a
         ? `al llegar a la raya (${a.t} s, ${a.fase}): ${a.alUmbral === null ? "todavía sin girar a la base" : `${a.alUmbral} s al umbral${a.enFinal ? ", en final" : ""}`}, esperando por ${a.porQue ?? "nadie"}`
         : "no se llegó a la raya",
