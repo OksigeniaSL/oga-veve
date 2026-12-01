@@ -190,6 +190,11 @@ export interface LoQueTardaEnIrse {
   /** Y lo que espera antes a que la pista quede libre, s. */
   readonly espera: number;
   /**
+   * **Lo que le queda para llegar a su doble raya**, s, que va dentro de
+   * `leHace`. Sin esto, cero: ya está en ella. Ver `leDaTiempo`.
+   */
+  readonly hastaLaRaya?: number;
+  /**
    * **Si ya está en la pista**: pasada su doble raya, entrando, remontando o
    * alineándose. Sin esto, no: rueda hacia su doble raya o espera en ella.
    * Es lo que separa la pista ocupada de verdad de la que solo lo estará si
@@ -232,9 +237,16 @@ export type RemedioDeTuSalida = "vuelta" | "alAire" | "aviso" | "retener" | "des
  * cuando hay seguridad razonable de que, al cruzar tú el umbral, habrá
  * pasado el final de la pista (OACI, Doc 4444, 7.9.3.1 y 7.10.1); si no la
  * hay, no se le da, y punto.
+ *
+ * **Y rodar hasta su raya y esperar a que la pista quede libre van a la vez**:
+ * se va cuando ha llegado a su raya y la pista está libre, lo que pase más
+ * tarde. Se sumaban, como al dejar rodar hasta H136 (`tiempoParaIrse` en
+ * `world/trafico.ts`), y la vuelta contaba de más mientras rodaba (H137).
  */
 export function leDaTiempo(segundos: number | null, tapa: LoQueTardaEnIrse): boolean {
-  return segundos === null || segundos > tapa.leHace + tapa.espera;
+  if (segundos === null) return true;
+  const rueda = tapa.hastaLaRaya ?? 0;
+  return segundos > Math.max(rueda, tapa.espera) + tapa.leHace - rueda;
 }
 
 /**
