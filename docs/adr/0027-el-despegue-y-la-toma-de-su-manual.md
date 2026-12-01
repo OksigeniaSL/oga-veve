@@ -12752,12 +12752,22 @@ donde OpenStreetMap trae sus luces y «calculado» a los 300 m de `PAPI_ADENTRO`
 | La Gomera 09 | 213, del fichero | 300 | 150, 450 | 450 |
 | Lanzarote 21 y 03 | 413 y 423, del fichero | 300 | 150, 450, 600 | 150, 300, 600 |
 | Los Rodeos, Pettirossi y Guaraní, las dos | 300, calculado | 400 | 150, 300, 600, 750, 900 | 150, 450, 600, 750, 900 |
-| Fuerteventura 01 y 19 | 300, calculado | 400 | 150, 300, 600 | 150, 450, 600 |
+| Fuerteventura 01 | 333, de la ortofoto | 400 | 150, 300, 600 | 150, 450, 600 |
+| Fuerteventura 19 | 394, de la ortofoto | 400 | 150, 300, 600 | sin cambio |
 | Tenerife Sur, Gran Canaria, Barajas | de 382 a 466, del fichero | 400 | sin cambio | sin cambio |
 | La Palma 18 y 36 | 315 y 328, del fichero | 300 | sin cambio | sin cambio |
 
 Encarnación, Pedro Juan (21, APAPI) y la 09 de Cuatro Vientos tienen el PAPI calculado a 300, que es lo de su tabla:
 no se mueve nada. Sin PAPI, la tabla, como antes.
+
+**Fuerteventura, medida.** No traía sus PAPI, se calculaban a 300 m y el punto de visada bajaba con ellos de 400 a
+300; la pintura de verdad no está en ninguno de los dos sitios. En la ortofoto PNOA del IGN (teselas de zoom 19, 0,26 m
+por píxel) las cuatro cajas del PAPI del 01 están a 333 m de su umbral, a los dos lados, y las del 19 a 394 m, solo a
+la izquierda. El punto de visada pintado empieza a 338 y a 394 m, con pares a 150 y 450 en el 01 y a 150 y 300 en el
+19, que es lo que sale ahora en el juego. Van en `gcfv.aero.json` como los de La Palma (`visualAids`, «papi»,
+«manual»), y con ellos se mueven el PAPI, la senda y el punto de visada. El 2.14 del AIP (AMDT 413/26, AD 2-GCFV-6
+y 7) da 3° y MEHT 19,45 m en el 01 y 3,45° y MEHT 20,16 m en el 19; sin la cota de las cajas eso sitúa el PAPI a
+unas decenas de metros, y lo que manda es la foto. Fuerteventura no está en las mesas de H130 y H131.
 
 **El fin de la zona de toma no cambia en ninguna cabecera**: lo pone el último par, que queda pasado el punto en todas.
 Así que la toma larga cuenta lo mismo que antes, y el banco apunta adonde apuntaba, al origen de la senda.
@@ -12780,6 +12790,8 @@ regla de antes, que se queda con su tabla. El banco del navegador apunta al orig
   punto pintada empieza en el PAPI y mide 45 m.
 - `salida-de-barajas.test.ts`: la pista escrita de la 36L lleva también el PAPI de la 18R.
 - `recogida-del-banco.test.mjs`: el banco cuenta la zona con el origen de la senda.
+- `runway-markings.test.ts`, «en Fuerteventura, donde los pone la ortofoto»: el PAPI a 333 y 394 m, el punto pintado
+  ahí y los pares de la foto.
 
 ### Comprobado
 
@@ -12788,16 +12800,19 @@ regla de antes, que se queda con su tabla. El banco del navegador apunta al orig
   desde la final. Después, el punto de visada empieza a la altura de la luz de dentro del PAPI en las tres: 167, 423 y
   300 m. Y cae sobre el de la ortofoto: en El Hierro la pintura de verdad empieza a unos 176 m, en Lanzarote a unos
   408 y en Los Rodeos a unos 320, con un par a 450 donde ahora va el del juego. Antes iba a 300, 300 y 400.
+- **Fuerteventura 01 en el navegador**, con la Intel, con el PAPI calculado y con el medido: el PAPI y el punto de
+  visada pasan de 300 a 333 m, encima de las fajas de la ortofoto del juego, que empiezan a unos 337.
 - `frases-para-grabar`: no hay frase nueva. Ninguna dice dónde está el punto de visada, y «tocaste largo, lejos de
   las marcas» sigue siendo verdad: el fin de la zona no se ha movido.
 
 ### Lo que no
 
-- **Los cuatro con el PAPI calculado.** Los Rodeos, Fuerteventura, Pettirossi y Guaraní no traen las luces en el
-  fichero, y el PAPI va a los 300 m de `PAPI_ADENTRO`, sacados de La Palma. El punto de visada lo sigue, de 400 a 300,
-  porque es el PAPI que se ve. En Los Rodeos la ortofoto le da la razón (arriba). En los otros tres no se ha mirado ni
-  se ha leído el MEHT del 2.14 de su AIP, que es lo que dice dónde está; en las de 2.400 m o más con las luces medidas,
-  el PAPI está de 382 a 466 m.
+- **Los tres con el PAPI calculado.** Los Rodeos, Pettirossi y Guaraní no traen las luces en el fichero, y el PAPI va
+  a los 300 m de `PAPI_ADENTRO`, sacados de La Palma. El punto de visada lo sigue, de 400 a 300, porque es el PAPI que
+  se ve. En Los Rodeos la ortofoto le da la razón: la pintura de verdad empieza hacia los 320 m. En Pettirossi y
+  Guaraní no se puede medir: su ortofoto es la Sentinel-2 de 17 m por píxel, donde la pista entera mide dos o tres
+  píxeles de ancho y una faja del punto de visada no llega a uno; y el AIP de la DINAC no se deja bajar desde su
+  página. Se quedan a 300; en las de 2.400 m o más con las luces medidas, el PAPI está de 333 a 466 m.
 - **La senda sin PAPI** sigue empezando a 300 m (`SENDA_DESDE`), y el punto de visada pintado, en su tabla. En
   Mariscal Estigarribia (3.516 m, 400) y en el Valle de la Cordillera (1.100 m, 250) no coinciden. 5.2.5.4 solo
   habla de las pistas con indicador de pendiente.

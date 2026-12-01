@@ -11,7 +11,9 @@ import {
   LARGO_DE_LA_BARRA,
   LARGO_DEL_PUNTO_DE_VISADA,
   finDeLaZonaDeToma,
+  marcasDeLaZonaDeToma,
 } from "../flight/toma-larga";
+import gcfv from "../../data/aerodromes/gcfv.aero.json";
 import { SCENARIOS, EL_HIERRO, conSuAerodromo, oaciDe, type Scenario } from "./scenarios";
 import { createRunwayMarkings, designator } from "./runway-markings";
 import { createAerodrome, type Aerodrome } from "./aerodrome";
@@ -233,6 +235,28 @@ describe("el punto de visada pintado, en el PAPI", () => {
       const { empieza, acaba } = puntoPintado(aero, cab);
       expect(empieza, cab).toBeCloseTo(papi, 0);
       expect(acaba - empieza, cab).toBeCloseTo(LARGO_DEL_PUNTO_DE_VISADA, 0);
+    }
+  });
+
+  /*
+   * Fuerteventura no traía sus PAPI y se calculaban a 300 m, y el punto de
+   * visada los seguía. En la ortofoto PNOA (zoom 19) las cajas están a 333 m
+   * del umbral 01, a los dos lados, y a 394 del 19, a la izquierda; y la
+   * pintura de verdad empieza el punto a 338 y a 394, con pares a 150 y 450 en
+   * el 01 y a 150 y 300 en el 19. Ver la nota de `gcfv.aero.json`.
+   */
+  it("en Fuerteventura, donde los pone la ortofoto: 333 m en el 01 y 394 en el 19", () => {
+    const aero = gcfv as unknown as Aerodrome;
+    const pista = aero.runways[0]!;
+    // Con lo que mide cada cabecera para aterrizar, y 1.948 m entre umbrales.
+    for (const [cab, medido, lda, pares] of [
+      ["01", 333, 2414, [150, 450, 600]],
+      ["19", 394.4, 2948, [150, 300, 600]],
+    ] as const) {
+      const papi = origenDeLaSendaVisual(pista, cab, aero.visualAids ?? [], ayudasVisuales("GCFV", cab))!;
+      expect(papi, cab).toBeCloseTo(medido, 0);
+      expect(puntoPintado(aero, cab).empieza, cab).toBeCloseTo(papi, 0);
+      expect(marcasDeLaZonaDeToma(lda, 1948, papi), cab).toEqual(pares);
     }
   });
 });
