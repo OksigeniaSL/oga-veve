@@ -137,8 +137,10 @@ describe("el automático apaga un golpe de aire en la senda", () => {
 describe("y no le cambia nada a quien ya respondía deprisa", () => {
   /*
    * El refuerzo es para los que no llegan, y por encima de esa autoridad las
-   * ganancias son las de siempre, las mismas al milímetro. Lo que vuela el JAZ 90
-   * se afinó con ellas: si esto cambia, hay que volver a volarlo.
+   * ganancias son las de siempre, las mismas al milímetro. Lo que vuela el JAZ 60
+   * se afinó con ellas: si esto cambia, hay que volver a volarlo. El JAZ 90 era
+   * de estos con sus inercias de antes, un tercio de las de su clase; con las de
+   * su clase (H141) su morro ya no llega y le toca el refuerzo, como al 787.
    */
   const rapidos = AIRCRAFT.filter(
     (a) =>
@@ -146,8 +148,9 @@ describe("y no le cambia nada a quien ya respondía deprisa", () => {
       a.llevaFlaps &&
       a.trenRetractil,
   );
-  it("son del JAZ 90 para abajo", () => {
-    expect(rapidos.map((a) => a.id)).toContain("jaz-90");
+  it("son del JAZ 60 para abajo", () => {
+    expect(rapidos.map((a) => a.id)).toContain("jaz-60");
+    expect(rapidos.map((a) => a.id)).not.toContain("jaz-90");
     expect(rapidos.map((a) => a.id)).not.toContain("jaz-110");
     expect(rapidos.map((a) => a.id)).not.toContain("jaz-120");
   });
@@ -187,7 +190,8 @@ describe("y no era cosa del freno", () => {
 describe("y con el morro pesado, sin columpio (H120)", () => {
   /*
    * **El JAZ 90 con las inercias de su clase**, las que se le pusieron y se le
-   * quitaron en H118: un radio de cabeceo de 5,5 m, el triple de inercia. Con el
+   * quitaron en H118 y lleva desde H141: un radio de cabeceo de 5,5 m, el triple
+   * de inercia de las de antes. Con el
    * amortiguador de siempre, el modo de dentro del lazo de cabeceo queda en ζ 0,04
    * y se columpia cada 6,3 s: medido así, 0,36 m/s a los veinte segundos del golpe
    * y 0,15 a los cuarenta, sin apagarse. Con lo que le falta a su morro sumado al
@@ -197,6 +201,8 @@ describe("y con el morro pesado, sin columpio (H120)", () => {
     ...ARAI,
     inertia: { xx: 358000, yy: 919000, zz: 1270000 },
   };
+  /** Y con las de antes, las puestas a mano al nacer el avión. */
+  const deAntes: AircraftConfig = { ...ARAI, inertia: { xx: 243000, yy: 300000, zz: 487000 } };
   it("el JAZ 90 con las inercias de su clase apaga el golpe", () => {
     const r = golpeEnLaSenda(deSuClase, deSuClase.approachSpeed + 5 * NUDO, 1, TRES_GRADOS, true);
     expect(r.aLosVeinte, `${r.aLosVeinte.toFixed(2)} m/s`).toBeLessThan(0.25);
@@ -206,15 +212,17 @@ describe("y con el morro pesado, sin columpio (H120)", () => {
     const r = golpeEnLaSenda(deSuClase, deSuClase.approachSpeed + 5 * NUDO, 1, TRES_GRADOS, true, false);
     expect(r.aLosCuarenta, `${r.aLosCuarenta.toFixed(2)} m/s`).toBeGreaterThan(0.1);
   });
-  it("lo que se amortigua solo el morro: el JAZ 90 de la ficha llega, el de su clase y el 747 no", () => {
+  it("lo que se amortigua solo el morro: el JAZ 90 con las de antes llega, el de su clase y el 747 no", () => {
     const aqui = (a: AircraftConfig) =>
       amortiguaElMorro(
         a,
         airDensity(ALTO),
         (a.approachSpeed + 5 * NUDO) * Math.sqrt(SEA_LEVEL_DENSITY / airDensity(ALTO)),
       );
-    expect(aqui(ARAI)).toBeGreaterThanOrEqual(AMORTIGUAMIENTO_SUFICIENTE);
+    expect(aqui(deAntes)).toBeGreaterThanOrEqual(AMORTIGUAMIENTO_SUFICIENTE);
     expect(aqui(deSuClase)).toBeLessThan(0.7);
+    // La ficha, desde H141, es la de su clase.
+    expect(aqui(ARAI)).toBe(aqui(deSuClase));
     expect(aqui(YVAGA)).toBeLessThan(0.9);
     // Del JAZ 60 para abajo, de sobra: su amortiguador no cambia.
     for (const a of retractiles.filter((x) => x.mass < 10000))
