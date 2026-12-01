@@ -25,7 +25,7 @@ import {
 import { pideAlPuntoDeToma } from "./recogida-del-reactor.mjs";
 
 /**
- * **Cada paso de la ley, con la recogida de antes de H129.** Esta prueba mide lo
+ * **Cada paso de la ley, con la recogida de antes de H129 y de H131.** Esta prueba mide lo
  * que cambió cada paso —la zona (H108), el morro del que flota (H111), los
  * treinta pies (H113), el aguante (H116)— con todo lo demás quieto, y sus
  * umbrales se midieron con la recogida de entonces. H129 cambió lo demás: la
@@ -38,10 +38,30 @@ import { pideAlPuntoDeToma } from "./recogida-del-reactor.mjs";
  */
 const SIN_EL_MORRO = "            tardaElMorro,\n";
 const SIN_AMORTIGUAR = "Math.min(recogida.porAngulo * 1.2, faltaDeAmortiguar)";
+/*
+ * Y sin el sostener de H131 en los grandes —sin empujar por debajo de la palanca de
+ * la senda, y el morro donde estaba por los dos lados y con el triple de mano—,
+ * por lo mismo:
+ * mejora también la recogida «de antes» de cada paso, y en la de los treinta
+ * pies la peor de la de antes bajaba de 4,5 m/s. Lo que vuela el banco con todo
+ * se mide abajo, «y lo que vuela el banco ahora».
+ */
+const CON_EL_SUELO = `recogida.sostenBase = RECOGIDA_DEL_MANUAL
+          ? Math.max(sostenida, recogida.palanca + picado - (recogida.picadoDeLaPalanca ?? 0))
+          : sostenida;`;
+const POR_LOS_DOS_LADOS = `(RECOGIDA_DEL_MANUAL
+                ? 3 * (recogida.porAngulo ?? 0) * (recogida.sostenMorro - morro)
+                : (recogida.porAngulo ?? 0) * Math.max(0, recogida.sostenMorro - morro)),`;
 const delBanco = textoDelBanco();
 if (!delBanco.includes(SIN_EL_MORRO) || !delBanco.includes(SIN_AMORTIGUAR))
   throw new Error("el banco ya no dice lo de H129 como lo quita esta prueba");
-const banco = delBanco.replace(SIN_EL_MORRO, "").replace(SIN_AMORTIGUAR, "0");
+if (!delBanco.includes(CON_EL_SUELO) || !delBanco.includes(POR_LOS_DOS_LADOS))
+  throw new Error("el banco ya no dice lo de H131 como lo quita esta prueba");
+const SIN_H131 = (texto) =>
+  texto
+    .replace(CON_EL_SUELO, "recogida.sostenBase = sostenida;")
+    .replace(POR_LOS_DOS_LADOS, "(recogida.porAngulo ?? 0) * Math.max(0, recogida.sostenMorro - morro),");
+const banco = SIN_H131(delBanco.replace(SIN_EL_MORRO, "").replace(SIN_AMORTIGUAR, "0"));
 /** El banco de antes de H108: el punto de toma sin la zona y la mirada de la final al recoger. */
 const deAntes = banco
   .replace("          zona: recogida.zona,\n", "")
@@ -91,6 +111,18 @@ const FINALES = 100;
  * mano cambiara: ver el ADR 0027, enmienda H130.
  */
 const ANTES_DE_H130 = { zonaDeToma: zonaDeAntesDeH130 };
+/*
+ * Así siguen tres: la de H108 en La Palma, la ley de los treinta pies (H113) y,
+ * con sus vuelos, la del automático del juego (H126). Miden un paso de la
+ * historia con todo lo demás como estaba —el automático, la recogida sin H129
+ * ni H131, y la zona—: con la de ahora el punto de toma de los reactores pasa
+ * en La Palma de 350 m a 457, y con la recogida de entonces el 747 de la
+ * semilla 46 sostiene con el morro cayendo hasta tocar a 3,50 m/s, donde con la
+ * zona de entonces flotaba hasta los 882 m (ADR 0027, H131). Eso es lo que
+ * arregló H131 en el banco, y lo que el banco vuela ahora, con la zona del
+ * juego, lo mira «y lo que vuela el banco ahora» (H131). La toma larga a
+ * propósito ya va con la del juego.
+ */
 
 function vuela(
   texto,
@@ -225,7 +257,12 @@ describe("la mesa vuela lo que vuela el banco (H111)", () => {
 
 describe("con el modelo del juego, la recogida del banco", () => {
   it("el JAZ 110 en La Palma flota menos con el punto en la zona (H108), y menos aún si no se le aguanta (H111)", () => {
-    // Con la zona de entonces, 500 m: con la de ahora, 622,5, las de H108 pasan siete de cien.
+    /*
+     * Con la zona de entonces, 500 m, porque mide un paso de la historia con la
+     * regla de entonces: cuánto flotaba el 787 en La Palma antes y después de
+     * poner el punto dentro de esa zona. Con la de ahora, 622,5, el punto queda
+     * a 457 y las de H108 pasan siete de cien: ya no se ve lo que flotaba.
+     */
     const conH108 = vuela(deH108, "jaz-110", "La Palma", ANTES_DE_H130);
     /*
      * Lo de H111, contra el banco de justo antes: sobre el de ahora, el 787
@@ -409,6 +446,36 @@ describe("la recogida de los reactores grandes, a la altura de su manual (H113)"
     }
   });
 
+  /*
+   * **Y lo que vuela el banco ahora** (H131): la recogida entera —la del manual,
+   * lo de H129 y el sostener de H131—, con el automático del juego y la zona
+   * del juego. Las de arriba miden un paso con todo lo demás como estaba, y con
+   * la zona de antes; esta mira lo que sale de todo junto con la zona que pinta
+   * el juego, con el mismo umbral que la ley de los treinta pies. Y con el
+   * sostener de antes, en el mismo aire, se pasa. Medido, cien finales de cada
+   * caso: la peor, de 3,32 m/s —el 747 en Los Rodeos— a 2,95; las duras del 747,
+   * de 4 a 1 en Los Rodeos y de 2 a 0 en Gran Canaria, y las del 787, igual
+   * (ADR 0027, H131).
+   */
+  it("y lo que vuela el banco ahora, con la zona del juego: el 787 y el 747 tocan por debajo de 3,2 m/s", () => {
+    const sinH131 = SIN_H131(delBanco);
+    let peorAntes = 0;
+    let peorAhora = 0;
+    for (const avion of ["jaz-110", "jaz-120"])
+      for (const donde of Object.keys(CAMPOS)) {
+        const enElAire = elAireDe(
+          { ...CAMPOS[donde], avion, recogida: laRecogidaDelBanco(sinH131), mano: laManoDelBanco(sinH131, avion) },
+          FINALES,
+        );
+        const antes = vuela(sinH131, avion, donde, { enElAire });
+        const ahora = vuela(delBanco, avion, donde, { enElAire });
+        peorAntes = Math.max(peorAntes, antes.laMasDura);
+        peorAhora = Math.max(peorAhora, ahora.laMasDura);
+      }
+    expect(peorAntes).toBeGreaterThan(3.2);
+    expect(peorAhora).toBeLessThan(3.2);
+  });
+
   it("y el JAZ 90 recoge como recogía", () => {
     for (const donde of Object.keys(CAMPOS)) {
       const antes = vuela(deH111, "jaz-90", donde);
@@ -430,12 +497,13 @@ describe("la toma larga a propósito del banco se pasa la zona en el aire (H116)
   const sinAguante = banco.replace(AGUANTE, "false\n        ? globalThis.__aguantaHastaPasarLaZona");
   const TOMAS = 20;
   /*
-   * Con la zona de entonces, 600 m en Los Rodeos (H130). Con la de ahora, 922,5,
-   * el JAZ 90 tiene que aguantarse a un metro trescientos metros más y toca
-   * dentro once de veinte: lo que se mide aquí es el aguante, con la zona con
-   * la que se afinó.
+   * Con la zona del juego (H131). Con la senda cien metros más allá del punto
+   * de siempre, que se afinó con la zona de antes de H130, el JAZ 90 en Los
+   * Rodeos tenía que aguantarse a un metro hasta los 922,5 m y tocaba dentro
+   * once de veinte. Ahora la senda apunta a 250 m del final de la zona: ver
+   * `TOMA_LARGA_SENDA_ANTES_DEL_FIN`.
    */
-  const zonaDe = (donde) => zonaDeAntesDeH130((CAMPOS[donde].campo ?? { largo: 3168 }).largo);
+  const zonaDe = (donde) => finDeLaZonaDeToma((CAMPOS[donde].campo ?? { largo: 3168 }).largo);
 
   it("el aguante pide no bajar del metro, y pasada la zona no pide nada", () => {
     const pide = -1.5;
@@ -455,23 +523,41 @@ describe("la toma larga a propósito del banco se pasa la zona en el aire (H116)
     expect(sinAguante).not.toBe(banco);
   });
 
-  it("el JAZ 90 en Los Rodeos no toca dentro de la zona, y sin el aguante toca dentro siempre", () => {
-    const zona = zonaDe("Los Rodeos");
-    const ahora = vuela(banco, "jaz-90", "Los Rodeos", { tomaLarga: true, finales: TOMAS, ...ANTES_DE_H130 });
-    const antes = vuela(sinAguante, "jaz-90", "Los Rodeos", { tomaLarga: true, finales: TOMAS, ...ANTES_DE_H130 });
-    const dentro = (m) => m.r.filter((x) => x.metros <= zona).length;
-    /*
-     * Medido, veinte finales con las rachas del juego: sin el aguante, las
-     * veinte dentro, de 301 a 526 m; con él, dos —a 494 y 575 m—, y las demás
-     * pasan el final de la zona con las ruedas de 0,4 a 3,5 m, 1,8 de mediana.
-     */
-    expect(dentro(antes)).toBe(TOMAS);
-    expect(dentro(ahora)).toBeLessThanOrEqual(3);
-    const alFin = ahora.r.map((x) => x.alFinDeLaZona).filter((x) => x !== null);
-    const mediana = [...alFin].sort((x, y) => x - y)[Math.floor(alFin.length / 2)];
-    expect(mediana).toBeLessThan(2.5);
-    // Y sin tirarlo al suelo: la que se posa pasada la zona —el banco se va al aire antes— no pasa de 2,5 m/s.
-    expect(Math.max(...ahora.r.map((x) => x.caida))).toBeLessThan(2.8);
+  it("la senda de la toma larga apunta con la zona del juego, y la de siempre no se mueve", () => {
+    expect(banco).toContain(
+      "? Math.max(deSiempre, zonaDeTomaDeAhora() - TOMA_LARGA_SENDA_ANTES_DEL_FIN)",
+    );
+    const larga = laRecogidaDelBanco(banco, { tomaLarga: true });
+    const deSiempre = laRecogidaDelBanco(banco);
+    // Los Rodeos y Gran Canaria, con la zona en 922,5; La Palma, en 622,5.
+    expect(larga.puntoDeLaSenda(250, finDeLaZonaDeToma(3168))).toBe(672.5);
+    expect(larga.puntoDeLaSenda(250, finDeLaZonaDeToma(3100))).toBe(672.5);
+    expect(larga.puntoDeLaSenda(250, finDeLaZonaDeToma(2058))).toBe(372.5);
+    // Y en una pista corta, nunca antes del punto de siempre.
+    expect(larga.puntoDeLaSenda(180, finDeLaZonaDeToma(900))).toBe(180);
+    expect(deSiempre.puntoDeLaSenda(250, finDeLaZonaDeToma(3168))).toBe(250);
+  });
+
+  it("el JAZ 90 en Los Rodeos y en Gran Canaria no toca dentro de la zona, y sin el aguante casi siempre", () => {
+    for (const donde of ["Los Rodeos", "Gran Canaria"]) {
+      const zona = zonaDe(donde);
+      const ahora = vuela(banco, "jaz-90", donde, { tomaLarga: true, finales: TOMAS });
+      const antes = vuela(sinAguante, "jaz-90", donde, { tomaLarga: true, finales: TOMAS });
+      const dentro = (m) => m.r.filter((x) => x.metros <= zona).length;
+      /*
+       * Medido, veinte finales con las rachas del juego y la zona del juego
+       * (H131): sin el aguante, 19 y 18 dentro, de 727 a 895 m; con él, ninguna
+       * en Los Rodeos y una en Gran Canaria, a 894 m, y las demás pasan el final
+       * de la zona con las ruedas a 1,8 y 2,2 m de mediana.
+       */
+      expect(dentro(antes), donde).toBeGreaterThanOrEqual(TOMAS - 3);
+      expect(dentro(ahora), donde).toBeLessThanOrEqual(3);
+      const alFin = ahora.r.map((x) => x.alFinDeLaZona).filter((x) => x !== null);
+      const mediana = [...alFin].sort((x, y) => x - y)[Math.floor(alFin.length / 2)];
+      expect(mediana, donde).toBeLessThan(2.5);
+      // Y sin tirarlo al suelo: la que se posa pasada la zona —el banco se va al aire antes— no pasa de 2,5 m/s.
+      expect(Math.max(...ahora.r.map((x) => x.caida)), donde).toBeLessThan(2.8);
+    }
   });
 
   it("y el 787 en La Palma y el 747 en Los Rodeos vuelan su toma larga como antes", () => {
@@ -479,8 +565,8 @@ describe("la toma larga a propósito del banco se pasa la zona en el aire (H116)
       ["jaz-110", "La Palma"],
       ["jaz-120", "Los Rodeos"],
     ]) {
-      const ahora = vuela(banco, avion, donde, { tomaLarga: true, finales: TOMAS, ...ANTES_DE_H130 });
-      const antes = vuela(sinAguante, avion, donde, { tomaLarga: true, finales: TOMAS, ...ANTES_DE_H130 });
+      const ahora = vuela(banco, avion, donde, { tomaLarga: true, finales: TOMAS });
+      const antes = vuela(sinAguante, avion, donde, { tomaLarga: true, finales: TOMAS });
       expect(ahora.r.map((x) => [x.metros, x.caida]), `${avion} en ${donde}`).toEqual(
         antes.r.map((x) => [x.metros, x.caida]),
       );

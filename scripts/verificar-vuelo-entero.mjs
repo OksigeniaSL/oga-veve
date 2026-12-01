@@ -260,8 +260,9 @@ const OBEDIENTE = process.env.OGA_OBEDIENTE === "1";
  * flotaba por su cuenta, siete tomas de cien en La Palma: en la ronda de la
  * tanda 32 salió por primera vez, rozó la pista mientras los motores cogían
  * empuje y el juego dijo «frená» tras «nos vamos al aire». Con esto, en la
- * primera aproximación el punto de la senda va cien metros más allá y el de
- * la recogida, a cincuenta del final de la zona (`TOMA_LARGA_ANTES_DEL_FIN`):
+ * primera aproximación el punto de la senda va a doscientos cincuenta metros
+ * del final de la zona del juego (`TOMA_LARGA_SENDA_ANTES_DEL_FIN`, H131) y el de
+ * la recogida, a cincuenta (`TOMA_LARGA_ANTES_DEL_FIN`):
  * el 787 en La Palma llega al final de la zona con las ruedas a un metro, como en esa ronda, y se va. Con doscientos llegaba a
  * seis y se iba limpio, sin rozar: no se veía nada. Y el que toca por su
  * cuenta, el JAZ 90, se aguanta a un metro hasta pasar la zona, con el gas de
@@ -1977,6 +1978,29 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
      * suelo a 3,36 m/s. Mientras se sostiene, el morro no baja del que llevaba
      * al empezar a sostener. Ver `palancaDelReactorEnLaRecogida`.
      *
+     * **Ni sube, y sin empujar** (H131). Lo de arriba no bastaba con un morro
+     * que tarda: la palanca de la que partía podía ser un empujón —el del lazo
+     * y el de la carga, que una racha que lo sube dispara justo cuando empieza
+     * a sostener—, y lo que se le sumaba, lo que mueve el timón un radián de
+     * ángulo, apenas lo compensaba. En la mesa de la recogida, la semilla 46 del
+     * 747 en La Palma: empieza a recoger a 8,9 m, una racha de dos metros por
+     * segundo lo nivela a 6,8, sostiene con −0,39 de palanca —−0,11 sin lo de
+     * H129— y el morro cae de 4,9° a −3,6° en tres segundos; toca a 5,45 m/s.
+     * «Hold sufficient back pressure on the control column to keep the pitch
+     * attitude constant» (FCTM 777/787, p. 6.10): sin empujar por debajo de la
+     * palanca que sostenía la senda (`recogida.palanca`, con lo que pica el
+     * suelo), y con el morro donde estaba, ni más abajo ni más arriba, con el
+     * triple de mano. Sin lo segundo —la palanca de la senda, y que el morro no
+     * baje con la mano de siempre—, el morro subía de 4,9° a 9,4°, la racha lo
+     * llevaba a catorce metros y caía a 7,4 m/s; sin lo primero —el triple de
+     * mano, por un lado o por los dos, desde el empujón—, la 46 tocaba a 4,2.
+     *
+     * Solo en los que recogen a la de su manual, el 787 y el 747
+     * (`RECOGIDA_DEL_MANUAL`), que son los de morro lento. En el JAZ 90, con su
+     * morro de 0,89 s, la mesa con el mismo aire le subía las duras de 4 a 10
+     * de trescientas en Los Rodeos y de 5 a 11 en Gran Canaria, y la peor de
+     * 2,44 a 3,73 m/s: lo de H64 le basta.
+     *
      * **Y en el de turbina libre, ni baja ni sube** (H72): con la palanca
      * notando la racha, la de ese instante es aún más la de una corrección. En
      * la mesa, el JAZ 50 sostuvo −0,25 y bajó el morro de 0 a −6°; y el JAZ 60,
@@ -1992,7 +2016,10 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
     ) {
       if (recogida.sostenMorro === undefined) {
         recogida.sostenMorro = morro;
-        recogida.sostenBase = sostenida;
+        // Sin empujar por debajo de la palanca de la senda, en los grandes (H131).
+        recogida.sostenBase = RECOGIDA_DEL_MANUAL
+          ? Math.max(sostenida, recogida.palanca + picado - (recogida.picadoDeLaPalanca ?? 0))
+          : sostenida;
       } else {
         recogida.sostenBase = Math.max(-0.6, Math.min(0.8, recogida.sostenBase + picado - picadoAntes));
       }
@@ -2007,7 +2034,10 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
         : Math.min(
             0.8,
             recogida.sostenBase +
-              (recogida.porAngulo ?? 0) * Math.max(0, recogida.sostenMorro - morro),
+              // Y en los grandes, el morro donde estaba, por los dos lados y con el triple de mano (H131).
+              (RECOGIDA_DEL_MANUAL
+                ? 3 * (recogida.porAngulo ?? 0) * (recogida.sostenMorro - morro)
+                : (recogida.porAngulo ?? 0) * Math.max(0, recogida.sostenMorro - morro)),
           );
     } else {
       recogida.sostenMorro = undefined;
@@ -4843,10 +4873,22 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
    */
   let idaPorLaToma = null;
   /**
-   * Lo que se lleva más allá el punto de la senda en la primera aproximación
-   * con `OGA_TOMA_LARGA`, m. Ver `TOMA_LARGA`.
+   * **Dónde apunta la senda en la primera aproximación con `OGA_TOMA_LARGA`**:
+   * tantos metros antes del final de la zona de toma del juego, m, o el punto
+   * de siempre si eso queda antes de él. Ver `TOMA_LARGA`.
+   *
+   * Eran cien metros más allá del punto de siempre, y eso se afinó con la zona
+   * de entonces (H109, H116): en Los Rodeos la zona acababa en 600 y la senda
+   * apuntaba a 350, doscientos cincuenta antes; en La Palma, a 350 con la
+   * zona en 500. Desde H130 la zona acaba donde acaba su pintura —922,5 m en
+   * las pistas de 2.400 o más—, y con la senda en 350 el JAZ 90 tenía que
+   * aguantarse a un metro casi seiscientos metros: en la mesa de la recogida
+   * tocó dentro once de veinte, y la ida al aire por toma larga, que es lo que
+   * se quiere ver, no se daba. Contada desde el final de la zona, la toma
+   * larga es igual de larga con la zona que sea: 672,5 m en Los Rodeos y Gran
+   * Canaria, y 372,5 en La Palma, que con la de antes eran 350.
    */
-  const TOMA_LARGA_DE_MAS = 100;
+  const TOMA_LARGA_SENDA_ANTES_DEL_FIN = 250;
   /**
    * **Y el punto de toma de la recogida, en esa primera**: tantos metros antes
    * del final de la zona, m. Ver `pideAlPuntoDeToma` en
@@ -4872,6 +4914,11 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
    * larga pide otra palanca: aguantar a un metro hasta pasar la zona, que es
    * lo que hace `aguantaHastaPasarLaZona` en los que no recogen a la de su
    * manual (H116); en el 787 y el 747 sigue mandando el punto.
+   *
+   * Las cuentas de arriba son con la zona de antes de H130. Con la de ahora
+   * el punto sigue a cincuenta metros de su final —872,5 m en Los Rodeos y
+   * Gran Canaria, 572,5 en La Palma—, y lo que se mueve con ella es la senda:
+   * ver `TOMA_LARGA_SENDA_ANTES_DEL_FIN`.
    */
   const TOMA_LARGA_ANTES_DEL_FIN = 50;
   const forzandoLaLarga = () =>
@@ -8848,10 +8895,14 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
        * la pista. Doscientos cincuenta metros, o la quinta parte de la pista
        * si es corta: en Yvytu Rape, con novecientos metros, son ciento
        * ochenta.
+       *
+       * Y en la toma larga a propósito, más allá: ver
+       * `TOMA_LARGA_SENDA_ANTES_DEL_FIN`.
        */
-      const puntoDeToma =
-        Math.min(250, (r.length - (r.desplazado ?? 0)) * 0.2) +
-        (forzandoLaLarga() ? TOMA_LARGA_DE_MAS : 0);
+      const deSiempre = Math.min(250, (r.length - (r.desplazado ?? 0)) * 0.2);
+      const puntoDeToma = forzandoLaLarga()
+        ? Math.max(deSiempre, zonaDeTomaDeAhora() - TOMA_LARGA_SENDA_ANTES_DEL_FIN)
+        : deSiempre;
       /*
        * **Y lo que va por la senda son las ruedas, no el centro del avión.**
        * La altura que se pedía era la del origen del modelo, que en el JAZ 120

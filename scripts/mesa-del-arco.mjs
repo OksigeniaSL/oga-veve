@@ -87,7 +87,7 @@ export function elPilotoDelBanco(texto, { antesDeH89 = false } = {}) {
     const LO_QUE_TARDA_EL_MOTOR = 5, RECOGIDA_DE_REACTOR = true;
     // La toma larga a propósito de \`OGA_TOMA_LARGA\` (H109), que aquí no se vuela: sin ella, la final no arranca (H111).
     const forzandoLaLarga = () => false;
-    ${constante(t, "TOMA_LARGA_DE_MAS")}
+    ${constante(t, "TOMA_LARGA_SENDA_ANTES_DEL_FIN")}
     ${constante(t, "RECOGIDA_DEL_MANUAL")}
     ${constante(t, "LO_QUE_TARDA_LA_TRAYECTORIA")}
     const pistaAhora = () => o.pistaDeAhora();

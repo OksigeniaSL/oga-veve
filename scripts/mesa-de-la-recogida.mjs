@@ -62,7 +62,7 @@ export function laRecogidaDelBanco(texto, { antesDeH72 = false, tomaLarga = fals
   const recoger = `${trozo(t, "  const recoger = (mandos) => {", "\n  };\n")}\n  };`;
   const limitar = `${trozo(t, "  const limitarElAngulo = (mandos) => {", "\n  };\n")}\n  };`;
   const empezar = `${trozo(t, "      const caidaDeSenda = Math.max(", "        empezoLaRecogida = {")}      }`;
-  return new Function(
+  const recogida = new Function(
     "e",
     `
     const { o, suyas, alto, alUmbral, porElSuelo, enVerdadera, SENDA, c, avionPorId, zonaDeTomaDeAhora } = e;
@@ -81,7 +81,6 @@ export function laRecogidaDelBanco(texto, { antesDeH72 = false, tomaLarga = fals
      * vuela hasta tocar, y lo que mide es dónde.
      */
     const forzandoLaLarga = () => ${tomaLarga ? "true" : "false"};
-    ${constante(t, "TOMA_LARGA_DE_MAS")}
     ${constante(t, "TOMA_LARGA_ANTES_DEL_FIN")}
     ${constante(t, "RITMO_AL_TOCAR")}
     ${constante(t, "SEGUNDOS_DE_RECOGIDA")}
@@ -104,6 +103,19 @@ export function laRecogidaDelBanco(texto, { antesDeH72 = false, tomaLarga = fals
       get recogida() { return recogida; },
     };`,
   );
+  /*
+   * **Y adónde apunta la senda en la toma larga a propósito** (H131): la cuenta
+   * del banco —el punto de siempre, o `TOMA_LARGA_SENDA_ANTES_DEL_FIN` antes del
+   * final de la zona si queda más allá—, con su número leído de él. La mesa
+   * volaba la toma larga con la senda en el punto de siempre, y el banco la
+   * llevaba cien metros más allá: con la zona de H130 eso ya no es lo mismo que
+   * vuela el navegador. Un banco de antes de H131 no lo tiene, y su senda va al
+   * punto de siempre, como la volaba la mesa.
+   */
+  const antesDelFin = t.match(/\n  const TOMA_LARGA_SENDA_ANTES_DEL_FIN = (\d+(?:\.\d+)?);/);
+  recogida.puntoDeLaSenda = (deSiempre, zona) =>
+    tomaLarga && antesDelFin ? Math.max(deSiempre, zona - Number(antesDelFin[1])) : deSiempre;
+  return recogida;
 }
 
 /**
@@ -213,7 +225,10 @@ export function vuelaLaFinal(p) {
   const m = new CoefficientFlightModel({ aircraft: a, ground: cota, assist: TAGUATO.assists });
   m.ponerAire(aire);
   if (p.masa) m.ponerMasa(p.masa);
-  const puntoDeToma = 250;
+  // Dónde acaba la zona de toma, la del juego con lo que mide esta pista (H108).
+  const zonaDe = p.zonaDeToma ?? finDeLaZonaDeToma;
+  // Y adónde apunta la senda: a 250 m, o más allá en la toma larga a propósito (H131).
+  const puntoDeToma = p.recogida.puntoDeLaSenda?.(250, zonaDe(LARGO)) ?? 250;
   const x0 = p.desde ?? -3500;
   const enVerdadera = (s, indicada) => {
     const i = indicadaDe(s, aire);
@@ -292,8 +307,6 @@ export function vuelaLaFinal(p) {
     // Y la toma larga a propósito del banco (H116).
     __aguantaHastaPasarLaZona: aguantaHastaPasarLaZona,
   });
-  // Dónde acaba la zona de toma, la del juego con lo que mide esta pista (H108).
-  const zonaDe = p.zonaDeToma ?? finDeLaZonaDeToma;
   const zonaDeTomaDeAhora = () => zonaDe(LARGO);
   const mano = p.recogida({ o, suyas, alto, alUmbral, porElSuelo, enVerdadera, SENDA, c, avionPorId, zonaDeTomaDeAhora });
   const mem = memoriaNueva();

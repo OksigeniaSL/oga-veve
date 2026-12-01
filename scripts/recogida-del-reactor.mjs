@@ -444,7 +444,10 @@ export function palancaDelReactorEnLaRecogida(p) {
    * el globo, y sostenerla dos segundos le bajó el morro de 2,7° a −0,9° y lo
    * tiró al suelo a 3,36 m/s. Así que, mientras se sostiene, el morro no baja
    * del que llevaba al empezar a sostener. La misma cuenta que `recoger` en
-   * `verificar-vuelo-entero.mjs`.
+   * `verificar-vuelo-entero.mjs` hasta H131, que allí, en el 787 y el 747,
+   * sostiene el morro por los dos lados, con el triple de mano y sin empujar por
+   * debajo de la palanca de la senda; aquí se queda la de H64, con la que se
+   * afinaron las pruebas de esta mesa, como se quedó sin lo de H129.
    */
   let palanca;
   if (sostiene) {

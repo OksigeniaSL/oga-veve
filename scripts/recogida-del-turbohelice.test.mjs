@@ -110,7 +110,9 @@ describe("y en la mesa, con el modelo y las rachas del juego", () => {
   }, 60_000);
 
   /*
-   * Las largas, con la zona con la que se midió: 600 m en Los Rodeos (H130). Con
+   * Las largas, con la zona con la que se midió: 600 m en Los Rodeos (H130), porque
+   * mide la mano de antes del JAZ 60, un paso de la historia, con la regla de
+   * entonces. Con
    * la de ahora, que acaba con su pintura a 922,5, la mano de antes pasa cuatro
    * de sesenta, y la prueba ya no ve lo que flotaba.
    */
