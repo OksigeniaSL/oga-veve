@@ -6252,3 +6252,172 @@ En `salida-tapada.test.ts`:
 - **Rodar como poco `ESPERA_MAXIMA`.** En las siete tiradas, el que sale está en su raya de 9 a 28 s después de dejarle
   rodar, y en las dos de EC-XRT la salida le llega a los 33. Cuando no hay espera, esos 75 s cuentan enteros; aquí no
   deciden nada y no se han tocado.
+
+## Enmienda H137 (01-12-2026): la estela de la salida de delante, también al dejar rodar y en la cuenta de la vuelta
+
+### El caso
+
+H136 dejó tres vuelos de corre-todo en Concepción con una avioneta en la doble raya de tu salida, o rodando hacia
+ella, mientras aterrizabas: por la 196 con el JAZ 50, semillas 9 y 19, y por la 016 con el JAZ 60, semilla 15. En el
+de la semilla 9 contaba que de los 795 a los 853 s la cuenta de la torre decía que ZP-VOY se iba antes que tú, y la
+salida no se le daba.
+
+Todo lo de aquí es con main con H136 encima (3a56c3d2). Lo de antes de las mesas es lo de H136 (`d1` y `t-d1`), sin
+volver a correrlo.
+
+### Lo medido
+
+Una copia trazada de la mesa de corre-todo: a cada paso, lo que mira `mirarTuSalida` del de tu doble raya (tu llegada
+como la ve la torre, lo que le hace falta, lo que espera) y, cuando la cuenta dice que se va antes que tú, qué
+condición de `darleLaPista` no se cumple.
+
+**Los 58 s no eran la cuenta de la torre.** Salían de `seVaAntesQueTu`, que con quien juega todavía en el circuito,
+sin hora al umbral, dice que sí siempre (`leDaTiempo(null, …)`). La que decide es la de `mirarTuSalida`, con tu
+llegada por el circuito, y en la semilla 9 dice que cabe once segundos, no cincuenta y ocho.
+
+| vuelo | el de tu salida | cabe, según la torre, s | te quedan, s | le hacen falta, s | lo que la frena |
+|---|---|---|---|---|---|
+| 196, JAZ 50, semilla 9 | ZP-VOY, avioneta, detrás de ZP-TRQ, turbohélice | de 794,0 a 805,0 | de 130,9 a 119,9 | 119,8 | la estela de ZP-TRQ: van de 15,5 a 26,5 s de 120 |
+| 196, JAZ 50, semilla 19 | ZP-MRG, avioneta, detrás de ZP-JQP, turbohélice | de 494,0 a 509,0 | de 135,2 a 120,2 | 119,8 | la estela de ZP-JQP: de 15,5 a 30,5 s de 120 |
+| 016, JAZ 60, semilla 15 | ZP-MLN, avioneta | de 1.072,5 a 1.077,5 | de 188,0 a 187,6 | 132,1 más de 55,3 a 50,2 de espera | ZP-WYX, que aterriza con permiso |
+
+En las dos de la 196 la pista queda libre al segundo de lo contado (H136), pero el que se ha ido delante es un
+turbohélice, de estela media, y detrás de él una avioneta espera dos minutos desde que se va al aire (Doc 4444,
+5.8.3.1; `separacionDeSalida`). `puedeSalirSinEsperarte` lo respeta, y en esos once o quince segundos es lo único que
+no se cumple. Desde ahí tu llegada baja de los 119,8 que le hacen falta y ya no cabe. Es un lado seguro con motivo, y
+se queda. Lo que falla es que **ni dejar rodar ni la cuenta de la vuelta miran la estela**: `pistaLibreEn` cuenta
+hasta que la pista queda libre, no hasta que se le puede dar. A ZP-VOY se le dejó rodar a los 612 s con 183,6 de
+espera a que ZP-TRQ acabara de remontar y despegar, 301,5 contados con 321,5 para tu umbral. ZP-TRQ se va al aire a
+los 778,5, ZP-VOY no puede despegar hasta los 898,5 y tu decisión es a los 903.
+
+**Y Concepción es un AFIS.** Desde que el de tu salida no se va a tiempo, lo que toca no es una vuelta: el AFIS te
+cuenta la salida y en la final la instructora propone irse (`contarteTuSalida`, `proponerteIrtePorTuSalida`). En
+`mesa98.ts` eran dos funciones vacías, así que con H136 estos tres vuelos tenían un aviso y una propuesta de irte que
+corre-todo no medía: semilla 9, aviso a los 622 y propuesta a los 853,5; semilla 19, a los 318 y a los 559,5; semilla
+15, a los 1.063,5 y a los 1.192,5. Desde aquí la mesa los cuenta.
+
+**La de la 016 es otra cosa.** A ZP-MLN se le retiene de los 1.018 a los 1.063 por ZP-WYX, que aterriza y cuya salida
+cruza su calle; al soltarle, dejar rodar cuenta 75 + 117,9 = 192,9 con 195,1 para tu umbral, y rueda por 2,2 s. En ese
+mismo paso la cuenta de la vuelta le suma lo que rueda hasta su raya (32,5) y lo que espera a que ZP-WYX deje la
+pista (64,3) y no cabe: aviso desde el primer paso. Contado a la vez, cabe hasta los 1.120,5, mientras ZP-WYX está en
+la pista con su permiso (`torre.clearedLand`), que también es un lado seguro con motivo. A los 1.078 tu llegada por el
+circuito baja once segundos de golpe, de 187,6 a 176,7, y a los 1.121 deja de caber por 0,2 s. No es la estela: el
+último que salió lo hizo 277 s antes.
+
+### Lo real
+
+Lo que ya cita este ADR: una salida se autoriza cuando hay seguridad razonable de que, al cruzar tú el umbral, habrá
+pasado el final de la pista (Doc 4444, 7.9.3.1 y 7.10.1). Y la separación por estela entre salidas de la misma pista
+es de dos minutos para una ligera detrás de una media (5.8.3.1, la que ya aplica `separacionDeSalida`). Una torre que
+sabe que la avioneta no tendrá la pista hasta dos minutos después de que se vaya el turbohélice no la deja rodar
+hacia la salida de quien aterriza si así no se va antes que él. No se ha bajado nada nuevo.
+
+### Lo puesto
+
+En `world/trafico.ts`:
+
+- **`pistaLibreEn`** es lo más largo entre lo de antes (`laPistaLibreEn`) y **`laEstelaDeDelante`**: lo que le falta
+  al que sale para que la estela le deje despegar. Contada desde que el de delante se va al aire, como en
+  `puedeSalirSinEsperarte`; el de delante es el último que se fue (`laUltimaSalida`) o el que está en la pista para
+  salir y todavía no ha despegado, y a ése se le cuenta lo que le queda para irse al aire. Lo usan las dos cuentas que
+  pasan por `pistaLibreEn`: dejar rodar (`quienDejaLaPistaPorSuRaya`) y la de la vuelta (`loQueTardaEnIrse`, y con ella
+  `tapanTuSalida`, `enTuSalida` y `seVaAntesQueTu`).
+- **`loQueTardaEnIrse`** devuelve también `hastaLaRaya`, lo que le queda para llegar a su doble raya, que ya iba dentro
+  de `leHace`.
+
+En `flight/salida-tapada.ts`, **`leDaTiempo`** cuenta rodar hasta la raya y esperar a que la pista quede libre a la
+vez: lo más largo de las dos, y de ahí lo que tarda desde la raya. Es lo de `tiempoParaIrse` en H136, ahora también en
+la vuelta. Sin `hastaLaRaya`, como antes.
+
+Ninguna frase nueva.
+
+### La mesa, antes y después
+
+Las mesas de H136 con el mismo montaje (`mide.ts` sobre `llegarConDosQueSalen`; `mesa98.ts` para corre-todo), lo de
+antes con 3a56c3d2 (las de H136, sin volver a correrlas) y lo de después con esto. «Hace falta» es lo de siempre: sin
+dar la vuelta, o te vas al aire, o se retiene al de tu salida, o el permiso te llega por debajo de la decisión.
+
+| mesa | vueltas pedidas | hacen falta | sin nada | idas al aire | retenidos | permisos tardíos | tardíos sin vuelta | fallos | sin permiso | contradicciones |
+|---|---|---|---|---|---|---|---|---|---|---|
+| El Hierro sin dar la vuelta (420) | 8 | 7 | 1 | 0 | 0 | 7 | 0 | 0 | 0 | 0 |
+| El Hierro con torre (420) | 8 | — | 8 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| las 29 parejas con torre (348) | 0 | — | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+
+Y El Hierro con AFIS (420): avisos 20, propuestas de irte 19, idas al aire 19, sin fallos ni tomas sin permiso.
+
+**Iguales antes y después, tirada a tirada y también por dentro**: lo que se pide, lo que pasa, cuándo tocas, cuándo se
+le da la salida a cada uno y cuándo deja la pista, y las llegadas del tráfico. En El Hierro todo el tráfico es
+turbohélice, y detrás de uno igual no hay estela que esperar; y contar a la vez lo que rueda no decide ninguna tirada.
+
+**Los tres vuelos de Concepción**, corridos uno a uno con `mesa98.ts` (con `TERRENO` puesto), antes y después:
+
+| vuelo | antes: en tu salida a tu decisión | antes: aviso, propuesta de irte | después: en tu salida | después: aviso, propuesta |
+|---|---|---|---|---|
+| 196, JAZ 50, semilla 9 | ZP-VOY, en su raya | 622 s, 853,5 s | nadie | ninguno |
+| 196, JAZ 50, semilla 19 | ZP-MRG, en su raya | 318 s, 559,5 s | nadie | ninguno |
+| 016, JAZ 60, semilla 15 | ZP-MLN, rodando hacia ella | 1.063,5 s, 1.192,5 s | ZP-MLN, rodando hacia ella | 1.121 s, 1.192,5 s |
+
+En los tres, lo demás del vuelo sale igual: el permiso en el mismo segundo, las mismas salidas, acaba en el mismo
+segundo. En los dos de la 196, a ZP-VOY y a ZP-MRG se les tiene en su puesto («hold position»): a ZP-VOY, a los 612 s,
+la cuenta de dejar rodar le da 403,7 con 321,5 para tu umbral (285,8 de espera, con la estela, en vez de 183,6).
+
+**Corre-todo con `CON_SALIDA=1 DA_VUELTA=1`: no se ha podido correr entera.** El ring de trabajos de la máquina
+estuvo lleno casi toda la tanda (de −1,6 a 2,5 GB libres, y `con-memoria.sh` pide 4); cuando se vació, la cola se puso
+primero los campos que remontan, que son los AFIS. Al entregar han corrido 1.760 vuelos de 3.660: los seis campos que
+remontan con sus tres aviones (El Hierro, solo con el JAZ 20 y el JAZ 50, 200) y Los Rodeos por la 40 con el JAZ 20 (60).
+Frente a H136 (`t-d1`), ninguna cifra cambia en ninguno: frustradas, tomas, salidas, roja de quien juega para salir,
+espera por llegada, vueltas del tráfico, encuentros a menos de 300 m, pista ocupada al tocar, vueltas e idas al aire
+pedidas a ti y finales sin permiso. Vuelo a vuelo salen iguales 1.715; de los 45 que cambian, 43 lo hacen solo en la
+cuenta que la mesa apunta a tu decisión (la estela en la espera y lo que le queda para su raya), con lo mismo en la
+pista, y los otros dos son los de la 196 con el JAZ 50, semillas 9 y 19, que ya no tienen a nadie en tu salida.
+
+Y lo que cuenta un AFIS, que la mesa ahora apunta; lo de antes, con 3a56c3d2 y la misma mesa:
+
+| campo (300 vuelos) | con aviso de tu salida | con propuesta de irte |
+|---|---|---|
+| Concepción | 13 → 11 | 13 → 11 |
+| Pedro Juan Caballero | 2 → 0 | 0 |
+| Pilar | 6 | 5 |
+| La Gomera | 21 | 21 |
+| Mariscal Estigarribia | 31 | 6 |
+
+En Concepción se van los dos de la 196, y en otros dos el aviso cambia de hora con la misma propuesta: en el de la 016
+(arriba) llega a los 1.121 en vez de a los 1.063,5, y por la 196 con el JAZ 50 y la semilla 36 llega a los 751 en vez
+de a los 957, porque la cuenta de la vuelta ya sabe que la estela retiene a ZP-JMP. En Pedro Juan Caballero, con el
+JAZ 20 y la semilla 19, se va el aviso por ZP-MRG en las dos cabeceras.
+
+Lo que falta (Los Rodeos con los demás aviones, los siete campos de 60, frustrar, salida directa y El Hierro con el
+JAZ 60) está en la cola de la tanda (`cola-dos.txt`), sin correr. **Nada va a peor** en lo que se ha podido medir; en
+lo que no, no se sabe.
+
+### Las pruebas
+
+En `salida-tapada.test.ts`:
+
+- **Nueva**, «Concepción: detrás de un turbohélice que despega, a la avioneta que va a tu salida no se le deja rodar si
+  su estela no la deja irse antes que tú». El caso de corre-todo con el montaje de las pruebas, que Concepción contesta
+  como un AFIS: por la 196, JAZ 20, los dos saliendo a los 420 y 400 s de tu toma, semilla 9. ZP-JFX, turbohélice,
+  remonta y despega a los 309 s. A ZP-BSC, avioneta, se le dejaba rodar a los 243 hacia la doble raya de tu salida: el
+  AFIS te contaba la salida, la instructora proponía irse a los 270 y ZP-BSC seguía en su raya cuando tocabas, a los
+  450. Con el arreglo, «hold position» a los 243, ni aviso ni propuesta, ni vueltas, ni idas al aire, ni permiso
+  tarde, y rueda a los 551 con tu avión ya en su puesto. **Vista fallar sin el cambio**, fuera de vitest con el código
+  de 3a56c3d2: un aviso, una propuesta de irte y ZP-BSC sin retener. Con la estela sola, sin la cuenta a la vez, sale
+  igual que con todo.
+- **Nueva**, en «la regla, con números»: rodar hasta la raya pasa mientras espera. Con 20 s de rodar dentro de los 120
+  que le hacen falta y la pista libre en 60, cabe con 161 s y no con 160; con la pista libre en 10, cabe con 121.
+  **Vista fallar sin el cambio**: con la suma le harían falta 180.
+- **Las de H104c, H125, H127, H128, H134, H135 y H136 siguen viendo su caso**, sin tocarlas: miran El Hierro, y en las
+  cuatro mesas de El Hierro nada cambia, ni por dentro.
+- **El vitest entero**, una vez y con todo esto (b26482f5): en `--pool=threads` con dos hilos y 2 GB, **629 ficheros
+  y 12.484 pruebas en verde**, 32 saltadas y una pendiente; ninguna roja (2.334 s).
+- **Navegador**: no, como pedía el encargo.
+
+### Lo que queda
+
+- **La de la 016** (arriba, «Lo medido»). Con esto el aviso llega a los 1.121 en vez de a los 1.063,5; la propuesta de
+  irte y el que rueda hacia tu salida se quedan. Lo que frena su salida es ZP-WYX en la pista con su permiso, y lo que
+  la deja sin caber, los 2,2 s de holgura con que se le dejó rodar frente a tu llegada por el circuito, que en la mesa
+  baja once segundos de golpe. Mientras tanto ZP-MLN está parado a 23,5 s de su raya, porque la salida de ZP-WYX cruza
+  su calle, y la cuenta le sigue contando lo que rodaría. Ni la estela ni contar a la vez lo tocan.
+- **Lo que H136 dejó en «Lo que queda»**: la salida que no llegaba en Concepción y la vuelta que sumaba son esto. Lo
+  demás (el margen de dejar rodar por avión, las ocho de EC-XRT, rodar como poco `ESPERA_MAXIMA`) sigue igual.
