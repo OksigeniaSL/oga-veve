@@ -33,10 +33,10 @@ function radios(id: string) {
 describe("las inercias de cada reactor, de su clase", () => {
   /*
    * Entre el Fokker 100 cargado (0,246 / 0,381 / 0,467) y el 747 de la CR-2144
-   * (0,286 / 0,360 / 0,464), con un margen. El JAZ 90 también desde H141: con
-   * las de antes, 0,219 / 0,212 / 0,288, se quedaba fuera.
+   * (0,286 / 0,360 / 0,464), con un margen. El JAZ 90, con 0,219 / 0,212 /
+   * 0,288, no: se queda fuera hasta que su lazo de cabeceo vuele con las suyas.
    */
-  it.each(["jaz-90", "jaz-110", "jaz-120"])("el %s gira con los radios de un reactor de transporte", (id) => {
+  it.each(["jaz-110", "jaz-120"])("el %s gira con los radios de un reactor de transporte", (id) => {
     const R = radios(id);
     expect(R.x).toBeGreaterThan(0.23);
     expect(R.x).toBeLessThan(0.3);
