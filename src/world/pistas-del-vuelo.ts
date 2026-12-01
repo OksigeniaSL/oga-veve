@@ -47,6 +47,13 @@ export interface Pista {
    */
   readonly acabaEnElOtroUmbral?: boolean;
   readonly acabaEnElOtroUmbralEnfrente?: boolean;
+  /**
+   * Del umbral de aterrizaje al origen de la senda de su PAPI, m, o `null` si
+   * esa cabecera no tiene: ahí empieza el punto de visada. Y el de la otra
+   * punta. Ver `puntoDeVisada` en `flight/toma-larga.ts`.
+   */
+  readonly origenDeLaSenda?: number | null;
+  readonly origenDeLaSendaEnfrente?: number | null;
 }
 
 /**
@@ -254,7 +261,7 @@ export function dondeSeToca(
   const pista = deFrente ? r : vistaDesdeLaOtraCabecera(r);
   return {
     pasado: (deFrente ? along : -along) + hastaElUmbralDeToma(pista),
-    zona: finDeLaZonaDeToma(paraAterrizarDe(pista), entreUmbralesDe(pista)),
+    zona: finDeLaZonaDeToma(paraAterrizarDe(pista), entreUmbralesDe(pista), pista.origenDeLaSenda),
   };
 }
 

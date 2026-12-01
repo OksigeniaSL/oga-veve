@@ -148,7 +148,9 @@ const abiertas = (m) => m.r.filter((x) => Math.abs(x.eje) > 9).length;
 describe("la zona de toma del banco es la del juego", () => {
   it("la lee del juego y no tiene otra", () => {
     expect(banco).toContain('server.ssrLoadModule("/src/flight/toma-larga.ts")');
-    expect(banco).toContain("const hasta = finDeLaZonaDeToma(lda, vuelo.pistaEntreUmbrales || lda);");
+    expect(banco).toContain(
+      "const hasta = finDeLaZonaDeToma(lda, vuelo.pistaEntreUmbrales || lda, vuelo.pistaOrigenDeLaSenda ?? null);",
+    );
     expect(banco).not.toContain("Math.min(600, lda / 3)");
     // Y la página, la misma: la del punto de toma y la de irse al aire.
     expect(banco).toContain('await import("/src/flight/toma-larga.ts")');

@@ -62,11 +62,27 @@ export type PorQueIrseEnLaToma = "largo" | "noPara";
 
 /**
  * **El punto de visada**, m del umbral de aterrizaje a donde **empieza** la
- * señal, según lo que mide la pista para aterrizar (OACI, Anexo 14, vol. I,
- * 5.2.5.4 y su tabla, que es la 5-1 en la edición que transpone la Orden
- * FOM/2086/2011; el número cambia de una edición a otra, la tabla no).
+ * señal: en el origen de la senda del PAPI si la cabecera lo tiene, y si no, a
+ * la distancia de su tabla según lo que mide la pista para aterrizar (OACI,
+ * Anexo 14, vol. I, 5.2.5.4 y su tabla, que es la 5-1 en la edición que
+ * transpone la Orden FOM/2086/2011; el número cambia de una edición a otra,
+ * la tabla no).
+ *
+ * 5.2.5.4 lo dice así: la señal comenzará a la distancia de la tabla,
+ * «excepto que, en una pista con sistema visual indicador de pendiente de
+ * aproximación, el comienzo de la señal coincidirá con el origen de la
+ * pendiente de aproximación visual». Es lo que hace que el sitio al que se
+ * apunta en el suelo y el de las luces que dan la senda sean el mismo: en El
+ * Hierro el PAPI está a 133 m del umbral de la 16, y el punto de visada a
+ * trescientos enseñaba a apuntar a un sitio y a bajar por la senda de otro.
+ * `origenDeLaSenda` es el de `origenDeLaSendaVisual` en `world/sitio-del-papi.ts`,
+ * el mismo que dibuja el PAPI.
  */
-export function puntoDeVisada(paraAterrizar: number): number {
+export function puntoDeVisada(
+  paraAterrizar: number,
+  origenDeLaSenda: number | null = null,
+): number {
+  if (origenDeLaSenda !== null) return origenDeLaSenda;
   if (paraAterrizar < 800) return 150;
   if (paraAterrizar < 1200) return 250;
   if (paraAterrizar < 2400) return 300;
@@ -90,12 +106,23 @@ export const LARGO_DE_LA_BARRA = 22.5;
 export const PASO_DE_LA_ZONA = 150;
 
 /**
- * Por debajo de esto, un par de barras se come con el punto de visada y no
- * se pinta, m (5.2.6.4). Medido del principio de una señal al de la otra; del
- * borde de una al de la otra sale lo mismo en todas las filas de la tabla,
- * porque el punto de visada cae siempre a su distancia.
+ * A esto o menos del punto de visada, un par de barras se come con él y no
+ * se pinta, m (5.2.6.4: los pares «que coincidan con una señal de punto de
+ * visada o estén situados a 50 m o menos de ésta»). Medido **de borde a
+ * borde**, lo que queda de pista sin pintar entre una señal y la otra.
+ *
+ * Con el punto de visada a la distancia de su tabla daba lo mismo medirlo del
+ * principio de una señal al de la otra, y así se contaba. Con el punto en el
+ * PAPI deja de dar lo mismo: en la 32L de Barajas, con el PAPI a 391 m, el par
+ * de 450 está a 59 m de principio a principio y a 14 de borde a borde, casi
+ * pegado a la señal. Eso es lo que la regla quita.
  */
 const JUNTO_AL_PUNTO = 50;
+
+/** Lo que queda sin pintar entre un par que empieza en `d` y el punto de visada, m; negativo si se pisan. */
+function entreElParYElPunto(d: number, visada: number): number {
+  return Math.max(d - (visada + LARGO_DEL_PUNTO_DE_VISADA), visada - (d + LARGO_DE_LA_BARRA));
+}
 
 /**
  * **Cuántos pares de barras lleva la zona de toma**, por lo que mide la pista
@@ -119,19 +146,22 @@ export function paresDeLaZonaDeToma(mide: number): number {
  * pinta en los dos sentidos —aquí, en todas las pistas—, **por la distancia
  * entre umbrales** (5.2.6.3): con un umbral desplazado enfrente, es la que
  * cabe sin que las de una cabecera se metan en las de la otra. El punto de
- * visada, en cambio, va por la distancia de aterrizaje (5.2.5.4). Por eso
- * son dos números; sin desplazados, el mismo.
+ * visada, en cambio, va por la distancia de aterrizaje (5.2.5.4), o por el
+ * PAPI si lo hay. Por eso son dos números; sin desplazados, el mismo. Los
+ * pares siguen cada ciento cincuenta metros desde el umbral con el punto de
+ * visada donde quede, y se quitan los que caen a cincuenta o menos de él.
  */
 export function marcasDeLaZonaDeToma(
   paraAterrizar: number,
   entreUmbrales: number = paraAterrizar,
+  origenDeLaSenda: number | null = null,
 ): number[] {
-  const visada = puntoDeVisada(paraAterrizar);
+  const visada = puntoDeVisada(paraAterrizar, origenDeLaSenda);
   const pares = paresDeLaZonaDeToma(Math.min(paraAterrizar, entreUmbrales));
   const marcas: number[] = [];
   for (let k = 1; k <= pares; k++) {
     const d = k * PASO_DE_LA_ZONA;
-    if (Math.abs(d - visada) > JUNTO_AL_PUNTO) marcas.push(d);
+    if (entreElParYElPunto(d, visada) > JUNTO_AL_PUNTO) marcas.push(d);
   }
   return marcas;
 }
@@ -145,10 +175,11 @@ export function marcasDeLaZonaDeToma(
 export function finDeLaZonaDeToma(
   paraAterrizar: number,
   entreUmbrales: number = paraAterrizar,
+  origenDeLaSenda: number | null = null,
 ): number {
-  const ultima = marcasDeLaZonaDeToma(paraAterrizar, entreUmbrales).at(-1);
+  const ultima = marcasDeLaZonaDeToma(paraAterrizar, entreUmbrales, origenDeLaSenda).at(-1);
   return Math.max(
-    puntoDeVisada(paraAterrizar) + LARGO_DEL_PUNTO_DE_VISADA,
+    puntoDeVisada(paraAterrizar, origenDeLaSenda) + LARGO_DEL_PUNTO_DE_VISADA,
     ultima === undefined ? 0 : ultima + LARGO_DE_LA_BARRA,
   );
 }
@@ -197,6 +228,11 @@ export interface EnLaToma {
    * `marcasDeLaZonaDeToma`.
    */
   readonly entreUmbrales?: number;
+  /**
+   * Del umbral de aterrizaje al origen de la senda de su PAPI, m, o `null` si
+   * la cabecera no tiene: ahí empieza el punto de visada. Ver `puntoDeVisada`.
+   */
+  readonly origenDeLaSenda?: number | null;
   /** Velocidad sobre el suelo, m/s. */
   readonly porElSuelo: number;
   /** La de aproximación del avión, m/s. */
@@ -235,7 +271,7 @@ export class TomaLarga {
         !this.tocado &&
         !this.propuesta &&
         e.sobreLaPista < ALTURA_DE_LA_RECOGIDA &&
-        e.pasado > finDeLaZonaDeToma(e.paraAterrizar, e.entreUmbrales) &&
+        e.pasado > finDeLaZonaDeToma(e.paraAterrizar, e.entreUmbrales, e.origenDeLaSenda) &&
         e.queda > PISTA_PARA_IRSE
       ) {
         this.propuesta = true;
@@ -249,7 +285,7 @@ export class TomaLarga {
     }
     if (!this.tocado) {
       this.tocado = true;
-      this.largo = e.pasado > finDeLaZonaDeToma(e.paraAterrizar, e.entreUmbrales);
+      this.largo = e.pasado > finDeLaZonaDeToma(e.paraAterrizar, e.entreUmbrales, e.origenDeLaSenda);
     }
     if (e.reversa) this.conReversa = true;
     this.sePuede =

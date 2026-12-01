@@ -264,11 +264,14 @@ try {
        * morro y se salía del cuadro, 6 de 15. Tocando en la visada, a 300 m,
        * se para antes de la boca y rueda hasta ella por la pista, que es como
        * llega a esa calle quien aterriza allí: 10 de 10.
+       *
+       * Y la cuenta es la del juego, no una copia: donde hay PAPI, el punto de
+       * visada empieza en el origen de su senda (H139). Ver `puntoDeVisada`.
        */
       const r = o.pistaDeAhora?.() ?? o.pista();
       const disponible = r.length - (r.desplazado ?? 0);
-      const visada =
-        disponible < 800 ? 150 : disponible < 1200 ? 250 : disponible < 2400 ? 300 : 400;
+      const { puntoDeVisada } = await import("/src/flight/toma-larga.ts");
+      const visada = puntoDeVisada(disponible, r.origenDeLaSenda ?? null);
       const t = o.puntoDeFinal(-visada);
       o.pedirTren?.(true);
       o.colocar(t.x, o.sueloDeVuelo(t.x, t.z) + tren + 0.05, t.z, 14, t.h);

@@ -2363,8 +2363,9 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
   const zonaDeTomaDeAhora = () => {
     const r = pistaAhora();
     const lda = r.length - (r.desplazado ?? 0);
-    // Los pares se cuentan entre umbrales (H130): ver `marcasDeLaZonaDeToma`.
-    return zonaDelJuego(lda, lda - (r.desplazadoEnfrente ?? 0));
+    // Los pares se cuentan entre umbrales (H130), y el punto de visada
+    // empieza en el PAPI si lo hay (H139): ver `marcasDeLaZonaDeToma`.
+    return zonaDelJuego(lda, lda - (r.desplazadoEnfrente ?? 0), r.origenDeLaSenda ?? null);
   };
   const finalAhora = (d) => o.puntoDeFinalDe?.(d) ?? o.puntoDeFinal(d);
   let pista = pistaAhora();
@@ -5393,6 +5394,8 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
    * los pares de la zona de toma (H130). Ver `marcasDeLaZonaDeToma`.
    */
   let pistaEntreUmbrales = 0;
+  /** El origen de la senda del PAPI de la cabecera por la que se tocó, m, o `null` (H139). */
+  let pistaOrigenDeLaSenda = null;
   /** Dónde y cómo se tocó: del eje, pasado el umbral y a qué velocidad. */
   let tocoDesviado = 0;
   let tocoPasadoElUmbral = 0;
@@ -9921,6 +9924,7 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
         tocoPasadoElUmbral = -falta;
         pistaParaTocar = r.length - (r.desplazado ?? 0);
         pistaEntreUmbrales = pistaParaTocar - (r.desplazadoEnfrente ?? 0);
+        pistaOrigenDeLaSenda = r.origenDeLaSenda ?? null;
         /*
          * Y a qué ritmo: lo apunta el juego en el instante de tocar, que es
          * cuando se sabe —ver `caidaAlTocar` en `aterrizaje.ts`—. Esta muestra
@@ -10457,6 +10461,7 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
     tocoPasadoElUmbral: Math.round(tocoPasadoElUmbral),
     pistaParaTocar: Math.round(pistaParaTocar),
     pistaEntreUmbrales: Math.round(pistaEntreUmbrales),
+    pistaOrigenDeLaSenda,
     caidaAlTocar: caidaAlTocar === null ? null : +caidaAlTocar.toFixed(2),
     caidaDeQuien,
     /*
@@ -12560,7 +12565,7 @@ comprobarSiVolo(
 {
   const lda = vuelo.pistaParaTocar || 0;
   const desde = Math.min(150, lda * 0.1);
-  const hasta = finDeLaZonaDeToma(lda, vuelo.pistaEntreUmbrales || lda);
+  const hasta = finDeLaZonaDeToma(lda, vuelo.pistaEntreUmbrales || lda, vuelo.pistaOrigenDeLaSenda ?? null);
   const d = vuelo.tocoPasadoElUmbral;
   const r = vuelo.empezoLaRecogida;
   comprobarSiVolo(

@@ -62,7 +62,8 @@ import { laDibujaLaGranja } from "./granja";
 import { esDura } from "./superficie";
 import { ANCHO_RODADURA } from "./ancho-de-rodadura";
 import { umbralPublicado } from "./umbrales-publicados";
-import { lucesDePistaPublicadas, separacionDelBorde } from "./sendas-publicadas";
+import { ayudasVisuales, lucesDePistaPublicadas, separacionDelBorde } from "./sendas-publicadas";
+import { origenDeLaSendaVisual, type AyudaVisual } from "./sitio-del-papi";
 import {
   LARGO_DE_LA_BARRA,
   LARGO_DEL_PUNTO_DE_VISADA,
@@ -1404,7 +1405,7 @@ export function createAerodrome(
     // trozo de noventa metros con los mismos umbrales que la buena, y
     // pintarlo sería pintar dos veces encima.
     if (largoDePista(pista) < PISTA_DE_VERDAD) continue;
-    grupo.add(marcas(pista, pintada, aero.id));
+    grupo.add(marcas(pista, pintada, aero.id, aero.visualAids ?? []));
   }
   if (principal) {
     grupo.add(luces(principal, cota, aero.id));
@@ -3162,6 +3163,8 @@ function marcas(
   altura: (p: Punto) => number,
   /** El indicativo OACI del campo, para leer su AIP. Ver `umbrales-publicados.ts`. */
   oaci: string | null = null,
+  /** Las ayudas visuales del fichero, para saber dónde está su PAPI. Ver `sitiarPapi`. */
+  ayudas: readonly AyudaVisual[] = [],
 ): Group {
   const grupo = new Group();
   grupo.name = "marcas";
@@ -3422,9 +3425,18 @@ function marcas(
    * trescientos, y así se ven en la foto de La Palma. Con cuatrocientos en
    * todas, la pintura decía una cosa y la toma larga —que cuenta con la
    * tabla, ver `puntoDeVisada`— otra.
+   *
+   * **Y donde hay PAPI, en el origen de su senda** (5.2.5.4): en la 16 de El
+   * Hierro, a 133 m y no a trescientos; en la 03L de Gran Canaria, a 461 y no
+   * a cuatrocientos. El PAPI es el de su AIP, donde lo pone el fichero o donde
+   * se calcula, el mismo que dibujan las luces: ver `origenDeLaSendaVisual`.
+   * Se pinta en las dos cabeceras aunque las luces solo se monten en la que
+   * se opera, porque la pintura no cambia con el viento.
    */
-  const visadaA = puntoDeVisada(ldaA);
-  const visadaB = puntoDeVisada(ldaB);
+  const origenA = origenDeLaSendaVisual(pista, nombreA, ayudas, ayudasVisuales(oaci, nombreA));
+  const origenB = origenDeLaSendaVisual(pista, nombreB, ayudas, ayudasVisuales(oaci, nombreB));
+  const visadaA = puntoDeVisada(ldaA, origenA);
+  const visadaB = puntoDeVisada(ldaB, origenB);
   // Las dos señales **empiezan** a su distancia del umbral, y `raya` va
   // centrada: de ahí el medio largo.
   for (const [desde, sentido, visada] of [
@@ -3448,14 +3460,15 @@ function marcas(
    * larga contaba otra zona: quien jugaba la veía pintada en un sitio y el
    * juego le decía otro. Ahora salen de la misma cuenta, `marcasDeLaZonaDeToma`,
    * y la zona acaba donde acaba esta pintura. Como aquí se pinta en las dos
-   * cabeceras, los pares se cuentan por la distancia entre umbrales.
+   * cabeceras, los pares se cuentan por la distancia entre umbrales; y con el
+   * punto de visada donde quede, en su tabla o en el PAPI.
    */
   const entreUmbrales = largo - dA - dB;
-  for (const [desde, sentido, lda] of [
-    [tomaA, 1, ldaA],
-    [tomaB, -1, ldaB],
+  for (const [desde, sentido, lda, origen] of [
+    [tomaA, 1, ldaA, origenA],
+    [tomaB, -1, ldaB, origenB],
   ] as const) {
-    for (const d of marcasDeLaZonaDeToma(lda, entreUmbrales)) {
+    for (const d of marcasDeLaZonaDeToma(lda, entreUmbrales, origen)) {
       for (const lado of [-1, 1]) {
         raya(
           desde + sentido * (d + LARGO_DE_LA_BARRA / 2),

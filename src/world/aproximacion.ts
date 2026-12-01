@@ -42,13 +42,22 @@ import {
   SphereGeometry,
   Vector3,
 } from "three";
-import type { Pista, Punto, Umbral } from "./aerodrome";
+import type { Pista, Punto } from "./aerodrome";
 import { PAPI_SE_DISTINGUE_PX, PAPI_SE_VE_DESDE } from "../flight/lo-que-se-nombra";
 import type { AyudasVisualesPublicadas, LucesDeAproximacion } from "./sendas-publicadas";
 import { encendidoSegunElSol } from "./luces-de-rodadura";
+import {
+  adentroDelPapi,
+  cabeceraDeLaPista,
+  papiDeLaCabecera,
+  PAPI_ADENTRO,
+  PAPI_SEPARACION,
+  type AyudaVisual,
+} from "./sitio-del-papi";
 
-/** Un umbral del que sí sabemos dónde está. */
-type Situado = Umbral & { readonly xy: Punto };
+// Dónde va el PAPI vive aparte y sin `three`: lo leen también la pintura y la
+// pista del juego. Se reexporta para quien lo buscaba aquí.
+export { sitiarPapi, type AyudaVisual, type SitioDelPapi } from "./sitio-del-papi";
 
 /**
  * **Los cuatro ángulos del PAPI**, en grados, de la luz de junto a la pista a
@@ -164,24 +173,6 @@ export function medioAnchoDeLaBarra(d: number): number {
   return 7.5 + d / 40;
 }
 
-/**
- * Y las medidas del PAPI cuando hay que calcularlo, sacadas de las de verdad.
- *
- * En La Palma, que es el único de los nuestros que trae las dieciséis luces
- * etiquetadas en OpenStreetMap, están a 297 m del umbral 18 y a 284 del 36, y
- * los cuatro focos caen a 37, 46, 55 y 63 m del eje sobre una pista de 45 de
- * ancha. O sea: unos quince metros por fuera del borde y nueve entre foco y
- * foco. Es lo que se calcula aquí cuando el fichero no dice dónde están.
- */
-const PAPI_ADENTRO = 300;
-const PAPI_DEL_BORDE = 15;
-const PAPI_SEPARACION = 9;
-/**
- * Y las del APAPI: la luz de dentro a diez metros del borde de la pista y seis
- * entre las dos (Doc 9157, parte 4, 8.3.2 y 8.3.3).
- */
-const APAPI_DEL_BORDE = 10;
-const APAPI_SEPARACION = 6;
 
 /** El radio de cada luz del PAPI dibujada a su tamaño, m. */
 const RADIO_DE_LUZ_DEL_PAPI = 1.1;
@@ -248,131 +239,6 @@ export function escalaDelPapi(
   return { fila: 1 + (sFila - 1) * queda, luz: 1 + (sLuz - 1) * queda };
 }
 
-/** Una ayuda visual del fichero del aeródromo. */
-export interface AyudaVisual {
-  readonly tipo: string | null;
-  readonly xy: Punto;
-}
-
-/** Dónde acaban las luces, y si eso se midió o se dedujo. */
-export interface SitioDelPapi {
-  /** Las cuatro, o las dos del APAPI, de la más cercana al eje a la más lejana. */
-  readonly luces: readonly Punto[];
-  readonly origen: "osm" | "calculado";
-}
-
-/**
- * Dónde va el PAPI de este umbral: donde OpenStreetMap dice, o donde toca.
- *
- * ## Por qué esto no se puede adivinar
- *
- * El PAPI no está siempre a la misma distancia ni siempre al mismo lado.
- * Cuatro Vientos lo tiene a **162 m** del umbral 27, no a trescientos; La
- * Palma lo tiene a los dos costados. Cuando el dato existe, ponerlo donde está
- * de verdad no es un detalle de decoración: es que la senda que enseña sea la
- * senda de esa pista.
- *
- * ## Y por qué se mira el valor de la etiqueta y no el nodo
- *
- * Tenerife Norte trae veinticinco nodos `aeroway=navigationaid` **sin valor**,
- * alineados en una barra de cuarenta metros a 225 del umbral 30: son luces de
- * aproximación, no un PAPI. Tomarlos por PAPI pondría cuatro focos donde no
- * hay ninguno y le enseñaría a un chico una senda de planeo inventada. Sin
- * `tipo`, no se toca.
- *
- * Tres casos, y los tres salen del mismo sitio:
- *
- * - **Cuatro o más nodos de un costado**: son las luces, una por una.
- * - **Uno o dos**: el nodo dice el costado y la distancia, que es lo que no se
- *   podía saber; la separación entre focos se completa con la de siempre.
- * - **Ninguno**: se calcula, como hasta hoy.
- */
-export function sitiarPapi(
-  entrada: Punto,
-  eje: readonly [number, number],
-  ancho: number,
-  largo: number,
-  ayudas: readonly AyudaVisual[] = [],
-  /**
-   * Si su AIP lo pone **solo a la derecha**, como la 12 de Tenerife Norte. Es
-   * el costado que se calcula cuando el fichero no trae las luces; si las
-   * trae, mandan ellas.
-   */
-  aLaDerecha = false,
-  /** Cuatro luces, o las dos de un APAPI. */
-  unidades: 2 | 4 = 4,
-): SitioDelPapi {
-  const [ux, uy] = eje;
-  // A la izquierda vista desde la aproximación, que es donde va un PAPI solo.
-  const izquierda: Punto = [-uy, ux];
-  const separacion = unidades === 2 ? APAPI_SEPARACION : PAPI_SEPARACION;
-  const delBorde = unidades === 2 ? APAPI_DEL_BORDE : PAPI_DEL_BORDE;
-
-  const calculada = (adentro: number, sitio: number, signo: number): Punto[] =>
-    Array.from({ length: unidades }, (_, k) => {
-      const lado = signo * (sitio + k * separacion);
-      return [
-        entrada[0] + ux * adentro + izquierda[0] * lado,
-        entrada[1] + uy * adentro + izquierda[1] * lado,
-      ] as Punto;
-    });
-
-  const porDefecto: SitioDelPapi = {
-    luces: calculada(PAPI_ADENTRO, ancho / 2 + delBorde, aLaDerecha ? -1 : 1),
-    origen: "calculado",
-  };
-
-  /*
-   * Solo la mitad de la pista que toca. Sin este tope, el PAPI del umbral
-   * contrario —que está a mil novecientos metros y mirando al revés— entra en
-   * la cuenta y el aeródromo se llena de luces que no van a ninguna parte.
-   */
-  const hastaDonde = Math.min(900, largo / 2);
-  const cerca = ayudas
-    .filter((a) => a.tipo === "papi")
-    .map((a) => {
-      const px = a.xy[0] - entrada[0];
-      const py = a.xy[1] - entrada[1];
-      return {
-        xy: a.xy,
-        adentro: px * ux + py * uy,
-        lado: px * izquierda[0] + py * izquierda[1],
-      };
-    })
-    .filter(
-      (a) =>
-        a.adentro > 30 &&
-        a.adentro < hastaDonde &&
-        Math.abs(a.lado) > ancho / 2 &&
-        Math.abs(a.lado) < 200,
-    );
-  if (!cerca.length) return porDefecto;
-
-  // Si están a los dos costados —La Palma— manda el izquierdo, que es el que
-  // se mira desde la aproximación y el que sigue teniendo cualquier pista con
-  // uno solo.
-  const izq = cerca.filter((a) => a.lado > 0);
-  const der = cerca.filter((a) => a.lado < 0);
-  const grupo = izq.length >= der.length ? izq : der;
-  const signo = grupo === izq ? 1 : -1;
-  grupo.sort((a, b) => Math.abs(a.lado) - Math.abs(b.lado));
-
-  if (grupo.length >= unidades) {
-    return { luces: grupo.slice(0, unidades).map((a) => a.xy), origen: "osm" };
-  }
-
-  /*
-   * Con uno o dos nodos no hay cuatro luces que copiar, pero sí está lo que
-   * no se podía calcular: **de qué costado y a cuántos metros**. El resto se
-   * completa con la separación de siempre, y el nodo se toma por la luz de
-   * dentro, que es equivocarse hacia fuera y no hacia la pista.
-   */
-  const adentro = grupo.reduce((suma, a) => suma + a.adentro, 0) / grupo.length;
-  return {
-    luces: calculada(adentro, Math.abs(grupo[0]!.lado), signo),
-    origen: "osm",
-  };
-}
 
 export interface Aproximacion {
   readonly grupo: Group;
@@ -468,52 +334,16 @@ export function crearAproximacion(
   if (senda === null && !deAproximacion && !publicado.identificacion) return null;
   const unidades: 2 | 4 = publicado.apapi ? 2 : 4;
   const ANGULOS = angulosDelIndicador(senda ?? 3, unidades);
-  const conNombre = Object.entries(pista.thresholds).filter(
-    (e): e is [string, Situado] => e[1] !== null && e[1].xy !== null,
-  );
-  if (conNombre.length < 2) return null;
-
   /*
-   * El umbral por el que se entra. Si no se dice cuál, el primero: lo que
-   * importa es que las luces estén en **una** cabecera y no repartidas entre
-   * las dos. Pero si se dice y la pista no la tiene, nada: lo publicado es de
-   * esa cabecera y no de la otra.
+   * El umbral por el que se entra, y desde el de aterrizar, que con el umbral
+   * desplazado no es la punta. Es la misma cuenta que lee la pintura para
+   * poner el punto de visada en el origen de la senda: ver `cabeceraDeLaPista`
+   * y `origenDeLaSendaVisual`.
    */
-  const i = cabecera ? conNombre.findIndex(([n]) => n === cabecera) : 0;
-  if (i < 0) return null;
-  const [, entrada] = conNombre[i]!;
-  const [, salida] = conNombre[i === 0 ? 1 : 0]!;
-
-  const [ux, uy] = (() => {
-    const dx = salida.xy[0] - entrada.xy[0];
-    const dy = salida.xy[1] - entrada.xy[1];
-    const l = Math.hypot(dx, dy) || 1;
-    return [dx / l, dy / l] as const;
-  })();
-
-  const ancho = pista.widthM ?? 45;
-  const largo = Math.hypot(
-    salida.xy[0] - entrada.xy[0],
-    salida.xy[1] - entrada.xy[1],
-  );
-  /*
-   * **Y desde el umbral de aterrizar, que no siempre es la punta.**
-   *
-   * Con el umbral desplazado, las luces de aproximación llevan al sitio donde
-   * se puede tocar —las del trozo de pista de antes van empotradas en el
-   * asfalto, a ras— y el PAPI se calibra desde ahí: en la 01 de Fuerteventura,
-   * mil metros pista adentro. Contadas desde la punta, las dos enseñaban a
-   * posarse en la zona de las flechas, que es justo donde no se puede. Ver
-   * `umbral-desplazado.ts`.
-   */
-  const desplazado = Math.max(
-    0,
-    Math.min(entrada.displacedM ?? 0, largo / 2),
-  );
-  const toma: Punto = [
-    entrada.xy[0] + ux * desplazado,
-    entrada.xy[1] + uy * desplazado,
-  ];
+  const cab = cabeceraDeLaPista(pista, cabecera);
+  if (!cab) return null;
+  const [ux, uy] = cab.eje;
+  const { ancho, toma } = cab;
   const cotaUmbral = altura(toma);
   const grupo = new Group();
   grupo.name = "aproximacion";
@@ -594,10 +424,7 @@ export function crearAproximacion(
    * desde la aproximación, que es donde va; o donde lo diga el fichero, o a
    * la derecha si su AIP lo pone ahí. Solo si lo tiene.
    */
-  const sitio =
-    senda === null
-      ? null
-      : sitiarPapi(toma, [ux, uy], ancho, largo - desplazado, ayudas, publicado.papiALaDerecha, unidades);
+  const sitio = papiDeLaCabecera(cab, ayudas, publicado);
   const papi = sitio
     ? new InstancedMesh(
         new SphereGeometry(RADIO_DE_LUZ_DEL_PAPI, 8, 6),
@@ -731,13 +558,7 @@ export function crearAproximacion(
    * La Palma a 297, y esos ciento treinta y cinco metros son siete de altura
    * sobre el umbral. Ver `papiAdentro`.
    */
-  const papiAdentro =
-    sitio && sitio.luces.length > 0
-      ? Math.abs(
-          (sitio.luces[0]![0] - toma[0]) * ux +
-            (sitio.luces[0]![1] - toma[1]) * uy,
-        )
-      : PAPI_ADENTRO;
+  const papiAdentro = (sitio && adentroDelPapi(sitio, cab)) ?? PAPI_ADENTRO;
 
   return {
     grupo,
