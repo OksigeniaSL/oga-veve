@@ -7,9 +7,11 @@
  * JAZ 90 con las inercias de su clase tiene 26 m de ala y un morro que tarda lo
  * que el del 787, y con la carga de un avión pequeño se pasaba en la recogida,
  * se nivelaba a dos o tres metros y caía: en la mesa de Los Rodeos, 128 duras de
- * trescientas, donde con sus inercias de ahora 5. Aquí, la recogida del banco
- * **tal cual está escrita** contra la misma sin lo que tarda el morro, con el
- * mismo aire. Ver `loQueTardaElMorro` en `recogida-del-reactor.mjs`.
+ * trescientas, donde con sus inercias de ahora 5. Y el amortiguador de la
+ * recogida, como el del automático antes de H120, no contaba con lo que no se
+ * amortigua solo el morro. Aquí, la recogida del banco **tal cual está
+ * escrita** contra la misma sin las dos cosas, con el mismo aire. Ver
+ * `loQueTardaElMorro` en `recogida-del-reactor.mjs`.
  */
 import { describe, expect, it } from "vitest";
 import { aircraftById } from "../src/flight/aircraft";
@@ -21,7 +23,9 @@ import { loQueTardaElMorro, porLoQueAceleraElReactor } from "./recogida-del-reac
 const banco = textoDelBanco();
 /** La de antes: sin decirle lo que tarda el morro, la carga va con el tamaño. */
 const SIN_EL_MORRO = "            tardaElMorro,\n";
-const deAntes = banco.replace(SIN_EL_MORRO, "");
+/** Y sin lo que le falta por amortiguar al morro, el amortiguador de siempre. */
+const SIN_AMORTIGUAR = "Math.min(recogida.porAngulo * 1.2, faltaDeAmortiguar)";
+const deAntes = banco.replace(SIN_EL_MORRO, "").replace(SIN_AMORTIGUAR, "0");
 
 /** Las inercias de su clase, las que escribe su ficha (ADR 0019, H118). */
 const DE_SU_CLASE = { inertia: { xx: 358000, yy: 919000, zz: 1270000 } };
@@ -51,9 +55,11 @@ function vuela(texto, avion, ficha, finales, enElAire) {
 }
 
 describe("lo que tarda el morro en la recogida del banco (H129)", () => {
-  it("el banco se lo dice a la carga, y la de antes no", () => {
+  it("el banco se lo dice a la carga y al amortiguador, y la de antes no", () => {
     expect(banco.split(SIN_EL_MORRO).length - 1).toBe(1);
-    expect(deAntes).not.toBe(banco);
+    expect(banco.split(SIN_AMORTIGUAR).length - 1).toBe(1);
+    expect(deAntes).not.toContain(SIN_EL_MORRO);
+    expect(deAntes).not.toContain(SIN_AMORTIGUAR);
   });
 
   it("lo que tarda cada morro: el JAZ 90 de su clase, lo del 787; el de la ficha, la mitad", () => {
@@ -93,9 +99,9 @@ describe("lo que tarda el morro en la recogida del banco (H129)", () => {
     const aire = elAireDe(p(deAntes), FINALES);
     const antes = vuela(deAntes, "jaz-90", DE_SU_CLASE, FINALES, aire);
     const ahora = vuela(banco, "jaz-90", DE_SU_CLASE, FINALES, aire);
-    // Medido, cien finales en Los Rodeos con el mismo aire: 48 duras con la de antes y 9 con la de ahora.
+    // Medido, cien finales en Los Rodeos con el mismo aire: 48 duras con la de antes y 6 con la de ahora.
     expect(antes.duras, "la prueba ve el fallo").toBeGreaterThanOrEqual(30);
-    expect(ahora.duras, `${antes.duras} → ${ahora.duras}`).toBeLessThanOrEqual(antes.duras * 0.45);
+    expect(ahora.duras, `${antes.duras} → ${ahora.duras}`).toBeLessThanOrEqual(antes.duras * 0.3);
     expect(ahora.largas).toBeLessThanOrEqual(antes.largas + 2);
   });
 });
