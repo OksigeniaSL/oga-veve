@@ -18,7 +18,7 @@ import { CoefficientFlightModel } from "../src/flight/fdm";
 import { AIRCRAFT, aircraftById, propulsionDe } from "../src/flight/aircraft";
 import { TAGUATO, TIERS } from "../src/flight/tiers";
 import { alabeoAFondo } from "../src/flight/mano";
-import { finDeLaZonaDeToma } from "../src/flight/toma-larga";
+import { finDeLaZonaDeToma, puntoDeVisada } from "../src/flight/toma-larga";
 import { neutralControls } from "../src/flight/model";
 import { Rafagas } from "../src/flight/rafagas";
 import { airDensity, aireDelParte, indicadaDe } from "../src/flight/atmosphere";
@@ -166,7 +166,9 @@ const GRADO = Math.PI / 180;
  *   la del peso de hoy, `vrefDelDia` (H114), que es la que lee el banco;
  *   `grabarRachas`, una lista donde apuntar la racha de cada fotograma, y
  *   `rachasDadas`, la lista de otra final, para volar esta con su mismo aire
- *   (H121); `automaticoDeAntes`, el automático sin lo que se amortigua solo el
+ *   (H121); `zonaDeToma`, dónde acaba la zona de toma por lo que mide la pista,
+ *   si no es la del juego (`zonaDeAntesDeH130`, para las pruebas que se
+ *   midieron con la de antes); `automaticoDeAntes`, el automático sin lo que se amortigua solo el
  *   morro (`amortiguaElMorro`, H120): el de 3461eb64, con el que se afinó la
  *   recogida del manual (H113). Lo vuelan la referencia del aire de la prueba
  *   de los treinta pies y la prueba de la ley de recogida, que no tiene que
@@ -282,7 +284,8 @@ export function vuelaLaFinal(p) {
     __aguantaHastaPasarLaZona: aguantaHastaPasarLaZona,
   });
   // Dónde acaba la zona de toma, la del juego con lo que mide esta pista (H108).
-  const zonaDeTomaDeAhora = () => finDeLaZonaDeToma(LARGO);
+  const zonaDe = p.zonaDeToma ?? finDeLaZonaDeToma;
+  const zonaDeTomaDeAhora = () => zonaDe(LARGO);
   const mano = p.recogida({ o, suyas, alto, alUmbral, porElSuelo, enVerdadera, SENDA, c, avionPorId, zonaDeTomaDeAhora });
   const mem = memoriaNueva();
   const giro = (x) => Math.atan2(Math.sin(x), Math.cos(x));
@@ -307,7 +310,7 @@ export function vuelaLaFinal(p) {
    * recogiendo antes de él (H116): la toma larga a propósito del banco las
    * aguanta a un metro. `null`, si tocó antes.
    */
-  const zona = finDeLaZonaDeToma(LARGO);
+  const zona = zonaDe(LARGO);
   let alFinDeLaZona = null;
   let masBajasEnLaZona = Infinity;
   for (let i = 0; i < 240 / DT; i++) {
@@ -533,6 +536,19 @@ export function elAireDe(p, semillas) {
 }
 
 /**
+ * **La zona de toma de antes de H130**, m del umbral por lo que mide la pista:
+ * el punto de visada y doscientos metros, sin pasar del tercio. 500 m en La
+ * Palma y 600 en Los Rodeos y Gran Canaria, donde la del juego acaba ahora con
+ * su pintura, en 622,5 y 922,5. No es la zona de nadie: es la regla con la que
+ * se midieron y se afinaron las pruebas de la recogida de H108 a H126, y las
+ * que cuentan largas o ponen el punto de toma con ella la piden con
+ * `zonaDeToma` para seguir midiendo lo suyo. Ver el ADR 0027, enmienda H130.
+ */
+export function zonaDeAntesDeH130(largo) {
+  return Math.min(largo / 3, puntoDeVisada(largo) + 200);
+}
+
+/**
  * Muchas finales, y su cuenta. Con `enElAire`, la lista de `elAireDe`: cada
  * final vuela la racha de esa semilla en la referencia.
  */
@@ -552,7 +568,7 @@ export function mesa(p, semillas) {
     caidaMediana: q(caidas, 0.5),
     caida90: q(caidas, 0.9),
     // Pasadas de la zona de toma, la del juego en esa pista (H108); era seiscientos metros en todas.
-    largas: r.filter((x) => x.metros > finDeLaZonaDeToma((p.campo ?? LOS_RODEOS).largo)).length,
+    largas: r.filter((x) => x.metros > (p.zonaDeToma ?? finDeLaZonaDeToma)((p.campo ?? LOS_RODEOS).largo)).length,
     // Las que recogieron sin que el punto de toma llegara a mandar (H111).
     sinElPunto: r.filter((x) => !x.conElPunto).length,
     // Lo más cerca del avisador de pérdida que llegó el ala recogiendo, rad: negativo, por debajo (H113).

@@ -14,7 +14,14 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { finDeLaZonaDeToma, TomaLarga } from "../src/flight/toma-larga";
 import { aguantaHastaPasarLaZona, alAirePorLarga } from "./al-aire-por-larga.mjs";
-import { elAireDe, laManoDelBanco, laRecogidaDelBanco, mesa, textoDelBanco } from "./mesa-de-la-recogida.mjs";
+import {
+  elAireDe,
+  laManoDelBanco,
+  laRecogidaDelBanco,
+  mesa,
+  textoDelBanco,
+  zonaDeAntesDeH130,
+} from "./mesa-de-la-recogida.mjs";
 import { pideAlPuntoDeToma } from "./recogida-del-reactor.mjs";
 
 const banco = textoDelBanco();
@@ -54,7 +61,26 @@ const CAMPOS = {
 };
 const FINALES = 100;
 
-function vuela(texto, avion, donde, { tomaLarga = false, finales = FINALES, enElAire, automaticoDeAntes } = {}) {
+/*
+ * **La zona con la que se midieron estas pruebas** (H130). De H108 a H126 la
+ * zona del juego era el punto de visada y doscientos metros sin pasar del
+ * tercio: 500 m en La Palma, 600 en Los Rodeos y Gran Canaria. Desde H130
+ * acaba con su pintura, en 622,5 y 922,5, y con ella cambian las dos cosas que
+ * la mesa hace con la zona: contar las largas y poner el punto de toma de los
+ * reactores ciento cincuenta metros antes de su final. Las pruebas que miden
+ * la mano del banco —cuánto flota, cuánto golpea— con márgenes afinados con la
+ * zona de entonces la piden aquí, para seguir midiendo lo suyo; las que miden
+ * la zona, la del juego. Con la del juego, cuatro dejaban de pasar sin que la
+ * mano cambiara: ver el ADR 0027, enmienda H130.
+ */
+const ANTES_DE_H130 = { zonaDeToma: zonaDeAntesDeH130 };
+
+function vuela(
+  texto,
+  avion,
+  donde,
+  { tomaLarga = false, finales = FINALES, enElAire, automaticoDeAntes, zonaDeToma } = {},
+) {
   return mesa(
     {
       ...CAMPOS[donde],
@@ -63,6 +89,7 @@ function vuela(texto, avion, donde, { tomaLarga = false, finales = FINALES, enEl
       mano: laManoDelBanco(texto, avion),
       ...(enElAire ? { enElAire } : {}),
       ...(automaticoDeAntes ? { automaticoDeAntes } : {}),
+      ...(zonaDeToma ? { zonaDeToma } : {}),
     },
     finales,
   );
@@ -181,13 +208,14 @@ describe("la mesa vuela lo que vuela el banco (H111)", () => {
 
 describe("con el modelo del juego, la recogida del banco", () => {
   it("el JAZ 110 en La Palma flota menos con el punto en la zona (H108), y menos aún si no se le aguanta (H111)", () => {
-    const conH108 = vuela(deH108, "jaz-110", "La Palma");
+    // Con la zona de entonces, 500 m: con la de ahora, 622,5, las de H108 pasan siete de cien.
+    const conH108 = vuela(deH108, "jaz-110", "La Palma", ANTES_DE_H130);
     /*
      * Lo de H111, contra el banco de justo antes: sobre el de ahora, el 787
      * recoge a treinta pies (H113) y lo que flotaba ya no flota así, con H111
      * o sin él (34 largas de cien sin H111). Ver abajo.
      */
-    const ahora = vuela(deH111, "jaz-110", "La Palma");
+    const ahora = vuela(deH111, "jaz-110", "La Palma", ANTES_DE_H130);
     /*
      * Medido con la pista que baja: de 45 a 31 pasadas de los 500 m en cien
      * finales, y 4 duras las dos. Sin el punto en la zona ni la mirada corta
@@ -250,7 +278,8 @@ describe("la recogida de los reactores grandes, a la altura de su manual (H113)"
    * las rachas: con el lazo de antes y su amortiguador movido un cuarto de
    * punto, el 787 en La Palma pasaba de 30 a 31 largas (H121).
    */
-  const DE_ANTES = { automaticoDeAntes: true };
+  // Y la zona con la que se afinaron sus márgenes (H130): con la de ahora, la peor de las dos leyes, 3,50 m/s.
+  const DE_ANTES = { automaticoDeAntes: true, ...ANTES_DE_H130 };
   const casos = new Map();
   function elCaso(avion, donde) {
     const cual = `${avion} en ${donde}`;
@@ -267,7 +296,7 @@ describe("la recogida de los reactores grandes, a la altura de su manual (H113)"
         // La del manual, con el automático de antes.
         leyDeAhora: () => (ya.b ??= vuela(banco, avion, donde, { enElAire, ...DE_ANTES })),
         // La del manual, con el automático del juego.
-        conElDelJuego: () => (ya.c ??= vuela(banco, avion, donde, { enElAire })),
+        conElDelJuego: () => (ya.c ??= vuela(banco, avion, donde, { enElAire, ...ANTES_DE_H130 })),
       });
     }
     return casos.get(cual);
@@ -383,7 +412,13 @@ describe("la toma larga a propósito del banco se pasa la zona en el aire (H116)
   const AGUANTE = "forzandoLaLarga() && !RECOGIDA_DEL_MANUAL\n        ? globalThis.__aguantaHastaPasarLaZona";
   const sinAguante = banco.replace(AGUANTE, "false\n        ? globalThis.__aguantaHastaPasarLaZona");
   const TOMAS = 20;
-  const zonaDe = (donde) => finDeLaZonaDeToma((CAMPOS[donde].campo ?? { largo: 3168 }).largo);
+  /*
+   * Con la zona de entonces, 600 m en Los Rodeos (H130). Con la de ahora, 922,5,
+   * el JAZ 90 tiene que aguantarse a un metro trescientos metros más y toca
+   * dentro once de veinte: lo que se mide aquí es el aguante, con la zona con
+   * la que se afinó.
+   */
+  const zonaDe = (donde) => zonaDeAntesDeH130((CAMPOS[donde].campo ?? { largo: 3168 }).largo);
 
   it("el aguante pide no bajar del metro, y pasada la zona no pide nada", () => {
     const pide = -1.5;
@@ -405,8 +440,8 @@ describe("la toma larga a propósito del banco se pasa la zona en el aire (H116)
 
   it("el JAZ 90 en Los Rodeos no toca dentro de la zona, y sin el aguante toca dentro siempre", () => {
     const zona = zonaDe("Los Rodeos");
-    const ahora = vuela(banco, "jaz-90", "Los Rodeos", { tomaLarga: true, finales: TOMAS });
-    const antes = vuela(sinAguante, "jaz-90", "Los Rodeos", { tomaLarga: true, finales: TOMAS });
+    const ahora = vuela(banco, "jaz-90", "Los Rodeos", { tomaLarga: true, finales: TOMAS, ...ANTES_DE_H130 });
+    const antes = vuela(sinAguante, "jaz-90", "Los Rodeos", { tomaLarga: true, finales: TOMAS, ...ANTES_DE_H130 });
     const dentro = (m) => m.r.filter((x) => x.metros <= zona).length;
     /*
      * Medido, veinte finales con las rachas del juego: sin el aguante, las
@@ -427,8 +462,8 @@ describe("la toma larga a propósito del banco se pasa la zona en el aire (H116)
       ["jaz-110", "La Palma"],
       ["jaz-120", "Los Rodeos"],
     ]) {
-      const ahora = vuela(banco, avion, donde, { tomaLarga: true, finales: TOMAS });
-      const antes = vuela(sinAguante, avion, donde, { tomaLarga: true, finales: TOMAS });
+      const ahora = vuela(banco, avion, donde, { tomaLarga: true, finales: TOMAS, ...ANTES_DE_H130 });
+      const antes = vuela(sinAguante, avion, donde, { tomaLarga: true, finales: TOMAS, ...ANTES_DE_H130 });
       expect(ahora.r.map((x) => [x.metros, x.caida]), `${avion} en ${donde}`).toEqual(
         antes.r.map((x) => [x.metros, x.caida]),
       );

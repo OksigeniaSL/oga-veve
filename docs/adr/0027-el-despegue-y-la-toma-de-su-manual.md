@@ -12206,3 +12206,45 @@ lee del juego con lo que mide cada campo. Lo que cambia por ser otra zona:
   sea menos) pasa en La Palma de 350 m a 457, el de las demás pistas de 2.400 o más. Era el arreglo de H108 para que
   el 787 no se pasara de una zona de 500 m; con la de 622,5, los 1.500 ft quedan 165 m dentro.
 - **El JAZ 110 que tocó a 560 m en La Palma** (H108) ahora tocó dentro, para el juego y para el banco.
+
+### Las pruebas que cambian de resultado
+
+Con la zona nueva y sin tocar nada más, cuatro pruebas de la mesa de la recogida dejaban de pasar. Ninguna porque la
+mano del banco vuele distinto: la mesa hace dos cosas con la zona —contar las largas y poner el punto de toma de los
+reactores— y sus márgenes se afinaron con la de antes.
+
+| Prueba | Con la zona de antes | Con la de ahora |
+|---|---|---|
+| El JAZ 110 en La Palma flota menos con el punto en la zona (H108, H111): las de H108, 40 o más largas | pasa | 7 largas: la zona acaba en 622,5 y el punto queda a 457 |
+| El 787 y el 747 recogen a treinta pies (H113): la peor, por debajo de 3,2 m/s | pasa | 3,50 m/s, con el punto a 457 en las tres pistas |
+| La toma larga a propósito del JAZ 90 en Los Rodeos (H116): como mucho 3 de 20 dentro | pasa | 11 dentro: tiene que aguantarse a un metro hasta 922,5 |
+| El JAZ 60 flota la cuarta parte (H72): la mano de antes, más de 15 largas | pasa | 4: con la zona hasta 922,5 ya no se ve lo que flotaba |
+
+Así que la mesa admite `zonaDeToma`, y esas pruebas —y las que comparten sus vuelos: la del automático del juego con
+el mismo aire (H126) y la toma larga del 787 y el 747 (H116)— la piden con `zonaDeAntesDeH130`, la regla de antes
+escrita en la mesa con su porqué. Miden la mano, con la regla con la que se afinaron. La mesa, sin decir nada, cuenta
+con la del juego, y las pruebas que miden la zona (H108) miden la nueva: el JAZ 110 que tocó a 560 m, dentro.
+
+Lo que dicen las cuatro de la zona nueva, que es lo que vuela el navegador: la toma larga a propósito del JAZ 90
+(`OGA_TOMA_LARGA`) ya no se pasa la zona en Los Rodeos —once de veinte tocan dentro—, y si se quiere seguir usando
+para ver la propuesta de irse al aire, hay que mirarla con la zona de ahora. Eso es de la palanca, y no entra aquí.
+
+### Comprobado
+
+- `verificar-vuelo-entero.mjs la-palma taguato 1 jaz-110` (el 787 que tocaba a 560 m), con la zona nueva: **63 de
+  63**, 4 sin medir. Recogió a 9,1 m de ruedas y 100 m del umbral, tocó a 493 m y 0,74 m/s, a 0,1 m del eje; «la
+  zona, de 150 a 623 m en 2.116 m de pista»; gafas ganadas.
+- Las fotos de la pintura, con la Intel (ANGLE, Iris Xe): Los Rodeos, pares a 150, 300, 600, 750 y 900 m y el punto
+  de 400 a 445; La Palma, pares a 150, 450 y 600 y el punto de 300 a 345, contados desde el umbral desplazado.
+- `frases-para-grabar.mjs`: ninguna frase dice con un número dónde acaba la zona, y `docs/voces/frases.tsv` no
+  cambia. «Tocaste largo, lejos de las marcas» y «lejos de las rayas blancas grandes» siguen siendo verdad: pasada
+  la zona se está pasada la última marca.
+
+### Lo que no
+
+- El texto de las ediciones de ahora del Anexo 14 y de la CS ADR-DSN de EASA, que no se dejan bajar sin JavaScript.
+  La tabla de los pares y la regla de los 50 m son de 5.2.6.3 y 5.2.6.4 de la edición transpuesta en 2011.
+- El punto de visada que empieza en el origen de la senda del PAPI cuando lo hay (5.2.5.4): aquí va siempre a la
+  distancia de su tabla.
+- El banco calcula la distancia de aterrizaje como antes, el largo menos lo desplazado; con la distancia entre
+  umbrales sale la misma zona que la del juego en todas las pistas con umbrales publicados.
