@@ -46,10 +46,10 @@ const SIN_AMORTIGUAR = "Math.min(recogida.porAngulo * 1.2, faltaDeAmortiguar)";
  * pies la peor de la de antes bajaba de 4,5 m/s. Lo que vuela el banco con todo
  * se mide abajo, «y lo que vuela el banco ahora».
  */
-const CON_EL_SUELO = `recogida.sostenBase = RECOGIDA_DEL_MANUAL
+const CON_EL_SUELO = `recogida.sostenBase = recogida.morroQueTarda
           ? Math.max(sostenida, recogida.palanca + picado - (recogida.picadoDeLaPalanca ?? 0))
           : sostenida;`;
-const POR_LOS_DOS_LADOS = `(RECOGIDA_DEL_MANUAL
+const POR_LOS_DOS_LADOS = `(recogida.morroQueTarda
                 ? 3 * (recogida.porAngulo ?? 0) * (recogida.sostenMorro - morro)
                 : (recogida.porAngulo ?? 0) * Math.max(0, recogida.sostenMorro - morro)),`;
 const delBanco = textoDelBanco();

@@ -25,10 +25,23 @@ const banco = textoDelBanco();
 const SIN_EL_MORRO = "            tardaElMorro,\n";
 /** Y sin lo que le falta por amortiguar al morro, el amortiguador de siempre. */
 const SIN_AMORTIGUAR = "Math.min(recogida.porAngulo * 1.2, faltaDeAmortiguar)";
-const deAntes = banco.replace(SIN_EL_MORRO, "").replace(SIN_AMORTIGUAR, "0");
+/*
+ * Y sin lo de H141: lo que tarda el morro con lo que se amortigua solo, no con la
+ * mano, y el sostener y el tope de los grandes por la envergadura. Es el banco de
+ * 62817f3d, letra a letra en esas dos líneas.
+ */
+const CON_LA_MANO = "amortigua: Math.max(1, amortigua ?? 0), porAngulo: recogida.porAngulo })";
+const POR_LO_QUE_TARDA = "recogida.morroQueTarda = tardaElMorro > 0 ? tardaElMorro > 1.2 : RECOGIDA_DEL_MANUAL;";
+const sinH141 = (texto) =>
+  texto
+    .replace(CON_LA_MANO, "amortigua, porAngulo: recogida.porAngulo })")
+    .replace(POR_LO_QUE_TARDA, "recogida.morroQueTarda = RECOGIDA_DEL_MANUAL;");
+const deAntes = sinH141(banco).replace(SIN_EL_MORRO, "").replace(SIN_AMORTIGUAR, "0");
 
-/** Las inercias de su clase, las que escribe su ficha (ADR 0019, H118). */
+/** Las inercias de su clase, las de su ficha desde H141 (ADR 0019, H118). */
 const DE_SU_CLASE = { inertia: { xx: 358000, yy: 919000, zz: 1270000 } };
+/** Y las de antes, puestas a mano al nacer el avión: el morro ligero. */
+const DE_ANTES = { inertia: { xx: 243000, yy: 300000, zz: 487000 } };
 
 /** Lo que tarda su morro a su Vref, a la altura de Los Rodeos. */
 function tarda(a) {
@@ -60,11 +73,16 @@ describe("lo que tarda el morro en la recogida del banco (H129)", () => {
     expect(banco.split(SIN_AMORTIGUAR).length - 1).toBe(1);
     expect(deAntes).not.toContain(SIN_EL_MORRO);
     expect(deAntes).not.toContain(SIN_AMORTIGUAR);
+    // Y lo de H141, que la de antes tampoco lleva.
+    expect(banco.split(CON_LA_MANO).length - 1).toBe(1);
+    expect(banco.split(POR_LO_QUE_TARDA).length - 1).toBe(1);
+    expect(deAntes).not.toContain(CON_LA_MANO);
+    expect(deAntes).not.toContain(POR_LO_QUE_TARDA);
   });
 
-  it("lo que tarda cada morro: el JAZ 90 de su clase, lo del 787; el de la ficha, la mitad", () => {
+  it("lo que tarda cada morro: el JAZ 90 de su clase, lo del 787; el de antes, la mitad", () => {
     const jaz90 = aircraftById("jaz-90");
-    const ficha = tarda(jaz90);
+    const ficha = tarda({ ...jaz90, ...DE_ANTES });
     const clase = tarda({ ...jaz90, ...DE_SU_CLASE });
     const b787 = tarda(aircraftById("jaz-110"));
     const b747 = tarda(aircraftById("jaz-120"));
@@ -139,5 +157,75 @@ describe("lo que tarda el morro en la recogida del banco (H129)", () => {
     // Y el 747, el morro que más tarda de la flota: menos duras, y las largas a la mitad o menos.
     expect(del747.ahora.duras).toBeLessThan(del747.antes.duras);
     expect(del747.ahora.largas).toBeLessThanOrEqual(del747.antes.largas / 2);
+  });
+});
+
+/**
+ * **El morro que tarda, recogido como el de los grandes** (H141). Con las
+ * inercias de su clase el JAZ 90 seguía tocando duro, después de H129, en 26
+ * de trescientas finales en Los Rodeos y 47 en Gran Canaria, cuando con las de
+ * antes eran 4 y 5: empezaba a recoger con una racha que lo subía, sostenía la
+ * palanca de ese instante —un empujón— y su morro, que tarda, seguía cayendo;
+ * o la palanca se quedaba en el tope del equilibrio, 0,22, mientras el ala
+ * estaba todavía lejos del aviso. Lo que tarda el morro se cuenta ahora con la
+ * mano que lo amortigua, y el que tarda más de 1,2 s sostiene la actitud y
+ * tira hasta el tope de los grandes, sea cual sea el avión. Ver
+ * `recogida.morroQueTarda` en el banco.
+ */
+describe("el morro que tarda, recogido como el de los grandes (H141)", () => {
+  /** Lo que tarda su morro a su Vref en Los Rodeos con la mano: un radián por segundo como poco. */
+  function tardaConLaMano(a) {
+    const densidad = airDensity(630);
+    const v = a.approachSpeed / Math.sqrt(densidad / 1.225);
+    return loQueTardaElMorro({
+      autoridad: autoridadDelTimon(a, densidad, v),
+      amortigua: Math.max(1, amortiguaElMorro(a, densidad, v)),
+      porAngulo: Math.abs(a.aero.cmAlpha / a.aero.cmElevator),
+    });
+  }
+
+  it("con la mano, el JAZ 90 con las de antes tarda menos de 1,2 s, y el de su clase, el 787 y el 747, más", () => {
+    const jaz90 = aircraftById("jaz-90");
+    // Medido: 0,90; 2,75; 1,84 y 3,97 s.
+    expect(tardaConLaMano({ ...jaz90, ...DE_ANTES })).toBeLessThan(1);
+    expect(tardaConLaMano({ ...jaz90, ...DE_SU_CLASE })).toBeGreaterThan(2.4);
+    expect(tardaConLaMano(aircraftById("jaz-110"))).toBeGreaterThan(1.5);
+    expect(tardaConLaMano(aircraftById("jaz-120"))).toBeGreaterThan(3.5);
+    // Y el de su clase tarda más que el 787, no lo mismo: se amortigua peor y se endereza menos.
+    expect(tardaConLaMano({ ...jaz90, ...DE_SU_CLASE })).toBeGreaterThan(tardaConLaMano(aircraftById("jaz-110")) * 1.3);
+  });
+
+  it("el JAZ 90 de su clase deja de tocar duro, en Los Rodeos y en Gran Canaria", () => {
+    const FINALES = 100;
+    const CAMPOS = {
+      "Los Rodeos": {},
+      "Gran Canaria": { campo: { cabecera: 24, otraPunta: 11.6, largo: 3100, grados: 23 }, vientoDesde: 2, viento: 20 },
+    };
+    const sin = sinH141(banco);
+    let antes = 0;
+    let ahora = 0;
+    for (const [donde, campo] of Object.entries(CAMPOS)) {
+      const p = (texto) => ({
+        ...campo,
+        avion: "jaz-90",
+        ficha: DE_SU_CLASE,
+        recogida: laRecogidaDelBanco(texto),
+        mano: laManoDelBanco(texto, "jaz-90"),
+      });
+      const aire = elAireDe(p(sin), FINALES);
+      const a = mesa({ ...p(sin), enElAire: aire }, FINALES);
+      const b = mesa({ ...p(banco), enElAire: aire }, FINALES);
+      expect(b.largas, `${donde}: largas ${a.largas} → ${b.largas}`).toBeLessThanOrEqual(a.largas + 1);
+      antes += a.duras;
+      ahora += b.duras;
+    }
+    /*
+     * Medido, cien finales de cada campo con el mismo aire: de 6 a 2 duras en Los
+     * Rodeos y de 16 a 6 en Gran Canaria, 22 a 8; con las inercias de antes y las
+     * mismas semillas, 3. La prueba pide que sin H141 pasen de quince y que con
+     * H141 no lleguen a la mitad.
+     */
+    expect(antes, "la prueba ve el fallo").toBeGreaterThanOrEqual(15);
+    expect(ahora, `${antes} → ${ahora}`).toBeLessThanOrEqual(antes / 2);
   });
 });

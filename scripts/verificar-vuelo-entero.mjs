@@ -1068,9 +1068,12 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
      * el equilibrio no llega en los cuatro segundos de una recogida, y su tope
      * le quitaba al 747 la mitad de lo que pedía para recoger a treinta pies.
      * Ver `topeDelAnguloAlRecoger` en `recogida-del-reactor.mjs`.
+     *
+     * **O uno de morro lento** (H141), por lo que tarda y no por su tamaño:
+     * ver `recogida.morroQueTarda` en `recoger`. Antes de recoger, el de siempre.
      */
     const tope =
-      recogida && RECOGIDA_DEL_MANUAL
+      recogida && (recogida.morroQueTarda ?? RECOGIDA_DEL_MANUAL)
         ? globalThis.__topeDelAnguloAlRecoger({
             tope: delEquilibrio,
             porAngulo: -p.cmAlpha / p.cmElevator,
@@ -1829,10 +1832,33 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
      * se pasaba en la recogida, se nivelaba a dos o tres metros y caía: en la
      * mesa, 128 duras de 300 en Los Rodeos, y con esto 38. Sin saber lo que
      * tarda, el tamaño, como antes. Ver `loQueTardaElMorro`.
+     *
+     * **Y con la mano que lo amortigua** (H141): desde H129 la recogida le suma
+     * al morro lo que le falta hasta un radián por segundo (`kq`, arriba), así
+     * que lo que tarda recogiendo es eso entre lo que lo endereza, no lo que se
+     * amortigua solo. Con lo que se amortigua solo, el JAZ 90 de su clase
+     * —0,59 1/s— parecía tardar lo del 787 (1,63 y 1,66 s), y con la mano tarda
+     * 2,75 contra 1,84: su morro se amortigua peor y se endereza menos. En la
+     * mesa, trescientas finales con las inercias de su clase, de 26 duras a 3
+     * en Los Rodeos y de 47 a 14 en Gran Canaria con lo de `morroQueTarda`.
+     * Al que se amortigua de sobra no le cambia nada.
      */
     const tardaElMorro = RECOGIDA_DE_REACTOR
-      ? globalThis.__loQueTardaElMorro({ autoridad, amortigua, porAngulo: recogida.porAngulo })
+      ? globalThis.__loQueTardaElMorro({ autoridad, amortigua: Math.max(1, amortigua ?? 0), porAngulo: recogida.porAngulo })
       : 0;
+    /*
+     * **Y el morro que tarda, recogido como el de los grandes** (H141): el
+     * sostener de H131 —sin empujar y con el morro donde estaba— y el tope del
+     * ángulo que cuenta lo que le queda al ala (`topeDelAnguloAlRecoger`, ver
+     * `limitarElAngulo`), por lo que tarda el morro y no por la envergadura.
+     * Un morro que tarda más de 1,2 s: el JAZ 90 de la ficha tarda 0,90 con la
+     * mano y se queda con lo de H64 —con lo de H131 le subían las duras, H131—;
+     * el de su clase, 2,75, y el 787 y el 747, 1,84 y 3,97, que ya lo llevaban.
+     * Con el tope de siempre la palanca del JAZ 90 de su clase se quedaba en
+     * 0,22, la que sostiene el ala junto al aviso, cuando el ala, que tarda,
+     * estaba todavía lejos de él. Sin saber lo que tarda, el tamaño, como antes.
+     */
+    recogida.morroQueTarda = tardaElMorro > 0 ? tardaElMorro > 1.2 : RECOGIDA_DEL_MANUAL;
     const porLoQueAcelera =
       RECOGIDA_DE_REACTOR && recogida.porAngulo
         ? globalThis.__porLoQueAceleraElReactor({
@@ -2032,11 +2058,12 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
      * llevaba a catorce metros y caía a 7,4 m/s; sin lo primero —el triple de
      * mano, por un lado o por los dos, desde el empujón—, la 46 tocaba a 4,2.
      *
-     * Solo en los que recogen a la de su manual, el 787 y el 747
-     * (`RECOGIDA_DEL_MANUAL`), que son los de morro lento. En el JAZ 90, con su
-     * morro de 0,89 s, la mesa con el mismo aire le subía las duras de 4 a 10
-     * de trescientas en Los Rodeos y de 5 a 11 en Gran Canaria, y la peor de
-     * 2,44 a 3,73 m/s: lo de H64 le basta.
+     * Solo en los de morro lento, los que tardan más de 1,2 s
+     * (`recogida.morroQueTarda`, H141): el 787, el 747 y el JAZ 90 con las
+     * inercias de su clase. En el JAZ 90 de la ficha, con su morro de 0,89 s,
+     * la mesa con el mismo aire le subía las duras de 4 a 10 de trescientas en
+     * Los Rodeos y de 5 a 11 en Gran Canaria, y la peor de 2,44 a 3,73 m/s: lo
+     * de H64 le basta. H131 lo dejó en los grandes por la envergadura.
      *
      * **Y en el de turbina libre, ni baja ni sube** (H72): con la palanca
      * notando la racha, la de ese instante es aún más la de una corrección. En
@@ -2053,8 +2080,8 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
     ) {
       if (recogida.sostenMorro === undefined) {
         recogida.sostenMorro = morro;
-        // Sin empujar por debajo de la palanca de la senda, en los grandes (H131).
-        recogida.sostenBase = RECOGIDA_DEL_MANUAL
+        // Sin empujar por debajo de la palanca de la senda, en los de morro lento (H131, H141).
+        recogida.sostenBase = recogida.morroQueTarda
           ? Math.max(sostenida, recogida.palanca + picado - (recogida.picadoDeLaPalanca ?? 0))
           : sostenida;
       } else {
@@ -2071,8 +2098,8 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
         : Math.min(
             0.8,
             recogida.sostenBase +
-              // Y en los grandes, el morro donde estaba, por los dos lados y con el triple de mano (H131).
-              (RECOGIDA_DEL_MANUAL
+              // Y en los de morro lento, el morro donde estaba, por los dos lados y con el triple de mano (H131, H141).
+              (recogida.morroQueTarda
                 ? 3 * (recogida.porAngulo ?? 0) * (recogida.sostenMorro - morro)
                 : (recogida.porAngulo ?? 0) * Math.max(0, recogida.sostenMorro - morro)),
           );
