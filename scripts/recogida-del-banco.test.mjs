@@ -46,10 +46,10 @@ const SIN_AMORTIGUAR = "Math.min(recogida.porAngulo * 1.2, faltaDeAmortiguar)";
  * pies la peor de la de antes bajaba de 4,5 m/s. Lo que vuela el banco con todo
  * se mide abajo, «y lo que vuela el banco ahora».
  */
-const CON_EL_SUELO = `recogida.sostenBase = RECOGIDA_DEL_MANUAL
+const CON_EL_SUELO = `recogida.sostenBase = recogida.morroQueTarda
           ? Math.max(sostenida, recogida.palanca + picado - (recogida.picadoDeLaPalanca ?? 0))
           : sostenida;`;
-const POR_LOS_DOS_LADOS = `(RECOGIDA_DEL_MANUAL
+const POR_LOS_DOS_LADOS = `(recogida.morroQueTarda
                 ? 3 * (recogida.porAngulo ?? 0) * (recogida.sostenMorro - morro)
                 : (recogida.porAngulo ?? 0) * Math.max(0, recogida.sostenMorro - morro)),`;
 const delBanco = textoDelBanco();
@@ -61,7 +61,22 @@ const SIN_H131 = (texto) =>
   texto
     .replace(CON_EL_SUELO, "recogida.sostenBase = sostenida;")
     .replace(POR_LOS_DOS_LADOS, "(recogida.porAngulo ?? 0) * Math.max(0, recogida.sostenMorro - morro),");
-const banco = SIN_H131(delBanco.replace(SIN_EL_MORRO, "").replace(SIN_AMORTIGUAR, "0"));
+/*
+ * Y sin lo de H141: lo que tarda el morro con lo que se amortigua solo, y el tope
+ * del ángulo de los grandes por la envergadura. Con lo de H141 el tope de los
+ * grandes iba por lo que tarda el morro, y los pasos que vuelan «antes de H113»
+ * con `RECOGIDA_DEL_MANUAL` apagado lo llevaban igual en el 787 y el 747: la de
+ * los treinta pies, la de H108 en La Palma y la del eje dejaban de medir su paso.
+ */
+const CON_LA_MANO = "amortigua: Math.max(1, amortigua ?? 0), porAngulo: recogida.porAngulo })";
+const POR_LO_QUE_TARDA = "recogida.morroQueTarda = tardaElMorro > 0 ? tardaElMorro > 1.2 : RECOGIDA_DEL_MANUAL;";
+if (!delBanco.includes(CON_LA_MANO) || !delBanco.includes(POR_LO_QUE_TARDA))
+  throw new Error("el banco ya no dice lo de H141 como lo quita esta prueba");
+const SIN_H141 = (texto) =>
+  texto
+    .replace(CON_LA_MANO, "amortigua, porAngulo: recogida.porAngulo })")
+    .replace(POR_LO_QUE_TARDA, "recogida.morroQueTarda = RECOGIDA_DEL_MANUAL;");
+const banco = SIN_H141(SIN_H131(delBanco.replace(SIN_EL_MORRO, "").replace(SIN_AMORTIGUAR, "0")));
 /** El banco de antes de H108: el punto de toma sin la zona y la mirada de la final al recoger. */
 const deAntes = banco
   .replace("          zona: recogida.zona,\n", "")
