@@ -3702,10 +3702,10 @@ export const ARAI: AircraftConfig = {
    * de la mesa, donde con estas casi en ninguna.
    *
    * **La recogida ya cuenta lo que tarda el morro** (enmienda H129): con las de
-   * su clase, de un tercio de duras a una de cada ocho o diez —128 a 38 de
-   * trescientas en Los Rodeos, 94 a 49 en Gran Canaria—, y con estas, una o
-   * dos de cada cien, como antes. Una de cada ocho sigue siendo cuatro veces
-   * lo de ahora: con un morro que tarda, la recogida que se nivela arriba y
+   * su clase, de un tercio de duras a una de cada once en Los Rodeos y una de
+   * cada seis en Gran Canaria —128 a 26 de trescientas y 94 a 47—, y con estas,
+   * una o dos de cada cien, como antes. Siguen siendo de seis a nueve veces lo
+   * de ahora: con un morro que tarda, la recogida que se nivela arriba y
    * sostiene la actitud no llega a tiempo a la racha que lo hunde después. Así
    * que sigue con estas, y sin las del combustible ni la carga, hasta que la
    * recogida lo vuele.
