@@ -2346,6 +2346,7 @@ que no se ha roto, no lo que haría con las inercias de su clase, que no lleva. 
 
 - **La recogida del JAZ 90 de su clase**, de 26–47 duras de trescientas a lo de ahora, y la final a 8,36 m/s: sostener
   la actitud con un morro que tarda. Y con ella sus inercias, su combustible y su carga, que siguen escritas en su ficha.
-- **El vitest entero**, si no llegó antes de entregar (abajo, en el informe de la tanda).
+- **El vitest entero.** Se lanzó con la rama como queda (con candado, dos hilos) y a los 25 minutos, sin ningún
+  fallo escrito todavía, se paró sin acabar para entregar a tiempo.
 - **El turbohélice**, con su carga sin tamaño ni morro: su morro tarda 1,10 s, y no se ha mirado si le toca.
 - Lo de H121 a H126 sigue: la semilla 80 con cualquier lazo y el automático con las inercias y la masa de la ficha.
