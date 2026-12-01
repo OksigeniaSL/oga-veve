@@ -5639,17 +5639,15 @@ toma, antes 143 + 119— y hacen falta.
 | mesa | lo publicado → H128 + H127 | H127 sola → H128 + H127 |
 |---|---|---|
 | las 29 parejas con torre (348) | vueltas 9 → 8: se va una, la del JAZ 90 por la 152 con 640/610 y semilla 1, y tocas a los 670 s en vez de a los 780 sin irte al aire ni que se retenga a nadie. Nada más cambia, ni cuándo pasa nada. | las tres que H127 dejaba a peor dejan de pedir la vuelta (152 con 580/550 s3 y 660/630 s1, 332 con 680/650 s1, el JAZ 20: tocas 110 s antes), y la del JAZ 90 de la izquierda, que con H127 sola seguía pidiéndose: a sus 18,9 s de margen la espera le sumaba 7,3 de más. |
-| sin dar la vuelta (420) | no corrida | no corrida |
-| con torre (420) | no corrida | no corrida |
-| con AFIS (420) | no corrida | no corrida |
+| sin dar la vuelta (420) | vueltas 17 → 14, las que hacen falta 13 → 13, sin nada 4 → 1: las cinco tiradas de H127 y nada más —las cuatro del JAZ 90 por la 152 con 360/330 (semillas 10, 13, 16 y 19) dejan de pedirla, y el JAZ 20 con la semilla 20 la pide por los pelos (H127, `Medida.permisoJusto`)—. Permisos tardíos 14 → 14. | iguales tirada a tirada: con el margen de cada uno y sin dar la vuelta, la espera al que aterriza no decide ninguna de estas. |
+| con torre (420) | vueltas 17 → 14: las mismas cinco tiradas. Las cuatro del JAZ 90 tocan a los 390 s en vez de a los 500; la del JAZ 20, a los 500 en vez de a los 390. | iguales tirada a tirada. |
+| con AFIS (420) | avisos 29 → 26, propuestas de irte 29 → 25, idas al aire 29 → 25: las mismas cinco tiradas que H127 (las cuatro del JAZ 90 ya no reciben aviso ni propuesta y tocan a los 390 s en vez de a los 540; el JAZ 20 con la semilla 20, un aviso más, sin propuesta). | lo mismo en avisos, propuestas e idas al aire; en cuatro tiradas de los 560 y 530 s tocas antes (2,6 s por la 332 con el JAZ 20; 16,8 por la 152 con el JAZ 90, con la salida dada al de tu salida 16,8 s antes). |
 
-En la que se ha corrido, ni idas al aire, ni retenidos, ni permisos tardíos, ni fallos, ni tomas sin permiso, ni
-contradicciones que no estuvieran. **Las otras tres mesas con las dos cosas, y corre-todo con `CON_SALIDA=1 DA_VUELTA=1`, no
-se han corrido**: cada una pide su turno de memoria, y el ring de los trabajos estuvo lleno de los de otros agentes desde
-que acabaron las 29 parejas hasta el final de la tanda. De sin dar la vuelta, lo que sí se ha visto es lo que miran las pruebas
-de H104c, H125 y H127 en el vitest entero, con las dos cosas: con el JAZ 20, los cinco pares de salidas, semillas 1 a 3, con
-el rumbo fijo y virando el circuito; y con los dos aviones, los 420 y 400 s y los 360 y 330, semillas 9 a 21. Ninguna vuelta
-sin nada; en las de los dos aviones, ninguna que hiciera falta y no se pidiera; y el caso de cada prueba, visto.
+En ninguna, ni idas al aire, ni retenidos, ni permisos tardíos, ni fallos, ni tomas sin permiso, ni contradicciones que no
+estuvieran. Lo de H127 en El Hierro se queda como H127 lo midió, y lo que H128 le añade es quitarle lo que salía a peor.
+**Corre-todo con `CON_SALIDA=1 DA_VUELTA=1` no se ha corrido**: cada vuelo pide su turno de memoria, y el ring de los
+trabajos estuvo lleno de los de otros agentes de las 01:27 a las 01:43; con lo que quedó de la tanda no daba para sus 3.660
+vuelos.
 
 ### Las pruebas
 
@@ -5675,10 +5673,10 @@ En `salida-tapada.test.ts`, con un argumento más en el banco de las pruebas (`m
 
 ### Lo que queda
 
-- **Las mesas que no se corrieron**: sin dar la vuelta, con torre y con AFIS con las dos cosas (y con torre y con AFIS con
-  H128 solo), corre-todo entera con `CON_SALIDA=1 DA_VUELTA=1`, y el vuelo entero en el navegador. Los guiones están listos
-  y son los de H125 y H127; falta que el ring tenga sitio. Hasta tenerlas, el «nada a peor» de las dos juntas es el de las 29
-  parejas y el del vitest entero, no el de las cuatro mesas.
+- **Lo que no se corrió**: corre-todo entera con `CON_SALIDA=1 DA_VUELTA=1` con las dos cosas, con torre y con AFIS con
+  H128 solo, y el vuelo entero en el navegador. Los guiones son los de H125 y H127; faltó sitio en el ring. Fuera de
+  El Hierro, por tanto, el «nada a peor» de las dos juntas es el del vitest entero, no el de corre-todo: la cuenta nueva
+  cambia la espera a cualquiera que aterrice delante de una salida, en cualquier campo, y eso solo lo mira corre-todo.
 - **`loQueLeFaltaParaDejarla`** cuenta al que aterriza con tramos de veinticinco metros a lo que va al empezar cada uno, y
   la usan `libreDentroDe` y `suTurnoDeSalir`: al que frena le da algo de menos, y al que sale recién alineado, de más (H125).
   No se ha tocado: no es la cuenta de la vuelta.
