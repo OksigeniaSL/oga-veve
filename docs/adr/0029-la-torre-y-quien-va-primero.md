@@ -6582,8 +6582,22 @@ En `salida-tapada.test.ts`:
 - **Cambiada**, «El Hierro, el caso medido: sin la regla sale el fallo», que es la que dice que el montaje ve el fallo
   cuando la torre no te ve en el circuito. Pedía pasar al lado de alguien, y por la 152 con 600/560 y semilla 1 era
   EC-FCB, parado en su doble raya en tu salida a 25,8 m de ti. Con esto se aparta y ya no pasas a su lado, y el vitest
-  entero la dio en rojo. Ahora mira la causa: al tocar, quién rueda hacia la doble raya de tu salida o espera en ella
-  (`tapadaAlTocar`), y pide que sea EC-FCB. Con la regla, en esa misma tirada, no hay nadie.
+  entero la dio en rojo. Ahora mira la causa: al tocar, con la raya que te dan para dejar la pista, quién rueda hacia
+  la doble raya de tu salida o espera en ella (`tapadaAlTocar`), y pide que sea EC-FCB. Con la regla, en esa misma
+  tirada, no hay nadie.
+- **`loQueFalla` mira también la salida tapada al tocar**, con torre (`conTorre`). Era `alLado` lo que la cazaba, y
+  desde que el que espera se aparta ya no pasas a su lado: una torre que te dejaba la salida tapada daba la tirada por
+  buena. Con un AFIS no cuenta, que si sigues, sigues. Tapada es lo mismo que mira `alLado`, pero en la raya: uno que
+  rueda hacia la doble raya de tu salida o espera en ella, a menos de lo que se pasan dos alas de la raya que te dan al
+  tocar, fuera de la pista. Con la doble raya a 42,5 m de tu raya (`PASA_A_TU_LADO`) salían los que esperan bien junto
+  a la pista: 72 de las primeras 216 tiradas de El Hierro con torre. Con esto, tapadas al tocar: El Hierro con torre
+  y sin dar la vuelta, 0 de 420 cada una; las 29 parejas, 1 de 348; Concepción, que es un AFIS, 16 de 336, justo las
+  dieciséis de arriba. La de las 29 parejas no es una salida tapada: por la 332 con el JAZ 90, 140/110 y semilla 2,
+  EC-MLA espera junto a la raya del primer paso en el suelo, que el plan rehace, y al rodar no pasas a menos de 180 m de
+  él. No está en ninguna prueba. Antes de H138 salen las mismas, tirada a tirada, en lo que se ha corrido con el código
+  de 59276ee2 (264 de El Hierro con torre): se mira antes de que el que espera se aparte. `salida-tapada.test.ts` con
+  vitest, con la raya entera: 35 en verde y 7 saltadas, ninguna roja (1.514 s). Quedarse con la raya fuera de la pista
+  solo quita tapadas, y la de control, que pide EC-FCB, lo sigue dando.
 - **El vitest entero**, una vez y con el cambio (414785a8): en `--pool=threads` con dos hilos y 2 GB, 629 ficheros,
   12.484 pruebas en verde, 32 saltadas, una pendiente y una roja, la de arriba (2.058 s). Con ella cambiada,
   `salida-tapada.test.ts` otra vez con vitest (4b87336c), igual: 35 en verde y 7 saltadas, ninguna roja (1.535 s).

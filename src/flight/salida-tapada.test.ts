@@ -317,12 +317,31 @@ interface Medida {
   /** Si tocaste sin permiso para aterrizar: ni dado ni retirado y vuelto a dar. */
   tocoSinPermiso: boolean;
   /**
-   * **Quién rodaba hacia la doble raya de tu salida, o esperaba en ella, al
-   * tocar**: el conflicto que esto mira, ya sin remedio en el aire. Desde H138
-   * se aparta para que dejes la pista y ya no pasas a su lado, así que esto es
-   * lo que se ve sin la regla. Vacío si nadie.
+   * **Quién te tapaba la salida al tocar**: de los que ruedan hacia la doble
+   * raya de tu salida o esperan en ella, el que está en la raya que te dan
+   * para dejar la pista, a menos de lo que se pasan dos alas (lo mismo que
+   * `alLado`). Es el conflicto que esto mira, ya sin remedio en el aire. Vacío
+   * si nadie. Desde H138 el que está ahí se aparta para que dejes la pista y ya
+   * no pasas a su lado, así que lo que lo delata es esto y no `alLado`. Ver
+   * `loQueFalla`.
+   *
+   * Con la doble raya a menos de lo que el tráfico llama «a tu lado»
+   * (`PASA_A_TU_LADO`, 42,5 m) salían también los que esperan bien junto a la
+   * pista, por la que tu raya corre al tocar: por la 332 con el JAZ 90, 72 de
+   * las primeras 216 tiradas con torre, sin que nadie pasara cerca de nadie. Y
+   * por eso solo cuenta la raya fuera de la pista.
+   *
+   * Es la raya del primer paso en el suelo, que el plan puede rehacer después:
+   * por la 332 con el JAZ 90, 140/110 y semilla 2, EC-MLA espera junto a ella
+   * y al rodar no pasas a menos de 180 m de él (H138).
    */
   tapadaAlTocar: string;
+  /**
+   * **Si contesta una torre que te ve en el circuito** (con la regla): la que
+   * tiene que haberte despejado la salida antes de que toques. Un AFIS no
+   * manda: te lo cuenta, y si sigues, sigues.
+   */
+  conTorre: boolean;
   /** Lo que se oyó, para leerlo si falla. */
   oido: string[];
 }
@@ -564,6 +583,7 @@ function llegarConDosQueSalen(
     toco: null,
     tocoSinPermiso: false,
     tapadaAlTocar: "",
+    conTorre: regla && !afis,
     oido: [],
   };
   let t = 0;
@@ -692,6 +712,7 @@ function llegarConDosQueSalen(
   let al = 0;
   let frenando = true;
   let enPuestoDesde: number | null = null;
+  let tapadaMirada = false;
   for (t = 0; t < 2400; t += PASO) {
     mira?.(t, trafico);
     // Los que salen, a su hora: `salen` segundos antes de tu toma prevista.
@@ -748,12 +769,6 @@ function llegarConDosQueSalen(
       z = p.z;
       if (alAireHasta === null) alto = Math.min(300, Math.max(2, d * SENDA));
       if (restante <= 0 && alAireHasta === null) {
-        // Todavía en el aire: por dónde dejarás la pista es la salida prevista.
-        medida.tapadaAlTocar = trafico
-          .tapanTuSalida()
-          .filter((q) => !q.enLaPista)
-          .map((q) => q.matricula)
-          .join(", ");
         enTierra = true;
         alto = 0;
         v = vAprox;
@@ -778,6 +793,34 @@ function llegarConDosQueSalen(
         ? "final"
         : "en-vuelo"
       : vista.fase;
+    /*
+     * **Y al tocar, quién tapa tu salida**, en cuanto tienes la raya por la que
+     * vas a dejar la pista: con la salida prevista contaba también al que se
+     * retiene en su doble raya mientras la dejas por otra (`teDejaOtra`).
+     */
+    if (enTierra && !tapadaMirada && plan.rutaReservada().length > 1) {
+      tapadaMirada = true;
+      /*
+       * Fuera de la pista: la carrera de la toma pasa junto a los que esperan
+       * bien en su doble raya, al lado de ella, y eso no es tapar la salida.
+       */
+      const fueraDeLaPista = (q: { x: number; z: number }) => {
+        const e = enEjesDePista(q.x, q.z, pista.x, pista.z, pista.heading);
+        return Math.abs(e.across) > pista.width / 2 || Math.abs(e.along) > pista.length / 2;
+      };
+      const raya = plan.rutaReservada();
+      const donde = trafico.quienes();
+      medida.tapadaAlTocar = trafico
+        .tapanTuSalida()
+        .filter((q) => {
+          const p = donde.find((d) => d.matricula === q.matricula);
+          if (q.enLaPista || !p) return false;
+          const junto = avion.wingSpan / 2 + TIPOS[p.tipo].envergadura / 2 + MARGEN_ENTRE_ALAS;
+          return aLaRaya(p, raya, fueraDeLaPista) < junto;
+        })
+        .map((q) => q.matricula)
+        .join(", ");
+    }
     if (PISTA_TUYA.has(fase) && !PISTA_TUYA.has(faseAntes)) turno.alSerTuya(fase);
     if (fase === "final" && faseAntes !== "final") turno.pedirAterrizaje();
     faseAntes = fase;
@@ -882,10 +925,37 @@ const SALEN_EN_EL_HIERRO: readonly (readonly number[])[] = [...SALEN, [560, 530]
  */
 const SEMILLAS_EN_EL_HIERRO: readonly number[] = [1, 2, 3, 4];
 
+/** Lo más cerca que pasa una raya de un punto, m, por los tramos con los dos extremos en `vale`. */
+function aLaRaya(
+  p: { x: number; z: number },
+  raya: readonly { x: number; z: number }[],
+  vale: (q: { x: number; z: number }) => boolean = () => true,
+): number {
+  let menos = Infinity;
+  for (let i = 0; i + 1 < raya.length; i++) {
+    const a = raya[i]!;
+    const b = raya[i + 1]!;
+    if (!vale(a) || !vale(b)) continue;
+    const dx = b.x - a.x;
+    const dz = b.z - a.z;
+    const l2 = dx * dx + dz * dz;
+    const u = l2 > 0 ? Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.z - a.z) * dz) / l2)) : 0;
+    menos = Math.min(menos, Math.hypot(p.x - (a.x + dx * u), p.z - (a.z + dz * u)));
+  }
+  return menos;
+}
+
 /** Lo que falla de una medida, o nada. */
 function loQueFalla(m: Medida): string[] {
   const mal: string[] = [];
   if (m.alLado) mal.push(m.alLado);
+  /*
+   * **Y con torre, la salida tapada al tocar** (H138). Lo cazaba `alLado`:
+   * pasabas junto al que esperaba en tu salida. Desde que se aparta para que
+   * dejes la pista ya no pasas a su lado, y sin esto una torre que te dejaba la
+   * salida tapada daba la tirada por buena. Con un AFIS no: si sigues, sigues.
+   */
+  if (m.conTorre && m.tapadaAlTocar) mal.push(`al tocar tapa tu salida ${m.tapadaAlTocar}`);
   if (!m.llego) mal.push("no llegaste a tu puesto");
   const quedan = m.salieron.filter((s) => !m.despegaron.includes(s));
   if (quedan.length) mal.push(`no salieron ${quedan.join(", ")}`);
