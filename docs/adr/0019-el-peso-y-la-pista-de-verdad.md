@@ -2241,16 +2241,16 @@ Dos cosas, las dos con lo que el automático ya lee del avión y que la página 
 
 Trescientas finales por caso, las mismas semillas:
 
-| | Antes: largas · duras · la peor | La carga sola | Las dos |
+| | Antes: largas / duras / la peor | La carga sola | Las dos |
 |---|---|---|---|
-| JAZ 90 de su clase, Los Rodeos | 2 · **128** · 4,56 | 3 · 38 · 3,69 | 3 · **26** · 3,50 |
-| JAZ 90 de su clase, Gran Canaria | 1 · **94** · 4,03 | 3 · 49 · 4,62 | 1 · **47** · 8,36 |
-| JAZ 90, Los Rodeos | 0 · 5 · 2,55 | 0 · 4 · 2,53 | 0 · 4 · 2,44 |
-| JAZ 90, Gran Canaria | 1 · 6 · 2,62 | 1 · 5 · 2,54 | 1 · 5 · 2,55 |
-| 787, Los Rodeos | 16 · 4 · 2,25 | 17 · 4 · 2,21 | 14 · 1 · 2,02 |
-| 787, Gran Canaria | 13 · 3 · 2,66 | 13 · 3 · 2,64 | 12 · 2 · 2,55 |
-| 747, Los Rodeos | 40 · 24 · 4,01 | 6 · 12 · 4,32 | **7 · 6** · 3,16 |
-| 747, Gran Canaria | 16 · 21 · 2,90 | 12 · 14 · 3,13 | **7 · 8** · 2,76 |
+| JAZ 90 de su clase, Los Rodeos | 2 / **128** / 4,56 | 3 / 38 / 3,69 | 3 / **26** / 3,50 |
+| JAZ 90 de su clase, Gran Canaria | 1 / **94** / 4,03 | 3 / 49 / 4,62 | 1 / **47** / 8,36 |
+| JAZ 90, Los Rodeos | 0 / 5 / 2,55 | 0 / 4 / 2,53 | 0 / 4 / 2,44 |
+| JAZ 90, Gran Canaria | 1 / 6 / 2,62 | 1 / 5 / 2,54 | 1 / 5 / 2,55 |
+| 787, Los Rodeos | 16 / 4 / 2,25 | 17 / 4 / 2,21 | 14 / 1 / 2,02 |
+| 787, Gran Canaria | 13 / 3 / 2,66 | 13 / 3 / 2,64 | 12 / 2 / 2,55 |
+| 747, Los Rodeos | 40 / 24 / 4,01 | 6 / 12 / 4,32 | **7 / 6** / 3,16 |
+| 747, Gran Canaria | 16 / 21 / 2,90 | 12 / 14 / 3,13 | **7 / 8** / 2,76 |
 
 **El 747 es el que más gana**, y por lo mismo que el JAZ 90 de su clase: es el morro que más tarda de la flota, 3,17 s,
 y su tamaño le daba el doble donde le tocaba casi el cuádruple. El 8,36 del JAZ 90 de su clase en Gran Canaria es una
@@ -2293,16 +2293,16 @@ Rodeos y en Gran Canaria. **Con el mismo aire** (H121): por semilla, la recogida
 el JAZ 120 es el 747, y el turbohélice, el JAZ 50. El margen, como en H126: la desviación típica de la resta en
 bloques de cien semillas sorteados, dos veces.
 
-| Avión | Campo | Duras | Largas | La peor, m/s | Lo que baja al tocar, de media | Duras por cien: resta · 2σ | Largas por cien: resta · 2σ |
+| Avión | Campo | Duras | Largas | La peor, m/s | Lo que baja al tocar, de media | Duras por cien: resta / 2σ | Largas por cien: resta / 2σ |
 |---|---|---|---|---|---|---|---|
-| JAZ 90 | Los Rodeos | 7 → 6 | 1 → 1 | 2,55 → 2,44 | 0,988 → 0,970 | −0,25 · 0,89 | 0 · 0 |
-| JAZ 90 | Gran Canaria | 9 → 8 | 1 → 1 | 2,62 → 2,55 | 1,094 → 1,085 | −0,25 · 0,90 | 0 · 0 |
-| 787 | Los Rodeos | 6 → 2 | 22 → 20 | 2,28 → 2,04 | 1,092 → 1,044 | −1,00 · 1,69 | −0,50 · 1,89 |
-| 787 | Gran Canaria | 3 → 2 | 19 → 19 | 2,66 → 2,55 | 1,080 → 1,056 | −0,25 · 0,83 | 0 · 0 |
-| 747 | Los Rodeos | 34 → 8 | 47 → 7 | 4,01 → 3,14 | 1,221 → 1,014 | **−6,50** · 5,33 | **−10,00** · 6,09 |
-| 747 | Gran Canaria | 27 → 11 | 25 → 11 | 2,90 → 2,85 | 1,204 → 1,117 | −4,00 · 4,15 | −3,50 · 4,10 |
-| JAZ 50 | Los Rodeos | 13 → 13 | 0 → 0 | 2,48 → 2,48 | 1,201 → 1,201 | 0 · 0 | 0 · 0 |
-| JAZ 50 | Gran Canaria | 20 → 20 | 0 → 0 | 3,54 → 3,54 | 1,284 → 1,284 | 0 · 0 | 0 · 0 |
+| JAZ 90 | Los Rodeos | 7 → 6 | 1 → 1 | 2,55 → 2,44 | 0,988 → 0,970 | −0,25 / 0,89 | 0 / 0 |
+| JAZ 90 | Gran Canaria | 9 → 8 | 1 → 1 | 2,62 → 2,55 | 1,094 → 1,085 | −0,25 / 0,90 | 0 / 0 |
+| 787 | Los Rodeos | 6 → 2 | 22 → 20 | 2,28 → 2,04 | 1,092 → 1,044 | −1,00 / 1,69 | −0,50 / 1,89 |
+| 787 | Gran Canaria | 3 → 2 | 19 → 19 | 2,66 → 2,55 | 1,080 → 1,056 | −0,25 / 0,83 | 0 / 0 |
+| 747 | Los Rodeos | 34 → 8 | 47 → 7 | 4,01 → 3,14 | 1,221 → 1,014 | **−6,50** / 5,33 | **−10,00** / 6,09 |
+| 747 | Gran Canaria | 27 → 11 | 25 → 11 | 2,90 → 2,85 | 1,204 → 1,117 | −4,00 / 4,15 | −3,50 / 4,10 |
+| JAZ 50 | Los Rodeos | 13 → 13 | 0 → 0 | 2,48 → 2,48 | 1,201 → 1,201 | 0 / 0 | 0 / 0 |
+| JAZ 50 | Gran Canaria | 20 → 20 | 0 → 0 | 3,54 → 3,54 | 1,284 → 1,284 | 0 / 0 | 0 / 0 |
 
 **Nada va a peor**: ninguna casilla sube duras, largas, la peor ni lo que baja al tocar de media. El turbohélice vuela
 final a final lo de antes —no cambia ninguna de las ochocientas—, que es lo que tiene que pasar: ni su carga ni su
