@@ -2241,10 +2241,15 @@ export interface QuienTapaTuSalida {
   readonly leHace: number;
   /**
    * Y lo que tiene que esperar antes a que la pista quede libre de los demás,
-   * s: uno que aterriza con permiso, uno que corre su despegue. Cero con la
-   * pista libre. Ver `pistaLibreEn`.
+   * s: uno que aterriza con permiso, uno que corre su despegue, y la estela
+   * de la salida de delante. Cero con la pista libre. Ver `pistaLibreEn`.
    */
   readonly espera: number;
+  /**
+   * Lo que le queda para llegar a su doble raya, s, que va dentro de
+   * `leHace` y pasa mientras espera. Sin esto, cero. Ver `leDaTiempo`.
+   */
+  readonly hastaLaRaya?: number;
   /**
    * **Si ya está en la pista**, pasada su doble raya: entonces la ocupa de
    * verdad, y no solo si se le da. Ver `remedioParaTuSalida` en
@@ -3778,8 +3783,19 @@ export function crearTrafico(
    * antes que el permiso del otro, y el que rueda ya no vuelve a su puesto
    * (H135). El que va por el viento en cola no cuenta: no se sabe todavía si
    * irá delante de ti o dará su vuelta en la esquina (`retrasoPara`).
+   *
+   * **Y la estela de la salida de delante** (`laEstelaDeDelante`): una
+   * avioneta detrás de un turbohélice no tiene la pista cuando éste la deja,
+   * sino dos minutos después de que se haya ido al aire, y eso también lo
+   * espera. Sin contarlo, en Concepción se dejaba rodar hasta la doble raya
+   * de tu salida a una avioneta que la tendría «libre» a tiempo, y la estela
+   * la dejaba allí mientras aterrizabas (H137).
    */
-  const pistaLibreEn = (sin: string, antesDe: number | null = null): number => {
+  const pistaLibreEn = (sin: string, antesDe: number | null = null): number =>
+    Math.max(laPistaLibreEn(sin, antesDe), laEstelaDeDelante(sin));
+
+  /** Ver `pistaLibreEn`: lo que falta para que la dejen libre, sin la estela. */
+  const laPistaLibreEn = (sin: string, antesDe: number | null): number => {
     let espera = 0;
     for (const [m, b] of aviones) {
       const c = b.caminos;
@@ -3804,6 +3820,32 @@ export function crearTrafico(
       }
     }
     return espera;
+  };
+
+  /**
+   * **Lo que le falta a `sin` para que la estela de la salida de delante le
+   * deje salir**, s: la separación por estela (`separacionDeSalida`, Doc
+   * 4444, 5.8.3.1) contada desde que el de delante se va al aire, que es lo
+   * que mira la torre al darle la pista (`puedeSalirSinEsperarte`). El de
+   * delante es el último que se fue, o el que está en la pista para salir y
+   * todavía no ha despegado: a ése, lo que le queda para irse al aire.
+   */
+  const laEstelaDeDelante = (sin: string): number => {
+    const estela = (aviones.get(sin)?.tipo ?? tipoDe(sin)).estela;
+    let espera = 0;
+    if (laUltimaSalida && laUltimaSalida.matricula !== sin)
+      espera =
+        separacionDeSalida(laUltimaSalida.estela, estela) - (reloj - laUltimaSalida.hora);
+    for (const [m, b] of aviones) {
+      const c = b.caminos;
+      if (m === sin || !c?.enTierra || b.marca.camino !== c.salida || !encimaDeLaPista(b)) continue;
+      if (b.recorrido >= c.enTierra.despega) continue;
+      const separa = separacionDeSalida(b.tipo.estela, estela);
+      if (!separa) continue;
+      const vuela = Math.max(0, runway.length - b.tipo.carrera) / velocidadDeDespegue(b.tipo);
+      espera = Math.max(espera, Math.max(0, loQueLeQuedaEnLaPista(b, c) - vuela) + separa);
+    }
+    return Math.max(0, espera);
   };
 
   /**
@@ -3877,6 +3919,7 @@ export function crearTrafico(
     return {
       leHace: hastaLaRaya + hastaIrseDesdeLaRaya(b.tipo, c, remontado, false, margenDeTuVuelta()),
       espera: pistaLibreEn(matricula),
+      hastaLaRaya,
       enLaPista: encimaDeLaPista(b),
     };
   };

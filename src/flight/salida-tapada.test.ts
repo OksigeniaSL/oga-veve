@@ -99,6 +99,16 @@ describe("la regla, con números", () => {
     expect(seVaAntes(final(180), tapa)).toBe(leDaTiempo(180, tapa));
   });
 
+  it("y lo que le queda para llegar a su raya pasa mientras espera: cuenta lo más largo de las dos, no la suma", () => {
+    // Veinte segundos de rodar, que van dentro de los 120, y la pista libre en 60.
+    const rodando = { ...tapa, hastaLaRaya: 20 };
+    expect(leDaTiempo(161, rodando)).toBe(true);
+    expect(leDaTiempo(160, rodando)).toBe(false);
+    // Y si llega a su raya después de que la pista quede libre, lo que rueda.
+    expect(leDaTiempo(121, { leHace: 120, espera: 10, hastaLaRaya: 20 })).toBe(true);
+    expect(leDaTiempo(120, { leHace: 120, espera: 10, hastaLaRaya: 20 })).toBe(false);
+  });
+
   /*
    * **El margen de la vuelta es lo que vuela quien llega de la decisión al
    * umbral** (H127): el permiso tiene que haber llegado en la decisión, y eso
@@ -1308,6 +1318,34 @@ describe("con AFIS: te lo cuenta, y decide quien vuela", () => {
             }
       expect(mal).toEqual([]);
     }, 1_200_000);
+
+  /*
+   * **Detrás de un turbohélice, la avioneta tiene la pista dos minutos después
+   * de que se vaya al aire** (H137). Por la 196, con los dos saliendo a los 420
+   * y 400 s de tu toma y la semilla 9: ZP-JFX remonta y despega a los 309 s, y a
+   * ZP-BSC se le dejaba rodar a los 243 hacia la doble raya de tu salida porque
+   * la pista iba a quedar libre a tiempo. La estela la dejaba allí: el AFIS te
+   * contaba la salida, la instructora proponía irse a los 270 y ZP-BSC se
+   * quedaba en su raya mientras aterrizabas. Con la estela en la cuenta se le
+   * tiene en su puesto y sale cuando has dejado la pista.
+   */
+  it("Concepción: detrás de un turbohélice que despega, a la avioneta que va a tu salida no se le deja rodar si su estela no la deja irse antes que tú", () => {
+    const esc = cabeceras(SCENARIOS.find((e) => e.id === "concepcion")!).find(
+      (e) => Math.round(e.runway.heading) === 196,
+    )!;
+    const jaz20 = AIRCRAFT.find((a) => a.id === "jaz-20")!;
+    const m = llegarConDosQueSalen(esc, jaz20, [420, 400], 9, true, false, undefined, true, null, null, false);
+    const mal: string[] = [];
+    if (m.avisos || m.propuestas) mal.push(`${m.avisos} avisos y ${m.propuestas} propuestas de irte`);
+    if (m.vueltas || m.alAire || m.frustradas)
+      mal.push(`${m.vueltas} vueltas, ${m.alAire} al aire, ${m.frustradas} frustradas`);
+    if (m.permisoTardio) mal.push("el permiso por debajo de la decisión");
+    if (m.tocoSinPermiso) mal.push("tocaste sin permiso");
+    for (const f of loQueFalla(m)) mal.push(f);
+    if (!m.oido.some((l) => l.endsWith("ZP-BSC: torre.holdPosition")))
+      mal.push("a ZP-BSC no se le tuvo en su puesto");
+    expect(mal, m.oido.join("\n")).toEqual([]);
+  }, 120_000);
 });
 
 describe("llegando por la ruta del plan, que la torre ve a diez kilómetros", () => {
