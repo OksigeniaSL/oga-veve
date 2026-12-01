@@ -3629,6 +3629,12 @@ export function crearTrafico(
    * las 348 tiradas de El Hierro con torre: tocabas a los 760 s con la vuelta, o
    * a los 1.256 tras irte dos veces al aire sin ella, donde antes tocabas a los
    * 650 sin nada.
+   *
+   * Desde H135 al que ya ha girado a su base se le cuenta aparte, en
+   * `pistaLibreEn`, y esas tres tiradas van bien con las dos cuentas. Se quedan
+   * los veinte segundos porque dejar rodar se decide antes de saber si el que va
+   * por el viento en cola irá delante de ti: eso lo decide la esquina de su base
+   * (`retrasoPara`), y una torre, que ya le ve, no se lo juega al segundo.
    */
   const tiempoParaIrse = (tipo: TipoDeTrafico, c: Caminos): number =>
     Math.max(c.espera / RUEDA_A, ESPERA_MAXIMA) + hastaIrseDesdeLaRaya(tipo, c, 0, true);
@@ -3707,10 +3713,20 @@ export function crearTrafico(
        * `RETENCION_SIN_RADIO`; al que ya rueda o espera en su doble raya se le da
        * la pista si se va antes que tú (`mirarTuSalida`), y si no, la roja.
        */
+      /*
+       * **Y con el que va a aterrizar delante de ti, tenga ya el permiso o no**
+       * (H135). El que ha girado a su base y cruzará el umbral antes que tú le
+       * tiene la pista ocupada al que sale, que no la tendrá hasta que la deje.
+       * Sin contarle, se dejaba rodar hasta tu salida a uno que luego esperaba
+       * en su doble raya a que aterrizara el otro, y ya no se iba antes que tú:
+       * la vuelta por él, o irte al aire (H41d, H125). Lo tapaban, y no siempre,
+       * los once segundos de más de entrar y alinearse (`tiempoParaIrse`). Una
+       * torre le tiene en su puesto: «hold position, landing traffic».
+       */
       const aTiempo =
         tu.enTierra ||
         tu.sinRadio === true ||
-        (llega !== null && llega < plazo + pistaLibreEn(matricula));
+        (llega !== null && llega < plazo + pistaLibreEn(matricula, llega));
       if (aTiempo && enElCamino(raya, tuSalida())) return TU;
     }
     /*
@@ -3744,8 +3760,16 @@ export function crearTrafico(
    * dos desde donde van y como se mueven, sin margen: el margen lo pone quien
    * compara (`hastaIrseDesdeLaRaya`). El que canta final sin
    * permiso no cuenta: o se le da, o se va al aire.
+   *
+   * **Menos al dejar rodar** a uno hacia su doble raya (`antesDe`, lo que te
+   * falta a ti para el umbral): ahí cuenta también el que ha girado a su base
+   * sin permiso todavía y cruzará el umbral antes que tú, con lo que tiene la
+   * pista ocupada desde el umbral (`ocupaLaPista`). Dejar rodar se decide
+   * antes que el permiso del otro, y el que rueda ya no vuelve a su puesto
+   * (H135). El que va por el viento en cola no cuenta: no se sabe todavía si
+   * irá delante de ti o dará su vuelta en la esquina (`retrasoPara`).
    */
-  const pistaLibreEn = (sin: string): number => {
+  const pistaLibreEn = (sin: string, antesDe: number | null = null): number => {
     let espera = 0;
     for (const [m, b] of aviones) {
       const c = b.caminos;
@@ -3754,6 +3778,17 @@ export function crearTrafico(
       if (b.marca.camino === c.llegada && r < c.fuera - 0.5 && (b.conPermiso || r >= c.toca - 0.5)) {
         const hastaTocar = (metrosAlUmbral(b) ?? 0) / Math.max(1, b.marca.velocidad);
         espera = Math.max(espera, hastaTocar + loQueRuedaHastaDejarla(b, c));
+      } else if (
+        antesDe !== null &&
+        b.marca.camino === c.sinPermiso &&
+        !b.tresSesenta &&
+        r >= c.base - 0.5
+      ) {
+        const metros = metrosAlUmbral(b);
+        const v = Math.max(1, b.marca.velocidad);
+        const alUmbral = metros === null ? null : (metros - (c.toca - c.umbral)) / v;
+        if (alUmbral !== null && alUmbral < antesDe)
+          espera = Math.max(espera, alUmbral + (c.enTierra?.ocupa ?? DEJA_LA_PISTA));
       } else if (b.marca.camino === c.salida && encimaDeLaPista(b)) {
         espera = Math.max(espera, loQueLeQuedaEnLaPista(b, c));
       }

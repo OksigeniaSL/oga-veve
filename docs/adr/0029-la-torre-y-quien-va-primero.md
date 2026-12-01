@@ -5869,3 +5869,197 @@ En `salida-tapada.test.ts`:
 - **El margen al dejar rodar** sigue con los treinta segundos y entrar y alinearse por arriba (H125, H127), y `suTurnoDeSalir`
   con sus treinta (H102).
 - **Lo que tarda en sonar el permiso** (`LO_QUE_TARDA_TU_PERMISO`) no entra en la separación: es lo que H127 dejó apuntado.
+
+## Enmienda H135 (01-12-2026): dejar rodar mirando también al que ya está en su base, y un caso de verdad para las pruebas que miraban el fallo
+
+### El caso
+
+Al dejar rodar a uno hacia la doble raya de tu salida, la torre no miraba a quien ya había girado a su base y aterrizaría
+antes que tú sin tener todavía el permiso. Se le dejaba rodar, al otro se le daba el aterrizaje unos segundos después, y el
+que rodaba esperaba en su doble raya a que aterrizara: ya no se iba antes que tú, y a ti te pedían la vuelta o te mandaban
+al aire (H41d, H125). Una torre no deja ir hacia la pista a nadie si eso deja sin ella al que está en la final o en su base,
+tenga el permiso o no: le tiene en su puesto, «hold position, landing traffic».
+
+H134 lo probó y no lo puso, porque el caso con que miden su exigencia la prueba de H128 «volando y rodando» y las tres de
+H104c (El Hierro por la 332, los dos saliendo a los 560 y 530 s, semilla 3) era ese mismo fallo.
+
+Todo lo de aquí es con main con la tanda 42 publicada (6cefef99). Lo de antes de las mesas es lo de H134 con ese mismo
+código (`d1` y `t-d1`). El montaje, rehecho aquí con main, sale igual: la tirada de las pruebas sin dar la vuelta, suceso a
+suceso, y Lanzarote de corre-todo, byte a byte.
+
+### Qué mide cada prueba, y si su caso era el fallo
+
+Las cuatro miran el caso de H41d: un tercero, una llegada del tráfico, aterriza delante de ti mientras el que sale espera
+en la doble raya de tu salida, y ya no le da tiempo a irse antes que tú.
+
+| prueba | lo que mide | su caso era el fallo |
+|---|---|---|
+| H104c, con torre | que se te pide la vuelta o irte al aire, y que lo pedido es real: sin fallos, sin avisos de AFIS, sin irte al aire por tu salida sin que la tapara, sin contradicciones, cuatro vueltas como mucho; y que algo se pida alguna vez | sí |
+| H104c, sin dar la vuelta, también virando | que la vuelta era de verdad: sin darla, o te vas al aire, o se retiene al de tu salida, o el permiso llega por debajo de la decisión; nunca dos en la pista, nunca tocar sin permiso | sí |
+| H104c, con AFIS | que quien informa no manda, avisa, y en la final propone irse | sí |
+| H128, «volando y rodando» | que lo que cuenta la torre que esperará el de tu salida al que aterriza con permiso es lo que tarda de verdad en dejar la pista, con un segundo de holgura, volando y rodando | no, solo pasaba por él |
+
+La traza de H134, por la 332 con 560/530 y semilla 3: EC-GOW gira a su base a los 308 s; a EC-EJH se le deja rodar a los 326,
+con EC-GOW en su base sin permiso; a los 341 se le da el aterrizaje a EC-GOW y te piden la vuelta por EC-EJH. El que sale no
+esperaba en su doble raya antes de que el tercero girara: se le dejó rodar después. Las tres de H104c quieren ver un caso de
+verdad, y la única tirada que se lo daba era esta. A la de H128 le vale cualquier tirada en que uno aterrice con permiso
+mientras el de tu salida espera, haya rodado bien o mal.
+
+### Lo puesto
+
+En `world/trafico.ts`, el parche de H134 tal cual:
+
+- **`pistaLibreEn(sin, antesDe)`**: al dejar rodar (`antesDe`, lo que te falta a ti para el umbral) cuenta también al que va
+  sin permiso todavía, ha girado a su base, no está dando una vuelta de espera y cruzará el umbral antes que tú, con lo que
+  tiene la pista ocupada desde el umbral (`ocupaLaPista`).
+- **`quienDejaLaPistaPorSuRaya`** se lo pasa, y si con eso no le da tiempo a irse antes que tú, se le tiene en su puesto.
+
+La frase ya existía y está grabada: «hold position, landing traffic» (`torre.holdPosition`, `RETENIDO`). No hay frase nueva.
+
+**La cuenta de dejar rodar se queda como estaba**, con entrar y alinearse por arriba (los veinte segundos de H125, «al
+juntar»). Se han probado las dos fuera de la mesa, con el arreglo, en las tiradas que importan: las de H125, el caso de 560/530
+s3, el nuevo de la semilla 4 y cuatro de las que cambian por dentro en las 29 parejas (abajo). Salen igual con una y con
+otra. Se queda la de ahora porque dejar rodar se decide antes de saber si el que va por el viento en cola irá delante de ti, y
+eso lo decide la esquina de su base (`retrasoPara`): una torre que ya le ve no se lo juega al segundo, y los once segundos de
+más solo le cuestan algo al que espera en su puesto. Las mesas enteras con la ajustada no se han corrido.
+
+### Los casos nuevos de las pruebas
+
+**Buscados con las mesas, con el arreglo puesto.** En las 29 parejas (348 tiradas, semillas 1 a 3, con torre) no queda ninguna
+vuelta: las ocho que había eran todas este fallo. En las cinco parejas de las pruebas con las semillas 1 a 21, sin dar la
+vuelta, quedan ocho vueltas: siete hacen falta y la de la semilla 20 es la del permiso por los pelos (H127). Seis de las siete
+son las de H125 por la 152 con 360/330 (semillas 9, 10, 12, 13, 16 y 19), con el de tu salida remontando detrás de otro que
+remonta: no hay tercero que aterrice. **La otra es la de verdad**: por la 152 con los dos saliendo a los 560 y 530 s, semilla 4,
+con el JAZ 20.
+
+| t, s | quién | qué |
+|---|---|---|
+| 257 | EC-GQO | en el viento en cola, tras irse al aire a los 96 |
+| 305 | EC-IJP | se le deja rodar a la doble raya de tu salida |
+| 308 | EC-GQO | gira a su base |
+| 337 | EC-GQO | «final» |
+| 341 | EC-GQO | «cleared to land», y a ti la vuelta por EC-IJP |
+| 386,6 | EC-GQO | toca |
+| 429 | EC-GQO | deja la pista, y EC-IJP tiene la salida |
+| 571,6 | EC-IJP | deja la pista, 18,4 s antes de tu toma: sin dar la vuelta, el permiso llega por debajo de la decisión |
+
+El que sale ya rodaba cuando el tercero giró a su base, que es lo que H134 dejó escrito que hacía falta. Con el arreglo y sin
+él sale igual, suceso a suceso.
+
+- **Las tres de H104c**: en El Hierro, semillas 1 a 4 (`SEMILLAS_EN_EL_HIERRO`) en las cinco parejas, 80 tiradas en vez de 60,
+  con las mismas condiciones. Con el arreglo y las semillas 1 a 3 ninguna de las tres tiene nada que ver: en esas tiradas las
+  mesas de abajo no dan ni vuelta, ni aviso, ni propuesta.
+- **La de H128**: por la 152, 560/530, semilla 4, con EC-GQO. 45 muestras volando y 42 rodando, ninguna fuera del segundo.
+
+**Vistas fallar sin lo que comprueban**, fuera de vitest y con el arreglo:
+
+| prueba | sin qué | lo que sale |
+|---|---|---|
+| las tres de H104c, con la semilla 4 | sin la regla de la salida tapada (`regla` falso) | las tres fallan: EC-IJP parado a 25,8 m de ti en tu calle |
+| la de H128, con la semilla 4 | con la cuenta de antes de H128, de la toma a dejar la pista a catorce metros por segundo | falla desde los 342 s: 94,1 contados, 87,0 reales |
+| la de H128, con su caso de antes (332, semilla 3) | con el arreglo | 0 muestras volando: sin caso |
+
+### La mesa, antes y después
+
+Las mesas de H134 con el mismo montaje (`mide.ts` sobre `llegarConDosQueSalen`; `mesa98.ts` para corre-todo), lo de antes con
+6cefef99 y lo de después con el arreglo. «Hace falta» es lo de siempre: sin dar la vuelta, o te vas al aire, o se retiene al
+de tu salida, o el permiso te llega por debajo de la decisión.
+
+| sin dar la vuelta (420) | vueltas pedidas | hacen falta | sin nada | idas al aire | retenidos | permisos tardíos | tardíos sin vuelta | fallos | sin permiso | contradicciones |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 152, JAZ 20 | 10 → 8 | 9 → 7 | 1 | 0 | 0 | 9 → 7 | 0 | 0 | 0 | 0 |
+| 152, JAZ 90 | 2 → 0 | 2 → 0 | 0 | 0 | 0 | 2 → 0 | 0 | 0 | 0 | 0 |
+| 332, JAZ 20 | 2 → 0 | 2 → 0 | 0 | 0 | 0 | 2 → 0 | 0 | 0 | 0 | 0 |
+| 332, JAZ 90 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| **las 420** | **14 → 8** | **13 → 7** | 1 | 0 | 0 | **13 → 7** | 0 | 0 | 0 | 0 |
+
+Cambian seis tiradas y nada más, ni por dentro: los 560/530 con las semillas 3 y 5, por la 152 con los dos aviones y por la
+332 con el JAZ 20. En todas, al de tu salida se le tiene en su puesto, no hay vuelta ni permiso tarde, y tocas a los 590 s
+como antes. La que queda sin nada es la de la semilla 20 (H127).
+
+| El Hierro con torre (420) | vueltas pedidas | idas al aire | retenidos | permisos tardíos | fallos | sin permiso | contradicciones |
+|---|---|---|---|---|---|---|---|
+| 152, JAZ 20 | 10 → 8 | 0 | 0 | 0 | 0 | 0 | 0 |
+| 152, JAZ 90 | 2 → 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| 332, JAZ 20 | 2 → 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| 332, JAZ 90 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| **las 420** | **14 → 8** | 0 | 0 | 0 | 0 | 0 | 0 |
+
+Se van las vueltas de las mismas seis tiradas, que tocan a los 590 s en vez de a los 700,2. Nada más cambia, ni por dentro.
+Las ocho que quedan son las seis de H125 por la 152 con 360/330, la de la semilla 20 de esa misma pareja y la de la semilla 4
+con 560/530.
+
+| El Hierro con AFIS (420) | avisos | propuestas de irte | idas al aire | fallos | sin permiso |
+|---|---|---|---|---|---|
+| 152, JAZ 20 | 22 → 20 | 21 → 19 | 21 → 19 | 0 | 0 |
+| 152, JAZ 90 | 2 → 0 | 2 → 0 | 2 → 0 | 0 | 0 |
+| 332, JAZ 20 | 2 → 0 | 2 → 0 | 2 → 0 | 0 | 0 |
+| 332, JAZ 90 | 0 | 0 | 0 | 0 | 0 |
+| **las 420** | **26 → 20** | **25 → 19** | **25 → 19** | 0 | 0 |
+
+Las mismas seis tiradas, que ya no reciben aviso ni propuesta y tocan a los 590 s en vez de a los 740,4. Nada más cambia, ni
+por dentro.
+
+| las 29 parejas con torre (348) | vueltas pedidas | idas al aire | retenidos | permisos tardíos | fallos | sin permiso | contradicciones |
+|---|---|---|---|---|---|---|---|
+| 152, JAZ 20 | 2 → 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| 152, JAZ 90 | 1 → 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| 332, JAZ 20 | 5 → 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| 332, JAZ 90 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| **las 348** | **8 → 0** | 0 | 0 | 0 | 0 | 0 | 0 |
+
+Las ocho vueltas que se van (152 con 640/610 s1 y 560/530 s3, esta con los dos aviones; 332 con 660/630, 640/610 y 620/590
+s1, y 560/530 y 540/510 s3, el JAZ 20) eran todas este fallo, y en las ocho tocas 110 s antes.
+
+**Lo que cambia por dentro, y es a peor para el tráfico**: quince tiradas de las 29 parejas, todas con la misma forma. A la
+salida que antes rodaba con uno en su base, y despegaba entre ese y tú, ahora se la tiene en su puesto; en catorce no sale
+hasta que has tocado, y en una sale 22 s más tarde. A ti no te cambia nada: ni vueltas, ni permisos, ni cuándo tocas. Antes
+dejaba la pista entre 21,8 y 153 s antes de tu toma:
+
+- en siete (EC-FCB y EC-EJH, de 21,8 a 41,8 s antes de tu toma) es la cuenta: lo que rueda hasta su doble raya y la espera a
+  que el otro deje la pista se suman, cuando en verdad lo uno pasa mientras lo otro, y encima van el margen de treinta segundos
+  y los once de más. Antes cabía porque al otro no se le contaba;
+- en las otras ocho (EC-XRT, de 89 a 153 s antes, la semilla 2) el de su base, EC-LAI, no llega a aterrizar: canta final y la
+  torre le manda al aire en el mismo segundo con el arreglo y sin él (a los 418, 444 o 447 s según la pareja y la cabecera),
+  porque te da la pista a ti (`despejarLaPista`). Antes, al dártela, le daba la salida también a EC-XRT, que ya esperaba en su
+  doble raya; ahora está en su puesto, y desde ahí ya no le da tiempo a irse antes que tú.
+
+Una torre con lo que sabe a los 420 s haría lo mismo: con uno en su base que aterriza antes, al que sale no le da tiempo a irse
+delante, y se le tiene en su puesto. Lo que no sabe es que el otro se irá al aire. Ver «Lo que queda».
+
+**Corre-todo con `CON_SALIDA=1 DA_VUELTA=1`, entera** (3.660 vuelos, de dos en dos; lo de antes es el de H134, `t-d1`):
+**iguales vuelo a vuelo, 3.660 de 3.660**. Ningún campo cambia en frustradas, tomas, salidas, roja de quien juega para salir,
+espera por llegada, vueltas del tráfico, encuentros a menos de 300 m, pista ocupada al tocar, vueltas e idas al aire pedidas
+a ti ni finales sin permiso. Por qué en esos vuelos no se da nunca el caso no se ha mirado.
+
+**Nada va a peor** en lo que miden las mesas: vueltas, las que hacen falta, las que no llevan a nada, idas al aire, retenidos,
+permisos tardíos, tardíos sin vuelta, encuentros, pista ocupada al tocar y la roja de quien juega bajan o se quedan igual. Lo
+único que empeora es lo de arriba: la espera del tráfico que sale en quince tiradas de las 29 parejas.
+
+### Las pruebas
+
+En `salida-tapada.test.ts`:
+
+- **Nueva**, «El Hierro: al que va a tu salida se le tiene en su puesto mientras aterriza el que ya ha girado a su base, y a ti
+  no te piden la vuelta por él». Las de H125 (152 con 620/590 y semilla 1, con los dos aviones; 332 con 520/490 y semilla 3) y
+  el caso de antes de las pruebas (560/530 y semilla 3, por la 332 con el JAZ 20 y por la 152 con los dos), con torre: ni
+  vuelta, ni ida al aire, ni permiso tarde, ni tocar sin permiso, ni nada de `loQueFalla`; al que sale, «hold position» antes
+  de que el otro tenga el permiso, y sin rodar hasta que el otro deja la pista. **Vista fallar sin el cambio**: por la 332 con
+  560/530 y semilla 3, la vuelta pedida por EC-EJH.
+- **Las tres de H104c**, con las semillas 1 a 4, y **la de H128**, con la semilla 4 por la 152 (arriba).
+- **El vitest entero**, una vez y con todo esto (6cbc7e09): en `--pool=threads` con dos hilos y 2 GB, **629 ficheros y
+  12.481 pruebas en verde**, 32 saltadas y una pendiente; ninguna roja (1.890 s).
+- **Navegador**: no, como pedía el encargo. Los vuelos de El Hierro los vuela la ronda de la tanda.
+
+### Lo que queda
+
+- **Dejar rodar suma lo que rueda el que sale y lo que espera a que la pista quede libre**, cuando lo uno pasa mientras lo otro.
+  Ya era así con el que aterriza con permiso; con el que está en su base, en siete tiradas de las 29 parejas se tiene en su
+  puesto a quien cabía delante de ti. Contarlo a la vez sería lo de verdad; no se ha probado.
+- **El que se irá al aire en la final porque la pista te la dan a ti** cuenta igual al dejar rodar: la cuenta de dejar rodar no
+  sabe lo que decidirá el turno de la pista. En ocho tiradas de las 29 parejas se tiene en su puesto a uno por otro que no
+  aterriza. Las dos cuentas tendrían que mirar lo mismo; no se ha tocado.
+- **La cuenta ajustada de entrar y alinearse al dejar rodar** (H125). En las tiradas probadas sale igual; las mesas enteras con
+  ella no se han corrido.
+- **El que va por el viento en cola** cuando se deja rodar al que sale no cuenta, y es el caso que les queda a las pruebas: es de
+  verdad mientras la esquina de la base decida sin mirar al que ya rueda hacia tu salida.
