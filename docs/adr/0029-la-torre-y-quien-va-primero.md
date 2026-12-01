@@ -6442,3 +6442,171 @@ En `salida-tapada.test.ts`:
   («abandonando»), por las dos cabeceras, con las salidas a 600/560 (semilla 19), 420/400 y 360/330 (semilla 11) y
   360/330 (semillas 20 y 21). Falta ver si es la mesa, en la que quien juega se queda donde deja la pista, o una espera
   sin salida en la calle de Concepción.
+
+## Enmienda H138 (01-12-2026): en la calle única, el que espera en su doble raya se aparta para que dejes la pista
+
+### El caso
+
+H137 dejó dieciséis fallos en la mesa de Concepción con el montaje de las pruebas, que ya estaban antes: al dejar la
+pista pasabas a 18 o 26 m de una avioneta o un turbohélice que llevaba de 408 a 540 s parado fuera de su puesto. Con
+el JAZ 20 y con el JAZ 25 salen las mismas ocho tiradas, cinco por la 016 y tres por la 196.
+
+Todo lo de aquí es con main con la tanda 44 publicada (59276ee2). Lo de antes de las mesas es lo de H137 con ese mismo
+código (`cm-d.jsonl`, `d-*.jsonl` y `t-d`), sin volver a correrlo.
+
+### Lo medido
+
+Concepción tiene una sola calle de la pista a la plataforma, perpendicular a la pista y a unos 130 m de su centro
+hacia la cabecera 21, y una sola doble raya, a 64 m del eje, que sirve a las dos cabeceras. El otro espera en ella, y
+es la calle por la que tienes que dejar la pista. Trazadas tres, una de cada forma:
+
+| tirada | el que espera | en su raya desde | delante de él | aviso y propuesta de irte | tocas |
+|---|---|---|---|---|---|
+| 196, JAZ 20, 420/400, semilla 11 | ZP-WCS, avioneta | 68 s | ZP-GHJ, turbohélice, remonta y despega a los 233 | 150 y 270 s | 450 s |
+| 016, JAZ 20, 360/330, semilla 20 | ZP-OZZ, turbohélice | 75 s | ZP-GCN, turbohélice, despega a los 149 | 90 y 210 s | 390 s |
+| 196, JAZ 20, 600/560, semilla 19 | ZP-MRG, avioneta del tráfico | 353 s | ZP-JQP, turbohélice, despega a los 499 | 330 y 450 s | 630 s |
+
+Lo que le tiene ahí es lo de siempre y es de verdad: rueda antes de que la torre te vea, delante remonta y despega
+otro, detrás de un turbohélice su estela le deja sin pista dos minutos (H137) y para entonces ya no se va antes que
+tú. Ninguna roja ni ninguna orden que falte. Concepción es un AFIS: te cuenta la salida y en la final la instructora
+te propone irte. El montaje sigue, como puede seguir quien juega. **Las dieciséis son justo las tiradas con propuesta
+de irte**: diecisiete en las 336. En la que queda, por la 016 con el JAZ 25, 600/560 y semilla 9, ZP-QTP tuvo la pista
+a los 495 s y se fue antes de que tocaras.
+
+Aterrizas, y ni él entra en la pista, que es tuya, ni tú la dejas, que tiene él la calle. La raya te para detrás de
+él (`hastaElDeDelante` en `plan-de-vuelo.ts`) todavía encima de la pista, a 12 m del eje, y ahí estás setenta y cinco
+segundos (`PACIENCIA_EN_LA_COLA`). Al acabarse, la raya se harta de él y, sin otra calle, pasa por donde está: **por
+encima**, de 0,5 a 1,0 m de su centro. La mesa lo apuntaba a 18 o 26 m porque es el primer paso dentro del margen de
+alas. Él no se apartaba nunca antes de que pasaras: parado en su doble raya no tiene camino por delante, y el reparto
+de calles (`repartirLosTramos`) mira lo que cada uno va a rodar, así que no le veía de frente contigo; y como no
+quería moverse, tampoco contaba paciencia contigo (`PACIENCIA_CON_QUIEN_JUEGA`).
+
+**Pasa en el juego.** Que el que sale esté ya en tu doble raya cuando la torre te ve es el caso de
+`flight/salida-tapada.ts`. El juego te ve antes que el montaje, bajando por la ruta y en el circuito, y pasa menos;
+pero basta con que se le suelte antes de que empieces a bajar y que delante remonte un turbohélice. En un AFIS no se te
+pide nada, y la prueba «y si sigues, sigues» lo da por bueno. Lo de después es el mismo código: el plan de tierra y el
+tráfico del montaje son los del juego.
+
+### Lo real
+
+Del Reglamento (UE) 923/2012, SERA.3210, en el texto que publica legislation.gov.uk (las enmiendas británicas que anota
+en SERA.3210 son de d) 4), no de estos puntos):
+
+- c) 4): «An aircraft in flight, or operating on the ground or water, shall give way to aircraft landing or in the
+  final stages of an approach to land».
+- d) 1) i): «when two aircraft are approaching head on, or approximately so, each shall stop or where practicable
+  alter its course to the right so as to keep well clear».
+
+Quien rueda cede el paso al que aterriza, y frente a frente en una calle de una sola vía no se puede torcer. El que ha
+aterrizado tiene que dejar la pista, así que el que se aparta es el que espera. Es lo que el reparto de calles ya hace
+con cualquiera que se encuentra dentro de tu calle de frente: recula hasta dejártela (`reculaHasta`).
+
+### Lo puesto
+
+En `world/trafico.ts`, **`teCierraLaSalida`**: el que espera en su doble raya, sin la pista dada, te cierra la salida
+si vuelves de aterrizar (`saleDeLaPista`), tu raya pasa por donde está a menos de lo que se tocan las alas (tu semiala
+y la del mayor del tráfico, lo mismo que te para detrás de él) y por donde él iría a la pista vienes tú de frente.
+`repartirLosTramos` le trata como a uno de frente que ya está dentro de tu calle: recula hasta quedar fuera de tu raya,
+te espera ahí y, cuando has pasado, vuelve a su doble raya. Empieza al tocar: antes no se sabe si te irás al aire, y
+entonces él sale como siempre.
+
+Ninguna frase nueva. Al que recula el juego no le da paso con la voz (`dandoPasoA`), y Concepción es un AFIS, que no
+reparte calles.
+
+### La mesa, antes y después
+
+Las mesas de H137 con el mismo montaje (`mide.ts` sobre `llegarConDosQueSalen`; `mesa98.ts` para corre-todo), lo de
+antes con 59276ee2 (las de H137, sin volver a correrlas) y lo de después con esto.
+
+**Concepción con el montaje de las pruebas** (las dos cabeceras, el JAZ 20 y el JAZ 25, las salidas de siempre y las
+semillas 1 a 21, 336 tiradas):
+
+| | antes | después |
+|---|---|---|
+| fallos de `loQueFalla` | 16 | 0 |
+| avisos de tu salida | 32 | 32 |
+| propuestas de irte | 17 | 17 |
+| vueltas, idas al aire, frustradas, retenidos, permisos tardíos, tomas sin permiso | 0 | 0 |
+
+Cambian las dieciséis y nada más; en ellas, lo que se pide y cuándo tocas sale igual. Con una copia del montaje que
+apunta tu rodaje, en esas dieciséis:
+
+| | antes | después |
+|---|---|---|
+| de la toma a dejar la pista | de 135 a 163 s | de 60 a 84 s |
+| lo más cerca que pasas del que esperaba | de 0,5 a 1,0 m | 31,8 m con el JAZ 20, 39,3 con el JAZ 25 |
+| llegas a tu puesto | | de 12 a 162 s antes |
+
+**Lo que cambia para el que se aparta**, y es a peor para el tráfico: recula unos 220 m a paso de tractor y vuelve, y
+la salida le llega más tarde. En diez de las dieciséis despega de 31 a 57 s después que antes. En las dos de la 196 con
+el JAZ 20 y ZP-WCS despega 136 y 262 s antes: antes, después de pasarle por encima, se le veía de frente y reculaba
+delante de ti hasta su puesto. Las cuatro de ZP-MRG, que es del tráfico, la mesa deja de mirarlas al llegar a tu
+puesto; seguidas más allá las dos del JAZ 20, la salida le llega 34 y 58 s más tarde.
+
+**El Hierro**, con el mismo montaje. «Hace falta» es lo de siempre: sin dar la vuelta, o te vas al aire, o se retiene
+al de tu salida, o el permiso te llega por debajo de la decisión.
+
+| mesa | vueltas pedidas | hacen falta | sin nada | idas al aire | retenidos | permisos tardíos | tardíos sin vuelta | fallos | sin permiso | contradicciones |
+|---|---|---|---|---|---|---|---|---|---|---|
+| El Hierro sin dar la vuelta (420) | 8 | 7 | 1 | 0 | 0 | 7 | 0 | 0 | 0 | 0 |
+| El Hierro con torre (420) | 8 | — | 8 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| las 29 parejas con torre (348) | 0 | — | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+
+Y El Hierro con AFIS (420): avisos 20, propuestas de irte 19, idas al aire 19, sin fallos ni tomas sin permiso.
+
+**Iguales antes y después, tirada a tirada y también por dentro**: lo que se pide, lo que pasa, cuándo tocas, cuándo
+se le da la salida a cada uno y cuándo deja la pista, y las llegadas del tráfico. Ya antes no había en ellas nadie
+parado a tu lado al dejar la pista.
+
+**Corre-todo con `CON_SALIDA=1 DA_VUELTA=1`, entera** (3.660 vuelos, de dos en dos; lo de antes es el de H137, `t-d`):
+**iguales vuelo a vuelo, 3.660 de 3.660, con el registro entero**, avisos y propuestas del AFIS incluidos. Contadas en
+los sucesos de cada final, las vueltas pedidas a ti son 35 antes y después, y los permisos (4.255), las rojas (2) y las
+retiradas (10), también. Era lo esperado: corre-todo no te hace rodar por el suelo después de tocar, y sin tu raya
+`teCierraLaSalida` no da nunca nada.
+
+**Nada va a peor para quien juega** en ninguna mesa. Lo único que empeora es la salida del que se aparta, en las
+dieciséis de Concepción.
+
+### Las pruebas
+
+En `salida-tapada.test.ts`:
+
+- **Nueva**, «Concepción: si sigues con tu salida tapada, el que espera en la doble raya de la única calle se aparta y
+  no pasas a su lado». Por la 196, JAZ 20, los dos saliendo a los 420 y 400 s de tu toma, semilla 11: tiene que haber
+  aviso y propuesta de irte (si no, no es el caso), ni vueltas, ni idas al aire, ni frustradas, ni tocar sin permiso,
+  nada de `loQueFalla`, y ZP-WCS tiene que dejar su doble raya hacia atrás. **Vista fallar sin el cambio**, fuera de
+  vitest con el código de 59276ee2: «ZP-WCS (avioneta) parado 513 s a 18.1 m de ti en «abandonando»».
+- **Las de H104c, H125, H127, H128, H134, H135, H136 y H137 siguen viendo su caso**, sin tocarlas. Las de El Hierro,
+  porque en sus mesas nada cambia, ni por dentro (arriba); la de H137, por la 196 con 420/400 y semilla 9, porque no es
+  de las dieciséis y sale igual.
+- **Cambiada**, «El Hierro, el caso medido: sin la regla sale el fallo», que es la que dice que el montaje ve el fallo
+  cuando la torre no te ve en el circuito. Pedía pasar al lado de alguien, y por la 152 con 600/560 y semilla 1 era
+  EC-FCB, parado en su doble raya en tu salida a 25,8 m de ti. Con esto se aparta y ya no pasas a su lado, y el vitest
+  entero la dio en rojo. Ahora mira la causa: al tocar, con la raya que te dan para dejar la pista, quién rueda hacia
+  la doble raya de tu salida o espera en ella (`tapadaAlTocar`), y pide que sea EC-FCB. Con la regla, en esa misma
+  tirada, no hay nadie.
+- **`loQueFalla` mira también la salida tapada al tocar**, con torre (`conTorre`). Era `alLado` lo que la cazaba, y
+  desde que el que espera se aparta ya no pasas a su lado: una torre que te dejaba la salida tapada daba la tirada por
+  buena. Con un AFIS no cuenta, que si sigues, sigues. Tapada es lo mismo que mira `alLado`, pero en la raya: uno que
+  rueda hacia la doble raya de tu salida o espera en ella, a menos de lo que se pasan dos alas de la raya que te dan al
+  tocar, fuera de la pista. Con la doble raya a 42,5 m de tu raya (`PASA_A_TU_LADO`) salían los que esperan bien junto
+  a la pista: 72 de las primeras 216 tiradas de El Hierro con torre. Con esto, tapadas al tocar: El Hierro con torre
+  y sin dar la vuelta, 0 de 420 cada una; las 29 parejas, 1 de 348; Concepción, que es un AFIS, 16 de 336, justo las
+  dieciséis de arriba. La de las 29 parejas no es una salida tapada: por la 332 con el JAZ 90, 140/110 y semilla 2,
+  EC-MLA espera junto a la raya del primer paso en el suelo, que el plan rehace, y al rodar no pasas a menos de 180 m de
+  él. No está en ninguna prueba. Antes de H138 salen las mismas, tirada a tirada, en lo que se ha corrido con el código
+  de 59276ee2 (264 de El Hierro con torre): se mira antes de que el que espera se aparte. `salida-tapada.test.ts` con
+  vitest, con la raya entera: 35 en verde y 7 saltadas, ninguna roja (1.514 s). Quedarse con la raya fuera de la pista
+  solo quita tapadas, y la de control, que pide EC-FCB, lo sigue dando.
+- **El vitest entero**, una vez y con el cambio (414785a8): en `--pool=threads` con dos hilos y 2 GB, 629 ficheros,
+  12.484 pruebas en verde, 32 saltadas, una pendiente y una roja, la de arriba (2.058 s). Con ella cambiada,
+  `salida-tapada.test.ts` otra vez con vitest (4b87336c), igual: 35 en verde y 7 saltadas, ninguna roja (1.535 s).
+- **Navegador**: no, como pedía el encargo.
+
+### Lo que queda
+
+- **Recula a paso de tractor** (`RECULA_A`, 1,5 m/s), unos 220 m hasta cerca de su puesto, porque es lo único que sabe
+  hacer el tráfico para dejarte una calle. Una avioneta de verdad daría la vuelta en la calle y volvería rodando, y tú
+  la seguirías a paso de rodaje. Aun así dejas la pista antes que esperando detrás de él.
+- **Empieza al tocar.** Apartándose en cuanto el AFIS te ha contado la salida llegarías con la calle libre, pero eso
+  cambia también lo que pasa si te vas al aire, y no se ha probado.
