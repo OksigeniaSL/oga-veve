@@ -2519,3 +2519,183 @@ limpio.
 - **Lo que baja al tocar** el JAZ 90 de su clase en Gran Canaria y en La Palma, una décima y siete centésimas más que con
   las de antes, y la final 218 de Los Rodeos.
 - **El turbohélice** sigue con su sostener y su carga sin tamaño: su morro tarda 1,10 s, y con la mano no se ha mirado.
+
+## Enmienda H142 (01-12-2026): la ayuda de subida y la mano, con lo que tarda el morro y lo que tarda el camino; las inercias de su clase en el JAZ 90, todavía no
+
+H141 dejó la recogida del banco lista para las inercias de su clase en el JAZ 90 —358.000, 919.000 y 1.270.000 kg·m²,
+con el combustible y la carga del Fokker 100— y el vuelo entero en Los Rodeos salió 66 de 66. Con ellas fallaban
+pruebas del juego, no del banco. Aquí se mide cada una y se afina lo que es del morro con la medida de H120, sin
+aflojar ninguna prueba.
+
+### Lo medido
+
+Con las de su clase puestas (33333bfd sobre df3afa06), cada aserción que falla frente a su tope. Corridas con un
+vitest de mentira (`describe`, `it` y un `expect` pequeño sobre vite), porque el turno de vitest lo tenía la ronda de
+la tanda 47; reproduce uno a uno los fallos del vitest entero de H141.
+
+| Prueba | Caso | Lo que pide | Con las de su clase |
+|---|---|---|---|
+| `piloto-automatico.test.ts`, soltado y vuelto a coger | Taguato, en su crucero | de 0,7 a 1,3 g, morro por debajo de 3°/s | de 0,41 a 1,41 g, 3,8°/s |
+| `piloto-automatico.test.ts`, soltado y vuelto a coger | Tukã, a 2.000 m | lo mismo | de 0,59 a 1,68 g, 11,1°/s |
+| `piloto-automatico.test.ts`, soltado y vuelto a coger | Tukã, en su crucero | lo mismo | de −0,53 a 1,32 g, 11,4°/s |
+| `mano-respuesta.test.ts`, piloto con tres décimas de retraso | Taguato Ruvicha, final | el ala asentada antes de 5 s | 5,97 s |
+| `mano-respuesta.test.ts`, al soltar la flecha | Tukã, final | la trayectoria sigue menos de 2,5° | 2,62° |
+| `colocado-y-compensado.test.ts`, desde el otro peldaño | Tukã | menos de 5 de la senda | 5,25 |
+| `colocado-y-compensado.test.ts`, soltado tras empujar | Taguato | de media, más de −1,74 m/s | −2,07 |
+| `colocado-y-compensado.test.ts`, soltado tras empujar | Tukã | el empujón baja más de −5,229 m/s | −5,225 |
+| `la-frustrada.test.mjs`, TO/GA y quince grados | JAZ 90 | la palanca no salta más de 0,1 en una décima | 0,138 |
+| `recogida-del-banco.test.mjs`, toma larga a propósito | Los Rodeos | sin el aguante, 17 de 20 dentro de la zona | 12 |
+| `prestaciones.test.ts`, el ascenso | JAZ 90 | pendiente a la Vy por debajo de 18° | 22,1° a 93,1 m/s |
+
+Las tres del automático fallan solo con ayudas y solo al volver a cogerlo. En los diez segundos a mano la ayuda que
+sostiene la subida (`climbHold`) se columpia: en Tukã a 2.000 m el morro va y viene cada cinco segundos y medio, a
+±6°/s y creciendo, y el automático coge el avión a mitad del vaivén. Esa ayuda amortigua el morro con
+`0,75·q` en timón, por la autoridad del timón: con un morro que pesa el triple, un tercio. Y la prueba volaba el
+automático sin `autoridadDelTimon` ni `amortiguaElMorro`, que el juego sí le da (`game.ts`): sin el amortiguador de
+H120.
+
+La mano del teclado aprieta servo y amortiguador por lo que **acelera** el morro (`apretonPorInercia`), no por lo que
+se amortigua solo, y es lo que deja seguir la trayectoria al soltar.
+
+### Lo puesto
+
+- **La ayuda de subida**, en `fdm.ts`: suma como par contra el giro del morro lo que le falta hasta
+  `AMORTIGUAMIENTO_SUFICIENTE`, `−(1,0 − amortiguaElMorro)·Iyy·q`, con las inercias y la masa de ahora. Entero en
+  todos los peldaños que la llevan, como el automático: es lo que tienen que sumar el morro y la mano para que el lazo
+  de dentro no se columpie.
+- **La mano del teclado**, en `mano.ts` (`amortiguadorQueFalta`): lo mismo, pasado a timón con lo que mueve el timón
+  aquí y ahora, y como mucho el triple de su amortiguador, como `refuerzoDelAmortiguador` del automático.
+- **La ley de subida de esa misma ayuda, contra lo que el camino va a cambiar ya solo**: lo que falta de subida se
+  mide contra `vs + 0,7·T·ż`, con `T = V·(α − α₀)/g`, hasta 3 s, y `ż = g·(n·cos φ − 1)`, lo que se nota en el asiento.
+  Es la cuenta del automático desde H89 (`loQueTardaElCamino`, `CUENTA_DE_LO_QUE_TARDA`, `TARDA_COMO_MUCHO`), y la
+  mano ya la lleva en su firmeza. Solo en la ley de subida; la del suelo, al despegar, no cambia. Con el amortiguador
+  solo, en Tukã y en su crucero el JAZ 90 de su clase soltado seguía yendo y viniendo cada cuatro segundos y medio, de
+  −0,1 a 2,0 g, y el automático lo cogía a 0,18 g; con el doble de amortiguador, a 0,51. Era el lazo de fuera, que
+  miraba lo que sube ahora con un camino que llega detrás del morro.
+- **`piloto-automatico.test.ts`** le da al automático lo que le da el juego, como H120 hizo con las seis del
+  automático. Los topes no cambian.
+
+Lo que se amortigua solo el morro, 1/s (por debajo de 1,0 es donde cambia algo):
+
+| Avión | Vref + 5 kt, a 632 m | 1,5 Vref, a 2.000 m | Su crucero |
+|---|---|---|---|
+| JAZ 90 de la ficha | 1,06 | 1,59 | 1,26 |
+| JAZ 90 de su clase | 0,63 | 0,89 | 0,71 |
+| JAZ 110 (787) | 0,95 | 1,36 | 0,87 |
+| JAZ 120 (747) | 0,84 | 1,16 | 0,83 |
+| JAZ 60 | 1,58 | 2,12 | 1,78 |
+| JAZ 20, 40 y 50 | 2,70 o más | 3,53 o más | 4,15 o más |
+
+### Con las de su clase, lo que pasa y lo que no
+
+| Prueba | Caso | Antes | Con H142 |
+|---|---|---|---|
+| soltado y vuelto a coger | Taguato, en su crucero | de 0,41 a 1,41 g, 3,8°/s | de 0,89 a 1,05 g, 0,5°/s: pasa |
+| soltado y vuelto a coger | Tukã, a 2.000 m | de 0,59 a 1,68 g, 11,1°/s | de 0,90 a 1,03 g, 0,7°/s: pasa |
+| soltado y vuelto a coger | Tukã, en su crucero | de −0,53 a 1,32 g, 11,4°/s | de 0,90 a 1,05 g, 0,3°/s: pasa |
+| al soltar la flecha | Tukã, final | 2,62° | 2,46°: pasa |
+| desde el otro peldaño | Tukã | 5,25 | pasa |
+| soltado tras empujar | Taguato | −2,07 m/s | pasa |
+| soltado tras empujar | Tukã | −5,225 | −5,225: no |
+| piloto con tres décimas de retraso | Taguato Ruvicha, final | 5,97 s | 5,97 s: no |
+| la frustrada | JAZ 90 | 0,138 | 0,138: no |
+| la toma larga | Los Rodeos | 12 | 12: no |
+| el ascenso | JAZ 90 | 22,1° | 22,1°: no |
+
+De once, pasan seis; lo que se arregla es lo del juego. **Las inercias de su clase no se ponen**: quedan el alabeo de
+la mano, una comprobación del empujón, el tope del banco en la frustrada, el aguante del banco en la toma larga y el
+piloto de la búsqueda de la Vy. Lo de H142 se queda porque a los demás los deja igual o mejor (abajo).
+
+### Lo que queda, con sus números
+
+- **El alabeo, con el piloto de tres décimas.** El ala llega a cero a los 3,6 s y vuelve sola a 1,8° a los 5,4.
+  Partido por ejes: con solo el alabeo de su clase, Tukã en la final tarda 8,5 s; con solo la guiñada, Taguato
+  Ruvicha 5,3; con solo el cabeceo, pasa. Es alabeo y guiñada juntos, y en la mano no hay una medida escrita de lo que
+  tarda el ala (`Ixx/(−Lp)`), como la hay del morro. Probado en una copia: con el término del ritmo de alabeo de la
+  mano por 1,47, lo que pesa de más su alabeo, pasa. No se ha puesto: falta escribir esa medida y ver qué hace al 787
+  y al 747, que tardan más y tienen su cifra de enderezar en la final.
+- **Soltado tras empujar, en Tukã.** La prueba pide que el empujón —una décima de palanca tres segundos— baje a vez y
+  media la senda, −5,229 m/s, para ver que la ayuda no sostiene esa bajada; con un morro que tarda llega a −5,225. Lo
+  que mide la prueba sí pasa: diez segundos después, −0,85 de media. No se toca.
+- **La frustrada.** A los 1,9 s el tope de ángulo del banco que la prueba copia (`limitarElAngulo`) recorta la palanca
+  de 0,242 a 0,204 con el ala a 4,9° del avisador, y la ley baja una décima desde lo recortado, a 0,104: la pedida
+  salta 0,138, la que mueve el timón, 0,1. Es el tope estático, que con un morro que tarda llega antes que el ala, lo
+  que H141 vio en la recogida. Y con lo que el juego le da al automático, esta prueba cambia para el 747: con la racha
+  queda a 2,26° del avisador, y pide 2,5. Se deja como estaba y queda dicho.
+- **La toma larga a propósito del banco**, con el morro de su clase: sin el aguante, 12 de 20 dentro de la zona (pide
+  17); con el aguante, 6 dentro (pide 3 como mucho) y la más dura a 6,6 m/s (pide menos de 2,8). Con las de la ficha,
+  19 y 1. Es el aguante de H116 con un morro que tarda, en el banco.
+- **El ascenso de `prestaciones.test.ts`.** Los 22,1° no son el automático: la búsqueda de la Vy vuela con su propio
+  piloto, 0,06 de palanca por m/s de velocidad de más y sin amortiguar el morro, y con el morro de su clase ese lazo se
+  columpia. A 91 m/s, en la ventana de veinte segundos que mide, el camino va de −27° a +61° y la velocidad de 67 a 121
+  m/s: los 22,1° son un tirón de ese vaivén, no una subida asentada. La cuenta de la prueba, `asin(T/W − 1/fineza)`,
+  da 21,7°, pero es la pendiente a la mejor fineza, y la prueba mide la de la Vy, más deprisa: con las de la ficha,
+  14,6° a 136,6 m/s. El tope de 18° no sale de un manual: lo subió de 15 a 18 el commit 280cfce3 (13-09-2026), cuando
+  el 747 subía a 15,7°, con «por encima es un caza». No se toca. Con un amortiguador en su piloto la Vy y la pendiente
+  saltan según la ganancia —de 10,7° a 21,2° con las de su clase, de 9,0° a 12,6° con las de la ficha—, así que
+  tampoco se cambió el piloto: pide una búsqueda que espere a la subida asentada, como la del planeo.
+
+### Los demás, igual o mejor
+
+- **La mano**, las tablas de `mano-respuesta.test.ts` (`OGA_MEDIR`), con las inercias de la ficha: de sus 96 filas
+  cambian cuatro, las del cabeceo del 787 y el 747 en la final, en Tukã y en Taguato Ruvicha. Al soltar la flecha la
+  trayectoria sigue 2,0° en vez de 2,1 (787) y 2,2 en vez de 2,3 (747), y el morro arranca en 0,53 s en vez de 0,55.
+  El alabeo, igual en todos.
+- **La ayuda de subida**, la maniobra de soltar y volver a coger de `piloto-automatico.test.ts` con lo que el juego le
+  da al automático, carga mientras manda el automático y lo más deprisa que gira el morro:
+
+| Avión | Peldaño | Dónde | df3afa06 | Con H142 |
+|---|---|---|---|---|
+| JAZ 90 de la ficha | Taguato | 2.000 m | de 0,92 a 1,03 g, 0,6°/s | de 0,90 a 1,03 g, 0,7°/s |
+| JAZ 90 de la ficha | Taguato | crucero | de 0,89 a 1,06 g, 0,3°/s | de 0,90 a 1,05 g, 0,3°/s |
+| JAZ 90 de la ficha | Tukã | 2.000 m | de 0,89 a 1,07 g, 1,7°/s | de 0,90 a 1,03 g, 0,7°/s |
+| JAZ 90 de la ficha | Tukã | crucero | de 0,87 a 1,07 g, 0,9°/s | de 0,89 a 1,05 g, 0,3°/s |
+| 787 | Taguato | 2.000 m | de 0,89 a 1,04 g, 0,6°/s | de 0,90 a 1,04 g, 0,5°/s |
+| 787 | Taguato | crucero | de 0,91 a 1,07 g, 0,6°/s | de 0,90 a 1,08 g, 0,3°/s |
+| 787 | Tukã | 2.000 m | de 0,89 a 1,05 g, 0,9°/s | de 0,89 a 1,04 g, 0,6°/s |
+| 787 | Tukã | crucero | de 0,72 a 1,03 g, 0,7°/s | de 0,89 a 1,08 g, 0,3°/s |
+| 747 | Taguato | 2.000 m | de 0,90 a 1,02 g, 0,6°/s | de 0,89 a 1,03 g, 0,6°/s |
+| 747 | Taguato | crucero | de 0,81 a 1,23 g, 0,6°/s | de 0,90 a 1,06 g, 0,3°/s |
+| 747 | Tukã | 2.000 m | de 0,87 a 1,09 g, 0,8°/s | de 0,90 a 1,02 g, 0,5°/s |
+| 747 | Tukã | crucero | de 0,80 a 1,26 g, 2,1°/s | de 0,89 a 1,06 g, 0,3°/s |
+
+  Lo que va a peor: el JAZ 90 en Taguato a 2.000 m, dos centésimas por abajo y una décima de giro; el 787 en Taguato
+  en crucero y el 747 en Taguato a 2.000 m, una centésima por cada lado; y el 787 en Tukã en crucero, cinco centésimas
+  por arriba, con diecisiete de mejora por abajo. Todo muy dentro de los topes de la prueba.
+- **La mesa de la recogida no cambia**: vuela con el automático puesto, que aparta la ayuda de subida, y con la mano
+  del banco, no la del juego.
+
+### Pruebas
+
+- Con el vitest de mentira y las inercias de la ficha, en una copia con todo H142: los 80 ficheros que vuelan con la
+  mano o crean el modelo con ayudas, 1.659 de 1.660 casos; el que falta usa `toContainEqual`, que el de mentira no
+  tiene. Antes de la ley de subida nueva, en la rama, 34 de ellos: pasan todos los que el de mentira sabe correr.
+- `la-frustrada.test.mjs` con lo que el juego le da al automático: el 747, a 2,26° del avisador (arriba). Por eso esa
+  prueba no cambia.
+- El vitest entero, con candado y dos hilos, sobre 96c15caa —el amortiguador de la ayuda de subida y el de la mano,
+  sin la ley de subida nueva—: 629 ficheros y 12.494 pruebas, todas bien, en 31 minutos. La ley de subida nueva
+  (6cecb970) entró después, y con ella, con vitest y su candado, los 80 ficheros que vuelan con la mano o crean el
+  modelo con ayudas: 1.660 pruebas bien y 20 saltadas, las condicionales (`skipIf` y `runIf`).
+- `tsc`, limpio.
+
+### Volado
+
+`verificar-vuelo-entero.mjs tenerife-norte taguato 1 jaz-120`, con la ayuda de subida y la mano de H142 y las
+inercias de la ficha, el 01-12-2026, reloj ×1, puerto 5693: **64 de 64**, cuatro sin medir. La puerta de 500 pies a
+149 kt (Vref 142), a 1,6 m de la senda y 20,7 del eje, bajando 4,5 m/s; recoge a 9,1 m de ruedas bajando 2,4 m/s y
+toca a 617 m del umbral y 3,0 m del eje **a 1,01 m/s**, sin botes, con 253,01 t; gafas. Un *sink rate* a 34 m, con su
+explicación. Es el 747, el que más cambia con lo de H142, sin la ley de subida nueva, que entró después.
+
+`verificar-vuelo-entero.mjs tenerife-norte taguato 1 jaz-90`, con todo H142 (6cecb970) y sus inercias de la ficha, el
+mismo día y puerto: **65 de 65**, cuatro sin medir. La puerta de 500 pies a 123 kt (Vref 117), a 2,7 m por debajo de la
+senda y 10,3 del eje, bajando 2,9 m/s; recoge a 11,1 m de ruedas bajando 3,5 m/s y toca a 331 m del umbral y 5,9 m del
+eje **a 0,95 m/s**, sin botes, con 29,51 t; gafas, y ni un *sink rate*. Los dos vuelos dicen que no se ha roto nada,
+no lo que haría el JAZ 90 de su clase, que no se voló.
+
+### Lo que queda
+
+- Las inercias de su clase en el JAZ 90, con su combustible y su carga: siguen escritas en la ficha, y ahora lo que
+  falta es el alabeo de la mano con lo que tarda el ala, el tope estático del banco en la frustrada y el aguante de la
+  toma larga a propósito (arriba, con sus números).
+- La búsqueda de la Vy de `prestaciones.test.ts`, que mide un tirón con cualquier morro que tarde.
+- La frustrada del 747 con lo que el juego le da al automático: 2,26° del avisador con la racha.

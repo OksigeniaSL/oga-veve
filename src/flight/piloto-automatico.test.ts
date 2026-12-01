@@ -17,6 +17,8 @@ import {
   type Estado,
   type Objetivos,
   ALABEO_MAXIMO,
+  amortiguaElMorro,
+  autoridadDelTimon,
   ALABEO_POR_SEGUNDO,
   CARGA_QUE_PIDE,
   loSolto,
@@ -662,6 +664,13 @@ describe("y sin sacudir a nadie: los topes de un automático de verdad", () => {
             masa: a.mass,
             // Lo que hace el juego al engancharlo. Ver `conElPilotoAutomatico`.
             timon: t === 0 ? timon : modelo.timonAhora(),
+            /*
+             * Y lo que mueve su timón y lo que se amortigua solo su morro, que
+             * el juego le da (H120). Sin eso se medía un automático que no es
+             * el del juego, y con un morro que tarda se columpia (H142).
+             */
+            autoridadDelTimon: autoridadDelTimon(a, airDensity(s.position.y), s.airspeed),
+            amortiguaElMorro: amortiguaElMorro(a, airDensity(s.position.y), s.airspeed),
           },
           o,
           dt,

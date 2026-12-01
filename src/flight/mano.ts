@@ -93,7 +93,12 @@ import { ascensoMaximo } from "./carrera";
 import { sustentacionDeLosFlaps } from "./flaps";
 import { VISUAL_BANK } from "./arcade";
 import { ACELERACION_MAXIMA } from "./gases-automaticos";
-import { PARA_LA_VELOCIDAD_CON_EL_MORRO } from "./piloto-automatico";
+import {
+  AMORTIGUAMIENTO_SUFICIENTE,
+  amortiguaElMorro,
+  autoridadDelTimon,
+  PARA_LA_VELOCIDAD_CON_EL_MORRO,
+} from "./piloto-automatico";
 
 const RAD = Math.PI / 180;
 
@@ -1481,7 +1486,7 @@ export class ManoQueSostiene {
     if (!(cede && faltaGiro > 0))
       this.trim = acotar(this.trim + SERVO * aprieta * faltaGiro * dt, 1);
     if (cede) this.trim = acotar(this.trim - POR_ALFA_EN_EL_TRIM * pasado * dt, 1);
-    this.elevator = acotar(AMORTIGUA * aprieta * faltaGiro, 1);
+    this.elevator = acotar((AMORTIGUA * aprieta + amortiguadorQueFalta(ve, v)) * faltaGiro, 1);
     /*
      * La suma, con tope y quieta mientras cede o mientras se aprieta. Y
      * sosteniendo la velocidad, también quieta: ahí lo que falta de
@@ -1836,6 +1841,31 @@ export function nervioDelMorro(a: AircraftConfig): number {
  */
 export function apretonPorInercia(a: AircraftConfig): number {
   return Math.max(1, NERVIO_DE_LA_MANO / nervioDelMorro(a));
+}
+
+/**
+ * **Y el amortiguador, con lo que no se amortigua solo el morro**, en timón
+ * por cada rad/s de giro que falta: lo que le falta hasta
+ * `AMORTIGUAMIENTO_SUFICIENTE`, pasado a timón con lo que mueve el timón aquí
+ * y ahora, como el del automático desde H120 (`refuerzoDelAmortiguador`), y
+ * como mucho el triple del de siempre, su mismo tope.
+ *
+ * `apretonPorInercia` aprieta por lo que **acelera** el morro, y eso no dice
+ * lo que se amortigua: con las inercias de su clase el JAZ 90 en la final se
+ * amortigua 0,63 1/s, y al soltar la flecha bajando la trayectoria seguía 2,6°
+ * en Tukã, de los 2,5 de `mano-respuesta.test.ts`; con esto, por debajo. Al
+ * 787 y al 747 en la final les quita una décima de lo que sigue (ADR 0019,
+ * enmienda H142). Del JAZ 60 para abajo su morro llega de sobra y no cambia
+ * nada; el JAZ 90 de la ficha llega o se queda a unas centésimas. La densidad
+ * sale de la indicada y la verdadera, que es lo que ve la mano.
+ */
+function amortiguadorQueFalta(ve: LoQueVeLaMano, v: number): number {
+  if (!(ve.indicada > 0) || !(ve.verdadera > 0)) return 0;
+  const densidad = SEA_LEVEL_DENSITY * (ve.indicada / ve.verdadera) ** 2;
+  const leFalta = AMORTIGUAMIENTO_SUFICIENTE - amortiguaElMorro(ve.aircraft, densidad, v);
+  const mueve = autoridadDelTimon(ve.aircraft, densidad, v);
+  if (leFalta <= 0 || !(mueve > 0)) return 0;
+  return Math.min(3 * AMORTIGUA, leFalta / mueve);
 }
 
 /**
