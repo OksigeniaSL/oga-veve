@@ -49,9 +49,9 @@ export function recuperaLaVelocidad(p) {
  * **Lo que pide el circuito en cada sitio**: si va el tren fuera y hasta qué
  * flaps se llega.
  *
- * Es el circuito visual del E-Jet: «1500ft 180kts, start turn · Ab LDG
- * threshold TC, gear down, F3, 160kts · 20sec F5/Ffull, 140/130kts · 60sec
- * Start turn · Mid base Descend, set vAPP» (C. Regli, *Embraer EMB190 –
+ * Es el circuito visual del E-Jet: «1500ft 180kts, start turn», «Ab LDG
+ * threshold TC, gear down, F3, 160kts», «20sec F5/Ffull, 140/130kts», «60sec
+ * Start turn» y «Mid base Descend, set vAPP» (C. Regli, *Embraer EMB190 –
  * Summary*, 2025, p. 2-25: <http://www.flite.ch/Emb/Summary_E190.pdf>). Los
  * 180 nudos del viento cruzado son los de F2 en su tabla de configurar —F1
  * 210, F2 180, F3 y el tren 160— (p. 2-19). En la palanca de cuatro del juego:

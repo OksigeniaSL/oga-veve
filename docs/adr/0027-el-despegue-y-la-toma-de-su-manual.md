@@ -12632,11 +12632,11 @@ fondo llega de verdad.
 
 ### La fuente
 
-El circuito visual del E-Jet: «1500ft 180kts, start turn · Ab LDG threshold TC, gear down, F3, 160kts · 20sec
-F5/Ffull, 140/130kts · 60sec Start turn · Mid base Descend, set vAPP» (C. Regli, *Embraer EMB190 – Summary*, 2025,
+El circuito visual del E-Jet: «1500ft 180kts, start turn», «Ab LDG threshold TC, gear down, F3, 160kts», «20sec
+F5/Ffull, 140/130kts», «60sec Start turn» y «Mid base Descend, set vAPP» (C. Regli, *Embraer EMB190 – Summary*, 2025,
 p. 2-25: <http://www.flite.ch/Emb/Summary_E190.pdf>). Los 180 nudos del viento cruzado son los de F2 en su tabla de
-configurar, «F1 210kts · F2 180kts · Gear down, F3 160kts · F5/full vAPP», que empieza con «Lower flaps before going
-below green dot SPD · Retract flaps if > Fbug SPD» (p. 2-19). El circuito estaba citado como de la p. 2-24: la
+configurar —«F1 210kts», «F2 180kts», «Gear down, F3 160kts» y «F5/full vAPP»—, que empieza con «Lower flaps before
+going below green dot SPD» y «Retract flaps if > Fbug SPD» (p. 2-19). El circuito estaba citado como de la p. 2-24: la
 etiqueta de la página va al pie, como ya se vio con la 2-19 (enmienda de las páginas de Regli), y el bloque
 «Circuits» queda encima de la de 2-25. Comprobado en la página 85 del PDF.
 
