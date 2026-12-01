@@ -103,7 +103,12 @@ export const ACELERA_RODANDO = 0.6;
  */
 export const EN_LLEGAR_RODANDO = 4;
 import { type AssistLayers, uniformAssists } from "./assists";
-import { AMORTIGUAMIENTO_SUFICIENTE, amortiguaElMorro } from "./piloto-automatico";
+import {
+  AMORTIGUAMIENTO_SUFICIENTE,
+  amortiguaElMorro,
+  CUENTA_DE_LO_QUE_TARDA,
+  TARDA_COMO_MUCHO,
+} from "./piloto-automatico";
 import { pieDeTecla } from "./palanca-de-teclado";
 import type {
   ControlInputs,
@@ -1991,8 +1996,26 @@ export class CoefficientFlightModel implements FlightModel {
          * trayectoria: la misma firmeza en todos. Por debajo no cambia nada,
          * así que lo afinado en los de hélice sigue igual.
          */
+        /*
+         * **Y contra lo que el camino va a cambiar ya solo**, como el automático
+         * (`loQueTardaElCamino`, H89): el camino va detrás del morro
+         * `V·(α − α₀)/g`, y lo que ya sube de más se nota en el asiento. Mirando
+         * solo lo que sube ahora, la ley llegaba tarde y de más: con las inercias
+         * de su clase el JAZ 90 soltado en su crucero iba y venía de −0,1 a 2 g
+         * cada cuatro segundos y medio, y el automático lo cogía a 0,18 g. Con lo
+         * mismo que cuenta el automático, lo coge quieto, de 0,90 a 1,05 g; y al
+         * de la ficha, al 787 y al 747, igual o más quietos (ADR 0019, H142).
+         */
+        const tardaElCamino = clamp(
+          (speed * (s.alpha - this.anguloSinSustentacion())) / GRAVITY,
+          0,
+          TARDA_COMO_MUCHO,
+        );
+        const yaSube = GRAVITY * (s.loadFactor * Math.cos(this.bankAngle()) - 1);
         const climbLaw =
-          (this.trimClimb - s.verticalSpeed) *
+          (this.trimClimb -
+            s.verticalSpeed -
+            CUENTA_DE_LO_QUE_TARDA * tardaElCamino * yaSube) *
           0.12 *
           Math.min(1, VELOCIDAD_DE_LA_AYUDA / Math.max(1, speed));
         const speedLaw = -shortfall * 0.1;

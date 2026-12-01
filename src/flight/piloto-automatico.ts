@@ -235,7 +235,7 @@ const POR_TRAYECTORIA_ANTICIPADA = 1 / 3;
  * `ascendente-en-la-final.test.ts` deja la peor media en 5,12 m/s, por encima de
  * mil pies por minuto; con éstas, por debajo.
  */
-const CUENTA_DE_LO_QUE_TARDA = 0.7;
+export const CUENTA_DE_LO_QUE_TARDA = 0.7;
 
 /** Lo que se suaviza la carga medida, s: lo que tarda en notarse desde el asiento. */
 const PARA_MEDIR_LA_CARGA = 0.3;
@@ -244,7 +244,7 @@ const PARA_MEDIR_LA_CARGA = 0.3;
 const PARA_MEDIR_LO_QUE_TARDA = 3;
 
 /** Lo más que se cuenta que tarda, s. El que más, el JAZ 110 en crucero: 2,7. */
-const TARDA_COMO_MUCHO = 3;
+export const TARDA_COMO_MUCHO = 3;
 
 /**
  * **Lo que tarda el camino en seguir al morro**, s, o `null` si no se sabe.
