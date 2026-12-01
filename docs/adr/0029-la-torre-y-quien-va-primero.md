@@ -5645,9 +5645,13 @@ toma, antes 143 + 119— y hacen falta.
 
 En ninguna, ni idas al aire, ni retenidos, ni permisos tardíos, ni fallos, ni tomas sin permiso, ni contradicciones que no
 estuvieran. Lo de H127 en El Hierro se queda como H127 lo midió, y lo que H128 le añade es quitarle lo que salía a peor.
-**Corre-todo con `CON_SALIDA=1 DA_VUELTA=1` no se ha corrido**: cada vuelo pide su turno de memoria, y el ring de los
-trabajos estuvo lleno de los de otros agentes de las 01:27 a las 01:43; con lo que quedó de la tanda no daba para sus 3.660
-vuelos.
+**Corre-todo con `CON_SALIDA=1 DA_VUELTA=1`, con las dos cosas** (corrida al juntarlas, sobre lo mismo que H127; la tanda 39
+no toca `src/world`, así que lo de antes es la tabla de H127): los 3.660 vuelos salen **iguales vuelo a vuelo que con H127
+sola**. Lo que H127 cambia frente a lo publicado —49 vuelos, 44 solo en lo que apunta `leHace`, cuatro de La Palma con la
+vuelta pedida 4,5 s antes y uno de Estigarribia con una salida menos, 604 → 603— se queda como H127 lo explicó, y la cuenta
+nueva del que aterriza no mueve ninguno: en esos vuelos no hay nadie aterrizando delante cuando se decide la vuelta o dejar
+rodar con el margen justo. Ningún campo cambia en frustradas, tomas, roja, esperas, encuentros a menos de 300 m, pista
+ocupada al tocar, vueltas e idas al aire pedidas a ti ni tomas sin permiso.
 
 ### Las pruebas
 
@@ -5673,10 +5677,8 @@ En `salida-tapada.test.ts`, con un argumento más en el banco de las pruebas (`m
 
 ### Lo que queda
 
-- **Lo que no se corrió**: corre-todo entera con `CON_SALIDA=1 DA_VUELTA=1` con las dos cosas, con torre y con AFIS con
-  H128 solo, y el vuelo entero en el navegador. Los guiones son los de H125 y H127; faltó sitio en el ring. Fuera de
-  El Hierro, por tanto, el «nada a peor» de las dos juntas es el del vitest entero, no el de corre-todo: la cuenta nueva
-  cambia la espera a cualquiera que aterrice delante de una salida, en cualquier campo, y eso solo lo mira corre-todo.
+- **Lo que no se corrió**: con torre y con AFIS con H128 solo (con las dos juntas sí, arriba). Corre-todo, al juntarlas:
+  iguales vuelo a vuelo que con H127 sola. El vuelo entero en el navegador va en la ronda de la tanda.
 - **`loQueLeFaltaParaDejarla`** cuenta al que aterriza con tramos de veinticinco metros a lo que va al empezar cada uno, y
   la usan `libreDentroDe` y `suTurnoDeSalir`: al que frena le da algo de menos, y al que sale recién alineado, de más (H125).
   No se ha tocado: no es la cuenta de la vuelta.
