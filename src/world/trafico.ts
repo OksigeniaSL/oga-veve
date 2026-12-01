@@ -4865,11 +4865,13 @@ export function crearTrafico(
     let hora = natural;
     const hueco = huecoParaTuSalida(llega.trasDecidir);
     const decide = llega.trasDecidir - llega.trasElUmbral;
-    const fila = [...laFila(sin), ...tuTurnoDeSalir(sin), ...suTurnoDeSalir(sin)];
+    const fila = laFila(sin);
     const tuSinFila = tuLlegasSinFila();
-    if (tuSinFila) fila.push(tuSinFila);
-    fila.sort((a, b) => a.hora - b.hora);
-    for (const b of fila) {
+    if (tuSinFila) {
+      fila.push(tuSinFila);
+      fila.sort((a, b) => a.hora - b.hora);
+    }
+    for (const b of [...fila, ...tuTurnoDeSalir(sin), ...suTurnoDeSalir(sin)]) {
       const detras = b.sale
         ? hastaQueSale(b, llega)
         : Math.max(detrasDe(b, velocidad, decide) + colchon, hueco);
