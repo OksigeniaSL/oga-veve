@@ -2350,3 +2350,172 @@ que no se ha roto, no lo que haría con las inercias de su clase, que no lleva. 
   fallo escrito todavía, se paró sin acabar para entregar a tiempo.
 - **El turbohélice**, con su carga sin tamaño ni morro: su morro tarda 1,10 s, y no se ha mirado si le toca.
 - Lo de H121 a H126 sigue: la semilla 80 con cualquier lazo y el automático con las inercias y la masa de la ficha.
+
+## Enmienda H141 (01-12-2026): lo que tarda el morro, con la mano que lo amortigua, y las inercias de su clase en el JAZ 90
+
+H129 dejó al JAZ 90 con las inercias de su clase tocando duro en 26 de trescientas finales en Los Rodeos y en 47 en
+Gran Canaria, donde con las de antes eran 4 y 5, y pidió «sostener la actitud con un morro que tarda». H131 puso ese
+sostener en el 787 y el 747, no en el JAZ 90 de 0,89 s. Aquí se afina el banco para que vuele el avión de verdad: la
+recogida del JAZ 90 de su clase queda con las duras dentro del ruido de las de ahora, y vuela entero en Los Rodeos.
+Sus inercias no se quedan todavía en la ficha, por lo que no es la recogida (abajo).
+
+### Lo medido: un morro que cae al sostener y una palanca en su tope
+
+La mesa de la recogida con el banco de 62817f3d, la masa y la Vref de la ficha, trescientas finales por caso:
+
+| JAZ 90 | Duras, Los Rodeos | Duras, Gran Canaria | La peor, m/s | Lo que baja al tocar, de media |
+|---|---|---|---|---|
+| Las de antes | 4 | 5 | 2,40 y 2,59 | 0,969 y 1,059 |
+| De su clase | 26 | 47 | 3,50 y 8,96 | 1,114 y 1,440 |
+| De su clase, con el sostener de H131 | 28 | 41 | 3,02 y 3,77 | 1,114 y 1,409 |
+
+Llega igual a la recogida (el cabeceo de los cuarenta segundos de antes, con 1,36° de desviación frente a 1,25) y
+empieza a la misma altura, y ninguna dura empieza por debajo de nueve metros. Lo que falla son dos cosas:
+
+- **El sostener parte de un morro que cae.** La semilla 2 de Los Rodeos empieza a recoger a 11,2 m bajando 1,86 m/s,
+  con el perfil pidiendo 3,20: una ascendente justo antes y el automático empujando para seguir la senda. Sostiene
+  desde el primer fotograma con −0,11 de palanca, y el morro, que tarda, sigue cayendo de 1,7° a −0,6°; cuando deja de
+  sostener la palanca tira, pero baja ya a 4 m/s, y toca a 2,66 (con las de antes, 1,44). El sostener de H131 no basta:
+  con él la misma final cae a −0,1° y toca a 2,07.
+- **La palanca se queda en su tope.** En las duras el morro sube 0,41° en el primer segundo, y en las buenas 0,90. La
+  palanca llega a 0,22 a los dos segundos: el tope de `limitarElAngulo`, la que sostendría el ala a dos grados del
+  aviso en equilibrio. Con un morro que tarda, el ala está todavía lejos del aviso cuando la palanca ya está ahí, y es
+  lo que los grandes llevan abierto desde H113 (`topeDelAnguloAlRecoger`).
+
+### Lo que tarda el morro, con la mano
+
+`loQueTardaElMorro` (H129) cuenta lo que se amortigua solo el morro. Pero desde H129 la recogida le suma lo que le falta
+hasta un radián por segundo, así que lo que tarda recogiendo es ese radián entre lo que lo endereza, `1/ω²`. A su Vref en
+Los Rodeos:
+
+| | JAZ 90 de antes | JAZ 90 de su clase | 787 | 747 |
+|---|---|---|---|---|
+| Lo que tarda solo, s | 0,89 | 1,63 | 1,66 | 3,17 |
+| Lo que tarda con la mano, s | 0,90 | 2,75 | 1,84 | 3,97 |
+| La carga, por | 1,07 → 1,08 | 1,96 → 3,31 | 2,00 → 2,22 | 3,82 → 4,78 |
+
+Solo, el JAZ 90 de su clase parecía tardar lo del 787. Con la mano tarda la mitad más: se amortigua peor (0,59 1/s
+contra 0,90) y se endereza menos.
+
+### Lo puesto
+
+- **La carga de la recogida, con lo que tarda el morro con la mano** (`amortigua` de uno como poco en la llamada a
+  `loQueTardaElMorro`, en `recoger`). La cuenta de la carga no cambia; cambia lo que se le da.
+- **El morro lento recoge como el de los grandes** (`recogida.morroQueTarda`): si tarda más de 1,2 s, el sostener de
+  H131 (sin empujar y con el morro donde estaba, por los dos lados y con el triple de mano) y el tope del ángulo de los
+  grandes. Es lo que tarda el morro, sea cual sea el avión: el JAZ 90 de antes (0,90) se queda con lo de H64 y el tope
+  de siempre, y el 787 y el 747 con lo que ya llevaban. Sin saber lo que tarda, la envergadura, como antes.
+
+Con las tres cosas, el JAZ 90 de su clase pasa de 26 a 3 duras en Los Rodeos y de 47 a 14 en Gran Canaria (trescientas
+finales, cada una en su aire).
+
+### Lo probado que no fue
+
+El JAZ 90 de su clase, trescientas finales, cada una en su aire (antes, 26 y 47 duras):
+
+| Lo probado | Duras, Los Rodeos | Duras, Gran Canaria | Por qué no |
+|---|---|---|---|
+| El sostener de H131 solo | 28 | 41 | arriba |
+| Y contra el giro del morro, con el amortiguador de la ley | 24 | 39 | el morro ya traía el giro |
+| Empezar antes, con lo que tarda de más | 19 | 44 | lo que baja al tocar no mejora |
+| El lazo más blando, por 0,89 entre lo que tarda | 32 | 69 | peor |
+| El lazo más duro, por lo que tarda entre 0,89 | 69 | 65 | peor |
+| Pedir más por delante, con lo que tarda | 21 | 42 | poco |
+| La ley entera de los grandes | 16 | 38 | y el ala pasa del aviso, 1,9° |
+| La carga al cuadrado de lo que tarda, con el sostener y el tope | 3 | 10 | al 747 le da por 14,6: de 1 y 4 duras a 34 y 36 |
+| La carga contada con 0,92 s, el 787 como estaba | 7 | 21 | peor que con 0,83 |
+
+### La mesa
+
+`mesa-de-la-recogida.mjs` con la mano del banco, el automático del juego y la masa y la Vref de la ficha, en Los
+Rodeos, Gran Canaria y La Palma (zona de 500 m). **Con el mismo aire**: por semilla, el banco de 62817f3d grabando su
+racha y el de H141 volándola. Trescientas finales por caso. El margen, como en H126, H129 y H131: dos desviaciones
+típicas de la resta en bloques de cien semillas sorteados.
+
+| Avión | Campo | Duras | Largas | La peor, m/s | Lo que baja al tocar, de media | Duras por cien: resta / 2σ | Largas por cien: resta / 2σ | De media: resta / 2σ |
+|---|---|---|---|---|---|---|---|---|
+| JAZ 90, las de antes | Los Rodeos | 4 → 4 | 0 → 0 | 2,40 → 2,22 | 0,969 → 0,958 | 0 / 0 | 0 / 0 | −0,011 / 0,005 |
+| JAZ 90, las de antes | Gran Canaria | 5 → 5 | 0 → 0 | 2,59 → 2,57 | 1,059 → 1,056 | 0 / 0 | 0 / 0 | −0,003 / 0,003 |
+| JAZ 90, las de antes | La Palma | 2 → 2 | 0 → 0 | 2,41 → 2,40 | 0,950 → 0,945 | 0 / 0 | 0 / 0 | −0,005 / 0,003 |
+| 787 | Los Rodeos | 0 → 0 | 0 → 1 | 1,97 → 1,91 | 1,032 → 0,978 | 0 / 0 | +0,33 / 0,93 | −0,055 / 0,015 |
+| 787 | Gran Canaria | 2 → 2 | 0 → 0 | 2,49 → 2,39 | 1,040 → 1,014 | 0 / 0 | 0 / 0 | −0,027 / 0,011 |
+| 787 | La Palma | 4 → 2 | 25 → 25 | 2,15 → 2,09 | 1,069 → 1,032 | −0,67 / 1,34 | 0 / 0 | −0,037 / 0,009 |
+| 747 | Los Rodeos | 1 → 1 | 0 → 0 | 2,95 → 2,78 | 0,939 → 0,940 | 0 / 0 | 0 / 0 | +0,001 / 0,028 |
+| 747 | Gran Canaria | 4 → 3 | 0 → 0 | 2,57 → 2,60 | 1,102 → 1,107 | −0,33 / 1,44 | 0 / 0 | +0,008 / 0,023 |
+| 747 | La Palma | 2 → 3 | 11 → 13 | 2,28 → 2,25 | 1,060 → 1,062 | +0,33 / 0,95 | +0,67 / 1,27 | +0,003 / 0,028 |
+| JAZ 90 de su clase | Los Rodeos | 26 → 2 | 0 → 0 | 3,50 → 2,06 | 1,114 → 0,983 | −8,00 / 4,28 | 0 / 0 | −0,130 / 0,070 |
+| JAZ 90 de su clase | Gran Canaria | 47 → 18 | 0 → 0 | 8,96 → 3,25 | 1,440 → 1,235 | −9,67 / 6,00 | 0 / 0 | −0,206 / 0,100 |
+| JAZ 90 de su clase | La Palma | 29 → 6 | 1 → 4 | 3,47 → 2,52 | 1,175 → 1,039 | −7,67 / 4,96 | +1,00 / 1,63 | −0,140 / 0,079 |
+
+**Nada va a peor más allá del ruido.** El JAZ 90 de antes, igual de duras y unas centésimas más suave al tocar. El 787,
+más suave en los tres campos; una larga más en Los Rodeos, dentro. El 747, dentro en todo: en La Palma una dura y dos
+largas más de trescientas, y en Gran Canaria una dura menos.
+
+Y el objetivo: el JAZ 90 de su clase con H141 contra el de antes con el banco de antes, en el mismo aire.
+
+| JAZ 90, de antes → de su clase con H141 | Duras | La peor, m/s | Lo que baja al tocar, de media | Duras por cien: resta / 2σ | De media: resta / 2σ |
+|---|---|---|---|---|---|
+| Los Rodeos | 4 → 4 | 2,40 → 3,96 | 0,969 → 1,010 | 0 / 2,79 | +0,040 / 0,068 |
+| Gran Canaria | 5 → 11 | 2,59 → 2,50 | 1,059 → 1,178 | +2,00 / 3,20 | +0,115 / 0,059 |
+| La Palma | 2 → 3 | 2,41 → 2,89 | 0,950 → 1,017 | +0,33 / 1,60 | +0,070 / 0,060 |
+
+Las duras, dentro del ruido en los tres campos. Lo que baja al tocar, no: en Gran Canaria una décima más de media, y en
+La Palma siete centésimas, más allá de las dos desviaciones. Y la peor de Los Rodeos, 3,96 m/s, es una final, la 218:
+empieza a recoger a 14,6 m bajando 4,8 con una descendente, se nivela a cinco metros con la ascendente que viene
+detrás, sostiene con la palanca de la senda y el morro sube de 5,2° a 9,6° hasta los 7,8 m; el punto de toma la baja,
+y desde ahí cae con el ala en su tope. Con las de antes, en el mismo aire, 0,96.
+
+### Las inercias de su clase: la recogida y el vuelo, sí; el resto del juego, todavía no
+
+Se pusieron en la ficha —358.000, 919.000 y 1.270.000 kg·m², con el combustible y la carga del Fokker 100, como las
+escribió H118— y se volaron.
+
+**El automático de la final (H120) va quieto con ellas**: en la mesa, el cabeceo de los cuarenta segundos antes de
+recoger se mueve 1,36° de desviación típica en Los Rodeos y en Gran Canaria, y con las de antes 1,25 y 1,39.
+
+**Volado entero**, `verificar-vuelo-entero.mjs tenerife-norte taguato 1 jaz-90` con las de su clase en la ficha
+(33333bfd), el 01-12-2026, reloj ×1, puerto 5693: **66 de 66**, cuatro sin medir. La puerta de 500 pies a 123 kt (Vref
+117), a 2,9 m de la senda y 9 del eje, bajando 3,3 m/s; recoge a 14,9 m de ruedas bajando 4,7 a 120 kt y toca a 361 m
+del umbral y 3,0 m del eje **a 1,03 m/s**, sin botes; gafas. Ni un *sink rate* ni un aviso de pérdida en todo el vuelo,
+donde con las de su clase en H118 sonó *sink rate* tres veces y tocó a 4,08.
+
+**Pero el vitest entero, con ellas, no pasa**, y lo que falla no es la recogida. Se paró a los veintiún minutos para
+entregar, y hasta ahí:
+
+| Prueba | Lo que falla con las de su clase |
+|---|---|
+| `piloto-automatico.test.ts` | el JAZ 90 en Taguato en su crucero, y en Tukã a dos mil metros y en su crucero: sus topes de carga y de giro del morro |
+| `mano-respuesta.test.ts` | «quien vuela con tres décimas de retraso deja el ala a cero sin oscilar» y «al soltar, la trayectoria deja de cambiar enseguida» |
+| `colocado-y-compensado.test.ts` | tres casos del JAZ 90 |
+| `la-frustrada.test.mjs` | uno, de los reactores |
+| `recogida-del-banco.test.mjs` | la toma larga a propósito del JAZ 90 en Los Rodeos y en Gran Canaria (H116) |
+| `prestaciones.test.ts` | el ascenso: la búsqueda de la Vy cae en 93 m/s y 22,1°, por encima de los 18 de la prueba; con T/W 0,43 y fineza 17 su aritmética da 21,7° |
+
+Son el automático en crucero, la mano del juego y lo que se afinó con el morro ligero fuera de la recogida. Con esto,
+**las inercias de su clase no se quedan** (0d476212 las devuelve a las de antes): la recogida del banco ya las vuela, y
+lo que falta es eso, cada cosa con su medida. Se quedan escritas, como estaban, en la ficha.
+
+### Pruebas
+
+- **`recogida-con-el-morro-pesado.test.mjs`**: lo que tarda con la mano (el JAZ 90 de antes, por debajo de un segundo;
+  el de su clase, más de 2,4 s y la mitad más que el 787); y el JAZ 90 de su clase con el mismo aire, cien finales en
+  Los Rodeos y cien en Gran Canaria, sin H141 y con H141: de 22 duras a 8, y la prueba pide más de quince sin H141 y la
+  mitad o menos con H141. Sin el cambio, el banco no dice lo de H141 y no pasa. Las de H129 vuelan la recogida «de
+  antes» sin H129 ni H141, y toman el JAZ 90 ligero de sus inercias de antes, no de la ficha.
+- **`recogida-del-banco.test.mjs`**: el sostener de H131 que quita para medir cada paso se escribe ahora con
+  `recogida.morroQueTarda`, y los pasos se vuelan también sin lo de H141 (`SIN_H141`). Sin eso, el tope de los grandes
+  por lo que tarda el morro les llegaba al 787 y al 747 en los pasos que apagan `RECOGIDA_DEL_MANUAL` para volar
+  antes de H113, y la de H108 en La Palma, la de los treinta pies y la del eje dejaban de medir su paso.
+- Lo de H129 y H131 sigue pidiendo lo mismo.
+
+El vitest entero con la rama como queda (0d476212; candado, dos hilos): se paró a los treinta minutos para entregar, sin
+acabar y sin un solo fallo escrito hasta ahí, `recogida-del-banco.test.mjs` y `prestaciones.test.ts` incluidas. `tsc`,
+limpio.
+
+### Lo que queda
+
+- **Las inercias de su clase en el JAZ 90**, ahora por lo que no es la recogida: el automático en crucero, la mano del
+  juego con retraso, lo colocado y compensado, la frustrada y la búsqueda de la Vy de la prueba de prestaciones (arriba).
+- **Lo que baja al tocar** el JAZ 90 de su clase en Gran Canaria y en La Palma, una décima y siete centésimas más que con
+  las de antes, y la final 218 de Los Rodeos.
+- **El turbohélice** sigue con su sostener y su carga sin tamaño: su morro tarda 1,10 s, y con la mano no se ha mirado.
