@@ -2121,8 +2121,9 @@ export interface QuienJuega {
    * **Y cuánto le falta para el umbral como lo ve la torre**, s: también en
    * el circuito —el viento en cola, la base—, no solo en la final. La torre
    * te tiene en la secuencia desde que vienes, y con eso no deja rodar hacia
-   * tu salida a quien no se iría antes. Sin esto, `alUmbral`. Ver
-   * `quienDejaLaPistaPorSuRaya` y `flight/salida-tapada.ts`.
+   * tu salida a quien no se iría antes, ni aterrizar delante de ti a quien no
+   * dejaría la pista antes de tu decisión (H134). Sin esto, `alUmbral`. Ver
+   * `quienDejaLaPistaPorSuRaya`, `tuLlegasSinFila` y `flight/salida-tapada.ts`.
    */
   readonly llegada?: number | null;
   /**
@@ -2141,7 +2142,9 @@ export interface QuienJuega {
    * solo, al que espera en su doble raya se le daba la pista para remontarla
    * tres minutos sin saber que llegabas en dos. No te pone en la fila de
    * llegadas —eso es la final—: solo hace que no se le dé la pista a quien no
-   * se habría ido antes. Ver `llegaAntesDeQueSalga`.
+   * se habría ido antes, y que no aterrice delante de ti quien no la dejaría
+   * libre antes de tu decisión (H134). Ver `llegaAntesDeQueSalga` y
+   * `tuLlegasSinFila`.
    */
   readonly deRuta?: number | null;
   /**
@@ -4872,12 +4875,13 @@ export function crearTrafico(
         : Math.max(detrasDe(b, velocidad, decide) + colchon, hueco);
       /*
        * **Y delante de quien juega sin estar todavía en la fila**, solo si deja
-       * la pista antes de su decisión (H134). La torre ya le ve llegar, por el
-       * circuito o por la ruta, pero no le pone en la fila hasta su final: el
-       * que giraba a la base un instante antes entraba delante sin mirarle, y
-       * dejaba la pista segundo y medio después de su decisión. El permiso le
-       * llegaba tarde y nadie le había pedido nada. Detrás de él, nada nuevo:
-       * eso ya lo mira la fila cuando entra.
+       * la pista antes de su decisión (H134). Llegando por la ruta la torre ya
+       * le ve, pero no le pone en la fila hasta su final: el que giraba a la
+       * base un instante antes entraba delante sin mirarle. En El Hierro, en
+       * las pruebas de `flight/salida-tapada.test.ts`, dejaba la pista segundo
+       * y medio después de su decisión, y el permiso le llegaba tarde sin que
+       * nadie le hubiera pedido nada. Detrás de él, nada nuevo: eso ya lo mira
+       * la fila cuando entra.
        */
       if (b.soloSiCabe) {
         const ocupa = (llega.ocupa || DEJA_LA_PISTA) + (b.decide ?? 0) + colchon;
@@ -4913,7 +4917,8 @@ export function crearTrafico(
 
   /**
    * **Quien juega, si la torre le ve llegar y todavía no está en la fila**: por
-   * el circuito o por la ruta, sin su final todavía. Ver `retrasoPara`.
+   * la ruta, sin su final todavía (o por el circuito, si quien lo cablea no le
+   * pone en la fila desde ahí). Ver `retrasoPara`.
    */
   const tuLlegasSinFila = (): EnLaFila | null => {
     const tu = opciones.quienJuega?.();
