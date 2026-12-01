@@ -63,6 +63,12 @@ export function loQueTardaElMorro(p) {
  * avión con el que se afinó el doble (H46) se queda como estaba. Un morro más
  * deprisa que eso, las cuatro centésimas de siempre.
  *
+ * Desde H141 el banco le da lo que tarda **con la mano que lo amortigua**
+ * (`amortigua` de un radián por segundo como poco, la que le suma su
+ * recogida): el JAZ 90 de la ficha, 0,90 s, y por 1,08; el de su clase, 2,75,
+ * por 3,3; el 787, 1,84, por 2,2; el 747, 3,97, por 4,8. En la mesa, el 787 y
+ * el 747 no van a peor con eso (ADR 0019, H141).
+ *
  * @param {{
  *   porAngulo: number,   // la palanca que da un radián de ángulo, −cmα/cmδ
  *   envergadura: number, // m
