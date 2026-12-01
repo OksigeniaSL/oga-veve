@@ -192,7 +192,8 @@ describe("dondeSeToca", () => {
   it("por la otra cabecera, con la pista vista desde ella", () => {
     const d = dondeSeToca(AL_NORTE, 0, -600, SUR);
     expect(d?.pasado).toBeCloseTo(400);
-    expect(d?.zona).toBeCloseTo(finDeLaZonaDeToma(2000));
+    // Dos mil para aterrizar, y los pares se cuentan con los 1.700 entre umbrales.
+    expect(d?.zona).toBeCloseTo(finDeLaZonaDeToma(2000, 1700));
   });
 
   it("fuera del ancho de la pista no hay toma que medir", () => {

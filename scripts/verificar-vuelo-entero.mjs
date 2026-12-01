@@ -2257,7 +2257,9 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
    */
   const zonaDeTomaDeAhora = () => {
     const r = pistaAhora();
-    return zonaDelJuego(r.length - (r.desplazado ?? 0));
+    const lda = r.length - (r.desplazado ?? 0);
+    // Los pares se cuentan entre umbrales (H130): ver `marcasDeLaZonaDeToma`.
+    return zonaDelJuego(lda, lda - (r.desplazadoEnfrente ?? 0));
   };
   const finalAhora = (d) => o.puntoDeFinalDe?.(d) ?? o.puntoDeFinal(d);
   let pista = pistaAhora();
@@ -5201,6 +5203,11 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
   let flapsPedidosHace = 0;
   /** Cuánta pista hay para aterrizar en la que se tocó, m. */
   let pistaParaTocar = 0;
+  /**
+   * Y de su umbral de aterrizaje al de enfrente, m: con ella cuenta el juego
+   * los pares de la zona de toma (H130). Ver `marcasDeLaZonaDeToma`.
+   */
+  let pistaEntreUmbrales = 0;
   /** Dónde y cómo se tocó: del eje, pasado el umbral y a qué velocidad. */
   let tocoDesviado = 0;
   let tocoPasadoElUmbral = 0;
@@ -9658,6 +9665,7 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
         // Con signo: negativo es antes del umbral de aterrizaje.
         tocoPasadoElUmbral = -falta;
         pistaParaTocar = r.length - (r.desplazado ?? 0);
+        pistaEntreUmbrales = pistaParaTocar - (r.desplazadoEnfrente ?? 0);
         /*
          * Y a qué ritmo: lo apunta el juego en el instante de tocar, que es
          * cuando se sabe —ver `caidaAlTocar` en `aterrizaje.ts`—. Esta muestra
@@ -10192,6 +10200,7 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
     tocoDesviado: +tocoDesviado.toFixed(1),
     tocoPasadoElUmbral: Math.round(tocoPasadoElUmbral),
     pistaParaTocar: Math.round(pistaParaTocar),
+    pistaEntreUmbrales: Math.round(pistaEntreUmbrales),
     caidaAlTocar: caidaAlTocar === null ? null : +caidaAlTocar.toFixed(2),
     caidaDeQuien,
     /*
@@ -12272,9 +12281,9 @@ comprobarSiVolo(
  * **Y dónde, a qué ritmo y a cuánto del eje se toca**, que es lo que dice si
  * hubo recogida.
  *
- * La zona de toma de una pista son sus primeros novecientos metros, y dentro
- * de ella se toca pasado el punto de visada: de ciento cincuenta a seiscientos
- * metros del umbral según la pista, y en las cortas, en su primer tercio.
+ * La zona de toma de una pista es la que pintan sus pares de barras: hasta
+ * los novecientos metros y la última barra en las de 2.400 o más, hasta los
+ * seiscientos en las de 1.500 a 2.400, y menos en las cortas (H130).
  * Tocar a ochocientos metros en Pilar o a dos mil en Guaraní es flotar sin
  * recogida; tocar a cuatro metros por segundo, lo mismo sin flotar —la senda
  * entera hasta el asfalto—. Uno y medio, con la recogida hecha.
@@ -12284,7 +12293,9 @@ comprobarSiVolo(
  * suya, el primer tercio sin pasar de seiscientos metros, y el juego la
  * visada y doscientos: en La Palma, 600 contra 500. El JAZ 110 tocó allí a
  * 560 m, el banco le dio la zona por buena y el juego la toma por larga, sin
- * gafas. Una regla de medir que no ve lo que mide no vale. El principio sigue
+ * gafas. Una regla de medir que no ve lo que mide no vale. Desde H130 la zona
+ * del juego acaba donde acaba su pintura, 622,5 m en La Palma, y aquí se
+ * cuenta igual, con la distancia entre umbrales. El principio sigue
  * siendo del banco —ciento cincuenta metros, los quinientos pies con los que
  * empieza la zona de toma en la AC 91-79A, o la décima parte en las cortas—,
  * porque el juego no tiene otro que el umbral, y ese lo mira «y se toca
@@ -12293,7 +12304,7 @@ comprobarSiVolo(
 {
   const lda = vuelo.pistaParaTocar || 0;
   const desde = Math.min(150, lda * 0.1);
-  const hasta = finDeLaZonaDeToma(lda);
+  const hasta = finDeLaZonaDeToma(lda, vuelo.pistaEntreUmbrales || lda);
   const d = vuelo.tocoPasadoElUmbral;
   const r = vuelo.empezoLaRecogida;
   comprobarSiVolo(

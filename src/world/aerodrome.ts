@@ -63,7 +63,12 @@ import { esDura } from "./superficie";
 import { ANCHO_RODADURA } from "./ancho-de-rodadura";
 import { umbralPublicado } from "./umbrales-publicados";
 import { lucesDePistaPublicadas, separacionDelBorde } from "./sendas-publicadas";
-import { puntoDeVisada } from "../flight/toma-larga";
+import {
+  LARGO_DE_LA_BARRA,
+  LARGO_DEL_PUNTO_DE_VISADA,
+  marcasDeLaZonaDeToma,
+  puntoDeVisada,
+} from "../flight/toma-larga";
 import { TramosCercanos } from "./calle-mas-cercana";
 
 /**
@@ -3400,8 +3405,8 @@ function marcas(
 
   /*
    * **La distancia de aterrizaje de cada cabecera**, que es la que manda en
-   * el punto de toma y en la zona de toma (OACI, Anexo 14, vol. I, tablas 5-2
-   * y 5-3): del umbral de aterrizaje a la otra punta, o al umbral de enfrente
+   * el punto de toma y en la zona de toma (OACI, Anexo 14, vol. I, 5.2.5.4 y
+   * 5.2.6.3): del umbral de aterrizaje a la otra punta, o al umbral de enfrente
    * si la pista acaba en él, como en La Palma. Ver `umbrales-publicados.ts`.
    */
   const acaba = (n: string) => !!umbralPublicado(oaci, n)?.hastaElOtroUmbral;
@@ -3420,27 +3425,44 @@ function marcas(
    */
   const visadaA = puntoDeVisada(ldaA);
   const visadaB = puntoDeVisada(ldaB);
+  // Las dos señales **empiezan** a su distancia del umbral, y `raya` va
+  // centrada: de ahí el medio largo.
   for (const [desde, sentido, visada] of [
     [tomaA, 1, visadaA],
     [tomaB, -1, visadaB],
   ] as const) {
     for (const lado of [-1, 1]) {
-      raya(desde + sentido * visada, lado * (ancho * 0.24), 50, 7);
+      raya(
+        desde + sentido * (visada + LARGO_DEL_PUNTO_DE_VISADA / 2),
+        lado * (ancho * 0.24),
+        LARGO_DEL_PUNTO_DE_VISADA,
+        7,
+      );
     }
   }
 
-  // Zona de toma: parejas de barras a partir de los ciento cincuenta metros.
-  // Dicen cuánta pista queda gastada mientras se rueda. Ninguna a menos de
-  // cincuenta metros del punto de toma, que es lo que pide el Anexo 14
-  // (5.2.6.3).
-  for (const [desde, sentido, visada] of [
-    [tomaA, 1, visadaA],
-    [tomaB, -1, visadaB],
+  /*
+   * **Zona de toma: los pares de su tabla**, cada ciento cincuenta metros
+   * desde el umbral y sin los que caen encima del punto de visada (Anexo 14,
+   * 5.2.6.3 y 5.2.6.4). Iban a 150, 550 y 700 en todas las pistas, y la toma
+   * larga contaba otra zona: quien jugaba la veía pintada en un sitio y el
+   * juego le decía otro. Ahora salen de la misma cuenta, `marcasDeLaZonaDeToma`,
+   * y la zona acaba donde acaba esta pintura. Como aquí se pinta en las dos
+   * cabeceras, los pares se cuentan por la distancia entre umbrales.
+   */
+  const entreUmbrales = largo - dA - dB;
+  for (const [desde, sentido, lda] of [
+    [tomaA, 1, ldaA],
+    [tomaB, -1, ldaB],
   ] as const) {
-    for (const d of [150, 550, 700]) {
-      if (Math.abs(d - visada) <= 50) continue;
+    for (const d of marcasDeLaZonaDeToma(lda, entreUmbrales)) {
       for (const lado of [-1, 1]) {
-        raya(desde + sentido * d, lado * (ancho * 0.24), 22.5, 3);
+        raya(
+          desde + sentido * (d + LARGO_DE_LA_BARRA / 2),
+          lado * (ancho * 0.24),
+          LARGO_DE_LA_BARRA,
+          3,
+        );
       }
     }
   }

@@ -5,9 +5,15 @@
  * alinearse, el HDG del HUD coincide con lo que hay pintado delante.
  */
 
+import { Mesh, type PlaneGeometry } from "three";
 import { describe, expect, it } from "vitest";
-import { SCENARIOS } from "./scenarios";
-import { designator } from "./runway-markings";
+import {
+  LARGO_DE_LA_BARRA,
+  LARGO_DEL_PUNTO_DE_VISADA,
+  finDeLaZonaDeToma,
+} from "../flight/toma-larga";
+import { SCENARIOS, type Scenario } from "./scenarios";
+import { createRunwayMarkings, designator } from "./runway-markings";
 
 describe("designador de pista", () => {
   it("son las decenas del rumbo, con cero a la izquierda", () => {
@@ -94,4 +100,47 @@ describe("todos los escenarios pintan números posibles", () => {
       }
     });
   }
+});
+
+/*
+ * **La pintura de la toma, por su tabla** (Anexo 14, 5.2.6.3 y 5.2.6.4). Iban
+ * los pares a 150, 450 y 600 m y el punto de visada a 300 en todas las pistas;
+ * ahora salen de la misma cuenta que la zona de toma, y lo que se mira aquí es
+ * lo que queda pintado: cuántas barras, dónde empiezan y que ninguna caiga a
+ * cincuenta metros o menos del punto de visada.
+ */
+describe("la pintura de la zona de toma", () => {
+  /** Dónde empiezan las barras de una clase, m de la cabecera en +Z. */
+  function empiezan(largo: number, deLargo: number): number[] {
+    const grupo = createRunwayMarkings({
+      runway: { length: largo, width: 45, heading: 0 },
+      magneticVariation: 0,
+    } as unknown as Scenario);
+    const borde = largo / 2;
+    const d = grupo.children
+      .filter((m): m is Mesh => m instanceof Mesh)
+      .filter((m) => {
+        const g = m.geometry as PlaneGeometry;
+        return Math.abs(g.parameters.height - deLargo) < 1e-6 && m.position.z > 0;
+      })
+      .map((m) => Math.round((borde - m.position.z - deLargo / 2) * 10) / 10);
+    return [...new Set(d)].sort((a, b) => a - b);
+  }
+
+  it("cada tramo de la tabla, con sus pares y su punto de visada", () => {
+    for (const [largo, visada, pares] of [
+      [700, 150, []],
+      [1000, 250, [150]],
+      [1300, 300, [150, 450]],
+      [2000, 300, [150, 450, 600]],
+      [3000, 400, [150, 300, 600, 750, 900]],
+    ] as const) {
+      expect(empiezan(largo, LARGO_DEL_PUNTO_DE_VISADA), `${largo} m`).toEqual([visada]);
+      expect(empiezan(largo, LARGO_DE_LA_BARRA), `${largo} m`).toEqual(pares);
+      for (const d of pares) expect(Math.abs(d - visada)).toBeGreaterThan(50);
+      // Y la zona de toma acaba donde acaba esta pintura.
+      const ultima = Math.max(visada + LARGO_DEL_PUNTO_DE_VISADA, ...pares.map((d) => d + LARGO_DE_LA_BARRA));
+      expect(finDeLaZonaDeToma(largo)).toBe(ultima);
+    }
+  });
 });

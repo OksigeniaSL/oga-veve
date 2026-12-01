@@ -72,23 +72,30 @@ const abiertas = (m) => m.r.filter((x) => Math.abs(x.eje) > 9).length;
 describe("la zona de toma del banco es la del juego", () => {
   it("la lee del juego y no tiene otra", () => {
     expect(banco).toContain('server.ssrLoadModule("/src/flight/toma-larga.ts")');
-    expect(banco).toContain("const hasta = finDeLaZonaDeToma(lda);");
+    expect(banco).toContain("const hasta = finDeLaZonaDeToma(lda, vuelo.pistaEntreUmbrales || lda);");
     expect(banco).not.toContain("Math.min(600, lda / 3)");
     // Y la página, la misma: la del punto de toma y la de irse al aire.
     expect(banco).toContain('await import("/src/flight/toma-larga.ts")');
   });
 
-  it("y en La Palma acaba en 500 m, donde el JAZ 110 tocó a 560", () => {
-    expect(finDeLaZonaDeToma(2116)).toBe(500);
-    expect(560 > finDeLaZonaDeToma(2116)).toBe(true);
-    expect(560 <= Math.min(600, 2116 / 3)).toBe(true);
+  /*
+   * H108: el JAZ 110 tocó a 560 m en La Palma, el juego lo dio por largo —su
+   * zona, la visada y doscientos, acababa en 500— y el banco por bueno, con
+   * su tercio sin pasar de 600. Desde H130 la zona acaba donde acaba su
+   * pintura, la última barra del par de 600 m: esa toma cae dentro, para el
+   * juego y para el banco, que es lo que se sigue mirando aquí.
+   */
+  it("y en La Palma acaba con su pintura, a 622,5 m: los 560 del JAZ 110, dentro para los dos", () => {
+    expect(finDeLaZonaDeToma(2116)).toBe(622.5);
+    expect(finDeLaZonaDeToma(2058)).toBe(622.5);
+    expect(560 > finDeLaZonaDeToma(2116)).toBe(false);
   });
 });
 
 describe("el banco se va al aire por toma larga cuando el juego lo propondría", () => {
   it("con la misma regla que `TomaLarga`, volando", () => {
     for (const ruedas of [0.5, 5, 14.9, 15.1, 40])
-      for (const pasado of [300, 499, 501, 560, 900])
+      for (const pasado of [300, 499, 501, 560, 622, 623, 900])
         for (const queda of [300, 401, 1500]) {
           const juego = new TomaLarga().paso({
             enFinal: true,
@@ -117,7 +124,8 @@ describe("el banco se va al aire por toma larga cuando el juego lo propondría",
 describe("el punto de toma de un reactor, dentro de la zona del juego", () => {
   const enLaPalma = { pide: -1.2, ruedas: 2, pasado: 300, porElSuelo: 73, caida: 4, altura: 13 };
 
-  it("en La Palma, ciento cincuenta metros antes de acabar la zona: 350 m", () => {
+  // Con una zona que acaba en 500 m, la de La Palma hasta H130: el punto, ciento cincuenta antes.
+  it("ciento cincuenta metros antes de acabar la zona: con 500, a 350 m", () => {
     // A 300 m quedan cincuenta hasta el punto, menos de un segundo: pide bajar.
     expect(pideAlPuntoDeToma({ ...enLaPalma, zona: 500 })).toBeLessThan(-1.2);
     // Sin la zona, el punto de antes, a 457 m: el perfil manda todavía.
