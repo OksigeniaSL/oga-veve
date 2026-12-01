@@ -845,6 +845,19 @@ const SALEN: readonly (readonly number[])[] = [
  */
 const SALEN_EN_EL_HIERRO: readonly (readonly number[])[] = [...SALEN, [560, 530]];
 
+/**
+ * **Y en El Hierro, con las semillas 1 a 4** (H135). Con la semilla 3, la de
+ * hasta ahora, el que salía rodaba hacia tu salida cuando el tercero ya había
+ * girado a su base sin permiso todavía: no era el caso, era dejarle rodar
+ * sin mirar a quien iba a aterrizar delante. Con eso arreglado, el de verdad
+ * —el que sale ya rueda cuando el tercero gira a su base— sale en la 4: por
+ * la 152 con el JAZ 20, EC-IJP rueda a los 305 s y EC-GQO gira a su base a
+ * los 308. Buscado con el arreglo en las mesas de H125 a H134 (las cinco
+ * parejas de aquí con las semillas 1 a 21, y 29 parejas con las 1 a 3), es la
+ * única tirada con un tercero que aterriza delante.
+ */
+const SEMILLAS_EN_EL_HIERRO: readonly number[] = [1, 2, 3, 4];
+
 /** Lo que falla de una medida, o nada. */
 function loQueFalla(m: Medida): string[] {
   const mal: string[] = [];
@@ -883,7 +896,7 @@ describe("con torre: te retrasa o te manda al aire, y el que sale sale", () => {
       for (const esc of cabeceras(SCENARIOS.find((e) => e.id === id)!))
         for (const avion of [AIRCRAFT[0]!, elMasGrande(esc)])
           for (const salen of id === "el-hierro" ? SALEN_EN_EL_HIERRO : SALEN)
-            for (const semilla of [1, 2, 3]) {
+            for (const semilla of id === "el-hierro" ? SEMILLAS_EN_EL_HIERRO : [1, 2, 3]) {
               const m = llegarConDosQueSalen(esc, avion, salen, semilla, true, false, undefined, true, null, null, false);
               const donde = `${id} ${Math.round(esc.runway.heading)}° ${avion.id}, salen ${salen.join("/")} s antes, semilla ${semilla}`;
               for (const f of loQueFalla(m)) mal.push(`${donde}: ${f}`);
@@ -897,6 +910,54 @@ describe("con torre: te retrasa o te manda al aire, y el que sale sale", () => {
       // Y se pidió algo alguna vez: si no, esta prueba no está mirando el caso.
       expect(pedido).toBeGreaterThan(0);
     }, 1_200_000);
+
+  /*
+   * **Y al que va hacia tu salida, «hold position» mientras aterriza el que ya
+   * ha girado a su base** (H135). Dejarle rodar miraba al que tenía el permiso
+   * de aterrizar, no al que iba por su base sin él todavía: por la 332 con los
+   * dos saliendo a los 560 y 530 s, semilla 3, a EC-EJH se le dejaba rodar a
+   * los 326 s con EC-GOW en su base, a los 341 se le daba el aterrizaje a
+   * EC-GOW, y EC-EJH, ya en su doble raya, no se iba antes que tú: la vuelta
+   * por él. Lo mismo por la 152. Una torre le tiene en su puesto («hold
+   * position, landing traffic») hasta que puede irse antes que tú. Y las de
+   * H125, por la 152 con 620/590 y semilla 1 (EC-FCB y EC-ZWI) y por la 332
+   * con 520/490 y semilla 3 (EC-EJH y EC-GOW), que solo tapaban los once
+   * segundos de más de entrar y alinearse.
+   */
+  it("El Hierro: al que va a tu salida se le tiene en su puesto mientras aterriza el que ya ha girado a su base, y a ti no te piden la vuelta por él", () => {
+    const mal: string[] = [];
+    // Por la 332 con el JAZ 90, a EC-EJH le da tiempo a irse antes que tú, y se le deja rodar.
+    const tiradas: [number, number[], number, string, string, boolean][] = [
+      [332, [560, 530], 3, "EC-EJH", "EC-GOW", false],
+      [152, [560, 530], 3, "EC-EJH", "EC-GOW", true],
+      [152, [620, 590], 1, "EC-FCB", "EC-ZWI", true],
+      [332, [520, 490], 3, "EC-EJH", "EC-GOW", false],
+    ];
+    for (const esc of cabeceras(SCENARIOS.find((e) => e.id === "el-hierro")!))
+      for (const [rumbo, salen, semilla, quien, otro, conElGrande] of tiradas) {
+        if (rumbo !== Math.round(esc.runway.heading)) continue;
+        for (const avion of conElGrande ? [AIRCRAFT[0]!, elMasGrande(esc)] : [AIRCRAFT[0]!]) {
+          const m = llegarConDosQueSalen(esc, avion, salen, semilla, true, false, undefined, true, null, null, false);
+          const tirada = `El Hierro ${rumbo}° ${avion.id}, salen ${salen.join("/")} s antes, semilla ${semilla}`;
+          if (m.vueltas || m.alAire || m.frustradas)
+            mal.push(`${tirada}: ${m.vueltas} vueltas, ${m.alAire} al aire, ${m.frustradas} frustradas\n${m.oido.join("\n")}`);
+          if (m.permisoTardio) mal.push(`${tirada}: el permiso por debajo de la decisión`);
+          if (m.tocoSinPermiso) mal.push(`${tirada}: tocaste sin permiso`);
+          for (const f of loQueFalla(m)) mal.push(`${tirada}: ${f}`);
+          // En su puesto antes de que el otro tenga el permiso, y sin rodar hasta que el otro deja la pista.
+          const dicho = (que: string): number => m.oido.findIndex((l) => l.endsWith(que));
+          const retenido = dicho(`${quien}: torre.holdPosition`);
+          const permiso = dicho(`${otro}: torre.clearedLand`);
+          const libre = dicho(`${otro}: otro.pistaLibre`);
+          const rueda = dicho(`${quien}: torre.holdShort`);
+          if (retenido < 0 || permiso < 0 || retenido > permiso)
+            mal.push(`${tirada}: a ${quien} no se le tuvo en su puesto antes de dar el aterrizaje a ${otro}`);
+          if (rueda >= 0 && (libre < 0 || rueda < libre))
+            mal.push(`${tirada}: ${quien} rodó hacia su doble raya antes de que ${otro} dejara la pista`);
+        }
+      }
+    expect(mal).toEqual([]);
+  }, 1_200_000);
 });
 
 describe("y si no das la vuelta", () => {
@@ -908,7 +969,7 @@ describe("y si no das la vuelta", () => {
     for (const vira of [false, true])
       for (const esc of cabeceras(SCENARIOS.find((e) => e.id === "el-hierro")!))
         for (const salen of SALEN_EN_EL_HIERRO)
-          for (const semilla of [1, 2, 3]) {
+          for (const semilla of SEMILLAS_EN_EL_HIERRO) {
             const m = llegarConDosQueSalen(esc, AIRCRAFT[0]!, salen, semilla, true, false, undefined, false, null, null, false, vira);
             const donde = `El Hierro ${Math.round(esc.runway.heading)}°${vira ? " virando el circuito" : ""}, salen ${salen.join("/")} s antes, semilla ${semilla}`;
             for (const f of loQueFalla(m)) mal.push(`${donde}: ${f}`);
@@ -1023,16 +1084,22 @@ describe("y si no das la vuelta", () => {
    * metros por segundo, el doble del paso de calle. Pero toca a lo que trae y
    * frena hasta la boca de su salida: volando, la cuenta le daba cinco segundos
    * de más; ya en la pista, frenando y saliendo despacio, hasta dieciocho de
-   * menos. El caso es el de estas pruebas —por la 332, los dos saliendo a los
-   * 560 y 530 s, semilla 3—: EC-GOW aterriza delante mientras el de tu salida
+   * menos. El caso es el de estas pruebas —por la 152, los dos saliendo a los
+   * 560 y 530 s, semilla 4—: EC-GQO aterriza delante mientras el de tu salida
    * espera en su doble raya. Cada segundo, con él solo en la cuenta, lo que
-   * espera el de tu salida tiene que ser lo que tarda EC-GOW en dejar la pista.
+   * espera el de tu salida tiene que ser lo que tarda EC-GQO en dejar la pista.
    * Con un segundo de holgura: la cuenta va a tramos de cinco metros, y el
    * banco, a pasos de 0,2 s.
+   *
+   * Era por la 332 con la semilla 3, con EC-GOW. Ahí el de tu salida rodaba con
+   * EC-GOW ya en su base, y desde H135 se le tiene en su puesto: la prueba se
+   * quedaba sin una muestra. Lo que mide es la cuenta de lo que tarda en dejar
+   * la pista el que aterriza, y le vale cualquier tirada en que uno aterrice
+   * con el de tu salida esperando.
    */
   it("El Hierro: la espera al que aterriza delante es lo que tarda de verdad en dejar la pista, volando y rodando", () => {
     const esc = cabeceras(SCENARIOS.find((e) => e.id === "el-hierro")!).find(
-      (e) => Math.round(e.runway.heading) === 332,
+      (e) => Math.round(e.runway.heading) === 152,
     )!;
     const muestras: { t: number; quien: string; espera: number; rodando: boolean }[] = [];
     const deja = new Map<string, number>();
@@ -1056,7 +1123,7 @@ describe("y si no das la vuelta", () => {
         if (q.espera > 0)
           muestras.push({ t, quien: el.matricula, espera: q.espera, rodando: el.recorrido >= (el.toca ?? Infinity) });
     };
-    llegarConDosQueSalen(esc, AIRCRAFT[0]!, [560, 530], 3, true, false, undefined, false, null, null, false, false, mira);
+    llegarConDosQueSalen(esc, AIRCRAFT[0]!, [560, 530], 4, true, false, undefined, false, null, null, false, false, mira);
     const mal = muestras.flatMap(({ t, quien, espera }) => {
       const real = (deja.get(quien) ?? Infinity) - t;
       return Math.abs(espera - real) > 1
@@ -1152,7 +1219,7 @@ describe("con AFIS: te lo cuenta, y decide quien vuela", () => {
     for (const esc of hierro)
       for (const avion of [AIRCRAFT[0]!, elMasGrande(esc)])
         for (const salen of SALEN_EN_EL_HIERRO)
-          for (const semilla of [1, 2, 3]) {
+          for (const semilla of SEMILLAS_EN_EL_HIERRO) {
             const m = llegarConDosQueSalen(esc, avion, salen, semilla, true, true, "afis", true, null, null, false);
             const donde = `El Hierro ${Math.round(esc.runway.heading)}° ${avion.id}, salen ${salen.join("/")} s antes, semilla ${semilla}`;
             if (m.vueltas || m.alAire) mal.push(`${donde}: un AFIS no manda`);
