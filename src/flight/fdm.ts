@@ -103,6 +103,7 @@ export const ACELERA_RODANDO = 0.6;
  */
 export const EN_LLEGAR_RODANDO = 4;
 import { type AssistLayers, uniformAssists } from "./assists";
+import { AMORTIGUAMIENTO_SUFICIENTE, amortiguaElMorro } from "./piloto-automatico";
 import { pieDeTecla } from "./palanca-de-teclado";
 import type {
   ControlInputs,
@@ -2119,9 +2120,25 @@ export class CoefficientFlightModel implements FlightModel {
         const authority =
           this.layers.climbHold * qS * a.cmElevator * ac.chord * schedule;
         pitchMoment += authority * (law - s.pitchRate * 0.75);
+        /*
+         * **Y el amortiguador, con lo que no se amortigua solo el morro**, como
+         * el del automático desde H120: lo que le falta hasta
+         * `AMORTIGUAMIENTO_SUFICIENTE`, como par contra el giro del morro. El
+         * de arriba va en timón y con la autoridad del timón, así que con un
+         * morro que pesa el triple amortigua un tercio, y lo que faltaba lo
+         * ponía el avión. Con las inercias de su clase el JAZ 90 se amortigua
+         * 0,71 en su crucero, y soltado en Taguato el automático lo cogía a 0,41
+         * g; con esto, a 0,75. El 787 y el 747 en su crucero, igual o algo más
+         * quietos (ADR 0019, enmienda H142). Del JAZ 60 para abajo su morro llega
+         * de sobra y no cambia nada; el JAZ 90 de la ficha llega o se queda a
+         * unas centésimas.
+         */
+        const leFalta = Math.max(0, AMORTIGUAMIENTO_SUFICIENTE - amortiguaElMorro(ac, density, speed));
+        pitchMoment -= leFalta * ac.inertia.yy * s.pitchRate;
         // Lo que empuja esta mano, contado en timón. Ver `timonAhora`.
         timonDeAhora +=
-          (this.layers.climbHold * schedule * (law - s.pitchRate * 0.75) * qS) /
+          ((this.layers.climbHold * schedule * (law - s.pitchRate * 0.75) * qS) -
+            (leFalta * ac.inertia.yy * s.pitchRate) / (ac.chord * a.cmElevator)) /
           Math.max(1, qSSimetria);
       } else {
         // Con el mando en la mano, no hay compensador que valga.
