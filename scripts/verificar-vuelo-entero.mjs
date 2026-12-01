@@ -85,6 +85,11 @@ import { elEjeDeLaCarrera } from "./el-eje-de-la-carrera.mjs";
 import { LEY_DEL_REACTOR, palancaDeLaFrustrada } from "./la-frustrada.mjs";
 import { aguantaHastaPasarLaZona, alAirePorLarga } from "./al-aire-por-larga.mjs";
 import { muescaPorSuManiobra } from "./flaps-por-su-maniobra.mjs";
+import {
+  LAS_DE_ATERRIZAR_TRAS_EL_UMBRAL,
+  loQuePideElCircuito,
+  recuperaLaVelocidad,
+} from "./el-circuito-de-su-manual.mjs";
 import { laTomaQueSeDejaVolando } from "./la-toma-que-se-deja-volando.mjs";
 
 const ESCENARIO = process.argv[2] ?? "tenerife-norte";
@@ -885,6 +890,17 @@ await page.addScriptTag({
 await page.addScriptTag({
   content: `globalThis.__muescaPorSuManiobra = ${muescaPorSuManiobra.toString()};`,
 });
+/*
+ * **Y el circuito con la velocidad por delante de la altura y el avión
+ * configurado en su sitio, también desde su módulo** (H133), que lo mide
+ * `el-circuito-de-su-manual.test.mjs`.
+ */
+await page.addScriptTag({
+  content:
+    `const LAS_DE_ATERRIZAR_TRAS_EL_UMBRAL = ${LAS_DE_ATERRIZAR_TRAS_EL_UMBRAL};` +
+    `globalThis.__loQuePideElCircuito = ${loQuePideElCircuito.toString()};` +
+    `globalThis.__recuperaLaVelocidad = ${recuperaLaVelocidad.toString()};`,
+});
 
 const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, cruceroPedido, trazarCoche, aTiempoReal, pistaOcupadaPedida, bamboleo, obedienteEnElBanco, filaPedida, rutaPedida, tomaLargaPedida, llegaPedido]) => {
   const o = globalThis.__oga;
@@ -1312,6 +1328,12 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
   const { TIERS: LOS_PELDANOS, TAGUATO } = await import("/src/flight/tiers.ts");
   /** La senda que vuela el automático: altitud, su ritmo y desde cuándo. */
   let senda = null;
+  /**
+   * **El gas que llega al avión**, no el que pide el banco (H133): con la
+   * senda en `FLCH SPD` el automático vuela con el gas quieto de cuando se
+   * enganchó, y la traza decía «gas 1.0» con el JAZ 90 al ralentí.
+   */
+  let gasQueLlega = 0;
   let memoriaDeSenda = null;
   let relojDeSenda = null;
   /**
@@ -1419,7 +1441,9 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
       senda.velocidad !== null &&
       senda.velocidad !== undefined &&
       pedida - s.position.y > Math.max(15, 2.5 * s.velocity.y);
-    if (!conLaVelocidad) gasDeLaSubida = null;
+    // Y recuperando la velocidad, con el gas del banco, a fondo (H133): ver `recuperaLaVelocidad`.
+    const gasQuieto = conLaVelocidad && !senda.aFondo;
+    if (!gasQuieto) gasDeLaSubida = null;
     else if (gasDeLaSubida === null) gasDeLaSubida = mandos.throttle;
     const r = mandosPara(
       {
@@ -1429,7 +1453,7 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
         altitud: s.position.y,
         vertical: s.velocity.y,
         velocidad: (o.velocidadDeCabina?.() ?? 0) / 1.94384,
-        gas: conLaVelocidad ? gasDeLaSubida : mandos.throttle,
+        gas: gasQuieto ? gasDeLaSubida : mandos.throttle,
         verdadera: s.airspeed,
         ritmoDeCabeceo: s.pitchRate,
         /*
@@ -1450,21 +1474,25 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
         // `porElViraje`.
         anguloSinSustentacion: o.anguloSinSustentacion?.(),
       },
-      conLaVelocidad
-        ? {
-            rumbo: null,
-            altitud: pedida,
-            ritmo: 0,
-            velocidad: senda.velocidad,
-            modo: "FLCH SPD",
-            gases: null,
-          }
-        : {
-            rumbo: null,
-            altitud: pedida,
-            ritmo: senda.ritmo,
-            velocidad: null,
-          },
+      {
+        ...(conLaVelocidad
+          ? {
+              rumbo: null,
+              altitud: pedida,
+              ritmo: 0,
+              velocidad: senda.velocidad,
+              modo: "FLCH SPD",
+              gases: null,
+            }
+          : {
+              rumbo: null,
+              altitud: pedida,
+              ritmo: senda.ritmo,
+              velocidad: null,
+            }),
+        // La de maniobra de lo que lleva, en el circuito (H133): ver `senda.minima`.
+        ...(senda.minima > 0 ? { minima: senda.minima } : {}),
+      },
       dt,
       memoriaDeSenda,
     );
@@ -1477,7 +1505,7 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
      */
     picadoEnLaSenda = o.palancaDelSuelo?.() ?? 0;
     mandos.elevator = Math.max(-1, Math.min(1, r.elevator + picadoEnLaSenda));
-    if (conLaVelocidad) mandos.throttle = gasDeLaSubida;
+    if (gasQuieto) mandos.throttle = gasDeLaSubida;
   };
   /*
    * **La recogida, fotograma a fotograma**, en el mismo gancho que el
@@ -2277,6 +2305,8 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
     if (obedienteEnElBanco) obedecer(mandos, gasDelJuego);
     volarLaSenda(mandos);
     recoger(mandos);
+    // El gas que llega al avión, para la traza (H133): ver `gasQueLlega`.
+    gasQueLlega = mandos.throttle;
     /*
      * **Y con la senda o la recogida, las manos en los mandos.** Las ayudas
      * del peldaño que imitan a un piloto —el compensador que sostiene la
@@ -2629,9 +2659,10 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
    * Así que el piloto hace lo que hace cualquiera en un circuito:
    *
    * - **Subiendo**: tren dentro en cuanto sube de verdad.
-   * - **Viento en cola** (esquina 2 en adelante): frena, y el tren sale en
-   *   cuanto la velocidad baja de su `vleKt`.
-   * - **Base** (esquina 3 en adelante): flaps, en cuanto baja de su `vfeKt`.
+   * - **Viento en cola**: frena, y por el través del umbral salen el tren
+   *   —en cuanto la velocidad baja de su `vleKt`— y la segunda muesca; veinte
+   *   segundos después, las de aterrizar (H133, `loQuePideElCircuito`).
+   * - **Base**: las de aterrizar, si no estaban, en cuanto baja de su `vfeKt`.
    * - **Final**: ya configurado. Se frena **antes** de bajar, no bajando.
    *
    * Los límites salen de la ficha de cada avión, así que el mismo piloto vale
@@ -2650,8 +2681,22 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
   const configurar = (s, c, tramo, enFinal = false) => {
     if (s.onGround) return;
     const kt = s.airspeed * 1.94384;
+    /*
+     * **Y el tren y los flaps donde los pide el circuito** (H133): ver
+     * `loQuePideElCircuito` en `el-circuito-de-su-manual.mjs`. El tren salía
+     * en cuanto se apuntaba a la esquina de allá, en el viento cruzado, y el
+     * de verdad sale por el través del umbral, con la segunda muesca.
+     */
+    if (tramo === 3 && alUmbral(s) >= 0) pasadoElUmbralDesde ??= o.reloj();
+    else if (tramo < 3) pasadoElUmbralDesde = null;
+    const aqui = globalThis.__loQuePideElCircuito({
+      tramo,
+      pasadoElUmbral: pasadoElUmbralDesde !== null,
+      desdeElUmbral: pasadoElUmbralDesde === null ? 0 : o.reloj() - pasadoElUmbralDesde,
+      enFinal,
+    });
     if (suyas.trenRetractil) {
-      if (tramo >= 2 && kt < (suyas.vleKt ?? 999)) o.pedirTren?.(true);
+      if (aqui.tren && kt < (suyas.vleKt ?? 999)) o.pedirTren?.(true);
       else if (tramo < 2 && s.verticalSpeed > 1 && s.heightAboveGround > 30)
         o.pedirTren?.(false);
     }
@@ -2708,7 +2753,7 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
      * palanca. Ver `muescasDeLaPalanca` en `flight/flaps.ts`.
      */
     const conLaSegunda =
-      !SENCILLO && (suyas.vfePorMuesca?.length ?? 0) >= 3 && kt < segunda;
+      !SENCILLO && (suyas.vfePorMuesca?.length ?? 0) >= 3 && kt < segunda && aqui.tope >= 2;
     /*
      * **Y subiendo, los de despegue hasta la altura y la velocidad de
      * recogerlos**, no fuera en cuanto se deja el suelo. Ver `SUBIDA_LIMPIA`.
@@ -2760,18 +2805,33 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
       }
     }
     flapsDeLaFrustrada = null;
-    o.pedirFlaps?.(
-      (enFinal || tramo >= 4) && kt < (suyas.vfeKt ?? 999)
+    const pedidos =
+      aqui.tope >= 3 && kt < (suyas.vfeKt ?? 999)
         ? 1
         : tramo >= 3 && conLaSegunda
           ? 2 / 3
           : tramo >= 3 && kt < primera
             ? 1 / 3
             : tramo < 3 && !enFinal
-              ? flapsPorSuManiobra(kt)
-              : 0,
+              ? Math.min(MUESCAS_DE_LA_PALANCA[aqui.tope] ?? 1, flapsPorSuManiobra(kt))
+              : 0;
+    /*
+     * **Y nunca se recoge una muesca por debajo de la de maniobra de la que
+     * queda** (H133). La segunda del viento en cola se pedía a cualquier
+     * velocidad, y tras irse al aire el JAZ 90 llegó a él con todo fuera a
+     * 101 nudos: la recogió a 0,67, cuya pérdida es 105, virando a treinta
+     * grados. Recoger es solo a la de maniobra de lo que queda —«Retract
+     * flaps if > Fbug SPD» (Regli, p. 2-19)—; más despacio, se queda lo que
+     * hay. En Guyrami el ala no pierde.
+     */
+    const lleva = o.palancaDeFlaps?.() ?? 0;
+    const indicadaAhora = (o.velocidadDeCabina?.() ?? kt) / 1.94384;
+    o.pedirFlaps?.(
+      !SENCILLO && pedidos < lleva - 0.01 && indicadaAhora < deManiobraCon(pedidos) ? lleva : pedidos,
     );
   };
+  /** Desde cuándo se ha pasado el umbral por el través en el viento en cola, s de juego, o `null`. Ver `loQuePideElCircuito`. */
+  let pasadoElUmbralDesde = null;
   /**
    * **Y hasta el viento en cola, los flaps que pide la velocidad**, no el ala
    * limpia a cualquiera (H132): ver `muescaPorSuManiobra` en
@@ -5713,6 +5773,10 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
   };
   /** A qué vértice del circuito se va ahora. Ver la etapa «subir». */
   let aDonde = 1;
+  /** Si se está recuperando la velocidad de maniobra en el circuito. Ver `recuperaLaVelocidad`. */
+  let recuperando = false;
+  /** Si ya se viró al circuito por encima de `SEGURO_PARA_GIRAR`: desde ahí no se vuelve al rumbo de salida. */
+  let yaEnElCircuito = false;
   let tocaDichas = 0;
   const cuandoDijoToca = [];
   let queLaTapo = "";
@@ -7545,7 +7609,9 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
            */
           ` · alabeo ${(((o.actitud?.().alabeo ?? 0) * 180) / Math.PI).toFixed(0)}° α ${(((s.alpha ?? 0) * 180) / Math.PI).toFixed(1)}/${(((s.stallWarningAlpha ?? 0) * 180) / Math.PI).toFixed(1)}°` +
           ` ias ${(o.velocidadDeCabina?.() ?? 0).toFixed(0)}kt pide ${(velocidadDelTramo(aDonde, s) * 1.94384).toFixed(0)}kt a ${ultimoAltoQueToca === null ? "—" : ultimoAltoQueToca.toFixed(0)}m` +
-          ` elev ${c.elevator.toFixed(2)} flaps ${(o.controles?.().flaps ?? 0).toFixed(2)}/${(o.palancaDeFlaps?.() ?? 0).toFixed(2)} rumbo ${((s.heading * 180) / Math.PI).toFixed(0)}°`
+          ` elev ${c.elevator.toFixed(2)} flaps ${(o.controles?.().flaps ?? 0).toFixed(2)}/${(o.palancaDeFlaps?.() ?? 0).toFixed(2)} rumbo ${((s.heading * 180) / Math.PI).toFixed(0)}°` +
+          // Y el gas que de verdad llega, el tren y si recupera la velocidad (H133).
+          ` · gas que llega ${gasQueLlega.toFixed(2)} tren ${(o.controles?.().tren ?? 0).toFixed(1)}${recuperando ? " · RECUPERA" : ""}`
       );
       linea.push(renglon);
       // Y el circuito de después de irse al aire por la toma, aunque el vuelo acabe bien: ver `trazaTrasIrse`.
@@ -8782,6 +8848,25 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
           );
       configurar(s, c, aDonde);
       /*
+       * **Y por debajo de la de maniobra de lo que lleva, la velocidad antes
+       * que la altura** (H133): gas a fondo hasta recuperarla, y el morro sin
+       * cambiar velocidad por altura. Ver `recuperaLaVelocidad` en
+       * `el-circuito-de-su-manual.mjs`. Desde el viento cruzado, que la
+       * subida y la frustrada llevan su propia ley hasta la altura de
+       * aceleración; y en Guyrami no, que allí el ala no pierde.
+       */
+      const maniobraAhora =
+        SENCILLO || aDonde < 2 || (frustrada && s.heightAboveGround < ASENTAR_LA_SUBIDA)
+          ? 0
+          : deManiobraCon(o.palancaDeFlaps?.() ?? 0);
+      recuperando = globalThis.__recuperaLaVelocidad({
+        indicada: (o.velocidadDeCabina?.() ?? s.airspeed * 1.94384) / 1.94384,
+        maniobra: maniobraAhora,
+        holgura: HOLGURA_AL_SACARLOS,
+        recuperando,
+      });
+      if (recuperando) c.throttle = 1;
+      /*
        * Del viento en cola en adelante, la altura planeada: ver
        * `planearLaBajada`. Antes, la de cada vértice.
        */
@@ -8824,6 +8909,21 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
         // ver `CON_EL_AUTOMATICO`.
         CON_EL_AUTOMATICO && aDonde >= 3 && !subiendo,
       );
+      /*
+       * Y al automático, lo mismo (H133): con la altura pedida por encima, su
+       * `FLCH SPD` no baja nunca el morro —«hacia la altura pedida, nunca al
+       * revés»—, y con el gas quieto al ralentí sostenía la altura con la
+       * velocidad hasta el avisador. Con la mínima del juego (`Objetivos.minima`
+       * en `piloto-automatico.ts`) baja el morro antes de pasar de la de
+       * maniobra menos la holgura, y recuperando, hasta ella entera, con el gas
+       * del banco y no el quieto. A mano, el morro no tira mientras recupera,
+       * salvo cerca del suelo —por debajo de la altura de aceleración—, donde
+       * su ley de actitud con el ángulo acotado es la de apartarse del terreno.
+       */
+      if (senda && maniobraAhora > 0) {
+        senda.minima = recuperando ? maniobraAhora : maniobraAhora - HOLGURA_AL_SACARLOS;
+        senda.aFondo = recuperando;
+      } else if (recuperando && s.heightAboveGround >= ASENTAR_LA_SUBIDA) c.elevator = Math.min(c.elevator, 0);
 
       /*
        * **Y no se gira hasta estar alto.** El primer tramo es recto por el eje
@@ -8832,9 +8932,22 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
        * el suelo al oeste está a la cota de la pista. Se baja de 62 a 14
        * metros en cuatro segundos.
        */
-      if (!meta || alto(s) < SEGURO_PARA_GIRAR) {
+      /*
+       * **Pero solo hasta haber virado al circuito** (H133). Una vez dentro,
+       * el rumbo de salida es el de la pista, a la espalda en el viento en
+       * cola: tras irse al aire por toma larga en Los Rodeos, el JAZ 90 que se
+       * hundió por debajo de los ciento cincuenta metros en el viento en cola
+       * viró ciento ochenta grados hacia él, de 291° a 110°, a 25–32° de
+       * alabeo, entre 99 y −69 m sobre la pista y con el ala en el avisador.
+       * Lo que el umbral quería evitar —virar bajo— es lo que provocaba. Quien
+       * se queda bajo en el circuito sube siguiendo el circuito; no da media
+       * vuelta. Lo que lo deja bajo se arregla arriba: ver `recuperaLaVelocidad`.
+       */
+      if (aDonde <= 1) yaEnElCircuito = false;
+      if (!meta || (!yaEnElCircuito && alto(s) < SEGURO_PARA_GIRAR)) {
         c.aileron = alRumbo(s, rumboDeSalida);
       } else {
+        if (aDonde >= 2) yaEnElCircuito = true;
         c.aileron = alPunto(s, meta.x, meta.z);
       }
 

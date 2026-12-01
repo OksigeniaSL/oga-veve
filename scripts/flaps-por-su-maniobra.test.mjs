@@ -93,7 +93,8 @@ describe("los flaps hasta el viento en cola, por su maniobra", () => {
   it("y el piloto del vuelo entero la usa hasta el viento en cola", () => {
     const banco = readFileSync(new URL("./verificar-vuelo-entero.mjs", import.meta.url), "utf8");
     expect(banco).toContain("globalThis.__muescaPorSuManiobra = ${muescaPorSuManiobra.toString()}");
-    expect(banco).toMatch(/: tramo < 3 && !enFinal\s*\? flapsPorSuManiobra\(kt\)\s*: 0,/);
+    // Con el tope de lo que pide el circuito en ese sitio (H133): ver `el-circuito-de-su-manual.test.mjs`.
+    expect(banco).toMatch(/: tramo < 3 && !enFinal\s*\? Math\.min\(MUESCAS_DE_LA_PALANCA\[aqui\.tope\] \?\? 1, flapsPorSuManiobra\(kt\)\)\s*: 0;/);
     expect(banco).toContain("globalThis.__muescaPorSuManiobra({");
   });
 });
