@@ -5411,3 +5411,276 @@ entonces ni sale él ni entras tú (H41d). Con las mismas mesas de H125:
 
 Las tres vueltas nuevas dejan de pedirse y las cuarenta que no llevaban a nada siguen sin pedirse. Lo de mirar al que ya
 está en la final sin permiso sigue siendo lo mejor, y queda.
+
+## Enmienda H127 (30-11-2026): el margen de la vuelta de espera, con lo que vuela quien llega
+
+### El caso
+
+H125 dejó en «Lo que queda» el margen por avión. La torre te pide una vuelta de espera si el que sale por tu salida no habrá
+dejado la pista a tiempo, y contaba ese «a tiempo» con treinta segundos fijos (`MARGEN_PARA_IRSE`). Lo que esos segundos tienen
+que cubrir es lo que vuelas tú de la decisión al umbral: con otro en la pista la torre no autoriza, y el permiso tiene que
+haber llegado en la decisión (H96). Sesenta metros sobre la senda de tres grados son 1.145 m: 34,7 s a los 33 m/s del JAZ 20 y
+18,9 s a los 60,5 del JAZ 90. Con treinta para todos, al reactor le sobraban once y al JAZ 20 le podían faltar cinco. Una
+torre de verdad separa por lo que tarda quien llega, no por un número.
+
+Todo lo de esta enmienda es con el código de main con la tanda 38 publicada (994f6d61). **No entró sola**: lo que salía a
+peor en las 29 parejas (abajo) era la espera al que aterriza delante, y entra encima de H128, que la cuenta como es. Del
+código del tráfico, 994f6d61 y la tanda 39 (5a441631) son lo mismo —las mesas de El Hierro salen tirada a tirada iguales—, así
+que las cifras de aquí son las de H127 sola sobre lo publicado; las de las dos juntas, en H128.
+
+### Lo medido
+
+Las mesas de H125 con lo publicado, la de El Hierro sin dar la vuelta (420 tiradas), que es la que dice qué habría pasado sin
+ella. Para cada vuelta pedida, cuántos segundos antes de tu umbral deja la pista de verdad el de tu salida; la vuelta hace
+falta si son menos de lo que vuelas de la decisión al umbral.
+
+| avión (de la decisión al umbral) | vueltas pedidas | el de tu salida deja la pista antes de tu umbral | permiso tardío sin darla |
+|---|---|---|---|
+| JAZ 20 (34,7 s) | 11 | de 15,0 a 29,8 s | las 11 |
+| JAZ 90 (18,9 s), 152 con 360/330, semillas 10, 13, 16 y 19 | 4 | de 23,4 a 29,8 s | ninguna |
+| JAZ 90 (18,9 s), 152 con 560/530, semillas 3 y 5 | 2 | 17,8 y 18,0 s | las 2 |
+
+Las cuatro vueltas sin nada que quedaban tras H125 son esas cuatro del JAZ 90: por encima de sus 18,9 s y por debajo de los
+30. Y las dos que sí le hacen falta, por debajo de 18,9, aunque solo por un segundo. Lo contado sin el margen frente a lo real,
+en esas vueltas, sobra de 0,7 a 8,2 s: con el margen de cada uno, las cuatro del JAZ 90 no se piden (289,7 a 296,0 contados
+con 299,8 para tu toma) y las seis del JAZ 20 con 360/330 sí.
+
+Con el JAZ 20, en estas mesas los treinta segundos bastaban: ninguna tirada con el de tu salida yéndose entre 30 y 34,7 s antes
+de tu umbral. **La tirada de la semilla 19** (332, 600/560, JAZ 20, permiso tardío sin vuelta pedida, la que H125 apuntó como
+posible) **no es eso**: las dos salidas se van a los 306,8 y 442,6 s y tocas a los 629,8. Lo que tapa tu permiso es una
+llegada: EC-RGD canta final a los 479 s, se le da el aterrizaje a los 484 y canta «pista libre» a los 596, a 33 s de tu
+umbral, 1,7 s después de tu decisión. Es la separación entre dos que aterrizan, la de la fila de llegadas, y la cuenta de la
+vuelta no la mira. Lo mismo en las 29 parejas con 332, 460/430, semilla 3.
+
+### Lo puesto
+
+En `world/trafico.ts`:
+
+- **`deLaDecisionAlUmbral(velocidad, senda)`**: lo que vuela quien llega de la altura de decisión (`ALTURA_DE_DECISION`) al
+  umbral, por la senda de la pista (`sendaDe`).
+- **`QuienJuega.aproxima`**: a lo que cruzará el umbral quien juega, su Vref de ahora. Lo pone `tuLlegada` en `game.ts` con
+  `vrefDeAhora()`. No vale `velocidad`, que es la de ahora: en el viento en cola un reactor va mucho más deprisa que en la
+  final, y el margen saldría corto. Sin `aproxima`, `velocidad`.
+- **`margenDeTuVuelta`**: el margen de la cuenta de la vuelta, `deLaDecisionAlUmbral` con lo de arriba. Lo usa
+  `loQueTardaEnIrse` en vez de `MARGEN_PARA_IRSE`, y con él las tres que comparan con tu llegada y que tienen que ser una
+  sola cuenta (`leDaTiempo`): `tapanTuSalida` —la vuelta, el aire, retenerle—, `enTuSalida` y `seVaAntesQueTu` —darle la
+  salida a uno de tu salida—.
+- **`hastaIrseDesdeLaRaya`** toma el margen como argumento, con `MARGEN_PARA_IRSE` por defecto.
+
+Lo que no cambia: la cuenta de dejar rodar (`tiempoParaIrse`) sigue con los treinta segundos y con entrar y alinearse por
+arriba, como dejó H125: se decide antes, y contar de más ahí no le cuesta nada a nadie. Y `suTurnoDeSalir`, el turno que se
+cede a una salida con quien juega sin radio (H102), también, que Encarnación y La Palma sin radio no entran aquí.
+
+**El tráfico que llega ya se cuenta con su tipo.** Lo que se le deja a uno del tráfico detrás de una salida es `hastaQueSale`:
+que el que sale esté en el aire `MARGEN_AL_SALIR` antes de que él llegue a su decisión, con `trasDecidir`, lo que vuela él de
+su decisión a la toma a su velocidad, y que haya pasado el final antes de que cruce el umbral. No tenía un número fijo que
+cambiar. El único que le llega es el de `suTurnoDeSalir` (arriba).
+
+### La mesa, antes y después
+
+Las mesas de H125, con lo publicado (antes) y con esto (después), con el mismo montaje (`mide.ts` sobre `llegarConDosQueSalen`).
+«Hace falta» es lo de siempre: sin dar la vuelta, o te vas al aire, o se retiene al de tu salida, o el permiso te llega por
+debajo de la decisión.
+
+| sin dar la vuelta (420) | vueltas pedidas | hacen falta | sin nada | idas al aire | retenidos | permisos tardíos | tardío sin vuelta | fallos · sin permiso · contradicciones |
+|---|---|---|---|---|---|---|---|---|
+| 152, JAZ 20 | 9 → 10 | 9 | 0 → 1 | 0 | 0 | 9 | 0 | 0 · 0 · 0 |
+| 152, JAZ 90 | 6 → 2 | 2 | 4 → 0 | 0 | 0 | 2 | 0 | 0 · 0 · 0 |
+| 332, JAZ 20 | 2 | 2 | 0 | 0 | 0 | 3 | 1 | 0 · 0 · 0 |
+| 332, JAZ 90 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 · 0 · 0 |
+| **las 420** | **17 → 14** | **13 → 13** | **4 → 1** | 0 | 0 | **14 → 14** | 1 → 1 | 0 · 0 · 0 |
+
+Tirada a tirada cambian cinco. Las cuatro del JAZ 90 por la 152 con 360/330 (semillas 10, 13, 16 y 19) dejan de pedir la vuelta,
+y en ninguna pasa nada sin ella. **Y una nueva, la que sale a peor**: el JAZ 20 por la 152 con 360/330, semilla 20. El de tu
+salida deja la pista 35,2 s antes de tu umbral, medio segundo antes de que llegues a la decisión; la torre cuenta 178 + 122 = 300 s con 299,8
+para tu toma, y la pide. Sin darla, el permiso llega a 60,9 m, 0,9 m por encima de la decisión. Lo que la torre cuenta sin el
+margen, 265,3 s, sobra 0,8 sobre lo real (264,6): es lo que le quedó a la cuenta de H125 —el vuelo hasta pasar el final, +1,0;
+entrar, +0,5; la carrera, −0,7—. Con un margen exacto, el que cae a menos de ese 0,8 por encima de su decisión recibe una vuelta
+que en el banco no hacía falta. Es el lado seguro: en el juego, a diferencia del banco, el permiso todavía tiene que sonar.
+
+| mesa | antes → después |
+|---|---|
+| El Hierro con torre (420) | vueltas 17 → 14; las mismas cinco tiradas, y nada más. Las cuatro del JAZ 90 tocan a los 390 s en vez de a los 500; la del JAZ 20, a los 500 en vez de a los 390. Ni idas al aire, ni retenidos, ni permisos tardíos, ni fallos que no estuvieran. |
+| El Hierro con AFIS (420) | avisos 29 → 26, propuestas de irte 29 → 25, idas al aire 29 → 25. Las cuatro del JAZ 90 ya no reciben aviso ni propuesta y tocan a los 390 en vez de a los 540; el JAZ 20 con la semilla 20 recibe un aviso más, sin propuesta. |
+| Las 29 parejas con torre (348) | vueltas 9 → 12, **3 a peor**, las tres del JAZ 20 (abajo). |
+| corre-todo con `CON_SALIDA=1 DA_VUELTA=1` (3.660 vuelos: los 2.820 con radio de H104b y los 840 de frustrar y de salida directa) | **Entera**, que H125 no acabó. Salen iguales 3.611. De los 49 que cambian, 44 solo en lo que apunta la cuenta (el `leHace` de quien tapa tu salida, que lleva el margen dentro); en cuatro de La Palma con el JAZ 20 la vuelta se pide 4,5 s antes, con lo mismo después; y uno de Estigarribia, el JAZ 20 por la 178 con la semilla 7, en que uno de tu salida que en lo publicado salía antes que tú se queda en su doble raya hasta que aterrizas: con 34,7 s de margen ya no le da tiempo. Tocas igual, a los 952 s, con el permiso a la misma hora, y su salida queda para después. Las cifras de cada campo —frustradas, tomas, roja, esperas, encuentros a menos de 300 m, pista ocupada al tocar, vueltas e idas al aire pedidas a ti, tomas sin permiso— no cambian en ninguno; solo las salidas de Estigarribia, 604 → 603. |
+
+**Las tres de las 29 parejas que salen a peor**, todas del JAZ 20 y todas con uno del tráfico aterrizando delante mientras el de
+tu salida espera en su doble raya: por la 152 con 580/550 y semilla 3 (EC-EJH) y con 660/630 y semilla 1 (EC-FCB), y por la 332
+con 680/650 y semilla 1 (EC-FCB). La torre pide la vuelta con 178 + 95 = 273 s contados y 269 o 272 para tu toma, o 148 + 119 =
+267 con 266. Sin darla —corridas aparte, con lo mismo—, el permiso te llega a 66,1, 72,3 y 67,8 m: de 3,5 a 7,1 s antes de tu
+decisión. No hacía falta, y tocas 110 s más tarde. Lo que sobra aquí no es el margen: es **la espera al que aterriza**, 95
+contados y 88 reales, o 119 y 114. `pistaLibreEn` cuenta al que aterriza con permiso hasta su salida a `SALE_DE_LA_PISTA_A`, una
+cuenta por arriba a propósito —«con ella la torre ve el conflicto antes»—, de 5 a 7 s de más en El Hierro. Con treinta segundos
+de margen al JAZ 20 le faltaban 4,7, y esos se comían por casualidad lo que sobra de la espera; con lo suyo, ya no. Ni idas al
+aire, ni retenidos, ni permisos tardíos, ni fallos que no estuvieran; en el resto de las 345 tiradas, nada cambia.
+
+### Las pruebas
+
+En `salida-tapada.test.ts`:
+
+- **Nueva**, «el margen es lo que vuela quien llega de la decisión al umbral, a su Vref y por su senda»: 34,7 s con el JAZ 20,
+  18,9 con el JAZ 90, menos con una senda más empinada. Sin el cambio no hay función que mirar.
+- **Nueva**, «El Hierro, con los dos aviones: la vuelta se cuenta con lo que vuela cada uno de la decisión al umbral». Las 52
+  tiradas de la prueba de H125 con el JAZ 20 y con el más grande que cabe, el JAZ 90, sin dar la vuelta: ninguna vuelta sin
+  nada, ninguna tirada a la que le hiciera falta y no se pidiera, y alguna en que la misma salida le pide la vuelta al JAZ 20
+  y no al JAZ 90. **Vista fallar sin el cambio** en la mesa de lo publicado, que son esas mismas tiradas con el mismo montaje:
+  las cuatro vueltas sin nada del JAZ 90. Con él: la de la semilla 20 del JAZ 20, que es por los pelos (abajo), seis que le
+  hacen falta al JAZ 20, y en las seis el JAZ 90 no la necesita ni se le pide.
+- **El permiso por los pelos** (`Medida.permisoJusto`): con la pista ya libre, por encima de la decisión pero a menos de un
+  segundo de vuelo de ella. La cuenta de la torre va al segundo (arriba), y una vuelta pedida para no llegar así no es una
+  vuelta de más. Lo miran esta prueba y la de H125 («con más semillas»), que sin ello vería como de más la de la semilla 20.
+  No tapa nada de lo de antes: las vueltas sin nada del JAZ 90 dejaban el permiso a 74 m o más, y el listón es de 61,7 m con
+  el JAZ 20 y de 63,2 con el JAZ 90.
+- **Las tres de El Hierro de antes siguen viendo su caso**, sin tocarlas: el de El Hierro con torre, sin dar la vuelta y con el AFIS es el de
+  los dos saliendo a los 560 y 530 s, que no cambia con el JAZ 20 y que con el JAZ 90 sigue pidiéndose (por la 152, semillas 3
+  y 5: el de tu salida deja la pista a 17,8 y 18,0 s de tu umbral, por debajo de sus 18,9).
+- **El vitest entero**, una vez y con esto: en `--pool=threads` con dos hilos y 2 GB, **626 ficheros y 12.432 pruebas en verde**
+  (las 12.430 de H125 y las dos nuevas), 32 saltadas y una pendiente; ninguna roja (1.837 s).
+- **Navegador**: `node scripts/verificar-vuelo-entero.mjs el-hierro taguato 1 jaz-90` en el puerto 5693, con 4 GB y con esto:
+  **64 de 64 comprobaciones y 4 sin medir** (la ventanilla en la final, que el plan acaba más allá; ninguna historia contada;
+  nadie en la pista al llegar a la raya; nadie que te parara al arrancar). La frustrada de ese vuelo es la de la toma larga del
+  guion, no una orden: órdenes de irse al aire, ninguna. Y la torre no pidió ninguna vuelta: el caso de la mesa no se dio.
+
+### Lo que queda
+
+- **La espera al que aterriza delante, contada como es.** Hecha en H128, y H127 entra encima: las tres de las 29 parejas que
+  salían a peor dejan de pedir la vuelta.
+- **Lo que le queda a la cuenta del que sale**, 0,8 s de más (H125: el vuelo hasta pasar el final cuenta a la velocidad de
+  despegue y el avión acelera subiendo, `ACELERA_SUBIENDO`). Es el lado seguro, y es lo que deja la vuelta por los pelos de la
+  semilla 20.
+- **La semilla 19 de la 332 con 600/560** (lo medido, arriba): el permiso tarde por uno del tráfico que aterriza delante y
+  deja la pista 1,7 s después de tu decisión. Es la separación entre llegadas, no esta cuenta, y no se ha tocado.
+- **Lo que tarda en sonar el permiso.** El margen cubre el vuelo de la decisión al umbral; el banco da el permiso en el paso en
+  que la pista queda libre, y en el juego todavía tiene que sonar detrás de lo que esté diciendo la frecuencia
+  (`LO_QUE_TARDA_TU_PERMISO`, hasta diez segundos, que ya cuenta `antesDeTuPermiso` al darle la salida a uno). No se ha
+  medido en el juego cuánto es de verdad en estos casos.
+- **`suTurnoDeSalir`** sigue con sus treinta, encima de `hastaQueSale`, que ya cuenta lo de cada uno. Es lo de quien juega sin
+  radio (H102), que no entraba aquí.
+
+## Enmienda H128 (01-12-2026): la espera al que aterriza delante, contada como es; y encima, el margen de H127
+
+### El caso
+
+H127 cambió el margen de la vuelta de espera, de treinta segundos para todos a lo que vuela quien llega de la decisión al
+umbral, y en las 29 parejas de El Hierro le salieron tres vueltas que no hacían falta, las tres del JAZ 20 y las tres con uno
+del tráfico aterrizando delante mientras el de tu salida esperaba en su doble raya. No era el margen: era **la espera al que
+aterriza**. `pistaLibreEn` le contaba de la toma a dejar la pista a `SALE_DE_LA_PISTA_A`, catorce metros por segundo, «una
+cuenta por arriba». Con treinta segundos de margen, al JAZ 20 le faltaban 4,7, y esos se comían por casualidad lo que sobraba
+de la espera; con lo suyo, ya no. Por eso H127 no se juntó.
+
+Lo que hace de verdad el que aterriza ya lo sabe el juego, porque es lo que lo mueve: toca a lo que trae, frena como su tipo
+hasta la boca de su salida, y de ahí rueda hasta estar fuera del asfalto, con la media vuelta si la da (`velocidadDe`,
+`alAterrizar`). Es lo que hizo H125 con el que sale y remonta: contarlo desde donde va y como se mueve.
+
+Todo lo de esta enmienda es con main con la tanda 39 publicada (5a441631). Del código del tráfico, 5a441631 es lo mismo que
+994f6d61, sobre el que se midió H127: las mesas de El Hierro de lo publicado salen tirada a tirada iguales que las de H125
+(sin dar la vuelta, 420 de 420; las 29 parejas, 348 de 348).
+
+### Lo medido
+
+Una traza en una copia de lo publicado: cada vez que `pistaLibreEn` cuenta a uno que aterriza, una muestra por segundo y por
+avión con lo contado, y del banco, el paso en que ese avión deja la pista. Las mesas de H125 y H127 sin dar la vuelta (420
+tiradas) y las 29 parejas con torre (348). En El Hierro, en estas tiradas, todos los que aterrizan son turbohélices.
+
+| lo contado menos lo real, s | muestras | mín | mediana | máx |
+|---|---|---|---|---|
+| sin dar la vuelta, volando | 2.678 | −0,5 | 7,1 | 7,3 |
+| sin dar la vuelta, ya en la pista | 3.049 | −23,7 | −7,9 | 7,3 |
+| las 29 parejas, volando | 3.172 | 5,1 | 7,1 | 7,3 |
+| las 29 parejas, ya en la pista | 4.664 | −18,1 | −7,4 | 6,1 |
+
+- **Volando**, lo que se vuela hasta tocar se cuenta bien —`metrosAlUmbral` es hasta la toma, a su velocidad—, y lo que no
+  cuadra es la carrera. Por la 152 sobran de 7,1 a 7,3 s siempre; por la 332, 5,1 con la salida que deja la pista a los 1.032
+  m de la toma (73,7 contados y 68,6 reales) y medio segundo de menos con la que la deja a los 1.001 (71,5 y 72,0). El
+  turbohélice toca a 48 m/s y frena hasta la boca mucho más deprisa que a catorce; lo que rueda después va más despacio.
+- **Ya en la pista, la cuenta se queda corta**, hasta 24 s: en El Hierro el que aterriza frena hasta dar media vuelta a 3 m/s
+  (`VIRA_A`) y remonta hasta su salida a veinte nudos (`REMONTA_A`), y lo que le falta pasada la toma, a catorce, sale de
+  menos. **No era una cuenta por arriba**: lo era volando, y no siempre.
+- **En las vueltas pedidas** con uno que aterriza contado en la espera, siempre iba volando, y sobraba de 5,1 a 7,3 s: siete
+  sin dar la vuelta (las de los 560 y 530 s, semillas 3, 4 y 5) y nueve en las 29 parejas. Es lo que vio H127: 95 contados y 88
+  reales, 119 y 114.
+
+### Lo puesto
+
+En `world/trafico.ts`:
+
+- **`loQueRuedaHastaDejarla`**: lo que rueda el que aterriza de la toma a dejar la pista, desde donde va, con `velocidadDe`
+  —el mismo paso con que se mueve— por tramos de cinco metros, a lo que va en la mitad de cada uno, como `ocupaLaPista`. Es lo
+  que cuenta `pistaLibreEn` del que aterriza, después de lo que vuela hasta tocar, en vez de lo que le queda a
+  `SALE_DE_LA_PISTA_A`, que se va.
+- **Sin lado seguro.** El que aterriza se mueve con esa misma cuenta, y en el banco lo contado frente a lo real queda entre
+  −0,3 y +0,5 s, volando y rodando, en las 13.563 muestras de las dos mesas (lo que queda es el paso del banco, 0,2 s, y los
+  tramos de cinco metros). Lo que se deja de margen lo pone quien compara —`hastaIrseDesdeLaRaya`, con el de H127 en la
+  vuelta, y los treinta segundos y entrar por arriba al dejar rodar—, no la espera. Y lo único que podría hacer que tardara
+  más es que cediera el paso a quien juega por su calle, y eso solo pasa con quien juega ya en el suelo, cuando ya no hay
+  vuelta que pedirle.
+
+`pistaLibreEn` la usan la vuelta (`loQueTardaEnIrse`: `tapanTuSalida`, `enTuSalida`, `seVaAntesQueTu`) y dejar rodar
+(`quienDejaLaPistaPorSuRaya`). Las dos con la cuenta nueva, y las dos medidas abajo.
+
+Y encima, **H127 tal cual** (`git merge --no-ff` de su rama).
+
+### La mesa, antes y después
+
+Las mesas de H125 y H127, con el mismo montaje, con lo publicado (antes), con lo de aquí solo (H128) y con lo de aquí y H127
+encima (H128 + H127). Lo publicado de con torre y con AFIS son las mesas de H125 (h125/c-torre, c-afis), que de las otras dos
+salen tirada a tirada iguales.
+
+**H128 solo no cambia nada en las dos mesas en que se ha corrido**, sin dar la vuelta (420) y las 29 parejas (348): iguales
+tirada a tirada, y también cuándo entra, se alinea, recibe la salida, despega y deja la pista cada uno que sale, y cuándo
+tocas. Con torre y con AFIS no se llegaron a correr con él solo (abajo). Con treinta segundos de
+margen, lo que sobraba o faltaba de la espera no decidía nada en estas tiradas: las siete vueltas sin dar la vuelta con uno
+aterrizando delante (los 560 y 530 s, semillas 3, 4 y 5) se piden igual —por la 332, unos 143 + 114 contados con 249 para tu
+toma, antes 143 + 119— y hacen falta.
+
+**H128 con H127**:
+
+| mesa | lo publicado → H128 + H127 | H127 sola → H128 + H127 |
+|---|---|---|
+| las 29 parejas con torre (348) | vueltas 9 → 8: se va una, la del JAZ 90 por la 152 con 640/610 y semilla 1, y tocas a los 670 s en vez de a los 780 sin irte al aire ni que se retenga a nadie. Nada más cambia, ni cuándo pasa nada. | las tres que H127 dejaba a peor dejan de pedir la vuelta (152 con 580/550 s3 y 660/630 s1, 332 con 680/650 s1, el JAZ 20: tocas 110 s antes), y la del JAZ 90 de la izquierda, que con H127 sola seguía pidiéndose: a sus 18,9 s de margen la espera le sumaba 7,3 de más. |
+| sin dar la vuelta (420) | vueltas 17 → 14, las que hacen falta 13 → 13, sin nada 4 → 1: las cinco tiradas de H127 y nada más —las cuatro del JAZ 90 por la 152 con 360/330 (semillas 10, 13, 16 y 19) dejan de pedirla, y el JAZ 20 con la semilla 20 la pide por los pelos (H127, `Medida.permisoJusto`)—. Permisos tardíos 14 → 14. | iguales tirada a tirada: con el margen de cada uno y sin dar la vuelta, la espera al que aterriza no decide ninguna de estas. |
+| con torre (420) | vueltas 17 → 14: las mismas cinco tiradas. Las cuatro del JAZ 90 tocan a los 390 s en vez de a los 500; la del JAZ 20, a los 500 en vez de a los 390. | iguales tirada a tirada. |
+| con AFIS (420) | avisos 29 → 26, propuestas de irte 29 → 25, idas al aire 29 → 25: las mismas cinco tiradas que H127 (las cuatro del JAZ 90 ya no reciben aviso ni propuesta y tocan a los 390 s en vez de a los 540; el JAZ 20 con la semilla 20, un aviso más, sin propuesta). | lo mismo en avisos, propuestas e idas al aire; en cuatro tiradas de los 560 y 530 s tocas antes (2,6 s por la 332 con el JAZ 20; 16,8 por la 152 con el JAZ 90, con la salida dada al de tu salida 16,8 s antes). |
+
+En ninguna, ni idas al aire, ni retenidos, ni permisos tardíos, ni fallos, ni tomas sin permiso, ni contradicciones que no
+estuvieran. Lo de H127 en El Hierro se queda como H127 lo midió, y lo que H128 le añade es quitarle lo que salía a peor.
+**Corre-todo con `CON_SALIDA=1 DA_VUELTA=1` no se ha corrido**: cada vuelo pide su turno de memoria, y el ring de los
+trabajos estuvo lleno de los de otros agentes de las 01:27 a las 01:43; con lo que quedó de la tanda no daba para sus 3.660
+vuelos.
+
+### Las pruebas
+
+En `salida-tapada.test.ts`, con un argumento más en el banco de las pruebas (`mira`: quien mira el tráfico a cada paso):
+
+- **Nueva**, «El Hierro: la espera al que aterriza delante es lo que tarda de verdad en dejar la pista, volando y rodando».
+  El caso de estas pruebas, por la 332 con los dos saliendo a los 560 y 530 s, semilla 3, sin dar la vuelta: EC-GOW aterriza
+  delante mientras el de tu salida espera en su doble raya. Cada segundo, con él solo en la cuenta y nadie más encima de la
+  pista, lo que espera el de tu salida (`tapanTuSalida().espera`) tiene que ser lo que tarda EC-GOW en dejar la pista, con un
+  segundo de holgura; y tiene que haberse mirado volando y rodando. **Vista fallar sin el cambio**, con H127 dentro: 118,3
+  contados a los 342 s con 113,2 reales, y así cada segundo hasta tocar; rodando, hasta 18 de menos.
+- **Nueva**, «El Hierro, con uno que aterriza delante: la vuelta no se pide por lo que no tarda en dejar la pista». Las tres
+  tiradas de las 29 parejas que H127 dejaba a peor, sin dar la vuelta: ninguna vuelta sin nada, y ninguna que hiciera falta
+  y no se pidiera. **Vista fallar sin el cambio**, con H127 dentro: las tres, con la vuelta pedida y nada sin ella.
+- **Las de H125 y H127 siguen viendo su caso** sin tocarlas, en el vitest entero: las tres de El Hierro de H104c (con torre,
+  sin dar la vuelta y con el AFIS, el caso de los 560 y 530 s), la de H125 con más semillas —que pide que alguna vuelta haga
+  falta— y la de H127 con los dos aviones —que pide que a alguna salida le haga falta la vuelta al JAZ 20 y no al JAZ 90—.
+- **El vitest entero**, una vez y con todo (H128 y H127 encima): en `--pool=threads` con dos hilos y 2 GB, **626 ficheros y
+  12.438 pruebas en verde**, 32 saltadas y una pendiente; ninguna roja (1.818 s).
+- **Navegador**: no se ha corrido. `verificar-vuelo-entero.mjs el-hierro taguato 1 jaz-20` pidió su turno con 4 GB a los
+  pocos minutos de empezar y el ring de los trabajos no tenía sitio (salió 75 sin lanzarse); después, con otros trabajos
+  ocupándolo, no lo tuvo nunca.
+
+### Lo que queda
+
+- **Lo que no se corrió**: corre-todo entera con `CON_SALIDA=1 DA_VUELTA=1` con las dos cosas, con torre y con AFIS con
+  H128 solo, y el vuelo entero en el navegador. Los guiones son los de H125 y H127; faltó sitio en el ring. Fuera de
+  El Hierro, por tanto, el «nada a peor» de las dos juntas es el del vitest entero, no el de corre-todo: la cuenta nueva
+  cambia la espera a cualquiera que aterrice delante de una salida, en cualquier campo, y eso solo lo mira corre-todo.
+- **`loQueLeFaltaParaDejarla`** cuenta al que aterriza con tramos de veinticinco metros a lo que va al empezar cada uno, y
+  la usan `libreDentroDe` y `suTurnoDeSalir`: al que frena le da algo de menos, y al que sale recién alineado, de más (H125).
+  No se ha tocado: no es la cuenta de la vuelta.
+- **La semilla 19 de la 332 con 600/560** (H127): el permiso tarde por la separación entre dos que aterrizan, no por esta
+  cuenta. Sigue igual.
+- **Lo que le queda a la cuenta del que sale**, 0,8 s de más (H125), y **lo que tarda en sonar el permiso** en el juego
+  (H127): siguen como estaban.

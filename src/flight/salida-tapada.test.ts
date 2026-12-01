@@ -58,6 +58,7 @@ import {
   tiempoDeRemonte,
   tiposDelCampo,
   TIPOS,
+  deLaDecisionAlUmbral,
   velocidadDeDespegue,
   VIRA_A,
   type EnTierra,
@@ -94,6 +95,26 @@ describe("la regla, con números", () => {
     expect(leDaTiempo(180, tapa)).toBe(false);
     // Lo mismo que mira la torre al retrasarte: es la misma función.
     expect(seVaAntes(final(180), tapa)).toBe(leDaTiempo(180, tapa));
+  });
+
+  /*
+   * **El margen de la vuelta es lo que vuela quien llega de la decisión al
+   * umbral** (H127): el permiso tiene que haber llegado en la decisión, y eso
+   * no son los mismos segundos para todos. Eran treinta fijos.
+   */
+  it("el margen es lo que vuela quien llega de la decisión al umbral, a su Vref y por su senda", () => {
+    const tres = (3 * Math.PI) / 180;
+    const jaz20 = AIRCRAFT.find((a) => a.id === "jaz-20")!;
+    const jaz90 = AIRCRAFT.find((a) => a.id === "jaz-90")!;
+    // Sesenta metros sobre la senda de tres grados son 1.145 m.
+    expect(deLaDecisionAlUmbral(jaz20.approachSpeed, tres)).toBeCloseTo(34.7, 1);
+    expect(deLaDecisionAlUmbral(jaz90.approachSpeed, tres)).toBeCloseTo(18.9, 1);
+    // Con una senda más empinada, la decisión cae más cerca del umbral.
+    expect(deLaDecisionAlUmbral(jaz20.approachSpeed, (3.5 * Math.PI) / 180)).toBeLessThan(34.7);
+    expect(deLaDecisionAlUmbral(jaz20.approachSpeed, tres)).toBeCloseTo(
+      ALTURA_DE_DECISION / Math.tan(tres) / jaz20.approachSpeed,
+      6,
+    );
   });
 
   it("en la final corta, quien está en final va primero: al de la doble raya se le retiene", () => {
@@ -171,6 +192,8 @@ describe("la regla, con números", () => {
 
 const PASO = 0.2;
 const SENDA = Math.tan((3 * Math.PI) / 180);
+/** Lo que se tiene por «por los pelos» encima de la decisión, s de vuelo. Ver `Medida.permisoJusto`. */
+const AL_SEGUNDO = 1;
 /** Lo que tarda la torre en ser «final» para la frecuencia, s al umbral. */
 const FINAL_DE_LA_TORRE = 90;
 /** Desde cuántos segundos antes del umbral te ve el tráfico en la secuencia. */
@@ -252,6 +275,13 @@ interface Medida {
   retenidos: number;
   /** Si el permiso te llegó por debajo de la decisión, con la pista ya libre (H96). */
   permisoTardio: boolean;
+  /**
+   * **Y si te llegó por los pelos**: con la pista ya libre, por encima de la
+   * decisión pero a menos de `AL_SEGUNDO` de vuelo de ella. La cuenta de la
+   * torre va al segundo —le sobra 0,8 s a lo que tarda en irse el que remonta
+   * (H125)—, y una vuelta pedida para no llegar así no es de más (H127).
+   */
+  permisoJusto: boolean;
   /** Las veces que te fuiste al aire, por lo que fuera, y cuándo tocaste. */
   frustradas: number;
   toco: number | null;
@@ -308,6 +338,8 @@ function llegarConDosQueSalen(
    * tocar, sin permiso. Ver `noLaEstaDando`.
    */
   viraElCircuito = false,
+  /** Y quien mira el tráfico a cada paso, para medir lo que cuenta la torre. */
+  mira?: (t: number, trafico: ReturnType<typeof crearTrafico>) => void,
 ): Medida {
   const aero = esc.aerodrome as Aerodrome;
   const pista = esc.runway;
@@ -397,6 +429,8 @@ function llegarConDosQueSalen(
             deRuta: porLaRuta(),
             enLaPista: enTierra && ["aterrizado", "abandonando"].includes(fase),
             velocidad: Math.max(15, v),
+            // Como el juego: a lo que cruzarás el umbral (H127).
+            aproxima: vAprox,
             enTierra: enTierra ? posado() : null,
             // Como el juego: por dónde dejarás la pista, en cuanto vienes.
             saleDeLaPista:
@@ -489,6 +523,7 @@ function llegarConDosQueSalen(
     contradicciones: [],
     retenidos: 0,
     permisoTardio: false,
+    permisoJusto: false,
     frustradas: 0,
     toco: null,
     tocoSinPermiso: false,
@@ -544,6 +579,8 @@ function llegarConDosQueSalen(
     autorizarte: () => {
       autorizado = true;
       if (alto < ALTURA_DE_DECISION && !trafico.ocupanLaPista().length) medida.permisoTardio = true;
+      else if (alto < ALTURA_DE_DECISION + vAprox * AL_SEGUNDO * SENDA && !trafico.ocupanLaPista().length)
+        medida.permisoJusto = true;
     },
     mandarteAlAire: (_a, sigue) => {
       apunta("al aire: pista ocupada");
@@ -619,6 +656,7 @@ function llegarConDosQueSalen(
   let frenando = true;
   let enPuestoDesde: number | null = null;
   for (t = 0; t < 2400; t += PASO) {
+    mira?.(t, trafico);
     // Los que salen, a su hora: `salen` segundos antes de tu toma prevista.
     while (pendientes.length && restante <= pendientes[0]! && !enTierra) {
       pendientes.shift();
@@ -893,8 +931,8 @@ describe("y si no das la vuelta", () => {
    * un remonte que ya acaba alineado: pedía la vuelta por un segundo de una
    * cuenta que se pasaba de 60 a 90, y sin darla no pasaba nada (17 de 52
    * tiradas). Contado como es, se pide solo cuando sin ella el permiso llega
-   * tarde: el de tu salida deja la pista a menos de `MARGEN_PARA_IRSE` de tu
-   * umbral.
+   * tarde: el de tu salida deja la pista a menos de lo que vuelas de la
+   * decisión al umbral (`deLaDecisionAlUmbral`, H127; eran treinta segundos).
    */
   it("El Hierro, con más semillas: la vuelta que se pide hace falta, y la que hace falta se pide", () => {
     const sinNada: string[] = [];
@@ -909,10 +947,140 @@ describe("y si no das la vuelta", () => {
           const donde = `El Hierro ${Math.round(esc.runway.heading)}°, salen ${salen.join("/")} s antes, semilla ${semilla}`;
           if (!m.vueltas) continue;
           if (m.frustradas || m.retenidos || m.permisoTardio) hacenFalta++;
-          else sinNada.push(`${donde}: sin vuelta, sin irse al aire, sin retener a nadie y sin permiso tardío`);
+          // Ni la que evita un permiso por los pelos (H127): ver `Medida.permisoJusto`.
+          else if (!m.permisoJusto)
+            sinNada.push(`${donde}: sin vuelta, sin irse al aire, sin retener a nadie y sin permiso tardío`);
         }
     expect(sinNada).toEqual([]);
     expect(hacenFalta).toBeGreaterThan(0);
+  }, 1_200_000);
+
+  /*
+   * **Y con el reactor, lo que vuela él** (H127). Las mismas tiradas con el más
+   * grande que cabe, el JAZ 90: por la 152 con los dos saliendo a los 360 y 330
+   * s, semillas 10, 13, 16 y 19, el de tu salida deja la pista de 23 a 30 s
+   * antes de tu umbral. Al JAZ 20, que llega a la decisión a 34,7 s del umbral,
+   * el permiso le llega tarde, y la vuelta hace falta; al JAZ 90, a 18,9, le
+   * llega a tiempo, y con los treinta segundos de margen para todos se le
+   * pedía igual: cuatro vueltas que sin darlas no llevaban a nada. Con el
+   * margen de cada uno, la misma salida pide la vuelta a uno y no al otro, y
+   * a ninguno de los dos le falta la que hace falta.
+   *
+   * Y una nueva al JAZ 20, la semilla 20: el de tu salida deja la pista 35,2 s
+   * antes de tu umbral, medio segundo por encima de tu decisión, y la torre,
+   * que cuenta al segundo, la pide. Sin darla, el permiso llega a 60,9 m: por
+   * los pelos, y eso no es una vuelta de más (`Medida.permisoJusto`).
+   */
+  it("El Hierro, con los dos aviones: la vuelta se cuenta con lo que vuela cada uno de la decisión al umbral", () => {
+    const mal: string[] = [];
+    /** Las tiradas en que la vuelta le hace falta al JAZ 20, y lo que le pasa al grande en ellas. */
+    const alPequeno = new Set<string>();
+    let alGrandeNo = 0;
+    for (const esc of cabeceras(SCENARIOS.find((e) => e.id === "el-hierro")!))
+      for (const avion of [AIRCRAFT[0]!, elMasGrande(esc)])
+        for (const salen of [
+          [420, 400],
+          [360, 330],
+        ])
+          for (let semilla = 9; semilla <= 21; semilla++) {
+            const m = llegarConDosQueSalen(esc, avion, salen, semilla, true, false, undefined, false, null, null, false);
+            const tirada = `El Hierro ${Math.round(esc.runway.heading)}°, salen ${salen.join("/")} s antes, semilla ${semilla}`;
+            const pasa = m.frustradas > 0 || m.retenidos > 0 || m.permisoTardio;
+            if (m.vueltas && !pasa && !m.permisoJusto)
+              mal.push(`${tirada}, ${avion.id}: sin vuelta, sin irse al aire, sin retener a nadie y sin permiso tardío`);
+            if (!m.vueltas && pasa) mal.push(`${tirada}, ${avion.id}: hacía falta la vuelta y no se pidió`);
+            if (avion === AIRCRAFT[0] && m.vueltas && pasa) alPequeno.add(tirada);
+            else if (avion !== AIRCRAFT[0] && alPequeno.has(tirada) && !m.vueltas && !pasa) alGrandeNo++;
+          }
+    expect(mal).toEqual([]);
+    // La misma salida: al pequeño le hace falta la vuelta, al grande no.
+    expect(alPequeno.size).toBeGreaterThan(0);
+    expect(alGrandeNo).toBeGreaterThan(0);
+  }, 1_200_000);
+
+  /*
+   * **La espera al que aterriza delante, contada como es** (H128). La torre
+   * contaba al que aterriza con permiso de la toma a dejar la pista a catorce
+   * metros por segundo, el doble del paso de calle. Pero toca a lo que trae y
+   * frena hasta la boca de su salida: volando, la cuenta le daba cinco segundos
+   * de más; ya en la pista, frenando y saliendo despacio, hasta dieciocho de
+   * menos. El caso es el de estas pruebas —por la 332, los dos saliendo a los
+   * 560 y 530 s, semilla 3—: EC-GOW aterriza delante mientras el de tu salida
+   * espera en su doble raya. Cada segundo, con él solo en la cuenta, lo que
+   * espera el de tu salida tiene que ser lo que tarda EC-GOW en dejar la pista.
+   * Con un segundo de holgura: la cuenta va a tramos de cinco metros, y el
+   * banco, a pasos de 0,2 s.
+   */
+  it("El Hierro: la espera al que aterriza delante es lo que tarda de verdad en dejar la pista, volando y rodando", () => {
+    const esc = cabeceras(SCENARIOS.find((e) => e.id === "el-hierro")!).find(
+      (e) => Math.round(e.runway.heading) === 332,
+    )!;
+    const muestras: { t: number; quien: string; espera: number; rodando: boolean }[] = [];
+    const deja = new Map<string, number>();
+    const mira = (t: number, trafico: ReturnType<typeof crearTrafico>): void => {
+      const dentro = trafico.porDentro();
+      for (const d of dentro)
+        if (d.camino === "llegada" && d.fuera !== null && d.recorrido >= d.fuera - 0.5 && !deja.has(d.matricula))
+          deja.set(d.matricula, t);
+      if (Math.abs(t - Math.round(t)) > PASO / 2) return;
+      // Uno solo aterrizando con permiso, y nadie más encima de la pista: la espera es la suya.
+      const aterrizan = dentro.filter(
+        (d) =>
+          d.camino === "llegada" &&
+          d.fuera !== null &&
+          d.recorrido < d.fuera - 0.5 &&
+          (d.conPermiso || d.recorrido >= (d.toca ?? Infinity)),
+      );
+      const el = aterrizan[0];
+      if (aterrizan.length !== 1 || !el || trafico.ocupanLaPista().some((m) => m !== el.matricula)) return;
+      for (const q of trafico.tapanTuSalida())
+        if (q.espera > 0)
+          muestras.push({ t, quien: el.matricula, espera: q.espera, rodando: el.recorrido >= (el.toca ?? Infinity) });
+    };
+    llegarConDosQueSalen(esc, AIRCRAFT[0]!, [560, 530], 3, true, false, undefined, false, null, null, false, false, mira);
+    const mal = muestras.flatMap(({ t, quien, espera }) => {
+      const real = (deja.get(quien) ?? Infinity) - t;
+      return Math.abs(espera - real) > 1
+        ? [`a los ${t.toFixed(0)} s, ${quien}: contados ${espera.toFixed(1)}, deja la pista en ${real.toFixed(1)}`]
+        : [];
+    });
+    expect(mal).toEqual([]);
+    // Y se ha mirado volando y rodando.
+    expect(muestras.filter((x) => !x.rodando).length).toBeGreaterThan(20);
+    expect(muestras.filter((x) => x.rodando).length).toBeGreaterThan(20);
+  }, 1_200_000);
+
+  /*
+   * **Y con el margen de cada uno, ninguna vuelta por esa cuenta** (H128). Con
+   * lo que vuela el JAZ 20 de la decisión al umbral (H127) y la espera al que
+   * aterriza delante a catorce metros por segundo, la torre pedía vueltas que
+   * sin darlas no llevaban a nada: por la 152 con los dos saliendo a los 580 y
+   * 550 s, semilla 3, y a los 660 y 630, semilla 1; por la 332, a los 680 y
+   * 650, semilla 1. En las tres, uno del tráfico aterriza delante mientras el
+   * de tu salida espera en su doble raya, y la cuenta le daba de cinco a siete
+   * segundos de más.
+   */
+  it("El Hierro, con uno que aterriza delante: la vuelta no se pide por lo que no tarda en dejar la pista", () => {
+    const mal: string[] = [];
+    const tiradas: Record<number, [number[], number][]> = {
+      152: [
+        [[580, 550], 3],
+        [[660, 630], 1],
+      ],
+      332: [[[680, 650], 1]],
+    };
+    for (const esc of cabeceras(SCENARIOS.find((e) => e.id === "el-hierro")!)) {
+      const rumbo = Math.round(esc.runway.heading);
+      for (const [salen, semilla] of tiradas[rumbo] ?? []) {
+        const m = llegarConDosQueSalen(esc, AIRCRAFT[0]!, salen, semilla, true, false, undefined, false, null, null, false);
+        const tirada = `El Hierro ${rumbo}°, salen ${salen.join("/")} s antes, semilla ${semilla}`;
+        const pasa = m.frustradas > 0 || m.retenidos > 0 || m.permisoTardio;
+        if (m.vueltas && !pasa && !m.permisoJusto)
+          mal.push(`${tirada}: sin vuelta, sin irse al aire, sin retener a nadie y sin permiso tardío`);
+        if (!m.vueltas && pasa) mal.push(`${tirada}: hacía falta la vuelta y no se pidió`);
+      }
+    }
+    expect(mal).toEqual([]);
   }, 1_200_000);
 });
 
