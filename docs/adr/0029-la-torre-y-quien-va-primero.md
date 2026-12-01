@@ -5649,8 +5649,8 @@ estuvieran. Lo de H127 en El Hierro se queda como H127 lo midió, y lo que H128 
 no toca `src/world`, así que lo de antes es la tabla de H127): los 3.660 vuelos salen **iguales vuelo a vuelo que con H127
 sola**. Lo que H127 cambia frente a lo publicado —49 vuelos, 44 solo en lo que apunta `leHace`, cuatro de La Palma con la
 vuelta pedida 4,5 s antes y uno de Estigarribia con una salida menos, 604 → 603— se queda como H127 lo explicó, y la cuenta
-nueva del que aterriza no mueve ninguno: en esos vuelos no hay nadie aterrizando delante cuando se decide la vuelta o dejar
-rodar con el margen justo. Ningún campo cambia en frustradas, tomas, roja, esperas, encuentros a menos de 300 m, pista
+nueva del que aterriza no mueve ninguno, ni ninguno más; por qué en estos campos no cambia nada no se ha mirado vuelo a
+vuelo. Ningún campo cambia en frustradas, tomas, roja, esperas, encuentros a menos de 300 m, pista
 ocupada al tocar, vueltas e idas al aire pedidas a ti ni tomas sin permiso.
 
 ### Las pruebas
