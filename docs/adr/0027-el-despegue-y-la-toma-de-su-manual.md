@@ -12596,3 +12596,115 @@ La tanda 40 sola no se ha vuelto a volar con `trazaTrasIrse`: no cabía en el ti
   bajar): no se ha tocado.
 - **H131 no se ha vuelto a volar**: su vuelo es el de `h131/vuelo-larga-jaz90.log`, del mismo código que la base de
   aquí; se voló la tanda 40 sola, con la traza nueva copiada encima.
+
+## Enmienda H133 (01-12-2026): en el circuito, la velocidad por delante de la altura y el avión configurado en su sitio
+
+H132 dejó al JAZ 90 sin estrellarse tras irse al aire por toma larga en Los Rodeos, pero en ese circuito sonó siete
+veces el «stall, stall» y pasó a 49 m del terreno. Lo que dejó escrito como causa —el morro persigue la altura con la
+velocidad cayendo, el tren desde el viento cruzado, la regla de flaps sin tope, el tramo 3 recogiendo por debajo de
+lo que aguantan y la vuelta al rumbo de salida por debajo de 150 m— era cierto, pero le faltaba lo de debajo.
+
+### Lo que pasaba: el gas de la traza no era el del avión
+
+El renglón de la traza apunta lo que pide el piloto del banco, `c.throttle` y `c.elevator`. Detrás de él,
+`volarLaSenda` le pasa el avión al automático y, mientras sube «con la velocidad» —`FLCH SPD`, a la de subida
+limpia—, le pone el gas que había en el primer fotograma en que se enganchó, `gasDeLaSubida`, y ya no lo mueve.
+
+A los 1.187 s, al virar al viento cruzado a 304 m, al JAZ 90 le faltaban 20 m de los 324 del circuito: más de los
+quince de `sigueSubiendo`, así que volvió a «subir» y enganchó el `FLCH SPD` con el gas de `gasParaSubir` a 102 m/s,
+cuando la de circuito es 87,5: **cero, el ralentí**, quieto durante cuarenta y cinco segundos. Y el `FLCH SPD` del
+juego va hacia la altura pedida y nunca al revés (`piloto-automatico.ts`): con la altura encima, el ritmo no baja de
+cero. Sin empuje y sin poder bajar el morro, la única energía con que sostener la altura era la velocidad. La traza
+decía «gas 1,0»; el avión iba al ralentí.
+
+Se ve en la cuenta —de 73 a 57 m/s en doce segundos a nivel, con el gas a fondo, no frena así— y se ve con el modelo
+(`h133/viento-cruzado.ts` del scratchpad): el JAZ 90 a 300 m y 186 nudos, la altura 24 m por encima, ese `FLCH SPD`
+con el gas quieto a cero, virando, el tren fuera y la regla de H132 sin tope, saca la primera a 171 nudos a los once
+segundos, la segunda a 147 a los veintiuno y todas a 131 a los treinta; baja a 101, el avisador suena 3,9 s y pierde
+156 m. El vuelo de H132, desde que empezó a virar: 167 a los quince, 146 a los veinticinco, 128 a los treinta y tres.
+
+Lo demás, tramo a tramo, en `h133/lo1.txt` del scratchpad: el tren fuera desde el viento cruzado —el comentario de
+`configurar` decía «viento en cola» y el código lo ponía al apuntar a la esquina de allá—; la segunda del viento en
+cola recogida desde todos a 101 nudos, con su pérdida en 105; y por debajo de 150 m sobre la pista, la vuelta de 180
+grados hacia el rumbo de salida, de 291° a 110°, entre 99 y −69 m y con el ala en el avisador. Lo sacaron de ahí los
+120 m sobre el suelo: por debajo, `sostenerLaAltura` no pone senda, vuela la ley de actitud del banco y el gas a
+fondo llega de verdad.
+
+### La fuente
+
+El circuito visual del E-Jet: «1500ft 180kts, start turn · Ab LDG threshold TC, gear down, F3, 160kts · 20sec
+F5/Ffull, 140/130kts · 60sec Start turn · Mid base Descend, set vAPP» (C. Regli, *Embraer EMB190 – Summary*, 2025,
+p. 2-25: <http://www.flite.ch/Emb/Summary_E190.pdf>). Los 180 nudos del viento cruzado son los de F2 en su tabla de
+configurar, «F1 210kts · F2 180kts · Gear down, F3 160kts · F5/full vAPP», que empieza con «Lower flaps before going
+below green dot SPD · Retract flaps if > Fbug SPD» (p. 2-19). El circuito estaba citado como de la p. 2-24: la
+etiqueta de la página va al pie, como ya se vio con la 2-19 (enmienda de las páginas de Regli), y el bloque
+«Circuits» queda encima de la de 2-25. Comprobado en la página 85 del PDF.
+
+### Lo puesto
+
+En `scripts/el-circuito-de-su-manual.mjs`, que el banco mete en la página como texto, y en `configurar`, la etapa de
+subir y `volarLaSenda`:
+
+- **La velocidad por delante de la altura** (`recuperaLaVelocidad`). Desde el viento cruzado —la subida y la
+  frustrada llevan su ley hasta la altura de aceleración—, por debajo de la de maniobra de los flaps de la palanca
+  menos `HOLGURA_AL_SACARLOS`, gas a fondo hasta volver a ella entera. La holgura es la de sacar la muesca
+  siguiente, para que las dos reglas no se pisen: cinco nudos por debajo, si el sitio deja sacar más, salen; si no,
+  se recupera. Al automático se le pasa la mínima que el juego ya tiene para eso (`Objetivos.minima`, «por debajo
+  de la mínima, el morro abajo»): la de maniobra menos la holgura, y recuperando, la entera; y recuperando, el gas es
+  el del banco y no el quieto. A mano —la avioneta y las hélices hasta el viento en cola— el morro no tira mientras
+  recupera, salvo por debajo de la altura de aceleración, donde la ley de actitud con el ángulo acotado es la de
+  apartarse del terreno. En Guyrami, nada: allí el ala no pierde.
+- **El tren y los flaps donde los pide el circuito** (`loQuePideElCircuito`): hasta pasar el umbral por el través,
+  tren dentro y la primera como mucho —la regla de H132 lleva ese tope—; por el través, el tren y la segunda; veinte
+  segundos después, y en la base y la final, las de aterrizar. El tren salía al apuntar a la esquina de allá.
+- **Nunca se recoge una muesca por debajo de la de maniobra de la que queda**: si lo que se pide es menos de lo que
+  hay y la indicada no llega a la de maniobra de lo pedido, se queda lo que hay. En Guyrami no.
+- **`SEGURO_PARA_GIRAR`, solo hasta haber virado al circuito.** Sirve para la subida: no virar por debajo de 150 m,
+  que estrelló a este banco en La Palma. Una vez dentro, el rumbo de salida es el de la pista, a la espalda en el
+  viento en cola, y volver a él es la media vuelta baja que el umbral quería evitar. Quien se queda bajo en el
+  circuito sube siguiendo el circuito; lo que lo deja bajo se arregla con lo de arriba.
+- **La traza, con el gas que llega al avión**, el tren y si recupera. La de H132 decía «gas 1.0» al ralentí.
+
+Con el modelo, en el mismo viento cruzado de arriba: lo más lento, 146 nudos, a 3,2° del avisador, sin aviso, sin
+bajar de 287 m; recupera en cuatro segundos. Igual con una racha de 3 m/s hacia abajo.
+
+No toca la final ni la recogida —en la final `configurar` pide lo de siempre, y lo de no recoger solo cuenta por
+debajo de la de maniobra, que en la final no se recoge nada—, así que la mesa de la recogida no se ha vuelto a correr.
+
+### Pruebas
+
+**`el-circuito-de-su-manual.test.mjs`**, nueva: el tren no sale en el viento cruzado ni al principio del viento en
+cola, sale por el través del umbral con la segunda, y las de aterrizar veinte segundos después; el JAZ 90 con la
+velocidad cayendo en el viento cruzado de 186 a 101 nudos no pasa de la primera, y sin el tope la regla de H132 acaba
+en las de aterrizar, que es lo que voló; dónde empieza y acaba la recuperación; en cada avión de la flota con flaps,
+donde empieza a recuperar con la primera el ala aguanta un viraje de treinta grados con un quinto de propina, y lo que
+voló el JAZ 90 —todo fuera a 105 nudos— no; y que el banco mete el módulo, saca el tren por el sitio, no recoge por
+debajo de la de maniobra, pone el gas a fondo y la mínima al automático sin el gas quieto, y no vuelve al rumbo de
+salida ya en el circuito. Sin el cambio el fichero no carga —no hay módulo—, y contra el banco de antes las siete
+comprobaciones del banco fallan. `flaps-por-su-maniobra.test.mjs` mira ahora la regla con su tope.
+
+**El vitest entero**, con candado y dos hilos, sobre 33a2187d: 629 ficheros, 12.478 pruebas pasadas, 32 saltadas y
+una por hacer, ninguna fallada. `tsc`, limpio.
+
+### Volado
+
+**Nada.** `OGA_TOMA_LARGA=1 verificar-vuelo-entero.mjs tenerife-norte taguato 1 jaz-90`, puerto 5694 y 5 GB, cogió
+el candado del navegador a las 06:49 y `con-memoria.sh` esperó veinte minutos a que hubiera sitio en el ring de los
+trabajos —a las 07:09 cabían −184 MB, con 12,8 GB libres en la máquina—; salió con 75 sin lanzarlo, y con 75 no se
+insiste. Lo único comprobado de la ley en vuelo es la mesa del modelo de arriba, que reproduce el viento cruzado de
+H132 con el automático del juego, el modelo de vuelo y las dos reglas tal cual; el circuito entero, con el viento en
+cola, la base, la final y el terreno de Los Rodeos, no.
+
+### Lo que no
+
+- **Los cuatro vuelos del navegador**: la toma larga del JAZ 90 —en verde y sin «stall» en el circuito, que es lo
+  que se pedía—, el mismo sin la palanca, `tenerife-norte taguato 1 jaz-120` y `gran-canaria taguato 1 jaz-110`.
+  Sin la palanca, estos tres solo vuelan circuito si la torre los manda al aire: lo que cambia en ellos de seguro es
+  el tope de la primera muesca en la subida, que a esas velocidades no pide flaps.
+- **Lo que mueve el viento en cola**: con el tren y la segunda por el través del umbral y las de aterrizar veinte
+  segundos después, el principio del viento en cola se vuela con la primera a su de maniobra (152 nudos en el JAZ
+  90) y el final a la Vref y quince, más pronto que en la base. Va como el manual, y no se ha volado.
+- **El `FLCH SPD` que se engancha en el circuito al ralentí** sigue: lo de aquí lo para cinco nudos por debajo de la
+  de maniobra y le pone el gas a fondo, pero el gas quieto con que se engancha sigue saliendo de `gasParaSubir`, que
+  a más velocidad que la de circuito da cero. Y **la subida de la frustrada que se pasa del circuito** (a 395 m con
+  el circuito en 324), que es lo que lo deja veinte metros bajo al virar, tampoco se ha tocado.
