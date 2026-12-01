@@ -72,9 +72,9 @@ export function loQueTardaElMorro(p) {
  * }} p
  */
 export function porLoQueAceleraElReactor(p) {
+  const porSuTamano = Math.max(1, p.envergadura / 30);
   // Los 0,83 s, aquí porque esto viaja como texto.
-  const porSuMorro =
-    p.tardaElMorro > 0 ? Math.max(1, p.tardaElMorro / 0.83) : Math.max(1, p.envergadura / 30);
+  const porSuMorro = p.tardaElMorro > 0 ? Math.max(1, p.tardaElMorro / 0.83) : porSuTamano;
   return p.porAngulo * 0.04 * porSuMorro * (p.acelera - (p.carga - 1) * 9.81);
 }
 
