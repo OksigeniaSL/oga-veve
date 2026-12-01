@@ -74,6 +74,7 @@ import {
   alturaDeLaRecogidaDelManual,
   flotaElReactor,
   gasDelReactorEnLaRecogida,
+  loQueTardaElMorro,
   loQueTardaLaTrayectoria,
   morroQueFaltaAlPunto,
   pideAlPuntoDeToma,
@@ -818,7 +819,10 @@ await page.addScriptTag({
  * (H46), por lo mismo: `recogida-del-reactor.test.mjs` vuela el mismo término.
  */
 await page.addScriptTag({
-  content: `globalThis.__porLoQueAceleraElReactor = ${porLoQueAceleraElReactor.toString()};`,
+  content:
+    `globalThis.__porLoQueAceleraElReactor = ${porLoQueAceleraElReactor.toString()};` +
+    // Y lo que tarda su morro, con el que se cuenta (H129).
+    `globalThis.__loQueTardaElMorro = ${loQueTardaElMorro.toString()};`,
 });
 /*
  * **Y lo que pide un reactor para estar en la pista en su punto de toma**
@@ -1759,7 +1763,22 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
      * **Y lo que nota en el asiento**: la carga contra la aceleración que pide
      * el perfil, con el tamaño del avión (H46). Ver
      * `scripts/recogida-del-reactor.mjs`.
+     *
+     * **Con lo que tarda su morro, no con su tamaño** (H129): lo que lo mueve
+     * el timón y lo que se amortigua solo, lo mismo que le da la página a su
+     * automático. Con las inercias de su clase, el JAZ 90 —26 m de ala— tiene
+     * un morro que tarda lo que el del 787, y con la carga de un avión pequeño
+     * se pasaba en la recogida, se nivelaba a dos o tres metros y caía: en la
+     * mesa, 128 duras de 300 en Los Rodeos, y con esto 38. Sin saber lo que
+     * tarda, el tamaño, como antes. Ver `loQueTardaElMorro`.
      */
+    const tardaElMorro = RECOGIDA_DE_REACTOR
+      ? globalThis.__loQueTardaElMorro({
+          autoridad: o.autoridadDelTimon?.(),
+          amortigua: o.amortiguaElMorro?.(),
+          porAngulo: recogida.porAngulo,
+        })
+      : 0;
     const porLoQueAcelera =
       RECOGIDA_DE_REACTOR && recogida.porAngulo
         ? globalThis.__porLoQueAceleraElReactor({
@@ -1767,6 +1786,7 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
             envergadura,
             acelera,
             carga: s.loadFactor ?? 1,
+            tardaElMorro,
           })
         : TURBOHELICE_EN_LA_RECOGIDA && recogida.porAngulo
           ? globalThis.__porLoQueAceleraElTurbohelice({

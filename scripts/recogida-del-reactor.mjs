@@ -25,22 +25,57 @@
  * el tamaño, 20 y 14. La misma recogida fallaba por los dos lados —la racha
  * que hunde llegaba tarde al lazo, y la que sube lo hacía pasarse y flotar—, y
  * las dos cosas son lo mismo: el morro que llega tarde.
+ *
+ * **Y con lo que tarda su morro, no con su tamaño** (H129). El tamaño era la
+ * manera de decir cuánto tarda el morro, y no lo dice: el JAZ 90 con las
+ * inercias de su clase tiene 26 m de ala y un morro que tarda lo que el del
+ * 787, y con las cuatro centésimas del suyo tocaba duro en un tercio de las
+ * finales de la mesa. Lo que tarda se cuenta como lo cuenta el automático,
+ * con lo que lo mueve el timón y lo que se amortigua solo (ver
+ * `loQueTardaElMorro`); sin saberlo, el tamaño, como antes.
  */
+
+/**
+ * **Lo que tarda el morro en dar el ángulo que se le pide**, s: lo que se queda
+ * detrás el ala cuando la palanca pide un ángulo que crece a ritmo constante,
+ * `2ζ/ω` del corto periodo, que es `(−Mq + Zα/V) / (−Mα)`. Arriba, lo que se
+ * amortigua solo (`amortiguaElMorro`); abajo, lo que lo endereza un radián de
+ * ángulo, que es lo que lo mueve el timón (`autoridadDelTimon`) por la palanca
+ * que da ese radián (`porAngulo`, −cmα/cmδ). Va a la inversa de la velocidad.
+ *
+ * A su Vref, en Los Rodeos: del JAZ 20 al JAZ 60, de 0,5 a 1,1 s; el JAZ 90 de
+ * la ficha, 0,89; con las inercias de su clase, 1,63; el 787, 1,66; el 747,
+ * 3,17. Cero si falta algo. Sin nada de fuera: viaja como texto.
+ *
+ * @param {{ autoridad?: number, amortigua?: number, porAngulo: number }} p
+ */
+export function loQueTardaElMorro(p) {
+  const endereza = (p.autoridad ?? 0) * (p.porAngulo ?? 0);
+  return endereza > 0 && p.amortigua > 0 ? p.amortigua / endereza : 0;
+}
 
 /**
  * **El término de la carga, en ángulo pasado a palanca.** Sin nada de fuera:
  * el banco lo copia a la página como texto.
+ *
+ * Por cuánto se multiplica la carga: lo que tarda el morro, contado en el del
+ * 787 a su Vref —1,66 s— entre los dos que le daba su tamaño, 0,83 s; así el
+ * avión con el que se afinó el doble (H46) se queda como estaba. Un morro más
+ * deprisa que eso, las cuatro centésimas de siempre.
  *
  * @param {{
  *   porAngulo: number,   // la palanca que da un radián de ángulo, −cmα/cmδ
  *   envergadura: number, // m
  *   acelera: number,     // la aceleración hacia arriba que pide el perfil, m/s²
  *   carga: number,       // el factor de carga, g
+ *   tardaElMorro?: number, // s, `loQueTardaElMorro` (H129); sin él, el tamaño
  * }} p
  */
 export function porLoQueAceleraElReactor(p) {
-  const porSuTamano = Math.max(1, p.envergadura / 30);
-  return p.porAngulo * 0.04 * porSuTamano * (p.acelera - (p.carga - 1) * 9.81);
+  // Los 0,83 s, aquí porque esto viaja como texto.
+  const porSuMorro =
+    p.tardaElMorro > 0 ? Math.max(1, p.tardaElMorro / 0.83) : Math.max(1, p.envergadura / 30);
+  return p.porAngulo * 0.04 * porSuMorro * (p.acelera - (p.carga - 1) * 9.81);
 }
 
 /**

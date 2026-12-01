@@ -1,0 +1,101 @@
+/**
+ * **La recogida del banco, con lo que tarda el morro de cada avión** (H129).
+ *
+ * El término de la carga de la recogida de un reactor —lo que nota en el
+ * asiento: la aceleración que pide el perfil contra la que lleva— crecía con el
+ * tamaño del avión, que era la manera de decir cuánto tarda su morro (H46). El
+ * JAZ 90 con las inercias de su clase tiene 26 m de ala y un morro que tarda lo
+ * que el del 787, y con la carga de un avión pequeño se pasaba en la recogida,
+ * se nivelaba a dos o tres metros y caía: en la mesa de Los Rodeos, 128 duras de
+ * trescientas, donde con sus inercias de ahora 5. Aquí, la recogida del banco
+ * **tal cual está escrita** contra la misma sin lo que tarda el morro, con el
+ * mismo aire. Ver `loQueTardaElMorro` en `recogida-del-reactor.mjs`.
+ */
+import { describe, expect, it } from "vitest";
+import { aircraftById } from "../src/flight/aircraft";
+import { airDensity } from "../src/flight/atmosphere";
+import { amortiguaElMorro, autoridadDelTimon } from "../src/flight/piloto-automatico";
+import { elAireDe, laManoDelBanco, laRecogidaDelBanco, mesa, textoDelBanco } from "./mesa-de-la-recogida.mjs";
+import { loQueTardaElMorro, porLoQueAceleraElReactor } from "./recogida-del-reactor.mjs";
+
+const banco = textoDelBanco();
+/** La de antes: sin decirle lo que tarda el morro, la carga va con el tamaño. */
+const SIN_EL_MORRO = "            tardaElMorro,\n";
+const deAntes = banco.replace(SIN_EL_MORRO, "");
+
+/** Las inercias de su clase, las que escribe su ficha (ADR 0019, H118). */
+const DE_SU_CLASE = { inertia: { xx: 358000, yy: 919000, zz: 1270000 } };
+
+/** Lo que tarda su morro a su Vref, a la altura de Los Rodeos. */
+function tarda(a) {
+  const densidad = airDensity(630);
+  const v = a.approachSpeed / Math.sqrt(densidad / 1.225);
+  return loQueTardaElMorro({
+    autoridad: autoridadDelTimon(a, densidad, v),
+    amortigua: amortiguaElMorro(a, densidad, v),
+    porAngulo: Math.abs(a.aero.cmAlpha / a.aero.cmElevator),
+  });
+}
+
+function vuela(texto, avion, ficha, finales, enElAire) {
+  return mesa(
+    {
+      avion,
+      ...(ficha ? { ficha } : {}),
+      recogida: laRecogidaDelBanco(texto),
+      mano: laManoDelBanco(texto, avion),
+      ...(enElAire ? { enElAire } : {}),
+    },
+    finales,
+  );
+}
+
+describe("lo que tarda el morro en la recogida del banco (H129)", () => {
+  it("el banco se lo dice a la carga, y la de antes no", () => {
+    expect(banco.split(SIN_EL_MORRO).length - 1).toBe(1);
+    expect(deAntes).not.toBe(banco);
+  });
+
+  it("lo que tarda cada morro: el JAZ 90 de su clase, lo del 787; el de la ficha, la mitad", () => {
+    const jaz90 = aircraftById("jaz-90");
+    const ficha = tarda(jaz90);
+    const clase = tarda({ ...jaz90, ...DE_SU_CLASE });
+    const b787 = tarda(aircraftById("jaz-110"));
+    const b747 = tarda(aircraftById("jaz-120"));
+    // Medido: 0,89, y el de su clase a 0,98 del 787; el 747, 3,17 s.
+    expect(ficha).toBeGreaterThan(0.8);
+    expect(ficha).toBeLessThan(1);
+    expect(clase / b787).toBeGreaterThan(0.9);
+    expect(clase / b787).toBeLessThan(1.1);
+    expect(b747).toBeGreaterThan(2.5);
+    // Y sin lo que hace falta, cero: la carga se queda con el tamaño.
+    expect(loQueTardaElMorro({ autoridad: 0, amortigua: 1, porAngulo: 1.5 })).toBe(0);
+  });
+
+  it("al 787, con el que se afinó el doble del tamaño, le da lo mismo que le daba su tamaño", () => {
+    const a = aircraftById("jaz-110");
+    const p = { porAngulo: 2, envergadura: a.wingSpan, acelera: 1, carga: 0.9 };
+    const conElMorro = porLoQueAceleraElReactor({ ...p, tardaElMorro: tarda(a) });
+    const conElTamano = porLoQueAceleraElReactor(p);
+    expect(conElMorro / conElTamano).toBeGreaterThan(0.95);
+    expect(conElMorro / conElTamano).toBeLessThan(1.05);
+  });
+
+  it("el JAZ 90 con las inercias de su clase deja de tocar duro en un tercio de las finales", () => {
+    const FINALES = 100;
+    const p = (texto) => ({
+      avion: "jaz-90",
+      ficha: DE_SU_CLASE,
+      recogida: laRecogidaDelBanco(texto),
+      mano: laManoDelBanco(texto, "jaz-90"),
+    });
+    // Las dos en el aire de la de antes: lo que cambia es la recogida, no el reparto (H121).
+    const aire = elAireDe(p(deAntes), FINALES);
+    const antes = vuela(deAntes, "jaz-90", DE_SU_CLASE, FINALES, aire);
+    const ahora = vuela(banco, "jaz-90", DE_SU_CLASE, FINALES, aire);
+    // Medido, cien finales en Los Rodeos con el mismo aire: 48 duras con la de antes y 9 con la de ahora.
+    expect(antes.duras, "la prueba ve el fallo").toBeGreaterThanOrEqual(30);
+    expect(ahora.duras, `${antes.duras} → ${ahora.duras}`).toBeLessThanOrEqual(antes.duras * 0.45);
+    expect(ahora.largas).toBeLessThanOrEqual(antes.largas + 2);
+  });
+});
