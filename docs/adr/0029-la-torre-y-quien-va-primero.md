@@ -6610,3 +6610,127 @@ En `salida-tapada.test.ts`:
   la seguirías a paso de rodaje. Aun así dejas la pista antes que esperando detrás de él.
 - **Empieza al tocar.** Apartándose en cuanto el AFIS te ha contado la salida llegarías con la calle libre, pero eso
   cambia también lo que pasa si te vas al aire, y no se ha probado.
+
+## Enmienda H140 (01-12-2026): dejar rodar hacia tu salida con la misma cuenta que la vuelta, probado y no puesto
+
+### El caso
+
+Para dejar rodar a uno hacia la doble raya de tu salida, la torre cuenta veinte segundos de entrar y alinearse aunque
+remonte y treinta de margen para todos. Para pedirte la vuelta por él, la entrada ajustada (H125) y, de margen, lo que
+vuelas tú de la decisión al umbral (H127): 34,7 s con el JAZ 20 y 18,9 con el JAZ 90. H136 midió que por eso seis de siete
+salidas que cabían antes que tú se quedaban en su puesto hasta que tocabas, y que quitar solo los veinte segundos dejaba
+dejar rodar más suelta que la vuelta con el JAZ 20 (EC-VUQ). Lo que lo cerraría, según H136, es que las dos cuentas sean
+la misma. H135 dejó escrito el riesgo: el que va por el viento en cola puede girar a su base delante de ti después de
+dejar rodar al otro.
+
+Todo lo de aquí es con main con H139 encima (9e673e37). Lo de antes de las mesas es lo de H138 (`d-*.jsonl` y `t-d`), que
+con este código sale igual en El Hierro y las 29 parejas.
+
+### Lo medido
+
+Una copia trazada: a cada paso en que la torre mira si deja rodar al que sale hacia tu salida, lo que cuenta cada cuenta
+con los números de ese paso. «La vuelta» es lo que daría `loQueTardaEnIrse` con `leDaTiempo` y la misma espera a que la
+pista quede libre. «Al decidir» es el paso en que se le tiene en su puesto. El Hierro con torre; sin dar la vuelta sale
+igual tirada a tirada.
+
+| tirada | quién, t (s) | te faltan (s) | pista libre (s) | dejar rodar (s) | la vuelta (s) | ahora | con la misma cuenta |
+|---|---|---|---|---|---|---|---|
+| 332, JAZ 20, 680/650, s1 | EC-FCB, 410,8 | 299,0 | 148,2 | 301,8 | 296,0 | en su puesto hasta que tocas | se va 39,2 s antes de tu toma |
+| 152, JAZ 20, 660/630, s1 | EC-FCB, 389,8 | 300,0 | 116,7 | 300,5 | 294,4 | en su puesto | se va 41,8 s antes |
+| 152, JAZ 20, 580/550, s3 | EC-EJH, 309,8 | 300,0 | 120,1 | 303,9 | 297,7 | en su puesto | se va 38,2 s antes |
+| 152, JAZ 90, 660/630, s1 | EC-FCB, 389,8 | 300,0 | 116,7 | 300,5 | 278,6 | en su puesto | se va 41,8 s antes |
+| 152, JAZ 90, 640/610, s1 | EC-FCB, 384,6 | 285,2 | 121,9 | 305,7 | 283,8 | en su puesto | se va 21,8 s antes |
+| 152, JAZ 90, 580/550, s3 | EC-EJH, 309,8 | 300,0 | 120,1 | 303,9 | 282,0 | en su puesto | se va 38,2 s antes |
+| 152, JAZ 20, 500/470, s20 | EC-VUQ, 230 | 299,8 | 125,0 | 308,8 | 302,7 | en su puesto | en su puesto |
+
+En las seis, la vuelta cabe y dejar rodar no: de la raya a irse, la cuenta ajustada da 147,8 s por la 332 y 177,7 por la
+152 con el JAZ 20, frente a 153,6 y 183,8 con los veinte segundos, y encima van 34,7 o 18,9 de margen en vez de 30. Con la
+misma cuenta las seis ruedan y dejan la pista de 21,8 a 41,8 s antes de que toques, y para ti nada cambia: ni vuelta, ni
+ida al aire, ni permiso tarde, y tocas en el mismo segundo. A EC-VUQ las dos cuentas le dan lo mismo, 302,7 con 299,8, y
+se le tiene en su puesto como ahora.
+
+**El del viento en cola.** En dos de las siete se ve el riesgo de H135, y ya está ahora. Por la 152 con el JAZ 90 y
+640/610, de los 369,8 a los 384,6 s, con EC-ZWI todavía en el viento en cola, dejar rodar dice que cabe (258,8 con 300
+para tu umbral) y la frecuencia no llega a darle el «rodando»; al girar EC-ZWI a su base la cuenta sube 47 s de golpe, a
+305,7. Por la 332 con 680/650, de 228,6 a 301,8 en un segundo. El salto es lo que tiene la pista ocupada el que gira, y los
+once segundos de entrar por arriba no lo cubren. Contándole con lo que tarda de verdad en girar a su base y aterrizar (su
+recorrido hasta el umbral a lo que vuela, y lo que tiene la pista ocupada, como H135 cuenta al que ya está en su base), la
+cuenta no salta: 298,6 a los 369,8, 288,4 a los 380 y 283,4 a los 385, con 284,8 para tu umbral.
+
+### Lo probado
+
+**La misma cuenta** (`loQueTardaSiRueda` en `world/trafico.ts`): lo que tarda en irse el que sale si se le deja rodar
+ahora, con la forma de `loQueTardaEnIrse` (rodar hasta la raya y esperar a la vez, entrar ajustado, carrera, vuelo y
+`margenDeTuVuelta`), comparada con tu llegada con `leDaTiempo`, la función que decide la vuelta. Seguía más estricta en
+dos cosas que ya estaban: rodar cuenta como poco `ESPERA_MAXIMA` (75 s, de los que se ruedan de 4 a 16 en El Hierro), y la
+espera cuenta al que ya ha girado a su base sin permiso (H135). `tiempoParaIrse` se quedaba para el tráfico que aterriza.
+
+**Y encima, el del viento en cola**: contarle al dejar rodar, en `pistaLibreEn` con `antesDe`, como al que ya ha girado
+a su base.
+
+Con el montaje de siempre (`mide.ts` sobre `llegarConDosQueSalen`), lo de antes con 9e673e37:
+
+| mesa | la misma cuenta | y el del viento en cola |
+|---|---|---|
+| El Hierro sin dar la vuelta (420) | **una vuelta más**, que no lleva a nada (abajo); vueltas 8 → 9, las que hacen falta 7, permisos tardíos 7, idas al aire, retenidos y tardíos sin vuelta 0; por dentro, cinco salidas del JAZ 90 por la 152 con 500/470 que ahora se van de 23,2 a 35,8 s antes de tu toma | (333 de 420) una vuelta y un permiso tarde menos: la de 560/530 y semilla 4 por la 152, el caso de H135 |
+| las 29 parejas con torre (348) | nada cambia para ti; por dentro, diez tiradas y todas a mejor: ocho salidas que se quedaban hasta después de tu toma se van de 21,8 a 111,2 s antes (las seis de arriba y dos de EC-XRT), y otras dos salen unos veinte segundos antes que ahora | nada cambia para ti; en 47 tiradas, 50 salidas que se iban de 56 a 183 s antes de tu toma salen después de que toques |
+| El Hierro con torre (420) | **la misma vuelta**: tocas a los 640,2 s en vez de a los 530; vueltas 8 → 9, idas al aire, retenidos, permisos tardíos, fallos, tomas sin permiso y contradicciones 0; por dentro, las mismas cinco salidas a mejor | no corrida |
+| El Hierro con AFIS (420) | en la misma tirada, un aviso de tu salida más, sin propuesta de irte: avisos 20 → 21, propuestas 19, idas al aire 19, fallos y tomas sin permiso 0; por dentro, las mismas cinco a mejor | no corrida |
+
+Concepción con el montaje de las pruebas, corre-todo y la salida tapada al tocar no se han corrido: la mesa sin dar la
+vuelta ya dio una vuelta de más, y ahí se paró.
+
+### La vuelta de más
+
+Por la 152 con el JAZ 90, 500/470 y semilla 19, sin dar la vuelta. Con la cuenta de ahora, a EC-JQP se le tiene en su
+puesto: dejar rodar le da 320,6 s con 299,8 para tu umbral. Con la misma cuenta le da 298,6 desde los 230 s, cabe por 1,2,
+y a los 273,6 rueda hacia su doble raya, detrás de EC-VNB, que remonta la pista. A los 335 la torre te pide la vuelta: «le
+hace 162 + espera 33», 194,5 con 194,4 para tu umbral, por una décima. Cinco segundos antes eran 198,6 con 200. Lo que
+subió es la espera a EC-VNB, que en ese paso acaba de remontar y se alinea (a los 334,0): 36,7 contados a los 330 y 32,7 a
+los 335, cuando han pasado cinco, y lo real son 31,8. Sin darla, EC-JQP deja la pista a los 509, 21 s antes de tu toma, y
+el permiso te llega a 66 m, por encima de la decisión: la vuelta no llevaba a nada. Con torre se da, y es una vuelta que
+antes no estaba.
+
+Es lo que dejaba prever H136, «dejar rodar tiene que ser al menos tan estricta como la vuelta»: siendo la misma, lo que se
+deja rodar con un segundo de holgura queda a merced de cualquier error de la cuenta que sube después. Y la cuenta sube. En
+las mesas de antes (sin dar la vuelta, con torre y las 29 parejas), entre dos muestras de cinco segundos del que sale, la
+cuenta de la vuelta baja menos de lo que pasa 1.123 veces, 500 de ellas por menos de cinco segundos: 362 por menos de
+medio segundo, 113 por cerca de uno, 19 por cerca de dos y seis por cuatro o cinco. Las mayores con espera, de 1,7 y 1,8 s,
+son la espera al de delante cuando se alinea (EC-WCS, de 35,9 a 32,7 en cinco segundos); en las de cuatro o cinco la
+espera está en cero, y lo que sube es lo que le queda al que sale de camino a su raya o en ella; por qué, no se ha
+mirado. **Dejar rodar tendría que contar de más al menos eso**, lo que la cuenta de la vuelta puede subir mientras el que sale
+rueda y espera: en El Hierro, cerca de dos segundos por la espera al de delante y hasta cinco por lo suyo. No se ha
+probado: con la vuelta de más, el encargo para aquí.
+
+### El del viento en cola, aparte
+
+Quita la vuelta de la semilla 4, pero tiene en su puesto hasta después de tu toma a cincuenta salidas en las 29 parejas
+sin cambiarte nada a ti. Trazada la de 280/250 y semilla 3 por la 332: a EC-WQK se le tiene en su puesto a los 49 s por
+EC-GOW, que va por el viento en cola, y EC-GOW se va al aire en su final a los 96 igual que sin contarle; EC-WQK despega a
+los 213 en vez de a los 160 y EC-OTR sale después de que toques. En 300/270 con la semilla 1 la llegada aterriza delante
+(a los 141,6 s; ahora, a los 473,8, detrás de ti) y las dos salidas esperan hasta que tocas. Y las tiradas que miran las
+pruebas de H104c y H128 (la semilla 4) y la de H136 (EC-OTR) son de las que cambian: se quedarían sin su caso. Lo de verdad es que la esquina de la base (`retrasoPara`)
+mire al que ya rueda hacia tu salida antes de meterse delante de ti, y eso es la separación entre llegadas.
+
+### Las pruebas
+
+La misma cuenta, con su prueba, está en la rama `h140-cuenta-unica` (11297f26 y 29bd350b), sin juntar.
+
+- **La prueba de la misma cuenta**, en `salida-tapada.test.ts` de esa rama: por la 152 con torre, EC-FCB con el JAZ 20 y
+  660/630 y con el JAZ 90 y 640/610, semilla 1, tiene que irse antes de que toques sin que se le tenga en su puesto; con
+  el JAZ 20 y esa misma 640/610, donde con 34,7 s de margen no cabe, y EC-VUQ con 500/470 y semilla 20, se le tiene en su
+  puesto; y en las cuatro, nada para ti. **Vista fallar sin el cambio**, fuera de vitest con 9e673e37: las dos primeras,
+  «EC-FCB no dejó la pista antes de que tocaras» y «a EC-FCB se le tuvo en su puesto».
+- **El vitest entero con la misma cuenta** (29bd350b): en `--pool=threads` con dos hilos y 2 GB, 629 ficheros y 12.493
+  pruebas en verde, 32 saltadas y una pendiente; ninguna roja (1.963 s). Ninguna prueba ve la vuelta de más: las de H125 y
+  H127 miran 420/400 y 360/330, y la tirada es de 500/470.
+- **Navegador**: no, como pedía el encargo.
+
+### Lo que queda
+
+- **Dejar rodar con la misma cuenta y lo que esa cuenta puede subir** (arriba): es lo siguiente que probar, con el colchón
+  medido y las mesas enteras.
+- **La espera al de delante cuando se alinea.** `loQueLeQuedaEnLaPista` le cuenta casi un segundo de más justo al acabar
+  de remontar (32,7 con 31,8 de verdad). Es lo que H125 dejó con su tope y lo que pide aquí la vuelta de más: arreglado en su
+  sitio, la cuenta de la vuelta no subiría por eso.
+- **El del viento en cola** (arriba).
