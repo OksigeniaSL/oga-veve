@@ -2043,14 +2043,6 @@ export const TU = "quien-juega";
 const MARGEN_PARA_IRSE = 30;
 
 /**
- * **A cuánto se rueda de media de la toma a dejar la pista**, m/s: el doble
- * de lo que se rueda por las calles, entre los cuarenta nudos de frenar y los
- * catorce de la calle. Solo para contar cuándo quedará libre: ver
- * `pistaLibreEn`.
- */
-const SALE_DE_LA_PISTA_A = RUEDA_A * 2;
-
-/**
  * Cada cuántos metros se mira la salida de la pista de uno que aterriza al
  * buscar dobles rayas en ella: menos que lo que se pasa al lado, y sin mirar
  * cada fotograma cientos de puntos por nada. Ver `quienDejaLaPistaPorSuRaya`.
@@ -3669,10 +3661,11 @@ export function crearTrafico(
   /**
    * **Cuánto falta para que la pista quede libre de los demás**, s, sin
    * contar a `sin`: el que aterriza con permiso, hasta que la deja —su final
-   * y lo que rueda de la toma a la salida—, y el que la tiene para salir,
-   * hasta que se ha ido. Es una cuenta por arriba: con ella la torre ve el
-   * conflicto antes, que es cuando todavía se puede alargar una llegada. El
-   * que canta final sin permiso no cuenta: o se le da, o se va al aire.
+   * y lo que rueda de la toma a la salida, `loQueRuedaHastaDejarla`—, y el que
+   * la tiene para salir, hasta que se ha ido (`loQueLeQuedaEnLaPista`). Los
+   * dos desde donde van y como se mueven, sin margen: el margen lo pone quien
+   * compara (`hastaIrseDesdeLaRaya`). El que canta final sin
+   * permiso no cuenta: o se le da, o se va al aire.
    */
   const pistaLibreEn = (sin: string): number => {
     let espera = 0;
@@ -3682,13 +3675,38 @@ export function crearTrafico(
       const r = b.recorrido;
       if (b.marca.camino === c.llegada && r < c.fuera - 0.5 && (b.conPermiso || r >= c.toca - 0.5)) {
         const hastaTocar = (metrosAlUmbral(b) ?? 0) / Math.max(1, b.marca.velocidad);
-        const rodando = Math.max(0, c.fuera - Math.max(r, c.toca)) / SALE_DE_LA_PISTA_A;
-        espera = Math.max(espera, hastaTocar + rodando);
+        espera = Math.max(espera, hastaTocar + loQueRuedaHastaDejarla(b, c));
       } else if (b.marca.camino === c.salida && encimaDeLaPista(b)) {
         espera = Math.max(espera, loQueLeQuedaEnLaPista(b, c));
       }
     }
     return espera;
+  };
+
+  /**
+   * **Lo que rueda el que aterriza de la toma a dejar la pista libre**, s,
+   * desde donde va: con el paso con que se mueve (`velocidadDe`), que con
+   * calles es frenar como frena su tipo de la toma a la boca de su salida y
+   * rodar de ahí hasta estar fuera del asfalto (`alAterrizar`). Por tramos de
+   * cinco metros, a lo que va en la mitad de cada uno, como `ocupaLaPista`.
+   *
+   * Se contaba de la toma a la salida a catorce metros por segundo, el doble
+   * del paso de calle, como cuenta «por arriba». Pero el que aterriza no rueda
+   * a eso: un turbohélice toca a casi cincuenta y frena hasta diez y medio en
+   * la boca, y en El Hierro la cuenta le daba de cinco a siete segundos de más
+   * —95 contados y 88 reales, 119 y 114—. Con un margen de treinta segundos
+   * fijos se tapaba; con el de lo que vuela quien llega de la decisión al
+   * umbral (H127), la torre le pedía al JAZ 20 vueltas que sin darlas no
+   * llevaban a nada (H128).
+   */
+  const loQueRuedaHastaDejarla = (b: Volando, c: Caminos): number => {
+    const PASO = 5;
+    let s = 0;
+    for (let r = Math.max(b.recorrido, c.toca); r < c.fuera; r += PASO) {
+      const tramo = Math.min(PASO, c.fuera - r);
+      s += tramo / Math.max(0.5, velocidadDe(b, r + tramo / 2));
+    }
+    return s;
   };
 
   /**
