@@ -3635,9 +3635,18 @@ export function crearTrafico(
    * los veinte segundos porque dejar rodar se decide antes de saber si el que va
    * por el viento en cola irá delante de ti: eso lo decide la esquina de su base
    * (`retrasoPara`), y una torre, que ya le ve, no se lo juega al segundo.
+   *
+   * **Y rodar hasta la raya y esperar a que la pista quede libre van a la
+   * vez** (`pistaLibre`, lo que falta para eso; ver `pistaLibreEn`): se va
+   * cuando ha llegado a su raya y la pista está libre, lo que pase más tarde,
+   * y de ahí entra, se alinea y despega. Se sumaban, y con uno en su base que
+   * tardaba dos minutos en dejar la pista la cuenta le ponía encima los
+   * setenta y cinco segundos de rodar, que pasan mientras tanto: en El Hierro,
+   * 376,6 contados con 298,8 para tu umbral a quien se habría ido a los 259,6
+   * (H136).
    */
-  const tiempoParaIrse = (tipo: TipoDeTrafico, c: Caminos): number =>
-    Math.max(c.espera / RUEDA_A, ESPERA_MAXIMA) + hastaIrseDesdeLaRaya(tipo, c, 0, true);
+  const tiempoParaIrse = (tipo: TipoDeTrafico, c: Caminos, pistaLibre = 0): number =>
+    Math.max(c.espera / RUEDA_A, ESPERA_MAXIMA, pistaLibre) + hastaIrseDesdeLaRaya(tipo, c, 0, true);
 
   /**
    * **Lo que tarda en irse desde su doble raya**, s, con `remontado` metros
@@ -3698,7 +3707,8 @@ export function crearTrafico(
        * Y contigo, con lo que tendrá que esperar a que la pista quede libre:
        * con otro despegando o aterrizando delante, el que rodaba «a tiempo»
        * llegaba a su doble raya y ya no se iba antes que tú. Ver
-       * `pistaLibreEn` y `flight/salida-tapada.ts`.
+       * `pistaLibreEn` y `flight/salida-tapada.ts`. Esa espera pasa mientras
+       * rueda, no después: ver `tiempoParaIrse`.
        */
       /*
        * **Y sin radio, siempre** (H100). Dejarle rodar «porque le da tiempo»
@@ -3726,7 +3736,7 @@ export function crearTrafico(
       const aTiempo =
         tu.enTierra ||
         tu.sinRadio === true ||
-        (llega !== null && llega < plazo + pistaLibreEn(matricula, llega));
+        (llega !== null && llega < tiempoParaIrse(tipo, c, pistaLibreEn(matricula, llega)));
       if (aTiempo && enElCamino(raya, tuSalida())) return TU;
     }
     /*
