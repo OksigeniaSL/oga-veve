@@ -1346,6 +1346,41 @@ describe("con AFIS: te lo cuenta, y decide quien vuela", () => {
       mal.push("a ZP-BSC no se le tuvo en su puesto");
     expect(mal, m.oido.join("\n")).toEqual([]);
   }, 120_000);
+
+  /*
+   * **Y si sigues con tu salida tapada, el de la doble raya se aparta** (H138).
+   * Concepción tiene una sola calle de la pista a la plataforma, y su doble raya
+   * es la de las dos cabeceras. Por la 196, con los dos saliendo a los 420 y 400
+   * s de tu toma y la semilla 11: ZP-WCS espera en ella desde los 71 s, detrás de
+   * ZP-GHJ, turbohélice, que remonta y despega, y con su estela ya no se va antes
+   * que tú. El AFIS te lo cuenta, la instructora te propone irte y sigues. Al
+   * dejar la pista te parabas setenta y cinco segundos en ella detrás de ZP-WCS,
+   * que no se movía, y luego la raya te llevaba por encima de él: a 0,9 m de su
+   * centro. Ahora, al tocar, ZP-WCS recula por su calle hasta dejarte pasar.
+   */
+  it("Concepción: si sigues con tu salida tapada, el que espera en la doble raya de la única calle se aparta y no pasas a su lado", () => {
+    const esc = cabeceras(SCENARIOS.find((e) => e.id === "concepcion")!).find(
+      (e) => Math.round(e.runway.heading) === 196,
+    )!;
+    const jaz20 = AIRCRAFT.find((a) => a.id === "jaz-20")!;
+    let enSuRaya = false;
+    let reculo = false;
+    const mira = (_t: number, trafico: ReturnType<typeof crearTrafico>) => {
+      const q = trafico.porDentro().find((p) => p.matricula === "ZP-WCS");
+      if (!q || q.camino !== "salida" || q.espera === null) return;
+      if (q.recorrido >= q.espera - 1) enSuRaya = true;
+      else if (enSuRaya && q.recorrido < q.espera - 20) reculo = true;
+    };
+    const m = llegarConDosQueSalen(esc, jaz20, [420, 400], 11, true, false, undefined, true, null, null, false, false, mira);
+    const mal: string[] = [];
+    if (!m.avisos || !m.propuestas) mal.push(`sin el caso: ${m.avisos} avisos y ${m.propuestas} propuestas de irte`);
+    if (m.vueltas || m.alAire || m.frustradas)
+      mal.push(`${m.vueltas} vueltas, ${m.alAire} al aire, ${m.frustradas} frustradas`);
+    if (m.tocoSinPermiso) mal.push("tocaste sin permiso");
+    for (const f of loQueFalla(m)) mal.push(f);
+    if (!reculo) mal.push("ZP-WCS no se apartó de su doble raya");
+    expect(mal, m.oido.join("\n")).toEqual([]);
+  }, 120_000);
 });
 
 describe("llegando por la ruta del plan, que la torre ve a diez kilómetros", () => {

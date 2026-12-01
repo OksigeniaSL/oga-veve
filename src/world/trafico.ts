@@ -3434,6 +3434,41 @@ export function crearTrafico(
   };
 
   /**
+   * **Si el que espera en su doble raya te cierra la salida de la pista**: con
+   * él parado ahí y tú volviendo de aterrizar, tu raya pasa por donde está, a
+   * menos de lo que se tocan las alas —tu semiala y la del mayor del tráfico,
+   * lo mismo que te para detrás de él en `hastaElDeDelante` de
+   * `plan-de-vuelo.ts`—, y por donde él iría a la pista vienes tú de frente.
+   * Devuelve ese tramo, siempre con él dentro, o `null`.
+   *
+   * Parado en su doble raya no tiene camino por delante, y `tramoDeFrente` no
+   * le veía de frente contigo: se miraba lo que va a rodar, y no va a rodar
+   * hasta que dejes la pista. En Concepción, con una sola calle de la pista a la
+   * plataforma, eso era una espera sin salida: él no entra en la pista, que es
+   * tuya, y tú no la dejas, que tiene él la calle. Te parabas setenta y cinco
+   * segundos en la pista detrás de él, y luego la raya, harta, te llevaba por
+   * encima: a 0,9 m de su centro (H138). Quien rueda cede el paso al que
+   * aterriza (SERA.3210 c) 4)), y frente a frente en una calle los dos se paran
+   * (SERA.3210 d) 1) i)); el que aterriza tiene que dejar la pista, así que el
+   * que se aparta es él, como cualquiera que se encuentra dentro de tu calle de
+   * frente. Ver `reculaHasta`.
+   */
+  const teCierraLaSalida = (
+    q: Volando,
+    tu: EnTierra,
+    tuRuta: readonly EnElPlano[],
+  ): TramoDeFrente | null => {
+    const c = q.caminos;
+    const eje = c?.enTierra?.eje;
+    if (!c || eje === undefined || q.marca.camino !== c.salida || tuRuta.length < 2) return null;
+    if (Math.abs(q.recorrido - c.espera) > 1 || (q.marca.tope ?? Infinity) > c.espera + 1) return null;
+    if (!opciones.quienJuega?.()?.saleDeLaPista) return null;
+    const haciaLaPista = porDelanteDe(c.salida, q.recorrido, eje);
+    const tramo = tramoDeFrente(haciaLaPista, tuRuta, tu.separacion - MARGEN_DE_ALA);
+    return tramo?.dentro ? tramo : null;
+  };
+
+  /**
    * **Quién pasa y quién espera fuera**, en cada calle que dos van a recorrer
    * de frente. Es lo que hace el control de tierra —«hold short», «give way»—
    * y lo que hacen las luces de eje que solo se encienden por delante de quien
@@ -3473,10 +3508,12 @@ export function crearTrafico(
     const tuRuta = tu?.ruta ?? [];
     for (const [m, q] of enCalles) {
       // El que corre por la pista no se cuenta contigo: su salida ya te esquiva.
-      const suyo =
+      const deFrente =
         tu && tuRuta.length > 1 && !corriendoPorLaPista(q)
           ? tramoDeFrente(q.porDelante, tuRuta, tu.separacion)
           : null;
+      const cierra = !deFrente && tu ? teCierraLaSalida(q, tu, tuRuta) : null;
+      const suyo = deFrente ?? cierra;
       if (!suyo) {
         q.frenteATi = null;
         q.recula = null;
@@ -3484,7 +3521,7 @@ export function crearTrafico(
       }
       if (q.frenteATi === null) {
         const tuyo = tramoDeFrente(tuRuta, q.porDelante, tu!.separacion);
-        q.frenteATi = !suyo.dentro ? "espera" : tuyo?.dentro ? "frente" : "pasa";
+        q.frenteATi = !suyo.dentro ? "espera" : cierra || tuyo?.dentro ? "frente" : "pasa";
         /*
          * **Y si los dos ya estabais dentro, recula él.** Ninguno de los dos
          * puede pasar, y esto se resolvía retirando al otro a los treinta
