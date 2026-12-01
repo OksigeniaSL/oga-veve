@@ -316,6 +316,13 @@ interface Medida {
   toco: number | null;
   /** Si tocaste sin permiso para aterrizar: ni dado ni retirado y vuelto a dar. */
   tocoSinPermiso: boolean;
+  /**
+   * **Quién rodaba hacia la doble raya de tu salida, o esperaba en ella, al
+   * tocar**: el conflicto que esto mira, ya sin remedio en el aire. Desde H138
+   * se aparta para que dejes la pista y ya no pasas a su lado, así que esto es
+   * lo que se ve sin la regla. Vacío si nadie.
+   */
+  tapadaAlTocar: string;
   /** Lo que se oyó, para leerlo si falla. */
   oido: string[];
 }
@@ -556,6 +563,7 @@ function llegarConDosQueSalen(
     frustradas: 0,
     toco: null,
     tocoSinPermiso: false,
+    tapadaAlTocar: "",
     oido: [],
   };
   let t = 0;
@@ -740,6 +748,12 @@ function llegarConDosQueSalen(
       z = p.z;
       if (alAireHasta === null) alto = Math.min(300, Math.max(2, d * SENDA));
       if (restante <= 0 && alAireHasta === null) {
+        // Todavía en el aire: por dónde dejarás la pista es la salida prevista.
+        medida.tapadaAlTocar = trafico
+          .tapanTuSalida()
+          .filter((q) => !q.enLaPista)
+          .map((q) => q.matricula)
+          .join(", ");
         enTierra = true;
         alto = 0;
         v = vAprox;
@@ -886,7 +900,12 @@ describe("con torre: te retrasa o te manda al aire, y el que sale sale", () => {
     )!;
     const avion = AIRCRAFT.find((a) => a.id === "jaz-20")!;
     const m = llegarConDosQueSalen(esc, avion, [600, 560], 1, false);
-    expect(m.alLado, m.oido.join("\n")).not.toBe("");
+    /*
+     * Hasta H138 lo que se veía era pasar al lado de EC-FCB, parado en su doble
+     * raya en tu salida. Ahora se aparta al tocar tú, y lo que se ve es que al
+     * tocar sigue ahí.
+     */
+    expect(m.tapadaAlTocar, m.oido.join("\n")).toBe("EC-FCB");
   }, 120_000);
 
   /*
