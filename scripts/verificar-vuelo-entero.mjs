@@ -84,6 +84,7 @@ import {
 import { elEjeDeLaCarrera } from "./el-eje-de-la-carrera.mjs";
 import { LEY_DEL_REACTOR, palancaDeLaFrustrada } from "./la-frustrada.mjs";
 import { aguantaHastaPasarLaZona, alAirePorLarga } from "./al-aire-por-larga.mjs";
+import { muescaPorSuManiobra } from "./flaps-por-su-maniobra.mjs";
 import { laTomaQueSeDejaVolando } from "./la-toma-que-se-deja-volando.mjs";
 
 const ESCENARIO = process.argv[2] ?? "tenerife-norte";
@@ -875,6 +876,14 @@ await page.addScriptTag({
  */
 await page.addScriptTag({
   content: `globalThis.__alAirePorLarga = ${alAirePorLarga.toString()}; globalThis.__aguantaHastaPasarLaZona = ${aguantaHastaPasarLaZona.toString()};`,
+});
+/*
+ * **Y los flaps hasta el viento en cola, por la de maniobra de cada muesca,
+ * desde su módulo** (H132), que lo mide contra la ficha
+ * `flaps-por-su-maniobra.test.mjs`.
+ */
+await page.addScriptTag({
+  content: `globalThis.__muescaPorSuManiobra = ${muescaPorSuManiobra.toString()};`,
 });
 
 const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, cruceroPedido, trazarCoche, aTiempoReal, pistaOcupadaPedida, bamboleo, obedienteEnElBanco, filaPedida, rutaPedida, tomaLargaPedida, llegaPedido]) => {
@@ -2758,8 +2767,33 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
           ? 2 / 3
           : tramo >= 3 && kt < primera
             ? 1 / 3
-            : 0,
+            : tramo < 3 && !enFinal
+              ? flapsPorSuManiobra(kt)
+              : 0,
     );
+  };
+  /**
+   * **Y hasta el viento en cola, los flaps que pide la velocidad**, no el ala
+   * limpia a cualquiera (H132): ver `muescaPorSuManiobra` en
+   * `flaps-por-su-maniobra.mjs`. Ido el último de despegue o de la frustrada,
+   * esto pedía cero, y la de circuito de los reactores es la de maniobra con
+   * los flaps del viento en cola: el JAZ 90 viraba limpio a 146–156 nudos con
+   * el ala en el avisador. Es lo que la banda del circuito le pinta de verde a
+   * quien juega (`minimaConFlaps` en `velocidades-de-despegue.ts`). En
+   * Guyrami, cero, como estaba: allí el ala no pierde.
+   */
+  /** Cuánto por debajo de la de maniobra de lo que se lleva se saca la muesca siguiente, m/s: cinco nudos. */
+  const HOLGURA_AL_SACARLOS = 5 * 0.514444;
+  const flapsPorSuManiobra = (kt) => {
+    // Preguntado aquí y no al definirse: `SENCILLO` se escribe más abajo.
+    if (SENCILLO || !suyas.llevaFlaps || (suyas.maniobraPorMuesca?.length ?? 0) < 2) return 0;
+    const k = globalThis.__muescaPorSuManiobra({
+      indicada: (o.velocidadDeCabina?.() ?? kt) / 1.94384,
+      maniobras: suyas.maniobraPorMuesca,
+      lleva: muescaDe(o.palancaDeFlaps?.() ?? 0),
+      holgura: HOLGURA_AL_SACARLOS,
+    });
+    return MUESCAS_DE_LA_PALANCA[k] ?? 0;
   };
 
   /**
@@ -4872,6 +4906,14 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
    * subir (0e210ea9). Ver `TOMA_LARGA`.
    */
   let idaPorLaToma = null;
+  /**
+   * **El circuito de después de irse al aire por la toma**, renglón a renglón
+   * (H132): la línea de los últimos instantes solo sale si algo falla y solo
+   * guarda el final, y tras la ida al aire de `OGA_TOMA_LARGA` el JAZ 90 de
+   * H131 bajó doscientos metros virando; con la tanda 40 el mismo vuelo salió
+   * en verde y no quedó nada con qué compararlo.
+   */
+  const trazaTrasIrse = [];
   /**
    * **Dónde apunta la senda en la primera aproximación con `OGA_TOMA_LARGA`**:
    * tantos metros antes del final de la zona de toma del juego, m, o el punto
@@ -7492,9 +7534,22 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
       );
     }
     if (i % 20 === 0) {
-      linea.push(
-        `${t.toFixed(0)}s ${etapa}/${fase} ${s.airspeed.toFixed(0)}m/s gas ${c.throttle.toFixed(1)} ${alto(s).toFixed(0)}m ${s.onGround ? "tierra" : "aire"} ${s.onRunway ? "enPista" : "fuera"} ${desvio(s).toFixed(0)}m umbral ${alUmbral(s).toFixed(0)}m coche ${alCocheAhora < 0 ? "—" : `${alCocheAhora.toFixed(0)}/${ladoDelCoche.toFixed(0)}`} v${aDonde} suelo ${s.heightAboveGround.toFixed(0)}m en ${s.position.x.toFixed(0)},${s.position.z.toFixed(0)} ${tarjeta.dibujo || "—"}`,
+      const renglon = (
+        `${t.toFixed(0)}s ${etapa}/${fase} ${s.airspeed.toFixed(0)}m/s gas ${c.throttle.toFixed(1)} ${alto(s).toFixed(0)}m ${s.onGround ? "tierra" : "aire"} ${s.onRunway ? "enPista" : "fuera"} ${desvio(s).toFixed(0)}m umbral ${alUmbral(s).toFixed(0)}m coche ${alCocheAhora < 0 ? "—" : `${alCocheAhora.toFixed(0)}/${ladoDelCoche.toFixed(0)}`} v${aDonde} suelo ${s.heightAboveGround.toFixed(0)}m en ${s.position.x.toFixed(0)},${s.position.z.toFixed(0)} ${tarjeta.dibujo || "—"}` +
+          /*
+           * Y con qué ala y a qué se iba (H132): el alabeo, el ángulo de ataque
+           * contra el del avisador, la indicada contra la que pedía el tramo,
+           * la altura que pedía, la palanca y los flaps. Tras la ida al aire por
+           * toma larga en Los Rodeos el JAZ 90 bajó doscientos metros virando y
+           * esta línea no decía si era el gas, el alabeo o el ala.
+           */
+          ` · alabeo ${(((o.actitud?.().alabeo ?? 0) * 180) / Math.PI).toFixed(0)}° α ${(((s.alpha ?? 0) * 180) / Math.PI).toFixed(1)}/${(((s.stallWarningAlpha ?? 0) * 180) / Math.PI).toFixed(1)}°` +
+          ` ias ${(o.velocidadDeCabina?.() ?? 0).toFixed(0)}kt pide ${(velocidadDelTramo(aDonde, s) * 1.94384).toFixed(0)}kt a ${ultimoAltoQueToca === null ? "—" : ultimoAltoQueToca.toFixed(0)}m` +
+          ` elev ${c.elevator.toFixed(2)} flaps ${(o.controles?.().flaps ?? 0).toFixed(2)}/${(o.palancaDeFlaps?.() ?? 0).toFixed(2)} rumbo ${((s.heading * 180) / Math.PI).toFixed(0)}°`
       );
+      linea.push(renglon);
+      // Y el circuito de después de irse al aire por la toma, aunque el vuelo acabe bien: ver `trazaTrasIrse`.
+      if (idaPorLaToma && etapa === "subir" && trazaTrasIrse.length < 150) trazaTrasIrse.push(renglon);
     }
     /*
      * Lo que tapa los sellos, a la velocidad a la que se celebran. Ver `tapaSellos`.
@@ -10150,6 +10205,7 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
     frustradasPorElJuego,
     frustradasPorLaToma,
     idaPorLaToma,
+    trazaTrasIrse,
     ordenesDeIrse,
     entradasEnLaPista,
     laFinalDeAlli: { ...laFinalDeAlli, subidaMaxima: Math.round(laFinalDeAlli.subidaMaxima) },
@@ -10202,7 +10258,7 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
      * bucle se corta al romperse, lo que hay que ver es lo de justo antes del
      * percance, y una ventana fija cae en cualquier otro sitio.
      */
-    linea: [...linea.slice(0, 4), "…", ...linea.slice(-45)],
+    linea: [...linea.slice(0, 4), "…", ...linea.slice(-70)],
     hitos,
     carrera: carrera.slice(0, 40),
     mudoMaximo: +mudoMaximo.toFixed(1),
@@ -13485,6 +13541,10 @@ for (const r of resultados) {
 if (errores.length) {
   fallos++;
   console.log(`\n  ✗ errores en la consola: ${errores[0]}`);
+}
+if (vuelo.trazaTrasIrse?.length) {
+  console.log("\n  el circuito de después de irse al aire por la toma, cada veinte pasos:");
+  for (const l of vuelo.trazaTrasIrse) console.log(`    ${l}`);
 }
 if (fallos) {
   if (vuelo.carrera?.length) {
