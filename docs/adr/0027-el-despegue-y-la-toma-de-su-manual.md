@@ -12452,3 +12452,147 @@ viraje ni si con la ida al aire de antes también lo hacía.
 - **Las largas del 787 y el 747 en La Palma contadas con la zona del juego en las dos**, que van a más (arriba): ni se
   ha tocado el punto de H130 ni el sostener por eso, ni se ha mirado en el navegador si la ida al aire del banco por
   toma larga en La Palma sale más.
+
+## Enmienda H132 (01-12-2026): hasta el viento en cola, los flaps que pide la velocidad
+
+H131 dejó escrito que con `OGA_TOMA_LARGA` el JAZ 90 se iba al aire en Los Rodeos a 928 m del umbral, como se quería,
+y en el circuito de después se estrellaba: 52 de 64. Ni se había mirado por qué bajaba en el viraje ni si con la ida al
+aire de antes de H131 pasaba lo mismo.
+
+### Lo que pasa, con H131 y con la tanda 40 sola
+
+`OGA_TOMA_LARGA=1 verificar-vuelo-entero.mjs tenerife-norte taguato 1 jaz-90`, reloj ×1, 5 GB:
+
+- **Con H131** (b012b2a6, el vuelo de H131): 52 de 64. Se va al aire a 928 m, sube por el eje a 378 m sobre la pista,
+  corta el gas para bajar a los 300 del circuito y nivela virando al viento cruzado (el tramo 2, hacia la esquina de allá),
+  **limpio**: la muesca de la frustrada ya recogida —a 176 nudos indicados o al pasar al tramo 2— y hasta el viento
+  en cola se piden cero. La velocidad que
+  pide el tramo es la de circuito de la ficha, 170 nudos verdaderos, unos 162 indicados a esa altura; con la ley
+  proporcional del gas cae de 98 a 80 m/s mientras vira, con 22 a 28 grados de alabeo (de 773 a 811 s, del rumbo 111 al
+  351). A 146–156 nudos indicados el ala llega al avisador —«stall, stall» cuatro veces, α 12,7°, n de 1,03 a 1,17— y el
+  automático no puede tirar más: de 287 a 102 m sobre la pista en veinte segundos. Al pasar a la esquina de acá, hundido,
+  salen los flaps a 2/3, vuelve a subir con todo el gas y tira hasta 105 nudos —su pérdida con esos flaps—, «stall»,
+  «terrain ahead, pull up», y contra la ladera a los 844 s.
+- **Con la tanda 40 sola** (d4fdc59b): **67 de 67**. Se va al aire a 606 m —la zona de entonces acaba en 600—, roza a
+  715 m, sube a 156 nudos y 234 m, y en el circuito de después no suena ni un «stall» ni un aviso de terreno; la segunda
+  toca a 418 m, a 0,4 m del eje, bajando 0,46 m/s. Su traza del circuito no se puede leer: la línea de los últimos
+  instantes solo sale si algo falla, y solo guarda el final.
+
+El piloto del banco y el circuito son los mismos en los dos: H130 y H131 tocan la final, la recogida y dónde se va al
+aire, no la subida ni el circuito. Cambia dónde empieza la subida, 322 m más adentro con H131, y con eso a qué altura y
+velocidad se llega al viraje del viento cruzado. **El fallo es del piloto del banco y estaba ya en la tanda 40**: volar
+los tramos 1 y 2 limpio a la de circuito, por debajo de su maniobra limpia. Con la t40 el viraje cayó con velocidad, y
+con H131 no.
+
+### Por dónde lo lleva el juego
+
+El banco no se inventa el camino: al irse al aire sube por el eje y vuela el circuito que dibuja el juego (`circuito()`),
+que es el que el juego enseña a quien se va al aire en una final de circuito (`porDondeSigues`, «quien se va al aire en
+la final sigue por la pista y la subida»). Para el JAZ 90 en la 12 de Los Rodeos, sobre el relieve del disco: circuito
+norte, a 332 m sobre la pista, con lo más alto de su pasillo —un radio de viraje a 170 nudos, 1.672 m, a cada lado del
+viento cruzado y del viento en cola— a 150 m. Volado a su altura le sobran 182 m, y lo mira para toda la flota
+`circuito-terreno.test.ts`. La frustrada publicada de la 12 es otra cosa, la del procedimiento por instrumentos —«CLIMB
+ON MAGNETIC COURSE 114º UP TO XO620. CONTINUE CLIMBING ON MAGNETIC COURSE 114º UP TO 5500 OR ABOVE» (AIP España, AD
+2-GCXO IAC 1.1, RNP Z RWY 12, WEF 11-JUN-26; en `aproximaciones-publicadas.ts`)—, derecho por el rumbo de la pista y
+sin virar hasta 5.500 pies, y no es la que vuela quien se va al aire de un circuito. El juego no tiene culpa aquí; el avión se mete en el monte porque su
+piloto pierde 230 m virando y luego tira hasta perder.
+
+### Lo puesto: hasta el viento en cola, la muesca que pide la velocidad
+
+Del viento en cola en adelante el banco ya volaba con la regla del E-Jet, «lower flaps before going below green dot
+SPD» (C. Regli, *Embraer EMB190 – Summary*, 2025, p. 2-19; ver `deManiobra`, H25a). Hasta él, no: una vez fuera los de
+despegue o los de la frustrada —recogidos a 1,3 veces la pérdida limpia, `RECOGE_LOS_FLAPS_A`—, `configurar` pedía
+**cero** flaps en los tramos 1 y 2 a cualquier velocidad, y la velocidad de esos tramos en un reactor es la de circuito
+de su ficha, que es «la de maniobra con los flaps del viento en cola» (`velocidadDeCircuito`): 170 nudos verdaderos en
+el JAZ 90, unos 162 indicados a la altura del circuito de Los Rodeos, cuando su de maniobra limpia es 176 y su pérdida
+limpia 135. Limpio a 147 nudos, el ala aguanta 1,18 g hasta perder: un viraje de veinticinco grados pide 1,10 y uno de
+treinta, 1,15. Y el banco no deja al ala pasar de dos grados por debajo del avisador (`limitarElAngulo`). Con el modelo del juego,
+el JAZ 90 virando a veinticinco grados a 300 m sobre Los Rodeos, con el automático en la altura, ese tope y el gas del
+banco a la velocidad que llevaba, cuarenta segundos: limpio a 149 y 153 nudos indicados el ala se queda en el avisador
+—suena 1,8 s sin racha y 3,3 s con una racha de 3 m/s hacia abajo— y pierde hasta 22 m; a 156, a 0,7° de él. Con la
+primera muesca, a las mismas velocidades, entre 5,2° y 6,7° del avisador, sin aviso y sin perder más de 2 m. La
+bajada de H131 es eso, más largo: veinte segundos virando en el avisador mientras la velocidad seguía cayendo.
+
+Ahora, en los tramos 1 y 2 y acabado lo de despegue o lo de la frustrada, la muesca más limpia que se puede volar a la
+indicada que se lleva (`muescaPorSuManiobra`, en `scripts/flaps-por-su-maniobra.mjs`, que el banco mete en la página
+como texto): se recoge una muesca solo a la de maniobra de la más limpia, y se saca la siguiente cinco nudos por debajo
+de la de maniobra de lo que se lleva (`HOLGURA_AL_SACARLOS`), para que una racha no la meta y la saque cada segundo. Es
+lo que hace un piloto —sacar los flaps según la velocidad, no según la esquina— y lo que la banda del circuito le pinta
+de verde a quien juega (`minimaConFlaps`). En Guyrami, cero, como estaba: allí el ala no pierde. Con el modelo, en el
+mismo viraje de arriba, el JAZ 90 limpio a 170 nudos —lo más despacio que lo deja ir limpio la holgura— queda a 3,4°
+del avisador, y a 176, a 4,2°.
+
+No toca la final ni la recogida, así que la mesa de la recogida no cambia y no se ha vuelto a correr. Y en la línea de
+los últimos instantes del banco van ahora el alabeo, el ángulo de ataque contra el del avisador, la indicada contra la
+que pide el tramo, la altura que pide, la palanca, los flaps y el rumbo, y setenta renglones en vez de cuarenta y cinco:
+la de H131 no decía si lo que bajaba era el gas, el alabeo o el ala. Y el circuito de después de irse al aire por la
+toma se guarda aparte y se imprime siempre (`trazaTrasIrse`): la línea solo sale si algo falla, y con la tanda 40 el
+vuelo salió en verde sin dejar nada con qué comparar.
+
+### Pruebas
+
+**`flaps-por-su-maniobra.test.mjs`**, nueva, con la ficha: el JAZ 90 a lo que voló el viento cruzado tras irse al
+aire, de 146 a 162 nudos indicados, pide flaps y su ala aguanta un viraje de treinta grados con un tercio de propina
+(1,50 g hasta perder); limpio, como lo volaba, a 147 nudos aguanta menos de 1,2 g. Que se saque y se recoja donde se
+dice, que nunca se vuele por debajo de la de maniobra de lo que se lleva menos la holgura, y cada avión de la flota con
+flaps a su velocidad de circuito, a la altura del de Los Rodeos, con lo que pide la regla aguanta el viraje de treinta
+grados con un quinto de propina; y que el banco la mete en la página y `configurar` la pide hasta el viento en cola.
+Con la regla de antes —cero flaps— fallan cinco de doce: las tres del JAZ 90 y el JAZ 110 y el JAZ 120 a su velocidad
+de circuito; y sin la llamada en `configurar`, la última.
+
+**El vitest entero**, con candado y dos hilos: 628 ficheros, 12.461 pruebas pasadas, 32 saltadas y una por hacer,
+ninguna fallada. Empezó antes de los dos últimos retoques del banco —preguntar `SENCILLO` al usarlo y no al definirlo, y
+`trazaTrasIrse`—, que del banco solo leen como texto la prueba nueva, vuelta a pasar después, y la mesa de la recogida,
+que lee trozos que esto no toca. `tsc`, limpio.
+
+### Volado
+
+`OGA_TOMA_LARGA=1 verificar-vuelo-entero.mjs tenerife-norte taguato 1 jaz-90`, con esto, reloj ×1, puerto 5693 y
+5 GB: **no se estrella, y no sale en verde**. 66 de 67, cuatro sin medir; falla «en un vuelo normal no suena el avisador
+de pérdida», siete veces. La primera aproximación la manda al aire la torre por la pista ocupada, a 60 m, así que la
+toma larga sale en la segunda: se va a 927 m —la zona acaba en 923— sin rozar. El circuito de después, de
+`trazaTrasIrse`:
+
+- Sube a 395 m con el circuito en 324, recoge la primera muesca a 175 nudos y baja al ralentí; nivela hacia los 300,
+  y con más de quince metros por debajo de lo que pide el banco vuelve a «subir» en pleno viraje.
+- **El viraje al viento cruzado ya no se hunde**: limpio de 186 a 171 nudos, a 25 grados, α de 8 a 9,6° con el
+  avisador en 12,7, y la altura en 300.
+- Pero la velocidad sigue cayendo con el gas de 0,5 a 1, el tren fuera desde el tramo 2 y el morro tirando por la
+  altura. La regla la sigue: la primera a 167 nudos, la segunda a 146, **la de aterrizar a 128**; a 105, con todo
+  fuera, α 13,5 contra 13,7: «stall, stall».
+- Al pasar a la esquina de acá, la lógica de siempre del tramo 3 pide la segunda y recoge de 1 a 0,67 a 101 nudos, por
+  debajo de lo que esos flaps aguantan. Con 24 a 32 grados de alabeo en la base y el ala en el avisador baja de 282 a
+  −69 m sobre la pista: a 49 m del terreno, «terrain, pull up». Sale de ahí, da otra vuelta y la tercera toca bien:
+  504 m, a 3,7 m del eje, bajando 1,22 m/s.
+
+Así que la regla quita lo que hundía el viraje de H131, y destapa lo de debajo: **en el circuito, el piloto del banco
+persigue la altura con el morro aunque la velocidad caiga por debajo de la de maniobra de lo que lleva**, y el gas, ni
+a fondo, la recupera con el tren fuera y el ala inclinada. La regla de los flaps va detrás de esa caída hasta los de
+aterrizar, y el tramo 3 los recoge por debajo de su velocidad. Ninguna de las dos cosas la arregla H132.
+
+Y **sin la palanca**, el vuelo de siempre, con esto: **64 de 64**, cuatro sin medir, ni un «stall, stall»; toca a 343
+m del umbral, a 1,8 m del eje, bajando 1,52 m/s. Lo normal sigue en verde.
+
+La tanda 40 sola no se ha vuelto a volar con `trazaTrasIrse`: no cabía en el tiempo del navegador.
+
+### Lo que no
+
+- **Los circuitos de los demás.** La regla vale para todos los del modelo completo con flaps, y con la velocidad de
+  circuito de cada ficha, a la altura del de Los Rodeos, la primera muesca sale en los tramos 1 y 2 en el JAZ 90 (162
+  nudos indicados contra 176 de maniobra limpia), el JAZ 110 (158 contra 175) y el JAZ 120 (172 contra 191); el JAZ 50
+  y el JAZ 60 quedan en el borde (86 contra 91 y 124 contra 128: la sacan si se quedan cinco nudos por debajo de la de
+  maniobra). Con el modelo, el mismo viraje de arriba a su velocidad de circuito: el JAZ 110 limpio a 1,6–1,7° del
+  avisador y con la primera muesca a 4,6–5,2°; el JAZ 120, a 1,0–1,3° y a 7,2–7,3°. Va del lado seguro, pero en el
+  navegador solo se ha volado el JAZ 90; los circuitos de los demás no.
+- **El morro que persigue la altura por debajo de la de maniobra**, que es la causa de fondo, en el circuito y no solo
+  tras la ida al aire: con H131 tras hundirse, y con esto en el viraje mismo, la velocidad cae con el gas a fondo
+  hasta el avisador mientras el morro sostiene o busca la altura. Y por debajo de `SEGURO_PARA_GIRAR` (150 m) el banco
+  vuelve al rumbo de salida aunque esté en el circuito: con H131 viró a la derecha, de 341° a 10°, en vez de hacia su
+  esquina. No se ha tocado ninguna de las dos.
+- **Los flaps del tramo 3, recogidos por debajo de su velocidad**: la lógica de siempre pide la segunda muesca en el
+  viento en cola aunque se lleven los de aterrizar a 101 nudos. Y la regla de aquí, sin tope, saca los de aterrizar
+  antes del viento en cola si la velocidad cae tanto. Ni una cosa ni la otra se han tocado.
+- **La subida de la frustrada que se pasa del circuito** (a 378 m con el circuito en 300, y de ahí al ralentí para
+  bajar): no se ha tocado.
+- **H131 no se ha vuelto a volar**: su vuelo es el de `h131/vuelo-larga-jaz90.log`, del mismo código que la base de
+  aquí; se voló la tanda 40 sola, con la traza nueva copiada encima.
