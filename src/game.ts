@@ -41718,6 +41718,8 @@ export class Game {
       queda: hastaElFinDeToma(pista) - along,
       paraAterrizar: paraAterrizarDe(pista),
       entreUmbrales: entreUmbralesDe(pista),
+      // El PAPI de la cabecera en uso, donde empieza su punto de visada.
+      origenDeLaSenda: pista.origenDeLaSenda,
       porElSuelo: s.groundSpeed,
       aproximacion: this.vrefDeAhora(),
       reversa: this.input.controls.reversa > 0,

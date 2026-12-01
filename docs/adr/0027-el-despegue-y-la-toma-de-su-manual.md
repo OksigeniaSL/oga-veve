@@ -12244,8 +12244,7 @@ para ver la propuesta de irse al aire, hay que mirarla con la zona de ahora. Eso
 
 - El texto de las ediciones de ahora del Anexo 14 y de la CS ADR-DSN de EASA, que no se dejan bajar sin JavaScript.
   La tabla de los pares y la regla de los 50 m son de 5.2.6.3 y 5.2.6.4 de la edición transpuesta en 2011.
-- El punto de visada que empieza en el origen de la senda del PAPI cuando lo hay (5.2.5.4): aquí va siempre a la
-  distancia de su tabla.
+- El punto de visada que empieza en el origen de la senda del PAPI cuando lo hay (5.2.5.4): queda resuelto en H139.
 - El banco calcula la distancia de aterrizaje como antes, el largo menos lo desplazado; con la distancia entre
   umbrales sale la misma zona que la del juego en todas las pistas con umbrales publicados.
 
@@ -12708,3 +12707,112 @@ cola, la base, la final y el terreno de Los Rodeos, no.
   de maniobra y le pone el gas a fondo, pero el gas quieto con que se engancha sigue saliendo de `gasParaSubir`, que
   a más velocidad que la de circuito da cero. Y **la subida de la frustrada que se pasa del circuito** (a 395 m con
   el circuito en 324), que es lo que lo deja veinte metros bajo al virar, tampoco se ha tocado.
+
+## Enmienda H139 (01-12-2026): el punto de visada, en el origen de la senda del PAPI
+
+H130 dejó el punto de visada siempre a la distancia de su tabla, también donde hay PAPI, y lo apuntó en «Lo que no».
+Así el sitio al que se apunta en el suelo y el de las luces que dan la senda no coincidían: en la 16 de El Hierro, el
+PAPI a 133 m del umbral y el punto de visada a 300.
+
+### La fuente
+
+La de H130, el Anexo 14, vol. I, tal como lo transpone la Orden FOM/2086/2011 (BOE núm. 178, 26-7-2011,
+BOE-A-2011-12867), **5.2.5.4** (pág. 83785; 5-10 del anexo): «La señal de punto de visada comenzará en un lugar cuya
+distancia con respecto al umbral será la indicada en la columna apropiada de la Tabla 5-1, excepto que, en una pista
+con sistema visual indicador de pendiente de aproximación, el comienzo de la señal coincidirá con el origen de la
+pendiente de aproximación visual.»
+
+### Lo puesto
+
+- **El origen de la senda es el del PAPI que dibuja el juego**: `origenDeLaSendaVisual`, en `world/sitio-del-papi.ts`.
+  Es la cuenta de `sitiarPapi`, sacada de `aproximacion.ts` a un fichero sin `three` para que la lean también la
+  pintura y la pista del juego. Las luces (`papiAdentro`) usan la misma, y sale el mismo número que antes en todas las
+  cabeceras.
+- **Una sola cuenta.** `puntoDeVisada`, `marcasDeLaZonaDeToma` y `finDeLaZonaDeToma` admiten ese origen; sin él, la
+  tabla. La pintura de `aerodrome.ts` lo pide para las dos cabeceras de cada pista, porque no cambia con el viento. La
+  pista del juego lo lleva de las dos puntas (`origenDeLaSenda` y `origenDeLaSendaEnfrente` en `scenarios.ts`, que
+  `vistaDesdeLaOtraCabecera` cambia de sitio), y de ahí lo leen la toma larga, `dondeSeToca` y el banco
+  (`verificar-vuelo-entero.mjs`, y `verificar-llegadas.mjs`, que tenía la tabla copiada).
+- **Los cincuenta metros de 5.2.6.4, de borde a borde**: lo que queda sin pintar entre el par y el punto. Con el punto
+  en su tabla daba lo mismo que contarlos de principio a principio, que es como se contaban, y los pares no cambian en
+  ninguna longitud. Con el punto en el PAPI no da lo mismo: en la 32L de Barajas, con el PAPI a 391 m, el par de 450
+  queda a 59 m de principio a principio y a 14 del final del punto.
+- Los campos inventados (`runway-markings.ts`) no tienen PAPI y siguen con la tabla.
+
+### Lo que cambia
+
+33 cabeceras con PAPI, y el punto de visada se mueve en 28. Medido con la cuenta del juego; el PAPI, «del fichero»
+donde OpenStreetMap trae sus luces y «calculado» a los 300 m de `PAPI_ADENTRO` donde no.
+
+| Cabecera | PAPI, m | Punto de visada, antes | Pares, antes | Pares, ahora |
+|---|---|---|---|---|
+| El Hierro 16 y 34 | 133 y 167, del fichero | 300 | 150, 450 | 300, 450 |
+| Cuatro Vientos 27 | 162, del fichero | 300 | 150, 450 | 300, 450 |
+| La Gomera 27 | 202, del fichero | 300 | 150, 450 | 300, 450 |
+| La Gomera 09 | 213, del fichero | 300 | 150, 450 | 450 |
+| Lanzarote 21 y 03 | 413 y 423, del fichero | 300 | 150, 450, 600 | 150, 300, 600 |
+| Los Rodeos, Pettirossi y Guaraní, las dos | 300, calculado | 400 | 150, 300, 600, 750, 900 | 150, 450, 600, 750, 900 |
+| Fuerteventura 01 | 333, de la ortofoto | 400 | 150, 300, 600 | 150, 450, 600 |
+| Fuerteventura 19 | 394, de la ortofoto | 400 | 150, 300, 600 | sin cambio |
+| Tenerife Sur, Gran Canaria, Barajas | de 382 a 466, del fichero | 400 | sin cambio | sin cambio |
+| La Palma 18 y 36 | 315 y 328, del fichero | 300 | sin cambio | sin cambio |
+
+Encarnación, Pedro Juan (21, APAPI) y la 09 de Cuatro Vientos tienen el PAPI calculado a 300, que es lo de su tabla:
+no se mueve nada. Sin PAPI, la tabla, como antes.
+
+**Fuerteventura, medida.** No traía sus PAPI, se calculaban a 300 m y el punto de visada bajaba con ellos de 400 a
+300; la pintura de verdad no está en ninguno de los dos sitios. En la ortofoto PNOA del IGN (teselas de zoom 19, 0,26 m
+por píxel) las cuatro cajas del PAPI del 01 están a 333 m de su umbral, a los dos lados, y las del 19 a 394 m, solo a
+la izquierda. El punto de visada pintado empieza a 338 y a 394 m, con pares a 150 y 450 en el 01 y a 150 y 300 en el
+19, que es lo que sale ahora en el juego. Van en `gcfv.aero.json` como los de La Palma (`visualAids`, «papi»,
+«manual»), y con ellos se mueven el PAPI, la senda y el punto de visada. El 2.14 del AIP (AMDT 413/26, AD 2-GCFV-6
+y 7) da 3° y MEHT 19,45 m en el 01 y 3,45° y MEHT 20,16 m en el 19; sin la cota de las cajas eso sitúa el PAPI a
+unas decenas de metros, y lo que manda es la foto. Fuerteventura no está en las mesas de H130 y H131.
+
+**El fin de la zona de toma no cambia en ninguna cabecera**: lo pone el último par, que queda pasado el punto en todas.
+Así que la toma larga cuenta lo mismo que antes, y el banco apunta adonde apuntaba, al origen de la senda.
+
+### Las mesas
+
+No se han vuelto a volar, porque lo que miden no se mueve. La de la recogida cuenta las largas con el fin de la zona
+de Los Rodeos, La Palma y Gran Canaria, que es el mismo, y el punto de visada solo lo lee en `zonaDeAntesDeH130`, la
+regla de antes, que se queda con su tabla. El banco del navegador apunta al origen de la senda de `game.ts`, que es
+`papiAdentro`, también el mismo.
+
+### Pruebas
+
+- `toma-larga.test.ts`, nueva «el punto de visada, en el origen de la senda del PAPI»: el punto en el PAPI y en la
+  tabla sin él; los pares de El Hierro, La Gomera, Gran Canaria y Barajas; que con el punto en la tabla la regla de
+  borde a borde da lo mismo que la de antes en todas las longitudes; el fin de la zona con el punto donde quede, y que
+  «tocaste largo» cuenta con él (en una de 850 m con el PAPI a 300, tocar a 320 no es largo; sin PAPI, sí).
+- `runway-markings.test.ts`, nueva «el punto de visada pintado, en el PAPI»: en todas las cabeceras con PAPI, el
+  origen de la pintura es el `papiAdentro` de las luces y la pista del juego lo lleva; y en El Hierro, la faja del
+  punto pintada empieza en el PAPI y mide 45 m.
+- `salida-de-barajas.test.ts`: la pista escrita de la 36L lleva también el PAPI de la 18R.
+- `recogida-del-banco.test.mjs`: el banco cuenta la zona con el origen de la senda.
+- `runway-markings.test.ts`, «en Fuerteventura, donde los pone la ortofoto»: el PAPI a 333 y 394 m, el punto pintado
+  ahí y los pares de la foto.
+
+### Comprobado
+
+- **Fotos en el navegador** (`fotos-h139.mjs`, sacado del de H130), con la Intel (ANGLE, Iris Xe) en todas, antes
+  sobre 1340e99e y después, en la cabecera en uso de El Hierro (34), Lanzarote (03) y Los Rodeos (12), desde arriba y
+  desde la final. Después, el punto de visada empieza a la altura de la luz de dentro del PAPI en las tres: 167, 423 y
+  300 m. Y cae sobre el de la ortofoto: en El Hierro la pintura de verdad empieza a unos 176 m, en Lanzarote a unos
+  408 y en Los Rodeos a unos 320, con un par a 450 donde ahora va el del juego. Antes iba a 300, 300 y 400.
+- **Fuerteventura 01 en el navegador**, con la Intel, con el PAPI calculado y con el medido: el PAPI y el punto de
+  visada pasan de 300 a 333 m, encima de las fajas de la ortofoto del juego, que empiezan a unos 337.
+- `frases-para-grabar`: no hay frase nueva. Ninguna dice dónde está el punto de visada, y «tocaste largo, lejos de
+  las marcas» sigue siendo verdad: el fin de la zona no se ha movido.
+
+### Lo que no
+
+- **Los tres con el PAPI calculado.** Los Rodeos, Pettirossi y Guaraní no traen las luces en el fichero, y el PAPI va
+  a los 300 m de `PAPI_ADENTRO`, sacados de La Palma. El punto de visada lo sigue, de 400 a 300, porque es el PAPI que
+  se ve. En Los Rodeos la ortofoto le da la razón: la pintura de verdad empieza hacia los 320 m. En Pettirossi y
+  Guaraní no se puede medir: su ortofoto es la Sentinel-2 de 17 m por píxel, donde la pista entera mide dos o tres
+  píxeles de ancho y una faja del punto de visada no llega a uno; y el AIP de la DINAC no se deja bajar desde su
+  página. Se quedan a 300; en las de 2.400 m o más con las luces medidas, el PAPI está de 333 a 466 m.
+- **La senda sin PAPI** sigue empezando a 300 m (`SENDA_DESDE`), y el punto de visada pintado, en su tabla. En
+  Mariscal Estigarribia (3.516 m, 400) y en el Valle de la Cordillera (1.100 m, 250) no coinciden. 5.2.5.4 solo
+  habla de las pistas con indicador de pendiente.

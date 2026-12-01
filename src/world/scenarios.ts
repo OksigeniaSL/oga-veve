@@ -20,6 +20,8 @@ import type { Aerodrome } from "./aerodrome";
  */
 import { conPlataformasCosidas } from "./plataformas-cosidas";
 import { umbralPublicado } from "./umbrales-publicados";
+import { ayudasVisuales } from "./sendas-publicadas";
+import { origenDeLaSendaVisual } from "./sitio-del-papi";
 import SGAS from "../../data/aerodromes/sgas.aero.json";
 import GCXO from "../../data/aerodromes/gcxo.aero.json";
 import YVYTU from "../../data/aerodromes/yvytu.aero.json";
@@ -186,6 +188,14 @@ export interface Scenario {
     acabaEnElOtroUmbral?: boolean;
     /** Y lo mismo para quien aterriza por la otra punta. */
     acabaEnElOtroUmbralEnfrente?: boolean;
+    /**
+     * Del umbral de aterrizaje de la cabecera en uso al origen de la senda de
+     * su PAPI, m, o `null` si no tiene: ahí empieza el punto de visada, y con
+     * él la zona de toma. Ver `origenDeLaSendaVisual` en `sitio-del-papi.ts`.
+     */
+    origenDeLaSenda?: number | null;
+    /** Y el de la otra punta. */
+    origenDeLaSendaEnfrente?: number | null;
   };
   /**
    * Declinación magnética del escenario: grados que hay que **sumar al rumbo
@@ -698,6 +708,23 @@ function pistaDe(aero: Aerodrome, despegaPor?: string): Scenario["runway"] {
      */
     acabaEnElOtroUmbral: !!umbralPublicado(aero.id, salida[0])?.hastaElOtroUmbral,
     acabaEnElOtroUmbralEnfrente: !!umbralPublicado(aero.id, llegada[0])?.hastaElOtroUmbral,
+    /*
+     * **Y dónde empieza el punto de visada**: en el origen de la senda del
+     * PAPI, si su AIP se lo pone, que es el que pinta la pista y el que mira
+     * la toma larga. Ver `puntoDeVisada` en `flight/toma-larga.ts`.
+     */
+    origenDeLaSenda: origenDeLaSendaVisual(
+      pista,
+      salida[0],
+      aero.visualAids ?? [],
+      ayudasVisuales(aero.id, salida[0]),
+    ),
+    origenDeLaSendaEnfrente: origenDeLaSendaVisual(
+      pista,
+      llegada[0],
+      aero.visualAids ?? [],
+      ayudasVisuales(aero.id, llegada[0]),
+    ),
   };
 }
 
@@ -1951,6 +1978,9 @@ export const MADRID_BARAJAS: Scenario = {
     desplazadoEnfrente: 814,
     acabaEnElOtroUmbral: false,
     acabaEnElOtroUmbralEnfrente: false,
+    // La 36L es de despegar y no tiene PAPI; el de la 18R, a 416 m de su umbral.
+    origenDeLaSenda: null,
+    origenDeLaSendaEnfrente: 415.97,
   },
   /*
    * **Ocho décimas al este, y con el signo cambiado.** El AIP da 0° en 2020 con

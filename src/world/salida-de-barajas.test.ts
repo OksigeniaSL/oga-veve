@@ -26,7 +26,10 @@ describe("la salida de Barajas del vuelo de Asunción", () => {
     expect(escrita.x).toBeCloseTo(delFichero.x, 1);
     expect(escrita.z).toBeCloseTo(delFichero.z, 1);
     expect(escrita.heading).toBeCloseTo(delFichero.heading, 2);
-    expect({ ...escrita, x: 0, z: 0, heading: 0 }).toEqual({ ...delFichero, x: 0, z: 0, heading: 0 });
+    // El PAPI de la 18R, donde empieza su punto de visada (H139).
+    expect(escrita.origenDeLaSendaEnfrente).toBeCloseTo(delFichero.origenDeLaSendaEnfrente!, 1);
+    const sinMedidas = { x: 0, z: 0, heading: 0, origenDeLaSendaEnfrente: 0 };
+    expect({ ...escrita, ...sinMedidas }).toEqual({ ...delFichero, ...sinMedidas });
   });
 
   it("el puesto está en el fichero, frente al dique de la T1", () => {
