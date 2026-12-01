@@ -958,6 +958,53 @@ describe("con torre: te retrasa o te manda al aire, y el que sale sale", () => {
       }
     expect(mal).toEqual([]);
   }, 1_200_000);
+
+  /*
+   * **Y rodar hasta su doble raya y esperar a que la pista quede libre van a
+   * la vez** (H136). Se sumaban: por la 332 con los dos saliendo a los 580 y
+   * 550 s, semilla 3, a EC-EJH se le contaban 75 s de rodar, 146,2 de esperar a
+   * EC-GOW, que está en su base, y 153,6 de la raya a irse, 374,8 con 299,8 para
+   * tu umbral, y se le tenía en su puesto hasta que tocabas. Dejado rodar, está
+   * en su raya a los 15,8 s, tiene la salida al dejar EC-GOW la pista, a los
+   * 145,2, y la deja él a los 258: 41,8 s antes de que toques. Y lo mismo detrás
+   * de otro que sale: a los 280 y 250 s, a EC-OTR se le contaban 75 de rodar,
+   * 110,4 de esperar a que EC-WQK acabe de remontar y despegar, y 153,6, 339 con
+   * 278,8 para tu umbral; dejado rodar, deja la pista 56,2 s antes de que toques.
+   */
+  it("El Hierro: al que va a tu salida se le deja rodar si se va antes que tú, contando a la vez lo que rueda y lo que espera a que la pista quede libre", () => {
+    const esc = cabeceras(SCENARIOS.find((e) => e.id === "el-hierro")!).find(
+      (e) => Math.round(e.runway.heading) === 332,
+    )!;
+    const mal: string[] = [];
+    const tiradas: [number[], number, string][] = [
+      [[580, 550], 3, "EC-EJH"],
+      [[280, 250], 3, "EC-OTR"],
+    ];
+    for (const [salen, semilla, quien] of tiradas) {
+      // Cuándo entra en la pista el que sale y cuándo la deja.
+      let entra: number | null = null;
+      let deja: number | null = null;
+      const mira = (t: number, trafico: ReturnType<typeof crearTrafico>): void => {
+        const q = trafico.quienes().find((x) => x.matricula === quien);
+        if (!q) return;
+        if (entra === null && q.enLaPista) entra = t;
+        else if (entra !== null && deja === null && !q.enLaPista) deja = t;
+      };
+      const m = llegarConDosQueSalen(esc, AIRCRAFT[0]!, salen, semilla, true, false, undefined, true, null, null, false, false, mira);
+      const tirada = `El Hierro 332°, salen ${salen.join("/")} s antes, semilla ${semilla}`;
+      if (m.vueltas || m.alAire || m.frustradas)
+        mal.push(`${tirada}: ${m.vueltas} vueltas, ${m.alAire} al aire, ${m.frustradas} frustradas`);
+      if (m.permisoTardio) mal.push(`${tirada}: el permiso por debajo de la decisión`);
+      if (m.tocoSinPermiso) mal.push(`${tirada}: tocaste sin permiso`);
+      for (const f of loQueFalla(m)) mal.push(`${tirada}: ${f}`);
+      // Deja la pista antes de que toques, y sin que se le tenga en su puesto.
+      if (deja === null || m.toco === null || deja >= m.toco)
+        mal.push(`${tirada}: ${quien} no dejó la pista antes de que tocaras (la deja a los ${deja}, tocas a los ${m.toco})\n${m.oido.join("\n")}`);
+      if (m.oido.some((l) => l.endsWith(`${quien}: torre.holdPosition`)))
+        mal.push(`${tirada}: a ${quien} se le tuvo en su puesto`);
+    }
+    expect(mal).toEqual([]);
+  }, 1_200_000);
 });
 
 describe("y si no das la vuelta", () => {
