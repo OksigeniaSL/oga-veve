@@ -16999,6 +16999,8 @@ export class Game {
       deRuta,
       enLaPista: s.onGround && ENCIMA_DE_LA_PISTA.has(fase),
       velocidad,
+      // Lo que volarás de la decisión al umbral: ver `QuienJuega.aproxima`.
+      aproxima: this.vrefDeAhora(),
       prioridad: this.conPrioridad,
       sinRadio: sinRadioAqui && !s.onGround,
       porDondeVuela: s.onGround ? null : () => this.porDondeSigoVolando(),
