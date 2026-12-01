@@ -17,7 +17,24 @@ import { aguantaHastaPasarLaZona, alAirePorLarga } from "./al-aire-por-larga.mjs
 import { elAireDe, laManoDelBanco, laRecogidaDelBanco, mesa, textoDelBanco } from "./mesa-de-la-recogida.mjs";
 import { pideAlPuntoDeToma } from "./recogida-del-reactor.mjs";
 
-const banco = textoDelBanco();
+/**
+ * **Cada paso de la ley, con la recogida de antes de H129.** Esta prueba mide lo
+ * que cambió cada paso —la zona (H108), el morro del que flota (H111), los
+ * treinta pies (H113), el aguante (H116)— con todo lo demás quieto, y sus
+ * umbrales se midieron con la recogida de entonces. H129 cambió lo demás: la
+ * carga con lo que tarda el morro y el amortiguador con lo que le falta, que
+ * mejoran también la recogida «de antes» de cada paso —en la de los treinta
+ * pies, el 787 en La Palma pasa de 4 a 1 duras con la de antes y de 4 a 3 con
+ * la del manual—, y la comparación dejaba de medir el paso. Así que aquí se
+ * vuelan sin lo de H129, como la ley de H124 vuela el automático de antes; lo
+ * de H129 tiene su prueba, `recogida-con-el-morro-pesado.test.mjs`.
+ */
+const SIN_EL_MORRO = "            tardaElMorro,\n";
+const SIN_AMORTIGUAR = "Math.min(recogida.porAngulo * 1.2, faltaDeAmortiguar)";
+const delBanco = textoDelBanco();
+if (!delBanco.includes(SIN_EL_MORRO) || !delBanco.includes(SIN_AMORTIGUAR))
+  throw new Error("el banco ya no dice lo de H129 como lo quita esta prueba");
+const banco = delBanco.replace(SIN_EL_MORRO, "").replace(SIN_AMORTIGUAR, "0");
 /** El banco de antes de H108: el punto de toma sin la zona y la mirada de la final al recoger. */
 const deAntes = banco
   .replace("          zona: recogida.zona,\n", "")

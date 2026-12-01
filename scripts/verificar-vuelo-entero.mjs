@@ -74,6 +74,7 @@ import {
   alturaDeLaRecogidaDelManual,
   flotaElReactor,
   gasDelReactorEnLaRecogida,
+  loQueTardaElMorro,
   loQueTardaLaTrayectoria,
   morroQueFaltaAlPunto,
   pideAlPuntoDeToma,
@@ -818,7 +819,10 @@ await page.addScriptTag({
  * (H46), por lo mismo: `recogida-del-reactor.test.mjs` vuela el mismo término.
  */
 await page.addScriptTag({
-  content: `globalThis.__porLoQueAceleraElReactor = ${porLoQueAceleraElReactor.toString()};`,
+  content:
+    `globalThis.__porLoQueAceleraElReactor = ${porLoQueAceleraElReactor.toString()};` +
+    // Y lo que tarda su morro, con el que se cuenta (H129).
+    `globalThis.__loQueTardaElMorro = ${loQueTardaElMorro.toString()};`,
 });
 /*
  * **Y lo que pide un reactor para estar en la pista en su punto de toma**
@@ -1700,7 +1704,27 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
      * y de vuelta a −2,5 en dos segundos—. Cuatro décimas de segundo de giro
      * del morro, pasadas a palanca como lo demás.
      */
-    const kq = recogida.porAngulo ? recogida.porAngulo * 0.4 : 0;
+    /*
+     * **Y con lo que no se amortigua solo su morro, más** (H129): lo mismo que
+     * el amortiguador del automático desde H120. Las cuatro décimas se afinaron
+     * con un morro que se amortigua de sobra; el del 747 se amortigua 0,80 1/s y
+     * el del JAZ 90 con las inercias de su clase, 0,59, y con ellas la recogida
+     * que se pasaba seguía girando el morro con la palanca ya floja. Se suma lo
+     * que le falta hasta un radián por segundo —`AMORTIGUAMIENTO_SUFICIENTE` en
+     * `flight/piloto-automatico.ts`, aquí porque esto viaja como texto—, pasado a
+     * palanca con lo que mueve el timón, y como mucho el triple de lo de siempre,
+     * el tope del automático. Del JAZ 60 para abajo su morro se amortigua solo y
+     * no cambia nada; en la mesa, con la carga de abajo, el 747 de Los Rodeos
+     * pasa de 24 duras y 40 largas de trescientas a 6 y 7, y el 787, de 4 y 16 a
+     * 1 y 14.
+     */
+    const autoridad = o.autoridadDelTimon?.();
+    const amortigua = o.amortiguaElMorro?.();
+    const faltaDeAmortiguar =
+      autoridad > 0 && amortigua > 0 ? Math.max(0, 1 - amortigua) / autoridad : 0;
+    const kq = recogida.porAngulo
+      ? recogida.porAngulo * 0.4 + Math.min(recogida.porAngulo * 1.2, faltaDeAmortiguar)
+      : 0;
     /*
      * **Y lo que pide el perfil de aquí en adelante, por delante.** El ritmo
      * pedido baja con la altura, así que pide una aceleración hacia arriba
@@ -1759,7 +1783,18 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
      * **Y lo que nota en el asiento**: la carga contra la aceleración que pide
      * el perfil, con el tamaño del avión (H46). Ver
      * `scripts/recogida-del-reactor.mjs`.
+     *
+     * **Con lo que tarda su morro, no con su tamaño** (H129): lo que lo mueve
+     * el timón y lo que se amortigua solo, lo mismo que le da la página a su
+     * automático. Con las inercias de su clase, el JAZ 90 —26 m de ala— tiene
+     * un morro que tarda lo que el del 787, y con la carga de un avión pequeño
+     * se pasaba en la recogida, se nivelaba a dos o tres metros y caía: en la
+     * mesa, 128 duras de 300 en Los Rodeos, y con esto 38. Sin saber lo que
+     * tarda, el tamaño, como antes. Ver `loQueTardaElMorro`.
      */
+    const tardaElMorro = RECOGIDA_DE_REACTOR
+      ? globalThis.__loQueTardaElMorro({ autoridad, amortigua, porAngulo: recogida.porAngulo })
+      : 0;
     const porLoQueAcelera =
       RECOGIDA_DE_REACTOR && recogida.porAngulo
         ? globalThis.__porLoQueAceleraElReactor({
@@ -1767,6 +1802,7 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
             envergadura,
             acelera,
             carga: s.loadFactor ?? 1,
+            tardaElMorro,
           })
         : TURBOHELICE_EN_LA_RECOGIDA && recogida.porAngulo
           ? globalThis.__porLoQueAceleraElTurbohelice({
