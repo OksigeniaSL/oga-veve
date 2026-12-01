@@ -12248,3 +12248,207 @@ para ver la propuesta de irse al aire, hay que mirarla con la zona de ahora. Eso
   distancia de su tabla.
 - El banco calcula la distancia de aterrizaje como antes, el largo menos lo desplazado; con la distancia entre
   umbrales sale la misma zona que la del juego en todas las pistas con umbrales publicados.
+
+## Enmienda H131 (01-12-2026): la zona de H130 sobre la tanda 40, el sostener que empujaba y la toma larga, otra vez larga
+
+H130 se hizo sobre la tanda 39, sin H129, y dejó cuatro pruebas de la mesa de la recogida con la zona de antes
+(`zonaDeAntesDeH130`). Dos miden un paso de la historia con la regla de entonces —las largas de H108 en La Palma y la
+mano de antes del JAZ 60— y se quedan así. Las otras dos decían algo del banco de ahora: la ley de los treinta pies
+(H113) tocaba a 3,50 m/s con la zona nueva, y la toma larga a propósito (`OGA_TOMA_LARGA`) ya no se pasaba de la zona
+en Los Rodeos.
+
+### Lo que pasa con la zona del juego, ya con H129
+
+Juntadas la tanda 40 y H130, las siete pruebas de la recogida pasan tal cual. Con la zona del juego en todas (copias
+sin commitear), dos lecturas, porque `recogida-del-banco.test.mjs` vuela el banco **sin** lo de H129: H129 lo quita
+del texto para medir cada paso con todo lo demás como estaba.
+
+| Prueba | Sin H129, como vuela la prueba | Con H129 en todo |
+|---|---|---|
+| H108: el JAZ 110 en La Palma, 40 o más largas | 7 | 8 |
+| H113: la ley de los treinta pies, la peor por debajo de 3,2 m/s | 3,50 | **5,45** |
+| H126: el automático del juego no la deja peor | pasa | el 747 en Gran Canaria, 3,8174 contra 3,8170 |
+| H116: la toma larga a propósito, como mucho 3 de 20 dentro | 11 | 9 |
+| H72: el JAZ 60 flota la cuarta parte, más de 15 largas | 4 (turbohélice: H129 no le toca) | |
+
+Con H129 la ley de los treinta pies no deja de salir: sale peor. Y la peor es la misma final en las dos, **la semilla
+46 del 747 en La Palma**.
+
+### La semilla 46: el sostener que empujaba
+
+Empieza a recoger a 8,9 m bajando 3,64 a 149 kt. A medio segundo, una racha de +1,5 a +2,5 m/s la nivela a 6,8 m y
+la sube a 7,4. Baja menos de lo pedido, y la recogida **sostiene** (H64): la palanca de ese instante, y que el morro no
+baje del que llevaba. Pero la palanca de ese instante era un empujón —el del lazo y el de la carga, que la racha
+dispara justo entonces—: −0,11 sin H129 y **−0,39 con H129**, que le da al 747 casi el cuádruple de carga y el triple
+de amortiguador. Y lo que se le sumaba si el morro caía, lo que mueve el timón un radián de ángulo (`porAngulo`),
+apenas lo compensa: para deshacer −0,39 de palanca, el morro tenía que caer más de diez grados. El morro cae de 5,2° a
+0,5° sin H129 y de 4,9° a −3,6° con H129, en tres segundos, con un morro que tarda 3,17 s en responder. Cuando el punto
+de toma manda —a 290 m, con el punto a 457—, ya no hay morro que levantar: 3,50 y 5,45 m/s.
+
+Con la zona de antes la misma final no tocaba duro, pero tampoco bien: el punto, a 350, mandaba a los 180 m y acababa
+antes el sostener, y sin H129 flotaba hasta los 882 m —una larga—; con H129, 3,20 m/s. **No es la zona**: la zona
+cambia cuánto dura el sostener, y lo que falla es que sostiene empujando.
+
+### Lo puesto: sostener la actitud de verdad
+
+«Hold sufficient back pressure on the control column to keep the pitch attitude constant» (Boeing, *777/787 Flight
+Crew Training Manual*, FCT 777/787 (TM), rev. 14, 2021, p. 6.10). Dos cosas en el sostener de los que recogen a la
+de su manual, el 787 y el 747 (`RECOGIDA_DEL_MANUAL`, en `recoger`):
+
+- **Sin empujar**: la palanca de la que parte no baja de la que sostenía la senda (`recogida.palanca`, con lo que pica
+  el suelo de más).
+- **Con el morro donde estaba, por los dos lados y con el triple de mano**: `3·porAngulo·(morro al sostener − morro)`,
+  y no solo si cae.
+
+Las dos hacen falta. Ley de los treinta pies, cien finales por caso con la zona del juego, la recogida con H129 y el
+automático de antes, la peor en m/s:
+
+| Sostener | 787 LP | 787 GC | 787 LR | 747 LP | 747 GC | 747 LR |
+|---|---|---|---|---|---|---|
+| El de H64 | 1,97 | 2,30 | 2,41 | **5,45** | 3,07 | 2,75 |
+| Sin empujar, y que no caiga con la mano de siempre | 1,97 | 1,89 | 2,41 | **7,40** | 1,98 | 2,21 |
+| Que no caiga, con el triple de mano | 1,97 | 2,27 | 2,41 | 4,17 | 2,43 | 2,21 |
+| Por los dos lados, con el triple de mano | 1,97 | 2,27 | 2,41 | 4,17 | 2,43 | 2,21 |
+| **Las dos: sin empujar, y por los dos lados con el triple** | 2,02 | 1,89 | 2,41 | **2,21** | 1,96 | 2,21 |
+
+Sin empujar y con la mano de siempre, la palanca de la senda sube el morro de 4,9° a 9,4°, la racha lo lleva a catorce
+metros y cae a 7,40 m/s. Con el triple de mano y desde el empujón, la 46 toca a 4,17. Con las dos, duras de cien: el
+787, 1, 0 y 1; el 747, 3, 0 y 2 —con el de H64, 0, 2 y 1, y 4, 2 y 4—.
+
+**Solo en los grandes.** Con las dos en todos los reactores, el JAZ 90 —su morro tarda 0,89 s— iba a peor en la mesa
+de abajo, con el mismo aire y trescientas finales: de 4 a 10 duras en Los Rodeos y de 5 a 11 en Gran Canaria, la peor
+de 2,44 a 3,73 y de 2,55 a 3,12 m/s, y lo que baja al tocar, de media, de 0,983 a 1,047 y de 1,070 a 1,145, más allá
+de su ruido (dos desviaciones, 0,046 y 0,055). Lo de H64 le basta, y se queda con él.
+
+El turbohélice no cambia: tiene su sostener (`palancaDeLaActitudDelTurbohelice`, H72). Y la mesa vieja del reactor,
+`palancaDelReactorEnLaRecogida`, se queda con el de H64, con el que se afinaron sus pruebas, como se quedó sin lo de
+H129; su comentario lo dice.
+
+### Las pruebas de la ley
+
+La de los treinta pies mide el paso de H113 con todo lo demás como estaba: el automático de antes (H124), la recogida
+sin H129 y la zona de antes. Lo de H131 también mejora la recogida «de antes» del paso —la peor de la de antes baja de
+4,5 m/s, que es lo que la prueba pide para ver el fallo—, así que se le quita, como H129 quitó lo suyo, y la prueba
+**se queda con la zona de su época**, con el porqué escrito: es un paso de la historia, como las de H108 y del JAZ 60.
+Lo que el banco vuela ahora, con todo y con la zona del juego, lo mira una prueba nueva, **«y lo que vuela el banco
+ahora»**: el 787 y el 747 en La Palma, Gran Canaria y Los Rodeos, el automático del juego, cien finales con el mismo
+aire, y la peor por debajo de los mismos 3,2 m/s. Con el sostener de antes, en ese aire, la peor es 3,32 —el 747 en
+Los Rodeos— y las duras del 747, 1, 2 y 4; con el de ahora, 2,95, y 1, 0 y 1. El 787, igual con uno y con otro. La
+prueba pide las dos cosas: que con el de antes se pase y con el de ahora no.
+
+### La toma larga a propósito, otra vez larga
+
+La senda de la primera aproximación con `OGA_TOMA_LARGA` iba cien metros más allá del punto de siempre
+(`TOMA_LARGA_DE_MAS`), afinado con la zona de entonces: en Los Rodeos, a 350 con la zona en 600, doscientos cincuenta
+antes de su final. Con la de 922,5 el JAZ 90 tenía que aguantarse a un metro casi seiscientos metros, y tocaba dentro.
+Ahora apunta **a doscientos cincuenta metros del final de la zona del juego** (`TOMA_LARGA_SENDA_ANTES_DEL_FIN`), y
+nunca antes del punto de siempre: 672,5 m en Los Rodeos y Gran Canaria, 372,5 en La Palma, donde con la zona de antes
+eran 350. El punto de la recogida ya se contaba con la zona: cincuenta metros antes de su final
+(`TOMA_LARGA_ANTES_DEL_FIN`), 872,5 y 572,5.
+
+Y la mesa vuela ahora esa senda. Volaba la toma larga con la senda en los 250 de siempre: el banco la llevaba cien
+metros más allá y la mesa no. `laRecogidaDelBanco` lee el número del banco (`puntoDeLaSenda`); un banco de antes de
+H131 no lo tiene, y su senda va a los 250, como antes.
+
+Veinte finales de toma larga, la mesa de la recogida, las que tocan dentro de la zona:
+
+| | Zona de antes, con H130 | Zona del juego, con H130 | Zona del juego, con H131 | Sin el aguante, con H131 | Ruedas al final de la zona, mediana | La peor, m/s |
+|---|---|---|---|---|---|---|
+| JAZ 90, Los Rodeos | 1 | 9 | **0** | 19 | 1,85 m | 2,33 |
+| JAZ 90, Gran Canaria | 2 | 6 | **1** | 18 | 2,17 m | 2,18 |
+| JAZ 90, La Palma | | | **0** | 20 | 1,80 m | 2,58 |
+| 787, La Palma | 4 | 18 | 1 | | 0,74 m | 2,04 |
+| 787, Gran Canaria | 19 | 20 | 7 | | 1,10 m | 1,93 |
+| 747, Los Rodeos | 19 | 20 | 7 | | 0,96 m | 1,68 |
+
+«Zona de antes, con H130» es la mesa como se volaba —la senda en los 250 de siempre— con la zona de 600 y 500. El 787
+y el 747 no llevan aguante: los pasa el punto, y ahora más que nunca. Los que se pasan lo hacen con las ruedas a
+menos de un metro y medio, que es la ida al aire rozando que se quería ver.
+
+La prueba de la toma larga (H116) va con la zona del juego, en Los Rodeos y en Gran Canaria: como mucho tres de veinte
+dentro con el aguante, y sin él diecisiete o más —con la senda más allá, el JAZ 90 sin aguante también toca alguna
+pasada la zona: 19 y 18 de 20, de 727 a 895 m—. Y una nueva mira la cuenta de la senda: 672,5, 672,5 y 372,5, y la de siempre sin mover.
+
+### La mesa
+
+`mesa-de-la-recogida.mjs` con la mano del banco, el automático del juego y la masa y la Vref de la ficha. **Con el
+mismo aire**: por semilla, el banco de la tanda 40 con la zona de entonces grabando su racha y el de ahora —t40, H130
+y H131— con la zona del juego volándola. Trescientas finales por caso. El margen, como en H126 y H129: dos
+desviaciones típicas de la resta en bloques de cien semillas sorteados. Las largas, de dos maneras: cada una con su
+zona —la que contaba el juego cuando se voló—, y con la del juego en las dos.
+
+| Avión | Campo | Duras | Duras por cien: resta / 2σ | Largas, cada una con su zona | Largas, con la del juego en las dos | Por cien: resta / 2σ | La peor, m/s | Lo que baja al tocar, de media |
+|---|---|---|---|---|---|---|---|---|
+| JAZ 90 | Los Rodeos | 4 → 4 | 0 / 0 | 0 → 0 | 0 → 0 | 0 / 0 | 2,44 → 2,40 | 0,983 → 0,969 |
+| JAZ 90 | Gran Canaria | 5 → 5 | 0 / 0 | 1 → 0 | 0 → 0 | 0 / 0 | 2,55 → 2,59 | 1,070 → 1,059 |
+| JAZ 90 | La Palma | 12 → 1 | −3,67 / 2,92 | 1 → 0 | 0 → 0 | 0 / 0 | 2,92 → 2,44 | 1,370 → 0,956 |
+| 787 | Los Rodeos | 1 → 0 | −0,33 / 0,93 | 14 → 0 | 0 → 0 | 0 / 0 | 2,02 → 1,97 | 1,037 → 1,034 |
+| 787 | Gran Canaria | 2 → 2 | 0 / 0 | 12 → 0 | 0 → 0 | 0 / 0 | 2,55 → 2,49 | 1,062 → 1,047 |
+| 787 | La Palma | 9 → 3 | −2,00 / 3,18 | 87 → 26 | **12 → 26** | **+4,67 / 3,39** | 2,25 → 2,15 | 1,196 → 1,059 |
+| 747 | Los Rodeos | 6 → 1 | −1,67 / 1,87 | 7 → 0 | 0 → 0 | 0 / 0 | 3,16 → 2,95 | 0,996 → 0,938 |
+| 747 | Gran Canaria | 8 → 4 | −1,33 / 1,77 | 7 → 0 | 0 → 0 | 0 / 0 | 2,76 → 2,57 | 1,132 → 1,100 |
+| 747 | La Palma | 4 → 3 | −0,33 / 1,62 | 64 → 12 | **2 → 12** | **+3,33 / 2,86** | 2,48 → 2,28 | 1,163 → 1,061 |
+
+**Las largas, cada una con su zona, bajan en todas** —de 87 a 26 el 787 en La Palma, de 64 a 12 el 747—, y es porque
+la zona es más larga: no es el banco el que mejora. Las duras, la peor y lo que baja al tocar no van a peor en
+ninguna casilla más allá de su ruido; la peor del JAZ 90 en Gran Canaria sube cuatro centésimas, dentro (2σ de la
+resta de la peor por bloque, 0,078). El JAZ 90 en La Palma toca mucho más suave, y no es lo de aquí: es el punto de
+toma de H130, que allí pasa de 350 a 457 m.
+
+**Lo que va a peor: las largas del 787 y del 747 en La Palma contadas con la zona del juego en las dos**, más allá del
+ruido. Las dos cosas lo empujan. Con H130 sola, en el mismo aire, de 12 a 19 y de 2 a 4: el punto a 457 m las deja
+tocar más lejos. Y H131 contra H130, con la zona del juego en las dos, de 18 a 26 (+2,67 por cien, 2σ 2,59) y de 5 a
+13 (+2,67, 2σ 2,79), con las duras del 787 de 7 a 4 y su peor de 2,48 a 2,15: el sostener que ya no empuja deja
+flotar un poco más al que se nivela pronto. En el banco del navegador esas se van al aire por toma larga
+(`alAirePorLarga`), y renunciar es una maniobra, no un fallo; pero es lo que es, y queda dicho.
+
+### Pruebas
+
+- **`recogida-del-banco.test.mjs`**: los pasos de la ley se vuelan sin lo de H131 en los grandes, como sin lo de H129
+  (`SIN_H131`); la de H108 en La Palma, la de los treinta pies y la del automático del juego (H126), con la zona de su
+  época y el porqué escrito. **Nueva, «y lo que vuela el banco ahora»**: la recogida entera, el automático del juego y
+  la zona del juego, el 787 y el 747 en los tres campos, cien finales con el mismo aire: la peor, de 3,32 m/s con el
+  sostener de antes —el 747 en Los Rodeos— a 2,95, por debajo de 3,2; la prueba pide las dos cosas. La toma larga a
+  propósito (H116), con la zona del juego en Los Rodeos y en Gran Canaria; y **nueva**, la cuenta de su senda.
+- **`recogida-del-turbohelice.test.mjs`**: la del JAZ 60 se queda con la zona de su época, con el porqué.
+- `mesa-del-arco.mjs` lee `TOMA_LARGA_SENDA_ANTES_DEL_FIN` en vez de `TOMA_LARGA_DE_MAS`; no vuela la toma larga.
+- Con vitest (candado, dos hilos): `recogida-del-banco`, `recogida-del-turbohelice`, `recogida-con-el-morro-pesado`,
+  `recogida-del-reactor`, `gas-de-la-recogida`, `el-mismo-aire`, `la-puerta-del-reactor` y `toma-larga.test.ts`:
+  84 de 84, con la primera versión del sostener, la de todos los reactores; con la de los grandes, en el vitest entero.
+  `tsc`, limpio. **El vitest entero**, en b012b2a6 (candado, dos hilos): 627 ficheros, 12.449 pruebas pasadas, 32
+  saltadas y una por hacer, ninguna fallada.
+
+### Volado
+
+`OGA_TOMA_LARGA=1 verificar-vuelo-entero.mjs tenerife-norte taguato 1 jaz-90`, en b012b2a6, el 01-12-2026, reloj ×1,
+puerto 5694 y 5 GB: **la toma larga sale, y la segunda no llega**. 52 de 64, tres sin medir.
+
+- **La primera se pasa la zona y se va al aire**: a los 718 s, a 928 m del umbral —la zona acaba en 922,5— con las
+  ruedas a 2,41 m y 117 kt; «así no, nos vamos al aire», sin «frená»; roza a los 719,9 s, a 1.040 m, a 118 kt con el
+  gas a 1, y sube a 154 kt y 221 m. Las tres de la toma larga, en verde.
+- **En el circuito de después se estrella**, a los 844 s, en «subir»: a 77,7 m sobre la pista y 3,3 sobre el terreno,
+  a 73 m/s. Sube a 378 m sobre la pista, deja el gas en 0,0–0,2 para bajar a los 300 del circuito, y en el viraje
+  hacia el tercer vértice (x ≈ 5.500, al oeste) baja de 287 a 102 m sobre la pista en veinte segundos con el gas de 0,5
+  a 0,9; tira, la velocidad cae de 88 a 55 m/s con los flaps recogidos, suena «stall» ocho veces y cae sobre el
+  terreno que sube. Las doce que no pasan: esa, la del avisador de pérdida —las ocho de antes de caer— y diez de la
+  segunda toma y de la llegada, que no hubo.
+
+Nada de lo de aquí vuela después de la ida al aire: la senda nueva es solo de la primera aproximación y el sostener
+nuevo no es del JAZ 90. Lo que cambia es dónde se va: a 928 m en vez de pasados los 600 de la zona de antes, trescientos
+metros más adentro de la pista, y con eso todo el circuito de después. Ni se ha mirado por qué ese circuito baja en el
+viraje ni si con la ida al aire de antes también lo hacía.
+
+### Lo que no
+
+- **La prueba de los treinta pies con la zona del juego.** No pasa con ella, y no por el umbral: con la recogida de
+  entonces y la zona de ahora, la 46 del 747 toca a 3,50, y con lo de H131 dentro la de antes del paso deja de tocar
+  a más de 4,5, que es lo que la prueba pide para ver el fallo. Mide un paso de la historia y se queda con su zona; lo
+  de ahora lo mira la prueba nueva.
+- **El sostener nuevo en el JAZ 90**, ni con sus inercias de la ficha —va a peor, arriba— ni con las de su clase, que
+  H129 dejó esperando a «sostener la actitud con un morro que tarda». Con las de su clase no se ha medido.
+- **La mesa vieja del reactor** (`palancaDelReactorEnLaRecogida`) sigue con el sostener de H64.
+- **El circuito del banco después de una ida al aire por toma larga en Los Rodeos**, que se estrella (arriba), y con él
+  la segunda toma, que no se ha volado.
+- **Las largas del 787 y el 747 en La Palma contadas con la zona del juego en las dos**, que van a más (arriba): ni se
+  ha tocado el punto de H130 ni el sostener por eso, ni se ha mirado en el navegador si la ida al aire del banco por
+  toma larga en La Palma sale más.
