@@ -12118,3 +12118,133 @@ tirada no es una cifra: la de la mesa, con esa masa, es cien duras de novecienta
 - **Las duras del 747 en Los Rodeos con la masa con la que llega**: cien de novecientas, la peor a 3,73 m/s, como
   dijo H114. En la ronda de la tanda 35 tocó a 3,03 y 2,02; el encargo apuntaba a dónde empezaba a recoger (9,7 m
   frente a 12,2), y la mesa no lo separa de lo que hace la racha en el primer medio segundo (H113).
+
+## Enmienda H130 (01-12-2026): la zona de toma, pintada por su tabla y acabando donde acaba la pintura
+
+H108 dejó escrito que `finDeLaZonaDeToma` —el punto de visada y doscientos metros, sin pasar del tercio— era más
+estricta que la TDZ de la AC 91-79A y que «el juego no se toca». Dos cosas lo cambian:
+
+- **La fuente se cayó.** La AC 91-79A está cancelada desde el 28-8-2023, y la que la sustituye, la **AC 91-79B**, ya no
+  define una zona de toma: en 3.9 (pág. 3-6) habla del punto de toma que supone la distancia de aterrizaje del manual
+  —unos 1.500 ft o 7 s desde el umbral, 1.000 ft con requisitos— y de irse al aire si no se consigue uno adecuado, y
+  en 5.2.4 (pág. 5-1), de lo que cuesta tocar pasado ese punto. Ni tercio ni 3.000 ft.
+- **La pintura decía otra cosa.** El juego pintaba los pares a 150, 550 y 700 m en `aerodrome.ts` y a 150, 450 y 600 en
+  `runway-markings.ts`, en todas las pistas, y daba la toma por larga antes de donde acababa la pintura: en La Palma,
+  a 500 m con barras hasta 700. Quien juega ve la zona en la pista y el juego le decía otra.
+
+### La fuente
+
+La definición que queda es la de la OACI, y es la que se ve en el suelo. Texto primario leído: el **Anexo 14, vol. I,
+tal como lo transpone la Orden FOM/2086/2011** (anexo al Real Decreto 862/2009; BOE núm. 178, 26-7-2011,
+BOE-A-2011-12867). icao.int y easa.europa.eu no se dejan bajar sin JavaScript; el BOE, sí.
+
+- **Cap. 1**: «Zona de toma de contacto. Parte de la pista, situada después del umbral, destinada a que los aviones que
+  aterrizan hagan el primer contacto con la pista.»
+- **5.2.5.4 y tabla 5-1** (pág. 83785; 5-10 del anexo): el punto de visada **empieza** a 150, 250, 300 o 400 m del
+  umbral con menos de 800, de 800 a 1.200, de 1.200 a 2.400 y 2.400 m o más de distancia de aterrizaje; fajas de 30 a
+  45 m de largo en las dos primeras columnas y de 45 a 60 en las otras.
+- **5.2.6.3** (págs. 83785-83786; 5-10 y 5-11): pares «teniendo en cuenta la distancia de aterrizaje disponible, y
+  teniendo en cuenta la distancia entre umbrales cuando la señal deba colocarse en ambos sentidos»: menos de 900 m, 1;
+  de 900 a 1.200 exclusive, 2; de 1.200 a 1.500, 3; de 1.500 a 2.400, 4; 2.400 o más, 6.
+- **5.2.6.4** (pág. 83786): configuración A, 22,5 × 3 m como mínimo; «espaciados longitudinales de 150 m a partir del
+  umbral, salvo que los pares […] que coincidan con una señal de punto de visada o estén situados a 50 m o menos de
+  ésta, se eliminarán».
+- **Figura 5-5** (pág. 83787), para 2.400 m o más: pares a 150, 300, 600, 750 y 900 m, el punto de visada a 400 y el
+  de 450 quitado. La pintura acaba con el par de 900.
+
+La numeración de las tablas cambia entre ediciones —H108 ya avisó de que el juego citaba la de antes—; el texto y los
+números de 5.2.6.3 son los que se citan arriba. Copia y página, en la carpeta de fuentes de la tanda.
+
+### Lo que se pinta
+
+`marcasDeLaZonaDeToma` en `flight/toma-larga.ts`, una sola cuenta para `aerodrome.ts` y `runway-markings.ts`:
+
+| Distancia | Punto de visada | Pares que se cuentan | Pares que se pintan | Fin de la zona |
+|---|---|---|---|---|
+| menos de 800 m | 150 | 1 | ninguno: el de 150 cae encima | 195 |
+| 800 a 900 | 250 | 1 | 150 | 295 |
+| 900 a 1.200 | 250 | 2 | 150 (el de 300 queda a 50) | 295 |
+| 1.200 a 1.500 | 300 | 3 | 150, 450 | 472,5 |
+| 1.500 a 2.400 | 300 | 4 | 150, 450, 600 | 622,5 |
+| 2.400 o más | 400 | 6 | 150, 300, 600, 750, 900 | 922,5 |
+
+- **Las dos señales empiezan a su distancia**: `raya` y `slab` van centradas, y se pintaban centradas en ella.
+- **El punto de visada mide 45 m** (`LARGO_DEL_PUNTO_DE_VISADA`), el único largo que vale en todas las columnas de la
+  tabla; iba a 50 en los aeródromos de verdad y a ancho × 1,5 en los inventados.
+- **Los pares se cuentan con la distancia entre umbrales**, porque aquí se pintan en las dos cabeceras; el punto de
+  visada, con la distancia de aterrizaje. Sin umbral desplazado enfrente es lo mismo. En los datos de ahora solo lo
+  cambia Fuerteventura, con mil metros desplazados en la 01 y 466 en la 19: 2.406 y 2.940 m para aterrizar y 1.940
+  entre umbrales, cuatro pares en vez de seis en las dos cabeceras (150, 300 y 600, con el de 450 encima del punto de
+  400). Lanzarote y La Palma, que acaban en el umbral de enfrente, dan lo mismo de las dos maneras.
+- **Lo que no**: el ancho de las fajas del punto (de 4 a 10 m según la tabla; aquí 7), su separación lateral, la
+  configuración B con barras por distancia, y el par de más de 5.2.6.5, que es para las de no precisión de clave 2.
+
+### Dónde acaba la zona
+
+**Donde acaba su pintura**: el final de la última marca que se pinta para esa cabecera, un par o el punto de visada si
+el último par se quitó por caer encima de él (`finDeLaZonaDeToma`). Tocar sobre la última barra todavía es tocar en la
+zona. Con un número solo por fila de la tabla, la zona ya no depende del tercio de cada pista.
+
+**Sin tope en el tercio.** Lo ponía la AC 91-79A; no lo pone la B ni el Anexo 14. Lo que mide la pista ya lo cuenta la
+tabla de los pares, y que con lo que queda se pare lo mira aparte `TomaLarga` («noPara», con la frenada de cada
+avión). Con el tercio, la zona acabaría antes que la pintura en las pistas de 2.400 a 2.767 m, de 1.500 a 1.867 y de
+1.200 a 1.417: otra vez la pista diciendo una cosa y el juego otra.
+
+| Pista | Antes | Ahora |
+|---|---|---|
+| Los Rodeos, Gran Canaria, Pettirossi (≥ 2.400) | 600 | 922,5 |
+| La Palma (2.058), Pedro Juan, Encarnación (1.500-2.400) | 500 | 622,5 |
+| El Hierro (1.250) | 416,7 | 472,5 |
+
+### El banco
+
+Sigue con la zona del juego (H108): `zonaDeTomaDeAhora` y «se toca en la zona de toma» llaman a `finDeLaZonaDeToma`
+con la distancia entre umbrales de la pista (`pistaEntreUmbrales`, nueva en el informe). La mesa de la recogida la
+lee del juego con lo que mide cada campo. Lo que cambia por ser otra zona:
+
+- **El punto de toma de los reactores** (`pideAlPuntoDeToma`: 1.500 ft o 150 m antes del final de la zona, lo que
+  sea menos) pasa en La Palma de 350 m a 457, el de las demás pistas de 2.400 o más. Era el arreglo de H108 para que
+  el 787 no se pasara de una zona de 500 m; con la de 622,5, los 1.500 ft quedan 165 m dentro.
+- **El JAZ 110 que tocó a 560 m en La Palma** (H108) ahora tocó dentro, para el juego y para el banco.
+
+### Las pruebas que cambian de resultado
+
+Con la zona nueva y sin tocar nada más, cuatro pruebas de la mesa de la recogida dejaban de pasar. Ninguna porque la
+mano del banco vuele distinto: la mesa hace dos cosas con la zona —contar las largas y poner el punto de toma de los
+reactores— y sus márgenes se afinaron con la de antes.
+
+| Prueba | Con la zona de antes | Con la de ahora |
+|---|---|---|
+| El JAZ 110 en La Palma flota menos con el punto en la zona (H108, H111): las de H108, 40 o más largas | pasa | 7 largas: la zona acaba en 622,5 y el punto queda a 457 |
+| El 787 y el 747 recogen a treinta pies (H113): la peor, por debajo de 3,2 m/s | pasa | 3,50 m/s, con el punto a 457 en las tres pistas |
+| La toma larga a propósito del JAZ 90 en Los Rodeos (H116): como mucho 3 de 20 dentro | pasa | 11 dentro: tiene que aguantarse a un metro hasta 922,5 |
+| El JAZ 60 flota la cuarta parte (H72): la mano de antes, más de 15 largas | pasa | 4: con la zona hasta 922,5 ya no se ve lo que flotaba |
+
+Así que la mesa admite `zonaDeToma`, y esas pruebas —y las que comparten sus vuelos: la del automático del juego con
+el mismo aire (H126) y la toma larga del 787 y el 747 (H116)— la piden con `zonaDeAntesDeH130`, la regla de antes
+escrita en la mesa con su porqué. Miden la mano, con la regla con la que se afinaron. La mesa, sin decir nada, cuenta
+con la del juego, y las pruebas que miden la zona (H108) miden la nueva: el JAZ 110 que tocó a 560 m, dentro.
+
+Lo que dicen las cuatro de la zona nueva, que es lo que vuela el navegador: la toma larga a propósito del JAZ 90
+(`OGA_TOMA_LARGA`) ya no se pasa la zona en Los Rodeos —once de veinte tocan dentro—, y si se quiere seguir usando
+para ver la propuesta de irse al aire, hay que mirarla con la zona de ahora. Eso es de la palanca, y no entra aquí.
+
+### Comprobado
+
+- `verificar-vuelo-entero.mjs la-palma taguato 1 jaz-110` (el 787 que tocaba a 560 m), con la zona nueva: **63 de
+  63**, 4 sin medir. Recogió a 9,1 m de ruedas y 100 m del umbral, tocó a 493 m y 0,74 m/s, a 0,1 m del eje; «la
+  zona, de 150 a 623 m en 2.116 m de pista»; gafas ganadas.
+- Las fotos de la pintura, con la Intel (ANGLE, Iris Xe): Los Rodeos, pares a 150, 300, 600, 750 y 900 m y el punto
+  de 400 a 445; La Palma, pares a 150, 450 y 600 y el punto de 300 a 345, contados desde el umbral desplazado.
+- `frases-para-grabar.mjs`: ninguna frase dice con un número dónde acaba la zona, y `docs/voces/frases.tsv` no
+  cambia. «Tocaste largo, lejos de las marcas» y «lejos de las rayas blancas grandes» siguen siendo verdad: pasada
+  la zona se está pasada la última marca.
+
+### Lo que no
+
+- El texto de las ediciones de ahora del Anexo 14 y de la CS ADR-DSN de EASA, que no se dejan bajar sin JavaScript.
+  La tabla de los pares y la regla de los 50 m son de 5.2.6.3 y 5.2.6.4 de la edición transpuesta en 2011.
+- El punto de visada que empieza en el origen de la senda del PAPI cuando lo hay (5.2.5.4): aquí va siempre a la
+  distancia de su tabla.
+- El banco calcula la distancia de aterrizaje como antes, el largo menos lo desplazado; con la distancia entre
+  umbrales sale la misma zona que la del juego en todas las pistas con umbrales publicados.

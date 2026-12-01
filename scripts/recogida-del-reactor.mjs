@@ -143,6 +143,11 @@ export function porLoQueAceleraElReactor(p) {
  * ninguna pasada de más y ninguna dura de más que una. Lo que todavía flota
  * pasada la zona se va al aire: ver `al-aire-por-larga.mjs`. Sin `zona`, el
  * punto de antes.
+ *
+ * Desde H130 la zona del juego acaba donde acaba su pintura —622,5 m en La
+ * Palma, 922,5 en las pistas de 2.400 o más—, y con ella el punto vuelve a los
+ * 1.500 pies en todas: en La Palma queda ciento sesenta y cinco metros dentro.
+ * Lo de arriba es la historia de H108, con la zona de entonces.
  * @param {{
  *   pide: number,       // lo que pide el perfil, m/s, negativo bajando
  *   ruedas: number,     // m sobre la pista

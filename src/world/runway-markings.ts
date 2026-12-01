@@ -14,9 +14,10 @@
  *   **ese número es el rumbo magnético**. La 09 apunta al 090. Al alinearse,
  *   el rumbo del HUD coincide con el número pintado en el suelo, y el clic
  *   mental está garantizado sin que nadie lo explique.
- * - **Punto de toma**: los dos rectángulos gordos a unos trescientos metros,
- *   que es donde hay que posar las ruedas.
- * - **Zona de toma**: los pares de barras que van contando distancia.
+ * - **Punto de toma**: los dos rectángulos gordos, de 150 a 400 m según lo
+ *   que mide la pista, que es donde hay que posar las ruedas.
+ * - **Zona de toma**: los pares de barras que van contando distancia, cada
+ *   ciento cincuenta metros, y donde acaban se acaba la zona.
  * - **Líneas de borde**: dicen dónde acaba lo pavimentado, que es
  *   exactamente lo que faltaba cuando el avión se salía y seguía rodando.
  *
@@ -33,6 +34,12 @@ import {
   PlaneGeometry,
   SRGBColorSpace,
 } from "three";
+import {
+  LARGO_DE_LA_BARRA,
+  LARGO_DEL_PUNTO_DE_VISADA,
+  marcasDeLaZonaDeToma,
+  puntoDeVisada,
+} from "../flight/toma-larga";
 import { LADO_SIN_CURVA } from "./curvatura";
 import type { Scenario } from "./scenarios";
 
@@ -125,29 +132,35 @@ function addThreshold(
   plate.position.set(0, 0.06, edge - sign * (runway.width * 1.6));
   group.add(plate);
 
-  // Punto de toma: dos rectángulos gordos a trescientos metros del umbral.
+  /*
+   * Punto de toma y zona de toma, **por su tabla y con la misma cuenta que los
+   * aeródromos de verdad** (`marcasDeLaZonaDeToma` en `flight/toma-larga.ts`).
+   * Iban el punto a trescientos y los pares a 150, 450 y 600 en todas las
+   * pistas, larga o corta. Las dos señales empiezan a su distancia del umbral;
+   * `slab` va centrado, de ahí el medio largo. Aquí no hay umbral desplazado:
+   * lo que mide la pista es lo que hay para aterrizar y entre umbrales.
+   */
+  const visada = puntoDeVisada(runway.length);
   for (const side of [-1, 1]) {
     group.add(
       slab(
         runway.width * 0.14,
-        runway.width * 1.5,
+        LARGO_DEL_PUNTO_DE_VISADA,
         material,
         side * runway.width * 0.24,
-        edge - sign * 300,
+        edge - sign * (visada + LARGO_DEL_PUNTO_DE_VISADA / 2),
       ),
     );
   }
-
-  // Zona de toma: pares de barras contando distancia cada ciento cincuenta.
-  for (const distance of [150, 450, 600]) {
+  for (const distance of marcasDeLaZonaDeToma(runway.length)) {
     for (const side of [-1, 1]) {
       group.add(
         slab(
           runway.width * 0.06,
-          runway.width * 0.75,
+          LARGO_DE_LA_BARRA,
           material,
           side * runway.width * 0.24,
-          edge - sign * distance,
+          edge - sign * (distance + LARGO_DE_LA_BARRA / 2),
         ),
       );
     }
