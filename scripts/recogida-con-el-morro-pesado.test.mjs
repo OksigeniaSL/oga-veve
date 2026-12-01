@@ -104,4 +104,40 @@ describe("lo que tarda el morro en la recogida del banco (H129)", () => {
     expect(ahora.duras, `${antes.duras} → ${ahora.duras}`).toBeLessThanOrEqual(antes.duras * 0.3);
     expect(ahora.largas).toBeLessThanOrEqual(antes.largas + 2);
   });
+
+  it("y al 787 y al 747 no los deja peor, con el mismo aire; al 747, mejor", () => {
+    const CAMPOS = {
+      "Los Rodeos": {},
+      "Gran Canaria": { campo: { cabecera: 24, otraPunta: 11.6, largo: 3100, grados: 23 }, vientoDesde: 2, viento: 20 },
+    };
+    const FINALES = 100;
+    const del747 = { antes: { duras: 0, largas: 0 }, ahora: { duras: 0, largas: 0 } };
+    for (const avion of ["jaz-110", "jaz-120"])
+      for (const [donde, campo] of Object.entries(CAMPOS)) {
+        const p = (texto) => ({ ...campo, avion, recogida: laRecogidaDelBanco(texto), mano: laManoDelBanco(texto, avion) });
+        const aire = elAireDe(p(deAntes), FINALES);
+        const antes = mesa({ ...p(deAntes), enElAire: aire }, FINALES);
+        const ahora = mesa({ ...p(banco), enElAire: aire }, FINALES);
+        /*
+         * El margen, el de la resta en bloques de cien de la mesa de H129 con
+         * cuatrocientas finales, dos desviaciones: en el 787, una dura, dos largas
+         * y 0,15 m/s en la peor; en el 747, 0,7 m/s en la peor. Medido en estas
+         * cien, Los Rodeos y Gran Canaria: el 787, duras 1 → 0 y 3 → 2, largas
+         * 8 → 7 y 4 → 3; el 747, duras 6 → 4 y 7 → 3, largas 10 → 1 y 4 → 1, y
+         * la peor de Gran Canaria, de 2,66 a 2,76.
+         */
+        const cual = `${avion} en ${donde}: duras ${antes.duras} → ${ahora.duras}, largas ${antes.largas} → ${ahora.largas}`;
+        expect(ahora.duras, cual).toBeLessThanOrEqual(antes.duras + 1);
+        expect(ahora.largas, cual).toBeLessThanOrEqual(antes.largas + 2);
+        expect(ahora.laMasDura, cual).toBeLessThanOrEqual(antes.laMasDura + (avion === "jaz-120" ? 0.7 : 0.15));
+        if (avion === "jaz-120")
+          for (const k of ["duras", "largas"]) {
+            del747.antes[k] += antes[k];
+            del747.ahora[k] += ahora[k];
+          }
+      }
+    // Y el 747, el morro que más tarda de la flota: menos duras, y las largas a la mitad o menos.
+    expect(del747.ahora.duras).toBeLessThan(del747.antes.duras);
+    expect(del747.ahora.largas).toBeLessThanOrEqual(del747.antes.largas / 2);
+  });
 });
