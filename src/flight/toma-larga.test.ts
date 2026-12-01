@@ -128,6 +128,75 @@ describe("la zona de toma", () => {
   });
 });
 
+/*
+ * **Con PAPI, el punto de visada empieza en el origen de su senda** (Anexo
+ * 14, 5.2.5.4: «excepto que, en una pista con sistema visual indicador de
+ * pendiente de aproximación, el comienzo de la señal coincidirá con el origen
+ * de la pendiente de aproximación visual»). Los pares siguen cada ciento
+ * cincuenta metros desde el umbral, y se quitan los que quedan a cincuenta o
+ * menos de él, de borde a borde. Ver el ADR 0027, enmienda H139.
+ */
+describe("el punto de visada, en el origen de la senda del PAPI", () => {
+  it("donde hay PAPI, empieza en él; donde no, en su tabla", () => {
+    // La 16 de El Hierro, 1.254 m, con el PAPI a 133 m del umbral.
+    expect(puntoDeVisada(1254, 133.1)).toBe(133.1);
+    expect(puntoDeVisada(1254)).toBe(300);
+    expect(puntoDeVisada(1254, null)).toBe(300);
+    // Y los pares: el de 150 se lo come el punto, y el de 300 vuelve.
+    expect(marcasDeLaZonaDeToma(1254, 1254, 133.1)).toEqual([300, 450]);
+    expect(marcasDeLaZonaDeToma(1254)).toEqual([150, 450]);
+    // La 03L de Gran Canaria, con el PAPI a 461 m: el de 450, encima.
+    expect(marcasDeLaZonaDeToma(3104, 3104, 461.4)).toEqual([150, 300, 600, 750, 900]);
+  });
+
+  it("los cincuenta metros, de borde a borde: el par que queda casi pegado se quita", () => {
+    // La 32L de Barajas, con el PAPI a 391 m: el par de 450 está a 59 m de
+    // principio a principio, pero a 14 del final de la señal.
+    expect(marcasDeLaZonaDeToma(3060, 3060, 391.3)).toEqual([150, 300, 600, 750, 900]);
+    // La 09 de La Gomera, con el PAPI a 213 m: el de 150 queda a 40 antes de
+    // la señal y el de 300 a 42 después.
+    expect(marcasDeLaZonaDeToma(1491, 1491, 212.6)).toEqual([450]);
+    // Y con el punto en su tabla da lo mismo que contado de principio a
+    // principio, que es como se contaba: la figura 5-5 sigue igual.
+    for (let mide = 400; mide <= 4500; mide += 25) {
+      const visada = puntoDeVisada(mide);
+      const pares = paresDeLaZonaDeToma(mide);
+      const dePrincipio = Array.from({ length: pares }, (_, k) => (k + 1) * PASO_DE_LA_ZONA).filter(
+        (d) => Math.abs(d - visada) > 50,
+      );
+      expect(marcasDeLaZonaDeToma(mide), `${mide} m`).toEqual(dePrincipio);
+    }
+  });
+
+  it("y la zona acaba donde acaba la pintura, con el punto donde quede", () => {
+    // Una pista de 850 m con el PAPI a 300: el punto acaba en 345, no en 295.
+    expect(finDeLaZonaDeToma(850)).toBe(250 + LARGO_DEL_PUNTO_DE_VISADA);
+    expect(finDeLaZonaDeToma(850, 850, 300)).toBe(300 + LARGO_DEL_PUNTO_DE_VISADA);
+    // Y en las de los datos, la zona no se mueve: acaba en el último par.
+    expect(finDeLaZonaDeToma(1254, 1254, 133.1)).toBe(finDeLaZonaDeToma(1254));
+    expect(finDeLaZonaDeToma(3060, 3060, 391.3)).toBe(finDeLaZonaDeToma(3060));
+  });
+
+  it("y «tocaste largo» cuenta con la misma: tocar sobre el punto no es largo", () => {
+    const corta = (pasado: number, origenDeLaSenda: number | null) =>
+      new TomaLarga().paso(
+        en(pasado, {
+          enElSuelo: true,
+          enLaPista: true,
+          sobreLaPista: 0,
+          paraAterrizar: 850,
+          queda: 850 - pasado,
+          porElSuelo: VREF,
+          origenDeLaSenda,
+        }),
+      );
+    // A 320 m, sobre el punto de visada del PAPI: dentro de la zona.
+    expect(corta(320, 300)).not.toBe("largo");
+    // Sin PAPI, el punto de la tabla acaba en 295, y a 320 ya es largo.
+    expect(corta(320, null)).toBe("largo");
+  });
+});
+
 describe("la instructora propone irse, a tiempo", () => {
   it("flotando pasada la zona, antes de tocar", () => {
     const t = new TomaLarga();

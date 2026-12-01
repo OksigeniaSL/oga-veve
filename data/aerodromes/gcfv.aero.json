@@ -8,7 +8,7 @@
     "osm": "overpass",
     "extracted": "2026-09-24",
     "ourairports": "3077",
-    "note": "Geometría © colaboradores de OpenStreetMap, ODbL 1.0. Ver README. Los puestos de estacionamiento no son de OpenStreetMap, que no trae ninguno para este aeropuerto —cero `parking_position` el 24-09-2026—: son los que publica el AIP de España, en su punto (AD 2-GCFV PDC 1.2 y 1.3, WEF 07-AUG-25), con la línea que dibuja la carta (PDC 1.1, WEF 11-JUN-26) llevada hasta el eje de su calle, que sí es de OpenStreetMap, y por donde la casilla 20.5 dice que se sale y se llega (AMDT 408/26, 09-JUL-26). Los pone `scripts/puestos-del-aip.mjs poner GCFV` (ADR 0025, enmienda H85). Van marcados «manual» para que la próxima extracción no se los lleve por delante. · Los umbrales desplazados, del AIP de España (AD 2-GCFV, enmienda 408/26 del 9-JUL-26, 2.12): 1000 m el 01 y 466 m el 19, donde OurAirports traía 1001,3 y 460,2. Van marcados «manual»; los vigila src/world/umbrales-publicados.test.ts."
+    "note": "Geometría © colaboradores de OpenStreetMap, ODbL 1.0. Ver README. Los puestos de estacionamiento no son de OpenStreetMap, que no trae ninguno para este aeropuerto —cero `parking_position` el 24-09-2026—: son los que publica el AIP de España, en su punto (AD 2-GCFV PDC 1.2 y 1.3, WEF 07-AUG-25), con la línea que dibuja la carta (PDC 1.1, WEF 11-JUN-26) llevada hasta el eje de su calle, que sí es de OpenStreetMap, y por donde la casilla 20.5 dice que se sale y se llega (AMDT 408/26, 09-JUL-26). Los pone `scripts/puestos-del-aip.mjs poner GCFV` (ADR 0025, enmienda H85). Van marcados «manual» para que la próxima extracción no se los lleve por delante. · Los umbrales desplazados, del AIP de España (AD 2-GCFV, enmienda 408/26 del 9-JUL-26, 2.12): 1000 m el 01 y 466 m el 19, donde OurAirports traía 1001,3 y 460,2. Van marcados «manual»; los vigila src/world/umbrales-publicados.test.ts. Los PAPI, que OpenStreetMap no trae, están medidos en la ortofoto PNOA del IGN (teselas de zoom 19, 0,26 m por píxel, consultadas el 01-12-2026): las cuatro cajas de cada barra de ala, a 333 m del umbral 01 y a los dos lados, y a 394 m del umbral 19 y solo a la izquierda. Casan con la pintura de la misma foto, que empieza el punto de visada a 338 y a 394 m (Anexo 14, 5.2.5.4). El 2.14 del AIP (AMDT 413/26, AD 2-GCFV-6 y 7) da 3° y MEHT 19,45 m el 01, y 3,45° y MEHT 20,16 m el 19; sin la cota de las cajas eso sitúa el PAPI a unas decenas de metros, y lo que manda es la foto. Van marcados «manual»; los vigila src/world/runway-markings.test.ts."
   },
   "origin": {
     "lat": 28.4527,
@@ -6685,5 +6685,102 @@
       -840.5
     ]
   ],
-  "visualAids": []
+  "visualAids": [
+    {
+      "tipo": "papi",
+      "xy": [
+        -59.3,
+        -871.6
+      ],
+      "manual": true
+    },
+    {
+      "tipo": "papi",
+      "xy": [
+        -68.2,
+        -871.3
+      ],
+      "manual": true
+    },
+    {
+      "tipo": "papi",
+      "xy": [
+        -77.2,
+        -871.1
+      ],
+      "manual": true
+    },
+    {
+      "tipo": "papi",
+      "xy": [
+        -86.1,
+        -870.8
+      ],
+      "manual": true
+    },
+    {
+      "tipo": "papi",
+      "xy": [
+        16.1,
+        -873.8
+      ],
+      "manual": true
+    },
+    {
+      "tipo": "papi",
+      "xy": [
+        24.8,
+        -874.0
+      ],
+      "manual": true
+    },
+    {
+      "tipo": "papi",
+      "xy": [
+        34.5,
+        -874.3
+      ],
+      "manual": true
+    },
+    {
+      "tipo": "papi",
+      "xy": [
+        42.9,
+        -874.5
+      ],
+      "manual": true
+    },
+    {
+      "tipo": "papi",
+      "xy": [
+        52.2,
+        346.0
+      ],
+      "manual": true
+    },
+    {
+      "tipo": "papi",
+      "xy": [
+        59.9,
+        345.8
+      ],
+      "manual": true
+    },
+    {
+      "tipo": "papi",
+      "xy": [
+        68.8,
+        345.5
+      ],
+      "manual": true
+    },
+    {
+      "tipo": "papi",
+      "xy": [
+        78.0,
+        345.2
+      ],
+      "manual": true
+    }
+  ]
 }

@@ -144,6 +144,8 @@ export function vistaDesdeLaOtraCabecera<
     readonly desplazadoEnfrente?: number;
     readonly acabaEnElOtroUmbral?: boolean;
     readonly acabaEnElOtroUmbralEnfrente?: boolean;
+    readonly origenDeLaSenda?: number | null;
+    readonly origenDeLaSendaEnfrente?: number | null;
   },
 >(p: P): P {
   return {
@@ -153,6 +155,9 @@ export function vistaDesdeLaOtraCabecera<
     desplazadoEnfrente: p.desplazado ?? 0,
     acabaEnElOtroUmbral: p.acabaEnElOtroUmbralEnfrente ?? false,
     acabaEnElOtroUmbralEnfrente: p.acabaEnElOtroUmbral ?? false,
+    // El PAPI de cada punta, que es donde empieza su punto de visada.
+    origenDeLaSenda: p.origenDeLaSendaEnfrente ?? null,
+    origenDeLaSendaEnfrente: p.origenDeLaSenda ?? null,
   };
 }
 
