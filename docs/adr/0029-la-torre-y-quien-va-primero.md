@@ -6361,15 +6361,23 @@ En los tres, lo demás del vuelo sale igual: el permiso en el mismo segundo, las
 segundo. En los dos de la 196, a ZP-VOY y a ZP-MRG se les tiene en su puesto («hold position»): a ZP-VOY, a los 612 s,
 la cuenta de dejar rodar le da 403,7 con 321,5 para tu umbral (285,8 de espera, con la estela, en vez de 183,6).
 
-**Corre-todo con `CON_SALIDA=1 DA_VUELTA=1`: no se ha podido correr entera.** El ring de trabajos de la máquina
-estuvo lleno casi toda la tanda (de −1,6 a 2,5 GB libres, y `con-memoria.sh` pide 4); cuando se vació, la cola se puso
-primero los campos que remontan, que son los AFIS. Al entregar han corrido 1.760 vuelos de 3.660: los seis campos que
-remontan con sus tres aviones (El Hierro, solo con el JAZ 20 y el JAZ 50, 200) y Los Rodeos por la 40 con el JAZ 20 (60).
-Frente a H136 (`t-d1`), ninguna cifra cambia en ninguno: frustradas, tomas, salidas, roja de quien juega para salir,
-espera por llegada, vueltas del tráfico, encuentros a menos de 300 m, pista ocupada al tocar, vueltas e idas al aire
-pedidas a ti y finales sin permiso. Vuelo a vuelo salen iguales 1.715; de los 45 que cambian, 43 lo hacen solo en la
-cuenta que la mesa apunta a tu decisión (la estela en la espera y lo que le queda para su raya), con lo mismo en la
-pista, y los otros dos son los de la 196 con el JAZ 50, semillas 9 y 19, que ya no tienen a nadie en tu salida.
+**Corre-todo con `CON_SALIDA=1 DA_VUELTA=1`, entera** (3.660 vuelos, de dos en dos; lo de antes es el de H136,
+`t-d1`). Primero corrieron los campos que remontan, que son los AFIS, y el resto después, con la máquina más libre.
+Ninguna cifra por campo cambia: frustradas, tomas, salidas, roja de quien juega para salir, espera por llegada, vueltas
+del tráfico, encuentros a menos de 300 m, pista ocupada al tocar, vueltas e idas al aire pedidas a ti y finales sin
+permiso. Vuelo a vuelo salen iguales 3.610. De los 50 que cambian:
+
+| dónde | vuelos | qué cambia |
+|---|---|---|
+| la 196 de Concepción con el JAZ 50, semillas 9 y 19 | 2 | ya no hay nadie en tu salida (arriba) |
+| Pettirossi con el JAZ 20, semilla 2 | 1 | una vuelta menos: ya no se te pide por ZP-TKG, un reactor que sale y en tu final ya va en el aire; acabas 120 s antes |
+| Pettirossi con el JAZ 20, semillas 4 y 11 | 2 | la segunda vuelta se te pide a 222 s del umbral, no a 303 o 311: la cuenta de la vuelta ya no suma lo que rueda el que sale y lo que espera. El permiso llega en el mismo segundo |
+| los demás | 45 | solo la cuenta que la mesa apunta a tu decisión (la estela en la espera y lo que le queda para su raya), con lo mismo en la pista |
+
+Ojo con «vueltas pedidas a ti» en la comparación por campo, aquí y en H136: sale de `M.vueltasPedidas`, que la mesa de
+corre-todo no apunta en ningún fichero, así que esa columna no compara nada. Contadas en los sucesos de cada final, en
+todo corre-todo pasan de 36 a 35 (la de Pettirossi), y lo demás (permisos, rojas, retiradas) sale igual. Contadas así,
+las de H136 frente a H135 también salen iguales, 36 y 36.
 
 Y lo que cuenta un AFIS, que la mesa ahora apunta; lo de antes, con 3a56c3d2 y la misma mesa:
 
@@ -6386,9 +6394,17 @@ En Concepción se van los dos de la 196, y en otros dos el aviso cambia de hora 
 de a los 957, porque la cuenta de la vuelta ya sabe que la estela retiene a ZP-JMP. En Pedro Juan Caballero, con el
 JAZ 20 y la semilla 19, se va el aviso por ZP-MRG en las dos cabeceras.
 
-Lo que falta (Los Rodeos con los demás aviones, los siete campos de 60, frustrar, salida directa y El Hierro con el
-JAZ 60) está en la cola de la tanda (`cola-dos.txt`), sin correr. **Nada va a peor** en lo que se ha podido medir; en
-lo que no, no se sabe.
+**Y Concepción con el montaje de las pruebas** (`llegarConDosQueSalen` con torre, que Concepción contesta como un AFIS;
+las dos cabeceras, el JAZ 20 y el JAZ 25, las salidas de siempre y las semillas 1 a 21, 336 tiradas):
+
+| | antes | después |
+|---|---|---|
+| avisos de tu salida | 51 | 32 |
+| propuestas de irte | 32 | 17 |
+| fallos de `loQueFalla` | 27 | 16 |
+| vueltas, idas al aire, frustradas, retenidos, permisos tardíos, tomas sin permiso | 0 | 0 |
+
+Cambian 15 tiradas, todas a mejor. **Nada va a peor** en ninguna mesa.
 
 ### Las pruebas
 
@@ -6421,3 +6437,8 @@ En `salida-tapada.test.ts`:
   su calle, y la cuenta le sigue contando lo que rodaría. Ni la estela ni contar a la vez lo tocan.
 - **Lo que H136 dejó en «Lo que queda»**: la salida que no llegaba en Concepción y la vuelta que sumaba son esto. Lo
   demás (el margen de dejar rodar por avión, las ocho de EC-XRT, rodar como poco `ESPERA_MAXIMA`) sigue igual.
+- **Los dieciséis fallos que quedan en la mesa de Concepción** ya estaban antes, y no son de esto: en todos, una
+  avioneta o un turbohélice está parado de siete a nueve minutos a 18 o 26 m de ti mientras dejas la pista
+  («abandonando»), por las dos cabeceras, con las salidas a 600/560 (semilla 19), 420/400 y 360/330 (semilla 11) y
+  360/330 (semillas 20 y 21). Falta ver si es la mesa, en la que quien juega se queda donde deja la pista, o una espera
+  sin salida en la calle de Concepción.
