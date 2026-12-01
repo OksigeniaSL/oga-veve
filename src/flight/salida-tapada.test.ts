@@ -59,6 +59,8 @@ import {
   tiposDelCampo,
   TIPOS,
   deLaDecisionAlUmbral,
+  detrasDe,
+  separacionPara,
   velocidadDeDespegue,
   VIRA_A,
   type EnTierra,
@@ -115,6 +117,23 @@ describe("la regla, con números", () => {
       ALTURA_DE_DECISION / Math.tan(tres) / jaz20.approachSpeed,
       6,
     );
+  });
+
+  /*
+   * **Y detrás de uno que tiene la pista ocupada mucho rato, lo mismo** (H134):
+   * no basta con que la haya dejado al cruzar el umbral el de detrás, que su
+   * permiso tiene que haber llegado en la decisión. Eran los segundos que la
+   * ocupa y nada más.
+   */
+  it("detrás de una llegada, lo que ocupa la pista y lo que vuela el de detrás de su decisión al umbral", () => {
+    const tres = (3 * Math.PI) / 180;
+    const jaz20 = AIRCRAFT.find((a) => a.id === "jaz-20")!;
+    const decide = deLaDecisionAlUmbral(jaz20.approachSpeed, tres);
+    // La de Ayolas por la 02, el reactor que remonta: 179 s.
+    expect(detrasDe({ ocupa: 179 }, jaz20.approachSpeed, decide)).toBeCloseTo(179 + decide, 6);
+    // La que la deja pronto no cambia nada: manda la separación de siempre.
+    expect(detrasDe({ ocupa: 74 }, jaz20.approachSpeed, decide)).toBe(separacionPara(jaz20.approachSpeed));
+    expect(detrasDe({}, 60, 18.9)).toBe(separacionPara(60));
   });
 
   it("en la final corta, quien está en final va primero: al de la doble raya se le retiene", () => {
@@ -1079,6 +1098,38 @@ describe("y si no das la vuelta", () => {
           mal.push(`${tirada}: sin vuelta, sin irse al aire, sin retener a nadie y sin permiso tardío`);
         if (!m.vueltas && pasa) mal.push(`${tirada}: hacía falta la vuelta y no se pidió`);
       }
+    }
+    expect(mal).toEqual([]);
+  }, 1_200_000);
+
+  /*
+   * **Y quien gira a su base con la torre viéndote llegar, delante de ti solo si
+   * deja la pista antes de tu decisión** (H134). En estas pruebas entras en la
+   * fila de llegadas a los 180 s del umbral, pero la torre te ve desde los 300
+   * (`QuienJuega.llegada`). Por la 332, con los dos saliendo a los 600 y 560 s,
+   * semilla 19, EC-RGD llegaba a la esquina de su base 0,4 s antes de que
+   * entraras: con la fila vacía giraba, aterrizaba delante y dejaba la pista
+   * segundo y medio después de tu decisión. A los 460 y 430 s, semilla 3,
+   * EC-GOW, dos segundos antes. Nadie te pedía nada, y el permiso te llegaba
+   * por debajo de la decisión. Ahora esperan su turno en la esquina.
+   */
+  it("El Hierro: quien gira a su base con la torre viéndote llegar no aterriza delante si no deja la pista antes de tu decisión", () => {
+    const esc = cabeceras(SCENARIOS.find((e) => e.id === "el-hierro")!).find(
+      (e) => Math.round(e.runway.heading) === 332,
+    )!;
+    const mal: string[] = [];
+    const tiradas: [number[], number][] = [
+      [[600, 560], 19],
+      [[460, 430], 3],
+    ];
+    for (const [salen, semilla] of tiradas) {
+      const m = llegarConDosQueSalen(esc, AIRCRAFT[0]!, salen, semilla, true, false, undefined, false, null, null, false);
+      const tirada = `El Hierro 332°, salen ${salen.join("/")} s antes, semilla ${semilla}`;
+      if (m.permisoTardio)
+        mal.push(`${tirada}: el permiso por debajo de la decisión${m.vueltas ? "" : ", sin vuelta pedida"}\n${m.oido.join("\n")}`);
+      if (m.frustradas) mal.push(`${tirada}: te fuiste al aire`);
+      if (m.tocoSinPermiso) mal.push(`${tirada}: tocaste sin permiso`);
+      for (const f of loQueFalla(m)) mal.push(`${tirada}: ${f}`);
     }
     expect(mal).toEqual([]);
   }, 1_200_000);

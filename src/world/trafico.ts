@@ -1825,6 +1825,17 @@ interface EnLaFila {
    * girado ya a la base se le mete delante. Ver `suTurnoDeSalir`.
    */
   cedido?: boolean;
+  /**
+   * **Lo que vuela de su decisión al umbral**, s: lo que tiene que haber dejado
+   * libre la pista antes el que aterriza delante de él. Ver `detrasDe`.
+   */
+  decide?: number;
+  /**
+   * **Si es quien juega sin estar todavía en la fila**: la torre ya le ve llegar
+   * (`QuienJuega.llegada`), y delante de él solo se mete quien deja la pista
+   * antes de su decisión. Ver `retrasoPara`.
+   */
+  soloSiCabe?: boolean;
 }
 
 /** Lo que se sabe de uno que llega para ponerlo en la fila, s. Ver `retrasoPara`. */
@@ -1838,12 +1849,28 @@ interface LoQueTarda {
 }
 
 /**
- * **Lo que se deja detrás de una llegada** a quien viene a `velocidad`, s:
- * la separación de siempre o, si la de delante remonta la pista, lo que
- * tarda en dejarla libre. Ver `ocupaLaPista`.
+ * **Lo que se deja detrás de una llegada** a quien viene a `velocidad` y
+ * vuela `decide` segundos de su decisión al umbral, s: la separación de
+ * siempre o, si la de delante tiene la pista ocupada más rato, lo que tarda
+ * en dejarla libre y lo que vuela el de detrás de su decisión al umbral. Ver
+ * `ocupaLaPista`.
+ *
+ * Con lo que tarda en dejarla y nada más, el de detrás cruzaba el umbral con
+ * la pista ya libre, pero su permiso no podía llegar hasta entonces, y tiene
+ * que llegar en la decisión (H96): «a landing aircraft will not normally be
+ * permitted to cross the runway threshold on its final approach until […]
+ * all preceding landing aircraft are clear of the runway-in-use» (OACI, Doc
+ * 4444, 7.10.1.2), y el permiso se da con seguridad razonable de que eso será
+ * así (7.10.2). Lo mismo que se le deja al que sale delante de ti con el
+ * margen de la vuelta (H127), y por lo mismo (H134).
  */
-function detrasDe(b: Pick<EnLaFila, "ocupa">, velocidad: number): number {
-  return Math.max(separacionPara(velocidad), b.ocupa ?? 0);
+export function detrasDe(b: { readonly ocupa?: number }, velocidad: number, decide = 0): number {
+  return Math.max(separacionPara(velocidad), (b.ocupa ?? 0) + decide);
+}
+
+/** **Lo que vuela de su decisión al umbral** el tráfico que llega por `c` a `velocidad`, s. */
+function decideAlUmbral(c: Pick<Caminos, "decide" | "umbral">, velocidad: number): number {
+  return Math.max(0, c.umbral - c.decide) / Math.max(1, velocidad);
 }
 
 /**
@@ -2094,8 +2121,9 @@ export interface QuienJuega {
    * **Y cuánto le falta para el umbral como lo ve la torre**, s: también en
    * el circuito —el viento en cola, la base—, no solo en la final. La torre
    * te tiene en la secuencia desde que vienes, y con eso no deja rodar hacia
-   * tu salida a quien no se iría antes. Sin esto, `alUmbral`. Ver
-   * `quienDejaLaPistaPorSuRaya` y `flight/salida-tapada.ts`.
+   * tu salida a quien no se iría antes, ni aterrizar delante de ti a quien no
+   * dejaría la pista antes de tu decisión (H134). Sin esto, `alUmbral`. Ver
+   * `quienDejaLaPistaPorSuRaya`, `tuLlegasSinFila` y `flight/salida-tapada.ts`.
    */
   readonly llegada?: number | null;
   /**
@@ -2114,7 +2142,9 @@ export interface QuienJuega {
    * solo, al que espera en su doble raya se le daba la pista para remontarla
    * tres minutos sin saber que llegabas en dos. No te pone en la fila de
    * llegadas —eso es la final—: solo hace que no se le dé la pista a quien no
-   * se habría ido antes. Ver `llegaAntesDeQueSalga`.
+   * se habría ido antes, y que no aterrice delante de ti quien no la dejaría
+   * libre antes de tu decisión (H134). Ver `llegaAntesDeQueSalga` y
+   * `tuLlegasSinFila`.
    */
   readonly deRuta?: number | null;
   /**
@@ -4629,14 +4659,16 @@ export function crearTrafico(
       if (b === sin || (sinLosQueEsperan && b.tresSesenta)) continue;
       const hora = horaDeUmbral(b);
       const ocupa = b.caminos?.enTierra?.ocupa;
+      const decide = b.caminos ? decideAlUmbral(b.caminos, b.marca.velocidad) : 0;
       if (hora !== null)
-        fila.push({ hora, velocidad: b.marca.velocidad, sale: false, ...(ocupa ? { ocupa } : {}) });
+        fila.push({ hora, velocidad: b.marca.velocidad, sale: false, decide, ...(ocupa ? { ocupa } : {}) });
     }
     const tu = contigo ? opciones.quienJuega?.() : null;
     const velocidad = tu?.velocidad ?? VUELA_A;
     const prioridad = tu?.prioridad === true;
+    const decide = tu ? margenDeTuVuelta() : 0;
     if (tu?.alUmbral != null)
-      fila.push({ hora: reloj + tu.alUmbral, velocidad, sale: false, prioridad });
+      fila.push({ hora: reloj + tu.alUmbral, velocidad, sale: false, prioridad, decide });
     /*
      * **Y volando el circuito, también.** Solo se entraba en la fila al coger
      * la final, y el JAZ 90 la coge en Los Rodeos a cuatro kilómetros y medio
@@ -4653,7 +4685,7 @@ export function crearTrafico(
      * vuelta de espera. Ver `retrasoPara`.
      */
     else if (tu?.porElCircuito != null)
-      fila.push({ hora: reloj + tu.porElCircuito, velocidad, sale: false, prioridad });
+      fila.push({ hora: reloj + tu.porElCircuito, velocidad, sale: false, prioridad, decide });
     else if (tu?.enLaPista || tu?.sale?.conLaPista)
       fila.push(
         tuHora !== null
@@ -4832,10 +4864,32 @@ export function crearTrafico(
   ): number => {
     let hora = natural;
     const hueco = huecoParaTuSalida(llega.trasDecidir);
-    for (const b of [...laFila(sin), ...tuTurnoDeSalir(sin), ...suTurnoDeSalir(sin)]) {
+    const decide = llega.trasDecidir - llega.trasElUmbral;
+    const fila = laFila(sin);
+    const tuSinFila = tuLlegasSinFila();
+    if (tuSinFila) {
+      fila.push(tuSinFila);
+      fila.sort((a, b) => a.hora - b.hora);
+    }
+    for (const b of [...fila, ...tuTurnoDeSalir(sin), ...suTurnoDeSalir(sin)]) {
       const detras = b.sale
         ? hastaQueSale(b, llega)
-        : Math.max(detrasDe(b, velocidad) + colchon, hueco);
+        : Math.max(detrasDe(b, velocidad, decide) + colchon, hueco);
+      /*
+       * **Y delante de quien juega sin estar todavía en la fila**, solo si deja
+       * la pista antes de su decisión (H134). Llegando por la ruta la torre ya
+       * le ve, pero no le pone en la fila hasta su final: el que giraba a la
+       * base un instante antes entraba delante sin mirarle. En El Hierro, en
+       * las pruebas de `flight/salida-tapada.test.ts`, dejaba la pista segundo
+       * y medio después de su decisión, y el permiso le llegaba tarde sin que
+       * nadie le hubiera pedido nada. Detrás de él, nada nuevo: eso ya lo mira
+       * la fila cuando entra.
+       */
+      if (b.soloSiCabe) {
+        const ocupa = (llega.ocupa || DEJA_LA_PISTA) + (b.decide ?? 0) + colchon;
+        if (hora < b.hora && hora > b.hora - ocupa) hora = b.hora + detras;
+        continue;
+      }
       /*
        * Y por delante de otro, con lo que él mismo va a tener la pista ocupada:
        * en Estigarribia son 2.953 m del umbral de la 01 a la única calle, y la
@@ -4848,7 +4902,7 @@ export function crearTrafico(
         ? Infinity
         : b.sale
           ? 0
-          : detrasDe(llega, b.velocidad) + colchon + (b.prioridad ? PRIORIDAD : 0);
+          : detrasDe(llega, b.velocidad, b.decide) + colchon + (b.prioridad ? PRIORIDAD : 0);
       if (hora < b.hora + detras && hora > b.hora - delante) hora = b.hora + detras;
     }
     return hora - natural;
@@ -4862,6 +4916,24 @@ export function crearTrafico(
       quien.marca.velocidad,
       loQueTarda(c, quien.marca.velocidad),
     );
+
+  /**
+   * **Quien juega, si la torre le ve llegar y todavía no está en la fila**: por
+   * la ruta, sin su final todavía (o por el circuito, si quien lo cablea no le
+   * pone en la fila desde ahí). Ver `retrasoPara`.
+   */
+  const tuLlegasSinFila = (): EnLaFila | null => {
+    const tu = opciones.quienJuega?.();
+    if (!tu || tu.llegada == null || tu.enTierra || tu.enLaPista || tu.sale?.conLaPista) return null;
+    if (tu.alUmbral != null || tu.porElCircuito != null) return null;
+    return {
+      hora: reloj + tu.llegada,
+      velocidad: tu.velocidad ?? VUELA_A,
+      sale: false,
+      decide: margenDeTuVuelta(),
+      soloSiCabe: true,
+    };
+  };
 
   /** Lo que tarda quien llega por esos caminos a esa velocidad. Ver `retrasoPara`. */
   const loQueTarda = (c: Caminos, velocidad: number): LoQueTarda => ({
@@ -4879,13 +4951,16 @@ export function crearTrafico(
   const demasiadoCerca = (quien: Volando): boolean => {
     const mia = horaDeUmbral(quien);
     if (mia === null) return false;
+    const c = quien.caminos;
     for (const b of laFila(quien)) {
       if (b.hora > mia) continue;
       /*
        * Y con quien sale, si ni al umbral va a estar en el aire: antes de eso
        * sigue bajando, que el que sale se puede ir, y se decide en la decisión.
        */
-      const detras = b.sale ? (b.enElAire ?? QUIEN_SALE) : detrasDe(b, quien.marca.velocidad);
+      const detras = b.sale
+        ? (b.enElAire ?? QUIEN_SALE)
+        : detrasDe(b, quien.marca.velocidad, c ? decideAlUmbral(c, quien.marca.velocidad) : 0);
       if (mia - b.hora < detras) return true;
     }
     return false;

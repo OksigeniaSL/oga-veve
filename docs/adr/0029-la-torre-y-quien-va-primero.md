@@ -5686,3 +5686,186 @@ En `salida-tapada.test.ts`, con un argumento más en el banco de las pruebas (`m
   cuenta. Sigue igual.
 - **Lo que le queda a la cuenta del que sale**, 0,8 s de más (H125), y **lo que tarda en sonar el permiso** en el juego
   (H127): siguen como estaban.
+
+## Enmienda H134 (01-12-2026): la separación entre llegadas, y quien gira a su base con la torre viéndote llegar
+
+### El caso
+
+H127 y H128 dejaron una tirada con el permiso tarde sin que la torre hubiera pedido nada: El Hierro por la 332, los dos
+saliendo a los 600 y 560 s, semilla 19, JAZ 20. No era una salida. EC-RGD canta final a los 479 s, se le da el aterrizaje a
+los 484 y canta «pista libre» a los 596, segundo y medio después de tu decisión. Es la separación entre dos que aterrizan, y la
+cuenta de la vuelta no la mira. En las 29 parejas pasa lo mismo por la 332 con 460/430, semilla 3, con EC-GOW.
+
+Y H125 dejó otra cosa sin hacer: dejar rodar a uno hacia la doble raya de tu salida no mira a quien ya está en la final sin
+permiso todavía. Lo tapaban los once segundos de más de entrar y alinearse (H125, «Y las tres vueltas nuevas»).
+
+Todo lo de aquí es con main con la tanda 41 encima (4e8b231b), que en `world/trafico.ts` es lo publicado de la tanda 40.
+
+### Lo medido
+
+Las mesas de H127 y H128 con una copia trazada: lo que ve cada llegada del tráfico al llegar a la esquina de su base
+(`leTocaEsperar`, `retrasoDesde`, `retrasoPara`) y por dónde va segundo a segundo.
+
+En el banco de estas pruebas quien juega entra en la fila de llegadas a los 180 s del umbral, no desde el circuito
+(`filaDesdeElCircuito` falso, que es lo que deja ver «uno que ya había girado a su base cuando llegaste»). La torre, en cambio,
+le ve llegar desde los 300 (`QuienJuega.llegada`).
+
+**La semilla 19**, con torre, sin dar la vuelta y con AFIS, igual:
+
+| t, s | quién | qué |
+|---|---|---|
+| 330 | tú | la torre ya te ve, a 300 s del umbral |
+| 399 | EC-RGD | en el viento en cola |
+| 449,6 | EC-RGD | en la esquina de su base. La fila está vacía, gira. Cuenta que cruzará el umbral a los 523,9 y que tiene la pista ocupada 73,9 s |
+| 450,0 | tú | entras en la fila, 106 s detrás de él |
+| 484 | EC-RGD | «cleared to land»: va primero |
+| 595,1 | tú | tu decisión |
+| 596,6 | EC-RGD | fuera de la pista |
+| 597 | tú | el permiso, a 57,4 m: tarde, y sin vuelta pedida |
+| 629,8 | tú | tocas |
+
+Quien decide el orden es cada llegada del tráfico en la esquina de su base: `retrasoPara` contra la fila, en orden de
+llegada, y delante de otro solo si cabe. Si hubieras estado en la fila, EC-RGD no cabía delante de ti (la separación de
+siempre a tu velocidad, 166 s, y el colchón) y habría dado su vuelta en la esquina. No estabas por 0,4 s. Y una vez dentro,
+nadie mira ese hueco: `demasiadoCerca` es del tráfico que va detrás de otro, y la cuenta de la vuelta, de los que salen por tu
+salida.
+
+**Las 29 parejas, 460/430, semilla 3**: lo mismo con EC-GOW, que llega a la esquina a los 308,0, dos segundos antes de que
+entres en la fila; deja la pista a los 455,2 y tu decisión es a los 455,3, y el permiso, que suena en el paso siguiente, te
+llega a 59,8 m. Con el JAZ 90, que llega a la decisión a 18,9 s del umbral y no a 34,7, la misma tirada va bien.
+
+En las cuatro mesas de lo publicado, los permisos tardíos sin vuelta pedida son esas dos tiradas y ninguna más.
+
+**Dejar rodar con uno en su base sin permiso** (H125), con la cuenta ajustada de entrar y alinearse en una copia: por la 152
+con 620/590, semilla 1, a EC-FCB se le deja rodar a los 398 s con EC-ZWI en su base sin permiso, que lo recibe a los 418; la
+torre te pide la vuelta, y tocas a los 760 en vez de a los 650. Por la 332 con 520/490, semilla 3, lo mismo con EC-EJH y
+EC-GOW. Y con lo publicado, el caso de las pruebas de H104c y H128 (332, 560/530, semilla 3) es ese mismo: a EC-EJH se le deja
+rodar a los 326 con EC-GOW en su base sin permiso, y ahí los once segundos ya no lo tapan.
+
+### Lo real
+
+Lo que ya cita este ADR, del Doc 4444 de la OACI (16.ª ed.): el que aterriza no cruza el umbral hasta que los que aterrizaron
+delante han dejado la pista (7.10.1.2), se le autoriza con seguridad razonable de que será así (7.10.2), y la separación entre
+las llegadas se hace en el circuito (7.7.1.2), demorando a quien haga falta (12.3.4.17; FAA, JO 7110.65, 3-8-1). Y la regla de
+este juego desde H96: el permiso tiene que haber llegado en la decisión. Así que detrás de uno que aterriza no basta con que
+haya dejado la pista al cruzar tú el umbral: tiene que haberla dejado antes de tu decisión. Lo mismo que H127 le pide al que
+sale.
+
+No se ha bajado nada nuevo: faa.gov no deja leer la 7110.65 a un cliente automático, como ya apuntó este ADR, y el
+Reglamento de la Circulación Aérea no se llegó a encontrar en el BOE.
+
+### Lo puesto
+
+En `world/trafico.ts`:
+
+- **`detrasDe(b, velocidad, decide)`**: lo que se deja detrás de una llegada es la separación de siempre o, si la de delante
+  tiene la pista ocupada más rato, lo que la ocupa **y lo que vuela el de detrás de su decisión al umbral**. Eran los segundos
+  que la ocupa y nada más. Lo usan la fila (`retrasoPara`, detrás y delante de cada uno) y `demasiadoCerca`. Cada uno de la
+  fila lleva lo suyo (`EnLaFila.decide`): el tráfico, de `c.decide` a `c.umbral` a su velocidad; quien juega,
+  `margenDeTuVuelta`, lo de H127.
+- **Quien juega, en la fila desde que la torre le ve llegar, para lo de delante** (`tuLlegasSinFila`, `EnLaFila.soloSiCabe`):
+  si la torre ya le ve (`llegada`) y no está en la fila todavía, el que llega a la esquina de su base, o el que va a aparecer en
+  el circuito (`noCabeTodavia`), solo se le pone delante si deja la pista antes de su decisión, con el colchón de la esquina:
+  lo que ocupa la pista, lo que vuela quien juega de la decisión al umbral y quince segundos. Si no, espera su turno y va
+  detrás. Detrás de quien juega no cambia nada: eso ya lo mira la fila cuando entra en ella.
+
+Quién va primero lo sigue decidiendo el orden de llegada: quien ya había girado a su base va delante, y a quien no le cabe
+delante se le hace esperar en la esquina, con tiempo, en vez de darle a quien juega el permiso en la decisión. A quien juega no
+se le pide nada nuevo: la vuelta que se le puede pedir dice «departing traffic», y una vuelta por uno que aterriza pediría una
+frase que no está grabada.
+
+**Lo que no se ha puesto: dejar rodar mirando al que está en su base sin permiso.** Está probado (abajo) y hace lo que tiene
+que hacer, pero se lleva el caso de las pruebas de H104c y de la de H128 que mira la espera al que aterriza.
+
+### La mesa, antes y después
+
+Las mesas de H125, H127 y H128 con el mismo montaje (`mide.ts` sobre `llegarConDosQueSalen`), con 4e8b231b (antes) y con
+esto (después). Lo de antes sin dar la vuelta y las 29 parejas se ha vuelto a correr, y sale tirada a tirada igual que lo
+publicado de H128 (`v23`, 420 de 420 y 348 de 348); con torre y con AFIS, lo de antes es eso publicado. «Hace falta» es lo
+de siempre: sin dar la vuelta, o te vas al aire, o se retiene al de tu salida, o el permiso te llega por debajo de la
+decisión.
+
+| sin dar la vuelta (420) | vueltas pedidas | hacen falta | sin nada | idas al aire | retenidos | permisos tardíos | tardíos sin vuelta | fallos | sin permiso | contradicciones |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 152, JAZ 20 | 10 | 9 | 1 | 0 | 0 | 9 | 0 | 0 | 0 | 0 |
+| 152, JAZ 90 | 2 | 2 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 |
+| 332, JAZ 20 | 2 | 2 | 0 | 0 | 0 | 3 → 2 | 1 → 0 | 0 | 0 | 0 |
+| 332, JAZ 90 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| **las 420** | 14 | 13 | 1 | 0 | 0 | **14 → 13** | **1 → 0** | 0 | 0 | 0 |
+
+La vuelta sin nada que queda es la de la semilla 20 del JAZ 20, la del permiso por los pelos (H127). Tirada a tirada, lo único
+que cambia en lo que se pide y en lo que pasa es la semilla 19: tocas a los 629,8 s como antes, con el permiso a los 90 s del
+umbral y a 156 m. EC-RGD no aparece en el circuito hasta que has tocado.
+
+| las 29 parejas con torre (348) | vueltas pedidas | sin nada | idas al aire | retenidos | permisos tardíos | tardíos sin vuelta | fallos | sin permiso | contradicciones |
+|---|---|---|---|---|---|---|---|---|---|
+| 152, JAZ 20 | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| 152, JAZ 90 | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| 332, JAZ 20 | 5 | 5 | 0 | 0 | 1 → 0 | 1 → 0 | 0 | 0 | 0 |
+| 332, JAZ 90 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| **las 348** | 8 | 8 | 0 | 0 | **1 → 0** | **1 → 0** | 0 | 0 | 0 |
+
+Aquí la vuelta se da, así que «sin nada» es lo esperado. Lo único que cambia es la 460/430 semilla 3: tocas a los 490 como
+antes, y EC-GOW espera su turno en la esquina.
+
+**Lo que cambia por dentro sin cambiar nada de lo de arriba**: 47 tiradas sin dar la vuelta y 8 de las 29 parejas. Las salidas
+se van todas igual, al segundo. Lo que cambia es el tráfico que llega: en unas aparece otro en el circuito (es otro
+el que cabe), y en nueve el que aterrizaba delante ahora espera y aterriza después de ti. Dos de esas nueve son las dos de
+arriba; en las otras siete dejaba la pista de 12,5 a 22,3 s antes de tu decisión: es el colchón de quince segundos de la
+esquina, y unos cuatro segundos de lado seguro de la cuenta (abajo, «Lo que queda»).
+
+| mesa | antes → después |
+|---|---|
+| El Hierro con AFIS (420) | avisos 26, propuestas de irte 25, idas al aire 25, como antes; permisos tardíos 1 → 0, la semilla 19, que con un AFIS tampoco recibía aviso ni propuesta y ahora no los necesita. Ni fallos, ni tomas sin permiso. 47 tiradas cambian por dentro, como sin dar la vuelta. |
+| El Hierro con torre (420) | vueltas 14, como antes, y en las mismas tiradas; permisos tardíos 1 → 0, la semilla 19. Ni idas al aire, ni retenidos, ni fallos, ni tomas sin permiso, ni contradicciones. 47 tiradas cambian por dentro, como sin dar la vuelta. |
+| corre-todo con `CON_SALIDA=1 DA_VUELTA=1` (3.660 vuelos; lo de antes es lo publicado de H128, `t-v23`) | **Entera.** El último trabajo, Tenerife Sur con salida directa y el JAZ 90 (60 vuelos), no tuvo sitio en el ring de la máquina antes de entregar y se corrió después, con el mismo código: sale igual byte a byte que antes. **Solo cambia Estigarribia, 21 vuelos**; los demás campos, iguales vuelo a vuelo. En Estigarribia: frustradas 25 → 24, finales tuyas sin permiso 5 → 0, idas al aire pedidas a ti 1 → 0, vueltas del tráfico 204 → 206, encuentros a menos de 300 m 5 y pista ocupada al tocar 0, como antes. Y los del tráfico que seguían bajando por debajo de su decisión con la pista ocupada, a ver si la dejaba antes del umbral, de 18 a 9. **Lo que sale a peor**: en seis vuelos (la 358, semillas 18 y 20, con los tres aviones) tu roja para salir sube de 2 a 24 s y de 20,5 a 42,5. Es la avioneta que aterriza antes de tu salida: detrás del que remonta hasta la única calle, a 2.953 m, antes llegaba a su decisión con la pista ocupada y seguía; ahora se le deja también lo que vuela de su decisión al umbral, aterriza 22 s más tarde, y tu verde va detrás de ella. En la semilla 22 pasa al revés: la roja baja de 222 a 40 s. La espera media por llegada en Estigarribia, de 70,5 a 74,2 s. |
+
+### Dejar rodar mirando al que está en su base sin permiso: probado y no puesto
+
+En `quienDejaLaPistaPorSuRaya`, la espera a que la pista quede libre contando también al que ha girado a su base sin permiso
+todavía y cruzará el umbral antes que tú, con lo que tiene la pista ocupada (`ocupaLaPista`). En una copia, tirada a tirada:
+
+- con la cuenta ajustada de entrar y alinearse (la de H125, sin los veinte segundos de arriba), las tiradas de H125 que
+  salían a peor dejan de pedir la vuelta: a EC-FCB (152, 620/590, semilla 1, con los dos aviones) y a EC-EJH (332, 520/490,
+  semilla 3) se les tiene en su puesto («hold position, landing traffic») hasta que tocas, a los 650 y a los 550 s;
+- y con la cuenta de ahora, el caso de las pruebas de H104c y de H128 deja de darse: con 560/530 y semilla 3, por la 332 con
+  el JAZ 20 y por la 152 con los dos aviones, a EC-EJH tampoco se le deja rodar, ni hay vuelta, ni permiso tarde. Es lo que
+  haría una torre, pero la prueba de H128 que mira la espera al que aterriza delante («volando y rodando») se queda sin una
+  sola muestra (vista fallar en una copia), y las tres de H104c miran ese mismo caso.
+
+El encargo pedía que esas pruebas siguieran viendo su caso, y su caso es justo este fallo. Así que no se ha puesto, y queda
+por decidir con qué caso se quedan esas pruebas («Lo que queda»).
+
+### Las pruebas
+
+En `salida-tapada.test.ts`:
+
+- **Nueva**, «detrás de una llegada, lo que ocupa la pista y lo que vuela el de detrás de su decisión al umbral» (`detrasDe`,
+  que ahora se exporta): detrás del reactor que remonta en Ayolas, 179 s, el JAZ 20 deja 179 + 34,7; detrás del que la deja
+  pronto, la separación de siempre. **Vista fallar sin el cambio**: con la de antes, 179.
+- **Nueva**, «El Hierro: quien gira a su base con la torre viéndote llegar no aterriza delante si no deja la pista antes de tu
+  decisión»: las dos tiradas de arriba, por la 332, sin dar la vuelta. Ni permiso tarde, ni ida al aire, ni toma sin permiso,
+  ni nada de `loQueFalla`. **Vista fallar sin el cambio**, fuera de vitest con el `trafico.ts` de antes: el permiso por debajo
+  de la decisión y sin vuelta pedida.
+- **Las de H104c, H125, H127 y H128 siguen viendo su caso**, sin tocarlas, en el vitest entero: las tres de El Hierro de
+  H104c (con torre, sin dar la vuelta y con el AFIS, el caso de los 560 y 530 s), la de H125 con más semillas, la de H127 con
+  los dos aviones y las dos de H128 (la espera al que aterriza delante, volando y rodando, y las tres tiradas de las 29 parejas).
+- **El vitest entero**, una vez y con todo esto (d58c1baa): en `--pool=threads` con dos hilos y 2 GB, **629 ficheros y
+  12.480 pruebas en verde**, 32 saltadas y una pendiente; ninguna roja (1.778 s).
+- **Navegador**: no, como pedía el encargo. Los vuelos de El Hierro los vuela la ronda de la tanda.
+
+### Lo que queda
+
+- **Dejar rodar mirando al que está en su base sin permiso** (arriba). Para ponerlo, las pruebas de H104c y la de H128 de la
+  espera necesitan otro caso del de H41d de verdad: el que sale ya rodaba, o esperaba en su doble raya, antes de que el tercero
+  girara a su base. Con eso, la cuenta de dejar rodar podría volver a la ajustada de H125, sin los once segundos que tapan.
+- **A quien juega, una vuelta por uno que aterriza.** Aquí espera el tráfico, que es quien no cabía. Si un día el que no cabe
+  es quien juega, la vuelta que se le puede pedir dice «departing traffic», y hace falta otra frase, grabada.
+- **La hora de la fila y la de quien juega no se cuentan igual.** La del tráfico es la de su toma (`horaDeUmbral` va por
+  `metrosAlUmbral`, que llega a la toma) y la de quien juega, la de su umbral. Lo que se mira aquí suma a la toma del de
+  delante lo que tiene la pista ocupada desde su umbral: unos cuatro segundos más, por el lado seguro, encima del colchón de
+  quince. Es lo que deja esperar en la esquina a quien habría dejado la pista hasta 22 s antes de tu decisión (arriba). No se ha
+  tocado: es de toda la fila, no de esta cuenta.
+- **El margen al dejar rodar** sigue con los treinta segundos y entrar y alinearse por arriba (H125, H127), y `suTurnoDeSalir`
+  con sus treinta (H102).
+- **Lo que tarda en sonar el permiso** (`LO_QUE_TARDA_TU_PERMISO`) no entra en la separación: es lo que H127 dejó apuntado.
