@@ -3700,6 +3700,15 @@ export const ARAI: AircraftConfig = {
    * como con estas. Lo que falta es la recogida del piloto del banco, afinada
    * con este morro: con las de su clase toca duro en un tercio de las finales
    * de la mesa, donde con estas casi en ninguna.
+   *
+   * **La recogida ya cuenta lo que tarda el morro** (enmienda H129): con las de
+   * su clase, de un tercio de duras a una de cada once en Los Rodeos y una de
+   * cada seis en Gran Canaria —128 a 26 de trescientas y 94 a 47—, y con estas,
+   * una o dos de cada cien, como antes. Siguen siendo de seis a nueve veces lo
+   * de ahora: con un morro que tarda, la recogida que se nivela arriba y
+   * sostiene la actitud no llega a tiempo a la racha que lo hunde después. Así
+   * que sigue con estas, y sin las del combustible ni la carga, hasta que la
+   * recogida lo vuele.
    */
   inertia: { xx: 243000, yy: 300000, zz: 487000 },
   /*

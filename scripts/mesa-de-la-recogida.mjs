@@ -258,6 +258,13 @@ export function vuelaLaFinal(p) {
     }),
     controles: () => mandos,
     velocidadDeCabina: () => indicadaDe(m.state, aire) / NUDO,
+    /*
+     * Y lo que el banco sabe del morro, como en la página (H129): lo que lo mueve
+     * el timón y lo que se amortigua solo, de la ficha que se vuela. Ver
+     * `loQueTardaElMorro` en la recogida del banco.
+     */
+    autoridadDelTimon: () => autoridadDelTimon(a, airDensity(m.state.position.y, aire), m.state.airspeed),
+    amortiguaElMorro: () => amortiguaElMorro(a, airDensity(m.state.position.y, aire), m.state.airspeed),
   };
   // La ficha que se vuela, con lo que se le haya cambiado.
   const avionPorId = () => a;
@@ -271,6 +278,8 @@ export function vuelaLaFinal(p) {
     __gasDelTurboheliceEnLaRecogida: p.gas ?? turbohelice.gasDelTurboheliceEnLaRecogida,
     __gasDelReactorEnLaRecogida: reactor.gasDelReactorEnLaRecogida,
     __porLoQueAceleraElReactor: reactor.porLoQueAceleraElReactor,
+    // Y lo que tarda su morro (H129).
+    __loQueTardaElMorro: reactor.loQueTardaElMorro,
     __pideAlPuntoDeToma: reactor.pideAlPuntoDeToma,
     __flotaElReactor: reactor.flotaElReactor,
     __morroQueFaltaAlPunto: reactor.morroQueFaltaAlPunto,
