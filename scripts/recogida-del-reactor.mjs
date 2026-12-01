@@ -143,6 +143,11 @@ export function porLoQueAceleraElReactor(p) {
  * ninguna pasada de más y ninguna dura de más que una. Lo que todavía flota
  * pasada la zona se va al aire: ver `al-aire-por-larga.mjs`. Sin `zona`, el
  * punto de antes.
+ *
+ * Desde H130 la zona del juego acaba donde acaba su pintura —622,5 m en La
+ * Palma, 922,5 en las pistas de 2.400 o más—, y con ella el punto vuelve a los
+ * 1.500 pies en todas: en La Palma queda ciento sesenta y cinco metros dentro.
+ * Lo de arriba es la historia de H108, con la zona de entonces.
  * @param {{
  *   pide: number,       // lo que pide el perfil, m/s, negativo bajando
  *   ruedas: number,     // m sobre la pista
@@ -439,7 +444,10 @@ export function palancaDelReactorEnLaRecogida(p) {
    * el globo, y sostenerla dos segundos le bajó el morro de 2,7° a −0,9° y lo
    * tiró al suelo a 3,36 m/s. Así que, mientras se sostiene, el morro no baja
    * del que llevaba al empezar a sostener. La misma cuenta que `recoger` en
-   * `verificar-vuelo-entero.mjs`.
+   * `verificar-vuelo-entero.mjs` hasta H131, que allí, en el 787 y el 747,
+   * sostiene el morro por los dos lados, con el triple de mano y sin empujar por
+   * debajo de la palanca de la senda; aquí se queda la de H64, con la que se
+   * afinaron las pruebas de esta mesa, como se quedó sin lo de H129.
    */
   let palanca;
   if (sostiene) {

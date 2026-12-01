@@ -10,17 +10,37 @@
  *
  * ## Lo real
  *
- * - **Se toca en la zona de toma, o se va al aire.** La zona acaba, como
- *   mucho, en el primer tercio de la pista (FAA, AC 91-79A, *Mitigating the
- *   Risks of a Runway Overrun Upon Landing*), y en la práctica poco después
- *   del punto de visada que pinta la pista: 150, 250, 300 o 400 m del umbral
- *   según su largo (OACI, Anexo 14, vol. I, tabla 5-2). Aquí, el punto de
- *   visada y doscientos metros, sin pasar del tercio: de 300 a 600 m.
+ * - **Se toca en la zona de toma, o se va al aire.** La zona de toma es «la
+ *   parte de la pista, situada después del umbral, destinada a que los aviones
+ *   que aterrizan hagan el primer contacto con la pista» (OACI, Anexo 14, vol.
+ *   I, cap. 1), y se ve: la pintan sus pares de barras, cada ciento cincuenta
+ *   metros desde el umbral, tantos como pide lo que mide la pista —uno por
+ *   debajo de 900 m, dos hasta 1.200, tres hasta 1.500, cuatro hasta 2.400 y
+ *   seis de ahí para arriba—, y sin los que caen a cincuenta metros o menos
+ *   del punto de visada, que ocupa su sitio (5.2.6.3 y 5.2.6.4, y la figura
+ *   5-5, que en una pista de 2.400 m o más acaba en el par de 900). Así que
+ *   aquí **la zona acaba donde acaba su pintura**: la última marca que se pinta
+ *   para esa cabecera, par o punto de visada. De 195 m en una pista de menos
+ *   de 800 a 922,5 en una de 2.400 o más. Ver `marcasDeLaZonaDeToma`.
+ * - **Sin tope en el tercio.** Lo ponía la AC 91-79A de la FAA —de 500 a
+ *   3.000 ft pasado el umbral, sin pasar del primer tercio—, pero está
+ *   cancelada desde 2023, y la que la sustituye, la 91-79B, no define una
+ *   zona: habla del punto de toma que supone la distancia de aterrizaje del
+ *   manual y de irse al aire si no se consigue (3.9 y 5.2.4). El Anexo 14
+ *   tampoco pone tercio: lo que mide la pista ya lo cuenta la tabla de los
+ *   pares. Y que con lo que queda se pare lo mira aparte `noPara`, con la
+ *   frenada de cada avión.
  * - **Y también después de tocar**, mientras haya velocidad, pista y no se
  *   hayan puesto las reversas: el FCTM del 737 lo llama *go-around after
  *   touchdown*, y una vez puesta la reversa la toma se termina parando.
  * - **Y si con lo que queda no se para**, lo mismo: con freno a fondo y lo
  *   que lleve, la cuenta de `rodaduraDeFrenada` en `carrera.ts`.
+ *
+ * La fuente, con su página: el Anexo 14 tal como lo transpone la Orden
+ * FOM/2086/2011 (BOE núm. 178, 26-07-2011, BOE-A-2011-12867): la definición,
+ * en el capítulo 1; la tabla del punto de visada, pág. 83785 (5-10); los pares,
+ * 83785-83786 (5-10 y 5-11), y la figura 5-5, 83787. Ver el ADR 0027,
+ * enmienda H130.
  *
  * ## En el juego
  *
@@ -41,8 +61,10 @@ import type { Peldano } from "./escalera";
 export type PorQueIrseEnLaToma = "largo" | "noPara";
 
 /**
- * **El punto de visada**, m del umbral de aterrizaje, según lo que mide la
- * pista para aterrizar (OACI, Anexo 14, vol. I, tabla 5-2).
+ * **El punto de visada**, m del umbral de aterrizaje a donde **empieza** la
+ * señal, según lo que mide la pista para aterrizar (OACI, Anexo 14, vol. I,
+ * 5.2.5.4 y su tabla, que es la 5-1 en la edición que transpone la Orden
+ * FOM/2086/2011; el número cambia de una edición a otra, la tabla no).
  */
 export function puntoDeVisada(paraAterrizar: number): number {
   if (paraAterrizar < 800) return 150;
@@ -51,15 +73,84 @@ export function puntoDeVisada(paraAterrizar: number): number {
   return 400;
 }
 
-/** Lo que se deja pasado el punto de visada para tocar, m. */
-const PASADO_EL_PUNTO = 200;
+/**
+ * **Lo que mide a lo largo la señal del punto de visada**, m. La tabla pide
+ * de 30 a 45 en las pistas de menos de 1.200 m y de 45 a 60 en las demás:
+ * cuarenta y cinco es el único largo que vale en todas.
+ */
+export const LARGO_DEL_PUNTO_DE_VISADA = 45;
 
 /**
- * **Dónde acaba la zona de toma**, m del umbral de aterrizaje: el punto de
- * visada y doscientos metros, sin pasar del primer tercio de la pista.
+ * **Lo que mide a lo largo cada barra de la zona de toma**, m: la
+ * configuración A, de 22,5 por 3 como mínimo (5.2.6.4).
  */
-export function finDeLaZonaDeToma(paraAterrizar: number): number {
-  return Math.min(paraAterrizar / 3, puntoDeVisada(paraAterrizar) + PASADO_EL_PUNTO);
+export const LARGO_DE_LA_BARRA = 22.5;
+
+/** Lo que separa un par de barras del siguiente, desde el umbral, m (5.2.6.4). */
+export const PASO_DE_LA_ZONA = 150;
+
+/**
+ * Por debajo de esto, un par de barras se come con el punto de visada y no
+ * se pinta, m (5.2.6.4). Medido del principio de una señal al de la otra; del
+ * borde de una al de la otra sale lo mismo en todas las filas de la tabla,
+ * porque el punto de visada cae siempre a su distancia.
+ */
+const JUNTO_AL_PUNTO = 50;
+
+/**
+ * **Cuántos pares de barras lleva la zona de toma**, por lo que mide la pista
+ * (OACI, Anexo 14, vol. I, 5.2.6.3). Se cuentan antes de quitar los que caen
+ * encima del punto de visada: en una de 2.400 m o más son seis, y se pintan
+ * cinco.
+ */
+export function paresDeLaZonaDeToma(mide: number): number {
+  if (mide < 900) return 1;
+  if (mide < 1200) return 2;
+  if (mide < 1500) return 3;
+  if (mide < 2400) return 4;
+  return 6;
+}
+
+/**
+ * **Dónde empieza cada par de barras de la zona de toma** que se pinta, m del
+ * umbral de aterrizaje, de cerca a lejos.
+ *
+ * El número de pares va por la distancia de aterrizaje y, cuando la zona se
+ * pinta en los dos sentidos —aquí, en todas las pistas—, **por la distancia
+ * entre umbrales** (5.2.6.3): con un umbral desplazado enfrente, es la que
+ * cabe sin que las de una cabecera se metan en las de la otra. El punto de
+ * visada, en cambio, va por la distancia de aterrizaje (5.2.5.4). Por eso
+ * son dos números; sin desplazados, el mismo.
+ */
+export function marcasDeLaZonaDeToma(
+  paraAterrizar: number,
+  entreUmbrales: number = paraAterrizar,
+): number[] {
+  const visada = puntoDeVisada(paraAterrizar);
+  const pares = paresDeLaZonaDeToma(Math.min(paraAterrizar, entreUmbrales));
+  const marcas: number[] = [];
+  for (let k = 1; k <= pares; k++) {
+    const d = k * PASO_DE_LA_ZONA;
+    if (Math.abs(d - visada) > JUNTO_AL_PUNTO) marcas.push(d);
+  }
+  return marcas;
+}
+
+/**
+ * **Dónde acaba la zona de toma**, m del umbral de aterrizaje: donde acaba su
+ * pintura, que es el final de la última marca que se pinta para esa cabecera
+ * —un par de barras, o el punto de visada si el último par se quitó por caer
+ * encima de él—. Tocar sobre la última barra todavía es tocar en la zona.
+ */
+export function finDeLaZonaDeToma(
+  paraAterrizar: number,
+  entreUmbrales: number = paraAterrizar,
+): number {
+  const ultima = marcasDeLaZonaDeToma(paraAterrizar, entreUmbrales).at(-1);
+  return Math.max(
+    puntoDeVisada(paraAterrizar) + LARGO_DEL_PUNTO_DE_VISADA,
+    ultima === undefined ? 0 : ultima + LARGO_DE_LA_BARRA,
+  );
 }
 
 /**
@@ -100,6 +191,12 @@ export interface EnLaToma {
   readonly queda: number;
   /** Lo que mide la pista para aterrizar, del umbral de aterrizaje al final, m. */
   readonly paraAterrizar: number;
+  /**
+   * Del umbral de aterrizaje al de enfrente, m: con él se cuentan los pares
+   * de la zona de toma. Sin él, la distancia de aterrizaje. Ver
+   * `marcasDeLaZonaDeToma`.
+   */
+  readonly entreUmbrales?: number;
   /** Velocidad sobre el suelo, m/s. */
   readonly porElSuelo: number;
   /** La de aproximación del avión, m/s. */
@@ -138,7 +235,7 @@ export class TomaLarga {
         !this.tocado &&
         !this.propuesta &&
         e.sobreLaPista < ALTURA_DE_LA_RECOGIDA &&
-        e.pasado > finDeLaZonaDeToma(e.paraAterrizar) &&
+        e.pasado > finDeLaZonaDeToma(e.paraAterrizar, e.entreUmbrales) &&
         e.queda > PISTA_PARA_IRSE
       ) {
         this.propuesta = true;
@@ -152,7 +249,7 @@ export class TomaLarga {
     }
     if (!this.tocado) {
       this.tocado = true;
-      this.largo = e.pasado > finDeLaZonaDeToma(e.paraAterrizar);
+      this.largo = e.pasado > finDeLaZonaDeToma(e.paraAterrizar, e.entreUmbrales);
     }
     if (e.reversa) this.conReversa = true;
     this.sePuede =

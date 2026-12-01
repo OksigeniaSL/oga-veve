@@ -60,6 +60,19 @@ export function paraAterrizarDe(pista: ConFinDeToma): number {
 }
 
 /**
+ * **Del umbral de aterrizaje al de enfrente**, m. Con él se cuentan los pares
+ * de la zona de toma, que se pintan en las dos cabeceras: ver
+ * `marcasDeLaZonaDeToma` en `flight/toma-larga.ts`. Sin desplazados, lo que
+ * mide la pista; en Fuerteventura, mil cuatrocientos metros menos.
+ */
+export function entreUmbralesDe(pista: ConFinDeToma): number {
+  return (
+    hastaElUmbralDeToma(pista) +
+    hastaElUmbralDeToma({ length: pista.length, desplazado: pista.desplazadoEnfrente })
+  );
+}
+
+/**
  * Del centro de la pista al **final de la pista para aterrizar**, hacia
  * delante, m: la punta del asfalto, o el umbral de enfrente si la pista acaba
  * en él. Se pasa a `puntoDePista` como `hastaElUmbralDeToma`, con el signo al

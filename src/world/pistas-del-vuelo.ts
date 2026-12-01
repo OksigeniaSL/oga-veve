@@ -22,6 +22,7 @@ import { finDeLaZonaDeToma } from "../flight/toma-larga";
 import { delante, enEjesDePista } from "./rumbo";
 import {
   antesDelUmbralDeToma,
+  entreUmbralesDe,
   hastaElUmbralDeToma,
   paraAterrizarDe,
   sobreDondeSeToca,
@@ -253,7 +254,7 @@ export function dondeSeToca(
   const pista = deFrente ? r : vistaDesdeLaOtraCabecera(r);
   return {
     pasado: (deFrente ? along : -along) + hastaElUmbralDeToma(pista),
-    zona: finDeLaZonaDeToma(paraAterrizarDe(pista)),
+    zona: finDeLaZonaDeToma(paraAterrizarDe(pista), entreUmbralesDe(pista)),
   };
 }
 

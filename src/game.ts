@@ -1947,6 +1947,7 @@ import {
   type CampoEnElMundo,
 } from "./world/campo-del-vuelo";
 import {
+  entreUmbralesDe,
   hastaElFinDeToma,
   hastaElUmbralDeToma,
   paraAterrizarDe,
@@ -41716,6 +41717,7 @@ export class Game {
        */
       queda: hastaElFinDeToma(pista) - along,
       paraAterrizar: paraAterrizarDe(pista),
+      entreUmbrales: entreUmbralesDe(pista),
       porElSuelo: s.groundSpeed,
       aproximacion: this.vrefDeAhora(),
       reversa: this.input.controls.reversa > 0,

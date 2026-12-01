@@ -18,7 +18,7 @@ import { CoefficientFlightModel } from "../src/flight/fdm";
 import { AIRCRAFT, aircraftById, propulsionDe } from "../src/flight/aircraft";
 import { TAGUATO, TIERS } from "../src/flight/tiers";
 import { alabeoAFondo } from "../src/flight/mano";
-import { finDeLaZonaDeToma } from "../src/flight/toma-larga";
+import { finDeLaZonaDeToma, puntoDeVisada } from "../src/flight/toma-larga";
 import { neutralControls } from "../src/flight/model";
 import { Rafagas } from "../src/flight/rafagas";
 import { airDensity, aireDelParte, indicadaDe } from "../src/flight/atmosphere";
@@ -62,7 +62,7 @@ export function laRecogidaDelBanco(texto, { antesDeH72 = false, tomaLarga = fals
   const recoger = `${trozo(t, "  const recoger = (mandos) => {", "\n  };\n")}\n  };`;
   const limitar = `${trozo(t, "  const limitarElAngulo = (mandos) => {", "\n  };\n")}\n  };`;
   const empezar = `${trozo(t, "      const caidaDeSenda = Math.max(", "        empezoLaRecogida = {")}      }`;
-  return new Function(
+  const recogida = new Function(
     "e",
     `
     const { o, suyas, alto, alUmbral, porElSuelo, enVerdadera, SENDA, c, avionPorId, zonaDeTomaDeAhora } = e;
@@ -81,7 +81,6 @@ export function laRecogidaDelBanco(texto, { antesDeH72 = false, tomaLarga = fals
      * vuela hasta tocar, y lo que mide es dónde.
      */
     const forzandoLaLarga = () => ${tomaLarga ? "true" : "false"};
-    ${constante(t, "TOMA_LARGA_DE_MAS")}
     ${constante(t, "TOMA_LARGA_ANTES_DEL_FIN")}
     ${constante(t, "RITMO_AL_TOCAR")}
     ${constante(t, "SEGUNDOS_DE_RECOGIDA")}
@@ -104,6 +103,19 @@ export function laRecogidaDelBanco(texto, { antesDeH72 = false, tomaLarga = fals
       get recogida() { return recogida; },
     };`,
   );
+  /*
+   * **Y adónde apunta la senda en la toma larga a propósito** (H131): la cuenta
+   * del banco —el punto de siempre, o `TOMA_LARGA_SENDA_ANTES_DEL_FIN` antes del
+   * final de la zona si queda más allá—, con su número leído de él. La mesa
+   * volaba la toma larga con la senda en el punto de siempre, y el banco la
+   * llevaba cien metros más allá: con la zona de H130 eso ya no es lo mismo que
+   * vuela el navegador. Un banco de antes de H131 no lo tiene, y su senda va al
+   * punto de siempre, como la volaba la mesa.
+   */
+  const antesDelFin = t.match(/\n  const TOMA_LARGA_SENDA_ANTES_DEL_FIN = (\d+(?:\.\d+)?);/);
+  recogida.puntoDeLaSenda = (deSiempre, zona) =>
+    tomaLarga && antesDelFin ? Math.max(deSiempre, zona - Number(antesDelFin[1])) : deSiempre;
+  return recogida;
 }
 
 /**
@@ -166,7 +178,9 @@ const GRADO = Math.PI / 180;
  *   la del peso de hoy, `vrefDelDia` (H114), que es la que lee el banco;
  *   `grabarRachas`, una lista donde apuntar la racha de cada fotograma, y
  *   `rachasDadas`, la lista de otra final, para volar esta con su mismo aire
- *   (H121); `automaticoDeAntes`, el automático sin lo que se amortigua solo el
+ *   (H121); `zonaDeToma`, dónde acaba la zona de toma por lo que mide la pista,
+ *   si no es la del juego (`zonaDeAntesDeH130`, para las pruebas que se
+ *   midieron con la de antes); `automaticoDeAntes`, el automático sin lo que se amortigua solo el
  *   morro (`amortiguaElMorro`, H120): el de 3461eb64, con el que se afinó la
  *   recogida del manual (H113). Lo vuelan la referencia del aire de la prueba
  *   de los treinta pies y la prueba de la ley de recogida, que no tiene que
@@ -211,7 +225,10 @@ export function vuelaLaFinal(p) {
   const m = new CoefficientFlightModel({ aircraft: a, ground: cota, assist: TAGUATO.assists });
   m.ponerAire(aire);
   if (p.masa) m.ponerMasa(p.masa);
-  const puntoDeToma = 250;
+  // Dónde acaba la zona de toma, la del juego con lo que mide esta pista (H108).
+  const zonaDe = p.zonaDeToma ?? finDeLaZonaDeToma;
+  // Y adónde apunta la senda: a 250 m, o más allá en la toma larga a propósito (H131).
+  const puntoDeToma = p.recogida.puntoDeLaSenda?.(250, zonaDe(LARGO)) ?? 250;
   const x0 = p.desde ?? -3500;
   const enVerdadera = (s, indicada) => {
     const i = indicadaDe(s, aire);
@@ -290,8 +307,7 @@ export function vuelaLaFinal(p) {
     // Y la toma larga a propósito del banco (H116).
     __aguantaHastaPasarLaZona: aguantaHastaPasarLaZona,
   });
-  // Dónde acaba la zona de toma, la del juego con lo que mide esta pista (H108).
-  const zonaDeTomaDeAhora = () => finDeLaZonaDeToma(LARGO);
+  const zonaDeTomaDeAhora = () => zonaDe(LARGO);
   const mano = p.recogida({ o, suyas, alto, alUmbral, porElSuelo, enVerdadera, SENDA, c, avionPorId, zonaDeTomaDeAhora });
   const mem = memoriaNueva();
   const giro = (x) => Math.atan2(Math.sin(x), Math.cos(x));
@@ -316,7 +332,7 @@ export function vuelaLaFinal(p) {
    * recogiendo antes de él (H116): la toma larga a propósito del banco las
    * aguanta a un metro. `null`, si tocó antes.
    */
-  const zona = finDeLaZonaDeToma(LARGO);
+  const zona = zonaDe(LARGO);
   let alFinDeLaZona = null;
   let masBajasEnLaZona = Infinity;
   for (let i = 0; i < 240 / DT; i++) {
@@ -542,6 +558,19 @@ export function elAireDe(p, semillas) {
 }
 
 /**
+ * **La zona de toma de antes de H130**, m del umbral por lo que mide la pista:
+ * el punto de visada y doscientos metros, sin pasar del tercio. 500 m en La
+ * Palma y 600 en Los Rodeos y Gran Canaria, donde la del juego acaba ahora con
+ * su pintura, en 622,5 y 922,5. No es la zona de nadie: es la regla con la que
+ * se midieron y se afinaron las pruebas de la recogida de H108 a H126, y las
+ * que cuentan largas o ponen el punto de toma con ella la piden con
+ * `zonaDeToma` para seguir midiendo lo suyo. Ver el ADR 0027, enmienda H130.
+ */
+export function zonaDeAntesDeH130(largo) {
+  return Math.min(largo / 3, puntoDeVisada(largo) + 200);
+}
+
+/**
  * Muchas finales, y su cuenta. Con `enElAire`, la lista de `elAireDe`: cada
  * final vuela la racha de esa semilla en la referencia.
  */
@@ -561,7 +590,7 @@ export function mesa(p, semillas) {
     caidaMediana: q(caidas, 0.5),
     caida90: q(caidas, 0.9),
     // Pasadas de la zona de toma, la del juego en esa pista (H108); era seiscientos metros en todas.
-    largas: r.filter((x) => x.metros > finDeLaZonaDeToma((p.campo ?? LOS_RODEOS).largo)).length,
+    largas: r.filter((x) => x.metros > (p.zonaDeToma ?? finDeLaZonaDeToma)((p.campo ?? LOS_RODEOS).largo)).length,
     // Las que recogieron sin que el punto de toma llegara a mandar (H111).
     sinElPunto: r.filter((x) => !x.conElPunto).length,
     // Lo más cerca del avisador de pérdida que llegó el ala recogiendo, rad: negativo, por debajo (H113).

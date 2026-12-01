@@ -9,7 +9,7 @@
  * antes es ese mismo texto sin la mano del turbohélice.
  */
 import { describe, expect, it } from "vitest";
-import { laRecogidaDelBanco, mesa, textoDelBanco } from "./mesa-de-la-recogida.mjs";
+import { laRecogidaDelBanco, mesa, textoDelBanco, zonaDeAntesDeH130 } from "./mesa-de-la-recogida.mjs";
 import {
   gasDelTurboheliceEnLaRecogida,
   palancaDeLaActitudDelTurbohelice,
@@ -109,9 +109,16 @@ describe("y en la mesa, con el modelo y las rachas del juego", () => {
     expect(es.cortas).toBe(0);
   }, 60_000);
 
+  /*
+   * Las largas, con la zona con la que se midió: 600 m en Los Rodeos (H130), porque
+   * mide la mano de antes del JAZ 60, un paso de la historia, con la regla de
+   * entonces. Con
+   * la de ahora, que acaba con su pintura a 922,5, la mano de antes pasa cuatro
+   * de sesenta, y la prueba ya no ve lo que flotaba.
+   */
   it("y el JAZ 60, que lleva el mismo motor, también, y flota la cuarta parte", () => {
-    const era = mesa({ avion: "jaz-60", ...DE_ANTES }, FINALES);
-    const es = mesa({ avion: "jaz-60", recogida: ahora }, FINALES);
+    const era = mesa({ avion: "jaz-60", ...DE_ANTES, zonaDeToma: zonaDeAntesDeH130 }, FINALES);
+    const es = mesa({ avion: "jaz-60", recogida: ahora, zonaDeToma: zonaDeAntesDeH130 }, FINALES);
     expect(era.duras).toBeGreaterThan(15);
     expect(era.largas).toBeGreaterThan(15);
     expect(es.duras).toBeLessThanOrEqual(4);

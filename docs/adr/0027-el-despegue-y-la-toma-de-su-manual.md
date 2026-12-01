@@ -12118,3 +12118,593 @@ tirada no es una cifra: la de la mesa, con esa masa, es cien duras de novecienta
 - **Las duras del 747 en Los Rodeos con la masa con la que llega**: cien de novecientas, la peor a 3,73 m/s, como
   dijo H114. En la ronda de la tanda 35 tocó a 3,03 y 2,02; el encargo apuntaba a dónde empezaba a recoger (9,7 m
   frente a 12,2), y la mesa no lo separa de lo que hace la racha en el primer medio segundo (H113).
+
+## Enmienda H130 (01-12-2026): la zona de toma, pintada por su tabla y acabando donde acaba la pintura
+
+H108 dejó escrito que `finDeLaZonaDeToma` —el punto de visada y doscientos metros, sin pasar del tercio— era más
+estricta que la TDZ de la AC 91-79A y que «el juego no se toca». Dos cosas lo cambian:
+
+- **La fuente se cayó.** La AC 91-79A está cancelada desde el 28-8-2023, y la que la sustituye, la **AC 91-79B**, ya no
+  define una zona de toma: en 3.9 (pág. 3-6) habla del punto de toma que supone la distancia de aterrizaje del manual
+  —unos 1.500 ft o 7 s desde el umbral, 1.000 ft con requisitos— y de irse al aire si no se consigue uno adecuado, y
+  en 5.2.4 (pág. 5-1), de lo que cuesta tocar pasado ese punto. Ni tercio ni 3.000 ft.
+- **La pintura decía otra cosa.** El juego pintaba los pares a 150, 550 y 700 m en `aerodrome.ts` y a 150, 450 y 600 en
+  `runway-markings.ts`, en todas las pistas, y daba la toma por larga antes de donde acababa la pintura: en La Palma,
+  a 500 m con barras hasta 700. Quien juega ve la zona en la pista y el juego le decía otra.
+
+### La fuente
+
+La definición que queda es la de la OACI, y es la que se ve en el suelo. Texto primario leído: el **Anexo 14, vol. I,
+tal como lo transpone la Orden FOM/2086/2011** (anexo al Real Decreto 862/2009; BOE núm. 178, 26-7-2011,
+BOE-A-2011-12867). icao.int y easa.europa.eu no se dejan bajar sin JavaScript; el BOE, sí.
+
+- **Cap. 1**: «Zona de toma de contacto. Parte de la pista, situada después del umbral, destinada a que los aviones que
+  aterrizan hagan el primer contacto con la pista.»
+- **5.2.5.4 y tabla 5-1** (pág. 83785; 5-10 del anexo): el punto de visada **empieza** a 150, 250, 300 o 400 m del
+  umbral con menos de 800, de 800 a 1.200, de 1.200 a 2.400 y 2.400 m o más de distancia de aterrizaje; fajas de 30 a
+  45 m de largo en las dos primeras columnas y de 45 a 60 en las otras.
+- **5.2.6.3** (págs. 83785-83786; 5-10 y 5-11): pares «teniendo en cuenta la distancia de aterrizaje disponible, y
+  teniendo en cuenta la distancia entre umbrales cuando la señal deba colocarse en ambos sentidos»: menos de 900 m, 1;
+  de 900 a 1.200 exclusive, 2; de 1.200 a 1.500, 3; de 1.500 a 2.400, 4; 2.400 o más, 6.
+- **5.2.6.4** (pág. 83786): configuración A, 22,5 × 3 m como mínimo; «espaciados longitudinales de 150 m a partir del
+  umbral, salvo que los pares […] que coincidan con una señal de punto de visada o estén situados a 50 m o menos de
+  ésta, se eliminarán».
+- **Figura 5-5** (pág. 83787), para 2.400 m o más: pares a 150, 300, 600, 750 y 900 m, el punto de visada a 400 y el
+  de 450 quitado. La pintura acaba con el par de 900.
+
+La numeración de las tablas cambia entre ediciones —H108 ya avisó de que el juego citaba la de antes—; el texto y los
+números de 5.2.6.3 son los que se citan arriba. Copia y página, en la carpeta de fuentes de la tanda.
+
+### Lo que se pinta
+
+`marcasDeLaZonaDeToma` en `flight/toma-larga.ts`, una sola cuenta para `aerodrome.ts` y `runway-markings.ts`:
+
+| Distancia | Punto de visada | Pares que se cuentan | Pares que se pintan | Fin de la zona |
+|---|---|---|---|---|
+| menos de 800 m | 150 | 1 | ninguno: el de 150 cae encima | 195 |
+| 800 a 900 | 250 | 1 | 150 | 295 |
+| 900 a 1.200 | 250 | 2 | 150 (el de 300 queda a 50) | 295 |
+| 1.200 a 1.500 | 300 | 3 | 150, 450 | 472,5 |
+| 1.500 a 2.400 | 300 | 4 | 150, 450, 600 | 622,5 |
+| 2.400 o más | 400 | 6 | 150, 300, 600, 750, 900 | 922,5 |
+
+- **Las dos señales empiezan a su distancia**: `raya` y `slab` van centradas, y se pintaban centradas en ella.
+- **El punto de visada mide 45 m** (`LARGO_DEL_PUNTO_DE_VISADA`), el único largo que vale en todas las columnas de la
+  tabla; iba a 50 en los aeródromos de verdad y a ancho × 1,5 en los inventados.
+- **Los pares se cuentan con la distancia entre umbrales**, porque aquí se pintan en las dos cabeceras; el punto de
+  visada, con la distancia de aterrizaje. Sin umbral desplazado enfrente es lo mismo. En los datos de ahora solo lo
+  cambia Fuerteventura, con mil metros desplazados en la 01 y 466 en la 19: 2.406 y 2.940 m para aterrizar y 1.940
+  entre umbrales, cuatro pares en vez de seis en las dos cabeceras (150, 300 y 600, con el de 450 encima del punto de
+  400). Lanzarote y La Palma, que acaban en el umbral de enfrente, dan lo mismo de las dos maneras.
+- **Lo que no**: el ancho de las fajas del punto (de 4 a 10 m según la tabla; aquí 7), su separación lateral, la
+  configuración B con barras por distancia, y el par de más de 5.2.6.5, que es para las de no precisión de clave 2.
+
+### Dónde acaba la zona
+
+**Donde acaba su pintura**: el final de la última marca que se pinta para esa cabecera, un par o el punto de visada si
+el último par se quitó por caer encima de él (`finDeLaZonaDeToma`). Tocar sobre la última barra todavía es tocar en la
+zona. Con un número solo por fila de la tabla, la zona ya no depende del tercio de cada pista.
+
+**Sin tope en el tercio.** Lo ponía la AC 91-79A; no lo pone la B ni el Anexo 14. Lo que mide la pista ya lo cuenta la
+tabla de los pares, y que con lo que queda se pare lo mira aparte `TomaLarga` («noPara», con la frenada de cada
+avión). Con el tercio, la zona acabaría antes que la pintura en las pistas de 2.400 a 2.767 m, de 1.500 a 1.867 y de
+1.200 a 1.417: otra vez la pista diciendo una cosa y el juego otra.
+
+| Pista | Antes | Ahora |
+|---|---|---|
+| Los Rodeos, Gran Canaria, Pettirossi (≥ 2.400) | 600 | 922,5 |
+| La Palma (2.058), Pedro Juan, Encarnación (1.500-2.400) | 500 | 622,5 |
+| El Hierro (1.250) | 416,7 | 472,5 |
+
+### El banco
+
+Sigue con la zona del juego (H108): `zonaDeTomaDeAhora` y «se toca en la zona de toma» llaman a `finDeLaZonaDeToma`
+con la distancia entre umbrales de la pista (`pistaEntreUmbrales`, nueva en el informe). La mesa de la recogida la
+lee del juego con lo que mide cada campo. Lo que cambia por ser otra zona:
+
+- **El punto de toma de los reactores** (`pideAlPuntoDeToma`: 1.500 ft o 150 m antes del final de la zona, lo que
+  sea menos) pasa en La Palma de 350 m a 457, el de las demás pistas de 2.400 o más. Era el arreglo de H108 para que
+  el 787 no se pasara de una zona de 500 m; con la de 622,5, los 1.500 ft quedan 165 m dentro.
+- **El JAZ 110 que tocó a 560 m en La Palma** (H108) ahora tocó dentro, para el juego y para el banco.
+
+### Las pruebas que cambian de resultado
+
+Con la zona nueva y sin tocar nada más, cuatro pruebas de la mesa de la recogida dejaban de pasar. Ninguna porque la
+mano del banco vuele distinto: la mesa hace dos cosas con la zona —contar las largas y poner el punto de toma de los
+reactores— y sus márgenes se afinaron con la de antes.
+
+| Prueba | Con la zona de antes | Con la de ahora |
+|---|---|---|
+| El JAZ 110 en La Palma flota menos con el punto en la zona (H108, H111): las de H108, 40 o más largas | pasa | 7 largas: la zona acaba en 622,5 y el punto queda a 457 |
+| El 787 y el 747 recogen a treinta pies (H113): la peor, por debajo de 3,2 m/s | pasa | 3,50 m/s, con el punto a 457 en las tres pistas |
+| La toma larga a propósito del JAZ 90 en Los Rodeos (H116): como mucho 3 de 20 dentro | pasa | 11 dentro: tiene que aguantarse a un metro hasta 922,5 |
+| El JAZ 60 flota la cuarta parte (H72): la mano de antes, más de 15 largas | pasa | 4: con la zona hasta 922,5 ya no se ve lo que flotaba |
+
+Así que la mesa admite `zonaDeToma`, y esas pruebas —y las que comparten sus vuelos: la del automático del juego con
+el mismo aire (H126) y la toma larga del 787 y el 747 (H116)— la piden con `zonaDeAntesDeH130`, la regla de antes
+escrita en la mesa con su porqué. Miden la mano, con la regla con la que se afinaron. La mesa, sin decir nada, cuenta
+con la del juego, y las pruebas que miden la zona (H108) miden la nueva: el JAZ 110 que tocó a 560 m, dentro.
+
+Lo que dicen las cuatro de la zona nueva, que es lo que vuela el navegador: la toma larga a propósito del JAZ 90
+(`OGA_TOMA_LARGA`) ya no se pasa la zona en Los Rodeos —once de veinte tocan dentro—, y si se quiere seguir usando
+para ver la propuesta de irse al aire, hay que mirarla con la zona de ahora. Eso es de la palanca, y no entra aquí.
+
+### Comprobado
+
+- `verificar-vuelo-entero.mjs la-palma taguato 1 jaz-110` (el 787 que tocaba a 560 m), con la zona nueva: **63 de
+  63**, 4 sin medir. Recogió a 9,1 m de ruedas y 100 m del umbral, tocó a 493 m y 0,74 m/s, a 0,1 m del eje; «la
+  zona, de 150 a 623 m en 2.116 m de pista»; gafas ganadas.
+- Las fotos de la pintura, con la Intel (ANGLE, Iris Xe): Los Rodeos, pares a 150, 300, 600, 750 y 900 m y el punto
+  de 400 a 445; La Palma, pares a 150, 450 y 600 y el punto de 300 a 345, contados desde el umbral desplazado.
+- `frases-para-grabar.mjs`: ninguna frase dice con un número dónde acaba la zona, y `docs/voces/frases.tsv` no
+  cambia. «Tocaste largo, lejos de las marcas» y «lejos de las rayas blancas grandes» siguen siendo verdad: pasada
+  la zona se está pasada la última marca.
+
+### Lo que no
+
+- El texto de las ediciones de ahora del Anexo 14 y de la CS ADR-DSN de EASA, que no se dejan bajar sin JavaScript.
+  La tabla de los pares y la regla de los 50 m son de 5.2.6.3 y 5.2.6.4 de la edición transpuesta en 2011.
+- El punto de visada que empieza en el origen de la senda del PAPI cuando lo hay (5.2.5.4): aquí va siempre a la
+  distancia de su tabla.
+- El banco calcula la distancia de aterrizaje como antes, el largo menos lo desplazado; con la distancia entre
+  umbrales sale la misma zona que la del juego en todas las pistas con umbrales publicados.
+
+## Enmienda H131 (01-12-2026): la zona de H130 sobre la tanda 40, el sostener que empujaba y la toma larga, otra vez larga
+
+H130 se hizo sobre la tanda 39, sin H129, y dejó cuatro pruebas de la mesa de la recogida con la zona de antes
+(`zonaDeAntesDeH130`). Dos miden un paso de la historia con la regla de entonces —las largas de H108 en La Palma y la
+mano de antes del JAZ 60— y se quedan así. Las otras dos decían algo del banco de ahora: la ley de los treinta pies
+(H113) tocaba a 3,50 m/s con la zona nueva, y la toma larga a propósito (`OGA_TOMA_LARGA`) ya no se pasaba de la zona
+en Los Rodeos.
+
+### Lo que pasa con la zona del juego, ya con H129
+
+Juntadas la tanda 40 y H130, las siete pruebas de la recogida pasan tal cual. Con la zona del juego en todas (copias
+sin commitear), dos lecturas, porque `recogida-del-banco.test.mjs` vuela el banco **sin** lo de H129: H129 lo quita
+del texto para medir cada paso con todo lo demás como estaba.
+
+| Prueba | Sin H129, como vuela la prueba | Con H129 en todo |
+|---|---|---|
+| H108: el JAZ 110 en La Palma, 40 o más largas | 7 | 8 |
+| H113: la ley de los treinta pies, la peor por debajo de 3,2 m/s | 3,50 | **5,45** |
+| H126: el automático del juego no la deja peor | pasa | el 747 en Gran Canaria, 3,8174 contra 3,8170 |
+| H116: la toma larga a propósito, como mucho 3 de 20 dentro | 11 | 9 |
+| H72: el JAZ 60 flota la cuarta parte, más de 15 largas | 4 (turbohélice: H129 no le toca) | |
+
+Con H129 la ley de los treinta pies no deja de salir: sale peor. Y la peor es la misma final en las dos, **la semilla
+46 del 747 en La Palma**.
+
+### La semilla 46: el sostener que empujaba
+
+Empieza a recoger a 8,9 m bajando 3,64 a 149 kt. A medio segundo, una racha de +1,5 a +2,5 m/s la nivela a 6,8 m y
+la sube a 7,4. Baja menos de lo pedido, y la recogida **sostiene** (H64): la palanca de ese instante, y que el morro no
+baje del que llevaba. Pero la palanca de ese instante era un empujón —el del lazo y el de la carga, que la racha
+dispara justo entonces—: −0,11 sin H129 y **−0,39 con H129**, que le da al 747 casi el cuádruple de carga y el triple
+de amortiguador. Y lo que se le sumaba si el morro caía, lo que mueve el timón un radián de ángulo (`porAngulo`),
+apenas lo compensa: para deshacer −0,39 de palanca, el morro tenía que caer más de diez grados. El morro cae de 5,2° a
+0,5° sin H129 y de 4,9° a −3,6° con H129, en tres segundos, con un morro que tarda 3,17 s en responder. Cuando el punto
+de toma manda —a 290 m, con el punto a 457—, ya no hay morro que levantar: 3,50 y 5,45 m/s.
+
+Con la zona de antes la misma final no tocaba duro, pero tampoco bien: el punto, a 350, mandaba a los 180 m y acababa
+antes el sostener, y sin H129 flotaba hasta los 882 m —una larga—; con H129, 3,20 m/s. **No es la zona**: la zona
+cambia cuánto dura el sostener, y lo que falla es que sostiene empujando.
+
+### Lo puesto: sostener la actitud de verdad
+
+«Hold sufficient back pressure on the control column to keep the pitch attitude constant» (Boeing, *777/787 Flight
+Crew Training Manual*, FCT 777/787 (TM), rev. 14, 2021, p. 6.10). Dos cosas en el sostener de los que recogen a la
+de su manual, el 787 y el 747 (`RECOGIDA_DEL_MANUAL`, en `recoger`):
+
+- **Sin empujar**: la palanca de la que parte no baja de la que sostenía la senda (`recogida.palanca`, con lo que pica
+  el suelo de más).
+- **Con el morro donde estaba, por los dos lados y con el triple de mano**: `3·porAngulo·(morro al sostener − morro)`,
+  y no solo si cae.
+
+Las dos hacen falta. Ley de los treinta pies, cien finales por caso con la zona del juego, la recogida con H129 y el
+automático de antes, la peor en m/s:
+
+| Sostener | 787 LP | 787 GC | 787 LR | 747 LP | 747 GC | 747 LR |
+|---|---|---|---|---|---|---|
+| El de H64 | 1,97 | 2,30 | 2,41 | **5,45** | 3,07 | 2,75 |
+| Sin empujar, y que no caiga con la mano de siempre | 1,97 | 1,89 | 2,41 | **7,40** | 1,98 | 2,21 |
+| Que no caiga, con el triple de mano | 1,97 | 2,27 | 2,41 | 4,17 | 2,43 | 2,21 |
+| Por los dos lados, con el triple de mano | 1,97 | 2,27 | 2,41 | 4,17 | 2,43 | 2,21 |
+| **Las dos: sin empujar, y por los dos lados con el triple** | 2,02 | 1,89 | 2,41 | **2,21** | 1,96 | 2,21 |
+
+Sin empujar y con la mano de siempre, la palanca de la senda sube el morro de 4,9° a 9,4°, la racha lo lleva a catorce
+metros y cae a 7,40 m/s. Con el triple de mano y desde el empujón, la 46 toca a 4,17. Con las dos, duras de cien: el
+787, 1, 0 y 1; el 747, 3, 0 y 2 —con el de H64, 0, 2 y 1, y 4, 2 y 4—.
+
+**Solo en los grandes.** Con las dos en todos los reactores, el JAZ 90 —su morro tarda 0,89 s— iba a peor en la mesa
+de abajo, con el mismo aire y trescientas finales: de 4 a 10 duras en Los Rodeos y de 5 a 11 en Gran Canaria, la peor
+de 2,44 a 3,73 y de 2,55 a 3,12 m/s, y lo que baja al tocar, de media, de 0,983 a 1,047 y de 1,070 a 1,145, más allá
+de su ruido (dos desviaciones, 0,046 y 0,055). Lo de H64 le basta, y se queda con él.
+
+El turbohélice no cambia: tiene su sostener (`palancaDeLaActitudDelTurbohelice`, H72). Y la mesa vieja del reactor,
+`palancaDelReactorEnLaRecogida`, se queda con el de H64, con el que se afinaron sus pruebas, como se quedó sin lo de
+H129; su comentario lo dice.
+
+### Las pruebas de la ley
+
+La de los treinta pies mide el paso de H113 con todo lo demás como estaba: el automático de antes (H124), la recogida
+sin H129 y la zona de antes. Lo de H131 también mejora la recogida «de antes» del paso —la peor de la de antes baja de
+4,5 m/s, que es lo que la prueba pide para ver el fallo—, así que se le quita, como H129 quitó lo suyo, y la prueba
+**se queda con la zona de su época**, con el porqué escrito: es un paso de la historia, como las de H108 y del JAZ 60.
+Lo que el banco vuela ahora, con todo y con la zona del juego, lo mira una prueba nueva, **«y lo que vuela el banco
+ahora»**: el 787 y el 747 en La Palma, Gran Canaria y Los Rodeos, el automático del juego, cien finales con el mismo
+aire, y la peor por debajo de los mismos 3,2 m/s. Con el sostener de antes, en ese aire, la peor es 3,32 —el 747 en
+Los Rodeos— y las duras del 747, 1, 2 y 4; con el de ahora, 2,95, y 1, 0 y 1. El 787, igual con uno y con otro. La
+prueba pide las dos cosas: que con el de antes se pase y con el de ahora no.
+
+### La toma larga a propósito, otra vez larga
+
+La senda de la primera aproximación con `OGA_TOMA_LARGA` iba cien metros más allá del punto de siempre
+(`TOMA_LARGA_DE_MAS`), afinado con la zona de entonces: en Los Rodeos, a 350 con la zona en 600, doscientos cincuenta
+antes de su final. Con la de 922,5 el JAZ 90 tenía que aguantarse a un metro casi seiscientos metros, y tocaba dentro.
+Ahora apunta **a doscientos cincuenta metros del final de la zona del juego** (`TOMA_LARGA_SENDA_ANTES_DEL_FIN`), y
+nunca antes del punto de siempre: 672,5 m en Los Rodeos y Gran Canaria, 372,5 en La Palma, donde con la zona de antes
+eran 350. El punto de la recogida ya se contaba con la zona: cincuenta metros antes de su final
+(`TOMA_LARGA_ANTES_DEL_FIN`), 872,5 y 572,5.
+
+Y la mesa vuela ahora esa senda. Volaba la toma larga con la senda en los 250 de siempre: el banco la llevaba cien
+metros más allá y la mesa no. `laRecogidaDelBanco` lee el número del banco (`puntoDeLaSenda`); un banco de antes de
+H131 no lo tiene, y su senda va a los 250, como antes.
+
+Veinte finales de toma larga, la mesa de la recogida, las que tocan dentro de la zona:
+
+| | Zona de antes, con H130 | Zona del juego, con H130 | Zona del juego, con H131 | Sin el aguante, con H131 | Ruedas al final de la zona, mediana | La peor, m/s |
+|---|---|---|---|---|---|---|
+| JAZ 90, Los Rodeos | 1 | 9 | **0** | 19 | 1,85 m | 2,33 |
+| JAZ 90, Gran Canaria | 2 | 6 | **1** | 18 | 2,17 m | 2,18 |
+| JAZ 90, La Palma | | | **0** | 20 | 1,80 m | 2,58 |
+| 787, La Palma | 4 | 18 | 1 | | 0,74 m | 2,04 |
+| 787, Gran Canaria | 19 | 20 | 7 | | 1,10 m | 1,93 |
+| 747, Los Rodeos | 19 | 20 | 7 | | 0,96 m | 1,68 |
+
+«Zona de antes, con H130» es la mesa como se volaba —la senda en los 250 de siempre— con la zona de 600 y 500. El 787
+y el 747 no llevan aguante: los pasa el punto, y ahora más que nunca. Los que se pasan lo hacen con las ruedas a
+menos de un metro y medio, que es la ida al aire rozando que se quería ver.
+
+La prueba de la toma larga (H116) va con la zona del juego, en Los Rodeos y en Gran Canaria: como mucho tres de veinte
+dentro con el aguante, y sin él diecisiete o más —con la senda más allá, el JAZ 90 sin aguante también toca alguna
+pasada la zona: 19 y 18 de 20, de 727 a 895 m—. Y una nueva mira la cuenta de la senda: 672,5, 672,5 y 372,5, y la de siempre sin mover.
+
+### La mesa
+
+`mesa-de-la-recogida.mjs` con la mano del banco, el automático del juego y la masa y la Vref de la ficha. **Con el
+mismo aire**: por semilla, el banco de la tanda 40 con la zona de entonces grabando su racha y el de ahora —t40, H130
+y H131— con la zona del juego volándola. Trescientas finales por caso. El margen, como en H126 y H129: dos
+desviaciones típicas de la resta en bloques de cien semillas sorteados. Las largas, de dos maneras: cada una con su
+zona —la que contaba el juego cuando se voló—, y con la del juego en las dos.
+
+| Avión | Campo | Duras | Duras por cien: resta / 2σ | Largas, cada una con su zona | Largas, con la del juego en las dos | Por cien: resta / 2σ | La peor, m/s | Lo que baja al tocar, de media |
+|---|---|---|---|---|---|---|---|---|
+| JAZ 90 | Los Rodeos | 4 → 4 | 0 / 0 | 0 → 0 | 0 → 0 | 0 / 0 | 2,44 → 2,40 | 0,983 → 0,969 |
+| JAZ 90 | Gran Canaria | 5 → 5 | 0 / 0 | 1 → 0 | 0 → 0 | 0 / 0 | 2,55 → 2,59 | 1,070 → 1,059 |
+| JAZ 90 | La Palma | 12 → 1 | −3,67 / 2,92 | 1 → 0 | 0 → 0 | 0 / 0 | 2,92 → 2,44 | 1,370 → 0,956 |
+| 787 | Los Rodeos | 1 → 0 | −0,33 / 0,93 | 14 → 0 | 0 → 0 | 0 / 0 | 2,02 → 1,97 | 1,037 → 1,034 |
+| 787 | Gran Canaria | 2 → 2 | 0 / 0 | 12 → 0 | 0 → 0 | 0 / 0 | 2,55 → 2,49 | 1,062 → 1,047 |
+| 787 | La Palma | 9 → 3 | −2,00 / 3,18 | 87 → 26 | **12 → 26** | **+4,67 / 3,39** | 2,25 → 2,15 | 1,196 → 1,059 |
+| 747 | Los Rodeos | 6 → 1 | −1,67 / 1,87 | 7 → 0 | 0 → 0 | 0 / 0 | 3,16 → 2,95 | 0,996 → 0,938 |
+| 747 | Gran Canaria | 8 → 4 | −1,33 / 1,77 | 7 → 0 | 0 → 0 | 0 / 0 | 2,76 → 2,57 | 1,132 → 1,100 |
+| 747 | La Palma | 4 → 3 | −0,33 / 1,62 | 64 → 12 | **2 → 12** | **+3,33 / 2,86** | 2,48 → 2,28 | 1,163 → 1,061 |
+
+**Las largas, cada una con su zona, bajan en todas** —de 87 a 26 el 787 en La Palma, de 64 a 12 el 747—, y es porque
+la zona es más larga: no es el banco el que mejora. Las duras, la peor y lo que baja al tocar no van a peor en
+ninguna casilla más allá de su ruido; la peor del JAZ 90 en Gran Canaria sube cuatro centésimas, dentro (2σ de la
+resta de la peor por bloque, 0,078). El JAZ 90 en La Palma toca mucho más suave, y no es lo de aquí: es el punto de
+toma de H130, que allí pasa de 350 a 457 m.
+
+**Lo que va a peor: las largas del 787 y del 747 en La Palma contadas con la zona del juego en las dos**, más allá del
+ruido. Las dos cosas lo empujan. Con H130 sola, en el mismo aire, de 12 a 19 y de 2 a 4: el punto a 457 m las deja
+tocar más lejos. Y H131 contra H130, con la zona del juego en las dos, de 18 a 26 (+2,67 por cien, 2σ 2,59) y de 5 a
+13 (+2,67, 2σ 2,79), con las duras del 787 de 7 a 4 y su peor de 2,48 a 2,15: el sostener que ya no empuja deja
+flotar un poco más al que se nivela pronto. En el banco del navegador esas se van al aire por toma larga
+(`alAirePorLarga`), y renunciar es una maniobra, no un fallo; pero es lo que es, y queda dicho.
+
+### Pruebas
+
+- **`recogida-del-banco.test.mjs`**: los pasos de la ley se vuelan sin lo de H131 en los grandes, como sin lo de H129
+  (`SIN_H131`); la de H108 en La Palma, la de los treinta pies y la del automático del juego (H126), con la zona de su
+  época y el porqué escrito. **Nueva, «y lo que vuela el banco ahora»**: la recogida entera, el automático del juego y
+  la zona del juego, el 787 y el 747 en los tres campos, cien finales con el mismo aire: la peor, de 3,32 m/s con el
+  sostener de antes —el 747 en Los Rodeos— a 2,95, por debajo de 3,2; la prueba pide las dos cosas. La toma larga a
+  propósito (H116), con la zona del juego en Los Rodeos y en Gran Canaria; y **nueva**, la cuenta de su senda.
+- **`recogida-del-turbohelice.test.mjs`**: la del JAZ 60 se queda con la zona de su época, con el porqué.
+- `mesa-del-arco.mjs` lee `TOMA_LARGA_SENDA_ANTES_DEL_FIN` en vez de `TOMA_LARGA_DE_MAS`; no vuela la toma larga.
+- Con vitest (candado, dos hilos): `recogida-del-banco`, `recogida-del-turbohelice`, `recogida-con-el-morro-pesado`,
+  `recogida-del-reactor`, `gas-de-la-recogida`, `el-mismo-aire`, `la-puerta-del-reactor` y `toma-larga.test.ts`:
+  84 de 84, con la primera versión del sostener, la de todos los reactores; con la de los grandes, en el vitest entero.
+  `tsc`, limpio. **El vitest entero**, en b012b2a6 (candado, dos hilos): 627 ficheros, 12.449 pruebas pasadas, 32
+  saltadas y una por hacer, ninguna fallada.
+
+### Volado
+
+`OGA_TOMA_LARGA=1 verificar-vuelo-entero.mjs tenerife-norte taguato 1 jaz-90`, en b012b2a6, el 01-12-2026, reloj ×1,
+puerto 5694 y 5 GB: **la toma larga sale, y la segunda no llega**. 52 de 64, tres sin medir.
+
+- **La primera se pasa la zona y se va al aire**: a los 718 s, a 928 m del umbral —la zona acaba en 922,5— con las
+  ruedas a 2,41 m y 117 kt; «así no, nos vamos al aire», sin «frená»; roza a los 719,9 s, a 1.040 m, a 118 kt con el
+  gas a 1, y sube a 154 kt y 221 m. Las tres de la toma larga, en verde.
+- **En el circuito de después se estrella**, a los 844 s, en «subir»: a 77,7 m sobre la pista y 3,3 sobre el terreno,
+  a 73 m/s. Sube a 378 m sobre la pista, deja el gas en 0,0–0,2 para bajar a los 300 del circuito, y en el viraje
+  hacia el tercer vértice (x ≈ 5.500, al oeste) baja de 287 a 102 m sobre la pista en veinte segundos con el gas de 0,5
+  a 0,9; tira, la velocidad cae de 88 a 55 m/s con los flaps recogidos, suena «stall» ocho veces y cae sobre el
+  terreno que sube. Las doce que no pasan: esa, la del avisador de pérdida —las ocho de antes de caer— y diez de la
+  segunda toma y de la llegada, que no hubo.
+
+Nada de lo de aquí vuela después de la ida al aire: la senda nueva es solo de la primera aproximación y el sostener
+nuevo no es del JAZ 90. Lo que cambia es dónde se va: a 928 m en vez de pasados los 600 de la zona de antes, trescientos
+metros más adentro de la pista, y con eso todo el circuito de después. Ni se ha mirado por qué ese circuito baja en el
+viraje ni si con la ida al aire de antes también lo hacía.
+
+### Lo que no
+
+- **La prueba de los treinta pies con la zona del juego.** No pasa con ella, y no por el umbral: con la recogida de
+  entonces y la zona de ahora, la 46 del 747 toca a 3,50, y con lo de H131 dentro la de antes del paso deja de tocar
+  a más de 4,5, que es lo que la prueba pide para ver el fallo. Mide un paso de la historia y se queda con su zona; lo
+  de ahora lo mira la prueba nueva.
+- **El sostener nuevo en el JAZ 90**, ni con sus inercias de la ficha —va a peor, arriba— ni con las de su clase, que
+  H129 dejó esperando a «sostener la actitud con un morro que tarda». Con las de su clase no se ha medido.
+- **La mesa vieja del reactor** (`palancaDelReactorEnLaRecogida`) sigue con el sostener de H64.
+- **El circuito del banco después de una ida al aire por toma larga en Los Rodeos**, que se estrella (arriba), y con él
+  la segunda toma, que no se ha volado.
+- **Las largas del 787 y el 747 en La Palma contadas con la zona del juego en las dos**, que van a más (arriba): ni se
+  ha tocado el punto de H130 ni el sostener por eso, ni se ha mirado en el navegador si la ida al aire del banco por
+  toma larga en La Palma sale más.
+
+## Enmienda H132 (01-12-2026): hasta el viento en cola, los flaps que pide la velocidad
+
+H131 dejó escrito que con `OGA_TOMA_LARGA` el JAZ 90 se iba al aire en Los Rodeos a 928 m del umbral, como se quería,
+y en el circuito de después se estrellaba: 52 de 64. Ni se había mirado por qué bajaba en el viraje ni si con la ida al
+aire de antes de H131 pasaba lo mismo.
+
+### Lo que pasa, con H131 y con la tanda 40 sola
+
+`OGA_TOMA_LARGA=1 verificar-vuelo-entero.mjs tenerife-norte taguato 1 jaz-90`, reloj ×1, 5 GB:
+
+- **Con H131** (b012b2a6, el vuelo de H131): 52 de 64. Se va al aire a 928 m, sube por el eje a 378 m sobre la pista,
+  corta el gas para bajar a los 300 del circuito y nivela virando al viento cruzado (el tramo 2, hacia la esquina de allá),
+  **limpio**: la muesca de la frustrada ya recogida —a 176 nudos indicados o al pasar al tramo 2— y hasta el viento
+  en cola se piden cero. La velocidad que
+  pide el tramo es la de circuito de la ficha, 170 nudos verdaderos, unos 162 indicados a esa altura; con la ley
+  proporcional del gas cae de 98 a 80 m/s mientras vira, con 22 a 28 grados de alabeo (de 773 a 811 s, del rumbo 111 al
+  351). A 146–156 nudos indicados el ala llega al avisador —«stall, stall» cuatro veces, α 12,7°, n de 1,03 a 1,17— y el
+  automático no puede tirar más: de 287 a 102 m sobre la pista en veinte segundos. Al pasar a la esquina de acá, hundido,
+  salen los flaps a 2/3, vuelve a subir con todo el gas y tira hasta 105 nudos —su pérdida con esos flaps—, «stall»,
+  «terrain ahead, pull up», y contra la ladera a los 844 s.
+- **Con la tanda 40 sola** (d4fdc59b): **67 de 67**. Se va al aire a 606 m —la zona de entonces acaba en 600—, roza a
+  715 m, sube a 156 nudos y 234 m, y en el circuito de después no suena ni un «stall» ni un aviso de terreno; la segunda
+  toca a 418 m, a 0,4 m del eje, bajando 0,46 m/s. Su traza del circuito no se puede leer: la línea de los últimos
+  instantes solo sale si algo falla, y solo guarda el final.
+
+El piloto del banco y el circuito son los mismos en los dos: H130 y H131 tocan la final, la recogida y dónde se va al
+aire, no la subida ni el circuito. Cambia dónde empieza la subida, 322 m más adentro con H131, y con eso a qué altura y
+velocidad se llega al viraje del viento cruzado. **El fallo es del piloto del banco y estaba ya en la tanda 40**: volar
+los tramos 1 y 2 limpio a la de circuito, por debajo de su maniobra limpia. Con la t40 el viraje cayó con velocidad, y
+con H131 no.
+
+### Por dónde lo lleva el juego
+
+El banco no se inventa el camino: al irse al aire sube por el eje y vuela el circuito que dibuja el juego (`circuito()`),
+que es el que el juego enseña a quien se va al aire en una final de circuito (`porDondeSigues`, «quien se va al aire en
+la final sigue por la pista y la subida»). Para el JAZ 90 en la 12 de Los Rodeos, sobre el relieve del disco: circuito
+norte, a 332 m sobre la pista, con lo más alto de su pasillo —un radio de viraje a 170 nudos, 1.672 m, a cada lado del
+viento cruzado y del viento en cola— a 150 m. Volado a su altura le sobran 182 m, y lo mira para toda la flota
+`circuito-terreno.test.ts`. La frustrada publicada de la 12 es otra cosa, la del procedimiento por instrumentos —«CLIMB
+ON MAGNETIC COURSE 114º UP TO XO620. CONTINUE CLIMBING ON MAGNETIC COURSE 114º UP TO 5500 OR ABOVE» (AIP España, AD
+2-GCXO IAC 1.1, RNP Z RWY 12, WEF 11-JUN-26; en `aproximaciones-publicadas.ts`)—, derecho por el rumbo de la pista y
+sin virar hasta 5.500 pies, y no es la que vuela quien se va al aire de un circuito. El juego no tiene culpa aquí; el avión se mete en el monte porque su
+piloto pierde 230 m virando y luego tira hasta perder.
+
+### Lo puesto: hasta el viento en cola, la muesca que pide la velocidad
+
+Del viento en cola en adelante el banco ya volaba con la regla del E-Jet, «lower flaps before going below green dot
+SPD» (C. Regli, *Embraer EMB190 – Summary*, 2025, p. 2-19; ver `deManiobra`, H25a). Hasta él, no: una vez fuera los de
+despegue o los de la frustrada —recogidos a 1,3 veces la pérdida limpia, `RECOGE_LOS_FLAPS_A`—, `configurar` pedía
+**cero** flaps en los tramos 1 y 2 a cualquier velocidad, y la velocidad de esos tramos en un reactor es la de circuito
+de su ficha, que es «la de maniobra con los flaps del viento en cola» (`velocidadDeCircuito`): 170 nudos verdaderos en
+el JAZ 90, unos 162 indicados a la altura del circuito de Los Rodeos, cuando su de maniobra limpia es 176 y su pérdida
+limpia 135. Limpio a 147 nudos, el ala aguanta 1,18 g hasta perder: un viraje de veinticinco grados pide 1,10 y uno de
+treinta, 1,15. Y el banco no deja al ala pasar de dos grados por debajo del avisador (`limitarElAngulo`). Con el modelo del juego,
+el JAZ 90 virando a veinticinco grados a 300 m sobre Los Rodeos, con el automático en la altura, ese tope y el gas del
+banco a la velocidad que llevaba, cuarenta segundos: limpio a 149 y 153 nudos indicados el ala se queda en el avisador
+—suena 1,8 s sin racha y 3,3 s con una racha de 3 m/s hacia abajo— y pierde hasta 22 m; a 156, a 0,7° de él. Con la
+primera muesca, a las mismas velocidades, entre 5,2° y 6,7° del avisador, sin aviso y sin perder más de 2 m. La
+bajada de H131 es eso, más largo: veinte segundos virando en el avisador mientras la velocidad seguía cayendo.
+
+Ahora, en los tramos 1 y 2 y acabado lo de despegue o lo de la frustrada, la muesca más limpia que se puede volar a la
+indicada que se lleva (`muescaPorSuManiobra`, en `scripts/flaps-por-su-maniobra.mjs`, que el banco mete en la página
+como texto): se recoge una muesca solo a la de maniobra de la más limpia, y se saca la siguiente cinco nudos por debajo
+de la de maniobra de lo que se lleva (`HOLGURA_AL_SACARLOS`), para que una racha no la meta y la saque cada segundo. Es
+lo que hace un piloto —sacar los flaps según la velocidad, no según la esquina— y lo que la banda del circuito le pinta
+de verde a quien juega (`minimaConFlaps`). En Guyrami, cero, como estaba: allí el ala no pierde. Con el modelo, en el
+mismo viraje de arriba, el JAZ 90 limpio a 170 nudos —lo más despacio que lo deja ir limpio la holgura— queda a 3,4°
+del avisador, y a 176, a 4,2°.
+
+No toca la final ni la recogida, así que la mesa de la recogida no cambia y no se ha vuelto a correr. Y en la línea de
+los últimos instantes del banco van ahora el alabeo, el ángulo de ataque contra el del avisador, la indicada contra la
+que pide el tramo, la altura que pide, la palanca, los flaps y el rumbo, y setenta renglones en vez de cuarenta y cinco:
+la de H131 no decía si lo que bajaba era el gas, el alabeo o el ala. Y el circuito de después de irse al aire por la
+toma se guarda aparte y se imprime siempre (`trazaTrasIrse`): la línea solo sale si algo falla, y con la tanda 40 el
+vuelo salió en verde sin dejar nada con qué comparar.
+
+### Pruebas
+
+**`flaps-por-su-maniobra.test.mjs`**, nueva, con la ficha: el JAZ 90 a lo que voló el viento cruzado tras irse al
+aire, de 146 a 162 nudos indicados, pide flaps y su ala aguanta un viraje de treinta grados con un tercio de propina
+(1,50 g hasta perder); limpio, como lo volaba, a 147 nudos aguanta menos de 1,2 g. Que se saque y se recoja donde se
+dice, que nunca se vuele por debajo de la de maniobra de lo que se lleva menos la holgura, y cada avión de la flota con
+flaps a su velocidad de circuito, a la altura del de Los Rodeos, con lo que pide la regla aguanta el viraje de treinta
+grados con un quinto de propina; y que el banco la mete en la página y `configurar` la pide hasta el viento en cola.
+Con la regla de antes —cero flaps— fallan cinco de doce: las tres del JAZ 90 y el JAZ 110 y el JAZ 120 a su velocidad
+de circuito; y sin la llamada en `configurar`, la última.
+
+**El vitest entero**, con candado y dos hilos: 628 ficheros, 12.461 pruebas pasadas, 32 saltadas y una por hacer,
+ninguna fallada. Empezó antes de los dos últimos retoques del banco —preguntar `SENCILLO` al usarlo y no al definirlo, y
+`trazaTrasIrse`—, que del banco solo leen como texto la prueba nueva, vuelta a pasar después, y la mesa de la recogida,
+que lee trozos que esto no toca. `tsc`, limpio.
+
+### Volado
+
+`OGA_TOMA_LARGA=1 verificar-vuelo-entero.mjs tenerife-norte taguato 1 jaz-90`, con esto, reloj ×1, puerto 5693 y
+5 GB: **no se estrella, y no sale en verde**. 66 de 67, cuatro sin medir; falla «en un vuelo normal no suena el avisador
+de pérdida», siete veces. La primera aproximación la manda al aire la torre por la pista ocupada, a 60 m, así que la
+toma larga sale en la segunda: se va a 927 m —la zona acaba en 923— sin rozar. El circuito de después, de
+`trazaTrasIrse`:
+
+- Sube a 395 m con el circuito en 324, recoge la primera muesca a 175 nudos y baja al ralentí; nivela hacia los 300,
+  y con más de quince metros por debajo de lo que pide el banco vuelve a «subir» en pleno viraje.
+- **El viraje al viento cruzado ya no se hunde**: limpio de 186 a 171 nudos, a 25 grados, α de 8 a 9,6° con el
+  avisador en 12,7, y la altura en 300.
+- Pero la velocidad sigue cayendo con el gas de 0,5 a 1, el tren fuera desde el tramo 2 y el morro tirando por la
+  altura. La regla la sigue: la primera a 167 nudos, la segunda a 146, **la de aterrizar a 128**; a 105, con todo
+  fuera, α 13,5 contra 13,7: «stall, stall».
+- Al pasar a la esquina de acá, la lógica de siempre del tramo 3 pide la segunda y recoge de 1 a 0,67 a 101 nudos, por
+  debajo de lo que esos flaps aguantan. Con 24 a 32 grados de alabeo en la base y el ala en el avisador baja de 282 a
+  −69 m sobre la pista: a 49 m del terreno, «terrain, pull up». Sale de ahí, da otra vuelta y la tercera toca bien:
+  504 m, a 3,7 m del eje, bajando 1,22 m/s.
+
+Así que la regla quita lo que hundía el viraje de H131, y destapa lo de debajo: **en el circuito, el piloto del banco
+persigue la altura con el morro aunque la velocidad caiga por debajo de la de maniobra de lo que lleva**, y el gas, ni
+a fondo, la recupera con el tren fuera y el ala inclinada. La regla de los flaps va detrás de esa caída hasta los de
+aterrizar, y el tramo 3 los recoge por debajo de su velocidad. Ninguna de las dos cosas la arregla H132.
+
+Y **sin la palanca**, el vuelo de siempre, con esto: **64 de 64**, cuatro sin medir, ni un «stall, stall»; toca a 343
+m del umbral, a 1,8 m del eje, bajando 1,52 m/s. Lo normal sigue en verde.
+
+La tanda 40 sola no se ha vuelto a volar con `trazaTrasIrse`: no cabía en el tiempo del navegador.
+
+### Lo que no
+
+- **Los circuitos de los demás.** La regla vale para todos los del modelo completo con flaps, y con la velocidad de
+  circuito de cada ficha, a la altura del de Los Rodeos, la primera muesca sale en los tramos 1 y 2 en el JAZ 90 (162
+  nudos indicados contra 176 de maniobra limpia), el JAZ 110 (158 contra 175) y el JAZ 120 (172 contra 191); el JAZ 50
+  y el JAZ 60 quedan en el borde (86 contra 91 y 124 contra 128: la sacan si se quedan cinco nudos por debajo de la de
+  maniobra). Con el modelo, el mismo viraje de arriba a su velocidad de circuito: el JAZ 110 limpio a 1,6–1,7° del
+  avisador y con la primera muesca a 4,6–5,2°; el JAZ 120, a 1,0–1,3° y a 7,2–7,3°. Va del lado seguro, pero en el
+  navegador solo se ha volado el JAZ 90; los circuitos de los demás no.
+- **El morro que persigue la altura por debajo de la de maniobra**, que es la causa de fondo, en el circuito y no solo
+  tras la ida al aire: con H131 tras hundirse, y con esto en el viraje mismo, la velocidad cae con el gas a fondo
+  hasta el avisador mientras el morro sostiene o busca la altura. Y por debajo de `SEGURO_PARA_GIRAR` (150 m) el banco
+  vuelve al rumbo de salida aunque esté en el circuito: con H131 viró a la derecha, de 341° a 10°, en vez de hacia su
+  esquina. No se ha tocado ninguna de las dos.
+- **Los flaps del tramo 3, recogidos por debajo de su velocidad**: la lógica de siempre pide la segunda muesca en el
+  viento en cola aunque se lleven los de aterrizar a 101 nudos. Y la regla de aquí, sin tope, saca los de aterrizar
+  antes del viento en cola si la velocidad cae tanto. Ni una cosa ni la otra se han tocado.
+- **La subida de la frustrada que se pasa del circuito** (a 378 m con el circuito en 300, y de ahí al ralentí para
+  bajar): no se ha tocado.
+- **H131 no se ha vuelto a volar**: su vuelo es el de `h131/vuelo-larga-jaz90.log`, del mismo código que la base de
+  aquí; se voló la tanda 40 sola, con la traza nueva copiada encima.
+
+## Enmienda H133 (01-12-2026): en el circuito, la velocidad por delante de la altura y el avión configurado en su sitio
+
+H132 dejó al JAZ 90 sin estrellarse tras irse al aire por toma larga en Los Rodeos, pero en ese circuito sonó siete
+veces el «stall, stall» y pasó a 49 m del terreno. Lo que dejó escrito como causa —el morro persigue la altura con la
+velocidad cayendo, el tren desde el viento cruzado, la regla de flaps sin tope, el tramo 3 recogiendo por debajo de
+lo que aguantan y la vuelta al rumbo de salida por debajo de 150 m— era cierto, pero le faltaba lo de debajo.
+
+### Lo que pasaba: el gas de la traza no era el del avión
+
+El renglón de la traza apunta lo que pide el piloto del banco, `c.throttle` y `c.elevator`. Detrás de él,
+`volarLaSenda` le pasa el avión al automático y, mientras sube «con la velocidad» —`FLCH SPD`, a la de subida
+limpia—, le pone el gas que había en el primer fotograma en que se enganchó, `gasDeLaSubida`, y ya no lo mueve.
+
+A los 1.187 s, al virar al viento cruzado a 304 m, al JAZ 90 le faltaban 20 m de los 324 del circuito: más de los
+quince de `sigueSubiendo`, así que volvió a «subir» y enganchó el `FLCH SPD` con el gas de `gasParaSubir` a 102 m/s,
+cuando la de circuito es 87,5: **cero, el ralentí**, quieto durante cuarenta y cinco segundos. Y el `FLCH SPD` del
+juego va hacia la altura pedida y nunca al revés (`piloto-automatico.ts`): con la altura encima, el ritmo no baja de
+cero. Sin empuje y sin poder bajar el morro, la única energía con que sostener la altura era la velocidad. La traza
+decía «gas 1,0»; el avión iba al ralentí.
+
+Se ve en la cuenta —de 73 a 57 m/s en doce segundos a nivel, con el gas a fondo, no frena así— y se ve con el modelo
+(`h133/viento-cruzado.ts` del scratchpad): el JAZ 90 a 300 m y 186 nudos, la altura 24 m por encima, ese `FLCH SPD`
+con el gas quieto a cero, virando, el tren fuera y la regla de H132 sin tope, saca la primera a 171 nudos a los once
+segundos, la segunda a 147 a los veintiuno y todas a 131 a los treinta; baja a 101, el avisador suena 3,9 s y pierde
+156 m. El vuelo de H132, desde que empezó a virar: 167 a los quince, 146 a los veinticinco, 128 a los treinta y tres.
+
+Lo demás, tramo a tramo, en `h133/lo1.txt` del scratchpad: el tren fuera desde el viento cruzado —el comentario de
+`configurar` decía «viento en cola» y el código lo ponía al apuntar a la esquina de allá—; la segunda del viento en
+cola recogida desde todos a 101 nudos, con su pérdida en 105; y por debajo de 150 m sobre la pista, la vuelta de 180
+grados hacia el rumbo de salida, de 291° a 110°, entre 99 y −69 m y con el ala en el avisador. Lo sacaron de ahí los
+120 m sobre el suelo: por debajo, `sostenerLaAltura` no pone senda, vuela la ley de actitud del banco y el gas a
+fondo llega de verdad.
+
+### La fuente
+
+El circuito visual del E-Jet: «1500ft 180kts, start turn», «Ab LDG threshold TC, gear down, F3, 160kts», «20sec
+F5/Ffull, 140/130kts», «60sec Start turn» y «Mid base Descend, set vAPP» (C. Regli, *Embraer EMB190 – Summary*, 2025,
+p. 2-25: <http://www.flite.ch/Emb/Summary_E190.pdf>). Los 180 nudos del viento cruzado son los de F2 en su tabla de
+configurar —«F1 210kts», «F2 180kts», «Gear down, F3 160kts» y «F5/full vAPP»—, que empieza con «Lower flaps before
+going below green dot SPD» y «Retract flaps if > Fbug SPD» (p. 2-19). El circuito estaba citado como de la p. 2-24: la
+etiqueta de la página va al pie, como ya se vio con la 2-19 (enmienda de las páginas de Regli), y el bloque
+«Circuits» queda encima de la de 2-25. Comprobado en la página 85 del PDF.
+
+### Lo puesto
+
+En `scripts/el-circuito-de-su-manual.mjs`, que el banco mete en la página como texto, y en `configurar`, la etapa de
+subir y `volarLaSenda`:
+
+- **La velocidad por delante de la altura** (`recuperaLaVelocidad`). Desde el viento cruzado —la subida y la
+  frustrada llevan su ley hasta la altura de aceleración—, por debajo de la de maniobra de los flaps de la palanca
+  menos `HOLGURA_AL_SACARLOS`, gas a fondo hasta volver a ella entera. La holgura es la de sacar la muesca
+  siguiente, para que las dos reglas no se pisen: cinco nudos por debajo, si el sitio deja sacar más, salen; si no,
+  se recupera. Al automático se le pasa la mínima que el juego ya tiene para eso (`Objetivos.minima`, «por debajo
+  de la mínima, el morro abajo»): la de maniobra menos la holgura, y recuperando, la entera; y recuperando, el gas es
+  el del banco y no el quieto. A mano —la avioneta y las hélices hasta el viento en cola— el morro no tira mientras
+  recupera, salvo por debajo de la altura de aceleración, donde la ley de actitud con el ángulo acotado es la de
+  apartarse del terreno. En Guyrami, nada: allí el ala no pierde.
+- **El tren y los flaps donde los pide el circuito** (`loQuePideElCircuito`): hasta pasar el umbral por el través,
+  tren dentro y la primera como mucho —la regla de H132 lleva ese tope—; por el través, el tren y la segunda; veinte
+  segundos después, y en la base y la final, las de aterrizar. El tren salía al apuntar a la esquina de allá.
+- **Nunca se recoge una muesca por debajo de la de maniobra de la que queda**: si lo que se pide es menos de lo que
+  hay y la indicada no llega a la de maniobra de lo pedido, se queda lo que hay. En Guyrami no.
+- **`SEGURO_PARA_GIRAR`, solo hasta haber virado al circuito.** Sirve para la subida: no virar por debajo de 150 m,
+  que estrelló a este banco en La Palma. Una vez dentro, el rumbo de salida es el de la pista, a la espalda en el
+  viento en cola, y volver a él es la media vuelta baja que el umbral quería evitar. Quien se queda bajo en el
+  circuito sube siguiendo el circuito; lo que lo deja bajo se arregla con lo de arriba.
+- **La traza, con el gas que llega al avión**, el tren y si recupera. La de H132 decía «gas 1.0» al ralentí.
+
+Con el modelo, en el mismo viento cruzado de arriba: lo más lento, 146 nudos, a 3,2° del avisador, sin aviso, sin
+bajar de 287 m; recupera en cuatro segundos. Igual con una racha de 3 m/s hacia abajo.
+
+No toca la final ni la recogida —en la final `configurar` pide lo de siempre, y lo de no recoger solo cuenta por
+debajo de la de maniobra, que en la final no se recoge nada—, así que la mesa de la recogida no se ha vuelto a correr.
+
+### Pruebas
+
+**`el-circuito-de-su-manual.test.mjs`**, nueva: el tren no sale en el viento cruzado ni al principio del viento en
+cola, sale por el través del umbral con la segunda, y las de aterrizar veinte segundos después; el JAZ 90 con la
+velocidad cayendo en el viento cruzado de 186 a 101 nudos no pasa de la primera, y sin el tope la regla de H132 acaba
+en las de aterrizar, que es lo que voló; dónde empieza y acaba la recuperación; en cada avión de la flota con flaps,
+donde empieza a recuperar con la primera el ala aguanta un viraje de treinta grados con un quinto de propina, y lo que
+voló el JAZ 90 —todo fuera a 105 nudos— no; y que el banco mete el módulo, saca el tren por el sitio, no recoge por
+debajo de la de maniobra, pone el gas a fondo y la mínima al automático sin el gas quieto, y no vuelve al rumbo de
+salida ya en el circuito. Sin el cambio el fichero no carga —no hay módulo—, y contra el banco de antes las siete
+comprobaciones del banco fallan. `flaps-por-su-maniobra.test.mjs` mira ahora la regla con su tope.
+
+**El vitest entero**, con candado y dos hilos, sobre 33a2187d: 629 ficheros, 12.478 pruebas pasadas, 32 saltadas y
+una por hacer, ninguna fallada. `tsc`, limpio.
+
+### Volado
+
+**Nada.** `OGA_TOMA_LARGA=1 verificar-vuelo-entero.mjs tenerife-norte taguato 1 jaz-90`, puerto 5694 y 5 GB, cogió
+el candado del navegador a las 06:49 y `con-memoria.sh` esperó veinte minutos a que hubiera sitio en el ring de los
+trabajos —a las 07:09 cabían −184 MB, con 12,8 GB libres en la máquina—; salió con 75 sin lanzarlo, y con 75 no se
+insiste. Lo único comprobado de la ley en vuelo es la mesa del modelo de arriba, que reproduce el viento cruzado de
+H132 con el automático del juego, el modelo de vuelo y las dos reglas tal cual; el circuito entero, con el viento en
+cola, la base, la final y el terreno de Los Rodeos, no.
+
+### Lo que no
+
+- **Los cuatro vuelos del navegador**: la toma larga del JAZ 90 —en verde y sin «stall» en el circuito, que es lo
+  que se pedía—, el mismo sin la palanca, `tenerife-norte taguato 1 jaz-120` y `gran-canaria taguato 1 jaz-110`.
+  Sin la palanca, estos tres solo vuelan circuito si la torre los manda al aire: lo que cambia en ellos de seguro es
+  el tope de la primera muesca en la subida, que a esas velocidades no pide flaps.
+- **Lo que mueve el viento en cola**: con el tren y la segunda por el través del umbral y las de aterrizar veinte
+  segundos después, el principio del viento en cola se vuela con la primera a su de maniobra (152 nudos en el JAZ
+  90) y el final a la Vref y quince, más pronto que en la base. Va como el manual, y no se ha volado.
+- **El `FLCH SPD` que se engancha en el circuito al ralentí** sigue: lo de aquí lo para cinco nudos por debajo de la
+  de maniobra y le pone el gas a fondo, pero el gas quieto con que se engancha sigue saliendo de `gasParaSubir`, que
+  a más velocidad que la de circuito da cero. Y **la subida de la frustrada que se pasa del circuito** (a 395 m con
+  el circuito en 324), que es lo que lo deja veinte metros bajo al virar, tampoco se ha tocado.
