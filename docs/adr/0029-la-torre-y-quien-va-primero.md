@@ -5290,11 +5290,11 @@ parejas de la prueba, semillas 1 a 21, las dos cabeceras, JAZ 20 y el más grand
 420 sin darla. «Hace falta» es lo que pide la prueba de no dar la vuelta: sin darla, o te vas al aire, o se retiene al de tu
 salida, o el permiso te llega por debajo de la decisión.
 
-| sin dar la vuelta (420) | vueltas pedidas | hacen falta | sin nada | idas al aire | retenidos | permisos tardíos | permiso tardío sin vuelta | fallos · sin permiso · contradicciones |
-|---|---|---|---|---|---|---|---|---|
-| por la 152 (210) | 51 → 15 | 11 → 11 | 40 → 4 | 0 | 0 | 11 → 11 | 0 | 0 · 0 · 0 |
-| por la 332 (210) | 6 → 2 | 2 → 2 | 4 → 0 | 0 | 0 | 3 → 3 | 1 → 1 | 0 · 0 · 0 |
-| **las dos** | **57 → 17** | **13 → 13** | **44 → 4** | 0 | 0 | **14 → 14** | 1 → 1 | 0 · 0 · 0 |
+| sin dar la vuelta (420) | vueltas pedidas | hacen falta | sin nada | idas al aire | retenidos | permisos tardíos | permiso tardío sin vuelta | fallos | sin permiso | contradicciones |
+|---|---|---|---|---|---|---|---|---|---|---|
+| por la 152 (210) | 51 → 15 | 11 → 11 | 40 → 4 | 0 | 0 | 11 → 11 | 0 | 0 | 0 | 0 |
+| por la 332 (210) | 6 → 2 | 2 → 2 | 4 → 0 | 0 | 0 | 3 → 3 | 1 → 1 | 0 | 0 | 0 |
+| **las dos** | **57 → 17** | **13 → 13** | **44 → 4** | 0 | 0 | **14 → 14** | 1 → 1 | 0 | 0 | 0 |
 
 Tirada a tirada, lo único que cambia son 40 vueltas que dejan de pedirse, y ninguna de ellas llevaba a nada; ni una tirada más
 con vuelta, ni una con ida al aire, retenido, permiso tardío, fallo o contradicción que no estuviera. Con torre y dando la vuelta,
@@ -5482,13 +5482,13 @@ Las mesas de H125, con lo publicado (antes) y con esto (después), con el mismo 
 «Hace falta» es lo de siempre: sin dar la vuelta, o te vas al aire, o se retiene al de tu salida, o el permiso te llega por
 debajo de la decisión.
 
-| sin dar la vuelta (420) | vueltas pedidas | hacen falta | sin nada | idas al aire | retenidos | permisos tardíos | tardío sin vuelta | fallos · sin permiso · contradicciones |
-|---|---|---|---|---|---|---|---|---|
-| 152, JAZ 20 | 9 → 10 | 9 | 0 → 1 | 0 | 0 | 9 | 0 | 0 · 0 · 0 |
-| 152, JAZ 90 | 6 → 2 | 2 | 4 → 0 | 0 | 0 | 2 | 0 | 0 · 0 · 0 |
-| 332, JAZ 20 | 2 | 2 | 0 | 0 | 0 | 3 | 1 | 0 · 0 · 0 |
-| 332, JAZ 90 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 · 0 · 0 |
-| **las 420** | **17 → 14** | **13 → 13** | **4 → 1** | 0 | 0 | **14 → 14** | 1 → 1 | 0 · 0 · 0 |
+| sin dar la vuelta (420) | vueltas pedidas | hacen falta | sin nada | idas al aire | retenidos | permisos tardíos | tardío sin vuelta | fallos | sin permiso | contradicciones |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 152, JAZ 20 | 9 → 10 | 9 | 0 → 1 | 0 | 0 | 9 | 0 | 0 | 0 | 0 |
+| 152, JAZ 90 | 6 → 2 | 2 | 4 → 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 |
+| 332, JAZ 20 | 2 | 2 | 0 | 0 | 0 | 3 | 1 | 0 | 0 | 0 |
+| 332, JAZ 90 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| **las 420** | **17 → 14** | **13 → 13** | **4 → 1** | 0 | 0 | **14 → 14** | 1 → 1 | 0 | 0 | 0 |
 
 Tirada a tirada cambian cinco. Las cuatro del JAZ 90 por la 152 con 360/330 (semillas 10, 13, 16 y 19) dejan de pedir la vuelta,
 y en ninguna pasa nada sin ella. **Y una nueva, la que sale a peor**: el JAZ 20 por la 152 con 360/330, semilla 20. El de tu
