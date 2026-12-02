@@ -116,12 +116,24 @@ export const MARGEN_AL_AVISADOR = (4 * Math.PI) / 180;
  *   indicada: number, minima: number, referencia: number, acumulado: number,
  *   palanca: number, dt: number, ganancia?: number, mano?: number,
  *   ley?: { cabeceo: number, techo: number, margen: number, acerca?: number, amortigua?: number },
+ *   topeDeLaPalanca?: number, pedida?: number,
  * }} p `ritmo`, lo que sube el morro sobre el horizonte (rad/s); `minima`, la
  *   indicada de la frustrada con los flaps de ahora; `referencia` y
  *   `acumulado`, lo que devolvió el paso anterior (al empezar, el cabeceo y la
  *   palanca de la final); `palanca`, la que lleva el avión; `ley`, la de los
- *   reactores (`LEY_DEL_REACTOR`) o, sin ella, la de las hélices.
+ *   reactores (`LEY_DEL_REACTOR`) o, sin ella, la de las hélices;
+ *   `topeDeLaPalanca`, el del ángulo del banco (`limitarElAngulo`), si lo hay,
+ *   y `pedida`, la que devolvió el paso anterior.
  * @returns {{ palanca: number, referencia: number, acumulado: number }}
+ *
+ * **Con el tope del banco dentro, la mano no pide más allá de él, y sigue desde
+ * donde la dejó** (H143). El banco recortaba lo pedido después, y la mano
+ * seguía desde lo recortado: con un morro que tarda el tope llega antes que el
+ * ala, y el JAZ 90 de su clase pedía 0,242, el tope lo dejaba en 0,204 y la
+ * mano bajaba una décima desde ahí, a 0,104: 0,138 en una décima de segundo.
+ * Con el tope dentro quedaba lo que el tope baja entre dos pasos, 0,0009 más.
+ * Una mano no salta porque un tope se mueva: va de donde estaba a su ritmo, y
+ * el tope, que va detrás, recorta lo que llega al avión.
  */
 export function palancaDeLaFrustrada(p) {
   // Las constantes de arriba, repetidas aquí porque esto viaja como texto.
@@ -150,11 +162,17 @@ export function palancaDeLaFrustrada(p) {
   if (sobra < margen) referencia = Math.min(referencia, p.cabeceo);
   const error = referencia - p.cabeceo;
   const acumulado = Math.max(-0.6, Math.min(0.6, p.acumulado + ganancia * error * 1.5 * dt));
-  const quiereLaMano =
+  const quiereLaMano = Math.min(
+    p.topeDeLaPalanca ?? Infinity,
     acumulado +
-    ganancia * (error * 4 - p.ritmo * (p.ley?.amortigua ?? 1.5)) -
-    ganancia * Math.max(0, margen - sobra) * 8;
+      ganancia * (error * 4 - p.ritmo * (p.ley?.amortigua ?? 1.5)) -
+      ganancia * Math.max(0, margen - sobra) * 8,
+  );
   const cabe = mano * dt;
-  const palanca = p.palanca + Math.max(-cabe, Math.min(cabe, quiereLaMano - p.palanca));
+  const desde = p.pedida ?? p.palanca;
+  const palanca = Math.min(
+    p.topeDeLaPalanca ?? Infinity,
+    desde + Math.max(-cabe, Math.min(cabe, quiereLaMano - desde)),
+  );
   return { palanca: Math.max(-1, Math.min(1, palanca)), referencia, acumulado };
 }

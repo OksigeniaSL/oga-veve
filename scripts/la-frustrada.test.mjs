@@ -199,6 +199,8 @@ function frustrar(id, ley, racha = null) {
   let palanca = c.elevator;
   let referencia = pitchAngleOf(s.orientation);
   let acumulado = c.elevator;
+  // Lo que pidió la mano en el paso anterior: de ahí sigue (H143).
+  let laQuePidio;
   const md = { carga: 0, margen: Infinity, aviso: 0, indicada: Infinity, bajo: Infinity, salto: 0, alos120: NaN, morro: -Infinity };
   const ritmoDelMorro = () => {
     const { x, y, z, w } = s.orientation;
@@ -221,6 +223,9 @@ function frustrar(id, ley, racha = null) {
     flaps = mueveLosFlaps(flaps, quiero, dt, a.tardanLosFlaps ?? 9);
     c.flaps = flaps;
     if (s.verticalSpeed > 1 && alto() > 30) c.tren = 0;
+    // El tope de ángulo del banco, en cada fotograma: ver `limitarElAngulo`.
+    const tope = (-a.aero.cmAlpha * (s.stallWarningAlpha - 0.035) - a.aero.cm0) / a.aero.cmElevator;
+    const topeDeLaPalanca = s.stallWarning ? 0 : Math.max(0, tope);
     // El bucle del banco, a diez por segundo.
     if (i % 6 === 0) {
       const antes = c.elevator;
@@ -238,7 +243,10 @@ function frustrar(id, ley, racha = null) {
           palanca,
           dt: 0.1,
           ley: reactor ? LEY_DEL_REACTOR : undefined,
+          topeDeLaPalanca,
+          pedida: laQuePidio,
         });
+        laQuePidio = r.palanca;
         referencia = r.referencia;
         acumulado = r.acumulado;
         c.elevator = r.palanca;
@@ -260,10 +268,8 @@ function frustrar(id, ley, racha = null) {
       }
       md.salto = Math.max(md.salto, Math.abs(c.elevator - antes));
     }
-    // El tope de ángulo del banco, en cada fotograma: ver `limitarElAngulo`.
     const pedida = c.elevator;
-    const tope = (-a.aero.cmAlpha * (s.stallWarningAlpha - 0.035) - a.aero.cm0) / a.aero.cmElevator;
-    c.elevator = Math.min(pedida, s.stallWarning ? 0 : Math.max(0, tope));
+    c.elevator = Math.min(pedida, topeDeLaPalanca);
     m.step(dt, c);
     palanca = c.elevator;
     c.elevator = pedida;

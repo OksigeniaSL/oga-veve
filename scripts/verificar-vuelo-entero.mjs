@@ -3712,6 +3712,10 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
       frustrada.minima = FRUSTRA_COMO_REACTOR
         ? suyas.aproximacion
         : deManiobraCon(o.controles?.().flaps ?? 0) + MARGEN_DE_LA_FRUSTRADA;
+      // El tope de `limitarElAngulo`, dentro de la mano, y la mano desde donde
+      // la dejó: el banco no recorta lo pedido a saltos (H143).
+      const sonda = { elevator: Infinity };
+      limitarElAngulo(sonda);
       const r = globalThis.__palancaDeLaFrustrada({
         cabeceo: cabeceoDe(s),
         ritmo: ritmoDelMorro(s),
@@ -3726,7 +3730,10 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
         ganancia: ganancia(s),
         mano: MANO_POR_SEGUNDO,
         ley: FRUSTRA_COMO_REACTOR ? globalThis.__leyDelReactor : undefined,
+        topeDeLaPalanca: Number.isFinite(sonda.elevator) ? sonda.elevator : undefined,
+        pedida: frustrada.pedida,
       });
+      frustrada.pedida = r.palanca;
       frustrada.referencia = r.referencia;
       frustrada.acumulado = r.acumulado;
       return r.palanca;
