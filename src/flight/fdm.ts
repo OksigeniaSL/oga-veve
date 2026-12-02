@@ -103,6 +103,12 @@ export const ACELERA_RODANDO = 0.6;
  */
 export const EN_LLEGAR_RODANDO = 4;
 import { type AssistLayers, uniformAssists } from "./assists";
+import {
+  AMORTIGUAMIENTO_SUFICIENTE,
+  amortiguaElMorro,
+  CUENTA_DE_LO_QUE_TARDA,
+  TARDA_COMO_MUCHO,
+} from "./piloto-automatico";
 import { pieDeTecla } from "./palanca-de-teclado";
 import type {
   ControlInputs,
@@ -1990,8 +1996,26 @@ export class CoefficientFlightModel implements FlightModel {
          * trayectoria: la misma firmeza en todos. Por debajo no cambia nada,
          * así que lo afinado en los de hélice sigue igual.
          */
+        /*
+         * **Y contra lo que el camino va a cambiar ya solo**, como el automático
+         * (`loQueTardaElCamino`, H89): el camino va detrás del morro
+         * `V·(α − α₀)/g`, y lo que ya sube de más se nota en el asiento. Mirando
+         * solo lo que sube ahora, la ley llegaba tarde y de más: con las inercias
+         * de su clase el JAZ 90 soltado en su crucero iba y venía de −0,1 a 2 g
+         * cada cuatro segundos y medio, y el automático lo cogía a 0,18 g. Con lo
+         * mismo que cuenta el automático, lo coge quieto, de 0,90 a 1,05 g; y al
+         * de la ficha, al 787 y al 747, igual o más quietos (ADR 0019, H142).
+         */
+        const tardaElCamino = clamp(
+          (speed * (s.alpha - this.anguloSinSustentacion())) / GRAVITY,
+          0,
+          TARDA_COMO_MUCHO,
+        );
+        const yaSube = GRAVITY * (s.loadFactor * Math.cos(this.bankAngle()) - 1);
         const climbLaw =
-          (this.trimClimb - s.verticalSpeed) *
+          (this.trimClimb -
+            s.verticalSpeed -
+            CUENTA_DE_LO_QUE_TARDA * tardaElCamino * yaSube) *
           0.12 *
           Math.min(1, VELOCIDAD_DE_LA_AYUDA / Math.max(1, speed));
         const speedLaw = -shortfall * 0.1;
@@ -2119,9 +2143,25 @@ export class CoefficientFlightModel implements FlightModel {
         const authority =
           this.layers.climbHold * qS * a.cmElevator * ac.chord * schedule;
         pitchMoment += authority * (law - s.pitchRate * 0.75);
+        /*
+         * **Y el amortiguador, con lo que no se amortigua solo el morro**, como
+         * el del automático desde H120: lo que le falta hasta
+         * `AMORTIGUAMIENTO_SUFICIENTE`, como par contra el giro del morro. El
+         * de arriba va en timón y con la autoridad del timón, así que con un
+         * morro que pesa el triple amortigua un tercio, y lo que faltaba lo
+         * ponía el avión. Con las inercias de su clase el JAZ 90 se amortigua
+         * 0,71 en su crucero, y soltado en Taguato el automático lo cogía a 0,41
+         * g; con esto, a 0,75. El 787 y el 747 en su crucero, igual o algo más
+         * quietos (ADR 0019, enmienda H142). Del JAZ 60 para abajo su morro llega
+         * de sobra y no cambia nada; el JAZ 90 de la ficha llega o se queda a
+         * unas centésimas.
+         */
+        const leFalta = Math.max(0, AMORTIGUAMIENTO_SUFICIENTE - amortiguaElMorro(ac, density, speed));
+        pitchMoment -= leFalta * ac.inertia.yy * s.pitchRate;
         // Lo que empuja esta mano, contado en timón. Ver `timonAhora`.
         timonDeAhora +=
-          (this.layers.climbHold * schedule * (law - s.pitchRate * 0.75) * qS) /
+          ((this.layers.climbHold * schedule * (law - s.pitchRate * 0.75) * qS) -
+            (leFalta * ac.inertia.yy * s.pitchRate) / (ac.chord * a.cmElevator)) /
           Math.max(1, qSSimetria);
       } else {
         // Con el mando en la mano, no hay compensador que valga.
