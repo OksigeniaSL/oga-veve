@@ -1200,8 +1200,17 @@ export class ManoQueSostiene {
      * el ritmo de la consigna de entrada, para no ir siempre detrás.
      */
     const aFondo = Math.max(alabeoAFondo(ve.aircraft, ve.verdadera), 1e-3);
+    /*
+     * **Lo que hace la mano sola, por lo que tarda el ala**: frenar al soltar y
+     * sostener. Con la tecla apretada, el ritmo que pide la tecla, el ala lo
+     * coge a su paso, como en el avión de verdad: reforzado también ahí, el
+     * JAZ 90 de su clase llegaba al soltar rodando más deprisa y seguía 2,6° en
+     * vez de 2,5 (ADR 0019, enmienda H143).
+     */
+    const lento = tecla !== 0 ? 1 : loQueTardaElAla(ve);
     if (eje.frenando) {
-      this.aileron = acotar((-FRENO_AL_SOLTAR * ve.ritmoDeAlabeo) / aFondo, 1);
+      const freno = (1 + FRENO_AL_SOLTAR) * lento - 1;
+      this.aileron = acotar((-freno * ve.ritmoDeAlabeo) / aFondo, 1);
       return;
     }
     const falta = c.valor - ve.alabeo;
@@ -1211,7 +1220,8 @@ export class ManoQueSostiene {
      * consigna se pasaba del ritmo un diez por ciento.
      */
     const quiere = acotar(c.ritmo + POR_ALABEO * falta, Math.max(decidido, Math.abs(c.ritmo)));
-    this.aileron = acotar((quiere + POR_RITMO_DE_ALABEO * (quiere - ve.ritmoDeAlabeo)) / aFondo, 1);
+    const porRitmo = (1 + POR_RITMO_DE_ALABEO) * lento - 1;
+    this.aileron = acotar((quiere + porRitmo * (quiere - ve.ritmoDeAlabeo)) / aFondo, 1);
   }
 
   // ── Cabeceo ────────────────────────────────────────────────────────────
@@ -1698,7 +1708,8 @@ function alMinimo(eje: Eje): void {
  * el volante llevado al otro lado para parar el giro, como hace la mano de
  * quien vuela, y a ritmo decidido se va al tope: el avión para lo antes que
  * su inercia le deja. El JAZ 120, que rueda despacio y pesa mucho, sigue un
- * par de grados; la avioneta, casi nada.
+ * par de grados; la avioneta, casi nada. Y en los que tardan en alabear, más:
+ * ver `loQueTardaElAla`.
  */
 const FRENO_AL_SOLTAR = 4;
 /**
@@ -1717,8 +1728,67 @@ const FRENO_DE_LA_SENDA = 3;
 
 /** Cuánto ritmo de alabeo pide cada radián de alabeo que falta, 1/s. */
 const POR_ALABEO = 1.4;
-/** Y cuánto alerón de más por cada rad/s de ritmo que falta, en «a fondo». */
+/**
+ * Y cuánto alerón de más por cada rad/s de ritmo que falta, en «a fondo», como
+ * poco. En los que tardan en alabear, más: ver `loQueTardaElAla`.
+ */
 const POR_RITMO_DE_ALABEO = 1;
+/**
+ * **Lo deprisa que tiene que ponerse el ala al ritmo pedido**, 1/s: lo que
+ * suman el ala y la mano. Con alerón `(r + k·(r − p))/a fondo`, el ritmo va
+ * al pedido como `(1 + k)·(−Lp/Ixx)`. Es el que tenía el JAZ 90 en la final
+ * con sus inercias de antes —su ala se amortiguaba 1,25 1/s, y la mano de
+ * siempre lo doblaba—, con el que la mano pasaba todas sus pruebas.
+ */
+const ALABEO_SUFICIENTE = 2.5;
+
+/**
+ * **Lo que se amortigua solo el ala, aquí y ahora**, 1/s: `−Lp/Ixx`, la
+ * inversa de lo que tarda en ponerse al ritmo que le pide el alerón. Es
+ * `q̄·S·b·(−clP)·b/(2V)/Ixx`, con el mismo suelo de velocidad que el modelo
+ * (`fdm.ts`). Como `amortiguaElMorro` en el cabeceo (ADR 0019, enmienda H143).
+ */
+export function amortiguaElAla(
+  a: {
+    readonly wingArea: number;
+    readonly wingSpan: number;
+    readonly cruiseSpeed: number;
+    readonly inertia: { readonly xx: number };
+    readonly aero: { readonly clP: number };
+  },
+  densidad: number,
+  verdadera: number,
+): number {
+  const v = Math.max(verdadera, 1);
+  const q = 0.5 * densidad * v * v;
+  return (
+    (q * a.wingArea * a.wingSpan * -a.aero.clP * a.wingSpan) /
+    (2 * Math.max(v, a.cruiseSpeed * 0.35) * a.inertia.xx)
+  );
+}
+
+/**
+ * **Cuántas veces más despacio que eso se pone el ala sola**, de uno a tres:
+ * con la mano de siempre, `ALABEO_SUFICIENTE` entre `(1 + POR_RITMO_DE_ALABEO)`
+ * y lo que se amortigua solo el ala. Por eso se multiplica lo que suman el ala
+ * y la mano al frenar el ala al soltar y al sostenerla, para que vaya a lo
+ * pedido como iba la de referencia.
+ *
+ * Era un número para todos. Con las inercias de su clase el JAZ 90 en la final
+ * se amortigua 0,85 1/s, y el piloto de tres décimas de retraso de
+ * `mano-respuesta.test.ts` no dejaba el ala quieta hasta los seis segundos: el
+ * ala llegaba a cero y la guiñada se la devolvía a casi dos grados. Con esto,
+ * a los 2,8. Al 787 y al 747 en la final, que se amortiguan 0,8 y 0,9, les
+ * quita una o dos décimas de lo que sigue el ala al soltar; del JAZ 60 para
+ * abajo el ala se amortigua de sobra y no cambia nada. ADR 0019, enmienda H143.
+ */
+function loQueTardaElAla(ve: LoQueVeLaMano): number {
+  if (!(ve.indicada > 0) || !(ve.verdadera > 0)) return 1;
+  const densidad = SEA_LEVEL_DENSITY * (ve.indicada / ve.verdadera) ** 2;
+  const solo = amortiguaElAla(ve.aircraft, densidad, ve.verdadera);
+  if (!(solo > 0)) return 1;
+  return Math.min(3, Math.max(1, ALABEO_SUFICIENTE / ((1 + POR_RITMO_DE_ALABEO) * solo)));
+}
 /** Cuánto giro de morro pide cada radián de trayectoria que falta, 1/s. */
 const POR_TRAYECTORIA = 0.6;
 /** Y en los que tardan en cambiar de camino, esto partido por lo que tardan. */
