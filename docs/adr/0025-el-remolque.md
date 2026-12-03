@@ -3915,7 +3915,7 @@ prueba con un empuje del tráfico en el G9 y tú llegando al G10, y su banco.
 
 **El turbohélice del tráfico de La Palma, a los suyos**: la línea está escrita en `suyosPorAla`, y lo que la para es el caso de
 `de-frente-en-la-calle` (ver «Decisión», 6). Lo primero, `OGA_CASO="la-palma 359 EC-AAX 0"` con la traza de esa prueba: dónde está el ATR,
-de qué puesto sale, y si es el tráfico el que no sabe de tu puesto o es el coche el que pasa por donde no debe.
+de qué puesto sale, y si es el tráfico el que no sabe de tu puesto o es el coche el que pasa por donde no debe. **Hecho en la H146**: era el coche.
 
 **Cuando todos los tuyos son incompatibles con uno del tráfico**, quien juega va al suyo igual: en La Palma el JAZ 110 y el JAZ 120 solo
 tienen el 11, y el JAZ 50 y el JAZ 60, el 12. De verdad le darían otro —un remoto, como cuando no hay pasarela libre (H87)—, y eso pide
@@ -3933,6 +3933,98 @@ lo mismo que las de Tenerife Sur, en las que no se llega con el otro empujando. 
 
 **Los puestos que no están en la ficha**: los helipuertos de Fuerteventura, del H1 al H8, el N5 de Los Rodeos y el LH01 de Gran Canaria.
 Sus parejas están en la ficha, y no hacen nada mientras nadie aparque en ellos.
+
+## Enmienda (03-12-2026, H146): el turbohélice del tráfico de La Palma, a sus puestos, y el coche del sígame, antes del que se le cruza
+
+### El caso
+
+Lo que dejaron escrito la H103 y la H106. El turbohélice del tráfico de La Palma salía por sus medios del 5 y del 16, que son de
+retroceso, y allí el power-back se pide por escrito (AD 2-GCLA, casilla 20.1.3.1). Mandarlo a los suyos, el 12 y el 14, es una línea en
+`suyosPorAla`, y las dos veces que se puso la tumbó `de-frente-en-la-calle`: en La Palma por la 36, el JAZ 110 vuelve al 11 y el coche
+del sígame pasa a 15,4 m del ATR. Dándole al tráfico tu puesto, que la prueba no le daba y el juego sí, fallaba igual, y caía un caso de
+Guaraní que pasaba.
+
+### Lo que dice la traza
+
+La vuelta de la prueba, copiada tal cual, con una línea por medio segundo: dónde está cada uno, por qué camino va y quién decide.
+
+- **El ATR sale del 14, no del 12**, como se escribió en la H103 y la H106. El 14 no es incompatible con el 11 —solo con el 15 y el 16,
+  y con el 12 si en el 12 hay un B757—, así que darle al tráfico tu puesto no podía cambiar nada.
+- **No viene de frente.** Sale del 14 hacia el oeste por la calle de la plataforma y entra en la paralela hacia el sur, como tú, camino
+  de la doble raya de la 36. Aparece a los 145 s; a los 155,5 s está a 82 m de ti y a 15,4 m del coche, que te lleva 69 por delante; a
+  los 156,5 s, a 9,5 m del coche. A ti no se te acerca a menos de 78,9 m, con 54,6 de separación.
+- **Quién decide.** `repartirLosTramos` solo reparte los tramos que se recorren de frente, y aquí vais los dos hacia el sur. `cedeA`
+  mira tu avión y tu raya de los próximos cuatro segundos, veinte metros a 5 m/s, y el ATR la cruza a ochenta. Tu raya sí le ve:
+  `hastaElDeDelante` te para detrás de él, a la separación y el hueco de la cola, 77 m, y el JAZ 110 frena de 5,1 a 1,8 m/s. **El coche
+  no**: `paradaDelSigueme` solo le paraba antes del tramo de uno que viene de frente, y seguía setenta metros por delante de ti, siete
+  antes de donde tu raya pasa junto al ATR.
+- **Antes no pasaba** porque el ATR salía del 5, 450 m más al sur, por la plataforma de abajo: no se te acercaba a menos de 285 m.
+- **Lo de Guaraní era la prueba.** Sin tu puesto, la avioneta EC-ABX salía por la 23 del tuyo, del que tiene tu plan, dos aviones en
+  uno, y por eso rodaba por tu calle cuando se trazaba tu raya. Con tu puesto sale de otro, y por la 23 ya no se te cruza nadie.
+
+Se probó también lo contrario, darle al tráfico tu raya hasta el coche en vez de solo cuatro segundos de ella. El ATR se paraba tarde,
+con los puntos de tu raya creciéndole por delante, y quedaba dentro de lo que tu raya rodea: tú te parabas detrás de él y él te
+esperaba, y en cuanto te parabas, que parado no reservas nada, pasaba por delante del coche parado a siete metros. Contando desde el
+coche cuatro segundos más, La Palma salía bien, y en Tenerife Sur por la 25 aparecía lo mismo con un reactor. No es por ahí.
+
+### Decisión
+
+1. **El turbohélice del tráfico de La Palma, a los suyos** (`suyosPorAla`, la línea de la H103): sale del 12 o del 14 y llega a ellos.
+   Es la regla que la avioneta y el bimotor llevan desde la H97, ya para todo el que no embarca por pasarela. Solo La Palma la usa: Los
+   Rodeos tiene la aviación general en la ficha (H105) y va por la otra rama.
+2. **El coche del sígame se para antes del de delante** (`paradaDelSigueme`, con `elDeDelanteEn`), a lo que se aparta un coche
+   (`EL_COCHE_SE_APARTA`), igual que antes del tramo de otro. Un coche de verdad se para antes del avión que se le cruza, y el avión al
+   que lleva, detrás de él. El juego y la prueba usan la misma cuenta.
+3. **La prueba, con lo que el juego le da al tráfico**: tu puesto (`tuPuesto`) y por dónde dejas la pista (`saleDeLaPista`). En las
+   192 vueltas del barrido de los campos no cambia nada más que La Palma.
+4. **El que ya rueda por tu calle cuando se traza tu raya se mira en Guaraní por la 05**, con los dos reactores saliendo al tocar tú y a
+   los 5, 10 y 15 s: pasa él con la barra roja, o espera fuera, y nadie se mete en nadie.
+
+### Las mesas, antes (8da3186f) y después
+
+| Mesa | Casos | Cambian | Lo que cambia | A peor |
+|---|---|---|---|---|
+| Puesto y metros de cada avión de quien juega y de cada tipo del tráfico, en los 19 campos, por las dos cabeceras, saliendo y llegando dejando de correr cada 150 m | 2.373 | 22 | todos del turbohélice de La Palma | ninguno |
+| Incompatibles, en los ocho campos con ellos: cada tipo saliendo y llegando solo, y con uno en cada incompatible del suyo | 186 antes y 190 después; con uno ocupado, 66 y 70 | 16 | todos del turbohélice de La Palma | ninguno junto a uno incompatible, antes ni después |
+| `puesto-de-salida-de-cada-campo.json` | 418 | 0 | | |
+| Corre-todo, `CON_SALIDA=1 DA_VUELTA=1` | 3.660 | 50, iguales los otros 3.610 todo el registro | todos de La Palma | vueltas pedidas a ti, 8 y 8; ni idas al aire, ni permisos retirados ni tardíos, antes ni después |
+
+El turbohélice de La Palma, lo que rueda hasta la doble raya al salir y del umbral al puesto al llegar:
+
+| | Por la 36 | Por la 18 |
+|---|---|---|
+| Sale | del 5, 137 m; ahora del 12, 429 m | del 16, 240 m; ahora del 14, 248 m |
+| Llega | al 16; ahora al 14, 8 m más | al 16 dejando de correr antes de los 1.200 m, al 8 o al 5 después; ahora al 14 o al 12, de 8 a 292 m más |
+
+Con uno en un incompatible del suyo, va al otro de los suyos: con uno en el 11 o el 13, al 14; con uno en el 15 o el 16, al 12.
+
+En el corre-todo, las ocho vueltas de La Palma no son las mismas: por la 36, con el JAZ 20, la semilla 11 tiene una que no tenía, en el
+viento en cola, para que salga antes EC-DTU, el turbohélice que ahora rueda 429 m hasta su doble raya y no 137; y la 5 deja de tener la
+suya. En la semilla 2 se te avisa una vez de que la pista está ocupada, y el permiso llega a 40 s del umbral y no a 44. Lo que esperas
+tú en la doble raya para salir, sumado en las sesenta de La Palma, baja de 4.893 a 4.746 s.
+
+### Lo medido
+
+- **Pruebas.** En `de-frente-en-la-calle.test.ts`, La Palma por la 36 con el JAZ 110 y el turbohélice saliendo del 14 por delante del
+  coche: falla sin la línea (no se cruzan, 444,7 m) y sin la parada del coche (el coche, a 15,4 m). Y Guaraní por la 05, ya contado. En
+  `flecos-de-las-plataformas.test.ts`, el turbohélice de La Palma con la avioneta y el bimotor, saliendo y llegando a los suyos y, con los
+  dos cogidos, a otro: falla sin la línea.
+- **El barrido de `de-frente-en-la-calle`**, con node, antes y después: 192 vueltas, ninguna mal en las dos; cambia lo más cerca que
+  pasa el tráfico en cinco de La Palma, y nada más.
+- **Vitest entero**, una vez y en `--pool=threads`, con todo lo de esta enmienda: 629 ficheros, 12.499 en verde, 32 saltadas y 2
+  pendientes, una la de Guaraní de «Lo que queda».
+- **Navegador**, con la Intel (ANGLE, Mesa Intel Iris Xe), en La Palma con quien juega en el JAZ 90: el turbohélice del tráfico aparece
+  en el 12 y sale de él por sus medios; dos fotos, de cerca y desde encima, con el otro turbohélice rodando ya hacia la 36.
+
+### Lo que queda
+
+**La avioneta y el bimotor que pasan por tu calle hasta su doble raya, en tu salida.** En Guaraní por la 05, saliendo al tocar tú, en la
+prueba (EC-ABX y EC-ACX) y con tu puesto y tu salida como los da el juego: se les da la calle para pasar, que ya rodaban por ella al
+trazarse tu raya, pero su doble raya está en tu salida. Llegan, se paran a 39,6 m de ti y de frente; tú, detrás, sin dejar la pista, y
+él sin pista para despegar. No recula, que hacia atrás su camino es tu raya entera (`reculaHasta`), y la red de los atascos lo retira a
+los 88 s. Pasa igual antes y después de esta enmienda, y va en la prueba como pendiente (`it.todo`). Lo de verdad es que la torre no le
+deje rodar hacia una doble raya de tu salida mientras aterrizas, que es lo que hace `quienDejaLaPistaPorSuRaya`; por qué aquí le deja,
+y si en el juego pasa, está sin mirar.
 
 ## Lo que queda
 
@@ -3953,7 +4045,9 @@ Tenerife Sur y su APROAR, desde la H88: ver su «Lo que queda». Por la primera 
 puesto al que menos se rueda, desde la H95; la aviación general, los de al lado de uno en uno y el asfalto de la T de Fuerteventura, desde la H97: ver el suyo. Los Rodeos por sus
 medios, del 17 y el 19 por la F, y el R45 por la D2, desde la H103; su aviación general, en la ficha desde la H105, con la GA 2
 todavía sin nadie: ver su «Lo que queda». Los puestos que no se usan a la vez, en la ficha y respetados por el tráfico desde la H106, con el
-turbohélice de La Palma todavía en el 5 y el 16 y quien juega entrando sin esperar al empuje de al lado: ver su «Lo que queda».
+quien juega entrando sin esperar al empuje de al lado: ver su «Lo que queda». El turbohélice de La Palma, en los suyos desde la H146,
+con el coche del sígame parándose antes del que se le cruza; la avioneta y el bimotor que se quedan en su doble raya dentro de tu salida,
+en Guaraní: ver su «Lo que queda».
 
 **Fuerteventura**, con los puestos del AIP desde la H85: ver su «Lo que queda». El T2 de Lanzarote por la C, sus restricciones de rodaje y el segundo
 tramo, hechos en ella; la plataforma de la T1–T3 de Barajas y el 584, en la H81.

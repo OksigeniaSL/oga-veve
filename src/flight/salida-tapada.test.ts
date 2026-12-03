@@ -318,8 +318,8 @@ interface Medida {
   tocoSinPermiso: boolean;
   /**
    * **Quién te tapaba la salida al tocar**: de los que ruedan hacia la doble
-   * raya de tu salida o esperan en ella, el que está en la raya que te dan
-   * para dejar la pista, a menos de lo que se pasan dos alas (lo mismo que
+   * raya de tu salida o esperan en ella, el que está al tocar en la raya con
+   * la que dejas la pista, a menos de lo que se pasan dos alas (lo mismo que
    * `alLado`). Es el conflicto que esto mira, ya sin remedio en el aire. Vacío
    * si nadie. Desde H138 el que está ahí se aparta para que dejes la pista y ya
    * no pasas a su lado, así que lo que lo delata es esto y no `alLado`. Ver
@@ -331,9 +331,10 @@ interface Medida {
    * las primeras 216 tiradas con torre, sin que nadie pasara cerca de nadie. Y
    * por eso solo cuenta la raya fuera de la pista.
    *
-   * Es la raya del primer paso en el suelo, que el plan puede rehacer después:
-   * por la 332 con el JAZ 90, 140/110 y semilla 2, EC-MLA espera junto a ella
-   * y al rodar no pasas a menos de 180 m de él (H138).
+   * La raya es la de cuando empiezas a dejar la pista, no la del primer paso
+   * en el suelo: esa va por la salida prevista y el plan la rehace al frenar.
+   * Por la 332 con el JAZ 90, 140/110 y semilla 2, EC-MLA esperaba a 32 m de
+   * la del primer paso, y la que tomas pasa a 180 m de él (H138, H145).
    */
   tapadaAlTocar: string;
   /**
@@ -713,6 +714,8 @@ function llegarConDosQueSalen(
   let frenando = true;
   let enPuestoDesde: number | null = null;
   let tapadaMirada = false;
+  /** Lo del primer paso en el suelo, para `tapadaAlTocar`. */
+  let alTocar: { donde: ReturnType<typeof trafico.quienes>; tapan: string[] } | null = null;
   for (t = 0; t < 2400; t += PASO) {
     mira?.(t, trafico);
     // Los que salen, a su hora: `salen` segundos antes de tu toma prevista.
@@ -794,11 +797,22 @@ function llegarConDosQueSalen(
         : "en-vuelo"
       : vista.fase;
     /*
-     * **Y al tocar, quién tapa tu salida**, en cuanto tienes la raya por la que
-     * vas a dejar la pista: con la salida prevista contaba también al que se
-     * retiene en su doble raya mientras la dejas por otra (`teDejaOtra`).
+     * **Y al tocar, quién tapa tu salida**: dónde está cada uno en el primer
+     * paso en el suelo, antes de que nadie se aparte, y la raya con la que
+     * empiezas a dejar la pista. La del primer paso es la de la salida
+     * prevista, y al frenar el plan la rehace por la que de verdad tomas (H145).
+     * Con la salida prevista contaba también al que se retiene en su doble raya
+     * mientras la dejas por otra (`teDejaOtra`).
      */
-    if (enTierra && !tapadaMirada && plan.rutaReservada().length > 1) {
+    if (enTierra && !alTocar && plan.rutaReservada().length > 1)
+      alTocar = {
+        donde: trafico.quienes(),
+        tapan: trafico
+          .tapanTuSalida()
+          .filter((q) => !q.enLaPista)
+          .map((q) => q.matricula),
+      };
+    if (alTocar && !frenando && !tapadaMirada && plan.rutaReservada().length > 1) {
       tapadaMirada = true;
       /*
        * Fuera de la pista: la carrera de la toma pasa junto a los que esperan
@@ -809,16 +823,19 @@ function llegarConDosQueSalen(
         return Math.abs(e.across) > pista.width / 2 || Math.abs(e.along) > pista.length / 2;
       };
       const raya = plan.rutaReservada();
-      const donde = trafico.quienes();
-      medida.tapadaAlTocar = trafico
+      const { donde } = alTocar;
+      // Los de la salida prevista y los de la que tomas, por si son otra.
+      const ahora = trafico
         .tapanTuSalida()
-        .filter((q) => {
-          const p = donde.find((d) => d.matricula === q.matricula);
-          if (q.enLaPista || !p) return false;
+        .filter((q) => !q.enLaPista)
+        .map((q) => q.matricula);
+      medida.tapadaAlTocar = [...new Set([...alTocar.tapan, ...ahora])]
+        .filter((m) => {
+          const p = donde.find((d) => d.matricula === m);
+          if (!p || p.enLaPista) return false;
           const junto = avion.wingSpan / 2 + TIPOS[p.tipo].envergadura / 2 + MARGEN_ENTRE_ALAS;
           return aLaRaya(p, raya, fueraDeLaPista) < junto;
         })
-        .map((q) => q.matricula)
         .join(", ");
     }
     if (PISTA_TUYA.has(fase) && !PISTA_TUYA.has(faseAntes)) turno.alSerTuya(fase);
@@ -976,6 +993,24 @@ describe("con torre: te retrasa o te manda al aire, y el que sale sale", () => {
      * tocar sigue ahí.
      */
     expect(m.tapadaAlTocar, m.oido.join("\n")).toBe("EC-FCB");
+  }, 120_000);
+
+  /*
+   * **Y la salida tapada se mira en la raya por la que dejas la pista** (H145).
+   * Se miraba en la del primer paso en el suelo, que va por la salida prevista
+   * y que el plan rehace al frenar: por la 332 con el JAZ 90, los dos saliendo
+   * a los 140 y 110 s de tu toma y semilla 2, EC-MLA esperaba a 32 m de ella,
+   * y la raya con la que dejas la pista pasa a 180 m de él. La tirada salía
+   * como fallo sin que nadie te tapara nada.
+   */
+  it("El Hierro: no tapa tu salida el que espera junto a la raya prevista y lejos de la que tomas", () => {
+    const esc = cabeceras(SCENARIOS.find((e) => e.id === "el-hierro")!).find(
+      (e) => Math.round(e.runway.heading) === 332,
+    )!;
+    const avion = AIRCRAFT.find((a) => a.id === "jaz-90")!;
+    const m = llegarConDosQueSalen(esc, avion, [140, 110], 2, true, false, undefined, true, null, null, false);
+    expect(m.tapadaAlTocar, m.oido.join("\n")).toBe("");
+    expect(loQueFalla(m), m.oido.join("\n")).toEqual([]);
   }, 120_000);
 
   /*

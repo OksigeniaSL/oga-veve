@@ -44,8 +44,12 @@ import { crearTrafico, tiposDelCampo, TIPOS, type EnTierra } from "./trafico";
 import { enEjesDePista } from "./rumbo";
 import { porDelanteDe, tramoDeFrente } from "./tramo-de-frente";
 import { USAN_LA_CALLE } from "../flight/turno-de-pista";
+import { distanciaDeAterrizaje } from "../flight/carrera";
 
 const PASO = 0.1;
+
+/** Las fases en que vuelves por tu salida después de tocar, como en `game.ts`. */
+const VUELVES_POR_TU_SALIDA = new Set(["aterrizado", "abandonando", "a-plataforma"]);
 
 /** Para mirar un caso de cerca: `OGA_TRAZA=1 OGA_CASO="campo rumbo matrícula anuncio"`. */
 const ENTORNO =
@@ -177,6 +181,11 @@ function vueltaConUnoQueSale(
       enLaPista: alto < 1 && ["aterrizado", "abandonando"].includes(fase),
       velocidad: v,
       enTierra: alto < 1 ? enTierra() : null,
+      // Y por dónde dejas la pista, como en el juego: ver `tuLlegada` y `QuienJuega.saleDeLaPista`.
+      saleDeLaPista:
+        alto > 1 || VUELVES_POR_TU_SALIDA.has(fase)
+          ? { porDonde: alto < 1 ? plan.rutaReservada() : [], frenaEn: distanciaDeAterrizaje(avion) }
+          : null,
     }),
     tierra: () => {
       if (!suelo) return null;
@@ -187,6 +196,11 @@ function vueltaConUnoQueSale(
         alto: () => cota,
         evitar: [{ x, z }, ...(raya ? [{ x: raya[0], z: raya[1] }] : [])],
         porDondeVas: cadaTanto(ruta, 10),
+        // Y tu puesto, con tus alas, como en el juego: ver `TierraDelTrafico.tuPuesto`.
+        tuPuesto: (() => {
+          const tuyo = plan.puestoQueTienes();
+          return tuyo ? { x: tuyo[0], z: tuyo[1], semiala: avion.wingSpan / 2 } : null;
+        })(),
         ocupados:
           alto < 1
             ? {
@@ -526,22 +540,60 @@ describe("de vuelta al puesto en Guaraní, con el JAZ 90 y uno que sale", () => 
    * `yaEnOtra` y `nudoDe` en `rodaje.ts`, H41c— ninguno de los que salen de
    * -20 a 60 s se te cruza ya por la 05, ni EC-AAX, ni EC-ABX, ni EC-ACX. Por
    * la 23, EC-ABX a los 0 s sí.
+   *
+   * **Y otra vez por la 05, desde la H146**, que la prueba le da al tráfico
+   * tu puesto, como el juego (`tuPuesto`): la avioneta EC-ABX salía por la 23
+   * de tu mismo puesto, el que tiene tu plan, dos aviones en uno, y por eso
+   * rodaba por tu calle. Con tu puesto sale de otro, y por la 23 ya no se te
+   * cruza ninguno. Por la 05 sí, los dos reactores, saliendo al tocar tú.
    */
-  const por23 = conViento(guarani, { ...TIEMPO_DE_CASA, vientoDe: 180, vientoKt: 15 });
-
   it("y si ya rodaba por tu calle cuando se traza tu raya, pasa él y tu raya espera", () => {
     const repartos = new Set<string>();
     const mal: string[] = [];
-    for (const anuncio of [0, 5, 10, 15]) {
-      const m = vueltaConUnoQueSale(por23, jaz90, "EC-ABX", anuncio);
+    for (const [matricula, anuncio] of [0, 5, 10, 15].flatMap((a) => [["EC-AAX", a] as const, ["EC-ADX", a] as const])) {
+      const m = vueltaConUnoQueSale(por05, jaz90, matricula, anuncio);
       for (const r of m.repartos) repartos.add(r);
       if (m.deFrente > PARADOS_DE_FRENTE || m.coche || m.contacto || m.retirados.length || !m.llego)
-        mal.push(`anuncio ${anuncio}: ${JSON.stringify({ ...m, repartos: [...m.repartos] })}`);
-      if (m.repartos.has("pasa") && !m.barra) mal.push(`anuncio ${anuncio}: raya cortada sin barra roja`);
-      if (m.barraSinCorte) mal.push(`anuncio ${anuncio}: barra roja sin corte, ${m.barraSinCorte}`);
+        mal.push(`${matricula} a ${anuncio} s: ${JSON.stringify({ ...m, repartos: [...m.repartos] })}`);
+      if (m.repartos.has("pasa") && !m.barra) mal.push(`${matricula} a ${anuncio} s: raya cortada sin barra roja`);
+      if (m.barraSinCorte) mal.push(`${matricula} a ${anuncio} s: barra roja sin corte, ${m.barraSinCorte}`);
     }
     expect(mal).toEqual([]);
     expect(repartos.has("pasa")).toBe(true);
+  });
+
+  /*
+   * **La avioneta y el bimotor, en la misma**, todavía no (H146): pasan por tu
+   * calle hasta su doble raya, que está en tu salida, y ahí se quedan, a
+   * cuarenta metros de ti y mirándote; tú, detrás de él sin dejar la pista, y
+   * él sin pista para despegar. No reculan, que su camino hacia atrás es tu
+   * raya entera (`reculaHasta`), y la red de los atascos los retira a los
+   * ochenta y ocho segundos. Ver «Lo que queda» de la H146 en el ADR 0025.
+   */
+  it.todo("y la avioneta y el bimotor que pasan por tu calle hasta su doble raya, en tu salida, no se quedan en ella");
+});
+
+/*
+ * **Y el coche del sígame se para antes del que se le cruza** (H146). En La
+ * Palma por la 36 el JAZ 110 vuelve al 11, y el turbohélice del tráfico sale
+ * del 14 hacia la doble raya de la 36: entra en tu calle, hacia el sur como
+ * tú, a ochenta metros de ti y justo por donde va el coche, que te lleva
+ * setenta por delante. Tu raya se paraba detrás de él (`hastaElDeDelante`);
+ * el coche no, y le pasaba a 15,4 m, por debajo del ala. Ver
+ * `paradaDelSigueme` en `plan-de-vuelo.ts`.
+ */
+describe("y el coche del sígame, antes del que se le cruza", () => {
+  it("La Palma por la 36: el JAZ 110 vuelve al 11 y el turbohélice sale del 14 por delante del coche", () => {
+    const palma = SCENARIOS.find((e) => e.id === "la-palma")!;
+    const por36 = cabeceras(palma).find((e) => Math.round(e.runway.heading) === 359)!;
+    const jaz110 = AIRCRAFT.find((a) => a.id === "jaz-110")!;
+    const m = vueltaConUnoQueSale(por36, jaz110, "EC-AAX", 0, true, "la salida");
+    expect(m.coche).toBe("");
+    expect(m.contacto).toBe("");
+    expect(m.retirados).toEqual([]);
+    expect(m.llego).toBe(true);
+    // Y se cruzan de verdad: del 5, donde salía antes, no pasaba a menos de 440 m de ti.
+    expect(m.masCerca).toBeLessThan(100);
   });
 });
 

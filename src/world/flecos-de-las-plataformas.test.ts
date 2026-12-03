@@ -276,10 +276,14 @@ describe("La Palma, quien se va por sus medios", async () => {
       }
   });
 
-  it("la avioneta y el bimotor del tráfico salen de uno de los dos y van a uno de los dos; con los dos cogidos, a otro", () => {
+  /*
+   * Y el turbohélice, desde la H146: embarca a pie y en el tráfico sale sin tractor, y salía por sus medios del 5 y
+   * del 16, que son de retroceso; el power-back, en La Palma, se pide por escrito (AD 2-GCLA, casilla 20.1.3.1).
+   */
+  it("la avioneta, el bimotor y el turbohélice del tráfico salen de uno de los dos y van a uno de los dos; con los dos cogidos, a otro", () => {
     for (const heading of cabeceras(campo)) {
       const suelo = sueloDelTrafico(aero, { ...campo.runway, heading }, aero.runways[0]?.widthM ?? 45)!;
-      for (const t of [TIPOS.avioneta, TIPOS.bimotor]) {
+      for (const t of [TIPOS.avioneta, TIPOS.bimotor, TIPOS.turbohelice]) {
         const sale = suelo.salida(undefined, undefined, pistaQuePideConSuMargen(t), undefined, undefined, undefined, t.envergadura)!;
         expect(["12", "14"], `${t.id} ${heading.toFixed(0)}`).toContain(puestoDe(aero, sale.camino[0]!)!.ref);
         const llega = suelo.llegada(t.toca + t.frena, undefined, undefined, undefined, undefined, undefined, t.envergadura)!;

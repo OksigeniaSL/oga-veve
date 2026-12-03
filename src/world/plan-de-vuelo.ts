@@ -2137,6 +2137,8 @@ export class PlanDeVuelo {
    * `PACIENCIA_EN_LA_COLA`.
    */
   private detrasDe: Punto | null = null;
+  /** Dónde pasa tu raya junto al de delante, m de ruta; `Infinity` si no hay nadie. Ver `paradaDelSigueme`. */
+  private elDeDelanteEn = Infinity;
   private esperandoDetras = 0;
   /**
    * Si el de delante es **de tu cola** —va a despegar por tu pista— y no uno
@@ -4897,9 +4899,17 @@ export class PlanDeVuelo {
    * a uno que viene de frente: antes de su camino, a lo que se aparta un
    * coche, que es menos que lo que se aparta el avión. Así espera delante del
    * avión parado y no debajo de su morro. `Infinity` si no hay que esperar.
+   *
+   * **Y antes del de delante, al que tu raya espera detrás** (H146), a lo
+   * mismo. Tú te parabas a la separación y la cola de él (`hastaElDeDelante`),
+   * y el coche, que va setenta metros por delante del JAZ 120, seguía hasta
+   * meterse debajo de su ala: en La Palma, con el turbohélice del tráfico
+   * entrando en tu calle desde el 14, el coche le pasaba a quince metros. Un
+   * coche de verdad se para antes del avión que se le cruza, y el avión al que
+   * lleva, detrás de él.
    */
   get paradaDelSigueme(): number {
-    return this.paradasPorElTramo().coche;
+    return Math.min(this.paradasPorElTramo().coche, this.elDeDelanteEn - EL_COCHE_SE_APARTA);
   }
 
   /**
@@ -7911,8 +7921,10 @@ export class PlanDeVuelo {
    */
   private velocidadAqui(): number {
     const n = this.velocidades.length;
-    if (n < 2 || this.recorridos.length !== n)
+    if (n < 2 || this.recorridos.length !== n) {
+      this.elDeDelanteEn = Infinity;
       return this.llegadaAlPuesto ? this.velocidadEnElPuesto(this.llegadaAlPuesto) : CRUCERO;
+    }
     const donde = this.avance;
     let i = 1;
     while (i < n - 1 && this.recorridos[i]! < donde) i++;
@@ -8041,6 +8053,7 @@ export class PlanDeVuelo {
   private hastaElDeDelante(): number {
     this.detrasDe = null;
     this.detrasDeTuCola = false;
+    this.elDeDelanteEn = Infinity;
     if (this.destino !== "espera" && this.destino !== "puesto") return Infinity;
     const ruta = this.rutaMundo;
     const tuCola = this.colaQueHay();
@@ -8090,6 +8103,7 @@ export class PlanDeVuelo {
     }
     if (!Number.isFinite(primero)) return Infinity;
     this.detrasDe = quien;
+    this.elDeDelanteEn = primero;
     this.detrasDeTuCola =
       !!quien && tuCola.some((q) => q[0] === quien![0] && q[1] === quien![1]);
     const hueco = primero - this.avance - seTocan - HUECO_EN_LA_COLA;
