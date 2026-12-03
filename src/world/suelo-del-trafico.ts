@@ -20,7 +20,7 @@
  * mundo y ya está. Quien los recorre es `trafico.ts`.
  */
 
-import { admite, aproarDe, cumpleElAproar, deAviacionGeneral, delAipEn, dePorSusMedios, incompatiblesCon, llegaPorDe, nuncaALaVezCon, puestoEn, rumboDeSuVuelta, saleDeFrente, saleDeSuVuelta, tienePasarela, valeParaElEmpuje } from "./puestos-del-aip";
+import { admite, aproarDe, cumpleElAproar, deAviacionGeneral, delAipEn, dePorSusMedios, incompatiblesCon, llegaPorDe, nuncaALaVezCon, puestoEn, rumboDeSuVuelta, saleDeFrente, saleDeSuVuelta, tienePasarela, valeParaElEmpuje, vueltaDeSalida } from "./puestos-del-aip";
 import { aLaPolilinea, enElPavimentoDe, type Aerodrome, type Punto } from "./aerodrome";
 import {
   edificiosDePasarela,
@@ -40,6 +40,7 @@ import {
   grafoPorSusCalles,
   pasandoElCruce,
   porLaPrimeraPuerta,
+  precedidaDe,
   puestosEnElPavimento,
   rodajeEntre,
   rodajesDesde,
@@ -1422,7 +1423,9 @@ export function sueloDelTrafico(
       /**
        * Y de frente, por las calles que publica la casilla 20 para su puesto (H85); de la segunda línea de
        * Tenerife Sur, por delante y hacia el umbral en uso (H95, `saleDeFrente`); y del AG1 de Los Rodeos, hacia delante
-       * a la Y, que su raya da la vuelta y deja el avión mirando a ella (H149, `saleDeSuVuelta`). `null` si no, o si no vale.
+       * a la Y, que su raya da la vuelta y deja el avión mirando a ella (H149, `saleDeSuVuelta`). Y del AG2 y del AG3, por
+       * su vuelta de salida pintada, hacia delante, y de donde vuelve a la raya de entrada, por ella a la Y (H150,
+       * `vueltaDeSalida`), con lo mismo que el plan de quien juega. `null` si no, o si no vale.
        */
       const porLasDeSalir = (puntos: readonly Punto[]): Punto[] | null => {
         const puesto = puntos[0]!;
@@ -1430,8 +1433,11 @@ export function sueloDelTrafico(
         const salePor = delAipEn(aero, puesto[0], -puesto[1])?.salePor;
         if (!salePor || !callesDePlataforma.length) return null;
         const suyo = porEllas(salePor);
+        const vuelta = vueltaDeSalida(aero, puesto);
+        const porSuVuelta = vuelta && porSuPuerta(suyo, vuelta.vuelveA, destino, 400, undefined, { sentido: [vuelta.sentido] }, DELANTE_DE_QUIEN_RUEDA);
         const deFrente = saleDeFrente(aero, puesto, pista.heading) ?? saleDeSuVuelta(aero, puesto);
         const r =
+          (vuelta && porSuVuelta ? precedidaDe(vuelta.puntos, salePor[0]!, vuelta.pintadaHasta, porSuVuelta) : null) ??
           (deFrente && porSuPuerta(suyo, puesto, destino, 400, undefined, deFrente, DELANTE_DE_QUIEN_RUEDA)) ??
           porSuPuerta(suyo, puesto, destino, 400, undefined, { saleEn: (t) => t.ref === salePor[0] });
         // Y del que da la vuelta, con el morro como lo deja la raya (H149).
@@ -1694,6 +1700,8 @@ function cortarEnLaRaya(
 /** Lo que tuerce, rad, y lo que anda, m, cada paso de `arrancandoComoSuRaya`: un radio de siete metros. */
 const GIRO_AL_ARRANCAR = (12 * Math.PI) / 180;
 const PASO_AL_ARRANCAR = 1.5;
+/** Lo que anda como aparca antes de torcer a un punto que tiene encima, m: ver `arrancandoComoSuRaya`. */
+const COMO_APARCA = 0.5;
 
 /**
  * **De la parada, con el morro como lo deja la raya, y torciendo hacia el primer tramo** (H149): el tráfico mira hacia
@@ -1707,6 +1715,16 @@ function arrancandoComoSuRaya(puntos: readonly Punto[], rumbo: number): Punto[] 
   if (!siguiente) return [...puntos];
   const salida: Punto[] = [puntos[0]!];
   let [x, y] = puntos[0]!;
+  /*
+   * Y si el punto siguiente está tan cerca que no da para torcer hacia él (H150): medio metro como aparca, y de ahí a él.
+   * La vuelta de salida del AG3 sale de debajo del morro al 252, a cuatro metros, y el bimotor aparca al 224: sin esto,
+   * esperaba mirando al 252.
+   */
+  if (Math.hypot(siguiente[0] - x, siguiente[1] - y) <= 3 * PASO_AL_ARRANCAR) {
+    const va = Math.atan2(siguiente[0] - x, siguiente[1] - y);
+    if (Math.abs(Math.atan2(Math.sin(va - rumbo), Math.cos(va - rumbo))) <= GIRO_AL_ARRANCAR / 4) return [...puntos];
+    return [puntos[0]!, [x + Math.sin(rumbo) * COMO_APARCA, y + Math.cos(rumbo) * COMO_APARCA], ...puntos.slice(1)];
+  }
   let h = rumbo;
   for (let k = 0; k < 15 && Math.hypot(siguiente[0] - x, siguiente[1] - y) > 3 * PASO_AL_ARRANCAR; k++) {
     x += Math.sin(h) * PASO_AL_ARRANCAR;
