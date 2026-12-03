@@ -20,7 +20,7 @@
  * mundo y ya está. Quien los recorre es `trafico.ts`.
  */
 
-import { admite, aproarDe, cumpleElAproar, deAviacionGeneral, delAipEn, dePorSusMedios, incompatiblesCon, llegaPorDe, nuncaALaVezCon, puestoEn, saleDeFrente, tienePasarela, valeParaElEmpuje } from "./puestos-del-aip";
+import { admite, aproarDe, cumpleElAproar, deAviacionGeneral, delAipEn, dePorSusMedios, incompatiblesCon, llegaPorDe, nuncaALaVezCon, puestoEn, rumboDeSuVuelta, saleDeFrente, saleDeSuVuelta, tienePasarela, valeParaElEmpuje } from "./puestos-del-aip";
 import { aLaPolilinea, enElPavimentoDe, type Aerodrome, type Punto } from "./aerodrome";
 import {
   edificiosDePasarela,
@@ -1421,7 +1421,8 @@ export function sueloDelTrafico(
        */
       /**
        * Y de frente, por las calles que publica la casilla 20 para su puesto (H85); de la segunda línea de
-       * Tenerife Sur, por delante y hacia el umbral en uso (H95, `saleDeFrente`). `null` si no, o si no vale.
+       * Tenerife Sur, por delante y hacia el umbral en uso (H95, `saleDeFrente`); y del AG1 de Los Rodeos, hacia delante
+       * a la Y, que su raya da la vuelta y deja el avión mirando a ella (H149, `saleDeSuVuelta`). `null` si no, o si no vale.
        */
       const porLasDeSalir = (puntos: readonly Punto[]): Punto[] | null => {
         const puesto = puntos[0]!;
@@ -1429,11 +1430,14 @@ export function sueloDelTrafico(
         const salePor = delAipEn(aero, puesto[0], -puesto[1])?.salePor;
         if (!salePor || !callesDePlataforma.length) return null;
         const suyo = porEllas(salePor);
-        const deFrente = saleDeFrente(aero, puesto, pista.heading);
+        const deFrente = saleDeFrente(aero, puesto, pista.heading) ?? saleDeSuVuelta(aero, puesto);
         const r =
           (deFrente && porSuPuerta(suyo, puesto, destino, 400, undefined, deFrente, DELANTE_DE_QUIEN_RUEDA)) ??
           porSuPuerta(suyo, puesto, destino, 400, undefined, { saleEn: (t) => t.ref === salePor[0] });
-        return r && porElAsfalto(r.puntos) && valeParaSalir(true)(r.puntos) ? [...r.puntos] : null;
+        // Y del que da la vuelta, con el morro como lo deja la raya (H149).
+        const comoSuRaya = rumboDeSuVuelta(aero, puesto);
+        const puntosDeSalir = r && comoSuRaya !== null ? arrancandoComoSuRaya(r.puntos, comoSuRaya) : r?.puntos;
+        return puntosDeSalir && porElAsfalto(puntosDeSalir) && valeParaSalir(true)(puntosDeSalir) ? [...puntosDeSalir] : null;
       };
       const haciaSuAproar = (puntos: readonly Punto[], pasarela: PasarelaDelTrafico): Punto[] | null => {
         const puesto = puntos[0]!;
@@ -1685,6 +1689,35 @@ function cortarEnLaRaya(
     if (porLaPista > RODANDO_HASTA_LA_BOCA) return null;
   }
   return null;
+}
+
+/** Lo que tuerce, rad, y lo que anda, m, cada paso de `arrancandoComoSuRaya`: un radio de siete metros. */
+const GIRO_AL_ARRANCAR = (12 * Math.PI) / 180;
+const PASO_AL_ARRANCAR = 1.5;
+
+/**
+ * **De la parada, con el morro como lo deja la raya, y torciendo hacia el primer tramo** (H149): el tráfico mira hacia
+ * donde rueda (`porElCamino` en `trafico.ts`), así que la avioneta que espera en el AG1 de Los Rodeos miraba al 163 de su
+ * recta a la boca de la Y, y no al 115 de la raya pintada, que es como aparca. Ahora sale de la parada al 115 y tuerce
+ * doce grados cada metro y medio hasta encarar el punto siguiente, que la avioneta y el bimotor dan de sobra. En los ejes
+ * de la ficha; `rumbo`, del norte a la derecha.
+ */
+function arrancandoComoSuRaya(puntos: readonly Punto[], rumbo: number): Punto[] {
+  const siguiente = puntos[1];
+  if (!siguiente) return [...puntos];
+  const salida: Punto[] = [puntos[0]!];
+  let [x, y] = puntos[0]!;
+  let h = rumbo;
+  for (let k = 0; k < 15 && Math.hypot(siguiente[0] - x, siguiente[1] - y) > 3 * PASO_AL_ARRANCAR; k++) {
+    x += Math.sin(h) * PASO_AL_ARRANCAR;
+    y += Math.cos(h) * PASO_AL_ARRANCAR;
+    salida.push([x, y]);
+    const hacia = Math.atan2(siguiente[0] - x, siguiente[1] - y);
+    const falta = Math.atan2(Math.sin(hacia - h), Math.cos(hacia - h));
+    if (Math.abs(falta) <= GIRO_AL_ARRANCAR) break;
+    h += Math.sign(falta) * GIRO_AL_ARRANCAR;
+  }
+  return [...salida, ...puntos.slice(1)];
 }
 
 /** Si una calle sale de ese nudo hacia donde va la carrera, o casi. */

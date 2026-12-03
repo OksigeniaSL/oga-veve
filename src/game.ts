@@ -20161,11 +20161,15 @@ export class Game {
    * Mirando al primer tramo de la ruta. No es un detalle: un avión que aparece
    * de espaldas a por donde tiene que irse obliga a maniobrar antes de
    * entender nada, y lo primero que se hace en un juego es lo que más marca.
+   * Salvo en un puesto cuya raya da la vuelta, que lo deja ya mirando a la
+   * salida: como lo deja ella (H149, `rumboEnSuVuelta`).
    */
   private rumboDeSalida(
     desde: Vector3,
     campo: CampoEnElMundo = this.laCasa,
   ): number {
+    const deSuVuelta = this.plan?.rumboEnSuVuelta();
+    if (deSuVuelta != null) return deSuVuelta;
     const hacia = this.plan?.primerPaso();
     if (!hacia) return MathUtils.degToRad(campo.pista.heading);
     return Math.atan2(hacia[0] - desde.x, -(hacia[1] - desde.z));

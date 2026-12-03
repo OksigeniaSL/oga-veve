@@ -75,7 +75,7 @@ import {
   rumboDeLaPintada,
   SIGUE_LA_RAYA,
 } from "./remolque";
-import { admite, aproarDe, cumpleElAproar, deAviacionGeneral, delAipEn, dePorSusMedios, EN_ESE_PUESTO, ENTRANDO_EN_SU_PUESTO, ESPERA_AL_DE_AL_LADO, incompatiblesCon, llegaPorDe, puestoEn, saleDeFrente, valeParaElEmpuje, type DelAip } from "./puestos-del-aip";
+import { admite, aproarDe, cumpleElAproar, deAviacionGeneral, delAipEn, dePorSusMedios, EN_ESE_PUESTO, ENTRANDO_EN_SU_PUESTO, ESPERA_AL_DE_AL_LADO, incompatiblesCon, llegaPorDe, puestoEn, rumboDeSuVuelta, saleDeFrente, saleDeSuVuelta, valeParaElEmpuje, type DelAip } from "./puestos-del-aip";
 import { conLaRuedaEn, morroDe } from "./rueda-de-morro";
 import { empujaSobrePavimento, fueraDelPavimento, ruedasEn } from "./ruedas-en-el-empuje";
 import { YA_EN_SU_SITIO } from "../flight/senalero";
@@ -1168,6 +1168,9 @@ const MIRA_POR_LAS_SUYAS = 12;
  * (H95): en Tenerife Sur, de la parada de la segunda línea a su eje hay cincuenta y seis.
  */
 const HASTA_SU_CALLE = 60;
+
+/** Lo que puede apartarse de la raya de un puesto que da la vuelta un punto de la ruta que va por ella, m (H149). */
+const SOBRE_SU_VUELTA = 0.5;
 
 /**
  * A cuánto por delante de quien rueda por sus medios tiene que quedar una puerta de la plataforma para
@@ -2992,11 +2995,12 @@ export class PlanDeVuelo {
    *
    * Y de la segunda línea de Tenerife Sur, **por delante**: se entra en él de la paralela, con el morro a
    * la calle de plataforma, y se sale recto a ella y hacia el umbral en uso («nosing to the threshold in
-   * use», casilla 20.3.2.1 B; H95). Si por ahí no hay ruta, como siempre.
+   * use», casilla 20.3.2.1 B; H95). Si por ahí no hay ruta, como siempre. Y del que tiene la raya dando la vuelta
+   * alrededor de la parada, hacia delante, hacia donde empieza la raya (H149, `saleDeSuVuelta`).
    */
   private porSusMedios(puesto: Punto, esperas: readonly Punto[], ocupados: Ocupados | undefined, desdeFuera: boolean): (Ruta | null)[] {
     const grafo = this.grafoDeSalida(puesto);
-    const deFrente = saleDeFrente(this.aero, puesto, this.pista.heading);
+    const deFrente = saleDeFrente(this.aero, puesto, this.pista.heading) ?? saleDeSuVuelta(this.aero, puesto);
     const rutas = deFrente
       ? this.porSuPuerta(grafo, puesto, esperas, ocupados, deFrente, DELANTE_DE_QUIEN_RUEDA)
       : esperas.map(() => null);
@@ -4360,6 +4364,16 @@ export class PlanDeVuelo {
   }
 
   /**
+   * **Hacia dónde mira el avión al arrancar en un puesto cuya raya da la vuelta** (H149, `daLaVuelta`): como lo deja
+   * la raya pintada, con el morro a la salida, en radianes del norte a la derecha. En el AG1 de Los Rodeos, al 115, y no
+   * al 171 de `primerPaso`, que es hacia donde ya ha torcido. `null` en los demás, que miran a su primer paso.
+   */
+  rumboEnSuVuelta(): number | null {
+    const aqui = this.arranque();
+    return aqui ? rumboDeSuVuelta(this.aero, [aqui[0], -aqui[1]]) : null;
+  }
+
+  /**
    * El primer punto de la ruta que no es el propio puesto.
    *
    * Sirve para orientar el avión al aparecer: mirando a por donde tiene que
@@ -5318,14 +5332,18 @@ export class PlanDeVuelo {
    * **La ruta al punto de espera desde donde está el avión**: por las calles que publica la casilla 20
    * para salir de su puesto (H85) y por la primera puerta de la plataforma que le queda por delante, si
    * el AIP manda esa (H95). Y si sale por delante de un puesto de la segunda línea de Tenerife Sur y no
-   * ha llegado a su calle, sigue recto a ella: la paralela, por la que entró, le queda a la espalda.
+   * ha llegado a su calle, sigue recto a ella: la paralela, por la que entró, le queda a la espalda. Lo mismo
+   * del que tiene la raya dando la vuelta (H149): a la calle por delante, y no por la vuelta del revés.
    */
   private aLaEsperaDesdeAqui(meta: Punto, siguiendo = false): Ruta | null {
     const arranque = this.arranque();
     const salio: Punto | null = arranque ? [arranque[0], -arranque[1]] : null;
     const grafo = salio ? this.grafoDeSalida(salio) : this.grafo;
-    const deFrente = salio && saleDeFrente(this.aero, salio, this.pista.heading);
-    const enElPuesto = deFrente && Math.hypot(this.ultimaPos[0] - salio[0], this.ultimaPos[1] - salio[1]) < HASTA_SU_CALLE;
+    const deSuVuelta = salio && saleDeSuVuelta(this.aero, salio);
+    const deFrente = (salio && saleDeFrente(this.aero, salio, this.pista.heading)) || deSuVuelta;
+    // Y del que da la vuelta (H149), hasta donde empieza su raya: pasado eso, la calle más cercana ya es la buena.
+    const hasta = deSuVuelta ? Math.hypot(deSuVuelta.deEspaldas[0], deSuVuelta.deEspaldas[1]) : HASTA_SU_CALLE;
+    const enElPuesto = deFrente && Math.hypot(this.ultimaPos[0] - salio[0], this.ultimaPos[1] - salio[1]) < hasta;
     return (
       (enElPuesto ? this.siguePorSuPuerta(grafo, meta, deFrente, siguiendo) : null) ??
       this.siguePorSuPuerta(grafo, meta, { desdeFuera: true }, siguiendo)
@@ -8282,13 +8300,41 @@ export class PlanDeVuelo {
    * seco, donde acaba el empuje (`Ruta.vuelveEn`), lo de antes y lo de después cada uno por su
    * lado: alisada entera, la vuelta se dibujaría en redondo, y ahí el avión no gira.
    */
+  /**
+   * **Desde dónde va la ruta por la raya de un puesto que da la vuelta** (H149, `daLaVuelta`), si acaba en él: el
+   * índice del primer punto de lo que queda sobre ella hasta el final. Lo de ahí se pinta y se rueda tal cual
+   * (`exactaDesde` en `alisarRuta`): la vuelta del AG1 de Los Rodeos tiene 7,9 m de radio y dos esquinas, y el
+   * quitatemblores, que deja pasar dos metros y medio, se comía la esquina de la parada, y el redondeo de dieciocho
+   * cerraba la vuelta. Se aparcaba con el morro a 132 en vez de a 114, que es como lo deja la raya pintada.
+   */
+  private porSuVuelta(crudos: readonly Punto[]): number | undefined {
+    const fin = crudos.at(-1);
+    const suyo = fin && puestoEn(this.aero, fin[0], fin[1]);
+    const raya = suyo && suyo.aip?.daLaVuelta ? suyo.entrada : undefined;
+    if (!raya || raya.length < 2) return undefined;
+    // En los ejes del mundo, como `crudos`: la z, del revés.
+    const sobreLaRaya = (p: Punto): boolean => {
+      for (let i = 1; i < raya.length; i++) {
+        const [a, b] = [raya[i - 1]!, raya[i]!];
+        const [dx, dy] = [b[0] - a[0], -(b[1] - a[1])];
+        const l2 = dx * dx + dy * dy;
+        const t = l2 > 0 ? Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] + a[1]) * dy) / l2)) : 0;
+        if (Math.hypot(a[0] + dx * t - p[0], -a[1] + dy * t - p[1]) <= SOBRE_SU_VUELTA) return true;
+      }
+      return false;
+    };
+    let i = crudos.length - 1;
+    while (i > 0 && sobreLaRaya(crudos[i - 1]!)) i--;
+    return i < crudos.length - 2 ? i : undefined;
+  }
+
   private comoSePinta(ruta: Ruta | null): ReturnType<typeof alisarRuta> {
     const crudos = ruta ? ruta.puntos.map((p) => [p[0], -p[1]] as Punto) : [];
     // Nunca más cerrada que la curva de calle: la raya de un avión chico
     // también tiene que leerse como una vuelta y no como un punto.
     const radio = Math.max(RADIO_CURVA / 2, radioDeGiro(this.avion));
     const k = ruta?.vuelveEn;
-    if (k === undefined) return alisarRuta(crudos, ruta?.exactaDesde, radio, ruta?.exactaHasta);
+    if (k === undefined) return alisarRuta(crudos, ruta?.exactaDesde ?? this.porSuVuelta(crudos), radio, ruta?.exactaHasta);
     const ida = alisarRuta(crudos.slice(0, k + 1), undefined, radio);
     const sigue = alisarRuta(
       crudos.slice(k),
