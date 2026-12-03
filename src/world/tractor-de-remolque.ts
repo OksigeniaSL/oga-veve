@@ -48,7 +48,7 @@ import {
   LEVANTA_LA_RUEDA,
   type GestoDeTierra,
   type MedidasDelTractor,
-  type Remolque,
+  type PosturaDelRemolque,
 } from "./remolque";
 import type { BarraAlTren } from "./rueda-de-morro";
 
@@ -334,7 +334,7 @@ export class DibujoDelRemolque {
    * cable mientras va enchufado y el pasador en la mano desde que lo quita.
    * `cota` es la del asfalto, y `dt` lo que ha pasado, para los vaivenes.
    */
-  poner(r: Remolque, cota: (x: number, z: number) => number, dt: number): void {
+  poner(r: PosturaDelRemolque, cota: (x: number, z: number) => number, dt: number): void {
     this.reloj += dt;
     const t = r.tractor;
     this.tractor.position.set(t.x, cota(t.x, t.z), t.z);

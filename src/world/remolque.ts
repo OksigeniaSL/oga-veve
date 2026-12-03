@@ -1444,6 +1444,58 @@ export type FaseDelRemolque =
 /** Lo que hace la persona de tierra con los brazos. */
 export type GestoDeTierra = "anda" | "quieto" | "pasador" | "saludo";
 
+/**
+ * **Lo que se dibuja de un remolque**: dónde están el tractor y la persona, qué hace ella
+ * y la rueda de morro. Lo da un `Remolque` entero, o `empujandoHaciaAtras` para el del
+ * tráfico que se aparta de tu calle. Ver `DibujoDelRemolque`.
+ */
+export interface PosturaDelRemolque {
+  readonly fase: FaseDelRemolque;
+  readonly tractor: Pose;
+  readonly persona: Pose;
+  readonly personaALaVista: boolean;
+  readonly gesto: GestoDeTierra;
+  readonly conCable: boolean;
+  readonly ruedaEnVilo: number;
+  readonly ruedaDeMorro: PuntoXZ;
+}
+
+/**
+ * **El tractor empujando hacia atrás a un avión que ya está en la calle**, enganchado a
+ * su rueda de morro y con la persona al lado, como en el empuje de un puesto: el mismo
+ * sitio del tractor (`tractorEnganchado`) y de la persona (`personaAlLado`). `avion` es
+ * su postura, con el rumbo hacia donde mira el morro; `andando`, si se mueve. Es el del
+ * tráfico que no cabe girando en la calle y se aparta de la tuya (H144): ver `recula` en
+ * `trafico.ts`.
+ */
+export function empujandoHaciaAtras(
+  avion: Pose,
+  mide: Pick<MedidasDelAvion, "batalla" | "rueda">,
+  andando: boolean,
+): PosturaDelRemolque {
+  const n = vector(avion.rumbo);
+  const delante = mide.rueda ?? mide.batalla;
+  const rueda = { x: avion.x + n.x * delante, z: avion.z + n.z * delante };
+  const tractor = tractorPara(mide.batalla);
+  const hastaElTractor = (tractor.largo * (1 - CUNA_DEL_TRACTOR)) / 2;
+  const izquierda = vector(avion.rumbo - Math.PI / 2);
+  const aparte = tractor.ancho / 2 + 2.5;
+  return {
+    fase: "empujando",
+    tractor: { x: rueda.x + n.x * hastaElTractor, z: rueda.z + n.z * hastaElTractor, rumbo: avion.rumbo },
+    persona: {
+      x: rueda.x + izquierda.x * aparte,
+      z: rueda.z + izquierda.z * aparte,
+      rumbo: normalizar(andando ? avion.rumbo + Math.PI : avion.rumbo + Math.PI / 2),
+    },
+    personaALaVista: true,
+    gesto: andando ? "anda" : "quieto",
+    conCable: true,
+    ruedaEnVilo: LEVANTA_LA_RUEDA,
+    ruedaDeMorro: rueda,
+  };
+}
+
 /** Las medidas que hacen falta del avión, m. */
 export interface MedidasDelAvion {
   readonly batalla: number;
