@@ -40,7 +40,7 @@ import { cabeEn, campoDe } from "../flight/cabe";
 import { SCENARIOS, conViento, type Scenario } from "./scenarios";
 import { TIEMPO_DE_CASA } from "./meteo";
 import { sueloDelTrafico } from "./suelo-del-trafico";
-import { crearTrafico, tiposDelCampo, TIPOS, type EnTierra } from "./trafico";
+import { crearTrafico, tiposDelCampo, TIPOS, TU, type EnTierra } from "./trafico";
 import { enEjesDePista } from "./rumbo";
 import { porDelanteDe, tramoDeFrente } from "./tramo-de-frente";
 import { USAN_LA_CALLE } from "../flight/turno-de-pista";
@@ -129,13 +129,19 @@ interface Medida {
   barraSinCorte: string;
   /** Si el tráfico esperó fuera de tu raya y lo dijo el dibujo a la torre. */
   teCedio: boolean;
+  /** Por quién le tuvo la torre en su puesto antes de su «rodando», si le tuvo. */
+  retenido: string;
+  /** Cuándo dijo su «rodando», s desde tu toma, o `null` si no llegó a decirlo. */
+  rueda: number | null;
 }
 
 /**
  * Un aterrizaje y la vuelta al puesto por la raya, con uno que sale a rodar
  * `anuncio` segundos después de tocar, o de dejar la pista si `desde` lo dice.
  * `conLaRegla` es si tu raya se le da al tráfico, como hace el juego: sin
- * ella es lo de antes.
+ * ella es lo de antes. Con `conLaTorre` el «rodando» se le pide a la torre,
+ * como hace la frecuencia, y la torre te ve en la final: mientras no le deje
+ * rodar, espera en su puesto. Ver `retenidos` en `flight/turno-de-pista.ts`.
  */
 function vueltaConUnoQueSale(
   esc: Scenario,
@@ -144,6 +150,7 @@ function vueltaConUnoQueSale(
   anuncio: number,
   conLaRegla = true,
   desde: "la toma" | "la salida" = "la toma",
+  conLaTorre = false,
 ): Medida {
   const aero = esc.aerodrome as Aerodrome;
   const pista = esc.runway;
@@ -155,6 +162,8 @@ function vueltaConUnoQueSale(
   const unaSola = suelo?.unaSolaCalle() ?? false;
   const separacion = separacionEnTierra(avion.wingSpan);
   let x = 0;
+  /** El reloj del bucle, s desde tu toma: con la torre, lo que te falta para el umbral volando. */
+  let reloj = -30;
   let z = 0;
   let rumbo = 0;
   let v = 0;
@@ -177,7 +186,8 @@ function vueltaConUnoQueSale(
   const trafico = crearTrafico(pista, cota, "ala-alta", "izquierda", 1, undefined, {
     tipos: tiposDelCampo(aero.id, pista.length, sinTorre(aero)),
     quienJuega: () => ({
-      alUmbral: null,
+      // Con la torre, en la final como en el juego: tocas a los cero segundos.
+      alUmbral: conLaTorre && alto > 1 ? Math.max(1, -reloj) : null,
       enLaPista: alto < 1 && ["aterrizado", "abandonando"].includes(fase),
       velocidad: v,
       enTierra: alto < 1 ? enTierra() : null,
@@ -265,6 +275,8 @@ function vueltaConUnoQueSale(
     barra: false,
     barraSinCorte: "",
     teCedio: false,
+    retenido: "",
+    rueda: null,
   };
   const detalle =
     ENTORNO.OGA_CASO ===
@@ -279,6 +291,7 @@ function vueltaConUnoQueSale(
   /** Cuándo dejó la pista, s: la primera vez que la fase es «a plataforma». */
   let fuera: number | null = null;
   for (let t = -30; t < 700; t += PASO) {
+    reloj = t;
     if (fuera === null && fase === "a-plataforma") fuera = t;
     const cero = desde === "la toma" ? 0 : fuera;
     /*
@@ -286,14 +299,19 @@ function vueltaConUnoQueSale(
      * un campo de una sola calle, no mientras la usas tú para volver. Ver
      * `Momento.calleOcupada` en `flight/radio.ts`.
      */
+    const leRetiene =
+      conLaTorre && !anunciado ? trafico.quienDejaLaPistaPorSuRaya(matricula) : null;
+    if (leRetiene && cero !== null && t >= cero + anuncio) medida.retenido ||= leRetiene;
     if (
       !anunciado &&
       cero !== null &&
       t >= cero + anuncio &&
       !trafico.todaviaNo(matricula, "otro.rodando") &&
-      !(unaSola && USAN_LA_CALLE[fase] === "volviendo")
+      !(unaSola && USAN_LA_CALLE[fase] === "volviendo") &&
+      !leRetiene
     ) {
       anunciado = true;
+      medida.rueda = t;
       trafico.anuncia(matricula, "otro.rodando");
     }
     // Con la pista libre la torre le da la salida en su doble raya.
@@ -563,14 +581,33 @@ describe("de vuelta al puesto en Guaraní, con el JAZ 90 y uno que sale", () => 
   });
 
   /*
-   * **La avioneta y el bimotor, en la misma**, todavía no (H146): pasan por tu
-   * calle hasta su doble raya, que está en tu salida, y ahí se quedan, a
-   * cuarenta metros de ti y mirándote; tú, detrás de él sin dejar la pista, y
-   * él sin pista para despegar. No reculan, que su camino hacia atrás es tu
-   * raya entera (`reculaHasta`), y la red de los atascos los retira a los
-   * ochenta y ocho segundos. Ver «Lo que queda» de la H146 en el ADR 0025.
+   * **La avioneta y el bimotor, en la misma** (H146, H147): su doble raya está
+   * en la salida que tomas. Con el «rodando» dicho al tocar sin preguntar, como
+   * en la de arriba, pasan por tu calle hasta ella y ahí se quedan, a cuarenta
+   * metros de ti y mirándote, hasta que a los 88 s los retira la red de los
+   * atascos. Así no sale en el juego, que se lo pregunta a la torre. Lo que sí
+   * sale es lo mismo preguntándoselo: el que quiere rodar mientras vuelas la
+   * final, la torre lo tiene en su puesto por la salida prevista, y en el
+   * primer paso en el suelo lo soltaba, porque miraba tu raya de ese paso, la
+   * que el plan trazó en el aire y rehace al dejar la pista. Ver
+   * `quienDejaLaPistaPorSuRaya` en `trafico.ts`.
    */
-  it.todo("y la avioneta y el bimotor que pasan por tu calle hasta su doble raya, en tu salida, no se quedan en ella");
+  it("y la avioneta y el bimotor, que la torre tiene en su puesto por tu salida, no se sueltan al tocar", () => {
+    for (const matricula of ["EC-ABX", "EC-ACX"]) {
+      const m = vueltaConUnoQueSale(por05, jaz90, matricula, -20, true, "la toma", true);
+      const dice = `${matricula}: ${JSON.stringify({ ...m, repartos: [...m.repartos] })}`;
+      // Si la torre no le tiene, no es el caso.
+      expect(m.retenido, dice).toBe(TU);
+      expect(m.retirados, dice).toEqual([]);
+      expect(m.deFrente, dice).toBe(0);
+      expect(m.contacto, dice).toBe("");
+      expect(m.coche, dice).toBe("");
+      expect(m.llego, dice).toBe(true);
+      expect(m.masCerca, dice).toBeGreaterThanOrEqual(m.separacion);
+      // Y no se le tiene para siempre: rueda en cuanto has pasado la boca de esa salida.
+      expect(m.rueda, dice).not.toBeNull();
+    }
+  });
 });
 
 /*

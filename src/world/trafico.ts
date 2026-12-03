@@ -3736,7 +3736,12 @@ export function crearTrafico(
     const tu = opciones.quienJuega?.()?.saleDeLaPista;
     if (!tu) return [];
     if (tu.porDonde.length > 1) return tu.porDonde;
-    const metros = Math.round(tu.frenaEn / 50) * 50;
+    return salidaPrevista(tu.frenaEn);
+  };
+
+  /** La salida que cogería cualquiera que frena en `frenaEn` metros. Ver `tuSalida`. */
+  const salidaPrevista = (frenaEn: number): readonly EnElPlano[] => {
+    const metros = Math.round(frenaEn / 50) * 50;
     let prevista = tuSalidaPrevista.get(metros);
     if (!prevista) {
       const camino = opciones.tierra?.()?.suelo.llegada(metros)?.camino ?? [];
@@ -3873,6 +3878,25 @@ export function crearTrafico(
         tu.sinRadio === true ||
         (llega !== null && llega < tiempoParaIrse(tipo, c, pistaLibreEn(matricula, llega)));
       if (aTiempo && enElCamino(raya, tuSalida())) return TU;
+      /*
+       * **Y recién tocado, todavía en la pista, también por la prevista,
+       * hasta que pasas su boca** (H147). Tu raya del primer paso en el suelo
+       * es la que el plan trazó al saltar «aterrizado», en el aire y deprisa, y
+       * la rehace al dejar la pista (`trazadaAlTocar` en `plan-de-vuelo.ts`).
+       * Mirando solo esa, lo que se retenía por ti en la final por la prevista
+       * se soltaba en el primer paso en el suelo. En Guaraní por la 05 con el
+       * JAZ 90 la provisional va hasta el final de la pista y pasa a 62 m de la
+       * doble raya de la avioneta, y la que tomas, a dos: rodaba hasta ella, se
+       * quedaba allí de frente a ti y a los 88 s la retiraba la red de los
+       * atascos. La torre no ve tu raya: te ve rodar por la pista, y mientras
+       * no hayas pasado una salida puedes cogerla.
+       */
+      if (aTiempo && tu.enTierra && tu.enLaPista) {
+        const prevista = salidaPrevista(tu.saleDeLaPista.frenaEn);
+        const boca = prevista[0];
+        const eje = (p: EnElPlano) => enEjesDePista(p.x, p.z, runway.x, runway.z, runway.heading).along;
+        if (boca && eje(tu.enTierra) < eje(boca) + PASA_A_TU_LADO && enElCamino(raya, prevista)) return TU;
+      }
     }
     /*
      * **Y cualquiera de los del tráfico que aterriza**, igual, y hasta que

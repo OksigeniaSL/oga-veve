@@ -4024,7 +4024,9 @@ trazarse tu raya, pero su doble raya está en tu salida. Llegan, se paran a 39,6
 él sin pista para despegar. No recula, que hacia atrás su camino es tu raya entera (`reculaHasta`), y la red de los atascos lo retira a
 los 88 s. Pasa igual antes y después de esta enmienda, y va en la prueba como pendiente (`it.todo`). Lo de verdad es que la torre no le
 deje rodar hacia una doble raya de tu salida mientras aterrizas, que es lo que hace `quienDejaLaPistaPorSuRaya`; por qué aquí le deja,
-y si en el juego pasa, está sin mirar.
+y si en el juego pasa, está sin mirar. **Hecho en la H147**: era la torre, que en el primer paso en el suelo miraba tu raya
+provisional y soltaba al que tenía en su puesto por la salida prevista; preguntándole como la frecuencia, pasa igual. Ver la
+enmienda H147 del ADR 0029.
 
 ## Lo que queda
 
