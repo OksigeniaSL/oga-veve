@@ -1734,13 +1734,25 @@ const RECULA_A = 1.5;
  *   apartado 1.5.2 y tabla 1). Son 20,69 m de ruedas, y el Anexo 14 de la
  *   OACI (9.ª edición, 3.3.6) pide 1,5 m de cada rueda al borde para un tren
  *   de menos de 4,5 m de ancho, que es el suyo (4,1 m): 23,7 m.
- * - **El bimotor y el reactor**, sin la cifra de su manual: empujados.
+ * - **El bimotor**, la clase del Baron 58: «radius for wing tip, 31 feet 6
+ *   inches», con freno parcial y potencia diferencial (Beechcraft, *Pilot's
+ *   Operating Handbook* del Baron 58, sección I, «Ground turning clearance»,
+ *   pág. 1-8 en el de la serie TH-773 y siguientes). Son 9,60 m, y con el
+ *   mismo criterio que la avioneta, 19,2 m. Las ruedas van muy por dentro: la
+ *   de fuera del tren principal, a 5,33 m del centro del giro.
+ * - **El reactor**, la clase del A320: «minimum pavement width for 180°
+ *   turn», 22,3 m, con la rueda de morro a 75° y pivotando sobre un tren con
+ *   freno y empuje asimétrico (Airbus, *A320 Aircraft Characteristics –
+ *   Airport and Maintenance Planning*, rev. 46, figura 4-3-0-991-003). Es lo
+ *   que barren las ruedas, como los 20,69 m del ATR, y su tren mide 8,95 m por
+ *   fuera con 12,64 m de batalla (figura 2-2-0-991-004): el Anexo 14 le pide
+ *   3 m de cada rueda al borde. 28,3 m, más que ninguna calle de los datos.
  */
 const MEDIA_VUELTA_EN_LA_CALLE: Readonly<Record<TipoDeTrafico["id"], number | null>> = {
   avioneta: 16.7,
-  bimotor: null,
+  bimotor: 19.2,
   turbohelice: 23.7,
-  reactor: null,
+  reactor: 28.3,
 };
 
 /**
