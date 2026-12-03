@@ -332,6 +332,8 @@ export interface Caminos {
      * `suelo-del-trafico.ts` y `empujar`.
      */
     readonly empuje?: { readonly trayectoria: Empuje; readonly hasta: number } | null;
+    /** Si sale hacia delante mirando como aparcó (H152). Ver `SalidaDelPuesto.comoAparca`. */
+    readonly comoAparca?: boolean;
   } | null;
 }
 
@@ -1385,6 +1387,7 @@ export function trazar(
         remonta: sale.remonta,
         remonte: sale.remonta > 0 ? (sale.remonte ?? null) : null,
         empuje: sale.empuje ?? null,
+        ...(sale.comoAparca ? { comoAparca: true } : {}),
       };
     }
   }
@@ -4328,7 +4331,9 @@ export function crearTrafico(
       const inicio = t.empuje?.trayectoria.poses[0];
       if (inicio) return ruedaDeMorroEn(p, inicio.rumbo, morro);
       const hacia = c.salida.find((q) => Math.hypot(q.x - p.x, q.z - p.z) > 1);
-      return hacia ? ruedaDeMorroEn(p, Math.atan2(hacia.x - p.x, -(hacia.z - p.z)) + Math.PI, morro) : { x: p.x, z: p.z };
+      // Y el que sale hacia delante sin dar la vuelta, con el puesto delante (H152).
+      const vuelta = t.comoAparca ? 0 : Math.PI;
+      return hacia ? ruedaDeMorroEn(p, Math.atan2(hacia.x - p.x, -(hacia.z - p.z)) + vuelta, morro) : { x: p.x, z: p.z };
     }
     if (!(t.boca > 0)) return null;
     const p = c.llegada[c.llegada.length - 1];

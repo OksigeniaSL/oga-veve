@@ -10,6 +10,7 @@ import { conSuAerodromo, SCENARIOS } from "./scenarios";
 import { sueloDelTrafico, type EnElPlano } from "./suelo-del-trafico";
 import { crearTrafico, TIPOS, type TipoDeTrafico } from "./trafico";
 import { RETENIDO } from "../flight/radio";
+import { MORRO_DEL_TRAFICO } from "./rueda-de-morro";
 
 const QUIEN = "EC-BCO";
 const PASO = 0.5;
@@ -58,6 +59,32 @@ describe("el tráfico que el banco sienta en un puesto (H152)", async () => {
         for (let t = 0; t < 60; t += PASO) trafico.paso(PASO);
         const q2 = donde()!;
         expect(Math.hypot(q2.x - q0.x, q2.z - q0.z), `${caso}: sale`).toBeGreaterThan(30);
+      }
+  });
+
+  /*
+   * **Y lo que se vio con ella en el navegador**: el que espera para salir del AG1, el AG2 y el AG3 tenía la rueda de
+   * morro a seis metros y medio de la parada, por delante, y miraba al 139, al 137 y al 255. Sale hacia delante sin dar
+   * la vuelta, y se le quitaba lo de la rueda por delante como al que la da. Ver `detrasDeLaRueda`.
+   */
+  it("el que espera para salir del AG1, el AG2 y el AG3 tiene la rueda de morro en la parada y mira como aparca", () => {
+    const APARCA = { AG1: 115, AG2: 134, AG3: 224 } as const;
+    for (const ref of ["AG1", "AG2", "AG3"] as const)
+      for (const tipo of ["avioneta", "bimotor"] as const) {
+        const caso = `${ref} ${tipo}`;
+        const trafico = rodeos.montar(GENERAL);
+        trafico.paraElBanco(QUIEN, tipo, rodeos.puesto(ref));
+        trafico.anuncia(QUIEN, RETENIDO);
+        trafico.paso(0.1);
+        const q = trafico.quienes().find((x) => x.matricula === QUIEN)!;
+        const r = (q.rumbo * Math.PI) / 180;
+        const rueda = MORRO_DEL_TRAFICO[tipo].rueda;
+        const morro = { x: q.x + Math.sin(r) * rueda, z: q.z - Math.cos(r) * rueda };
+        const p = rodeos.puesto(ref);
+        expect(Math.abs(((q.rumbo - APARCA[ref] + 540) % 360) - 180), `${caso}: al ${q.rumbo.toFixed(0)}`).toBeLessThan(3);
+        expect(Math.hypot(morro.x - p.x, morro.z - p.z), `${caso}: la rueda de morro`).toBeLessThan(0.5);
+        const suyo = trafico.porDentro().find((x) => x.matricula === QUIEN)!.puesto!;
+        expect(Math.hypot(suyo.x - p.x, suyo.z - p.z), `${caso}: su puesto`).toBeLessThan(0.5);
       }
   });
 

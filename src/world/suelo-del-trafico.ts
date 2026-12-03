@@ -344,6 +344,35 @@ export interface SalidaDelPuesto {
    * ahí rueda hacia delante. Ver `empujado`.
    */
   readonly empuje?: { readonly trayectoria: Empuje; readonly hasta: number };
+  /**
+   * **Si sale hacia delante mirando como aparcó** (H152): el AG1, el AG2 y el AG3 de Los Rodeos, cuya raya pintada da
+   * la vuelta o sigue por delante. La rueda de morro está en la parada y el centro detrás; en los demás puestos de
+   * frente el avión ha dado la vuelta y el puesto le queda detrás. Ver `detrasDeLaRueda`.
+   */
+  readonly comoAparca?: boolean;
+}
+
+/**
+ * **El que sale hacia delante sin dar la vuelta, con la rueda de morro en la parada** (H152): el camino empieza en el
+ * punto del puesto mirando como aparca, y el centro va `rueda` metros por detrás. `desdeLaRueda` le quitaba esos metros
+ * por delante, como al que ha dado la vuelta en el puesto, y el que esperaba en el AG3 de Los Rodeos tenía la rueda de
+ * morro a seis metros de la parada y miraba al 255 en vez de al 224.
+ */
+function detrasDeLaRueda(s: SalidaDelPuesto, morro: Pick<MorroDelAvion, "rueda"> | undefined): SalidaDelPuesto {
+  const p = s.camino[0];
+  const hacia = s.camino.find((q) => p && dist(p, q) > 0.3);
+  if (!morro || morro.rueda <= 0 || !p || !hacia) return { ...s, comoAparca: true };
+  const d = morro.rueda;
+  const l = dist(p, hacia);
+  const atras = { x: p.x - ((hacia.x - p.x) / l) * d, z: p.z - ((hacia.z - p.z) / l) * d };
+  return {
+    ...s,
+    camino: [atras, ...s.camino],
+    espera: s.espera + d,
+    eje: s.eje + d,
+    ...(s.remonte ? { remonte: { entra: s.remonte.entra + d, vira: s.remonte.vira + d } } : {}),
+    comoAparca: true,
+  };
 }
 
 /**
@@ -1365,8 +1394,12 @@ export function sueloDelTrafico(
        * por detrás con el morro al edificio —ver `empujado`—; de frente, por detrás y
        * mirando hacia donde sale. Ver `desdeLaRueda`.
        */
-      const conSuRueda = (h: SalidaDelPuesto): SalidaDelPuesto =>
-        desdeLaRueda(pasarela ? empujado(h, pasarela) : h, morro);
+      const conSuRueda = (h: SalidaDelPuesto): SalidaDelPuesto => {
+        // Y el que sale hacia delante sin dar la vuelta, con el centro detrás de la parada (H152).
+        const p0 = h.camino[0];
+        if (!pasarela && p0 && rumboDeSuVuelta(aero, [p0.x, -p0.z]) !== null) return detrasDeLaRueda(h, morro);
+        return desdeLaRueda(pasarela ? empujado(h, pasarela) : h, morro);
+      };
       /*
        * Por la boca más cerca de la cabecera de salida —la que deja más pista
        * por delante—: del puesto a la boca por las calles, y en el camino, la
