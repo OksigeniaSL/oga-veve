@@ -106,6 +106,12 @@ import {
  */
 const TODOS = [...AIRCRAFT, ...RESERVADOS];
 import { neutralControls } from "./model";
+import { airDensity } from "./atmosphere";
+import {
+  AMORTIGUAMIENTO_SUFICIENTE,
+  amortiguaElMorro,
+  autoridadDelTimon,
+} from "./piloto-automatico";
 import { actitudEnTierra, palancaParaRodar } from "./apoyo";
 import { resistenciaDelTren } from "./tren";
 import { ROZAMIENTO, type Superficie } from "../world/superficie";
@@ -679,7 +685,22 @@ function mejorAscenso(a: AircraftConfig): { subida: number; a: number } {
   for (let v = desde; v <= a.cruiseSpeed; v += 1.5) {
     const m = nuevo(a, v, 500);
     const paso = () => {
-      const e = Math.max(-0.5, Math.min(0.5, (m.state.airspeed - v) * 0.06));
+      /*
+       * **Y el morro, amortiguado como lo amortigua el automático** (H120):
+       * con lo que le falta hasta `AMORTIGUAMIENTO_SUFICIENTE`, pasado a timón
+       * con lo que mueve el timón aquí y ahora. Sin eso, con un morro que
+       * tarda, este lazo de velocidad se columpiaba: el JAZ 90 con las
+       * inercias de su clase, a 91 m/s, iba de −27° a +61° de camino en los
+       * veinte segundos que se miden, y la pendiente que salía era un tirón de
+       * ese vaivén (ADR 0019, enmienda H143). Del que se amortigua de sobra,
+       * nada.
+       */
+      const s = m.state;
+      const densidad = airDensity(s.position.y);
+      const falta = Math.max(0, AMORTIGUAMIENTO_SUFICIENTE - amortiguaElMorro(a, densidad, s.airspeed));
+      const mueve = autoridadDelTimon(a, densidad, s.airspeed);
+      const amortigua = mueve > 0 ? falta / mueve : 0;
+      const e = Math.max(-0.5, Math.min(0.5, (s.airspeed - v) * 0.06 - amortigua * s.pitchRate));
       m.step(DT, {
         ...volando(),
         engineOn: true,

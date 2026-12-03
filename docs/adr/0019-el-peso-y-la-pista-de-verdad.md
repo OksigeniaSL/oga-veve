@@ -2699,3 +2699,128 @@ no lo que haría el JAZ 90 de su clase, que no se voló.
   toma larga a propósito (arriba, con sus números).
 - La búsqueda de la Vy de `prestaciones.test.ts`, que mide un tirón con cualquier morro que tarde.
 - La frustrada del 747 con lo que el juego le da al automático: 2,26° del avisador con la racha.
+
+## Enmienda H143 (02-12-2026): el banco y las pruebas con un morro que tarda; el alabeo de la mano y las inercias de su clase en el JAZ 90, todavía no
+
+H142 dejó cinco pruebas sin pasar con las inercias de su clase en el JAZ 90 (358.000, 919.000 y 1.270.000 kg·m², con
+el combustible y la carga del Fokker 100). Una es del juego, el alabeo de la mano; las otras cuatro, del banco y de
+pruebas que no vuelan el juego. Aquí se arreglan las del banco y las pruebas en su sitio, sin tocar ningún tope. El
+alabeo no: lo que lo arreglaba estropeaba al 747. Y al medir con las de su clase salen veinte casos más, en ocho
+ficheros, que H142 no vio. Las inercias de su clase no se ponen.
+
+### Lo medido
+
+Con las de su clase puestas (33333bfd encima de 2e7ea622), con el vitest de mentira de H142:
+
+| Prueba | Caso | Lo que pide | Con las de su clase | Pieza |
+|---|---|---|---|---|
+| `mano-respuesta.test.ts`, piloto con tres décimas de retraso | Taguato Ruvicha, final | el ala asentada antes de 5 s | 5,97 s | la mano, el alabeo |
+| `colocado-y-compensado.test.ts`, soltado tras empujar | Tukã | el empujón baja más de −5,229 m/s | −5,225 | la prueba |
+| `la-frustrada.test.mjs`, TO/GA y quince grados | JAZ 90 | la palanca no salta más de 0,1 en una décima | 0,138 | el banco |
+| `recogida-del-banco.test.mjs`, toma larga a propósito | Los Rodeos | sin el aguante, 17 de 20 dentro de la zona | 12 | la prueba |
+| `prestaciones.test.ts`, el ascenso | JAZ 90 | pendiente a la Vy por debajo de 18° | 22,1° a 93,1 m/s | la prueba |
+| `recogida-del-banco.test.mjs`, tomas a más de 9 m del eje | los tres reactores | 8 como mucho | 10 | la prueba |
+
+La última no estaba en la lista de H142, que corrió solo los fallos del vitest entero de H141, parado a los veintiún
+minutos.
+
+### Lo puesto
+
+- **La frustrada del banco lleva su tope dentro** (`la-frustrada.mjs`, el banco y su prueba). El banco recortaba
+  después lo pedido (`limitarElAngulo`) y la mano seguía desde lo recortado: el JAZ 90 pedía 0,242, el tope lo dejaba
+  en 0,204 y la mano bajaba una décima desde ahí, a 0,104. Ahora el tope entra en la ley, que no pide más allá de él,
+  y la mano sigue desde lo que pidió en el paso anterior: con solo el tope dentro quedaba lo que el tope baja entre dos
+  pasos, y el salto se quedaba en 0,1009. Cuando el tope no recorta, lo que llega al avión es lo mismo que antes.
+- **El empujón de `colocado-y-compensado.test.ts`, hasta que se ve**: una décima de palanca hasta bajar a vez y media
+  la senda, como mucho seis segundos. Eran tres justos, lo que tardaba en verse con el morro ligero.
+- **La búsqueda de la Vy de `prestaciones.test.ts`, con el morro amortiguado como el automático**: lo que le falta
+  hasta `AMORTIGUAMIENTO_SUFICIENTE`, pasado a timón con `autoridadDelTimon`, como `refuerzoDelAmortiguador` (H120) y
+  la ayuda de subida (H142). A los que se amortiguan de sobra no les cambia nada: con las de la ficha el JAZ 90 se
+  amortigua 1,11 1/s o más en toda la búsqueda, y los otros siete dan la misma pendiente y la misma Vy a la centésima.
+- **Los pasos de `recogida-del-banco.test.mjs`, para el que no recoge a la de su manual, con el banco entero.** Cada
+  paso se mide sin H129, H131 ni H141 porque al 787 y al 747 eso les cambiaba la medida (H141). Al JAZ 90 de morro
+  ligero casi no le tocaba: con la mano tardaba 0,90 s, y lo de H131 y H141 es para el que tarda más de 1,2. Con las
+  de su clase tarda 2,75, y la recogida de entonces no lo vuela. La toma larga a propósito y la del eje lo vuelan ahora
+  con lo que vuela el banco; los grandes, como antes.
+
+### Con las de su clase
+
+| Prueba | Caso | Antes | Con H143 |
+|---|---|---|---|
+| la frustrada | JAZ 90 | 0,138 | 0,1 como mucho: pasa |
+| soltado tras empujar | Tukã | −5,225 | pasa |
+| el ascenso | JAZ 90 | 22,1° a 93,1 m/s | 13,7° a 144,1 m/s: pasa |
+| tomas a más de 9 m del eje | los tres reactores | 10 | pasa |
+| toma larga a propósito, con el aguante | Los Rodeos y Gran Canaria | 6 y 8 dentro, la peor a 6,6 y 7,0 m/s | ninguna dentro, la peor a 2,0 y 1,8: pasa |
+| toma larga a propósito, sin el aguante | Los Rodeos y Gran Canaria | 12 y 17 dentro | 15 y 18: no |
+| piloto con tres décimas de retraso | Taguato Ruvicha, final | 5,97 s | 5,97 s: no |
+
+En la toma larga, el JAZ 90 de su clase sin el aguante toca pasada la zona cinco veces de veinte en Los Rodeos (a 931,
+957, 963, 971 y 991 m, con la zona acabando en 922,5): flota más, como los grandes, porque el banco lo recoge como a
+ellos. Con sesenta finales, 50 dentro. Lo que pide la prueba, 17 de 20, es lo que se midió con el morro ligero (19 y
+18, H131), no una cifra de manual; mide que el paso se vea, y se ve (de 15 a ninguna), pero no se toca.
+
+### El alabeo, probado y no puesto
+
+La mano pide alerón `(r + k·(r − p))/a fondo`, y el ritmo `p` va al pedido `r` como `(1 + k)·(−Lp/Ixx)`; `k` es uno
+en todos. Se probó contarlo por lo que se amortigua solo el ala, `−Lp/Ixx`, como `amortiguaElMorro` en el cabeceo,
+contra 2,5 1/s, lo que tenía el JAZ 90 en la final con sus inercias de antes (1,25, doblado por la mano). Con la tecla
+apretada no, porque con ella el JAZ 90 de su clase llegaba al soltar rodando más deprisa y seguía 2,6° de los 2,5 que
+pide `mano-respuesta.test.ts`.
+
+| Lo probado | Tres décimas, Taguato Ruvicha | Tukã | Lo que sigue el ala al soltar, Tukã | Piloto tranquilo de `final-fina.test.ts`, 747 en Taguató |
+|---|---|---|---|---|
+| Como está | 5,97 s | 4,0 s | 2,5° | una vez como mucho |
+| Al sostener y al frenar | 2,8 s | 3,7 s | 2,3° | dos veces: no |
+| Solo al sostener | 2,8 s | 4,0 s | 2,5° | dos veces: no |
+| Solo al frenar | 5,9 s | 3,8 s | 2,3° | una vez como mucho |
+
+Lo que arregla al JAZ 90 es sostener más firme, y eso le llega también al 747, que se amortigua casi igual en la
+final (0,89 1/s contra 0,85; el 787, 0,82). El 787 y el 747 pasan con el `k` de siempre. Lo que separa al JAZ 90 de
+ellos no es el alabeo sino la guiñada: con solo la inercia de guiñada de su clase, 5,3 s (H142). Queda por hacer con
+lo que tarda en guiñar, y no se ha puesto nada.
+
+### Lo que sale además con las de su clase
+
+Con todo lo de arriba, los ochenta ficheros que vuelan con la mano o crean el modelo con ayudas (vitest de mentira),
+del JAZ 90:
+
+| Prueba | Casos | Lo que pide | Con las de su clase |
+|---|---|---|---|
+| `enganche-sin-salto.test.ts` (H57b) | 7 | carga de 0,68 a 1,3 g al enganchar; tirón por debajo de 0,15 | de 0,29 a 1,53 g; tirón 2,03 |
+| `enganche-con-velocidad.test.ts` (H57) | 3 | por debajo de 1,2; y 0 | 1,35 y 1,34; y 1,10 |
+| `camino-anticipado.test.ts` | 2 | «antes», más de 5,5 m/s; con rachas, menos que antes | 5,39; 3,11 m contra 3,01 |
+| `avisador-en-la-final.test.ts` | 2 | por debajo de 0,9 | 0,903 en Taguató y en Taguato Ruvicha |
+| `ascendente-en-la-final.test.ts` | 1 | por debajo de 5,08 m/s | 5,54 |
+| `el-eje-de-la-carrera.test.mjs` | 1 | por debajo de 2, desde 12 m | 2,81 |
+| `neumatico-reventado.test.ts` | 3 | tira más de 1,5; sin pie, se va más de 8 m | 1,16 y 1,12; 5,85 |
+| `inercias-del-dia.test.ts` | 1 | sus radios, de su clase | NaN: `LARGO` no tiene el JAZ 90 |
+
+La última es de 33333bfd, que metió al JAZ 90 en la lista sin su largo (29,90 m). Las demás son el enganche del
+automático, la senda, el avisador y el suelo con el morro y la guiñada que tardan, y no se han mirado.
+
+### Pruebas
+
+- Con el vitest de mentira y las de su clase: `colocado-y-compensado`, `prestaciones` y `la-frustrada` enteras;
+  `recogida-del-banco`, todo menos la toma larga sin el aguante.
+- Con las de la ficha: las cinco enteras, y la del eje y la toma larga con el banco entero para el JAZ 90.
+- El vitest entero, con candado y dos hilos, sobre bd69dcdc (lo de H143 sin el alabeo y con las inercias de la
+  ficha): 629 ficheros y 12.494 pruebas, todas bien, y 32 saltadas, en 30 minutos.
+- `tsc`, limpio.
+
+### Volado
+
+`OGA_TOMA_LARGA=1 verificar-vuelo-entero.mjs tenerife-norte taguato 1 jaz-90`, con las inercias de la ficha y la
+frustrada de H143, el 02-12-2026, reloj ×1, puerto 5693: **66 de 66**, cuatro sin medir. La primera se va al aire a
+925 m del umbral, pasada la zona (923), con las ruedas a 1,9 m y 117 kt, sin rozar, y sube a 232 m en veinte
+segundos con la ley de la frustrada y su tope dentro; ni un aviso de pérdida en todo el vuelo. La segunda llega a la
+puerta de 500 pies a 119 kt (Vref 117), en la senda y a 10,3 m del eje, bajando 3,2 m/s; recoge a 10,9 m de ruedas y
+toca a 384 m del umbral y 6,4 m del eje **a 0,73 m/s**, sin botes; gafas. No dice lo que haría el JAZ 90 de su clase,
+que no se ha volado.
+
+### Lo que queda
+
+- El alabeo de la mano del JAZ 90 de su clase con el piloto de tres décimas, que pide contar la guiñada (arriba).
+- La toma larga a propósito sin el aguante: 15 de 20 dentro en Los Rodeos, donde la prueba pide 17.
+- Lo de la tabla de arriba, y lo que no está en los ochenta ficheros, que con las de su clase no se ha corrido.
+- Las inercias de su clase en el JAZ 90 siguen escritas en la ficha, con su combustible y su carga.

@@ -12,6 +12,7 @@
  */
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { aircraftById } from "../src/flight/aircraft";
 import { finDeLaZonaDeToma, TomaLarga } from "../src/flight/toma-larga";
 import { aguantaHastaPasarLaZona, alAirePorLarga } from "./al-aire-por-larga.mjs";
 import {
@@ -95,6 +96,28 @@ const deH111 = banco.replace(LA_DEL_MANUAL, "const RECOGIDA_DEL_MANUAL = false;"
  * `morroQueFaltaAlPunto`.
  */
 const deH108 = deH111.replace("flota: falta < 0,", "flota: false,");
+/*
+ * **Y el que no recoge a la de su manual, con el banco entero** (H143). Sin
+ * H129, H131 ni H141 cada paso se mide con la recogida de entonces, y al JAZ 90
+ * de morro ligero eso casi no le cambiaba nada: con la mano su morro tardaba
+ * 0,90 s, y lo de H131 y H141 es para el que tarda más de 1,2. Con las inercias
+ * de su clase tarda 2,75, y la recogida de entonces no lo vuela: en la toma
+ * larga a propósito, con el aguante, tocaba dentro de la zona 6 veces de 20 en
+ * Los Rodeos y 8 en Gran Canaria, la peor a 7,0 m/s; con el banco entero,
+ * ninguna, y la peor a 2,0. Lo que vuela el banco es lo entero, y en él se
+ * mide su paso. Los grandes, sin lo de H129, H131 y H141, como antes.
+ */
+const entero = {
+  banco: delBanco,
+  deAntes: delBanco
+    .replace("          zona: recogida.zona,\n", "")
+    .replace("const MIRADA_AL_RECOGER = 120;", "const MIRADA_AL_RECOGER = 0;"),
+  deH108: delBanco
+    .replace(LA_DEL_MANUAL, "const RECOGIDA_DEL_MANUAL = false;")
+    .replace("flota: falta < 0,", "flota: false,"),
+};
+const conSuBanco = (avion, texto, delEntero) =>
+  (aircraftById(avion)?.wingSpan ?? Infinity) <= 30 ? delEntero : texto;
 /**
  * **La 36 de La Palma —2.058 m para aterrizar— baja un 0,5 %**, de 31,0 m en su
  * umbral desplazado a 20,6 en el de la 18 (H111): sus dos cabeceras están a
@@ -305,10 +328,10 @@ describe("con el modelo del juego, la recogida del banco", () => {
     for (const avion of ["jaz-90", "jaz-110", "jaz-120"])
       for (const donde of Object.keys(CAMPOS)) {
         if (donde === "La Palma" && avion !== "jaz-110") continue;
-        const antes = vuela(deAntes, avion, donde);
+        const antes = vuela(conSuBanco(avion, deAntes, entero.deAntes), avion, donde);
         // Y lo de H111 y H113, contra el banco de antes de los dos: el morro del que flota.
-        const conH108 = vuela(deH108, avion, donde);
-        const ahora = vuela(banco, avion, donde);
+        const conH108 = vuela(conSuBanco(avion, deH108, entero.deH108), avion, donde);
+        const ahora = vuela(conSuBanco(avion, banco, entero.banco), avion, donde);
         antesAbiertas += abiertas(antes);
         ahoraAbiertas += abiertas(ahora);
         antesDuras += conH108.duras;
@@ -556,10 +579,13 @@ describe("la toma larga a propósito del banco se pasa la zona en el aire (H116)
   });
 
   it("el JAZ 90 en Los Rodeos y en Gran Canaria no toca dentro de la zona, y sin el aguante casi siempre", () => {
+    // Con su banco entero (H143): ver `conSuBanco`.
+    const suyo = conSuBanco("jaz-90", banco, entero.banco);
+    const suyoSinAguante = suyo.replace(AGUANTE, "false\n        ? globalThis.__aguantaHastaPasarLaZona");
     for (const donde of ["Los Rodeos", "Gran Canaria"]) {
       const zona = zonaDe(donde);
-      const ahora = vuela(banco, "jaz-90", donde, { tomaLarga: true, finales: TOMAS });
-      const antes = vuela(sinAguante, "jaz-90", donde, { tomaLarga: true, finales: TOMAS });
+      const ahora = vuela(suyo, "jaz-90", donde, { tomaLarga: true, finales: TOMAS });
+      const antes = vuela(suyoSinAguante, "jaz-90", donde, { tomaLarga: true, finales: TOMAS });
       const dentro = (m) => m.r.filter((x) => x.metros <= zona).length;
       /*
        * Medido, veinte finales con las rachas del juego y la zona del juego

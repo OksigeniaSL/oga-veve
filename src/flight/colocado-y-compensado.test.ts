@@ -215,8 +215,17 @@ describe("la final colocada, con la ayuda de subida, sostiene su senda", () => {
     ({ tier, id }) => {
       // Tras pilotar sigue la regla de siempre: al soltar coge nivelado, no la bajada que había.
       const { m, c, entrada } = enFinal(id, tier);
+      const porLaSenda = entrada * Math.sin(SENDA);
+      /*
+       * El empujón, una décima de palanca hasta que baja a vez y media la
+       * senda. Eran tres segundos justos, lo que tardaba en verse con el morro
+       * ligero; con las inercias de su clase el JAZ 90 en Tukã llegaba a
+       * −5,225 m/s donde la prueba pide −5,229, y no veía su propio empujón.
+       * Como mucho, el doble (ADR 0019, enmienda H143).
+       */
       c.elevator = -0.1;
       volar(m, c, 3, entrada, ALTO);
+      for (let t = 3; t < 6 && m.state.verticalSpeed >= porLaSenda * 1.5; t += DT) m.step(DT, c);
       const alSoltar = m.state.verticalSpeed;
       c.elevator = 0;
       volar(m, c, 10, entrada, ALTO);
@@ -226,7 +235,6 @@ describe("la final colocada, con la ayuda de subida, sostiene su senda", () => {
         m.step(DT, c);
         vs += m.state.verticalSpeed / n;
       }
-      const porLaSenda = entrada * Math.sin(SENDA);
       const que = `${id} en ${tier.id}: ${alSoltar.toFixed(2)} m/s al soltar, ${vs.toFixed(2)} de media pasados diez segundos (la senda, ${porLaSenda.toFixed(2)})`;
       expect(alSoltar, que).toBeLessThan(porLaSenda * 1.5);
       // La regla misma: lo que sostiene la ayuda al soltar no es una bajada.
