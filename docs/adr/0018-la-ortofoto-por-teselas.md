@@ -131,3 +131,12 @@ tarde:
 
 Los triángulos ya se contaban antes: three mandaba la llamada con el programa
 roto y la tarjeta no pintaba nada.
+
+**Y el hueco, con la isla de verdad aunque no llegue su mapa fino.** Buscando
+lo de arriba salió otra forma de dejar el hueco mal tapado: si la descarga del
+relieve fino de un campo falla, el campo se montaba con el relieve inventado
+de `generarHeightfield`, lomas puntiagudas en mitad de Tenerife. Ahora se saca
+del relieve de su horizonte, que cubre ese cuadrado con el dato de verdad a
+trescientos metros por muestra (`relieveDesdeElHorizonte` en
+`world/relieve.ts`). Solo cuando el fino falla; en Los Rodeos visto desde
+Tenerife Sur son 295.088 triángulos en vez de 292.248.
