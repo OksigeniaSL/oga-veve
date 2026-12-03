@@ -72,6 +72,20 @@ export interface QuienTieneElTramo {
    * y `zonaDelEmpuje` en `trafico.ts`.
    */
   readonly empuja?: boolean;
+  /**
+   * **Los puestos en los que no se entra mientras le empujan** (H148), si le
+   * empujan de uno de los que el AIP no deja maniobrar a la vez que otros:
+   * quien llega a uno de ellos espera en la calle, antes de los metros de
+   * entrar, aunque lo que barre el empuje no le toque. Ver `nuncaALaVezCon` en
+   * `puestos-del-aip.ts` y `paradasPorElTramo` en `plan-de-vuelo.ts`.
+   */
+  readonly noALaVez?: readonly EnElPlano[];
+  /**
+   * Si ya le soltó el tractor y todavía **sale de su puesto** (H148): no barre
+   * nada, y solo cuenta para quien ya le esperaba con `noALaVez`. Ver
+   * `salioDe` en `trafico.ts`.
+   */
+  readonly saliendo?: boolean;
 }
 
 /** Dónde se mete un camino en un tramo de frente con otro. */
