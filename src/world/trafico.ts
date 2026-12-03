@@ -6424,8 +6424,15 @@ export function crearTrafico(
         )
           quien.olvidado += dt * OLVIDO_ESPERANDO;
         else quien.olvidado += dt;
-        // El que sentó el banco espera en su puesto lo que el banco quiera (H152).
-        if (delBanco.has(matricula) && esperando && quien.recorrido < 0.5) quien.olvidado = 0;
+        /*
+         * El que sentó el banco espera en su puesto lo que el banco quiera (H152): ni se le olvida ni se cansa de cederte
+         * el paso, que sentado al lado de quien juega se retiraba a los treinta segundos (`PACIENCIA_CON_QUIEN_JUEGA`).
+         */
+        if (delBanco.has(matricula) && esperando && quien.recorrido < 0.5) {
+          quien.olvidado = 0;
+          quien.cedido = 0;
+          quien.atascado = 0;
+        }
         /*
          * **Y el que acabó su camino en el aire, se retira ya** —el que salió,
          * al perderse de vista—. Un avión colgado en el cielo en la esquina del

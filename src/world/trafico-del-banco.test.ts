@@ -32,7 +32,7 @@ const campo = async (id: string) => {
       quienJuega: () => null,
       tierra: () => ({ suelo, alto: () => cota }),
     });
-  return { puesto, enCual, montar, esc, cota, suelo };
+  return { puesto, enCual, montar, esc, cota, suelo, aero };
 };
 
 describe("el tráfico que el banco sienta en un puesto (H152)", async () => {
@@ -106,11 +106,14 @@ describe("el tráfico que el banco sienta en un puesto (H152)", async () => {
 
   /*
    * **Y sentado al lado de quien juega, sigue sentado.** En el navegador, la avioneta sentada en el AG2 con quien juega
-   * en el AG3 desaparecía antes de que llegara la otra al AG1.
+   * en el AG3 desaparecía a los treinta segundos: cedía el paso a su raya, y con la paciencia acabada se retiraba.
    */
   it("sentado al lado de quien juega, sigue esperando en su puesto lo que tarde el banco", () => {
     const [x, z] = [rodeos.puesto("AG3").x, rodeos.puesto("AG3").z];
-    const tu = { alUmbral: null, enLaPista: false, enTierra: { x, z, separacion: 15, porDondeVa: [], esperandoLaPista: false, ruta: [] } };
+    // Y su raya por delante, la de salir del AG3: por su vuelta y por la raya del AG3 hacia la Y, a ocho metros de la del AG2.
+    const ag3 = rodeos.aero.parkingPositions!.find((p) => p.ref === "AG3")!;
+    const porDondeVa = [...ag3.aip!.vueltaDeSalida!.raya, ...[...ag3.entrada!].reverse()].map(([px, py]) => ({ x: px, z: -py }));
+    const tu = { alUmbral: null, enLaPista: false, enTierra: { x, z, separacion: 20, porDondeVa, esperandoLaPista: false, ruta: porDondeVa } };
     for (const ref of ["AG1", "AG2"]) {
       const trafico = crearTrafico(rodeos.esc.runway, rodeos.cota, "ala-alta", "izquierda", 1, undefined, {
         tipos: GENERAL,
