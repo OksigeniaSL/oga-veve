@@ -75,7 +75,7 @@ import {
   rumboDeLaPintada,
   SIGUE_LA_RAYA,
 } from "./remolque";
-import { admite, aproarDe, cumpleElAproar, deAviacionGeneral, delAipEn, dePorSusMedios, incompatiblesCon, llegaPorDe, puestoEn, saleDeFrente, valeParaElEmpuje, type DelAip } from "./puestos-del-aip";
+import { admite, aproarDe, cumpleElAproar, deAviacionGeneral, delAipEn, dePorSusMedios, EN_ESE_PUESTO, ENTRANDO_EN_SU_PUESTO, ESPERA_AL_DE_AL_LADO, incompatiblesCon, llegaPorDe, puestoEn, saleDeFrente, valeParaElEmpuje, type DelAip } from "./puestos-del-aip";
 import { conLaRuedaEn, morroDe } from "./rueda-de-morro";
 import { empujaSobrePavimento, fueraDelPavimento, ruedasEn } from "./ruedas-en-el-empuje";
 import { YA_EN_SU_SITIO } from "../flight/senalero";
@@ -4854,10 +4854,12 @@ export class PlanDeVuelo {
     quien: QuienTieneElTramo | null;
   } {
     const nada = { avion: Infinity, coche: Infinity, quien: null };
-    if (this.destino !== "espera" && this.destino !== "puesto") return nada;
-    const suyos = this.tramosDeOtros();
+    const suyos = this.destino === "espera" || this.destino === "puesto" ? this.tramosDeOtros() : [];
     const ruta = this.rutaMundo;
-    if (!suyos.length || ruta.length < 2) return nada;
+    if (!suyos.length || ruta.length < 2) {
+      if (this.empujesAlLado.size) this.empujesAlLado.clear();
+      return nada;
+    }
     const c = this.paradaCalculada;
     if (c && c.de === suyos && c.ruta === ruta && Math.abs(c.avance - this.avance) < 2)
       return c;
@@ -4877,11 +4879,75 @@ export class PlanDeVuelo {
       const tc = tramo(delante, suyo.porDelante, EL_COCHE_SE_APARTA);
       if (tc) coche = Math.min(coche, this.avance + tc.entra - ANTES_DEL_TRAMO);
     }
+    const alLado = this.antesDeEntrar(suyos, ruta);
+    if (alLado) {
+      if (alLado.avion < avion) ({ avion, quien } = alLado);
+      coche = Math.min(coche, alLado.coche);
+    }
     // El coche no espera más atrás que el avión: va delante de él.
     coche = Math.max(coche, avion);
     this.paradaCalculada = { de: suyos, ruta, avance: this.avance, avion, coche, quien };
     return { avion, coche, quien };
   }
+
+  /**
+   * **Y antes de entrar en tu puesto, si empujan al de al lado** (H148), m de ruta: «Simultaneous arrival/departure
+   * manoeuvres from adjacent stands J1 and G2, G9 and G10 and G10 and H37 are incompatible» (AD 2-GCTS, casilla
+   * 20.3.2.1), y lo mismo con los que la tabla no deja usar a la vez (`nuncaALaVezCon`). El tráfico que llega ya
+   * esperaba en la calle (H98); tú no: lo que barre el empuje no llega a tu raya y el señalero te metía en tu puesto
+   * con el tractor empujando al lado.
+   *
+   * Lo mismo que el tráfico, con el coche del sígame delante: **el coche espera a los metros de entrar**
+   * (`ENTRANDO_EN_SU_PUESTO`) del final de tu raya, que es el punto de tu puesto, y tú detrás, con la barra roja delante
+   * del morro a lo que se aparta un coche (`EL_COCHE_SE_APARTA`) del coche: delante de ti y no debajo de tu morro. Donde
+   * te lleva siempre, setenta metros por delante del JAZ 90, caía dentro de esos metros y en el camino del que sacaron.
+   * Si al empezar el empuje ya habías pasado de donde te pararías, entras; se decide una vez por empuje, que pasarse un
+   * metro de la parada no te mete.
+   *
+   * **Y se sigue esperando, ya suelto, hasta que se aleja de su puesto lo mismo** (`saliendo`): arranca a rodar por la
+   * calle de delante de los dos puestos, y echar a andar con él ahí os dejaba mirándoos, él cediéndote y tú detrás de
+   * él, hasta que la red de los atascos lo quitaba. Con su red, `ESPERA_AL_DE_AL_LADO`. `null` si no hay que esperar.
+   */
+  private antesDeEntrar(
+    suyos: readonly QuienTieneElTramo[],
+    ruta: readonly Punto[],
+  ): { avion: number; coche: number; quien: QuienTieneElTramo } | null {
+    const hechos = this.recorridos;
+    if (this.destino !== "puesto" || hechos.length !== ruta.length) {
+      if (this.empujesAlLado.size) this.empujesAlLado.clear();
+      return null;
+    }
+    const [fx, fz] = ruta[ruta.length - 1]!;
+    const total = hechos[hechos.length - 1]!;
+    let mejor: { avion: number; coche: number; quien: QuienTieneElTramo } | null = null;
+    const vistos = new Set<string>();
+    for (const suyo of suyos) {
+      if (!suyo.noALaVez?.some((p) => Math.hypot(p.x - fx, p.z - fz) < EN_ESE_PUESTO)) continue;
+      let visto = this.empujesAlLado.get(suyo.matricula);
+      // Al que ya suelto sale de su puesto solo se le espera si se le esperaba empujando: si no, es uno que rueda.
+      if (suyo.saliendo && !visto) continue;
+      vistos.add(suyo.matricula);
+      const coche = total - ENTRANDO_EN_SU_PUESTO;
+      const avion = coche - this.avion.batalla - MORRO_A_LA_BARRA - EL_COCHE_SE_APARTA;
+      if (!visto) {
+        visto = { desde: this.relojDelSuelo, dentro: this.avance > avion };
+        this.empujesAlLado.set(suyo.matricula, visto);
+      }
+      if (visto.dentro || this.relojDelSuelo - visto.desde > ESPERA_AL_DE_AL_LADO) continue;
+      if (!mejor || avion < mejor.avion) mejor = { avion, coche, quien: suyo };
+    }
+    for (const m of [...this.empujesAlLado.keys()]) if (!vistos.has(m)) this.empujesAlLado.delete(m);
+    return mejor;
+  }
+
+  /**
+   * **Los empujes de al lado de tu puesto que se han visto**, por matrícula: desde cuándo, s de `relojDelSuelo`, y si
+   * al verlo empezar ya habías pasado de donde te pararías. Ver `antesDeEntrar`.
+   */
+  private readonly empujesAlLado = new Map<string, { desde: number; dentro: boolean }>();
+
+  /** Los segundos de `paso` desde que se creó el plan: el reloj de la red de `antesDeEntrar`. */
+  private relojDelSuelo = 0;
 
   /**
    * **Hasta dónde puede rodar el avión por su raya ahora**, m de ruta: antes
@@ -4919,7 +4985,8 @@ export class PlanDeVuelo {
    */
   get dandoPasoA(): QuienTieneElTramo | null {
     const p = this.paradasPorElTramo();
-    return p.avion - this.avance < SE_DICE_AL_ACERCARSE ? p.quien : null;
+    // Al que ya rueda saliendo de su puesto no hay frase que sea verdad: lo cuentan la raya cortada y la barra.
+    return p.avion - this.avance < SE_DICE_AL_ACERCARSE && !p.quien?.saliendo ? p.quien : null;
   }
 
   /** La ruta **sin redondear**, tal y como la da el buscador. Para medirla. */
@@ -4980,6 +5047,7 @@ export class PlanDeVuelo {
     motor: boolean,
     dt: number,
   ): Vista {
+    this.relojDelSuelo += dt;
     const s = this.situacion(estado, sobreElSuelo, motor);
     const p: Paso = this.vuelo.paso(s, dt);
     const sugerida = this.velocidadAqui();

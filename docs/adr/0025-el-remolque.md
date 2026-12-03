@@ -3621,7 +3621,7 @@ scripts/ver-remolque-del-trafico.mjs carpeta`, con la avioneta y el bimotor del 
 `OGA_ESCENARIO=tenerife-sur OGA_AVION=jaz-110 OGA_PUESTO=R45 node scripts/ver-remolque-de-quien-juega.mjs carpeta`, por la 07: el empuje largo por la INNER.
 
 **El que entra con el de al lado empujando, siendo tú**: la H98 retiene al tráfico que llega; a quien juega, que entra por su raya, no lo
-para ni la torre ni el señalero mientras empujan al de al lado. Solo pasa en las tres parejas de Tenerife Sur.
+para ni la torre ni el señalero mientras empujan al de al lado. Solo pasa en las tres parejas de Tenerife Sur. **Hecho en la H148.**
 
 ## Enmienda (27-11-2026, H105): la aviación general de Los Rodeos, en la ficha, y las avionetas saliendo de ella
 
@@ -3911,7 +3911,8 @@ pero si te dan uno de las tres parejas de la casilla de Tenerife Sur —que se p
 llegas, tu raya no se corta: el señalero te mete con el tractor detrás. El sitio es `paradaPorElTramo` en `plan-de-vuelo.ts`, que ya corta
 la raya, pone la barra roja y para el coche del sígame por el tramo de otro: con un `maniobraAlLadoDe` del puesto al que vas, la parada a
 ciento cincuenta metros de él, como la del tráfico (H98, `ENTRANDO_EN_SU_PUESTO`), y el que ya está dentro de ellos, entra. Pide su
-prueba con un empuje del tráfico en el G9 y tú llegando al G10, y su banco.
+prueba con un empuje del tráfico en el G9 y tú llegando al G10, y su banco. **Hecho en la H148**, con el J1 y el G2, que es donde
+pasa en el juego.
 
 **El turbohélice del tráfico de La Palma, a los suyos**: la línea está escrita en `suyosPorAla`, y lo que la para es el caso de
 `de-frente-en-la-calle` (ver «Decisión», 6). Lo primero, `OGA_CASO="la-palma 359 EC-AAX 0"` con la traza de esa prueba: dónde está el ATR,
@@ -4028,6 +4029,93 @@ y si en el juego pasa, está sin mirar. **Hecho en la H147**: era la torre, que 
 provisional y soltaba al que tenía en su puesto por la salida prevista; preguntándole como la frecuencia, pasa igual. Ver la
 enmienda H147 del ADR 0029.
 
+## Enmienda (03-12-2026, H148): quien juega no entra en su puesto mientras empujan al de al lado
+
+### El caso
+
+Lo que dejaron escrito la H103 y la H106. En Tenerife Sur hay tres parejas de puestos que se pueden ocupar a la vez pero en
+las que no se maniobra a la vez: «Simultaneous arrival/departure manoeuvres from adjacent stands J1 and G2, G9 and G10 and G10
+and H37 are incompatible» (AD 2-GCTS, casilla 20.3.2.1). El tráfico que llega a uno de ellos con el de al lado empujado espera
+en la calle desde la H98. Quien juega no: lo que barre el empuje no llega a su raya, así que la raya no se cortaba, el coche del
+sígame no se paraba y el señalero le metía en su puesto con el tractor empujando al lado.
+
+### Si pasa en el juego
+
+- **El puesto que te da el plan.** Con pasarela, como pone el juego a los reactores de quien juega (`deContacto`), el JAZ 90
+  vuelve por la 07 al G10 y por la 25 al J1 si deja la pista antes de los 1.600 m, y al G10 si después. El JAZ 110 y el JAZ 120,
+  al J8 o al J1; el JAZ 50 y el JAZ 60, sin pasarela, a los E. El G10 es pareja del G9 y del H37, y el J1, del G2.
+- **De dónde sale el reactor del tráfico.** No coge tu puesto (`tuPuesto`), y coge el de al lado: con el tuyo en el G10, sale
+  del G9; con el tuyo en el J1, del G2. La H106 no lo impide, que `incompatiblesCon` solo mira la tabla y la casilla deja
+  ocuparlos a la vez.
+- **La vuelta de `de-frente-en-la-calle.test.ts`**, con pasarela, con los tres reactores, por las dos cabeceras, con cuatro
+  matrículas y saliendo el otro de 30 s antes a 150 s después de dejar tú la pista, cada 10 s: 456 vueltas. Por la 25, con el
+  JAZ 90 al J1, empujan al del G2 mientras vuelves en 48, y en 30 entras en los últimos 150 m con el empuje en marcha: hasta
+  74 m de tu puesto con el otro saliendo a los 40 s, y desde los 50 s hasta el puesto mismo. Por la 07 no coincide en ninguna.
+- **La prueba no lo veía** porque su vuelta no pone `deContacto`: su JAZ 90 volvía a los E, lejos de las parejas.
+
+### Decisión
+
+1. **Quien juega espera como el tráfico** (`antesDeEntrar` en `plan-de-vuelo.ts`, desde `paradasPorElTramo`): con uno empujado
+   en un puesto en el que no se maniobra a la vez que en el tuyo (`nuncaALaVezCon`: las parejas de la casilla y las de la tabla,
+   H106), la raya se corta, la barra roja se pone delante del morro y el coche del sígame se para. Si al empezar el empuje ya
+   habías pasado de donde te pararías, entras. Se decide una vez por empuje, para que pasarse un metro de la parada no te meta.
+   La red es la del tráfico, `ESPERA_AL_DE_AL_LADO`, tres minutos.
+2. **El coche, a los 150 m de tu puesto, y tú detrás.** El coche espera en la boca de los metros de entrar
+   (`ENTRANDO_EN_SU_PUESTO`), y tú detrás, con la barra roja delante del morro a lo que se aparta un coche
+   (`EL_COCHE_SE_APARTA`) del coche.
+   Con la parada del avión a los 150 m y el coche donde te lleva siempre, setenta metros por delante en la prueba, el coche
+   quedaba en el camino del que sacaron: en 33 de las 76 vueltas del JAZ 90 por la 25, a 18,7 m de él. Con el coche delante de
+   la barra y el avión a los 150 m, igual, a 18,9 m.
+3. **Y hasta que el que sacaron se aleja de su puesto lo mismo** (`salioDe` y `saliendo` en `trafico.ts`). Su maniobra no acaba
+   con el saludo: arranca a rodar desde donde le dejó el tractor, que es la calle de delante de los dos puestos. Esperando solo
+   al empuje, en 18 de las 456 vueltas echabas a andar con él ahí, os quedabais mirándoos a cuarenta metros, él cediéndote a ti
+   y tú detrás de él, hasta que la red de los atascos lo quitaba.
+4. **Lo que se dice es lo que ya estaba grabado**: se le da paso (`dandoPasoA`), así que en los peldaños de abajo la instructora
+   dice «Paramos acá: a ese avión lo saca un tractor para atrás, y su luz roja avisa que arranca los motores. Esperamos a que lo
+   suelten» (`vuelo.dasPasoEmpujado`), y de Taguató para arriba la torre, «give way to departing traffic», escrito en la tira y
+   con voz solo con su toma, como con cualquier empuje. Ya suelto, no hay frase que sea verdad, y no se dice nada: lo cuentan la
+   raya cortada y la barra. No hay frase nueva.
+5. **Cómo llega al plan**: el empuje que da `tramosQueTienen` lleva los puestos en los que no se entra mientras dura
+   (`noALaVez`), y el que ya suelto sale de su puesto va en la misma lista marcado `saliendo`, sin barrer nada. Así no hay nada
+   nuevo que enchufar en `game.ts` ni en las pruebas que montan el plan con el tráfico. `ENTRANDO_EN_SU_PUESTO`, `EN_ESE_PUESTO`
+   y `ESPERA_AL_DE_AL_LADO` pasan a `puestos-del-aip.ts`, porque el plan no puede importar el tráfico sin cerrar un ciclo.
+
+### Las mesas, antes (43de3ea7) y después
+
+| Mesa | Vueltas | Cambian | Lo que cambia | A peor |
+|---|---|---|---|---|
+| Vuelta al puesto en Tenerife Sur con pasarela: tres reactores, dos cabeceras, cuatro matrículas, 19 salidas | 456 | 48 | todas del JAZ 90 por la 25 con el del G2 empujado; entrar con el empuje en marcha, de 30 a 0; el coche dentro del que sale, de 3 a 0 | ninguna |
+| Barrido de `de-frente-en-la-calle`, sin pasarela, como la prueba: cada campo, dos cabeceras, seis salidas | 192 | 0 | | |
+| El mismo barrido con pasarela, como el juego | 192 | 0 | | |
+
+Con el otro saliendo a los 40 s de dejar tú la pista, la vuelta es así: el empuje del G2 empieza cuando te quedan 897 m de
+raya; te paras con 190 m, la barra delante y el coche a 150; el tractor suelta al reactor a los 216 s, que rueda hacia el este
+por la calle de delante, y cuando se ha alejado ciento cincuenta metros del G2 entras en el J1.
+
+### Lo medido
+
+- **Pruebas.** En `de-frente-en-la-calle.test.ts`, Tenerife Sur por la 25 con el JAZ 90 a pasarela y el reactor saliendo del
+  G2 a los 30, 40, 50, 70 y 100 s de dejar tú la pista: no entras en los últimos 150 m mientras le empujan, ni el coche, se ve
+  la barra roja y se le da paso; y luego nadie dentro de nadie, nadie retirado, y llegas. Fallan las cinco sin la parada (llegas a
+  139,7, 74 y 10,1 m de tu puesto con el empuje en marcha, sin barra) y las cinco sin seguir esperando al que sale (el coche, dentro de él a 18,4
+  y 18,8 m). La vuelta de la prueba lleva ahora `aPasarela`, para poder ponerla como la pone el juego.
+- **Las pruebas de lo que se toca**, sin cambiar sus umbrales: `de-frente-en-la-calle`, `flecos-de-las-plataformas`,
+  `empuja-con-quien-juega-en-su-puesto`, `parar-en-el-puesto`, `la-luz-que-no-sale`, `incompatibles-de-la-pdc`,
+  `trafico-empujado`, `recula-de-frente`, `la-torre-no-deja-rodar` y `trafico-frente-a-ti`: diez ficheros, 168 en verde.
+- **Vitest entero**, una vez y en `--pool=threads`, con el código de esta enmienda: 629 ficheros, 12.505 en verde, 32 saltadas
+  y una pendiente.
+- **Navegador, no.** Ningún banco tiene palanca para que el tráfico empuje del G2 justo mientras vuelves al J1:
+  `OGA_FILA_DE_SALIDA` saca a rodar a uno al empezar o al cruzar a la final del destino, y para entonces el empuje, que dura
+  minuto y medio, ya ha acabado. Hacerla pasaba de media hora.
+
+### Lo que queda
+
+**El tráfico que llega espera solo al empuje** (H98, `antesDelDeAlLado`), no a que el que sacaron se aleje de su puesto. Entre
+dos del tráfico lo reparte `repartirLosTramos`, y no se ha medido si se quedan mirándose como os quedabais tú y él.
+
+**El banco**: un vuelo entero que vuelva al J1 por la 25 con el reactor del tráfico empujado del G2 al dejar tú la pista. Pide
+que `verificar-vuelo-entero.mjs` saque a rodar a uno al dejar la pista, y no al cruzar a la final.
+
 ## Lo que queda
 
 **Barajas sin ruta, con voz paraguaya y aterrizando por la 36L** (H66): su despegue es una vuelta al campo y la torre
@@ -4046,8 +4134,8 @@ Barajas siguen saliendo mal el 330 y, en Gran Canaria, el N11, que no tienen lí
 Tenerife Sur y su APROAR, desde la H88: ver su «Lo que queda». Por la primera puerta y la segunda línea por delante, y el tráfico al
 puesto al que menos se rueda, desde la H95; la aviación general, los de al lado de uno en uno y el asfalto de la T de Fuerteventura, desde la H97: ver el suyo. Los Rodeos por sus
 medios, del 17 y el 19 por la F, y el R45 por la D2, desde la H103; su aviación general, en la ficha desde la H105, con la GA 2
-todavía sin nadie: ver su «Lo que queda». Los puestos que no se usan a la vez, en la ficha y respetados por el tráfico desde la H106, con el
-quien juega entrando sin esperar al empuje de al lado: ver su «Lo que queda». El turbohélice de La Palma, en los suyos desde la H146,
+todavía sin nadie: ver su «Lo que queda». Los puestos que no se usan a la vez, en la ficha y respetados por el tráfico desde la H106, y por
+quien juega, que espera en la calle al empuje de al lado, desde la H148. El turbohélice de La Palma, en los suyos desde la H146,
 con el coche del sígame parándose antes del que se le cruza; la avioneta y el bimotor que se quedan en su doble raya dentro de tu salida,
 en Guaraní: ver su «Lo que queda».
 

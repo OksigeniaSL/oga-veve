@@ -45,6 +45,8 @@ import { enEjesDePista } from "./rumbo";
 import { porDelanteDe, tramoDeFrente } from "./tramo-de-frente";
 import { USAN_LA_CALLE } from "../flight/turno-de-pista";
 import { distanciaDeAterrizaje } from "../flight/carrera";
+import { vaALaPasarela } from "../flight/velocidades-en-tierra";
+import { ENTRANDO_EN_SU_PUESTO } from "./puestos-del-aip";
 
 const PASO = 0.1;
 
@@ -133,6 +135,22 @@ interface Medida {
   retenido: string;
   /** Cuándo dijo su «rodando», s desde tu toma, o `null` si no llegó a decirlo. */
   rueda: number | null;
+  /** El puesto al que vuelves, por su `ref`. */
+  puesto: string;
+  /**
+   * **Si empujaron a uno en un puesto de al lado del tuyo mientras volvías** (H148), con la regla del tráfico
+   * (`maniobraAlLadoDe`): a quién, lo que te quedaba de raya hasta tu puesto al empezar y lo menos que te quedó
+   * mientras duró, m; si se cortó la raya con la barra roja, dónde se quedó el coche del sígame —lo que le quedaba
+   * de tu raya—, y a quién se le daba paso, que es lo que se dice.
+   */
+  alLado: {
+    quien: string;
+    alEmpezar: number;
+    loMenos: number;
+    barra: boolean;
+    coche: number;
+    dandoPasoA: string;
+  } | null;
 }
 
 /**
@@ -151,12 +169,15 @@ function vueltaConUnoQueSale(
   conLaRegla = true,
   desde: "la toma" | "la salida" = "la toma",
   conLaTorre = false,
+  /** Si llegas a pasarela, como el juego con los reactores: ver `PlanDeVuelo.deContacto`. */
+  aPasarela = false,
 ): Medida {
   const aero = esc.aerodrome as Aerodrome;
   const pista = esc.runway;
   const cota = aero.elevationM ?? 0;
   const ancho = aero.runways[0]?.widthM ?? 45;
   const plan = new PlanDeVuelo(aero, pista, () => cota, avion);
+  plan.deContacto = aPasarela && vaALaPasarela(avion);
   plan.reiniciar();
   const suelo = sueloDelTrafico(aero, pista, ancho);
   const unaSola = suelo?.unaSolaCalle() ?? false;
@@ -277,6 +298,8 @@ function vueltaConUnoQueSale(
     teCedio: false,
     retenido: "",
     rueda: null,
+    puesto: "",
+    alLado: null,
   };
   const detalle =
     ENTORNO.OGA_CASO ===
@@ -354,6 +377,23 @@ function vueltaConUnoQueSale(
       else if (!medida.barraSinCorte) medida.barraSinCorte = `t=${t.toFixed(1)} en «${fase}»`;
     }
     trafico.paso(PASO);
+    // Y si empujan al de al lado de tu puesto, con la regla del tráfico, no con la del plan.
+    const tuya = plan.rutaVisible();
+    const fin = tuya.at(-1);
+    if (fin && alto < 1 && plan.puestoQueTienes()?.[0] === fin[0]) {
+      medida.puesto = aero.parkingPositions?.find((p) => Math.hypot(p.xy[0] - fin[0], p.xy[1] + fin[1]) < 6)?.ref ?? "?";
+      const otro = trafico.maniobraAlLadoDe({ x: fin[0], z: fin[1] });
+      if (otro?.sale) {
+        let total = 0;
+        for (let i = 1; i < tuya.length; i++) total += Math.hypot(tuya[i]![0] - tuya[i - 1]![0], tuya[i]![1] - tuya[i - 1]![1]);
+        const queda = total - plan.avanceEnLaRuta;
+        const a = (medida.alLado ??= { quien: otro.matricula, alEmpezar: queda, loMenos: queda, barra: false, coche: Infinity, dandoPasoA: "" });
+        a.loMenos = Math.min(a.loMenos, queda);
+        if (plan.barraDeParadaPuesta && Number.isFinite(plan.paradaDeTuRaya)) a.barra = true;
+        if (Number.isFinite(coche)) a.coche = Math.min(a.coche, total - coche);
+        a.dandoPasoA ||= plan.dandoPasoA?.matricula ?? "";
+      }
+    }
     if (fase === "en-puesto" || fase === "apagado") {
       medida.llego = true;
       break;
@@ -632,6 +672,48 @@ describe("y el coche del sígame, antes del que se le cruza", () => {
     // Y se cruzan de verdad: del 5, donde salía antes, no pasaba a menos de 440 m de ti.
     expect(m.masCerca).toBeLessThan(100);
   });
+});
+
+/*
+ * **Y no entras en tu puesto mientras empujan al de al lado** (H148). En Tenerife Sur hay tres parejas de puestos
+ * que se pueden ocupar a la vez pero en las que no se maniobra a la vez: «Simultaneous arrival/departure manoeuvres
+ * from adjacent stands J1 and G2, G9 and G10 and G10 and H37 are incompatible» (AD 2-GCTS, casilla 20.3.2.1). Por la
+ * 25, el JAZ 90, que llega a pasarela como en el juego (`deContacto`), vuelve al J1, y el reactor del tráfico, que no
+ * coge tu puesto (`tuPuesto`), sale del de al lado, el G2. Si le empujan mientras vuelves, lo que barre no llega a tu
+ * raya, y el señalero te metía en el J1 con el tractor empujando en el G2: con el «rodando» a los 50 s de dejar tú la
+ * pista, a diez metros de la parada. Lo de verdad es lo que hace el tráfico (H98): esperar en la calle, antes de los
+ * metros de entrar, con la raya cortada, la barra roja y el coche parado; y no echar a andar hasta que el que sacaron
+ * se ha ido de su puesto, que arranca a rodar por la calle de delante (en las de 40, 60 y 70 s se quedaban mirándose
+ * hasta que la red de los atascos lo quitaba). Ver `antesDeEntrar` en `plan-de-vuelo.ts`.
+ */
+describe("y no entras en tu puesto con el de al lado empujando", () => {
+  const sur = SCENARIOS.find((e) => e.id === "tenerife-sur")!;
+  const por25 = cabeceras(sur).find((e) => Math.round(e.runway.heading) === 249)!;
+  const jaz90 = AIRCRAFT.find((a) => a.id === "jaz-90")!;
+
+  it.each([30, 40, 50, 70, 100])(
+    "Tenerife Sur por la 25: vuelves al J1 y al del G2 le empujan a los %i s; esperas en la calle hasta que se va",
+    (anuncio) => {
+      const m = vueltaConUnoQueSale(por25, jaz90, "EC-AAX", anuncio, true, "la salida", false, true);
+      const dice = JSON.stringify({ ...m, repartos: [...m.repartos] });
+      expect(m.puesto, dice).toBe("J1");
+      // Que le empujaron mientras volvías, desde antes de los metros de entrar: si no, no es el caso.
+      expect(m.alLado?.quien, dice).toBe("EC-AAX");
+      expect(m.alLado!.alEmpezar, dice).toBeGreaterThan(ENTRANDO_EN_SU_PUESTO + 50);
+      // No entras en esos metros mientras le empujan, ni el coche.
+      expect(m.alLado!.loMenos, dice).toBeGreaterThanOrEqual(ENTRANDO_EN_SU_PUESTO);
+      expect(m.alLado!.coche, dice).toBeGreaterThanOrEqual(ENTRANDO_EN_SU_PUESTO - 1);
+      // Y se ve: la raya cortada con la barra roja; y se dice, que es darle paso.
+      expect(m.alLado!.barra, dice).toBe(true);
+      expect(m.alLado!.dandoPasoA, dice).toBe("EC-AAX");
+      expect(m.barraSinCorte, dice).toBe("");
+      // Y luego nadie dentro de nadie, nadie retirado, y se llega.
+      expect(m.coche, dice).toBe("");
+      expect(m.contacto, dice).toBe("");
+      expect(m.retirados, dice).toEqual([]);
+      expect(m.llego, dice).toBe(true);
+    },
+  );
 });
 
 /*

@@ -98,6 +98,7 @@ import {
 } from "./remolque";
 import { DibujoDelRemolque } from "./tractor-de-remolque";
 import { CUERPO_DEL_TRAFICO, MORRO_DEL_TRAFICO, ruedaDeMorroEn } from "./rueda-de-morro";
+import { EN_ESE_PUESTO, ENTRANDO_EN_SU_PUESTO, ESPERA_AL_DE_AL_LADO } from "./puestos-del-aip";
 import {
   PASO_DEL_TRAMO,
   porDelanteDe,
@@ -652,24 +653,11 @@ const BALIZA_ANTES = 3;
  */
 const MIRA_ANTES_DE_EMPUJAR = 120;
 
-/**
- * **Los últimos metros de una llegada, los de entrar en el puesto**, m: de la calle de plataforma a la parada, con
- * lo que se tarda en torcer. Ver `quienManiobraEn`.
- */
-const ENTRANDO_EN_SU_PUESTO = 150;
-
-/** Desde cuánto antes de esos metros se mira si hay que pararse, m: lo que frena rodando. */
+/** Desde cuánto antes de los metros de entrar (`ENTRANDO_EN_SU_PUESTO`) se mira si hay que pararse, m: lo que frena rodando. */
 const FRENA_PARA_ENTRAR = 40;
 
-/** Lo cerca que está de un puesto el punto que es ese puesto, m. */
-const EN_ESE_PUESTO = 6;
-
-/**
- * **Lo más que espera para entrar en su puesto quien llega con uno empujado en el de al lado**, s: tres minutos, como
- * quien juega para salir (`TOPE_DEL_DE_AL_LADO`, H97). Un empuje dura uno y pico. Es su red: pasada, entra como
- * siempre. Ver `antesDelDeAlLado`.
- */
-export const ESPERA_AL_DE_AL_LADO = 180;
+/** Ver `ESPERA_AL_DE_AL_LADO` en `puestos-del-aip.ts`, que el plan de quien juega usa igual. */
+export { ESPERA_AL_DE_AL_LADO };
 
 /**
  * **Qué tráfico opera en este campo**, por su código OACI, y en qué
@@ -2499,6 +2487,12 @@ interface Volando {
    * ningún otro pisa mientras tanto. Vacía si no empuja. Ver `zonaDelEmpuje`.
    */
   zona: EnElPlano[];
+  /**
+   * **El puesto del que le sacaron con el tractor**, por su punto, desde que empieza el empuje hasta que, ya suelto,
+   * se ha alejado de él los metros de entrar (`ENTRANDO_EN_SU_PUESTO`): es lo que dura su maniobra de salida para
+   * quien llega al de al lado (H148). `null` si no. Ver `repartirLosTramos`.
+   */
+  salioDe: EnElPlano | null;
 }
 
 /** Un tres sesenta de espera. Ver `tresSesentaDesde`. */
@@ -3696,7 +3690,26 @@ export function crearTrafico(
      */
     for (const [m, q] of aviones) {
       q.zona = empujando(q) ? zonaDelEmpuje(q) : [];
-      if (q.zona.length > 1) tienen.push({ matricula: m, sale: true, porDelante: q.zona, empuja: true });
+      /*
+       * Y con los puestos en los que no se entra mientras dura (H148): lo que barre no llega a tocar al que entra en
+       * el de al lado, y aun así no se hace. Ver `paradasPorElTramo` en `plan-de-vuelo.ts`.
+       */
+      if (q.zona.length > 1)
+        tienen.push({ matricula: m, sale: true, porDelante: q.zona, empuja: true, noALaVez: deAlLado(q.salioDe ?? puestoDelEmpuje(q)) });
+      /*
+       * **Y suelto, hasta que se aleja de su puesto lo que dura entrar en uno.** Su maniobra de salida no acaba con el
+       * saludo: arranca a rodar desde donde le dejó el tractor, que es la calle de delante de los dos puestos. Si quien
+       * esperaba para entrar en el de al lado echa a andar ahí mismo, se le mete en el camino: en Tenerife Sur por la
+       * 25, con el JAZ 90 al J1 y el reactor saliendo del G2, se miraban a cuarenta metros, él cediéndote y tú detrás de
+       * él, hasta que la red de los atascos lo quitaba. Sin barrer nada, solo con los puestos.
+       */
+      else if (q.salioDe) {
+        const p = q.grupo.position;
+        const porLaSalida = !!q.caminos && q.marca.camino === q.caminos.salida;
+        if (!porLaSalida || Math.hypot(p.x - q.salioDe.x, p.z - q.salioDe.z) >= ENTRANDO_EN_SU_PUESTO) q.salioDe = null;
+        else if (deAlLado(q.salioDe).length)
+          tienen.push({ matricula: m, sale: true, porDelante: [], noALaVez: deAlLado(q.salioDe), saliendo: true });
+      }
     }
     losQueTienen = tienen;
   };
@@ -4591,6 +4604,7 @@ export function crearTrafico(
         if (tope > 0.5 && tractores < TRACTORES_A_LA_VEZ && calleLibreParaEmpujar(quien, tu)) {
           quien.paraEmpujar = BALIZA_ANTES;
           quien.zona = zonaDelEmpuje(quien);
+          quien.salioDe = puestoDelEmpuje(quien);
           quien.dibujoDelRemolque = new DibujoDelRemolque(r.medidasDelTractor);
           grupo.add(quien.dibujoDelRemolque.grupo);
         }
@@ -6188,6 +6202,7 @@ export function crearTrafico(
           dibujoDelRemolque: null,
           paraEmpujar: null,
           zona: [],
+          salioDe: null,
         };
         aviones.set(matricula, quien);
       }
