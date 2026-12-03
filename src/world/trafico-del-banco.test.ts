@@ -32,7 +32,7 @@ const campo = async (id: string) => {
       quienJuega: () => null,
       tierra: () => ({ suelo, alto: () => cota }),
     });
-  return { puesto, enCual, montar };
+  return { puesto, enCual, montar, esc, cota, suelo };
 };
 
 describe("el tráfico que el banco sienta en un puesto (H152)", async () => {
@@ -101,6 +101,29 @@ describe("el tráfico que el banco sienta en un puesto (H152)", async () => {
         ultimo = { x: q.x, z: q.z };
       }
       expect(rodeos.enCual(ultimo), `pedido ${pedido}`).toBe(llega);
+    }
+  });
+
+  /*
+   * **Y sentado al lado de quien juega, sigue sentado.** En el navegador, la avioneta sentada en el AG2 con quien juega
+   * en el AG3 desaparecía antes de que llegara la otra al AG1.
+   */
+  it("sentado al lado de quien juega, sigue esperando en su puesto lo que tarde el banco", () => {
+    const [x, z] = [rodeos.puesto("AG3").x, rodeos.puesto("AG3").z];
+    const tu = { alUmbral: null, enLaPista: false, enTierra: { x, z, separacion: 15, porDondeVa: [], esperandoLaPista: false, ruta: [] } };
+    for (const ref of ["AG1", "AG2"]) {
+      const trafico = crearTrafico(rodeos.esc.runway, rodeos.cota, "ala-alta", "izquierda", 1, undefined, {
+        tipos: GENERAL,
+        quienJuega: () => tu,
+        tierra: () => ({ suelo: rodeos.suelo, alto: () => rodeos.cota, tuPuesto: { x, z, semiala: 5.5 } }),
+      });
+      trafico.paraElBanco(QUIEN, "avioneta", rodeos.puesto(ref));
+      trafico.anuncia(QUIEN, RETENIDO);
+      const q0 = trafico.quienes().find((q) => q.matricula === QUIEN)!;
+      for (let t = 0; t < 300; t += PASO) trafico.paso(PASO);
+      const q1 = trafico.quienes().find((q) => q.matricula === QUIEN);
+      expect(q1, `${ref}: sigue ahí`).toBeDefined();
+      expect(Math.hypot(q1!.x - q0.x, q1!.z - q0.z), ref).toBeLessThan(0.5);
     }
   });
 

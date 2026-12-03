@@ -54,8 +54,26 @@ const navegador = await chromium.launch({
 const fallos = [];
 const f = (v, d = 1) => (typeof v === "number" ? v.toFixed(d) : String(v));
 const rumboEntre = (a, b) => Math.abs(((a - b + 540) % 360) - 180);
-/** Lo más cerca que pasa la traza de un punto de la ficha, m. */
-const pasaA = (traza, xy) => Math.min(...traza.map((q) => Math.hypot(q.x - xy[0], q.z + xy[1])));
+/** La rueda de morro del tráfico, que es la que sigue la raya pintada: ver `MORRO_DEL_TRAFICO`. */
+const RUEDA = { avioneta: 3.2, bimotor: 3.0, turbohelice: 10.4, reactor: 13.2 };
+const ruedaDe = (q) => {
+  const r = (q.rumbo * Math.PI) / 180;
+  const d = RUEDA[q.tipo] ?? 0;
+  return { x: q.x + Math.sin(r) * d, z: q.z - Math.cos(r) * d };
+};
+/** Lo más cerca que pasa la rueda de morro de un punto de la ficha, m, por los tramos entre muestras. */
+const pasaA = (traza, xy) => {
+  const p = { x: xy[0], z: -xy[1] };
+  const rs = traza.map(ruedaDe);
+  let d = rs.length ? Math.hypot(rs[0].x - p.x, rs[0].z - p.z) : Infinity;
+  for (let i = 1; i < rs.length; i++) {
+    const [a, b] = [rs[i - 1], rs[i]];
+    const l2 = (b.x - a.x) ** 2 + (b.z - a.z) ** 2;
+    const k = l2 > 0 ? Math.max(0, Math.min(1, ((p.x - a.x) * (b.x - a.x) + (p.z - a.z) * (b.z - a.z)) / l2)) : 0;
+    d = Math.min(d, Math.hypot(a.x + (b.x - a.x) * k - p.x, a.z + (b.z - a.z) * k - p.z));
+  }
+  return d;
+};
 
 /** Una foto desde encima del puesto, o de lo que se pida, con la cámara de verdad clonada. */
 async function fotoDesdeEncima(page, nombre, centro, alto = 75) {
@@ -93,10 +111,27 @@ async function caso(texto) {
   const p = puestoDeLaFicha(ref);
   const centro = { x: p.xy[0], z: -p.xy[1] };
   const centroGA = { x: (centro.x + -1165) / 2, z: (centro.z + -632) / 2 };
+  let mOtro = null;
   if (otro) {
-    const m = await page.evaluate(([o]) => globalThis.__oga.sentarTrafico("avioneta", o), [otro]);
-    console.log(`${nombre}: sentada una avioneta en el ${otro}, ${m}`);
+    mOtro = await page.evaluate(([o]) => globalThis.__oga.sentarTrafico("avioneta", o), [otro]);
+    console.log(`${nombre}: sentada una avioneta en el ${otro}, ${mOtro}`);
   }
+  /** Si el sentado en el otro puesto sigue ahí, y desde cuándo no. */
+  let otroSeFue = null;
+  const t0 = Date.now();
+  const mirarAlOtro = async () => {
+    if (!mOtro || otroSeFue !== null) return;
+    const sigue = await page.evaluate((m) => {
+      const o = globalThis.__oga;
+      const d = o.traficoPorDentro().find((x) => x.matricula === m);
+      return d ? { camino: d.camino, recorrido: d.recorrido, cedido: d.cedido, quieto: d.quieto, aguarda: d.aguarda } : null;
+    }, mOtro);
+    if (!sigue) {
+      otroSeFue = (Date.now() - t0) / 1000;
+      console.log(`${nombre}: el sentado en el ${otro} (${mOtro}) ya no está, a los ${f(otroSeFue, 0)} s de reloj de pared`);
+    } else ultimoDelOtro = sigue;
+  };
+  let ultimoDelOtro = null;
   const m = await page.evaluate(
     ([modo, tipo, ref]) => (modo === "sale" ? globalThis.__oga.sentarTrafico(tipo, ref) : globalThis.__oga.traerAlPuesto(tipo, ref)),
     [modo, tipo, ref],
@@ -119,8 +154,12 @@ async function caso(texto) {
     const q0 = await muestra();
     console.log(`${nombre}: ${m} sentado, ${JSON.stringify(q0)}`);
     if (q0?.tipo !== tipo) fallos.push(`${nombre}: es ${q0?.tipo}`);
-    const enEl = q0?.puesto && Math.hypot(q0.puesto.x - centro.x, q0.puesto.z - centro.z);
-    if (!(enEl < 3)) fallos.push(`${nombre}: no está en el ${ref} (${f(enEl)} m)`);
+    // La rueda de morro, en la parada; y mirando como aparca.
+    const r0 = q0 ? ruedaDe(q0) : null;
+    const enEl = r0 && Math.hypot(r0.x - centro.x, r0.z - centro.z);
+    console.log(`${nombre}: la rueda de morro a ${f(enEl, 2)} m de la parada`);
+    if (!(enEl < 1)) fallos.push(`${nombre}: la rueda de morro no está en la parada del ${ref} (${f(enEl)} m)`);
+    if (q0) traza.push(q0);
     await fotoDesdeEncima(page, `${nombre}-0-sentado`, centroGA);
     await page.evaluate(() => globalThis.__oga.ponerVista("cockpit"));
     await page.waitForTimeout(800);
@@ -148,7 +187,7 @@ async function caso(texto) {
           await page.evaluate(() => globalThis.__oga.ponerVista("chase"));
         }
       }
-      if (BOCA_DE_LA_Y && Math.hypot(q.x - BOCA_DE_LA_Y[0], q.z + BOCA_DE_LA_Y[1]) < 3 && fotos >= marcas.length) break;
+      if (BOCA_DE_LA_Y && pasaA([q], BOCA_DE_LA_Y) < 3 && fotos >= marcas.length) break;
       if (rodado > 160) break;
     }
     const aparca = q0?.rumbo;
@@ -158,7 +197,7 @@ async function caso(texto) {
     console.log(
       `${nombre}: espera al ${f(aparca, 0)}, rueda ${f(rodado)} m; lo más lejos de su vuelta pintada ${f(porLaVuelta, 2)} m; de la boca de la Y ${f(porLaBoca)} m`,
     );
-    if (vuelta && !(porLaVuelta < 1.5)) fallos.push(`${nombre}: no va por su vuelta pintada (${f(porLaVuelta, 2)} m)`);
+    if (vuelta && !(porLaVuelta < 1)) fallos.push(`${nombre}: no va por su vuelta pintada (${f(porLaVuelta, 2)} m)`);
     if (porLaBoca !== null && !(porLaBoca < 5)) fallos.push(`${nombre}: no pasa por la boca de la Y (${f(porLaBoca)} m)`);
   } else {
     await page.evaluate((v) => globalThis.__oga.acelerar(v), Math.max(PRISA, 4));
@@ -167,6 +206,7 @@ async function caso(texto) {
     let ultimo = null;
     for (let i = 0; i < 2400; i++) {
       await page.waitForTimeout(250);
+      if (i % 8 === 0) await mirarAlOtro();
       const q = await muestra();
       if (!q) {
         if (ultimo) break;
@@ -190,12 +230,15 @@ async function caso(texto) {
       if (quieto > 12) break;
     }
     await fotoDesdeEncima(page, `${nombre}-4-parado`, centroGA);
+    await mirarAlOtro();
+    if (mOtro) console.log(`${nombre}: el del ${otro}, ${otroSeFue === null ? "sigue sentado" : "se fue"}; lo último ${JSON.stringify(ultimoDelOtro)}`);
     const fin = ultimo;
-    const enEl = fin ? Math.hypot(fin.x - centro.x, fin.z - centro.z) : null;
+    const rf = fin ? ruedaDe(fin) : null;
+    const enEl = rf ? Math.hypot(rf.x - centro.x, rf.z - centro.z) : null;
     const entrada = p.entrada;
     const porSuRaya = entrada ? Math.max(...entrada.slice(Math.floor(entrada.length / 3)).map((xy) => pasaA(traza, xy))) : null;
-    console.log(`${nombre}: ${m} parado a ${f(enEl)} m del punto del ${ref} (el centro, no la rueda de morro), al ${f(fin?.rumbo, 0)}; lo más lejos de su raya ${f(porSuRaya, 2)} m`);
-    if (!(enEl < 8)) fallos.push(`${nombre}: no acaba en el ${ref} (${f(enEl)} m)`);
+    console.log(`${nombre}: ${m} con la rueda de morro parada a ${f(enEl, 2)} m del punto del ${ref}, al ${f(fin?.rumbo, 0)}; lo más lejos de su raya ${f(porSuRaya, 2)} m`);
+    if (!(enEl < 1)) fallos.push(`${nombre}: no acaba en el ${ref} (${f(enEl)} m)`);
   }
   writeFileSync(`${FOTOS}/${nombre}-traza.json`, JSON.stringify(traza));
   await page.close();

@@ -6347,7 +6347,8 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
       if (delBanco.sacado !== null && (!ultima || t - ultima.t >= 1)) {
         const q = (o.trafico?.() ?? []).find((x) => x.matricula === delBanco.m);
         const empuja = (o.traficoTramos?.() ?? []).some((x) => x.matricula === delBanco.m && x.empuja);
-        const plan = o.planDeVuelo?.();
+        // La barra roja la pinta el plan de rodaje en su grupo, con su nombre: ver `barraDeParada` en `plan-de-vuelo.ts`.
+        const barra = o.escena?.()?.getObjectByName("barra-de-parada") ?? null;
         const r = o.rodajeAsi?.();
         const m = {
           t: +t.toFixed(0),
@@ -6357,7 +6358,7 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
           vel: +(s.groundSpeed ?? 0).toFixed(1),
           queda: r?.restante ?? null,
           corta: o.paradaDeTuRaya?.() ?? null,
-          barra: plan?.barraDeParada ? Math.round(plan.barraDeParada.donde) : null,
+          barra: barra?.visible ? "puesta" : null,
           coche: o.adelantoDelCoche?.() ?? null,
           empuja,
           el: q ? { x: Math.round(q.x), z: Math.round(q.z), rumbo: Math.round(q.rumbo) } : null,
