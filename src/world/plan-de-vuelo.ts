@@ -4898,13 +4898,15 @@ export class PlanDeVuelo {
    * con el tractor empujando al lado.
    *
    * Lo mismo que el tráfico, con el coche del sígame delante: **el coche espera a los metros de entrar**
-   * (`ENTRANDO_EN_SU_PUESTO`) del final de tu raya, que es el punto de tu puesto, y tú detrás de él, con la barra roja
-   * delante del morro y el coche a lo que se aparta un coche (`EL_COCHE_SE_APARTA`) más allá de ella: delante de ti y
-   * no debajo de tu morro. Donde te lleva siempre, setenta metros por delante del JAZ 90, caía dentro de esos metros y
-   * en el camino del que sacaron, que arranca a rodar por la calle de delante. Si al empezar el empuje ya habías pasado
-   * de donde te pararías, entras; se decide una vez por empuje, que pasarse un metro de la parada no te mete. Y se sigue esperando, ya suelto, hasta que se aleja de su puesto lo
-   * mismo (`saliendo`): arranca a rodar por la calle de delante, y echar a andar con él ahí es meterse en su camino.
-   * Con su red, `ESPERA_AL_DE_AL_LADO`. `null` si no hay que esperar.
+   * (`ENTRANDO_EN_SU_PUESTO`) del final de tu raya, que es el punto de tu puesto, y tú detrás, con la barra roja delante
+   * del morro a lo que se aparta un coche (`EL_COCHE_SE_APARTA`) del coche: delante de ti y no debajo de tu morro. Donde
+   * te lleva siempre, setenta metros por delante del JAZ 90, caía dentro de esos metros y en el camino del que sacaron.
+   * Si al empezar el empuje ya habías pasado de donde te pararías, entras; se decide una vez por empuje, que pasarse un
+   * metro de la parada no te mete.
+   *
+   * **Y se sigue esperando, ya suelto, hasta que se aleja de su puesto lo mismo** (`saliendo`): arranca a rodar por la
+   * calle de delante de los dos puestos, y echar a andar con él ahí os dejaba mirándoos, él cediéndote y tú detrás de
+   * él, hasta que la red de los atascos lo quitaba. Con su red, `ESPERA_AL_DE_AL_LADO`. `null` si no hay que esperar.
    */
   private antesDeEntrar(
     suyos: readonly QuienTieneElTramo[],
@@ -4940,7 +4942,7 @@ export class PlanDeVuelo {
 
   /**
    * **Los empujes de al lado de tu puesto que se han visto**, por matrícula: desde cuándo, s de `relojDelSuelo`, y si
-   * al verlo empezar ya estabas dentro de los metros de entrar. Ver `antesDeEntrar`.
+   * al verlo empezar ya habías pasado de donde te pararías. Ver `antesDeEntrar`.
    */
   private readonly empujesAlLado = new Map<string, { desde: number; dentro: boolean }>();
 
