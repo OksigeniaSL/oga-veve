@@ -668,6 +668,17 @@ export function vestirConTeselas(
   const envoltorio: MeshLambertMaterial["onBeforeCompile"] = (shader, pintor) => {
     previo.call(m, shader, pintor);
     Object.assign(shader.uniforms, comunes, propios);
+    /*
+     * **Y si ya están, no se ponen otra vez**, las envuelva quien las envuelva
+     * (H151). Declarar dos veces `vTesela` o `teselasCapas` es un programa que
+     * no compila, y una malla sin programa no se dibuja: la isla vecina se
+     * quedaba sin su mapa fino y el horizonte, recortado debajo, enseñaba el
+     * cielo por el tajo. Ver `debajoDeLasTeselas`.
+     */
+    if (shader.fragmentShader.includes(MARCA_DE_LAS_TESELAS)) {
+      m.userData.teselasPuestas = true;
+      return;
+    }
     shader.vertexShader = shader.vertexShader
       .replace("void main() {", GLSL_DE_LAS_TESELAS.cabeceraDelVertice + "\nvoid main() {")
       .replace("#include <begin_vertex>", "#include <begin_vertex>\n" + GLSL_DE_LAS_TESELAS.vertice);
@@ -693,6 +704,34 @@ export function vestirConTeselas(
   (m.userData as Record<string, unknown>).teselasLlaveDebajo = base;
   m.customProgramCacheKey = llave;
   m.needsUpdate = true;
+}
+
+/** Lo que deja escrito el sombreador de las teselas: con esto se sabe si ya están. */
+const MARCA_DE_LAS_TESELAS = "uniform highp sampler2DArray teselasCapas;";
+
+/**
+ * **Lo que el material tenía debajo de las teselas**: su `onBeforeCompile` y
+ * su llave sin ellas, si las lleva por fuera; si no, los de ahora.
+ *
+ * Para quien tenga que ir **por debajo** de ellas y llegue después: el
+ * fundido del vecino se pone cuando llega la foto del horizonte de casa, y
+ * esa foto pesa megas y puede llegar cuando las teselas ya han vestido el
+ * suelo. Envolviendo lo de ahora, el fundido quedaba por fuera de unas
+ * teselas que ya llevaban dentro el fundido de antes, y sus declaraciones
+ * salían dos veces (H151). Con lo de debajo, el fundido se rehace sobre el
+ * grano y las teselas vuelven a vestirlo por fuera en el siguiente paso.
+ */
+export function debajoDeLasTeselas(material: Material): {
+  readonly antes: MeshLambertMaterial["onBeforeCompile"];
+  readonly llave: () => string;
+} {
+  const ud = material.userData as {
+    teselasDebajo?: MeshLambertMaterial["onBeforeCompile"];
+    teselasLlaveDebajo?: () => string;
+  };
+  return llevaTeselas(material) && ud.teselasDebajo && ud.teselasLlaveDebajo
+    ? { antes: ud.teselasDebajo, llave: ud.teselasLlaveDebajo }
+    : { antes: material.onBeforeCompile, llave: material.customProgramCacheKey };
 }
 
 /** Si el material lleva puestas las teselas tal y como está ahora. */

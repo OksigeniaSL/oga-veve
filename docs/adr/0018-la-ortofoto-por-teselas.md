@@ -88,3 +88,55 @@ escenario, y se bajarían enteros aunque se mirara una esquina.
 - La geometría del horizonte no cambia: lo lejano sigue en la rejilla del
   relieve lejano de cada escenario. La de La Palma va a 760 metros por
   muestra, y eso también se ve; es otro arreglo (`segmentosLejos`).
+
+## Enmienda H151 (03-12-2026): la isla con un tajo por el medio
+
+Volando hacia La Palma al atardecer, la isla salía con los dos macizos a los
+lados y en medio un corte de paredes verticales, con las luces de la ciudad
+colgadas sobre el mar y el cielo detrás. Ya había pasado el 09-10 con la
+cuenca de La Laguna, volando de Tenerife Sur a Tenerife Norte, cuatro días
+después de que entraran las teselas, y se dio por una caché vieja porque en
+un Chrome limpio no salía.
+
+**Qué era.** El suelo de una isla vecina lo visten tres, cada uno cuando le
+llega lo suyo: el grano con su foto, las teselas y el fundido con la foto del
+horizonte de casa (`MundoVecino.fundir`). Cada uno envuelve el
+`onBeforeCompile` que encuentra, y el fundido solo sabía no envolverse a sí
+mismo. La foto del horizonte pesa megas y llega a menudo después de que las
+teselas hayan vestido el suelo: entonces el fundido se ponía por fuera de unas
+teselas que ya llevaban el fundido de antes dentro, y el sombreador salía con
+`vDelVecino` y los uniformes del fundido declarados dos veces. No compilaba,
+three no dibujaba nada con él, y el horizonte, que no se malla donde va el
+mapa fino del vecino (`huecosDelHorizonte`), dejaba ver lo de detrás. Lo
+encontró el banco `scripts/ver-la-isla-entera.mjs` con `OGA_TARDE`, que hace
+llegar tarde una descarga, y las teselas puestas: sin ellas en la copia de
+trabajo, que viven fuera de git, no salía nunca.
+
+**Lo que se decidió.** Quien tenga que ir por debajo de las teselas envuelve
+lo que hay debajo de ellas (`debajoDeLasTeselas`), y las teselas vuelven a
+vestir por fuera en su siguiente paso. Y las dos inyecciones, la de las
+teselas y la del fundido, no se repiten si ya están en el sombreador. La
+llave del programa del fundido deja de ser una cadena escrita a mano y sale
+de la de debajo, como la de las teselas.
+
+**Lo que cuesta**: nada. Medido con la tarjeta del portátil desde los mismos
+sitios y a la misma hora, con la foto del horizonte llegando veinte segundos
+tarde:
+
+| Vista | Antes | Después |
+|---|---|---|
+| La Palma desde el este, a 14 km y 250 m | 434.290 triángulos, 126 llamadas | 434.290 triángulos, 126 llamadas |
+| La Palma de lejos, a 46 km y 150 m | 270.182 triángulos, 109 llamadas | 270.182 triángulos, 109 llamadas |
+| Los Rodeos desde el mar, de noche | 726.631 triángulos, 144 llamadas | 726.631 triángulos, 144 llamadas |
+
+Los triángulos ya se contaban antes: three mandaba la llamada con el programa
+roto y la tarjeta no pintaba nada.
+
+**Y el hueco, con la isla de verdad aunque no llegue su mapa fino.** Buscando
+lo de arriba salió otra forma de dejar el hueco mal tapado: si la descarga del
+relieve fino de un campo falla, el campo se montaba con el relieve inventado
+de `generarHeightfield`, lomas puntiagudas en mitad de Tenerife. Ahora se saca
+del relieve de su horizonte, que cubre ese cuadrado con el dato de verdad a
+trescientos metros por muestra (`relieveDesdeElHorizonte` en
+`world/relieve.ts`). Solo cuando el fino falla; en Los Rodeos visto desde
+Tenerife Sur son 295.088 triángulos en vez de 292.248.
