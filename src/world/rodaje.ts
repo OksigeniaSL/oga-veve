@@ -2649,6 +2649,36 @@ export function pasandoElCruce(
   return salida;
 }
 
+/**
+ * **Una ruta con un trozo fijo por delante** (H150): la vuelta pintada por la que se sale de un puesto
+ * (`vueltaDeSalida` en `puestos-del-aip.ts`), que no es calle del grafo —metida en él, la punta de su flecha, a menos de la
+ * soldadura de la raya de entrada del AG3 de Los Rodeos, la torcía hasta ella, y desde la parada el buscador volvía por la
+ * raya de entrada, que es más corta—, y lo que el buscador traza desde donde acaba. Lo de delante, hasta `exactaHasta`, se rueda y se pinta tal cual (`Ruta.exactaDesde`), como la vuelta del
+ * AG1 (H149); si la ruta ya trae lo suyo exacto, se queda lo suyo. `ref`, la calle de la que es la raya.
+ */
+export function precedidaDe(antes: readonly Punto[], ref: string | null, exactaHasta: number, ruta: Ruta): Ruta {
+  const primero = ruta.puntos[0];
+  const ultimo = antes.at(-1);
+  const repetido = !!primero && !!ultimo && Math.hypot(primero[0] - ultimo[0], primero[1] - ultimo[1]) < 0.5;
+  const corre = antes.length - (repetido ? 1 : 0);
+  const mas = largoDe(antes) + (ultimo && primero && !repetido ? Math.hypot(primero[0] - ultimo[0], primero[1] - ultimo[1]) : 0);
+  const exacta =
+    ruta.exactaDesde !== undefined
+      ? { exactaDesde: ruta.exactaDesde + corre, ...(ruta.exactaHasta !== undefined ? { exactaHasta: ruta.exactaHasta + corre } : {}) }
+      : // Desde el segundo punto: desde el primero `alisarRuta` lo alisa todo, y el primer tramo de la vuelta es recto.
+        { exactaDesde: Math.min(1, exactaHasta), exactaHasta };
+  return {
+    ...ruta,
+    tramos: [{ ref, puntos: [...antes] }, ...ruta.tramos],
+    puntos: [...antes, ...(repetido ? ruta.puntos.slice(1) : ruta.puntos)],
+    largo: ruta.largo + mas,
+    coste: ruta.coste + mas,
+    letras: ref && ruta.letras[0] !== ref ? [ref, ...ruta.letras] : ruta.letras,
+    ...exacta,
+    ...(ruta.vuelveEn !== undefined ? { vuelveEn: ruta.vuelveEn + corre } : {}),
+  };
+}
+
 /** La ruta entre dos puntos. Ver `rodajesDesde`, que es quien la busca. */
 export function rodajeEntre(
   grafo: Grafo,

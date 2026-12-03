@@ -2,6 +2,7 @@
   "id": "GCXO",
   "name": "Tenerife Norte-Ciudad de La Laguna Airport",
   "pasarelas": {"hay": true, "fuente": "Aena, nota de prensa del 09-05-2017: seis pasarelas nuevas en Tenerife Norte, en lugar de las cuatro de 2002 y las dos de 2005."},
+  "restriccionesDeRodaje": [{"masDeM": 26, "calle": "Y", "fuente": "AIP España AD 2-GCXO, casilla 20.1.4 (AMDT 413/26, 26-NOV-26): «TWY Y is limited to a MAX SPAN 26 m up to PRKG AG1 and to a MAX SPAN 17 m in the rest of its length.»"}, {"masDeM": 17, "por": [[-1192.7, 634.1], [-1190.5, 638.5], [-1186, 641], [-1180.5, 640.5], [-1158.8, 619.7]], "fuente": "Ídem: más allá del AG1, la raya del AG2, de la boca de la Y a la parada."}, {"masDeM": 17, "por": [[-1192.7, 634.1], [-1189, 640], [-1180, 645], [-1170, 647.5], [-1155, 646], [-1140, 641], [-1134.6, 638.5], [-1128.9, 636.3], [-1125.8, 635.2], [-1122.75, 634], [-1120.4, 632.1], [-1118.85, 629.4], [-1118.5, 626.7], [-1119.8, 622.9], [-1121.5, 619.5], [-1131.7, 608.9]], "fuente": "Ídem: más allá del AG1, la raya del AG3, de la boca de la Y a la parada."}],
   "helipuertosAMano": {"puntos": [[-924.6, 101.7]], "oaci": "GCXM", "fuente": "AIP de España, AD 3 GCXM (ENAIRE): helipuerto del Ejército de Tierra en el acuartelamiento de Los Rodeos (BHELMA VI), de uso militar, a 638 m; el centro de su TLOF de 257 × 22 m, en 282901.20N 0162104.20W, orientada 114°/294° magnéticos."},
   "salidasPorInterseccion": {"permitidas": true, "soloDesde": ["E-2", "E-4"], "tora": {"12": {"E-2": 2546}, "30": {"E-4": 1906}}, "fuente": "AIP España AD 2-GCXO, 2.20.1.2 K (AIRAC AMDT 09/26, WEF 01-OCT-26; ya en la AMDT 410/26, 03-SEP-26): «TWY E-2 and E-4 can be used for take-off from the intersection.» / «Las TWY E-2 y E-4 pueden emplearse para despegue desde intersección.» Y 2.13, las dos únicas filas de intersección: «12 INT E-2» TORA 2546, TODA 2739, ASDA 2546; «30 INT E-4» TORA 1906, TODA 1906, ASDA 1906. Y para la letra de clave E, 2.20.5.2 3: «Code Letter E aircraft shall enter and vacate the runway via TWY E-1 or TWY E-5, depending on the runway in use.»"},
   "source": {
@@ -1167,12 +1168,36 @@
           641
         ],
         [
-          -1127,
+          -1134.6,
+          638.5
+        ],
+        [
+          -1128.9,
+          636.3
+        ],
+        [
+          -1125.8,
+          635.2
+        ],
+        [
+          -1122.75,
           634
         ],
         [
-          -1120,
-          627
+          -1120.4,
+          632.1
+        ],
+        [
+          -1118.85,
+          629.4
+        ],
+        [
+          -1118.5,
+          626.7
+        ],
+        [
+          -1119.8,
+          622.9
         ],
         [
           -1121.5,
@@ -3240,6 +3265,74 @@
           "sur": [
             "Y"
           ]
+        },
+        "vueltaDeSalida": {
+          "raya": [
+            [
+              -1158.8,
+              619.7
+            ],
+            [
+              -1155.6,
+              616.4
+            ],
+            [
+              -1154.18,
+              616.59
+            ],
+            [
+              -1152.56,
+              617.82
+            ],
+            [
+              -1151.33,
+              619.44
+            ],
+            [
+              -1150.55,
+              621.32
+            ],
+            [
+              -1150.28,
+              623.34
+            ],
+            [
+              -1150.55,
+              625.36
+            ],
+            [
+              -1151.33,
+              627.24
+            ],
+            [
+              -1152.56,
+              628.86
+            ],
+            [
+              -1154.18,
+              630.1
+            ],
+            [
+              -1156.06,
+              630.87
+            ],
+            [
+              -1158.08,
+              631.14
+            ],
+            [
+              -1159.8,
+              630.9
+            ],
+            [
+              -1166.6,
+              637.6
+            ]
+          ],
+          "vuelveA": [
+            -1175.3,
+            646.18
+          ]
         }
       }
     },
@@ -3275,12 +3368,36 @@
           641
         ],
         [
-          -1127,
+          -1134.6,
+          638.5
+        ],
+        [
+          -1128.9,
+          636.3
+        ],
+        [
+          -1125.8,
+          635.2
+        ],
+        [
+          -1122.75,
           634
         ],
         [
-          -1120,
-          627
+          -1120.4,
+          632.1
+        ],
+        [
+          -1118.85,
+          629.4
+        ],
+        [
+          -1118.5,
+          626.7
+        ],
+        [
+          -1119.8,
+          622.9
         ],
         [
           -1121.5,
@@ -3307,6 +3424,74 @@
           ],
           "sur": [
             "Y"
+          ]
+        },
+        "vueltaDeSalida": {
+          "raya": [
+            [
+              -1131.7,
+              608.9
+            ],
+            [
+              -1135.53,
+              607.62
+            ],
+            [
+              -1137.26,
+              608.52
+            ],
+            [
+              -1138.69,
+              609.83
+            ],
+            [
+              -1139.74,
+              611.48
+            ],
+            [
+              -1140.33,
+              613.33
+            ],
+            [
+              -1140.41,
+              615.28
+            ],
+            [
+              -1139.99,
+              617.18
+            ],
+            [
+              -1139.09,
+              618.91
+            ],
+            [
+              -1137.78,
+              620.34
+            ],
+            [
+              -1136.13,
+              621.39
+            ],
+            [
+              -1134.28,
+              621.98
+            ],
+            [
+              -1132.33,
+              622.06
+            ],
+            [
+              -1131,
+              621.9
+            ],
+            [
+              -1125.9,
+              626.8
+            ]
+          ],
+          "vuelveA": [
+            -1120.4,
+            632.1
           ]
         }
       }

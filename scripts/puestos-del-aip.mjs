@@ -359,7 +359,9 @@ const POR_SUS_MEDIOS = {
  *   Del AG1 la raya sigue hacia el oeste-noroeste y da una vuelta entera a la derecha, de 7,9 m de radio, para dejar
  *   el avión mirando a la salida (H149, `daLaVuelta`): se entra por ella y se sale hacia delante, sin raya pintada,
  *   torciendo a la derecha hacia la Y. La del AG2 y la del AG3 acaban en la parada, con el avión mirando hacia
- *   dentro; sus vueltas pintadas son de salir, y no van.
+ *   dentro; sus vueltas pintadas son de salir (H150, `vueltaDeSalida`): de la parada hacia delante, la vuelta, y una
+ *   flecha que apunta a la raya de entrada del AG3, la que va a la boca de la Y. Van con la punta de la flecha y con
+ *   `vuelveA`, donde siguiendo la flecha se cruza esa raya, que es por donde se vuelve a ella; de ahí no hay pintura.
  * - **La GA 2 va sin línea y con `conTractorHasta`**: se sale de ella remolcado hasta el eje de la W, y el juego
  *   no remolca avionetas; en la foto, las de la AG4 y la AG5 están con el morro hacia la calle, metidas de
  *   espaldas. Están en la ficha y no se le dan a nadie. Ver el «Lo que queda» de la H105.
@@ -411,9 +413,52 @@ const GENERAL_DE_LA_CARTA = {
           [-1204.2, 656.4],
         ],
       },
-      AG2: { sale: "Y", entrada: [[-1192.7, 634.1], [-1190.5, 638.5], [-1186, 641], [-1180.5, 640.5]] },
+      // La salida del AG2 (H150): recta 4,5 m, la vuelta a la izquierda, de 7,80 m de radio, y la flecha al 315.
+      AG2: {
+        sale: "Y",
+        entrada: [[-1192.7, 634.1], [-1190.5, 638.5], [-1186, 641], [-1180.5, 640.5]],
+        vueltaDeSalida: {
+          raya: [
+            [-1155.6, 616.4],
+            [-1154.18, 616.59],
+            [-1152.56, 617.82],
+            [-1151.33, 619.44],
+            [-1150.55, 621.32],
+            [-1150.28, 623.34],
+            [-1150.55, 625.36],
+            [-1151.33, 627.24],
+            [-1152.56, 628.86],
+            [-1154.18, 630.1],
+            [-1156.06, 630.87],
+            [-1158.08, 631.14],
+            [-1159.8, 630.9],
+            [-1166.6, 637.6],
+          ],
+          vuelveA: [-1175.3, 646.18],
+        },
+      },
+      // La del AG3 (H150): de debajo del morro, la vuelta a la derecha, de 7,46 m de radio, y la flecha al 046.
       AG3: {
         sale: "Y",
+        vueltaDeSalida: {
+          raya: [
+            [-1135.53, 607.62],
+            [-1137.26, 608.52],
+            [-1138.69, 609.83],
+            [-1139.74, 611.48],
+            [-1140.33, 613.33],
+            [-1140.41, 615.28],
+            [-1139.99, 617.18],
+            [-1139.09, 618.91],
+            [-1137.78, 620.34],
+            [-1136.13, 621.39],
+            [-1134.28, 621.98],
+            [-1132.33, 622.06],
+            [-1131, 621.9],
+            [-1125.9, 626.8],
+          ],
+          vuelveA: [-1120.4, 632.1],
+        },
         entrada: [
           [-1192.7, 634.1],
           [-1189, 640],
@@ -421,8 +466,16 @@ const GENERAL_DE_LA_CARTA = {
           [-1170, 647.5],
           [-1155, 646],
           [-1140, 641],
-          [-1127, 634],
-          [-1120, 627],
+          // La curva hacia el AG3 (H150), seguida en la foto: la de antes, de (-1127, 634) a (-1120, 627), la cortaba
+          // por dentro hasta 3,3 m.
+          [-1134.6, 638.5],
+          [-1128.9, 636.3],
+          [-1125.8, 635.2],
+          [-1122.75, 634],
+          [-1120.4, 632.1],
+          [-1118.85, 629.4],
+          [-1118.5, 626.7],
+          [-1119.8, 622.9],
           [-1121.5, 619.5],
         ],
       },
@@ -1099,13 +1152,15 @@ async function juntar(id) {
   const rayas = [];
   for (const a of general ? aip.puestos.filter((q) => general.puestos[q.ref]) : []) {
     const xy = proyectar(a.lat, a.lon);
-    const { sale, entrada, conTractorHasta, daLaVuelta } = general.puestos[a.ref];
+    const { sale, entrada, conTractorHasta, daLaVuelta, vueltaDeSalida } = general.puestos[a.ref];
     const suyo = { salida: a.salida, max: a.max, contacto: false, carta: a.carta, uso: "general" };
     if (sale) {
       suyo.salePor = [sale];
       suyo.llegaPor = { norte: [sale], sur: [sale] };
     }
     if (daLaVuelta) suyo.daLaVuelta = true;
+    // La vuelta pintada por la que se sale (H150), de la parada a la flecha: ver `vueltaDeSalida` en `puestos-del-aip.ts`.
+    if (vueltaDeSalida) suyo.vueltaDeSalida = { raya: [xy, ...vueltaDeSalida.raya], vuelveA: vueltaDeSalida.vuelveA };
     if (conTractorHasta) suyo.conTractorHasta = conTractorHasta;
     finales.push({ ref: a.ref, xy, ...(entrada ? { entrada: [...entrada, xy] } : {}), manual: true, aip: suyo });
     if (sale && entrada) {
