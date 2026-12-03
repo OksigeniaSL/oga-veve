@@ -3602,9 +3602,10 @@ export function crearTrafico(
         /*
          * **Y si los dos ya estabais dentro, recula él.** Ninguno de los dos
          * puede pasar, y esto se resolvía retirando al otro a los treinta
-         * segundos. Lo que hace un aeropuerto es apartar a uno: al del
-         * tráfico se le empuja hacia atrás por donde vino hasta dejarte la
-         * calle, y ahí espera a que pases. Ver `reculaHasta`.
+         * segundos. Lo que hace un aeropuerto es apartar a uno: el del
+         * tráfico vuelve por donde vino hasta dejarte la calle, dando la
+         * vuelta si cabe girando en ella y si no empujado por un tractor, y ahí
+         * espera a que pases. Ver `reculaHasta` y `cabeGirando`.
          */
         if (q.frenteATi === "frente") {
           q.recula = reculaHasta(q, tuRuta, tu!.separacion);
