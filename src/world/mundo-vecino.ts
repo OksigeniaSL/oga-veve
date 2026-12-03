@@ -47,7 +47,7 @@ import { exposicionDelVecino } from "./ortofoto";
  * three entera, y las teselas tienen que saber dónde colgarse detrás. Ver
  * `vestirConTeselas`.
  */
-import { FIN_DE_LA_FOTO } from "./teselas-de-ortofoto";
+import { debajoDeLasTeselas, FIN_DE_LA_FOTO } from "./teselas-de-ortofoto";
 import type { Ciudad } from "./ciudad";
 import { crearLucesDeCiudad, type LucesDeCiudad } from "./luces-de-ciudad";
 import { crearAerodromoLejano, type AerodromoLejano } from "./aerodromo-lejano";
@@ -61,6 +61,9 @@ const FUNDIDO = 3500;
  * El trozo de programa del fundido: la lectura de la foto con la del
  * horizonte mezclada hacia el borde. Aparte para poder mirarlo en una prueba.
  */
+/** Lo que deja escrito el fundido en el sombreador: con esto se sabe si ya está. */
+const MARCA_DEL_FUNDIDO = "uniform sampler2D fotoHorizonte;";
+
 export const GLSL_DEL_FUNDIDO = {
   cabecera: /* glsl */ `
     uniform sampler2D fotoHorizonte;
@@ -338,11 +341,22 @@ export class MundoVecino {
     const afinV = new Vector3((ex.v - o.v) / 1000, (ez.v - o.v) / 1000, o.v);
     const ajuste = h.exposicion / this.exposicion;
     const medioLado = this.medioLado;
-    // Lo que ya tuviera el material —el grano—, y no el fundido de una vez
-    // anterior: envolverlo dos veces declara los uniformes dos veces.
-    const previo =
-      mat.onBeforeCompile === this.envoltorio ? this.debajo! : mat.onBeforeCompile;
+    /*
+     * Lo que ya tuviera el material —el grano—, y no el fundido de una vez
+     * anterior: envolverlo dos veces declara los uniformes dos veces. **Ni
+     * las teselas**, que van por fuera y pueden haber llegado antes que la
+     * foto del horizonte: envolviéndolas, el fundido de antes seguía dentro
+     * de ellas y el de ahora se ponía encima, con sus declaraciones dos veces.
+     * El programa no compilaba, el mapa fino de la isla no se dibujaba y el
+     * horizonte, recortado debajo, dejaba ver el cielo por el tajo: La Palma
+     * el 03-12 y la cuenca de La Laguna el 09-10 (H151). Las teselas vuelven
+     * a vestirlo por fuera en su siguiente paso. Ver `debajoDeLasTeselas`.
+     */
+    const { antes, llave } = debajoDeLasTeselas(mat);
+    const previo = antes === this.envoltorio ? this.debajo! : antes;
+    const llaveDebajo = llave === this.llave ? this.llaveDebajo! : llave;
     this.debajo = previo;
+    this.llaveDebajo = llaveDebajo;
     this.envoltorio = (shader, pintor) => {
       previo.call(mat, shader, pintor);
       mat.userData.fundido = true;
@@ -352,6 +366,8 @@ export class MundoVecino {
       shader.uniforms.ajusteHorizonte = { value: ajuste };
       shader.uniforms.medioLadoFino = { value: medioLado };
       shader.uniforms.fundidoFino = { value: FUNDIDO };
+      // Y si ya está, por quien sea que lo envolviera antes, no se repite.
+      if (shader.fragmentShader.includes(MARCA_DEL_FUNDIDO)) return;
       shader.vertexShader = shader.vertexShader
         .replace("void main() {", "varying vec2 vDelVecino;\nvoid main() {")
         .replace(
@@ -363,9 +379,19 @@ export class MundoVecino {
         .replace("#include <map_fragment>", GLSL_DEL_FUNDIDO.mapa);
     };
     mat.onBeforeCompile = this.envoltorio;
-    mat.customProgramCacheKey = () => "grano-del-suelo+fundido";
+    /*
+     * Y la llave, la de debajo con el fundido: era «grano-del-suelo+fundido»
+     * escrita a mano, la misma con lo pintado encima que sin ello, y dos
+     * programas distintos con la misma llave se quedan con el primero.
+     */
+    this.llave = () => llaveDebajo.call(mat) + "+fundido";
+    mat.customProgramCacheKey = this.llave;
     mat.needsUpdate = true;
   }
+
+  /** La llave que pone el fundido, y la que había debajo. Ver `fundir`. */
+  private llave: (() => string) | undefined;
+  private llaveDebajo: (() => string) | undefined;
 
   /**
    * Un paso de cámara: de lejos, la isla con menos detalle.
