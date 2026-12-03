@@ -90,6 +90,14 @@ export interface DelAip {
    * hacia delante, hacia donde empieza la raya, y no dando la vuelta: ver `saleDeSuVuelta`.
    */
   readonly daLaVuelta?: true;
+  /**
+   * **Si de él se sale hacia delante por una vuelta pintada** (H150): la del AG2 y la del AG3 de Los Rodeos, que aparcan
+   * mirando hacia dentro de la losa y tienen pintada la salida, de la parada hacia delante, una vuelta entera y una
+   * flecha que apunta a la raya de entrada. `raya`, lo pintado, de la parada a la punta de la flecha; `vuelveA`, donde
+   * siguiendo la flecha se cruza la raya de entrada, que es por donde se vuelve a ella y de ahí a la calle. Ver
+   * `vueltaDeSalida`.
+   */
+  readonly vueltaDeSalida?: { readonly raya: readonly Punto[]; readonly vuelveA: Punto };
   /** Y por cuáles se llega, con la pista al norte y al sur. */
   readonly llegaPor?: { readonly norte: readonly string[]; readonly sur: readonly string[] };
 }
@@ -369,14 +377,52 @@ export function saleDeSuVuelta(
 }
 
 /**
+ * **Por dónde se sale de un puesto que tiene pintada su vuelta de salida** (H150, `DelAip.vueltaDeSalida`): de la parada
+ * por la vuelta hasta la punta de la flecha, y de ahí recto hasta la raya de entrada (`puntos`); cuántos de esos puntos
+ * son lo pintado, que se rueda tal cual (`pintadaHasta`, el índice de la punta de la flecha); y hacia dónde se sigue por
+ * la raya de entrada, hacia su principio, que es la calle (`sentido`). Lo que sigue lo busca el buscador desde `vuelveA`
+ * con ese sentido, sin dar la vuelta. Por la raya de entrada del revés, que era lo que daba, se salía dando media vuelta en
+ * el puesto. En los ejes de la ficha; `null` si el puesto no la tiene.
+ */
+export function vueltaDeSalida(
+  aero: Pick<Aerodrome, "parkingPositions">,
+  puesto: Punto,
+): { readonly puntos: readonly Punto[]; readonly pintadaHasta: number; readonly vuelveA: Punto; readonly sentido: Punto } | null {
+  const suya = puestoEn(aero, puesto[0], -puesto[1])?.aip?.vueltaDeSalida;
+  if (!suya || suya.raya.length < 2) return null;
+  // La raya de entrada a la que vuelve, la que pasa por `vuelveA`: hacia su principio.
+  const j = suya.vuelveA;
+  let mejor: { d: number; sentido: Punto } | null = null;
+  for (const p of aero.parkingPositions ?? [])
+    for (let i = 1; i < (p.entrada?.length ?? 0); i++) {
+      const [a, b] = [p.entrada![i - 1]!, p.entrada![i]!];
+      const [dx, dy] = [b[0] - a[0], b[1] - a[1]];
+      const l2 = dx * dx + dy * dy;
+      if (l2 < 1e-6) continue;
+      const t = Math.max(0, Math.min(1, ((j[0] - a[0]) * dx + (j[1] - a[1]) * dy) / l2));
+      const d = Math.hypot(a[0] + dx * t - j[0], a[1] + dy * t - j[1]);
+      const l = Math.sqrt(l2);
+      if (!mejor || d < mejor.d) mejor = { d, sentido: [-dx / l, -dy / l] };
+    }
+  if (!mejor || mejor.d > SOBRE_SU_RAYA) return null;
+  return { puntos: [...suya.raya, j], pintadaHasta: suya.raya.length - 1, vuelveA: j, sentido: mejor.sentido };
+}
+
+/** Lo que puede quedar de la raya de entrada el punto por el que se vuelve a ella, m. */
+const SOBRE_SU_RAYA = 0.5;
+
+/**
  * **Hacia dónde deja el avión la raya de un puesto que da la vuelta** (H149, `daLaVuelta`): el rumbo de su último tramo,
  * con el morro a la salida, en radianes del norte a la derecha; `null` si el puesto no la da. En el AG1 de Los Rodeos, al
  * 115. Es con lo que aparece quien juega (`rumboEnSuVuelta` en `plan-de-vuelo.ts`) y con lo que espera el tráfico
- * (`arrancandoComoSuRaya` en `suelo-del-trafico.ts`). `puesto`, en los ejes de la ficha.
+ * (`arrancandoComoSuRaya` en `suelo-del-trafico.ts`). Y en los que salen por su vuelta pintada (H150, `vueltaDeSalida`),
+ * igual: el AG2 y el AG3 aparcan al 134 y al 224, mirando hacia dentro, y de ahí arrancan; sin esto, el que espera
+ * miraba hacia el primer tramo de su salida, y en el AG3 la raya sale de debajo del morro al 252. `puesto`, en los ejes
+ * de la ficha.
  */
 export function rumboDeSuVuelta(aero: Pick<Aerodrome, "parkingPositions">, puesto: Punto): number | null {
   const suyo = puestoEn(aero, puesto[0], -puesto[1]);
-  const raya = suyo?.aip?.daLaVuelta ? suyo.entrada : undefined;
+  const raya = suyo?.aip?.daLaVuelta || suyo?.aip?.vueltaDeSalida ? suyo.entrada : undefined;
   const [a, b] = [raya?.at(-2), raya?.at(-1)];
   return a && b ? Math.atan2(b[0] - a[0], b[1] - a[1]) : null;
 }

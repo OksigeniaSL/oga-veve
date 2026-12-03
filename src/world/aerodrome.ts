@@ -1869,7 +1869,12 @@ function rodadura(aero: Aerodrome, altura: (p: Punto) => number): Group {
     return false;
   };
 
-  for (const calle of aero.taxiways) {
+  /*
+   * **Y las vueltas de salida pintadas de los puestos** (H150, `vueltaDeSalida` en `puestos-del-aip.ts`): la del AG2 y la del
+   * AG3 de Los Rodeos, de la parada a la flecha. No son calles del grafo, y se pintan tal cual, como la vuelta del AG1.
+   */
+  const vueltas = (aero.parkingPositions ?? []).flatMap((p) => (p.aip?.vueltaDeSalida ? [{ path: p.aip.vueltaDeSalida.raya, talCual: true }] : []));
+  for (const calle of [...aero.taxiways, ...vueltas]) {
     /*
      * **Partido en trozos cortos antes de cortar.**
      *

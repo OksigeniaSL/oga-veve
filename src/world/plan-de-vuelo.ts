@@ -75,7 +75,7 @@ import {
   rumboDeLaPintada,
   SIGUE_LA_RAYA,
 } from "./remolque";
-import { admite, aproarDe, cumpleElAproar, deAviacionGeneral, delAipEn, dePorSusMedios, EN_ESE_PUESTO, ENTRANDO_EN_SU_PUESTO, ESPERA_AL_DE_AL_LADO, incompatiblesCon, llegaPorDe, puestoEn, rumboDeSuVuelta, saleDeFrente, saleDeSuVuelta, valeParaElEmpuje, type DelAip } from "./puestos-del-aip";
+import { admite, aproarDe, cumpleElAproar, deAviacionGeneral, delAipEn, dePorSusMedios, EN_ESE_PUESTO, ENTRANDO_EN_SU_PUESTO, ESPERA_AL_DE_AL_LADO, incompatiblesCon, llegaPorDe, puestoEn, rumboDeSuVuelta, saleDeFrente, saleDeSuVuelta, valeParaElEmpuje, vueltaDeSalida, type DelAip } from "./puestos-del-aip";
 import { conLaRuedaEn, morroDe } from "./rueda-de-morro";
 import { empujaSobrePavimento, fueraDelPavimento, ruedasEn } from "./ruedas-en-el-empuje";
 import { YA_EN_SU_SITIO } from "../flight/senalero";
@@ -89,6 +89,7 @@ import {
   pavimentoDibujado,
   porLaPrimeraPuerta,
   porLaRectaDeSuCalle,
+  precedidaDe,
   puestosEnElPavimento,
   rectaPorPavimento,
   rodajeEntre,
@@ -1171,6 +1172,33 @@ const HASTA_SU_CALLE = 60;
 
 /** Lo que puede apartarse de la raya de un puesto que da la vuelta un punto de la ruta que va por ella, m (H149). */
 const SOBRE_SU_VUELTA = 0.5;
+
+/**
+ * Lo que puede apartarse de su vuelta de salida pintada el avión que va por ella para seguirla al recalcular, m (H150):
+ * lo que se abre en las esquinas pintadas quien las tuerce con su radio de giro. A más, ya no va por ella.
+ */
+const SOBRE_SU_VUELTA_DE_SALIDA = 3;
+
+/**
+ * **Lo que queda de una línea desde el punto suyo más cercano a `p`**, si está a menos de `cerca`: ese punto y los que
+ * siguen. `null` si no pasa cerca, o si ya no queda nada de ella. Los dos, en los mismos ejes.
+ */
+function loQueQuedaDe(linea: readonly Punto[], p: Punto, cerca: number): Punto[] | null {
+  let mejor: { d: number; i: number; q: Punto } | null = null;
+  for (let i = 1; i < linea.length; i++) {
+    const [a, b] = [linea[i - 1]!, linea[i]!];
+    const [dx, dy] = [b[0] - a[0], b[1] - a[1]];
+    const l2 = dx * dx + dy * dy;
+    const t = l2 > 0 ? Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / l2)) : 0;
+    const q: Punto = [a[0] + dx * t, a[1] + dy * t];
+    const d = Math.hypot(q[0] - p[0], q[1] - p[1]);
+    if (d <= cerca && (!mejor || d < mejor.d - 1e-6)) mejor = { d, i, q };
+  }
+  if (!mejor) return null;
+  const resto = [mejor.q, ...linea.slice(mejor.i)];
+  const fin = resto.at(-1)!;
+  return Math.hypot(fin[0] - mejor.q[0], fin[1] - mejor.q[1]) > 1 ? resto : null;
+}
 
 /**
  * A cuánto por delante de quien rueda por sus medios tiene que quedar una puerta de la plataforma para
@@ -2996,10 +3024,13 @@ export class PlanDeVuelo {
    * Y de la segunda línea de Tenerife Sur, **por delante**: se entra en él de la paralela, con el morro a
    * la calle de plataforma, y se sale recto a ella y hacia el umbral en uso («nosing to the threshold in
    * use», casilla 20.3.2.1 B; H95). Si por ahí no hay ruta, como siempre. Y del que tiene la raya dando la vuelta
-   * alrededor de la parada, hacia delante, hacia donde empieza la raya (H149, `saleDeSuVuelta`).
+   * alrededor de la parada, hacia delante, hacia donde empieza la raya (H149, `saleDeSuVuelta`). Y del que tiene pintada
+   * su vuelta de salida, por ella (H150, `porSuVueltaDeSalida`).
    */
   private porSusMedios(puesto: Punto, esperas: readonly Punto[], ocupados: Ocupados | undefined, desdeFuera: boolean): (Ruta | null)[] {
     const grafo = this.grafoDeSalida(puesto);
+    const porSuVuelta = desdeFuera ? null : this.porSuVueltaDeSalida(grafo, puesto, puesto, esperas, ocupados);
+    if (porSuVuelta?.every((r) => r)) return porSuVuelta;
     const deFrente = saleDeFrente(this.aero, puesto, this.pista.heading) ?? saleDeSuVuelta(this.aero, puesto);
     const rutas = deFrente
       ? this.porSuPuerta(grafo, puesto, esperas, ocupados, deFrente, DELANTE_DE_QUIEN_RUEDA)
@@ -3007,6 +3038,28 @@ export class PlanDeVuelo {
     if (rutas.every((r) => r)) return rutas;
     const comoSiempre = this.porSuPuerta(grafo, puesto, esperas, ocupados, { desdeFuera, ...this.saleEn(puesto) });
     return rutas.map((r, k) => r ?? comoSiempre[k] ?? null);
+  }
+
+  /**
+   * **Las rutas de un puesto que tiene pintada su vuelta de salida, por ella** (H150, `vueltaDeSalida`): el AG2 y el AG3
+   * de Los Rodeos, que aparcan mirando hacia dentro de la losa. De la parada hacia delante por la vuelta, tal cual, hasta
+   * la raya de entrada, y de ahí lo que da el buscador por ella hacia la calle, sin dar la vuelta. Desde `aqui`, lo que
+   * queda de ella: el avión que ya va por la vuelta sigue por donde va (`aLaEsperaDesdeAqui`). `null` si el puesto no la
+   * tiene, o si `aqui` no está sobre ella.
+   */
+  private porSuVueltaDeSalida(
+    grafo: Grafo,
+    puesto: Punto,
+    aqui: Punto,
+    esperas: readonly Punto[],
+    ocupados: Ocupados | undefined,
+  ): (Ruta | null)[] | null {
+    const vuelta = vueltaDeSalida(this.aero, puesto);
+    const resto = vuelta && loQueQuedaDe(vuelta.puntos, aqui, SOBRE_SU_VUELTA_DE_SALIDA);
+    if (!vuelta || !resto) return null;
+    const desde = this.porSuPuerta(grafo, vuelta.vuelveA, esperas, ocupados, { sentido: [vuelta.sentido] }, DELANTE_DE_QUIEN_RUEDA);
+    const pintada = Math.max(0, vuelta.pintadaHasta - (vuelta.puntos.length - resto.length));
+    return desde.map((r) => r && precedidaDe(resto, delAipEn(this.aero, puesto[0], -puesto[1])?.salePor?.[0] ?? null, pintada, r));
   }
 
   /**
@@ -5344,7 +5397,10 @@ export class PlanDeVuelo {
     // Y del que da la vuelta (H149), hasta donde empieza su raya: pasado eso, la calle más cercana ya es la buena.
     const hasta = deSuVuelta ? Math.hypot(deSuVuelta.deEspaldas[0], deSuVuelta.deEspaldas[1]) : HASTA_SU_CALLE;
     const enElPuesto = deFrente && Math.hypot(this.ultimaPos[0] - salio[0], this.ultimaPos[1] - salio[1]) < hasta;
+    // Y del que sale por su vuelta pintada (H150), lo que queda de ella si va por encima.
+    const porSuVuelta = salio && this.porSuVueltaDeSalida(grafo, salio, this.ultimaPos, [meta], this.ocupadosAhora(true))?.[0];
     return (
+      porSuVuelta ??
       (enElPuesto ? this.siguePorSuPuerta(grafo, meta, deFrente, siguiendo) : null) ??
       this.siguePorSuPuerta(grafo, meta, { desdeFuera: true }, siguiendo)
     );
