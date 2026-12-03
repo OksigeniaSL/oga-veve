@@ -6734,3 +6734,162 @@ La misma cuenta, con su prueba, está en la rama `h140-cuenta-unica` (11297f26 y
   de remontar (32,7 con 31,8 de verdad). Es lo que H125 dejó con su tope y lo que pide aquí la vuelta de más: arreglado en su
   sitio, la cuenta de la vuelta no subiría por eso.
 - **El del viento en cola** (arriba).
+
+## Enmienda H144 (03-12-2026): el que se aparta de tu calle lo hace como su avión; la avioneta da la vuelta, y el que no cabe va empujado y con su tractor
+
+### El caso
+
+Desde H138, el que espera en la doble raya de la única calle de Concepción se aparta cuando vuelves de aterrizar, y
+antes ya lo hacía el que se encuentra de frente dentro de tu calle. Se apartaba siempre igual: marcha atrás a 1,5 m/s
+(`RECULA_A`) hasta 250 m por donde vino (`RECULA_LO_MAS`), con el morro hacia donde iba y sin tractor. Una avioneta no
+tiene marcha atrás: en una calle gira sobre una rueda y vuelve de frente. Un avión que no cabe girando sí necesita que
+lo empujen, y entonces el tractor tiene que estar. Quien lo vea tiene que reconocerlo el día que lo vea de verdad.
+
+### Lo medido
+
+Con main con la tanda 48 (2e7ea622), las mesas de H138 (`mide.ts` sobre el montaje de las pruebas, `mesa98.ts` para
+corre-todo) y un gancho en `reculaHasta` que apunta quién se pone a recular, cuánto y en qué calle:
+
+| mesa | tiradas | con alguien que se aparta | avioneta | turbohélice |
+|---|---|---|---|---|
+| Concepción con el montaje de las pruebas | 336 | 16 | 12 | 4 |
+| El Hierro con torre | 420 | 0 | 0 | 0 |
+| las 29 parejas con torre | 348 | 0 | 0 | 0 |
+| El Hierro sin dar la vuelta | 420 | 0 | 0 | 0 |
+| El Hierro con AFIS | 420 | 0 | 0 | 0 |
+| corre-todo con `CON_SALIDA=1 DA_VUELTA=1`, lo corrido | 2.760 vuelos | 0 | 0 | 0 |
+
+Las dieciséis de Concepción son las de H138, todas del caso de `teCierraLaSalida`; ninguna de uno de frente dentro de
+tu calle. ZP-WCS y ZP-MRG, avionetas, y ZP-OZZ y ZP-IKW, turbohélices, reculaban de 222 a 224 m de su camino, unos
+150 s marcha atrás, por la única calle de Concepción. Esa calle tiene 23 m porque es lo que se dibuja sin dato
+(`ANCHO_RODADURA`): OpenStreetMap no trae el ancho de ninguna de sus dos calles. Es la calle que se ve. Tractor no
+había ninguno: solo lo pone `empujar`, para la salida de un puesto de contacto.
+
+Las fichas del tráfico no tienen radio de giro: solo la batalla del dibujo (`CUERPO_DEL_TRAFICO`).
+
+### Lo real
+
+| tipo | su clase | lo que da su manual | ancho que pide para la vuelta |
+|---|---|---|---|
+| avioneta | C172S | 8,37 m del punto de giro a la punta del ala de fuera, girando sobre una rueda | 16,7 m |
+| turbohélice | ATR 72 | con la rueda de morro a 60°, 8,26 m a la rueda de fuera del tren principal y 12,43 m a la de morro | 23,7 m |
+| bimotor | Baron | sin la cifra | empujado |
+| reactor | A320 | sin la cifra | empujado |
+
+- **C172S**: «minimum turning radius (pivot point to outboard wing tip) is 27'-5 1/2"», Cessna, *Pilot's Operating
+  Handbook* del 172S, figura 1-1, nota 5 (pág. 1-3). La sección 8 da unos 27 pies con freno diferencial y la rueda de
+  morro. Dos veces el radio es la vuelta entera con las alas por encima de la calle; las ruedas van entonces mucho más
+  adentro del borde que el metro y medio que pide el Anexo 14 para su tren.
+- **ATR 72**: su FCOM, 4.2, recogido por la AAIU irlandesa en el informe del EI-RED en Galway (15-12-2004), apartado
+  1.5.2 y tabla 1. Son 20,69 m de ruedas. El Anexo 14 de la OACI (9.ª edición, 3.3.6) pide, para una vuelta de 180°,
+  1,5 m de cualquier rueda al borde con un tren de menos de 4,5 m de ancho, que es el suyo (4,1 m): 23,7 m. El mismo
+  FCOM da 21,40 m con un margen de 0,71 m, que en una calle de 23 m deja 0,8 m de cada lado.
+- **Baron y A320**: la ficha de Textron del Baron G58 da la batalla y no el radio; el documento de Airbus del A320 no
+  se ha podido bajar. Sin la cifra se quedan como estaban, empujados, y ahora con su tractor.
+
+### Lo puesto
+
+En `world/trafico.ts`:
+
+- **`MEDIA_VUELTA_EN_LA_CALLE`**, lo de la tabla, y **`cabeGirando`**: con lo que pide su tipo y el ancho de la calle
+  donde está (`anchoDeLaCalle` en `suelo-del-trafico.ts`, el de `anchoDeLaCalleEn`). Se decide al ponerse a recular.
+- **El que cabe da la vuelta**: gira parado, a 15° por segundo (la media vuelta en doce segundos); rueda de frente a
+  5 m/s, unos diez nudos, hasta el mismo sitio de antes (`reculaHasta`); espera, y cuando has pasado vuelve a girar,
+  parado, antes de seguir a su doble raya. Lo girado es `girado`, que se suma al rumbo de su camino al dibujarlo.
+- **El que no cabe va como antes**, empujado a 1,5 m/s, y ahora **con el tractor** enganchado a su rueda de morro, la
+  rueda en vilo y la persona al lado, con lo mismo que el empuje de los puestos (`DibujoDelRemolque`, y
+  `empujandoHaciaAtras` en `remolque.ts`, que pone el tractor y la persona donde los pone `Remolque`). Desde que se
+  pone a recular hasta que has pasado. No cuenta para los dos tractores de los puestos (`TRACTORES_A_LA_VEZ`).
+- `porDentro` da `girado` y `conTractor`.
+
+Ninguna frase nueva.
+
+### La mesa, antes y después
+
+Lo de antes, con 2e7ea622 y el gancho; lo de después, con esto. Concepción con el montaje de las pruebas sale antes
+igual que la de después de H138, tirada a tirada.
+
+**Concepción con el montaje de las pruebas** (336 tiradas):
+
+| | antes | después |
+|---|---|---|
+| fallos de `loQueFalla` | 0 | 0 |
+| avisos de tu salida | 32 | 32 |
+| propuestas de irte | 17 | 17 |
+| vueltas, idas al aire, frustradas, retenidos, permisos tardíos, tomas sin permiso | 0 | 0 |
+| tiradas que cambian en lo que se pide, en lo que pasa o en cuándo tocas | | 0 |
+| tiradas que cambian por dentro | | 8 |
+
+Las ocho son las de ZP-WCS, que ahora da la vuelta y despega de 33 a 53 s antes. Las cuatro de ZP-MRG también dan la
+vuelta, pero la mesa deja de mirarlas al llegar a tu puesto, antes de su salida. Las cuatro de los turbohélices salen
+iguales, empujados: solo cambia el dibujo.
+
+Con una copia del montaje que apunta tu rodaje, en las dieciséis:
+
+| | antes | después |
+|---|---|---|
+| de la toma a dejar la pista | de 60 a 85 s | igual |
+| de la toma a tu puesto, detrás de una avioneta | de 166 a 169 s | de 101 a 124 s |
+| de la toma a tu puesto, detrás de un turbohélice | de 166 a 169 s | igual |
+
+Dejas la pista igual, que eso lo decide tu raya cortada mientras se aparta; lo que ya no haces es seguirla a paso de
+tractor hasta la plataforma.
+
+**El Hierro**, con el mismo montaje. «Hace falta» es lo de siempre: sin dar la vuelta, o te vas al aire, o se retiene
+al de tu salida, o el permiso te llega por debajo de la decisión.
+
+| mesa | vueltas pedidas | hacen falta | sin nada | idas al aire | retenidos | permisos tardíos | fallos | sin permiso |
+|---|---|---|---|---|---|---|---|---|
+| El Hierro sin dar la vuelta (420) | 8 | 7 | 1 | 0 | 0 | 7 | 0 | 0 |
+| El Hierro con torre (420) | 8 | — | 8 | 0 | 0 | 0 | 0 | 0 |
+| las 29 parejas con torre (348) | 0 | — | 0 | 0 | 0 | 0 | 0 | 0 |
+
+Y El Hierro con AFIS (420): avisos 20, propuestas de irte 19, idas al aire 19, sin fallos ni tomas sin permiso.
+
+**Iguales antes y después, tirada a tirada y también por dentro**: lo que se pide, lo que pasa, cuándo tocas, cuándo
+se le da la salida a cada uno y cuándo deja la pista, y las llegadas del tráfico. En ninguna se aparta nadie, ni antes
+ni después.
+
+**Corre-todo con `CON_SALIDA=1 DA_VUELTA=1`**, de dos en dos y antes y después a la par: dio tiempo a 34 de sus 47
+ficheros, 2.760 de los 3.660 vuelos. Quedan sin correr Cuatro Vientos y las tandas que se van al aire (`FRUSTRA=yo` y
+`FRUSTRA=orden`). En lo corrido, **iguales vuelo a vuelo, 2.760 de 2.760, con el registro entero**, avisos y
+propuestas del AFIS incluidos, y nadie se aparta. Contadas en los sucesos de cada final, las vueltas pedidas a ti son
+17 antes y después (3 en El Hierro, 8 en La Palma y 6 en Pettirossi). Corre-todo no te hace rodar por el suelo
+después de tocar, y sin tu raya nadie se aparta.
+
+**Nada va a peor para quien juega** en lo corrido: ni una vuelta, ida al aire, permiso tardío ni paso a tu lado más.
+La mesa de la salida tapada al tocar (`tapadaAlTocar`) no ha llegado a correr. Se mide al tocar, antes de que nadie se
+aparte, y en las mesas con torre nadie se aparta ni antes ni después.
+
+### Las pruebas
+
+En `salida-tapada.test.ts`, dos nuevas, **vistas fallar sin el cambio** fuera de vitest, con el código de 2e7ea622:
+
+- «Concepción: la avioneta que espera en la doble raya de la única calle da la vuelta y se aparta de frente, sin
+  tractor». Por la 196, JAZ 20, 420/400 y semilla 11, ZP-WCS: tiene que dar la vuelta, ir hacia atrás por su camino
+  solo con el morro por delante, girar parada, no llevar tractor y volver a mirar hacia donde va antes de seguir. Sin el
+  cambio: «ZP-WCS no dio la vuelta».
+- «Concepción: el turbohélice que no cabe girando en la única calle se aparta empujado, con el tractor a la vista».
+  Por la 016, JAZ 20, 360/330 y semilla 20, ZP-OZZ: va hacia atrás más de cien metros, sin girar y siempre con el
+  tractor. Sin el cambio: «va hacia atrás sin tractor».
+
+La de H138, «si sigues con tu salida tapada, el que espera en la doble raya de la única calle se aparta y no pasas a
+su lado», sigue viendo su caso: ZP-WCS deja su doble raya, ahora de frente. Las de El Hierro siguen igual: en sus
+mesas nadie se aparta, ni antes ni después. `recula-de-frente.test.ts`, `trafico-empujado.test.ts`, `tractor-de-remolque.test.ts`,
+`remolque.test.ts` y `de-frente-en-la-calle.test.ts`, en verde con el cambio.
+
+**El vitest entero**, una vez y con el cambio (1d55b3ce): en `--pool=threads` con dos hilos y 2 GB, 629 ficheros,
+12.496 pruebas en verde, 32 saltadas, una pendiente y ninguna roja (1.808 s). Después solo ha cambiado un comentario.
+
+**En el navegador**, con la Intel (ANGLE, Mesa Intel Iris Xe), montado en la escena del juego en Concepción con el
+tráfico de verdad y tu raya puesta a mano por la calle: la avioneta girando en la doble raya, la avioneta ya apartada
+mirando a la plataforma, y el turbohélice empujado con el tractor y la persona al lado.
+
+### Lo que queda
+
+- **El bimotor y el reactor** siguen empujados hasta tener la cifra de su manual.
+- **Gira sobre su centro**, no sobre una rueda del tren principal, que es como lo hace la avioneta de verdad: el
+  centro se queda en el eje de la calle. Son metro y pico de diferencia en una calle de 23.
+- **El tractor aparece ya enganchado** al ponerse a recular y se va al pasar tú, sin venir ni irse por la calle.
+- **El ancho de la calle de Concepción** es el de dibujo. Con su ancho de verdad, si fuera menos de 16,7 m, la avioneta
+  también iría empujada.
