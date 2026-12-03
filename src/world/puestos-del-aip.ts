@@ -256,6 +256,25 @@ export function dePorSusMedios<P extends { readonly ref?: string | null; readonl
   return puestos.filter((p) => p.ref != null && refs.includes(p.ref) && admite(p.aip, envergadura));
 }
 
+/**
+ * **Los últimos metros de una llegada, los de entrar en el puesto**, m: de la calle de plataforma a la parada, con
+ * lo que se tarda en torcer. Quien llega a uno de los que no se maniobran a la vez que otro (`nuncaALaVezCon`) con
+ * el de al lado empujado espera antes de ellos, y quien ya está dentro, entra: el tráfico (H98, `antesDelDeAlLado`
+ * en `trafico.ts`) y quien juega (H148, `paradasPorElTramo` en `plan-de-vuelo.ts`). Aquí y no en el tráfico porque
+ * lo usan los dos, y el plan no puede importar el tráfico sin cerrar un ciclo.
+ */
+export const ENTRANDO_EN_SU_PUESTO = 150;
+
+/** Lo cerca que está de un puesto el punto que es ese puesto, m. */
+export const EN_ESE_PUESTO = 6;
+
+/**
+ * **Lo más que espera para entrar en su puesto quien llega con uno empujado en el de al lado**, s: tres minutos, como
+ * quien juega para salir (`TOPE_DEL_DE_AL_LADO`, H97). Un empuje dura uno y pico. Es su red: pasada, entra como
+ * siempre. Ver `antesDelDeAlLado` en `trafico.ts` y `paradasPorElTramo` en `plan-de-vuelo.ts`.
+ */
+export const ESPERA_AL_DE_AL_LADO = 180;
+
 /** Los puestos de la ficha que hacen pareja con el que hay en (x, z), por su punto. */
 function deSusParejas(
   aero: Pick<Aerodrome, "parkingPositions"> | null | undefined,
