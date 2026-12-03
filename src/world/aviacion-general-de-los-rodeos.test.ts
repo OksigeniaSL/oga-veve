@@ -3,7 +3,8 @@
  * (WEF 06-AUG-26) y OpenStreetMap no trae, en la ficha y en su punto. La GA 1, del AG1 al AG3, se deja por sus
  * medios por la Y; la GA 2, del AG4 al AG7, remolcado hasta el eje de la W (casilla 20.1.2, I y J), y el juego no
  * remolca avionetas: a esos no va nadie. Las avionetas de quien juega y las del tráfico salen de la GA 1 y llegan a
- * ella, y no del 19, que es de AT72 y se queda para los turbohélices.
+ * ella, y no del 19, que es de AT72 y se queda para los turbohélices. Y la raya del AG1 es la pintada, que da la vuelta
+ * alrededor de la parada: se entra por ella, se aparca mirando a la salida y se sale hacia delante (H149).
  */
 import { describe, expect, it } from "vitest";
 import { AIRCRAFT } from "../flight/aircraft";
@@ -13,9 +14,11 @@ import { enElPavimentoDe, llevaRotulo, type Aerodrome, type Punto } from "./aero
 import { PlanDeVuelo } from "./plan-de-vuelo";
 import { admite, deAviacionGeneral } from "./puestos-del-aip";
 import type { Ruta } from "./rodaje";
+import { morroDe, ruedaDeMorroEn } from "./rueda-de-morro";
+import { enEjesDePista } from "./rumbo";
 import { conSuAerodromo, SCENARIOS } from "./scenarios";
 import { sueloDelTrafico, type EnElPlano } from "./suelo-del-trafico";
-import { pasarelaDelTrafico, pistaQuePideConSuMargen, TIPOS } from "./trafico";
+import { pasarelaDelTrafico, pistaQuePideConSuMargen, porElCamino, TIPOS } from "./trafico";
 
 const delCampo = async (id: string) => {
   for (const e of SCENARIOS) {
@@ -189,5 +192,162 @@ describe("Los Rodeos, la aviación general", async () => {
     const ocupados = GA_1.map((ref) => ({ x: puesto(ref).xy[0], z: -puesto(ref).xy[1], semiala: t.envergadura / 2 }));
     const otra = suelo.salida(undefined, undefined, pistaQuePideConSuMargen(t), undefined, { semiala: t.envergadura / 2, ocupados }, undefined, t.envergadura)!;
     expect(AG).not.toContain(puestoDe(aero, otra.camino[0]!));
+  });
+
+  /*
+   * **La vuelta del AG1** (H149): la raya pintada en la losa se aparta de la Y hacia el oeste-noroeste, da una vuelta
+   * entera a la derecha de 7,9 m de radio y deja el avión mirando a la salida, al 115. Se entra por ella y se sale
+   * hacia delante. Hasta aquí la raya iba por el camino corto, se aparcaba al 342 y se salía dando la vuelta.
+   */
+  const RUMBO_EN_EL_AG1 = 115;
+  const CENTRO_DE_LA_VUELTA: Punto = [-1212.2, 656.6];
+  const rumboDe = (a: Punto, b: Punto) => ((Math.atan2(b[0] - a[0], b[1] - a[1]) * 180) / Math.PI + 360) % 360;
+  const entre = (a: number, b: number) => Math.abs(((a - b + 540) % 360) - 180);
+  /** Hacia dónde va una línea en sus primeros metros, de su primer punto al primero que queda a más de tres. */
+  const sale = (linea: readonly Punto[]) => rumboDe(linea[0]!, linea.find((p) => Math.hypot(p[0] - linea[0]![0], p[1] - linea[0]![1]) > 3)!);
+
+  /**
+   * Se aterriza por `rumbo` y se rueda la raya de vuelta a lo que pide el plan, con el centro sobre ella, hasta que se
+   * da por llegado, como en `parar-en-el-puesto.test.ts`. Con el puesto, el rumbo al parar y la última raya.
+   */
+  const rodarHastaElPuesto = (c: Campo, id: string, rumbo: number) => {
+    const pista = { ...c.runway, heading: rumbo };
+    const plan = new PlanDeVuelo(c.aerodrome!, pista, () => 0, avion(id));
+    plan.reiniciar();
+    const h = (rumbo * Math.PI) / 180;
+    const enElEje = (along: number) => ({ x: pista.x + Math.sin(h) * along, z: pista.z - Math.cos(h) * along });
+    const estado = (x: number, z: number, r: number, v: number, alto: number) => {
+      const e = enEjesDePista(x, z, pista.x, pista.z, pista.heading);
+      const enPista = Math.abs(e.across) < pista.width / 2 && Math.abs(e.along) < pista.length / 2;
+      const velocity = { x: Math.sin(r) * v, y: 0, z: -Math.cos(r) * v };
+      return { position: { x, y: alto, z }, velocity, heading: r, airspeed: v, groundSpeed: v, verticalSpeed: 0, yawRate: 0, onGround: alto < 1, onRunway: enPista && alto < 1 } as never;
+    };
+    const lejos = enElEje(-pista.length / 2 - 3000);
+    for (let t = 0; t < 20; t += 0.1) plan.paso(estado(lejos.x, lejos.z, h, 60, 400), 400, true, 0.1);
+    const toma = enElEje(-pista.length / 2 + 300);
+    let p: [number, number] = [toma.x, toma.z];
+    let r = h;
+    let v = 30;
+    let fase = "";
+    let raya: readonly (readonly [number, number])[] = [];
+    for (let t = 0; t < 900; t += 0.1) {
+      const ruta = plan.rutaVisible();
+      if (ruta.length > 1) raya = ruta;
+      const vista = plan.paso(estado(p[0], p[1], r, v, 0), 0, true, 0.1);
+      fase = vista.fase;
+      if (fase === "en-puesto") break;
+      v = Math.min(v + 0.1, Math.max(0, vista.velocidadSugerida));
+      const meta = plan.avanceEnLaRuta + v * 0.1;
+      let anda = 0;
+      for (let i = 0; i < ruta.length - 1; i++) {
+        const [q, s] = [ruta[i]!, ruta[i + 1]!];
+        const largo = Math.hypot(s[0] - q[0], s[1] - q[1]);
+        if (anda + largo >= meta || i === ruta.length - 2) {
+          const u = largo > 0 ? Math.min(1, (meta - anda) / largo) : 0;
+          p = [q[0] + (s[0] - q[0]) * u, q[1] + (s[1] - q[1]) * u];
+          if (largo > 0.5) r = Math.atan2(s[0] - q[0], -(s[1] - q[1]));
+          break;
+        }
+        anda += largo;
+      }
+    }
+    const rueda = ruedaDeMorroEn({ x: p[0], z: p[1] }, r, morroDe(avion(id)));
+    return {
+      plan,
+      fase,
+      puesto: puestoDe(c.aerodrome!, rueda),
+      rumbo: ((r * 180) / Math.PI + 360) % 360,
+      raya: raya.map((q): Punto => [q[0], -q[1]]),
+      rueda: [rueda.x, -rueda.z] as Punto,
+    };
+  };
+
+  it("la raya del AG1 es la pintada: da la vuelta y acaba mirando a la salida, y se pinta tal cual (H149)", () => {
+    const ag1 = puesto("AG1");
+    const e = ag1.entrada!;
+    expect(entre(rumboDe(e.at(-2)!, e.at(-1)!), RUMBO_EN_EL_AG1)).toBeLessThan(3);
+    // La vuelta, medida en la ortofoto: el centro y el radio, con un punto cada quince grados.
+    const enLaVuelta = e.filter((p) => Math.abs(Math.hypot(p[0] - CENTRO_DE_LA_VUELTA[0], p[1] - CENTRO_DE_LA_VUELTA[1]) - 7.9) < 0.3);
+    expect(enLaVuelta.length).toBeGreaterThanOrEqual(12);
+    expect(ag1.aip!.daLaVuelta).toBe(true);
+    // La del AG2 y la del AG3 acaban con el avión mirando hacia dentro: sus vueltas pintadas son de salir.
+    expect(["AG2", "AG3"].map((ref) => puesto(ref).aip!.daLaVuelta)).toEqual([undefined, undefined]);
+    const raya = aero.taxiways.find((t) => t.soloPintada && t.path.at(-1)!.join() === ag1.xy.join())!;
+    expect([raya.talCual, raya.path]).toEqual([true, e]);
+  });
+
+  it("quien juega llega al AG1 por la vuelta y para mirando a la salida; y de ahí sale hacia delante (H149)", () => {
+    for (const rumbo of cabeceras(campo)) {
+      const caso = rumbo.toFixed(0);
+      const r = rodarHastaElPuesto(campo, "jaz-20", rumbo);
+      expect([r.fase, r.puesto], caso).toEqual(["en-puesto", "AG1"]);
+      expect(entre(r.rumbo, RUMBO_EN_EL_AG1), `${caso}: para al ${r.rumbo.toFixed(0)}`).toBeLessThan(5);
+      // Por la vuelta: por arriba de ella y por la esquina de la parada, que el alisado se comía.
+      expect(loMasCerca(r.raya, [-1212.2, 664.5]), caso).toBeLessThan(0.5);
+      expect(loMasCerca(r.raya, [-1204.2, 656.4]), caso).toBeLessThan(0.5);
+      expect(fueraDe(r.raya.slice(-40), pavimento), caso).toBe(0);
+      // Y desde donde paró, hacia delante: hasta aquí, media vuelta en el puesto.
+      expect(r.plan.reiniciarDesde(r.rueda), caso).toBe(true);
+      const sigue = rutaDe(r.plan).puntos;
+      expect(entre(sale(sigue), r.rumbo), `${caso}: sale al ${sale(sigue).toFixed(0)}`).toBeLessThan(60);
+      expect(fueraDe(sigue, pavimento), caso).toBe(0);
+    }
+  });
+
+  it("al arrancar en el AG1, el avión mira como lo deja la raya y sale hacia delante (H149)", () => {
+    for (const id of ["jaz-20", "jaz-25", "jaz-40"])
+      for (const rumbo of cabeceras(campo)) {
+        const caso = `${id} ${rumbo.toFixed(0)}`;
+        const plan = planDe(campo, id, rumbo);
+        expect(plan.reiniciar(), caso).toBe(true);
+        expect(puestoDeSalida(campo, plan), caso).toBe("AG1");
+        const morro = ((plan.rumboEnSuVuelta()! * 180) / Math.PI + 360) % 360;
+        expect(entre(morro, RUMBO_EN_EL_AG1), caso).toBeLessThan(3);
+        expect(entre(sale(rutaDe(plan).puntos), morro), caso).toBeLessThan(60);
+      }
+  });
+
+  it("el tráfico que espera en el AG1 para salir mira como lo deja la raya, y el que llega se queda así (H149)", () => {
+    // Su dibujo mira hacia donde rueda: el rumbo de su camino donde está (`porElCamino`, en `colocar` de `trafico.ts`).
+    const conAltura = (c: readonly EnElPlano[]) => c.map((q) => ({ x: q.x, y: 0, z: q.z }));
+    const grados = (r: number) => ((r * 180) / Math.PI + 360) % 360;
+    // Con el AG2 y el AG3 cogidos, sale del AG1 y llega a él por las dos cabeceras.
+    for (const heading of cabeceras(campo)) {
+      const suelo = sueloDelTrafico(aero, { ...campo.runway, heading }, aero.runways[0]?.widthM ?? 45)!;
+      for (const t of [TIPOS.avioneta, TIPOS.bimotor]) {
+        const caso = `${t.id} ${heading.toFixed(0)}`;
+        const pas = pasarelaDelTrafico(t);
+        const semiala = t.envergadura / 2;
+        const deOtros = { semiala, ocupados: ["AG2", "AG3"].map((ref) => ({ x: puesto(ref).xy[0], z: -puesto(ref).xy[1], semiala })) };
+        const desde = suelo.salida(undefined, undefined, pistaQuePideConSuMargen(t), pas, deOtros, undefined, t.envergadura)!;
+        expect(puestoDe(aero, desde.camino[0]!), caso).toBe("AG1");
+        const alSalir = grados(porElCamino(conAltura(desde.camino), 0)!.rumbo);
+        expect(entre(alSalir, RUMBO_EN_EL_AG1), `${caso}: espera al ${alSalir.toFixed(0)}`).toBeLessThan(3);
+        expect(fueraDe(alPlano(desde.camino.slice(0, 12)), pavimento), caso).toBe(0);
+        const llega = suelo.llegada(t.toca + t.frena + 200, undefined, undefined, pas, deOtros, undefined, t.envergadura)!;
+        expect(puestoDe(aero, llega.camino.at(-1)!), caso).toBe("AG1");
+        const aparcado = grados(porElCamino(conAltura(llega.camino), Infinity)!.rumbo);
+        expect(entre(aparcado, RUMBO_EN_EL_AG1), `${caso}: se queda al ${aparcado.toFixed(0)}`).toBeLessThan(3);
+      }
+    }
+  });
+
+  it("el tráfico sale del AG1 hacia delante y, con el AG2 cogido, llega a él por la vuelta (H149)", () => {
+    const ag2 = puesto("AG2");
+    for (const heading of cabeceras(campo)) {
+      const suelo = sueloDelTrafico(aero, { ...campo.runway, heading }, aero.runways[0]?.widthM ?? 45)!;
+      for (const t of [TIPOS.avioneta, TIPOS.bimotor]) {
+        const caso = `${t.id} ${heading.toFixed(0)}`;
+        const pas = pasarelaDelTrafico(t);
+        const desde = suelo.salida(undefined, undefined, pistaQuePideConSuMargen(t), pas, undefined, undefined, t.envergadura)!;
+        if (puestoDe(aero, desde.camino[0]!) === "AG1") expect(entre(sale(alPlano(desde.camino)), RUMBO_EN_EL_AG1), caso).toBeLessThan(60);
+        const deOtros = { semiala: t.envergadura / 2, ocupados: [{ x: ag2.xy[0], z: -ag2.xy[1], semiala: t.envergadura / 2 }] };
+        const llega = suelo.llegada(t.toca + t.frena + 200, undefined, undefined, pas, deOtros, undefined, t.envergadura)!;
+        const camino = alPlano(llega.camino);
+        expect(puestoDe(aero, llega.camino.at(-1)!), caso).toBe("AG1");
+        expect(entre(rumboDe(camino.at(-2)!, camino.at(-1)!), RUMBO_EN_EL_AG1), caso).toBeLessThan(5);
+        expect(loMasCerca(camino, [-1212.2, 664.5]), caso).toBeLessThan(0.5);
+      }
+    }
   });
 });

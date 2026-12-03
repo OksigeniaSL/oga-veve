@@ -228,6 +228,13 @@ export interface Aerodrome {
      * no llevan balizas azules: ahí su carta da «balizas reflectantes en el lado oeste» (AD 2-GCTS PDC 1.1).
      */
     readonly soloPintada?: boolean;
+    /**
+     * **Si se pinta tal como está trazada, sin quitarle el temblor** (H149): la raya del AG1 de Los Rodeos, trazada
+     * sobre la ortofoto, da una vuelta de 7,9 m de radio y acaba con una esquina a 5,7 m de la parada, y el
+     * quitatemblores, que deja pasar dos metros y medio, se comía la esquina y pintaba la raya 2,6 m más corta. La
+     * ruta de quien llega va por ella tal cual (`porSuVuelta` en `plan-de-vuelo.ts`), y la pintura, igual.
+     */
+    readonly talCual?: boolean;
     /** De dónde sale, si se puso a mano. Con `manual`, la extracción la conserva. */
     readonly fuente?: string;
   }[];
@@ -1899,7 +1906,7 @@ function rodadura(aero: Aerodrome, altura: (p: Punto) => number): Group {
      * trozos de dos metros no quita nada, porque cada trozo es recto por
      * construcción.
      */
-    const eje = densificar(sinTemblor(calle.path), 2);
+    const eje = densificar(calle.talCual ? calle.path : sinTemblor(calle.path), 2);
     for (let i = 0; i < eje.length - 1; i++) {
       const [ax, ay] = eje[i]!;
       const [bx, by] = eje[i + 1]!;
