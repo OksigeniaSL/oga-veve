@@ -27,7 +27,7 @@ const PASO = 0.1;
 const SEPARACION = 30;
 const QUIEN = "EC-AAX";
 
-function montar() {
+function montar(quien = QUIEN) {
   const esc = conViento(SCENARIOS.find((e) => e.id === "guarani")!, {
     ...TIEMPO_DE_CASA,
     vientoDe: 0,
@@ -42,69 +42,78 @@ function montar() {
     quienJuega: () => tu,
     tierra: () => (suelo ? { suelo, alto: () => cota } : null),
   });
-  const suyo = () => trafico.porDentro().find((p) => p.matricula === QUIEN);
-  const donde = () => trafico.quienes().find((q) => q.matricula === QUIEN);
+  const suyo = () => trafico.porDentro().find((p) => p.matricula === quien);
+  const donde = () => trafico.quienes().find((q) => q.matricula === quien);
   return { trafico, suyo, donde, ponerte: (q: QuienJuega | null) => (tu = q) };
+}
+
+/**
+ * **El encuentro**: su camino entero hasta su doble raya, y otra vez, a medio
+ * camino, tu raya que le viene de frente por su calle.
+ */
+function alEncuentro(quien = QUIEN) {
+  // Primero, su camino entero: por dónde va a rodar hasta su doble raya.
+  const antes = montar(quien);
+  antes.trafico.anuncia(quien, "otro.rodando");
+  const rastro: { r: number; p: EnElPlano }[] = [];
+  for (let t = 0; t < 400; t += PASO) {
+    antes.trafico.paso(PASO);
+    const s = antes.suyo();
+    const q = antes.donde();
+    if (s && q) rastro.push({ r: s.recorrido, p: { x: q.x, z: q.z } });
+    if (s && s.espera !== null && s.recorrido >= s.espera - 0.5) break;
+  }
+  antes.trafico.dispose();
+  const espera = rastro[rastro.length - 1]!.r;
+  expect(espera).toBeGreaterThan(250);
+
+  // Otra vez, y a medio camino te encuentra de frente.
+  const k = Math.min(espera - 90, Math.max(140, espera * 0.6));
+  const m = montar(quien);
+  m.trafico.anuncia(quien, "otro.rodando");
+  for (let t = 0; t < 400 && (m.suyo()?.recorrido ?? 0) < k; t += PASO) m.trafico.paso(PASO);
+  const dentro = m.suyo()!.recorrido;
+  /*
+   * Tu raya: de sesenta metros por delante de él, por su calle de frente
+   * hasta cuarenta por detrás, y de ahí tuerce cien metros de lado.
+   */
+  const ida = rastro.filter((x) => x.r <= dentro + 60 && x.r >= dentro - 40).map((x) => x.p).reverse();
+  const giro = ida[ida.length - 1]!;
+  const previo = ida[ida.length - 2]!;
+  const d = Math.hypot(giro.x - previo.x, giro.z - previo.z) || 1;
+  const lado = { x: -(giro.z - previo.z) / d, z: (giro.x - previo.x) / d };
+  const raya = porDelanteDe(
+    [...ida, { x: giro.x + lado.x * 100, z: giro.z + lado.z * 100 }],
+    0,
+    Infinity,
+    4,
+  );
+  let avance = 0;
+  const ponerte = () => {
+    const resto = porDelanteDe(raya, avance, Infinity, 4);
+    const yo = resto[0]!;
+    m.ponerte({
+      alUmbral: null,
+      enLaPista: false,
+      velocidad: 0,
+      enTierra: {
+        x: yo.x,
+        z: yo.z,
+        separacion: SEPARACION,
+        porDondeVa: [],
+        esperandoLaPista: false,
+        ruta: resto,
+      },
+    });
+    return yo;
+  };
+  ponerte();
+  return { m, dentro, raya, espera, ponerte, avanza: (metros: number) => (avance += metros), avance: () => avance };
 }
 
 describe("de frente y los dos dentro: el otro recula y espera", () => {
   it("se aparta hacia atrás hasta dejarte la calle, te espera y sigue después, sin retirarse", () => {
-    // Primero, su camino entero: por dónde va a rodar hasta su doble raya.
-    const antes = montar();
-    antes.trafico.anuncia(QUIEN, "otro.rodando");
-    const rastro: { r: number; p: EnElPlano }[] = [];
-    for (let t = 0; t < 400; t += PASO) {
-      antes.trafico.paso(PASO);
-      const s = antes.suyo();
-      const q = antes.donde();
-      if (s && q) rastro.push({ r: s.recorrido, p: { x: q.x, z: q.z } });
-      if (s && s.espera !== null && s.recorrido >= s.espera - 0.5) break;
-    }
-    antes.trafico.dispose();
-    const espera = rastro[rastro.length - 1]!.r;
-    expect(espera).toBeGreaterThan(250);
-
-    // Otra vez, y a medio camino te encuentra de frente.
-    const k = Math.min(espera - 90, Math.max(140, espera * 0.6));
-    const m = montar();
-    m.trafico.anuncia(QUIEN, "otro.rodando");
-    for (let t = 0; t < 400 && (m.suyo()?.recorrido ?? 0) < k; t += PASO) m.trafico.paso(PASO);
-    const dentro = m.suyo()!.recorrido;
-    /*
-     * Tu raya: de sesenta metros por delante de él, por su calle de frente
-     * hasta cuarenta por detrás, y de ahí tuerce cien metros de lado.
-     */
-    const ida = rastro.filter((x) => x.r <= dentro + 60 && x.r >= dentro - 40).map((x) => x.p).reverse();
-    const giro = ida[ida.length - 1]!;
-    const previo = ida[ida.length - 2]!;
-    const d = Math.hypot(giro.x - previo.x, giro.z - previo.z) || 1;
-    const lado = { x: -(giro.z - previo.z) / d, z: (giro.x - previo.x) / d };
-    const raya = porDelanteDe(
-      [...ida, { x: giro.x + lado.x * 100, z: giro.z + lado.z * 100 }],
-      0,
-      Infinity,
-      4,
-    );
-    let avance = 0;
-    const ponerte = () => {
-      const resto = porDelanteDe(raya, avance, Infinity, 4);
-      const yo = resto[0]!;
-      m.ponerte({
-        alUmbral: null,
-        enLaPista: false,
-        velocidad: 0,
-        enTierra: {
-          x: yo.x,
-          z: yo.z,
-          separacion: SEPARACION,
-          porDondeVa: [],
-          esperandoLaPista: false,
-          ruta: resto,
-        },
-      });
-      return yo;
-    };
-    ponerte();
+    const { m, dentro, raya, espera, ponerte, avanza, avance } = alEncuentro();
 
     // Se ve el encuentro, y recula: tu raya se para antes de él.
     let reculo = false;
@@ -130,12 +139,12 @@ describe("de frente y los dos dentro: el otro recula y espera", () => {
     const quieto = m.suyo()!.recorrido;
     const porSuCalle = 100 - 8;
     const largo = (raya.length - 1) * 4;
-    for (let t = 0; avance < largo && t < 200; t += PASO) {
-      avance += 6 * PASO;
+    for (let t = 0; avance() < largo && t < 200; t += PASO) {
+      avanza(6 * PASO);
       ponerte();
       m.trafico.paso(PASO);
       expect(m.suyo(), "retirado mientras pasabas").toBeDefined();
-      if (avance < porSuCalle) expect(m.suyo()!.recorrido).toBeLessThanOrEqual(quieto + 0.5);
+      if (avance() < porSuCalle) expect(m.suyo()!.recorrido).toBeLessThanOrEqual(quieto + 0.5);
     }
 
     // Y con la calle libre, sigue hasta su doble raya.
@@ -148,6 +157,35 @@ describe("de frente y los dos dentro: el otro recula y espera", () => {
       llego = s!.recorrido >= espera - 1;
     }
     expect(llego).toBe(true);
+    m.trafico.dispose();
+  });
+
+  /*
+   * **Y el que cabe girando en la calle da la vuelta** (H145). Un bimotor, la
+   * clase del Baron 58, pide 19,2 m para la media vuelta —dos veces lo que
+   * barre la punta de su ala, 31 pies y 6 pulgadas en su manual— y las calles
+   * de Guaraní tienen 23. Hasta tener esa cifra se le empujaba con un tractor,
+   * como al reactor de arriba, que pide 28,3 y sigue empujado. Ver
+   * `MEDIA_VUELTA_EN_LA_CALLE` en `trafico.ts`.
+   */
+  it("el bimotor, que cabe girando en la calle, da la vuelta y se aparta de frente, sin tractor", () => {
+    const quien = "EC-AAZ";
+    const { m, dentro } = alEncuentro(quien);
+    expect(m.trafico.quienes().find((q) => q.matricula === quien)?.tipo).toBe("bimotor");
+    let reculo = false;
+    let dioLaVuelta = false;
+    let conTractor = false;
+    for (let t = 0; t < 120; t += PASO) {
+      m.trafico.paso(PASO);
+      const s = m.suyo();
+      expect(s, `retirado a los ${t.toFixed(1)} s`).toBeDefined();
+      if (s!.recorrido < dentro - 1) reculo = true;
+      if (s!.girado >= Math.PI - 1e-3) dioLaVuelta = true;
+      if (s!.conTractor) conTractor = true;
+    }
+    expect(reculo).toBe(true);
+    expect(dioLaVuelta).toBe(true);
+    expect(conTractor).toBe(false);
     m.trafico.dispose();
   });
 });

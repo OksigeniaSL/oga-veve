@@ -6893,3 +6893,104 @@ mirando a la plataforma, y el turbohélice empujado con el tractor y la persona 
 - **El tractor aparece ya enganchado** al ponerse a recular y se va al pasar tú, sin venir ni irse por la calle.
 - **El ancho de la calle de Concepción** es el de dibujo. Con su ancho de verdad, si fuera menos de 16,7 m, la avioneta
   también iría empujada.
+
+## Enmienda H145 (03-12-2026): el bimotor y el reactor con la cifra de su manual, y la salida tapada en la raya con la que dejas la pista
+
+### El caso
+
+H144 dejó al bimotor y al reactor del tráfico sin la cifra de su manual para dar la vuelta en una calle
+(`MEDIA_VUELTA_EN_LA_CALLE` a `null`), y con eso se apartaban siempre empujados. Y H138 dejó en la mesa de la salida
+tapada al tocar una tirada que no lo era: por la 332 con el JAZ 90, 140/110 y semilla 2, EC-MLA salía tapando tu
+salida sin que al rodar pasaras a menos de 180 m de él.
+
+Todo lo de aquí es con main con la tanda 49 y H144 encima (df468bbc).
+
+### Lo real
+
+| tipo | su clase | lo que da su manual | ancho que pide para la vuelta |
+|---|---|---|---|
+| bimotor | Baron 58 | 31 pies y 6 pulgadas (9,60 m) a la punta del ala, con freno parcial y potencia diferencial | 19,2 m |
+| reactor | A320 | 22,3 m de pavimento para una vuelta de 180°, con la rueda de morro a 75° | 28,3 m |
+
+- **Baron 58**: «Ground turning clearance», Beechcraft, *Pilot's Operating Handbook* del Baron 58, sección I, pág. 1-8
+  en el de la serie TH-773 y siguientes (P/N 58-590000-21) y pág. 1-10 en el de la TH-1 a TH-772; las mismas cifras en
+  los dos. La rueda de fuera del tren principal pasa a 5,33 m del centro del giro y la de morro a 4,72. Con el criterio
+  de la avioneta, la vuelta entera con las alas por encima de la calle: dos veces el radio de la punta del ala. La
+  ficha de Textron del G58 llama «wheelbase» a 2,92 m, pero su figura los acota entre las ruedas del tren principal:
+  es la vía (los POH dan 9'7" de vía y 8'11" de batalla).
+- **A320**: Airbus, *A320 Aircraft Characteristics – Airport and Maintenance Planning*, revisión 46 (01-07-2026),
+  figura 4-3-0-991-003, «minimum pavement width for 180° turn»: 22,3 m pivotando sobre un tren con freno y empuje
+  asimétrico, 22,8 con empuje simétrico y sin freno. Es lo que barren las ruedas, como los 20,69 m del ATR. Su tren
+  mide 8,95 m por fuera y tiene 12,64 m de batalla (figura 2-2-0-991-004), y para eso el Anexo 14 de la OACI (9.ª
+  edición, 3.3.6) pide 3 m de cualquier rueda al borde: 22,3 + 2 × 3 = 28,3 m.
+
+### Lo puesto
+
+**`MEDIA_VUELTA_EN_LA_CALLE`**, en `world/trafico.ts`: bimotor 19,2 m y reactor 28,3 m.
+
+Las calles de los datos casi nunca traen su ancho y se dibujan con 23 m (`ANCHO_RODADURA`). Las que lo traen son más
+estrechas: en Gran Canaria quince de 16 m y una de 10, en Lanzarote una de 15 y en Yvytu Rape dos de 12.
+
+| tipo | dónde vuela | antes | ahora |
+|---|---|---|---|
+| bimotor | Pettirossi, Guaraní, Encarnación, Pilar, Cuatro Vientos (calles de 23 m) | empujado | da la vuelta |
+| reactor | Pettirossi, Guaraní, Tenerife Norte y Sur, La Palma, Gran Canaria, Lanzarote, Fuerteventura | empujado | empujado |
+
+**`tapadaAlTocar`**, en `salida-tapada.test.ts`: dónde está cada uno se sigue mirando en el primer paso en el suelo,
+antes de que nadie se aparte, pero contra la raya del primer paso en que empiezas a dejar la pista. La del primer
+paso iba por la salida prevista con lo que frenas, y al frenar el plan la rehace por la que tomas: en la tirada de la
+332, la prevista llevaba a la salida de EC-MLA, a 32 m de él, y la que tomas pasa a 180 m. Cuentan los que van a la
+doble raya de la salida prevista y los de la que tomas, por si son otra.
+
+### La mesa, antes y después
+
+Las mesas de H138 y H144 con el montaje de las pruebas, lo de antes con df468bbc y lo de después con esto.
+
+| mesa | tiradas | tapada al tocar, antes | tapada al tocar, después | tiradas que cambian en lo demás |
+|---|---|---|---|---|
+| las 29 parejas con torre | 348 | 1 | 0 | 0 |
+| El Hierro con torre | 420 | 0 | 0 | 0 |
+| El Hierro sin dar la vuelta | 9 de 420 | 0 | 0 | 0 |
+| Concepción con el montaje de las pruebas | 336 | 16 | 16 | 0 |
+
+En las 29 parejas cambia solo la tirada de la 332, que deja de salir como fallo de `loQueFalla` (1 antes, 0 después).
+Lo que se pide, lo que se oye, cuándo tocas y llegas a tu puesto y, por dentro, cuándo entra en la pista y despega
+cada uno, igual en las 348.
+
+Las otras tres son la mesa de la salida tapada al tocar (`tapada.ts` de H144): cada tirada se corta en cuanto se
+tiene la tapada, y lo oído se compara hasta tocar. La de El Hierro sin dar la vuelta no ha corrido entera: el ring de
+trabajos no tuvo sitio, y se paró a las nueve tiradas para dejar correr Concepción. En Concepción, que es un AFIS y
+no cuenta la tapada como fallo, salen las mismas dieciséis de H138, con el mismo que espera en cada una.
+
+En El Hierro solo vuelan turbohélices, y en Concepción avionetas y turbohélices: la cifra nueva del bimotor y del
+reactor no entra en ninguna de estas mesas. **Corre-todo no se ha corrido.** Esa cifra solo se lee en `cabeGirando`,
+cuando alguien se pone a apartarse de tu calle, y para eso hace falta tu raya en el suelo con dos puntos o más
+(`tramoDeFrente` y `teCierraLaSalida`). Corre-todo le da siempre al tráfico una raya vacía, y H144 lo midió con un
+gancho: nadie se aparta en 2.760 vuelos.
+
+**Nada va a peor para quien juega**: lo único que cambia es la tirada de la 332, que deja de contarse como fallo sin
+serlo. Concepción se ha corrido también cortada: hasta tocar es todo lo que puede cambiar ahí, porque ni el bimotor
+ni el reactor vuelan en ella.
+
+### Las pruebas
+
+- **Nueva**, en `salida-tapada.test.ts`, «El Hierro: no tapa tu salida el que espera junto a la raya prevista y lejos de
+  la que tomas», con la tirada de la 332: ni tapada ni nada de `loQueFalla`. **Vista fallar sin el cambio**, fuera de
+  vitest con el código de df468bbc: «toBe "": "EC-MLA"».
+- **La de control**, «El Hierro, el caso medido: sin la regla sale el fallo», sigue viendo a EC-FCB.
+- **Nueva**, en `recula-de-frente.test.ts`, «el bimotor, que cabe girando en la calle, da la vuelta y se aparta de
+  frente, sin tractor»: en Guaraní, con el mismo encuentro de frente que la prueba de antes (ahí es un reactor y va
+  empujado, antes y después), un bimotor tiene que dar la vuelta y no llevar tractor. **Vista fallar sin el cambio**,
+  fuera de vitest con el código de df468bbc: va empujado y con tractor, y no da la vuelta.
+- **El vitest entero**, una vez y con los dos cambios (772e553d): en `--pool=threads` con dos hilos y 2 GB, 629
+  ficheros, 12.498 pruebas en verde, 32 saltadas, una pendiente y ninguna roja (1.933 s). Son las de H144 y las dos
+  nuevas.
+- **Navegador**: no.
+
+### Lo que queda
+
+- **El bimotor que da la vuelta no se ha visto en ninguna mesa**: las del montaje corren en El Hierro y Concepción, y
+  él vuela en Pettirossi, Guaraní, Encarnación, Pilar y Cuatro Vientos. Lo ve la prueba de Guaraní.
+- **El Hierro sin dar la vuelta, entera**, con la raya nueva de `tapadaAlTocar`.
+- **El POH propio del G58** no se ha encontrado. Las cifras son las del Baron 58, que tiene la misma envergadura
+  (37'10"), el mismo largo (29'10") y los mismos 9'7" entre ruedas principales que da la ficha del G58.
