@@ -356,8 +356,10 @@ const POR_SUS_MEDIOS = {
  *   se rehacen cada vez que se junta.
  * - **Las líneas de la GA 1**, la raya blanca pintada en la losa, en la ortofoto PNOA de máxima actualidad (foto
  *   de 2024), desde donde la Y llega a la plataforma, que es donde acaba la Y de OpenStreetMap, hasta la parada.
- *   Del AG1 la raya sigue hacia el oeste y da una vuelta cerrada, de unos seis metros de radio, para dejar el
- *   avión mirando a la salida; esa vuelta no va, y la línea acaba en la parada por el camino corto.
+ *   Del AG1 la raya sigue hacia el oeste-noroeste y da una vuelta entera a la derecha, de 7,9 m de radio, para dejar
+ *   el avión mirando a la salida (H149, `daLaVuelta`): se entra por ella y se sale hacia delante, sin raya pintada,
+ *   torciendo a la derecha hacia la Y. La del AG2 y la del AG3 acaban en la parada, con el avión mirando hacia
+ *   dentro; sus vueltas pintadas son de salir, y no van.
  * - **La GA 2 va sin línea y con `conTractorHasta`**: se sale de ella remolcado hasta el eje de la W, y el juego
  *   no remolca avionetas; en la foto, las de la AG4 y la AG5 están con el morro hacia la calle, metidas de
  *   espaldas. Están en la ficha y no se le dan a nadie. Ver el «Lo que queda» de la H105.
@@ -382,7 +384,33 @@ const GENERAL_DE_LA_CARTA = {
       ],
     },
     puestos: {
-      AG1: { sale: "Y", entrada: [[-1192.7, 634.1], [-1194, 640], [-1196.5, 647.5]] },
+      // La vuelta del AG1 (H149): a la izquierda, al oeste-noroeste, y la vuelta entera a la derecha, de 7,9 m de radio.
+      AG1: {
+        sale: "Y",
+        daLaVuelta: true,
+        entrada: [
+          [-1192.7, 634.1],
+          [-1194.2, 638],
+          [-1195.3, 641.5],
+          [-1196.6, 643.8],
+          [-1198.3, 645.2],
+          [-1200.3, 646.1],
+          [-1219.6, 653.4],
+          [-1220.1, 656.6],
+          [-1219.8, 658.6],
+          [-1219.1, 660.5],
+          [-1217.8, 662.2],
+          [-1216.2, 663.4],
+          [-1214.3, 664.2],
+          [-1212.2, 664.5],
+          [-1210.2, 664.2],
+          [-1208.3, 663.4],
+          [-1206.6, 662.2],
+          [-1205.4, 660.5],
+          [-1204.6, 658.6],
+          [-1204.2, 656.4],
+        ],
+      },
       AG2: { sale: "Y", entrada: [[-1192.7, 634.1], [-1190.5, 638.5], [-1186, 641], [-1180.5, 640.5]] },
       AG3: {
         sale: "Y",
@@ -1071,16 +1099,19 @@ async function juntar(id) {
   const rayas = [];
   for (const a of general ? aip.puestos.filter((q) => general.puestos[q.ref]) : []) {
     const xy = proyectar(a.lat, a.lon);
-    const { sale, entrada, conTractorHasta } = general.puestos[a.ref];
+    const { sale, entrada, conTractorHasta, daLaVuelta } = general.puestos[a.ref];
     const suyo = { salida: a.salida, max: a.max, contacto: false, carta: a.carta, uso: "general" };
     if (sale) {
       suyo.salePor = [sale];
       suyo.llegaPor = { norte: [sale], sur: [sale] };
     }
+    if (daLaVuelta) suyo.daLaVuelta = true;
     if (conTractorHasta) suyo.conTractorHasta = conTractorHasta;
     finales.push({ ref: a.ref, xy, ...(entrada ? { entrada: [...entrada, xy] } : {}), manual: true, aip: suyo });
     if (sale && entrada) {
       const raya = { ref: sale, kind: "taxilane", widthM: null, soloPintada: true, manual: true, fuente: fuenteDeLaRaya(a.ref, sale) };
+      // La que da la vuelta, pintada tal cual (H149): ver `talCual` en `aerodrome.ts`.
+      if (daLaVuelta) raya.talCual = true;
       rayas.push({ ...raya, path: [...entrada, xy] });
     }
   }

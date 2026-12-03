@@ -149,7 +149,7 @@ describe("los ejes de calle que se pintan", () => {
   });
 
   it("y sin acortar las calles, que eso sería moverlas de sitio", () => {
-    const aero = gcxo as unknown as { taxiways: { path: Punto[] }[] };
+    const aero = gcxo as unknown as { taxiways: { path: Punto[]; talCual?: boolean }[] };
     const largo = (p: readonly Punto[]): number =>
       p.reduce(
         (t, q, i) =>
@@ -158,7 +158,8 @@ describe("los ejes de calle que se pintan", () => {
       );
     for (const calle of aero.taxiways) {
       const a = largo(calle.path);
-      if (a < 20) continue;
+      // La que se pinta tal cual no pasa por el quitatemblores (H149): ver `talCual` en `aerodrome.ts`.
+      if (a < 20 || calle.talCual) continue;
       // Quitar temblor acorta un pelo —la cuerda es más corta que el zigzag—
       // pero no puede comerse un codo de verdad: un 3 % como mucho.
       expect(largo(sinTemblor(calle.path))).toBeGreaterThan(a * 0.97);

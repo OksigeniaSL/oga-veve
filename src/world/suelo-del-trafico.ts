@@ -20,7 +20,7 @@
  * mundo y ya está. Quien los recorre es `trafico.ts`.
  */
 
-import { admite, aproarDe, cumpleElAproar, deAviacionGeneral, delAipEn, dePorSusMedios, incompatiblesCon, llegaPorDe, nuncaALaVezCon, puestoEn, saleDeFrente, tienePasarela, valeParaElEmpuje } from "./puestos-del-aip";
+import { admite, aproarDe, cumpleElAproar, deAviacionGeneral, delAipEn, dePorSusMedios, incompatiblesCon, llegaPorDe, nuncaALaVezCon, puestoEn, saleDeFrente, saleDeSuVuelta, tienePasarela, valeParaElEmpuje } from "./puestos-del-aip";
 import { aLaPolilinea, enElPavimentoDe, type Aerodrome, type Punto } from "./aerodrome";
 import {
   edificiosDePasarela,
@@ -1421,7 +1421,8 @@ export function sueloDelTrafico(
        */
       /**
        * Y de frente, por las calles que publica la casilla 20 para su puesto (H85); de la segunda línea de
-       * Tenerife Sur, por delante y hacia el umbral en uso (H95, `saleDeFrente`). `null` si no, o si no vale.
+       * Tenerife Sur, por delante y hacia el umbral en uso (H95, `saleDeFrente`); y del AG1 de Los Rodeos, hacia delante
+       * a la Y, que su raya da la vuelta y deja el avión mirando a ella (H149, `saleDeSuVuelta`). `null` si no, o si no vale.
        */
       const porLasDeSalir = (puntos: readonly Punto[]): Punto[] | null => {
         const puesto = puntos[0]!;
@@ -1429,7 +1430,7 @@ export function sueloDelTrafico(
         const salePor = delAipEn(aero, puesto[0], -puesto[1])?.salePor;
         if (!salePor || !callesDePlataforma.length) return null;
         const suyo = porEllas(salePor);
-        const deFrente = saleDeFrente(aero, puesto, pista.heading);
+        const deFrente = saleDeFrente(aero, puesto, pista.heading) ?? saleDeSuVuelta(aero, puesto);
         const r =
           (deFrente && porSuPuerta(suyo, puesto, destino, 400, undefined, deFrente, DELANTE_DE_QUIEN_RUEDA)) ??
           porSuPuerta(suyo, puesto, destino, 400, undefined, { saleEn: (t) => t.ref === salePor[0] });

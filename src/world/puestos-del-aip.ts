@@ -84,6 +84,12 @@ export interface DelAip {
    * que a estos no se manda a nadie: ver `deAviacionGeneral`.
    */
   readonly conTractorHasta?: string;
+  /**
+   * **Si su raya da la vuelta alrededor de la parada y deja el avión mirando a la salida** (H149): la del AG1 de Los
+   * Rodeos, pintada en la losa, se aparta de la Y, da una vuelta entera y acaba con el morro hacia ella. De él se sale
+   * hacia delante, hacia donde empieza la raya, y no dando la vuelta: ver `saleDeSuVuelta`.
+   */
+  readonly daLaVuelta?: true;
   /** Y por cuáles se llega, con la pista al norte y al sur. */
   readonly llegaPor?: { readonly norte: readonly string[]; readonly sur: readonly string[] };
 }
@@ -344,6 +350,22 @@ export function saleDeFrente(
   if (suyo?.aip?.salida !== "A" || suyo.aip.salePor?.[0] !== calle || !a || !b) return null;
   const r = (rumboDePista * Math.PI) / 180;
   return { deEspaldas: [b[0] - a[0], b[1] - a[1]], sentido: [[-Math.sin(r), -Math.cos(r)]], enLaPrimera: true };
+}
+
+/**
+ * **Cómo se sale hacia delante de un puesto cuya raya da la vuelta** (H149, `daLaVuelta`): por la recta que va de él
+ * a donde empieza su raya, que es por donde llega la calle. El avión está parado con el morro hacia ese lado —en el
+ * AG1 de Los Rodeos, a cincuenta grados de ella—, y por ahí la ruta engancha su calle sin dar la vuelta. Por la raya
+ * del revés, que es lo que daba el buscador, se volvía a dar la vuelta entera hacia atrás. Es lo que pide el buscador,
+ * en los ejes de la ficha, como `saleDeFrente`; `null` si no.
+ */
+export function saleDeSuVuelta(
+  aero: Pick<Aerodrome, "parkingPositions">,
+  puesto: Punto,
+): { readonly deEspaldas: Punto } | null {
+  const principio = puestoEn(aero, puesto[0], -puesto[1]);
+  const a = principio?.aip?.daLaVuelta ? principio.entrada?.[0] : undefined;
+  return a ? { deEspaldas: [a[0] - puesto[0], a[1] - puesto[1]] } : null;
 }
 
 /**
