@@ -12816,3 +12816,105 @@ regla de antes, que se queda con su tabla. El banco del navegador apunta al orig
 - **La senda sin PAPI** sigue empezando a 300 m (`SENDA_DESDE`), y el punto de visada pintado, en su tabla. En
   Mariscal Estigarribia (3.516 m, 400) y en el Valle de la Cordillera (1.100 m, 250) no coinciden. 5.2.5.4 solo
   habla de las pistas con indicador de pendiente.
+
+## Enmienda H152 (03-12-2026): uno del tráfico sentado en un puesto, para ver lo que no se había visto
+
+Tres tandas seguidas cambiaron lo que hace el tráfico en tierra y solo se vio en las pruebas: en la GA 1 de Los Rodeos, la
+avioneta y el bimotor saliendo del AG1 hacia delante (ADR 0025, H149), del AG2 y del AG3 por su vuelta pintada (H150) y
+llegando al AG1 por la suya; y en Tenerife Sur, quien juega esperando en la calle mientras el tráfico empuja al de al lado
+(H148). El juego elige el puesto al que menos se rueda y el tipo sale de la matrícula, así que ningún banco podía poner a uno
+del tráfico en un puesto concreto ni sacarle a su hora. `OGA_FILA_DE_SALIDA` saca a rodar a uno al empezar, y el que saca
+sale de donde el juego quiere.
+
+### Lo que se pone
+
+Con lo que el juego ya tiene, como `OGA_FILA_DE_SALIDA` y `OGA_LLEGA_AL_ESPERAR` (H116):
+
+- **En el tráfico**, `paraElBanco(matrícula, tipo, puesto)`: el tipo de esa matrícula, que `tipoDe` sacaba de la matrícula, y su
+  puesto, que va a la búsqueda como `soloEn` con los puestos de los demás (`candidatosPara` en `suelo-del-trafico.ts`): solo
+  ese, y de contacto si lo es para ese avión, para que el reactor salga empujado. La vuelta sin los puestos de los demás lo
+  conserva (`sinLosDemas`); sin eso, si con ellos no había ruta, se perdía. Sentado y esperando en su puesto, ni se le olvida ni se cansa de cederte el paso.
+- **En la radio**, `apartarParaElBanco`: uno de la frecuencia que todavía no ha dicho nada, y que sigue callado hasta que se le
+  saca. `sacarARodar` y `traerAAterrizar` aceptan ya su matrícula.
+- **En el juego y en las sondas**: `sentarTrafico(tipo, puesto)`, que le dibuja en su puesto con la marca de `RETENIDO`, con el
+  motor en marcha y, si es de empujar, con el tractor enganchado; `sacarDelPuesto(matrícula)`, que le pone a salir en la radio
+  y le anuncia «rodando»; y la gemela, `traerAlPuesto(tipo, puesto)`, que le trae a aterrizar a ese puesto.
+- **En el banco del vuelo entero**: `OGA_TRAFICO_EN_PUESTO=reactor@G2` le sienta al empezar, o al despegar tú si el puesto es el
+  tuyo; `OGA_TRAFICO_SALE` dice cuándo sale, `al-empezar` o los segundos después de dejar tú la pista a la vuelta; y
+  `OGA_TRAFICO_LLEGA_A=avioneta@AG1`, la gemela. Desde que sale apunta cada segundo si empuja, tu fase, lo que te queda de raya,
+  dónde se corta, la barra roja y el coche, y con `OGA_FOTOS` saca una foto cada vez que cambia algo de eso y otra desde encima.
+- **Y `scripts/ver-trafico-en-su-puesto.mjs`**, para mirarlo sin volar, desde encima y desde la cabina, midiendo por la rueda de
+  morro: `sale:avioneta@AG3`, `llega:avioneta@AG1+AG2` (con otro sentado antes en el AG2).
+
+Fuera del banco no se llama nada de esto, y el juego elige como siempre.
+
+Por ejemplo:
+
+```
+OGA_TRAFICO_EN_PUESTO=reactor@G2 OGA_TRAFICO_SALE=40 OGA_FOTOS=fotos OGA_PUERTO=5693 OGA_GPU=1 \
+  OGA_METAR="GCTS 031200Z 25012KT 9999 FEW025 22/14 Q1016" \
+  node scripts/verificar-vuelo-entero.mjs tenerife-sur guyrami 3 jaz-90
+OGA_PUERTO=5693 OGA_GPU=1 node scripts/ver-trafico-en-su-puesto.mjs fotos sale:avioneta@AG2 llega:avioneta@AG1+AG2
+```
+
+### Lo que se encontró al montarla
+
+- **El tipo no se podía pedir**: sale de la matrícula, y cada campo tiene los suyos.
+- **En Los Rodeos no vuela el bimotor** (`OPERAN`: turbohélice, reactor y avioneta). Lo del bimotor de la H105, la H149 y la
+  H150 está en sus pruebas, que lo montan a mano; en el juego no sale.
+- **Hace falta uno callado en la frecuencia.** Al empezar lo están todos; más tarde puede no haber ninguno, como dejó escrito la
+  H116 del que llega. Por eso se le sienta al empezar y se le saca después.
+- **Y sentado al lado de quien juega, se iba.** En el navegador, la avioneta sentada en el AG2 con quien juega en el AG3 ya no
+  estaba a los ocho segundos de reloj (×4): cedía el paso a la raya de quien juega, sin moverse, y con `cedido` en 30 s la red
+  del que se queda parado por ti la retiraba. Sentado para el banco y esperando en su puesto, ni se le olvida ni se cansa de
+  ceder. En una mesa con la prueba de abajo: sin eso, se va a los 30 s en el AG2 y en el AG1; con eso, sigue a los 300.
+
+### Pruebas
+
+`trafico-del-banco.test.ts`, seis: en la GA 1 de Los Rodeos, la avioneta y el bimotor salen del AG1, el AG2 y el AG3 cuando
+se les pide, con su tipo, y esperan en su puesto los diez minutos que se le sientan; la gemela llega al AG1, y sin pedirla al AG2,
+que es al que menos se rueda (H149); sentado al lado de quien juega, con su raya por delante, sigue sentado trescientos
+segundos; un tipo que no vuela en el campo no se sienta;
+en Tenerife Sur, el reactor sentado en el G2 espera enganchado y empuja al sacarle; y la del arreglo del ADR 0025 (H152), que
+falla sin él: «AG1 avioneta: al 139», a 24 grados de como aparca. Con las de lo que se toca (las 21 de la H150 y `trafico-empujado`,
+`la-luz-que-no-sale`, `incompatibles-de-la-pdc`, `recula-de-frente`, `la-torre-no-deja-rodar`, `trafico-frente-a-ti` y
+`radio`), sin tocar sus umbrales, sobre f92f0275: 29 ficheros, 621 en verde y una saltada.
+
+**El vitest entero, no.** Se lanzó una vez, con dos hilos y el tope de 45 minutos, sobre el código de antes de lo del sentado al
+lado de quien juega; a los 25 minutos no había acabado, y no iba a caber en el tope: se paró sin resultado. La prueba de lo del
+sentado no se ha visto fallar con vitest sin la guarda, sino en la mesa de arriba, que monta lo mismo.
+
+### Visto
+
+Con la Intel (ANGLE, Mesa Intel Iris Xe), en el puerto 5693.
+
+| Qué | Cómo | Lo que salió |
+|---|---|---|
+| La avioneta saliendo del AG1, del AG2 y del AG3 de Los Rodeos | `ver-trafico-en-su-puesto.mjs`, quien juega en el AG3 o en el AG1 | Ver el ADR 0025, H152: esperaba con la rueda de morro seis metros más allá de la parada; arreglado, espera en ella al 115, al 134 y al 224 y sale por lo pintado |
+| La avioneta llegando al AG1, con otra sentada antes en el AG2, que se iba a los 30 s (arriba) | lo mismo, por la 12 y por la 30 | Por su vuelta, y para con la rueda de morro a 0,00 m del punto, al 115, por las dos cabeceras |
+| Quien juega volviendo al J1 de Tenerife Sur con el reactor del G2 empujando | `OGA_TRAFICO_EN_PUESTO=reactor@G2 OGA_TRAFICO_SALE=40 … tenerife-sur guyrami 3 jaz-90`, con viento del 250 | EC-PST sentado al empezar; dejas la pista a los 852 s y le sacan a los 892, con 889 m de raya por delante. Al empezar el empuje se corta la raya; paras con 190 m, la barra roja delante del morro y el coche parado 41 m por delante, a los 150 m del J1. El tractor le suelta a los 991 s; la raya sigue cortada hasta que se aleja, a los 1.011, y entras: en el J1 a los 1.043. 67 de 67 comprobaciones y 5 sin medir |
+
+Es lo que dice la H148 del ADR 0025, paso a paso: «Con el otro saliendo a los 40 s de dejar tú la pista», y en el
+navegador. La barra roja se ve en la foto; el banco la apuntaba por el plan de navegación, que no la tiene, y la columna salió
+vacía: ahora la busca en la escena por su nombre (`barra-de-parada`), sin haberlo volado así.
+
+Lo de esta tabla y lo de abajo, sobre 46732b47, con el arreglo del ADR 0025 y sin la guarda del sentado (f92f0275), que solo
+toca al que sienta el banco.
+
+**Sin la palanca, como antes**: `tenerife-norte guyrami 3 jaz-20`, 63 de 63
+comprobaciones y 4 sin medir; del AG1 a la doble raya, 192 m trazados y 183 rodados en 44 s, lo mismo que en la H149 y la H150,
+y se apaga en el AG1 a 0 m de su sitio. `tenerife-sur guyrami 12 jaz-20`, 66 de 66 y 3 sin medir; 451 m trazados y 440 rodados
+en 89 s, y se apaga a un metro de su sitio.
+
+### Lo que queda
+
+- **Hace falta uno callado en la frecuencia.** Se le sienta al empezar por eso; sentarle a mitad de vuelo puede no encontrar a
+  nadie, y el banco lo dice («sin nadie»).
+- **El bimotor en Los Rodeos**: no vuela allí (`OPERAN`), y lo que dicen de él la H105, la H149 y la H150 solo está en las
+  pruebas. Si se quiere en el juego, es añadirlo a GCXO, que cambia el tráfico de todo el campo.
+- **La avioneta del AG2 y del AG3 se para antes de la boca de la Y** con quien juega parado en el AG1, que tiene su raya del
+  AG1 a la boca: sale por su vuelta, vuelve a la raya del AG3 y se queda a 23 y 26 m de la boca. No se ha medido por qué se para
+  ni si debería: quien juega no rodaba.
+- **El retenido en su puesto cede a tu raya y se retira a los treinta segundos.** Quieto con la marca de `RETENIDO`, quiere
+  rodar y `cedeA` le para, así que la paciencia contigo (`PACIENCIA_CON_QUIEN_JUEGA`) se acaba y la red le quita. Al sentado
+  por el banco ya no le pasa (arriba); al que la torre retiene de verdad cerca de tu raya, sí, y no se ha mirado en el juego.
