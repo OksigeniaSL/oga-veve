@@ -75,7 +75,7 @@ import {
   rumboDeLaPintada,
   SIGUE_LA_RAYA,
 } from "./remolque";
-import { admite, aproarDe, cumpleElAproar, deAviacionGeneral, delAipEn, dePorSusMedios, EN_ESE_PUESTO, ENTRANDO_EN_SU_PUESTO, ESPERA_AL_DE_AL_LADO, incompatiblesCon, llegaPorDe, puestoEn, saleDeFrente, saleDeSuVuelta, valeParaElEmpuje, type DelAip } from "./puestos-del-aip";
+import { admite, aproarDe, cumpleElAproar, deAviacionGeneral, delAipEn, dePorSusMedios, EN_ESE_PUESTO, ENTRANDO_EN_SU_PUESTO, ESPERA_AL_DE_AL_LADO, incompatiblesCon, llegaPorDe, puestoEn, rumboDeSuVuelta, saleDeFrente, saleDeSuVuelta, valeParaElEmpuje, type DelAip } from "./puestos-del-aip";
 import { conLaRuedaEn, morroDe } from "./rueda-de-morro";
 import { empujaSobrePavimento, fueraDelPavimento, ruedasEn } from "./ruedas-en-el-empuje";
 import { YA_EN_SU_SITIO } from "../flight/senalero";
@@ -4370,10 +4370,7 @@ export class PlanDeVuelo {
    */
   rumboEnSuVuelta(): number | null {
     const aqui = this.arranque();
-    const suyo = aqui && puestoEn(this.aero, aqui[0], aqui[1]);
-    const raya = suyo && suyo.aip?.daLaVuelta ? suyo.entrada : undefined;
-    const [a, b] = [raya?.at(-2), raya?.at(-1)];
-    return a && b ? Math.atan2(b[0] - a[0], b[1] - a[1]) : null;
+    return aqui ? rumboDeSuVuelta(this.aero, [aqui[0], -aqui[1]]) : null;
   }
 
   /**

@@ -18,7 +18,7 @@ import { morroDe, ruedaDeMorroEn } from "./rueda-de-morro";
 import { enEjesDePista } from "./rumbo";
 import { conSuAerodromo, SCENARIOS } from "./scenarios";
 import { sueloDelTrafico, type EnElPlano } from "./suelo-del-trafico";
-import { pasarelaDelTrafico, pistaQuePideConSuMargen, TIPOS } from "./trafico";
+import { pasarelaDelTrafico, pistaQuePideConSuMargen, porElCamino, TIPOS } from "./trafico";
 
 const delCampo = async (id: string) => {
   for (const e of SCENARIOS) {
@@ -305,6 +305,31 @@ describe("Los Rodeos, la aviación general", async () => {
         expect(entre(morro, RUMBO_EN_EL_AG1), caso).toBeLessThan(3);
         expect(entre(sale(rutaDe(plan).puntos), morro), caso).toBeLessThan(60);
       }
+  });
+
+  it("el tráfico que espera en el AG1 para salir mira como lo deja la raya, y el que llega se queda así (H149)", () => {
+    // Su dibujo mira hacia donde rueda: el rumbo de su camino donde está (`porElCamino`, en `colocar` de `trafico.ts`).
+    const conAltura = (c: readonly EnElPlano[]) => c.map((q) => ({ x: q.x, y: 0, z: q.z }));
+    const grados = (r: number) => ((r * 180) / Math.PI + 360) % 360;
+    // Con el AG2 y el AG3 cogidos, sale del AG1 y llega a él por las dos cabeceras.
+    for (const heading of cabeceras(campo)) {
+      const suelo = sueloDelTrafico(aero, { ...campo.runway, heading }, aero.runways[0]?.widthM ?? 45)!;
+      for (const t of [TIPOS.avioneta, TIPOS.bimotor]) {
+        const caso = `${t.id} ${heading.toFixed(0)}`;
+        const pas = pasarelaDelTrafico(t);
+        const semiala = t.envergadura / 2;
+        const deOtros = { semiala, ocupados: ["AG2", "AG3"].map((ref) => ({ x: puesto(ref).xy[0], z: -puesto(ref).xy[1], semiala })) };
+        const desde = suelo.salida(undefined, undefined, pistaQuePideConSuMargen(t), pas, deOtros, undefined, t.envergadura)!;
+        expect(puestoDe(aero, desde.camino[0]!), caso).toBe("AG1");
+        const alSalir = grados(porElCamino(conAltura(desde.camino), 0)!.rumbo);
+        expect(entre(alSalir, RUMBO_EN_EL_AG1), `${caso}: espera al ${alSalir.toFixed(0)}`).toBeLessThan(3);
+        expect(fueraDe(alPlano(desde.camino.slice(0, 12)), pavimento), caso).toBe(0);
+        const llega = suelo.llegada(t.toca + t.frena + 200, undefined, undefined, pas, deOtros, undefined, t.envergadura)!;
+        expect(puestoDe(aero, llega.camino.at(-1)!), caso).toBe("AG1");
+        const aparcado = grados(porElCamino(conAltura(llega.camino), Infinity)!.rumbo);
+        expect(entre(aparcado, RUMBO_EN_EL_AG1), `${caso}: se queda al ${aparcado.toFixed(0)}`).toBeLessThan(3);
+      }
+    }
   });
 
   it("el tráfico sale del AG1 hacia delante y, con el AG2 cogido, llega a él por la vuelta (H149)", () => {

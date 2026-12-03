@@ -369,6 +369,19 @@ export function saleDeSuVuelta(
 }
 
 /**
+ * **Hacia dónde deja el avión la raya de un puesto que da la vuelta** (H149, `daLaVuelta`): el rumbo de su último tramo,
+ * con el morro a la salida, en radianes del norte a la derecha; `null` si el puesto no la da. En el AG1 de Los Rodeos, al
+ * 115. Es con lo que aparece quien juega (`rumboEnSuVuelta` en `plan-de-vuelo.ts`) y con lo que espera el tráfico
+ * (`arrancandoComoSuRaya` en `suelo-del-trafico.ts`). `puesto`, en los ejes de la ficha.
+ */
+export function rumboDeSuVuelta(aero: Pick<Aerodrome, "parkingPositions">, puesto: Punto): number | null {
+  const suyo = puestoEn(aero, puesto[0], -puesto[1]);
+  const raya = suyo?.aip?.daLaVuelta ? suyo.entrada : undefined;
+  const [a, b] = [raya?.at(-2), raya?.at(-1)];
+  return a && b ? Math.atan2(b[0] - a[0], b[1] - a[1]) : null;
+}
+
+/**
  * **Lo del AIP del puesto que hay en (x, z)**, en los ejes del mundo y a menos de cinco
  * metros, como `entradaDelPuesto`; `null` si no hay puesto o no lo trae.
  */

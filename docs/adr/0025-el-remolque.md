@@ -4159,6 +4159,11 @@ cuenta son las rayas blancas de guiado; las anchas de color rosa apagado son otr
    tuerce 49 grados a la derecha para ir a la boca.
 6. **El AG2 y el AG3, como estaban.** Su raya de llegada es la pintada y aparcan como en la foto. Lo que no hacen es salir por su
    vuelta: ver «Lo que queda».
+7. **Y el tráfico que espera en el AG1 para salir, también como lo deja la raya** (`arrancandoComoSuRaya` en
+   `suelo-del-trafico.ts`, con `rumboDeSuVuelta`, el mismo dato que el de quien juega). El tráfico mira hacia donde rueda
+   (`porElCamino` en `trafico.ts`), y su camino salía de la parada en recta a la boca: esperaba al 164. Ahora sale al 115 y
+   tuerce doce grados cada metro y medio hasta encarar la recta. El que llega ya se quedaba al 115, que es el último tramo de la
+   vuelta. Los demás puestos, igual.
 
 ### Antes y después
 
@@ -4170,7 +4175,7 @@ cuenta son las rayas blancas de guiado; las anchas de color rosa apagado son otr
 | Salida desde donde paró | media vuelta en el puesto | 49 grados a la derecha, hacia la Y |
 | Lo que se pinta en la losa del AG1 | la raya corta, que no está en la foto | la vuelta |
 | Avioneta y bimotor del tráfico, al llegar | al AG1 | al AG2, que es al que menos se rueda; con el AG2 cogido, al AG1 por la vuelta, parando al 115 |
-| Avioneta y bimotor del tráfico, saliendo del AG1 | por la raya corta del revés, al 163 | por la recta a la boca, al 163 |
+| Avioneta y bimotor del tráfico, saliendo del AG1 | esperando al 164, por la raya corta del revés | esperando al 115, y torciendo a la recta a la boca |
 
 Con el JAZ 20 por las dos cabeceras, y con las mismas cuentas de `parar-en-el-puesto`: la rueda de morro para a 0,0 m del punto.
 
@@ -4182,6 +4187,9 @@ Con el JAZ 20 por las dos cabeceras, y con las mismas cuentas de `parar-en-el-pu
   sale hacia delante, con las tres avionetas; y el tráfico sale del AG1 hacia delante y, con el AG2 cogido, llega a él por la
   vuelta y para al 115. Fallan las cuatro sin el arreglo: la raya acababa a 136 grados del 115, y se paraba al 342. Y con la raya
   nueva sin `porSuVuelta`, se paraba al 132.
+- **El tráfico aparcado en el AG1**, en `aviacion-general-de-los-rodeos.test.ts`, con el AG2 y el AG3 cogidos, la avioneta y el
+  bimotor por las dos cabeceras: el que espera para salir, al 164 antes y al 115 después, y el que llega se queda al 115 antes y
+  después. Falla sin el arreglo.
 - **`raya-sin-temblor`**: lo de no acortar las calles deja fuera la que se pinta tal cual, que no pasa por el quitatemblores. Con
   él, la del AG1 salía 2,6 m más corta, de 69,4 a 66,8. Sus umbrales, iguales.
 - **Las de los puestos y las del rodaje de Los Rodeos**, sin tocar sus umbrales: `aviacion-general-de-los-rodeos`,
@@ -4204,9 +4212,6 @@ Con el JAZ 20 por las dos cabeceras, y con las mismas cuentas de `parar-en-el-pu
 Sur (H97), y que el plan y el tráfico salgan por ellas hacia delante. Hoy salen de esos dos por su raya del revés, dando la
 vuelta en el puesto. A ellos va el tráfico, y no quien juega: el AG3, la avioneta y el bimotor del tráfico al salir por la 30, y
 el AG2, al llegar.
-
-**El tráfico aparcado en el AG1** mira hacia su primer tramo, como todo el tráfico (`porElCamino` en `trafico.ts`): la avioneta
-que espera en él para salir, al 163, y no al 115 de la raya. Se ha leído en el código y no se ha visto en el juego.
 
 ## Lo que queda
 
