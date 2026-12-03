@@ -3767,6 +3767,7 @@ plataforma comercial y llega a ella (22.5). El plan y el tráfico no saben de la
 **La vuelta del AG1**, pintada en la losa: la línea va por el camino corto, y el que llega aparca mirando al noroeste en vez de al
 sureste, y da la vuelta al salir. Lo mismo en la del AG2 y la del AG3, que en la pintada también acaban en una vuelta alrededor de la
 parada. Pide que el plan sepa salir hacia delante de un puesto cuya raya acaba mirando a la salida, como hace con los de paso (H97).
+**Hecho en la H149** el AG1. Las vueltas del AG2 y del AG3 son de salir, no de llegar, y siguen sin estar: ver su «Lo que queda».
 
 **La Y más allá del AG1 hasta 17 m** (20.1.4): no la pisa nadie que no quepa, porque solo van a la GA 1 las avionetas, pero no está en
 `restriccionesDeRodaje`.
@@ -4116,6 +4117,97 @@ dos del tráfico lo reparte `repartirLosTramos`, y no se ha medido si se quedan 
 **El banco**: un vuelo entero que vuelva al J1 por la 25 con el reactor del tráfico empujado del G2 al dejar tú la pista. Pide
 que `verificar-vuelo-entero.mjs` saque a rodar a uno al dejar la pista, y no al cruzar a la final.
 
+## Enmienda (03-12-2026, H149): la vuelta pintada del AG1 de Los Rodeos
+
+### El caso
+
+Lo que dejó escrito la H105. La raya del AG1 pintada en la losa da una vuelta alrededor de la parada y deja el avión mirando a
+la salida, y el juego la llevaba por el camino corto: veinte metros rectos de la boca de la Y a la parada. Quien llegaba aparcaba
+con el morro al 342, hacia el noroeste, y al volver a salir daba media vuelta en el puesto. Al arrancar en él, el avión miraba
+al 171, que es hacia donde ya ha torcido, y no como lo deja la raya. Y lo que se pintaba en la losa era esa raya corta, que en la
+foto no está.
+
+### Lo pintado, en la foto
+
+La ortofoto PNOA de máxima actualidad del IGN (CC BY 4.0), en teselas de zoom 20, a 13 cm por píxel, bajadas el 03-12-2026 y
+puestas en los metros de la ficha; con AD 2-GCXO PDC 1.1 (WEF 29-OCT-26), que dibuja la APN GA 1 y no sus rayas. Lo que se
+cuenta son las rayas blancas de guiado; las anchas de color rosa apagado son otras líneas de la losa.
+
+- **El AG1.** De la boca de la Y la raya sube al norte y tuerce a la izquierda, sigue recta veinte metros al rumbo 291, tuerce
+  a la derecha en una esquina y da una vuelta entera en el sentido de las agujas del reloj: un círculo de centro (−1212,2,
+  656,6) y 7,9 m de radio, ajustado a diez puntos de la foto, el que más a 0,21 m. Baja por el este hasta otra esquina y acaba
+  con 5,7 m rectos al rumbo 115 en la marca de parada, a 0,3 m del punto publicado. De ahí no sale ninguna raya: la Y queda
+  por delante y a la derecha, al 162.
+- **El AG2 y el AG3** acaban en la parada con el avión mirando hacia dentro, al 134 y al 224, como los deja la ficha; en el
+  AG3 hay en la foto un bimotor parado así. Sus vueltas son de salir: la del AG2 sigue recta cinco metros más allá de la
+  parada, da la vuelta a la izquierda y acaba en una flecha al noroeste; la del AG3 sale de debajo del morro, da la vuelta a
+  la derecha y acaba en una flecha al noreste. Las dos vuelven a la raya de entrada, hacia la Y.
+
+### Decisión
+
+1. **La raya del AG1, la pintada** (`GENERAL_DE_LA_CARTA` en `scripts/puestos-del-aip.mjs`): la vuelta, con un punto cada
+   quince grados, y la parada en su punto publicado. Lleva `daLaVuelta`. Receta, la de la H105: `node scripts/puestos-del-aip.mjs
+   juntar GCXO`, que sale igual se junte las veces que se junte; solo cambian la raya del AG1 y su copia como raya de la Y.
+2. **Se entra por ella**, sin tocar el buscador: la raya es calle desde la H105, y la ruta de llegada va por donde va la raya.
+3. **Y se pinta y se rueda tal cual** (`talCual` en la ficha, `porSuVuelta` en el plan). El quitatemblores deja pasar dos metros
+   y medio y se comía la esquina de la parada, y el redondeo de las curvas, de dieciocho metros, cerraba la vuelta: se aparcaba
+   al 132. Ahora la raya de la losa y la raya verde son la de la foto, y se aparca al 115.
+4. **Se sale hacia delante** (`saleDeSuVuelta` en `puestos-del-aip.ts`): por la recta que va de la parada a donde empieza su
+   raya, que es la boca de la Y, y de ahí por la Y. Lo usan el plan de quien juega, al salir y al recalcular hasta la boca, y
+   el tráfico. Por la raya del revés se volvía a dar la vuelta entera hacia atrás.
+5. **Al arrancar en él, el avión mira como lo deja la raya** (`rumboEnSuVuelta`, desde `rumboDeSalida` en `game.ts`): al 115, y
+   tuerce 49 grados a la derecha para ir a la boca.
+6. **El AG2 y el AG3, como estaban.** Su raya de llegada es la pintada y aparcan como en la foto. Lo que no hacen es salir por su
+   vuelta: ver «Lo que queda».
+
+### Antes y después
+
+| | Antes | Después |
+|---|---|---|
+| Raya de llegada al AG1, de la boca de la Y a la parada | 20 m rectos | 69 m, con la vuelta |
+| Rumbo al parar en el AG1 | 342 | 115 |
+| Rumbo al arrancar en el AG1 | 171 por la 12 y 170 por la 30 | 115 |
+| Salida desde donde paró | media vuelta en el puesto | 49 grados a la derecha, hacia la Y |
+| Lo que se pinta en la losa del AG1 | la raya corta, que no está en la foto | la vuelta |
+| Avioneta y bimotor del tráfico, al llegar | al AG1 | al AG2, que es al que menos se rueda; con el AG2 cogido, al AG1 por la vuelta, parando al 115 |
+| Avioneta y bimotor del tráfico, saliendo del AG1 | por la raya corta del revés, al 163 | por la recta a la boca, al 163 |
+
+Con el JAZ 20 por las dos cabeceras, y con las mismas cuentas de `parar-en-el-puesto`: la rueda de morro para a 0,0 m del punto.
+
+### Lo medido
+
+- **Pruebas nuevas**, cuatro, en `aviacion-general-de-los-rodeos.test.ts`: la raya del AG1 es la de la foto, con la vuelta,
+  `daLaVuelta` y `talCual`, y la del AG2 y la del AG3 no la llevan; quien juega llega por la vuelta, por arriba de ella y por la
+  esquina de la parada, para al 115 y sale de donde paró hacia delante, por las dos cabeceras; al arrancar en el AG1 mira al 115 y
+  sale hacia delante, con las tres avionetas; y el tráfico sale del AG1 hacia delante y, con el AG2 cogido, llega a él por la
+  vuelta y para al 115. Fallan las cuatro sin el arreglo: la raya acababa a 136 grados del 115, y se paraba al 342. Y con la raya
+  nueva sin `porSuVuelta`, se paraba al 132.
+- **`raya-sin-temblor`**: lo de no acortar las calles deja fuera la que se pinta tal cual, que no pasa por el quitatemblores. Con
+  él, la del AG1 salía 2,6 m más corta, de 69,4 a 66,8. Sus umbrales, iguales.
+- **Las de los puestos y las del rodaje de Los Rodeos**, sin tocar sus umbrales: `aviacion-general-de-los-rodeos`,
+  `puestos-del-aip`, `puestos-en-el-pavimento`, `puesto-de-salida-de-cada-campo`, `flecos-de-las-plataformas`,
+  `parar-en-el-puesto`, `remolque-en-cada-campo`, `salida-autonoma-de-los-rodeos`, `lineas-de-entrada`, `primera-puerta`,
+  `trafico-en-tu-calle`, `empuja-con-quien-juega-en-su-puesto`, `salida-hacia-delante`, `raya-sin-temblor`, `vuelta-a-la-raya`,
+  `rodar-por-el-asfalto`, `de-frente-en-la-calle`, `empuje-sobre-pavimento`, `marcas`, `aerodrome` y `salida-del-trafico`: 21
+  ficheros, 461 en verde y una saltada. `puesto-de-salida-de-cada-campo.json` no cambia: la salida del AG1 mide lo mismo.
+- **Vitest entero**, una vez y en `--pool=threads`, con el código de esta enmienda: 629 ficheros, 12.509 en verde, 32 saltadas
+  y una pendiente. Son las cuatro nuevas más que en la H148.
+- **Navegador**, con la Intel (ANGLE, Mesa Intel Iris Xe): `OGA_PUERTO=5693 OGA_GPU=1 node scripts/verificar-vuelo-entero.mjs
+  tenerife-norte guyrami 3 jaz-20`, 63 de 63 comprobaciones y 4 sin medir. Del AG1 a la doble raya de la E2, 192 m trazados y
+  183 rodados en 44 s, como en la H105; despega por la 12, vuelve por la vuelta y se apaga en el AG1 a 0 m de su sitio, con el
+  señalero delante. Y desde encima, con la cámara sobre el AG1 al arrancar: el avión parado al final de la vuelta pintada, al
+  115, y la raya verde hacia delante y a la derecha, a la boca de la Y; y colocado a 6 y a 14 m de esa raya, ya al 162.
+
+### Lo que queda
+
+**La salida del AG2 y del AG3 por su vuelta.** Pide sus vueltas en la ficha como rayas de salida, como las de paso de Tenerife
+Sur (H97), y que el plan y el tráfico salgan por ellas hacia delante. Hoy salen de esos dos por su raya del revés, dando la
+vuelta en el puesto. A ellos va el tráfico, y no quien juega: el AG3, la avioneta y el bimotor del tráfico al salir por la 30, y
+el AG2, al llegar.
+
+**El tráfico aparcado en el AG1** mira hacia su primer tramo, como todo el tráfico (`porElCamino` en `trafico.ts`): la avioneta
+que espera en él para salir, al 163, y no al 115 de la raya. Se ha leído en el código y no se ha visto en el juego.
+
 ## Lo que queda
 
 **Barajas sin ruta, con voz paraguaya y aterrizando por la 36L** (H66): su despegue es una vuelta al campo y la torre
@@ -4134,7 +4226,8 @@ Barajas siguen saliendo mal el 330 y, en Gran Canaria, el N11, que no tienen lí
 Tenerife Sur y su APROAR, desde la H88: ver su «Lo que queda». Por la primera puerta y la segunda línea por delante, y el tráfico al
 puesto al que menos se rueda, desde la H95; la aviación general, los de al lado de uno en uno y el asfalto de la T de Fuerteventura, desde la H97: ver el suyo. Los Rodeos por sus
 medios, del 17 y el 19 por la F, y el R45 por la D2, desde la H103; su aviación general, en la ficha desde la H105, con la GA 2
-todavía sin nadie: ver su «Lo que queda». Los puestos que no se usan a la vez, en la ficha y respetados por el tráfico desde la H106, y por
+todavía sin nadie, y la vuelta pintada del AG1, por la que se entra y de la que se sale de frente, desde la H149: ver el «Lo que
+queda» de las dos. Los puestos que no se usan a la vez, en la ficha y respetados por el tráfico desde la H106, y por
 quien juega, que espera en la calle al empuje de al lado, desde la H148. El turbohélice de La Palma, en los suyos desde la H146,
 con el coche del sígame parándose antes del que se le cruza; la avioneta y el bimotor que se quedan en su doble raya dentro de tu salida,
 en Guaraní: ver su «Lo que queda».
