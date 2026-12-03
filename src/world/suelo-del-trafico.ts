@@ -701,15 +701,16 @@ export function sueloDelTrafico(
   const hayGeneral = delPavimento.some((p) => p.aip?.uso === "general");
   /*
    * Y la avioneta y el bimotor, donde no la da y la ficha trae de qué puestos se sale sin tractor, a esos
-   * (H97): en La Palma salían del 7, que es de retroceso, por sus medios. El turbohélice no, todavía (H103, H106):
-   * en La Palma el 12 no se usa a la vez que el 11 y el 13 (AD 2-GCLA PDC 1.2), y desde la H106 el tráfico no coge
-   * uno incompatible con uno ocupado (`conUnoOcupado`); pero con el ATR saliendo del 12, el coche que lleva al JAZ
-   * 110 al 11 le sigue pasando por debajo del ala en `de-frente-en-la-calle.test.ts`. Ver el ADR 0025, H106.
+   * (H97): en La Palma salían del 7, que es de retroceso, por sus medios. **Y el turbohélice** (H146), que en el
+   * tráfico embarca a pie y sale sin tractor (`pasarelaDelTrafico`): salía del 5 y del 16, que son «R», y el
+   * power-back, en La Palma, se pide por escrito (AD 2-GCLA, casilla 20.1.3.1). Lo que lo tumbó dos veces no era
+   * él sino el coche del sígame, que no se paraba antes del que se le cruzaba: ver `paradaDelSigueme` en
+   * `plan-de-vuelo.ts`. Aquí solo llega quien no lleva pasarela: ver `puestosPara`.
    */
   const hayPorSusMedios = !hayGeneral && !!aero.aipPuestos?.porSusMedios;
   const porAla = new Map<number, readonly Punto[]>();
   const suyosPorAla = (ala: number | undefined): readonly Punto[] => {
-    if (ala === undefined || (!hayGeneral && !(hayPorSusMedios && ala < ALA_DE_LETRA_B))) return puestos;
+    if (ala === undefined || (!hayGeneral && !hayPorSusMedios)) return puestos;
     let lista = porAla.get(ala);
     if (!lista) {
       const suyos = hayGeneral
