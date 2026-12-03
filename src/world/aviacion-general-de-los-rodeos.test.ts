@@ -380,9 +380,17 @@ describe("Los Rodeos, la aviación general", async () => {
       expect(v.raya.at(-1), ref).toEqual(s.flecha);
       // Vuelve a la raya de entrada del AG3, la que va a la boca de la Y.
       expect(loMasCerca(puesto("AG3").entrada!, v.vuelveA), ref).toBeLessThan(0.1);
+      // Y por donde apunta la flecha.
+      const [a, b] = [v.raya.at(-2)!, v.raya.at(-1)!];
+      const deTraves = Math.abs((v.vuelveA[0] - a[0]) * (b[1] - a[1]) - (v.vuelveA[1] - a[1]) * (b[0] - a[0])) / Math.hypot(b[0] - a[0], b[1] - a[1]);
+      expect(deTraves, ref).toBeLessThan(0.2);
       expect(fueraDe([...v.raya, v.vuelveA], pavimento), ref).toBe(0);
     }
     expect(puesto("AG1").aip!.vueltaDeSalida).toBeUndefined();
+    // Y la curva de la raya del AG3 hacia su parada es la pintada, que la de antes cortaba hasta 3,3 m por dentro: tres puntos
+    // de la foto, medidos desde el centro de la curva.
+    for (const q of [[-1121.62, 633.25], [-1119.11, 630.21], [-1118.52, 626.35]] as Punto[])
+      expect(loMasCerca(puesto("AG3").entrada!, q), `${q}`).toBeLessThan(0.5);
   });
 
   it("el tráfico sale del AG2 y del AG3 por su vuelta, hacia delante y mirando como aparca, y vuelve por la raya de entrada a la Y (H150)", () => {
