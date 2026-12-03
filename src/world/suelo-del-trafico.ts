@@ -178,6 +178,12 @@ export interface SueloDelTrafico {
    * coge. Ver `incompatiblesCon` en `puestos-del-aip.ts`.
    */
   incompatiblesCon(puesto: EnElPlano): readonly EnElPlano[];
+  /**
+   * **El ancho de la calle que pasa por ahí**, m, en el mundo: el de los datos, o el que se dibuja si no lo
+   * traen. Es lo que mira el que se aparta de tu calle para saber si cabe dando la vuelta (H144). Ver
+   * `anchoDeLaCalleEn` en `plan-de-vuelo.ts`.
+   */
+  anchoDeLaCalle?(donde: EnElPlano): number;
 }
 
 /**
@@ -1570,6 +1576,9 @@ export function sueloDelTrafico(
     },
     incompatiblesCon(puesto) {
       return incompatiblesCon(aero, puesto.x, puesto.z).map(alMundo);
+    },
+    anchoDeLaCalle(donde) {
+      return anchoDeLaCalleEn(aero, [donde.x, -donde.z]);
     },
 
     unaSolaCalle() {

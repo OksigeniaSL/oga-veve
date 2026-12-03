@@ -87,9 +87,12 @@ import {
 } from "./circuito";
 import { desplazadoDe } from "./umbral-desplazado";
 import {
+  empujandoHaciaAtras,
+  LEVANTA_LA_RUEDA,
   poseDelEmpuje,
   morroEnVilo,
   Remolque,
+  tractorPara,
   vector,
   type Empuje,
 } from "./remolque";
@@ -1712,6 +1715,48 @@ const ATASCO_ENTRE_ELLOS = 60;
 const RECULA_A = 1.5;
 
 /**
+ * **Lo que pide de calle cada tipo para dar la vuelta en ella**, m: el ancho
+ * de una media vuelta con lo menos que gira, sacado de su manual, y con su
+ * margen. `null` si no tenemos la cifra de su manual: entonces se le empuja,
+ * como antes. Ver `cabeGirando`.
+ *
+ * - **La avioneta**, la clase del C172S: «minimum turning radius (pivot point
+ *   to outboard wing tip) is 27'-5 1/2"» (Cessna, *Pilot's Operating
+ *   Handbook* del 172S, figura 1-1, nota 5), girando sobre una rueda del tren
+ *   principal con el freno de ese lado. Son 8,37 m hasta la punta del ala de
+ *   fuera, y dos veces eso, 16,7 m, es la vuelta entera con las alas por
+ *   encima de la calle. Sus ruedas van entonces mucho más adentro que el metro
+ *   y medio de borde que pide el Anexo 14 para su tren.
+ * - **El turbohélice**, la clase del ATR 72: con la rueda de morro a sesenta
+ *   grados, lo más que gira, la rueda de fuera del tren principal pasa a
+ *   8,26 m del centro del giro y la de morro a 12,43 (ATR 72, FCOM 4.2, que
+ *   recoge la AAIU irlandesa en su informe del EI-RED en Galway, 15-12-2004,
+ *   apartado 1.5.2 y tabla 1). Son 20,69 m de ruedas, y el Anexo 14 de la
+ *   OACI (9.ª edición, 3.3.6) pide 1,5 m de cada rueda al borde para un tren
+ *   de menos de 4,5 m de ancho, que es el suyo (4,1 m): 23,7 m.
+ * - **El bimotor y el reactor**, sin la cifra de su manual: empujados.
+ */
+const MEDIA_VUELTA_EN_LA_CALLE: Readonly<Record<TipoDeTrafico["id"], number | null>> = {
+  avioneta: 16.7,
+  bimotor: null,
+  turbohelice: 23.7,
+  reactor: null,
+};
+
+/**
+ * **Lo que gira el que da la vuelta en la calle**, rad/s: quince grados por
+ * segundo, la media vuelta en doce. Es un giro de rodaje despacio, con la
+ * punta del ala de fuera de la avioneta a algo más de dos metros por segundo.
+ */
+const GIRA_A = (15 * Math.PI) / 180;
+
+/**
+ * **A cuánto rueda de vuelta el que se aparta dando la vuelta**, m/s: unos
+ * diez nudos, el rodaje de una avioneta por una calle con otro de frente.
+ */
+const RUEDA_DE_VUELTA = 5;
+
+/**
  * **Lo más que recula**, m de su camino: más que eso no es apartarse, es
  * volver por donde vino, y entonces espera donde está. Ver `reculaHasta`.
  */
@@ -2409,11 +2454,25 @@ interface Volando {
   atascado: number;
   /**
    * **Hasta qué metro de su camino recula**, si se encontró dentro de tu
-   * calle de frente contigo: hacia atrás por donde vino, empujado como lo
-   * haría un tractor, hasta quedar fuera de tu raya, y ahí espera a que
-   * pases. `null` si no recula. Ver `reculaHasta`.
+   * calle de frente contigo: hacia atrás por donde vino, dando la vuelta y
+   * rodando de frente si cabe girando en la calle, y si no empujado por un
+   * tractor, hasta quedar fuera de tu raya, y ahí espera a que pases. `null`
+   * si no recula. Ver `reculaHasta` y `cabeGirando`.
    */
   recula: number | null;
+  /**
+   * **Si se aparta dando la vuelta**, rodando de frente, y no empujado hacia
+   * atrás: si cabe girando en la calle en la que está. Se decide con `recula`.
+   * Ver `cabeGirando`.
+   */
+  daLaVuelta: boolean;
+  /**
+   * **Lo que lleva girado sobre su camino**, rad: cero mirando hacia donde va
+   * su camino, media vuelta mirando hacia atrás. Solo lo usa el que se aparta
+   * dando la vuelta: gira, rueda de vuelta, espera y, cuando has pasado, gira
+   * otra vez antes de seguir. Ver `daLaVuelta`.
+   */
+  girado: number;
   /**
    * **El tractor que le saca de su puesto de contacto**, si sale empujado y
    * todavía no es de sus pilotos. Ver `empujar`.
@@ -2768,6 +2827,10 @@ export interface Trafico {
     aguarda: number;
     /** El puesto que tiene, si tiene uno. Ver `puestosDelTrafico`. */
     puesto: { x: number; z: number } | null;
+    /** Lo que lleva girado sobre su camino el que se aparta dando la vuelta, rad. Ver `girado`. */
+    girado: number;
+    /** Si lleva un tractor enganchado: saliendo de su puesto, o apartándose de tu calle empujado. */
+    conTractor: boolean;
   }[];
   /**
    * **Todos fuera.** Lo pide volver a empezar: la frecuencia empieza de cero
@@ -3434,6 +3497,20 @@ export function crearTrafico(
   };
 
   /**
+   * **Si cabe dando la vuelta en la calle en la que está**, con lo que pide su
+   * tipo (`MEDIA_VUELTA_EN_LA_CALLE`) y el ancho de la calle ahí. Una avioneta
+   * no tiene marcha atrás: para dejarte la calle gira sobre una rueda y vuelve
+   * de frente. El que no cabe girando necesita que le empujen, y entonces se
+   * ve el tractor. Sin calles que medir, empujado, como antes (H144).
+   */
+  const cabeGirando = (q: Volando): boolean => {
+    const pide = MEDIA_VUELTA_EN_LA_CALLE[q.tipo.id];
+    if (pide === null) return false;
+    const ancho = opciones.tierra?.()?.suelo.anchoDeLaCalle?.({ x: q.grupo.position.x, z: q.grupo.position.z });
+    return ancho !== undefined && pide <= ancho;
+  };
+
+  /**
    * **Si el que espera en su doble raya te cierra la salida de la pista**: con
    * él parado ahí y tú volviendo de aterrizar, tu raya pasa por donde está, a
    * menos de lo que se tocan las alas —tu semiala y la del mayor del tráfico,
@@ -3525,11 +3602,15 @@ export function crearTrafico(
         /*
          * **Y si los dos ya estabais dentro, recula él.** Ninguno de los dos
          * puede pasar, y esto se resolvía retirando al otro a los treinta
-         * segundos. Lo que hace un aeropuerto es apartar a uno: al del
-         * tráfico se le empuja hacia atrás por donde vino hasta dejarte la
-         * calle, y ahí espera a que pases. Ver `reculaHasta`.
+         * segundos. Lo que hace un aeropuerto es apartar a uno: el del
+         * tráfico vuelve por donde vino hasta dejarte la calle, dando la
+         * vuelta si cabe girando en ella y si no empujado por un tractor, y ahí
+         * espera a que pases. Ver `reculaHasta` y `cabeGirando`.
          */
-        if (q.frenteATi === "frente") q.recula = reculaHasta(q, tuRuta, tu!.separacion);
+        if (q.frenteATi === "frente") {
+          q.recula = reculaHasta(q, tuRuta, tu!.separacion);
+          q.daLaVuelta = q.recula !== null && cabeGirando(q);
+        }
       }
       if (q.frenteATi === "frente" && q.recula !== null) {
         if (q.recorrido > q.recula + 0.5)
@@ -4469,7 +4550,8 @@ export function crearTrafico(
     if (r.fase === "enganchado") {
       if (quien.paraEmpujar === null) {
         let tractores = 0;
-        for (const b of aviones.values()) if (b.dibujoDelRemolque) tractores++;
+        // Los de los puestos: el del que se aparta de tu calle es otro, ver `tractorDelQueSeAparta`.
+        for (const b of aviones.values()) if (b.dibujoDelRemolque && b.remolque) tractores++;
         if (tope > 0.5 && tractores < TRACTORES_A_LA_VEZ && calleLibreParaEmpujar(quien, tu)) {
           quien.paraEmpujar = BALIZA_ANTES;
           quien.zona = zonaDelEmpuje(quien);
@@ -4498,6 +4580,34 @@ export function crearTrafico(
     quien.cedido = 0;
     quien.atascado = 0;
     quien.aguarda = 0;
+  };
+
+  /**
+   * **El tractor del que se aparta de tu calle empujado** (H144), enganchado a su
+   * rueda de morro desde que empieza a apartarse hasta que has pasado, con la
+   * persona al lado. Se empujaba sin tractor: un avión yendo hacia atrás solo,
+   * que es lo que no hace ninguno. El que cabe girando no lo lleva: da la vuelta
+   * y rueda. Ver `cabeGirando`.
+   */
+  const tractorDelQueSeAparta = (quien: Volando, antes: number, dt: number): void => {
+    if (quien.recula === null || quien.daLaVuelta) {
+      if (quien.dibujoDelRemolque) guardarElTractor(quien);
+      return;
+    }
+    const donde = porElCamino(quien.marca.camino, quien.recorrido);
+    if (!donde) return;
+    const batalla = CUERPO_DEL_TRAFICO[quien.tipo.id].batalla;
+    if (!quien.dibujoDelRemolque) {
+      quien.dibujoDelRemolque = new DibujoDelRemolque(tractorPara(batalla));
+      grupo.add(quien.dibujoDelRemolque.grupo);
+    }
+    const postura = empujandoHaciaAtras(
+      { x: donde.sitio.x, z: donde.sitio.z, rumbo: donde.rumbo },
+      { batalla, rueda: MORRO_DEL_TRAFICO[quien.tipo.id].rueda },
+      quien.recorrido < antes - 1e-4,
+    );
+    const suelo = donde.sitio.y - EN_TIERRA;
+    quien.dibujoDelRemolque.poner(postura, () => suelo, dt);
   };
 
   /** El tractor y la persona, fuera: ya no hacen falta. */
@@ -6036,6 +6146,8 @@ export function crearTrafico(
           atascado: 0,
           esperaAlLado: 0,
           recula: null,
+          daLaVuelta: false,
+          girado: 0,
           remolque: null,
           dibujoDelRemolque: null,
           paraEmpujar: null,
@@ -6117,14 +6229,26 @@ export function crearTrafico(
           quien.aguarda = 0;
         } else if (quien.recula !== null && quien.recorrido > quien.recula + 1e-3) {
           /*
-           * **Reculando para dejarte la calle**, hacia atrás por su camino y
-           * con el morro hacia donde iba, como empujado por un tractor. Ver
-           * `recula`.
+           * **Apartándose para dejarte la calle**, hacia atrás por su camino. El
+           * que cabe girando da la vuelta donde está y rueda de frente; el que
+           * no, va empujado por un tractor, con el morro hacia donde iba. Ver
+           * `recula` y `cabeGirando`.
            */
-          quien.recorrido = Math.max(quien.recula, antes - RECULA_A * dt);
+          if (!quien.daLaVuelta) quien.recorrido = Math.max(quien.recula, antes - RECULA_A * dt);
+          else if (quien.girado < Math.PI) quien.girado = Math.min(Math.PI, quien.girado + GIRA_A * dt);
+          else quien.recorrido = Math.max(quien.recula, antes - RUEDA_DE_VUELTA * dt);
           quien.cedido = 0;
           quien.atascado = 0;
           quien.aguarda += dt;
+        } else if (quien.recula === null && quien.girado > 0) {
+          /*
+           * **Y cuando has pasado, otra vez de cara a su camino** antes de
+           * seguir: la vuelta de antes, al revés, parado donde esperaba.
+           */
+          quien.girado = Math.max(0, quien.girado - GIRA_A * dt);
+          quien.cedido = 0;
+          quien.atascado = 0;
+          quien.aguarda = 0;
         } else {
           /*
            * **Y por las calles, cediéndote el paso.** Ver `cedeA`.
@@ -6399,6 +6523,7 @@ export function crearTrafico(
           alAireYa(quien, c);
           (seFueron ??= []).push(matricula);
         }
+        if (!quien.remolque) tractorDelQueSeAparta(quien, antes, dt);
         colocar(quien);
         alumbrar(quien);
       }
@@ -6696,6 +6821,8 @@ export function crearTrafico(
           puesto: puestoDe(c, quien.marca.camino, quien.recorrido, quien.tipo),
           frenteATi: quien.frenteATi,
           aguarda: +quien.aguarda.toFixed(1),
+          girado: +quien.girado.toFixed(3),
+          conTractor: quien.dibujoDelRemolque !== null,
         };
       });
     },
@@ -6813,7 +6940,8 @@ function colocar(quien: Volando): void {
    * bien. La conversión vive en `giroDelModelo`, con nombre y con prueba,
    * porque el fallo fue confundir dos números que se parecen.
    */
-  quien.grupo.rotation.y = giroDelModelo(donde.rumbo);
+  // Y el que se aparta dando la vuelta, con lo que lleva girado. Ver `girado`.
+  quien.grupo.rotation.y = giroDelModelo(donde.rumbo + quien.girado);
   const cabeceo = cabeceoDelQueSale(quien);
   quien.grupo.rotation.x = cabeceo;
   /*
@@ -6822,6 +6950,17 @@ function colocar(quien: Volando): void {
    */
   if (cabeceo > 0)
     quien.grupo.position.y += Math.sin(cabeceo) * quien.tipo.envergadura * RUEDAS_DETRAS;
+  /*
+   * **Y el que se aparta empujado, con la rueda de morro en vilo** en la cuna
+   * del tractor, como el que sale de su puesto. Ver `tractorDelQueSeAparta`.
+   */
+  if (quien.dibujoDelRemolque && !quien.remolque) {
+    const cuerpo = CUERPO_DEL_TRAFICO[quien.tipo.id];
+    const principales = cuerpo.batalla - MORRO_DEL_TRAFICO[quien.tipo.id].rueda;
+    const vilo = morroEnVilo(LEVANTA_LA_RUEDA, cuerpo.batalla, principales);
+    quien.grupo.rotation.x = vilo.cabeceo;
+    quien.grupo.position.y += vilo.sube;
+  }
 }
 
 /**

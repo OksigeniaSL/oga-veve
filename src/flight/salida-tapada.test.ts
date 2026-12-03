@@ -1470,6 +1470,83 @@ describe("con AFIS: te lo cuenta, y decide quien vuela", () => {
     if (!reculo) mal.push("ZP-WCS no se apartó de su doble raya");
     expect(mal, m.oido.join("\n")).toEqual([]);
   }, 120_000);
+
+  /*
+   * **Y se aparta como lo haría ese avión** (H144). Se apartaba marcha atrás, a
+   * paso de tractor y sin tractor, unos 220 m. Una avioneta no tiene marcha
+   * atrás: en una calle gira sobre una rueda y vuelve de frente. La de
+   * Concepción, la clase del C172S, da la vuelta en 16,7 m (su manual: 8,37 m
+   * hasta la punta del ala de fuera) y la calle tiene 23. Lo que se pide: que
+   * mientras va hacia atrás por su camino lo haga con el morro por delante,
+   * que gire parada, sin tractor, y que al seguir hacia su doble raya vuelva a
+   * mirar hacia donde va.
+   */
+  it("Concepción: la avioneta que espera en la doble raya de la única calle da la vuelta y se aparta de frente, sin tractor", () => {
+    const esc = cabeceras(SCENARIOS.find((e) => e.id === "concepcion")!).find(
+      (e) => Math.round(e.runway.heading) === 196,
+    )!;
+    const jaz20 = AIRCRAFT.find((a) => a.id === "jaz-20")!;
+    const mal: string[] = [];
+    let antes: { recorrido: number; girado: number } | null = null;
+    let deVuelta = 0;
+    let dioLaVuelta = false;
+    const mira = (t: number, trafico: ReturnType<typeof crearTrafico>) => {
+      const q = trafico.porDentro().find((p) => p.matricula === "ZP-WCS");
+      if (!q || q.camino !== "salida") return;
+      if (q.conTractor && q.recorrido > 1) mal.push(`a los ${Math.round(t)} s, con tractor`);
+      if (antes) {
+        const anda = q.recorrido - antes.recorrido;
+        const girando = q.girado !== antes.girado;
+        if (anda < 0) {
+          deVuelta -= anda;
+          if (q.girado < Math.PI - 1e-3) mal.push(`a los ${Math.round(t)} s va hacia atrás con el morro hacia donde iba`);
+        }
+        if (anda > 0 && q.girado > 1e-3) mal.push(`a los ${Math.round(t)} s sigue su camino mirando hacia atrás`);
+        if (girando && anda !== 0) mal.push(`a los ${Math.round(t)} s gira rodando`);
+        if (q.girado >= Math.PI - 1e-3) dioLaVuelta = true;
+      }
+      antes = { recorrido: q.recorrido, girado: q.girado };
+    };
+    const m = llegarConDosQueSalen(esc, jaz20, [420, 400], 11, true, false, undefined, true, null, null, false, false, mira);
+    if (!m.avisos || !m.propuestas) mal.push(`sin el caso: ${m.avisos} avisos y ${m.propuestas} propuestas de irte`);
+    if (!dioLaVuelta) mal.push("ZP-WCS no dio la vuelta");
+    if (deVuelta < 100) mal.push(`ZP-WCS volvió ${Math.round(deVuelta)} m por su calle`);
+    for (const f of loQueFalla(m)) mal.push(f);
+    expect([...new Set(mal)].slice(0, 12), m.oido.join("\n")).toEqual([]);
+  }, 120_000);
+
+  /*
+   * **Y el que no cabe girando, empujado y con su tractor** (H144). Por la 016,
+   * con los dos saliendo a los 360 y 330 s de tu toma y la semilla 20, el que
+   * espera en la doble raya es ZP-OZZ, turbohélice. La clase del ATR 72 pide
+   * 23,7 m para dar la vuelta con el margen del Anexo 14, y la calle tiene 23:
+   * se le empuja hacia atrás, como antes, pero ahora con el tractor enganchado
+   * a su rueda de morro. Antes iba solo.
+   */
+  it("Concepción: el turbohélice que no cabe girando en la única calle se aparta empujado, con el tractor a la vista", () => {
+    const esc = cabeceras(SCENARIOS.find((e) => e.id === "concepcion")!).find(
+      (e) => Math.round(e.runway.heading) === 16,
+    )!;
+    const jaz20 = AIRCRAFT.find((a) => a.id === "jaz-20")!;
+    const mal: string[] = [];
+    let antes: number | null = null;
+    let empujado = 0;
+    const mira = (t: number, trafico: ReturnType<typeof crearTrafico>) => {
+      const q = trafico.porDentro().find((p) => p.matricula === "ZP-OZZ");
+      if (!q || q.camino !== "salida") return;
+      if (q.girado !== 0) mal.push(`a los ${Math.round(t)} s, girado ${q.girado}`);
+      if (antes !== null && q.recorrido < antes) {
+        empujado += antes - q.recorrido;
+        if (!q.conTractor) mal.push(`a los ${Math.round(t)} s va hacia atrás sin tractor`);
+      }
+      antes = q.recorrido;
+    };
+    const m = llegarConDosQueSalen(esc, jaz20, [360, 330], 20, true, false, undefined, true, null, null, false, false, mira);
+    if (!m.avisos || !m.propuestas) mal.push(`sin el caso: ${m.avisos} avisos y ${m.propuestas} propuestas de irte`);
+    if (empujado < 100) mal.push(`ZP-OZZ fue empujado ${Math.round(empujado)} m`);
+    for (const f of loQueFalla(m)) mal.push(f);
+    expect([...new Set(mal)].slice(0, 12), m.oido.join("\n")).toEqual([]);
+  }, 120_000);
 });
 
 describe("llegando por la ruta del plan, que la torre ve a diez kilómetros", () => {
