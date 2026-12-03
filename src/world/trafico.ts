@@ -2548,6 +2548,12 @@ export interface Trafico {
    */
   anuncia(matricula: string, clave: string, puedeAterrizar?: boolean): void;
   /**
+   * **Para el banco** (H152): la matrícula, de ese tipo y con ese puesto, el de salida si sale y el de llegada si
+   * llega. Vale para lo que se le anuncie desde ahora, antes de que se le dibuje; y mientras, no se le olvida en su
+   * puesto. `false` si ese tipo no vuela en este campo. Sin llamarlo, el juego elige como siempre.
+   */
+  paraElBanco(matricula: string, tipo: string, puesto: EnElPlano): boolean;
+  /**
    * Pasa el tiempo. Devuelve las matrículas de los que acaban de llegar a la
    * altura de decisión **sin permiso** y se han ido al aire, para que la
    * frecuencia lo sepa. Ver `seFueAlAire` en `flight/radio.ts`.
@@ -3031,8 +3037,13 @@ export function crearTrafico(
     quien.marca = { ...quien.marca, camino: nuevo.llegada };
   };
 
+  /** Lo que el banco le pide a una matrícula: su tipo y su puesto. Ver `paraElBanco`. */
+  const delBanco = new Map<string, { readonly tipo: TipoDeTrafico; readonly puesto: EnElPlano }>();
+
   /** Qué tipo es cada matrícula: siempre el mismo para la misma. */
   const tipoDe = (matricula: string): TipoDeTrafico => {
+    const pedido = delBanco.get(matricula);
+    if (pedido) return pedido.tipo;
     let h = 0;
     for (let i = 0; i < matricula.length; i++)
       h = (h * 31 + matricula.charCodeAt(i)) >>> 0;
@@ -4350,7 +4361,13 @@ export function crearTrafico(
    * libre de los demás; si no, se le trazan los suyos sin los puestos de los
    * demás. Solo se paga una búsqueda de caminos cuando hay choque.
    */
-  const caminosConSuPuesto = (tipo: TipoDeTrafico, clave: string): Caminos | null => {
+  const caminosConSuPuesto = (tipo: TipoDeTrafico, clave: string, matricula?: string): Caminos | null => {
+    // El del banco, al puesto que pide y con los de los demás (H152): los del tipo van al que elige el juego.
+    const pedido = matricula ? delBanco.get(matricula) : undefined;
+    if (pedido) {
+      const suyos = trazarAhora(tipo, undefined, { ...puestosDelTrafico(null, tipo.envergadura / 2), soloEn: pedido.puesto });
+      if (suyos?.marcas[clave]) return suyos;
+    }
     const c = caminosDe(tipo);
     const marca = c?.marcas[clave];
     if (!c || !marca) return c;
@@ -6101,10 +6118,16 @@ export function crearTrafico(
 
   return {
     grupo,
+    paraElBanco(matricula, tipo, puesto) {
+      const suyo = tipos.find((t) => t.id === tipo);
+      if (!suyo) return false;
+      delBanco.set(matricula, { tipo: suyo, puesto });
+      return true;
+    },
     anuncia(matricula, clave, puedeAterrizar = false) {
       let quien = aviones.get(matricula);
       const tipo = quien?.tipo ?? tipoDe(matricula);
-      const c = quien ? quien.caminos : caminosConSuPuesto(tipo, clave);
+      const c = quien ? quien.caminos : caminosConSuPuesto(tipo, clave, matricula);
       const marca = c?.marcas[clave];
       if (quien) quien.conPermiso = puedeAterrizar;
       if (!marca) {
@@ -6396,6 +6419,8 @@ export function crearTrafico(
         )
           quien.olvidado += dt * OLVIDO_ESPERANDO;
         else quien.olvidado += dt;
+        // El que sentó el banco espera en su puesto lo que el banco quiera (H152).
+        if (delBanco.has(matricula) && esperando && quien.recorrido < 0.5) quien.olvidado = 0;
         /*
          * **Y el que acabó su camino en el aire, se retira ya** —el que salió,
          * al perderse de vista—. Un avión colgado en el cielo en la esquina del

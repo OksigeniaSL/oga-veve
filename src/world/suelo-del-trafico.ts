@@ -199,6 +199,11 @@ export interface PuestosDeOtros {
   /** Ya mirando: para la vuelta sin ellos si con ellos no queda ninguno. */
   readonly conTodos?: boolean;
   readonly ocupados: readonly { readonly x: number; readonly z: number; readonly semiala: number }[];
+  /**
+   * **Solo ese puesto, para el banco** (H152): el que se sienta a mano en uno concreto para mirarlo salir o llegar.
+   * Sin él, el juego elige como siempre. Ver `paraElBanco` en `trafico.ts`.
+   */
+  readonly soloEn?: EnElPlano;
 }
 
 /**
@@ -215,6 +220,10 @@ export function puestoLibre(x: number, z: number, deOtros: PuestosDeOtros | unde
     (o) => Math.hypot(o.x - x, o.z - z) >= deOtros.semiala + o.semiala + MARGEN_EN_EL_PUESTO,
   );
 }
+
+/** Sin los puestos de los demás, pero con el del banco si lo hay (H152): ver `PuestosDeOtros.soloEn`. */
+const sinLosDemas = (deOtros: PuestosDeOtros): PuestosDeOtros | undefined =>
+  deOtros.soloEn ? { semiala: deOtros.semiala, ocupados: [], soloEn: deOtros.soloEn } : undefined;
 
 /**
  * **Si alguno de estos puestos ya es de otro** (H106): los incompatibles con el que se mira, contra los de otros
@@ -774,6 +783,10 @@ export function sueloDelTrafico(
     const suyos = puestosPara(pasarela, ala);
     const mejorNo = mejorNoDe(pasarela, ala);
     const deContactoDeVerdad = !!pasarela && suyos !== puestos;
+    // El del banco, si lo hay y está en la ficha; de contacto si lo es para este avión.
+    const soloEn = deOtros?.soloEn;
+    const ese = soloEn ? puestos.filter((xy) => Math.hypot(xy[0] - soloEn.x, -xy[1] - soloEn.z) < OTRO_PUESTO) : [];
+    if (ese.length) return { lista: ese, deContacto: deContactoDeVerdad && ese.every((xy) => suyos.includes(xy)), mejorNo };
     if (!deOtros?.ocupados.length) return { lista: suyos, deContacto: deContactoDeVerdad, mejorNo };
     /*
      * **Y ni uno que la tabla no deja usar a la vez que uno ocupado** (H106): antes uno compatible de los que no son
@@ -1245,7 +1258,7 @@ export function sueloDelTrafico(
       if (deOtros?.ocupados.length && !deOtros.conTodos)
         return (
           suelo.llegada(desdeElUmbral, evitar, ocupados, pasarela, { ...deOtros, conTodos: true }, morro, ala) ??
-          suelo.llegada(desdeElUmbral, evitar, ocupados, pasarela, undefined, morro, ala)
+          suelo.llegada(desdeElUmbral, evitar, ocupados, pasarela, sinLosDemas(deOtros), morro, ala)
         );
 
       /*
@@ -1345,7 +1358,7 @@ export function sueloDelTrafico(
       if (deOtros?.ocupados.length && !deOtros.conTodos)
         return (
           suelo.salida(evitar, porDondeVas, pistaQueNecesita, pasarela, { ...deOtros, conTodos: true }, morro, ala) ??
-          suelo.salida(evitar, porDondeVas, pistaQueNecesita, pasarela, undefined, morro, ala)
+          suelo.salida(evitar, porDondeVas, pistaQueNecesita, pasarela, sinLosDemas(deOtros), morro, ala)
         );
       /*
        * **Con la rueda de morro en el punto del puesto** (#191): empujado, el centro va

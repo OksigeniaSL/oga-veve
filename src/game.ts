@@ -13913,6 +13913,42 @@ export class Game {
   }
 
   /**
+   * **Para el banco: uno del tráfico de ese tipo, sentado en ese puesto** (H152), esperando con el motor en marcha
+   * a que se le saque (`sacarDelPuestoParaBanco`). Con un tractor si el puesto es de los de empujar. Devuelve su
+   * matrícula, o `null` si no hay nadie callado en la frecuencia, el tipo no vuela aquí o el puesto no existe.
+   */
+  sentarTraficoParaBanco(tipo: string, puesto: string): string | null {
+    const m = this.traficoDelBanco(tipo, puesto);
+    if (m) this.trafico!.anuncia(m, RETENIDO);
+    return m;
+  }
+
+  /** Y que salga ya el que se sentó: rueda o empuja, y la frecuencia lo canta cuando pueda. */
+  sacarDelPuestoParaBanco(matricula: string): boolean {
+    if (!this.trafico?.dibujado(matricula)) return false;
+    this.radio.sacarARodar(matricula);
+    this.trafico.anuncia(matricula, "otro.rodando");
+    return true;
+  }
+
+  /** **Y su gemela: uno de ese tipo que viene a aterrizar y va a ese puesto**, como `traerAAterrizar`. */
+  traerAlPuestoParaBanco(tipo: string, puesto: string): string | null {
+    const m = this.traficoDelBanco(tipo, puesto);
+    return m ? this.radio.traerAAterrizar(m) : null;
+  }
+
+  private traficoDelBanco(tipo: string, puesto: string): string | null {
+    const p = this.scenario.aerodrome?.parkingPositions?.find((q) => q.ref === puesto);
+    if (!p || !this.trafico) return null;
+    const m = this.radio.apartarParaElBanco();
+    if (!m) return null;
+    if (this.trafico.paraElBanco(m, tipo, { x: p.xy[0], z: -p.xy[1] })) return m;
+    // Si el tipo no vuela aquí, se devuelve a la frecuencia como estaba.
+    this.radio.retirar(m);
+    return null;
+  }
+
+  /**
    * **La retención más larga de la torre en este vuelo**, s: lo más que tuvo
    * a uno en su puesto o fuera del circuito por la salida de otro. Para el
    * banco. Ver `retenidos` en `flight/turno-de-pista.ts`.

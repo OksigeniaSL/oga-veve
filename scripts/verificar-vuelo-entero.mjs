@@ -296,6 +296,23 @@ const TOMA_LARGA = process.env.OGA_TOMA_LARGA === "1";
  * delante de ti.
  */
 const LLEGA_AL_ESPERAR = process.env.OGA_LLEGA_AL_ESPERAR === "1";
+/**
+ * **Y uno del tráfico sentado en un puesto concreto, si se pide** (H152): `OGA_TRAFICO_EN_PUESTO=reactor@G2` le sienta
+ * al empezar, de ese tipo y en ese puesto, esperando con el motor en marcha (y con el tractor enganchado si es de
+ * empujar); y `OGA_TRAFICO_SALE` dice cuándo sale: `al-empezar`, o los segundos después de dejar tú la pista a la
+ * vuelta (`40`, que es lo que pide ver la H148: vuelves al J1 de Tenerife Sur con él empujando del G2). Si tu puesto
+ * de salida es ese mismo, se le sienta al despegar tú. Y `OGA_TRAFICO_LLEGA_A=avioneta@AG1`, la gemela: uno de ese
+ * tipo viene a aterrizar al empezar y va a ese puesto. Ver `sentarTrafico`, `sacarDelPuesto` y `traerAlPuesto` en
+ * `dev/sondas.ts`. Sin ellas el juego elige como siempre.
+ */
+const TRAFICO_PEDIDO =
+  process.env.OGA_TRAFICO_EN_PUESTO || process.env.OGA_TRAFICO_LLEGA_A
+    ? {
+        en: process.env.OGA_TRAFICO_EN_PUESTO ?? null,
+        sale: process.env.OGA_TRAFICO_SALE ?? "al-empezar",
+        llegaA: process.env.OGA_TRAFICO_LLEGA_A ?? null,
+      }
+    : null;
 if (OBEDIENTE && TRAMO !== "guyrami") {
   console.log(
     "\n  ✗ OGA_OBEDIENTE es para Guyrami: es el peldaño donde el gas lo lleva la ayuda\n" +
@@ -742,6 +759,7 @@ const fotos = (async () => {
   let ultima = "";
   let ultimaT = -Infinity;
   let n = 0;
+  let ultimoDelBanco = null;
   const fotografiadas = new Set();
   while (fotografiando) {
     await new Promise((r) => setTimeout(r, 700));
@@ -756,6 +774,7 @@ const fotos = (async () => {
           vel: Math.round(s.airspeed * 1.944),
           aves: o.avesDelante?.() ?? null,
           tarjeta: o.tarjeta?.()?.dibujo ?? "",
+          delBanco: globalThis.__delBanco?.estado ?? null,
         };
       })
       .catch(() => null);
@@ -778,6 +797,36 @@ const fotos = (async () => {
      */
     const aves = dato.aves && !fotografiadas.has(dato.aves);
     if (aves) fotografiadas.add(dato.aves);
+    /*
+     * Y con el del banco (H152), una cada vez que cambia lo que pasa —empieza a empujar, te paras, lo sueltan,
+     * entras—, y otra desde encima de él y de ti. Ver `TRAFICO_PEDIDO`.
+     */
+    if (dato.delBanco && dato.delBanco !== ultimoDelBanco) {
+      ultimoDelBanco = dato.delBanco;
+      const base = `${FOTOS}/${String(n++).padStart(2, "0")}-${dato.t.toFixed(0)}s-banco-${dato.delBanco}`;
+      await page.screenshot({ path: `${base}.png` }).catch(() => {});
+      const arriba = await page
+        .evaluate(() => {
+          const o = globalThis.__oga;
+          const q = (o.trafico?.() ?? []).find((x) => x.matricula === globalThis.__delBanco?.m);
+          const tu = o.estado().position;
+          if (!q) return null;
+          const c = { x: (q.x + tu.x) / 2, z: (q.z + tu.z) / 2 };
+          const alto = Math.max(90, Math.hypot(q.x - tu.x, q.z - tu.z) * 0.9);
+          const cam = o.camaraViva().clone();
+          cam.position.set(c.x, tu.y + alto, c.z + alto * 0.4);
+          cam.lookAt(c.x, tu.y, c.z);
+          cam.updateMatrixWorld();
+          o.pintor().render(o.escena(), cam);
+          return o.pintor().domElement.toDataURL("image/png");
+        })
+        .catch(() => null);
+      if (arriba) {
+        const { writeFile } = await import("node:fs/promises");
+        await writeFile(`${base}-desde-encima.png`, Buffer.from(arriba.split(",")[1], "base64"));
+      }
+      continue;
+    }
     if (!aves && dato.fase === ultima && dato.t - ultimaT < 30) continue;
     ultima = dato.fase;
     ultimaT = dato.t;
@@ -902,7 +951,7 @@ await page.addScriptTag({
     `globalThis.__recuperaLaVelocidad = ${recuperaLaVelocidad.toString()};`,
 });
 
-const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, cruceroPedido, trazarCoche, aTiempoReal, pistaOcupadaPedida, bamboleo, obedienteEnElBanco, filaPedida, rutaPedida, tomaLargaPedida, llegaPedido]) => {
+const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, cruceroPedido, trazarCoche, aTiempoReal, pistaOcupadaPedida, bamboleo, obedienteEnElBanco, filaPedida, rutaPedida, tomaLargaPedida, llegaPedido, traficoPedido]) => {
   const o = globalThis.__oga;
   /*
    * **Y con `OGA_LLEGA_AL_ESPERAR=1`, el que llega mientras esperas** (H116):
@@ -936,6 +985,35 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
    * Ver `sacarARodar` en `flight/radio.ts`.
    */
   const filaPuesta = filaPedida ? (o.sacarARodar?.() ?? null) : null;
+  /*
+   * **Y con `OGA_TRAFICO_EN_PUESTO`, el del banco en su puesto** (H152): ver `TRAFICO_PEDIDO`. Se apunta cuándo se le
+   * sentó y se le sacó, y cada segundo desde entonces, lo que hacen él y quien juega. Las fotos lo leen de
+   * `__delBanco` para sacar una cada vez que cambia lo que pasa.
+   */
+  const delBanco = traficoPedido
+    ? {
+        tipo: traficoPedido.en?.split("@")[0] ?? null,
+        puesto: traficoPedido.en?.split("@")[1] ?? null,
+        sale: traficoPedido.sale,
+        m: null,
+        sentado: null,
+        dejoLaPista: null,
+        sacado: null,
+        llega: traficoPedido.llegaA ? (o.traerAlPuesto?.(...traficoPedido.llegaA.split("@")) ?? "nadie") : null,
+        estado: "",
+        muestras: [],
+      }
+    : null;
+  if (delBanco?.puesto) {
+    const p = o.escenario().aerodrome?.parkingPositions?.find((q) => q.ref === delBanco.puesto);
+    const tu = o.estado().position;
+    // En tu puesto de salida, no: se le sienta al despegar tú.
+    if (p && tu && Math.hypot(p.xy[0] - tu.x, -p.xy[1] - tu.z) > 30) {
+      delBanco.m = o.sentarTrafico?.(delBanco.tipo, delBanco.puesto) ?? null;
+      delBanco.sentado = delBanco.m ? 0 : null;
+    }
+  }
+  globalThis.__delBanco = delBanco;
   /*
    * **Y con destino, otro que sale allí al llegar** (266): uno de aquella
    * frecuencia sale a rodar en cuanto se cruza a su final. En los campos de
@@ -6249,6 +6327,46 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
     const s = o.estado();
     const fase = o.fase();
     /*
+     * **El del banco** (H152): se le sienta si no se pudo al empezar, se le saca a su hora, y desde entonces se
+     * apunta cada segundo dónde está él, si empuja, dónde estás tú, lo que te queda de raya, dónde se corta, la
+     * barra roja y el coche. Ver `TRAFICO_PEDIDO`.
+     */
+    if (delBanco?.puesto) {
+      if (delBanco.m === null && !s.onGround) {
+        delBanco.m = o.sentarTrafico?.(delBanco.tipo, delBanco.puesto) ?? "nadie";
+        delBanco.sentado = +t.toFixed(0);
+      }
+      if (delBanco.m && delBanco.m !== "nadie" && delBanco.sacado === null) {
+        if (delBanco.dejoLaPista === null && fase === "a-plataforma") delBanco.dejoLaPista = +t.toFixed(0);
+        const ya =
+          delBanco.sale === "al-empezar" ||
+          (delBanco.dejoLaPista !== null && t - delBanco.dejoLaPista >= Number(delBanco.sale));
+        if (ya && o.sacarDelPuesto?.(delBanco.m)) delBanco.sacado = +t.toFixed(0);
+      }
+      const ultima = delBanco.muestras.at(-1);
+      if (delBanco.sacado !== null && (!ultima || t - ultima.t >= 1)) {
+        const q = (o.trafico?.() ?? []).find((x) => x.matricula === delBanco.m);
+        const empuja = (o.traficoTramos?.() ?? []).some((x) => x.matricula === delBanco.m && x.empuja);
+        const plan = o.planDeVuelo?.();
+        const r = o.rodajeAsi?.();
+        const m = {
+          t: +t.toFixed(0),
+          fase,
+          x: Math.round(s.position.x),
+          z: Math.round(s.position.z),
+          vel: +(s.groundSpeed ?? 0).toFixed(1),
+          queda: r?.restante ?? null,
+          corta: o.paradaDeTuRaya?.() ?? null,
+          barra: plan?.barraDeParada ? Math.round(plan.barraDeParada.donde) : null,
+          coche: o.adelantoDelCoche?.() ?? null,
+          empuja,
+          el: q ? { x: Math.round(q.x), z: Math.round(q.z), rumbo: Math.round(q.rumbo) } : null,
+        };
+        delBanco.muestras.push(m);
+        delBanco.estado = `${empuja ? "empuja" : q ? "suelto" : "fuera"}-${fase}-${m.vel < 0.3 ? "parado" : "rueda"}`;
+      }
+    }
+    /*
      * Ver `ATASCADO`: en tierra, quieto y en la misma fase.
      *
      * **Y con la voz a su ritmo, como la roja** (ver `rojaVozJuego`): mientras
@@ -10241,6 +10359,7 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
     condicionalPorDetras,
     condicionalPorDetrasDonde,
     llegaAlEsperar,
+    delBanco,
     fila: { ...fila, porDelante: [...fila.porDelante] },
     deFrente,
     deFrenteDonde,
@@ -10649,7 +10768,7 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
     return lectura;
   })();
   return resultado;
-}, [VECES, DESTINO, TRAMO, CRUCERO_PEDIDO, !!process.env.OGA_TRAZA_COCHE, A_TIEMPO_REAL, process.env.OGA_PISTA_OCUPADA === "1", BAMBOLEO, OBEDIENTE, process.env.OGA_FILA_DE_SALIDA === "1", RUTA_PEDIDA, TOMA_LARGA, LLEGA_AL_ESPERAR]);
+}, [VECES, DESTINO, TRAMO, CRUCERO_PEDIDO, !!process.env.OGA_TRAZA_COCHE, A_TIEMPO_REAL, process.env.OGA_PISTA_OCUPADA === "1", BAMBOLEO, OBEDIENTE, process.env.OGA_FILA_DE_SALIDA === "1", RUTA_PEDIDA, TOMA_LARGA, LLEGA_AL_ESPERAR, TRAFICO_PEDIDO]);
 fotografiando = false;
 await fotos;
 /** Lo que de verdad sonó en el vuelo. Ver `scripts/oido.mjs`. */
@@ -11849,6 +11968,18 @@ comprobar(
  * condicional detrás de otro que llegaba, EC-FVL, con todo lo de abajo en
  * verde. La línea dice detrás de quién.
  */
+if (vuelo.delBanco) {
+  const b = vuelo.delBanco;
+  console.log(
+    `  del banco (H152): ${b.tipo ?? ""}@${b.puesto ?? ""} ${b.m ?? "sin nadie"}, sentado a los ${b.sentado ?? "—"} s, dejaste la pista a los ${b.dejoLaPista ?? "—"} s, sacado a los ${b.sacado ?? "—"} s${b.llega ? `; trae a ${b.llega}` : ""}`,
+  );
+  let antes = "";
+  for (const m of b.muestras) {
+    const ahora = `${m.empuja ? "empuja" : m.el ? "suelto" : "fuera"} ${m.fase} ${m.vel < 0.3 ? "parado" : "rueda"} barra ${m.barra ?? "—"} corta ${m.corta === null ? "—" : Math.round(m.corta)}`;
+    if (ahora !== antes) console.log(`    ${m.t} s: ${ahora}; te quedan ${m.queda} m, coche a ${m.coche === null ? "—" : Math.round(m.coche)} m, tú (${m.x}, ${m.z}), él ${m.el ? `(${m.el.x}, ${m.el.z}) al ${m.el.rumbo}` : "—"}`);
+    antes = ahora;
+  }
+}
 if (LLEGA_AL_ESPERAR) {
   const l = vuelo.llegaAlEsperar ?? {};
   const a = l.alLlegar;
