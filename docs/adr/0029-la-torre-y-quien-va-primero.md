@@ -6994,3 +6994,122 @@ ni el reactor vuelan en ella.
 - **El Hierro sin dar la vuelta, entera**, con la raya nueva de `tapadaAlTocar`.
 - **El POH propio del G58** no se ha encontrado. Las cifras son las del Baron 58, que tiene la misma envergadura
   (37'10"), el mismo largo (29'10") y los mismos 9'7" entre ruedas principales que da la ficha del G58.
+
+## Enmienda H147 (03-12-2026): la torre no suelta al tocar al que tenía en su puesto por tu salida
+
+### El caso
+
+Lo que dejó escrito la H146 en «Lo que queda» del ADR 0025. En Guaraní por la 05, con el JAZ 90 y con tu puesto y tu
+salida como los da el juego, la avioneta EC-ABX y el bimotor EC-ACX, saliendo al tocar tú, pasan por tu calle hasta su
+doble raya, que está en la salida que tomas. Se paran a 39,6 m de ti y de frente; tú, detrás, sin dejar la pista, y
+ellos sin pista para despegar. A los 88 s los retira la red de los atascos. La torre tendría que no dejarles rodar
+hacia una doble raya de tu salida mientras aterrizas (`quienDejaLaPistaPorSuRaya`), y no se sabía por qué les dejaba.
+
+### Lo que dice la traza
+
+La vuelta de `de-frente-en-la-calle`, copiada tal cual, con una línea por medio segundo y lo que contesta la torre en
+cada paso.
+
+- **La torre no dice nada en los doce primeros segundos.** En el suelo mira tu raya (`saleDeLaPista.porDonde`, la
+  raya reservada del plan, en el juego y en la prueba igual). La del primer paso es la que el plan traza al saltar
+  «aterrizado», todavía en el aire y deprisa, y va por la pista hasta el final y vuelve por la paralela: pasa a 62,5 m
+  de la doble raya de la avioneta, más que los 42,5 de `PASA_A_TU_LADO`. A los 12,5 s, al dejar la pista, el plan la
+  rehace (`trazadaAlTocar`) por la salida que de verdad tomas, que pasa a 2,3 m. Desde ahí la torre ya dice que no,
+  pero solo retiene antes del «rodando», y él ya rueda.
+- **La prueba no le preguntaba a la torre**: anunciaba el «rodando» a su hora. Preguntándole como la frecuencia
+  (`retenidos` en `turno-de-pista.ts`) y con la torre viéndote en la final, como en el juego, pasa lo mismo, y no solo
+  saliendo al tocar: al que quiere rodar mientras vuelas la final la torre lo tiene en su puesto por la salida
+  prevista, la de cualquiera que frena donde frena tu avión, y en el primer paso en el suelo lo suelta. Medido con la
+  avioneta y el bimotor queriendo rodar 60 y 20 s antes de tu toma y al tocar: sueltos a los 0,2 s de tocar y
+  retirados a los 88. Queriendo rodar a los 5 y a los 10 s también se sueltan, pero llegan tarde a tu calle y esperan fuera, a 190
+  m. A los 15 s, ya con tu raya de verdad, la torre los tiene hasta que pasas.
+- **La salida prevista acertaba**: es la que tomas. Con ella en «aterrizado», la torre los retiene desde el primer paso
+  en el suelo.
+
+En los demás campos, con la misma vuelta preguntándole a la torre (abajo, «el barrido con la torre»), no sale en
+ninguno más. Corre-todo no puede verlo: no vuela Guaraní, y después de tocar no le da al tráfico ni tu sitio en el
+suelo ni tu salida.
+
+### Decisión
+
+**En el suelo y todavía en la pista, la torre mira también la salida prevista, mientras no hayas pasado su boca**
+(`quienDejaLaPistaPorSuRaya`, con `salidaPrevista` sacada de `tuSalida`). La torre no ve tu raya verde: te ve rodar
+por la pista, y mientras no hayas pasado una salida puedes cogerla. Se probó primero sin la boca, con la prevista
+mientras sigas en la pista: en Guaraní el que sale se quedaba en su puesto hasta los 80,8 s, todo tu rodaje por la
+pista hasta el final, sin hacer falta. Con la boca, hasta los 28,2 s, cuando la pasas.
+
+Lo que cambia para quien juega en ese caso, con la avioneta queriendo rodar 20 s antes de tu toma: con ella en su
+puesto el plan te saca por el final de la pista, y llegas a tu puesto a los 159,9 s de tocar, 10,6 s más tarde que
+antes, pero sin los 88 s parado de frente a ella.
+
+Ninguna frase nueva.
+
+### Las mesas, antes (f849e5aa) y después
+
+**El barrido con la torre**, nuevo: la vuelta de `de-frente-en-la-calle` con `conLaTorre`, en los 16 campos con
+calles y sus cabeceras, con el más grande que cabe, y cada uno de los cuatro del tráfico queriendo rodar a los 20 s
+antes de tu toma, al tocar y a los 5 y 10 s. 512 vueltas.
+
+| | antes | después |
+|---|---|---|
+| retirados por atasco | 12 | 0 |
+| de frente parados | 4 | 0 |
+| dentro de ti, del coche o en tu separación; sin llegar a tu puesto | 0 | 0 |
+| vueltas con alguien retenido por la torre | 232 | 248 |
+
+Los doce retirados y los cuatro de frente, todos en Guaraní por la 05 con el JAZ 90: la avioneta y el bimotor queriendo
+rodar a cualquiera de las cuatro horas, y los dos reactores queriendo rodar a los 5 y 10 s. Cambian 40 vueltas y ninguna a peor:
+
+| dónde | vueltas | antes rueda | después rueda | lo más cerca de ti |
+|---|---|---|---|---|
+| Guaraní por la 05, JAZ 90 | 16 | al tocar, o a los 5 o 10 s | a los 28,1 s | de 39,6 o 190 m a 190 m |
+| Guaraní por la 23, JAZ 90 | 12 | al tocar o a los 5 s | a los 8,1 s | 190 m, igual |
+| La Palma por la 18, JAZ 110 | 12 | al tocar o a los 5 s | a los 7,3 s | de 65 a 141 m antes, de 65 a 157 después |
+
+**Las mesas del montaje de `salida-tapada`** (`mesa.ts` de H145, con la torre, la frecuencia y tu raya en el suelo),
+lo de antes con f849e5aa y lo de después con esto:
+
+| mesa | tiradas | vueltas | idas al aire | permisos tardíos | tapada al tocar | a tu lado | fallos | cambian |
+|---|---|---|---|---|---|---|---|---|
+| Concepción con el montaje de las pruebas | 336 | 0 y 0 | 0 y 0 | 0 y 0 | 16 y 16 | 0 y 0 | 0 y 0 | ninguna |
+| El Hierro con torre | 420 | 8 y 8 | 0 y 0 | 0 y 0 | 0 y 0 | 0 y 0 | 0 y 0 | 70, en lo oído después de tocar |
+| las 29 parejas con torre | 348 | 0 y 0 | 0 y 0 | 0 y 0 | 0 y 0 | 0 y 0 | 0 y 0 | 68, en lo oído después de tocar |
+
+En Concepción, iguales las 336 también por dentro y en lo oído; las dieciséis tapadas son las de H138, de un AFIS. En
+El Hierro cambian 70 tiradas y en las 29 parejas 68, todas por la 332 con el JAZ 20: el «rodando» del que sale llega
+después de tocar tú, de 8 a 12 s más tarde, porque la torre lo tiene en su puesto hasta que pasas la boca de la salida
+prevista. Cuándo tocas y llegas a tu puesto, igual en todas; en nueve y en ocho, el que sale entra en la pista después
+de que acabe la tirada, que es cuando llegas a tu puesto.
+
+**Corre-todo**, `CON_SALIDA=1 DA_VUELTA=1`, entero (3.660 vuelos, de dos en dos): **iguales vuelo a vuelo, 3.660 de
+3.660, con el registro entero**. Lo de antes es el de la H146 (`t-d`), que se corrió con el mismo código que f849e5aa:
+empaquetados los dos, solo cambian las rutas de los ficheros. Contadas en los sucesos de cada final, las vueltas
+pedidas a ti son 35 antes y después, y los permisos (4.255), las rojas (2) y las retiradas (10), también. Era lo
+esperado: después de tocar corre-todo no le da al tráfico tu salida, y sin ella el cambio no hace nada.
+
+**Nada va a peor para quien juega**, tirada a tirada, en ninguna mesa: ni una vuelta, ida al aire, permiso tardío,
+salida tapada al tocar ni paso a tu lado más.
+
+### Las pruebas
+
+- **La pendiente de la H146 pasa a prueba**, en `de-frente-en-la-calle.test.ts`: «y la avioneta y el bimotor, que la
+  torre tiene en su puesto por tu salida, no se sueltan al tocar». La vuelta de la prueba lleva ahora `conLaTorre`: el
+  «rodando» se le pide a la torre como hace la frecuencia, y la torre te ve en la final (`alUmbral`). EC-ABX y EC-ACX
+  quieren rodar a los 20 s de tu toma: la torre tiene que tenerlos en su puesto (si no, no es el caso), y luego ni
+  retirados, ni de frente, ni dentro de ti ni del coche, ni en tu separación, llegas a tu puesto y ellos ruedan.
+  **Vista fallar sin el cambio**, fuera de vitest con el código de f849e5aa: «EC-ABX a los 88 s».
+- Las otras tres de Guaraní, sin tocarlas, siguen en verde con el cambio, también fuera de vitest.
+- **El vitest entero**, una vez y con el cambio (a9e4de42): en `--pool=threads` con dos hilos y 2 GB, 629 ficheros,
+  12.500 pruebas en verde, 32 saltadas, una pendiente y ninguna roja (1.843 s). La pendiente que queda no es esta.
+
+### Lo que queda
+
+- **Navegador**: no se ha volado. Lo de «en el juego» es la vuelta de la prueba con la torre preguntada como la
+  frecuencia y con la misma raya que le da `game.ts`.
+- **Por dónde te saca el plan al dejar la pista depende de quién rueda por la paralela.** En Guaraní por la 05, con la
+  avioneta rodando ya, el plan rehacía tu raya por la salida corta, la de su doble raya; con ella en su puesto, por el
+  final de la pista. No se ha mirado por qué.
+- **Mirar el plan cambia lo que hace.** La traza que pide `rutaReservada` y lo del tráfico cada medio segundo saca, en
+  algún caso, otra salida al dejar la pista que la misma vuelta sin traza. No se ha buscado de dónde.
+- **Solo cuenta una salida prevista**, la de cualquiera que frena donde frena tu avión. Quien toma tierra largo y deja
+  la pista por una que no es ni esa ni la de su raya provisional no está mirado.
