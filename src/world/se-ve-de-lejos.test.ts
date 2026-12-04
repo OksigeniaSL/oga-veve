@@ -4,6 +4,8 @@
  */
 import { describe, expect, it } from "vitest";
 import { Group, Mesh, BoxGeometry, MeshBasicMaterial, PerspectiveCamera } from "three";
+import { DibujoDelRemolque } from "./tractor-de-remolque";
+import { tractorPara } from "./remolque";
 import {
   escalaParaVerse,
   pixelesPorRadian,
@@ -42,5 +44,21 @@ describe("dos píxeles como poco", () => {
     avion.position.set(0, 0, -500);
     ponerTamanoMinimo([avion], camara, 620);
     expect(avion.scale.x).toBe(1);
+  });
+
+  it("y el tractor del tráfico no se agranda: su grupo está en el origen y lo suyo, lejos de él (H157)", () => {
+    const camara = new PerspectiveCamera(60, 1, 1, 100000);
+    camara.position.set(-1100, 640, -560);
+    camara.updateMatrixWorld();
+    const tractor = new DibujoDelRemolque(tractorPara(1.65));
+    // Como lo deja `poner`: el tractor, la persona y el cable, en metros del mundo, junto a la avioneta.
+    tractor.grupo.children.forEach((h, i) => h.position.set(-1086.6 + i, 626.6, -594.4));
+    ponerTamanoMinimo([tractor.grupo], camara, 620);
+    expect(tractor.grupo.scale.x).toBe(1);
+    // Sin la marca, se agrandaba desde el origen, a mil metros de la cámara, y se iba de su sitio.
+    tractor.grupo.userData.noSeAgranda = false;
+    ponerTamanoMinimo([tractor.grupo], camara, 620);
+    expect(tractor.grupo.scale.x).toBeGreaterThan(1);
+    tractor.quitar();
   });
 });

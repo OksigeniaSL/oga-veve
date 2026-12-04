@@ -169,6 +169,8 @@ export class DibujoDelRemolque {
 
   constructor(medidas: MedidasDelTractor, barra: BarraAlTren | null = null) {
     this.grupo.name = "remolque";
+    // No es un avión: no se agranda de lejos (H157). Ver `ponerTamanoMinimo` en `se-ve-de-lejos.ts`.
+    this.grupo.userData.noSeAgranda = true;
     this.conBarra = barra !== null;
     // Antes que el tractor, que sus balizas se hacen ya con ella.
     this.baliza = new MeshBasicMaterial({ color: AMBAR });

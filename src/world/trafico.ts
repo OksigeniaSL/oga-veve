@@ -65,6 +65,7 @@ import {
   type OcupadosEnElMundo,
   type PasarelaDelTrafico,
   type PuestosDeOtros,
+  type RemolcadaDelTrafico,
   type SueloDelTrafico,
 } from "./suelo-del-trafico";
 import {
@@ -98,7 +99,7 @@ import {
   type Empuje,
 } from "./remolque";
 import { DibujoDelRemolque } from "./tractor-de-remolque";
-import { CUERPO_DEL_TRAFICO, MORRO_DEL_TRAFICO, ruedaDeMorroEn } from "./rueda-de-morro";
+import { CUERPO_DEL_TRAFICO, MORRO_DEL_TRAFICO, mediaViaDe, ruedaDeMorroEn } from "./rueda-de-morro";
 import { EN_ESE_PUESTO, ENTRANDO_EN_SU_PUESTO, ESPERA_AL_DE_AL_LADO } from "./puestos-del-aip";
 import {
   PASO_DEL_TRAMO,
@@ -108,6 +109,8 @@ import {
   type TramoDeFrente,
 } from "./tramo-de-frente";
 import {
+  CON_SALUDO,
+  EMPIEZA_A_RODAR,
   ESPERA_ENTRE_VUELOS,
   ESPERA_MAXIMA,
   RESPUESTA_MAXIMA,
@@ -634,6 +637,23 @@ export function pasarelaDelTrafico(t: Pick<TipoDeTrafico, "id">): PasarelaDelTra
   if (t.id !== "reactor") return undefined;
   return { batalla: CUERPO_DEL_TRAFICO.reactor.batalla, morro: MORRO_DEL_TRAFICO.reactor };
 }
+
+/**
+ * **Si se deja remolcar hasta una calle** (H157): la avioneta y el bimotor, que salen de la GA 2 de Los Rodeos con el
+ * tractor de cuna hasta el eje de la W. Con la batalla de su dibujo, la que gira en el remolque, y la media vía del avión
+ * con que se dibuja: el JAZ 20 y el JAZ 40. Los de línea, no: no aparcan ahí.
+ */
+export function remolcadaDelTrafico(t: Pick<TipoDeTrafico, "id">): RemolcadaDelTrafico | undefined {
+  if (t.id !== "avioneta" && t.id !== "bimotor") return undefined;
+  return { batalla: CUERPO_DEL_TRAFICO[t.id].batalla, mediaVia: mediaViaDe({ id: t.id === "avioneta" ? "jaz-20" : "jaz-40" }) };
+}
+
+/**
+ * **La marca del que sale remolcado hasta una calle** (H157): del puesto al sitio donde le suelta el tractor, y ahí
+ * espera. No es una llamada de la radio: es lo que hace antes de decir «rodando», que lo dice cuando ya rueda por sus
+ * medios. Ver `todaviaNo`.
+ */
+export const REMOLCADO_HASTA_SU_CALLE = "remolcadoHastaSuCalle";
 
 /**
  * **Cuántos tractores empujan a la vez en el tráfico**: dos. Cada uno es un
@@ -1334,6 +1354,7 @@ export function trazar(
       deOtros,
       morro,
       t.envergadura,
+      remolcadaDelTrafico(t),
     );
     if (sale && sale.camino.length > 1) {
       const rodando = sale.camino.map(sobre);
@@ -1439,6 +1460,10 @@ export function trazar(
      * desde donde está. Ver `RETENIDO` y `enSuPuesto`.
      */
     [RETENIDO]: rodando(salidaDelCampo, 0, 0),
+    // Y el que sale remolcado hasta una calle, hasta donde le suelta el tractor (H157).
+    ...(enTierra?.empuje?.trayectoria.haciaDelante
+      ? { [REMOLCADO_HASTA_SU_CALLE]: rodando(salidaDelCampo, 0, enTierra.empuje.hasta) }
+      : {}),
     // «Line up and wait»: se mete en la pista y ahí se queda.
     "torre.lineUpWait": rodando(salidaDelCampo, hastaLaEspera, hastaElEje),
     // Autorizado a despegar: desde el eje, y ya a velocidad de vuelo.
@@ -4240,7 +4265,10 @@ export function crearTrafico(
      * rueda, le empujan. Ver `empujar`.
      */
     if (quien.remolque && camino === c.salida)
-      return quien.paraEmpujar === null && quien.remolque.fase === "enganchado" ? "aparcado" : "esperando";
+      // Remolcada hacia delante, con el motor parado hasta que le sueltan (H157): la hélice está delante del tractor.
+      return quien.remolque.empuje.haciaDelante || (quien.paraEmpujar === null && quien.remolque.fase === "enganchado")
+        ? "aparcado"
+        : "esperando";
     if (camino === c.salida) {
       // Sin calles no hay eje apuntado en los tramos de tierra: es el tope de
       // «line up and wait», y de ahí el camino ya sube.
@@ -4438,14 +4466,29 @@ export function crearTrafico(
       quien.paraEmpujar = null;
       quien.zona = [];
     } else if (!quien.remolque && e && porLaSalida && quien.recorrido < 0.5) {
-      const pasarela = pasarelaDelTrafico(quien.tipo);
-      if (!pasarela) return;
+      /*
+       * El de pasarela, con la suya; y la avioneta remolcada hacia delante hasta una calle (H157), con la de su
+       * dibujo, que le da el tractor de cuna (`tractorPara`).
+       */
+      const batalla = pasarelaDelTrafico(quien.tipo)?.batalla ?? (e.trayectoria.haciaDelante ? CUERPO_DEL_TRAFICO[quien.tipo.id].batalla : null);
+      if (batalla === null) return;
       quien.remolque = new Remolque(e.trayectoria, {
-        batalla: pasarela.batalla,
+        batalla,
         envergadura: quien.tipo.envergadura,
         rueda: MORRO_DEL_TRAFICO[quien.tipo.id].rueda,
       });
       quien.recorrido = 0;
+      /*
+       * **Y la remolcada espera ya enganchada, con el tractor delante** (H157), como quien juega en la GA 2: el
+       * tractor de cuna tiene la rueda de morro desde que aparece. El de línea lo ve llegar con la baliza.
+       */
+      if (e.trayectoria.haciaDelante) {
+        guardarElTractor(quien);
+        quien.dibujoDelRemolque = new DibujoDelRemolque(quien.remolque.medidasDelTractor);
+        grupo.add(quien.dibujoDelRemolque.grupo);
+        const suelo = (porElCamino(quien.marca.camino, 0)?.sitio.y ?? cota + EN_TIERRA) - EN_TIERRA;
+        quien.dibujoDelRemolque.poner(quien.remolque, () => suelo, 0);
+      }
     }
   };
 
@@ -4685,21 +4728,27 @@ export function crearTrafico(
       if (quien.paraEmpujar === null) {
         let tractores = 0;
         // Los de los puestos: el del que se aparta de tu calle es otro, ver `tractorDelQueSeAparta`.
-        for (const b of aviones.values()) if (b.dibujoDelRemolque && b.remolque) tractores++;
+        for (const b of aviones.values()) if (b !== quien && b.dibujoDelRemolque && b.remolque) tractores++;
         if (tope > 0.5 && tractores < TRACTORES_A_LA_VEZ && calleLibreParaEmpujar(quien, tu)) {
           quien.paraEmpujar = BALIZA_ANTES;
           quien.zona = zonaDelEmpuje(quien);
           quien.salioDe = puestoDelEmpuje(quien);
-          quien.dibujoDelRemolque = new DibujoDelRemolque(r.medidasDelTractor);
-          grupo.add(quien.dibujoDelRemolque.grupo);
+          // El de la remolcada ya está, desde que apareció (H157).
+          if (!quien.dibujoDelRemolque) {
+            quien.dibujoDelRemolque = new DibujoDelRemolque(r.medidasDelTractor);
+            grupo.add(quien.dibujoDelRemolque.grupo);
+          }
         }
       } else {
         quien.paraEmpujar -= dt;
         if (quien.paraEmpujar <= 0) r.empezar();
       }
     }
-    // La tripulación arranca los motores empujando: al acabar no se espera a nadie.
-    r.motoresEnMarcha = true;
+    /*
+     * La tripulación arranca los motores empujando: al acabar no se espera a nadie. La avioneta remolcada hacia
+     * delante, no: arranca suelta (H157), y el tractor no la espera (`esperaLosMotores`, que no se pone).
+     */
+    r.motoresEnMarcha = !r.empuje.haciaDelante;
     r.paso(dt);
     quien.recorrido = Math.min(e.hasta, (r.empujado / Math.max(1e-6, r.empuje.largo)) * e.hasta);
     const suelo = (porElCamino(quien.marca.camino, quien.recorrido)?.sitio.y ?? cota + EN_TIERRA) - EN_TIERRA;
@@ -6185,7 +6234,30 @@ export function crearTrafico(
     quien.apartado = false;
   };
 
-  return {
+  /**
+   * **«Rodando» cuando rueda** (H157). La avioneta que sale de la GA 2 de Los Rodeos no rueda desde el puesto: la lleva
+   * el tractor hasta el eje de la W con el motor parado, y lo que tiene grabado para salir es «rodando a la cabecera».
+   * Dicho al engancharla sería falso; se dice suelta, cuando echa a andar por sus medios. Así que, cuando le toca la
+   * llamada, primero aparece en su puesto con el tractor delante y se la remolca (`REMOLCADO_HASTA_SU_CALLE`), y la
+   * llamada espera a que el tractor la suelte. `true` mientras tanto.
+   */
+  const remolcandoHastaSuCalle = (matricula: string, clave: string, quien: Volando | undefined): boolean => {
+    if (!quien) {
+      const c = caminosConSuPuesto(tipoDe(matricula), clave, matricula);
+      if (!c?.enTierra?.empuje?.trayectoria.haciaDelante || !c.marcas[REMOLCADO_HASTA_SU_CALLE]) return false;
+      if (noCabeTodavia(matricula, clave)) return true;
+      api.anuncia(matricula, REMOLCADO_HASTA_SU_CALLE);
+      return aviones.has(matricula);
+    }
+    const c = quien.caminos;
+    const e = c?.enTierra?.empuje;
+    if (!c || !e?.trayectoria.haciaDelante || quien.marca.camino !== c.salida || !quien.remolque) return false;
+    // Sentado en su puesto por la torre o por el banco, con el tope ahí: hasta donde le suelta el tractor.
+    if ((quien.marca.tope ?? Infinity) < e.hasta) quien.marca = { ...quien.marca, tope: e.hasta };
+    return true;
+  };
+
+  const api: Trafico = {
     grupo,
     paraElBanco(matricula, tipo, puesto) {
       const suyo = tipos.find((t) => t.id === tipo);
@@ -6713,6 +6785,7 @@ export function crearTrafico(
     },
     todaviaNo(matricula, clave) {
       const quien = aviones.get(matricula);
+      if ((clave === EMPIEZA_A_RODAR || clave === CON_SALUDO) && remolcandoHastaSuCalle(matricula, clave, quien)) return true;
       /*
        * **Y la pista no se da con nadie encima**, ni para salir con alguien
        * a punto de llegar: el que la pida espera su turno sin perderlo. La
@@ -7038,6 +7111,7 @@ export function crearTrafico(
       materialDeFabrica.dispose();
     },
   };
+  return api;
 }
 
 function colocar(quien: Volando): void {

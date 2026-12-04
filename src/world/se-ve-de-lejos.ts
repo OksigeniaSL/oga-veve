@@ -91,7 +91,12 @@ export function ponerTamanoMinimo(
   const ppr = pixelesPorRadian(altoDelLienzo, camara.fov ?? 60);
   camara.getWorldPosition(_ojo);
   for (const avion of aviones) {
-    if (!avion.visible) continue;
+    /*
+     * **Lo que no es un avión no se agranda** (H157): el tractor y la persona de tierra que van en el grupo del tráfico
+     * (`DibujoDelRemolque`, con `noSeAgranda`). Su grupo está en el origen del mundo y lo suyo, en metros del mundo:
+     * agrandado desde el origen, el tractor de la avioneta que espera en la GA 2 de Los Rodeos se dibujaba a 17 m de ella.
+     */
+    if (!avion.visible || avion.userData.noSeAgranda) continue;
     const envergadura = envergaduraDe(avion);
     if (envergadura <= 0) continue;
     avion.getWorldPosition(_donde);
