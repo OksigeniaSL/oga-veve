@@ -6250,13 +6250,6 @@ export function crearTrafico(
   };
 
   /**
-   * **«Rodando» cuando rueda** (H157). La avioneta que sale de la GA 2 de Los Rodeos no rueda desde el puesto: la lleva
-   * el tractor hasta el eje de la W con el motor parado, y lo que tiene grabado para salir es «rodando a la cabecera».
-   * Dicho al engancharla sería falso; se dice suelta, cuando echa a andar por sus medios. Así que, cuando le toca la
-   * llamada, primero aparece en su puesto con el tractor delante y se la remolca (`REMOLCADO_HASTA_SU_CALLE`), y la
-   * llamada espera a que el tractor la suelte. `true` mientras tanto.
-   */
-  /**
    * **Suelta, el rato de poner en marcha** (H158). Quien juega no rueda en cuanto le saluda la persona de tierra:
    * arranca, y luego anda. La avioneta del tráfico echaba a andar con el «rodando», en el instante en que se iba el
    * tractor. Ahora se toma lo que se toman los motores para asentarse antes de rodar (`PONE_EN_MARCHA`), por su salida.
@@ -6267,6 +6260,13 @@ export function crearTrafico(
     !!quien.caminos &&
     quien.marca.camino === quien.caminos.salida;
 
+  /**
+   * **«Rodando» cuando rueda** (H157). La avioneta que sale de la GA 2 de Los Rodeos no rueda desde el puesto: la lleva
+   * el tractor hasta el eje de la W con el motor parado, y lo que tiene grabado para salir es «rodando a la cabecera».
+   * Dicho al engancharla sería falso; se dice suelta, cuando echa a andar por sus medios. Así que, cuando le toca la
+   * llamada, primero aparece en su puesto con el tractor delante y se la remolca (`REMOLCADO_HASTA_SU_CALLE`), y la
+   * llamada espera a que el tractor la suelte. `true` mientras tanto.
+   */
   const remolcandoHastaSuCalle = (matricula: string, clave: string, quien: Volando | undefined): boolean => {
     if (!quien) {
       const c = caminosConSuPuesto(tipoDe(matricula), clave, matricula);
