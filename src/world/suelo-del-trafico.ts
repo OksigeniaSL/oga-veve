@@ -20,7 +20,7 @@
  * mundo y ya está. Quien los recorre es `trafico.ts`.
  */
 
-import { admite, aproarDe, cumpleElAproar, deAviacionGeneral, delAipEn, dePorSusMedios, incompatiblesCon, llegaPorDe, nuncaALaVezCon, puestoEn, rumboDeSuVuelta, saleDeFrente, saleDeSuVuelta, tienePasarela, valeParaElEmpuje, vueltaDeSalida } from "./puestos-del-aip";
+import { abiertoConElSol, admite, aproarDe, cumpleElAproar, deAviacionGeneral, delAipEn, dePorSusMedios, incompatiblesCon, llegaPorDe, nuncaALaVezCon, puestoEn, rumboDeSuVuelta, saleDeFrente, saleDeSuVuelta, tienePasarela, tramoDelSol, valeParaElEmpuje, vueltaDeSalida } from "./puestos-del-aip";
 import { aLaPolilinea, enElPavimentoDe, type Aerodrome, type Punto } from "./aerodrome";
 import {
   edificiosDePasarela,
@@ -575,6 +575,11 @@ export function sueloDelTrafico(
   pista: PistaEnUso,
   ancho: number,
   semiala = 6,
+  /**
+   * **La altura del sol ahora, grados** (H154): de noche no se sale ni se llega a un puesto que cierra por la tarde
+   * (`abiertoConElSol`). Sin ella, de día. Ver `suyosPorAla`.
+   */
+  alturaDelSol?: () => number | null,
 ): SueloDelTrafico | null {
   if (!aero.taxiways?.length) return null;
   const grafo = construirGrafo(aero, semiala);
@@ -714,6 +719,19 @@ export function sueloDelTrafico(
   // Y de los que se dejan con tractor hasta una calle, ninguno: el juego no remolca avionetas (H105, `conTractorHasta`).
   const delPavimento = puestosEnElPavimento(aero.parkingPositions ?? [], aero, grafo).filter((p) => !p.aip?.conTractorHasta);
   const puestos = delPavimento.map((p) => p.xy);
+  /**
+   * **Los que no han cerrado a esta hora** (H154, `abiertoConElSol`), por el tramo del día: de día, todos. Son los de
+   * reserva cuando los suyos están cogidos: de noche, en Los Rodeos, la avioneta no se va a la GA 1 por eso.
+   */
+  const abiertosPorTramo = new Map<number, readonly Punto[]>();
+  const abiertosAhora = (): readonly Punto[] => {
+    const sol = alturaDelSol?.() ?? null;
+    const tramo = tramoDelSol(sol);
+    if (tramo === 2) return puestos;
+    let hecho = abiertosPorTramo.get(tramo);
+    if (!hecho) abiertosPorTramo.set(tramo, (hecho = delPavimento.filter((p) => abiertoConElSol(p.aip, sol)).map((p) => p.xy)));
+    return hecho;
+  };
   /*
    * **Los que el AIP no desmiente como de contacto con salida empujada** (H60f): sin
    * envergadura, que la del tráfico no se sabe aquí; lo que sí se sabe es que de un puesto
@@ -747,15 +765,30 @@ export function sueloDelTrafico(
    * `plan-de-vuelo.ts`. Aquí solo llega quien no lleva pasarela: ver `puestosPara`.
    */
   const hayPorSusMedios = !hayGeneral && !!aero.aipPuestos?.porSusMedios;
-  const porAla = new Map<number, readonly Punto[]>();
+  /*
+   * **Y de noche, sin los que cierran por la tarde** (H154): en Los Rodeos, la GA 2 al ponerse el sol (casilla
+   * 20.1.4) y la GA 1 al anochecer, que de noche se sale de la plataforma comercial y se llega a ella (22.5). Con la
+   * aviación general cerrada, la avioneta y el bimotor, a los de salir por sus medios, el 17 y el 19, como antes de la
+   * H105. Lo elegido se guarda por el tramo del día (`tramoDelSol`).
+   */
+  const porAla = new Map<string, readonly Punto[]>();
   const suyosPorAla = (ala: number | undefined): readonly Punto[] => {
     if (ala === undefined || (!hayGeneral && !hayPorSusMedios)) return puestos;
-    let lista = porAla.get(ala);
+    const sol = alturaDelSol?.() ?? null;
+    const clave = `${ala}|${tramoDelSol(sol)}`;
+    let lista = porAla.get(clave);
     if (!lista) {
-      const suyos = hayGeneral
-        ? delPavimento.filter((p) => admite(p.aip, ala) && (ala < ALA_DE_LETRA_B ? deAviacionGeneral(p.aip) : p.aip?.uso === undefined))
-        : dePorSusMedios(aero, delPavimento, ala);
-      porAla.set(ala, (lista = suyos.length ? suyos.map((p) => p.xy) : puestos));
+      const abiertos = delPavimento.filter((p) => abiertoConElSol(p.aip, sol));
+      const cerrados = abiertos.length < delPavimento.length;
+      const generales = abiertos.filter((p) => admite(p.aip, ala) && deAviacionGeneral(p.aip));
+      const suyos = !hayGeneral
+        ? dePorSusMedios(aero, delPavimento, ala)
+        : ala >= ALA_DE_LETRA_B
+          ? delPavimento.filter((p) => admite(p.aip, ala) && p.aip?.uso === undefined)
+          : generales.length || !cerrados
+            ? generales
+            : dePorSusMedios(aero, abiertos, ala);
+      porAla.set(clave, (lista = suyos.length ? suyos.map((p) => p.xy) : abiertosAhora()));
     }
     return lista;
   };
@@ -826,11 +859,11 @@ export function sueloDelTrafico(
     for (const vale of [compatible, libre]) {
       const libres = suyos.filter(vale);
       if (libres.length) return { lista: libres, deContacto: deContactoDeVerdad, mejorNo };
-      const otros = puestos.filter(vale);
+      const otros = abiertosAhora().filter(vale);
       if (otros.length) return { lista: otros, deContacto: false, mejorNo };
     }
-    const distintos = puestos.filter((xy) => deOtros.ocupados.every((o) => Math.hypot(o.x - xy[0], o.z + xy[1]) > OTRO_PUESTO));
-    return { lista: distintos.length ? distintos : puestos, deContacto: false, mejorNo };
+    const distintos = abiertosAhora().filter((xy) => deOtros.ocupados.every((o) => Math.hypot(o.x - xy[0], o.z + xy[1]) > OTRO_PUESTO));
+    return { lista: distintos.length ? distintos : abiertosAhora(), deContacto: false, mejorNo };
   };
 
   /**

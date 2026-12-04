@@ -366,6 +366,8 @@ const POR_SUS_MEDIOS = {
  *   de la AG4 y la AG5 están con el morro hacia la calle, metidas de espaldas. Desde la H153, con `aparcadoAl`, el
  *   rumbo al que mira el avión aparcado, leído en la ortofoto, y saliendo por la W (`salePor`): el tractor lo saca
  *   hacia delante hasta su eje. Ver `remolqueHastaSuCalle` en `remolque-hasta-la-calle.ts`.
+ * - **La noche** (H154, `cierra` y `deNoche`): la GA 2 «restricted from sunset to sunrise» (casilla 20.1.4), y la GA 1
+ *   sin vuelos VFR de noche, que salen de la plataforma comercial y llegan a ella (22.5). Ver `abiertoConElSol`.
  * - **La Y y la W**, que en OpenStreetMap son calles sin nombre: se les pone el suyo, cada una por el primer punto
  *   de cada trozo. Son calles de plataforma (`callesDePlataforma`): solo rueda por ellas quien sale de un puesto
  *   que las nombra. Y la raya de cada puesto de la GA 1 va también como raya de la Y (`soloPintada`), para que se
@@ -390,6 +392,7 @@ const GENERAL_DE_LA_CARTA = {
       // La vuelta del AG1 (H149): a la izquierda, al oeste-noroeste, y la vuelta entera a la derecha, de 7,9 m de radio.
       AG1: {
         sale: "Y",
+        cierra: "alAnochecer",
         daLaVuelta: true,
         entrada: [
           [-1192.7, 634.1],
@@ -417,6 +420,7 @@ const GENERAL_DE_LA_CARTA = {
       // La salida del AG2 (H150): recta 4,5 m, la vuelta a la izquierda, de 7,80 m de radio, y la flecha al 315.
       AG2: {
         sale: "Y",
+        cierra: "alAnochecer",
         entrada: [[-1192.7, 634.1], [-1190.5, 638.5], [-1186, 641], [-1180.5, 640.5]],
         vueltaDeSalida: {
           raya: [
@@ -441,6 +445,7 @@ const GENERAL_DE_LA_CARTA = {
       // La del AG3 (H150): de debajo del morro, la vuelta a la derecha, de 7,46 m de radio, y la flecha al 046.
       AG3: {
         sale: "Y",
+        cierra: "alAnochecer",
         vueltaDeSalida: {
           raya: [
             [-1135.53, 607.62],
@@ -483,11 +488,14 @@ const GENERAL_DE_LA_CARTA = {
       // La GA 2 (H153): con el morro hacia la calle, como en la foto, y de ahí remolcados hacia delante hasta la W. El AG4
       // y el AG5, con su avioneta y la raya de la rueda de morro; el AG6 y el AG7, vacíos, por su T, con el palo bajo el
       // fuselaje.
-      AG4: { conTractorHasta: "W", aparcadoAl: 109 },
-      AG5: { conTractorHasta: "W", aparcadoAl: 103 },
-      AG6: { conTractorHasta: "W", aparcadoAl: 17 },
-      AG7: { conTractorHasta: "W", aparcadoAl: 20 },
+      AG4: { conTractorHasta: "W", aparcadoAl: 109, cierra: "alPonerseElSol" },
+      AG5: { conTractorHasta: "W", aparcadoAl: 103, cierra: "alPonerseElSol" },
+      AG6: { conTractorHasta: "W", aparcadoAl: 17, cierra: "alPonerseElSol" },
+      AG7: { conTractorHasta: "W", aparcadoAl: 20, cierra: "alPonerseElSol" },
     },
+    // La noche (H154): la GA 2, cerrada de la puesta a la salida del sol; de noche, nadie sale de la GA 1 ni llega a ella.
+    deNoche:
+      "AIP España AD 2-GCXO (AMDT 413/26, 26-NOV-26), casilla 20.1.4, hoja AD 2-GCXO-13: «The use of the General Aviation apron 2 shall be restricted from sunset to sunrise, as well as when LVP are in force, with the exception of PRKG N4 and N5»; casilla 22.5, hoja AD 2-GCXO-19, VFR NIGHT FLIGHTS: el que va a volar VFR de noche tiene que estar en la plataforma comercial «before night time conditions at the airport», y el que llega de noche aparca en ella, «with guidance from the \"FOLLOW ME\" vehicle in the assigned stand». La noche, la de SERA (art. 2): del fin del crepúsculo civil vespertino al comienzo del matutino.",
   },
 };
 
@@ -1156,7 +1164,7 @@ async function juntar(id) {
   const rayas = [];
   for (const a of general ? aip.puestos.filter((q) => general.puestos[q.ref]) : []) {
     const xy = proyectar(a.lat, a.lon);
-    const { sale, entrada, conTractorHasta, aparcadoAl, daLaVuelta, vueltaDeSalida } = general.puestos[a.ref];
+    const { sale, entrada, conTractorHasta, aparcadoAl, daLaVuelta, vueltaDeSalida, cierra } = general.puestos[a.ref];
     const suyo = { salida: a.salida, max: a.max, contacto: false, carta: a.carta, uso: "general" };
     if (sale) {
       suyo.salePor = [sale];
@@ -1171,6 +1179,8 @@ async function juntar(id) {
       suyo.salePor = [conTractorHasta];
     }
     if (aparcadoAl !== undefined) suyo.aparcadoAl = aparcadoAl;
+    // Cuándo deja de usarse por la tarde (H154): ver `cierra` en `puestos-del-aip.ts`.
+    if (cierra) suyo.cierra = cierra;
     finales.push({ ref: a.ref, xy, ...(entrada ? { entrada: [...entrada, xy] } : {}), manual: true, aip: suyo });
     if (sale && entrada) {
       const raya = { ref: sale, kind: "taxilane", widthM: null, soloPintada: true, manual: true, fuente: fuenteDeLaRaya(a.ref, sale) };
@@ -1207,6 +1217,7 @@ async function juntar(id) {
       : {}),
     ...(DE_PASO[id] ? { general: DE_PASO[id].fuente } : {}),
     ...(general ? { general: general.fuente } : {}),
+    ...(general?.deNoche ? { deNoche: general.deNoche } : {}),
     ...(NUNCA_A_LA_VEZ[id] ? { nuncaALaVez: NUNCA_A_LA_VEZ[id] } : {}),
     ...(incompatibles ? { incompatibles } : {}),
     ...(POR_SUS_MEDIOS[id] ? { porSusMedios: { puestos: POR_SUS_MEDIOS[id].puestos, fuente: POR_SUS_MEDIOS[id].fuente } } : {}),

@@ -390,6 +390,8 @@ export interface Aerodrome {
     readonly primeraPuerta?: { readonly calle: string; readonly puertas: readonly string[] };
     /** De dónde sale qué puestos son de aviación general, si no es de la columna de la tabla (H97). */
     readonly general?: string;
+    /** De dónde sale cuándo cierran por la tarde los que lo hacen (H154): ver `cierra` en `puestos-del-aip.ts`. */
+    readonly deNoche?: string;
     /**
      * **De qué puestos sale quien se va por sus medios**, sin tractor, donde de los puestos de la ficha casi todos
      * son de salida en retroceso y ninguno es de aviación general (H97): en La Palma, el 12 y el 14; en Los Rodeos,
