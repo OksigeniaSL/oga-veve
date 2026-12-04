@@ -4809,7 +4809,19 @@ que vienen. Ya pasaba, y no se ha tocado.
 ### Lo que queda
 
 **Por la 25**, para que el que llega no entre con el suelto delante, tendría que esperar el empuje antes de meterse en la calle
-por la que sale el otro, y no a los 150 m de su puesto.
+por la que sale el otro, y no a los 150 m de su puesto. Se probó, con la misma mesa, y no entra:
+
+- **Lo probado.** El que llega espera el empuje antes de la boca de la calle por la que sale el empujado, que es el primer
+  tramo de frente entre lo que le queda y la salida del otro desde donde le suelta el tractor. Y no se empuja con uno que llega
+  al de al lado ya metido en esa calle, o tan cerca de su boca que no se para antes: entra él primero.
+- **Lo que dio**, por la 25 y frente a lo de arriba. Entran con el suelto delante 48 de 167, antes 55: en el J1, 9 (antes 20);
+  en el G9, 19 (18); en el G10 desde el H37, 20 (17). No llegan a su puesto 48, antes 53, pero en el G10 desde el G9 suben de
+  17 a 20. Por la 07, ninguno, como antes. No se retira nadie, y lo más que espera parado uno son 121 s, por debajo de la red.
+- **Por qué no basta.** Por la 25 el que sale se va por la misma calle por la que el otro rueda hacia su puesto. Casi
+  siempre el que llega ya está en ella cuando sueltan al otro, o lo soltaron con él todavía en la pista. Uno de los dos tiene
+  que pasar primero: pasa el que ya está en la calle, y el suelto le espera parado delante de su puesto. Se cruzan, como mucho,
+  a 41,6 m entre centros. Esperarle en la calle a que se aleje no se puede, porque para alejarse tiene que pasar por donde
+  espera.
 
 **La foto en el navegador.** La palanca de `verificar-vuelo-entero.mjs` sienta al de un puesto y lo saca al empezar o a los
 segundos de dejar tú la pista, y trae al que llega al empezar: para que el empuje coincida con el que llega rodando hace falta
