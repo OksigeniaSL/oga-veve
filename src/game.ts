@@ -24481,6 +24481,12 @@ export class Game {
     );
     const { empuje } = desdeAqui ?? llegada;
     this.engancharElTractor({ rumbo: empuje.poses[0]!.rumbo, centro: empuje.poses[0]!, empuje }, puesto, edificiosDePasarela(aero), morro);
+    /*
+     * Y las tarjetas del señalero, fuera, que se ha ido: su «alto», con prioridad y sin caducar, se quedaba puesto
+     * todo el empuje tapando la de la baliza y la del tractor. Lo que toca ahora lo pone la fase, en este mismo fotograma.
+     */
+    this.hud.senal.limpiar();
+    this.gestoEnPantalla = null;
   }
 
   /** **El remolque fuera**, con su dibujo: vuelo nuevo, o escena nueva. */
@@ -33071,7 +33077,8 @@ export class Game {
         conLetras ? frase : "",
         letra,
         {
-          segundos: deLaFase.segundos,
+          // Con el tractor de la llegada (H159), en «apagado», hasta que se haga: la del final dura nueve segundos.
+          segundos: delRemolque ? Infinity : deLaFase.segundos,
           tecla: delRemolque?.baliza
             ? nombreDeTecla(this.input.preferredKey("baliza"))
             : delRemolque?.llave
