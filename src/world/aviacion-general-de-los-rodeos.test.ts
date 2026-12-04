@@ -308,6 +308,11 @@ describe("Los Rodeos, la aviación general", async () => {
         const caso = `${id} ${rumbo.toFixed(0)}`;
         const plan = planDe(campo, id, rumbo);
         expect(plan.reiniciar(), caso).toBe(true);
+        // Por la 30, el JAZ 20 y el JAZ 40 salen de la GA 2 (H153): aquí se les pone en el AG1.
+        if (GA_2.includes(puestoDeSalida(campo, plan) ?? "")) {
+          plan.puestoPedido = "AG1";
+          expect(plan.reiniciar(), caso).toBe(true);
+        }
         expect(puestoDeSalida(campo, plan), caso).toBe("AG1");
         const morro = ((plan.rumboEnSuVuelta()! * 180) / Math.PI + 360) % 360;
         expect(entre(morro, RUMBO_EN_EL_AG1), caso).toBeLessThan(3);
