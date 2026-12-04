@@ -7,12 +7,13 @@
  * de salida — con el avión rodando por su propia pista.
  */
 
-import { describe, expect, it } from "vitest";
-import { Group } from "three";
+import { describe, expect, it, vi } from "vitest";
+import { Group, type Mesh, type MeshLambertMaterial, Texture, type WebGLRenderer } from "three";
 import { MundoVecino, sinHorizonte } from "./mundo-vecino";
 import { conViento, destinosDe, SCENARIOS, type Scenario } from "./scenarios";
 import { TIEMPO_DE_CASA } from "./meteo";
 import { distanciaEntre } from "./entre-aerodromos";
+import { llevaTeselas, vestirConTeselas } from "./teselas-de-ortofoto";
 
 const por = (id: string): Scenario => SCENARIOS.find((e) => e.id === id)!;
 const norte = por("tenerife-norte");
@@ -150,5 +151,101 @@ describe("el tiempo de hoy, también en el campo de al lado", () => {
     expect(luces.parent?.visible).toBe(false);
     v.alPaso(v.desplazamiento.x, v.desplazamiento.z);
     expect(luces.parent?.visible).toBe(true);
+  });
+});
+
+/*
+ * **La isla con un tajo por el medio (H151).** El suelo del vecino lo visten
+ * tres a su ritmo: su foto, las teselas de ortofoto y el fundido con la foto
+ * del horizonte de casa, que es la que más pesa y puede llegar la última. En
+ * ese orden, el fundido se envolvía por fuera de unas teselas que ya llevaban
+ * dentro el fundido de antes, y el sombreador salía con sus declaraciones dos
+ * veces: no compilaba, el mapa fino de la isla no se dibujaba y el horizonte,
+ * recortado debajo, dejaba ver el cielo. La Palma el 03-12, desde el mar, y la
+ * cuenca de La Laguna el 09-10, desde Tenerife Sur.
+ */
+describe("el suelo del vecino, vestido en el orden en que llegue", () => {
+  /*
+   * Su foto, con el grano del suelo, que se pinta en un lienzo; y aquí no hay
+   * página: uno de mentira, solo mientras se pone.
+   */
+  const ponerSuFoto = (v: MundoVecino) => {
+    vi.stubGlobal("document", {
+      createElement: () => ({
+        width: 0,
+        height: 0,
+        getContext: () => ({
+          createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4), width: w, height: h }),
+          putImageData: () => {},
+        }),
+      }),
+    });
+    try {
+      v.ponerFoto(foto());
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  };
+  const foto = () => ({
+    textura: new Texture(),
+    uv: (x: number, z: number) => ({ u: x / 1e5, v: z / 1e5 }),
+  });
+  const sombreador = () => ({
+    uniforms: {} as Record<string, unknown>,
+    vertexShader: "void main() {\n#include <begin_vertex>\n}",
+    fragmentShader: "void main() {\n#include <map_fragment>\n#include <color_fragment>\n}",
+  });
+  const veces = (texto: string, trozo: string) => texto.split(trozo).length - 1;
+  const comoQuedo = (v: MundoVecino) => {
+    const malla = v.terreno.group.getObjectByName("terreno") as Mesh;
+    const m = malla.material as MeshLambertMaterial;
+    const s = sombreador();
+    m.onBeforeCompile(s as never, {} as WebGLRenderer);
+    return { m, s };
+  };
+  // Lo que hacen las teselas en cada paso con un suelo que no las lleva.
+  const vestir = (v: MundoVecino) => {
+    const { m } = comoQuedo(v);
+    if (!llevaTeselas(m))
+      vestirConTeselas(m, { teselasPuestas: { value: 1 } }, { teselasEscalaX: { value: 1 } });
+  };
+
+  it("con la foto del horizonte después de las teselas, cada cosa una vez y en su sitio", () => {
+    const v = new MundoVecino(norte, sur);
+    ponerSuFoto(v);
+    vestir(v);
+    // La del horizonte, tarde: con las teselas ya puestas.
+    v.fundirConElHorizonte({ ...foto(), exposicion: 1.2 });
+    // Y las teselas vuelven a vestirlo en su siguiente paso.
+    vestir(v);
+    const { m, s } = comoQuedo(v);
+    expect(veces(s.vertexShader, "varying vec2 vDelVecino;")).toBe(1);
+    expect(veces(s.fragmentShader, "uniform sampler2D fotoHorizonte;")).toBe(1);
+    expect(veces(s.vertexShader, "varying vec2 vTesela;")).toBe(1);
+    expect(veces(s.fragmentShader, "uniform highp sampler2DArray teselasCapas;")).toBe(1);
+    // La tesela detrás del fundido, que es quien lee la foto.
+    expect(s.fragmentShader.indexOf("texelFetch(teselasIndice")).toBeGreaterThan(
+      s.fragmentShader.indexOf("// fin de la foto"),
+    );
+    expect(m.customProgramCacheKey()).toBe("grano-del-suelo+fundido+teselas");
+    expect(llevaTeselas(m)).toBe(true);
+  });
+
+  it("y con dos fotos del horizonte, la segunda después de las teselas, manda la última", () => {
+    const v = new MundoVecino(norte, sur);
+    ponerSuFoto(v);
+    v.fundirConElHorizonte({ ...foto(), exposicion: 1 });
+    vestir(v);
+    const ajuste = (s: { uniforms: Record<string, unknown> }) =>
+      (s.uniforms.ajusteHorizonte as { value: number }).value;
+    const antes = ajuste(comoQuedo(v).s);
+    v.fundirConElHorizonte({ ...foto(), exposicion: 1.2 });
+    vestir(v);
+    const { m, s } = comoQuedo(v);
+    expect(veces(s.vertexShader, "varying vec2 vDelVecino;")).toBe(1);
+    expect(veces(s.fragmentShader, "uniform highp sampler2DArray teselasCapas;")).toBe(1);
+    // La exposición, la de la última: el fundido de fuera manda sobre el de dentro.
+    expect(ajuste(s) / antes).toBeCloseTo(1.2);
+    expect(m.customProgramCacheKey()).toBe("grano-del-suelo+fundido+teselas");
   });
 });

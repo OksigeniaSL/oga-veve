@@ -23,6 +23,7 @@ import { conPlazo, PLAZO_DE_DATO } from "../datos/con-plazo";
 import { cargarParches } from "./parches-de-relieve";
 import { cargarLagos } from "./lagos";
 import { descomprimirGzip } from "../navegador-viejo";
+import { enLosDosTriangulos } from "./terrain";
 
 /**
  * Con `import.meta.glob` y no con una URL construida a mano.
@@ -86,6 +87,48 @@ export async function descomprimir(bytes: ArrayBuffer): Promise<ArrayBuffer> {
 }
 
 /**
+ * **El mapa fino sacado del horizonte, cuando el suyo no llega.**
+ *
+ * Que la descarga del relieve fino falle no puede dejar a nadie sin volar, y
+ * por eso `cargarRelieve` devuelve `undefined` y el campo se monta igual. Lo
+ * que se montaba era el relieve **inventado** de `generarHeightfield`: en una
+ * isla de verdad, dieciocho kilómetros de lomas puntiagudas en el sitio del
+ * aeropuerto, metidas en el hueco que el horizonte deja para el mapa fino
+ * —ver `huecosDelHorizonte` en `terrain.ts`—. Se vio en el banco de H151
+ * cortando la descarga del de Los Rodeos.
+ *
+ * El horizonte del mismo campo cubre ese cuadrado con el relieve de verdad, a
+ * trescientos metros por muestra y en el mismo marco, así que se saca de ahí:
+ * cada nudo del mapa fino con la cota que dibujaría la malla del horizonte en
+ * ese punto, repartida en sus dos triángulos. Más liso que el fino, y real; y
+ * en el borde del hueco casa con el horizonte, que es el mismo dato.
+ */
+export function relieveDesdeElHorizonte(
+  escenario: Pick<Scenario, "size" | "segments" | "vecesLejos">,
+  lejano: NonNullable<Scenario["relieveLejano"]>,
+): NonNullable<Scenario["relieve"]> {
+  const n = escenario.segments + 1;
+  const paso = escenario.size / escenario.segments;
+  const lado = escenario.size * vecesLejosDe(escenario);
+  const m = lejano.resolucion;
+  const pasoLejos = lado / (m - 1);
+  const ultima = m - 1;
+  const h = (col: number, fila: number): number =>
+    lejano.datos[Math.min(ultima, Math.max(0, fila)) * m + Math.min(ultima, Math.max(0, col))]!;
+  const datos = new Int16Array(n * n);
+  for (let fila = 0; fila < n; fila++) {
+    const gz = (-escenario.size / 2 + fila * paso + lado / 2) / pasoLejos;
+    const f = Math.min(ultima - 1, Math.max(0, Math.floor(gz)));
+    for (let col = 0; col < n; col++) {
+      const gx = (-escenario.size / 2 + col * paso + lado / 2) / pasoLejos;
+      const c = Math.min(ultima - 1, Math.max(0, Math.floor(gx)));
+      datos[fila * n + col] = Math.round(enLosDosTriangulos(h, c, f, gx - c, gz - f));
+    }
+  }
+  return { datos, resolucion: n };
+}
+
+/**
  * El escenario con sus dos relieves puestos, si los tiene.
  *
  * Los dos se piden a la vez y no uno detrás de otro: son dos ficheros de
@@ -115,9 +158,11 @@ export async function conRelieve(
     dentro ? cargarLagos(dentro) : Promise.resolve([]),
   ]);
   if (!relieve && !relieveLejano) return escenario;
+  // Sin su mapa fino, el de su horizonte: ver `relieveDesdeElHorizonte`.
+  const fino = relieve ?? (relieveLejano ? relieveDesdeElHorizonte(escenario, relieveLejano) : undefined);
   return {
     ...escenario,
-    ...(relieve ? { relieve } : {}),
+    ...(fino ? { relieve: fino } : {}),
     ...(relieveLejano ? { relieveLejano } : {}),
     // Sin horizonte no hay dónde ponerlos.
     ...(relieveLejano && parches.length ? { parches } : {}),
