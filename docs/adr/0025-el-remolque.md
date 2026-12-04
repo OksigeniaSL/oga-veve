@@ -3764,6 +3764,7 @@ barra; el tráfico y la llegada, no: ver su «Lo que queda». El N5 sigue sin es
 
 **La noche**: la GA 2 se cierra de la puesta a la salida del sol, salvo el N4 y el N5 (20.1.4), y quien vuela VFR de noche sale de la
 plataforma comercial y llega a ella (22.5). El plan y el tráfico no saben de la hora: de noche, la avioneta sigue saliendo del AG1.
+**Hecho en la H154**, para quien juega y para el tráfico; las LVP y el N4 y el N5, no.
 
 **La vuelta del AG1**, pintada en la losa: la línea va por el camino corto, y el que llega aparca mirando al noroeste en vez de al
 sureste, y da la vuelta al salir. Lo mismo en la del AG2 y la del AG3, que en la pintada también acaban en una vuelta alrededor de la
@@ -4526,6 +4527,106 @@ el JAZ 20 y el JAZ 40, pero no está escrita.
 
 **El «INCOMP. N5» del AG7**: la pareja está en la ficha desde la H106 y el N5 no, así que no hace nada; el plan saca de él por la 30.
 
+## Enmienda (04-12-2026, H154): la noche en la aviación general de Los Rodeos
+
+### El caso
+
+Lo que dejó escrito la H105 en «La noche». El AIP de Los Rodeos cierra la GA 2 de noche y no deja que un vuelo VFR nocturno salga
+de la aviación general ni llegue a ella. El juego no miraba la hora al elegir puesto: de noche, la avioneta de quien juega y la del
+tráfico salían de la GA 1 y de la GA 2 y llegaban a la GA 1 como de día.
+
+### Lo que publica el AIP, leído el 04-12-2026
+
+AD 2-GCXO, AMDT 413/26 (26-NOV-26), en inglés y en castellano, bajado de ENAIRE ese día.
+
+- **Casilla 20.1.4, hoja AD 2-GCXO-13**: «The use of the General Aviation apron 2 shall be restricted from sunset to sunrise, as
+  well as when LVP are in force, with the exception of PRKG N4 and N5». La 20.1.2 J, en la hoja 12, lo repite para salir de ella:
+  «From sunset to sunrise, and during the implementation of LVPs, when only the use of PRKG N4 and N5 is permitted».
+- **Casilla 22.5, VFR NIGHT FLIGHTS, hoja AD 2-GCXO-19**: «1. DEPARTURES. Any aircraft that habitually park on the general aviation
+  apron or that are parked there and that need to carry out a VFR night operation should be located on the commercial apron before
+  night time conditions at the airport. 2. ARRIVALS. Aircraft that carry out nocturnal VFR operations for arrival at Tenerife
+  Norte/Ciudad de La Laguna airport should park on the Commercial Apron with guidance from the "FOLLOW ME" vehicle in the assigned
+  stand». En castellano dice «las plataformas de aviación general», las dos.
+
+**Qué es de noche para cada una.** Para la 20.1.4, de la puesta a la salida del sol: el borde de arriba en el horizonte, con el
+centro cincuenta minutos de arco por debajo. Para la 22.5, «night time conditions», que la casilla no define: es la noche de las
+reglas del aire, del fin del crepúsculo civil de la tarde al comienzo del de la mañana (SERA, art. 2), con el sol a seis grados bajo
+el horizonte; es la misma de `esDeNoche`, con la que el juego enciende las luces. Entre la puesta y la noche, la GA 2 está cerrada y la
+GA 1 no.
+
+**A qué puesto.** La 22.5 dice «the assigned stand», con el sígame. De los de la plataforma comercial que trae la ficha, de los que
+una avioneta sale por sus medios son el 17 y el 19, «A», de AT72 (PDC 1.2), por la F (20.1.2 C y E), y a ellos se entra con el
+sígame esperando en el F1 (20.1.3 F). Es de donde salía la avioneta antes de la H105 y de donde salen el JAZ 50 y el JAZ 60.
+
+**Cómo sabe el juego la hora.** Por el cielo: `?hora=` (la palanca `OGA_HORA` del banco), la del rumbo de noche, la del pasaje o la
+de verdad del campo, en hora solar (`horaPedida` en `game.ts`). El cielo pone el sol con ella y con el día del vuelo, y `alturaDelSol`
+lo da en grados. En un vuelo normal no corre; cambia con el panel del tiempo, en el rumbo de noche y en el vuelo largo.
+
+### Decisión
+
+1. **Cada puesto de la aviación general dice cuándo deja de usarse** (`cierra`, en la ficha): la GA 2, `alPonerseElSol`; la GA 1,
+   `alAnochecer`. La fuente, en `aipPuestos.deNoche`. Receta, la de la H105, `node scripts/puestos-del-aip.mjs juntar GCXO`, de
+   `GENERAL_DE_LA_CARTA`: sale igual se junte las veces que se junte, y solo cambian esas dos cosas.
+2. **`abiertoConElSol`** (`puestos-del-aip.ts`): con el sol por debajo de su altura de cierre, el puesto no se da ni para salir ni
+   para llegar. Sin la altura del sol, de día, como miden las pruebas que no la ponen.
+3. **Quien juega**: el plan recibe la altura del sol del cielo (`PlanDeVuelo.alturaDelSol`) y `puestosCandidatos` quita los
+   cerrados. Sin aviación general abierta, la avioneta va a los de salir por sus medios, el 17 y el 19, por la F, como los
+   turbohélices. Lo elegido se guarda por tramo del día (`tramoDelSol`): si la hora cambia en vuelo, el puesto de llegada sale de la
+   nueva.
+4. **El tráfico**: `sueloDelTrafico` recibe la misma altura y hace lo mismo en `suyosPorAla`. Y los de reserva, cuando los suyos están
+   cogidos, son solo los abiertos (`abiertosAhora`): de noche, con el 17 y el 19 ocupados, la avioneta no se va a la GA 1.
+5. **Sin frases nuevas.** La salida del 19 y la llegada con el sígame esperando en el F1 son las de la H103, con lo que ya está
+   grabado.
+
+### Antes y después
+
+Quien juega, el puesto del que sale y al que llega, por las dos cabeceras:
+
+| Avión | Cabecera | De día | Entre la puesta y la noche | De noche |
+|---|---|---|---|---|
+| JAZ 20 y JAZ 40, saliendo | 12 | AG1 | AG1 | **19**, antes AG1 |
+| JAZ 20 y JAZ 40, saliendo | 30 | AG7 | **AG1**, antes AG7 | **19**, antes AG7 |
+| JAZ 25, saliendo | 12 y 30 | AG1 | AG1 | **19**, antes AG1 |
+| Las tres, llegando | 12 y 30 | AG1 | AG1 | **19**, antes AG1 |
+| JAZ 50, JAZ 60 y los reactores, saliendo y llegando | 12 y 30 | iguales | iguales | iguales |
+
+El tráfico, saliendo y llegando:
+
+| Tipo | Cabecera | De día y entre la puesta y la noche | De noche |
+|---|---|---|---|
+| Avioneta y bimotor, saliendo | 12 | AG1 | **19**, antes AG1 |
+| Avioneta y bimotor, saliendo | 30 | AG3 | **19**, antes AG3 |
+| Avioneta y bimotor, llegando | 12 y 30 | GA 1 | **19**, antes GA 1 |
+| Turbohélice y reactor | 12 y 30 | iguales | iguales |
+
+`puesto-de-salida-de-cada-campo.json`, igual: es de día.
+
+### Lo medido
+
+- **Pruebas nuevas** (`noche-en-los-rodeos.test.ts`, diez): la ficha, con lo que cierra cada puesto y su fuente; las dos alturas del
+  sol; de día, quien juega sale como estaba; al ponerse el sol, del AG1 y nunca de la GA 2; de noche, las tres avionetas salen del
+  17 o del 19 y llegan a ellos desde cada doble raya; el mismo plan cambia de puestos si cae la noche y vuelve si amanece; los
+  turbohélices y los reactores, de noche como de día; y el tráfico, por las dos cabeceras y los cuatro tipos, con los de reserva sin
+  la GA 1. Con `abiertoConElSol` siempre abierto fallan seis; las otras cuatro miran la ficha y lo que no cambia.
+- **Las de los puestos, de la aviación general de Los Rodeos y del rodaje**, las 27 de la H153 y la nueva, en `--pool=threads`, sin
+  tocar sus umbrales: 28 ficheros, 569 en verde y una saltada. La nueva, con la llegada de los turbohélices y los reactores añadida
+  después, otra vez sola: diez en verde.
+- **La receta**: `juntar GCXO` dos veces, igual.
+- **Navegador**, con `OGA_GPU=1`, la tarjeta de verdad (el banco no escribe el renderer en su salida):
+  - **De noche**, `OGA_HORA=21 OGA_PUERTO=5693 OGA_GPU=1 node scripts/verificar-vuelo-entero.mjs tenerife-norte guyrami 3 jaz-20`:
+    63 de 63 comprobaciones y 4 sin medir. El JAZ 20 arranca en el 19, rueda 318 m (325 trazados) hasta la doble raya en 59 s,
+    despega por la 12, vuelve detrás del sígame y aparca en el 19, a un metro del señalero. A esa hora, antes, salía del AG1.
+  - **De día**, `OGA_PUERTO=5693 OGA_GPU=1 node scripts/verificar-vuelo-entero.mjs tenerife-norte guyrami 3 jaz-20`: 66 de 66 y 3
+    sin medir. Del AG1 a la doble raya de la E2, 192 m trazados y 183 rodados en 44 s, y de vuelta al AG1, a un metro del
+    señalero: lo mismo que en la H149, la H150 y la H153.
+- **El vitest entero no se corrió.** Lanzado con su candado y con `con-memoria.sh`, el envoltorio del ring salió con 75 sin
+  lanzarlo: a la vez arrancaba el banco de día de esta enmienda, con sus 5 GB apartados. No se repitió.
+
+### Lo que queda
+
+**Las LVP**, que también cierran la GA 2 (20.1.4), y **el N4 y el N5**, los de helicóptero, que se usan de noche y con LVC (20.3.2):
+no entran aquí.
+
 ## Lo que queda
 
 **Barajas sin ruta, con voz paraguaya y aterrizando por la 36L** (H66): su despegue es una vuelta al campo y la torre
@@ -4547,7 +4648,7 @@ medios, del 17 y el 19 por la F, y el R45 por la D2, desde la H103; su aviación
 todavía sin nadie, y la vuelta pintada del AG1, por la que se entra y de la que se sale de frente, desde la H149; la salida del AG2
 y del AG3 por su vuelta pintada, la curva de la raya del AG3 como en la foto y la Y con sus envergaduras, desde la H150; y su
 tráfico, visto en el navegador y esperando con la rueda de morro en la parada, desde la H152; y la salida de quien juega de la GA 2,
-remolcado hasta el eje de la W, desde la H153: ver el «Lo que queda» de las cinco. Los puestos que no se usan a la vez, en la ficha y respetados por el tráfico desde la H106, y por
+remolcado hasta el eje de la W, desde la H153; y la noche, que cierra la GA 2 al ponerse el sol y deja la aviación general sin vuelos VFR nocturnos, desde la H154: ver el «Lo que queda» de las seis. Los puestos que no se usan a la vez, en la ficha y respetados por el tráfico desde la H106, y por
 quien juega, que espera en la calle al empuje de al lado, desde la H148. El turbohélice de La Palma, en los suyos desde la H146,
 con el coche del sígame parándose antes del que se le cruza; la avioneta y el bimotor que se quedan en su doble raya dentro de tu salida,
 en Guaraní: ver su «Lo que queda».
