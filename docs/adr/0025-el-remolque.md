@@ -4115,8 +4115,8 @@ por la calle de delante, y cuando se ha alejado ciento cincuenta metros del G2 e
 
 **El tráfico que llega espera solo al empuje** (H98, `antesDelDeAlLado`), no a que el que sacaron se aleje de su puesto. Entre
 dos del tráfico lo reparte `repartirLosTramos`, y no se ha medido si se quedan mirándose como os quedabais tú y él. **Hecho en
-la H156** por la 07; por la 25, donde el suelto sale por la calle por la que llega el otro, ver su «Lo que queda». Se quedaban
-mirándose: 176 s, hasta la red.
+la H156**, por las dos cabeceras; por la 25, no empujando con uno que viene al de al lado por la calle por la que se sale. Se
+quedaban mirándose: 176 s, hasta la red.
 
 **El banco**: un vuelo entero que vuelva al J1 por la 25 con el reactor del tráfico empujado del G2 al dejar tú la pista. Pide
 que `verificar-vuelo-entero.mjs` saque a rodar a uno al dejar la pista, y no al cruzar a la final. **Visto en la H152**
@@ -4772,10 +4772,14 @@ suelto a 60 a 238 m. Con el empuje en marcha no entra ninguno: la H98 se cumple.
    `ESPERA_AL_DE_AL_LADO`, y cuenta la espera entera, la del empuje y la del suelto.
 2. **El suelto pasa primero por la calle que comparten** (`esperaAlSuelto`, en `repartirLosTramos`): si el que llega todavía
    no está en ella, el tramo es del que sale y el que llega le espera fuera.
-3. **Y si ya está en ella, entra.** Con el tramo suyo, el suelto le espera a él. Por la 25 el reactor del G2 sale hacia el
-   este por la calle de delante de los puestos, la misma por la que llega el otro al J1: esperándole a los 150 m, el que llega
-   quedaba en su camino, el suelto cediéndole el tramo y el que llega esperando a que se fuera. Con solo el punto 1 se miraban
-   176 s, hasta la red, en 21 de las 27 vueltas del J1 por la 25.
+3. **Y si ya está en ella, entra.** Con el tramo suyo, el suelto le espera a él. Con solo el punto 1, por la 25 se miraban
+   176 s, hasta la red, en 21 de las 27 vueltas del J1.
+4. **Y no se empuja con uno que viene al de al lado por la calle por la que el empujado va a salir** (`sinNadieAlLado`):
+   entra él primero, y luego se empuja, que es lo que haría el control de tierra. Por la 25 el del G2 sale hacia el este por
+   la calle de delante de los puestos, la misma por la que llega el otro al J1 desde que deja la pista, y lo mismo pasa en las
+   otras dos parejas. Empujándolo antes, al soltarle el tractor uno de los dos estaba en el camino del otro, y
+   con los puntos 1 a 3 entraban con el suelto delante 55 de 167 vueltas. Se mira lo que le queda al que llega desde que deja
+   la pista contra la salida del empujado desde donde le suelta el tractor: si se cruzan de frente, se espera.
 
 Sin frases nuevas.
 
@@ -4784,44 +4788,36 @@ Sin frases nuevas.
 | Pista | Vueltas | Entra con el otro saliendo, antes | Después | No llega a su puesto, antes | Después |
 |---|---|---|---|---|---|
 | 07 | 166 | 56 | 0 | 9 | 0 |
-| 25 | 167 | 58 | 55 | 53 | 53 |
+| 25 | 167 | 58 | 0 | 53 | 0 |
 
-Después, lo más que tarda de más el que llega es 125 s, por debajo de la red, y no se retira nadie. Por la 25 las 55 son las del
-punto 3: al soltarle el tractor, el que llega ya está en la calle por la que el suelto tiene que salir, parado esperando el
-empuje (19) o rodando (36), y entra como antes; lo más cerca que se pasan, de 41,6 a 42,5 m entre centros. Los 53 que no llegan
-a su puesto los da por aparcados la red de los atascos (`ATASCO_ENTRE_ELLOS`): el empuje del de al lado les barre la calle por la
-que vienen. Ya pasaba, y no se ha tocado.
+Después no se retira nadie, despegan todos los que salen y lo más que espera parado el que llega son 108 s, por debajo de la
+red. Los 53 que no llegaban a su puesto eran los que el empuje del de al lado les barría la calle por la que venían, y la red de
+los atascos (`ATASCO_ENTRE_ELLOS`) los daba por aparcados: ya no se empuja con ellos viniendo.
+
+**Lo que cuesta es la espera del que sale.** Por la 25 espera en su puesto, enganchado, a que entre el que viene, y en la mesa
+el que viene se anuncia en la final al empezar: en la mediana, de 150 a 264 s según la pareja, y hasta 394 s. Por la
+07, la mitad sale en cuanto se le saca y hasta 134 s.
+
+Antes del punto 4 se probó parar al que llega en la boca de la calle por la que sale el empujado, y no en los 150 m. No bastaba:
+casi siempre el que llega ya está en esa calle cuando empiezan a empujar al otro, y por la 25 seguían entrando con el suelto
+delante 48 de 167.
 
 ### Lo medido
 
-- **Prueba nueva**, `el-suelto-del-de-al-lado.test.ts`: por la 07, al J1 con el del G2 y al G10 con el del H37, sacándolo
+- **Prueba nueva**, `el-suelto-del-de-al-lado.test.ts`. Por la 07, al J1 con el del G2 y al G10 con el del H37, sacándolo
   ocho veces en los setenta segundos en que el que llega se lo encuentra empujando: no entra en los últimos 150 m con el otro
-  empujado ni suelto, llega, nadie se retira y tarda de más menos que la red. Falla sin el arreglo, las dos: entra con el suelto a
-  80,9 m del J1 y a 96,4 m del G10.
+  empujado ni suelto, llega, nadie se retira y tarda de más menos que la red. Por la 25, los mismos, sacándolo cuando el que
+  llega ya viene por la calle: entra como si no hubiera nadie y al otro lo sueltan después. Sin los puntos 1 a 3 fallan las dos
+  de la 07: entra con el suelto a 80,9 m del J1 y a 96,4 m del G10. Sin el punto 4 fallan las dos de la 25: entra con el suelto a 42,6 m en el J1 y a 41,6 m en el G10.
 - **Las de alrededor**, sin tocar sus umbrales: `de-frente-en-la-calle`, `flecos-de-las-plataformas`,
   `empuja-con-quien-juega-en-su-puesto`, `parar-en-el-puesto`, `trafico-del-banco`, `salida-del-trafico`, `la-luz-que-no-sale`,
   `incompatibles-de-la-pdc`, `trafico-empujado`, `recula-de-frente`, `la-torre-no-deja-rodar`, `trafico-frente-a-ti`,
-  `trafico-en-tu-calle`, `trafico-que-aterriza`, `trafico-que-da-la-vuelta` y `trafico`: con la nueva y la mesa, 18 ficheros y
-  316 pruebas en verde.
-- **Navegador**, con la tarjeta (`OGA_GPU=1`): `verificar-vuelo-entero.mjs tenerife-sur guyrami 12 jaz-20`, 66 de 66 y tres sin medir.
-- **El vitest entero no cupo**: el candado estuvo ocupado por otra tanda entera.
+  `trafico-en-tu-calle`, `trafico-que-aterriza`, `trafico-que-da-la-vuelta` y `trafico`: con la nueva, 17 ficheros y 317 pruebas en verde.
+- **Navegador**, con la tarjeta (`OGA_GPU=1`): `verificar-vuelo-entero.mjs tenerife-sur guyrami 12 jaz-20`, con los puntos 1 a 3,
+  66 de 66 y tres sin medir. Con el punto 4 no se voló: el reparto de memoria de la máquina no le dio sitio.
+- **El vitest entero** lo pasa la ronda de la tanda.
 
 ### Lo que queda
-
-**Por la 25**, para que el que llega no entre con el suelto delante, tendría que esperar el empuje antes de meterse en la calle
-por la que sale el otro, y no a los 150 m de su puesto. Se probó, con la misma mesa, y no entra:
-
-- **Lo probado.** El que llega espera el empuje antes de la boca de la calle por la que sale el empujado, que es el primer
-  tramo de frente entre lo que le queda y la salida del otro desde donde le suelta el tractor. Y no se empuja con uno que llega
-  al de al lado ya metido en esa calle, o tan cerca de su boca que no se para antes: entra él primero.
-- **Lo que dio**, por la 25 y frente a lo de arriba. Entran con el suelto delante 48 de 167, antes 55: en el J1, 9 (antes 20);
-  en el G9, 19 (18); en el G10 desde el H37, 20 (17). No llegan a su puesto 48, antes 53, pero en el G10 desde el G9 suben de
-  17 a 20. Por la 07, ninguno, como antes. No se retira nadie, y lo más que espera parado uno son 121 s, por debajo de la red.
-- **Por qué no basta.** Por la 25 el que sale se va por la misma calle por la que el otro rueda hacia su puesto. Casi
-  siempre el que llega ya está en ella cuando sueltan al otro, o lo soltaron con él todavía en la pista. Uno de los dos tiene
-  que pasar primero: pasa el que ya está en la calle, y el suelto le espera parado delante de su puesto. Se cruzan, como mucho,
-  a 41,6 m entre centros. Esperarle en la calle a que se aleje no se puede, porque para alejarse tiene que pasar por donde
-  espera.
 
 **La foto en el navegador.** La palanca de `verificar-vuelo-entero.mjs` sienta al de un puesto y lo saca al empezar o a los
 segundos de dejar tú la pista, y trae al que llega al empezar: para que el empuje coincida con el que llega rodando hace falta
@@ -4829,6 +4825,10 @@ sacarlo a una hora del que llega.
 
 **Quien juega, suelto**: el tráfico que llega espera a tu empuje hasta que el avión es tuyo (`maniobra`), no hasta que te alejas
 150 m. No se ha medido.
+
+**El que aparece con el empuje ya en marcha.** En la mesa el que llega se anuncia antes de sacar al otro, y el punto 4 retiene
+el empuje. Si aparece en la final con el otro ya empujando, quedan los puntos 1 a 3, y por la 25 puede entrar con el suelto
+delante. No se ha medido.
 
 ## Lo que queda
 
