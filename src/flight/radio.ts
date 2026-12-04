@@ -703,14 +703,33 @@ export class Frecuencia {
   }
 
   /**
+   * **Para el banco** (H152): uno que todavía no ha dicho nada, apartado para que el banco le siente en un puesto;
+   * calla hasta que se le saque a rodar o se le traiga con su matrícula. Ver `OGA_TRAFICO_EN_PUESTO` en
+   * `scripts/verificar-vuelo-entero.mjs`.
+   */
+  apartarParaElBanco(): string | null {
+    const a = this.callado();
+    if (!a) return null;
+    a.falta = Infinity;
+    return a.indicativo.matricula;
+  }
+
+  /** El que no ha dicho nada: el de esa matrícula, o el primero que no se ha apartado para el banco. */
+  private callado(matricula?: string): EnLaFrecuencia | undefined {
+    return this.aviones.find((x) =>
+      x.paso === 0 && (matricula ? x.indicativo.matricula === matricula : x.falta !== Infinity),
+    );
+  }
+
+  /**
    * **Para el banco: uno que todavía no ha dicho nada sale a rodar ya**, con
    * el guion de quien sale y sin esperar su turno. Devuelve su matrícula, o
    * `null` si todos van por la mitad de su vuelo. Es lo que deja ver la fila
    * de salida en un vuelo entero sin esperar a que el sorteo la dé: ver
    * `OGA_FILA_DE_SALIDA` en `scripts/verificar-vuelo-entero.mjs`.
    */
-  sacarARodar(): string | null {
-    const a = this.aviones.find((x) => x.paso === 0);
+  sacarARodar(matricula?: string): string | null {
+    const a = this.callado(matricula);
     if (!a) return null;
     a.guion = "sale";
     a.falta = 0;
@@ -731,8 +750,8 @@ export class Frecuencia {
    * llamaría, y quien aparece en final sin haber llamado no está en el mundo
    * (`retirar`). El banco lo trae a su hora durante el rodaje.
    */
-  traerAAterrizar(): string | null {
-    const a = this.aviones.find((x) => x.paso === 0);
+  traerAAterrizar(matricula?: string): string | null {
+    const a = this.callado(matricula);
     if (!a) return null;
     a.guion = "llega";
     a.falta = 0;

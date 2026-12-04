@@ -199,6 +199,11 @@ export interface PuestosDeOtros {
   /** Ya mirando: para la vuelta sin ellos si con ellos no queda ninguno. */
   readonly conTodos?: boolean;
   readonly ocupados: readonly { readonly x: number; readonly z: number; readonly semiala: number }[];
+  /**
+   * **Solo ese puesto, para el banco** (H152): el que se sienta a mano en uno concreto para mirarlo salir o llegar.
+   * Sin él, el juego elige como siempre. Ver `paraElBanco` en `trafico.ts`.
+   */
+  readonly soloEn?: EnElPlano;
 }
 
 /**
@@ -215,6 +220,10 @@ export function puestoLibre(x: number, z: number, deOtros: PuestosDeOtros | unde
     (o) => Math.hypot(o.x - x, o.z - z) >= deOtros.semiala + o.semiala + MARGEN_EN_EL_PUESTO,
   );
 }
+
+/** Sin los puestos de los demás, pero con el del banco si lo hay (H152): ver `PuestosDeOtros.soloEn`. */
+const sinLosDemas = (deOtros: PuestosDeOtros): PuestosDeOtros | undefined =>
+  deOtros.soloEn ? { semiala: deOtros.semiala, ocupados: [], soloEn: deOtros.soloEn } : undefined;
 
 /**
  * **Si alguno de estos puestos ya es de otro** (H106): los incompatibles con el que se mira, contra los de otros
@@ -335,6 +344,35 @@ export interface SalidaDelPuesto {
    * ahí rueda hacia delante. Ver `empujado`.
    */
   readonly empuje?: { readonly trayectoria: Empuje; readonly hasta: number };
+  /**
+   * **Si sale hacia delante mirando como aparcó** (H152): el AG1, el AG2 y el AG3 de Los Rodeos, cuya raya pintada da
+   * la vuelta o sigue por delante. La rueda de morro está en la parada y el centro detrás; en los demás puestos de
+   * frente el avión ha dado la vuelta y el puesto le queda detrás. Ver `detrasDeLaRueda`.
+   */
+  readonly comoAparca?: boolean;
+}
+
+/**
+ * **El que sale hacia delante sin dar la vuelta, con la rueda de morro en la parada** (H152): el camino empieza en el
+ * punto del puesto mirando como aparca, y el centro va `rueda` metros por detrás. `desdeLaRueda` le quitaba esos metros
+ * por delante, como al que ha dado la vuelta en el puesto, y el que esperaba en el AG3 de Los Rodeos tenía la rueda de
+ * morro a seis metros de la parada y miraba al 255 en vez de al 224.
+ */
+function detrasDeLaRueda(s: SalidaDelPuesto, morro: Pick<MorroDelAvion, "rueda"> | undefined): SalidaDelPuesto {
+  const p = s.camino[0];
+  const hacia = s.camino.find((q) => p && dist(p, q) > 0.3);
+  if (!morro || morro.rueda <= 0 || !p || !hacia) return { ...s, comoAparca: true };
+  const d = morro.rueda;
+  const l = dist(p, hacia);
+  const atras = { x: p.x - ((hacia.x - p.x) / l) * d, z: p.z - ((hacia.z - p.z) / l) * d };
+  return {
+    ...s,
+    camino: [atras, ...s.camino],
+    espera: s.espera + d,
+    eje: s.eje + d,
+    ...(s.remonte ? { remonte: { entra: s.remonte.entra + d, vira: s.remonte.vira + d } } : {}),
+    comoAparca: true,
+  };
 }
 
 /**
@@ -774,6 +812,10 @@ export function sueloDelTrafico(
     const suyos = puestosPara(pasarela, ala);
     const mejorNo = mejorNoDe(pasarela, ala);
     const deContactoDeVerdad = !!pasarela && suyos !== puestos;
+    // El del banco, si lo hay y está en la ficha; de contacto si lo es para este avión.
+    const soloEn = deOtros?.soloEn;
+    const ese = soloEn ? puestos.filter((xy) => Math.hypot(xy[0] - soloEn.x, -xy[1] - soloEn.z) < OTRO_PUESTO) : [];
+    if (ese.length) return { lista: ese, deContacto: deContactoDeVerdad && ese.every((xy) => suyos.includes(xy)), mejorNo };
     if (!deOtros?.ocupados.length) return { lista: suyos, deContacto: deContactoDeVerdad, mejorNo };
     /*
      * **Y ni uno que la tabla no deja usar a la vez que uno ocupado** (H106): antes uno compatible de los que no son
@@ -1245,7 +1287,7 @@ export function sueloDelTrafico(
       if (deOtros?.ocupados.length && !deOtros.conTodos)
         return (
           suelo.llegada(desdeElUmbral, evitar, ocupados, pasarela, { ...deOtros, conTodos: true }, morro, ala) ??
-          suelo.llegada(desdeElUmbral, evitar, ocupados, pasarela, undefined, morro, ala)
+          suelo.llegada(desdeElUmbral, evitar, ocupados, pasarela, sinLosDemas(deOtros), morro, ala)
         );
 
       /*
@@ -1345,15 +1387,19 @@ export function sueloDelTrafico(
       if (deOtros?.ocupados.length && !deOtros.conTodos)
         return (
           suelo.salida(evitar, porDondeVas, pistaQueNecesita, pasarela, { ...deOtros, conTodos: true }, morro, ala) ??
-          suelo.salida(evitar, porDondeVas, pistaQueNecesita, pasarela, undefined, morro, ala)
+          suelo.salida(evitar, porDondeVas, pistaQueNecesita, pasarela, sinLosDemas(deOtros), morro, ala)
         );
       /*
        * **Con la rueda de morro en el punto del puesto** (#191): empujado, el centro va
        * por detrás con el morro al edificio —ver `empujado`—; de frente, por detrás y
        * mirando hacia donde sale. Ver `desdeLaRueda`.
        */
-      const conSuRueda = (h: SalidaDelPuesto): SalidaDelPuesto =>
-        desdeLaRueda(pasarela ? empujado(h, pasarela) : h, morro);
+      const conSuRueda = (h: SalidaDelPuesto): SalidaDelPuesto => {
+        // Y el que sale hacia delante sin dar la vuelta, con el centro detrás de la parada (H152).
+        const p0 = h.camino[0];
+        if (!pasarela && p0 && rumboDeSuVuelta(aero, [p0.x, -p0.z]) !== null) return detrasDeLaRueda(h, morro);
+        return desdeLaRueda(pasarela ? empujado(h, pasarela) : h, morro);
+      };
       /*
        * Por la boca más cerca de la cabecera de salida —la que deja más pista
        * por delante—: del puesto a la boca por las calles, y en el camino, la

@@ -57,6 +57,7 @@ import {
 } from "./aviones-de-las-islas";
 import { FACTOR_DE_ESCUELA, MARGEN_DE_CERTIFICACION } from "../flight/carrera";
 import {
+  MARGEN_EN_EL_PUESTO,
   PASA_A_TU_LADO,
   puestoLibre,
   conUnoOcupado,
@@ -332,6 +333,8 @@ export interface Caminos {
      * `suelo-del-trafico.ts` y `empujar`.
      */
     readonly empuje?: { readonly trayectoria: Empuje; readonly hasta: number } | null;
+    /** Si sale hacia delante mirando como aparcó (H152). Ver `SalidaDelPuesto.comoAparca`. */
+    readonly comoAparca?: boolean;
   } | null;
 }
 
@@ -1385,6 +1388,7 @@ export function trazar(
         remonta: sale.remonta,
         remonte: sale.remonta > 0 ? (sale.remonte ?? null) : null,
         empuje: sale.empuje ?? null,
+        ...(sale.comoAparca ? { comoAparca: true } : {}),
       };
     }
   }
@@ -2318,6 +2322,8 @@ export interface EnTierra {
    * rodear a un parado: ver `separacionEnTierra` en `plan-de-vuelo.ts`.
    */
   readonly separacion: number;
+  /** Y tu semiala, m: parado, lo que se deja es lo de un puesto, con las alas de los dos de verdad. Ver `cedeA`. */
+  readonly semiala?: number;
   /**
    * Por dónde va a pasar en los próximos segundos: su raya por delante, o
    * hacia donde apunta el morro si va fuera de ella. Es lo que hace que el
@@ -2547,6 +2553,12 @@ export interface Trafico {
    * decisión. Ver `Caminos.sinPermiso`.
    */
   anuncia(matricula: string, clave: string, puedeAterrizar?: boolean): void;
+  /**
+   * **Para el banco** (H152): la matrícula, de ese tipo y con ese puesto, el de salida si sale y el de llegada si
+   * llega. Vale para lo que se le anuncie desde ahora, antes de que se le dibuje; y mientras, no se le olvida en su
+   * puesto. `false` si ese tipo no vuela en este campo. Sin llamarlo, el juego elige como siempre.
+   */
+  paraElBanco(matricula: string, tipo: string, puesto: EnElPlano): boolean;
   /**
    * Pasa el tiempo. Devuelve las matrículas de los que acaban de llegar a la
    * altura de decisión **sin permiso** y se han ido al aire, para que la
@@ -3031,8 +3043,13 @@ export function crearTrafico(
     quien.marca = { ...quien.marca, camino: nuevo.llegada };
   };
 
+  /** Lo que el banco le pide a una matrícula: su tipo y su puesto. Ver `paraElBanco`. */
+  const delBanco = new Map<string, { readonly tipo: TipoDeTrafico; readonly puesto: EnElPlano }>();
+
   /** Qué tipo es cada matrícula: siempre el mismo para la misma. */
   const tipoDe = (matricula: string): TipoDeTrafico => {
+    const pedido = delBanco.get(matricula);
+    if (pedido) return pedido.tipo;
     let h = 0;
     for (let i = 0; i < matricula.length; i++)
       h = (h * 31 + matricula.charCodeAt(i)) >>> 0;
@@ -3348,6 +3365,17 @@ export function crearTrafico(
     if (!aqui) return quiere;
     const tuyos: readonly EnElPlano[] = [{ x: tu.x, z: tu.z }, ...tu.porDondeVa];
     const ahora = tuyos.map((q) => Math.hypot(q.x - aqui.x, q.z - aqui.z));
+    /*
+     * **Y parado, tu avión es un obstáculo quieto** (H152): se le pasa al lado como a un avión en su puesto, con las alas
+     * de los dos de verdad y el margen de un puesto (`MARGEN_EN_EL_PUESTO`). `separacion` lleva la semiala del más grande
+     * del tráfico, que vale para cederte un cruce rodando: con quien juega aparcado en el AG1 de Los Rodeos, la avioneta
+     * que salía del AG2 o del AG3 por su raya pintada, que pasa a 17,5 m del AG1, se paraba a 19 m de él y la red del que se
+     * queda parado por ti la retiraba a los treinta segundos.
+     */
+    const separacion =
+      tu.porDondeVa.length || tu.semiala === undefined
+        ? tu.separacion
+        : tu.semiala + quien.tipo.envergadura / 2 + MARGEN_EN_EL_PUESTO;
     const largo = largoDe(camino);
     const mira = Math.max(
       MIRA_POR_DELANTE,
@@ -3358,7 +3386,7 @@ export function crearTrafico(
       for (let k = 0; k < tuyos.length; k++) {
         const q = tuyos[k]!;
         const d = Math.hypot(q.x - p.x, q.z - p.z);
-        if (d >= tu.separacion || d >= ahora[k]! - 0.01) continue;
+        if (d >= separacion || d >= ahora[k]! - 0.01) continue;
         const libre = Math.max(0, s - PASO_DE_LA_MIRADA);
         return Math.min(quiere, libre, Math.sqrt(2 * FRENA_AL_CEDER * libre) * dt);
       }
@@ -4317,7 +4345,9 @@ export function crearTrafico(
       const inicio = t.empuje?.trayectoria.poses[0];
       if (inicio) return ruedaDeMorroEn(p, inicio.rumbo, morro);
       const hacia = c.salida.find((q) => Math.hypot(q.x - p.x, q.z - p.z) > 1);
-      return hacia ? ruedaDeMorroEn(p, Math.atan2(hacia.x - p.x, -(hacia.z - p.z)) + Math.PI, morro) : { x: p.x, z: p.z };
+      // Y el que sale hacia delante sin dar la vuelta, con el puesto delante (H152).
+      const vuelta = t.comoAparca ? 0 : Math.PI;
+      return hacia ? ruedaDeMorroEn(p, Math.atan2(hacia.x - p.x, -(hacia.z - p.z)) + vuelta, morro) : { x: p.x, z: p.z };
     }
     if (!(t.boca > 0)) return null;
     const p = c.llegada[c.llegada.length - 1];
@@ -4350,7 +4380,13 @@ export function crearTrafico(
    * libre de los demás; si no, se le trazan los suyos sin los puestos de los
    * demás. Solo se paga una búsqueda de caminos cuando hay choque.
    */
-  const caminosConSuPuesto = (tipo: TipoDeTrafico, clave: string): Caminos | null => {
+  const caminosConSuPuesto = (tipo: TipoDeTrafico, clave: string, matricula?: string): Caminos | null => {
+    // El del banco, al puesto que pide y con los de los demás (H152): los del tipo van al que elige el juego.
+    const pedido = matricula ? delBanco.get(matricula) : undefined;
+    if (pedido) {
+      const suyos = trazarAhora(tipo, undefined, { ...puestosDelTrafico(null, tipo.envergadura / 2), soloEn: pedido.puesto });
+      if (suyos?.marcas[clave]) return suyos;
+    }
     const c = caminosDe(tipo);
     const marca = c?.marcas[clave];
     if (!c || !marca) return c;
@@ -6101,10 +6137,16 @@ export function crearTrafico(
 
   return {
     grupo,
+    paraElBanco(matricula, tipo, puesto) {
+      const suyo = tipos.find((t) => t.id === tipo);
+      if (!suyo) return false;
+      delBanco.set(matricula, { tipo: suyo, puesto });
+      return true;
+    },
     anuncia(matricula, clave, puedeAterrizar = false) {
       let quien = aviones.get(matricula);
       const tipo = quien?.tipo ?? tipoDe(matricula);
-      const c = quien ? quien.caminos : caminosConSuPuesto(tipo, clave);
+      const c = quien ? quien.caminos : caminosConSuPuesto(tipo, clave, matricula);
       const marca = c?.marcas[clave];
       if (quien) quien.conPermiso = puedeAterrizar;
       if (!marca) {
@@ -6329,8 +6371,14 @@ export function crearTrafico(
             const porLosOtros = dejandoLaPista
               ? quiere
               : cedeALosOtros(quien, quiere, velocidad, dt);
-            quien.cedido = puede < quiere - 1e-6 ? quien.cedido + dt : 0;
-            quien.atascado = porLosOtros < 1e-6 && quiere > 1e-6 ? quien.atascado + dt : 0;
+            /*
+             * **Y parado por su tope no cede a nadie ni se atasca** (H152): espera su salida. El que la torre retiene en su
+             * puesto quiere rodar, y cerca de tu raya `cedeA` le paraba; la paciencia contigo se acababa y la red del que
+             * se queda parado por ti le retiraba a los treinta segundos. Se cuenta solo lo que le para de verdad.
+             */
+            const hastaSuTope = Math.max(0, tope - antes);
+            quien.cedido = Math.min(puede, hastaSuTope) < Math.min(quiere, hastaSuTope) - 1e-6 ? quien.cedido + dt : 0;
+            quien.atascado = porLosOtros < 1e-6 && Math.min(quiere, hastaSuTope) > 1e-6 ? quien.atascado + dt : 0;
             const porElDeAlLado = dejandoLaPista ? quiere : antesDelDeAlLado(quien, quiere, tuEnTierra, dt);
             puede = Math.min(puede, porElTramo, porLosOtros, porElDeAlLado);
           } else {
@@ -6396,6 +6444,8 @@ export function crearTrafico(
         )
           quien.olvidado += dt * OLVIDO_ESPERANDO;
         else quien.olvidado += dt;
+        // El que sentó el banco espera en su puesto lo que el banco quiera (H152). Lo de ceder, ver `hastaSuTope`.
+        if (delBanco.has(matricula) && esperando && quien.recorrido < 0.5) quien.olvidado = 0;
         /*
          * **Y el que acabó su camino en el aire, se retira ya** —el que salió,
          * al perderse de vista—. Un avión colgado en el cielo en la esquina del

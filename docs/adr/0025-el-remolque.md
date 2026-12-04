@@ -3773,7 +3773,7 @@ parada. Pide que el plan sepa salir hacia delante de un puesto cuya raya acaba m
 `restriccionesDeRodaje`. **Hecho en la H150**, con los 26 m hasta el AG1.
 
 **El tráfico en la GA 1, en el navegador**: la avioneta y el bimotor saliendo del AG1 y del AG3 y llegando al AG1 se han visto en planta
-y en las pruebas, no en el juego.
+y en las pruebas, no en el juego. **Visto en la H152**, con la avioneta: el bimotor no vuela en Los Rodeos.
 
 **Del 28 al 38, los de salida autónoma a la R y a la Z** (casilla 20.1.2 C, F y G; PDC 1.2, observaciones (4), (5) y (6)): siguen sin
 estar en la ficha.
@@ -4115,7 +4115,9 @@ por la calle de delante, y cuando se ha alejado ciento cincuenta metros del G2 e
 dos del tráfico lo reparte `repartirLosTramos`, y no se ha medido si se quedan mirándose como os quedabais tú y él.
 
 **El banco**: un vuelo entero que vuelva al J1 por la 25 con el reactor del tráfico empujado del G2 al dejar tú la pista. Pide
-que `verificar-vuelo-entero.mjs` saque a rodar a uno al dejar la pista, y no al cruzar a la final.
+que `verificar-vuelo-entero.mjs` saque a rodar a uno al dejar la pista, y no al cruzar a la final. **Visto en la H152**
+(`OGA_TRAFICO_EN_PUESTO=reactor@G2 OGA_TRAFICO_SALE=40`): la raya cortada al empezar el empuje, parado a 190 m con la barra
+roja y el coche a los 150 m, y dentro cuando el que sacaron se ha alejado. Ver la H152 del ADR 0027.
 
 ## Enmienda (03-12-2026, H149): la vuelta pintada del AG1 de Los Rodeos
 
@@ -4319,7 +4321,78 @@ grados): cortándolas con los 4,72 m del Baron, la rueda de morro se aparta de l
 ### Lo que queda
 
 **El tráfico en la GA 1, en el navegador**, el de la H105: ahora también saliendo del AG2 y del AG3 por su vuelta. Pide una palanca
-del banco que siente a uno del tráfico en un puesto concreto para salir.
+del banco que siente a uno del tráfico en un puesto concreto para salir. **Visto en la H152**, con la palanca, y arreglado lo que
+se vio: el que espera para salir tenía la rueda de morro seis metros más allá de la parada.
+
+## Enmienda (03-12-2026, H152): el tráfico de la GA 1 de Los Rodeos, en el navegador, y el que espera para salir, con la rueda de morro en la parada
+
+### El caso
+
+Lo que dejaron escrito la H105, la H149 y la H150: la avioneta y el bimotor del tráfico saliendo de la GA 1 y llegando al AG1
+se habían visto en planta y en las pruebas, no en el juego, porque ningún banco sabía sentar a uno del tráfico en un puesto
+concreto. La palanca es la de la H152 del ADR 0027 (`sentarTrafico`, `sacarDelPuesto` y `traerAlPuesto` en las sondas), y con
+ella se miró, con la Intel, desde encima de la GA 1 y desde la cabina, con `scripts/ver-trafico-en-su-puesto.mjs`.
+
+### Lo que se vio
+
+**En Los Rodeos no vuela el bimotor.** `OPERAN` da a GCXO turbohélice, reactor y avioneta; el bimotor de la H105, la H149 y la
+H150 está en las pruebas, que lo montan a mano, y en el juego no sale. Se miró la avioneta.
+
+**El que espera para salir del AG1, el AG2 y el AG3 tenía la rueda de morro seis metros más allá de la parada**, y miraba
+al 139, al 137 y al 255 en vez de al 115, al 134 y al 224. Sale hacia delante sin dar la vuelta, y `desdeLaRueda`
+(`suelo-del-trafico.ts`) le quitaba los 3,2 m de la rueda de morro por delante, como al que ha dado la vuelta en el puesto y
+tiene el punto detrás. Las pruebas de la H149 y la H150 no lo veían porque miran el camino sin la rueda de morro.
+
+### Decisión
+
+1. **El que sale hacia delante sin dar la vuelta** (el puesto tiene `rumboDeSuVuelta`: el AG1, el AG2 y el AG3) empieza con el
+   centro detrás de la parada, mirando como aparca, y la rueda de morro en ella (`detrasDeLaRueda`); la espera, el eje y el
+   remonte se cuentan con esos metros más.
+2. **Y su puesto se cuenta por delante** (`comoAparca` en la salida y en `enTierra`, `puestoDe` en `trafico.ts`): era la rueda
+   de morro de un avión que ha dado la vuelta, seis metros por detrás de la de verdad.
+
+### Antes y después, en el navegador
+
+| Puesto | Espera al, antes | Rueda de morro a la parada, antes | Espera al, después | Rueda de morro a la parada, después |
+|---|---|---|---|---|
+| AG1 | 139 | 6,3 m | 115 | 0,00 m |
+| AG2 | 137 | 6,4 m | 134 | 0,00 m |
+| AG3 | 255 | 6,3 m | 224 | 0,00 m |
+
+### Lo que se ve, frente a lo que dicen la H105, la H149 y la H150
+
+Con la Intel, desde encima de la GA 1 y desde la cabina de quien juega (en el AG3 para el AG1, y en el AG1 para el AG2 y el AG3),
+con el JAZ 20 y la avioneta del tráfico, después del arreglo, con su traza cada cuarto de segundo.
+
+| Caso | Lo que dice su enmienda | Lo que se ve |
+|---|---|---|
+| Sale del AG1 | H149: espera al 115 y tuerce a la recta a la boca de la Y | Al 115, con la rueda de morro en la parada; tuerce y pasa a 0,3 m de la boca |
+| Sale del AG2 | H150: espera al 134, recta, vuelta a la izquierda, flecha al 315 y por la raya del AG3 | Al 134, por la vuelta y la flecha: el centro, a menos de 0,7 m de lo pintado, y a 1,5 m en la esquina de la flecha |
+| Sale del AG3 | H150: espera al 224, vuelta a la derecha, flecha al 046 y por su raya | Al 224, por la vuelta, la flecha y `vuelveA`: el centro, a menos de 0,3 m, y a 1,7 m en la esquina de la flecha |
+| Llega al AG1 por la 12, con otra sentada antes en el AG2 | H149: por la vuelta, parando al 115 | Por la vuelta; la rueda de morro, a 0,00 m del punto, al 115; de la raya, como mucho a 0,6 m |
+| Llega al AG1 por la 30 | lo mismo | Lo mismo: 0,00 m, al 115, a 0,6 m de la raya |
+
+La esquina de la flecha (53 y 51 grados, H150) el dibujo la redondea en metro y medio. Las fotos desde la cabina no
+enseñan la salida: quien juega aparca mirando hacia dentro de la losa, de espaldas a ella.
+
+### Lo medido
+
+- **Prueba nueva**, en `trafico-del-banco.test.ts`: la avioneta y el bimotor que esperan para salir del AG1, el AG2 y el AG3
+  miran como aparcan, a menos de tres grados, y tienen la rueda de morro y su puesto a menos de medio metro de la parada. Falla
+  sin el arreglo, en una copia del árbol sin él: «AG1 avioneta: al 139», a 23,8 grados.
+- **Las de los puestos y las del rodaje de Los Rodeos**, las 21 de la H150, con las del empuje y del tráfico en tierra
+  (`trafico-empujado`, `la-luz-que-no-sale`, `incompatibles-de-la-pdc`, `recula-de-frente`, `la-torre-no-deja-rodar`,
+  `trafico-frente-a-ti`) y las de la palanca: 29 ficheros, 621 en verde y una saltada, sin tocar sus umbrales.
+- **El vitest entero no cupo**: ver la H152 del ADR 0027.
+- **Navegador**: ver arriba y la H152 del ADR 0027.
+
+### Lo que queda
+
+**El bimotor en Los Rodeos**: no vuela allí (`OPERAN`); la avioneta sí, y es la que se ha visto.
+
+Lo que quedaba de la avioneta del AG2 y del AG3, que con quien juega aparcado en el AG1 se paraba antes de la boca de la Y
+cediéndole el paso y se retiraba, y del retenido en su puesto cerca de tu raya, que se retiraba a los treinta segundos, se
+arregló en esta misma tanda: ver «Los dos flecos» en la H152 del ADR 0027.
 
 ## Lo que queda
 
@@ -4340,8 +4413,8 @@ Tenerife Sur y su APROAR, desde la H88: ver su «Lo que queda». Por la primera 
 puesto al que menos se rueda, desde la H95; la aviación general, los de al lado de uno en uno y el asfalto de la T de Fuerteventura, desde la H97: ver el suyo. Los Rodeos por sus
 medios, del 17 y el 19 por la F, y el R45 por la D2, desde la H103; su aviación general, en la ficha desde la H105, con la GA 2
 todavía sin nadie, y la vuelta pintada del AG1, por la que se entra y de la que se sale de frente, desde la H149; la salida del AG2
-y del AG3 por su vuelta pintada, la curva de la raya del AG3 como en la foto y la Y con sus envergaduras, desde la H150: ver el
-«Lo que queda» de las tres. Los puestos que no se usan a la vez, en la ficha y respetados por el tráfico desde la H106, y por
+y del AG3 por su vuelta pintada, la curva de la raya del AG3 como en la foto y la Y con sus envergaduras, desde la H150; y su
+tráfico, visto en el navegador y esperando con la rueda de morro en la parada, desde la H152: ver el «Lo que queda» de las cuatro. Los puestos que no se usan a la vez, en la ficha y respetados por el tráfico desde la H106, y por
 quien juega, que espera en la calle al empuje de al lado, desde la H148. El turbohélice de La Palma, en los suyos desde la H146,
 con el coche del sígame parándose antes del que se le cruza; la avioneta y el bimotor que se quedan en su doble raya dentro de tu salida,
 en Guaraní: ver su «Lo que queda».
