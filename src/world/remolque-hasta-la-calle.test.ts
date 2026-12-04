@@ -11,7 +11,7 @@ import type { Punto } from "./aerodrome";
 import { PlanDeVuelo } from "./plan-de-vuelo";
 import { admite, deAviacionGeneral, rumboDeSuVuelta } from "./puestos-del-aip";
 import { Remolque, vector } from "./remolque";
-import { remolqueHastaSuCalle } from "./remolque-hasta-la-calle";
+import { GIRO_CON_TRACTOR, remolqueDesdeSuCalle, remolqueHastaSuCalle } from "./remolque-hasta-la-calle";
 import { pavimentoDibujado, type Ruta } from "./rodaje";
 import { morroDe, ruedaDeMorroEn } from "./rueda-de-morro";
 import { empujaSobrePavimento } from "./ruedas-en-el-empuje";
@@ -137,5 +137,50 @@ describe("Los Rodeos, la GA 2 con el remolque hasta la W (H153)", async () => {
       }
     console.log(vistos.join("\n"));
     expect(vistos.some((c) => GA_2.some((g) => c.endsWith(g)))).toBe(true);
+  });
+
+  /*
+   * **La llegada, metido de espaldas desde la W** (H158). Quien llega por la W mira al oeste y no puede dar la media
+   * vuelta en ella (20.1.4): para en su eje frente al puesto y el tractor lo empuja hasta la parada, con la rueda de morro
+   * como mucho a 30° (Cessna 172R, con vehículo) y sin sacar ninguna rueda del pavimento.
+   */
+  it.each(["jaz-20", "jaz-40"])("el %s, llegando: para en el eje de la W mirando al oeste y el tractor lo mete de espaldas hasta la parada", (id) => {
+    const a = avion(id);
+    const morro = morroDe(a);
+    const pavimento = pavimentoDibujado(aero);
+    const tope = Math.tan(GIRO_CON_TRACTOR) / a.batalla;
+    for (const ref of GA_2) {
+      const p = puesto(ref);
+      const r = remolqueDesdeSuCalle(aero, { x: p.xy[0], z: -p.xy[1] }, a, morro, pavimento);
+      expect(r, ref).not.toBeNull();
+      const { empuje, parada, calle } = r!;
+      expect([calle, empuje.haciaDelante], ref).toEqual(["W", undefined]);
+      // Para en el eje de la W, mirando al oeste, que es como se llega por ella.
+      expect(aLaW([parada.x, -parada.z]), ref).toBeLessThan(0.1);
+      expect(entre(grados(parada.rumbo), 285), ref).toBeLessThan(15);
+      const p0 = empuje.poses[0]!;
+      expect(Math.hypot(p0.x - parada.x, p0.z - parada.z), ref).toBeLessThan(0.05);
+      expect(entre(grados(p0.rumbo), grados(parada.rumbo)), ref).toBeLessThan(0.5);
+      // Siempre hacia atrás, y con la rueda de morro sin pasar de 30°.
+      for (let i = 1; i < empuje.poses.length; i++) {
+        const [q, s] = [empuje.poses[i - 1]!, empuje.poses[i]!];
+        const v = vector(q.rumbo);
+        expect((s.x - q.x) * v.x + (s.z - q.z) * v.z, `${ref} ${i}`).toBeLessThan(0);
+        const l = Math.hypot(s.x - q.x, s.z - q.z);
+        expect(Math.abs(entre(grados(q.rumbo), grados(s.rumbo))) * (Math.PI / 180), `${ref} ${i}`).toBeLessThanOrEqual(tope * l * 1.01 + 1e-9);
+      }
+      // Y acaba con la rueda de morro en el punto del puesto, mirando como en la foto.
+      const fin = empuje.poses.at(-1)!;
+      const rueda = ruedaDeMorroEn(fin, fin.rumbo, morro);
+      expect(Math.hypot(rueda.x - p.xy[0], rueda.z + p.xy[1]), ref).toBeLessThan(0.05);
+      expect(entre(grados(fin.rumbo), DE_LA_FOTO[ref]!), ref).toBeLessThan(0.5);
+      // La media vuelta en el AG4 y el AG5, de la cola al oeste; un cuarto en el AG6 y el AG7, de la cola al sur.
+      const giro = Math.abs((empuje.giro * 180) / Math.PI);
+      if (ref === "AG4" || ref === "AG5") expect(giro, ref).toBeGreaterThan(160);
+      else expect(giro, ref).toBeLessThan(110);
+      expect(empuje.largo, ref).toBeGreaterThan(15);
+      expect(empuje.largo, ref).toBeLessThan(40);
+      expect(empujaSobrePavimento(a, empuje.poses, pavimento), ref).toBe(true);
+    }
   });
 });

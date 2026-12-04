@@ -117,6 +117,7 @@ import {
   RETENIDO,
 } from "../flight/radio";
 import { ALTURA_DE_DECISION } from "../flight/minimos";
+import { ASIENTAN_LOS_MOTORES } from "../flight/vuelo-de-linea";
 import { separacionDeSalida, type CategoriaDeEstela } from "../flight/estela";
 import { leDaTiempo, type LoQueTardaEnIrse } from "../flight/salida-tapada";
 import {
@@ -654,6 +655,13 @@ export function remolcadaDelTrafico(t: Pick<TipoDeTrafico, "id">): RemolcadaDelT
  * medios. Ver `todaviaNo`.
  */
 export const REMOLCADO_HASTA_SU_CALLE = "remolcadoHastaSuCalle";
+
+/**
+ * **El rato de poner en marcha de la que suelta el tractor**, s (H158): desde que se va el tractor hasta su «rodando».
+ * El juego no le pone tiempo a quien juega, que arranca cuando quiere; el número que tiene para arrancar y dejar
+ * asentarse el motor antes de rodar es el de la tripulación que lleva a Ara (`ASIENTAN_LOS_MOTORES`), y es este.
+ */
+export const PONE_EN_MARCHA = ASIENTAN_LOS_MOTORES;
 
 /**
  * **Cuántos tractores empujan a la vez en el tráfico**: dos. Cada uno es un
@@ -2530,6 +2538,11 @@ interface Volando {
    * quien llega al de al lado (H148). `null` si no. Ver `repartirLosTramos`.
    */
   salioDe: EnElPlano | null;
+  /**
+   * **Cuándo le soltó el tractor que la remolcaba hacia delante hasta una calle**, por el reloj del tráfico (H158): de
+   * ahí cuenta el rato de poner en marcha antes de su «rodando». `null` si no. Ver `PONE_EN_MARCHA`.
+   */
+  sueltaEn: number | null;
 }
 
 /** Un tres sesenta de espera. Ver `tresSesentaDesde`. */
@@ -4758,6 +4771,8 @@ export function crearTrafico(
       quien.remolque = null;
       quien.paraEmpujar = null;
       quien.zona = [];
+      // La remolcada arranca ahora, suelta, y de aquí cuenta su rato de poner en marcha (H158).
+      if (r.empuje.haciaDelante) quien.sueltaEn = reloj;
       // Un pelo pasado el empuje, que en su último punto el camino aún mira hacia atrás.
       quien.recorrido = Math.min(e.hasta + 0.05, tope);
     }
@@ -6241,6 +6256,17 @@ export function crearTrafico(
    * llamada, primero aparece en su puesto con el tractor delante y se la remolca (`REMOLCADO_HASTA_SU_CALLE`), y la
    * llamada espera a que el tractor la suelte. `true` mientras tanto.
    */
+  /**
+   * **Suelta, el rato de poner en marcha** (H158). Quien juega no rueda en cuanto le saluda la persona de tierra:
+   * arranca, y luego anda. La avioneta del tráfico echaba a andar con el «rodando», en el instante en que se iba el
+   * tractor. Ahora se toma lo que se toman los motores para asentarse antes de rodar (`PONE_EN_MARCHA`), por su salida.
+   */
+  const arrancandoSuelta = (quien: Volando): boolean =>
+    quien.sueltaEn !== null &&
+    reloj - quien.sueltaEn < PONE_EN_MARCHA &&
+    !!quien.caminos &&
+    quien.marca.camino === quien.caminos.salida;
+
   const remolcandoHastaSuCalle = (matricula: string, clave: string, quien: Volando | undefined): boolean => {
     if (!quien) {
       const c = caminosConSuPuesto(tipoDe(matricula), clave, matricula);
@@ -6251,7 +6277,8 @@ export function crearTrafico(
     }
     const c = quien.caminos;
     const e = c?.enTierra?.empuje;
-    if (!c || !e?.trayectoria.haciaDelante || quien.marca.camino !== c.salida || !quien.remolque) return false;
+    if (!c || !e?.trayectoria.haciaDelante || quien.marca.camino !== c.salida) return false;
+    if (!quien.remolque) return arrancandoSuelta(quien);
     // Sentado en su puesto por la torre o por el banco, con el tope ahí: hasta donde le suelta el tractor.
     if ((quien.marca.tope ?? Infinity) < e.hasta) quien.marca = { ...quien.marca, tope: e.hasta };
     return true;
@@ -6368,6 +6395,7 @@ export function crearTrafico(
           paraEmpujar: null,
           zona: [],
           salioDe: null,
+          sueltaEn: null,
         };
         aviones.set(matricula, quien);
       }
@@ -6418,6 +6446,15 @@ export function crearTrafico(
         const tope = quien.marca.tope ?? Infinity;
         if (quien.remolque && c && quien.marca.camino === c.salida) {
           empujar(quien, c, tope, tuEnTierra, dt);
+        } else if (arrancandoSuelta(quien)) {
+          /*
+           * **Suelta, arrancando, no rueda** (H158), aunque su marca ya la deje: el banco la saca con el «rodando»
+           * puesto antes de remolcarla, sin esperar a la frase. Quieta donde la dejó el tractor, sin ceder ni esperar
+           * a nadie: está poniendo en marcha.
+           */
+          quien.cedido = 0;
+          quien.aguarda = 0;
+          quien.atascado = 0;
         } else if (quien.tresSesenta) {
           /*
            * **Dando la vuelta de espera, su camino no avanza**: está donde la
