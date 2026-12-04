@@ -66,6 +66,8 @@ const loMasCerca = (linea: readonly Punto[], p: Punto): number => {
 const alPlano = (camino: readonly EnElPlano[]): Punto[] => camino.map((q) => [q.x, -q.z]);
 
 const GA_1 = ["AG1", "AG2", "AG3"];
+/** Con el sol tres grados por debajo del horizonte: la GA 2 ya cerrada, la GA 1 abierta (H154). */
+const AL_PONERSE = -3;
 const GA_2 = ["AG4", "AG5", "AG6", "AG7"];
 const AG = [...GA_1, ...GA_2];
 
@@ -143,7 +145,7 @@ describe("Los Rodeos, la aviación general", async () => {
       }
   });
 
-  it("quien juega llega a un AG solo si es avioneta y el AG la admite, y nunca a la GA 2", () => {
+  it("quien juega llega a un AG solo si es avioneta y el AG la admite; a la GA 2, solo el JAZ 20 y el JAZ 40 (H159)", () => {
     for (const a of AIRCRAFT)
       for (const rumbo of cabeceras(campo)) {
         const plan = planDe(campo, a.id, rumbo);
@@ -153,7 +155,9 @@ describe("Los Rodeos, la aviación general", async () => {
           const p = suyo.puestoDeLlegada(h.xy, false);
           if (!p?.ref || !AG.includes(p.ref)) continue;
           const caso = `${a.id} ${rumbo.toFixed(0)} desde ${h.xy} a ${p.ref}`;
-          expect(GA_1, caso).toContain(p.ref);
+          // A la GA 2 se llega parando en la W y el tractor te mete de espaldas: ver `llegada-a-la-ga-2.test.ts`.
+          if (GA_2.includes(p.ref)) expect(["jaz-20", "jaz-40"], caso).toContain(a.id);
+          else expect(GA_1, caso).toContain(p.ref);
           expect(admite(puesto(p.ref).aip, a.wingSpan), caso).toBe(true);
           expect(a.wingSpan, caso).toBeLessThan(15);
         }
@@ -218,9 +222,10 @@ describe("Los Rodeos, la aviación general", async () => {
    * Se aterriza por `rumbo` y se rueda la raya de vuelta a lo que pide el plan, con el centro sobre ella, hasta que se
    * da por llegado, como en `parar-en-el-puesto.test.ts`. Con el puesto, el rumbo al parar y la última raya.
    */
-  const rodarHastaElPuesto = (c: Campo, id: string, rumbo: number) => {
+  const rodarHastaElPuesto = (c: Campo, id: string, rumbo: number, sol: number | null = null) => {
     const pista = { ...c.runway, heading: rumbo };
     const plan = new PlanDeVuelo(c.aerodrome!, pista, () => 0, avion(id));
+    plan.alturaDelSol = () => sol;
     plan.reiniciar();
     const h = (rumbo * Math.PI) / 180;
     const enElEje = (along: number) => ({ x: pista.x + Math.sin(h) * along, z: pista.z - Math.cos(h) * along });
@@ -287,7 +292,11 @@ describe("Los Rodeos, la aviación general", async () => {
   it("quien juega llega al AG1 por la vuelta y para mirando a la salida; y de ahí sale hacia delante (H149)", () => {
     for (const rumbo of cabeceras(campo)) {
       const caso = rumbo.toFixed(0);
-      const r = rodarHastaElPuesto(campo, "jaz-20", rumbo);
+      /*
+       * Con el sol ya puesto, que de día el JAZ 20 llega a la GA 2, que se rueda menos, parando en la W (H159): con la GA 2
+       * cerrada (H154), al AG1, que es lo que se mira aquí.
+       */
+      const r = rodarHastaElPuesto(campo, "jaz-20", rumbo, AL_PONERSE);
       expect([r.fase, r.puesto], caso).toEqual(["en-puesto", "AG1"]);
       expect(entre(r.rumbo, RUMBO_EN_EL_AG1), `${caso}: para al ${r.rumbo.toFixed(0)}`).toBeLessThan(5);
       // Por la vuelta: por arriba de ella y por la esquina de la parada, que el alisado se comía.

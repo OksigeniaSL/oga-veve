@@ -150,6 +150,11 @@ export function remolqueDesdeSuCalle(
   avion: Parameters<typeof empujaSobrePavimento>[0],
   morro: { readonly rueda: number },
   pavimento?: (p: Punto) => boolean,
+  /**
+   * Dónde se ha parado ya el avión, si se ha parado (H159): el empuje sale de ahí, y no de la parada que se busca por la
+   * calle, que es la que da el plan para rodar hasta ella.
+   */
+  desde?: Pose,
 ): RemolqueDesdeLaCalle | null {
   const suyo = puestoEn(aero, puesto.x, puesto.z);
   const calle = suyo?.aip?.conTractorHasta;
@@ -182,35 +187,40 @@ export function remolqueDesdeSuCalle(
   const v = vector(rumbo);
   const recto: Pose = { x: centro.x + v.x * RECTO_EN_LA_PARADA, z: centro.z + v.z * RECTO_EN_LA_PARADA, rumbo };
   let elegido: { largo: number; poses: Pose[]; parada: Pose } | null = null;
+  const probar = (parada: Pose): void => {
+    for (const camino of dubins(recto, parada, radio)) {
+      const largo = RECTO_EN_LA_PARADA + camino.largo;
+      // Sin dar vueltas: de la calle a la parada se gira como mucho la media vuelta y un poco.
+      if ((elegido && largo >= elegido.largo) || camino.arcos > MAS_QUE_MEDIA_VUELTA) continue;
+      const fin = camino.poses.at(-1)!;
+      if (Math.hypot(fin.x - parada.x, fin.z - parada.z) > 0.3) continue;
+      // Del revés: de la calle a la parada, siempre hacia atrás.
+      const poses = [...enRecta(centro, rumbo, RECTO_EN_LA_PARADA), ...camino.poses.slice(1)].reverse();
+      if (pavimento && !empujaSobrePavimento(avion, poses, pavimento)) continue;
+      elegido = { largo, poses, parada };
+    }
+  };
+  if (desde) probar(desde);
   const { trozo } = mejor;
   let s = 0;
-  for (let i = 1; i < trozo.length; i++) {
+  for (let i = 1; i < trozo.length && !desde; i++) {
     const [a, b] = [trozo[i - 1]!, trozo[i]!];
     const l = Math.hypot(b[0] - a[0], b[1] - a[1]);
     if (l < 1e-6) continue;
     const alCalle = (Math.atan2(b[0] - a[0], b[1] - a[1]) + 2 * Math.PI) % (2 * Math.PI);
     for (let k = 0; k <= l; k += PASO_DE_LA_PARADA) {
       if (Math.abs(s + k - mejor.s) > BUSCA_DONDE_PARAR) continue;
-      const parada: Pose = { x: a[0] + ((b[0] - a[0]) * k) / l, z: -(a[1] + ((b[1] - a[1]) * k) / l), rumbo: alCalle };
-      for (const camino of dubins(recto, parada, radio)) {
-        const largo = RECTO_EN_LA_PARADA + camino.largo;
-        // Sin dar vueltas: de la calle a la parada se gira como mucho la media vuelta y un poco.
-        if ((elegido && largo >= elegido.largo) || camino.arcos > MAS_QUE_MEDIA_VUELTA) continue;
-        const fin = camino.poses.at(-1)!;
-        if (Math.hypot(fin.x - parada.x, fin.z - parada.z) > 0.3) continue;
-        // Del revés: de la calle a la parada, siempre hacia atrás.
-        const poses = [...enRecta(centro, rumbo, RECTO_EN_LA_PARADA), ...camino.poses.slice(1)].reverse();
-        if (pavimento && !empujaSobrePavimento(avion, poses, pavimento)) continue;
-        elegido = { largo, poses, parada };
-      }
+      probar({ x: a[0] + ((b[0] - a[0]) * k) / l, z: -(a[1] + ((b[1] - a[1]) * k) / l), rumbo: alCalle });
     }
     s += l;
   }
-  if (!elegido) return null;
-  const { poses, largo, parada } = elegido;
+  // Lo deja `probar`, que TypeScript no sigue dentro de la función.
+  const hecho = elegido as { largo: number; poses: Pose[]; parada: Pose } | null;
+  if (!hecho) return null;
+  const { poses, largo, parada } = hecho;
   let giro = 0;
   for (let i = 1; i < poses.length; i++) giro += diferencia(poses[i - 1]!.rumbo, poses[i]!.rumbo);
-  return { parada, empuje: { poses, largo, radio, giro, cruce: { x: parada.x, z: parada.z } }, rumbo, centro, calle };
+  return { parada, empuje: { poses, largo, radio, giro, cruce: { x: parada.x, z: parada.z }, alPuesto: true }, rumbo, centro, calle };
 }
 
 /** Las posturas de una recta de `largo` metros desde `p`, hacia `rumbo`, de `PASO_DEL_EMPUJE` en `PASO_DEL_EMPUJE`. */

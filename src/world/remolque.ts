@@ -1042,6 +1042,11 @@ export interface Empuje {
    * no se arranca hasta que se ha ido el tractor.
    */
   readonly haciaDelante?: boolean;
+  /**
+   * **Si lleva el avión a su puesto, llegando**, y no lo saca de él: el de la GA 2 de Los Rodeos, de espaldas desde la W
+   * (H159, `remolqueDesdeSuCalle`). El motor viene apagado y se queda así; el vuelo acaba al dejarlo en el puesto.
+   */
+  readonly alPuesto?: boolean;
 }
 
 /**
