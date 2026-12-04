@@ -12833,7 +12833,7 @@ Con lo que el juego ya tiene, como `OGA_FILA_DE_SALIDA` y `OGA_LLEGA_AL_ESPERAR`
 - **En el tráfico**, `paraElBanco(matrícula, tipo, puesto)`: el tipo de esa matrícula, que `tipoDe` sacaba de la matrícula, y su
   puesto, que va a la búsqueda como `soloEn` con los puestos de los demás (`candidatosPara` en `suelo-del-trafico.ts`): solo
   ese, y de contacto si lo es para ese avión, para que el reactor salga empujado. La vuelta sin los puestos de los demás lo
-  conserva (`sinLosDemas`); sin eso, si con ellos no había ruta, se perdía. Sentado y esperando en su puesto, ni se le olvida ni se cansa de cederte el paso.
+  conserva (`sinLosDemas`); sin eso, si con ellos no había ruta, se perdía. Sentado y esperando en su puesto, no se le olvida.
 - **En la radio**, `apartarParaElBanco`: uno de la frecuencia que todavía no ha dicho nada, y que sigue callado hasta que se le
   saca. `sacarARodar` y `traerAAterrizar` aceptan ya su matrícula.
 - **En el juego y en las sondas**: `sentarTrafico(tipo, puesto)`, que le dibuja en su puesto con la marca de `RETENIDO`, con el
@@ -12866,8 +12866,9 @@ OGA_PUERTO=5693 OGA_GPU=1 node scripts/ver-trafico-en-su-puesto.mjs fotos sale:a
   H116 del que llega. Por eso se le sienta al empezar y se le saca después.
 - **Y sentado al lado de quien juega, se iba.** En el navegador, la avioneta sentada en el AG2 con quien juega en el AG3 ya no
   estaba a los ocho segundos de reloj (×4): cedía el paso a la raya de quien juega, sin moverse, y con `cedido` en 30 s la red
-  del que se queda parado por ti la retiraba. Sentado para el banco y esperando en su puesto, ni se le olvida ni se cansa de
-  ceder. En una mesa con la prueba de abajo: sin eso, se va a los 30 s en el AG2 y en el AG1; con eso, sigue a los 300.
+  del que se queda parado por ti la retiraba. En una mesa con la prueba de abajo: sin arreglo, se va a los 30 s en el AG2 y en
+  el AG1; con él, sigue a los 300. Le pasaba también al que retiene la torre de verdad: arreglado en la raíz, ver «Los dos
+  flecos».
 
 ### Pruebas
 
@@ -12912,9 +12913,27 @@ en 89 s, y se apaga a un metro de su sitio.
   nadie, y el banco lo dice («sin nadie»).
 - **El bimotor en Los Rodeos**: no vuela allí (`OPERAN`), y lo que dicen de él la H105, la H149 y la H150 solo está en las
   pruebas. Si se quiere en el juego, es añadirlo a GCXO, que cambia el tráfico de todo el campo.
-- **La avioneta del AG2 y del AG3 se para antes de la boca de la Y** con quien juega parado en el AG1, que tiene su raya del
-  AG1 a la boca: sale por su vuelta, vuelve a la raya del AG3 y se queda a 23 y 26 m de la boca. No se ha medido por qué se para
-  ni si debería: quien juega no rodaba.
-- **El retenido en su puesto cede a tu raya y se retira a los treinta segundos.** Quieto con la marca de `RETENIDO`, quiere
-  rodar y `cedeA` le para, así que la paciencia contigo (`PACIENCIA_CON_QUIEN_JUEGA`) se acaba y la red le quita. Al sentado
-  por el banco ya no le pasa (arriba); al que la torre retiene de verdad cerca de tu raya, sí, y no se ha mirado en el juego.
+- Lo que quedaba de la avioneta del AG2 y del AG3 que se paraba antes de la boca de la Y, y del retenido en su puesto que se
+  retiraba a los treinta segundos, se arregló en esta misma tanda: ver «Los dos flecos», abajo.
+
+### Los dos flecos
+
+**El retenido de verdad se retiraba igual.** Una avioneta que la torre retiene en el AG1 (marca de `RETENIDO`, sin la
+palanca), con quien juega en el AG3 y su raya por delante: en la prueba se retiraba a los 30 s. Quieto por su tope, quería rodar
+y `cedeA` le paraba, así que contaba como cedido. Lo real es que espera a que le den la salida. **Arreglado en la raíz**: lo que
+cuenta como cedido y como atascado es solo lo que le para de verdad, no lo que ya le para su tope (`hastaSuTope` en
+`trafico.ts`). La guarda del banco se queda en el olvido. Prueba: «el que retiene la torre en su puesto, cerca de tu raya,
+espera a que le suelten y no se retira», que sin el arreglo falla con «se retira: expected 30 to be null».
+
+**La avioneta del AG2 y del AG3 no se paraba por un tramo, se retiraba.** Medido en el navegador con quien juega aparcado en el
+AG1: tras rodar 43,6 m y 92,3 m se iba, con `cedido` en 29,6 y 29,5 s y `aguarda` en 0. Le paraba `cedeA`, cediendo el paso al
+avión aparcado de quien juega, con la separación de cederte un cruce rodando: tu semiala, la del reactor del tráfico (17 m) y
+7,5 m, 30 m con el JAZ 20. Su raya pintada pasa a 17,5 m del punto del AG1; se paraba a 19 m de él y la red del que se queda
+parado por ti la retiraba. Quien juega estaba parado y con el motor apagado: no era una raya que fuera a usarse. **Arreglado**:
+parado (sin nada por delante en `porDondeVa`), tu avión se rodea como un avión en su puesto, con las semialas de los dos de
+verdad y `MARGEN_EN_EL_PUESTO` (`semiala` en `EnTierra`, que pone el juego). Rodando, como antes. Prueba: «con quien juega
+aparcado en el AG1, la avioneta del AG2 y del AG3 sale por la boca de la Y sin pararse por él», que sin el arreglo falla con
+«AG2: pasa por la boca de la Y: expected 23,2 to be less than 3», el mismo sitio que en el navegador.
+
+Con los dos, las 29 de lo que se toca y del tráfico en tierra, sin tocar sus umbrales: 623 en verde y una saltada, las dos
+nuevas incluidas. El vitest entero lo corre la ronda que junta.

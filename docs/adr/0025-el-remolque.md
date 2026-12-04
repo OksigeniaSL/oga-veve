@@ -4390,12 +4390,9 @@ enseñan la salida: quien juega aparca mirando hacia dentro de la losa, de espal
 
 **El bimotor en Los Rodeos**: no vuela allí (`OPERAN`); la avioneta sí, y es la que se ha visto.
 
-**La avioneta del AG2 y del AG3 se para antes de la boca de la Y** con quien juega en el AG1, a 23 y 26 m de ella, ya en la raya
-del AG3. No se ha medido por qué.
-
-**El retenido en su puesto cerca de tu raya se retira a los treinta segundos**: cede a tu raya sin moverse y se le acaba la
-paciencia contigo. Se vio con el sentado por el banco, que ya no se va (H152 del ADR 0027); con el que retiene la torre de verdad
-no se ha mirado.
+Lo que quedaba de la avioneta del AG2 y del AG3, que con quien juega aparcado en el AG1 se paraba antes de la boca de la Y
+cediéndole el paso y se retiraba, y del retenido en su puesto cerca de tu raya, que se retiraba a los treinta segundos, se
+arregló en esta misma tanda: ver «Los dos flecos» en la H152 del ADR 0027.
 
 ## Lo que queda
 
