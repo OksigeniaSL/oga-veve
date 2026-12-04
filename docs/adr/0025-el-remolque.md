@@ -4114,7 +4114,9 @@ por la calle de delante, y cuando se ha alejado ciento cincuenta metros del G2 e
 ### Lo que queda
 
 **El tráfico que llega espera solo al empuje** (H98, `antesDelDeAlLado`), no a que el que sacaron se aleje de su puesto. Entre
-dos del tráfico lo reparte `repartirLosTramos`, y no se ha medido si se quedan mirándose como os quedabais tú y él.
+dos del tráfico lo reparte `repartirLosTramos`, y no se ha medido si se quedan mirándose como os quedabais tú y él. **Hecho en
+la H156** por la 07; por la 25, donde el suelto sale por la calle por la que llega el otro, ver su «Lo que queda». Se quedaban
+mirándose: 176 s, hasta la red.
 
 **El banco**: un vuelo entero que vuelva al J1 por la 25 con el reactor del tráfico empujado del G2 al dejar tú la pista. Pide
 que `verificar-vuelo-entero.mjs` saque a rodar a uno al dejar la pista, y no al cruzar a la final. **Visto en la H152**
@@ -4742,6 +4744,80 @@ tractor y no rodando. Esa geometría no es el remolque de la H153 del revés: ve
 **El resto de lo que la 20.1.4 dice de la W**, 26 m en toda ella y 14 m hacia el hangar del aeroclub, no se ha escrito: por ella no
 rueda nada de más de 12 m, que es una calle de plataforma (`callesDePlataforma`) por la que solo se sale de la GA 2.
 
+## Enmienda (04-12-2026, H156): el tráfico que llega a un puesto de pareja espera también al reactor ya suelto del de al lado
+
+### El caso
+
+Lo que dejó escrito la H148. En las parejas de Tenerife Sur en las que no se maniobra a la vez (AD 2-GCTS, casilla 20.3.2.1: J1
+y G2, G9 y G10, G10 y H37), quien juega espera en la calle al empuje del de al lado y, ya suelto, a que se aleje 150 m de su
+puesto. El tráfico que llega esperaba solo al empuje (H98, `antesDelDeAlLado`): en cuanto el tractor soltaba, entraba con el
+reactor todavía delante de su puesto.
+
+### Si pasa en el juego
+
+Una mesa con la palanca de la H152 (`paraElBanco`), sin nadie jugando: un reactor del tráfico sentado en un puesto de pareja y
+sacado cada 10 s, y otro que llega con permiso al de al lado. Las tres parejas en los dos sentidos, por la 07 (viento 069/12) y
+por la 25 (249/12): 333 vueltas. Entrar es pasar de los 149 m de camino que le quedan, medidos por su propia traza; la parada
+está a 151.
+
+Pasa, en 114 de las 333. En 35 el que llega espera parado el empuje y echa a andar en el instante en que el tractor suelta, a
+134 a 184 m del suelto, y luego se cruzan a 42 a 96 m. En 78 no llega a pararse, porque el empuje acaba antes, y entra con el
+suelto a 60 a 238 m. Con el empuje en marcha no entra ninguno: la H98 se cumple.
+
+### Decisión
+
+1. **El que llega espera también al suelto, como quien juega** (`antesDelDeAlLado`, `empujesVistos`): al que vio empujar
+   rodando hacia su puesto le sigue esperando en la calle, a `ENTRANDO_EN_SU_PUESTO`, hasta que se aleja de su puesto los
+   mismos 150 m (`salioDe`, H148). Al que no vio empujar, no: es uno que rueda, como para quien juega. La red es la de la H98,
+   `ESPERA_AL_DE_AL_LADO`, y cuenta la espera entera, la del empuje y la del suelto.
+2. **El suelto pasa primero por la calle que comparten** (`esperaAlSuelto`, en `repartirLosTramos`): si el que llega todavía
+   no está en ella, el tramo es del que sale y el que llega le espera fuera.
+3. **Y si ya está en ella, entra.** Con el tramo suyo, el suelto le espera a él. Por la 25 el reactor del G2 sale hacia el
+   este por la calle de delante de los puestos, la misma por la que llega el otro al J1: esperándole a los 150 m, el que llega
+   quedaba en su camino, el suelto cediéndole el tramo y el que llega esperando a que se fuera. Con solo el punto 1 se miraban
+   176 s, hasta la red, en 21 de las 27 vueltas del J1 por la 25.
+
+Sin frases nuevas.
+
+### La mesa, antes (b0e50bbb) y después
+
+| Pista | Vueltas | Entra con el otro saliendo, antes | Después | No llega a su puesto, antes | Después |
+|---|---|---|---|---|---|
+| 07 | 166 | 56 | 0 | 9 | 0 |
+| 25 | 167 | 58 | 55 | 53 | 53 |
+
+Después, lo más que tarda de más el que llega es 125 s, por debajo de la red, y no se retira nadie. Por la 25 las 55 son las del
+punto 3: al soltarle el tractor, el que llega ya está en la calle por la que el suelto tiene que salir, parado esperando el
+empuje (19) o rodando (36), y entra como antes; lo más cerca que se pasan, de 41,6 a 42,5 m entre centros. Los 53 que no llegan
+a su puesto los da por aparcados la red de los atascos (`ATASCO_ENTRE_ELLOS`): el empuje del de al lado les barre la calle por la
+que vienen. Ya pasaba, y no se ha tocado.
+
+### Lo medido
+
+- **Prueba nueva**, `el-suelto-del-de-al-lado.test.ts`: por la 07, al J1 con el del G2 y al G10 con el del H37, sacándolo
+  ocho veces en los setenta segundos en que el que llega se lo encuentra empujando: no entra en los últimos 150 m con el otro
+  empujado ni suelto, llega, nadie se retira y tarda de más menos que la red. Falla sin el arreglo, las dos: entra con el suelto a
+  80,9 m del J1 y a 96,4 m del G10.
+- **Las de alrededor**, sin tocar sus umbrales: `de-frente-en-la-calle`, `flecos-de-las-plataformas`,
+  `empuja-con-quien-juega-en-su-puesto`, `parar-en-el-puesto`, `trafico-del-banco`, `salida-del-trafico`, `la-luz-que-no-sale`,
+  `incompatibles-de-la-pdc`, `trafico-empujado`, `recula-de-frente`, `la-torre-no-deja-rodar`, `trafico-frente-a-ti`,
+  `trafico-en-tu-calle`, `trafico-que-aterriza`, `trafico-que-da-la-vuelta` y `trafico`: con la nueva y la mesa, 18 ficheros y
+  316 pruebas en verde.
+- **Navegador**, con la tarjeta (`OGA_GPU=1`): `verificar-vuelo-entero.mjs tenerife-sur guyrami 12 jaz-20`, 66 de 66 y tres sin medir.
+- **El vitest entero no cupo**: el candado estuvo ocupado por otra tanda entera.
+
+### Lo que queda
+
+**Por la 25**, para que el que llega no entre con el suelto delante, tendría que esperar el empuje antes de meterse en la calle
+por la que sale el otro, y no a los 150 m de su puesto.
+
+**La foto en el navegador.** La palanca de `verificar-vuelo-entero.mjs` sienta al de un puesto y lo saca al empezar o a los
+segundos de dejar tú la pista, y trae al que llega al empezar: para que el empuje coincida con el que llega rodando hace falta
+sacarlo a una hora del que llega.
+
+**Quien juega, suelto**: el tráfico que llega espera a tu empuje hasta que el avión es tuyo (`maniobra`), no hasta que te alejas
+150 m. No se ha medido.
+
 ## Lo que queda
 
 **Barajas sin ruta, con voz paraguaya y aterrizando por la 36L** (H66): su despegue es una vuelta al campo y la torre
@@ -4764,7 +4840,8 @@ todavía sin nadie, y la vuelta pintada del AG1, por la que se entra y de la que
 y del AG3 por su vuelta pintada, la curva de la raya del AG3 como en la foto y la Y con sus envergaduras, desde la H150; y su
 tráfico, visto en el navegador y esperando con la rueda de morro en la parada, desde la H152; y la salida de quien juega de la GA 2,
 remolcado hasta el eje de la W, desde la H153; y la noche, que cierra la GA 2 al ponerse el sol y deja la aviación general sin vuelos VFR nocturnos, desde la H154; y la W hasta 12 m hacia la GA 2, con el tráfico de la GA 1 llevando la rueda de morro por encima de su vuelta pintada, desde la H155: ver el «Lo que queda» de las siete. Los puestos que no se usan a la vez, en la ficha y respetados por el tráfico desde la H106, y por
-quien juega, que espera en la calle al empuje de al lado, desde la H148. El turbohélice de La Palma, en los suyos desde la H146,
+quien juega, que espera en la calle al empuje de al lado, desde la H148; y el tráfico que llega espera también al de al lado
+ya suelto, como quien juega, desde la H156: ver su «Lo que queda». El turbohélice de La Palma, en los suyos desde la H146,
 con el coche del sígame parándose antes del que se le cruza; la avioneta y el bimotor que se quedan en su doble raya dentro de tu salida,
 en Guaraní: ver su «Lo que queda».
 
