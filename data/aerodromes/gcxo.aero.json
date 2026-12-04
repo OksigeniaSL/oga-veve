@@ -3509,7 +3509,11 @@
         "contacto": false,
         "carta": "AD 2-GCXO PDC 1.2",
         "uso": "general",
-        "conTractorHasta": "W"
+        "conTractorHasta": "W",
+        "salePor": [
+          "W"
+        ],
+        "aparcadoAl": 109
       }
     },
     {
@@ -3525,7 +3529,11 @@
         "contacto": false,
         "carta": "AD 2-GCXO PDC 1.2",
         "uso": "general",
-        "conTractorHasta": "W"
+        "conTractorHasta": "W",
+        "salePor": [
+          "W"
+        ],
+        "aparcadoAl": 103
       }
     },
     {
@@ -3541,7 +3549,11 @@
         "contacto": false,
         "carta": "AD 2-GCXO PDC 1.2",
         "uso": "general",
-        "conTractorHasta": "W"
+        "conTractorHasta": "W",
+        "salePor": [
+          "W"
+        ],
+        "aparcadoAl": 17
       }
     },
     {
@@ -3557,7 +3569,11 @@
         "contacto": false,
         "carta": "AD 2-GCXO PDC 1.2",
         "uso": "general",
-        "conTractorHasta": "W"
+        "conTractorHasta": "W",
+        "salePor": [
+          "W"
+        ],
+        "aparcadoAl": 20
       }
     }
   ],

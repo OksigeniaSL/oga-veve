@@ -3759,7 +3759,8 @@ De las 418 filas de `puesto-de-salida-de-cada-campo.json` cambian seis, todas de
 al tren de morro; con él, del AG4 al AG7 —PA34, que admiten el JAZ 20 y el JAZ 40, y no el JAZ 25, de 12,5 m, que la W tampoco deja
 pasar de 12— salen las avionetas de quien juega y del tráfico, y se les pone su línea. Hasta entonces la GA 2 está en la ficha, en su
 punto, y no va nadie. Con ella, **el «INCOMP. N5» del AG7** (PDC 1.2): no se maniobra en el AG7 con un helicóptero en el N5, ni al
-revés; hoy no va nadie a ninguno de los dos.
+revés; hoy no va nadie a ninguno de los dos. **Hecho en la H153 para quien juega al salir**, con el tractor de cuna y no con la
+barra; el tráfico y la llegada, no: ver su «Lo que queda». El N5 sigue sin estar en la ficha.
 
 **La noche**: la GA 2 se cierra de la puesta a la salida del sol, salvo el N4 y el N5 (20.1.4), y quien vuela VFR de noche sale de la
 plataforma comercial y llega a ella (22.5). El plan y el tráfico no saben de la hora: de noche, la avioneta sigue saliendo del AG1.
@@ -4394,6 +4395,137 @@ Lo que quedaba de la avioneta del AG2 y del AG3, que con quien juega aparcado en
 cediéndole el paso y se retiraba, y del retenido en su puesto cerca de tu raya, que se retiraba a los treinta segundos, se
 arregló en esta misma tanda: ver «Los dos flecos» en la H152 del ADR 0027.
 
+## Enmienda (04-12-2026, H153): la GA 2 de Los Rodeos, con el remolque hasta el eje de la W
+
+### El caso
+
+Lo que dejó escrito la H105. La GA 2, del AG4 al AG7, está en la ficha desde entonces y no iba nadie: el AIP manda salir de ella
+«by towing to the centre line of TWY W» (AD 2-GCXO, casilla 20.1.2 J), y el juego no remolcaba avionetas. Del AG4 al AG7 el mayor
+avión es un PA34, de 11,85 m, y la W no deja pasar hacia ellos de 12 m (20.1.4): caben el JAZ 20, de 11, y el JAZ 40, de 11,9; el
+JAZ 25, de 12,5, no.
+
+### Lo pintado, en la foto
+
+La ortofoto PNOA de máxima actualidad del IGN (CC BY 4.0), en teselas de zoom 20, a 13 cm por píxel, bajadas el 04-12-2026 y puestas
+en los metros de la ficha, como en la H149; con AD 2-GCXO PDC 1.1 (WEF 29-OCT-26), que dibuja la APN GA 2 y no sus rayas.
+
+| Puesto | En la foto | Rumbo aparcado | Remolque hasta la W, JAZ 20 | Acaba en |
+|---|---|---|---|---|
+| AG4 | una avioneta de ala alta, cola al oeste, con el morro sobre la raya de la rueda de morro, que pasa por el punto | 109 | 42,7 m | (−1060,6, 603,9), al 098 |
+| AG5 | lo mismo, otra avioneta | 103 | 40,7 m | (−1060,7, 603,9), al 098 |
+| AG6 | vacío; una T, la barra al 107 y el palo bajo el fuselaje hacia el sur | 017 | 41,5 m | (−1058,5, 603,7), al 094 |
+| AG7 | vacío; la misma T, a trazos | 020 | 42,2 m | (−1040,7, 602,0), al 095 |
+
+Todos con el morro hacia la calle, metidos de espaldas, como dijo la H105; el rótulo de cada puesto está pintado delante del morro.
+El rumbo del AG6 y del AG7 sale de su marca, no de un avión. El eje de la W hacia la GA 2 es una raya fina y gastada que sale de la
+junta de la W, en (−1010, 589), al oeste-noroeste, a uno o tres metros de la W de OpenStreetMap, que es la de la ficha; al lado, pintado
+en el suelo, «MAX SPAN 12m».
+
+### Cómo se remolca de verdad una avioneta
+
+Con una barra enganchada a la rueda de morro, a mano o con un tractor pequeño, o con un tractor sin barra que abraza esa rueda; hacia
+delante o hacia atrás, con el motor parado y sin pasar del ángulo de la rueda de morro: «if the airplane is to be towed by vehicle,
+never turn the nose wheel more than 30 degrees either side of center» (Cessna, manual del 172R). Del 172S no se ha leído el texto, solo
+resúmenes con los mismos 30 grados. El juego ya tenía un tractor de avionetas, el eléctrico de cuna de la vuelta a la raya, que remolca
+hacia delante por la rueda de morro, y el ADR 0025 eligió un solo tipo de tractor para que se aprenda una sola cosa: es ese. La barra que
+decía la H105 no se dibuja.
+
+### Decisión
+
+1. **Cada puesto de la GA 2 dice cómo aparca y por dónde se sale** (`aparcadoAl` y `salePor` en la ficha, de `GENERAL_DE_LA_CARTA`
+   en `scripts/puestos-del-aip.mjs`): el rumbo de la tabla de arriba, y la W, que es calle de plataforma y por la que solo rueda quien
+   sale de un puesto que la nombra. Sin `llegaPor`: no se llega. Receta, la de la H105, `node scripts/puestos-del-aip.mjs juntar GCXO`,
+   que sale igual se junte las veces que se junte; solo cambian esas dos cosas de los cuatro puestos.
+2. **El remolque, hacia delante y hasta el eje de la W** (`remolqueHastaSuCalle`, en `world/remolque-hasta-la-calle.ts`): la rueda de
+   morro en el punto del puesto, el avión mirando como aparca, y el tractor lo lleva por la cuenta de la vuelta a la raya
+   (`remolqueALaRaya`) hasta el punto del eje más cercano al puesto y, de ahí, 24 m por la W hacia donde se aleja del puesto, que es la
+   salida: encima del eje y mirando por dónde sigue. Es un `Empuje` con `haciaDelante`: la persona anda mirando al morro.
+3. **El plan te lo da para salir** (`puestosCandidatos` con `paraSalir`): los de la GA 2 que admiten el avión se suman a los de
+   siempre, sin competir con la GA 1 por lo apartado de los edificios, y gana lo que se rueda, como siempre. Por la 30 sale del AG7,
+   que está a 1.918 m de la doble raya de la E4 en vez de los 2.016 del AG1; por la 12 sigue el AG1, a 186. El JAZ 25 no cabe y sigue
+   en el AG1. Para llegar no se dan: al que llega habría que pararlo en la W y meterlo de espaldas, y eso no está.
+4. **En el juego** (`prepararElRemolque`, `engancharElTractor`): se aparece enganchado y mirando como en la foto; la baliza y la
+   tarjeta del tractor, como en el empuje; y **el motor, parado hasta que el tractor se ha ido y la persona ha saludado**: la hélice
+   está delante de la rueda de morro, y nadie de tierra se acerca a ella girando. La llave no arranca mientras lo llevan, como en la
+   vuelta a la raya; el tractor suelta sin esperar a los motores (`esperaLosMotores`), y se arranca después, como al empezar un vuelo.
+   Al acabar, la raya empieza donde lo dejó el tractor (H79, `acabaElEmpuje`).
+5. **Lo que se dice, sin frases nuevas.** La tarjeta del tractor dice «Tocá el tractor: nos lleva a la raya»
+   (`vuelo.tractorALaRaya.tarjeta`), que es lo que hace; «nos empuja para atrás» y «arrancá los motores» serían falsos. **Esa frase no
+   está grabada**: se lee y no se oye. La persona de tierra no dice «empezamos a empujar, ya pueden arrancar los motores», y la torre no
+   da «pushback approved»: da la ruta. El freno, la suelta y el pasador con su saludo, como en el empuje.
+6. **El tráfico, no.** Su salida de un puesto es la del empuje hacia atrás de los reactores, y la avioneta de la GA 2 pide otra:
+   hacia delante, con el motor parado mientras tanto y la raya empezando en la W. Ver «Lo que queda».
+
+### Antes y después
+
+| | Antes | Después |
+|---|---|---|
+| Quien juega con el JAZ 20 o el JAZ 40, por la 30 | AG1, 2.016 m hasta la doble raya de la E4 | AG7, remolcado 42 m hasta la W, y 1.918 m desde el puesto |
+| Por la 12, y el JAZ 25 por las dos | AG1 | igual |
+| Quien juega puesto a mano en la GA 2 | sin tractor, mirando a su primer paso, y salía por sus medios | enganchado, mirando como en la foto, y remolcado hasta la W |
+| Llegadas, de quien juega y del tráfico | a la GA 1 | igual |
+| El tráfico, saliendo | de la GA 1 | igual |
+
+De las 418 filas de `puesto-de-salida-de-cada-campo.json` cambian dos, las del JAZ 20 y el JAZ 40 en Los Rodeos por la 30: el puesto, de
+(−1199,0, 654,0) a (−1070,1, 586,9); la doble raya, la misma.
+
+### Lo medido
+
+- **Pruebas nuevas** (`remolque-hasta-la-calle.test.ts`, cinco): la ficha, con los cuatro puestos de la GA 2 mirando como en la
+  foto, saliendo por la W, sin `llegaPor` y solo para salir; con el JAZ 20 y el JAZ 40, de cada puesto, el remolque empieza con la
+  rueda de morro en el punto y mirando como aparca, va siempre hacia delante, acaba a menos de medio metro del eje de la W mirando
+  al este y no pone ninguna rueda fuera del pavimento dibujado (`empujaSobrePavimento`); la persona anda mirando al morro y el
+  tractor va delante del avión; y el plan da la GA 2 al JAZ 20 y al JAZ 40 y nunca al JAZ 25, saliendo por la W y mirando como en
+  la foto. Sin el cambio: sin `aparcadoAl` en la ficha no hay remolque (`null`), y sin `paraSalir` el plan daba el AG1 por la 30,
+  2.016 m. Y en el navegador, antes de enganchar el tractor también a la avioneta (`saleRemolcadoHastaUnaCalle`): puesto a mano en
+  el AG4, aparecía sin tractor y la llave arrancaba el motor.
+- **`aviacion-general-de-los-rodeos`**: cambian tres cosas que esperaba, que la GA 2 no salía por la W, que el JAZ 20 y el JAZ 40
+  salían de la GA 1 por la 30, y la de la H149 que mira el rumbo al arrancar en el AG1, que ahora los pone en él por la 30 con
+  `puestoPedido`; sus umbrales, iguales. `puesto-de-salida-de-cada-campo.json`, las dos filas de arriba.
+- **Las de la H153 y las de los puestos, del remolque y del rodaje de Los Rodeos**, en `--pool=threads`, sin tocar sus umbrales:
+  `remolque-hasta-la-calle`, `aviacion-general-de-los-rodeos`, `puesto-de-salida-de-cada-campo`, `puestos-en-el-pavimento`,
+  `empuje-sobre-pavimento`, `remolque-en-cada-campo`, `empuja-con-quien-juega-en-su-puesto`, `salida-autonoma-de-los-rodeos`,
+  `lineas-de-entrada`, `puestos-del-aip`, `flecos-de-las-plataformas`, `parar-en-el-puesto`, `primera-puerta`,
+  `trafico-en-tu-calle`, `salida-hacia-delante`, `raya-sin-temblor`, `vuelta-a-la-raya`, `rodar-por-el-asfalto`,
+  `de-frente-en-la-calle`, `marcas`, `aerodrome`, `salida-del-trafico`, `incompatibles-de-la-pdc`, `trafico-del-banco`,
+  `remolque`, `tractor-de-remolque` y `trafico-empujado`: 27 ficheros, 558 en verde, una saltada y una roja, la de la H149 del
+  rumbo al arrancar en el AG1, que daba por hecho que se sale de él por las dos cabeceras; arreglada como se dice arriba.
+- **La receta**: `juntar GCXO` dos veces, igual.
+- **Vitest entero**, una vez y en `--pool=threads`, con el código de esta enmienda y la prueba de la H149 ya arreglada: 632 ficheros,
+  12.531 en verde, 31 saltadas, una pendiente y ninguna roja (1.806 s).
+- **Navegador**, con la Intel (ANGLE, Mesa Intel Iris Xe), con `scripts/verificar-vuelo-entero.mjs`, que ahora acepta
+  `OGA_PUESTO`, y unas fotos desde encima (de usar y tirar, no van al repositorio):
+  - **Del AG4 con el JAZ 20**: aparece enganchado al 109, con la tarjeta de la baliza; encendida, la del tractor; pedido, a los
+    2,5 s echa a andar, y en 50 s lo deja en (−1060,6, 603,9) al 098, sobre la W; freno, suelta, el tractor se aparta, la persona
+    enseña el pasador y saluda, y a los 86,5 s es de quien juega. La llave, a medio remolque, no arranca; suelto, sí. La raya
+    empieza donde lo dejó el tractor.
+  - **Del AG7 con el JAZ 40**: al 020, tuerce a la derecha hasta la W y acaba en (−1040,6, 602,0) al 095, en 53 s; libre a los 87 s.
+  - **El vuelo entero desde el AG4** (`OGA_PUESTO=AG4 OGA_PUERTO=5693 OGA_GPU=1 node scripts/verificar-vuelo-entero.mjs tenerife-norte
+    guyrami 3 jaz-20`): 62 de 63 comprobaciones y 4 sin medir. El piloto del banco enciende la baliza, pide el tractor y, suelto,
+    arranca; rueda de la W a la doble raya en 40 s (167 m trazados, 159 rodados), despega por la 12, vuelve y aparca en el AG1 a 0 m,
+    con el señalero. La que falla es la final, a 18,7 m de la senda con 15,6 de margen, que no tiene que ver con el puesto: el banco
+    no da el mismo vuelo dos veces.
+  - **Y el de siempre**, `OGA_PUERTO=5693 OGA_GPU=1 node scripts/verificar-vuelo-entero.mjs tenerife-norte guyrami 3 jaz-20`: 63 de
+    63 y 4 sin medir; del AG1 a la doble raya de la E2, 192 m trazados y 183 rodados en 44 s, como en la H149 y la H150.
+  - El dibujo de la tarjeta, el de la vuelta a la raya, y la frase del pasador callada se pusieron después de esos dos vuelos, y se
+    vieron con otra tanda de fotos del AG4: el remolque sale igual, y la tarjeta lleva la flecha hacia delante.
+
+### Lo que queda
+
+**El tráfico saliendo de la GA 2.** La avioneta del tráfico sigue sin ir a ella (`deAviacionGeneral` sin `remolcada`, y `delPavimento`
+en `suelo-del-trafico.ts`). Pide que el que espera en un puesto `conTractorHasta` lleve el tractor de cuna delante, el motor parado y
+su camino empezando por el remolque de `remolqueHastaSuCalle`; con la palanca de la H152 se mira.
+
+**La llegada a la GA 2**, de quien juega y del tráfico: parar en el eje de la W, apagar y que el tractor lo meta de espaldas hasta la
+parada. Pide un empuje hacia atrás desde la W hasta el puesto, el del revés de este.
+
+**La W hasta 12 m hacia la GA 2** (20.1.4), en `restriccionesDeRodaje`: no la pisa nadie que no quepa, porque solo salen de ella
+el JAZ 20 y el JAZ 40, pero no está escrita.
+
+**La frase de la tarjeta**, `vuelo.tractorALaRaya.tarjeta`, sin grabar: se lee y no se oye.
+
+**El «INCOMP. N5» del AG7**: la pareja está en la ficha desde la H106 y el N5 no, así que no hace nada; el plan saca de él por la 30.
+
 ## Lo que queda
 
 **Barajas sin ruta, con voz paraguaya y aterrizando por la 36L** (H66): su despegue es una vuelta al campo y la torre
@@ -4414,7 +4546,8 @@ puesto al que menos se rueda, desde la H95; la aviación general, los de al lado
 medios, del 17 y el 19 por la F, y el R45 por la D2, desde la H103; su aviación general, en la ficha desde la H105, con la GA 2
 todavía sin nadie, y la vuelta pintada del AG1, por la que se entra y de la que se sale de frente, desde la H149; la salida del AG2
 y del AG3 por su vuelta pintada, la curva de la raya del AG3 como en la foto y la Y con sus envergaduras, desde la H150; y su
-tráfico, visto en el navegador y esperando con la rueda de morro en la parada, desde la H152: ver el «Lo que queda» de las cuatro. Los puestos que no se usan a la vez, en la ficha y respetados por el tráfico desde la H106, y por
+tráfico, visto en el navegador y esperando con la rueda de morro en la parada, desde la H152; y la salida de quien juega de la GA 2,
+remolcado hasta el eje de la W, desde la H153: ver el «Lo que queda» de las cinco. Los puestos que no se usan a la vez, en la ficha y respetados por el tráfico desde la H106, y por
 quien juega, que espera en la calle al empuje de al lado, desde la H148. El turbohélice de La Palma, en los suyos desde la H146,
 con el coche del sígame parándose antes del que se le cruza; la avioneta y el bimotor que se quedan en su doble raya dentro de tu salida,
 en Guaraní: ver su «Lo que queda».

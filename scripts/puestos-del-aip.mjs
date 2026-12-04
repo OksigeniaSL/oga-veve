@@ -362,9 +362,10 @@ const POR_SUS_MEDIOS = {
  *   dentro; sus vueltas pintadas son de salir (H150, `vueltaDeSalida`): de la parada hacia delante, la vuelta, y una
  *   flecha que apunta a la raya de entrada del AG3, la que va a la boca de la Y. Van con la punta de la flecha y con
  *   `vuelveA`, donde siguiendo la flecha se cruza esa raya, que es por donde se vuelve a ella; de ahí no hay pintura.
- * - **La GA 2 va sin línea y con `conTractorHasta`**: se sale de ella remolcado hasta el eje de la W, y el juego
- *   no remolca avionetas; en la foto, las de la AG4 y la AG5 están con el morro hacia la calle, metidas de
- *   espaldas. Están en la ficha y no se le dan a nadie. Ver el «Lo que queda» de la H105.
+ * - **La GA 2 va sin línea y con `conTractorHasta`**: se sale de ella remolcado hasta el eje de la W; en la foto, las
+ *   de la AG4 y la AG5 están con el morro hacia la calle, metidas de espaldas. Desde la H153, con `aparcadoAl`, el
+ *   rumbo al que mira el avión aparcado, leído en la ortofoto, y saliendo por la W (`salePor`): el tractor lo saca
+ *   hacia delante hasta su eje. Ver `remolqueHastaSuCalle` en `remolque-hasta-la-calle.ts`.
  * - **La Y y la W**, que en OpenStreetMap son calles sin nombre: se les pone el suyo, cada una por el primer punto
  *   de cada trozo. Son calles de plataforma (`callesDePlataforma`): solo rueda por ellas quien sale de un puesto
  *   que las nombra. Y la raya de cada puesto de la GA 1 va también como raya de la Y (`soloPintada`), para que se
@@ -479,10 +480,13 @@ const GENERAL_DE_LA_CARTA = {
           [-1121.5, 619.5],
         ],
       },
-      AG4: { conTractorHasta: "W" },
-      AG5: { conTractorHasta: "W" },
-      AG6: { conTractorHasta: "W" },
-      AG7: { conTractorHasta: "W" },
+      // La GA 2 (H153): con el morro hacia la calle, como en la foto, y de ahí remolcados hacia delante hasta la W. El AG4
+      // y el AG5, con su avioneta y la raya de la rueda de morro; el AG6 y el AG7, vacíos, por su T, con el palo bajo el
+      // fuselaje.
+      AG4: { conTractorHasta: "W", aparcadoAl: 109 },
+      AG5: { conTractorHasta: "W", aparcadoAl: 103 },
+      AG6: { conTractorHasta: "W", aparcadoAl: 17 },
+      AG7: { conTractorHasta: "W", aparcadoAl: 20 },
     },
   },
 };
@@ -1152,7 +1156,7 @@ async function juntar(id) {
   const rayas = [];
   for (const a of general ? aip.puestos.filter((q) => general.puestos[q.ref]) : []) {
     const xy = proyectar(a.lat, a.lon);
-    const { sale, entrada, conTractorHasta, daLaVuelta, vueltaDeSalida } = general.puestos[a.ref];
+    const { sale, entrada, conTractorHasta, aparcadoAl, daLaVuelta, vueltaDeSalida } = general.puestos[a.ref];
     const suyo = { salida: a.salida, max: a.max, contacto: false, carta: a.carta, uso: "general" };
     if (sale) {
       suyo.salePor = [sale];
@@ -1161,7 +1165,12 @@ async function juntar(id) {
     if (daLaVuelta) suyo.daLaVuelta = true;
     // La vuelta pintada por la que se sale (H150), de la parada a la flecha: ver `vueltaDeSalida` en `puestos-del-aip.ts`.
     if (vueltaDeSalida) suyo.vueltaDeSalida = { raya: [xy, ...vueltaDeSalida.raya], vuelveA: vueltaDeSalida.vuelveA };
-    if (conTractorHasta) suyo.conTractorHasta = conTractorHasta;
+    if (conTractorHasta) {
+      suyo.conTractorHasta = conTractorHasta;
+      // Se sale por ella, remolcado (H153): es la calle de plataforma que nombra, como `sale` en los de la GA 1.
+      suyo.salePor = [conTractorHasta];
+    }
+    if (aparcadoAl !== undefined) suyo.aparcadoAl = aparcadoAl;
     finales.push({ ref: a.ref, xy, ...(entrada ? { entrada: [...entrada, xy] } : {}), manual: true, aip: suyo });
     if (sale && entrada) {
       const raya = { ref: sale, kind: "taxilane", widthM: null, soloPintada: true, manual: true, fuente: fuenteDeLaRaya(a.ref, sale) };

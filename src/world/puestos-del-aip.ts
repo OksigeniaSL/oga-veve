@@ -80,10 +80,16 @@ export interface DelAip {
   readonly uso?: "general" | "carga";
   /**
    * **Si de él se sale remolcado hasta una calle**, por su letra (H105): la GA 2 de Los Rodeos, del AG4 al AG7,
-   * «by towing to the centre line of TWY W» (AD 2-GCXO, casilla 20.1.2 J). El juego no remolca avionetas, así
-   * que a estos no se manda a nadie: ver `deAviacionGeneral`.
+   * «by towing to the centre line of TWY W» (AD 2-GCXO, casilla 20.1.2 J). Desde la H153 el tractor saca de ellos
+   * a quien juega, hacia delante y hasta el eje de esa calle (`remolqueHastaSuCalle`); al tráfico y a quien llega no
+   * se les dan: ver `deAviacionGeneral`.
    */
   readonly conTractorHasta?: string;
+  /**
+   * **Hacia dónde mira el avión aparcado**, en grados, si se sabe de la foto (H153): en la GA 2 de Los Rodeos, con el
+   * morro hacia la calle, metido de espaldas. Ver `rumboDeSuVuelta`.
+   */
+  readonly aparcadoAl?: number;
   /**
    * **Si su raya da la vuelta alrededor de la parada y deja el avión mirando a la salida** (H149): la del AG1 de Los
    * Rodeos, pintada en la losa, se aparta de la Y, da una vuelta entera y acaba con el morro hacia ella. De él se sale
@@ -247,11 +253,12 @@ export function valeParaElEmpuje(aip: DelAip | null | undefined, envergadura: nu
 /**
  * **Si es de los de aviación general a los que se manda a una avioneta** (H85, H97): de los que la carta da de
  * aviación general, los que no piden tractor para salir (H105). Los de la GA 2 de Los Rodeos se dejan salir
- * remolcados hasta la W, y el juego no remolca avionetas: la tuya y las del tráfico van a la GA 1, que sale por sus
- * medios por la Y.
+ * remolcados hasta la W: solo para salir quien juega (`remolcada`, H153), que el tractor lo saca hasta ella
+ * (`remolqueHastaSuCalle`). Al que llega habría que pararlo en la W y meterlo de espaldas, y el tráfico no lleva ese
+ * remolque: van a la GA 1, que sale por sus medios por la Y.
  */
-export function deAviacionGeneral(aip: DelAip | null | undefined): boolean {
-  return aip?.uso === "general" && !aip.conTractorHasta;
+export function deAviacionGeneral(aip: DelAip | null | undefined, remolcada = false): boolean {
+  return aip?.uso === "general" && (remolcada || !aip.conTractorHasta);
 }
 
 /**
@@ -422,6 +429,8 @@ const SOBRE_SU_RAYA = 0.5;
  */
 export function rumboDeSuVuelta(aero: Pick<Aerodrome, "parkingPositions">, puesto: Punto): number | null {
   const suyo = puestoEn(aero, puesto[0], -puesto[1]);
+  // Y el que sabe de la foto cómo aparca (H153, `aparcadoAl`): la GA 2 de Los Rodeos, con el morro hacia la calle.
+  if (suyo?.aip?.aparcadoAl !== undefined) return (suyo.aip.aparcadoAl * Math.PI) / 180;
   const raya = suyo?.aip?.daLaVuelta || suyo?.aip?.vueltaDeSalida ? suyo.entrada : undefined;
   const [a, b] = [raya?.at(-2), raya?.at(-1)];
   return a && b ? Math.atan2(b[0] - a[0], b[1] - a[1]) : null;

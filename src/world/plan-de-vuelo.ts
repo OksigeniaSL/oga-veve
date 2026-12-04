@@ -2256,6 +2256,7 @@ export class PlanDeVuelo {
     this.raquetaGuardada = undefined;
     this.bocasPermitidasGuardadas = null;
     this.candidatosGuardados = null;
+    this.candidatosParaSalir = null;
     this.deLineaGuardados = null;
     this.deContactoGuardados = null;
     this.empujesMirados.clear();
@@ -2652,8 +2653,11 @@ export class PlanDeVuelo {
      * mudarse de campo: guardado contra él, se tira solo.
      */
     if (this.asfaltoGuardado?.grafo !== this.grafo) {
-      // Sin los que se dejan con tractor hasta una calle: el juego no remolca avionetas (H105, `conTractorHasta`).
-      const todos = puestosEnElPavimento(this.aero.parkingPositions ?? [], this.aero, this.grafo).filter((p) => !p.aip?.conTractorHasta);
+      /*
+       * Con los que se dejan con tractor hasta una calle (H105, `conTractorHasta`): desde la H153 el tractor saca de
+       * ellos a quien juega. Para llegar no se dan: ver `puestosCandidatos`.
+       */
+      const todos = puestosEnElPavimento(this.aero.parkingPositions ?? [], this.aero, this.grafo);
       /*
        * **Y de esos, los que admiten este avión** según el AIP (H60f): el mayor que publica
        * cada puesto, por envergadura. Si no admite ninguno, todos, como antes: el avión tiene
@@ -2671,21 +2675,46 @@ export class PlanDeVuelo {
     readonly puestos: readonly { ref: string | null; xy: Punto; aip?: DelAip }[];
   } | null = null;
 
-  /** Los puestos de los que puede salir una avioneta, sin ordenar. */
-  private puestosCandidatos(): { ref: string | null; xy: Punto }[] {
+  /**
+   * Los puestos de los que puede salir una avioneta, sin ordenar; o, sin `paraSalir`, a los que puede llegar.
+   *
+   * **Los que se dejan con tractor hasta una calle, solo para salir** (H153): de la GA 2 de Los Rodeos el tractor te
+   * saca hasta el eje de la W (`remolqueHastaSuCalle`). Para llegar a ella habría que parar en la W y que te metan de
+   * espaldas, y eso no está: se llega a la GA 1.
+   */
+  private puestosCandidatos(paraSalir = false): { ref: string | null; xy: Punto }[] {
     // Se pregunta por cada boca de pista al aterrizar, y ordenar los puestos
     // contra todas las esquinas de todos los edificios no es gratis.
-    if (this.candidatosGuardados) return this.candidatosGuardados;
-    const enElAsfalto = this.puestosEnElAsfalto();
+    const guardados = paraSalir ? this.candidatosParaSalir : this.candidatosGuardados;
+    if (guardados) return guardados;
+    const deTodos = this.puestosEnElAsfalto();
+    const enElAsfalto = deTodos.filter((p) => !p.aip?.conTractorHasta);
     // Donde la carta dice cuáles son de aviación general, a esos (H85); si no, el tercio más apartado de todos.
     // Los que piden tractor para salir, no (H105): ver `deAviacionGeneral`.
     const generales = enElAsfalto.filter((p) => deAviacionGeneral(p.aip));
+    const elegidos = this.candidatosDe(enElAsfalto, generales);
+    /*
+     * **Y para salir, además, los que se dejan con tractor hasta una calle y admiten el avión** (H153): todos, que
+     * son otra plataforma y no compiten por lo apartados con los de la primera; elige entre ellos lo que se rueda.
+     * `puestosEnElAsfalto` ya quita los que no lo admiten: el JAZ 25, de 12,5 m, no va a la GA 2 de Los Rodeos.
+     */
+    if (paraSalir) elegidos.push(...deTodos.filter((p) => p.aip?.conTractorHasta && deAviacionGeneral(p.aip, true)));
+    if (paraSalir) this.candidatosParaSalir = elegidos;
+    else this.candidatosGuardados = elegidos;
+    return elegidos;
+  }
+
+  /** Ver `puestosCandidatos`: de los del asfalto y, de ellos, los de aviación general. */
+  private candidatosDe(
+    enElAsfalto: readonly { ref: string | null; xy: Punto; aip?: DelAip }[],
+    generales: readonly { ref: string | null; xy: Punto; aip?: DelAip }[],
+  ): { ref: string | null; xy: Punto }[] {
     /*
      * Y donde no lo dice y trae de cuáles se sale sin tractor, a uno de esos, el que menos se ruede (H97): en
      * La Palma, del 11 y del 16, que son de retroceso, la avioneta salía por sus medios.
      */
     const autonomos = generales.length ? [] : dePorSusMedios(this.aero, enElAsfalto, this.avion.wingSpan);
-    if (autonomos.length) return (this.candidatosGuardados = [...autonomos]);
+    if (autonomos.length) return [...autonomos];
     const puestos = generales.length ? generales : enElAsfalto;
     if (!puestos.length) return [];
     /*
@@ -2707,15 +2736,15 @@ export class PlanDeVuelo {
     };
     const lejos = new Map(puestos.map((p) => [p, cerca(p.xy)]));
     const porLejania = [...puestos].sort((a, b) => lejos.get(b)! - lejos.get(a)!);
-    this.candidatosGuardados = porLejania.slice(
+    return porLejania.slice(
       0,
       Math.max(1, Math.ceil(porLejania.length / 3)),
     );
-    return this.candidatosGuardados;
   }
 
   /** Ver `puestosCandidatos`. Se tira al mudarse de campo. */
   private candidatosGuardados: { ref: string | null; xy: Punto }[] | null = null;
+  private candidatosParaSalir: { ref: string | null; xy: Punto }[] | null = null;
 
   /**
    * **Y un avión de línea llega a un puesto de avión de línea.**
@@ -3386,7 +3415,7 @@ export class PlanDeVuelo {
   private puestosDeSalidaPosibles(): { ref: string | null; xy: Punto }[] {
     const contacto = this.deContacto ? this.puestosDeContacto() : [];
     if (contacto.length) return contacto;
-    return esDeLinea(this.avion) ? this.puestosDeLinea() : this.puestosCandidatos();
+    return esDeLinea(this.avion) ? this.puestosDeLinea() : this.puestosCandidatos(true);
   }
 
   /**

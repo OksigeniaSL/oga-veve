@@ -442,10 +442,17 @@ const METAR = process.env.OGA_METAR
  * de vuelo fallarán, porque no se vuela: sirve para las fotos, no para contar.
  */
 const LECCION = process.env.OGA_LECCION ?? "despegue";
+/*
+ * **Y el puesto del que se sale, si se pide** (H153): `OGA_PUESTO=AG4` es el `?puesto=` del juego en desarrollo. Sin
+ * él, el que elige el plan. Para volar desde un puesto al que el plan no manda por esa cabecera, como la GA 2 de Los
+ * Rodeos por la 12.
+ */
+const PUESTO = process.env.OGA_PUESTO ?? null;
 await page.goto(
   `${BASE}/?escenario=${ESCENARIO}&hora=${HORA}&leccion=${LECCION}` +
     `&tramo=${TRAMO}&avion=${AVION}${METAR}` +
-    (DESTINO ? `&destino=${DESTINO}` : ""),
+    (DESTINO ? `&destino=${DESTINO}` : "") +
+    (PUESTO ? `&puesto=${PUESTO}` : ""),
 );
 /*
  * **Y se espera a que el juego esté, no a que pasen dieciséis segundos.**
