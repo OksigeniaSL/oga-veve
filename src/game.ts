@@ -1462,6 +1462,7 @@ import {
 import { DibujoDelRemolque } from "./world/tractor-de-remolque";
 import { barraAlTrenDe, conLaRuedaEn, morroDe, ruedaDeMorroEn } from "./world/rueda-de-morro";
 import { empujaSobrePavimento, ruedasFuera } from "./world/ruedas-en-el-empuje";
+import { remolqueHastaSuCalle } from "./world/remolque-hasta-la-calle";
 import { pavimentoDibujado } from "./world/rodaje";
 import { AvisoDeLaRaya } from "./flight/aviso-de-la-raya";
 import { AvisoDeVelocidad } from "./flight/aviso-de-velocidad";
@@ -6893,6 +6894,14 @@ export class Game {
    */
   private get quienJuegaSaleEmpujado(): boolean {
     return !this.conInicio && vaALaPasarela(this.aircraft);
+  }
+  /**
+   * **Si el puesto del que sale quien juega se deja con tractor hasta una calle** (H153, `conTractorHasta`): la GA 2 de
+   * Los Rodeos, de la que se sale remolcado hasta el eje de la W, también en avioneta. Ver `prepararElRemolque`.
+   */
+  private get saleRemolcadoHastaUnaCalle(): boolean {
+    const p = this.plan?.arranque();
+    return !this.conInicio && !!p && !!delAipEn(this.plan?.aerodromoActual, p[0], p[1])?.conTractorHasta;
   }
   /** Lo último que leyó la escena de aterrizar, y cómo se tocó: para el banco. */
   private lecturaDelAterrizaje: LecturaDeAterrizar | null = null;
@@ -15085,8 +15094,11 @@ export class Game {
       return;
     }
     if (this.salirEmpujadoDeDondeSeLlego()) return;
-    // Y con el tractor de la vuelta a la raya enganchado, la llave no arranca: hay gente junto a la rueda.
-    if (this.remolcandoALaRaya) {
+    /*
+     * Y con el tractor de la vuelta a la raya enganchado, la llave no arranca: hay gente junto a la rueda. Ni con el
+     * que saca la avioneta de la GA 2 hasta la W (H153), que va delante de la hélice: hasta que se ha ido.
+     */
+    if (this.remolcandoALaRaya || (this.remolqueDeQuienJuega?.empuje.haciaDelante && !this.input.controls.engineOn)) {
       this.avisar("error");
       return;
     }
@@ -15328,7 +15340,7 @@ export class Game {
       this.plan?.reiniciar(this.leccion.arranque === "pista") ?? false;
     // Y el remolque, a mirar otra vez con el avión recolocado en su puesto. Ver `prepararElRemolque`.
     this.quitarElRemolque();
-    this.remolquePorMirar = this.dePasaje || this.quienJuegaSaleEmpujado;
+    this.remolquePorMirar = this.dePasaje || this.quienJuegaSaleEmpujado || this.saleRemolcadoHastaUnaCalle;
     this.colocarSenalero();
     const start = this.startPosition(campo);
     const heading = rodando
@@ -24301,6 +24313,16 @@ export class Game {
     if (enElPuesto > 5) return;
     // Solo en un campo con pasarelas: ver `edificiosDePasarela`.
     const edificios = edificiosDePasarela(aero);
+    /*
+     * **O de uno del que se sale remolcado hasta una calle** (H153, `conTractorHasta`): la GA 2 de Los Rodeos. El
+     * tractor saca la avioneta hacia delante hasta el eje de la W, con el motor parado. Ver `remolqueHastaSuCalle`.
+     */
+    const hastaLaCalle = !this.dePasaje ? remolqueHastaSuCalle(aero, { x: puesto[0], z: puesto[1] }, this.aircraft.batalla, morro) : null;
+    if (hastaLaCalle) {
+      if (empujaSobrePavimento(this.aircraft, hastaLaCalle.empuje.poses, pavimentoDibujado(aero)))
+        this.engancharElTractor(hastaLaCalle, puesto, edificios, morro);
+      return;
+    }
     const entrada = entradaDelPuesto(aero, puesto[0], puesto[1]);
     if (!saleConRemolque(vaALaPasarela(this.aircraft), puesto[0], puesto[1], edificios, morro, delAipEn(aero, puesto[0], puesto[1]), entrada))
       return;
@@ -24329,7 +24351,19 @@ export class Game {
       !(sacaBienPorSuRaya(enElSuyo, raya) && empujaSobrePavimento(this.aircraft, enElSuyo.empuje.poses, pavimentoDibujado(aero)))
     )
       return;
-    const { rumbo, centro, empuje } = enElSuyo;
+    this.engancharElTractor(enElSuyo as Pick<NonNullable<typeof enElSuyo>, "rumbo" | "centro"> & { readonly empuje: Empuje }, puesto, edificios, morro);
+  }
+
+  /**
+   * **El tractor enganchado en el puesto**, con el avión donde empieza el empuje: el de contacto, hacia atrás, o el de
+   * la GA 2 de Los Rodeos, hacia delante (H153). Ver `prepararElRemolque`.
+   */
+  private engancharElTractor(
+    { rumbo, centro, empuje }: { readonly rumbo: number; readonly centro: { readonly x: number; readonly z: number }; readonly empuje: Empuje },
+    puesto: readonly [number, number],
+    edificios: ReturnType<typeof edificiosDePasarela>,
+    morro: ReturnType<typeof morroDe>,
+  ): void {
     this.posicionDelEmpuje.set(centro.x, this.terrain.sampleSurface(centro.x, centro.z) + this.aircraft.gearHeight, centro.z);
     this.flight.reset({ position: this.posicionDelEmpuje, heading: rumbo, airspeed: 0 });
     this.remolque = new Remolque(empuje, {
@@ -24340,8 +24374,10 @@ export class Game {
     /*
      * Quien juega arranca cuando quiere, y el tractor no se suelta con los motores parados: la
      * persona de tierra sigue enchufada hasta que están en marcha. Ver `Remolque.esperaLosMotores`.
+     * **Salvo la avioneta remolcada hacia delante** (H153): con la hélice delante de la rueda de morro, el motor
+     * se arranca cuando el tractor se ha ido y la persona ha saludado, como en la vuelta a la raya.
      */
-    if (!this.dePasaje) this.remolque.esperaLosMotores = true;
+    if (!this.dePasaje && !empuje.haciaDelante) this.remolque.esperaLosMotores = true;
     this.dibujoDelRemolque = new DibujoDelRemolque(this.remolque.medidasDelTractor);
     this.scene.add(this.dibujoDelRemolque.grupo);
     this.dibujoDelRemolque.poner(this.remolque, (x, z) => this.terrain.sampleSurface(x, z), 0);
@@ -24542,6 +24578,16 @@ export class Game {
   ): { readonly clave: string; readonly icono: string; readonly baliza?: boolean } | null {
     const r = this.remolqueDeQuienJuega;
     if (!r || vista.fase !== "estacionado") return null;
+    /*
+     * **La avioneta de la GA 2, hacia delante** (H153): la baliza y el tractor, que «nos lleva a la raya», que es lo
+     * que hace; y mientras la lleva, lo mismo, sin la llave, que el motor se arranca cuando se ha ido. «Nos empuja
+     * para atrás» y «arrancá los motores» serían falsos. Esa frase de la tarjeta no está grabada: se lee y no se oye.
+     * Con el dibujo de la vuelta a la raya, la flecha hacia delante: el del empuje la lleva hacia atrás.
+     */
+    if (r.empuje.haciaDelante)
+      return r.fase === "enganchado" && !this.baliza.encendida && this.paraEmpujar === null
+        ? { clave: "vuelo.remolqueBaliza", icono: "baliza", baliza: true }
+        : { clave: "vuelo.tractorALaRaya.tarjeta", icono: "tractor-a-la-raya" };
     if (r.fase === "enganchado")
       return this.baliza.encendida || this.paraEmpujar !== null
         ? { clave: "vuelo.remolque", icono: "remolque" }
@@ -24584,7 +24630,15 @@ export class Game {
             ? "enganchado"
             : "sin-baliza"
         : !motor
-          ? "sin-motores"
+          ? /*
+             * La avioneta que se saca hacia delante (H153) no arranca mientras la llevan: la tarjeta del tractor se
+             * queda, como pedida, hasta que enseñan el pasador.
+             */
+            r.empuje.haciaDelante
+            ? r.fase === "saludando"
+              ? "saludo"
+              : "pedido"
+            : "sin-motores"
           : r.fase === "saludando"
             ? "saludo"
             : "con-motores";
@@ -24593,7 +24647,11 @@ export class Game {
     this.remolqueContado = ahora;
     if (antes === "") return;
     const puesta = this.hud.senal.puesto;
-    const delRemolque = puesta.dibujo === "remolque" || puesta.dibujo === "pasador" || puesta.dibujo === "baliza";
+    const delRemolque =
+      puesta.dibujo === "remolque" ||
+      puesta.dibujo === "pasador" ||
+      puesta.dibujo === "baliza" ||
+      (r.empuje.haciaDelante === true && puesta.dibujo === "tractor-a-la-raya");
     switch (ahora) {
       case "sin-baliza":
       case "enganchado":
@@ -24603,7 +24661,7 @@ export class Game {
         break;
       case "pedido":
         // Pedido: la tarjeta se queda, sin la llave, que ya no hay nada que hacer.
-        this.hud.senal.mostrar(comoDibujo("remolque"), "", null, { segundos: Infinity });
+        this.hud.senal.mostrar(comoDibujo(r.empuje.haciaDelante ? "tractor-a-la-raya" : "remolque"), "", null, { segundos: Infinity });
         this.autorizarElEmpuje();
         break;
       case "sin-motores":
@@ -24621,7 +24679,11 @@ export class Game {
       case "saludo":
         // El tractor mientras se espera, y el pasador al enseñarlo. Ver `laDelTractor`.
         this.hud.senal.mostrar(comoDibujo(laDelTractor(ahora) ?? "remolque"), "", null, { segundos: Infinity });
-        if (ahora === "saludo" && laInstructoraLoExplica(this.tier.avisos))
+        /*
+         * La avioneta remolcada hacia delante (H153), sin él: acaba en «ya podés rodar», y con el motor parado lo que
+         * toca es arrancarlo, que es lo que dice la tarjeta de la fase en cuanto se suelta. Como en la vuelta a la raya.
+         */
+        if (ahora === "saludo" && laInstructoraLoExplica(this.tier.avisos) && !r.empuje.haciaDelante)
           this.instructor.decir(t("vuelo.remolqueSuelta"), "vuelo.remolqueSuelta");
         break;
       case "libre":
@@ -24649,6 +24711,11 @@ export class Game {
   private autorizarElEmpuje(): void {
     if (this.empujeAutorizado) return;
     this.empujeAutorizado = true;
+    // La avioneta que se saca hacia delante (H153) no se empuja: la ruta sí, el «pushback approved», no.
+    if (this.remolque?.empuje.haciaDelante) {
+      this.autorizarLaRuta();
+      return;
+    }
     /*
      * **Y antes, la autorización de la ruta**, si no se dio: es lo primero que se recibe
      * en el puesto, y el permiso de empuje va detrás. Se daba al arrancar, que saliendo
@@ -24682,7 +24749,8 @@ export class Game {
     const antes = this.faseOidaALaTierra;
     this.faseOidaALaTierra = fase;
     if (antes === "" || laInstructoraLoExplica(this.tier.avisos)) return;
-    if (fase === "empujando") this.hablaLaTierra("empujamos");
+    // «Empezamos a empujar, ya pueden arrancar los motores», no a la avioneta que se saca hacia delante (H153).
+    if (fase === "empujando" && !this.remolque?.empuje.haciaDelante) this.hablaLaTierra("empujamos");
     else if (fase === "frenado") this.hablaLaTierra("freno");
     else if (fase === "soltando") this.hablaLaTierra("suelto");
   }

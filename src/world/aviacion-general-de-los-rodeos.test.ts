@@ -1,9 +1,9 @@
 /**
  * **La aviación general de Los Rodeos** (ADR 0025, enmienda H105): del AG1 al AG7, que publica AD 2-GCXO PDC 1.2
  * (WEF 06-AUG-26) y OpenStreetMap no trae, en la ficha y en su punto. La GA 1, del AG1 al AG3, se deja por sus
- * medios por la Y; la GA 2, del AG4 al AG7, remolcado hasta el eje de la W (casilla 20.1.2, I y J), y el juego no
- * remolca avionetas: a esos no va nadie. Las avionetas de quien juega y las del tráfico salen de la GA 1 y llegan a
- * ella, y no del 19, que es de AT72 y se queda para los turbohélices. Y la raya del AG1 es la pintada, que da la vuelta
+ * medios por la Y; la GA 2, del AG4 al AG7, remolcado hasta el eje de la W (casilla 20.1.2, I y J): de ella sale quien
+ * juega con el JAZ 20 y el JAZ 40 por la 30, remolcado (H153, `remolque-hasta-la-calle.test.ts`), y no llega nadie. Las
+ * avionetas del tráfico salen de la GA 1 y llegan a ella, y no del 19, que es de AT72 y se queda para los turbohélices. Y la raya del AG1 es la pintada, que da la vuelta
  * alrededor de la parada: se entra por ella, se aparca mirando a la salida y se sale hacia delante (H149).
  */
 import { describe, expect, it } from "vitest";
@@ -108,18 +108,26 @@ describe("Los Rodeos, la aviación general", async () => {
     }
     for (const ref of GA_2) {
       const p = puesto(ref);
-      expect([p.aip!.conTractorHasta, p.aip!.salePor, p.entrada], ref).toEqual(["W", undefined, undefined]);
+      // Por la W, que es por donde la saca el tractor (H153); sin raya, que no se entra de frente.
+      expect([p.aip!.conTractorHasta, p.aip!.salePor, p.entrada], ref).toEqual(["W", ["W"], undefined]);
       expect(deAviacionGeneral(p.aip), ref).toBe(false);
     }
   });
 
-  it.each(["jaz-20", "jaz-25", "jaz-40"])("el %s sale de la GA 1 por las dos cabeceras, por la Y y sin pisar fuera", (id) => {
+  it.each(["jaz-20", "jaz-25", "jaz-40"])("el %s sale de la GA 1 por la Y y sin pisar fuera; por la 30, si cabe en la GA 2, de ella por la W (H153)", (id) => {
     for (const rumbo of cabeceras(campo)) {
       const caso = `${id} ${rumbo.toFixed(0)}`;
       const plan = planDe(campo, id, rumbo);
       expect(plan.reiniciar()).toBe(true);
-      expect(GA_1, caso).toContain(puestoDeSalida(campo, plan));
       const ruta = rutaDe(plan);
+      // Por la 30, del AG7, que es el que menos se rueda, y remolcado hasta la W; el JAZ 25, de 12,5 m, no cabe en la GA 2.
+      if (id !== "jaz-25" && Math.cos(((rumbo - 291) * Math.PI) / 180) > 0.9) {
+        expect(puestoDeSalida(campo, plan), caso).toBe("AG7");
+        expect(ruta.letras[0], caso).toBe("W");
+        expect(fueraDe(ruta.puntos, pavimento), caso).toBe(0);
+        continue;
+      }
+      expect(GA_1, caso).toContain(puestoDeSalida(campo, plan));
       expect(ruta.letras[0], caso).toBe("Y");
       expect(loMasCerca(ruta.puntos, bocaDeLaY), caso).toBeLessThan(5);
       expect(fueraDe(ruta.puntos, pavimento), caso).toBe(0);
