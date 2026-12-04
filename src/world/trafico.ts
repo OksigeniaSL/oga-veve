@@ -2389,6 +2389,12 @@ interface Volando {
   /** Segundos que lleva esperando a que saquen al del puesto de al lado. Ver `antesDelDeAlLado`. */
   esperaAlLado: number;
   /**
+   * **Los empujes del puesto de al lado del suyo que ha visto rodando hacia él** (H156): a esos se les sigue esperando
+   * ya sueltos, hasta que se alejan de su puesto (`salioDe`), como quien juega (`empujesAlLado` en `plan-de-vuelo.ts`).
+   * Ver `antesDelDeAlLado`.
+   */
+  readonly empujesVistos: Set<Volando>;
+  /**
    * Si la torre le ha dicho «cleared to land». Lo sabe la frecuencia, que es
    * quien se lo dice: ver `puedeAterrizar` en `flight/radio.ts`.
    */
@@ -3580,6 +3586,13 @@ export function crearTrafico(
   };
 
   /**
+   * **Si el que llega espera a que el otro, que salía empujado del puesto de al lado, se aleje** (H156): ése pasa
+   * primero por la calle que comparten, y el que llega le espera fuera de ella. Ver `antesDelDeAlLado`.
+   */
+  const esperaAlSuelto = (llega: Volando, sale: Volando): boolean =>
+    llega.empujesVistos.has(sale) && !empujando(sale) && sale.salioDe !== null;
+
+  /**
    * **Quién pasa y quién espera fuera**, en cada calle que dos van a recorrer
    * de frente. Es lo que hace el control de tierra —«hold short», «give way»—
    * y lo que hacen las luces de eje que solo se encienden por delante de quien
@@ -3691,7 +3704,11 @@ export function crearTrafico(
               ? corre === a
                 ? ma
                 : mb
-              : deA.dentro !== deB.dentro
+              : esperaAlSuelto(a, b) && !deA.dentro
+                ? mb
+                : esperaAlSuelto(b, a) && !deB.dentro
+                  ? ma
+                  : deA.dentro !== deB.dentro
                 ? deA.dentro
                   ? ma
                   : mb
@@ -4543,19 +4560,33 @@ export function crearTrafico(
    * Espera en la calle antes de los metros de entrar (`ENTRANDO_EN_SU_PUESTO`), y quien ya está en ellos, entra. Mira
    * solo al que ya empujan —y a ti, desde que pides el tractor hasta que el avión es tuyo—, no al que está enganchado
    * sin permiso: ése espera por él, y los dos no se esperan. Con su red, `ESPERA_AL_DE_AL_LADO`.
+   *
+   * **Y al que empujaban, ya suelto, hasta que se aleja de su puesto lo mismo** (H156), como quien juega
+   * (`antesDeEntrar` en `plan-de-vuelo.ts`): arranca a rodar desde donde le dejó el tractor, que es la calle de
+   * delante de los dos puestos, y esperando solo al empuje el que llega entraba en cuanto el tractor soltaba, con el
+   * reactor todavía delante. Solo si le vio empujar rodando hacia su puesto (`empujesVistos`): si no, es uno que rueda.
    */
-  const antesDelDeAlLado = (quien: Volando, quiere: number, tu: EnTierra | null, dt: number): number => {
+  const antesDelDeAlLado = (m: string, quien: Volando, quiere: number, tu: EnTierra | null, dt: number): number => {
     const c = quien.caminos;
-    if (!c || quien.marca.camino !== c.llegada || quien.esperaAlLado >= ESPERA_AL_DE_AL_LADO) return quiere;
-    const libre = largoDe(c.llegada) - ENTRANDO_EN_SU_PUESTO - 1 - quien.recorrido;
-    if (libre < -1 || libre > quiere + FRENA_PARA_ENTRAR) return quiere;
+    if (!c || quien.marca.camino !== c.llegada) return quiere;
     const sitios = deAlLado(suPuestoAlLlegar(quien, c));
     if (!sitios.length) return quiere;
     const enUno = (p: EnElPlano | null | undefined) =>
       !!p && sitios.some((s) => Math.hypot(p.x - s.x, p.z - s.z) < EN_ESE_PUESTO);
-    const empujan =
-      enUno(tu?.maniobra) || [...aviones.values()].some((b) => b !== quien && empujando(b) && enUno(puestoDelEmpuje(b)));
-    if (!empujan) return quiere;
+    let empujan = enUno(tu?.maniobra);
+    for (const b of aviones.values())
+      if (b !== quien && empujando(b) && enUno(puestoDelEmpuje(b))) {
+        empujan = true;
+        quien.empujesVistos.add(b);
+      }
+    for (const [mb, b] of aviones)
+      if (!quien.empujesVistos.has(b) || empujando(b)) continue;
+      else if (!b.salioDe || !enUno(b.salioDe)) quien.empujesVistos.delete(b);
+      // Si el tramo de calle que comparten ya es suyo, el suelto le espera a él: entra, que si no se miran.
+      else if (tramoDe.get([m, mb].sort().join("|")) !== m) empujan = true;
+    if (!empujan || quien.esperaAlLado >= ESPERA_AL_DE_AL_LADO) return quiere;
+    const libre = largoDe(c.llegada) - ENTRANDO_EN_SU_PUESTO - 1 - quien.recorrido;
+    if (libre < -1 || libre > quiere + FRENA_PARA_ENTRAR) return quiere;
     const puede = antesDe(libre, quiere, dt);
     if (puede < quiere - 1e-6) quien.esperaAlLado += dt;
     return puede;
@@ -4707,6 +4738,7 @@ export function crearTrafico(
     grupo.remove(quien.grupo);
     quien.luces.dispose();
     aviones.delete(matricula);
+    for (const q of aviones.values()) q.empujesVistos.delete(quien);
     retenidoPorDelante.delete(matricula);
     vistoPorDelante.delete(matricula);
     for (const par of [...tramoDe.keys()])
@@ -6237,6 +6269,7 @@ export function crearTrafico(
           aguarda: 0,
           atascado: 0,
           esperaAlLado: 0,
+          empujesVistos: new Set(),
           recula: null,
           daLaVuelta: false,
           girado: 0,
@@ -6379,7 +6412,7 @@ export function crearTrafico(
             const hastaSuTope = Math.max(0, tope - antes);
             quien.cedido = Math.min(puede, hastaSuTope) < Math.min(quiere, hastaSuTope) - 1e-6 ? quien.cedido + dt : 0;
             quien.atascado = porLosOtros < 1e-6 && Math.min(quiere, hastaSuTope) > 1e-6 ? quien.atascado + dt : 0;
-            const porElDeAlLado = dejandoLaPista ? quiere : antesDelDeAlLado(quien, quiere, tuEnTierra, dt);
+            const porElDeAlLado = dejandoLaPista ? quiere : antesDelDeAlLado(matricula, quien, quiere, tuEnTierra, dt);
             puede = Math.min(puede, porElTramo, porLosOtros, porElDeAlLado);
           } else {
             quien.cedido = 0;
