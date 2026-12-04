@@ -5015,7 +5015,8 @@ Sin frases nuevas.
   `aviacion-general-de-los-rodeos`, `trafico-del-banco` y las de los puestos, del remolque, del rodaje y del tráfico. La roja era
   la nueva con el JAZ 40 en el AG5: un tope que se le puso después de la mesa, sin pasar de 200° sumando los dos arcos, le
   quitaba su camino de 32,8 m, que suma 216 (195 de la media vuelta y 21 de la entrada), y daba uno de 45,5. El tope, a 240°;
-  en la mesa, otra vez los ocho caminos de la tabla de arriba. El entero no se repitió.
+  en la mesa, otra vez los ocho caminos de la tabla de arriba, y `remolque-hasta-la-calle` solo, siete en verde. El entero
+  no se repitió.
 - **Navegador**, con la Intel (ANGLE, Mesa Intel Iris Xe), `OGA_PUERTO=5693 OGA_GPU=1 node scripts/ver-trafico-en-su-puesto.mjs
   carpeta sale:avioneta@AG4 sale:avioneta@AG7`, que ahora mide con el reloj del juego el rato entre la suelta y el primer medio
   metro rodado, y falla por debajo de 11 s:
