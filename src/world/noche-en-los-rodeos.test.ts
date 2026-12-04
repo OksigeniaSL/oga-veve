@@ -136,7 +136,7 @@ describe("Los Rodeos, la aviación general de noche (H154)", async () => {
     expect(GA_1).toContain(llega(h));
   });
 
-  it("los turbohélices y los reactores de quien juega, de noche como de día", () => {
+  it("los turbohélices y los reactores de quien juega, de noche como de día, saliendo y llegando", () => {
     for (const a of AIRCRAFT.filter((x) => !AVIONETAS.includes(x.id) && !x.helicoptero))
       for (const rumbo of cabeceras(campo)) {
         const dia = planDe(campo, a.id, rumbo, DE_DIA);
@@ -144,6 +144,8 @@ describe("Los Rodeos, la aviación general de noche (H154)", async () => {
         dia.reiniciar();
         noche.reiniciar();
         expect(puestoDeSalida(campo, noche), `${a.id} ${rumbo.toFixed(0)}`).toBe(puestoDeSalida(campo, dia));
+        const llegadas = (plan: PlanDeVuelo) => aero.holdingPositions.map((h) => (plan as unknown as ConLlegada).puestoDeLlegada(h.xy, false)?.ref);
+        expect(llegadas(noche), `${a.id} ${rumbo.toFixed(0)}, llegando`).toEqual(llegadas(dia));
       }
   });
 
