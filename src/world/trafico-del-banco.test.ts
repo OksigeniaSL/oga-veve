@@ -11,6 +11,8 @@ import { sueloDelTrafico, type EnElPlano } from "./suelo-del-trafico";
 import { crearTrafico, TIPOS, type TipoDeTrafico } from "./trafico";
 import { RETENIDO } from "../flight/radio";
 import { MORRO_DEL_TRAFICO } from "./rueda-de-morro";
+import { separacionEnTierra } from "./plan-de-vuelo";
+import { AIRCRAFT } from "../flight/aircraft";
 
 const QUIEN = "EC-BCO";
 const PASO = 0.5;
@@ -127,6 +129,71 @@ describe("el tráfico que el banco sienta en un puesto (H152)", async () => {
       const q1 = trafico.quienes().find((q) => q.matricula === QUIEN);
       expect(q1, `${ref}: sigue ahí`).toBeDefined();
       expect(Math.hypot(q1!.x - q0.x, q1!.z - q0.z), ref).toBeLessThan(0.5);
+    }
+  });
+
+  /*
+   * **Y el que retiene la torre de verdad, igual.** Quieto en su puesto con la marca de `RETENIDO` quiere rodar, y cerca de
+   * tu raya `cedeA` le paraba: con la paciencia contigo acabada, la red del que se queda parado por ti le retiraba a los
+   * treinta segundos. Parado por su tope no cede a nadie: espera a que le den la salida.
+   */
+  it("el que retiene la torre en su puesto, cerca de tu raya, espera a que le suelten y no se retira", () => {
+    const [x, z] = [rodeos.puesto("AG3").x, rodeos.puesto("AG3").z];
+    const ag3 = rodeos.aero.parkingPositions!.find((p) => p.ref === "AG3")!;
+    const porDondeVa = [...ag3.aip!.vueltaDeSalida!.raya, ...[...ag3.entrada!].reverse()].map(([px, py]) => ({ x: px, z: -py }));
+    const tu = { alUmbral: null, enLaPista: false, enTierra: { x, z, separacion: 20, porDondeVa, esperandoLaPista: false, ruta: porDondeVa } };
+    const trafico = crearTrafico(rodeos.esc.runway, rodeos.cota, "ala-alta", "izquierda", 1, undefined, {
+      tipos: [TIPOS.avioneta],
+      quienJuega: () => tu,
+      tierra: () => ({ suelo: rodeos.suelo, alto: () => rodeos.cota, tuPuesto: { x, z, semiala: 5.5 } }),
+    });
+    trafico.anuncia(QUIEN, RETENIDO);
+    const q0 = trafico.quienes().find((q) => q.matricula === QUIEN)!;
+    expect(rodeos.enCual(trafico.porDentro().find((q) => q.matricula === QUIEN)?.puesto)).toBe("AG1");
+    let seFue: number | null = null;
+    for (let t = 0; t < 120 && seFue === null; t += PASO) {
+      trafico.paso(PASO);
+      if (!trafico.quienes().some((q) => q.matricula === QUIEN)) seFue = t;
+    }
+    expect(seFue, "se retira").toBeNull();
+    const q1 = trafico.quienes().find((q) => q.matricula === QUIEN)!;
+    expect(Math.hypot(q1.x - q0.x, q1.z - q0.z)).toBeLessThan(0.5);
+    expect(trafico.porDentro().find((q) => q.matricula === QUIEN)!.cedido, "no cuenta como cedido").toBe(0);
+  });
+
+  /*
+   * **Y con quien juega aparcado en el AG1, la avioneta del AG2 y del AG3 pasa por la boca de la Y.** Se paraba a treinta
+   * metros de él, cediéndole el paso con la semiala del reactor, y a los treinta segundos la red la retiraba. Parado, su
+   * avión es un obstáculo quieto: basta con que no se toquen las alas de los dos.
+   */
+  it("con quien juega aparcado en el AG1, la avioneta del AG2 y del AG3 sale por la boca de la Y sin pararse por él", () => {
+    const ag1 = rodeos.aero.parkingPositions!.find((p) => p.ref === "AG1")!;
+    const boca = { x: ag1.entrada![0]![0], z: -ag1.entrada![0]![1] };
+    const { x, z } = rodeos.puesto("AG1");
+    const jaz20 = AIRCRAFT.find((a) => a.id === "jaz-20")!;
+    const enTierra = { x, z, separacion: separacionEnTierra(jaz20.wingSpan), semiala: jaz20.wingSpan / 2, porDondeVa: [], esperandoLaPista: false, ruta: [] };
+    const tu = { alUmbral: null, enLaPista: false, enTierra };
+    for (const ref of ["AG2", "AG3"]) {
+      const trafico = crearTrafico(rodeos.esc.runway, rodeos.cota, "ala-alta", "izquierda", 1, undefined, {
+        tipos: [TIPOS.avioneta],
+        quienJuega: () => tu,
+        tierra: () => ({ suelo: rodeos.suelo, alto: () => rodeos.cota, tuPuesto: { x, z, semiala: jaz20.wingSpan / 2 } }),
+      });
+      trafico.paraElBanco(QUIEN, "avioneta", rodeos.puesto(ref));
+      trafico.anuncia(QUIEN, RETENIDO);
+      trafico.anuncia(QUIEN, "otro.rodando");
+      let cerca = Infinity;
+      let cerDeTi = Infinity;
+      for (let t = 0; t < 150; t += PASO) {
+        trafico.paso(PASO);
+        const q = trafico.quienes().find((q) => q.matricula === QUIEN);
+        if (!q) break;
+        cerca = Math.min(cerca, Math.hypot(q.x - boca.x, q.z - boca.z));
+        cerDeTi = Math.min(cerDeTi, Math.hypot(q.x - x, q.z - z));
+      }
+      expect(cerca, `${ref}: pasa por la boca de la Y`).toBeLessThan(3);
+      // Y sin tocarse las alas: las dos semialas y tres metros entre puntas.
+      expect(cerDeTi, ref).toBeGreaterThan(jaz20.wingSpan / 2 + TIPOS.avioneta.envergadura / 2 + 3);
     }
   });
 

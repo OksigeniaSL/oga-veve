@@ -17162,6 +17162,7 @@ export class Game {
       x: s.position.x,
       z: s.position.z,
       separacion: separacionEnTierra(this.aircraft.wingSpan),
+      semiala: this.aircraft.wingSpan / 2,
       porDondeVa,
       esperandoLaPista: this.faseDeAhora === "esperando",
       /*

@@ -146,7 +146,9 @@ async function caso(texto) {
       const o = globalThis.__oga;
       const q = o.trafico().find((x) => x.matricula === m);
       const d = o.traficoPorDentro().find((x) => x.matricula === m);
-      return q ? { x: q.x, z: q.z, rumbo: q.rumbo, tipo: q.tipo, camino: d?.camino, puesto: d?.puesto ?? null, tractor: d?.conTractor ?? false } : null;
+      return q
+        ? { x: q.x, z: q.z, rumbo: q.rumbo, tipo: q.tipo, camino: d?.camino, puesto: d?.puesto ?? null, tractor: d?.conTractor ?? false, cedido: d?.cedido, aguarda: d?.aguarda, frenteATi: d?.frenteATi, velocidad: d?.velocidad }
+        : null;
     }, m);
   const traza = [];
   if (modo === "sale") {
@@ -173,7 +175,11 @@ async function caso(texto) {
     for (let i = 0; i < 480; i++) {
       await page.waitForTimeout(250);
       const q = await muestra();
-      if (!q) break;
+      if (!q) {
+        const u = traza.at(-1);
+        console.log(`${nombre}: se retira tras rodar ${f(rodado)} m; lo último, cedido ${f(u?.cedido)} s, aguarda ${f(u?.aguarda)} s, frente a ti ${u?.frenteATi}`);
+        break;
+      }
       rodado += Math.hypot(q.x - antes.x, q.z - antes.z);
       traza.push(q);
       antes = q;
@@ -190,6 +196,17 @@ async function caso(texto) {
       if (BOCA_DE_LA_Y && pasaA([q], BOCA_DE_LA_Y) < 3 && fotos >= marcas.length) break;
       if (rodado > 160) break;
     }
+    // Y si se ha parado, quién le para: cediéndote el paso (`cedido`), fuera de un tramo que no es suyo (`aguarda`) o por
+    // otro del tráfico (`atascado`).
+    const porDentro = await page.evaluate((m) => {
+      const o = globalThis.__oga;
+      const d = o.traficoPorDentro().find((x) => x.matricula === m);
+      const tramos = o.traficoTramos().filter((x) => x.matricula !== m).map((x) => ({ m: x.matricula, sale: x.sale, empuja: x.empuja }));
+      return d
+        ? { velocidad: d.velocidad, recorrido: d.recorrido, espera: d.espera, cedido: d.cedido, aguarda: d.aguarda, atascado: d.atascado, frenteATi: d.frenteATi, fase: o.fase(), tramosDeOtros: tramos, tuyos: o.trafico().filter((x) => x.matricula !== m).map((x) => x.matricula) }
+        : null;
+    }, m);
+    console.log(`${nombre}: al acabar, ${JSON.stringify(porDentro)}`);
     const aparca = q0?.rumbo;
     const vuelta = p.aip?.vueltaDeSalida;
     const porLaVuelta = vuelta ? Math.max(...vuelta.raya.map((xy) => pasaA(traza, xy))) : null;
