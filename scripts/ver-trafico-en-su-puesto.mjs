@@ -151,7 +151,7 @@ async function caso(texto) {
       const q = o.trafico().find((x) => x.matricula === m);
       const d = o.traficoPorDentro().find((x) => x.matricula === m);
       return q
-        ? { x: q.x, z: q.z, rumbo: q.rumbo, tipo: q.tipo, camino: d?.camino, puesto: d?.puesto ?? null, tractor: d?.conTractor ?? false, cedido: d?.cedido, aguarda: d?.aguarda, frenteATi: d?.frenteATi, velocidad: d?.velocidad }
+        ? { x: q.x, z: q.z, rumbo: q.rumbo, tipo: q.tipo, camino: d?.camino, puesto: d?.puesto ?? null, tractor: d?.conTractor ?? false, cedido: d?.cedido, aguarda: d?.aguarda, frenteATi: d?.frenteATi, velocidad: d?.velocidad, reloj: o.reloj() }
         : null;
     }, m);
   const traza = [];
@@ -195,6 +195,7 @@ async function caso(texto) {
       }
       if (conTractorHasta && antes.tractor && !q.tractor && !conElTractor.suelta) {
         conElTractor.suelta = { x: q.x, z: q.z, rumbo: q.rumbo };
+        conElTractor.sueltaA = q.reloj;
         conElTractor.rodadoAlSoltar = rodado;
         console.log(`${nombre}: suelta en (${f(q.x)}, ${f(-q.z)}), al ${f(q.rumbo, 0)}, tras ${f(rodado)} m con el tractor`);
         await fotoDesdeEncima(page, `${nombre}-5-suelta`, centroGA);
@@ -202,6 +203,11 @@ async function caso(texto) {
         await page.waitForTimeout(300);
         await page.screenshot({ path: `${FOTOS}/${nombre}-5-suelta-desde-la-cabina.png` });
         await page.evaluate(() => globalThis.__oga.ponerVista("chase"));
+      }
+      // Y suelta, el rato de poner en marcha (H158): del tractor ido al primer medio metro que rueda, en reloj del juego.
+      if (conElTractor.suelta && conElTractor.echaAAndar === undefined && Math.hypot(q.x - conElTractor.suelta.x, q.z - conElTractor.suelta.z) > 0.5) {
+        conElTractor.echaAAndar = q.reloj - conElTractor.sueltaA;
+        console.log(`${nombre}: suelta, echa a andar a los ${f(conElTractor.echaAAndar, 1)} s de juego`);
       }
       if (conElTractor.rodadoAlSoltar !== null && rodado > conElTractor.rodadoAlSoltar + 25 && fotos < 9) {
         fotos = 9;
@@ -259,6 +265,8 @@ async function caso(texto) {
       else if (!(aLaCalle(s) < 1)) fallos.push(`${nombre}: la suelta a ${f(aLaCalle(s), 2)} m del eje de la ${conTractorHasta}`);
       if (!(conElTractor.delante > 30) || conElTractor.atras > 0.5) fallos.push(`${nombre}: el tractor no la lleva hacia delante`);
       if (s && !(rodado - conElTractor.rodadoAlSoltar > 20)) fallos.push(`${nombre}: suelta, no rueda`);
+      // Los doce segundos de `PONE_EN_MARCHA`, con uno de margen por la muestra (H158).
+      if (s && !(conElTractor.echaAAndar > 11)) fallos.push(`${nombre}: suelta, echa a andar sin poner en marcha (${f(conElTractor.echaAAndar, 1)} s)`);
     }
     console.log(
       `${nombre}: espera al ${f(aparca, 0)}, rueda ${f(rodado)} m; lo más lejos de su vuelta pintada ${f(porLaVuelta, 2)} m; de la boca de la Y ${f(porLaBoca)} m`,

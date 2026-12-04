@@ -14,7 +14,7 @@ import { MORRO_DEL_TRAFICO, ruedaDeMorroEn } from "./rueda-de-morro";
 import { AL_BORDE_DEL_PAVIMENTO } from "./ruedas-en-el-empuje";
 import { conSuAerodromo, SCENARIOS } from "./scenarios";
 import { sueloDelTrafico, type EnElPlano } from "./suelo-del-trafico";
-import { crearTrafico, pistaQuePideConSuMargen, remolcadaDelTrafico, TIPOS } from "./trafico";
+import { crearTrafico, pistaQuePideConSuMargen, PONE_EN_MARCHA, remolcadaDelTrafico, TIPOS } from "./trafico";
 
 const GA_2 = ["AG4", "AG5", "AG6", "AG7"];
 const GRADO = Math.PI / 180;
@@ -155,7 +155,7 @@ describe("Los Rodeos, el tráfico saliendo de la GA 2 (H157)", async () => {
     for (const t of [TIPOS.avioneta, TIPOS.bimotor]) expect(tractorPara(remolcadaDelTrafico(t)!.batalla), t.id).toEqual({ largo: 3, ancho: 1.5, alto: 1.3 });
   });
 
-  it("en el juego: aparece en su puesto con el tractor, que la lleva hacia delante hasta la W, y «rodando» lo dice suelta", () => {
+  it("en el juego: aparece en su puesto con el tractor, que la lleva hacia delante hasta la W, y «rodando» lo dice suelta y arrancada", () => {
     const suelo = sueloDelTrafico(aero, { ...esc.runway, heading: cabeceras[1]! }, ancho)!;
     for (const ref of ["AG4", "AG7"]) {
       const trafico = crearTrafico({ ...esc.runway, heading: cabeceras[1]! }, cota, "ala-alta", "izquierda", 1, undefined, {
@@ -185,6 +185,10 @@ describe("Los Rodeos, el tráfico saliendo de la GA 2 (H157)", async () => {
       let callada = 0;
       let suelta: { x: number; z: number; rumbo: number } | null = null;
       let antes = inicio;
+      // Y suelta, el rato de poner en marcha (H158): sin tractor, todavía callada y quieta donde la dejó.
+      let sinTractor = 0;
+      let dondeLaDeja: { x: number; z: number } | null = null;
+      let seMueve = 0;
       for (let t = 0; t < 200; t += 0.1) {
         trafico.paso(0.1);
         const q = donde()!;
@@ -199,9 +203,16 @@ describe("Los Rodeos, el tráfico saliendo de la GA 2 (H157)", async () => {
         } else if (conTractor > 0 && !espera) {
           suelta = { x: q.x, z: q.z, rumbo: q.rumbo };
           break;
+        } else if (conTractor > 0) {
+          sinTractor += 0.1;
+          dondeLaDeja ??= { x: q.x, z: q.z };
+          seMueve = Math.max(seMueve, Math.hypot(q.x - dondeLaDeja.x, q.z - dondeLaDeja.z));
         }
         antes = q;
       }
+      expect(sinTractor, `${ref}: el rato de poner en marcha, suelta`).toBeGreaterThan(PONE_EN_MARCHA - 0.3);
+      expect(sinTractor, ref).toBeLessThan(PONE_EN_MARCHA + 0.3);
+      expect(seMueve, `${ref}: quieta mientras arranca`).toBeLessThan(0.05);
       expect(conTractor, ref).toBeGreaterThan(20);
       expect(callada, `${ref}: callada mientras la remolcan`).toBeCloseTo(conTractor, 0);
       expect(haciaDelante, ref).toBeGreaterThan(30);
