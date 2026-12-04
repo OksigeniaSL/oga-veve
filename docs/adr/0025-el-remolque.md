@@ -4374,7 +4374,8 @@ con el JAZ 20 y la avioneta del tráfico, después del arreglo, con su traza cad
 | Llega al AG1 por la 12, con otra sentada antes en el AG2 | H149: por la vuelta, parando al 115 | Por la vuelta; la rueda de morro, a 0,00 m del punto, al 115; de la raya, como mucho a 0,6 m |
 | Llega al AG1 por la 30 | lo mismo | Lo mismo: 0,00 m, al 115, a 0,6 m de la raya |
 
-La esquina de la flecha (53 y 51 grados, H150) el dibujo la redondea en metro y medio. Las fotos desde la cabina no
+La esquina de la flecha (53 y 51 grados, H150) el dibujo la redondea en metro y medio. No era el dibujo: era el centro el que
+iba por la raya, y no la rueda de morro (H155). Las fotos desde la cabina no
 enseñan la salida: quien juega aparca mirando hacia dentro de la losa, de espaldas a ella.
 
 ### Lo medido
@@ -4521,7 +4522,7 @@ su camino empezando por el remolque de `remolqueHastaSuCalle`; con la palanca de
 parada. Pide un empuje hacia atrás desde la W hasta el puesto, el del revés de este.
 
 **La W hasta 12 m hacia la GA 2** (20.1.4), en `restriccionesDeRodaje`: no la pisa nadie que no quepa, porque solo salen de ella
-el JAZ 20 y el JAZ 40, pero no está escrita.
+el JAZ 20 y el JAZ 40, pero no está escrita. **Hecho en la H155.**
 
 **La frase de la tarjeta**, `vuelo.tractorALaRaya.tarjeta`, sin grabar: se lee y no se oye.
 
@@ -4627,6 +4628,120 @@ El tráfico, saliendo y llegando:
 **Las LVP**, que también cierran la GA 2 (20.1.4), y **el N4 y el N5**, los de helicóptero, que se usan de noche y con LVC (20.3.2):
 no entran aquí.
 
+## Enmienda (04-12-2026, H155): la W hasta 12 m hacia la GA 2, y la rueda de morro del tráfico sobre la vuelta pintada de la GA 1
+
+### El caso
+
+Lo que dejó la H153 en su «Lo que queda»: el tráfico saliendo de la GA 2, la llegada a ella de quien juega y del tráfico, y la W
+hasta 12 m. Y un fleco de la H152: `scripts/ver-trafico-en-su-puesto.mjs` con la avioneta saliendo del AG2 y del AG3 daba «no va
+por su vuelta pintada», a 1,74 m y 1,82 m, con un metro de umbral, y la H152 lo achacó al dibujo, que redondeaba la esquina de la
+flecha.
+
+### Lo que se miró
+
+**Cómo llega hoy quien juega.** Con el JAZ 20, de día, al AG1, por las dos cabeceras (H154). `puestosCandidatos` sin `paraSalir`
+quita los puestos con `conTractorHasta`, y la GA 2 solo se suma para salir.
+
+**Qué pide el tráfico para la GA 2.** En `suelo-del-trafico.ts`, `delPavimento` quita los puestos con `conTractorHasta`, y
+`suyosPorAla` elige con `deAviacionGeneral` sin `remolcada`: la GA 2 no está ni para salir ni para llegar. Y su salida de un puesto
+es por sus medios o el empuje de espaldas de los reactores (`empujado`), que se monta con `pasarelaDelTrafico`, que la avioneta no
+tiene: en `trafico.ts`, `engancharOSoltar` no le pone el `Remolque`.
+
+**Lo que dice el AIP de llegar a la GA 2** (AD 2-GCXO, AMDT 413/26, el de la H154). La casilla 20.1.3, la de las llegadas, no dice
+nada de ella; la 22.3 solo dice que al pasar el W1 se pasa del rodaje a la plataforma. La 20.1.4: «TWY W is limited to a MAX
+WINGSPAN of 26 m, MAX WINGSPAN 14 m for access to the Aeroclub hangar, and MAX WINGSPAN 12 m for access to General Aviation parking
+stands AG4 to AG7», y «As a general rule, backtrack manoeuvres on the runway or 180º turns on the runway or on TWY R, Y and W are
+not permitted». Quien llega por la W hacia la GA 2 mira al oeste, al 285 o al 290; el AG4 y el AG5 lo quieren con la cola al oeste,
+al 109 y al 103, y el AG6 y el AG7 con la cola al sur, al 017 y al 020. El giro no se puede dar rodando por la W: lo da el tractor,
+empujando hacia atrás. El remolque de la H153 del revés, tal cual, empezaría en la W mirando al este, y para estar así habría que
+haber dado la media vuelta en ella.
+
+**De dónde sale cómo se mete de espaldas una avioneta.** No se ha encontrado un texto que lo cuente. AOPA, «Heave-ho: How to tow an
+airplane» (Ian J. Twombly, 01-07-2022), habla de la barra a la rueda de morro, con ayuda o con tractor, de los magnetos apagados y
+de que cada avión tiene su límite de giro de la rueda de morro, que da su manual; no de meterla hacia atrás en un puesto. La FAA AC
+00-65 no se pudo leer (la página da 403). El límite con vehículo, el de la H153: 30 grados a cada lado en el manual del Cessna 172R.
+
+**El fleco de la vuelta pintada.** El banco mide la rueda de morro, 3,2 m por delante del centro (`RUEDA`, de `MORRO_DEL_TRAFICO`),
+que es lo que sigue la raya. Y el tráfico no la alisa: rueda los puntos de `precedidaDe` tal cual. Lo que pasaba es otra cosa: el
+camino del tráfico es el del centro (`porElCamino` pone ahí el centro y el rumbo del tramo), y la vuelta pintada se le daba como
+camino del centro. La rueda de morro, por delante, se salía por fuera en cada curva. Con la cuenta del juego, en la mesa: 1,17 m en
+el AG2 y 1,15 m en el AG3, donde la recta de debajo del morro entra en la vuelta.
+
+**Y el banco mide de más.** Mira, de cada punto de la vuelta pintada, lo más cerca que pasa la traza, y la traza es una muestra
+por cada cuarto de segundo de reloj: con `OGA_PRISA` en 2, de cuatro en cuatro metros, y una vez de diez. En una esquina pintada
+de 52 grados, como la de debajo del morro o la de la flecha, la recta entre dos muestras pasa por dentro hasta un metro aunque las
+dos estén encima de la raya. Medido al revés, de cada muestra a la raya, se ve lo que hace la rueda de morro.
+
+### Decisión
+
+1. **La W hasta 12 m hacia la GA 2**, en `restriccionesDeRodaje`, por el ramal de la W que acaba en ella, de (−1005,7, 581,6) a
+   (−1083,1, 610,9), con la cita. Como la Y de la H150: el JAZ 25, de 12,5 m, la ve estrecha; el JAZ 20 y el JAZ 40, no.
+2. **El tráfico, con la rueda de morro sobre lo pintado** (`trasLaRueda`, en `detrasDeLaRueda`): el centro empieza detrás de la
+   parada, como en la H152, y va siempre hacia la rueda de morro, que avanza por la raya de cuarto en cuarto de metro. Es lo que
+   hace un avión de verdad siguiendo una raya, y es como la rueda quien juega (`exactaDesde` y `exactaHasta`, H150). Cuando la
+   rueda lleva tres veces su distancia por un tramo recto, el centro ya ha vuelto a la raya y el camino sigue como antes; la
+   espera, el eje y el remonte se corren lo que cambia el largo.
+3. **La llegada a la GA 2 y el tráfico saliendo de ella, no.** No cupieron: ver «Lo que queda».
+
+### Antes y después
+
+La rueda de morro de la avioneta del tráfico frente a su vuelta pintada, en metros. «Antes», en el banco, son las trazas del banco
+de la H152 y lo que dio la ronda de cierre de la tanda 59; «después», el banco de esta enmienda, con la Intel.
+
+| Puesto | Cómo se mide | Antes | Después |
+|---|---|---|---|
+| AG2 | En la mesa, la cuenta del juego cada 10 cm, de cada punto pintado | 1,17 | 0,18 |
+| AG2 | En el banco, de cada punto pintado a la traza (el umbral es 1) | 1,72 y 1,74 | 1,08 con prisa 2, 0,70 con prisa 1 |
+| AG2 | En el banco, de cada muestra a la raya | 2,16 | 0,08 con prisa 2, 0,09 con prisa 1 |
+| AG3 | En la mesa | 1,15 | 0,17 |
+| AG3 | En el banco, de cada punto pintado a la traza | 2,14 y 1,82 | 0,67 con prisa 2, 0,21 con prisa 1 |
+| AG3 | En el banco, de cada muestra a la raya | 2,17 | 0,18 con prisa 2, 0,09 con prisa 1 |
+
+El 1,08 del AG2 con prisa 2 son las dos esquinas de 52 grados, la de debajo del morro (1,08) y la de la flecha (0,79), entre
+muestras a 3,6 y 4,1 m; cada muestra está a 8 cm de la raya. Con prisa 1 las muestras van de dos en dos metros y el banco pasa,
+con el mismo umbral, que no se ha tocado.
+
+Quien juega, igual: sale y llega como en la H153 y la H154. `puesto-de-salida-de-cada-campo.json`, igual.
+
+### Lo medido
+
+- **Pruebas nuevas**, en `aviacion-general-de-los-rodeos.test.ts`, dos. La W: con la envergadura del JAZ 20 y del JAZ 40, el ramal
+  de la W hacia la GA 2 no es estrecho; con la del JAZ 25, sí, y el resto de la W no. Y el tráfico: la avioneta y el bimotor que
+  salen del AG2 y del AG3, por las dos cabeceras, con la rueda de morro en la parada al empezar y a menos de medio metro de cada
+  punto de su vuelta pintada, el centro por dentro de la vuelta, la doble raya encima del camino y nada fuera del pavimento. Sin
+  el cambio fallan las dos: la W no es estrecha para el JAZ 25, y la rueda de morro pasa a 1,17 m de la vuelta del AG2.
+- **Las de la H153 y la H154, con las del tráfico en tierra**, en `--pool=threads`, sin tocar sus umbrales: las 28 de la H154 con
+  `suelo-del-trafico`, `trafico`, `trafico-frente-a-ti`, `trafico-que-da-la-vuelta` y `puestos-de-linea`: 33 ficheros, 720 en verde
+  y una saltada (238 s).
+- **Vitest entero**, una vez y al final, en `--pool=threads`, con el código de esta enmienda: 633 ficheros, 12.543 en verde, 31
+  saltadas, una pendiente y ninguna roja (1.811 s).
+- **Navegador**, con `OGA_GPU=1` y la Intel (ANGLE, Mesa Intel Iris Xe, lo escribe el banco del tráfico):
+  - `OGA_PUERTO=5693 OGA_GPU=1 node scripts/ver-trafico-en-su-puesto.mjs carpeta sale:avioneta@AG2 sale:avioneta@AG3
+    sale:avioneta@AG4`: la avioneta espera al 134 en el AG2 y al 224 en el AG3, con la rueda de morro a 0,00 m de la parada, y sale
+    por su vuelta y su flecha hasta la boca de la Y. El banco sale con 1 por el AG2, con el 1,08 de la tabla, y por el AG4: pedida
+    ahí, la avioneta se sienta en el AG3, a 42,5 m, porque el tráfico no va a la GA 2. Con `OGA_PRISA=1`, el AG2 y el AG3 pasan: 0,70 y 0,21 m.
+  - `OGA_PUERTO=5693 OGA_GPU=1 node scripts/verificar-vuelo-entero.mjs tenerife-norte guyrami 3 jaz-20`: 63 de 63 y 4 sin medir. Del
+    AG1 a la doble raya de la E2, 192 m trazados y 183 rodados en 44 s, y de vuelta al AG1, a un metro del señalero: como en la
+    H149, la H150, la H153 y la H154.
+  - No se ha visto un vuelo que vuelva a la GA 2 ni el tráfico saliendo de ella: no están hechos.
+
+### Lo que queda
+
+**El tráfico saliendo de la GA 2.** Pide tres cosas. En `suelo-del-trafico.ts`, que la GA 2 entre en la lista para salir y no en
+la de llegar (`delPavimento` y `suyosPorAla`, con `deAviacionGeneral(p.aip, true)` solo al salir). Que su salida empiece por el
+remolque de `remolqueHastaSuCalle`, con la batalla y la rueda de morro de la avioneta del tráfico, como `SalidaDelPuesto.empuje`, y
+de ahí la ruta desde la W, como hace `empujado` con el de los reactores. Y en `trafico.ts`, que `engancharOSoltar` le ponga el
+`Remolque` aunque no tenga `pasarelaDelTrafico`, con el tractor de cuna, que es el que da `tractorPara` a esa batalla. Y mirar lo
+que dice por radio al salir: el empuje de los reactores no es lo suyo. Con `OGA_TRAFICO_EN_PUESTO=avioneta@AG4` se mira.
+
+**La llegada a la GA 2**, de quien juega y del tráfico. Pide que el plan la dé al llegar, de día, a las avionetas que caben; que la
+ruta acabe en la W, mirando al oeste, en el punto del que el tractor lo mete de espaldas; que el avión pare ahí y apague; y el
+empuje de espaldas de ese punto a la parada, con la media vuelta para el AG4 y el AG5 y un cuarto para el AG6 y el AG7, dado por el
+tractor y no rodando. Esa geometría no es el remolque de la H153 del revés: ver arriba.
+
+**El resto de lo que la 20.1.4 dice de la W**, 26 m en toda ella y 14 m hacia el hangar del aeroclub, no se ha escrito: por ella no
+rueda nada de más de 12 m, que es una calle de plataforma (`callesDePlataforma`) por la que solo se sale de la GA 2.
+
 ## Lo que queda
 
 **Barajas sin ruta, con voz paraguaya y aterrizando por la 36L** (H66): su despegue es una vuelta al campo y la torre
@@ -4648,7 +4763,7 @@ medios, del 17 y el 19 por la F, y el R45 por la D2, desde la H103; su aviación
 todavía sin nadie, y la vuelta pintada del AG1, por la que se entra y de la que se sale de frente, desde la H149; la salida del AG2
 y del AG3 por su vuelta pintada, la curva de la raya del AG3 como en la foto y la Y con sus envergaduras, desde la H150; y su
 tráfico, visto en el navegador y esperando con la rueda de morro en la parada, desde la H152; y la salida de quien juega de la GA 2,
-remolcado hasta el eje de la W, desde la H153; y la noche, que cierra la GA 2 al ponerse el sol y deja la aviación general sin vuelos VFR nocturnos, desde la H154: ver el «Lo que queda» de las seis. Los puestos que no se usan a la vez, en la ficha y respetados por el tráfico desde la H106, y por
+remolcado hasta el eje de la W, desde la H153; y la noche, que cierra la GA 2 al ponerse el sol y deja la aviación general sin vuelos VFR nocturnos, desde la H154; y la W hasta 12 m hacia la GA 2, con el tráfico de la GA 1 llevando la rueda de morro por encima de su vuelta pintada, desde la H155: ver el «Lo que queda» de las siete. Los puestos que no se usan a la vez, en la ficha y respetados por el tráfico desde la H106, y por
 quien juega, que espera en la calle al empuje de al lado, desde la H148. El turbohélice de La Palma, en los suyos desde la H146,
 con el coche del sígame parándose antes del que se le cruza; la avioneta y el bimotor que se quedan en su doble raya dentro de tu salida,
 en Guaraní: ver su «Lo que queda».
