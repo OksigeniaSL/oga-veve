@@ -1036,6 +1036,12 @@ export interface Empuje {
   readonly giro: number;
   /** Dónde se cruza la raya del puesto con la calle. */
   readonly cruce: PuntoXZ;
+  /**
+   * **Si el tractor lo lleva hacia delante**, tirando de la rueda de morro, y no empujándolo hacia atrás: el de la GA 2
+   * de Los Rodeos hasta el eje de la W (H153, `remolqueHastaSuCalle`). La persona anda mirando al morro, y el motor
+   * no se arranca hasta que se ha ido el tractor.
+   */
+  readonly haciaDelante?: boolean;
 }
 
 /**
@@ -1875,7 +1881,7 @@ export class Remolque {
     const aparte = this.tractorMide.ancho / 2 + 2.5;
     const andando = this.faseAhora === "empujando";
     // Andando hacia donde va el avión: hacia la cola en el empuje, hacia el morro en el remolque.
-    const haciaDondeVa = this.aLaRaya ? a.rumbo : a.rumbo + Math.PI;
+    const haciaDondeVa = this.aLaRaya || this.empuje.haciaDelante ? a.rumbo : a.rumbo + Math.PI;
     return {
       x: r.x + izquierda.x * aparte,
       z: r.z + izquierda.z * aparte,
