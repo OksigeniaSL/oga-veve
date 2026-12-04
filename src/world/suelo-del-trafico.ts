@@ -357,6 +357,10 @@ export interface SalidaDelPuesto {
  * punto del puesto mirando como aparca, y el centro va `rueda` metros por detrás. `desdeLaRueda` le quitaba esos metros
  * por delante, como al que ha dado la vuelta en el puesto, y el que esperaba en el AG3 de Los Rodeos tenía la rueda de
  * morro a seis metros de la parada y miraba al 255 en vez de al 224.
+ *
+ * **Y la raya la sigue la rueda de morro, no el centro** (H155): el camino es lo que pisa el centro, y con el centro
+ * encima de la vuelta pintada del AG2 y del AG3 la rueda de morro, tres metros por delante, se salía de ella por fuera
+ * casi dos metros en el navegador. Ver `trasLaRueda`.
  */
 function detrasDeLaRueda(s: SalidaDelPuesto, morro: Pick<MorroDelAvion, "rueda"> | undefined): SalidaDelPuesto {
   const p = s.camino[0];
@@ -365,14 +369,68 @@ function detrasDeLaRueda(s: SalidaDelPuesto, morro: Pick<MorroDelAvion, "rueda">
   const d = morro.rueda;
   const l = dist(p, hacia);
   const atras = { x: p.x - ((hacia.x - p.x) / l) * d, z: p.z - ((hacia.z - p.z) / l) * d };
+  const tras = trasLaRueda(s.camino, atras, d);
+  // Lo que se acorta o se alarga el camino en lo que cambia, para lo que se cuenta en sus metros más allá.
+  const mas = tras && tras.hasta - d < s.espera ? tras.largo - tras.hasta : null;
+  const camino = tras && mas !== null ? tras.camino : [atras, ...s.camino];
+  const k = d + (mas ?? 0);
   return {
     ...s,
-    camino: [atras, ...s.camino],
-    espera: s.espera + d,
-    eje: s.eje + d,
-    ...(s.remonte ? { remonte: { entra: s.remonte.entra + d, vira: s.remonte.vira + d } } : {}),
+    camino,
+    espera: s.espera + k,
+    eje: s.eje + k,
+    ...(s.remonte ? { remonte: { entra: s.remonte.entra + k, vira: s.remonte.vira + k } } : {}),
     comoAparca: true,
   };
+}
+
+/** De cuánto en cuánto avanza la rueda de morro por su raya en `trasLaRueda`, m. */
+const PASO_DE_LA_RUEDA = 0.25;
+
+/**
+ * **El camino del centro de un avión cuya rueda de morro va por `raya`**, empezando con el centro en `centro`, a
+ * `rueda` metros por detrás de ella (H155). Es lo que hace un avión de verdad siguiendo una raya pintada: la rueda de
+ * morro va encima, y el centro, que va siempre hacia ella, recorta las curvas por dentro. Lo que hay en la losa para
+ * seguir con el morro es la raya; quien juega la rueda así, tal cual (`exactaDesde` y `exactaHasta`, H150).
+ *
+ * Se sigue hasta que la rueda lleva tres veces su distancia por un tramo recto: ahí el centro ya ha vuelto a la raya
+ * (se aparta de ella como e^(−s/rueda)), y el resto es el camino de siempre, desde ese punto. `largo`, lo que mide el
+ * camino nuevo hasta él; `hasta`, lo que medía el de antes, con el centro encima de la raya. `null` si no llega a un
+ * tramo así en lo que se mira, que es lo pintado de un puesto y un poco más.
+ */
+function trasLaRueda(
+  raya: readonly EnElPlano[],
+  centro: EnElPlano,
+  rueda: number,
+): { camino: EnElPlano[]; largo: number; hasta: number } | null {
+  const camino: EnElPlano[] = [centro];
+  let c = centro;
+  let s = 0;
+  let largoNuevo = 0;
+  for (let i = 1; i < raya.length && s < 250; i++) {
+    const [a, b] = [raya[i - 1]!, raya[i]!];
+    const l = dist(a, b);
+    if (l < 1e-6) continue;
+    for (let t = PASO_DE_LA_RUEDA; t <= l + 1e-9; t += PASO_DE_LA_RUEDA) {
+      const n = { x: a.x + ((b.x - a.x) * t) / l, z: a.z + ((b.z - a.z) * t) / l };
+      const m = dist(c, n);
+      if (m < 1e-6) continue;
+      const nuevo = { x: n.x - ((n.x - c.x) / m) * rueda, z: n.z - ((n.z - c.z) / m) * rueda };
+      largoNuevo += dist(c, nuevo);
+      c = nuevo;
+      camino.push(c);
+      // En un tramo recto, a tres ruedas de su principio: el centro, en la raya, `rueda` por detrás.
+      if (t >= 3 * rueda) {
+        const enLaRaya = { x: n.x - ((b.x - a.x) / l) * rueda, z: n.z - ((b.z - a.z) / l) * rueda };
+        largoNuevo += dist(c, enLaRaya);
+        camino[camino.length - 1] = enLaRaya;
+        // El de antes: el centro, de `centro` a la raya, `rueda`, y por ella hasta aquí.
+        return { camino: [...camino, ...raya.slice(i)], largo: largoNuevo, hasta: s + t };
+      }
+    }
+    s += l;
+  }
+  return null;
 }
 
 /**
