@@ -112,8 +112,11 @@ const PASO_DE_LA_PARADA = 0.5;
 /** De cuánto en cuánto van las posturas del empuje, m. */
 const PASO_DEL_EMPUJE = 0.25;
 
-/** Lo más que suman los dos arcos, rad: la media vuelta del AG4 y el AG5 y un poco, sin dar la vuelta entera. */
-const MAS_QUE_MEDIA_VUELTA = (200 * Math.PI) / 180;
+/**
+ * Lo más que suman los dos arcos, rad: la media vuelta del AG4 y el AG5 y lo que se corrige al entrar en la parada, sin dar
+ * la vuelta entera. El JAZ 40 en el AG5 suma 216°: 195 de la media vuelta y 21 de la entrada.
+ */
+const MAS_QUE_MEDIA_VUELTA = (240 * Math.PI) / 180;
 
 /** Lo que va del remolque de espaldas: dónde se para el avión en la calle, y el empuje desde ahí hasta la parada. */
 export interface RemolqueDesdeLaCalle {
