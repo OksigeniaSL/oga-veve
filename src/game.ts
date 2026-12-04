@@ -7902,6 +7902,8 @@ export class Game {
       this.plan.tramosDeOtros = () => this.trafico?.tramosQueTienen() ?? [];
       this.plan.puestosDelTrafico = () => this.puestosDelTrafico();
       this.plan.diaDeDespegue = () => this.diaDeDespegue();
+      // Y la hora, para los puestos que cierran de noche (H154). Ver `PlanDeVuelo.alturaDelSol`.
+      this.plan.alturaDelSol = () => this.alturaDelSolParaLosPuestos();
       this.plan.puestoPedido = this.puestoDeEsteVuelo;
       // Con un avión de pasarela, de un puesto de contacto a otro. Ver `PlanDeVuelo.deContacto`.
       this.plan.deContacto = this.dePasaje || this.quienJuegaSaleEmpujado;
@@ -16872,7 +16874,7 @@ export class Game {
     this.calleUnicaDelCampo = () => {
       if (!aerodromo) return false;
       if (sueloDelCampo === undefined)
-        sueloDelCampo = sueloDelTrafico(aerodromo, pista, ancho);
+        sueloDelCampo = sueloDelTrafico(aerodromo, pista, ancho, undefined, () => this.alturaDelSolParaLosPuestos());
       return sueloDelCampo?.unaSolaCalle() ?? false;
     };
     this.trafico = crearTrafico(
@@ -16896,7 +16898,7 @@ export class Game {
         tierra: () => {
           if (!aerodromo) return null;
           if (sueloDelCampo === undefined)
-            sueloDelCampo = sueloDelTrafico(aerodromo, pista, ancho);
+            sueloDelCampo = sueloDelTrafico(aerodromo, pista, ancho, undefined, () => this.alturaDelSolParaLosPuestos());
           if (!sueloDelCampo) return null;
           const yo = this.flight.state.position;
           const ruta = this.plan?.rutaVisible() ?? [];
@@ -17707,6 +17709,7 @@ export class Game {
     this.plan.tramosDeOtros = () => this.trafico?.tramosQueTienen() ?? [];
     this.plan.puestosDelTrafico = () => this.puestosDelTrafico();
     this.plan.diaDeDespegue = () => this.diaDeDespegue();
+    this.plan.alturaDelSol = () => this.alturaDelSolParaLosPuestos();
     // Y su puesto, si es el de casa: el plan se rehace al asentar el aeródromo, antes de colocar el avión.
     if (aero === this.scenario.aerodrome) this.plan.puestoPedido = this.puestoDeEsteVuelo;
     /*
@@ -18021,6 +18024,14 @@ export class Game {
   /** A qué altura está el sol ahora, en grados sobre el horizonte. */
   private alturaDelSol(): number {
     return (Math.asin(Math.max(-1, Math.min(1, this.sky.sunDirection.y))) * 180) / Math.PI;
+  }
+
+  /**
+   * **La altura del sol para elegir puesto** (H154), grados: la del cielo, en cuanto tiene su hora. El plan se monta
+   * antes que el cielo, y un puesto pedido antes sale de día (`null`), como estaba. Ver `abiertoConElSol`.
+   */
+  private alturaDelSolParaLosPuestos(): number | null {
+    return this.sky ? this.alturaDelSol() : null;
   }
 
   /** Pone una hora del día. Lo llama el panel del tiempo. */

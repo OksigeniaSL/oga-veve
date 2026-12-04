@@ -104,6 +104,13 @@ export interface DelAip {
    * `vueltaDeSalida`.
    */
   readonly vueltaDeSalida?: { readonly raya: readonly Punto[]; readonly vuelveA: Punto };
+  /**
+   * **Cuándo deja de usarse por la tarde** (H154), hasta que vuelve a salir el sol: «alPonerseElSol», la GA 2 de Los
+   * Rodeos, «restricted from sunset to sunrise» (AD 2-GCXO, casilla 20.1.4); «alAnochecer», la GA 1, de la que no sale
+   * ni a la que llega un vuelo VFR de noche, que va a la plataforma comercial (22.5). Sin él, a cualquier hora. Ver
+   * `abiertoConElSol`.
+   */
+  readonly cierra?: "alPonerseElSol" | "alAnochecer";
   /** Y por cuáles se llega, con la pista al norte y al sur. */
   readonly llegaPor?: { readonly norte: readonly string[]; readonly sur: readonly string[] };
 }
@@ -259,6 +266,36 @@ export function valeParaElEmpuje(aip: DelAip | null | undefined, envergadura: nu
  */
 export function deAviacionGeneral(aip: DelAip | null | undefined, remolcada = false): boolean {
   return aip?.uso === "general" && (remolcada || !aip.conTractorHasta);
+}
+
+/**
+ * **La altura del centro del sol en la puesta y en la salida**, grados: el borde de arriba en el horizonte, con la
+ * refracción, cincuenta minutos de arco. Es el «sunset» y el «sunrise» de la casilla 20.1.4 de Los Rodeos.
+ */
+export const SOL_EN_EL_HORIZONTE = -50 / 60;
+
+/**
+ * **La noche de las reglas del aire**, grados del sol bajo el horizonte: el fin del crepúsculo civil (SERA, art. 2),
+ * el mismo de `esDeNoche` en `hora.ts`. Son las «condiciones de nocturnidad» de la casilla 22.5 de Los Rodeos.
+ */
+export const SOL_DE_NOCHE = -6;
+
+/**
+ * **Si con el sol a esa altura, grados, se sale de este puesto y se llega a él** (H154): sí, salvo que cierre por la
+ * tarde (`cierra`) y ya haya pasado. Sin la altura del sol, de día: en las pruebas y en lo que no sabe la hora.
+ */
+export function abiertoConElSol(aip: DelAip | null | undefined, alturaDelSol: number | null | undefined): boolean {
+  if (!aip?.cierra || alturaDelSol == null) return true;
+  return alturaDelSol >= (aip.cierra === "alPonerseElSol" ? SOL_EN_EL_HORIZONTE : SOL_DE_NOCHE);
+}
+
+/**
+ * **En qué tramo del día está el sol para los puestos** (H154): 2 de día, 1 entre la puesta y la noche, 0 de noche.
+ * Es la clave con la que se guardan los puestos elegidos: los mismos en todo el tramo.
+ */
+export function tramoDelSol(alturaDelSol: number | null | undefined): 0 | 1 | 2 {
+  if (alturaDelSol == null || alturaDelSol >= SOL_EN_EL_HORIZONTE) return 2;
+  return alturaDelSol >= SOL_DE_NOCHE ? 1 : 0;
 }
 
 /**

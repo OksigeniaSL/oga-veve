@@ -75,7 +75,7 @@ import {
   rumboDeLaPintada,
   SIGUE_LA_RAYA,
 } from "./remolque";
-import { admite, aproarDe, cumpleElAproar, deAviacionGeneral, delAipEn, dePorSusMedios, EN_ESE_PUESTO, ENTRANDO_EN_SU_PUESTO, ESPERA_AL_DE_AL_LADO, incompatiblesCon, llegaPorDe, puestoEn, rumboDeSuVuelta, saleDeFrente, saleDeSuVuelta, valeParaElEmpuje, vueltaDeSalida, type DelAip } from "./puestos-del-aip";
+import { abiertoConElSol, admite, aproarDe, cumpleElAproar, deAviacionGeneral, delAipEn, dePorSusMedios, EN_ESE_PUESTO, ENTRANDO_EN_SU_PUESTO, ESPERA_AL_DE_AL_LADO, incompatiblesCon, llegaPorDe, puestoEn, rumboDeSuVuelta, saleDeFrente, saleDeSuVuelta, tramoDelSol, valeParaElEmpuje, vueltaDeSalida, type DelAip } from "./puestos-del-aip";
 import { conLaRuedaEn, morroDe } from "./rueda-de-morro";
 import { empujaSobrePavimento, fueraDelPavimento, ruedasEn } from "./ruedas-en-el-empuje";
 import { YA_EN_SU_SITIO } from "../flight/senalero";
@@ -2255,8 +2255,8 @@ export class PlanDeVuelo {
     this.alEjePorEspera.clear();
     this.raquetaGuardada = undefined;
     this.bocasPermitidasGuardadas = null;
-    this.candidatosGuardados = null;
-    this.candidatosParaSalir = null;
+    this.candidatosGuardados.clear();
+    this.candidatosParaSalir.clear();
     this.deLineaGuardados = null;
     this.deContactoGuardados = null;
     this.empujesMirados.clear();
@@ -2681,13 +2681,19 @@ export class PlanDeVuelo {
    * **Los que se dejan con tractor hasta una calle, solo para salir** (H153): de la GA 2 de Los Rodeos el tractor te
    * saca hasta el eje de la W (`remolqueHastaSuCalle`). Para llegar a ella habría que parar en la W y que te metan de
    * espaldas, y eso no está: se llega a la GA 1.
+   *
+   * **Y de noche, los que no cierran** (H154, `abiertoConElSol`): en Los Rodeos la GA 2 cierra al ponerse el sol
+   * (casilla 20.1.4), y quien vuela VFR de noche sale de la plataforma comercial y llega a ella (22.5). Sin aviación
+   * general abierta, la avioneta va a los de salir por sus medios, el 17 y el 19, como antes de la H105.
    */
   private puestosCandidatos(paraSalir = false): { ref: string | null; xy: Punto }[] {
     // Se pregunta por cada boca de pista al aterrizar, y ordenar los puestos
     // contra todas las esquinas de todos los edificios no es gratis.
-    const guardados = paraSalir ? this.candidatosParaSalir : this.candidatosGuardados;
+    const sol = this.alturaDelSol?.() ?? null;
+    const tramo = tramoDelSol(sol);
+    const guardados = (paraSalir ? this.candidatosParaSalir : this.candidatosGuardados).get(tramo);
     if (guardados) return guardados;
-    const deTodos = this.puestosEnElAsfalto();
+    const deTodos = this.puestosEnElAsfalto().filter((p) => abiertoConElSol(p.aip, sol));
     const enElAsfalto = deTodos.filter((p) => !p.aip?.conTractorHasta);
     // Donde la carta dice cuáles son de aviación general, a esos (H85); si no, el tercio más apartado de todos.
     // Los que piden tractor para salir, no (H105): ver `deAviacionGeneral`.
@@ -2699,8 +2705,7 @@ export class PlanDeVuelo {
      * `puestosEnElAsfalto` ya quita los que no lo admiten: el JAZ 25, de 12,5 m, no va a la GA 2 de Los Rodeos.
      */
     if (paraSalir) elegidos.push(...deTodos.filter((p) => p.aip?.conTractorHasta && deAviacionGeneral(p.aip, true)));
-    if (paraSalir) this.candidatosParaSalir = elegidos;
-    else this.candidatosGuardados = elegidos;
+    (paraSalir ? this.candidatosParaSalir : this.candidatosGuardados).set(tramo, elegidos);
     return elegidos;
   }
 
@@ -2742,9 +2747,9 @@ export class PlanDeVuelo {
     );
   }
 
-  /** Ver `puestosCandidatos`. Se tira al mudarse de campo. */
-  private candidatosGuardados: { ref: string | null; xy: Punto }[] | null = null;
-  private candidatosParaSalir: { ref: string | null; xy: Punto }[] | null = null;
+  /** Ver `puestosCandidatos`, por el tramo del día (`tramoDelSol`). Se tira al mudarse de campo. */
+  private readonly candidatosGuardados = new Map<number, { ref: string | null; xy: Punto }[]>();
+  private readonly candidatosParaSalir = new Map<number, { ref: string | null; xy: Punto }[]>();
 
   /**
    * **Y un avión de línea llega a un puesto de avión de línea.**
@@ -4147,6 +4152,13 @@ export class PlanDeVuelo {
    * tablas, que es con el que se mide en las pruebas.
    */
   diaDeDespegue: (() => DiaDeDespegue) | null = null;
+
+  /**
+   * **La altura del sol ahora, grados** (H154): con ella se sabe si es de noche para los puestos que cierran por la
+   * tarde (`abiertoConElSol`). La pone el juego, que sabe la hora; sin ella, de día, que es con lo que se mide en las
+   * pruebas. Ver `puestosCandidatos`.
+   */
+  alturaDelSol: (() => number | null) | null = null;
 
   private diaDeHoy(): DiaDeDespegue {
     return this.diaDeDespegue?.() ?? DIA_DE_TABLAS;
