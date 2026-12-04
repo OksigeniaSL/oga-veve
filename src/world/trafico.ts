@@ -4540,6 +4540,24 @@ export function crearTrafico(
     const sitios = deAlLado(puestoDelEmpuje(q));
     if (!sitios.length) return true;
     if (quienManiobraEn(sitios, q)) return false;
+    /*
+     * **Ni con uno que viene al de al lado por la calle por la que éste va a salir** (H156): entra él primero, y luego se
+     * empuja. Por la 25 de Tenerife Sur el del G2 sale hacia el este por la calle por la que llega el otro al J1, y
+     * empujándolo antes, al soltarle el tractor uno de los dos estaba en el camino del otro: el que llegaba entraba con
+     * el suelto delante, o se quedaban mirándose.
+     */
+    const e = q.caminos?.enTierra?.empuje;
+    const salida = e && q.caminos ? porDelanteDe(q.caminos.salida, e.hasta, q.caminos.enTierra!.eje) : [];
+    if (salida.length > 1)
+      for (const b of aviones.values()) {
+        const c = b.caminos;
+        if (b === q || !c || b.marca.camino !== c.llegada) continue;
+        const suyo = suPuestoAlLlegar(b, c);
+        if (!suyo || !sitios.some((s) => Math.hypot(suyo.x - s.x, suyo.z - s.z) < EN_ESE_PUESTO)) continue;
+        const queda = porDelanteDe(c.llegada, Math.max(b.recorrido, c.fuera), largoDe(c.llegada));
+        const separacion = (b.tipo.envergadura + q.tipo.envergadura) / 2 + MARGEN_DE_ALA;
+        if (tramoDeFrente(queda, salida, separacion)) return false;
+      }
     if (!tu) return true;
     const fin = tu.ruta?.[tu.ruta.length - 1];
     return !sitios.some(

@@ -29,7 +29,7 @@ interface Vuelta {
   readonly llega: number | null;
   /** Lo que estuvo parado en la calle antes de los metros de entrar, s. */
   readonly parado: number;
-  /** Lo más cerca del otro con éste dentro de los metros de entrar y el otro empujado o suelto saliendo, m. */
+  /** Lo más cerca del otro mientras entra, en los metros de entrar, con el otro empujado o suelto saliendo, m. */
   readonly conElOtroSaliendo: number;
   /** Si el otro llegó a empujar, y cuándo le soltó el tractor. */
   readonly suelto: number | null;
@@ -65,7 +65,7 @@ const campo = async (viento: number) => {
     let despega = false;
     let suelto: number | null = null;
     let antes: string | null = null;
-    for (let s = 0; s < 1100; s += PASO) {
+    for (let s = 0; s < 1300; s += PASO) {
       if (sale && !sacado && s >= saca) {
         sacado = true;
         t.anuncia(SALE, "otro.rodando");
@@ -105,8 +105,9 @@ const campo = async (viento: number) => {
       if (Math.hypot(traza[k]!.x - traza[k - 1]!.x, traza[k]!.z - traza[k - 1]!.z) > 0.01) break;
       parado += PASO;
     }
+    // Mientras entra: ya parado en su puesto, que empujen al de al lado es lo que toca.
     let conElOtroSaliendo = Infinity;
-    for (let k = Math.max(0, entra); k < traza.length; k++)
+    for (let k = Math.max(0, entra); k < traza.length && queda[k]! > 0.5; k++)
       if (traza[k]!.otro) conElOtroSaliendo = Math.min(conElOtroSaliendo, traza[k]!.d);
     return {
       enSuPuesto,
@@ -147,5 +148,31 @@ describe("el tráfico que llega a un puesto de pareja espera también al reactor
         if (v.parado > 0 && v.llega! > v.suelto! + 5) esperaronAlSuelto++;
       }
       expect(esperaronAlSuelto).toBeGreaterThan(3);
+    });
+
+  /*
+   * Por la 25 el del G2 sale hacia el este por la calle por la que llega el otro al J1, y el del H37 por la que llega el
+   * otro al G10. Esperando en la calle, al soltarle el tractor uno de los dos estaba en el camino del otro: el que llegaba
+   * entraba con el suelto delante, a 42 m. Ahora no se empuja con él viniendo por esa calle: entra él, y luego se empuja.
+   */
+  const por25 = await campo(249);
+  for (const [llega, sale, desde] of [
+    ["J1", "G2", 170],
+    ["G10", "H37", 239],
+  ] as const)
+    it(`por la 25, al ${llega} con el del ${sale}, que sale por la calle por la que llega: entra él primero, y luego se empuja`, () => {
+      const solo = por25.vuelta(llega, null, 0);
+      expect(solo.enSuPuesto).toBe(true);
+      for (let saca = desde; saca <= desde + 70; saca += 10) {
+        const v = por25.vuelta(llega, sale, saca);
+        const dice = JSON.stringify({ saca, ...v });
+        expect(v.conElOtroSaliendo, dice).toBe(Infinity);
+        expect(v.enSuPuesto, dice).toBe(true);
+        expect(v.retirados, dice).toEqual([]);
+        // Ni se queda mirando al otro: llega como si no hubiera nadie, y al otro le sueltan después.
+        expect(v.llega! - solo.llega!, dice).toBeLessThan(5);
+        expect(v.suelto, dice).not.toBeNull();
+        expect(v.suelto!, dice).toBeGreaterThan(v.llega!);
+      }
     });
 });
