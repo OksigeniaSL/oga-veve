@@ -12933,7 +12933,8 @@ parado por ti la retiraba. Quien juega estaba parado y con el motor apagado: no 
 parado (sin nada por delante en `porDondeVa`), tu avión se rodea como un avión en su puesto, con las semialas de los dos de
 verdad y `MARGEN_EN_EL_PUESTO` (`semiala` en `EnTierra`, que pone el juego). Rodando, como antes. Prueba: «con quien juega
 aparcado en el AG1, la avioneta del AG2 y del AG3 sale por la boca de la Y sin pararse por él», que sin el arreglo falla con
-«AG2: pasa por la boca de la Y: expected 23,2 to be less than 3», el mismo sitio que en el navegador.
+«AG2: pasa por la boca de la Y: expected 23,2 to be less than 3», el mismo sitio que en el navegador. Y en el navegador con
+el arreglo, con quien juega aparcado en el AG1: la del AG2 pasa por la boca de la Y a 0,1 m y la del AG3 a 2,9 m, sin ceder.
 
 Con los dos, las 29 de lo que se toca y del tráfico en tierra, sin tocar sus umbrales: 623 en verde y una saltada, las dos
 nuevas incluidas. El vitest entero lo corre la ronda que junta.
