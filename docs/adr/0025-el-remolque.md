@@ -4739,7 +4739,8 @@ que dice por radio al salir: el empuje de los reactores no es lo suyo. Con `OGA_
 **La llegada a la GA 2**, de quien juega y del tráfico. Pide que el plan la dé al llegar, de día, a las avionetas que caben; que la
 ruta acabe en la W, mirando al oeste, en el punto del que el tractor lo mete de espaldas; que el avión pare ahí y apague; y el
 empuje de espaldas de ese punto a la parada, con la media vuelta para el AG4 y el AG5 y un cuarto para el AG6 y el AG7, dado por el
-tractor y no rodando. Esa geometría no es el remolque de la H153 del revés: ver arriba.
+tractor y no rodando. Esa geometría no es el remolque de la H153 del revés: ver arriba. **La geometría, hecha en la H158; el plan, el juego y el
+tráfico, no: ver su «Lo que queda».**
 
 **El resto de lo que la 20.1.4 dice de la W**, 26 m en toda ella y 14 m hacia el hangar del aeroclub, no se ha escrito: por ella no
 rueda nada de más de 12 m, que es una calle de plataforma (`callesDePlataforma`) por la que solo se sale de la GA 2.
@@ -4934,13 +4935,116 @@ El remolque de cada puesto, en el camino del tráfico:
 
 ### Lo que queda
 
-**La llegada a la GA 2**, de quien juega y del tráfico: la H158.
+**La llegada a la GA 2**, de quien juega y del tráfico: la H158 hace la geometría, el remolque de espaldas de la W a la
+parada; el plan, el juego y el tráfico, no: ver su «Lo que queda».
 
 **Lo que dice mientras la remolcan.** Nada: no hay grabada una frase para pedir el remolque ni la puesta en marcha, y no se ha
 grabado ninguna. Se oye su «rodando a la cabecera» al soltarla, que es cuando rueda.
 
 **El rato de arrancar.** Suelta, echa a andar en cuanto la frecuencia dice su «rodando», sin el rato de poner en marcha que se
-toma quien juega después del saludo.
+toma quien juega después del saludo. **Hecho en la H158.**
+
+## Enmienda (04-12-2026, H158): la llegada a la GA 2 de Los Rodeos, de espaldas desde la W, y el rato de arrancar del tráfico
+
+### El caso
+
+Lo que dejaron la H155 y la H157 en su «Lo que queda». Desde la H153 quien juega con el JAZ 20 o el JAZ 40 sale de la GA 2,
+del AG4 al AG7, remolcado hacia delante hasta el eje de la W, y desde la H157 la avioneta del tráfico también; pero nadie
+llega a ella. Lo real, mirado en la H155: se rueda por la W hacia el oeste, se para en su eje frente al puesto, se apaga, y el
+tractor lo mete de espaldas hasta la parada, con la cola al oeste en el AG4 y el AG5 y al sur en el AG6 y el AG7. La media
+vuelta no se da rodando (20.1.4). Y un fleco de la H157: la avioneta del tráfico, suelta en la W, echaba a andar en cuanto
+decía «rodando».
+
+### Lo que se miró
+
+**El puesto de llegada de quien juega.** Hoy, de día, el AG1 por las dos cabeceras: `puestosCandidatos` sin `paraSalir`
+quita la GA 2. Con la regla de siempre, al que menos se rueda, le tocaría el AG7: medido por el grafo con la W hasta el punto
+de ella más cercano a cada puesto, la GA 2 se rueda 144 m menos que el AG1 desde cualquier salida al este del R1, y el AG7
+otros 18 a 20 m menos que los otros tres, porque su punto es el codo de la W y no su final. Desde el R1 y las esperas de la
+E2 sigue ganando el AG1.
+
+| Desde | AG1 | AG4 y AG5 | AG6 | AG7 |
+|---|---|---|---|---|
+| R1 | 147 m | 304 m | 302 m | 284 m |
+| R2 | 338 m | 194 m | 192 m | 174 m |
+| R4 | 663 m | 519 m | 516 m | 499 m |
+| R6 | 883 m | 739 m | 737 m | 719 m |
+
+**Cómo se mete de espaldas.** El camino más corto con la rueda de morro como mucho a 30° (el límite con vehículo del Cessna
+172R, H153: radio en el tren principal de 2,9 m el JAZ 20 y 4,9 m el JAZ 40), entre la parada y cada punto de la W mirando al
+oeste: un arco, una recta y otro arco (Dubins), con los últimos 4 m rectos en la parada. Del revés es el empuje, siempre hacia
+atrás. Cabe en los cuatro puestos con los dos aviones y con las tres ruedas sobre el pavimento dibujado; no hace falta llevarlo
+primero hacia delante.
+
+| Puesto | Para en la W, JAZ 20 | Gira | Empuje, JAZ 20 | Empuje, JAZ 40 |
+|---|---|---|---|---|
+| AG4 | en su final, (−1083,0, 610,9), al 289 | 180° | 25,9 m | 32,2 m |
+| AG5 | en su final | 174° | 25,0 m | 32,8 m |
+| AG6 | en su final | 88° | 20,7 m | 23,4 m |
+| AG7 | a 2,9 m pasado el codo, (−1066,9, 605,3), al 289 | 91° | 21,3 m | 23,6 m |
+
+Del AG4 al AG6 el punto de la W más cercano es su final; el AG7 entra en su raya desde el codo.
+
+### Decisión
+
+1. **El rato de arrancar del tráfico** (`PONE_EN_MARCHA`, `arrancandoSuelta`): suelta en la W, la avioneta se toma doce
+   segundos antes de su «rodando», quieta donde la dejó el tractor (`sueltaEn`). La frase espera (`remolcandoHastaSuCalle`), y
+   el avión no rueda aunque su marca ya lo deje, que es lo que pasa cuando el banco la saca con el «rodando» puesto antes del
+   remolque: así lo vio el primer banco de esta enmienda, que echaba a andar a los 1,5 s con solo la frase esperando. El juego
+   no le pone tiempo a quien juega, que arranca cuando quiere (el piloto del banco, en 4,5 s); el número que tiene para
+   arrancar y dejar asentarse los motores antes de rodar es `ASIENTAN_LOS_MOTORES`, el de la tripulación que lleva a Ara, y
+   es ese.
+2. **La geometría de la llegada** (`remolqueDesdeSuCalle`, en `world/remolque-hasta-la-calle.ts`): dónde para el avión en el
+   eje de la calle, mirando hacia donde venía, y el empuje de espaldas de ahí a la parada, con `GIRO_CON_TRACTOR` y sin sacar
+   ninguna rueda del pavimento. Es un `Empuje` de los de siempre, hacia atrás: el tractor de cuna delante del morro, empujando.
+3. **El plan, el juego y el tráfico, no.** El plan sigue sin dar la GA 2 al llegar: darla pide que el juego pare al avión en la W,
+   lo apague, enganche el tractor y lo empuje antes de dar el vuelo por acabado, y hoy apagar en el puesto es acabar el vuelo
+   (`terminarElVuelo`). No cupo: ver «Lo que queda».
+
+Sin frases nuevas.
+
+### Lo medido
+
+- **Pruebas nuevas.** En `remolque-hasta-la-calle.test.ts`, con el JAZ 20 y el JAZ 40 y cada puesto de la GA 2: para en el eje de
+  la W mirando al oeste, va siempre hacia atrás, la rueda de morro nunca pasa de 30°, acaba con ella en el punto del puesto y
+  mirando como en la foto, da la media vuelta en el AG4 y el AG5 y un cuarto en el AG6 y el AG7, y no saca ninguna rueda del
+  pavimento. En `trafico-desde-la-ga-2.test.ts`, la del juego: suelta, la avioneta calla y no se mueve los doce segundos, y luego
+  rueda. Sin el punto 1 falla: con el código de la H157, la frase sale en cuanto se va el tractor, con 0 s callada sin él.
+- **Vitest entero**, una vez y al final, en `--pool=threads`: 635 ficheros, 12.552 en verde, 32 saltadas, una pendiente y una
+  roja (2.053 s). En verde, sin tocar sus umbrales, `trafico-desde-la-ga-2`, `noche-en-los-rodeos`,
+  `aviacion-general-de-los-rodeos`, `trafico-del-banco` y las de los puestos, del remolque, del rodaje y del tráfico. La roja era
+  la nueva con el JAZ 40 en el AG5: un tope que se le puso después de la mesa, sin pasar de 200° sumando los dos arcos, le
+  quitaba su camino de 32,8 m, que suma 216 (195 de la media vuelta y 21 de la entrada), y daba uno de 45,5. El tope, a 240°;
+  en la mesa, otra vez los ocho caminos de la tabla de arriba. El entero no se repitió.
+- **Navegador**, con la Intel (ANGLE, Mesa Intel Iris Xe), `OGA_PUERTO=5693 OGA_GPU=1 node scripts/ver-trafico-en-su-puesto.mjs
+  carpeta sale:avioneta@AG4 sale:avioneta@AG7`, que ahora mide con el reloj del juego el rato entre la suelta y el primer medio
+  metro rodado, y falla por debajo de 11 s:
+
+  | Puesto | Con el tractor | Le suelta, del eje de la W | Echa a andar, antes del punto 1 completo | Después |
+  |---|---|---|---|---|
+  | AG4 | 44,3 m hacia delante, nada hacia atrás | 0,03 m | a los 1,5 s | a los 12,1 s |
+  | AG7 | 44,3 m hacia delante, nada hacia atrás | 0,01 m | a los 1,5 s | a los 12,1 s |
+
+  «Antes del punto 1 completo» es con solo la frase esperando: el banco la saca con el «rodando» puesto y rodaba igual.
+  Después, suelta, rueda sola 118,8 m y 118,3 m; en la foto desde encima, sola sobre la raya de la W y sin el tractor.
+- **Y el de siempre**, `OGA_PUERTO=5693 OGA_GPU=1 node scripts/verificar-vuelo-entero.mjs tenerife-norte guyrami 3 jaz-20`: 63 de
+  63 comprobaciones y 4 sin medir. Del AG1 a la doble raya de la E2, 192 m trazados y 183 rodados en 44 s, y de vuelta al AG1, a
+  un metro del señalero: como desde la H149. No acaba en la GA 2, porque el plan todavía no la da al llegar.
+- **En la mesa** (el tráfico empaquetado con esbuild y corrido con node), del AG4 y del AG7, sacada por la frase y sacada como
+  la saca el banco: la frase se dice a los 12,1 s de soltarla, echa a andar a la vez y antes no se mueve nada.
+
+### Lo que queda
+
+**La llegada a la GA 2, en el plan y en el juego.** Con la geometría hecha, falta: que `puestosCandidatos` dé la GA 2 al llegar,
+de día y a las avionetas que caben, y que la ruta acabe en `parada` y no en el puesto; que el juego pare ahí con el señalero,
+pida apagar, enganche el tractor de cuna con la tarjeta de la baliza y empuje con `Remolque`, y que el vuelo se dé por acabado
+en la parada y no en la W; y el banco, que hoy aparca en el AG1 y aparcaría en el AG7.
+
+**Y el tráfico llegando a ella**, lo mismo con su `llegada` en `suelo-del-trafico.ts` y la GA 2 en su lista para llegar.
+
+**El remolque hacia delante de la H153 gira más de 30°.** `remolqueHastaSuCalle` usa la cuenta de la vuelta a la raya, con la
+rueda de morro hasta 70° (`DIRECCION_MAXIMA`, radio de 0,6 m): del AG4 tuerce de 109 a 151 en los tres primeros metros. El
+manual del 172R pide 30 con vehículo. La llegada ya va a 30; la salida, no se ha tocado.
 
 ## Lo que queda
 
@@ -4963,7 +5067,7 @@ medios, del 17 y el 19 por la F, y el R45 por la D2, desde la H103; su aviación
 todavía sin nadie, y la vuelta pintada del AG1, por la que se entra y de la que se sale de frente, desde la H149; la salida del AG2
 y del AG3 por su vuelta pintada, la curva de la raya del AG3 como en la foto y la Y con sus envergaduras, desde la H150; y su
 tráfico, visto en el navegador y esperando con la rueda de morro en la parada, desde la H152; y la salida de quien juega de la GA 2,
-remolcado hasta el eje de la W, desde la H153; y la noche, que cierra la GA 2 al ponerse el sol y deja la aviación general sin vuelos VFR nocturnos, desde la H154; y la W hasta 12 m hacia la GA 2, con el tráfico de la GA 1 llevando la rueda de morro por encima de su vuelta pintada, desde la H155; y el tráfico saliendo de la GA 2, remolcado hasta la W, desde la H157: ver el «Lo que queda» de las ocho. Los puestos que no se usan a la vez, en la ficha y respetados por el tráfico desde la H106, y por
+remolcado hasta el eje de la W, desde la H153; y la noche, que cierra la GA 2 al ponerse el sol y deja la aviación general sin vuelos VFR nocturnos, desde la H154; y la W hasta 12 m hacia la GA 2, con el tráfico de la GA 1 llevando la rueda de morro por encima de su vuelta pintada, desde la H155; y el tráfico saliendo de la GA 2, remolcado hasta la W, desde la H157; y su rato de arrancar ya suelto, con el remolque de espaldas de la W a la GA 2 hecho y todavía sin usar, desde la H158: ver el «Lo que queda» de las nueve. Los puestos que no se usan a la vez, en la ficha y respetados por el tráfico desde la H106, y por
 quien juega, que espera en la calle al empuje de al lado, desde la H148; y el tráfico que llega espera también al de al lado
 ya suelto, como quien juega, desde la H156: ver su «Lo que queda». El turbohélice de La Palma, en los suyos desde la H146,
 con el coche del sígame parándose antes del que se le cruza; la avioneta y el bimotor que se quedan en su doble raya dentro de tu salida,
