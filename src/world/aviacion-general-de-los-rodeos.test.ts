@@ -14,7 +14,7 @@ import { enElPavimentoDe, llevaRotulo, type Aerodrome, type Punto } from "./aero
 import { PlanDeVuelo } from "./plan-de-vuelo";
 import { admite, deAviacionGeneral } from "./puestos-del-aip";
 import { construirGrafo, type Ruta } from "./rodaje";
-import { morroDe, ruedaDeMorroEn } from "./rueda-de-morro";
+import { MORRO_DEL_TRAFICO, morroDe, ruedaDeMorroEn } from "./rueda-de-morro";
 import { enEjesDePista } from "./rumbo";
 import { conSuAerodromo, SCENARIOS } from "./scenarios";
 import { sueloDelTrafico, type EnElPlano } from "./suelo-del-trafico";
@@ -437,6 +437,44 @@ describe("Los Rodeos, la aviación general", async () => {
     }
   });
 
+  it("el tráfico sale del AG2 y del AG3 con la rueda de morro encima de su vuelta pintada, y el centro por dentro (H155)", () => {
+    // El camino es lo que pisa el centro; la raya la sigue la rueda de morro, a su distancia por delante y mirando
+    // como va el camino, que es como lo pone el juego (`porElCamino`).
+    const conAltura = (c: readonly EnElPlano[]) => c.map((q) => ({ x: q.x, y: 0, z: q.z }));
+    for (const ref of ["AG2", "AG3"] as const) {
+      const v = puesto(ref).aip!.vueltaDeSalida!;
+      const otros = GA_1.filter((r) => r !== ref);
+      for (const heading of cabeceras(campo)) {
+        const suelo = sueloDelTrafico(aero, { ...campo.runway, heading }, aero.runways[0]?.widthM ?? 45)!;
+        for (const t of [TIPOS.avioneta, TIPOS.bimotor]) {
+          const caso = `${ref} ${t.id} ${heading.toFixed(0)}`;
+          const morro = MORRO_DEL_TRAFICO[t.id as "avioneta" | "bimotor"];
+          const semiala = t.envergadura / 2;
+          const deOtros = { semiala, ocupados: otros.map((r) => ({ x: puesto(r).xy[0], z: -puesto(r).xy[1], semiala })) };
+          const sale = suelo.salida(undefined, undefined, pistaQuePideConSuMargen(t), pasarelaDelTrafico(t), deOtros, morro, t.envergadura)!;
+          const camino = conAltura(sale.camino);
+          const ruedas: Punto[] = [];
+          for (let s = 0; s < 120; s += 0.1) {
+            const p = porElCamino(camino, s)!;
+            const r = ruedaDeMorroEn(p.sitio, p.rumbo, morro);
+            ruedas.push([r.x, -r.z]);
+          }
+          // Sale con la rueda de morro en la parada, y de ahí por encima de cada punto de lo pintado.
+          expect(Math.hypot(ruedas[0]![0] - puesto(ref).xy[0], ruedas[0]![1] - puesto(ref).xy[1]), caso).toBeLessThan(0.1);
+          const peor = Math.max(...v.raya.map((q) => loMasCerca(ruedas, q)));
+          expect(peor, `${caso}: lo más lejos de su vuelta, ${peor.toFixed(2)} m`).toBeLessThan(POR_ENCIMA);
+          // Y el centro, por dentro de la vuelta: a la distancia de la rueda, no encima de la raya.
+          const s = SU_VUELTA[ref];
+          expect(Math.hypot(s.lejos[0] - s.centro[0], s.lejos[1] - s.centro[1]) - loMasCerca(alPlano(sale.camino), s.centro), caso).toBeGreaterThan(0.3);
+          // Y lo que cuenta en metros más allá, donde de verdad está: la doble raya, encima del camino.
+          const espera = porElCamino(camino, sale.espera)!.sitio;
+          expect(loMasCerca(alPlano(sale.camino), [espera.x, -espera.z]), caso).toBeLessThan(0.01);
+          expect(fueraDe(alPlano(sale.camino).slice(0, 200), pavimento), caso).toBe(0);
+        }
+      }
+    }
+  });
+
   it("quien juega, si sale del AG2 o del AG3, mira como aparca y sale por su vuelta, tal cual; y si se recalcula por ella, sigue por ella (H150)", () => {
     for (const ref of ["AG2", "AG3"] as const) {
       const s = SU_VUELTA[ref];
@@ -478,5 +516,19 @@ describe("Los Rodeos, la aviación general", async () => {
     expect(estrechos(16)).toEqual({ AG1: [false], AG2: [false], AG3: [false], todos: false });
     expect(estrechos(18)).toEqual({ AG1: [false], AG2: [true], AG3: [true], todos: false });
     expect(estrechos(27).todos).toBe(true);
+  });
+
+  it("la W, con lo de la casilla 20.1.4: 12 m de envergadura hacia la GA 2, y el resto de la W sin eso (H155)", () => {
+    // El ramal de la W que acaba en la GA 2, en (−1083,1, 610,9), y los demás tramos de la W.
+    const fin: Punto = [-1083.1, 610.9];
+    const estrechos = (envergadura: number) => {
+      const w = construirGrafo(aero, envergadura / 2).tramos.filter((t) => t.ref === "W");
+      const haciaLaGa2 = w.filter((t) => [t.puntos[0]!, t.puntos.at(-1)!].some((q) => Math.hypot(q[0] - fin[0], q[1] - fin[1]) < 0.5));
+      return { haciaLaGa2: haciaLaGa2.map((t) => !!t.estrecho), otros: w.filter((t) => !haciaLaGa2.includes(t)).some((t) => t.estrecho) };
+    };
+    expect(estrechos(avion("jaz-20").wingSpan)).toEqual({ haciaLaGa2: [false], otros: false });
+    expect(estrechos(avion("jaz-40").wingSpan)).toEqual({ haciaLaGa2: [false], otros: false });
+    expect(estrechos(avion("jaz-25").wingSpan)).toEqual({ haciaLaGa2: [true], otros: false });
+    expect(aero.restriccionesDeRodaje!.find((r) => r.masDeM === 12)!.fuente).toContain("MAX WINGSPAN 12 m for access to General Aviation parking stands AG4 to AG7");
   });
 });
