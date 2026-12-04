@@ -11,6 +11,8 @@
  * 2. Que al sacarle sale por su vuelta pintada (`vueltaDeSalida`), o en el AG1 por la recta a la boca de la Y,
  *    y pasa por la boca de la Y.
  * 3. Llegando, que acaba en el puesto pedido y con qué rumbo.
+ * 4. De la GA 2 (H157), que el tractor la lleva hacia delante y la suelta sobre el eje de la W, y que de ahí rueda
+ *    sola: con una foto al soltarla y otra rodando.
  *
  * Y saca fotos desde encima de la GA 1 y desde la cabina de quien juega, con la tarjeta de verdad (`OGA_GPU=1`).
  *
@@ -110,7 +112,9 @@ async function caso(texto) {
   await page.waitForTimeout(3000);
   const p = puestoDeLaFicha(ref);
   const centro = { x: p.xy[0], z: -p.xy[1] };
-  const centroGA = { x: (centro.x + -1165) / 2, z: (centro.z + -632) / 2 };
+  // Y de la GA 2, entre el puesto y donde le suelta el tractor en la W (H157).
+  const conTractorHasta = p.aip?.conTractorHasta ?? null;
+  const centroGA = conTractorHasta ? { x: (centro.x + -1055) / 2, z: (centro.z + -600) / 2 } : { x: (centro.x + -1165) / 2, z: (centro.z + -632) / 2 };
   let mOtro = null;
   if (otro) {
     mOtro = await page.evaluate(([o]) => globalThis.__oga.sentarTrafico("avioneta", o), [otro]);
@@ -172,6 +176,8 @@ async function caso(texto) {
     let rodado = 0;
     let antes = q0;
     let fotos = 0;
+    /** De la GA 2: lo que va con el tractor, hacia delante y hacia atrás, y dónde la suelta. */
+    let conElTractor = { delante: 0, atras: 0, suelta: null, rodadoAlSoltar: null };
     for (let i = 0; i < 480; i++) {
       await page.waitForTimeout(250);
       const q = await muestra();
@@ -181,9 +187,29 @@ async function caso(texto) {
         break;
       }
       rodado += Math.hypot(q.x - antes.x, q.z - antes.z);
+      if (conTractorHasta && antes.tractor) {
+        const r = (antes.rumbo * Math.PI) / 180;
+        const avance = (q.x - antes.x) * Math.sin(r) - (q.z - antes.z) * Math.cos(r);
+        if (avance > 0) conElTractor.delante += avance;
+        else conElTractor.atras -= avance;
+      }
+      if (conTractorHasta && antes.tractor && !q.tractor && !conElTractor.suelta) {
+        conElTractor.suelta = { x: q.x, z: q.z, rumbo: q.rumbo };
+        conElTractor.rodadoAlSoltar = rodado;
+        console.log(`${nombre}: suelta en (${f(q.x)}, ${f(-q.z)}), al ${f(q.rumbo, 0)}, tras ${f(rodado)} m con el tractor`);
+        await fotoDesdeEncima(page, `${nombre}-5-suelta`, centroGA);
+        await page.evaluate(() => globalThis.__oga.ponerVista("cockpit"));
+        await page.waitForTimeout(300);
+        await page.screenshot({ path: `${FOTOS}/${nombre}-5-suelta-desde-la-cabina.png` });
+        await page.evaluate(() => globalThis.__oga.ponerVista("chase"));
+      }
+      if (conElTractor.rodadoAlSoltar !== null && rodado > conElTractor.rodadoAlSoltar + 25 && fotos < 9) {
+        fotos = 9;
+        await fotoDesdeEncima(page, `${nombre}-6-rodando-sola`, { x: q.x, z: q.z });
+      }
       traza.push(q);
       antes = q;
-      const marcas = [8, 22, 40, 65];
+      const marcas = conTractorHasta ? [8, 22, 40] : [8, 22, 40, 65];
       if (fotos < marcas.length && rodado > marcas[fotos]) {
         await fotoDesdeEncima(page, `${nombre}-${++fotos}-a-${marcas[fotos - 1]}-m`, centroGA);
         if (fotos === 2) {
@@ -193,7 +219,7 @@ async function caso(texto) {
           await page.evaluate(() => globalThis.__oga.ponerVista("chase"));
         }
       }
-      if (BOCA_DE_LA_Y && pasaA([q], BOCA_DE_LA_Y) < 3 && fotos >= marcas.length) break;
+      if (!conTractorHasta && BOCA_DE_LA_Y && pasaA([q], BOCA_DE_LA_Y) < 3 && fotos >= marcas.length) break;
       if (rodado > 160) break;
     }
     // Y si se ha parado, quién le para: cediéndote el paso (`cedido`), fuera de un tramo que no es suyo (`aguarda`) o por
@@ -210,7 +236,30 @@ async function caso(texto) {
     const aparca = q0?.rumbo;
     const vuelta = p.aip?.vueltaDeSalida;
     const porLaVuelta = vuelta ? Math.max(...vuelta.raya.map((xy) => pasaA(traza, xy))) : null;
-    const porLaBoca = BOCA_DE_LA_Y && traza.length ? pasaA(traza, BOCA_DE_LA_Y) : null;
+    const porLaBoca = !conTractorHasta && BOCA_DE_LA_Y && traza.length ? pasaA(traza, BOCA_DE_LA_Y) : null;
+    if (conTractorHasta) {
+      // La W de verdad, sin las rayas pintadas: donde la suelta, encima de su eje.
+      const ejes = ficha.taxiways.filter((t) => t.ref === conTractorHasta && !t.soloPintada).map((t) => t.path);
+      const aLaCalle = (q) => {
+        let d = Infinity;
+        for (const linea of ejes)
+          for (let i = 1; i < linea.length; i++) {
+            const [a, b] = [linea[i - 1], linea[i]];
+            const l2 = (b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2;
+            const k = l2 > 0 ? Math.max(0, Math.min(1, ((q.x - a[0]) * (b[0] - a[0]) + (-q.z - a[1]) * (b[1] - a[1])) / l2)) : 0;
+            d = Math.min(d, Math.hypot(a[0] + (b[0] - a[0]) * k - q.x, a[1] + (b[1] - a[1]) * k + q.z));
+          }
+        return d;
+      };
+      const s = conElTractor.suelta;
+      console.log(
+        `${nombre}: con el tractor, ${f(conElTractor.delante)} m hacia delante y ${f(conElTractor.atras, 2)} hacia atrás; suelta a ${f(s && aLaCalle(s), 2)} m del eje de la ${conTractorHasta}; rueda sola ${f(s ? rodado - conElTractor.rodadoAlSoltar : null)} m`,
+      );
+      if (!s) fallos.push(`${nombre}: el tractor no la suelta`);
+      else if (!(aLaCalle(s) < 1)) fallos.push(`${nombre}: la suelta a ${f(aLaCalle(s), 2)} m del eje de la ${conTractorHasta}`);
+      if (!(conElTractor.delante > 30) || conElTractor.atras > 0.5) fallos.push(`${nombre}: el tractor no la lleva hacia delante`);
+      if (s && !(rodado - conElTractor.rodadoAlSoltar > 20)) fallos.push(`${nombre}: suelta, no rueda`);
+    }
     console.log(
       `${nombre}: espera al ${f(aparca, 0)}, rueda ${f(rodado)} m; lo más lejos de su vuelta pintada ${f(porLaVuelta, 2)} m; de la boca de la Y ${f(porLaBoca)} m`,
     );
