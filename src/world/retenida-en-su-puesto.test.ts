@@ -92,6 +92,8 @@ describe("Los Rodeos, la avioneta de la GA 2 retenida (H161)", async () => {
     let enLaW = 0;
     const llamadas: { recorrido: number; conTractor: boolean }[] = [];
     let rueda = false;
+    let antes: { rumbo: number; conTractor: boolean } | null = null;
+    let giraAlSoltarla = 0;
     for (; reloj < dura; reloj += DT) {
       if (!sacada && reloj >= sacaEn) {
         sacada = true;
@@ -106,13 +108,17 @@ describe("Los Rodeos, la avioneta de la GA 2 retenida (H161)", async () => {
         llamadas.push({ recorrido: d.recorrido, conTractor: d.conTractor });
       if (!d || d.camino !== "salida") continue;
       const q = trafico.quienes().find((x) => x.matricula === m)!;
+      // Y al irse el tractor, mirando como la dejó: ver `PASADO_EL_REMOLQUE`.
+      if (antes?.conTractor && !d.conTractor)
+        giraAlSoltarla = Math.max(giraAlSoltarla, Math.abs(((q.rumbo - antes.rumbo + 540) % 360) - 180));
+      antes = { rumbo: q.rumbo, conTractor: d.conTractor };
       const [x, y] = [q.x, -q.z];
       const suelta = !d.conTractor && aLaW(x, y) < 3 && d.recorrido > 3;
       if (d.recorrido > 100) rueda = true;
       if (Math.hypot(quieta.x - x, quieta.y - y) > 0.05 || quieta.enLaW !== suelta) quieta = { x, y, desde: reloj, enLaW: suelta };
       else if (suelta) enLaW = Math.max(enLaW, reloj - quieta.desde);
     }
-    return { enLaW, llamadas, rueda };
+    return { enLaW, llamadas, rueda, giraAlSoltarla };
   };
 
   /*
@@ -134,6 +140,7 @@ describe("Los Rodeos, la avioneta de la GA 2 retenida (H161)", async () => {
         }
         expect(r.enLaW, caso).toBeLessThan(COMO_MUCHO);
         expect(r.rueda, caso).toBe(true);
+        expect(r.giraAlSoltarla, caso).toBeLessThan(3);
       }
   });
 
@@ -145,6 +152,7 @@ describe("Los Rodeos, la avioneta de la GA 2 retenida (H161)", async () => {
           const r = volar(ref, cabecera, semilla, false, 4, 200);
           expect(r.enLaW, caso).toBeLessThan(COMO_MUCHO);
           expect(r.rueda, caso).toBe(true);
+          expect(r.giraAlSoltarla, caso).toBeLessThan(3);
         }
   });
 });

@@ -673,6 +673,12 @@ export const PONE_EN_MARCHA = ASIENTAN_LOS_MOTORES;
 export const SALE_REMOLCADA = 90;
 
 /**
+ * **Lo que se pasa del final del empuje o del remolque al soltarlo**, m: en su último punto el camino todavía mira como
+ * el último trozo, hacia atrás en el empuje y torcido en el remolque de la GA 2. Ver `empujar`.
+ */
+const PASADO_EL_REMOLQUE = 0.05;
+
+/**
  * **Cuántos tractores empujan a la vez en el tráfico**: dos. Cada uno es un
  * tractor y una persona con sus mallas, y en un aeródromo del juego no suele
  * haber más de un reactor del tráfico saliendo a la vez; un tercero espera en
@@ -1477,9 +1483,13 @@ export function trazar(
      * desde donde está. Ver `RETENIDO` y `enSuPuesto`.
      */
     [RETENIDO]: rodando(salidaDelCampo, 0, 0),
-    // Y el que sale remolcado hasta una calle, hasta donde le suelta el tractor (H157).
+    /*
+     * Y el que sale remolcado hasta una calle, hasta donde le suelta el tractor (H157): un pelo pasado, como en
+     * `empujar` (H161). Con el tope en el último punto del remolque, al soltarla miraba como el último trozo del camino
+     * y no como el tractor la dejó: en el navegador, del 109 al 137 en el AG4 y del 96 al 79 en el AG7, de golpe.
+     */
     ...(enTierra?.empuje?.trayectoria.haciaDelante
-      ? { [REMOLCADO_HASTA_SU_CALLE]: rodando(salidaDelCampo, 0, enTierra.empuje.hasta) }
+      ? { [REMOLCADO_HASTA_SU_CALLE]: rodando(salidaDelCampo, 0, enTierra.empuje.hasta + PASADO_EL_REMOLQUE) }
       : {}),
     // «Line up and wait»: se mete en la pista y ahí se queda.
     "torre.lineUpWait": rodando(salidaDelCampo, hastaLaEspera, hastaElEje),
@@ -4380,7 +4390,7 @@ export function crearTrafico(
    */
   const sinTopeDetras = (quien: Volando, tope: number | undefined): number | undefined => {
     const e = quien.caminos?.enTierra?.empuje;
-    const esta = e && empujando(quien) ? Math.max(quien.recorrido, e.hasta + 0.05) : quien.recorrido;
+    const esta = e && empujando(quien) ? Math.max(quien.recorrido, e.hasta + PASADO_EL_REMOLQUE) : quien.recorrido;
     return tope !== undefined && tope < esta && esta >= 0.5 ? esta : tope;
   };
 
@@ -4812,7 +4822,7 @@ export function crearTrafico(
       // La remolcada arranca ahora, suelta, y de aquí cuenta su rato de poner en marcha (H158).
       if (r.empuje.haciaDelante) quien.sueltaEn = reloj;
       // Un pelo pasado el empuje, que en su último punto el camino aún mira hacia atrás.
-      quien.recorrido = Math.min(e.hasta + 0.05, tope);
+      quien.recorrido = Math.min(e.hasta + PASADO_EL_REMOLQUE, tope);
     }
     quien.cedido = 0;
     quien.atascado = 0;
@@ -6330,8 +6340,9 @@ export function crearTrafico(
     if (!quien.remolque) return arrancandoSuelta(quien);
     // Retenida en su puesto, ahí sigue: su llamada y el «hold position», en él.
     if (retenido && enSuPuesto(quien)) return false;
-    // Sentado en su puesto por la torre o por el banco, con el tope ahí: hasta donde le suelta el tractor.
-    if ((quien.marca.tope ?? Infinity) < e.hasta) quien.marca = { ...quien.marca, tope: e.hasta };
+    // Sentado en su puesto por la torre o por el banco, con el tope ahí: hasta donde le suelta el tractor, y un pelo.
+    if ((quien.marca.tope ?? Infinity) < e.hasta + PASADO_EL_REMOLQUE)
+      quien.marca = { ...quien.marca, tope: e.hasta + PASADO_EL_REMOLQUE };
     return true;
   };
 
