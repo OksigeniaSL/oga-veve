@@ -98,6 +98,7 @@ import {
   vector,
   type Empuje,
 } from "./remolque";
+import { RECULA_EN_LA_CALLE } from "./remolque-hasta-la-calle";
 import { DibujoDelRemolque } from "./tractor-de-remolque";
 import { CUERPO_DEL_TRAFICO, MORRO_DEL_TRAFICO, mediaViaDe, ruedaDeMorroEn } from "./rueda-de-morro";
 import { EN_ESE_PUESTO, ENTRANDO_EN_SU_PUESTO, ESPERA_AL_DE_AL_LADO } from "./puestos-del-aip";
@@ -2950,6 +2951,8 @@ export interface Trafico {
     girado: number;
     /** Si lleva un tractor enganchado: saliendo de su puesto, o apartándose de tu calle empujado. */
     conTractor: boolean;
+    /** Dónde está su tractor y qué hace, si lo tiene (H163): el que la mete en la GA 2 viene rodando. */
+    tractor: { x: number; z: number; fase: string } | null;
   }[];
   /**
    * **Todos fuera.** Lo pide volver a empezar: la frecuencia empieza de cero
@@ -4880,14 +4883,22 @@ export function crearTrafico(
   /**
    * **En la parada de la W, el tractor de cuna delante del morro** (H162), como a quien juega desde la H159: para,
    * apaga, y se la engancha. Empuja a los `APAGA_Y_ENGANCHA` segundos, con el motor parado.
+   *
+   * **Y el tractor viene rodando** (H163), como a quien juega: de donde espera en la GA 2 hasta delante del morro, y
+   * recula hasta la rueda; empuja cuando se ha enganchado y han pasado los `APAGA_Y_ENGANCHA`. Si por donde viene pisa fuera del
+   * pavimento o pasa por encima de alguien aparcado, aparece enganchado, como antes.
    */
   const engancharAlLlegar = (quien: Volando, empuje: Empuje): void => {
     guardarElTractor(quien);
-    quien.remolque = new Remolque(empuje, {
+    const medidas = {
       batalla: CUERPO_DEL_TRAFICO[quien.tipo.id].batalla,
       envergadura: quien.tipo.envergadura,
       rueda: MORRO_DEL_TRAFICO[quien.tipo.id].rueda,
-    });
+    };
+    const fin = empuje.poses[empuje.poses.length - 1]!;
+    const viene = opciones.tierra?.()?.suelo.tractorQueViene?.(fin) ?? null;
+    quien.remolque = new Remolque(empuje, medidas, null, viene ? { desde: viene.desde, recula: RECULA_EN_LA_CALLE } : null);
+    if (viene && !viene.vale(quien.remolque.caminoHastaLaRueda)) quien.remolque = new Remolque(empuje, medidas);
     quien.paraEmpujar = APAGA_Y_ENGANCHA;
     quien.dibujoDelRemolque = new DibujoDelRemolque(quien.remolque.medidasDelTractor);
     grupo.add(quien.dibujoDelRemolque.grupo);
@@ -4908,9 +4919,13 @@ export function crearTrafico(
       quien.remolque = null;
       return;
     }
-    if (r.fase === "enganchado" && quien.paraEmpujar !== null) {
+    /*
+     * Los `APAGA_Y_ENGANCHA` cuentan desde que para, también mientras el tractor viene (H163): apaga mientras llega, y
+     * empuja en cuanto se ha enganchado, si ya pasaron.
+     */
+    if (quien.paraEmpujar !== null) {
       quien.paraEmpujar -= dt;
-      if (quien.paraEmpujar <= 0) {
+      if (quien.paraEmpujar <= 0 && r.fase === "enganchado") {
         quien.paraEmpujar = null;
         r.empezar();
       }
@@ -7310,6 +7325,9 @@ export function crearTrafico(
           aguarda: +quien.aguarda.toFixed(1),
           girado: +quien.girado.toFixed(3),
           conTractor: quien.dibujoDelRemolque !== null,
+          tractor: quien.remolque
+            ? { x: +quien.remolque.tractor.x.toFixed(2), z: +quien.remolque.tractor.z.toFixed(2), fase: quien.remolque.fase }
+            : null,
         };
       });
     },

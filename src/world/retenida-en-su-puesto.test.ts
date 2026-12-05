@@ -136,7 +136,12 @@ describe("Los Rodeos, la avioneta de la GA 2 retenida (H161)", async () => {
     for (const ref of ["AG4", "AG7"])
       for (const semilla of [4, 6]) {
         const caso = `${ref}, semilla ${semilla}`;
-        const r = volar(ref, pista, semilla, true, 10, 340);
+        /*
+         * Cuatrocientos segundos de juego para verla rodar. Eran 340, y del AG4 rodaba sus cien metros a los 334,8; desde que
+         * el tractor del que llega a la GA 2 viene rodando a la W (H163), que la tiene ocupada unos quince segundos más, a los
+         * 349,7 y los 353,6. Es lo que se mira, no un umbral: esos siguen igual.
+         */
+        const r = volar(ref, pista, semilla, true, 10, 400);
         expect(r.llamadas.length, caso).toBeGreaterThan(0);
         for (const l of r.llamadas) {
           expect(l.recorrido, caso).toBeLessThan(0.5);

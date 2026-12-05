@@ -1428,9 +1428,9 @@ export const SALUDA = 3;
 /** Lo que va pasando, en su orden. */
 export type FaseDelRemolque =
   /**
-   * **El tractor viene a buscar al avión**, solo en la vuelta a la raya: desde la calle
-   * hasta delante del morro, y los últimos metros marcha atrás, con la cuna hacia la
-   * rueda de morro. Ver `ALaRaya`.
+   * **El tractor viene a buscar al avión**, en la vuelta a la raya y en la llegada a la GA 2
+   * de Los Rodeos (H163): desde donde espera hasta delante del morro, y los últimos metros
+   * marcha atrás, con la cuna hacia la rueda de morro. Ver `ALaRaya` y `VieneRodando`.
    */
   | "llegando"
   /** Y la engancha: la cuna abraza la rueda, el pasador puesto y el cable enchufado. */
@@ -1576,6 +1576,16 @@ export interface ALaRaya {
 }
 
 /**
+ * **El tractor que viene rodando a engancharse** (H163), sin lo demás de la vuelta a la raya: el de la llegada a la GA 2
+ * de Los Rodeos, que sale de donde espera, se para delante del morro de quien ha apagado en la W y recula hasta la rueda.
+ * Enganchado, espera a que se le pida, como en el puesto. `recula`, los metros marcha atrás del final, m.
+ */
+export interface VieneRodando {
+  readonly desde: readonly PuntoXZ[];
+  readonly recula?: number;
+}
+
+/**
  * **El remolque de un vuelo**, de enganchado a libre. El avión se mueve por la
  * trayectoria del empuje; el tractor va pegado a su rueda de morro hasta que se
  * suelta, y luego se aparta; la persona camina al lado con el cable y, al
@@ -1605,12 +1615,15 @@ export class Remolque {
     private readonly avionMide: MedidasDelAvion,
     /** Si es la vuelta a la raya, y no el empuje del puesto. Ver `ALaRaya`. */
     readonly aLaRaya: ALaRaya | null = null,
+    /** Si el tractor viene rodando a engancharse y luego espera a que se le pida (H163). Ver `VieneRodando`. */
+    viene: VieneRodando | null = null,
   ) {
     this.tractorMide = tractorPara(avionMide.batalla);
     this.tractorAhora = this.tractorEnganchado();
     this.rumboDelTractor = this.tractorAhora.rumbo;
     this.personaAhora = this.personaAlLado();
-    if (aLaRaya && aLaRaya.desde.length > 0) {
+    const desde = aLaRaya?.desde ?? viene?.desde ?? [];
+    if (desde.length > 0) {
       /*
        * **Llega por su camino y los últimos metros, marcha atrás**: se para delante del
        * morro mirando hacia donde va a tirar y recula hasta la rueda. Sin camino no hay
@@ -1618,8 +1631,9 @@ export class Remolque {
        */
       const enganchado = this.tractorAhora;
       const n = vector(enganchado.rumbo);
-      const delante = { x: enganchado.x + n.x * RECULA_DESDE, z: enganchado.z + n.z * RECULA_DESDE };
-      this.caminoDeLlegada = [...aLaRaya.desde, delante, { x: enganchado.x, z: enganchado.z }];
+      const recula = viene?.recula ?? RECULA_DESDE;
+      const delante = { x: enganchado.x + n.x * recula, z: enganchado.z + n.z * recula };
+      this.caminoDeLlegada = [...desde, delante, { x: enganchado.x, z: enganchado.z }];
       const p0 = this.caminoDeLlegada[0]!;
       const p1 = this.caminoDeLlegada[1]!;
       this.rumboDelTractor = rumboEntre(p0, p1);
@@ -1632,6 +1646,11 @@ export class Remolque {
   /** El camino del tractor hasta la rueda de morro, y lo que lleva de él. Ver `ALaRaya`. */
   private caminoDeLlegada: readonly PuntoXZ[] = [];
   private delCaminoDeLlegada = 0;
+
+  /** **Por dónde viene el tractor hasta la rueda de morro**, con el tramo marcha atrás; vacío si nace enganchado. */
+  get caminoHastaLaRueda(): readonly PuntoXZ[] {
+    return this.caminoDeLlegada;
+  }
 
   get fase(): FaseDelRemolque {
     return this.faseAhora;
@@ -1798,8 +1817,11 @@ export class Remolque {
         }
         break;
       case "enganchando":
-        // En la vuelta a la raya nadie lo pide desde la cabina: el toque ya lo pidió.
-        if (this.enFase >= SE_ENGANCHA) this.pasarA("empujando");
+        /*
+         * En la vuelta a la raya nadie lo pide desde la cabina: el toque ya lo pidió. El que viene rodando a la W (H163),
+         * enganchado, espera a que se le pida, como en el puesto.
+         */
+        if (this.enFase >= SE_ENGANCHA) this.pasarA(this.aLaRaya ? "empujando" : "enganchado");
         break;
       case "enganchado":
         break;

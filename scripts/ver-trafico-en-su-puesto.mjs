@@ -154,7 +154,7 @@ async function caso(texto) {
       const q = o.trafico().find((x) => x.matricula === m);
       const d = o.traficoPorDentro().find((x) => x.matricula === m);
       return q
-        ? { x: q.x, z: q.z, rumbo: q.rumbo, tipo: q.tipo, camino: d?.camino, puesto: d?.puesto ?? null, tractor: d?.conTractor ?? false, cedido: d?.cedido, aguarda: d?.aguarda, frenteATi: d?.frenteATi, velocidad: d?.velocidad, reloj: o.reloj() }
+        ? { x: q.x, z: q.z, rumbo: q.rumbo, tipo: q.tipo, camino: d?.camino, puesto: d?.puesto ?? null, tractor: d?.conTractor ?? false, tractorEn: d?.tractor ?? null, cedido: d?.cedido, aguarda: d?.aguarda, frenteATi: d?.frenteATi, velocidad: d?.velocidad, reloj: o.reloj() }
         : null;
     }, m);
   const traza = [];
@@ -310,7 +310,7 @@ async function caso(texto) {
         }
       return d;
     };
-    const meter = { enganche: null, delante: 0, atras: 0, metida: null, fotos: 0, quietaEnLaW: 0, desde: null };
+    const meter = { enganche: null, delante: 0, atras: 0, metida: null, fotos: 0, quietaEnLaW: 0, desde: null, viene: null, seEngancha: null, fotosViniendo: 0 };
     for (let i = 0; i < 2400; i++) {
       await page.waitForTimeout(250);
       if (i % 8 === 0) await mirarAlOtro();
@@ -335,11 +335,26 @@ async function caso(texto) {
       if (conTractorHasta) {
         if (q.tractor && !meter.enganche) {
           meter.enganche = { ...q, rueda: ruedaDe(q) };
+          /*
+           * Y el tractor, que viene rodando desde donde espera en la GA 2 (H163): dónde aparece, a cuánto de ella y en qué
+           * fase; y las fotos de cuando viene y de cuando se engancha.
+           */
+          const t = q.tractorEn;
+          meter.viene = t && { fase: t.fase, lejos: Math.hypot(t.x - q.x, t.z - q.z), x: t.x, z: t.z, reloj: q.reloj };
           console.log(
-            `${nombre}: enganchada en (${f(q.x)}, ${f(-q.z)}), al ${f(q.rumbo, 0)}, el centro a ${f(aSuCalle(q), 2)} m del eje de la ${conTractorHasta} y la rueda de morro a ${f(aSuCalle(ruedaDe(q)), 2)}`,
+            `${nombre}: parada en (${f(q.x)}, ${f(-q.z)}), al ${f(q.rumbo, 0)}, el centro a ${f(aSuCalle(q), 2)} m del eje de la ${conTractorHasta} y la rueda de morro a ${f(aSuCalle(ruedaDe(q)), 2)}; el tractor ${
+              t ? `${t.fase}, en (${f(t.x)}, ${f(-t.z)}), a ${f(meter.viene.lejos)} m` : "sin ver"
+            }`,
           );
           await page.evaluate((v) => globalThis.__oga.acelerar(v), PRISA);
-          await fotoDesdeEncima(page, `${nombre}-3-enganchada`, centroGA);
+          await fotoDesdeEncima(page, `${nombre}-3-viene-el-tractor`, centroGA);
+        }
+        if (q.tractorEn && meter.fotosViniendo < 1 && q.tractorEn.fase === "llegando" && meter.viene && Math.hypot(q.tractorEn.x - meter.viene.x, q.tractorEn.z - meter.viene.z) > 15)
+          await fotoDesdeEncima(page, `${nombre}-3a-viniendo-${++meter.fotosViniendo}`, centroGA);
+        if (q.tractorEn?.fase === "enganchado" && !meter.seEngancha) {
+          meter.seEngancha = q.reloj;
+          console.log(`${nombre}: el tractor, enganchado a los ${f(q.reloj - (meter.viene?.reloj ?? q.reloj), 1)} s de pararse`);
+          await fotoDesdeEncima(page, `${nombre}-3b-enganchada`, centroGA);
         }
         if (ultimo?.tractor) {
           const r = (ultimo.rumbo * Math.PI) / 180;
@@ -374,6 +389,10 @@ async function caso(texto) {
         `${nombre}: con el tractor, ${f(meter.atras)} m hacia atrás y ${f(meter.delante, 2)} hacia delante; quieta y suelta en la W como mucho ${f(meter.quietaEnLaW, 1)} s`,
       );
       if (!e) fallos.push(`${nombre}: no se le engancha el tractor`);
+      // Y viene rodando (H163): aparece lejos, llegando, y se engancha después.
+      if (e && !(meter.viene?.fase === "llegando" && meter.viene.lejos > 15))
+        fallos.push(`${nombre}: el tractor no viene rodando (${meter.viene ? `${meter.viene.fase}, a ${f(meter.viene.lejos)} m` : "sin ver"})`);
+      if (e && meter.seEngancha === null) fallos.push(`${nombre}: el tractor no llega a engancharse`);
       /*
        * Con el centro en el eje, que es como para (`remolqueDesdeSuCalle`): en el AG4 al AG6 la parada es el final de la W,
        * y la rueda de morro queda 3 m más allá de donde acaba su raya, sobre el pavimento (H158).

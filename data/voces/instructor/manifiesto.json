@@ -3519,6 +3519,14 @@
       "ms": 2903,
       "h": "f017cd436e"
     },
+    "vuelo.remolqueDeEspaldas": {
+      "ms": 2744,
+      "h": "6f580b713c"
+    },
+    "vuelo.remolqueHaciaDelante": {
+      "ms": 3307,
+      "h": "f3621a5bea"
+    },
     "vuelo.remolqueSuelta": {
       "ms": 7607,
       "h": "39639d2677"
@@ -6775,6 +6783,12 @@
     ],
     "vuelo.cortaMotores.varios": [
       "vuelo.cortaMotores.varios"
+    ],
+    "vuelo.remolqueHaciaDelante": [
+      "vuelo.remolqueHaciaDelante"
+    ],
+    "vuelo.remolqueDeEspaldas": [
+      "vuelo.remolqueDeEspaldas"
     ]
   }
 }

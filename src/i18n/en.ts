@@ -478,6 +478,8 @@ export const EN: Dictionary = {
   "vuelo.tractorALaRaya":
     "We ended up on the grass, off the line. No problem: tap the tug and it will come and take us back to the green line",
   "vuelo.tractorALaRaya.tarjeta": "Tap the tug: it takes us back to the line",
+  "vuelo.remolqueHaciaDelante": "Tap the tug: it tows us to the taxiway, and we start up once it's gone",
+  "vuelo.remolqueDeEspaldas": "Tap the tug: it pushes us back into our stand",
   "vuelo.rodando": "Follow the green line",
   "vuelo.esperando": "Stop completely and wait for the light",
   "vuelo.esperaQueAterrice": "We wait: a plane is coming in to land",

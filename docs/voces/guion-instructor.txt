@@ -948,3 +948,5 @@ Se calló la radio: no oímos a la torre, y ella no nos oye. Todo bien: marco si
 Arrancá los motores
 Llegaste. Apagá los motores
 Te hace la seña de cortar: apagá los motores
+Tocá el tractor: nos lleva hasta la calle, y arrancamos cuando se va
+Tocá el tractor: nos mete de espaldas en nuestro lugar

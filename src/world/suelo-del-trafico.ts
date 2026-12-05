@@ -50,7 +50,13 @@ import {
   type Ruta,
   type Tramo,
 } from "./rodaje";
-import { remolqueDesdeSuCalle, remolqueHastaSuCalle, type RemolqueDesdeLaCalle } from "./remolque-hasta-la-calle";
+import {
+  porDondeVieneElTractor,
+  remolqueDesdeSuCalle,
+  remolqueHastaSuCalle,
+  tractorSinPisarANadie,
+  type RemolqueDesdeLaCalle,
+} from "./remolque-hasta-la-calle";
 import { AL_BORDE_DEL_PAVIMENTO } from "./ruedas-en-el-empuje";
 import { delante, enEjesDePista } from "./rumbo";
 import { anchoDeLaCalleEn, DELANTE_DE_QUIEN_RUEDA, pistaDesdeLaBoca } from "./plan-de-vuelo";
@@ -190,6 +196,12 @@ export interface SueloDelTrafico {
    * Ver `LlegadaConTractor`.
    */
   enLaCalleDelTractor?(donde: EnElPlano, conSusPuestos?: boolean): boolean;
+  /**
+   * **Por dónde viene el tractor que mete de espaldas en el puesto que hay ahí** (H163), y lo que mira que su camino hasta
+   * la rueda de morro vale: por el pavimento y sin pasar por encima de nadie aparcado. `null` si no viene, y entonces
+   * aparece enganchado. Ver `porDondeVieneElTractor` y `tractorSinPisarANadie`.
+   */
+  tractorQueViene?(puesto: EnElPlano): { readonly desde: readonly EnElPlano[]; readonly vale: (camino: readonly EnElPlano[]) => boolean } | null;
   /**
    * **Los puestos en los que no se maniobra mientras se maniobra en el que hay ahí** (H97), en el mundo.
    * Ver `nuncaALaVezCon` en `puestos-del-aip.ts`.
@@ -1965,6 +1977,15 @@ export function sueloDelTrafico(
 
     nuncaALaVezCon(puesto) {
       return nuncaALaVezCon(aero, puesto.x, puesto.z).map(alMundo);
+    },
+    tractorQueViene(donde) {
+      const p = puestoEn(aero, donde.x, donde.z);
+      if (!p) return null;
+      const puesto = alMundo(p.xy);
+      const desde = porDondeVieneElTractor(aero, puesto);
+      pavimento ??= pavimentoDibujado(aero);
+      const enElSuelo = pavimento;
+      return desde ? { desde, vale: (camino) => tractorSinPisarANadie(aero, camino, puesto, enElSuelo) } : null;
     },
     enLaCalleDelTractor(donde, conSusPuestos = false) {
       if (conSusPuestos && conTractor.some((p) => Math.hypot(p.xy[0] - donde.x, -p.xy[1] - donde.z) < OTRO_PUESTO)) return true;
