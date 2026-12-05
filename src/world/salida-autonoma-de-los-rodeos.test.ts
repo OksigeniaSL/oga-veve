@@ -67,11 +67,12 @@ describe("Los Rodeos, quien se va por sus medios", async () => {
 
   it("la ficha trae el 17 y el 19, «A» y de AT72, con su fuente y por la F; y solo La Palma y Los Rodeos los llevan", async () => {
     const { puestos, fuente } = aero.aipPuestos!.porSusMedios!;
-    expect(puestos).toEqual(["17", "19"]);
+    // Y desde la H164, los ocho de salida autónoma del 28 al 38: ver `puestos-de-la-carta-de-los-rodeos.test.ts`.
+    expect(puestos).toEqual(["17", "19", "28", "30", "32", "34", "35", "36", "37", "38"]);
     expect(fuente).toMatch(/AD 2-GCXO PDC 1\.2 \(WEF 06-AUG-26\).*casilla 20\.1\.2 \(AMDT 413\/26, 26-NOV-26\)/);
     // La F, y la Y y la W de la aviación general (H105).
     expect(aero.aipPuestos!.callesDePlataforma).toEqual(["F", "Y", "W"]);
-    for (const ref of puestos) {
+    for (const ref of ["17", "19"]) {
       const aip = aero.parkingPositions!.find((p) => p.ref === ref)!.aip!;
       expect([aip.salida, aip.max, aip.salePor, aip.llegaPor], ref).toEqual(["A", "AT72", ["F"], { norte: ["F"], sur: ["F"] }]);
     }
@@ -84,8 +85,9 @@ describe("Los Rodeos, quien se va por sus medios", async () => {
     }
   });
 
-  it.each(["jaz-50", "jaz-60"])("el %s sale del 19 por las dos cabeceras, por la F hasta el F1 y sin pisar fuera", (id) => {
-    for (const rumbo of cabeceras(campo)) {
+  // Por la 12, desde la H164, del 34, a la R: ver `puestos-de-la-carta-de-los-rodeos.test.ts`.
+  it.each(["jaz-50", "jaz-60"])("el %s sale del 19 por la 30, por la F hasta el F1 y sin pisar fuera", (id) => {
+    for (const rumbo of cabeceras(campo).slice(1)) {
       const plan = planDe(campo, id, rumbo);
       expect(plan.reiniciar()).toBe(true);
       expect(puestoDeSalida(campo, plan), `${id} ${rumbo.toFixed(0)}`).toBe("19");
