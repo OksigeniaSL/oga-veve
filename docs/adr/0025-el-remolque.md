@@ -5991,13 +5991,103 @@ Al eje es a menos de 0,2 m, medido desde el centro del avión. Quien juega, igua
 
 **El 13**: su punto publicado (AD 2-GCXO PDC 1.2) cae a unos 9 m al este de la raya de OpenStreetMap y de su prolongación, y la receta
 no lo mueve. Llevarlo a su punto pide su raya, sacada de la ortofoto como las de la GA 1 (H105), y el sitio del puesto sin nombre de
-OpenStreetMap, que es el 13 de antes. Hasta entonces el tráfico no sale de él, pero llega a él por las dos cabeceras.
+OpenStreetMap, que es el 13 de antes. Hasta entonces el tráfico no sale de él, pero llega a él por las dos cabeceras. **Hecho en la
+H167**, con la raya de la carta: la foto es de antes de la PDC y no la tiene.
 
 **El 25 y el 26**: su power-back, el del tráfico y el de quien juega, acaba a 12 o 14 m del eje de la Z de la ficha (el de quien juega,
 a 4 o 5), como el tractor de los reactores. Sus rayas de OpenStreetMap no llegan a la Z: la del 25 empieza en (−681,7, 491,2) y la del
 26 en (−697,5, 533,9), a 11 o 12 m de su eje, y la trayectoria acaba donde acaba la raya. Piden alargarlas hasta el eje de la Z, con lo
 que se ve en la ortofoto y por la receta. Y **el 11 y el 23 por la 12**, con quien juega: su trayectoria no sale bien por su raya, y
-piden mirar cómo encuentran la raya del plan (`rayaDeRetroceso`) puesto a puesto. Ninguno de los cuatro cupo en esta tanda.
+piden mirar cómo encuentran la raya del plan (`rayaDeRetroceso`) puesto a puesto. Ninguno de los cuatro cupo en esta tanda. **Mirados
+en la H167**, sin arreglar: alargar las rayas no basta, y el 11 y el 23 no fallan en `rayaDeRetroceso`. Ver su «Lo que queda».
+
+## Enmienda (05-12-2026, H167): el 13 de Los Rodeos, en su punto publicado y con la raya de la carta
+
+### El caso
+
+Lo que dejó escrito la H166. El 13 estaba a 11 m de su punto publicado, con su raya de OpenStreetMap, y la receta no lo movía
+(`lejos`). Sin raya publicada no se salía de él en power-back: quien juega salía hacia delante y el tráfico no lo cogía para salir,
+aunque llegaba a él. Al lado había un puesto sin nombre de OpenStreetMap que el AIP no publica. Y el 25, el 26, y el 11 y el 23 por la
+12, con la marcha atrás acabando fuera del eje de su calle.
+
+### Lo que se ve
+
+La ortofoto PNOA de máxima actualidad (IGN, CC BY 4.0) a 13 cm por píxel, con el guion de la H153, y las rayas pintadas buscadas a
+máquina sobre ella (la luminancia media a lo largo de cada recta, por rumbo y desplazamiento). Y la carta, AD 2-GCXO PDC 1.1 (WEF
+29-OCT-26), renderizada a 1200 ppp; en ella la R va vertical y su horizontal es la perpendicular a la R.
+
+- **El 13.** La carta dibuja su raya recta y perpendicular a la R hasta la parada, y pone la parada donde el punto publicado (PDC 1.2):
+  medida en la carta, la del 12 queda 19,5 m más hacia la terminal y 5,8 m más hacia la R, y con los puntos publicados son 13,0 y 19,8.
+  En la foto esa raya no está. Lo que hay es una doble raya amarilla vieja, al 032, con su barra de parada y el número «12» pintado en
+  su cabeza: la numeración de antes de la PDC de agosto, que la H164 ya vio más al norte. Pasa 9 m al oeste del punto publicado. La
+  de OpenStreetMap es un dibujo aproximado de ella, y su puesto sin nombre es la parada de ese 12 de antes. El AIP no publica
+  ninguno a menos de 15 m de él.
+- **El 25.** En la foto, una doble raya recta al 058 que pasa a 0,2 m de su punto publicado, cruza la Z y sigue hacia el Z1, que es
+  lo que dice su nota (3) de la PDC 1.3: «Exit via push-back until R passing through Z1». La de OpenStreetMap, al 068-070, no está
+  pintada.
+- **El 26.** Su parada y su raya quedan bajo los equipos de tierra aparcados en la foto. En la carta, su raya es paralela a la del 25.
+
+### Decisión
+
+1. **El 13, en su punto publicado, con la raya de la carta** (`DE_SU_RUMBO` en `scripts/puestos-del-aip.mjs`): la recta al 020,7,
+   perpendicular a la R, del eje de la R a la parada (`hastaSuCalle`, la de la H164). La foto no la tiene, y la raya vieja de la foto
+   no pasa por el punto publicado: no se puede sacar de ella. `juntar GCXO` sale igual dos veces.
+2. **El puesto sin nombre, fuera** (`NO_PUBLICADOS`), con su fuente en la ficha (`aipPuestos.noPublicados`).
+3. **El tráfico coge el 13** sin tocar `queSalenSinTractor`: lo que se lo impedía era el `lejos`, y con la raya publicada sale de él
+   en power-back como de los demás «R».
+4. **El 25 y el 26 se quedan como estaban.** Con las rayas alargadas por la receta (la del 25 al 058 de la foto, la del 26 paralela),
+   la marcha atrás del 25 por la 12 acababa en el eje de la Z, pero la del 25 por la 30 cruzaba la Z y acababa a 34 m de la R, y la
+   del 26 seguía a 11 m del eje: iba a peor. Ver «Lo que queda».
+
+### Antes y después
+
+| Caso | Antes | Después |
+|---|---|---|
+| Quien juega, del 13, por las dos | hacia delante, sin raya publicada | de espaldas 138 a 139 m, a 0,8 m del eje de la R y la rueda a 0,7 |
+| Tráfico, por la 30 | coge el 12 el primero | coge el 13: 137,1 m de espaldas, a 0,2 m del eje de la R |
+| Tráfico, por la 12 | 38, 37, 36, 35, 25, 26, 23… | igual |
+| Del 11 al 26 menos el 13, quien juega y el tráfico | lo de la H166 | igual, metro a metro |
+
+### Lo medido
+
+- **La receta**: `juntar GCXO` dos veces, igual byte a byte. Cambian el 13, el puesto sin nombre y las dos fuentes.
+- **La mesa**, con node (una sonda que carga los módulos con vite y corre el plan y el suelo del tráfico como el juego), sobre el árbol
+  de antes y el de ahora: del 11 al 26, el JAZ 50 y el JAZ 60 por las dos cabeceras, y el turbohélice del tráfico ocupando uno tras
+  otro. Cambia solo el 13.
+- **El puesto del que sale quien juega en Los Rodeos**, con la misma sonda, los ocho aviones por las dos cabeceras: igual antes y
+  después. El plan no manda a nadie al 13.
+- **Prueba nueva** (`los-r-de-los-rodeos.test.ts`, 5): el 13 en su punto, con su raya al 020,7 desde el eje de la R y publicada; las
+  fuentes y sin el puesto sin nombre; quien juega, de espaldas hasta el eje de la R por las dos cabeceras sin pisar fuera; y el
+  tráfico, que lo coge por la 30 y sale así. Sobre el árbol de antes, las cinco en rojo; sobre el de ahora, las cinco en verde.
+- **Cambia** `power-back-del-trafico.test.ts`, que esperaba que el tráfico no cogiera nunca el 13.
+- **Con vitest, no.** El ring de trabajos estuvo lleno toda la tanda por trabajos de otros proyectos, y el candado, con los doce
+  trozos de otra ronda. Las pruebas de arriba, `power-back-del-trafico`, `power-back-de-los-rodeos`, `puestos-de-la-carta-de-los-rodeos`,
+  `salida-autonoma-de-los-rodeos`, `flecos-de-las-plataformas`, `incompatibles-de-la-pdc`, `puestos-del-aip`, `trafico-del-banco`,
+  `aviacion-general-de-los-rodeos` y `noche-en-los-rodeos` se corrieron con node, con un `describe`, un `it` y un `expect` de
+  mentira: todas en verde salvo tres que usan comprobaciones que ese `expect` no tiene. No vale por vitest.
+- **El barrido de los empujes de contacto**: antes, 1.048, 1.033 bien y 15 no; después, no llegó a arrancar. El código que mueve los
+  empujes no cambia, solo la ficha de Los Rodeos: fuera de ella no puede cambiar ninguno.
+- **Navegador**, no: el del tráfico saliendo del 13 salió con 75 del ring, y el vuelo desde el 13 y el de `guyrami 3 jaz-20` no
+  llegaron a tener sitio. **El vitest entero**, tampoco.
+
+### Lo que queda
+
+**El 25 y el 26.** La raya del 25 de verdad es la de la foto, y la del 26, paralela. El empuje busca la calle donde la raya del plan
+tuerce más de 40° (`LA_CALLE_TUERCE`) y la sigue hasta que acaba de torcer (`acabaDeTorcer`). La del 25 entra en la Z torciendo 38°, y
+por la 30 la calle que encuentra es la R, al otro lado de la Z; la del 26 llega a la Z en su curva, y el avión acaba en la recta del
+tramo que va al sur, a 11 m del eje. Acabar en el eje pide meterse de espaldas en el ramal de la Z que va al noroeste, que no está en la
+raya del plan. Y la nota (3) del 25 lleva su retroceso hasta la R por el Z1, no hasta la Z.
+
+**El 11 por la 12.** Su raya es curva, y la prolongación de sus últimos 15 m, al 153, cruza la plataforma hacia el sureste. La ruta de
+espaldas va recta al 205 hasta la R, la prolongación no la encuentra y el empuje se queda en la plataforma. Por la 30 sale bien de
+casualidad: 235 m en diagonal hasta la R. Se sale por la raya, no por la recta de su final.
+
+**El 23 por la 12.** Su raya es recta y la prolongación llega a la R. Pero el primer tramo del plan acaba en el punto de espera Z1 de la
+Z, 50 m hacia la plataforma: la ruta de espaldas va a la R, siete metros al oeste y por la Z hacia el norte, y el empuje dobla las dos
+esquinas como una y acaba 47 m al sur de la R, fuera del pavimento. Es del rodaje, no de `rayaDeRetroceso`.
+
+**Sin correr**: las pruebas con vitest, el barrido de los empujes de después, los bancos de navegador (el tráfico saliendo del 13, el
+vuelo desde el 13 y `guyrami 3 jaz-20`) y el vitest entero. Los del 25 y del 23 por la 12 no cambian.
 
 ## Lo que queda
 
@@ -6020,7 +6110,7 @@ medios, del 17 y el 19 por la F, y el R45 por la D2, desde la H103; su aviación
 todavía sin nadie, y la vuelta pintada del AG1, por la que se entra y de la que se sale de frente, desde la H149; la salida del AG2
 y del AG3 por su vuelta pintada, la curva de la raya del AG3 como en la foto y la Y con sus envergaduras, desde la H150; y su
 tráfico, visto en el navegador y esperando con la rueda de morro en la parada, desde la H152; y la salida de quien juega de la GA 2,
-remolcado hasta el eje de la W, desde la H153; y la noche, que cierra la GA 2 al ponerse el sol y deja la aviación general sin vuelos VFR nocturnos, desde la H154; y la W hasta 12 m hacia la GA 2, con el tráfico de la GA 1 llevando la rueda de morro por encima de su vuelta pintada, desde la H155; y el tráfico saliendo de la GA 2, remolcado hasta la W, desde la H157; y su rato de arrancar ya suelto, con el remolque de espaldas de la W a la GA 2 hecho y todavía sin usar, desde la H158; y quien juega llegando a la GA 2, parando en la W y metido de espaldas por el tractor, desde la H159; y el remolque hacia delante a 30°, el tramo siguiente remolcado desde la GA 2 y la avioneta retenida que espera en la W sin volver a su puesto, desde la H160; y esa retenida esperando en su puesto, con el tractor delante, y no en la W, desde la H161; y el tráfico llegando a ella, parando en la W y metido de espaldas por el tractor, con la W de una sola mano, desde la H162; y el tractor de la llegada viniendo rodando desde la GA 2, con la tarjeta del tractor dicha con su voz, desde la H163: ver el «Lo que queda» de las catorce. Y del 28 al 38, en la ficha desde la carta, con los turbohélices saliendo del 34 por sus medios, desde la H164; y el power-back de los turbohélices de quien juega desde los «R» con la (1), desde la H165; y el del tráfico, con su petición, el permiso de la torre y el señalero que lo guía, desde la H166: ver el «Lo que queda» de las tres. Los puestos que no se usan a la vez, en la ficha y respetados por el tráfico desde la H106, y por
+remolcado hasta el eje de la W, desde la H153; y la noche, que cierra la GA 2 al ponerse el sol y deja la aviación general sin vuelos VFR nocturnos, desde la H154; y la W hasta 12 m hacia la GA 2, con el tráfico de la GA 1 llevando la rueda de morro por encima de su vuelta pintada, desde la H155; y el tráfico saliendo de la GA 2, remolcado hasta la W, desde la H157; y su rato de arrancar ya suelto, con el remolque de espaldas de la W a la GA 2 hecho y todavía sin usar, desde la H158; y quien juega llegando a la GA 2, parando en la W y metido de espaldas por el tractor, desde la H159; y el remolque hacia delante a 30°, el tramo siguiente remolcado desde la GA 2 y la avioneta retenida que espera en la W sin volver a su puesto, desde la H160; y esa retenida esperando en su puesto, con el tractor delante, y no en la W, desde la H161; y el tráfico llegando a ella, parando en la W y metido de espaldas por el tractor, con la W de una sola mano, desde la H162; y el tractor de la llegada viniendo rodando desde la GA 2, con la tarjeta del tractor dicha con su voz, desde la H163: ver el «Lo que queda» de las catorce. Y del 28 al 38, en la ficha desde la carta, con los turbohélices saliendo del 34 por sus medios, desde la H164; y el power-back de los turbohélices de quien juega desde los «R» con la (1), desde la H165; y el del tráfico, con su petición, el permiso de la torre y el señalero que lo guía, desde la H166; y el 13 en su punto publicado, con la raya de la carta, desde la H167: ver el «Lo que queda» de las cuatro. Los puestos que no se usan a la vez, en la ficha y respetados por el tráfico desde la H106, y por
 quien juega, que espera en la calle al empuje de al lado, desde la H148; y el tráfico que llega espera también al de al lado
 ya suelto, como quien juega, desde la H156: ver su «Lo que queda». El turbohélice de La Palma, en los suyos desde la H146,
 con el coche del sígame parándose antes del que se le cruza; la avioneta y el bimotor que se quedan en su doble raya dentro de tu salida,

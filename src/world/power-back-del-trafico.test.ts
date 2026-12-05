@@ -105,8 +105,12 @@ describe("el turbohélice del tráfico, de un «R» de Los Rodeos, sale en power
     expect(rs).toBeGreaterThanOrEqual(16);
   });
 
-  it("y nunca el 13, del que no tiene raya publicada ni power-back", () => {
-    for (const { hechas } of porCabecera) expect(hechas.map((h) => h.ref)).not.toContain("13");
+  // Hasta la H167 el 13 estaba lejos de su punto publicado, sin raya publicada ni power-back, y no se cogía. Ahora sí:
+  // ver `los-r-de-los-rodeos.test.ts`.
+  it("y del 13, por la 30, también en power-back", () => {
+    const trece = porCabecera.flatMap((c) => c.hechas).filter((h) => h.ref === "13");
+    expect(trece.length).toBeGreaterThan(0);
+    for (const { sale } of trece) expect(sale.porPotencia).toBe(true);
   });
 
   it("del 15, el 16, el 20, el 21, el 29, el 31 y el 33, hasta el eje de su calle, a menos de metro y medio", () => {

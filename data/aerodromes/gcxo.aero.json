@@ -2734,7 +2734,7 @@
     }
   ],
   "helipads": [],
-  "aipPuestos": {"fuente":"AIP España (ENAIRE), AD 2-GCXO, cartas PDC: características de los puestos de estacionamiento","url":"https://aip.enaire.es/AIP/contenido_AIP/AD/AD2/GCXO/","leido":"2026-11-22","cartas":[{"carta":"AD 2-GCXO PDC 1.2","wef":"06-AUG-26"}],"rodaje":"AIP España AD 2-GCXO PDC 1.2 (WEF 06-AUG-26), del 28 al 38, con su punto, su salida y su mayor avión; PDC 1.3 (WEF 06-AUG-26), observaciones (4) «Exit via push-back until Z and autonomous exit until R», (5) «Possibility of autonomous exit until R or exit via push-back until Z» y (6) «Possibility of autonomous exit until Z or exit via push-back until R»; AD 2-GCXO, casilla 20.1.2 (AMDT 413/26, 26-NOV-26), C, F («Aircraft exiting PRKG 26, 27, 29, 31, 33 and autonomous departures from PRKG 35, 36, 37 and 38 shall (…) enter TWY R via TWY Z at Z1 point») y G («Push-backs to TWY Z from PRKG 28, 30, 32 and 34 will be permitted, but priority will be given to autonomous exits from these stands to TWY R»); casilla 20.1.3, E (a los del 35 al 38, desde la ABL) y G (del 25 al 34, desde el Z1). El rumbo, el de la recta de cada pareja incompatible, perpendicular a la R, y el de las rayas viejas de la ortofoto PNOA de máxima actualidad, Instituto Geográfico Nacional de España (CC BY 4.0), vista el 05-12-2026 a 13 cm por píxel; la línea, esa recta, de la calle por la que se entra a la parada.","general":"AIP España AD 2-GCXO PDC 1.2 (WEF 06-AUG-26), del AG1 al AG7, «A», con su punto; PDC 1.1 (WEF 29-OCT-26), la APN GA 1 (AG1 a AG3) y la APN GA 2 (AG4 a AG7), con la Y y la W; AD 2-GCXO, casilla 20.1.2 (AMDT 413/26, 26-NOV-26), C, I y J: de la GA 1 se sale por sus medios por la Y, y de la GA 2, «by towing to the centre line of TWY W». Las líneas de la GA 1, la raya pintada en la ortofoto PNOA de máxima actualidad, Instituto Geográfico Nacional de España (CC BY 4.0; foto de 2024, vista el 26-11-2026 a 20 cm por píxel); la Y y la W, las calles sin nombre de OpenStreetMap que llegan a ellas.","deNoche":"AIP España AD 2-GCXO (AMDT 413/26, 26-NOV-26), casilla 20.1.4, hoja AD 2-GCXO-13: «The use of the General Aviation apron 2 shall be restricted from sunset to sunrise, as well as when LVP are in force, with the exception of PRKG N4 and N5»; casilla 22.5, hoja AD 2-GCXO-19, VFR NIGHT FLIGHTS: el que va a volar VFR de noche tiene que estar en la plataforma comercial «before night time conditions at the airport», y el que llega de noche aparca en ella, «with guidance from the \"FOLLOW ME\" vehicle in the assigned stand». La noche, la de SERA (art. 2): del fin del crepúsculo civil vespertino al comienzo del matutino.","incompatibles":{"parejas":[["2","3"],["3","4"],["5","6"],["6","7"],["8","9"],["9","10"],["11","12"],["12","13"],["23","24"],["24","25"],["28","35"],["30","36"],["32","37"],["34","38"],["AG7","N5"]],"fuente":"AIP España AD 2-GCXO PDC 1.2 (WEF 06-AUG-26): la observación «INCOMP.» de cada puesto de la tabla de características de los puestos de estacionamiento, y sus notas, que no limitan ninguna a un tipo. Leído el 2026-11-22."},"porSusMedios":{"puestos":["17","19","28","30","32","34","35","36","37","38"],"fuente":"AIP España AD 2-GCXO PDC 1.2 (WEF 06-AUG-26): salida «A» en el 17 y el 19, de AT72, y en el 34, de B3XM, «A-R» del 28 al 38 salvo el 29, el 31, el 33 y el 34, y «R», en retroceso, en los demás; PDC 1.3, observaciones (5) y (6). AD 2-GCXO, casilla 20.1.2 (AMDT 413/26, 26-NOV-26), C: «autonomous exit parking positions to TWY R (PRKG 28, 30, 32 and 34), to TWY F (PRKG 17 and 19), to TWY Z (PRKG 35, 36, 37 and 38)»; E: «Aircraft exiting PRKG 17 and 19 (…) enter TWY R via TWY F at F1 point»; F y G, ver `rodaje`. La aviación general, del AG1 al AG7, está desde la H105 (`GENERAL_DE_LA_CARTA`)."},"porPotencia":{"hasta":"AT72","fuente":"AIP España AD 2-GCXO PDC 1.3 (WEF 06-AUG-26), (1): «Salida retroceso (Power-back previa autorización). // Push-back exit (Power-back prior clearance).» AD 2-GCXO, casilla 20.1.2 (AMDT 413/26, 26-NOV-26), B: «Tenerife Norte GMC is responsible for issuing authorisations and instructions for towed push-back, power-back and aircraft taxiing»; D: «The push-back and power exit manoeuvres (…) shall be carried out up to the centre line of corresponding TWY»; H: «This type of operation is only permitted for: Turboprops of dimensions less than or equal to AT72; the request and clearance shall be handled in real time.»"},"callesDePlataforma":["F","Y","W"]},
+  "aipPuestos": {"fuente":"AIP España (ENAIRE), AD 2-GCXO, cartas PDC: características de los puestos de estacionamiento","url":"https://aip.enaire.es/AIP/contenido_AIP/AD/AD2/GCXO/","leido":"2026-11-22","cartas":[{"carta":"AD 2-GCXO PDC 1.2","wef":"06-AUG-26"}],"rodaje":"AIP España AD 2-GCXO PDC 1.2 (WEF 06-AUG-26), del 28 al 38, con su punto, su salida y su mayor avión; PDC 1.3 (WEF 06-AUG-26), observaciones (4) «Exit via push-back until Z and autonomous exit until R», (5) «Possibility of autonomous exit until R or exit via push-back until Z» y (6) «Possibility of autonomous exit until Z or exit via push-back until R»; AD 2-GCXO, casilla 20.1.2 (AMDT 413/26, 26-NOV-26), C, F («Aircraft exiting PRKG 26, 27, 29, 31, 33 and autonomous departures from PRKG 35, 36, 37 and 38 shall (…) enter TWY R via TWY Z at Z1 point») y G («Push-backs to TWY Z from PRKG 28, 30, 32 and 34 will be permitted, but priority will be given to autonomous exits from these stands to TWY R»); casilla 20.1.3, E (a los del 35 al 38, desde la ABL) y G (del 25 al 34, desde el Z1). El rumbo, el de la recta de cada pareja incompatible, perpendicular a la R, y el de las rayas viejas de la ortofoto PNOA de máxima actualidad, Instituto Geográfico Nacional de España (CC BY 4.0), vista el 05-12-2026 a 13 cm por píxel; la línea, esa recta, de la calle por la que se entra a la parada.","general":"AIP España AD 2-GCXO PDC 1.2 (WEF 06-AUG-26), del AG1 al AG7, «A», con su punto; PDC 1.1 (WEF 29-OCT-26), la APN GA 1 (AG1 a AG3) y la APN GA 2 (AG4 a AG7), con la Y y la W; AD 2-GCXO, casilla 20.1.2 (AMDT 413/26, 26-NOV-26), C, I y J: de la GA 1 se sale por sus medios por la Y, y de la GA 2, «by towing to the centre line of TWY W». Las líneas de la GA 1, la raya pintada en la ortofoto PNOA de máxima actualidad, Instituto Geográfico Nacional de España (CC BY 4.0; foto de 2024, vista el 26-11-2026 a 20 cm por píxel); la Y y la W, las calles sin nombre de OpenStreetMap que llegan a ellas.","deNoche":"AIP España AD 2-GCXO (AMDT 413/26, 26-NOV-26), casilla 20.1.4, hoja AD 2-GCXO-13: «The use of the General Aviation apron 2 shall be restricted from sunset to sunrise, as well as when LVP are in force, with the exception of PRKG N4 and N5»; casilla 22.5, hoja AD 2-GCXO-19, VFR NIGHT FLIGHTS: el que va a volar VFR de noche tiene que estar en la plataforma comercial «before night time conditions at the airport», y el que llega de noche aparca en ella, «with guidance from the \"FOLLOW ME\" vehicle in the assigned stand». La noche, la de SERA (art. 2): del fin del crepúsculo civil vespertino al comienzo del matutino.","incompatibles":{"parejas":[["2","3"],["3","4"],["5","6"],["6","7"],["8","9"],["9","10"],["11","12"],["12","13"],["23","24"],["24","25"],["28","35"],["30","36"],["32","37"],["34","38"],["AG7","N5"]],"fuente":"AIP España AD 2-GCXO PDC 1.2 (WEF 06-AUG-26): la observación «INCOMP.» de cada puesto de la tabla de características de los puestos de estacionamiento, y sus notas, que no limitan ninguna a un tipo. Leído el 2026-11-22."},"porSusMedios":{"puestos":["17","19","28","30","32","34","35","36","37","38"],"fuente":"AIP España AD 2-GCXO PDC 1.2 (WEF 06-AUG-26): salida «A» en el 17 y el 19, de AT72, y en el 34, de B3XM, «A-R» del 28 al 38 salvo el 29, el 31, el 33 y el 34, y «R», en retroceso, en los demás; PDC 1.3, observaciones (5) y (6). AD 2-GCXO, casilla 20.1.2 (AMDT 413/26, 26-NOV-26), C: «autonomous exit parking positions to TWY R (PRKG 28, 30, 32 and 34), to TWY F (PRKG 17 and 19), to TWY Z (PRKG 35, 36, 37 and 38)»; E: «Aircraft exiting PRKG 17 and 19 (…) enter TWY R via TWY F at F1 point»; F y G, ver `rodaje`. La aviación general, del AG1 al AG7, está desde la H105 (`GENERAL_DE_LA_CARTA`)."},"porPotencia":{"hasta":"AT72","fuente":"AIP España AD 2-GCXO PDC 1.3 (WEF 06-AUG-26), (1): «Salida retroceso (Power-back previa autorización). // Push-back exit (Power-back prior clearance).» AD 2-GCXO, casilla 20.1.2 (AMDT 413/26, 26-NOV-26), B: «Tenerife Norte GMC is responsible for issuing authorisations and instructions for towed push-back, power-back and aircraft taxiing»; D: «The push-back and power exit manoeuvres (…) shall be carried out up to the centre line of corresponding TWY»; H: «This type of operation is only permitted for: Turboprops of dimensions less than or equal to AT72; the request and clearance shall be handled in real time.»"},"deSuRumbo":"AIP España AD 2-GCXO PDC 1.2 (WEF 06-AUG-26): el 13, con su punto; PDC 1.1 (WEF 29-OCT-26), la carta: su raya, recta y perpendicular a la R hasta la parada. La ortofoto PNOA de máxima actualidad, Instituto Geográfico Nacional de España (CC BY 4.0), vista el 05-12-2026 a 13 cm por píxel, es de antes de la PDC de agosto y no la tiene: allí está la raya vieja al 032, con el «12» de la numeración de antes pintado en su cabeza.","noPublicados":"AIP España AD 2-GCXO PDC 1.2 (WEF 06-AUG-26): ningún puesto publicado a menos de 15 m; en la ortofoto PNOA de máxima actualidad, la parada de la raya vieja al 032, con el «12» de la numeración de antes pintado al lado.","callesDePlataforma":["F","Y","W"]},
   "parkingPositions": [
     {
       "ref": "22",
@@ -2995,17 +2995,17 @@
     {
       "ref": "13",
       "xy": [
-        -317.5,
-        392.1
+        -310.7,
+        384
       ],
       "entrada": [
         [
-          -349,
-          294.3
+          -357.8,
+          259.3
         ],
         [
-          -317.5,
-          392.1
+          -310.7,
+          384
         ]
       ],
       "aip": {
@@ -3013,8 +3013,7 @@
         "max": "B3XM",
         "contacto": true,
         "carta": "AD 2-GCXO PDC 1.2",
-        "porPotencia": true,
-        "lejos": 11
+        "porPotencia": true
       }
     },
     {
@@ -3235,33 +3234,6 @@
         "contacto": true,
         "carta": "AD 2-GCXO PDC 1.2",
         "porPotencia": true
-      }
-    },
-    {
-      "ref": null,
-      "xy": [
-        -315.3,
-        398.9
-      ],
-      "entrada": [
-        [
-          -349,
-          294.3
-        ],
-        [
-          -317.5,
-          392.1
-        ],
-        [
-          -315.3,
-          398.9
-        ]
-      ],
-      "aip": {
-        "salida": null,
-        "max": null,
-        "contacto": false,
-        "carta": null
       }
     },
     {

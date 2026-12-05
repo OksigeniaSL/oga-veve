@@ -769,7 +769,7 @@ export function sacaBienPorSuRaya(
  *
  * **Y la pintada se queda solo si así el avión acaba en la calle** (`quedaSobreLaRaya`).
  * Hay líneas de entrada que llegan de una calle por la que el plan no va —la del 13 de Los
- * Rodeos, del que se sale por la 30, llega del sur-suroeste y deja el avión a 18°, y la raya
+ * Rodeos que traía OpenStreetMap hasta la H167, del que se sale por la 30, llegaba del sur-suroeste y dejaba el avión a 18°, y la raya
  * del plan sale recta hacia el sur, veinte grados más allá, sin volver a juntarse con ella—,
  * y con ellas el tractor no tiene por dónde llegar a la raya del plan. Ahí el avión se pone
  * como antes. Y también si el empuje lo pone de lado en algún momento (`vaDeCulo`). Lo

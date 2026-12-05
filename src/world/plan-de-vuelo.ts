@@ -3116,7 +3116,7 @@ export class PlanDeVuelo {
    * como siempre.
    *
    * Sin esto la ruta salía del puesto hacia la calle más cercana, que no siempre es la de
-   * su línea de entrada: la del 13 de Los Rodeos llega del sur-suroeste cruzando la
+   * su línea de entrada: la del 13 de Los Rodeos que traía OpenStreetMap llegaba del sur-suroeste cruzando la
    * plataforma, y la ruta salía recta hacia el sur. Con el avión sobre su raya, el tractor
    * no tenía por dónde llevarlo a esa ruta, y se aparcaba con el rumbo de la ruta y no
    * sobre su raya (H60b, 202 de los 280 empujes del barrido en los que no coinciden).

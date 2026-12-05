@@ -1889,8 +1889,9 @@ export function sueloDelTrafico(
       };
       /**
        * **Y el turbohélice no sale de un «R» del que no puede salir en power-back** (H166): no lleva tractor, y de uno así
-       * aparecía dado la vuelta. Es el 13 de Los Rodeos, a 11 m de su punto publicado y sin raya publicada (`lejos`), que
-       * por la 30 era el primero que cogía. Si no queda otro, como antes.
+       * aparecía dado la vuelta. Era el 13 de Los Rodeos, a 11 m de su punto publicado y sin raya publicada (`lejos`), que
+       * por la 30 era el primero que cogía; desde la H167 está en su punto, con la raya de la carta, y sale de él así. Si no
+       * queda otro, como antes.
        */
       const deEmpuje = (p: EnElPlano): boolean => {
         const aip = delAipEn(aero, p.x, p.z);
@@ -1902,7 +1903,8 @@ export function sueloDelTrafico(
         if (!potencia || pasarela) return c;
         /*
          * Ni uno que el AIP no publica, en el campo que da el power-back: en Los Rodeos, el de OpenStreetMap sin nombre
-         * que queda entre el 12 y el 13, que con el 13 fuera era el primero que cogía por la 30, y salía igual.
+         * que quedaba entre el 12 y el 13, que con el 13 fuera era el primero que cogía por la 30, y salía igual. La H167
+         * lo quitó de la ficha (`NO_PUBLICADOS` en `scripts/puestos-del-aip.mjs`); la regla sigue para el que venga.
          */
         const publica = !!aero.aipPuestos?.porPotencia;
         const lista = c.lista.filter((xy) => {
