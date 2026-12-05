@@ -536,6 +536,114 @@ function rumboDeLaEntrada(x: number, z: number, entrada: readonly PuntoXZ[]): nu
   return normalizar(rumboEntre(lejos, { x, z }));
 }
 
+/** Hasta dónde se mira, desde la parada, si la raya pintada tuerce bajo el avión, m. */
+const BAJO_EL_AVION = 30;
+/** Y lo que puede apartarse de la recta de su final sin torcer, m. */
+const SE_APARTA_DE_SU_RECTA = 1.5;
+
+/**
+ * **Si la raya pintada del puesto tuerce bajo el avión** (H169): algún punto de sus últimos treinta metros a más de
+ * metro y medio de la recta de sus últimos quince, que es con la que se aparca (`rumboDeLaEntrada`). La del 11 de
+ * Los Rodeos viene de la R recta al 017 y en sus últimos treinta metros tuerce hasta el 333: la prolongación de su
+ * final va al 153, por la plataforma, y no por donde va la raya. Las que tuercen lejos de la parada, como la del 24,
+ * que sale de la Z en curva y llega recta setenta metros, no: con ellas la prolongación es la línea de retroceso
+ * (H60b). En toda la red, de los puestos con raya, siete tuercen así; de los que se sale de espaldas, el 11 y el T31 de
+ * Barajas, que sale hacia su APROAR, por una ruta que no empieza por su raya, y no cambia.
+ */
+export function tuerceBajoElAvion(entrada: readonly PuntoXZ[] | null | undefined): boolean {
+  const parada = entrada?.at(-1);
+  if (!entrada || !parada) return false;
+  const rumbo = rumboDeLaEntrada(parada.x, parada.z, entrada);
+  if (rumbo === null) return false;
+  const n = vector(rumbo);
+  return entrada.some(
+    (q) =>
+      Math.hypot(q.x - parada.x, q.z - parada.z) <= BAJO_EL_AVION &&
+      Math.abs(cruz(n, { x: q.x - parada.x, z: q.z - parada.z })) > SE_APARTA_DE_SU_RECTA,
+  );
+}
+
+/** Lo que mira por delante el tractor siguiendo una raya que tuerce, m: la cuerda de seis metros de `siguiendoLaRaya`. */
+const MIRA_POR_LA_RAYA = 6;
+
+/**
+ * **El empuje por la raya pintada que tuerce bajo el avión** (H169, `tuerceBajoElAvion`): de espaldas por la propia
+ * raya, curva incluida, hasta donde empieza, y desde ahí lo de siempre hasta la calle (`trayectoriaDelEmpuje`). Es
+ * lo que hace el tractor de verdad, y el power-back: la línea de retroceso es la pintada, no la recta de su final.
+ * El tren principal la sigue mirando seis metros por detrás y sin girar más de lo que da la rueda a
+ * `DIRECCION_MAXIMA`, así que va de culo en todo él (`vaDeCulo`).
+ *
+ * Solo si la raya del plan empieza por la pintada al revés, que es como la traza el plan para estos puestos
+ * (`porSuRayaQueTuerce` en `plan-de-vuelo.ts`): cada punto de la pintada a menos de un metro de ella y en orden.
+ * Si no, `null`, y el empuje es el de siempre.
+ */
+function porLaRayaQueTuerce(desde: Pose, entrada: readonly PuntoXZ[], raya: readonly PuntoXZ[], batalla: number): Empuje | null {
+  if (raya.length < 3 || entrada.length < 3) return null;
+  const acum: number[] = [0];
+  for (let i = 1; i < raya.length; i++) acum.push(acum[i - 1]! + Math.hypot(raya[i]!.x - raya[i - 1]!.x, raya[i]!.z - raya[i - 1]!.z));
+  const total = acum.at(-1)!;
+  const enLaRaya = (s: number): PuntoXZ => {
+    const d = Math.max(0, Math.min(total, s));
+    let i = 1;
+    while (i < raya.length - 1 && acum[i]! < d) i++;
+    const a = raya[i - 1]!;
+    const b = raya[i]!;
+    const k = (d - acum[i - 1]!) / (acum[i]! - acum[i - 1]! || 1);
+    return { x: a.x + (b.x - a.x) * k, z: a.z + (b.z - a.z) * k };
+  };
+  /** Dónde cae `q` sobre la raya, entre `desde` y `hasta` metros de ella, y a cuánto. */
+  const sobre = (q: PuntoXZ, desdeS = 0, hastaS = total): { readonly s: number; readonly d: number } => {
+    let mejor = { s: desdeS, d: Infinity };
+    for (let i = 1; i < raya.length; i++) {
+      if (acum[i]! < desdeS || acum[i - 1]! > hastaS) continue;
+      const a = raya[i - 1]!;
+      const b = raya[i]!;
+      const l = acum[i]! - acum[i - 1]!;
+      const t = l > 1e-9 ? Math.max(0, Math.min(1, ((q.x - a.x) * (b.x - a.x) + (q.z - a.z) * (b.z - a.z)) / (l * l))) : 0;
+      const s = Math.max(desdeS, Math.min(hastaS, acum[i - 1]! + t * l));
+      const p = enLaRaya(s);
+      const d = Math.hypot(p.x - q.x, p.z - q.z);
+      if (d < mejor.d) mejor = { s, d };
+    }
+    return mejor;
+  };
+  let hasta = 0;
+  for (let i = entrada.length - 1; i >= 0; i--) {
+    const { s, d } = sobre(entrada[i]!);
+    if (d > 1 || s < hasta - 0.5) return null;
+    hasta = s;
+  }
+  const tope = PASO / (batalla / Math.tan(DIRECCION_MAXIMA));
+  const cola0 = desde.rumbo + Math.PI;
+  let cola = cola0;
+  let p: PuntoXZ = { x: desde.x, z: desde.z };
+  let s = sobre(p).s;
+  let andado = 0;
+  const poses: Pose[] = [{ ...desde }];
+  while (s < hasta) {
+    if (andado > 2 * total) return null;
+    const alfa = diferencia(cola, rumboEntre(p, enLaRaya(s + MIRA_POR_LA_RAYA)));
+    const gira = acotar(((2 * Math.sin(alfa)) / MIRA_POR_LA_RAYA) * PASO, tope);
+    const va = vector(cola + gira / 2);
+    p = { x: p.x + va.x * PASO, z: p.z + va.z * PASO };
+    cola += gira;
+    andado += PASO;
+    poses.push({ ...p, rumbo: normalizar(cola + Math.PI) });
+    s = sobre(p, s - 1, s + 3).s;
+  }
+  const fin = poses.at(-1)!;
+  const resto = [{ x: fin.x, z: fin.z }, ...raya.filter((_, i) => acum[i]! > hasta + 1)];
+  const hastaLaCalle = trayectoriaDelEmpuje(fin, resto, batalla);
+  if (!hastaLaCalle) return null;
+  return {
+    poses: [...poses, ...hastaLaCalle.poses.slice(1)],
+    largo: andado + hastaLaCalle.largo,
+    radio: hastaLaCalle.radio,
+    giro: cola - cola0 + hastaLaCalle.giro,
+    cruce: hastaLaCalle.cruce,
+  };
+}
+
 /**
  * **Lo que sigue el tractor desde un puesto en el que el avión está sobre su raya pintada**
  * (H60b): de espaldas por la prolongación de la línea de entrada —la de retroceso, que es
@@ -846,6 +954,16 @@ export function empujeDesdeElPuesto(
   if (pintada !== null) {
     const centro = centroCon(pintada);
     const desde = { ...centro, rumbo: pintada };
+    /*
+     * **Y si la raya pintada tuerce bajo el avión, el tractor la sigue** (H169): solo cuando la raya del plan empieza
+     * por ella al revés (`porLaRayaQueTuerce`), y si así acaba en la calle. Con la prolongación de su final, la del
+     * 11 de Los Rodeos no encontraba la raya del plan y el avión se quedaba en la plataforma.
+     */
+    if (entrada && tuerceBajoElAvion(entrada)) {
+      const porSuRaya = porLaRayaQueTuerce(desde, entrada, raya, batalla);
+      if (porSuRaya && acabaEnLaCalle(porSuRaya, raya, batalla))
+        return { rumbo: pintada, centro, empuje: porSuRaya, porLaPintada: true, porLaRuta, pintada, porQueNo: null };
+    }
     const porLaRecta = (retroceso: ReturnType<typeof rayaDeRetroceso>): (Empuje | null)[] => {
       if (!retroceso || !porLaPlataforma) return [trayectoriaDelEmpuje(desde, retroceso?.raya ?? raya, batalla, opciones)];
       /*
