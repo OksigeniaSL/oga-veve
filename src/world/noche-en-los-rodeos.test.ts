@@ -42,8 +42,8 @@ type ConLlegada = { puestoDeLlegada(p: Punto, f: boolean): { ref: string | null;
 const GA_1 = ["AG1", "AG2", "AG3"];
 const GA_2 = ["AG4", "AG5", "AG6", "AG7"];
 const AG = [...GA_1, ...GA_2];
-/** Los de la plataforma comercial de los que se sale por sus medios: el 17 y el 19, por la F. */
-const COMERCIAL = ["17", "19"];
+/** Los de la plataforma comercial de los que se sale por sus medios: el 17 y el 19, por la F, y desde la H164 los ocho del 28 al 38. */
+const COMERCIAL = ["17", "19", "28", "30", "32", "34", "35", "36", "37", "38"];
 const AVIONETAS = ["jaz-20", "jaz-25", "jaz-40"];
 
 /** El sol de cada tramo, grados: de día, entre la puesta y la noche, y de noche. */

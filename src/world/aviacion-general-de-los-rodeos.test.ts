@@ -136,12 +136,13 @@ describe("Los Rodeos, la aviación general", async () => {
     }
   });
 
-  it("los turbohélices de quien juega siguen saliendo del 19 por la F", () => {
+  // Por la 12, desde la H164, del 34, que es de salida autónoma a la R: ver `puestos-de-la-carta-de-los-rodeos.test.ts`.
+  it("los turbohélices de quien juega no van a la aviación general: del 34 por la 12 y del 19 por la 30", () => {
     for (const id of ["jaz-50", "jaz-60"])
       for (const rumbo of cabeceras(campo)) {
         const plan = planDe(campo, id, rumbo);
         expect(plan.reiniciar()).toBe(true);
-        expect(puestoDeSalida(campo, plan), `${id} ${rumbo.toFixed(0)}`).toBe("19");
+        expect(puestoDeSalida(campo, plan), `${id} ${rumbo.toFixed(0)}`).toBe(rumbo === cabeceras(campo)[0] ? "34" : "19");
       }
   });
 
