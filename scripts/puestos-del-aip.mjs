@@ -322,8 +322,9 @@ function incompatiblesDe(id, aip, ficha) {
  * AT72, y los otros trece, «R»; y la casilla 20.1.2 los saca por la F. La carta sí da dos plataformas de aviación
  * general, la GA 1 (AG1 a AG3, por sus medios a la Y) y la GA 2 (AG4 a AG7, con tractor a la W), y del 28 al 38
  * deja salir por sus medios: nada de eso estaba en la ficha, que viene de OpenStreetMap y no los trae. La aviación
- * general está desde la H105 (`GENERAL_DE_LA_CARTA`), y a ella van las avionetas; del 17 y del 19 salen los
- * turbohélices. Del 28 al 38, todavía no.
+ * general está desde la H105 (`GENERAL_DE_LA_CARTA`), y a ella van las avionetas. Del 28 al 38, desde la H164
+ * (`DE_LA_CARTA_SIN_OSM`): los ocho de salida autónoma van aquí con el 17 y el 19, y de ellos salen los turbohélices,
+ * del que menos se rueda.
  *
  * - **`calle`, por cuál se sale y se llega**, si la casilla lo dice: «Aircraft exiting PRKG 17 and 19 (…) enter
  *   TWY R via TWY F at F1 point», y se entra en ellos de la F, con el «FOLLOW ME» esperando en el F1 (20.1.3 F).
@@ -337,10 +338,12 @@ const POR_SUS_MEDIOS = {
       "AIP España AD 2-GCLA PDC 1.2 (WEF 15-MAY-25): salida «A» en el 12, el 14 y los de helicóptero, y «R», en retroceso, en los demás; ni las PDC ni el AD 2 (AIRAC AMDT 09/26, WEF 01-OCT-26) dicen dónde aparca la aviación general.",
   },
   GCXO: {
-    puestos: ["17", "19"],
+    // La F es solo del 17 y el 19: los del 28 al 38 llevan su calle en `DE_LA_CARTA_SIN_OSM`.
+    puestos: ["17", "19", "28", "30", "32", "34", "35", "36", "37", "38"],
     calle: "F",
+    deLaCalle: ["17", "19"],
     fuente:
-      "AIP España AD 2-GCXO PDC 1.2 (WEF 06-AUG-26): salida «A» en el 17 y el 19, de AT72, y «R», en retroceso, en los demás de la ficha; AD 2-GCXO, casilla 20.1.2 (AMDT 413/26, 26-NOV-26), C y E: «autonomous exit parking positions (…) to TWY F (PRKG 17 and 19)», «Aircraft exiting PRKG 17 and 19 (…) enter TWY R via TWY F at F1 point». Los de salida autónoma del 28 al 38 no están en la ficha; la aviación general, del AG1 al AG7, está desde la H105 (`GENERAL_DE_LA_CARTA`).",
+      "AIP España AD 2-GCXO PDC 1.2 (WEF 06-AUG-26): salida «A» en el 17 y el 19, de AT72, y en el 34, de B3XM, «A-R» del 28 al 38 salvo el 29, el 31, el 33 y el 34, y «R», en retroceso, en los demás; PDC 1.3, observaciones (5) y (6). AD 2-GCXO, casilla 20.1.2 (AMDT 413/26, 26-NOV-26), C: «autonomous exit parking positions to TWY R (PRKG 28, 30, 32 and 34), to TWY F (PRKG 17 and 19), to TWY Z (PRKG 35, 36, 37 and 38)»; E: «Aircraft exiting PRKG 17 and 19 (…) enter TWY R via TWY F at F1 point»; F y G, ver `rodaje`. La aviación general, del AG1 al AG7, está desde la H105 (`GENERAL_DE_LA_CARTA`).",
   },
 };
 
@@ -506,6 +509,76 @@ const GENERAL_DE_LA_CARTA = {
       "AIP España AD 2-GCXO (AMDT 413/26, 26-NOV-26), casilla 20.1.4, hoja AD 2-GCXO-13: «The use of the General Aviation apron 2 shall be restricted from sunset to sunrise, as well as when LVP are in force, with the exception of PRKG N4 and N5»; casilla 22.5, hoja AD 2-GCXO-19, VFR NIGHT FLIGHTS: el que va a volar VFR de noche tiene que estar en la plataforma comercial «before night time conditions at the airport», y el que llega de noche aparca en ella, «with guidance from the \"FOLLOW ME\" vehicle in the assigned stand». La noche, la de SERA (art. 2): del fin del crepúsculo civil vespertino al comienzo del matutino.",
   },
 };
+
+/**
+ * **Los de la plataforma comercial que publica la carta y OpenStreetMap no trae** (H164). En Los Rodeos, del 28 al
+ * 38, en la punta oeste, entre la R y la Z: AD 2-GCXO PDC 1.2 (WEF 06-AUG-26), con su punto, su salida y su mayor
+ * avión, y la PDC 1.3, sus notas.
+ *
+ * - **Una fila con dos formas de aparcar.** Cada pareja que no se usa a la vez (28 y 35, 30 y 36, 32 y 37, 34 y 38)
+ *   está en una sola recta, a 15,4 m, del 019,6 al 020,5: perpendicular a la R, que va al 290,7. Del 28 al 34 la
+ *   parada está a 64 m del eje de la R, y del 35 al 38, a 80. Se aparca mirando a la R en los primeros y a la Z en los
+ *   otros, que es lo que dicen la salida y la llegada: del 28 al 34 se sale por sus medios a la R (20.1.2 C, nota
+ *   (5)) y se entra con el «FOLLOW ME» desde el Z1 (20.1.3 G); del 35 al 38, por sus medios a la Z y por ella al Z1
+ *   (20.1.2 C y F, nota (6)), y se entra desde la R (20.1.3 E). Son de paso, como los AG de Tenerife Sur (H97).
+ *   `aparcadoAl`, el 200 o el 020: el de la recta de su pareja, y el de las rayas viejas que se ven en la ortofoto,
+ *   finas y al 020, una por el 34 y el 38; la foto es de antes de la PDC y no tiene avión en ninguno.
+ * - **El 29, el 31 y el 33**, «R», de AT72, en el borde norte, al otro lado de la Z: empujados hasta la Z y por sus
+ *   medios por ella al Z1 (nota (4), 20.1.2 F), y se entra desde el Z1 (20.1.3 G). Mirando al norte, como la fila.
+ * - **La línea de cada uno**, la recta de su rumbo, de la calle por la que se entra a la parada (`hastaSuCalle`): la
+ *   carta no da sus rayas, y la foto, de antes, no las tiene.
+ * - El empuje de la otra mano que dejan los «A-R» (G: «priority will be given to autonomous exits») no se pone: de
+ *   ellos salen por sus medios los que van sin tractor (`POR_SUS_MEDIOS`), y los reactores van a la pasarela.
+ */
+const DE_LA_CARTA_SIN_OSM = {
+  GCXO: {
+    fuente:
+      "AIP España AD 2-GCXO PDC 1.2 (WEF 06-AUG-26), del 28 al 38, con su punto, su salida y su mayor avión; PDC 1.3 (WEF 06-AUG-26), observaciones (4) «Exit via push-back until Z and autonomous exit until R», (5) «Possibility of autonomous exit until R or exit via push-back until Z» y (6) «Possibility of autonomous exit until Z or exit via push-back until R»; AD 2-GCXO, casilla 20.1.2 (AMDT 413/26, 26-NOV-26), C, F («Aircraft exiting PRKG 26, 27, 29, 31, 33 and autonomous departures from PRKG 35, 36, 37 and 38 shall (…) enter TWY R via TWY Z at Z1 point») y G («Push-backs to TWY Z from PRKG 28, 30, 32 and 34 will be permitted, but priority will be given to autonomous exits from these stands to TWY R»); casilla 20.1.3, E (a los del 35 al 38, desde la ABL) y G (del 25 al 34, desde el Z1). El rumbo, el de la recta de cada pareja incompatible, perpendicular a la R, y el de las rayas viejas de la ortofoto PNOA de máxima actualidad, Instituto Geográfico Nacional de España (CC BY 4.0), vista el 05-12-2026 a 13 cm por píxel; la línea, esa recta, de la calle por la que se entra a la parada.",
+    puestos: {
+      28: { entra: "Z", sale: "R", aparcadoAl: 200 },
+      30: { entra: "Z", sale: "R", aparcadoAl: 200 },
+      32: { entra: "Z", sale: "R", aparcadoAl: 200 },
+      34: { entra: "Z", sale: "R", aparcadoAl: 200 },
+      35: { entra: "R", sale: "Z", aparcadoAl: 20 },
+      36: { entra: "R", sale: "Z", aparcadoAl: 20 },
+      37: { entra: "R", sale: "Z", aparcadoAl: 20 },
+      38: { entra: "R", sale: "Z", aparcadoAl: 20 },
+      29: { entra: "Z", sale: "Z", aparcadoAl: 20 },
+      31: { entra: "Z", sale: "Z", aparcadoAl: 20 },
+      33: { entra: "Z", sale: "Z", aparcadoAl: 20 },
+    },
+  },
+};
+
+/** Lo que puede pasarse la recta de un puesto de la punta de un tramo de su calle y darse por que llega a él, m. */
+const PASADA_LA_PUNTA = 3;
+
+/**
+ * **Dónde da en la calle `ref` la recta que sale de `xy` hacia atrás de `rumbo`**, en grados (H164, `DE_LA_CARTA_SIN_OSM`):
+ * el primer tramo que corta, o el que pasa a menos de `PASADA_LA_PUNTA` de su punta. `null` si no da en ninguno.
+ */
+function hastaSuCalle(ficha, [x, y], rumbo, ref) {
+  const r = ((rumbo + 180) * Math.PI) / 180;
+  const [ux, uy] = [Math.sin(r), Math.cos(r)];
+  let mejor = null;
+  for (const t of ficha.taxiways.filter((c) => c.ref === ref && !c.soloPintada))
+    for (let i = 1; i < t.path.length; i++) {
+      const [ax, ay] = t.path[i - 1];
+      const [bx, by] = t.path[i];
+      const [dx, dy] = [bx - ax, by - ay];
+      const den = ux * dy - uy * dx;
+      if (Math.abs(den) < 1e-9) continue;
+      const s = ((ax - x) * dy - (ay - y) * dx) / den;
+      const u = ((ax - x) * uy - (ay - y) * ux) / den;
+      const l = Math.hypot(dx, dy);
+      if (s > 0 && u * l >= -PASADA_LA_PUNTA && u * l <= l + PASADA_LA_PUNTA && (!mejor || s < mejor.s)) mejor = { s, q: [redondear(x + s * ux), redondear(y + s * uy)] };
+    }
+  return mejor?.q ?? null;
+}
+
+/** Y la de salida de uno de `DE_LA_CARTA_SIN_OSM` (H164), de la parada a su calle. */
+const fuenteDeLaSalida = (ref, calle) =>
+  `AIP España AD 2-GCXO PDC 1.2 (WEF 06-AUG-26) y casilla 20.1.2 C (AMDT 413/26, 26-NOV-26): del ${ref}, por sus medios hacia delante hasta la ${calle}, por la recta de su rumbo.`;
 
 /** De dónde sale la raya de un puesto de `GENERAL_DE_LA_CARTA` puesta como calle: por ella se reconoce al volver a juntar. */
 const fuenteDeLaRaya = (ref, calle) =>
@@ -1037,7 +1110,9 @@ async function juntar(id) {
   const puestos = [];
   // Los de la aviación general que la ficha no trae se rehacen cada vez (H105, `GENERAL_DE_LA_CARTA`).
   const general = GENERAL_DE_LA_CARTA[id];
-  const deOsm = ficha.parkingPositions.filter((p) => !(p.manual && general?.puestos[p.ref]));
+  // Y los de la plataforma comercial que tampoco trae (H164, `DE_LA_CARTA_SIN_OSM`).
+  const sinOsm = DE_LA_CARTA_SIN_OSM[id];
+  const deOsm = ficha.parkingPositions.filter((p) => !(p.manual && (general?.puestos[p.ref] || sinOsm?.puestos[p.ref])));
   const cuenta = { puestos: deOsm.length, casan: 0, movidos: 0, sinLinea: 0, copias: 0, sinAip: [] };
   const { lista, cambiados, repetidos } = casar(deOsm, aip, proyectar);
   const cabos = [];
@@ -1148,7 +1223,7 @@ async function juntar(id) {
     }
     // Y los de salir por sus medios cuya calle publica la casilla (H103).
     const autonomo = POR_SUS_MEDIOS[id];
-    if (autonomo?.calle && autonomo.puestos.includes(a.ref)) {
+    if (autonomo?.calle && (autonomo.deLaCalle ?? autonomo.puestos).includes(a.ref)) {
       nuevo.aip.salePor = [autonomo.calle];
       nuevo.aip.llegaPor = { norte: [autonomo.calle], sur: [autonomo.calle] };
     }
@@ -1199,6 +1274,20 @@ async function juntar(id) {
       rayas.push({ ...raya, path: [...entrada, xy] });
     }
   }
+  // Y los de la plataforma comercial de la carta (H164), en su punto publicado, con la recta de su rumbo desde su calle.
+  for (const a of sinOsm ? aip.puestos.filter((q) => sinOsm.puestos[q.ref]) : []) {
+    const xy = proyectar(a.lat, a.lon);
+    const { entra, sale, aparcadoAl } = sinOsm.puestos[a.ref];
+    const desde = hastaSuCalle(ficha, xy, aparcadoAl, entra);
+    if (!desde) throw new Error(`la recta del ${a.ref} no da en la ${entra}`);
+    const suyo = { salida: a.salida, max: a.max, contacto: false, carta: a.carta, salePor: [sale], llegaPor: { norte: [entra], sur: [entra] }, aparcadoAl };
+    finales.push({ ref: a.ref, xy, entrada: [desde, xy], manual: true, aip: suyo });
+    // Y el de salida autónoma, la misma recta hacia delante hasta la calle a la que sale, como raya de ella (H97, `DE_PASO`).
+    if (a.salida === "R") continue;
+    const hasta = hastaSuCalle(ficha, xy, aparcadoAl + 180, sale);
+    if (!hasta) throw new Error(`la recta del ${a.ref} no da en la ${sale}`);
+    rayas.push({ ref: sale, kind: "taxilane", widthM: null, soloPintada: true, manual: true, fuente: fuenteDeLaSalida(a.ref, sale), path: [xy, hasta] });
+  }
   // Y el ancho entre dos incompatibles, sin línea en OpenStreetMap, con una paralela a las suyas.
   const conLinea = new Map(finales.filter((p) => p.ref && p.entrada && p.aip && !p.aip.lejos).map((p) => [refNormalizado(p.ref), p]));
   const deducidas = [];
@@ -1225,6 +1314,7 @@ async function juntar(id) {
           primeraPuerta: RODAJE_DE_LA_CASILLA[id].primeraPuerta,
         }
       : {}),
+    ...(sinOsm && !RODAJE_DE_LA_CASILLA[id] ? { rodaje: sinOsm.fuente } : {}),
     ...(DE_PASO[id] ? { general: DE_PASO[id].fuente } : {}),
     ...(general ? { general: general.fuente } : {}),
     ...(general?.deNoche ? { deNoche: general.deNoche } : {}),

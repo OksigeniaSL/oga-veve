@@ -948,11 +948,17 @@ function mismoHueco(
  * **Si un puesto deja sitio a un ala de este tamaño**: el puesto más cercano,
  * sin contar los de su mismo hueco, está al menos a `hueco` metros. Ver
  * `puestosDeLinea` y `mismoHueco`.
+ *
+ * **Ni los que la tabla de la PDC no deja usar a la vez que él** (H164,
+ * `incompatibles`, sus puntos): son el mismo sitio aparcado de otra manera. Del
+ * 28 al 38 de Los Rodeos cada pareja está en una recta, a quince metros, una
+ * mirando a la R y otra a la Z, y ninguno dejaba sitio al ala de un ATR.
  */
 function conSitioParaElAla(
   puesto: { readonly ref: string | null; readonly xy: Punto },
   todos: readonly { readonly ref: string | null; readonly xy: Punto }[],
   hueco: number,
+  incompatibles: readonly Punto[] = [],
 ): boolean {
   for (const o of todos) {
     /*
@@ -962,6 +968,7 @@ function conSitioParaElAla(
      */
     if (!(Math.hypot(o.xy[0] - puesto.xy[0], o.xy[1] - puesto.xy[1]) < hueco)) continue;
     if (mismoHueco(puesto, o)) continue;
+    if (incompatibles.some((q) => Math.hypot(q[0] - o.xy[0], q[1] - o.xy[1]) < 1)) continue;
     return false;
   }
   return true;
@@ -2901,7 +2908,15 @@ export class PlanDeVuelo {
        */
       const publicados = vaALaPasarela(this.avion) ? caben.filter((p) => p.aip?.carta != null) : [];
       const sinPared = publicados.length ? publicados : caben;
-      const conSitio = sinPared.filter((p) => conSitioParaElAla(p, todos, hueco));
+      /*
+       * Entre los de salir por sus medios, sin el otro de ellos que la tabla no deja usar a la vez (H164): ver
+       * `conSitioParaElAla`. Solo entre ellos: el 12 de La Palma no se usa con el 11 ni con el 13, que son de retroceso
+       * y de otro avión, y su sitio se mide como estaba.
+       */
+      const deSalidaAutonoma = (q: Punto) => autonomos.some((a) => Math.hypot(a.xy[0] - q[0], a.xy[1] - q[1]) < 1);
+      const conSitio = sinPared.filter((p) =>
+        conSitioParaElAla(p, todos, hueco, incompatiblesCon(this.aero, p.xy[0], -p.xy[1]).filter(deSalidaAutonoma)),
+      );
       /*
        * **Y en una plataforma pequeña, uno sí y otro no.** En Encarnación los
        * cuatro puestos están a veinte metros y en Pedro Juan Caballero a
