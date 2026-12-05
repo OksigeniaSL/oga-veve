@@ -5267,7 +5267,141 @@ la W y el tractor de espaldas, como quien juega desde la H159. No cupo en esta.
 
 **La retenida, en la W.** Espera suelta en la W, y la W solo lleva a la GA 2: quien llega a ella en ese rato la encuentra
 delante. El juego no sabe que la torre la va a retener hasta que llama, ya remolcada y arrancada; en la mesa, una de esas
-esperas pasó de los cinco minutos, con el que aterrizaba rodando hasta su puesto al otro lado del campo.
+esperas pasó de los cinco minutos, con el que aterrizaba rodando hasta su puesto al otro lado del campo. **Hecho en la
+H161**: retenida, espera en su puesto.
+
+## Enmienda (05-12-2026, H161): la avioneta del tráfico retenida espera en su puesto, y no en la W
+
+### El caso
+
+Lo que dejó la H160 en su «Lo que queda». La avioneta del tráfico que la torre retenía después de sacarla el tractor
+esperaba suelta en la W con el motor en marcha, y la W solo lleva a la GA 2, por la que llega quien juega desde la H159. Lo
+de verdad: no se saca del puesto a quien no va a poder rodar; lo que se espera, se espera en el puesto.
+
+### Cuándo la retiene la torre
+
+En cada paso, no al llamar. `retenidos`, en `turno-de-pista.ts`, mira a todo aquel al que le toca «rodando» y le pregunta
+al tráfico `quienDejaLaPistaPorSuRaya`: uno que aterriza, o quien juega, que dejará la pista por su doble raya o por algo de
+su calle, y que llega al umbral antes de lo que ella tarda en rodar hasta la raya y despegar (`tiempoParaIrse`). Se sabe
+en cualquier momento, también antes de remolcarla. Se retenía en la W por dos caminos:
+
+1. **Retenida ya al tocarle.** La frecuencia no salta el turno del retenido: lo deja llamar y le contesta que espere. Pero
+   antes pregunta a `todaviaNo`, y para la avioneta de la GA 2 eso es `remolcandoHastaSuCalle`, que la remolca y calla
+   hasta soltarla y dejarla arrancar. La llamada «en su puesto» salía ya en la W.
+2. **Retenida por uno que no contaba al sacarla.** La cuenta no tenía el minuto y medio del remolque, la suelta y el rato
+   de arrancar. En la mesa de la H160, con la semilla 4 por la 12, EC-PBH canta su viento en cola a los 45,7 s, con la
+   avioneta ya en la W soltándose; ella llama a los 85 y espera allí hasta los 262. Y el que va a llegar no se frena:
+   `quienTapaSuSalida` miraba solo la doble raya del que sale, y no su calle.
+
+### Decisión
+
+1. **Retenida, en su puesto** (`remolcandoHastaSuCalle`). La frecuencia le dice a `todaviaNo` si la torre retiene a quien
+   va a hablar. Retenida antes de sacarla, no se la saca: llama en su puesto, aparece en él con el tractor delante y el
+   motor parado, y oye «hold position». Al soltarla, la llamada vuelve, y entonces se la remolca.
+2. **La cuenta de la torre, con el remolque** (`SALE_REMOLCADA`, en `quienDejaLaPistaPorSuRaya`). A la que todavía no ha
+   salido de su puesto se le suman 90 s: de que el tractor empieza a sacarla a que puede decir «rodando» van, en la mesa,
+   76,2 s en el AG5, 78,0 en el AG4, 79,6 en el AG6 y 79,8 en el AG7, y queda margen por si el canal está cogido. Sacada,
+   ya no se suma.
+3. **El que llega espera a llamar mientras la sacan** (`quienTapaSuSalida`). Mientras la lleva el tractor o arranca, el que
+   iba a cantar su primera llamada y saldría de la pista por algo de su calle espera, como ya esperaba el que saldría por
+   la doble raya de otro que rueda. Lo que se espera es menos de minuto y medio.
+4. **La palanca del banco** (`sacarDelPuestoParaBanco`, `esperaSuRemolque`). Le ponía el «rodando» al sacarla, y eso la
+   remolcaba aunque la torre la fuera a retener. A la avioneta de la GA 2 ya no: la saca la frecuencia, cuando la torre la
+   deja.
+5. **Suelta, mirando como la dejó el tractor** (`PASADO_EL_REMOLQUE`). El primer banco de esta enmienda lo enseñó: al irse
+   el tractor, la avioneta giraba de golpe, del 109 al 137 en el AG4 y del 96 al 79 en el AG7, y así se quedaba sus doce
+   segundos de arrancar. El tope del remolque estaba en su último punto, y ahí el camino todavía mira como el último trozo
+   del arco. Es lo que ya resolvía `empujar` soltando un pelo más allá: ahora el tope también está ahí. Sin banco podía
+   pasar igual: el mismo tope lo tenía desde la H157 la marca del remolque (`REMOLCADO_HASTA_SU_CALLE`), la de quien sale
+   sin banco; la palanca de antes, con su «rodando», ponía el tope en la doble raya, y por eso no se vio en el navegador.
+
+Sin frases nuevas.
+
+### Antes y después
+
+En la mesa, la avioneta sentada en su puesto y uno traído a aterrizar antes de sacarla, por la 12:
+
+| Puesto | Semilla | Antes, llama retenida | Antes, «rodando» | Después, llama retenida | Después, «rodando» |
+|---|---|---|---|---|---|
+| AG4 | 4 | a los 91,2 s, en la W | a los 219,7 s | a los 13,1 s, en su puesto con el tractor | a los 297,7 s |
+| AG4 | 6 | a los 91,8 s, en la W | a los 219,7 s | a los 13,1 s, en su puesto con el tractor | a los 297,7 s |
+| AG7 | 4 | a los 92,9 s, en la W | a los 219,6 s | a los 13,1 s, en su puesto con el tractor | a los 299,4 s |
+| AG7 | 6 | a los 92,9 s, en la W | a los 219,6 s | a los 13,1 s, en su puesto con el tractor | a los 299,4 s |
+
+Rueda unos 80 s más tarde que antes: lo que tarda el tractor en sacarla, que antes pasaba esperando en la W.
+
+Y sacada por la palanca del banco sin traer a nadie (la mesa de la H160), a 60 pasos por segundo; en todas, el que
+aparece a aterrizar lo hace mientras el tractor la saca:
+
+| Puesto | Cabecera | Semilla | Antes | Después |
+|---|---|---|---|---|
+| AG4 | 12 | 2 | «rodando» a los 85,0 s | igual |
+| AG4 | 12 | 4 | retenida en la W de los 85,0 a los 262,3 s | «rodando» a los 85,0; EC-PBH canta su viento en cola a los 89,1 y no a los 45,7 |
+| AG4 | 30 | 2 y 4 | retenida en la W desde los 85,0 s, y a los 420 sigue | «rodando» a los 85,0 |
+| AG7 | 12 | 2 | «rodando» a los 86,8 s | igual |
+| AG7 | 12 | 4 | retenida en la W de los 86,8 a los 262,2 s | «rodando» a los 86,8 |
+| AG7 | 30 | 2 y 4 | retenida en la W desde los 86,8 s, y a los 420 sigue | «rodando» a los 86,8 |
+
+Y la mesa sin banco (`natural.ts`), el tráfico de Los Rodeos solo durante 900 s de juego, quien juega en el AG1, diez
+semillas por las dos cabeceras. La GA 2 sale en tres de las veinte tiradas, todas por la 30 (en dos con el código de
+antes). Lo más que una avioneta se queda quieta y suelta en la W:
+
+| Semilla | Cabecera | Antes | Después |
+|---|---|---|---|
+| 2 | 30 | 140,1 s: llama retenida en la W a los 432,8 s y dice «rodando» a los 560,9 | 12,0 s: llama retenida en su puesto, con el tractor, a los 353,0, y dice «rodando» a los 640,8 |
+| 8 | 30 | no sale de la GA 2 | llama retenida en su puesto, con el tractor, a los 887,5 s |
+| 9 | 30 | 12,0 s | 12,0 s |
+
+Los 12 s son su rato de arrancar (`PONE_EN_MARCHA`). Dos tiradas por la 12, la 2 y la 9, van muy despacio con el código
+de antes y con el de ahora: en cuatro minutos de reloj no pasan de los 386 y los 410 s de juego, sin avioneta de la GA 2
+a la vista. No se ha mirado por qué.
+
+### Lo medido
+
+- **Prueba nueva**, `retenida-en-su-puesto.test.ts`, dos, con la frecuencia, el turno y el tráfico como en la mesa y la
+  palanca como la de `game.ts`, a 30 pasos por segundo. Con uno traído a aterrizar antes de sacarla, del AG4 y del AG7 y
+  con dos semillas: su llamada retenida, en su puesto y con el tractor; nunca más de 18 s quieta y suelta en la W; y rueda.
+  Y sacada sin nadie, del AG4 y del AG7, por las dos cabeceras y con dos semillas: lo mismo en la W. Las dos miran también
+  que al irse el tractor no gire más de 3°. Sin el cambio (la copia de 5dc62ae5 con la prueba nueva) fallan las dos: la
+  llamada retenida, a 21 m de su puesto, que es la W; y 117,9 s quieta en la W, del AG4 por la 12 con la semilla 4. La
+  de los 3° entró después, y en la mesa sin navegador no gira ni sin el arreglo: la que lo ve es la del banco, abajo.
+- **Navegador**, con la Intel (ANGLE, Mesa Intel Iris Xe) y a tiempo real, `OGA_PUERTO=5693 OGA_GPU=1 OGA_PRISA=1 node
+  scripts/ver-trafico-en-su-puesto.mjs carpeta sale:avioneta@AG4 sale:avioneta@AG7`, con quien juega en el AG1. Ahora
+  falla si al soltarla gira más de 3°. La primera tirada, con los puntos 1 a 4, enseñó el giro del punto 5; la segunda, con
+  él, bien:
+
+  | Puesto | Con el tractor, hacia delante | Hacia atrás | Le suelta, del eje de la W | Al soltarla, antes del punto 5 | Después | Echa a andar | Rueda sola |
+  |---|---|---|---|---|---|---|---|
+  | AG4 | 21,0 m | 0,00 m | 0,00 m | del 109 al 137 | al 109 | a los 12,1 s | 140,0 m |
+  | AG7 | 22,8 m | 0,00 m | 0,00 m | del 96 al 79 | al 96 | a los 11,9 s | 138,8 m |
+
+  En las fotos desde encima, sentada en su puesto con el tractor delante, y suelta sola sobre la raya de la W mirando por
+  ella; antes del punto 5, torcida sobre la raya, 28° en el AG4 y 17° en el AG7. En esta tirada la torre no retuvo a
+  ninguna: la espera en el puesto se ha visto en la mesa y en la prueba, no en el navegador.
+- **Y el de siempre**, `OGA_PUERTO=5693 OGA_GPU=1 node scripts/verificar-vuelo-entero.mjs tenerife-norte guyrami 3 jaz-20`,
+  con el código de los cinco puntos: 65 de 65 comprobaciones y 4 sin medir. Del AG1 a la doble raya de la E2, 192 m
+  trazados y 183 rodados en 44 s; vuelta a la GA 2, 3.592 m rodados sobre 3.827 trazados en 344 s; el señalero lo para en
+  la W con la seña de cortar, el tractor se engancha a los 917,7 s, lo lleva 22,2 m de espaldas hasta el AG7 sin que vaya
+  nunca hacia delante, con el motor parado y sin ninguna rueda fuera, y lo deja a 0,00 m de la parada; y la llave engancha
+  el de la salida, hacia delante y con el motor parado. Como en la H160.
+- **Vitest entero**, una vez y al final, en `--pool=threads`, con el código de los cinco puntos: 637 ficheros, 12.567 en
+  verde, 31 saltadas, una pendiente y ninguna roja (1.946 s). En verde, sin tocar sus umbrales, `remolque-hasta-la-calle`,
+  `trafico-desde-la-ga-2`, `llegada-a-la-ga-2`, `noche-en-los-rodeos`, `aviacion-general-de-los-rodeos`,
+  `trafico-del-banco`, `salidas-a-un-puesto` y las de los puestos, del remolque, del rodaje y del tráfico.
+
+### Lo que queda
+
+**El tráfico llegando a la GA 2**, de día y a las avionetas que caben, como quien juega desde la H159. No cupo en esta. Lo
+que pide: en `suelo-del-trafico.ts`, que `llegada` reciba si se deja remolcar y sume a sus candidatos los de la GA 2 en los
+que `remolqueDesdeSuCalle` mete al avión con las tres ruedas en el pavimento, con la ruta acabando en `parada`; y que diga
+el empuje. En `trafico.ts`, una marca de llegada que acaba en la parada de la W, el motor parado ahí, el `Remolque` con ese
+empuje hacia atrás (`Empuje.alPuesto`) y, al dejarla, aparcada como las demás. Y que no se cruce con quien juega en la W,
+que es de una sola mano: la W, ocupada mientras uno la rueda o le empujan en ella. Sin frases nuevas: su «pista libre» y
+nada más.
+
+**Con quien juega volando, sin medir.** La mesa y la prueba lo tienen parado en el AG1. La cuenta de la torre le incluye
+como antes, con lo que le falta desde el circuito, y con los 90 s del remolque; si en ese rato le cambia lo que le falta,
+por una frustrada o un circuito más corto, la puede retener ya fuera, en la W. No se ha visto.
 
 ## Lo que queda
 
@@ -5290,7 +5424,7 @@ medios, del 17 y el 19 por la F, y el R45 por la D2, desde la H103; su aviación
 todavía sin nadie, y la vuelta pintada del AG1, por la que se entra y de la que se sale de frente, desde la H149; la salida del AG2
 y del AG3 por su vuelta pintada, la curva de la raya del AG3 como en la foto y la Y con sus envergaduras, desde la H150; y su
 tráfico, visto en el navegador y esperando con la rueda de morro en la parada, desde la H152; y la salida de quien juega de la GA 2,
-remolcado hasta el eje de la W, desde la H153; y la noche, que cierra la GA 2 al ponerse el sol y deja la aviación general sin vuelos VFR nocturnos, desde la H154; y la W hasta 12 m hacia la GA 2, con el tráfico de la GA 1 llevando la rueda de morro por encima de su vuelta pintada, desde la H155; y el tráfico saliendo de la GA 2, remolcado hasta la W, desde la H157; y su rato de arrancar ya suelto, con el remolque de espaldas de la W a la GA 2 hecho y todavía sin usar, desde la H158; y quien juega llegando a la GA 2, parando en la W y metido de espaldas por el tractor, desde la H159; y el remolque hacia delante a 30°, el tramo siguiente remolcado desde la GA 2 y la avioneta retenida que espera en la W sin volver a su puesto, desde la H160: ver el «Lo que queda» de las once. Los puestos que no se usan a la vez, en la ficha y respetados por el tráfico desde la H106, y por
+remolcado hasta el eje de la W, desde la H153; y la noche, que cierra la GA 2 al ponerse el sol y deja la aviación general sin vuelos VFR nocturnos, desde la H154; y la W hasta 12 m hacia la GA 2, con el tráfico de la GA 1 llevando la rueda de morro por encima de su vuelta pintada, desde la H155; y el tráfico saliendo de la GA 2, remolcado hasta la W, desde la H157; y su rato de arrancar ya suelto, con el remolque de espaldas de la W a la GA 2 hecho y todavía sin usar, desde la H158; y quien juega llegando a la GA 2, parando en la W y metido de espaldas por el tractor, desde la H159; y el remolque hacia delante a 30°, el tramo siguiente remolcado desde la GA 2 y la avioneta retenida que espera en la W sin volver a su puesto, desde la H160; y esa retenida esperando en su puesto, con el tractor delante, y no en la W, desde la H161: ver el «Lo que queda» de las doce. Los puestos que no se usan a la vez, en la ficha y respetados por el tráfico desde la H106, y por
 quien juega, que espera en la calle al empuje de al lado, desde la H148; y el tráfico que llega espera también al de al lado
 ya suelto, como quien juega, desde la H156: ver su «Lo que queda». El turbohélice de La Palma, en los suyos desde la H146,
 con el coche del sígame parándose antes del que se le cruza; la avioneta y el bimotor que se quedan en su doble raya dentro de tu salida,

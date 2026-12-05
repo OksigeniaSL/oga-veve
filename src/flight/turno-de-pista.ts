@@ -66,7 +66,7 @@ export interface BocaDelTurno {
 export interface DibujoDelTurno {
   anuncia(matricula: string, clave: string, puedeAterrizar?: boolean): void;
   paso(dt: number, alLlegarSinPermiso?: (matricula: string) => boolean): string[];
-  todaviaNo(matricula: string, clave: string): boolean;
+  todaviaNo(matricula: string, clave: string, retenido?: boolean): boolean;
   enFinal(matricula: string): number | null;
   /**
    * Quién de los dibujados está encima de la pista. Sin esto se da por que
@@ -721,8 +721,8 @@ export class TurnoDePista {
      * donde dice**: «pista libre» fuera de la pista, «en final» en final. Ver
      * `todaviaNo` en `flight/radio.ts`.
      */
-    de.radio.todaviaNo = (m, clave) =>
-      de.trafico()?.todaviaNo(m, clave) ?? false;
+    de.radio.todaviaNo = (m, clave, retenido) =>
+      de.trafico()?.todaviaNo(m, clave, retenido) ?? false;
     // Y si el que sale remonta la pista: ver `remonta` en `flight/radio.ts`.
     de.radio.remonta = (m) => (de.trafico()?.remonta?.(m) ?? 0) > 0;
     // Y si hay con qué decirle al retenido que espere: ver `RETENIDO`.

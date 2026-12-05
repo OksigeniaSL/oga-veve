@@ -202,6 +202,9 @@ async function caso(texto) {
         conElTractor.sueltaA = q.reloj;
         conElTractor.rodadoAlSoltar = rodado;
         console.log(`${nombre}: suelta en (${f(q.x)}, ${f(-q.z)}), al ${f(q.rumbo, 0)}, tras ${f(rodado)} m con el tractor`);
+        // Y mirando como la dejó el tractor (H161): se iba de golpe al rumbo del último trozo del remolque.
+        if (rumboEntre(q.rumbo, antes.rumbo) > 3)
+          fallos.push(`${nombre}: al soltarla gira de golpe del ${f(antes.rumbo, 0)} al ${f(q.rumbo, 0)}`);
         // Lo que lleva dicho la frecuencia al soltarla (H160): su «rodando» espera a que el tractor se vaya.
         const dicho = await page.evaluate(() => globalThis.__oga.dichoTodo());
         console.log(`${nombre}: dicho al soltarla, ${JSON.stringify(Object.fromEntries(Object.entries(dicho).map(([k, v]) => [k, v.slice(-4)])))}`);
