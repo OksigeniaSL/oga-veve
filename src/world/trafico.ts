@@ -4346,6 +4346,20 @@ export function crearTrafico(
   };
 
   /**
+   * **Y el tope que queda por detrás, donde está** (H160). La marca de `RETENIDO` es la de quien espera en su puesto,
+   * con el tope en él. A la avioneta de la GA 2 se le decía ya fuera: el tractor la deja en la W, arranca, llama para
+   * rodar y la torre la retiene. `sinSaltar` le dejaba el recorrido y le ponía el tope del puesto, y en el paso
+   * siguiente volvía de golpe a él, sin tractor, donde la respuesta de la torre le enganchaba otro; y si la retenían
+   * mientras la remolcaban, saltaba al soltarla. Un avión retenido espera donde está, y el que mueve el tractor, donde
+   * le suelte: un pelo pasado el empuje, como en `empujar`. En su puesto, el tope sigue en él.
+   */
+  const sinTopeDetras = (quien: Volando, tope: number | undefined): number | undefined => {
+    const e = quien.caminos?.enTierra?.empuje;
+    const esta = e && empujando(quien) ? Math.max(quien.recorrido, e.hasta + 0.05) : quien.recorrido;
+    return tope !== undefined && tope < esta && esta >= 0.5 ? esta : tope;
+  };
+
+  /**
    * **Lo que dice quien ya se ve, dicho sin moverle de sitio**, o `null` si
    * su marca está en otro camino y no hay más remedio.
    *
@@ -4361,8 +4375,7 @@ export function crearTrafico(
   const sinSaltar = (quien: Volando, marca: Marca): Marca | null => {
     const c = quien.caminos;
     if (dandoLaVuelta(quien)) return { ...quien.marca, metros: quien.recorrido };
-    if (marca.camino === quien.marca.camino)
-      return { ...marca, metros: quien.recorrido };
+    if (marca.camino === quien.marca.camino) return { ...marca, metros: quien.recorrido, tope: sinTopeDetras(quien, marca.tope) };
     const enVuelta = (camino: Sitio[]): boolean =>
       !!c && (camino === c.llegada || camino === c.sinPermiso);
     if (

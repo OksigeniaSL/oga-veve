@@ -78,7 +78,8 @@ describe("Los Rodeos, la GA 2 con el remolque hasta la W (H153)", async () => {
     const pavimento = pavimentoDibujado(aero);
     for (const ref of GA_2) {
       const p = puesto(ref);
-      const r = remolqueHastaSuCalle(aero, { x: p.xy[0], z: -p.xy[1] }, a.batalla, morro);
+      // Con las ruedas sobre el pavimento, como lo pide el juego (H160).
+      const r = remolqueHastaSuCalle(aero, { x: p.xy[0], z: -p.xy[1] }, a.batalla, morro, (q) => empujaSobrePavimento(a, q, pavimento));
       expect(r, ref).not.toBeNull();
       const { empuje, calle } = r!;
       expect([calle, empuje.haciaDelante], ref).toEqual(["W", true]);
@@ -97,10 +98,40 @@ describe("Los Rodeos, la GA 2 con el remolque hasta la W (H153)", async () => {
       const fin = empuje.poses.at(-1)!;
       expect(aLaW([fin.x, -fin.z]), ref).toBeLessThan(0.5);
       expect(entre(grados(fin.rumbo), 100), ref).toBeLessThan(20);
-      expect(empuje.largo, ref).toBeGreaterThan(20);
+      // Al menos lo que hay del centro en el puesto al eje de la W: desde la H160 suelta en el punto más cercano que cabe.
+      expect(empuje.largo, ref).toBeGreaterThan(aLaW([p0.x, -p0.z]));
       expect(empuje.largo, ref).toBeLessThan(60);
       // Ninguna rueda fuera del pavimento dibujado, en todo el remolque.
       expect(empujaSobrePavimento(a, empuje.poses, pavimento), ref).toBe(true);
+    }
+  });
+
+  /*
+   * **Y con la rueda de morro como mucho a 30°** (H160), el límite con vehículo del 172R, como la llegada de espaldas
+   * (H158). La salida usaba la cuenta de la vuelta a la raya, con la rueda hasta 70°: del AG4 torcía de 109 a 151 en los
+   * tres primeros metros. Se mide en el tren principal, que es donde está el radio: lo que gira el rumbo por cada metro
+   * que anda, por la batalla, es la tangente del ángulo de la rueda de morro.
+   */
+  it.each(["jaz-20", "jaz-40"])("el %s, de los cuatro puestos de la GA 2 a la W con la rueda de morro como mucho a 30°", (id) => {
+    const a = avion(id);
+    const morro = morroDe(a);
+    const pavimento = pavimentoDibujado(aero);
+    const atras = morro.rueda - a.batalla;
+    for (const ref of GA_2) {
+      const p = puesto(ref);
+      const r = remolqueHastaSuCalle(aero, { x: p.xy[0], z: -p.xy[1] }, a.batalla, morro, (q) => empujaSobrePavimento(a, q, pavimento))!;
+      expect(r, ref).not.toBeNull();
+      let mas = 0;
+      for (let i = 1; i < r.empuje.poses.length; i++) {
+        const [q, s] = [r.empuje.poses[i - 1]!, r.empuje.poses[i]!];
+        const [vq, vs] = [vector(q.rumbo), vector(s.rumbo)];
+        const anda = Math.hypot(s.x + vs.x * atras - q.x - vq.x * atras, s.z + vs.z * atras - q.z - vq.z * atras);
+        if (anda < 1e-6) continue;
+        const gira = entre(grados(q.rumbo), grados(s.rumbo)) * (Math.PI / 180);
+        mas = Math.max(mas, Math.atan((gira / anda) * a.batalla));
+      }
+      expect(mas * (180 / Math.PI), ref).toBeLessThan(30.3);
+      expect(empujaSobrePavimento(a, r.empuje.poses, pavimento), ref).toBe(true);
     }
   });
 
