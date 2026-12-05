@@ -13,6 +13,9 @@
  * 3. Llegando, que acaba en el puesto pedido y con qué rumbo.
  * 4. De la GA 2 (H157), que el tractor la lleva hacia delante y la suelta sobre el eje de la W, y que de ahí rueda
  *    sola: con una foto al soltarla y otra rodando.
+ * 5. Llegando a la GA 2 (H162), que para en el eje de la W, que el tractor la mete de espaldas y nada hacia delante,
+ *    que acaba en el puesto mirando como aparca, y que no se queda quieta y suelta en la W: con fotos al engancharla,
+ *    empujándola y aparcada.
  *
  * Y saca fotos desde encima de la GA 1 y desde la cabina de quien juega, con la tarjeta de verdad (`OGA_GPU=1`).
  *
@@ -202,6 +205,9 @@ async function caso(texto) {
         conElTractor.sueltaA = q.reloj;
         conElTractor.rodadoAlSoltar = rodado;
         console.log(`${nombre}: suelta en (${f(q.x)}, ${f(-q.z)}), al ${f(q.rumbo, 0)}, tras ${f(rodado)} m con el tractor`);
+        // Y mirando como la dejó el tractor (H161): se iba de golpe al rumbo del último trozo del remolque.
+        if (rumboEntre(q.rumbo, antes.rumbo) > 3)
+          fallos.push(`${nombre}: al soltarla gira de golpe del ${f(antes.rumbo, 0)} al ${f(q.rumbo, 0)}`);
         // Lo que lleva dicho la frecuencia al soltarla (H160): su «rodando» espera a que el tractor se vaya.
         const dicho = await page.evaluate(() => globalThis.__oga.dichoTodo());
         console.log(`${nombre}: dicho al soltarla, ${JSON.stringify(Object.fromEntries(Object.entries(dicho).map(([k, v]) => [k, v.slice(-4)])))}`);
@@ -291,6 +297,20 @@ async function caso(texto) {
     let fotos = 0;
     let quieto = 0;
     let ultimo = null;
+    /** A la GA 2 (H162): dónde se le engancha el tractor, lo que la lleva, y lo más que está quieta y suelta en la W. */
+    const ejesDeLaCalle = conTractorHasta ? ficha.taxiways.filter((t) => t.ref === conTractorHasta && !t.soloPintada).map((t) => t.path) : [];
+    const aSuCalle = (q) => {
+      let d = Infinity;
+      for (const linea of ejesDeLaCalle)
+        for (let i = 1; i < linea.length; i++) {
+          const [a, b] = [linea[i - 1], linea[i]];
+          const l2 = (b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2;
+          const k = l2 > 0 ? Math.max(0, Math.min(1, ((q.x - a[0]) * (b[0] - a[0]) + (-q.z - a[1]) * (b[1] - a[1])) / l2)) : 0;
+          d = Math.min(d, Math.hypot(a[0] + (b[0] - a[0]) * k - q.x, a[1] + (b[1] - a[1]) * k + q.z));
+        }
+      return d;
+    };
+    const meter = { enganche: null, delante: 0, atras: 0, metida: null, fotos: 0, quietaEnLaW: 0, desde: null };
     for (let i = 0; i < 2400; i++) {
       await page.waitForTimeout(250);
       if (i % 8 === 0) await mirarAlOtro();
@@ -312,11 +332,58 @@ async function caso(texto) {
           await page.evaluate(() => globalThis.__oga.ponerVista("chase"));
         }
       }
+      if (conTractorHasta) {
+        if (q.tractor && !meter.enganche) {
+          meter.enganche = { ...q, rueda: ruedaDe(q) };
+          console.log(
+            `${nombre}: enganchada en (${f(q.x)}, ${f(-q.z)}), al ${f(q.rumbo, 0)}, el centro a ${f(aSuCalle(q), 2)} m del eje de la ${conTractorHasta} y la rueda de morro a ${f(aSuCalle(ruedaDe(q)), 2)}`,
+          );
+          await page.evaluate((v) => globalThis.__oga.acelerar(v), PRISA);
+          await fotoDesdeEncima(page, `${nombre}-3-enganchada`, centroGA);
+        }
+        if (ultimo?.tractor) {
+          const r = (ultimo.rumbo * Math.PI) / 180;
+          const avance = (q.x - ultimo.x) * Math.sin(r) - (q.z - ultimo.z) * Math.cos(r);
+          if (avance > 0) meter.delante += avance;
+          else meter.atras -= avance;
+          if (meter.fotos < 2 && meter.atras > [8, 16][meter.fotos]) await fotoDesdeEncima(page, `${nombre}-4-empujando-a-${[8, 16][meter.fotos++]}-m`, centroGA);
+        }
+        if (meter.enganche && !q.tractor && !meter.metida) {
+          meter.metida = q;
+          await fotoDesdeEncima(page, `${nombre}-5-aparcada`, centroGA);
+          await page.evaluate(() => globalThis.__oga.ponerVista("cockpit"));
+          await page.waitForTimeout(300);
+          await page.screenshot({ path: `${FOTOS}/${nombre}-5-aparcada-desde-la-cabina.png` });
+          await page.evaluate(() => globalThis.__oga.ponerVista("chase"));
+        }
+        // Quieta y suelta en la W, en reloj del juego.
+        const suelta = !q.tractor && aSuCalle(q) < 6 && ultimo && Math.hypot(q.x - ultimo.x, q.z - ultimo.z) < 0.01;
+        if (suelta) meter.desde ??= q.reloj;
+        else meter.desde = null;
+        if (meter.desde !== null) meter.quietaEnLaW = Math.max(meter.quietaEnLaW, q.reloj - meter.desde);
+      }
       quieto = ultimo && Math.hypot(q.x - ultimo.x, q.z - ultimo.z) < 0.01 && cerca < 20 ? quieto + 1 : 0;
       ultimo = q;
-      if (quieto > 12) break;
+      // A la GA 2, quieta en la W esperando al tractor no ha acabado: acaba metida.
+      if (quieto > 12 && (!conTractorHasta || meter.metida)) break;
     }
     await fotoDesdeEncima(page, `${nombre}-4-parado`, centroGA);
+    if (conTractorHasta) {
+      const e = meter.enganche;
+      console.log(
+        `${nombre}: con el tractor, ${f(meter.atras)} m hacia atrás y ${f(meter.delante, 2)} hacia delante; quieta y suelta en la W como mucho ${f(meter.quietaEnLaW, 1)} s`,
+      );
+      if (!e) fallos.push(`${nombre}: no se le engancha el tractor`);
+      /*
+       * Con el centro en el eje, que es como para (`remolqueDesdeSuCalle`): en el AG4 al AG6 la parada es el final de la W,
+       * y la rueda de morro queda 3 m más allá de donde acaba su raya, sobre el pavimento (H158).
+       */
+      else if (!(aSuCalle(e) < 1)) fallos.push(`${nombre}: el tractor se le engancha con el centro a ${f(aSuCalle(e), 2)} m del eje de la ${conTractorHasta}`);
+      if (e && (!(meter.atras > 15) || meter.delante > 0.5)) fallos.push(`${nombre}: el tractor no la mete de espaldas (${f(meter.atras)} m atrás, ${f(meter.delante, 2)} delante)`);
+      if (ultimo && p.aip?.aparcadoAl !== undefined && rumboEntre(ultimo.rumbo, p.aip.aparcadoAl) > 3)
+        fallos.push(`${nombre}: aparcada al ${f(ultimo.rumbo, 0)} y no al ${p.aip.aparcadoAl}`);
+      if (meter.quietaEnLaW > 15) fallos.push(`${nombre}: quieta y suelta en la W ${f(meter.quietaEnLaW, 1)} s`);
+    }
     await mirarAlOtro();
     if (mOtro) console.log(`${nombre}: el del ${otro}, ${otroSeFue === null ? "sigue sentado" : "se fue"}; lo último ${JSON.stringify(ultimoDelOtro)}`);
     const fin = ultimo;

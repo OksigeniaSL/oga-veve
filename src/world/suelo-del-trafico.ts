@@ -34,7 +34,7 @@ import {
   vector,
   type Empuje,
 } from "./remolque";
-import { conLaRuedaEn, MORRO_DEL_TRAFICO, type MorroDelAvion } from "./rueda-de-morro";
+import { conLaRuedaEn, MORRO_DEL_TRAFICO, ruedaDeMorroEn, type MorroDelAvion } from "./rueda-de-morro";
 import {
   construirGrafo,
   grafoPorSusCalles,
@@ -50,7 +50,7 @@ import {
   type Ruta,
   type Tramo,
 } from "./rodaje";
-import { remolqueHastaSuCalle } from "./remolque-hasta-la-calle";
+import { remolqueDesdeSuCalle, remolqueHastaSuCalle, type RemolqueDesdeLaCalle } from "./remolque-hasta-la-calle";
 import { AL_BORDE_DEL_PAVIMENTO } from "./ruedas-en-el-empuje";
 import { delante, enEjesDePista } from "./rumbo";
 import { anchoDeLaCalleEn, DELANTE_DE_QUIEN_RUEDA, pistaDesdeLaBoca } from "./plan-de-vuelo";
@@ -122,11 +122,18 @@ export interface SueloDelTrafico {
     morro?: Pick<MorroDelAvion, "rueda">,
     /** Y su envergadura, m: donde la carta separa la aviación general, a cuál de las dos va (H85). Ver `puestosPara`. */
     ala?: number,
+    /**
+     * **Si se deja remolcar** (H162): entonces también llega a la GA 2 de Los Rodeos, parando en el eje de la W para que
+     * el tractor la meta de espaldas. Ver `RemolcadaDelTrafico` y `LlegadaConTractor`.
+     */
+    remolcada?: RemolcadaDelTrafico,
   ): {
     /** Metros desde el umbral de aterrizar hasta la boca de la salida. */
     readonly boca: number;
     readonly camino: readonly EnElPlano[];
     readonly pista: number;
+    /** Si acaba en un puesto al que se entra de espaldas con el tractor (H162). */
+    readonly conTractor?: LlegadaConTractor;
   } | null;
   /**
    * Para el que sale: del puesto a la doble raya de una calle que entra en la
@@ -177,6 +184,12 @@ export interface SueloDelTrafico {
    * la vez por ella. Ver `Momento.calleOcupada` en `flight/radio.ts`.
    */
   unaSolaCalle(): boolean;
+  /**
+   * **Si ahí se está en una calle hasta la que se remolca de un puesto** (H162): la W de Los Rodeos, que es de una sola
+   * mano y solo lleva a la GA 2. Con `conSusPuestos`, también en uno de los puestos que se dejan con tractor hasta ella.
+   * Ver `LlegadaConTractor`.
+   */
+  enLaCalleDelTractor?(donde: EnElPlano, conSusPuestos?: boolean): boolean;
   /**
    * **Los puestos en los que no se maniobra mientras se maniobra en el que hay ahí** (H97), en el mundo.
    * Ver `nuncaALaVezCon` en `puestos-del-aip.ts`.
@@ -241,6 +254,19 @@ const sinLosDemas = (deOtros: PuestosDeOtros): PuestosDeOtros | undefined =>
 export function conUnoOcupado(sitios: readonly EnElPlano[], deOtros: PuestosDeOtros | undefined): boolean {
   if (!deOtros || !sitios.length) return false;
   return sitios.some((s) => deOtros.ocupados.some((o) => Math.hypot(o.x - s.x, o.z - s.z) < OTRO_PUESTO));
+}
+
+/**
+ * **La llegada a un puesto en el que el tractor mete al avión de espaldas desde una calle** (H162): la GA 2 de Los
+ * Rodeos, como quien juega desde la H159. El camino de `llegada` rueda hasta la parada en el eje de la W, con la rueda de
+ * morro donde la pone `remolqueDesdeSuCalle`, y sigue por el empuje hasta el puesto, para que el puesto que ocupa sea el
+ * suyo. `parada` son los metros del camino hasta donde para, y `enLaCalle`, hasta donde entra en esa calle: la W es de
+ * una sola mano, y ahí espera si la tiene otro.
+ */
+export interface LlegadaConTractor {
+  readonly empuje: Empuje;
+  readonly parada: number;
+  readonly enLaCalle: number;
 }
 
 /**
@@ -593,6 +619,12 @@ const ALA_DE_LETRA_B = 15;
  */
 const OTRO_PUESTO = 5;
 
+/** Lo más que puede acabar el camino lejos de la parada de la W, m (H162): la rueda de morro va a la meta y el centro, detrás. */
+const PARADA_EN_LA_CALLE = 1.5;
+
+/** A cuánto de su eje se está ya en una calle, m (H162). */
+const EN_SU_EJE = 4;
+
 /**
  * Los puestos que no caen encima de quien juega; si no queda ninguno, los que
  * al menos no son el suyo, y si ni eso, todos. Por escalones, del más apartado
@@ -820,23 +852,24 @@ export function sueloDelTrafico(
    * como `fueraDelPavimento` para quien juega. Uno por puesto y avión.
    */
   const remolques = new Map<string, Empuje | null>();
+  /** Sus tres ruedas con el centro en `q`: la de morro y las dos principales. */
+  const ruedasDe = (q: { x: number; z: number; rumbo: number }, remolcada: RemolcadaDelTrafico, morro: Pick<MorroDelAvion, "rueda">): EnElPlano[] => {
+    const n = { x: Math.sin(q.rumbo), z: -Math.cos(q.rumbo) };
+    const lado = { x: -n.z, z: n.x };
+    const atras = morro.rueda - remolcada.batalla;
+    const v = remolcada.mediaVia;
+    return [
+      { x: q.x + n.x * morro.rueda, z: q.z + n.z * morro.rueda },
+      { x: q.x + n.x * atras + lado.x * v, z: q.z + n.z * atras + lado.z * v },
+      { x: q.x + n.x * atras - lado.x * v, z: q.z + n.z * atras - lado.z * v },
+    ];
+  };
   const remolqueDe = (xy: Punto, remolcada: RemolcadaDelTrafico, morro: Pick<MorroDelAvion, "rueda">): Empuje | null => {
     const clave = `${xy[0]},${xy[1]}|${remolcada.batalla}|${remolcada.mediaVia}|${morro.rueda}`;
     let hecho = remolques.get(clave);
     if (hecho === undefined) {
-      const ruedas = (q: { x: number; z: number; rumbo: number }): EnElPlano[] => {
-        const n = { x: Math.sin(q.rumbo), z: -Math.cos(q.rumbo) };
-        const lado = { x: -n.z, z: n.x };
-        const atras = morro.rueda - remolcada.batalla;
-        const v = remolcada.mediaVia;
-        return [
-          { x: q.x + n.x * morro.rueda, z: q.z + n.z * morro.rueda },
-          { x: q.x + n.x * atras + lado.x * v, z: q.z + n.z * atras + lado.z * v },
-          { x: q.x + n.x * atras - lado.x * v, z: q.z + n.z * atras - lado.z * v },
-        ];
-      };
       const sobreElPavimento = (poses: readonly { x: number; z: number; rumbo: number }[]) =>
-        poses.slice(1).every((q) => ruedas(q).every(pisa));
+        poses.slice(1).every((q) => ruedasDe(q, remolcada, morro).every(pisa));
       const r = remolqueHastaSuCalle(aero, alMundo(xy), remolcada.batalla, morro, sobreElPavimento);
       remolques.set(clave, (hecho = r ? r.empuje : null));
     }
@@ -851,6 +884,32 @@ export function sueloDelTrafico(
     !remolcada || ala === undefined
       ? []
       : conTractor.filter((p) => admite(p.aip, ala) && deAviacionGeneral(p.aip, true) && !!remolqueDe(p.xy, remolcada, morro ?? { rueda: 0 }));
+  /**
+   * **Y de espaldas desde su calle hasta ese puesto, llegando** (H162): `remolqueDesdeSuCalle` con la batalla de su dibujo
+   * y sus tres ruedas sobre el pavimento dibujado desde la calle, como el de quien juega (H159). Menos en el puesto, como
+   * el de salir: ahí está aparcado, y el punto lo da el AIP. Uno por puesto y avión.
+   */
+  const remolquesDeLlegada = new Map<string, RemolqueDesdeLaCalle | null>();
+  const remolqueDeLlegada = (xy: Punto, remolcada: RemolcadaDelTrafico, morro: Pick<MorroDelAvion, "rueda">): RemolqueDesdeLaCalle | null => {
+    const clave = `${xy[0]},${xy[1]}|${remolcada.batalla}|${remolcada.mediaVia}|${morro.rueda}`;
+    let hecho = remolquesDeLlegada.get(clave);
+    if (hecho === undefined) {
+      const sobreElPavimento = (poses: readonly { x: number; z: number; rumbo: number }[]) =>
+        poses.slice(0, -1).every((q) => ruedasDe(q, remolcada, morro).every(pisa));
+      hecho = remolqueDesdeSuCalle(aero, alMundo(xy), { batalla: remolcada.batalla, sobreElPavimento }, morro);
+      remolquesDeLlegada.set(clave, hecho);
+    }
+    return hecho;
+  };
+  /** **Los de la GA 2 a los que cabe y en los que se le puede meter de espaldas** (H162), para llegar. */
+  const remolcablesParaLlegar = (
+    ala: number | undefined,
+    remolcada: RemolcadaDelTrafico | undefined,
+    morro: Pick<MorroDelAvion, "rueda"> | undefined,
+  ): readonly DelPavimento[] =>
+    !remolcada || ala === undefined
+      ? []
+      : conTractor.filter((p) => admite(p.aip, ala) && deAviacionGeneral(p.aip, true) && !!remolqueDeLlegada(p.xy, remolcada, morro ?? { rueda: 0 }));
   const puestos = delPavimento.map((p) => p.xy);
   /**
    * **Los que no han cerrado a esta hora** (H154, `abiertoConElSol`), por el tramo del día: de día, todos. Son los de
@@ -1450,17 +1509,51 @@ export function sueloDelTrafico(
     return { ...ruta, puntos: [...suya.puntos], largo: suya.largo };
   };
 
+  /**
+   * **Si el camino acaba en la parada de la W de un puesto de la GA 2** (H162): el camino sigue de ahí por el empuje del
+   * tractor, de espaldas, hasta el puesto, y se dice dónde para y dónde entra en la W. El centro acaba en la parada, con
+   * la rueda de morro en la meta (`conLaRuedaAlFinal`); el último punto se pone en ella, que el empuje sale de ahí.
+   */
+  const deEspaldasAlPuesto = (
+    camino: readonly EnElPlano[],
+    deLaMeta: ReadonlyMap<Punto, { readonly xy: Punto; readonly remolque: RemolqueDesdeLaCalle }>,
+  ): { camino: EnElPlano[]; llegada: LlegadaConTractor } | null => {
+    const fin = camino[camino.length - 1];
+    if (!fin) return null;
+    let suyo: { readonly xy: Punto; readonly remolque: RemolqueDesdeLaCalle } | null = null;
+    for (const m of deLaMeta.values()) if (!suyo && dist(fin, m.remolque.parada) < PARADA_EN_LA_CALLE) suyo = m;
+    if (!suyo) return null;
+    const { empuje, parada, calle } = suyo.remolque;
+    const hastaLaParada = [...camino.slice(0, -1), { x: parada.x, z: parada.z }];
+    // Del empuje, un punto cada metro: el rumbo lo pone el tractor, no el camino (`colocar` en `trafico.ts`).
+    const empujado: EnElPlano[] = [];
+    let ultimo: EnElPlano = hastaLaParada[hastaLaParada.length - 1]!;
+    const final = empuje.poses[empuje.poses.length - 1]!;
+    for (const q of empuje.poses.slice(1))
+      if (dist(ultimo, q) >= 1 || q === final) empujado.push((ultimo = { x: q.x, z: q.z }));
+    // Y dónde entra en la W: el primer punto, desde la parada hacia atrás, que ya está en su eje.
+    const ejes = (aero.taxiways ?? []).filter((t) => t.ref === calle && !t.soloPintada).map((t) => t.path);
+    const enSuEje = (p: EnElPlano) => ejes.some((l) => aLaPolilinea([p.x, -p.z], l) < EN_SU_EJE);
+    let entra = hastaLaParada.length - 1;
+    while (entra > 0 && enSuEje(hastaLaParada[entra - 1]!)) entra--;
+    return {
+      camino: [...hastaLaParada, ...empujado],
+      llegada: { empuje, parada: largo(hastaLaParada), enLaCalle: largo(hastaLaParada.slice(0, entra + 1)) },
+    };
+  };
+
   let unaSola: boolean | undefined;
+  let ejesDelTractor: { readonly eje: readonly Punto[]; readonly mitad: number }[] | undefined;
   const suelo: SueloDelTrafico = {
-    llegada(desdeElUmbral, evitar, ocupados, pasarela, deOtros, morro, ala) {
+    llegada(desdeElUmbral, evitar, ocupados, pasarela, deOtros, morro, ala, remolcada) {
       /*
        * Con los puestos de los demás, si queda alguno libre; si no, como antes, que
        * un avión sin camino no puede aterrizar. Ver `PuestosDeOtros`.
        */
       if (deOtros?.ocupados.length && !deOtros.conTodos)
         return (
-          suelo.llegada(desdeElUmbral, evitar, ocupados, pasarela, { ...deOtros, conTodos: true }, morro, ala) ??
-          suelo.llegada(desdeElUmbral, evitar, ocupados, pasarela, sinLosDemas(deOtros), morro, ala)
+          suelo.llegada(desdeElUmbral, evitar, ocupados, pasarela, { ...deOtros, conTodos: true }, morro, ala, remolcada) ??
+          suelo.llegada(desdeElUmbral, evitar, ocupados, pasarela, sinLosDemas(deOtros), morro, ala, remolcada)
         );
 
       /*
@@ -1487,7 +1580,28 @@ export function sueloDelTrafico(
        * `trafico.ts`.
        */
       const enOrden = [...bocas].sort((a, b) => hastaLa(a.along) - hastaLa(b.along));
-      const candidatos = candidatosPara(pasarela, deOtros, ala);
+      /*
+       * **Y los de la GA 2, si se deja remolcar** (H162), de día: a ellos se rueda hasta donde para la rueda de morro en
+       * la W, que es la meta en la lista, como en el plan de quien juega (`metaDeLlegada`). Del AG4 al AG6 esa parada es
+       * la misma, el final de la W: el puesto se lleva aparte (`deLaMeta`).
+       */
+      const remolcables = pasarela || !remolcada ? [] : remolcablesParaLlegar(ala, remolcada, morro);
+      const deLosPuestos = candidatosPara(pasarela, deOtros, ala, remolcables);
+      const deLaMeta = new Map<Punto, { readonly xy: Punto; readonly remolque: RemolqueDesdeLaCalle }>();
+      const candidatos: Candidatos = !remolcables.length
+        ? deLosPuestos
+        : {
+            ...deLosPuestos,
+            lista: deLosPuestos.lista.map((xy) => {
+              const suyo = remolcables.find((p) => p.xy === xy);
+              const remolque = suyo && remolcada ? remolqueDeLlegada(suyo.xy, remolcada, morro ?? { rueda: 0 }) : null;
+              if (!remolque) return xy;
+              const rueda = ruedaDeMorroEn(remolque.parada, remolque.parada.rumbo, morro ?? { rueda: 0 });
+              const meta: Punto = [rueda.x, -rueda.z];
+              deLaMeta.set(meta, { xy, remolque });
+              return meta;
+            }),
+          };
       const porDondeNo = enLaFicha(ocupados);
       type Boca = (typeof bocas)[number];
       /** Lo que cuesta salir por esa boca con esa ruta hasta el puesto, o `null` si no vale. */
@@ -1553,6 +1667,8 @@ export function sueloDelTrafico(
       const { boca, hecha } = mejor;
       const suya = porEsta(boca, alQueMenosSeRueda(grafo.nudos[boca.nudo]!, hecha, ocupados, candidatos, deOtros));
       const { camino, pista: libre } = suya && suya.coste <= mejor.coste + 1 && suya.pista <= mejor.pista + 1 ? suya : mejor;
+      const conTractor = deLaMeta.size ? deEspaldasAlPuesto(camino, deLaMeta) : null;
+      if (conTractor) return { boca: boca.along - umbral, camino: conTractor.camino, pista: libre, conTractor: conTractor.llegada };
       return { boca: boca.along - umbral, camino, pista: libre };
     },
 
@@ -1849,6 +1965,13 @@ export function sueloDelTrafico(
 
     nuncaALaVezCon(puesto) {
       return nuncaALaVezCon(aero, puesto.x, puesto.z).map(alMundo);
+    },
+    enLaCalleDelTractor(donde, conSusPuestos = false) {
+      if (conSusPuestos && conTractor.some((p) => Math.hypot(p.xy[0] - donde.x, -p.xy[1] - donde.z) < OTRO_PUESTO)) return true;
+      ejesDelTractor ??= (aero.taxiways ?? [])
+        .filter((t) => !t.soloPintada && conTractor.some((p) => p.aip?.conTractorHasta === t.ref))
+        .map((t) => ({ eje: t.path, mitad: anchoDeLaCalleEn(aero, t.path[0]!) / 2 }));
+      return ejesDelTractor.some((e) => aLaPolilinea([donde.x, -donde.z], e.eje) < e.mitad);
     },
     incompatiblesCon(puesto) {
       return incompatiblesCon(aero, puesto.x, puesto.z).map(alMundo);

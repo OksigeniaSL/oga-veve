@@ -809,8 +809,11 @@ export class Frecuencia {
    * en verde, entrabas a una pista con otro avión encima. Y «en final» se
    * decía con el avión todavía en la base. Ahora quien las dice espera a
    * estar donde dicen, y no pierde el turno: habla en cuanto llega.
+   *
+   * Con `retenido`, si la torre no le deja salir todavía: la avioneta de la GA 2 de Los Rodeos se queda entonces en
+   * su puesto, sin tractor que la saque (H161). Ver `remolcandoHastaSuCalle` en `world/trafico.ts`.
    */
-  todaviaNo: (matricula: string, clave: string) => boolean = () => false;
+  todaviaNo: (matricula: string, clave: string, retenido?: boolean) => boolean = () => false;
 
   /**
    * **Si el avión dibujado de esa matrícula remonta la pista para salir**: no
@@ -1244,7 +1247,7 @@ export class Frecuencia {
        */
       if (m.calleOcupada === "saliendo" && toca === "otro.final") continue;
       // «Pista libre» fuera de la pista, y «en final» en final. Ver `todaviaNo`.
-      if (this.todaviaNo(a.indicativo.matricula, toca)) continue;
+      if (this.todaviaNo(a.indicativo.matricula, toca, retenido)) continue;
       if (
         DAN_LA_PISTA.has(toca) &&
         (pistaTuya ||
