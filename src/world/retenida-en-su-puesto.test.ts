@@ -57,7 +57,11 @@ describe("Los Rodeos, la avioneta de la GA 2 retenida (H161)", async () => {
     const radio = new Frecuencia(dados(semilla), aero.id);
     const trafico = crearTrafico(pista, cota, "ala-alta", "izquierda", 1, undefined, {
       tipos: tiposDelCampo(aero.id, pista.length),
-      tierra: () => ({ suelo, alto: () => cota, tuPuesto: { x: ag1.xy[0], z: -ag1.xy[1] } }) as never,
+      /*
+       * Tu puesto con tus alas, como en `game.ts` (H162): sin ellas, `puestoLibre` daba todos por cogidos, y el que
+       * llegaba se buscaba puesto sin mirar a los demás; desde que llega a la GA 2, al AG7 con la otra sentada en él.
+       */
+      tierra: () => ({ suelo, alto: () => cota, tuPuesto: { x: ag1.xy[0], z: -ag1.xy[1], semiala: 5.5 } }) as never,
       quienJuega: () =>
         ({
           alUmbral: null,

@@ -339,6 +339,12 @@ export interface Caminos {
     readonly empuje?: { readonly trayectoria: Empuje; readonly hasta: number } | null;
     /** Si sale hacia delante mirando como aparcó (H152). Ver `SalidaDelPuesto.comoAparca`. */
     readonly comoAparca?: boolean;
+    /**
+     * **Si llega a un puesto en el que el tractor la mete de espaldas** (H162), la GA 2 de Los Rodeos: el empuje, y en
+     * metros de `llegada` dónde para en el eje de la W y dónde entra en ella. Ver `LlegadaConTractor` en
+     * `suelo-del-trafico.ts` y `meterDeEspaldas`.
+     */
+    readonly alPuesto?: { readonly trayectoria: Empuje; readonly parada: number; readonly enLaCalle: number; readonly hasta: number } | null;
   } | null;
 }
 
@@ -692,6 +698,18 @@ export const TRACTORES_A_LA_VEZ = 2;
  * en `game.ts`.
  */
 const BALIZA_ANTES = 3;
+
+/**
+ * **Lo que tarda en enganchársele el tractor de cuna en la parada de la W**, s (H162): parar el motor, que la persona
+ * meta la cuna bajo la rueda de morro y quite los calzos. Lo que se le da a quien juega es lo que tarda en pedirlo.
+ */
+const APAGA_Y_ENGANCHA = 6;
+
+/**
+ * **Dónde espera, antes de la W, el que llega a la GA 2 si la tiene otro**, m antes de entrar en ella (H162): con su
+ * semiala y la del otro fuera de su eje.
+ */
+const ANTES_DE_LA_W = 12;
 
 /**
  * **Lo que se mira por delante de los demás antes de empujar**, m: quien va a
@@ -1333,7 +1351,7 @@ export function trazar(
     const deOtros = conTuPuesto(tierra.deOtros, tierra.tuPuesto, t);
     // Con la rueda de morro en el punto del puesto, al llegar y al salir (#191). Ver `world/rueda-de-morro.ts`.
     const morro = MORRO_DEL_TRAFICO[t.id];
-    const llega = tierra.suelo.llegada(t.toca + t.frena, tierra.evitar, tierra.ocupados, pasarela, deOtros, morro, t.envergadura);
+    const llega = tierra.suelo.llegada(t.toca + t.frena, tierra.evitar, tierra.ocupados, pasarela, deOtros, morro, t.envergadura, remolcadaDelTrafico(t));
     if (llega && llega.camino.length > 1) {
       const tomaDeVerdad = sobre(en(desplazado + t.toca, 0, 0));
       const rodando = llega.camino.map(sobre);
@@ -1360,6 +1378,7 @@ export function trazar(
       const boca = largoDelCamino([...hastaLaBoca, rodando[0]!]);
       fuera = boca + llega.pista;
       const virajes = virajesCerrados(llegada, enLaToma, fuera);
+      const conTractor = llega.conTractor;
       enTierra = {
         boca,
         eje: 0,
@@ -1367,6 +1386,17 @@ export function trazar(
         tipo: t,
         virajes,
         ocupa: ocupaLaPista(t, boca, virajes, enLaToma, fuera),
+        // A la GA 2, parando en la W (H162): sus metros, contados desde la boca como los del camino.
+        ...(conTractor
+          ? {
+              alPuesto: {
+                trayectoria: conTractor.empuje,
+                parada: boca + conTractor.parada,
+                enLaCalle: boca + conTractor.enLaCalle,
+                hasta: largoDelCamino(llegada),
+              },
+            }
+          : {}),
       };
     }
     const sale = tierra.suelo.salida(
@@ -1426,6 +1456,7 @@ export function trazar(
         boca: enTierra?.boca ?? 0,
         virajes: enTierra?.virajes,
         ...(enTierra?.ocupa ? { ocupa: enTierra.ocupa } : {}),
+        ...(enTierra?.alPuesto ? { alPuesto: enTierra.alPuesto } : {}),
         eje: sale.eje,
         despega: sale.eje + t.carrera,
         tipo: t,
@@ -4042,6 +4073,13 @@ export function crearTrafico(
     for (const [m, b] of aviones) {
       if (m === matricula || !b.caminos?.enTierra || !llegando(b)) continue;
       if (dandoLaVuelta(b)) continue;
+      /*
+       * Parada en la W para que el tractor la meta en la GA 2, o ya metida (H162): lo que le queda de camino es el
+       * empuje, lejos de la pista. La W se la reparten en tierra (`laWOcupada`); aquí, aparcada en el AG7, retenía para
+       * siempre a la del AG4, cuya calle pasa a menos de `PASA_A_TU_LADO`.
+       */
+      const alPuesto = b.caminos.enTierra.alPuesto;
+      if (alPuesto && b.marca.camino === b.caminos.llegada && b.recorrido >= alPuesto.parada - 0.5) continue;
       const metros = metrosAlUmbral(b);
       const enElSuelo = b.recorrido >= b.caminos.toca;
       const aTiempo = enElSuelo || (metros !== null && metros / b.marca.velocidad < plazo);
@@ -4305,6 +4343,9 @@ export function crearTrafico(
     if (camino === c.llegada) {
       if (r < c.toca) return "volando";
       if (r < c.fuera) return "carrera";
+      // En la parada de la W, con el motor parado, la mete el tractor (H162): no rueda, la llevan.
+      const parada = c.enTierra?.alPuesto?.parada;
+      if (parada !== undefined && r >= parada - 0.5) return "aparcado";
       return r >= largoDe(camino) - 0.5 ? "aparcado" : "rodando";
     }
     /*
@@ -4459,6 +4500,9 @@ export function crearTrafico(
     const p = c.llegada[c.llegada.length - 1];
     const antes = c.llegada[c.llegada.length - 2];
     if (!p) return null;
+    // Metida de espaldas en la GA 2 (H162): mira como la deja el tractor, y no hacia donde va el camino, que es hacia atrás.
+    const metida = t.alPuesto?.trayectoria.poses.at(-1);
+    if (metida) return ruedaDeMorroEn(p, metida.rumbo, morro);
     return antes ? ruedaDeMorroEn(p, Math.atan2(p.x - antes.x, -(p.z - antes.z)), morro) : { x: p.x, z: p.z };
   };
 
@@ -4521,7 +4565,9 @@ export function crearTrafico(
     const c = quien.caminos;
     const e = c?.enTierra?.empuje;
     const porLaSalida = !!c && quien.marca.camino === c.salida;
-    if (quien.remolque && !porLaSalida) {
+    // El que la mete de espaldas en la GA 2 al llegar (H162) es de su llegada: una llamada no lo suelta.
+    const alPuesto = !!c?.enTierra?.alPuesto && quien.marca.camino === c.llegada;
+    if (quien.remolque && !porLaSalida && !alPuesto) {
       guardarElTractor(quien);
       quien.remolque = null;
       quien.paraEmpujar = null;
@@ -4744,6 +4790,8 @@ export function crearTrafico(
    */
   const calleLibreParaEmpujar = (q: Volando, tu: EnTierra | null): boolean => {
     if (!sinNadieAlLado(q, tu)) return false;
+    // Y la de la GA 2, con la W libre (H162): ni quien juega en ella ni uno que llega a ella, ya cerca.
+    if (q.remolque?.empuje.haciaDelante && laWOcupada(q, tu, true)) return false;
     const zona = zonaDelEmpuje(q);
     if (tu) {
       if (aLaLinea(tu, zona) < tu.separacion) return false;
@@ -4827,6 +4875,87 @@ export function crearTrafico(
     quien.cedido = 0;
     quien.atascado = 0;
     quien.aguarda = 0;
+  };
+
+  /**
+   * **En la parada de la W, el tractor de cuna delante del morro** (H162), como a quien juega desde la H159: para,
+   * apaga, y se la engancha. Empuja a los `APAGA_Y_ENGANCHA` segundos, con el motor parado.
+   */
+  const engancharAlLlegar = (quien: Volando, empuje: Empuje): void => {
+    guardarElTractor(quien);
+    quien.remolque = new Remolque(empuje, {
+      batalla: CUERPO_DEL_TRAFICO[quien.tipo.id].batalla,
+      envergadura: quien.tipo.envergadura,
+      rueda: MORRO_DEL_TRAFICO[quien.tipo.id].rueda,
+    });
+    quien.paraEmpujar = APAGA_Y_ENGANCHA;
+    quien.dibujoDelRemolque = new DibujoDelRemolque(quien.remolque.medidasDelTractor);
+    grupo.add(quien.dibujoDelRemolque.grupo);
+    const suelo = (porElCamino(quien.marca.camino, quien.recorrido)?.sitio.y ?? cota + EN_TIERRA) - EN_TIERRA;
+    quien.dibujoDelRemolque.poner(quien.remolque, () => suelo, 0);
+  };
+
+  /**
+   * **Y la mete de espaldas hasta su puesto** (H162): de la parada de la W por el empuje de `remolqueDesdeSuCalle`, con el
+   * motor parado. Lo que anda el tractor es lo que anda en el camino, que sigue el empuje hasta el puesto; al soltarla,
+   * aparcada al final, como los demás que llegan.
+   */
+  const meterDeEspaldas = (quien: Volando, c: Caminos, dt: number): void => {
+    const r = quien.remolque!;
+    const al = c.enTierra?.alPuesto;
+    if (!al) {
+      guardarElTractor(quien);
+      quien.remolque = null;
+      return;
+    }
+    if (r.fase === "enganchado" && quien.paraEmpujar !== null) {
+      quien.paraEmpujar -= dt;
+      if (quien.paraEmpujar <= 0) {
+        quien.paraEmpujar = null;
+        r.empezar();
+      }
+    }
+    r.motoresEnMarcha = false;
+    r.paso(dt);
+    const largo = al.hasta;
+    quien.recorrido = al.parada + (r.empujado / Math.max(1e-6, r.empuje.largo)) * (largo - al.parada);
+    const suelo = (porElCamino(quien.marca.camino, quien.recorrido)?.sitio.y ?? cota + EN_TIERRA) - EN_TIERRA;
+    quien.dibujoDelRemolque?.poner(r, () => suelo, dt);
+    if (r.libre) {
+      guardarElTractor(quien);
+      quien.remolque = null;
+      quien.recorrido = largo;
+    }
+    quien.cedido = 0;
+    quien.atascado = 0;
+    quien.aguarda = 0;
+  };
+
+  /**
+   * **Si la W está cogida** (H162): es de una sola mano y solo lleva a la GA 2. La tiene quien está en ella, rodando,
+   * parado o empujado; el que sale de la GA 2 desde que se enciende su baliza hasta que arranca suelto; el otro que llega
+   * a ella desde que ha pasado por donde se espera; y quien juega, en ella o saliendo de un puesto de la GA 2 con el
+   * tractor. Para la que va a salir, el que llega la coge desde que toma tierra (`desdeLaToma`): la calle por la que se
+   * entra en la W es la misma por la que se sale de ella, y el que esperaba a entrar se quedaba de frente con la que
+   * salía (la mesa de la H162, sin la torre). El remolque se espera en el puesto, y no fuera de la W.
+   */
+  const laWOcupada = (quien: Volando, tu: EnTierra | null, desdeLaToma = false): boolean => {
+    const suelo = opciones.tierra?.()?.suelo;
+    const enLaW = (p: EnElPlano, conSusPuestos = false) => !!suelo?.enLaCalleDelTractor?.(p, conSusPuestos);
+    if (tu && (enLaW(tu) || (tu.maniobra && enLaW(tu.maniobra, true)))) return true;
+    for (const b of aviones.values()) {
+      if (b === quien || !porTierra(b)) continue;
+      const c2 = b.caminos;
+      if (enLaW(b.grupo.position)) return true;
+      if (!c2) continue;
+      const al = c2.enTierra?.alPuesto;
+      // Hasta la parada; de ahí, mientras se la empuja en ella, la tiene por estar en ella (arriba).
+      const desde = desdeLaToma ? c2.toca : al ? al.enLaCalle - ANTES_DE_LA_W : 0;
+      if (al && b.marca.camino === c2.llegada && b.recorrido > desde - 1e-3 && b.recorrido < al.parada - 1e-3)
+        return true;
+      if (c2.enTierra?.empuje?.trayectoria.haciaDelante && b.marca.camino === c2.salida && (empujando(b) || arrancandoSuelta(b))) return true;
+    }
+    return false;
   };
 
   /**
@@ -6508,6 +6637,8 @@ export function crearTrafico(
         const tope = quien.marca.tope ?? Infinity;
         if (quien.remolque && c && quien.marca.camino === c.salida) {
           empujar(quien, c, tope, tuEnTierra, dt);
+        } else if (quien.remolque && c && quien.marca.camino === c.llegada) {
+          meterDeEspaldas(quien, c, dt);
         } else if (arrancandoSuelta(quien)) {
           /*
            * **Suelta, arrancando, no rueda** (H158), aunque su marca ya la deje: el banco la saca con el «rodando»
@@ -6602,6 +6733,15 @@ export function crearTrafico(
             quien.cedido = Math.min(puede, hastaSuTope) < Math.min(quiere, hastaSuTope) - 1e-6 ? quien.cedido + dt : 0;
             quien.atascado = porLosOtros < 1e-6 && Math.min(quiere, hastaSuTope) > 1e-6 ? quien.atascado + dt : 0;
             const porElDeAlLado = dejandoLaPista ? quiere : antesDelDeAlLado(matricula, quien, quiere, tuEnTierra, dt);
+            /*
+             * **Y a la W, solo si está libre** (H162): es de una sola mano. Espera fuera, como el que espera fuera de
+             * un tramo que no es suyo (`aguarda`), y no dentro, donde taparía a quien sale.
+             */
+            const alPuesto = c?.enTierra?.alPuesto;
+            if (alPuesto && c && quien.marca.camino === c.llegada) {
+              const fuera = alPuesto.enLaCalle - ANTES_DE_LA_W;
+              if (antes <= fuera + 1e-3 && laWOcupada(quien, tuEnTierra)) porElTramo = Math.min(porElTramo, Math.max(0, fuera - antes));
+            }
             puede = Math.min(puede, porElTramo, porLosOtros, porElDeAlLado);
           } else {
             quien.cedido = 0;
@@ -6609,6 +6749,15 @@ export function crearTrafico(
           }
           quien.aguarda = porElTramo < quiere - 1e-6 ? quien.aguarda + dt : 0;
           quien.recorrido = Math.min(antes + puede, tope);
+          // Y en la parada de la W, quieta: apaga, y el tractor la mete de espaldas (H162).
+          const alPuesto = c?.enTierra?.alPuesto;
+          if (alPuesto && c && quien.marca.camino === c.llegada && antes <= alPuesto.parada + 1e-3 && quien.recorrido >= alPuesto.parada) {
+            quien.recorrido = alPuesto.parada;
+            engancharAlLlegar(quien, alPuesto.trayectoria);
+          } else if (alPuesto && c && quien.marca.camino === c.llegada && quien.recorrido > alPuesto.parada) {
+            // Y metida, quieta: de la parada al puesto solo la mueve el tractor.
+            quien.recorrido = Math.max(antes, alPuesto.hasta);
+          }
           /*
            * **Y en la esquina de la base, si girando no le queda su hueco,
            * espera turno**; o un poco antes, si en la esquina la vuelta le va
@@ -7076,7 +7225,7 @@ export function crearTrafico(
          * mira `quienDejaLaPistaPorSuRaya`; éste es el que no estaba cuando la sacaron.
          */
         const c2 = b.caminos!;
-        if (!c2.enTierra?.empuje?.trayectoria.haciaDelante || (!b.remolque && !arrancandoSuelta(b))) continue;
+        if (!c2.enTierra?.empuje?.trayectoria.haciaDelante || b.marca.camino !== c2.salida || (!b.remolque && !arrancandoSuelta(b))) continue;
         if (porDelanteDe(c2.salida, 0, c2.espera, PASA_A_TU_LADO / 2).some((p) => enElCamino(p, salida))) return m;
       }
       return null;
@@ -7234,7 +7383,23 @@ function colocar(quien: Volando): void {
    * altura, la del camino. Ver `empujar`.
    */
   const r = quien.remolque;
-  if (r && quien.caminos && quien.marca.camino === quien.caminos.salida) {
+  /*
+   * **Y la que el tractor mete de espaldas en la GA 2** (H162): también donde la lleva él. Pasada la parada de la W sin
+   * tractor, ya aparcada o puesta ahí por una llamada, como la deja el empuje, mirando como aparca: el camino de ahí al
+   * puesto va de espaldas, y su rumbo es el de la marcha.
+   */
+  const alPuesto = quien.caminos?.enTierra?.alPuesto;
+  const metida = !!alPuesto && quien.marca.camino === quien.caminos?.llegada && quien.recorrido > alPuesto.parada + 1e-3;
+  if (alPuesto && metida && !r) {
+    const e = alPuesto.trayectoria;
+    const a = poseDelEmpuje(e, Math.min(1, (quien.recorrido - alPuesto.parada) / Math.max(1e-6, alPuesto.hasta - alPuesto.parada)) * e.largo);
+    const y = porElCamino(quien.marca.camino, quien.recorrido)?.sitio.y ?? quien.grupo.position.y;
+    quien.grupo.position.set(a.x, y, a.z);
+    quien.grupo.rotation.y = giroDelModelo(a.rumbo);
+    quien.grupo.rotation.x = 0;
+    return;
+  }
+  if (r && quien.caminos && (quien.marca.camino === quien.caminos.salida || quien.marca.camino === quien.caminos.llegada)) {
     const a = r.avion;
     const y = porElCamino(quien.marca.camino, quien.recorrido)?.sitio.y ?? quien.grupo.position.y;
     quien.grupo.position.set(a.x, y, a.z);
