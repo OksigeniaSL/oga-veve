@@ -842,9 +842,9 @@ const fotos = (async () => {
     }
     /*
      * Y con el tractor de la llegada a la GA 2 (H159), una al engancharse, cada cuatro segundos empujando y al dejarlo,
-     * y otra desde encima del avión.
+     * y otra desde encima del avión. Y cada cuatro segundos mientras viene rodando (H163).
      */
-    if (dato.tractor && (dato.tractor !== ultimoTractor || (dato.tractor === "empujando" && dato.t - ultimoTractorT >= 4))) {
+    if (dato.tractor && (dato.tractor !== ultimoTractor || ((dato.tractor === "empujando" || dato.tractor === "llegando") && dato.t - ultimoTractorT >= 4))) {
       ultimoTractor = dato.tractor;
       ultimoTractorT = dato.t;
       const base = `${FOTOS}/${String(n++).padStart(2, "0")}-${dato.t.toFixed(0)}s-tractor-${dato.tractor}`;
