@@ -3871,7 +3871,8 @@ En La Palma ahora van al otro de los suyos —con uno en el 11 o el 13, al 14; c
 en el 14, al 12 en vez de al 15; en Gran Canaria, del L07
 al P66; en Barajas, del 422 al 329 y del 526 al 530. Tenerife Sur y Lanzarote no tienen ningún caso: el puesto de cada tipo no es de los
 que traen incompatibles. En Barajas, por la 18, la avioneta, el bimotor y el turbohélice con uno en el 519 no salen de ningún puesto de la
-ficha, antes y ahora: no es de esto, y queda sin mirar.
+ficha, antes y ahora: no es de esto, y queda sin mirar. **Hecho en la H168**: salían de un nodo sin nombre de OpenStreetMap junto a
+la EA-5, que la ficha traía como puesto y ningún AIP publica; la receta lo quita, con otros seis como él.
 
 ### El barrido, el plan y los demás campos
 
@@ -6089,6 +6090,116 @@ esquinas como una y acaba 47 m al sur de la R, fuera del pavimento. Es del rodaj
 **Sin correr**: las pruebas con vitest, el barrido de los empujes de después, los bancos de navegador (el tráfico saliendo del 13, el
 vuelo desde el 13 y `guyrami 3 jaz-20`) y el vitest entero. Los del 25 y del 23 por la 12 no cambian.
 
+## Enmienda (05-12-2026, H168): en Barajas, sin los siete nodos sin nombre que la ficha traía como puestos
+
+### El caso
+
+Lo que dejó escrito la H106: en Barajas, por la 18 y con uno en el 519, la avioneta, el bimotor y el turbohélice del tráfico no salían
+de ningún puesto de la ficha. Nadie lo había mirado.
+
+### Lo que pasaba
+
+- **Salían, y de algo que la ficha daba por puesto**: un nodo de OpenStreetMap sin nombre, sin línea de entrada y sin nada del AIP, junto
+  a la EA-5 y la GATE-12, a 117 m del 502. La mesa de la H106 buscaba el puesto de la salida por su nombre, y uno sin nombre le salía como
+  ninguno.
+- **El 519 no tiene nada raro.** Es un puesto ancho sobre el 518 y el 520 (PDC 2.4, «INCOMP. 518-520»), y la ficha lo tiene así desde la
+  H106. Por la 18 ninguna boca da su pista y todos salen remontando; la primera que da camino, a 1.633 m del centro de la pista, da el
+  520. Con uno en el 519 el 520 y el 518 ya no se cogen, desde esa boca no queda otro con camino, y en la siguiente lo que menos se rueda
+  es el nodo. Los incompatibles hacían lo suyo: lo que fallaba era la ficha.
+- **Por la 36 salían de él siempre**, sin nadie y con cualquiera en cualquier puesto. Y por la 36 es por donde se sale en el juego: en
+  Barajas el viento no da la vuelta a la pista (`sinCambioDeCabecera`), que la 18R no es una salida. Lo de la 18 solo pasaba en las
+  pruebas y en las mesas, que miran las dos cabeceras de cada campo. En Barajas solo vuelan el reactor y el turbohélice (`OPERAN`), así
+  que en el juego el turbohélice salía siempre de ese nodo. Y quien juega, en el JAZ 20, el JAZ 25 y el JAZ 40 por la 36, salía del
+  otro nodo de la EA-5, a 3,9 m de su eje: la H81 ya lo había visto.
+- **Son siete así**, y la PDC no publica ningún puesto a menos de 80 m de ninguno (las coordenadas de `aip/lemd.pdc.json`, con el
+  proyector de la receta):
+
+| Punto en la ficha | Calle más cerca | Del eje | Publicado más cerca |
+|---|---|---|---|
+| (185,0, -27,6) | EA-5 | 3,9 m | 502, a 117,5 m |
+| (185,1, -52,2) | EA-5 y GATE-12 | 17,6 m | 502, a 116,8 m |
+| (250,9, 754,3) | N-10 | 8,2 m | 537, a 147,4 m |
+| (328,6, 753,6) | N-10 | 9,1 m | 538, a 108,0 m |
+| (452,3, 753,2) | N-10 | 9,8 m | 540, a 101,8 m |
+| (571,4, -3926,5) | A-5 | 7,3 m | 249, a 82,2 m |
+| (-235,7, -3814,4) | I-6 | 5,6 m | 99, a 90,4 m |
+
+### Decisión
+
+1. **Los siete, fuera de la ficha, con la receta** (`NO_PUBLICADOS` en `scripts/puestos-del-aip.mjs`, el de la H167), y su fuente en
+   `aipPuestos.noPublicados`. `juntar LEMD` sale igual dos veces, byte a byte, y cambia solo esas siete entradas y la línea de
+   `aipPuestos`. No hay que hornear nada: ni el pavimento ni la carta miran los puestos.
+2. **El código del tráfico no cambia.** Con la ficha limpia, por la 18 y con uno en el 519 los cuatro salen del 508, que es libre, no
+   es incompatible con el 519 (lo es con el 505 y el 507) y es el que menos se rueda desde la boca siguiente; por la 36, del 502.
+3. **Si no quedara ninguno**, lo de la H106, sin tocar: uno libre aunque tenga al lado uno incompatible ocupado, y si ni así, uno que
+   no sea el de otro. En Barajas no pasa: con un avión en cualquiera de sus 408 puestos, por las dos cabeceras y con los cuatro tipos,
+   todos salen de uno publicado, libre y compatible con el ocupado.
+
+### La mesa, antes (eb59d92e) y después
+
+Con node (una sonda que carga los módulos con vite y llama a la salida y la llegada del tráfico con lo que les da el juego: morro,
+remolque y power-back), en los diecinueve campos, por las dos cabeceras y con los cuatro tipos, solo y con un avión en cada puesto de la
+ficha. El puesto de la salida se mide donde está la rueda de morro, al centímetro.
+
+| | Antes | Después |
+|---|---|---|
+| Casos | 12.928 | 12.816: los 112 de menos son los de un avión en uno de los siete |
+| Salidas de Barajas desde un nodo sin nombre | **1.248**: por la 36, la avioneta, el bimotor y el turbohélice con cualquiera en cualquier puesto; por la 18, con uno en el 519 o en el 520 | **0** |
+| De ellas, del turbohélice, el único de los tres que vuela allí | 416 | 0 |
+| Llegadas de Barajas a un nodo sin nombre | 0 | 0 |
+| Salidas junto a uno incompatible con el ocupado, en cualquier campo | 0 | 0 |
+| Salidas sin camino | 0 | 0 |
+| Casos de los otros dieciocho campos que cambian | | ninguno de 6.272 |
+
+Cambian 1.227 salidas de Barajas, todas de un nodo sin nombre a un puesto publicado: por la 36, al 502, y al 586 con uno en el 501 o
+el 502; por la 18, con uno en el 519 o en el 520, al 508. Las demás salidas y llegadas de Barajas, y todos los casos de los otros
+dieciocho campos, salen iguales, metro a metro.
+
+En `puesto-de-salida-de-cada-campo.json` cambian tres de las 418 claves, las de quien juega en el JAZ 20, el JAZ 25 y el JAZ 40 por la
+36 de Barajas. Salían del nodo de la EA-5, a 196 m en línea recta de su doble raya; ahora salen del 420, como por la 18. Las otras
+diecinueve de Barajas salen iguales, con la misma cuenta que la prueba.
+
+### Lo medido
+
+- **La receta**: `juntar LEMD` dos veces, igual byte a byte. Cambian las siete entradas y la línea de `aipPuestos`, que gana
+  `noPublicados`.
+- **Prueba nueva** (`incompatibles-de-la-pdc.test.ts`, 2): la ficha de Barajas sin puestos sin nombre, sin los siete y con su fuente;
+  y el tráfico por las dos cabeceras, con los cuatro tipos, solo y con uno en el 519, saliendo de un puesto publicado, libre y que no
+  es el 519 ni uno de sus incompatibles, buscado donde está su rueda de morro. Con vitest, en
+  `--pool=threads`: sobre el árbol de antes, las dos en rojo, con la ficha trayendo los siete y nueve salidas de uno que el AIP no
+  publica, las seis por la 36 y las tres por la 18 con uno en el 519; sobre el de ahora, el fichero entero en verde, 12 de 12, con el
+  barrido de la H106.
+- **Vitest**, en `--pool=threads`: las de los puestos, del remolque, del empuje, del rodaje y del tráfico, `incompatibles-de-la-pdc`,
+  `huecos-de-ciudad`, `trafico-del-banco` y las de Barajas, 51 ficheros: 1.036 en verde, una saltada y dos en rojo. Las dos son del 13
+  de Los Rodeos y fallan igual sobre el árbol de antes: `puestos-del-aip` lo espera lejos de su punto publicado, y
+  `empuja-con-quien-juega-en-su-puesto`, donde estaba, a 12,5 m. `puesto-de-salida-de-cada-campo`, en verde con las tres claves
+  nuevas.
+- **El vitest entero, no.** El candado lo tenían los doce trozos de la ronda de la tanda de antes, de media hora cada uno, y no cabía
+  antes de acabar esta.
+- **Navegador**, con la Intel (ANGLE, Mesa Intel Iris Xe), a tiempo real, con un banco hecho para esto: `ver-trafico-en-su-puesto.mjs`
+  no vale para Barajas, que solo conoce la ficha de Los Rodeos y la de Tenerife Sur, y sienta al tráfico en el puesto que se le pide,
+  que es justo lo que aquí no hay que hacer. Quien juega en el JAZ 90 en el 519, y el turbohélice de la frecuencia mandado a rodar: el
+  juego le elige el puesto. Por la 36, en dos tiradas, EC-SHS y EC-OZM salen del 502, con la rueda de morro en su punto, dados
+  la vuelta al 270, y ruedan 121 m en 17 s de juego hacia la calle. Fotos desde encima, de cerca y con el 519 y la raya de quien juega
+  en el cuadro. Por la 18 no se puede ver: ni `?viento=180/20` ni el panel del tiempo le dan la vuelta a la pista de Barajas, que es lo
+  que dice `sinCambioDeCabecera`. El árbol de antes no se miró en el navegador: que salía del nodo lo dice la mesa.
+- **El vuelo entero**, `OGA_PUERTO=5693 OGA_GPU=1 node scripts/verificar-vuelo-entero.mjs tenerife-norte guyrami 3 jaz-20`: 67 de 67 y
+  cuatro sin medir, las de lo que en ese vuelo no pasó (ninguna historia, nadie en la pista al llegar a la raya, nadie que te pare al
+  arrancar, nadie que se vaya al aire por la toma larga). Ese banco no dice su renderer.
+
+### Lo que queda
+
+**El turbohélice del tráfico de Barajas sale hacia delante de un puesto de contacto «R».** Del 502, del 508 y del 520 aparece ya dado
+la vuelta, con el morro hacia la calle, y sale por sus medios. En Barajas el AIP no publica el power-back, y de un «R» se sale con el
+tractor. Del nodo salía igual, ya dado la vuelta; no es de esto.
+
+**Los de la ficha que el AIP no publica y sí tienen nombre**: en Barajas, el PE10, el PE15, el PE20, el PE30, el LAVADO y dos 177; en El
+Hierro, el «1A - 1», el «2A - 2» y el «3A - 3», en medio de cada pareja. El tráfico de Barajas no sale de ninguno en la mesa; el
+turbohélice de El Hierro, por la 15, sale del «3A - 3», solo y con uno en cualquiera de las parejas del 1 y del 2. Y Gran Canaria tiene uno sin nombre
+con línea de entrada, a 24 m del N12, al que no va nadie.
+
+**Sin correr**: el vitest entero, y el banco de Barajas por la 18, que el juego no usa.
+
 ## Lo que queda
 
 **Barajas sin ruta, con voz paraguaya y aterrizando por la 36L** (H66): su despegue es una vuelta al campo y la torre
@@ -6112,7 +6223,8 @@ y del AG3 por su vuelta pintada, la curva de la raya del AG3 como en la foto y l
 tráfico, visto en el navegador y esperando con la rueda de morro en la parada, desde la H152; y la salida de quien juega de la GA 2,
 remolcado hasta el eje de la W, desde la H153; y la noche, que cierra la GA 2 al ponerse el sol y deja la aviación general sin vuelos VFR nocturnos, desde la H154; y la W hasta 12 m hacia la GA 2, con el tráfico de la GA 1 llevando la rueda de morro por encima de su vuelta pintada, desde la H155; y el tráfico saliendo de la GA 2, remolcado hasta la W, desde la H157; y su rato de arrancar ya suelto, con el remolque de espaldas de la W a la GA 2 hecho y todavía sin usar, desde la H158; y quien juega llegando a la GA 2, parando en la W y metido de espaldas por el tractor, desde la H159; y el remolque hacia delante a 30°, el tramo siguiente remolcado desde la GA 2 y la avioneta retenida que espera en la W sin volver a su puesto, desde la H160; y esa retenida esperando en su puesto, con el tractor delante, y no en la W, desde la H161; y el tráfico llegando a ella, parando en la W y metido de espaldas por el tractor, con la W de una sola mano, desde la H162; y el tractor de la llegada viniendo rodando desde la GA 2, con la tarjeta del tractor dicha con su voz, desde la H163: ver el «Lo que queda» de las catorce. Y del 28 al 38, en la ficha desde la carta, con los turbohélices saliendo del 34 por sus medios, desde la H164; y el power-back de los turbohélices de quien juega desde los «R» con la (1), desde la H165; y el del tráfico, con su petición, el permiso de la torre y el señalero que lo guía, desde la H166; y el 13 en su punto publicado, con la raya de la carta, desde la H167: ver el «Lo que queda» de las cuatro. Los puestos que no se usan a la vez, en la ficha y respetados por el tráfico desde la H106, y por
 quien juega, que espera en la calle al empuje de al lado, desde la H148; y el tráfico que llega espera también al de al lado
-ya suelto, como quien juega, desde la H156: ver su «Lo que queda». El turbohélice de La Palma, en los suyos desde la H146,
+ya suelto, como quien juega, desde la H156; y en Barajas, sin los siete nodos sin nombre de OpenStreetMap que la ficha traía como
+puestos, de los que salía el tráfico por la 36 y por la 18 con uno en el 519, desde la H168: ver su «Lo que queda». El turbohélice de La Palma, en los suyos desde la H146,
 con el coche del sígame parándose antes del que se le cruza; la avioneta y el bimotor que se quedan en su doble raya dentro de tu salida,
 en Guaraní: ver su «Lo que queda».
 
