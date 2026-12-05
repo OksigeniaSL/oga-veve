@@ -5653,6 +5653,15 @@ regla de la torre no mira la W.
   0 m detrás en «autorizado» a los 215 s. En las fotos desde encima, el tractor baja del hangar, se para delante del morro,
   recula, y empuja con la persona al lado. Los 25,7 s son los 21,3 de la mesa y lo que tarda la hélice en pararse, que
   el tractor no se acerca antes.
+- **Y el tráfico**, con la Intel (ANGLE, Mesa Intel Iris Xe) y a tiempo real, `OGA_PUERTO=5693 OGA_GPU=1 OGA_PRISA=1 node
+  scripts/ver-trafico-en-su-puesto.mjs carpeta llega:avioneta@AG7 sale:avioneta@AG4`, con quien juega en el AG1. Llegando,
+  para en el codo de la W, (−1066,9, 605,3), al 289, con la rueda de morro a 0,00 m de su eje; el tractor aparece llegando en
+  (−1086,0, 640,3), a 39,8 m, baja, la mete 23,2 m de espaldas y nada hacia delante, y la deja a 0,00 m del punto del AG7, al
+  020, sin quedarse quieta y suelta en la W. Saliendo del AG4, como en la H162: 21,0 m hacia delante, suelta a 0,00 m del eje
+  de la W al 109, echa a andar a los 12,0 s y rueda sola 140,1 m. La única queja del banco era suya: buscaba la fase
+  «enganchado», que en el tráfico dura un fotograma cuando sus seis segundos de apagar ya pasaron mientras el tractor venía;
+  ahora vale también empujando. No se ha vuelto a pasar.
+- **El vuelo entero desde el AG1**, no: no cupo en el tope de tiempo.
 - **Vitest entero**, no. Se lanzó con el código del primer commit y se cortó a los tres minutos, para dejar sitio en el ring
   al navegador, que no lo tenía; detrás no cabía en el tope de tiempo. Las relacionadas, sí (arriba).
 
