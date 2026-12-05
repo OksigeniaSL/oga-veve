@@ -4454,8 +4454,8 @@ decía la H105 no se dibuja.
    vuelta a la raya; el tractor suelta sin esperar a los motores (`esperaLosMotores`), y se arranca después, como al empezar un vuelo.
    Al acabar, la raya empieza donde lo dejó el tractor (H79, `acabaElEmpuje`).
 5. **Lo que se dice, sin frases nuevas.** La tarjeta del tractor dice «Tocá el tractor: nos lleva a la raya»
-   (`vuelo.tractorALaRaya.tarjeta`), que es lo que hace; «nos empuja para atrás» y «arrancá los motores» serían falsos. **Esa frase no
-   está grabada**: se lee y no se oye. La persona de tierra no dice «empezamos a empujar, ya pueden arrancar los motores», y la torre no
+   (`vuelo.tractorALaRaya.tarjeta`), que es lo que hace; «nos empuja para atrás» y «arrancá los motores» serían falsos. Desde la
+   H163 dice «nos lleva hasta la calle, y arrancamos cuando se va», grabada (`vuelo.remolqueHaciaDelante`). La persona de tierra no dice «empezamos a empujar, ya pueden arrancar los motores», y la torre no
    da «pushback approved»: da la ruta. El freno, la suelta y el pasador con su saludo, como en el empuje.
 6. **El tráfico, no.** Su salida de un puesto es la del empuje hacia atrás de los reactores, y la avioneta de la GA 2 pide otra:
    hacia delante, con el motor parado mientras tanto y la raya empezando en la W. Ver «Lo que queda».
@@ -4526,7 +4526,8 @@ parada. Pide un empuje hacia atrás desde la W hasta el puesto, el del revés de
 **La W hasta 12 m hacia la GA 2** (20.1.4), en `restriccionesDeRodaje`: no la pisa nadie que no quepa, porque solo salen de ella
 el JAZ 20 y el JAZ 40, pero no está escrita. **Hecho en la H155.**
 
-**La frase de la tarjeta**, `vuelo.tractorALaRaya.tarjeta`, sin grabar: se lee y no se oye.
+**La frase de la tarjeta**, `vuelo.tractorALaRaya.tarjeta`, sin grabar: se lee y no se oye. **Hecho en la H163**, con una
+frase que dice lo que pasa, grabada.
 
 **El «INCOMP. N5» del AG7**: la pareja está en la ficha desde la H106 y el N5 no, así que no hace nada; el plan saca de él por la 30.
 
@@ -5074,8 +5075,8 @@ final de la raya si ese final es un puesto (`esUnPuesto`), y lleva la llegada ha
 3. **Apagar en la W no acaba el vuelo** (`engancharALaLlegada`). Al pasar a «apagado» con la rueda de morro a menos de 6 m de su
    punto, se engancha el tractor de cuna delante del morro, con el empuje de `remolqueDesdeSuCalle` desde donde se ha parado el
    avión (`desde`), o, si desde ahí no hay camino sobre el pavimento, el de la parada de la ficha. La tarjeta pide la baliza
-   («vuelo.remolqueBaliza», grabada) y luego el tractor, con el dibujo del empuje, la flecha hacia atrás, y «vuelo.tractorALaRaya.tarjeta»,
-   que no dice hacia dónde y se lee sin voz, como en la H153. Se pide con la llave o tocándola. El `Remolque` lo empuja hacia atrás
+   («vuelo.remolqueBaliza», grabada) y luego el tractor, con el dibujo del empuje, la flecha hacia atrás, y, desde la H163, «nos mete de
+   espaldas en nuestro lugar», grabada (`vuelo.remolqueDeEspaldas`). Se pide con la llave o tocándola. El `Remolque` lo empuja hacia atrás
    (`Empuje.alPuesto`) con el motor parado, que no se puede arrancar mientras está enganchado; al dejarlo en el puesto, la fase se
    vuelve a anunciar, ahora con «¡Vuelo terminado!», y se termina el vuelo.
 4. **Lo que no se dice**: ni «empezamos a empujar, ya pueden arrancar los motores» ni «desconecto, miren mi señal» de la persona de
@@ -5120,6 +5121,7 @@ final de la raya si ese final es un puesto (`esUnPuesto`), y lleva la llegada ha
 
 **El tractor aparece enganchado.** Al apagar en la W el tractor está ya delante del morro, como en la salida de la H153; no llega
 rodando desde la GA 2. El de la vuelta a la raya sí llega (`ALaRaya`), pero se engancha y empuja sin que nadie lo pida.
+**Hecho en la H163**: viene rodando y espera enganchado a que se le pida.
 
 **Y lo que viene después.** Si desde el puesto se abre otro tramo, la avioneta sale por sus medios: la salida remolcada de la H153
 se prepara al empezar el vuelo, no desde donde acabó el anterior. **Hecho en la H160.**
@@ -5402,7 +5404,8 @@ nada más. **Hecho en la H162.**
 
 **Con quien juega volando, sin medir.** La mesa y la prueba lo tienen parado en el AG1. La cuenta de la torre le incluye
 como antes, con lo que le falta desde el circuito, y con los 90 s del remolque; si en ese rato le cambia lo que le falta,
-por una frustrada o un circuito más corto, la puede retener ya fuera, en la W. No se ha visto.
+por una frustrada o un circuito más corto, la puede retener ya fuera, en la W. No se ha visto. **Mirado en la H163**: no la
+retiene por ti, que volviendo no pasas por su doble raya; ver allí.
 
 ## Enmienda (05-12-2026, H162): el tráfico llega a la GA 2 de Los Rodeos, para en la W y el tractor lo mete de espaldas
 
@@ -5520,14 +5523,154 @@ Sin frases nuevas.
 ### Lo que queda
 
 **El tractor llega ya enganchado.** Como a quien juega (H159): aparece delante del morro al parar en la W, no viene rodando
-desde la GA 2.
+desde la GA 2. **Hecho en la H163.**
 
 **La espera fuera de la W cae en la calle por la que se sale de ella.** Si la que sale ya estaba en la W cuando el que llega
 toma tierra, él espera a 12 m de la entrada, y ella sale por ahí. En el juego no se ha visto: la torre no la deja salir con
 uno que va a dejar la pista por su calle (H161), y eso es antes de tomar tierra. Sin torre, en la mesa, se retiraba por
-atasco.
+atasco. Sigue sin medir en la H163: en su mesa no llegó nadie a la GA 2 mientras sacaban a la otra.
 
-**Con quien juega volando, sin medir**, como en la H161.
+**Con quien juega volando, sin medir**, como en la H161. **Mirado en la H163**: ver allí.
+
+## Enmienda (05-12-2026, H163): la tarjeta del tractor de la GA 2 con su voz, y el tractor de la llegada que viene rodando
+
+### El caso
+
+Lo que dejaron la H153, la H159, la H161 y la H162 en su «Lo que queda». La tarjeta del tractor de la GA 2 decía «Tocá el
+tractor: nos lleva a la raya» (`vuelo.tractorALaRaya.tarjeta`) al salir hacia delante y al llegar de espaldas. Esa clave
+estaba apartada de la lista de grabar: en el Brave de Linux, que no tiene voces del sistema, la tarjeta no sonaba, y quien no
+lee no sabía qué hacer. Tampoco decía lo que pasa: que al salir el motor se arranca cuando el tractor se va, y que al llegar
+nos mete de espaldas en el puesto. Y el tractor de la llegada aparecía enganchado delante del morro en el mismo fotograma en
+que se apagaba en la W, a quien juega (H159) y a la avioneta del tráfico (H162).
+
+### Dónde espera el tractor
+
+En la ortofoto PNOA de la H153 (IGN, CC BY 4.0, a 13 cm por píxel) no se ve un tractor aparcado que se pueda señalar: uno de
+cuna, de 3 por 1,5 m, son 23 por 11 píxeles, y lo único de ese tamaño es una furgoneta blanca en la puerta del hangar del
+aeroclub, al norte de la GA 2, en (−1094, 648). Lo que sí se ve es el carril de vehículos de dos rayas a trazos que baja de
+ese hangar por x −1090, por delante de los morros del AG4 y el AG5, y tuerce al este hacia la W (lo leyó la H153). El tractor
+sale de la losa delante de la puerta del hangar y baja por ese carril. Es lo que da la foto, y se escribe así.
+
+### Decisión
+
+1. **Dos frases, grabadas** con la voz de la instructora (`eleven_multilingual_v2`), horneadas y al final del guion, para no
+   renumerar lo grabado. El guaraní no se toca. Suenan por donde suena cualquier tarjeta de fase, como `vuelo.remolque`.
+
+   | Clave | Cuándo | Castellano | Inglés | Caracteres | Toma |
+   |---|---|---|---|---|---|
+   | `vuelo.remolqueHaciaDelante` | al salir de la GA 2 | «Tocá el tractor: nos lleva hasta la calle, y arrancamos cuando se va» | «Tap the tug: it tows us to the taxiway, and we start up once it's gone» | 68 | 3,3 s |
+   | `vuelo.remolqueDeEspaldas` | al llegar a ella | «Tocá el tractor: nos mete de espaldas en nuestro lugar» | «Tap the tug: it pushes us back into our stand» | 54 | 2,7 s |
+
+   De 19,7 a 20,6 caracteres por segundo; `vuelo.remolque` va a 18,7 y `vuelo.remolqueBaliza` a 21,0. «Arrancamos» y no
+   «arrancá el motor», que el JAZ 40 lleva dos. `vuelo.tractorALaRaya.tarjeta` se queda para la vuelta a la raya, sin voz.
+2. **Por dónde viene el tractor, en la ficha** (`tractorViene` en los cuatro puestos de la GA 2, con la receta de
+   `puestos-del-aip.mjs`, que junta la ficha igual que a mano): de (−1086, 641), delante de la puerta del hangar, a
+   (−1085, 619), por el carril.
+3. **El tractor viene rodando** (`VieneRodando` en `Remolque`, `porDondeVieneElTractor`): de ahí hasta seis metros delante
+   del morro (`RECULA_EN_LA_CALLE`), mirando hacia donde va a empujar, y recula hasta la rueda; se engancha (seis segundos) y
+   espera a que se le pida, como en el puesto. Los doce metros de la vuelta a la raya lo paraban junto a la punta del ala del
+   AG5. No se acerca con la hélice girando (`puedeLlegar`). Si su camino pisara fuera del pavimento dibujado o pasara a menos
+   de 2,5 m del fuselaje o del ala de quien pudiera estar en otro puesto de la GA 2 (`tractorSinPisarANadie`), aparece
+   enganchado, como antes.
+4. **Mientras viene, la tarjeta no se toca** (`sinTocar`): sin tecla ni acción, la llave no lo pide y la instructora no la
+   dice, que diría «tocá el tractor» de algo que no se puede tocar. La baliza se puede encender ya. Enganchado, la tarjeta
+   con la llave, y entonces se dice (`viene` en `LoDelRemolque`).
+5. **Al tráfico, lo mismo** (`tractorQueViene` en el suelo del tráfico, `engancharAlLlegar`): el camino es el mismo, y empuja
+   cuando se ha enganchado y han pasado sus seis segundos de apagar (`APAGA_Y_ENGANCHA`), que ahora cuentan mientras viene.
+
+### Lo que tarda
+
+Medido en la mesa (`viene.ts`), del apagado a enganchado, con el JAZ 20 y el JAZ 40:
+
+| Puesto | Camino del tractor | Llega delante del morro | Enganchado | Lo más cerca que pasa del punto de otro puesto |
+|---|---|---|---|---|
+| AG4 | 36,0 m | a los 13,5 s | a los 19,5 s | 9,4 m |
+| AG5 y AG6 | 36,0 m | a los 13,5 s | a los 19,5 s | 7,6 m |
+| AG7 | 43,0 m (40,3 el JAZ 40) | a los 15,2 s | a los 21,3 s | 7,6 m |
+
+La W queda ocupada esos veinte segundos más. En `retenida-en-su-puesto`, la avioneta del AG4 que espera a que entre la que
+llega al AG7 rodaba sus cien metros a los 334,8 s, y la prueba miraba hasta los 340; ahora, a los 349,7 y 353,6. La ventana
+de la prueba, a 400 s; sus umbrales, iguales.
+
+### La W con quien juega volando
+
+En la mesa (`w-volando.ts`: la frecuencia, el turno y el tráfico de Los Rodeos como en el juego, a 30 pasos por segundo),
+la avioneta sentada en el AG4 o en el AG7 y sacada con la palanca del banco, y quien juega volando hacia el umbral, que
+vuelve a la GA 2 (su raya, la de una avioneta que llega a ella, acaba en el AG7). Tres maniobras mientras la remolcan: sin
+ninguna, a 150 s del umbral; una frustrada, a 120 s del umbral y a los 30 s de sacarla, que le deja 210 s más; y un circuito
+más corto, a 240 s del umbral, que a los 30 o a los 60 s de sacarla se acorta 90 s. Por las dos cabeceras, con las semillas
+2 y 4: 32 tiradas de 420 s.
+
+| Puesto | Tiradas | La torre la retiene en su puesto | La retiene ya en la W | Quieta y suelta en la W | Alguien atascado o retirado |
+|---|---|---|---|---|---|
+| AG4 | 16 | 0 | 0 | 12,0 s en todas | nadie; no hubo otro en tierra |
+| AG7 | 16 | 0 | 0 | 12,0 s en todas | nadie; no hubo otro en tierra |
+
+Los 12 s son su rato de arrancar (`PONE_EN_MARCHA`). No la retiene nunca por quien juega, y no por suerte: la torre retiene
+por ti a quien tiene su doble raya en tu salida de la pista (`quienDejaLaPistaPorSuRaya`, a menos de `PASA_A_TU_LADO`), y la
+de la avioneta de la GA 2 está en la cabecera por la que se despega. Quien vuelve a la GA 2, o a la GA 1, no pasa por ella:
+en ninguna de las 32 la retuvo, ni en ocho tiradas más con quien juega a 40 s del umbral al sacarla, frenando a 300, 900,
+1.500 y 2.200 m, por las dos cabeceras; mirado cada cinco segundos en una de ellas, `quienDejaLaPistaPorSuRaya` da `null`. El cruce con
+ella se resuelve en su doble raya, con su «hold short», y en la W, que es de una sola mano (H162). **Esto no prueba que la mesa
+vea una retención por quien juega**: no hay un caso que la dé, y un «no pasa» sin él vale lo que vale. Lo que sí dice es que la
+regla de la torre no mira la W.
+
+### Lo medido
+
+- **Prueba nueva**, `tractor-que-viene-a-la-w.test.ts`, cinco. La tarjeta: las dos claves en castellano y en inglés, en la
+  lista de grabar con la voz de la instructora, horneadas con su receta, de menos de setenta letras y de menos de 21 por
+  segundo, y `tarjetaDelRemolque` las usa y ya no usa `vuelo.tractorALaRaya.tarjeta`. La ficha: los cuatro puestos dicen por
+  dónde viene, sobre el pavimento. Con el JAZ 20 y el JAZ 40 en cada puesto: el tractor empieza «llegando» a más de 20 m de
+  la rueda de morro, viene sobre el pavimento y a más de 4 m del punto de otro puesto, con la persona subida y el avión
+  quieto; se engancha a los seis segundos de llegar y espera enganchado hasta que se le pide, y entonces lo mete. En el
+  texto de `game.ts`, el enganche de la llegada usa la ficha, la tarjeta va sin tocar mientras viene y el tractor no se
+  acerca con la hélice girando. Y la avioneta del tráfico que llega al AG7: el tractor aparece llegando a más de 20 m, ella
+  no se mueve hasta que se engancha, que tarda más de once segundos, y acaba en el AG7. Sin el cambio (los fuentes de
+  f88afdbb con la prueba nueva) fallan las cinco: la tarjeta, sin las claves; la ficha y el tractor, sin
+  `porDondeVieneElTractor`; el texto de `game.ts`; y la del tráfico, porque `porDentro` no daba el tractor, que es lo que mira.
+- **Las relacionadas**, 43 ficheros (los 35 de la H162 y `guion-grabado`, `por-grabar`, `la-tarjeta-que-se-repone`,
+  `puestos-del-aip`, `i18n`, `sin-puntos-medios`, `sin-desdoblar`, `motores` y la nueva): 815 en verde, una saltada y una
+  roja, `retenida-en-su-puesto`, por su ventana de 340 s (arriba). Con la ventana a 400, sus dos en verde, y la nueva y
+  `trafico-a-la-ga-2`, también. `npm run voces`, 130 de 130.
+- **La receta de la ficha**, `node scripts/puestos-del-aip.mjs juntar GCXO`: sale igual que la ficha escrita a mano.
+- **Navegador**, con `OGA_GPU=1`, `OGA_PUESTO=AG4 OGA_PUERTO=5693 node scripts/verificar-vuelo-entero.mjs tenerife-norte
+  guyrami 3 jaz-20`, que sale de la GA 2 y vuelve a ella. El banco mira ahora que la tarjeta del tractor suena entera con la voz
+  de la instructora al salir y al llegar, y que el tractor de la llegada viene rodando: aparece a más de 15 m, pasa por
+  «llegando» y «enganchando», y con la llave tocada mientras viene ni arranca el motor ni pide el empuje. Saca una foto cada
+  cuatro segundos mientras viene.
+
+  | Tirada | Código | Comprobaciones | Al salir, «nos lleva hasta la calle» | Al llegar, «nos mete de espaldas» | Tractor al apagar | Enganchado |
+  |---|---|---|---|---|---|---|
+  | 1 | 9874d59f | 70 de 71, 3 sin medir | sonó entera | no sonó: caducó esperando turno | a 40,3 m | a los 25,7 s de apagar |
+  | 2 | 9464767e | 69 de 71, 3 sin medir | sonó entera | sonó entera | a 40,3 m | a los 25,7 s de apagar |
+
+  La primera enseñó el punto 4 tal como está: la tarjeta salía con la baliza, el tractor todavía viniendo, y la frase esperó
+  detrás de lo que se dice al apagar hasta caducar. Ahora se dice al engancharse. En las dos, el tractor lo mete de espaldas
+  22,2 m hasta el AG7, sin ir nunca hacia delante, con el motor parado y sin ninguna rueda fuera, lo deja a 0,00 m de la
+  parada, y la llave engancha el de la salida hacia delante; del AG4 a la doble raya, 183 m rodados en 46 s, y de vuelta
+  3.633 y 3.597 m rodados. En la segunda fallaron dos que no son de esto y que en la primera pasaron: la final
+  estabilizada, a 17,7 m de la senda con 15,7 de margen, que es del piloto del banco, y la de la condicional, con EC-HHN a
+  0 m detrás en «autorizado» a los 215 s. En las fotos desde encima, el tractor baja del hangar, se para delante del morro,
+  recula, y empuja con la persona al lado. Los 25,7 s son los 21,3 de la mesa y lo que tarda la hélice en pararse, que
+  el tractor no se acerca antes.
+- **Y el tráfico**, con la Intel (ANGLE, Mesa Intel Iris Xe) y a tiempo real, `OGA_PUERTO=5693 OGA_GPU=1 OGA_PRISA=1 node
+  scripts/ver-trafico-en-su-puesto.mjs carpeta llega:avioneta@AG7 sale:avioneta@AG4`, con quien juega en el AG1. Llegando,
+  para en el codo de la W, (−1066,9, 605,3), al 289, con la rueda de morro a 0,00 m de su eje; el tractor aparece llegando en
+  (−1086,0, 640,3), a 39,8 m, baja, la mete 23,2 m de espaldas y nada hacia delante, y la deja a 0,00 m del punto del AG7, al
+  020, sin quedarse quieta y suelta en la W. Saliendo del AG4, como en la H162: 21,0 m hacia delante, suelta a 0,00 m del eje
+  de la W al 109, echa a andar a los 12,0 s y rueda sola 140,1 m. La única queja del banco era suya: buscaba la fase
+  «enganchado», que en el tráfico dura un fotograma cuando sus seis segundos de apagar ya pasaron mientras el tractor venía;
+  ahora vale también empujando. No se ha vuelto a pasar.
+- **El vuelo entero desde el AG1**, no: no cupo en el tope de tiempo.
+- **Vitest entero**, no. Se lanzó con el código del primer commit y se cortó a los tres minutos, para dejar sitio en el ring
+  al navegador, que no lo tenía; detrás no cabía en el tope de tiempo. Las relacionadas, sí (arriba).
+
+### Lo que queda
+
+**La espera fuera de la W cae en la calle por la que se sale de ella** (H162): sin medir.
+
+**Con quien juega volando**: la mesa no ve una retención por quien juega (arriba). Si se quiere el número, hace falta antes un
+caso en el que la torre la retenga por ti, con tu salida pasando por su doble raya.
 
 ## Lo que queda
 
@@ -5550,7 +5693,7 @@ medios, del 17 y el 19 por la F, y el R45 por la D2, desde la H103; su aviación
 todavía sin nadie, y la vuelta pintada del AG1, por la que se entra y de la que se sale de frente, desde la H149; la salida del AG2
 y del AG3 por su vuelta pintada, la curva de la raya del AG3 como en la foto y la Y con sus envergaduras, desde la H150; y su
 tráfico, visto en el navegador y esperando con la rueda de morro en la parada, desde la H152; y la salida de quien juega de la GA 2,
-remolcado hasta el eje de la W, desde la H153; y la noche, que cierra la GA 2 al ponerse el sol y deja la aviación general sin vuelos VFR nocturnos, desde la H154; y la W hasta 12 m hacia la GA 2, con el tráfico de la GA 1 llevando la rueda de morro por encima de su vuelta pintada, desde la H155; y el tráfico saliendo de la GA 2, remolcado hasta la W, desde la H157; y su rato de arrancar ya suelto, con el remolque de espaldas de la W a la GA 2 hecho y todavía sin usar, desde la H158; y quien juega llegando a la GA 2, parando en la W y metido de espaldas por el tractor, desde la H159; y el remolque hacia delante a 30°, el tramo siguiente remolcado desde la GA 2 y la avioneta retenida que espera en la W sin volver a su puesto, desde la H160; y esa retenida esperando en su puesto, con el tractor delante, y no en la W, desde la H161; y el tráfico llegando a ella, parando en la W y metido de espaldas por el tractor, con la W de una sola mano, desde la H162: ver el «Lo que queda» de las trece. Los puestos que no se usan a la vez, en la ficha y respetados por el tráfico desde la H106, y por
+remolcado hasta el eje de la W, desde la H153; y la noche, que cierra la GA 2 al ponerse el sol y deja la aviación general sin vuelos VFR nocturnos, desde la H154; y la W hasta 12 m hacia la GA 2, con el tráfico de la GA 1 llevando la rueda de morro por encima de su vuelta pintada, desde la H155; y el tráfico saliendo de la GA 2, remolcado hasta la W, desde la H157; y su rato de arrancar ya suelto, con el remolque de espaldas de la W a la GA 2 hecho y todavía sin usar, desde la H158; y quien juega llegando a la GA 2, parando en la W y metido de espaldas por el tractor, desde la H159; y el remolque hacia delante a 30°, el tramo siguiente remolcado desde la GA 2 y la avioneta retenida que espera en la W sin volver a su puesto, desde la H160; y esa retenida esperando en su puesto, con el tractor delante, y no en la W, desde la H161; y el tráfico llegando a ella, parando en la W y metido de espaldas por el tractor, con la W de una sola mano, desde la H162; y el tractor de la llegada viniendo rodando desde la GA 2, con la tarjeta del tractor dicha con su voz, desde la H163: ver el «Lo que queda» de las catorce. Los puestos que no se usan a la vez, en la ficha y respetados por el tráfico desde la H106, y por
 quien juega, que espera en la calle al empuje de al lado, desde la H148; y el tráfico que llega espera también al de al lado
 ya suelto, como quien juega, desde la H156: ver su «Lo que queda». El turbohélice de La Palma, en los suyos desde la H146,
 con el coche del sígame parándose antes del que se le cruza; la avioneta y el bimotor que se quedan en su doble raya dentro de tu salida,

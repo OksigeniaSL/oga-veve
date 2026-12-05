@@ -338,3 +338,71 @@ function dubins(a: Pose, b: Pose, r: number): { largo: number; arcos: number; po
     return { largo: (t + p + q) * r, arcos: t + q, poses };
   });
 }
+
+/**
+ * **Lo que recula el tractor que viene a la calle** (H163), m: se para delante del morro de quien ha apagado en la W y
+ * vuelve marcha atrás hasta la rueda. Doce, los de la vuelta a la raya, lo paraban en la GA 2 de Los Rodeos junto a la
+ * punta del ala del AG5; con seis queda en la losa libre.
+ */
+export const RECULA_EN_LA_CALLE = 6;
+
+/**
+ * **Lo que se aparta el tractor de un avión aparcado**, m, del centro del tractor a su fuselaje o a su ala: medio ancho
+ * del tractor y lo que se deja a un ala parada.
+ */
+const APARTE_DE_LOS_APARCADOS = 2.5;
+
+/**
+ * **Por dónde viene el tractor a meter a alguien de espaldas en su puesto** (H163): de donde espera hasta la calle, en
+ * metros del mundo, de lo que dice la ficha del puesto (`tractorViene`). Sin eso, `null`, y el tractor aparece ya
+ * enganchado, como antes.
+ */
+export function porDondeVieneElTractor(aero: Aerodrome, puesto: PuntoXZ): PuntoXZ[] | null {
+  const viene = puestoEn(aero, puesto.x, puesto.z)?.aip?.tractorViene;
+  return viene?.length ? viene.map(([x, y]) => ({ x, z: -y })) : null;
+}
+
+/**
+ * **Si el tractor viene sin salirse del pavimento y sin pasar por encima de nadie aparcado** (H163): cada medio metro de
+ * su camino, con el centro sobre el pavimento dibujado y a `APARTE_DE_LOS_APARCADOS` del avión que pudiera estar en los
+ * otros puestos de su misma calle de tractor (`conTractorHasta`), con el morro en su punto y mirando como aparca
+ * (`aparcadoAl`): el fuselaje de un metro por delante a siete por detrás, y el ala, metro y medio detrás del punto, de seis
+ * a cada lado. El puesto al que va, no, que está libre.
+ */
+export function tractorSinPisarANadie(aero: Aerodrome, camino: readonly PuntoXZ[], puesto: PuntoXZ, pavimento: (p: Punto) => boolean): boolean {
+  const calle = puestoEn(aero, puesto.x, puesto.z)?.aip?.conTractorHasta;
+  const aparcados: [PuntoXZ, PuntoXZ][] = [];
+  for (const p of aero.parkingPositions ?? []) {
+    if (!calle || p.aip?.conTractorHasta !== calle || p.aip.aparcadoAl === undefined) continue;
+    const punto = { x: p.xy[0], z: -p.xy[1] };
+    if (Math.hypot(punto.x - puesto.x, punto.z - puesto.z) < 1) continue;
+    const v = vector((p.aip.aparcadoAl * Math.PI) / 180);
+    const ala = { x: punto.x - v.x * 1.5, z: punto.z - v.z * 1.5 };
+    aparcados.push([
+      { x: punto.x + v.x, z: punto.z + v.z },
+      { x: punto.x - v.x * 7, z: punto.z - v.z * 7 },
+    ]);
+    aparcados.push([
+      { x: ala.x - v.z * 6, z: ala.z + v.x * 6 },
+      { x: ala.x + v.z * 6, z: ala.z - v.x * 6 },
+    ]);
+  }
+  for (let i = 1; i < camino.length; i++) {
+    const [a, b] = [camino[i - 1]!, camino[i]!];
+    const l = Math.hypot(b.x - a.x, b.z - a.z);
+    for (let k = 0; k <= l; k += 0.5) {
+      const p = l < 1e-6 ? a : { x: a.x + ((b.x - a.x) * k) / l, z: a.z + ((b.z - a.z) * k) / l };
+      if (!pavimento([p.x, -p.z])) return false;
+      if (aparcados.some(([u, w]) => alSegmento(p, u, w) < APARTE_DE_LOS_APARCADOS)) return false;
+    }
+  }
+  return true;
+}
+
+/** Lo que hay de `p` al segmento de `a` a `b`, m. */
+function alSegmento(p: PuntoXZ, a: PuntoXZ, b: PuntoXZ): number {
+  const [dx, dz] = [b.x - a.x, b.z - a.z];
+  const l2 = dx * dx + dz * dz;
+  const t = l2 < 1e-9 ? 0 : Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.z - a.z) * dz) / l2));
+  return Math.hypot(p.x - a.x - dx * t, p.z - a.z - dz * t);
+}

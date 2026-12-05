@@ -2248,3 +2248,5 @@ instructor	instructor/ejercicio.radio.bienSinRadar.ogg	es-PY	¡Aterrizamos sin r
 instructor	instructor/vuelo.estacionado.varios.ogg	es-PY	Arrancá los motores	lo que toca hacer ahora, en vuelo y en tierra: arrancar, en un avión de más de un motor
 instructor	instructor/vuelo.enPuesto.varios.ogg	es-PY	Llegaste. Apagá los motores	lo que toca hacer ahora, en vuelo y en tierra: llegar y apagar, en un avión de más de un motor
 instructor	instructor/vuelo.cortaMotores.varios.ogg	es-PY	Te hace la seña de cortar: apagá los motores	lo que toca hacer ahora, en vuelo y en tierra: la seña de cortar, en un avión de más de un motor
+instructor	instructor/vuelo.remolqueHaciaDelante.ogg	es-PY	Tocá el tractor: nos lleva hasta la calle, y arrancamos cuando se va	lo que toca hacer ahora, en vuelo y en tierra: el tractor que saca la avioneta hacia delante hasta la calle, con el motor parado
+instructor	instructor/vuelo.remolqueDeEspaldas.ogg	es-PY	Tocá el tractor: nos mete de espaldas en nuestro lugar	lo que toca hacer ahora, en vuelo y en tierra: el tractor que mete la avioneta de espaldas en su puesto, al llegar

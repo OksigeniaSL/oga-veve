@@ -948,3 +948,5 @@
 948	vuelo.estacionado.varios	Arrancá los motores
 949	vuelo.enPuesto.varios	Llegaste. Apagá los motores
 950	vuelo.cortaMotores.varios	Te hace la seña de cortar: apagá los motores
+951	vuelo.remolqueHaciaDelante	Tocá el tractor: nos lleva hasta la calle, y arrancamos cuando se va
+952	vuelo.remolqueDeEspaldas	Tocá el tractor: nos mete de espaldas en nuestro lugar
