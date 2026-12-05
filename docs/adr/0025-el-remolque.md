@@ -6081,11 +6081,12 @@ raya del plan. Y la nota (3) del 25 lleva su retroceso hasta la R por el Z1, no 
 
 **El 11 por la 12.** Su raya es curva, y la prolongación de sus últimos 15 m, al 153, cruza la plataforma hacia el sureste. La ruta de
 espaldas va recta al 205 hasta la R, la prolongación no la encuentra y el empuje se queda en la plataforma. Por la 30 sale bien de
-casualidad: 235 m en diagonal hasta la R. Se sale por la raya, no por la recta de su final.
+casualidad: 235 m en diagonal hasta la R. Se sale por la raya, no por la recta de su final. **Hecho en la H169**, por las dos cabeceras.
 
 **El 23 por la 12.** Su raya es recta y la prolongación llega a la R. Pero el primer tramo del plan acaba en el punto de espera Z1 de la
 Z, 50 m hacia la plataforma: la ruta de espaldas va a la R, siete metros al oeste y por la Z hacia el norte, y el empuje dobla las dos
-esquinas como una y acaba 47 m al sur de la R, fuera del pavimento. Es del rodaje, no de `rayaDeRetroceso`.
+esquinas como una y acaba 47 m al sur de la R, fuera del pavimento. Es del rodaje, no de `rayaDeRetroceso`. **Hecho en la H169**, en el plan: de
+espaldas al Z1 no se llega sin subir la Z hacia la plataforma, y ahora al power-back no se le ofrece la ruta hacia delante.
 
 **Sin correr**: las pruebas con vitest, el barrido de los empujes de después, los bancos de navegador (el tráfico saliendo del 13, el
 vuelo desde el 13 y `guyrami 3 jaz-20`) y el vitest entero. Los del 25 y del 23 por la 12 no cambian.
@@ -6200,6 +6201,97 @@ con línea de entrada, a 24 m del N12, al que no va nadie.
 
 **Sin correr**: el vitest entero, y el banco de Barajas por la 18, que el juego no usa.
 
+## Enmienda (05-12-2026, H169): el 11 de Los Rodeos, de espaldas por su raya curva, y el 23 por la 12, de espaldas hasta la R
+
+### El caso
+
+Lo que dejó mirado la H167. La raya del 11 viene de la R recta al 017 y en sus últimos treinta metros tuerce hasta el 333. El
+avión se aparca con la recta de sus últimos quince metros, y la prolongación de esa recta, al 153, va por la plataforma hacia el
+sureste: por la 12 no encontraba la ruta y el power-back se quedaba en 12 m girando en la plataforma; por la 30 la cruzaba en
+diagonal 235 m hasta la R. Y del 23 por la 12 el JAZ 50 y el JAZ 60 elegían como espera el Z1, metido 50 m en la Z: la ruta de
+espaldas a él dobla la R y la Z como una sola esquina y acaba 47 m al sur de la R, así que salían hacia delante por la plataforma.
+
+### Lo que publica el AIP
+
+AD 2-GCXO PDC 1.2 y 1.3 (WEF 06-AUG-26): el 11 y el 23, salida «R» con la (1), «Push-back exit (Power-back prior clearance)», y la
+(2), pasarela; ninguno con APROAR. Casilla 20.1.2 D (AMDT 413/26): el retroceso y el power-back, «up to the centre line of
+corresponding TWY». De los dos, hasta el eje de la R.
+
+### Decisión
+
+1. **Si la raya pintada tuerce bajo el avión, se sale por ella** (`tuerceBajoElAvion` y `porLaRayaQueTuerce` en `remolque.ts`,
+   `porSuRayaQueTuerce` en el plan). Tuerce bajo el avión la que tiene algún punto de sus últimos treinta metros a más de metro y
+   medio de la recta de sus últimos quince. La ruta de espaldas es entonces la raya al revés, tal cual, hasta donde empieza, y
+   desde ahí por la prolongación de su primer tramo hasta la calle, como cualquier otra. El empuje la sigue, curva incluida, con
+   el tren principal mirando seis metros por detrás y sin girar más de lo que da la rueda, y desde donde empieza la raya hace lo de
+   siempre hasta la calle. Se prueba antes que la recta, y se queda si el avión acaba en la calle sin sacar una rueda.
+2. **A quien sale en power-back no se le ofrece la ruta hacia delante** si de espaldas sale bien a otra espera (`paresDeSalida`).
+   De un «R» se sale en retroceso hasta la calle. El JAZ 50 y el JAZ 60 del 23 por la 12 salen así a la R4, como por la 30.
+   Solo el power-back: el reactor de un puesto de contacto ya va siempre con tractor.
+3. **Lo que se queda como estaba.** El bucle que sigue la vuelta de la calle en `empujeDesdeElPuesto`, que junta la R y la Z en
+   una cuando la ruta acaba en el Z1: el 23 ya no lleva esa ruta, y cambiarlo mueve empujes de todos los campos. Aunque no juntara
+   las dos, la ruta de espaldas al Z1 subiría la Z 50 m hacia la plataforma para volver a bajarla, y eso no es una salida del 23. El
+   25 y el 26, ver «Lo que queda».
+
+### Cuáles tuercen bajo el avión
+
+De todos los puestos con raya de todas las fichas, siete: el 24 de Lanzarote, el 11, el AG1 y el AG3 de Los Rodeos, el T31 de
+Barajas y dos sin nombre de Pettirossi. De los que se sale de espaldas, el 11 y el T31; el T31 sale hacia su APROAR,
+que va antes, y no cambia. La del 24 de Los Rodeos, que sale de la Z en curva y llega recta setenta metros, no tuerce bajo el avión.
+
+### Antes y después
+
+Quien juega, en power-back (mesa con node, con el empuje como lo hace el juego):
+
+| Puesto | Avión | Cabecera | Antes | Después |
+|---|---|---|---|---|
+| 11 | JAZ 50 | 12 | 11,6 m girando en la plataforma, a 163 m de la R | 180,5 m por su raya hasta el eje de la R, a 0,8 m |
+| 11 | JAZ 50 | 30 | 235,0 m en diagonal por la plataforma | 180,5 m por su raya, a 0,8 m |
+| 11 | JAZ 60 | 12 | 13,9 m girando en la plataforma | 179,2 m por su raya, a 0,8 m |
+| 11 | JAZ 60 | 30 | 231,7 m en diagonal | 179,2 m por su raya, a 0,9 m |
+| 23 | JAZ 50 | 12 | hacia delante por la plataforma, al Z1 | 156,8 m de espaldas hasta el eje de la R, a 0,2 m, y a la R4 |
+| 23 | JAZ 60 | 12 | hacia delante, al Z1 | 156,7 m, a 0,5 m |
+
+La rueda de morro, a menos de un metro del eje en todas. Del 11 al 33, lo demás, con los tres aviones y por las dos cabeceras,
+igual metro a metro, y el tráfico, igual. Del 11 el JAZ 90 no sale con tractor (`saleConRemolque`), ni antes ni ahora.
+
+### Lo medido
+
+- **La mesa**, con node (la de la H167 con el tractor del JAZ 90), sobre el árbol de antes (036d3603) y el de ahora: del 11 al 33,
+  el JAZ 50, el JAZ 60 y el JAZ 90 por las dos cabeceras, y el turbohélice del tráfico ocupando uno tras otro. Cambian las seis filas
+  de arriba y nada más.
+- **El T31 de Barajas**, el otro puesto de espaldas con la raya torciendo bajo el avión, con los tres reactores por las dos
+  cabeceras: igual antes y después.
+- **Prueba nueva** (`raya-que-tuerce-de-los-rodeos.test.ts`, 7): cuál tuerce bajo el avión; del 11, con el JAZ 50 y el JAZ 60 por
+  las dos cabeceras, la ruta empezando por la raya al revés, el avión a menos de dos metros de ella en la curva, hasta el eje de la
+  R a menos de metro y medio, sin pisar fuera y en menos de 200 m; y del 23 por la 12, de espaldas hasta el eje de la R. Con
+  vitest: sobre el árbol de antes, las siete en rojo; sobre el de ahora, las siete en verde.
+- **Las de los puestos, del remolque, del rodaje, del tráfico, de Los Rodeos y de la GA 2**, las 42 de la H167 con la nueva y
+  `lineas-de-entrada`, con vitest y sin tocar sus umbrales: 44 ficheros, 851 en verde y una saltada.
+  `puesto-de-salida-de-cada-campo.json`, igual.
+- **El barrido de los empujes de contacto**, antes y después: 1.046 empujes, 1.031 bien, igual fila a fila. Del 11 los reactores
+  no salen con tractor, y el barrido no lo tiene.
+- **Navegador**, con la Intel (ANGLE, Mesa Intel Iris Xe) y a tiempo real: `OGA_PUESTO=23 OGA_VIENTO=120/10 … verificar-vuelo-entero.mjs
+  tenerife-norte taguato 1 jaz-50`. El JAZ 50 va de espaldas sin tractor por la raya del 23 de los 8 a los 173 s, frena en el eje de
+  la R mirando al este, se suelta a los 176, rueda a la R4, espera con «hold short of runway 12» y «from intersection Romeo», y a los
+  365 s le dan la pista; se cortó a los 420 s, por el tope. Y `ver-trafico-en-su-puesto.mjs sale:turbohelice@25` con el viento del
+  120: «Buenos días, …, solicito power-back», «power-back approved», 64,7 m de espaldas sin tractor y, en la foto desde encima,
+  parado a la derecha de la raya de la Z, a los 14 m de antes: no cambia, ver «Lo que queda». Y `OGA_PUERTO=5693 OGA_GPU=1 node
+  scripts/verificar-vuelo-entero.mjs tenerife-norte guyrami 3 jaz-20`, 67 de 67 y 4 sin medir.
+- **El vitest entero**, no: con su candado arrancó a las 22.25 y a los cuarenta minutos seguía sin acabar cuando se cumplió el tiempo de la
+  tanda; se paró sin resultado. Lo corre la ronda de cierre.
+
+### Lo que queda
+
+**El 25 y el 26.** Su nota de la PDC 1.3 dice hasta dónde se sale: del 25, la (3), «Exit via push-back until R passing through Z1»,
+de espaldas por la Z y por el Z1 hasta el eje de la R; del 26, la (4), «Exit via push-back until Z and autonomous exit until R», de
+espaldas hasta el eje de la Z. Hoy el power-back del 25 acaba a 5 m del eje de la Z con el JAZ 50 y a 9 con el JAZ 60, el del tráfico
+a 14 m, y el tractor del JAZ 90 a 15 m; el del 26, a 12 y 14 m, el tráfico a 12, y el tractor por la 30 no encuentra la ruta. Pide
+tres cosas, y no cupieron en esta tanda: las dos rayas por la receta (la del 25 al 058 de la foto, la del 26 paralela, con
+`hastaSuCalle` como la del 13); un empuje del 25 con dos esquinas, la de su raya a la Z y la de la Z a la R, de espaldas entre las
+dos, que `empujeDesdeElPuesto` no sabe hacer (gira a una sola calle); y del 26, meterse de espaldas en la curva de la Z, que no está
+en la raya del plan.
+
 ## Lo que queda
 
 **Barajas sin ruta, con voz paraguaya y aterrizando por la 36L** (H66): su despegue es una vuelta al campo y la torre
@@ -6221,7 +6313,7 @@ medios, del 17 y el 19 por la F, y el R45 por la D2, desde la H103; su aviación
 todavía sin nadie, y la vuelta pintada del AG1, por la que se entra y de la que se sale de frente, desde la H149; la salida del AG2
 y del AG3 por su vuelta pintada, la curva de la raya del AG3 como en la foto y la Y con sus envergaduras, desde la H150; y su
 tráfico, visto en el navegador y esperando con la rueda de morro en la parada, desde la H152; y la salida de quien juega de la GA 2,
-remolcado hasta el eje de la W, desde la H153; y la noche, que cierra la GA 2 al ponerse el sol y deja la aviación general sin vuelos VFR nocturnos, desde la H154; y la W hasta 12 m hacia la GA 2, con el tráfico de la GA 1 llevando la rueda de morro por encima de su vuelta pintada, desde la H155; y el tráfico saliendo de la GA 2, remolcado hasta la W, desde la H157; y su rato de arrancar ya suelto, con el remolque de espaldas de la W a la GA 2 hecho y todavía sin usar, desde la H158; y quien juega llegando a la GA 2, parando en la W y metido de espaldas por el tractor, desde la H159; y el remolque hacia delante a 30°, el tramo siguiente remolcado desde la GA 2 y la avioneta retenida que espera en la W sin volver a su puesto, desde la H160; y esa retenida esperando en su puesto, con el tractor delante, y no en la W, desde la H161; y el tráfico llegando a ella, parando en la W y metido de espaldas por el tractor, con la W de una sola mano, desde la H162; y el tractor de la llegada viniendo rodando desde la GA 2, con la tarjeta del tractor dicha con su voz, desde la H163: ver el «Lo que queda» de las catorce. Y del 28 al 38, en la ficha desde la carta, con los turbohélices saliendo del 34 por sus medios, desde la H164; y el power-back de los turbohélices de quien juega desde los «R» con la (1), desde la H165; y el del tráfico, con su petición, el permiso de la torre y el señalero que lo guía, desde la H166; y el 13 en su punto publicado, con la raya de la carta, desde la H167: ver el «Lo que queda» de las cuatro. Los puestos que no se usan a la vez, en la ficha y respetados por el tráfico desde la H106, y por
+remolcado hasta el eje de la W, desde la H153; y la noche, que cierra la GA 2 al ponerse el sol y deja la aviación general sin vuelos VFR nocturnos, desde la H154; y la W hasta 12 m hacia la GA 2, con el tráfico de la GA 1 llevando la rueda de morro por encima de su vuelta pintada, desde la H155; y el tráfico saliendo de la GA 2, remolcado hasta la W, desde la H157; y su rato de arrancar ya suelto, con el remolque de espaldas de la W a la GA 2 hecho y todavía sin usar, desde la H158; y quien juega llegando a la GA 2, parando en la W y metido de espaldas por el tractor, desde la H159; y el remolque hacia delante a 30°, el tramo siguiente remolcado desde la GA 2 y la avioneta retenida que espera en la W sin volver a su puesto, desde la H160; y esa retenida esperando en su puesto, con el tractor delante, y no en la W, desde la H161; y el tráfico llegando a ella, parando en la W y metido de espaldas por el tractor, con la W de una sola mano, desde la H162; y el tractor de la llegada viniendo rodando desde la GA 2, con la tarjeta del tractor dicha con su voz, desde la H163: ver el «Lo que queda» de las catorce. Y del 28 al 38, en la ficha desde la carta, con los turbohélices saliendo del 34 por sus medios, desde la H164; y el power-back de los turbohélices de quien juega desde los «R» con la (1), desde la H165; y el del tráfico, con su petición, el permiso de la torre y el señalero que lo guía, desde la H166; y el 13 en su punto publicado, con la raya de la carta, desde la H167; y el 11 por su raya curva y el 23 por la 12 de espaldas hasta la R, desde la H169: ver el «Lo que queda» de las cinco. Los puestos que no se usan a la vez, en la ficha y respetados por el tráfico desde la H106, y por
 quien juega, que espera en la calle al empuje de al lado, desde la H148; y el tráfico que llega espera también al de al lado
 ya suelto, como quien juega, desde la H156; y en Barajas, sin los siete nodos sin nombre de OpenStreetMap que la ficha traía como
 puestos, de los que salía el tráfico por la 36 y por la 18 con uno en el 519, desde la H168: ver su «Lo que queda». El turbohélice de La Palma, en los suyos desde la H146,
