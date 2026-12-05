@@ -13949,11 +13949,15 @@ export class Game {
     return m;
   }
 
-  /** Y que salga ya el que se sentó: rueda o empuja, y la frecuencia lo canta cuando pueda. */
+  /**
+   * Y que salga ya el que se sentó: rueda o empuja, y la frecuencia lo canta cuando pueda. **La avioneta de la GA 2, no
+   * todavía** (H161): la saca el tractor cuando la torre la deja rodar, que la frecuencia lo pregunta; ponerle aquí su
+   * «rodando» la remolcaba a la W aunque la torre la fuera a retener, y esperaba ahí. Ver `esperaSuRemolque`.
+   */
   sacarDelPuestoParaBanco(matricula: string): boolean {
     if (!this.trafico?.dibujado(matricula)) return false;
     this.radio.sacarARodar(matricula);
-    this.trafico.anuncia(matricula, "otro.rodando");
+    if (!this.trafico.esperaSuRemolque?.(matricula)) this.trafico.anuncia(matricula, "otro.rodando");
     return true;
   }
 

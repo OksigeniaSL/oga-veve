@@ -664,6 +664,15 @@ export const REMOLCADO_HASTA_SU_CALLE = "remolcadoHastaSuCalle";
 export const PONE_EN_MARCHA = ASIENTAN_LOS_MOTORES;
 
 /**
+ * **Lo que tarda la avioneta de la GA 2 desde que el tractor empieza a sacarla hasta que puede decir «rodando»**, s
+ * (H161): engancharla, llevarla a la W, frenarla, soltarla, que el tractor se aparte y la persona salude, y su rato de
+ * poner en marcha. En la mesa, del AG4 al AG7, de 76 a 80 s desde que aparece enganchada hasta su llamada; con un poco
+ * de margen por la frecuencia, que puede tener el canal cogido. La torre lo suma a lo que tarda en irse antes de dejar
+ * que la saquen: lo que la retendría en la W la retiene en su puesto. Ver `quienDejaLaPistaPorSuRaya`.
+ */
+export const SALE_REMOLCADA = 90;
+
+/**
  * **Cuántos tractores empujan a la vez en el tráfico**: dos. Cada uno es un
  * tractor y una persona con sus mallas, y en un aeródromo del juego no suele
  * haber más de un reactor del tráfico saliendo a la vez; un tercero espera en
@@ -2624,6 +2633,11 @@ export interface Trafico {
    */
   dibujado(matricula: string): boolean;
   /**
+   * **Si es la avioneta que espera en su puesto de la GA 2 a que el tractor la saque** (H161): su «rodando» lo dice la
+   * frecuencia cuando la torre la deja salir, y solo entonces se la remolca. Ver `remolcandoHastaSuCalle`.
+   */
+  esperaSuRemolque?(matricula: string): boolean;
+  /**
    * Si el avión dibujado de esa matrícula **todavía no está donde esa llamada
    * dice que está**: «en final» sin haber girado a final, «pista libre» sin
    * haber salido de la pista. Quien no se ve, está donde diga.
@@ -2631,8 +2645,10 @@ export interface Trafico {
    * Es lo que espera la frecuencia antes de dejarle hablar —ver `todaviaNo`
    * en `flight/radio.ts`—: lo dicho y lo dibujado son el mismo vuelo, y la
    * frase no se adelanta al avión.
+   *
+   * Con `retenido`, si la torre no le deja salir todavía (H161): ver `remolcandoHastaSuCalle`.
    */
-  todaviaNo(matricula: string, clave: string): boolean;
+  todaviaNo(matricula: string, clave: string, retenido?: boolean): boolean;
   /**
    * **Cuánto le queda para el umbral de aterrizar** al de esa matrícula, m, si
    * se le ve volando la final —ya girado de la base— o posado en la pista sin
@@ -3929,7 +3945,16 @@ export function crearTrafico(
     const c = aviones.get(matricula)?.caminos ?? caminosDe(tipo);
     const raya = rayaDe(c);
     if (!c || !raya) return null;
-    const plazo = tiempoParaIrse(tipo, c);
+    /*
+     * **Y a la que tiene que sacar el tractor, con lo que tarda** (H161). La avioneta de la GA 2 de Los Rodeos no rueda
+     * desde su puesto: el tractor la lleva a la W, la suelta y ella arranca, y solo entonces dice «rodando». Sin contar
+     * ese minuto y medio, la torre la dejaba sacar con uno en el circuito que, al llamar ella ya suelta, sí la retenía:
+     * esperaba en la W, que es la única calle de la GA 2, con el motor en marcha y hasta cinco minutos. Mientras siga en
+     * su puesto se cuenta entero; sacada, ya no, que lo que falta es menos que lo que ya se contó.
+     */
+    const quien = aviones.get(matricula);
+    const sinSacar = !!c.enTierra?.empuje?.trayectoria.haciaDelante && (!quien || enSuPuesto(quien));
+    const plazo = tiempoParaIrse(tipo, c) + (sinSacar ? SALE_REMOLCADA : 0);
     /*
      * **Tú**: volando, si cruzas el umbral antes de que le dé tiempo a irse
      * —desde el circuito, con `llegada`: si no, rodaba contigo en el viento
@@ -3972,7 +3997,7 @@ export function crearTrafico(
       const aTiempo =
         tu.enTierra ||
         tu.sinRadio === true ||
-        (llega !== null && llega < tiempoParaIrse(tipo, c, pistaLibreEn(matricula, llega)));
+        (llega !== null && llega < tiempoParaIrse(tipo, c, pistaLibreEn(matricula, llega)) + (sinSacar ? SALE_REMOLCADA : 0));
       if (aTiempo && enElCamino(raya, tuSalida())) return TU;
       /*
        * **Y recién tocado, todavía en la pista, también por la prevista,
@@ -6279,11 +6304,22 @@ export function crearTrafico(
    * Dicho al engancharla sería falso; se dice suelta, cuando echa a andar por sus medios. Así que, cuando le toca la
    * llamada, primero aparece en su puesto con el tractor delante y se la remolca (`REMOLCADO_HASTA_SU_CALLE`), y la
    * llamada espera a que el tractor la suelte. `true` mientras tanto.
+   *
+   * **Y retenida, no se la saca** (H161): si la torre no le deja salir (`retenido`), llama en su puesto y se le dice
+   * que espere ahí, enganchada al tractor y con el motor parado; con «rodando» se la saca. Se la remolcaba igual y la
+   * llamada retenida se decía ya en la W, que es la única calle de la GA 2: quien llegaba a ella se la encontraba
+   * delante, parada con el motor en marcha.
    */
-  const remolcandoHastaSuCalle = (matricula: string, clave: string, quien: Volando | undefined): boolean => {
+  const remolcandoHastaSuCalle = (
+    matricula: string,
+    clave: string,
+    quien: Volando | undefined,
+    retenido = false,
+  ): boolean => {
     if (!quien) {
       const c = caminosConSuPuesto(tipoDe(matricula), clave, matricula);
       if (!c?.enTierra?.empuje?.trayectoria.haciaDelante || !c.marcas[REMOLCADO_HASTA_SU_CALLE]) return false;
+      if (retenido) return false;
       if (noCabeTodavia(matricula, clave)) return true;
       api.anuncia(matricula, REMOLCADO_HASTA_SU_CALLE);
       return aviones.has(matricula);
@@ -6292,6 +6328,8 @@ export function crearTrafico(
     const e = c?.enTierra?.empuje;
     if (!c || !e?.trayectoria.haciaDelante || quien.marca.camino !== c.salida) return false;
     if (!quien.remolque) return arrancandoSuelta(quien);
+    // Retenida en su puesto, ahí sigue: su llamada y el «hold position», en él.
+    if (retenido && enSuPuesto(quien)) return false;
     // Sentado en su puesto por la torre o por el banco, con el tope ahí: hasta donde le suelta el tractor.
     if ((quien.marca.tope ?? Infinity) < e.hasta) quien.marca = { ...quien.marca, tope: e.hasta };
     return true;
@@ -6833,9 +6871,10 @@ export function crearTrafico(
       const quien = aviones.get(matricula);
       return !!quien && aterrizando(quien);
     },
-    todaviaNo(matricula, clave) {
+    todaviaNo(matricula, clave, retenido) {
       const quien = aviones.get(matricula);
-      if ((clave === EMPIEZA_A_RODAR || clave === CON_SALUDO) && remolcandoHastaSuCalle(matricula, clave, quien)) return true;
+      if ((clave === EMPIEZA_A_RODAR || clave === CON_SALUDO) && remolcandoHastaSuCalle(matricula, clave, quien, retenido))
+        return true;
       /*
        * **Y la pista no se da con nadie encima**, ni para salir con alguien
        * a punto de llegar: el que la pida espera su turno sin perderlo. La
@@ -6975,6 +7014,10 @@ export function crearTrafico(
     dibujado(matricula) {
       return aviones.has(matricula);
     },
+    esperaSuRemolque(matricula) {
+      const quien = aviones.get(matricula);
+      return !!quien?.remolque && !!quien.caminos?.enTierra?.empuje?.trayectoria.haciaDelante && enSuPuesto(quien);
+    },
     delanteEnLaSalida() {
       return [...aviones]
         .filter(
@@ -7015,6 +7058,15 @@ export function crearTrafico(
         if (m === matricula || !haciaSuRaya(b)) continue;
         const raya = rayaDe(b.caminos);
         if (raya && enElCamino(raya, salida)) return m;
+        /*
+         * **Y la que el tractor saca de la GA 2, o arranca en la W, también por su calle** (H161). Todavía no ha dicho
+         * «rodando», y la torre la retendría por éste en cuanto lo dijera, ya fuera de su puesto: que espere él a
+         * llamar, como espera el que saldría por la doble raya de otro que rueda. Lo que la retiene en su puesto ya lo
+         * mira `quienDejaLaPistaPorSuRaya`; éste es el que no estaba cuando la sacaron.
+         */
+        const c2 = b.caminos!;
+        if (!c2.enTierra?.empuje?.trayectoria.haciaDelante || (!b.remolque && !arrancandoSuelta(b))) continue;
+        if (porDelanteDe(c2.salida, 0, c2.espera, PASA_A_TU_LADO / 2).some((p) => enElCamino(p, salida))) return m;
       }
       return null;
     },
