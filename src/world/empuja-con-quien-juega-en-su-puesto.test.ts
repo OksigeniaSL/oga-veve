@@ -10,7 +10,7 @@
  * tierra no autoriza un empuje que la barre (`calleLibreParaEmpujar`, H41d). En el
  * juego eso se resuelve solo, cuando quien juega rueda; el banco no rueda nunca.
  *
- * Con el JAZ 90 en su puesto, el 24, el reactor se va al 13 (al 17 hasta la H60f) y
+ * Con el JAZ 90 en su puesto, el 24, el reactor se va al 12 (al 17 hasta la H60f, al 13 hasta la H167) y
  * empuja enseguida; sin nadie, al 24, también. El banco pone ahora el JAZ 90, y esto mira las tres cosas con
  * la cuenta de tráfico de verdad: lo que el banco espera ver, y por qué con el JAZ 20
  * no lo veía. Desde la H60b el reactor aparca en el 23 sobre su raya pintada, y su
@@ -97,11 +97,14 @@ describe("el reactor del tráfico de Los Rodeos, con quien juega en su puesto", 
    * el 14, cuya raya sale de lado, hacia el oeste a lo largo de la fachada: el tractor lo giraba
    * ciento tres grados casi en el sitio en dieciocho metros, y el banco no lo veía ir de culo. El
    * tráfico ya no elige un puesto del que se sale de lado, como el plan de quien juega
-   * (`saleDeLado` en `suelo-del-trafico.ts`).
+   * (`saleDeLado` en `suelo-del-trafico.ts`). Y desde la H167 es el 12, su vecino, también «R» y de pasarela: con el 13
+   * en su punto publicado y la raya de la carta, el tráfico coge antes el 12.
    */
-  it("con el JAZ 90 en el 24, el del banco, empuja desde el 13 enseguida", () => {
+  it("con el JAZ 90 en el 24, el del banco, empuja desde el 12 enseguida", () => {
     const r = tractorDe("jaz-90", 60);
-    expect(r.puesto?.x).toBeCloseTo(-317.5, 0);
+    const doce = aero.parkingPositions!.find((p) => p.ref === "12")!;
+    expect(r.puesto?.x).toBeCloseTo(doce.xy[0], 0);
+    expect(r.puesto?.z).toBeCloseTo(-doce.xy[1], 0);
     expect(r.tractor, "el tractor sale").not.toBeNull();
     expect(r.tractor!).toBeLessThan(5);
   });
