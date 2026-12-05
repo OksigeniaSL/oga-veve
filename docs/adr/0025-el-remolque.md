@@ -5749,11 +5749,18 @@ El turbohélice del tráfico no se ha medido aquí puesto a puesto: ver «Lo que
   34 por la 12, recto al 200 hasta la R, en menos de 200 m y sin pisar fuera, y del 19 por la 30; las parejas, para `incompatiblesCon` y
   `nuncaALaVezCon`; y del 35, el 36, el 37 y el 38, hacia delante al 020 hasta la Z y por ella al Z1, sin pisar fuera. Sin la ficha no
   hay puestos; con la ficha y sin `conSitioParaElAla`, el plan seguía dando el 19 (se vio: el puesto de salida no cambiaba); y sin la raya
-  de salida, del 35 y el 36 se salía al través y del 37 por la R (se vio: cuatro rojas).
+  de salida, del 35 y el 36 se salía al través y del 37 por la R (se vio: tres rojas).
 - **Las del paso de los puestos, del remolque, del rodaje, del tráfico, de la GA 2 y de la noche**, 36 ficheros en `--pool=threads`, sin
   tocar sus umbrales: 705 en verde y una saltada. Cambiaron tres que esperaban el 19 o la lista de antes: `salida-autonoma-de-los-rodeos`
   —los de salida autónoma son diez—, `aviacion-general-de-los-rodeos` —el 34 por la 12— y `noche-en-los-rodeos`, cuya plataforma
   comercial de noche tiene ahora los diez.
+- **Navegador**, con la Intel (ANGLE, Mesa Intel Iris Xe), con fotos desde encima de usar y tirar: el JAZ 50 puesto a mano en el 34
+  aparece al 200, con la ruta recta hasta la R y torciendo al oeste, y el coche del sígame delante; en el 38, al 020, recta hasta la Z y
+  torciendo al este por ella. Desde encima se ven las cuatro rectas pintadas de la Z a la R. Sin tráfico en la fila: en esas fotos no había
+  ninguno aparcado. El vuelo entero desde el 34 (`OGA_PUESTO=34 … verificar-vuelo-entero.mjs tenerife-norte taguato 1 jaz-50`) salió al
+  209 hacia la R siguiendo la línea verde, esperó, despegó y se cortó en vuelo, a los siete minutos, por el tope de tiempo; el de
+  `guyrami 3 jaz-20`, no se voló.
+- **Vitest entero**, no: con el ring de trabajos lleno no llegó a arrancar, y se paró para dejar sitio al navegador.
 
 ### Lo que queda
 
