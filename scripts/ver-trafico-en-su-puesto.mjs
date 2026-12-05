@@ -335,7 +335,9 @@ async function caso(texto) {
       if (conTractorHasta) {
         if (q.tractor && !meter.enganche) {
           meter.enganche = { ...q, rueda: ruedaDe(q) };
-          console.log(`${nombre}: enganchada en (${f(q.x)}, ${f(-q.z)}), al ${f(q.rumbo, 0)}, la rueda de morro a ${f(aSuCalle(ruedaDe(q)), 2)} m del eje de la ${conTractorHasta}`);
+          console.log(
+            `${nombre}: enganchada en (${f(q.x)}, ${f(-q.z)}), al ${f(q.rumbo, 0)}, el centro a ${f(aSuCalle(q), 2)} m del eje de la ${conTractorHasta} y la rueda de morro a ${f(aSuCalle(ruedaDe(q)), 2)}`,
+          );
           await page.evaluate((v) => globalThis.__oga.acelerar(v), PRISA);
           await fotoDesdeEncima(page, `${nombre}-3-enganchada`, centroGA);
         }
@@ -372,7 +374,11 @@ async function caso(texto) {
         `${nombre}: con el tractor, ${f(meter.atras)} m hacia atrás y ${f(meter.delante, 2)} hacia delante; quieta y suelta en la W como mucho ${f(meter.quietaEnLaW, 1)} s`,
       );
       if (!e) fallos.push(`${nombre}: no se le engancha el tractor`);
-      else if (!(aSuCalle(e.rueda) < 1)) fallos.push(`${nombre}: el tractor se le engancha con la rueda de morro a ${f(aSuCalle(e.rueda), 2)} m del eje de la ${conTractorHasta}`);
+      /*
+       * Con el centro en el eje, que es como para (`remolqueDesdeSuCalle`): en el AG4 al AG6 la parada es el final de la W,
+       * y la rueda de morro queda 3 m más allá de donde acaba su raya, sobre el pavimento (H158).
+       */
+      else if (!(aSuCalle(e) < 1)) fallos.push(`${nombre}: el tractor se le engancha con el centro a ${f(aSuCalle(e), 2)} m del eje de la ${conTractorHasta}`);
       if (e && (!(meter.atras > 15) || meter.delante > 0.5)) fallos.push(`${nombre}: el tractor no la mete de espaldas (${f(meter.atras)} m atrás, ${f(meter.delante, 2)} delante)`);
       if (ultimo && p.aip?.aparcadoAl !== undefined && rumboEntre(ultimo.rumbo, p.aip.aparcadoAl) > 3)
         fallos.push(`${nombre}: aparcada al ${f(ultimo.rumbo, 0)} y no al ${p.aip.aparcadoAl}`);
