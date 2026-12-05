@@ -351,7 +351,11 @@ async function caso(texto) {
         }
         if (q.tractorEn && meter.fotosViniendo < 1 && q.tractorEn.fase === "llegando" && meter.viene && Math.hypot(q.tractorEn.x - meter.viene.x, q.tractorEn.z - meter.viene.z) > 15)
           await fotoDesdeEncima(page, `${nombre}-3a-viniendo-${++meter.fotosViniendo}`, centroGA);
-        if (q.tractorEn?.fase === "enganchado" && !meter.seEngancha) {
+        /*
+         * Enganchado, o ya empujando: con sus seis segundos de apagar cumplidos mientras viene, el tráfico empuja en cuanto
+         * se engancha, y «enganchado» dura un fotograma, menos que lo que va de una muestra a otra.
+         */
+        if (["enganchado", "empujando", "frenado"].includes(q.tractorEn?.fase) && !meter.seEngancha) {
           meter.seEngancha = q.reloj;
           console.log(`${nombre}: el tractor, enganchado a los ${f(q.reloj - (meter.viene?.reloj ?? q.reloj), 1)} s de pararse`);
           await fotoDesdeEncima(page, `${nombre}-3b-enganchada`, centroGA);
