@@ -4846,6 +4846,7 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
     fuera: null,
     largo: null,
     peorAdelante: null,
+    siguiente: null,
   };
   /** En qué campo se puso el avión al cruzar, si se cruzó. Ver `destino`. */
   let enElDestino = null;
@@ -10393,6 +10394,16 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
       }
       if (fase === "apagado" && !(deLlegada?.alPuesto && !(deLlegada.acabado && deLlegada.vueloTerminado))) {
         await new Promise((r) => setTimeout(r, 3000));
+        /*
+         * **Y de la GA 2, el tramo siguiente** (H160): la llave, como quien juega, abre otro tramo y engancha el tractor
+         * que lo saca hacia delante hasta la W, con el motor parado; ni arranca ni sale rodando.
+         */
+        if (deLlegada?.alPuesto && o.tocarMando) {
+          o.tocarMando("motor");
+          await new Promise((r) => setTimeout(r, 1500));
+          const sig = o.inicio?.()?.remolque ?? null;
+          llegadaConTractor.siguiente = { haciaDelante: sig?.haciaDelante ?? null, fase: sig?.fase ?? null, motor: o.controles().engineOn };
+        }
         break;
       }
     }
@@ -12407,6 +12418,13 @@ if (vuelo.llegadaConTractor?.plan) {
       l.alAcabar?.toFixed?.(2) ?? "—"
     } m de la parada · fuera del pavimento: ${l.fuera ?? "—"} m · lo más hacia delante: ${l.peorAdelante?.toFixed?.(2) ?? "—"}`,
     "a la GA 2 se llega parando en la W, y el tractor la mete de espaldas (AD 2-GCXO 20.1.4; H155)",
+  );
+  const s = l.siguiente;
+  comprobar(
+    "y de la GA 2, el tramo siguiente sale remolcado hasta la W: la llave engancha el tractor hacia delante, con el motor parado",
+    !!s && s.haciaDelante === true && s.fase === "enganchado" && s.motor === false,
+    `tras la llave: ${s ? `${s.haciaDelante ? "tractor hacia delante" : s.haciaDelante === false ? "tractor hacia atrás" : "sin tractor"}, ${s.fase ?? "—"}, motor ${s.motor ? "en marcha" : "parado"}` : "no se miró"}`,
+    "de la GA 2 se sale remolcado hasta el eje de la W (AD 2-GCXO 20.1.2 J; H153, H160)",
   );
 }
 

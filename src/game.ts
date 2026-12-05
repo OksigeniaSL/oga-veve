@@ -1464,6 +1464,7 @@ import {
   vector,
   morroEnVilo,
   type Empuje,
+  type Pose,
 } from "./world/remolque";
 import { DibujoDelRemolque } from "./world/tractor-de-remolque";
 import { barraAlTrenDe, conLaRuedaEn, morroDe, ruedaDeMorroEn } from "./world/rueda-de-morro";
@@ -15109,7 +15110,7 @@ export class Game {
       this.pedirElRemolque();
       return;
     }
-    if (this.salirEmpujadoDeDondeSeLlego()) return;
+    if (this.salirEmpujadoDeDondeSeLlego() || this.salirRemolcadoDeDondeSeLlego()) return;
     /*
      * Y con el tractor de la vuelta a la raya enganchado, la llave no arranca: hay gente junto a la rueda. Ni con el
      * que saca la avioneta de la GA 2 hasta la W (H153), que va delante de la hélice: hasta que se ha ido. Ni con el que
@@ -24352,10 +24353,10 @@ export class Game {
      * **O de uno del que se sale remolcado hasta una calle** (H153, `conTractorHasta`): la GA 2 de Los Rodeos. El
      * tractor saca la avioneta hacia delante hasta el eje de la W, con el motor parado. Ver `remolqueHastaSuCalle`.
      */
-    const hastaLaCalle = !this.dePasaje ? remolqueHastaSuCalle(aero, { x: puesto[0], z: puesto[1] }, this.aircraft.batalla, morro) : null;
+    const sobreElPavimento = (poses: readonly Pose[]) => empujaSobrePavimento(this.aircraft, poses, pavimentoDibujado(aero));
+    const hastaLaCalle = !this.dePasaje ? remolqueHastaSuCalle(aero, { x: puesto[0], z: puesto[1] }, this.aircraft.batalla, morro, sobreElPavimento) : null;
     if (hastaLaCalle) {
-      if (empujaSobrePavimento(this.aircraft, hastaLaCalle.empuje.poses, pavimentoDibujado(aero)))
-        this.engancharElTractor(hastaLaCalle, puesto, edificios, morro);
+      this.engancharElTractor(hastaLaCalle, puesto, edificios, morro);
       return;
     }
     const entrada = entradaDelPuesto(aero, puesto[0], puesto[1]);
@@ -24577,6 +24578,36 @@ export class Game {
       this.balizaOfrecida = ofrecida;
       this.hud.proponerBaliza(ofrecida);
     }
+  }
+
+  /**
+   * **El tramo siguiente, desde la GA 2 de Los Rodeos** (H160), o desde cualquier puesto del que se sale con tractor
+   * hasta una calle (`conTractorHasta`): «by towing to the centre line of TWY W» (AD 2-GCXO, casilla 20.1.2 J), también
+   * cuando se llegó a ella (H159) y no solo al empezar el vuelo. La salida remolcada de la H153 se preparaba solo al
+   * empezar (`remolquePorMirar`); desde donde se acabó el tramo de antes, la llave arrancaba y se salía rodando. Ahora,
+   * como desde un puesto de contacto: se abre el tramo con el motor parado, se engancha el tractor en el puesto y sale
+   * su tarjeta, con la baliza. El tractor de la llegada, ya suelto o soltándose, se guarda. Si no hay por dónde
+   * remolcar, arranca, que el tramo ya está abierto. Ver `salirEmpujadoDeDondeSeLlego`.
+   */
+  private salirRemolcadoDeDondeSeLlego(): boolean {
+    const s = this.flight.state;
+    const c = this.input.controls;
+    const r = this.remolque;
+    if (this.dePasaje || this.conInicio || c.engineOn || !s.onGround || s.groundSpeed > 0.5) return false;
+    if (r && !(r.empuje.alPuesto && r.acabado)) return false;
+    if (!arrancarAbreOtroTramo(this.leccion, this.faseDeAhora, this.vueloTerminado)) return false;
+    const aero = this.plan?.aerodromoActual;
+    const rueda = ruedaDeMorroEn(s.position, s.heading, morroDe(this.aircraft));
+    const puesto = puestoEn(aero, rueda.x, rueda.z);
+    if (!puesto?.aip?.conTractorHasta) return false;
+    this.quitarElRemolque();
+    this.empezarOtroTramo(puesto.xy);
+    this.prepararElRemolque([puesto.xy[0], -puesto.xy[1]]);
+    if (!this.remolque) {
+      c.engineOn = true;
+      this.hud.flash(t("hud.engineOn"));
+    }
+    return true;
   }
 
   /**
@@ -25439,12 +25470,15 @@ export class Game {
     readonly acabado: boolean;
     readonly vueloTerminado: boolean;
     readonly alPuntoDelPuesto: number;
+    /** Si lo lleva hacia delante, como el de la salida de la GA 2 (H153, H160). */
+    readonly haciaDelante: boolean;
   } | null {
     const r = this.remolque;
     if (!r) return null;
     const fin = r.empuje.poses.at(-1)!;
     return {
       alPuesto: r.empuje.alPuesto === true,
+      haciaDelante: r.empuje.haciaDelante === true,
       acabado: r.acabado,
       vueloTerminado: this.vueloTerminado,
       alPuntoDelPuesto: Math.hypot(r.avion.x - fin.x, r.avion.z - fin.z),

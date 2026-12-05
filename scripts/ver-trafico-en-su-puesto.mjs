@@ -178,7 +178,11 @@ async function caso(texto) {
     let fotos = 0;
     /** De la GA 2: lo que va con el tractor, hacia delante y hacia atrás, y dónde la suelta. */
     let conElTractor = { delante: 0, atras: 0, suelta: null, rodadoAlSoltar: null };
-    for (let i = 0; i < 480; i++) {
+    /*
+     * De la GA 2, más rato (H160): suelta en la W, la torre puede retenerla hasta que pase uno que aterriza, y espera allí
+     * con el motor en marcha; se acaba igual en cuanto ha rodado lo suyo.
+     */
+    for (let i = 0; i < (conTractorHasta ? 2000 : 480); i++) {
       await page.waitForTimeout(250);
       const q = await muestra();
       if (!q) {
@@ -198,6 +202,9 @@ async function caso(texto) {
         conElTractor.sueltaA = q.reloj;
         conElTractor.rodadoAlSoltar = rodado;
         console.log(`${nombre}: suelta en (${f(q.x)}, ${f(-q.z)}), al ${f(q.rumbo, 0)}, tras ${f(rodado)} m con el tractor`);
+        // Lo que lleva dicho la frecuencia al soltarla (H160): su «rodando» espera a que el tractor se vaya.
+        const dicho = await page.evaluate(() => globalThis.__oga.dichoTodo());
+        console.log(`${nombre}: dicho al soltarla, ${JSON.stringify(Object.fromEntries(Object.entries(dicho).map(([k, v]) => [k, v.slice(-4)])))}`);
         await fotoDesdeEncima(page, `${nombre}-5-suelta`, centroGA);
         await page.evaluate(() => globalThis.__oga.ponerVista("cockpit"));
         await page.waitForTimeout(300);
@@ -215,7 +222,8 @@ async function caso(texto) {
       }
       traza.push(q);
       antes = q;
-      const marcas = conTractorHasta ? [8, 22, 40] : [8, 22, 40, 65];
+      // De la GA 2 el tractor la lleva unos veinte metros, hasta el punto de la W más cercano que cabe a 30° (H160).
+      const marcas = conTractorHasta ? [6, 12, 18] : [8, 22, 40, 65];
       if (fotos < marcas.length && rodado > marcas[fotos]) {
         await fotoDesdeEncima(page, `${nombre}-${++fotos}-a-${marcas[fotos - 1]}-m`, centroGA);
         if (fotos === 2) {
@@ -263,8 +271,13 @@ async function caso(texto) {
       );
       if (!s) fallos.push(`${nombre}: el tractor no la suelta`);
       else if (!(aLaCalle(s) < 1)) fallos.push(`${nombre}: la suelta a ${f(aLaCalle(s), 2)} m del eje de la ${conTractorHasta}`);
-      if (!(conElTractor.delante > 30) || conElTractor.atras > 0.5) fallos.push(`${nombre}: el tractor no la lleva hacia delante`);
-      if (s && !(rodado - conElTractor.rodadoAlSoltar > 20)) fallos.push(`${nombre}: suelta, no rueda`);
+      // Hacia delante, al menos lo que hay de su centro en el puesto al eje de la calle (H160), y nada hacia atrás.
+      if (!(conElTractor.delante > aLaCalle(q0) - 0.5) || conElTractor.atras > 0.5) fallos.push(`${nombre}: el tractor no la lleva hacia delante`);
+      // Y si suelta no rueda, cuántas veces le dijo la torre que esperase (H160): la retenida espera en la W, no vuelve.
+      const esperas = s
+        ? await page.evaluate(() => Object.values(globalThis.__oga.dichoTodo()).flat().filter((c) => c === "torre.holdPosition").length)
+        : 0;
+      if (s && !(rodado - conElTractor.rodadoAlSoltar > 20)) fallos.push(`${nombre}: suelta, no rueda (la torre dijo «hold position» ${esperas} veces)`);
       // Los doce segundos de `PONE_EN_MARCHA`, con uno de margen por la muestra (H158).
       if (s && !(conElTractor.echaAAndar > 11)) fallos.push(`${nombre}: suelta, echa a andar sin poner en marcha (${f(conElTractor.echaAAndar, 1)} s)`);
     }

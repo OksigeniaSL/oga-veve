@@ -10,7 +10,9 @@ import { vaALaPasarela } from "../flight/velocidades-en-tierra";
 import type { Punto } from "./aerodrome";
 import { PlanDeVuelo } from "./plan-de-vuelo";
 import { vector, type Pose } from "./remolque";
-import { GIRO_CON_TRACTOR, remolqueDesdeSuCalle } from "./remolque-hasta-la-calle";
+import { GIRO_CON_TRACTOR, remolqueDesdeSuCalle, remolqueHastaSuCalle } from "./remolque-hasta-la-calle";
+import { puestoEn } from "./puestos-del-aip";
+import juego from "../game.ts?raw";
 import { pavimentoDibujado } from "./rodaje";
 import { morroDe, ruedaDeMorroEn } from "./rueda-de-morro";
 import { empujaSobrePavimento } from "./ruedas-en-el-empuje";
@@ -58,6 +60,18 @@ const fueraDe = (linea: readonly Punto[], dentro: (p: Punto) => boolean): number
   return fuera;
 };
 const grados = (r: number) => (((r * 180) / Math.PI) % 360 + 360) % 360;
+/** El cuerpo de un método de `game.ts`, de su firma a la llave que lo cierra: el juego no se monta sin el navegador. */
+const cuerpoDe = (firma: RegExp): string => {
+  const m = firma.exec(juego);
+  if (!m) return "";
+  let hondo = 0;
+  const desde = juego.indexOf("{", m.index + m[0].length - 1);
+  for (let i = desde; i < juego.length; i++) {
+    if (juego[i] === "{") hondo++;
+    else if (juego[i] === "}" && --hondo === 0) return juego.slice(desde, i + 1);
+  }
+  return "";
+};
 const entre = (a: number, b: number) => Math.abs(((a - b + 540) % 360) - 180);
 
 const GA_1 = ["AG1", "AG2", "AG3"];
@@ -195,6 +209,54 @@ describe("Los Rodeos, la llegada a la GA 2 de espaldas desde la W (H159)", async
       }
     },
   );
+
+  /*
+   * **Y el tramo siguiente, desde ahí, sale remolcado hasta la W** (H160), como al empezar el vuelo (H153): «by towing to
+   * the centre line of TWY W» (20.1.2 J). La salida remolcada solo se preparaba al empezar, y desde el puesto al que se
+   * llegó la llave arrancaba y se salía rodando. Aquí se hace lo que hace el juego al dar la llave con el vuelo terminado
+   * (`salirRemolcadoDeDondeSeLlego`): el puesto de la rueda de morro, el tramo nuevo desde él (`empezarOtroTramo`) y el
+   * remolque hacia delante (`prepararElRemolque`). `game.ts` no se monta sin el navegador: de él se mira su texto.
+   */
+  it.each(["jaz-20", "jaz-40"])("el %s, metido de espaldas en el AG7: el tramo siguiente sale de ahí remolcado hasta la W", (id) => {
+    const a = avion(id);
+    const morro = morroDe(a);
+    for (const rumbo of cabeceras(campo)) {
+      const caso = `${id} ${rumbo.toFixed(0)}`;
+      const r = rodarHastaElPuesto(id, rumbo);
+      const llegada = r.plan.llegadaConTractor!;
+      expect(llegada, caso).not.toBeNull();
+      const p = aero.parkingPositions!.find((q) => q.xy[0] === llegada.puesto[0] && q.xy[1] === llegada.puesto[1])!;
+      const fin = remolqueDesdeSuCalle(aero, { x: p.xy[0], z: -p.xy[1] }, a, morro, pavimento, r.centro)!.empuje.poses.at(-1)!;
+      // Al dar la llave: el puesto de la rueda de morro, que se deja con tractor hasta la W.
+      const rueda = ruedaDeMorroEn(fin, fin.rumbo, morro);
+      const suyo = puestoEn(aero, rueda.x, rueda.z);
+      expect(suyo?.aip?.conTractorHasta, caso).toBe("W");
+      // El tramo nuevo sale de ese puesto.
+      expect(r.plan.reiniciarDesde(suyo!.xy), caso).toBe(true);
+      const [x, z] = r.plan.arranque()!;
+      expect(Math.hypot(x - suyo!.xy[0], z + suyo!.xy[1]), caso).toBeLessThan(0.01);
+      // Y el tractor lo saca hacia delante desde donde lo dejó el de la llegada hasta el eje de la W, sin pisar fuera.
+      const sale = remolqueHastaSuCalle(aero, { x: suyo!.xy[0], z: -suyo!.xy[1] }, a.batalla, morro, (q) => empujaSobrePavimento(a, q, pavimento));
+      expect(sale, caso).not.toBeNull();
+      expect(sale!.empuje.haciaDelante, caso).toBe(true);
+      expect(Math.hypot(sale!.empuje.poses[0]!.x - fin.x, sale!.empuje.poses[0]!.z - fin.z), caso).toBeLessThan(0.05);
+      const suelta = sale!.empuje.poses.at(-1)!;
+      expect(aLaW([suelta.x, -suelta.z]), caso).toBeLessThan(0.5);
+    }
+    // Y es lo que hace la llave: antes de arrancar, con el tractor de la llegada ya acabado, se guarda, se abre el tramo
+    // desde el puesto y se engancha el de la salida, con su tarjeta y su baliza.
+    const llave = cuerpoDe(/\n {2}private toggleEngine\(\): void \{/);
+    expect(llave.indexOf("this.salirRemolcadoDeDondeSeLlego()"), "la llave").toBeGreaterThan(-1);
+    expect(llave.indexOf("this.salirRemolcadoDeDondeSeLlego()")).toBeLessThan(llave.indexOf("this.arrancarOParar("));
+    const sale = cuerpoDe(/\n {2}private salirRemolcadoDeDondeSeLlego\(\): boolean \{/);
+    expect(sale).toMatch(/arrancarAbreOtroTramo\(/);
+    expect(sale).toMatch(/puesto\?\.aip\?\.conTractorHasta/);
+    expect(sale).toMatch(/r\.empuje\.alPuesto && r\.acabado/);
+    const quita = sale.indexOf("this.quitarElRemolque()");
+    const abre = sale.indexOf("this.empezarOtroTramo(puesto.xy)");
+    const engancha = sale.indexOf("this.prepararElRemolque(");
+    expect([quita > -1, abre > quita, engancha > abre]).toEqual([true, true, true]);
+  });
 
   it("el JAZ 25, de 12,5 m, no cabe por la W: llega a la GA 1 o a otro, nunca parando en la W", () => {
     for (const rumbo of cabeceras(campo)) {

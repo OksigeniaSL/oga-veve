@@ -6,17 +6,15 @@
  * 20.1.2 J). Las avionetas están metidas de espaldas, con el morro hacia la calle, y el tractor las saca hacia delante,
  * tirando de la rueda de morro, hasta el eje de la W; ahí suelta, y de ahí se rueda.
  *
- * Es el tractor pequeño de cuna de la vuelta a la raya y su misma cuenta (`remolqueALaRaya`): el avión va hacia
- * delante, sin derrapar, girando con la rueda de morro llevada como mucho a setenta grados, y acaba unos metros por la
- * calle, encima de su eje y mirando hacia donde sigue. El motor, parado mientras tanto: nadie de tierra se acerca a la
- * rueda de morro con la hélice girando delante.
+ * Es el tractor pequeño de cuna de la vuelta a la raya: el avión va hacia delante, sin derrapar, girando con la rueda de
+ * morro como mucho a `GIRO_CON_TRACTOR` (H160), y acaba en el eje de la calle, mirando hacia donde sigue. El motor,
+ * parado mientras tanto: nadie de tierra se acerca a la rueda de morro con la hélice girando delante.
  */
 import type { Aerodrome, Punto } from "./aerodrome";
 import { conLaRuedaEn } from "./rueda-de-morro";
 import { puestoEn } from "./puestos-del-aip";
 import { diferencia, vector, type Empuje, type Pose, type PuntoXZ } from "./remolque";
 import { empujaSobrePavimento } from "./ruedas-en-el-empuje";
-import { remolqueALaRaya, type DestinoEnLaRaya } from "./vuelta-a-la-raya";
 
 /** Lo que va del remolque al principio y al final: dónde está el avión en el puesto y el empuje, hacia delante. */
 export interface RemolqueHastaLaCalle {
@@ -36,14 +34,17 @@ const PARA_SABER_HACIA_DONDE = 10;
 /**
  * **El remolque desde el puesto que hay en `puesto` (ejes del mundo) hasta el eje de su calle** (`conTractorHasta`):
  * la rueda de morro en el punto del puesto, el avión mirando como aparca (`aparcadoAl`), y el tractor lo lleva hacia
- * delante hasta el punto del eje de esa calle más cercano al puesto y, de ahí, por ella, hacia donde se aleja del
- * puesto, que es la salida. `null` si el puesto no se deja con tractor, no dice cómo aparca o la calle no está.
+ * delante hasta el eje de esa calle, cerca del punto más cercano al puesto, mirando hacia donde se aleja de él, que es
+ * la salida. Con `sobreElPavimento`, solo un camino que lo cumpla. `null` si el puesto no se deja con tractor, no dice
+ * cómo aparca, la calle no está o no hay camino.
  */
 export function remolqueHastaSuCalle(
   aero: Pick<Aerodrome, "parkingPositions" | "taxiways">,
   puesto: PuntoXZ,
   batalla: number,
   morro: { readonly rueda: number },
+  /** Si las posturas del centro del avión llevan sus ruedas por el pavimento: ver `empujaSobrePavimento`. */
+  sobreElPavimento?: (poses: readonly Pose[]) => boolean,
 ): RemolqueHastaLaCalle | null {
   const suyo = puestoEn(aero, puesto.x, puesto.z);
   const calle = suyo?.aip?.conTractorHasta;
@@ -90,9 +91,45 @@ export function remolqueHastaSuCalle(
   };
   const raya = lejosDelPuesto(haciaElFinal) >= lejosDelPuesto(haciaElPrincipio) ? haciaElFinal : haciaElPrincipio;
   if (raya.length < 2) return null;
-  const destino: DestinoEnLaRaya = { punto: cerca, s: 0, rumbo: Math.atan2(raya[1]!.x - cerca.x, -(raya[1]!.z - cerca.z)) };
-  const empuje = remolqueALaRaya(desde, raya, destino, batalla);
-  return empuje ? { rumbo, centro: c, empuje: { ...empuje, haciaDelante: true }, calle } : null;
+  /*
+   * **Con la rueda de morro como mucho a `GIRO_CON_TRACTOR`** (H160), como la llegada de espaldas: el camino más corto
+   * hacia delante, un arco, una recta y otro arco (Dubins), hasta cada punto del eje de la calle a `BUSCA_DONDE_PARAR`
+   * metros del más cercano, hacia la salida, mirando por ella. Se hacía con la cuenta de la vuelta a la raya, que lleva la
+   * rueda hasta setenta grados: del AG4 torcía de 109 a 151 en los tres primeros metros.
+   */
+  // Con el centro del avión, como `remolqueDesdeSuCalle`: medido en el tren principal, la rueda de morro no pasa de ahí.
+  const radio = batalla / Math.tan(GIRO_CON_TRACTOR);
+  let elegido: { largo: number; poses: Pose[] } | null = null;
+  let s = 0;
+  for (let k = 1; k < raya.length && s <= BUSCA_DONDE_PARAR; k++) {
+    const [p, q] = [raya[k - 1]!, raya[k]!];
+    const l = Math.hypot(q.x - p.x, q.z - p.z);
+    if (l < 1e-6) continue;
+    const alCalle = Math.atan2(q.x - p.x, -(q.z - p.z));
+    for (let d = 0; d < l && s + d <= BUSCA_DONDE_PARAR; d += PASO_DE_LA_PARADA) {
+      const suelta: Pose = { x: p.x + ((q.x - p.x) * d) / l, z: p.z + ((q.z - p.z) * d) / l, rumbo: alCalle };
+      for (const camino of dubins(desde, suelta, radio)) {
+        if ((elegido && camino.largo >= elegido.largo) || camino.arcos > MAS_QUE_MEDIA_VUELTA) continue;
+        const poses = camino.poses;
+        const fin = poses.at(-1)!;
+        if (Math.hypot(fin.x - suelta.x, fin.z - suelta.z) > 0.3) continue;
+        if (sobreElPavimento && !sobreElPavimento(poses)) continue;
+        elegido = { largo: camino.largo, poses };
+      }
+    }
+    s += l;
+  }
+  // Lo deja el bucle, que TypeScript no sigue.
+  const hecho = elegido as { largo: number; poses: Pose[] } | null;
+  if (!hecho) return null;
+  const { poses } = hecho;
+  let [giro, largo] = [0, 0];
+  for (let i = 1; i < poses.length; i++) {
+    giro += diferencia(poses[i - 1]!.rumbo, poses[i]!.rumbo);
+    largo += Math.hypot(poses[i]!.x - poses[i - 1]!.x, poses[i]!.z - poses[i - 1]!.z);
+  }
+  const fin = poses.at(-1)!;
+  return { rumbo, centro: c, empuje: { poses, largo, radio, giro, cruce: { x: fin.x, z: fin.z }, haciaDelante: true }, calle };
 }
 
 /**
