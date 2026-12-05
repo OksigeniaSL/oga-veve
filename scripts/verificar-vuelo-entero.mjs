@@ -10394,16 +10394,6 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
       }
       if (fase === "apagado" && !(deLlegada?.alPuesto && !(deLlegada.acabado && deLlegada.vueloTerminado))) {
         await new Promise((r) => setTimeout(r, 3000));
-        /*
-         * **Y de la GA 2, el tramo siguiente** (H160): la llave, como quien juega, abre otro tramo y engancha el tractor
-         * que lo saca hacia delante hasta la W, con el motor parado; ni arranca ni sale rodando.
-         */
-        if (deLlegada?.alPuesto && o.tocarMando) {
-          o.tocarMando("motor");
-          await new Promise((r) => setTimeout(r, 1500));
-          const sig = o.inicio?.()?.remolque ?? null;
-          llegadaConTractor.siguiente = { haciaDelante: sig?.haciaDelante ?? null, fase: sig?.fase ?? null, motor: o.controles().engineOn };
-        }
         break;
       }
     }
@@ -10865,6 +10855,17 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
     lectura.enElSuelo = o.estado().onGround;
     return lectura;
   })();
+  /*
+   * **Y de la GA 2, el tramo siguiente** (H160): la llave, como quien juega, abre otro tramo y engancha el tractor que lo
+   * saca hacia delante hasta la W, con el motor parado; ni arranca ni sale rodando. Va lo último, como `deVuelta`: abrir un
+   * tramo cierra el panel del final y pone los galones a cero.
+   */
+  if (llegadaConTractor.terminado && !resultado.deVuelta && o.fase() === "apagado" && o.tocarMando) {
+    o.tocarMando("motor");
+    await new Promise((r) => setTimeout(r, 1500));
+    const sig = o.inicio?.()?.remolque ?? null;
+    llegadaConTractor.siguiente = { haciaDelante: sig?.haciaDelante ?? null, fase: sig?.fase ?? null, motor: o.controles().engineOn };
+  }
   return resultado;
 }, [VECES, DESTINO, TRAMO, CRUCERO_PEDIDO, !!process.env.OGA_TRAZA_COCHE, A_TIEMPO_REAL, process.env.OGA_PISTA_OCUPADA === "1", BAMBOLEO, OBEDIENTE, process.env.OGA_FILA_DE_SALIDA === "1", RUTA_PEDIDA, TOMA_LARGA, LLEGA_AL_ESPERAR, TRAFICO_PEDIDO]);
 fotografiando = false;

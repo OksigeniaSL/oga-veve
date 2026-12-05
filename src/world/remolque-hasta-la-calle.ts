@@ -94,10 +94,10 @@ export function remolqueHastaSuCalle(
   /*
    * **Con la rueda de morro como mucho a `GIRO_CON_TRACTOR`** (H160), como la llegada de espaldas: el camino más corto
    * hacia delante, un arco, una recta y otro arco (Dubins), hasta cada punto del eje de la calle a `BUSCA_DONDE_PARAR`
-   * metros del más cercano, hacia la salida, mirando por ella. Se hacía con la cuenta de la vuelta a la raya, que lleva la
-   * rueda hasta setenta grados: del AG4 torcía de 109 a 151 en los tres primeros metros.
+   * metros del más cercano, hacia la salida, mirando por ella. Se traza con el centro del avión, como
+   * `remolqueDesdeSuCalle`, y medida en el tren principal la rueda de morro no pasa de ese ángulo. Se hacía con la cuenta
+   * de la vuelta a la raya, que la deja llegar a setenta grados: el JAZ 40 giraba hasta 37 en el AG6.
    */
-  // Con el centro del avión, como `remolqueDesdeSuCalle`: medido en el tren principal, la rueda de morro no pasa de ahí.
   const radio = batalla / Math.tan(GIRO_CON_TRACTOR);
   let elegido: { largo: number; poses: Pose[] } | null = null;
   let s = 0;
