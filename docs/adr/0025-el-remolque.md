@@ -5036,7 +5036,7 @@ Sin frases nuevas.
 
 ### Lo que queda
 
-**La llegada a la GA 2, en el plan y en el juego.** Con la geometría hecha, falta: que `puestosCandidatos` dé la GA 2 al llegar,
+**La llegada a la GA 2, en el plan y en el juego.** Hecho en la H159. Con la geometría hecha, faltaba: que `puestosCandidatos` dé la GA 2 al llegar,
 de día y a las avionetas que caben, y que la ruta acabe en `parada` y no en el puesto; que el juego pare ahí con el señalero,
 pida apagar, enganche el tractor de cuna con la tarjeta de la baliza y empuje con `Remolque`, y que el vuelo se dé por acabado
 en la parada y no en la W; y el banco, que hoy aparca en el AG1 y aparcaría en el AG7.
@@ -5046,6 +5046,81 @@ en la parada y no en la W; y el banco, que hoy aparca en el AG1 y aparcaría en 
 **El remolque hacia delante de la H153 gira más de 30°.** `remolqueHastaSuCalle` usa la cuenta de la vuelta a la raya, con la
 rueda de morro hasta 70° (`DIRECCION_MAXIMA`, radio de 0,6 m): del AG4 tuerce de 109 a 151 en los tres primeros metros. El
 manual del 172R pide 30 con vehículo. La llegada ya va a 30; la salida, no se ha tocado.
+
+## Enmienda (04-12-2026, H159): quien juega llega a la GA 2 de Los Rodeos, para en la W y el tractor lo mete de espaldas
+
+### El caso
+
+Lo primero del «Lo que queda» de la H158. Quien juega con el JAZ 20 o el JAZ 40 sale de la GA 2 remolcado hasta la W (H153), pero
+al volver el plan le daba siempre el AG1: `puestosCandidatos` sin `paraSalir` quitaba la GA 2, porque llegar a ella pide parar en
+la W, apagar y que el tractor lo meta de espaldas, y en el juego apagar en el puesto era acabar el vuelo (`terminarElVuelo`).
+
+### Cómo acababa un vuelo
+
+La raya de la vuelta acaba en el punto del puesto, que es donde para la rueda de morro. Parado a menos de 45 m de su final, la
+fase es «en-puesto»; con el motor parado en el suelo después de volar, y fuera de la pista, «apagado». El señalero se planta en el
+final de la raya si ese final es un puesto (`esUnPuesto`), y lleva la llegada hasta su seña de cortar motores. Al anunciarse
+«apagado» sale «¡Vuelo terminado!» y se termina el vuelo en ese mismo fotograma.
+
+### Decisión
+
+1. **El plan da la GA 2 al llegar** (`puestosCandidatos`, `llegadaConTractorA`): los de `conTractorHasta` de aviación general en los
+   que el tractor puede meter este avión de espaldas con las tres ruedas sobre el pavimento dibujado (`remolqueDesdeSuCalle`).
+   De noche no están (H154) y el que no cabe tampoco (el JAZ 25, de 12,5 m: la W, hasta 12). Se elige con la regla de siempre, lo
+   que menos se rueda, pero midiendo hasta donde para la rueda de morro en la W y no hasta el puesto (`metaDeLlegada`); y la raya
+   acaba ahí. `llegadaConTractor` dice al juego a qué puesto va, dónde para y el empuje.
+2. **El señalero, en la W** (`esUnPuesto`): esa parada cuenta como puesto, y él para ahí al avión, con sus señas hasta cortar motores.
+3. **Apagar en la W no acaba el vuelo** (`engancharALaLlegada`). Al pasar a «apagado» con la rueda de morro a menos de 6 m de su
+   punto, se engancha el tractor de cuna delante del morro, con el empuje de `remolqueDesdeSuCalle` desde donde se ha parado el
+   avión (`desde`), o, si desde ahí no hay camino sobre el pavimento, el de la parada de la ficha. La tarjeta pide la baliza
+   («vuelo.remolqueBaliza», grabada) y luego el tractor, con el dibujo del empuje, la flecha hacia atrás, y «vuelo.tractorALaRaya.tarjeta»,
+   que no dice hacia dónde y se lee sin voz, como en la H153. Se pide con la llave o tocándola. El `Remolque` lo empuja hacia atrás
+   (`Empuje.alPuesto`) con el motor parado, que no se puede arrancar mientras está enganchado; al dejarlo en el puesto, la fase se
+   vuelve a anunciar, ahora con «¡Vuelo terminado!», y se termina el vuelo.
+4. **Lo que no se dice**: ni «empezamos a empujar, ya pueden arrancar los motores» ni «desconecto, miren mi señal» de la persona de
+   tierra, ni las de arrancar y rodar de la instructora, ni el «pushback approved» de la torre: son de salir. Sí «pongan el freno de
+   aparcamiento», al dejarlo. Ninguna frase nueva.
+5. **El banco** (`verificar-vuelo-entero.mjs`) hace lo que haría quien juega: al apagar en la W, la baliza y la llave, y espera a que
+   el tractor lo deje. Si el plan dio la GA 2, comprueba que se enganchó, que empujó y paró, que el motor no se puso en marcha, que el
+   vuelo no se terminó antes del puesto, que acabó a menos de medio metro de la parada y que ninguna rueda pisó fuera. Saca fotos del
+   tractor al engancharse, cada cuatro segundos empujando y al dejarlo, y desde encima.
+
+### Lo medido
+
+- **Pruebas nuevas**, en `llegada-a-la-ga-2.test.ts`. El plan, de día, da la GA 2 al JAZ 20 por las dos cabeceras desde alguna
+  doble raya, nunca al JAZ 25, y con el sol puesto nunca. Rodando la raya de vuelta con el JAZ 20 y el JAZ 40, por las dos
+  cabeceras: le toca el AG7, la raya acaba en el punto de la W de la rueda de morro, a menos de medio metro, sin pisar fuera, y
+  para mirando al oeste; desde donde ha parado, el tractor lo lleva siempre hacia atrás, con la rueda de morro sin pasar de 30°,
+  hasta el punto del AG7 mirando como en la foto, con las tres ruedas sobre el pavimento. Sin el cambio fallan las cinco: la
+  primera porque el plan no da la GA 2, y las otras cuatro porque no tiene `llegadaConTractor`.
+- **Puestas al día, sin tocar sus umbrales**, las cuatro que decían que a la GA 2 no se llega: en
+  `aviacion-general-de-los-rodeos`, la de los puestos de llegada (a la GA 2, solo el JAZ 20 y el JAZ 40) y la de la vuelta del
+  AG1, que ahora se mira con el sol puesto, cuando la GA 2 está cerrada; en `noche-en-los-rodeos`, la del mismo plan de día, de
+  noche y otra vez de día; y en `salidas-a-un-puesto`, la raya acaba en un puesto o en la parada de la W.
+- **Las de los puestos, del remolque, del rodaje, del plan y del final del vuelo**, 29 ficheros y 506 pruebas, con
+  `trafico-desde-la-ga-2`, `trafico-del-banco`, `noche-en-los-rodeos` y `aviacion-general-de-los-rodeos`: en verde, salvo esas
+  cuatro antes de ponerlas al día.
+- **Navegador**, `OGA_PUERTO=5693 OGA_GPU=1 node scripts/verificar-vuelo-entero.mjs tenerife-norte guyrami 3 jaz-20`: 64 de 64
+  comprobaciones y 4 sin medir; las 63 de antes y la nueva. Vuelve a la GA 2 y no al AG1: 3.596 m rodados sobre 3.827 trazados,
+  en 337 s. El señalero lo para en la W y apaga con su seña de cortar, a 0 m de su sitio. El tractor se engancha, lo empuja 22,2
+  m hacia atrás hasta el AG7, sin que el avión vaya nunca hacia delante, con el motor parado y sin ninguna rueda fuera, y lo deja
+  a 0,00 m de la parada; el vuelo se termina ahí.
+- **Lo que se vio en las fotos y se arregló**: el «alto» del señalero, que lleva prioridad y no caduca, se quedaba en la tarjeta
+  todo el empuje y tapaba la de la baliza y la del tractor; se quita al enganchar. Y en «apagado» la tarjeta del tractor duraba
+  los nueve segundos de la del final: ahora, hasta que se pide. Con el arreglo, el
+  banco otra vez: 64 de 64 y 4 sin medir, y la tarjeta del tractor en las fotos del enganche y del empuje.
+- **Vitest entero**, una vez y al final, en `--pool=threads`: 636 ficheros, 12.559 en verde, 31 saltadas y una pendiente; ninguna
+  roja (2.122 s).
+
+### Lo que queda
+
+**El tráfico llegando a la GA 2 y el remolque hacia delante de la H153 a 30°**: ver el «Lo que queda» de la H158; son la H160.
+
+**El tractor aparece enganchado.** Al apagar en la W el tractor está ya delante del morro, como en la salida de la H153; no llega
+rodando desde la GA 2. El de la vuelta a la raya sí llega (`ALaRaya`), pero se engancha y empuja sin que nadie lo pida.
+
+**Y lo que viene después.** Si desde el puesto se abre otro tramo, la avioneta sale por sus medios: la salida remolcada de la H153
+se prepara al empezar el vuelo, no desde donde acabó el anterior.
 
 ## Lo que queda
 
@@ -5068,7 +5143,7 @@ medios, del 17 y el 19 por la F, y el R45 por la D2, desde la H103; su aviación
 todavía sin nadie, y la vuelta pintada del AG1, por la que se entra y de la que se sale de frente, desde la H149; la salida del AG2
 y del AG3 por su vuelta pintada, la curva de la raya del AG3 como en la foto y la Y con sus envergaduras, desde la H150; y su
 tráfico, visto en el navegador y esperando con la rueda de morro en la parada, desde la H152; y la salida de quien juega de la GA 2,
-remolcado hasta el eje de la W, desde la H153; y la noche, que cierra la GA 2 al ponerse el sol y deja la aviación general sin vuelos VFR nocturnos, desde la H154; y la W hasta 12 m hacia la GA 2, con el tráfico de la GA 1 llevando la rueda de morro por encima de su vuelta pintada, desde la H155; y el tráfico saliendo de la GA 2, remolcado hasta la W, desde la H157; y su rato de arrancar ya suelto, con el remolque de espaldas de la W a la GA 2 hecho y todavía sin usar, desde la H158: ver el «Lo que queda» de las nueve. Los puestos que no se usan a la vez, en la ficha y respetados por el tráfico desde la H106, y por
+remolcado hasta el eje de la W, desde la H153; y la noche, que cierra la GA 2 al ponerse el sol y deja la aviación general sin vuelos VFR nocturnos, desde la H154; y la W hasta 12 m hacia la GA 2, con el tráfico de la GA 1 llevando la rueda de morro por encima de su vuelta pintada, desde la H155; y el tráfico saliendo de la GA 2, remolcado hasta la W, desde la H157; y su rato de arrancar ya suelto, con el remolque de espaldas de la W a la GA 2 hecho y todavía sin usar, desde la H158; y quien juega llegando a la GA 2, parando en la W y metido de espaldas por el tractor, desde la H159: ver el «Lo que queda» de las diez. Los puestos que no se usan a la vez, en la ficha y respetados por el tráfico desde la H106, y por
 quien juega, que espera en la calle al empuje de al lado, desde la H148; y el tráfico que llega espera también al de al lado
 ya suelto, como quien juega, desde la H156: ver su «Lo que queda». El turbohélice de La Palma, en los suyos desde la H146,
 con el coche del sígame parándose antes del que se le cruza; la avioneta y el bimotor que se quedan en su doble raya dentro de tu salida,
