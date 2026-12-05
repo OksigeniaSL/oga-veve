@@ -24467,7 +24467,7 @@ export class Game {
     const llegada = this.plan?.llegadaConTractor;
     const aero = this.plan?.aerodromoActual;
     const s = this.flight.state;
-    if (!llegada || !aero || this.remolque || this.dePasaje || !s.onGround) return;
+    if (!llegada || !aero || (this.remolque && !this.remolque.libre) || this.dePasaje || !s.onGround) return;
     const morro = morroDe(this.aircraft);
     const rueda = ruedaDeMorroEn(s.position, s.heading, morro);
     if (Math.hypot(rueda.x - llegada.meta[0], rueda.z + llegada.meta[1]) > LEJOS_DE_LA_PARADA) return;
@@ -24481,6 +24481,11 @@ export class Game {
       { x: s.position.x, z: s.position.z, rumbo: s.heading },
     );
     const { empuje } = desdeAqui ?? llegada;
+    /*
+     * El de la salida, suelto desde que empezó el vuelo, se guarda (H160): saliendo de la GA 2 (H153) seguía en
+     * `remolque`, y al volver a ella el tractor de la llegada no se enganchaba nunca.
+     */
+    if (this.remolque) this.quitarElRemolque();
     this.engancharElTractor({ rumbo: empuje.poses[0]!.rumbo, centro: empuje.poses[0]!, empuje }, puesto, edificiosDePasarela(aero), morro);
     /*
      * Y las tarjetas del señalero, fuera, que se ha ido: su «alto», con prioridad y sin caducar, se quedaba puesto
@@ -24594,7 +24599,7 @@ export class Game {
     const c = this.input.controls;
     const r = this.remolque;
     if (this.dePasaje || this.conInicio || c.engineOn || !s.onGround || s.groundSpeed > 0.5) return false;
-    if (r && !(r.empuje.alPuesto && r.acabado)) return false;
+    if (r && !r.libre && !(r.empuje.alPuesto && r.acabado)) return false;
     if (!arrancarAbreOtroTramo(this.leccion, this.faseDeAhora, this.vueloTerminado)) return false;
     const aero = this.plan?.aerodromoActual;
     const rueda = ruedaDeMorroEn(s.position, s.heading, morroDe(this.aircraft));

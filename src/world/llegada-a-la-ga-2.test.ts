@@ -256,6 +256,14 @@ describe("Los Rodeos, la llegada a la GA 2 de espaldas desde la W (H159)", async
     const abre = sale.indexOf("this.empezarOtroTramo(puesto.xy)");
     const engancha = sale.indexOf("this.prepararElRemolque(");
     expect([quita > -1, abre > quita, engancha > abre]).toEqual([true, true, true]);
+    /*
+     * Y para llegar a la GA 2 habiendo salido de ella: el tractor de la salida (H153), ya suelto, seguía en `remolque` todo
+     * el vuelo, y al apagar en la W no se enganchaba el de la llegada. Visto en el vuelo entero con `OGA_PUESTO=AG4`.
+     */
+    const llega = cuerpoDe(/\n {2}private engancharALaLlegada\(\): void \{/);
+    expect(llega).toMatch(/\(this\.remolque && !this\.remolque\.libre\)/);
+    const guarda = llega.indexOf("this.quitarElRemolque()");
+    expect([guarda > -1, llega.indexOf("this.engancharElTractor(") > guarda]).toEqual([true, true]);
   });
 
   it("el JAZ 25, de 12,5 m, no cabe por la W: llega a la GA 1 o a otro, nunca parando en la W", () => {
