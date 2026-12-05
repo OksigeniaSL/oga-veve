@@ -132,6 +132,8 @@ describe("Los Rodeos, la GA 2: la tarjeta del tractor con su voz, y el tractor q
     // Mientras viene, la tarjeta del tractor va sin tocar: sin tecla ni acción. Y no se acerca con la hélice girando.
     expect(juego).toContain("sinTocar: r.fase !== \"enganchado\" || this.paraEmpujar !== null");
     expect(juego).toMatch(/: delRemolque\?\.sinTocar\s*\?\s*null/);
+    // Y callada mientras viene: «tocá el tractor» se dice cuando ya se puede tocar.
+    expect(juego).toMatch(/!soloLaTarjetaTrasIrse &&[\s\S]{0,400}!delRemolque\?\.sinTocar\s*\)\s*this\.instructor\.decir\(frase, clave\)/);
     const paso = juego.slice(juego.indexOf("private empujarElAvion("), juego.indexOf("private empujarElAvion(") + 3000);
     expect(paso).toContain("r.puedeLlegar = !this.input.controls.engineOn && this.giroDeHelice < HELICE_QUIETA");
   });

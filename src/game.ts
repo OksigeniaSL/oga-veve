@@ -24829,11 +24829,6 @@ export class Game {
         // Encendida o apagada la baliza en el puesto: otra vez la tarjeta de la fase, que ahora pide lo otro.
         if (delRemolque) this.hud.senal.caducar(puesta.dibujo);
         this.faseAnunciada = "";
-        /*
-         * Y el tractor que venía, ya enganchado (H163): la misma tarjeta, ahora con la llave, y sin decirla otra vez, que ya
-         * se dijo al salir. Un suceso, una voz.
-         */
-        if (antes === "viene" && ahora === "enganchado") this.soloLaTarjeta = true;
         break;
       case "pedido":
         // Pedido: la tarjeta se queda, sin la llave, que ya no hay nada que hacer.
@@ -33265,7 +33260,12 @@ export class Game {
           !laVerdeLaDiceLaTorre &&
           !yaDicho &&
           !yaDichoEnLaPista &&
-          !soloLaTarjetaTrasIrse
+          !soloLaTarjetaTrasIrse &&
+          /*
+           * Y la del tractor que todavía viene (H163), callada: dice «tocá el tractor» y no se puede tocar. Se dice al
+           * engancharse, cuando la tarjeta ya lo pide. Un suceso, una voz.
+           */
+          !delRemolque?.sinTocar
         )
           this.instructor.decir(frase, clave);
         // Y el rótulo grande tampoco: la tarjeta, que se queda, ya lo dice.
