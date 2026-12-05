@@ -404,6 +404,10 @@ export interface Aerodrome {
      * observación (1) de la PDC 1.3, y los turbohélices hasta el AT72 (casilla 20.1.2 H). Ver `salePorPotencia`.
      */
     readonly porPotencia?: { readonly hasta: string; readonly fuente: string };
+    /** De dónde salen los puestos de OpenStreetMap puestos en su punto publicado con la raya de su rumbo (H167). */
+    readonly deSuRumbo?: string;
+    /** Y por qué se quitaron los de OpenStreetMap que el AIP no publica (H167). */
+    readonly noPublicados?: string;
     /**
      * **Los puestos de al lado en los que no se maniobra a la vez** (H97): «simultaneous arrival/departure
      * manoeuvres from adjacent stands J1 and G2 (…) are incompatible» (AD 2-GCTS, casilla 20.3.2). Ver
