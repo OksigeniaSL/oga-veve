@@ -597,12 +597,30 @@ const DE_SU_RUMBO = {
  * **Los de OpenStreetMap que el AIP no publica y no son de nadie** (H167), por su punto en la ficha: se quitan. En Los
  * Rodeos, el que no tiene nombre al final de la raya vieja del «13», junto al «12» pintado de la numeración de antes: la
  * PDC 1.2 no publica ninguno a menos de 15 m de él.
+ *
+ * **Y en Barajas, los siete sin nombre** (H168): nodos sueltos de OpenStreetMap sobre las calles, sin línea de entrada.
+ * El tráfico ligero salía de ellos por la 36, y por la 18 en cuanto había uno en el 519, que deja fuera el 518 y el 520;
+ * y quien juega, en el JAZ 20, el JAZ 25 y el JAZ 40 por la 36, del de la EA-5. Ninguna de las nueve PDC publica un
+ * puesto a menos de 80 m de ninguno de ellos.
  */
 const NO_PUBLICADOS = {
   GCXO: {
     fuente:
       "AIP España AD 2-GCXO PDC 1.2 (WEF 06-AUG-26): ningún puesto publicado a menos de 15 m; en la ortofoto PNOA de máxima actualidad, la parada de la raya vieja al 032, con el «12» de la numeración de antes pintado al lado.",
     puestos: [[-315.3, 398.9]],
+  },
+  LEMD: {
+    fuente:
+      "AIP España AD 2-LEMD PDC 1.3 a 1.7 (WEF 29-OCT-26), 2.3 (WEF 25-DEC-25) y 2.4 a 2.6 (WEF 01-OCT-26), la tabla de características de los puestos de estacionamiento con sus coordenadas: ningún puesto publicado a menos de 80 m de ninguno de los siete. En la ficha, sin nombre ni línea de entrada, y a menos de 18 m del eje de una calle: dos junto a la EA-5, tres en la N-10, uno en la A-5 y uno en la I-6.",
+    puestos: [
+      [185, -27.6],
+      [185.1, -52.2],
+      [250.9, 754.3],
+      [328.6, 753.6],
+      [452.3, 753.2],
+      [571.4, -3926.5],
+      [-235.7, -3814.4],
+    ],
   },
 };
 
