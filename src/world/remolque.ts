@@ -297,6 +297,16 @@ export function saleConRemolque(
 }
 
 /**
+ * **Si de este puesto se sale en power-back por su raya** (H165): un «R» de los que lo permiten (`porPotencia`), con
+ * su línea de entrada publicada, por la que se entra de frente y se sale de espaldas. No pide pasarela ni que sea de
+ * contacto: el 15, el 16, el 20 y el 21 de Los Rodeos, de AT72, están lejos de la terminal y no la tienen, y de ellos
+ * es de los que más sale un turbohélice así. Quién puede hacerlo lo dice `salePorPotencia`.
+ */
+export function salePorSuRayaConPotencia(aip: DelAip | null | undefined, entrada: LineaDeEntrada | null | undefined): boolean {
+  return !!aip?.porPotencia && seSaleEmpujado(aip) && entrada?.publicada === true;
+}
+
+/**
  * **Hacia dónde mira un avión aparcado en un puesto de contacto**: con el
  * morro al edificio, hacia su pared más cercana. Es como se aparca en una
  * pasarela, que sale de la fachada hasta la puerta de delante. Rad, o `null`
@@ -1682,6 +1692,8 @@ export class Remolque {
   }
   /** Si el cable va enchufado al avión. */
   get conCable(): boolean {
+    // En el power-back no hay cable: nadie está enchufado al avión (H165).
+    if (this.porPotencia) return false;
     return (
       this.faseAhora === "enganchando" ||
       this.faseAhora === "enganchado" ||
@@ -1793,6 +1805,13 @@ export class Remolque {
    */
   puedeLlegar = true;
 
+  /**
+   * **Si es un power-back** (H165): el turbohélice sale marcha atrás con sus hélices, por la misma trayectoria por la
+   * que lo llevaría el tractor y a su paso, y sin tractor ni persona enchufada: no hay nada que soltar, ni pasador que
+   * enseñar. Parado al final, se frena y es de sus pilotos. Ver `salePorPotencia` en `puestos-del-aip.ts`.
+   */
+  porPotencia = false;
+
   /** **Que empiece a empujar**: lo pide la cabina. Solo vale enganchado. */
   empezar(): void {
     if (this.faseAhora === "enganchado") this.pasarA("empujando");
@@ -1840,6 +1859,11 @@ export class Remolque {
         break;
       }
       case "frenado":
+        // Del power-back, sin tractor que soltar: frenado, ya es suyo (H165).
+        if (this.porPotencia) {
+          if (this.enFase >= SE_FRENA) this.pasarA("libre");
+          break;
+        }
         if (this.enFase >= SE_FRENA && (!this.esperaLosMotores || this.motoresEnMarcha)) this.pasarA("soltando");
         break;
       case "soltando":

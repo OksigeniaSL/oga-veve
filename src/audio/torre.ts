@@ -133,6 +133,13 @@ export const CLAVE_DE_TORRE: Readonly<Record<string, string>> = {
    */
   "pushback and start-up approved": "torre.pushback",
   /*
+   * **Y el del power-back** (H165): el turbohélice que sale marcha atrás con sus hélices de un «R» de Los Rodeos, con
+   * los motores ya en marcha. «Tenerife Norte GMC is responsible for issuing authorisations and instructions for towed
+   * push-back, power-back and aircraft taxiing» (AD 2-GCXO, casilla 20.1.2 B), y para los de hasta un AT72 «the request
+   * and clearance shall be handled in real time» (H). Ver `autorizarElEmpuje` en `game.ts`.
+   */
+  "power-back approved": "torre.powerBack",
+  /*
    * Y a quien se pasó la salida: abandone por la próxima disponible. Ver
    * `decirSalPorLaSiguiente` en `game.ts`.
    */
@@ -649,7 +656,7 @@ export function esDeAntesDeRodar(clave: string | undefined): boolean {
   return !!clave && LA_RUTA.test(clave);
 }
 
-const LA_RUTA = /^torre\.(?:[a-z]+\.)?(?:destino|clearedTo|pushback)(?:@|$)/;
+const LA_RUTA = /^torre\.(?:[a-z]+\.)?(?:destino|clearedTo|pushback|powerBack)(?:@|$)/;
 
 /**
  * **El aviso de aves en la final**: la torre informando de una bandada por

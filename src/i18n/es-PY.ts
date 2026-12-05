@@ -1893,6 +1893,7 @@ export const ES_PY = {
   "palabra.duro": "Fuerte",
   "palabra.roto": "Se rompió",
   "palabra.tractor": "Tractor",
+  "palabra.marchaAtras": "Marcha atrás",
   "vuelo.estacionado": "Arrancá el motor",
   /*
    * **Y con más de un motor, los motores**: la tierra dice «ya pueden arrancar los
@@ -1930,6 +1931,15 @@ export const ES_PY = {
    */
   "vuelo.remolqueHaciaDelante": "Tocá el tractor: nos lleva hasta la calle, y arrancamos cuando se va",
   "vuelo.remolqueDeEspaldas": "Tocá el tractor: nos mete de espaldas en nuestro lugar",
+  /*
+   * **El power-back de los turbohélices** (H165): de un puesto de Los Rodeos del que se sale para atrás, el
+   * turbohélice sale con sus hélices, sin tractor, con los motores ya en marcha. La tarjeta, y lo que cuenta la
+   * instructora al pedirlo en los peldaños de abajo: las palas cambian de ángulo y empujan el aire para adelante, que
+   * es lo que pasa; las hélices no giran al revés. Ver `Game.atenderAlPowerBack`.
+   */
+  "vuelo.marchaAtras": "Pedí la marcha atrás: el avión va para atrás con sus hélices hasta la calle",
+  "vuelo.marchaAtrasExplica":
+    "Este avión puede ir para atrás solito: las palas de las hélices cambian de ángulo y empujan el aire para adelante. Así salimos sin tractor, despacito",
   "vuelo.rodando": "Seguí la raya verde",
   "vuelo.esperando": "Pará del todo y esperá la luz",
   /*

@@ -430,6 +430,13 @@ const CLIC_DE_LA_RUEDA = 0.08;
 const TOPE_DEL_DE_AL_LADO = 180;
 
 /**
+ * **Lo que suena la reversa de las hélices en el power-back**, de 0 a 1 (H165): un tercio. Para ir marcha atrás a paso
+ * de persona no hace falta toda, que esa es la de frenar en la pista. Es el sonido, no lo que mueve el avión: eso lo
+ * hace la trayectoria del empuje. Ver `mandosQueSeOyen`.
+ */
+const SUENA_EL_POWER_BACK = 0.3;
+
+/**
  * Lo más lejos de su punto en la calle que puede quedar la rueda de morro para que el tractor meta el avión de espaldas
  * en la GA 2 (H159), m: lo que el señalero deja de holgura, y algo más. Ver `engancharALaLlegada`.
  */
@@ -1460,6 +1467,7 @@ import {
   rumboDeLaPintada,
   sacaBienPorSuRaya,
   saleConRemolque,
+  salePorSuRayaConPotencia,
   edificiosDePasarela,
   vector,
   morroEnVilo,
@@ -6916,6 +6924,14 @@ export class Game {
   private get saleRemolcadoHastaUnaCalle(): boolean {
     const p = this.plan?.arranque();
     return !this.conInicio && !!p && !!delAipEn(this.plan?.aerodromoActual, p[0], p[1])?.conTractorHasta;
+  }
+  /**
+   * **Si el turbohélice de quien juega sale de su puesto en power-back** (H165): de un «R» de Los Rodeos con la
+   * observación (1), marcha atrás con sus hélices. Ver `prepararElRemolque` y `PlanDeVuelo.porPotenciaDe`.
+   */
+  private get saleEnPowerBack(): boolean {
+    const p = this.plan?.arranque();
+    return !this.conInicio && !!p && this.plan?.porPotenciaDe([p[0], -p[1]]) === true;
   }
   /** Lo último que leyó la escena de aterrizar, y cómo se tocó: para el banco. */
   private lecturaDelAterrizaje: LecturaDeAterrizar | null = null;
@@ -15117,7 +15133,8 @@ export class Game {
      * se hace en un puesto de contacto no es arrancar, es pedir que te saquen. Los motores
      * se arrancan después, empujando, con esta misma llave. Ver `pedirElRemolque`.
      */
-    if (this.remolqueDeQuienJuega?.fase === "enganchado") {
+    // Salvo en el power-back con los motores parados (H165): la llave los arranca, y el power-back se pide después.
+    if (this.remolqueDeQuienJuega?.fase === "enganchado" && (!this.remolqueDeQuienJuega.porPotencia || this.input.controls.engineOn)) {
       this.pedirElRemolque();
       return;
     }
@@ -15372,7 +15389,7 @@ export class Game {
       this.plan?.reiniciar(this.leccion.arranque === "pista") ?? false;
     // Y el remolque, a mirar otra vez con el avión recolocado en su puesto. Ver `prepararElRemolque`.
     this.quitarElRemolque();
-    this.remolquePorMirar = this.dePasaje || this.quienJuegaSaleEmpujado || this.saleRemolcadoHastaUnaCalle;
+    this.remolquePorMirar = this.dePasaje || this.quienJuegaSaleEmpujado || this.saleRemolcadoHastaUnaCalle || this.saleEnPowerBack;
     this.colocarSenalero();
     const start = this.startPosition(campo);
     const heading = rodando
@@ -24371,8 +24388,13 @@ export class Game {
       return;
     }
     const entrada = entradaDelPuesto(aero, puesto[0], puesto[1]);
-    if (!saleConRemolque(vaALaPasarela(this.aircraft), puesto[0], puesto[1], edificios, morro, delAipEn(aero, puesto[0], puesto[1]), entrada))
-      return;
+    /*
+     * **O el turbohélice en un «R» de Los Rodeos, en power-back** (H165): marcha atrás con sus hélices, por la misma
+     * trayectoria que el tractor y sin él. Lo pide quien juega con los motores en marcha. Ver `salePorPotencia`.
+     */
+    const aip = delAipEn(aero, puesto[0], puesto[1]);
+    const porPotencia = !this.dePasaje && this.plan?.porPotenciaDe([puesto[0], -puesto[1]]) === true && salePorSuRayaConPotencia(aip, entrada);
+    if (!porPotencia && !saleConRemolque(vaALaPasarela(this.aircraft), puesto[0], puesto[1], edificios, morro, aip, entrada)) return;
     const raya = this.rayaParaLaTripulacion();
     /*
      * Sobre su raya pintada, si la tiene y el tractor puede sacarlo por ella hasta la del
@@ -24398,7 +24420,7 @@ export class Game {
       !(sacaBienPorSuRaya(enElSuyo, raya) && empujaSobrePavimento(this.aircraft, enElSuyo.empuje.poses, pavimentoDibujado(aero)))
     )
       return;
-    this.engancharElTractor(enElSuyo as Pick<NonNullable<typeof enElSuyo>, "rumbo" | "centro"> & { readonly empuje: Empuje }, puesto, edificios, morro);
+    this.engancharElTractor(enElSuyo as Pick<NonNullable<typeof enElSuyo>, "rumbo" | "centro"> & { readonly empuje: Empuje }, puesto, edificios, morro, null, porPotencia);
   }
 
   /**
@@ -24412,6 +24434,8 @@ export class Game {
     morro: ReturnType<typeof morroDe>,
     /** Si el tractor viene rodando a engancharse, y lo que mira que su camino vale (H163). Ver `engancharALaLlegada`. */
     viene: { readonly desde: readonly PuntoXZ[]; readonly vale: (camino: readonly PuntoXZ[]) => boolean } | null = null,
+    /** Si es un power-back (H165): sin tractor, ni persona, ni rueda en vilo. Ver `Remolque.porPotencia`. */
+    porPotencia = false,
   ): void {
     this.posicionDelEmpuje.set(centro.x, this.terrain.sampleSurface(centro.x, centro.z) + this.aircraft.gearHeight, centro.z);
     this.flight.reset({ position: this.posicionDelEmpuje, heading: rumbo, airspeed: 0 });
@@ -24419,6 +24443,7 @@ export class Game {
       batalla: this.aircraft.batalla,
       envergadura: this.aircraft.wingSpan,
       rueda: morro.rueda,
+      ...(porPotencia ? { sinVilo: true } : {}),
     };
     this.remolque = new Remolque(empuje, medidas, null, viene ? { desde: viene.desde, recula: RECULA_EN_LA_CALLE } : null);
     // Si por donde viene pisa fuera del pavimento o pasa por encima de alguien aparcado, como antes: ya enganchado.
@@ -24430,10 +24455,17 @@ export class Game {
      * se arranca cuando el tractor se ha ido y la persona ha saludado, como en la vuelta a la raya.
      */
     // Ni la que se mete de espaldas al llegar (H159), que no arranca: el motor se queda apagado.
-    if (!this.dePasaje && !empuje.haciaDelante && !empuje.alPuesto) this.remolque.esperaLosMotores = true;
-    this.dibujoDelRemolque = new DibujoDelRemolque(this.remolque.medidasDelTractor);
-    this.scene.add(this.dibujoDelRemolque.grupo);
-    this.dibujoDelRemolque.poner(this.remolque, (x, z) => this.terrain.sampleSurface(x, z), 0);
+    if (!this.dePasaje && !empuje.haciaDelante && !empuje.alPuesto && !porPotencia) this.remolque.esperaLosMotores = true;
+    /*
+     * El del power-back, sin tractor que dibujar (H165): sale con sus motores, que se arrancan antes de pedirlo, como
+     * en cualquier puesto de salida autónoma.
+     */
+    this.remolque.porPotencia = porPotencia;
+    if (!porPotencia) {
+      this.dibujoDelRemolque = new DibujoDelRemolque(this.remolque.medidasDelTractor);
+      this.scene.add(this.dibujoDelRemolque.grupo);
+      this.dibujoDelRemolque.poner(this.remolque, (x, z) => this.terrain.sampleSurface(x, z), 0);
+    }
     // El señalero de la salida, fuera: del puesto saca el avión el tractor.
     this.senalero.reiniciar();
     const pared = paredMasCercana(puesto[0], puesto[1], edificios);
@@ -24548,6 +24580,11 @@ export class Game {
   private pedirElRemolque(): void {
     const r = this.remolque;
     if (!r || this.dePasaje || r.fase !== "enganchado" || this.paraEmpujar !== null) return;
+    // El power-back, con los motores en marcha: van para atrás ellos (H165).
+    if (r.porPotencia && !this.input.controls.engineOn) {
+      this.avisar("error");
+      return;
+    }
     if (!this.baliza.encendida) {
       this.avisar("error");
       return;
@@ -24737,6 +24774,8 @@ export class Game {
           };
     }
     if (!r || vista.fase !== "estacionado") return null;
+    // Del power-back, con los motores parados, la de siempre: arrancarlos (H165). Ver `atenderAlPowerBack`.
+    if (r.porPotencia) return null;
     /*
      * **La avioneta de la GA 2, hacia delante** (H153): la baliza y el tractor, que «nos lleva hasta la calle, y arrancamos
      * cuando se va» (H163), que es lo que hace; y mientras la lleva, lo mismo, sin la llave, que el motor se arranca cuando
@@ -24779,6 +24818,10 @@ export class Game {
   private atenderAlRemolque(): void {
     const r = this.remolque;
     if (!r || this.dePasaje) return;
+    if (r.porPotencia) {
+      this.atenderAlPowerBack(r);
+      return;
+    }
     // La llegada a la GA 2 (H159), ya en su puesto: lo que se cuenta es el final del vuelo, no el saludo de la salida.
     if (r.empuje.alPuesto && r.acabado) return;
     const motor = this.input.controls.engineOn;
@@ -24871,6 +24914,61 @@ export class Game {
   private remolqueContado: LoDelRemolque = "";
 
   /**
+   * **Lo que se cuenta del power-back de quien juega** (H165), al cambiar lo que pasa. Con los motores parados, nada:
+   * la tarjeta de la fase pide arrancarlos, como en un puesto de salida autónoma. En marcha, la de la marcha atrás, que
+   * hace lo que dice al tocarla, como la llave. Pedido, el permiso de la torre y, en los peldaños de abajo, la
+   * instructora contando que el avión va para atrás con sus hélices. Frenado, otra vez la tarjeta de la fase, que ahora
+   * es rodar.
+   */
+  private atenderAlPowerBack(r: Remolque): void {
+    const motor = this.input.controls.engineOn;
+    const ahora: LoDelRemolque = r.libre
+      ? "libre"
+      : r.fase === "enganchado" && this.paraEmpujar === null
+        ? motor
+          ? "marcha-atras"
+          : "sin-motores"
+        : "marcha-atras-pedida";
+    if (ahora === this.remolqueContado) return;
+    const antes = this.remolqueContado;
+    this.remolqueContado = ahora;
+    if (antes === "" && ahora === "sin-motores") return;
+    const puesta = this.hud.senal.puesto;
+    switch (ahora) {
+      case "sin-motores":
+      case "libre":
+        if (puesta.dibujo === "marcha-atras") this.hud.senal.caducar("marcha-atras");
+        this.faseAnunciada = "";
+        break;
+      case "marcha-atras":
+        this.mostrarLaMarchaAtras(true);
+        // Y dicha, como la tarjeta de una fase: a los cuatro años no se lee (AGENTS.md, regla 2).
+        this.instructor.decir(t("vuelo.marchaAtras"), "vuelo.marchaAtras");
+        break;
+      case "marcha-atras-pedida":
+        this.mostrarLaMarchaAtras(false);
+        this.autorizarElEmpuje();
+        if (laInstructoraLoExplica(this.tier.avisos)) this.instructor.decir(t("vuelo.marchaAtrasExplica"), "vuelo.marchaAtrasExplica");
+        break;
+    }
+  }
+
+  /**
+   * **La tarjeta de la marcha atrás** (H165): el avión con las hélices y la flecha hacia atrás. El dibujo en los cuatro
+   * peldaños, «Marcha atrás» en el segundo y la frase desde el tercero (`claveDelAviso`). Mientras se puede pedir, tocarla
+   * lo pide, y la llave también; pedida, se queda sin hacer nada hasta que el avión para, y dice solo «Marcha atrás»: el
+   * «pedí» ya no es verdad (se vio en el navegador).
+   */
+  private mostrarLaMarchaAtras(pedible: boolean): void {
+    const clave = claveDelAviso(this.tier.avisos, pedible ? "vuelo.marchaAtras" : "palabra.marchaAtras", "palabra.marchaAtras");
+    this.hud.senal.mostrar("marcha-atras", clave ? t(clave as TranslationKey) : "", null, {
+      segundos: Infinity,
+      tecla: pedible ? nombreDeTecla(this.input.preferredKey("engine")) : null,
+      accion: pedible ? () => this.pedirElRemolque() : null,
+    });
+  }
+
+  /**
    * **El permiso de la torre para salir empujado**, al pedir el tractor: «pushback and
    * start-up approved», con tu indicativo delante y la voz de la torre del campo, y escrito
    * en la tira de la radio. Una vez por salida: apagar la baliza y volver a pedirlo no lo
@@ -24900,6 +24998,11 @@ export class Game {
     if (!conCifras) return;
     const aqui = this.elCampo().escenario.aerodrome;
     if (sinTorre(aqui) || esAfis(aqui)) return;
+    // El power-back, con los motores ya en marcha: su permiso, y no el de empuje y puesta en marcha (H165).
+    if (this.remolque?.porPotencia) {
+      this.porRadio("power-back approved", "mando", undefined, true);
+      return;
+    }
     this.porRadio("pushback and start-up approved", "mando", undefined, true);
   }
 
@@ -24921,7 +25024,8 @@ export class Game {
     if (fase === this.faseOidaALaTierra) return;
     const antes = this.faseOidaALaTierra;
     this.faseOidaALaTierra = fase;
-    if (antes === "" || laInstructoraLoExplica(this.tier.avisos)) return;
+    // Ni en el power-back, que no lleva a nadie enchufado (H165).
+    if (antes === "" || laInstructoraLoExplica(this.tier.avisos) || this.remolque?.porPotencia) return;
     // «Empezamos a empujar, ya pueden arrancar los motores», no a la avioneta que se saca hacia delante (H153).
     /*
      * Ni el «empezamos a empujar, ya pueden arrancar» ni el «desconecto, miren mi señal» a quien llega a la GA 2 (H159),
@@ -24994,7 +25098,8 @@ export class Game {
      * saludo. Lo que se toque del gas no lo mueve, que es lo que hace un freno puesto y un
      * tractor debajo del morro. La tripulación no da gas hasta el saludo, y no hace falta.
      */
-    if (antes === "empujando" || (r.esperaLosMotores && !r.libre)) {
+    // Y el del power-back (H165), con los motores en marcha desde el puesto: quieto hasta que es suyo, como con el freno puesto.
+    if (antes === "empujando" || ((r.esperaLosMotores || r.porPotencia) && !r.libre)) {
       const p = r.avion;
       this.posicionDelEmpuje.set(p.x, this.terrain.sampleSurface(p.x, p.z) + this.aircraft.gearHeight, p.z);
       this.flight.reset({ position: this.posicionDelEmpuje, heading: p.rumbo, airspeed: 0 });
@@ -25527,11 +25632,14 @@ export class Game {
     readonly alPuntoDelPuesto: number;
     /** Si lo lleva hacia delante, como el de la salida de la GA 2 (H153, H160). */
     readonly haciaDelante: boolean;
+    /** Si es un power-back, sin tractor (H165). */
+    readonly porPotencia: boolean;
   } | null {
     const r = this.remolque;
     if (!r) return null;
     const fin = r.empuje.poses.at(-1)!;
     return {
+      porPotencia: r.porPotencia,
       alPuesto: r.empuje.alPuesto === true,
       haciaDelante: r.empuje.haciaDelante === true,
       acabado: r.acabado,
@@ -32845,7 +32953,8 @@ export class Game {
       if (vuelve === "la-fase") {
         this.faseAnunciada = "";
         this.soloLaTarjeta = true;
-      } else if (vuelve) this.hud.senal.mostrar(comoDibujo(vuelve), "", null, { segundos: Infinity });
+      } else if (vuelve === "marcha-atras") this.mostrarLaMarchaAtras(this.remolqueContado === "marcha-atras");
+      else if (vuelve) this.hud.senal.mostrar(comoDibujo(vuelve), "", null, { segundos: Infinity });
     }
 
     // La lámpara de la torre solo tiene sentido en tierra y antes de despegar:
@@ -39813,20 +39922,26 @@ export class Game {
     const c = this.input.controls;
     const da = empuje ?? this.flight.gasDelMotor?.() ?? c.throttle;
     /*
+     * **Y en el power-back, las hélices en reversa mientras va para atrás** (H165): es lo que lo mueve, aunque aquí lo
+     * lleve la trayectoria del empuje y no el modelo de vuelo, que solo da reversa rodando deprisa (`REVERSA_HASTA`).
+     */
+    const atras = this.remolque?.porPotencia && this.remolque.fase === "empujando" ? SUENA_EL_POWER_BACK : 0;
+    const reversa = Math.max(this.reversa.empuje, atras);
+    /*
      * **Y la reversa, lo mismo**: ruge lo que empuja y no lo que se aprieta, las
      * compuertas golpean cuando se mueven y los motores suben de vueltas a su
      * paso. Ver `flight/reversa.ts`.
      */
     return {
       ...c,
-      throttle: Math.max(da, this.reversa.gasDelMotor),
-      reversa: this.reversa.empuje,
+      throttle: Math.max(da, this.reversa.gasDelMotor, atras),
+      reversa,
       reversaAbierta: this.reversa.laMasAbierta,
       // Y la de los que van: el parado ni golpea ni ruge, y el del ave, lo suyo.
       reversaDeLosQueVan: parteDeLaReversa(
         this.flight.motoresAhora?.(),
         this.flight.motorTocado ?? null,
-        this.reversa.empuje,
+        reversa,
       ),
       reversaQueSeAbre: parteDeLasPiezas(this.flight.motoresAhora?.()),
     };
