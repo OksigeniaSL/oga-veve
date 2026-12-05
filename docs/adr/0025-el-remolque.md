@@ -3335,7 +3335,8 @@ pasaje, la tripulación no espera: el vuelo lleva su guion.
 
 **Los Rodeos tiene lo mismo que La Palma**: el 17 y el 19, de AT72 y de salida autónoma, y los demás «R»; las avionetas, los dos turbohélices de quien juega y el tráfico salen por
 sus medios del 15, el 25 y el 26. Es una línea en `POR_SUS_MEDIOS`, y no va porque mueve el puesto del que se sale en el campo en el que más se prueba y pide sus bancos. En Barajas pasa en
-la T4. **El turbohélice del tráfico de La Palma** sigue saliendo del 5 y del 16.
+la T4. **El turbohélice del tráfico de La Palma** sigue saliendo del 5 y del 16. **Hecho en la H103** el 17 y el 19; y los otros ocho
+de salida autónoma de Los Rodeos, del 28 al 38, que la ficha no traía, **en la H164**.
 
 **«Leaving apron gates D free»**, como en la H95. **El R45**, por la D3: el tractor podría dejarlo antes de la D2 empujando más largo hacia el oeste.
 
@@ -3606,7 +3607,7 @@ De las 418 filas de `puesto-de-salida-de-cada-campo.json` cambian diez, todas de
 (casilla 20.1.2 I y J; la W, de 12 m hasta los AG, y la Y, de 17 m pasado el AG1). Ahí aparcan de verdad las avionetas, y no en el 19, que es
 de AT72. Pide poner los siete en la ficha desde la carta —sus coordenadas están en la PDC 1.2—, con sus líneas y sus calles, como los AG de
 Tenerife Sur (H97), y la noche, que la GA 2 la cierra salvo el N4 y el N5. Y del 28 al 38, los de salida autónoma a la R y a la Z, que la
-ficha tampoco trae.
+ficha tampoco trae: **hecho en la H164**.
 
 **El turbohélice del tráfico a los de salida autónoma**, en La Palma y en Los Rodeos: pide poner en la ficha las incompatibilidades de la
 PDC —«INCOMP. 10 (2), 11, 13, 14 (3), 15 (3)» en el 12 de La Palma— y que el tráfico no coja un puesto incompatible con el que tiene, o va a
@@ -3778,7 +3779,7 @@ parada. Pide que el plan sepa salir hacia delante de un puesto cuya raya acaba m
 y en las pruebas, no en el juego. **Visto en la H152**, con la avioneta: el bimotor no vuela en Los Rodeos.
 
 **Del 28 al 38, los de salida autónoma a la R y a la Z** (casilla 20.1.2 C, F y G; PDC 1.2, observaciones (4), (5) y (6)): siguen sin
-estar en la ficha.
+estar en la ficha. **Hecho en la H164**, con el 29, el 31 y el 33, que son «R»; del 2 al 10 y el 27, no.
 
 ## Enmienda (27-11-2026, H106): los puestos que no se usan a la vez, en la ficha y respetados
 
@@ -5672,6 +5673,100 @@ regla de la torre no mira la W.
 **Con quien juega volando**: la mesa no ve una retención por quien juega (arriba). Si se quiere el número, hace falta antes un
 caso en el que la torre la retenga por ti, con tu salida pasando por su doble raya.
 
+## Enmienda (05-12-2026, H164): del 28 al 38 de Los Rodeos, en la ficha, y los turbohélices saliendo de ellos por sus medios
+
+### El caso
+
+Lo que dejaron escrito la H103 y la H105. La PDC 1.2 de Los Rodeos publica 45 puestos, y la ficha traía del 11 al 17 y del 19 al 26,
+de OpenStreetMap, y la aviación general, que la H105 sacó de la carta. Faltaban del 28 al 38, en la punta oeste de la plataforma
+comercial, que son casi todos de salida autónoma, y del 2 al 10 y el 27, en retroceso. Nadie salía ni llegaba a ellos, y los
+turbohélices de quien juega salían del 19 por las dos cabeceras.
+
+### Lo que publica el AIP
+
+La PDC, bajada de ENAIRE el 05-12-2026 (`LE_AD_2_GCXO_PDC_1_en.pdf`, cuatro hojas), y el AD 2 de la H154.
+
+- **AD 2-GCXO PDC 1.2 (WEF 06-AUG-26)**: del 28 al 38, de B3XM salvo el 29, el 31 y el 33, de AT72. Salida «A-R» en el 28, el 30, el 32 y
+  del 35 al 38; «A» en el 34; «R» en el 29, el 31 y el 33. «INCOMP.» 28 con 35, 30 con 36, 32 con 37 y 34 con 38, que la ficha ya tenía (H106).
+- **PDC 1.3**: (4) «Exit via push-back until Z and autonomous exit until R», en el 26, el 27, el 29 y el 31; (5) «Possibility of autonomous exit
+  until R or exit via push-back until Z», en el 28, el 30 y el 32; (6) «Possibility of autonomous exit until Z or exit via push-back until R», del 35
+  al 38.
+- **Casilla 20.1.2 (AMDT 413/26, 26-NOV-26)**: C, «autonomous exit parking positions to TWY R (PRKG 28, 30, 32 and 34), (…) to TWY Z
+  (PRKG 35, 36, 37 and 38)»; F, «autonomous departures from PRKG 35, 36, 37 and 38 shall (…) enter TWY R via TWY Z at Z1 point»; G, el
+  empuje a la Z del 28 al 34 se permite, «but priority will be given to autonomous exits from these stands to TWY R».
+- **Casilla 20.1.3**: E, a los del 35 al 38 se entra desde la ABL; G, del 25 al 34, con el «FOLLOW ME» esperando en el Z1.
+
+### Lo que se ve
+
+Puestos en los metros de la ficha, cada pareja incompatible está en una sola recta, a 15,4 m, del 019,6 al 020,5: perpendicular a la R,
+que va al 290,7. Del 28 al 34 la parada queda a 64 m del eje de la R; del 35 al 38, a 80; la Z, a unos 124. Es una fila con dos maneras
+de aparcar, y la salida y la llegada del AIP dicen cuál es cuál: del 28 al 34 se entra desde la Z y se aparca mirando a la R, a la que
+se sale hacia delante; del 35 al 38, al revés. Son de paso, como los AG de Tenerife Sur (H97). El 29, el 31 y el 33 están en el borde
+norte, al otro lado de la Z, mirando al norte.
+
+En la ortofoto PNOA de máxima actualidad (IGN, CC BY 4.0), a 13 cm por píxel, la fila es hormigón liso y sin aviones. Se ven rayas
+viejas, finas y al 020, una por el 34 y el 38, y rótulos de otra numeración más al norte: la foto es anterior a la PDC de agosto.
+El rumbo de aparcado sale de la recta de cada pareja, y coincide con esas rayas. Los once caen en la plataforma comercial de la
+ficha, y de la fila a la R es todo losa: **no hay que hornear el pavimento**.
+
+### Decisión
+
+1. **Los once, en la ficha, en su punto publicado** (`DE_LA_CARTA_SIN_OSM` en `scripts/puestos-del-aip.mjs`), con su salida y su mayor
+   avión de la tabla, `aparcadoAl` al 200 del 28 al 34 y al 020 los demás, `salePor` y `llegaPor` de la casilla —R y Z del 28 al 34, Z y
+   R del 35 al 38, Z y Z el 29, el 31 y el 33— y, de línea, la recta de su rumbo desde la calle por la que se entra hasta la parada: la
+   carta no da sus rayas y la foto no las tiene. Y en los ocho de salida autónoma, la misma recta hacia delante, de la parada a la calle
+   a la que se sale, como raya de esa calle y solo pintada (`soloPintada`), como las de salir de los AG de Tenerife Sur (H97): sin ella,
+   del 35 al 38 se salía torciendo al través, y del 37, de espaldas por su raya hasta la R. Cada pareja queda con una sola recta de la Z
+   a la R, que es como se pinta un puesto de paso. Receta, `node scripts/puestos-del-aip.mjs juntar GCXO`, que sale igual se junte las
+   veces que se junte.
+2. **Los ocho de salida autónoma, con el 17 y el 19** (`POR_SUS_MEDIOS`): de ellos salen los turbohélices de quien juega, del que menos
+   se rueda. La F sigue siendo solo del 17 y el 19 (`deLaCalle`).
+3. **Una pareja incompatible no se quita el sitio** (`conSitioParaElAla` en `plan-de-vuelo.ts`): con el 35 a quince metros, el 28 no
+   dejaba sitio al ala de un ATR, y ninguno de los ocho se daba. Solo entre dos de salida autónoma: el 12 de La Palma no se usa con el
+   11 ni con el 13, que son de retroceso, y su sitio se mide como estaba. Sin esto los puestos estaban en la ficha y el plan seguía
+   dando el 19.
+4. **El empuje de la otra mano de los «A-R», no**: quien sale de ellos sin tractor va por sus medios, que es lo que la casilla prioriza,
+   y los reactores van a la pasarela.
+
+### Antes y después
+
+| | Antes | Después |
+|---|---|---|
+| JAZ 50 y JAZ 60 por la 12 | 19, por la F, 329 m hasta la doble raya de la R4 | **34**, recto al 200 hasta la R, 153 m hasta la de la R2 |
+| JAZ 50 y JAZ 60 por la 30 | 19 | igual |
+| Avionetas y reactores de quien juega | | iguales |
+
+De las 418 filas de `puesto-de-salida-de-cada-campo.json` cambian dos, las del JAZ 50 y el JAZ 60 en Los Rodeos por la 12: el puesto,
+de (−420,7, 392,9) a (−887,4, 527,6), y la doble raya, de la R4 a la R2. En los demás campos, ninguna. Del tráfico, la avioneta y el bimotor
+siguen en la GA 1 de día, y de noche van al 34 por la 12, que es de la plataforma comercial y de salida autónoma, como pide la 22.5.
+El turbohélice del tráfico no se ha medido aquí puesto a puesto: ver «Lo que queda».
+
+### Lo medido
+
+- **La receta**: `juntar GCXO` dos veces, igual byte a byte.
+- **Prueba nueva** (`puestos-de-la-carta-de-los-rodeos.test.ts`, 8): los once en su punto publicado, con su salida, su mayor avión, su
+  rumbo, sus calles y su línea desde la calle sobre la losa, y las cuatro parejas en una recta al 020 a 15,4 m; el JAZ 50 y el JAZ 60, del
+  34 por la 12, recto al 200 hasta la R, en menos de 200 m y sin pisar fuera, y del 19 por la 30; las parejas, para `incompatiblesCon` y
+  `nuncaALaVezCon`; y del 35, el 36, el 37 y el 38, hacia delante al 020 hasta la Z y por ella al Z1, sin pisar fuera. Sin la ficha no
+  hay puestos; con la ficha y sin `conSitioParaElAla`, el plan seguía dando el 19 (se vio: el puesto de salida no cambiaba); y sin la raya
+  de salida, del 35 y el 36 se salía al través y del 37 por la R (se vio: cuatro rojas).
+- **Las del paso de los puestos, del remolque, del rodaje, del tráfico, de la GA 2 y de la noche**, 36 ficheros en `--pool=threads`, sin
+  tocar sus umbrales: 705 en verde y una saltada. Cambiaron tres que esperaban el 19 o la lista de antes: `salida-autonoma-de-los-rodeos`
+  —los de salida autónoma son diez—, `aviacion-general-de-los-rodeos` —el 34 por la 12— y `noche-en-los-rodeos`, cuya plataforma
+  comercial de noche tiene ahora los diez.
+
+### Lo que queda
+
+**Del 2 al 10 y el 27**, «R», de B3XM y, el 3, el 6 y el 9, de B744, en la punta este; el 27, de AT72, con el 29. Piden lo mismo que
+esto con su salida empujada: el punto y el rumbo, su raya desde la R y el APROAR, que la casilla no da. Nadie iría a ellos: los
+reactores van a la pasarela y los turbohélices, a los de salida autónoma.
+
+**El empuje de la otra mano** de los «A-R» (notas (5) y (6)), y el del 29, el 31 y el 33 hasta la Z, para quien sale con tractor.
+
+**El turbohélice del tráfico en Los Rodeos** elige entre todos los comerciales que lo admiten (`suyosPorAla`), y ahora están estos once:
+la mesa de salidas y llegadas del tráfico de la H105, puesto a puesto, antes y después, dice si se va a alguno, y a cuál. Si es a uno «R»
+del 29 al 33, sale por sus medios como hoy del 25, que es el power-back de la H165.
+
 ## Lo que queda
 
 **Barajas sin ruta, con voz paraguaya y aterrizando por la 36L** (H66): su despegue es una vuelta al campo y la torre
@@ -5693,7 +5788,7 @@ medios, del 17 y el 19 por la F, y el R45 por la D2, desde la H103; su aviación
 todavía sin nadie, y la vuelta pintada del AG1, por la que se entra y de la que se sale de frente, desde la H149; la salida del AG2
 y del AG3 por su vuelta pintada, la curva de la raya del AG3 como en la foto y la Y con sus envergaduras, desde la H150; y su
 tráfico, visto en el navegador y esperando con la rueda de morro en la parada, desde la H152; y la salida de quien juega de la GA 2,
-remolcado hasta el eje de la W, desde la H153; y la noche, que cierra la GA 2 al ponerse el sol y deja la aviación general sin vuelos VFR nocturnos, desde la H154; y la W hasta 12 m hacia la GA 2, con el tráfico de la GA 1 llevando la rueda de morro por encima de su vuelta pintada, desde la H155; y el tráfico saliendo de la GA 2, remolcado hasta la W, desde la H157; y su rato de arrancar ya suelto, con el remolque de espaldas de la W a la GA 2 hecho y todavía sin usar, desde la H158; y quien juega llegando a la GA 2, parando en la W y metido de espaldas por el tractor, desde la H159; y el remolque hacia delante a 30°, el tramo siguiente remolcado desde la GA 2 y la avioneta retenida que espera en la W sin volver a su puesto, desde la H160; y esa retenida esperando en su puesto, con el tractor delante, y no en la W, desde la H161; y el tráfico llegando a ella, parando en la W y metido de espaldas por el tractor, con la W de una sola mano, desde la H162; y el tractor de la llegada viniendo rodando desde la GA 2, con la tarjeta del tractor dicha con su voz, desde la H163: ver el «Lo que queda» de las catorce. Los puestos que no se usan a la vez, en la ficha y respetados por el tráfico desde la H106, y por
+remolcado hasta el eje de la W, desde la H153; y la noche, que cierra la GA 2 al ponerse el sol y deja la aviación general sin vuelos VFR nocturnos, desde la H154; y la W hasta 12 m hacia la GA 2, con el tráfico de la GA 1 llevando la rueda de morro por encima de su vuelta pintada, desde la H155; y el tráfico saliendo de la GA 2, remolcado hasta la W, desde la H157; y su rato de arrancar ya suelto, con el remolque de espaldas de la W a la GA 2 hecho y todavía sin usar, desde la H158; y quien juega llegando a la GA 2, parando en la W y metido de espaldas por el tractor, desde la H159; y el remolque hacia delante a 30°, el tramo siguiente remolcado desde la GA 2 y la avioneta retenida que espera en la W sin volver a su puesto, desde la H160; y esa retenida esperando en su puesto, con el tractor delante, y no en la W, desde la H161; y el tráfico llegando a ella, parando en la W y metido de espaldas por el tractor, con la W de una sola mano, desde la H162; y el tractor de la llegada viniendo rodando desde la GA 2, con la tarjeta del tractor dicha con su voz, desde la H163: ver el «Lo que queda» de las catorce. Y del 28 al 38, en la ficha desde la carta, con los turbohélices saliendo del 34 por sus medios, desde la H164: ver el suyo. Los puestos que no se usan a la vez, en la ficha y respetados por el tráfico desde la H106, y por
 quien juega, que espera en la calle al empuje de al lado, desde la H148; y el tráfico que llega espera también al de al lado
 ya suelto, como quien juega, desde la H156: ver su «Lo que queda». El turbohélice de La Palma, en los suyos desde la H146,
 con el coche del sígame parándose antes del que se le cruza; la avioneta y el bimotor que se quedan en su doble raya dentro de tu salida,
