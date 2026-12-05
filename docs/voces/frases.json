@@ -24110,6 +24110,20 @@
     "para": "lo que toca hacer ahora, en vuelo y en tierra: la seña de cortar, en un avión de más de un motor"
   },
   {
+    "id": "vuelo.remolqueHaciaDelante",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "Tocá el tractor: nos lleva hasta la calle, y arrancamos cuando se va",
+    "para": "lo que toca hacer ahora, en vuelo y en tierra: el tractor que saca la avioneta hacia delante hasta la calle, con el motor parado"
+  },
+  {
+    "id": "vuelo.remolqueDeEspaldas",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "Tocá el tractor: nos mete de espaldas en nuestro lugar",
+    "para": "lo que toca hacer ahora, en vuelo y en tierra: el tractor que mete la avioneta de espaldas en su puesto, al llegar"
+  },
+  {
     "id": "torre.solo.detrasAlinee",
     "voz": "torre",
     "idioma": "es",

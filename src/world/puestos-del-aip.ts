@@ -111,6 +111,13 @@ export interface DelAip {
    * `abiertoConElSol`.
    */
   readonly cierra?: "alPonerseElSol" | "alAnochecer";
+  /**
+   * **Por dónde viene el tractor que mete al avión de espaldas** (H163), en metros de la ficha: de donde espera hasta la
+   * calle. En la GA 2 de Los Rodeos, de la losa delante de la puerta del hangar del aeroclub, al norte, bajando por el
+   * carril de vehículos de dos rayas a trazos que pasa por delante de los morros del AG4 y el AG5 (la ortofoto de la
+   * H153). Ver `porDondeVieneElTractor`.
+   */
+  readonly tractorViene?: readonly Punto[];
   /** Y por cuáles se llega, con la pista al norte y al sur. */
   readonly llegaPor?: { readonly norte: readonly string[]; readonly sur: readonly string[] };
 }

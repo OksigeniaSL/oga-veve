@@ -2957,5 +2957,11 @@
   ],
   "vuelo.cortaMotores.varios": [
     "vuelo.cortaMotores.varios"
+  ],
+  "vuelo.remolqueHaciaDelante": [
+    "vuelo.remolqueHaciaDelante"
+  ],
+  "vuelo.remolqueDeEspaldas": [
+    "vuelo.remolqueDeEspaldas"
   ]
 }

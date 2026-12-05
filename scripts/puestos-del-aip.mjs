@@ -373,6 +373,12 @@ const POR_SUS_MEDIOS = {
  *   que las nombra. Y la raya de cada puesto de la GA 1 va también como raya de la Y (`soloPintada`), para que se
  *   salga por ella: ver `conLasCalles`.
  */
+/** Por dónde viene el tractor de la GA 2 de Los Rodeos (H163): de la puerta del hangar del aeroclub, por el carril. */
+const TRACTOR_DE_LA_GA_2 = [
+  [-1086, 641],
+  [-1085, 619],
+];
+
 const GENERAL_DE_LA_CARTA = {
   GCXO: {
     fuente:
@@ -488,10 +494,12 @@ const GENERAL_DE_LA_CARTA = {
       // La GA 2 (H153): con el morro hacia la calle, como en la foto, y de ahí remolcados hacia delante hasta la W. El AG4
       // y el AG5, con su avioneta y la raya de la rueda de morro; el AG6 y el AG7, vacíos, por su T, con el palo bajo el
       // fuselaje.
-      AG4: { conTractorHasta: "W", aparcadoAl: 109, cierra: "alPonerseElSol" },
-      AG5: { conTractorHasta: "W", aparcadoAl: 103, cierra: "alPonerseElSol" },
-      AG6: { conTractorHasta: "W", aparcadoAl: 17, cierra: "alPonerseElSol" },
-      AG7: { conTractorHasta: "W", aparcadoAl: 20, cierra: "alPonerseElSol" },
+      // Y el tractor que los mete de espaldas al llegar (H163) viene de la losa delante de la puerta del hangar del
+      // aeroclub, al norte, por el carril de vehículos de dos rayas a trazos que baja por delante de los morros.
+      AG4: { conTractorHasta: "W", aparcadoAl: 109, cierra: "alPonerseElSol", tractorViene: TRACTOR_DE_LA_GA_2 },
+      AG5: { conTractorHasta: "W", aparcadoAl: 103, cierra: "alPonerseElSol", tractorViene: TRACTOR_DE_LA_GA_2 },
+      AG6: { conTractorHasta: "W", aparcadoAl: 17, cierra: "alPonerseElSol", tractorViene: TRACTOR_DE_LA_GA_2 },
+      AG7: { conTractorHasta: "W", aparcadoAl: 20, cierra: "alPonerseElSol", tractorViene: TRACTOR_DE_LA_GA_2 },
     },
     // La noche (H154): la GA 2, cerrada de la puesta a la salida del sol; de noche, nadie sale de la GA 1 ni llega a ella.
     deNoche:
@@ -1164,7 +1172,7 @@ async function juntar(id) {
   const rayas = [];
   for (const a of general ? aip.puestos.filter((q) => general.puestos[q.ref]) : []) {
     const xy = proyectar(a.lat, a.lon);
-    const { sale, entrada, conTractorHasta, aparcadoAl, daLaVuelta, vueltaDeSalida, cierra } = general.puestos[a.ref];
+    const { sale, entrada, conTractorHasta, aparcadoAl, daLaVuelta, vueltaDeSalida, cierra, tractorViene } = general.puestos[a.ref];
     const suyo = { salida: a.salida, max: a.max, contacto: false, carta: a.carta, uso: "general" };
     if (sale) {
       suyo.salePor = [sale];
@@ -1181,6 +1189,8 @@ async function juntar(id) {
     if (aparcadoAl !== undefined) suyo.aparcadoAl = aparcadoAl;
     // Cuándo deja de usarse por la tarde (H154): ver `cierra` en `puestos-del-aip.ts`.
     if (cierra) suyo.cierra = cierra;
+    // Por dónde viene el tractor que lo mete de espaldas (H163): ver `tractorViene` en `puestos-del-aip.ts`.
+    if (tractorViene) suyo.tractorViene = tractorViene;
     finales.push({ ref: a.ref, xy, ...(entrada ? { entrada: [...entrada, xy] } : {}), manual: true, aip: suyo });
     if (sale && entrada) {
       const raya = { ref: sale, kind: "taxilane", widthM: null, soloPintada: true, manual: true, fuente: fuenteDeLaRaya(a.ref, sale) };

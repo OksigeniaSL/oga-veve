@@ -3517,7 +3517,17 @@
           "W"
         ],
         "aparcadoAl": 109,
-        "cierra": "alPonerseElSol"
+        "cierra": "alPonerseElSol",
+        "tractorViene": [
+          [
+            -1086,
+            641
+          ],
+          [
+            -1085,
+            619
+          ]
+        ]
       }
     },
     {
@@ -3538,7 +3548,17 @@
           "W"
         ],
         "aparcadoAl": 103,
-        "cierra": "alPonerseElSol"
+        "cierra": "alPonerseElSol",
+        "tractorViene": [
+          [
+            -1086,
+            641
+          ],
+          [
+            -1085,
+            619
+          ]
+        ]
       }
     },
     {
@@ -3559,7 +3579,17 @@
           "W"
         ],
         "aparcadoAl": 17,
-        "cierra": "alPonerseElSol"
+        "cierra": "alPonerseElSol",
+        "tractorViene": [
+          [
+            -1086,
+            641
+          ],
+          [
+            -1085,
+            619
+          ]
+        ]
       }
     },
     {
@@ -3580,7 +3610,17 @@
           "W"
         ],
         "aparcadoAl": 20,
-        "cierra": "alPonerseElSol"
+        "cierra": "alPonerseElSol",
+        "tractorViene": [
+          [
+            -1086,
+            641
+          ],
+          [
+            -1085,
+            619
+          ]
+        ]
       }
     }
   ],

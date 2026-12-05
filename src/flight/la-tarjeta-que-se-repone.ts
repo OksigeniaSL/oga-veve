@@ -25,6 +25,8 @@ export type LoDelRemolque =
   | ""
   | "sin-baliza"
   | "enganchado"
+  /** El tractor de la llegada a la GA 2 viene rodando a engancharse, con la baliza encendida (H163). */
+  | "viene"
   | "pedido"
   | "sin-motores"
   | "con-motores"

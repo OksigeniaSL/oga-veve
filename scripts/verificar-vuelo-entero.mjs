@@ -842,9 +842,9 @@ const fotos = (async () => {
     }
     /*
      * Y con el tractor de la llegada a la GA 2 (H159), una al engancharse, cada cuatro segundos empujando y al dejarlo,
-     * y otra desde encima del avión.
+     * y otra desde encima del avión. Y cada cuatro segundos mientras viene rodando (H163).
      */
-    if (dato.tractor && (dato.tractor !== ultimoTractor || (dato.tractor === "empujando" && dato.t - ultimoTractorT >= 4))) {
+    if (dato.tractor && (dato.tractor !== ultimoTractor || ((dato.tractor === "empujando" || dato.tractor === "llegando") && dato.t - ultimoTractorT >= 4))) {
       ultimoTractor = dato.tractor;
       ultimoTractorT = dato.t;
       const base = `${FOTOS}/${String(n++).padStart(2, "0")}-${dato.t.toFixed(0)}s-tractor-${dato.tractor}`;
@@ -4847,6 +4847,15 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
     largo: null,
     peorAdelante: null,
     siguiente: null,
+    /*
+     * Y el tractor que viene rodando (H163): a cuánto del avión está al apagar, cuándo se engancha, y si con la llave
+     * tocada mientras viene se arrancó el motor o se pidió el empuje.
+     */
+    tractorAlEmpezar: null,
+    llegaEnganchado: null,
+    tocadoViniendo: false,
+    motorViniendo: false,
+    empujaViniendo: false,
   };
   /** En qué campo se puso el avión al cruzar, si se cruzó. Ver `destino`. */
   let enElDestino = null;
@@ -10378,9 +10387,18 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
         l.largo ??= deLlegada.medida?.largo ?? null;
         if (deLlegada.fase === "empujando" && o.controles().engineOn) l.motorEmpujando = true;
         if (deLlegada.vueloTerminado && !deLlegada.acabado) l.terminadoAntes = true;
-        if (deLlegada.fase === "enganchado" && o.tocarMando) {
+        l.tractorAlEmpezar ??= Math.hypot(deLlegada.tractor.x - deLlegada.avion.x, deLlegada.tractor.z - deLlegada.avion.z);
+        if (deLlegada.fase === "enganchado") l.llegaEnganchado ??= +t.toFixed(1);
+        const viene = deLlegada.fase === "llegando" || deLlegada.fase === "enganchando";
+        if (viene && o.controles().engineOn) l.motorViniendo = true;
+        if (viene && l.tocadoViniendo && deLlegada.medida?.fases?.some((f) => f.fase === "empujando")) l.empujaViniendo = true;
+        // La baliza en cuanto la pide su tarjeta, también con el tractor viniendo (H163); y la llave, una vez mientras viene.
+        if ((deLlegada.fase === "enganchado" || viene) && o.tocarMando) {
           if (!deLlegada.baliza) o.tocarMando("baliza");
-          else if (!l.pedido) {
+          else if (viene && !l.tocadoViniendo) {
+            o.tocarMando("motor");
+            l.tocadoViniendo = true;
+          } else if (deLlegada.fase === "enganchado" && !l.pedido) {
             o.tocarMando("motor");
             l.pedido = true;
           }
@@ -10873,6 +10891,24 @@ await fotos;
 /** Lo que de verdad sonó en el vuelo. Ver `scripts/oido.mjs`. */
 const oido = await loOido(page);
 const frasesDelVuelo = frasesOidas(oido.sonidos);
+/*
+ * **Y la tarjeta del tractor de la GA 2, con su voz** (H163): «nos lleva hasta la calle» al salir de ella y «nos mete de
+ * espaldas» al llegar. Sin grabar, en el Brave de Linux, que no tiene voces del sistema, no sonaban.
+ */
+const SALE_DE_LA_GA_2 = /^AG[4-7]$/.test(PUESTO ?? "");
+for (const [clave, toca, como] of [
+  ["vuelo.remolqueHaciaDelante", SALE_DE_LA_GA_2, "al salir de la GA 2"],
+  ["vuelo.remolqueDeEspaldas", !!vuelo.llegadaConTractor?.plan, "al llegar a la GA 2"],
+]) {
+  if (!toca) continue;
+  const sono = frasesDelVuelo.filter((f) => f.voz === "instructor" && f.piezas.includes(clave));
+  comprobar(
+    `y ${como}, la tarjeta del tractor suena con la voz de la instructora (${clave})`,
+    sono.length > 0 && sono.every((f) => f.entera),
+    sono.length ? `sonó ${sono.length} ${sono.length === 1 ? "vez" : "veces"}${sono.every((f) => f.entera) ? ", entera" : ", cortada"}` : "no sonó",
+    "una frase sin grabar es muda en el Brave de Linux, y quien no lee se queda sin saber qué hacer (H163)",
+  );
+}
 const ceroDelOido = frasesDelVuelo[0]?.t0 ?? 0;
 const turbulenciaDelVuelo = await page
   .evaluate(() => globalThis.__oga?.turbulencia?.() ?? null)
@@ -12419,6 +12455,19 @@ if (vuelo.llegadaConTractor?.plan) {
       l.alAcabar?.toFixed?.(2) ?? "—"
     } m de la parada · fuera del pavimento: ${l.fuera ?? "—"} m · lo más hacia delante: ${l.peorAdelante?.toFixed?.(2) ?? "—"}`,
     "a la GA 2 se llega parando en la W, y el tractor la mete de espaldas (AD 2-GCXO 20.1.4; H155)",
+  );
+  comprobar(
+    "y el tractor de la llegada viene rodando desde la GA 2, recula y se engancha; mientras viene, la llave no arranca ni lo pide",
+    (l.tractorAlEmpezar ?? 0) > 15 &&
+      l.fases[0] === "llegando" &&
+      l.fases.includes("enganchando") &&
+      l.tocadoViniendo &&
+      !l.motorViniendo &&
+      !l.empujaViniendo,
+    `al apagar, el tractor a ${l.tractorAlEmpezar?.toFixed?.(1) ?? "—"} m del avión · enganchado a los ${l.llegaEnganchado ?? "—"} s · llave tocada viniendo: ${
+      l.tocadoViniendo ? "sí" : "no"
+    } · motor viniendo: ${l.motorViniendo ? "sí" : "no"} · empuje pedido viniendo: ${l.empujaViniendo ? "sí" : "no"}`,
+    "el tractor sale de donde espera y viene a buscar al avión parado en la W (H163)",
   );
   const s = l.siguiente;
   comprobar(

@@ -1923,6 +1923,13 @@ export const ES_PY = {
   "vuelo.tractorALaRaya":
     "Nos quedamos en el pasto, fuera de la raya. No pasa nada: tocá el tractor, que viene a buscarnos y nos lleva a la raya verde",
   "vuelo.tractorALaRaya.tarjeta": "Tocá el tractor: nos lleva a la raya",
+  /*
+   * **El tractor de la GA 2 de Los Rodeos** (H163): el de la salida, que nos saca hacia delante hasta la calle con el
+   * motor parado, y el de la llegada, que nos mete de espaldas desde la calle. Lo que pasa, y no «a la raya». Ver
+   * `Game.tarjetaDelRemolque`.
+   */
+  "vuelo.remolqueHaciaDelante": "Tocá el tractor: nos lleva hasta la calle, y arrancamos cuando se va",
+  "vuelo.remolqueDeEspaldas": "Tocá el tractor: nos mete de espaldas en nuestro lugar",
   "vuelo.rodando": "Seguí la raya verde",
   "vuelo.esperando": "Pará del todo y esperá la luz",
   /*

@@ -1465,11 +1465,18 @@ import {
   morroEnVilo,
   type Empuje,
   type Pose,
+  type PuntoXZ,
 } from "./world/remolque";
 import { DibujoDelRemolque } from "./world/tractor-de-remolque";
 import { barraAlTrenDe, conLaRuedaEn, morroDe, ruedaDeMorroEn } from "./world/rueda-de-morro";
 import { empujaSobrePavimento, ruedasFuera } from "./world/ruedas-en-el-empuje";
-import { remolqueDesdeSuCalle, remolqueHastaSuCalle } from "./world/remolque-hasta-la-calle";
+import {
+  porDondeVieneElTractor,
+  RECULA_EN_LA_CALLE,
+  remolqueDesdeSuCalle,
+  remolqueHastaSuCalle,
+  tractorSinPisarANadie,
+} from "./world/remolque-hasta-la-calle";
 import { pavimentoDibujado } from "./world/rodaje";
 import { AvisoDeLaRaya } from "./flight/aviso-de-la-raya";
 import { AvisoDeVelocidad } from "./flight/aviso-de-velocidad";
@@ -24403,14 +24410,19 @@ export class Game {
     puesto: readonly [number, number],
     edificios: ReturnType<typeof edificiosDePasarela>,
     morro: ReturnType<typeof morroDe>,
+    /** Si el tractor viene rodando a engancharse, y lo que mira que su camino vale (H163). Ver `engancharALaLlegada`. */
+    viene: { readonly desde: readonly PuntoXZ[]; readonly vale: (camino: readonly PuntoXZ[]) => boolean } | null = null,
   ): void {
     this.posicionDelEmpuje.set(centro.x, this.terrain.sampleSurface(centro.x, centro.z) + this.aircraft.gearHeight, centro.z);
     this.flight.reset({ position: this.posicionDelEmpuje, heading: rumbo, airspeed: 0 });
-    this.remolque = new Remolque(empuje, {
+    const medidas = {
       batalla: this.aircraft.batalla,
       envergadura: this.aircraft.wingSpan,
       rueda: morro.rueda,
-    });
+    };
+    this.remolque = new Remolque(empuje, medidas, null, viene ? { desde: viene.desde, recula: RECULA_EN_LA_CALLE } : null);
+    // Si por donde viene pisa fuera del pavimento o pasa por encima de alguien aparcado, como antes: ya enganchado.
+    if (viene && !viene.vale(this.remolque.caminoHastaLaRueda)) this.remolque = new Remolque(empuje, medidas);
     /*
      * Quien juega arranca cuando quiere, y el tractor no se suelta con los motores parados: la
      * persona de tierra sigue enchufada hasta que están en marcha. Ver `Remolque.esperaLosMotores`.
@@ -24490,7 +24502,17 @@ export class Game {
      * `remolque`, y al volver a ella el tractor de la llegada no se enganchaba nunca.
      */
     if (this.remolque) this.quitarElRemolque();
-    this.engancharElTractor({ rumbo: empuje.poses[0]!.rumbo, centro: empuje.poses[0]!, empuje }, puesto, edificiosDePasarela(aero), morro);
+    /*
+     * **Y el tractor viene rodando** (H163) de donde espera en la GA 2, por el pavimento y sin pasar por encima de nadie
+     * aparcado, hasta delante del morro, y recula hasta la rueda; no se acerca hasta que la hélice está quieta. Enganchado,
+     * la tarjeta del tractor ya se puede tocar. Antes aparecía enganchado en el mismo fotograma en que se apagaba.
+     */
+    const desde = porDondeVieneElTractor(aero, { x: puesto[0], z: puesto[1] });
+    const pavimento = pavimentoDibujado(aero);
+    const viene = desde
+      ? { desde, vale: (camino: readonly PuntoXZ[]) => tractorSinPisarANadie(aero, camino, { x: puesto[0], z: puesto[1] }, pavimento) }
+      : null;
+    this.engancharElTractor({ rumbo: empuje.poses[0]!.rumbo, centro: empuje.poses[0]!, empuje }, puesto, edificiosDePasarela(aero), morro, viene);
     /*
      * Y las tarjetas del señalero, fuera, que se ha ido: su «alto», con prioridad y sin caducar, se quedaba puesto
      * todo el empuje tapando la de la baliza y la del tractor. Lo que toca ahora lo pone la fase, en este mismo fotograma.
@@ -24688,31 +24710,43 @@ export class Game {
    */
   private tarjetaDelRemolque(
     vista: Vista,
-  ): { readonly clave: string; readonly icono: string; readonly baliza?: boolean; readonly llave?: boolean } | null {
+  ): {
+    readonly clave: string;
+    readonly icono: string;
+    readonly baliza?: boolean;
+    readonly llave?: boolean;
+    readonly sinTocar?: boolean;
+  } | null {
     const r = this.remolqueDeQuienJuega;
     /*
      * **La llegada a la GA 2, de espaldas desde la W** (H159), con el motor ya apagado: la baliza, y luego el tractor, que
-     * «nos lleva a la raya» del puesto, con el dibujo del empuje, la flecha hacia atrás. Se pide con la llave o tocándola,
-     * como el empuje del puesto. Esa frase de la tarjeta no está grabada, como en la salida: se lee y no se oye. Ya
-     * empujado, nada: lo que toca es el final del vuelo.
+     * «nos mete de espaldas en nuestro lugar» (H163), con el dibujo del empuje, la flecha hacia atrás. Se pide con la llave
+     * o tocándola, como el empuje del puesto; mientras el tractor viene rodando, no se puede tocar (`sinTocar`), que no
+     * hay nada que pedir todavía. Ya empujado, nada: lo que toca es el final del vuelo.
      */
     if (r?.empuje.alPuesto) {
       if (vista.fase !== "apagado" || r.acabado) return null;
-      return r.fase === "enganchado" && !this.baliza.encendida && this.paraEmpujar === null
+      const viene = r.fase === "llegando" || r.fase === "enganchando";
+      return (r.fase === "enganchado" || viene) && !this.baliza.encendida && this.paraEmpujar === null
         ? { clave: "vuelo.remolqueBaliza", icono: "baliza", baliza: true }
-        : { clave: "vuelo.tractorALaRaya.tarjeta", icono: "remolque", llave: r.fase === "enganchado" && this.paraEmpujar === null };
+        : {
+            clave: "vuelo.remolqueDeEspaldas",
+            icono: "remolque",
+            llave: r.fase === "enganchado" && this.paraEmpujar === null,
+            sinTocar: r.fase !== "enganchado" || this.paraEmpujar !== null,
+          };
     }
     if (!r || vista.fase !== "estacionado") return null;
     /*
-     * **La avioneta de la GA 2, hacia delante** (H153): la baliza y el tractor, que «nos lleva a la raya», que es lo
-     * que hace; y mientras la lleva, lo mismo, sin la llave, que el motor se arranca cuando se ha ido. «Nos empuja
-     * para atrás» y «arrancá los motores» serían falsos. Esa frase de la tarjeta no está grabada: se lee y no se oye.
-     * Con el dibujo de la vuelta a la raya, la flecha hacia delante: el del empuje la lleva hacia atrás.
+     * **La avioneta de la GA 2, hacia delante** (H153): la baliza y el tractor, que «nos lleva hasta la calle, y arrancamos
+     * cuando se va» (H163), que es lo que hace; y mientras la lleva, lo mismo, sin la llave, que el motor se arranca cuando
+     * se ha ido. «Nos empuja para atrás» y «arrancá los motores» serían falsos. Con el dibujo de la vuelta a la raya, la
+     * flecha hacia delante: el del empuje la lleva hacia atrás.
      */
     if (r.empuje.haciaDelante)
       return r.fase === "enganchado" && !this.baliza.encendida && this.paraEmpujar === null
         ? { clave: "vuelo.remolqueBaliza", icono: "baliza", baliza: true }
-        : { clave: "vuelo.tractorALaRaya.tarjeta", icono: "tractor-a-la-raya" };
+        : { clave: "vuelo.remolqueHaciaDelante", icono: "tractor-a-la-raya" };
     if (r.fase === "enganchado")
       return this.baliza.encendida || this.paraEmpujar !== null
         ? { clave: "vuelo.remolque", icono: "remolque" }
@@ -24748,9 +24782,18 @@ export class Game {
     // La llegada a la GA 2 (H159), ya en su puesto: lo que se cuenta es el final del vuelo, no el saludo de la salida.
     if (r.empuje.alPuesto && r.acabado) return;
     const motor = this.input.controls.engineOn;
-    const ahora = r.libre
+    /*
+     * El tractor de la llegada a la GA 2 que viene rodando (H163): con la baliza encendida, su tarjeta sin tocar; sin ella,
+     * la de la baliza, como enganchado.
+     */
+    const viene = r.empuje.alPuesto === true && (r.fase === "llegando" || r.fase === "enganchando");
+    const ahora: LoDelRemolque = r.libre
       ? "libre"
-      : r.fase === "enganchado"
+      : viene
+        ? this.baliza.encendida
+          ? "viene"
+          : "sin-baliza"
+        : r.fase === "enganchado"
         ? this.paraEmpujar !== null
           ? "pedido"
           : this.baliza.encendida
@@ -24782,6 +24825,7 @@ export class Game {
     switch (ahora) {
       case "sin-baliza":
       case "enganchado":
+      case "viene":
         // Encendida o apagada la baliza en el puesto: otra vez la tarjeta de la fase, que ahora pide lo otro.
         if (delRemolque) this.hud.senal.caducar(puesta.dibujo);
         this.faseAnunciada = "";
@@ -24940,6 +24984,8 @@ export class Game {
       }
     }
     if (r.esperaLosMotores) r.motoresEnMarcha = this.input.controls.engineOn;
+    // El que viene rodando a la W (H163), como el de la vuelta a la raya: no se acerca con la hélice girando.
+    r.puedeLlegar = !this.input.controls.engineOn && this.giroDeHelice < HELICE_QUIETA;
     const antes = r.fase;
     r.paso(dt);
     /*
@@ -33126,15 +33172,17 @@ export class Game {
             ? nombreDeTecla(this.input.preferredKey("baliza"))
             : delRemolque?.llave
               ? nombreDeTecla(this.input.preferredKey("engine"))
-              : deLaFase.tecla
+              : deLaFase.tecla && !delRemolque?.sinTocar
                 ? nombreDeTecla(this.input.preferredKey(deLaFase.tecla))
                 : null,
-          // Y la tarjeta **hace** lo que dice al tocarla. Ver `ESPERAN_LA_LLAVE`.
+          // Y la tarjeta **hace** lo que dice al tocarla. Ver `ESPERAN_LA_LLAVE`. Con el tractor viniendo, nada (H163).
           accion: delRemolque?.baliza
             ? () => this.moverLaBaliza()
-            : deLaFase.tocarEsLaLlave || delRemolque?.llave
-              ? () => this.toggleEngine()
-              : null,
+            : delRemolque?.sinTocar
+              ? null
+              : deLaFase.tocarEsLaLlave || delRemolque?.llave
+                ? () => this.toggleEngine()
+                : null,
         },
       );
       // Y con su clave: los ficheros de voz se llaman por clave, no por
@@ -33212,7 +33260,12 @@ export class Game {
           !laVerdeLaDiceLaTorre &&
           !yaDicho &&
           !yaDichoEnLaPista &&
-          !soloLaTarjetaTrasIrse
+          !soloLaTarjetaTrasIrse &&
+          /*
+           * Y la del tractor que todavía viene (H163), callada: dice «tocá el tractor» y no se puede tocar. Se dice al
+           * engancharse, cuando la tarjeta ya lo pide. Un suceso, una voz.
+           */
+          !delRemolque?.sinTocar
         )
           this.instructor.decir(frase, clave);
         // Y el rótulo grande tampoco: la tarjeta, que se queda, ya lo dice.
