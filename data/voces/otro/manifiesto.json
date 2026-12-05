@@ -199,6 +199,10 @@
       "ms": 986,
       "h": "8237dfa371"
     },
+    "otro.solo.powerBack": {
+      "ms": 1539,
+      "h": "d0ded1882b"
+    },
     "otro.solo.rodando": {
       "ms": 1256,
       "h": "4c57000c3e"
@@ -298,6 +302,9 @@
     "otro.solo.pistaLibre": [
       "otro.solo.pistaLibre"
     ],
+    "otro.solo.powerBack": [
+      "otro.solo.powerBack"
+    ],
     "otro.buenosDias": [
       "otro.solo.buenosDias",
       "{c1}",
@@ -314,6 +321,23 @@
       "{c4}",
       "{c5}",
       "otro.solo.rodando"
+    ],
+    "otro.buenosDiasPowerBack": [
+      "otro.solo.buenosDias",
+      "{c1}",
+      "{c2}",
+      "{c3}",
+      "{c4}",
+      "{c5}",
+      "otro.solo.powerBack"
+    ],
+    "otro.powerBack": [
+      "{c1}",
+      "{c2}",
+      "{c3}",
+      "{c4}",
+      "{c5}",
+      "otro.solo.powerBack"
     ],
     "otro.enCola": [
       "{c1}",

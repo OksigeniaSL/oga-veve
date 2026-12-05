@@ -117,7 +117,17 @@ async function caso(texto) {
   const centro = { x: p.xy[0], z: -p.xy[1] };
   // Y de la GA 2, entre el puesto y donde le suelta el tractor en la W (H157).
   const conTractorHasta = p.aip?.conTractorHasta ?? null;
-  const centroGA = conTractorHasta ? { x: (centro.x + -1055) / 2, z: (centro.z + -600) / 2 } : { x: (centro.x + -1165) / 2, z: (centro.z + -632) / 2 };
+  /*
+   * Y de los de la plataforma comercial (H166), encima del puesto, un poco hacia su calle: el power-back del turbohélice
+   * va de espaldas hasta ella. Ni la boca de la Y ni la vuelta pintada son de ellos: solo se miran en la GA 1.
+   */
+  const deLaGA1 = (p.aip?.salePor ?? []).includes("Y");
+  const deLaGA = deLaGA1 || !!conTractorHasta;
+  const centroGA = conTractorHasta
+    ? { x: (centro.x + -1055) / 2, z: (centro.z + -600) / 2 }
+    : deLaGA
+      ? { x: (centro.x + -1165) / 2, z: (centro.z + -632) / 2 }
+      : centro;
   let mOtro = null;
   if (otro) {
     mOtro = await page.evaluate(([o]) => globalThis.__oga.sentarTrafico("avioneta", o), [otro]);
@@ -181,6 +191,8 @@ async function caso(texto) {
     let fotos = 0;
     /** De la GA 2: lo que va con el tractor, hacia delante y hacia atrás, y dónde la suelta. */
     let conElTractor = { delante: 0, atras: 0, suelta: null, rodadoAlSoltar: null };
+    let haciaAtras = 0;
+    let conTractorAlgunaVez = !!q0?.tractor;
     /*
      * De la GA 2, más rato (H160): suelta en la W, la torre puede retenerla hasta que pase uno que aterriza, y espera allí
      * con el motor en marcha; se acaba igual en cuanto ha rodado lo suyo.
@@ -194,6 +206,13 @@ async function caso(texto) {
         break;
       }
       rodado += Math.hypot(q.x - antes.x, q.z - antes.z);
+      // Lo que va de espaldas, con el morro adelante o atrás según su rumbo (H166): el power-back del turbohélice.
+      {
+        const r = (antes.rumbo * Math.PI) / 180;
+        const avance = (q.x - antes.x) * Math.sin(r) - (q.z - antes.z) * Math.cos(r);
+        if (avance < 0) haciaAtras -= avance;
+        if (q.tractor) conTractorAlgunaVez = true;
+      }
       if (conTractorHasta && antes.tractor) {
         const r = (antes.rumbo * Math.PI) / 180;
         const avance = (q.x - antes.x) * Math.sin(r) - (q.z - antes.z) * Math.cos(r);
@@ -239,7 +258,7 @@ async function caso(texto) {
           await page.evaluate(() => globalThis.__oga.ponerVista("chase"));
         }
       }
-      if (!conTractorHasta && BOCA_DE_LA_Y && pasaA([q], BOCA_DE_LA_Y) < 3 && fotos >= marcas.length) break;
+      if (deLaGA1 && BOCA_DE_LA_Y && pasaA([q], BOCA_DE_LA_Y) < 3 && fotos >= marcas.length) break;
       if (rodado > 160) break;
     }
     // Y si se ha parado, quién le para: cediéndote el paso (`cedido`), fuera de un tramo que no es suyo (`aguarda`) o por
@@ -256,7 +275,17 @@ async function caso(texto) {
     const aparca = q0?.rumbo;
     const vuelta = p.aip?.vueltaDeSalida;
     const porLaVuelta = vuelta ? Math.max(...vuelta.raya.map((xy) => pasaA(traza, xy))) : null;
-    const porLaBoca = !conTractorHasta && BOCA_DE_LA_Y && traza.length ? pasaA(traza, BOCA_DE_LA_Y) : null;
+    const porLaBoca = deLaGA1 && BOCA_DE_LA_Y && traza.length ? pasaA(traza, BOCA_DE_LA_Y) : null;
+    // Del «R» con la (1), el turbohélice en power-back (H166): de espaldas, sin tractor, y lo que se dijo por la radio.
+    const dichoDeEl = await page.evaluate(() => {
+      const d = globalThis.__oga.dichoTodo();
+      return Object.fromEntries(Object.entries(d).filter(([k]) => /otro|torre/.test(k)).map(([k, v]) => [k, v.slice(-5)]));
+    });
+    console.log(`${nombre}: de espaldas ${f(haciaAtras)} m, ${conTractorAlgunaVez ? "con" : "sin"} tractor; dicho ${JSON.stringify(dichoDeEl)}`);
+    if (tipo === "turbohelice" && p.aip?.porPotencia && p.aip?.salida === "R") {
+      if (!(haciaAtras > 30)) fallos.push(`${nombre}: no sale de espaldas (${f(haciaAtras)} m)`);
+      if (conTractorAlgunaVez) fallos.push(`${nombre}: sale con tractor`);
+    }
     if (conTractorHasta) {
       // La W de verdad, sin las rayas pintadas: donde la suelta, encima de su eje.
       const ejes = ficha.taxiways.filter((t) => t.ref === conTractorHasta && !t.soloPintada).map((t) => t.path);

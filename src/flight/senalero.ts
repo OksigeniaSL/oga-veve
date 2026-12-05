@@ -38,6 +38,12 @@ export type Gesto =
   | "frenos"
   | "calzos"
   | "cortar"
+  /*
+   * **Marcha atrás** (H166): la seña 13 del Anexo 2, apéndice 1, «Move back», con la que el señalero guía un power-back
+   * desde delante del avión: los brazos por delante, a la altura de la cintura, rodando hacia delante. Se para con el
+   * «alto». No es de las llegadas: la pone el juego (`Senalero.guiar`).
+   */
+  | "atras"
   | null;
 
 /**

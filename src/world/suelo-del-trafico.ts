@@ -20,7 +20,7 @@
  * mundo y ya está. Quien los recorre es `trafico.ts`.
  */
 
-import { abiertoConElSol, admite, aproarDe, cumpleElAproar, deAviacionGeneral, delAipEn, dePorSusMedios, incompatiblesCon, llegaPorDe, nuncaALaVezCon, puestoEn, rumboDeSuVuelta, saleDeFrente, saleDeSuVuelta, tienePasarela, tramoDelSol, valeParaElEmpuje, vueltaDeSalida } from "./puestos-del-aip";
+import { abiertoConElSol, admite, aproarDe, cumpleElAproar, deAviacionGeneral, delAipEn, dePorSusMedios, incompatiblesCon, llegaPorDe, nuncaALaVezCon, puestoEn, rumboDeSuVuelta, saleDeFrente, saleDeSuVuelta, salePorPotencia, seSaleEmpujado, tienePasarela, tramoDelSol, valeParaElEmpuje, vueltaDeSalida } from "./puestos-del-aip";
 import { aLaPolilinea, enElPavimentoDe, type Aerodrome, type Punto } from "./aerodrome";
 import {
   edificiosDePasarela,
@@ -30,7 +30,9 @@ import {
   rayaDeLado,
   rumboDeLaPintada,
   rumboEnElPuesto,
+  sacaBienPorSuRaya,
   saleConRemolque,
+  salePorSuRayaConPotencia,
   vector,
   type Empuje,
 } from "./remolque";
@@ -176,6 +178,12 @@ export interface SueloDelTrafico {
      * hasta el eje de la W. Ver `RemolcadaDelTrafico`.
      */
     remolcada?: RemolcadaDelTrafico,
+    /**
+     * **Si sale en power-back de los «R» que lo dejan** (H166): el turbohélice hasta el AT72, con la batalla y el morro
+     * de su dibujo. Entonces, de uno de esos puestos sale marcha atrás con sus hélices por la trayectoria del empuje, y
+     * sin tractor. Ver `conPotencia`.
+     */
+    potencia?: PasarelaDelTrafico,
   ): SalidaDelPuesto | null;
   /**
    * **Si entre la plataforma y la pista no hay más que una calle**: todo lo
@@ -378,6 +386,15 @@ interface Candidatos {
   readonly mejorNo?: ((xy: Punto) => boolean) | undefined;
 }
 
+/**
+ * **Lo más largo que va marcha atrás el tráfico en power-back**, m (H166): lo del 12, el 14 y el 22 de Los Rodeos, que
+ * con su raya hasta la R van de 145 a 162 m, como el de quien juega. Más es cruzar la plataforma de espaldas.
+ */
+const LARGO_DEL_POWER_BACK = 170;
+
+/** **Hasta dónde puede acabar recortada la ruta de un puesto**, m: la de un nudo de al lado (H166). */
+const RECORTADO_HASTA = 15;
+
 /** **La salida de un puesto**, del puesto a la doble raya, al eje y alineado. */
 export interface SalidaDelPuesto {
   readonly camino: readonly EnElPlano[];
@@ -407,6 +424,11 @@ export interface SalidaDelPuesto {
    * frente el avión ha dado la vuelta y el puesto le queda detrás. Ver `detrasDeLaRueda`.
    */
   readonly comoAparca?: boolean;
+  /**
+   * **Si el empuje es un power-back** (H166): el turbohélice sale marcha atrás con sus hélices por esa trayectoria, sin
+   * tractor. Ver `conPotencia`.
+   */
+  readonly porPotencia?: boolean;
 }
 
 /**
@@ -1118,12 +1140,36 @@ export function sueloDelTrafico(
   };
 
   /**
+   * **Si de este puesto sale en power-back** (H166): un «R» de Los Rodeos con la observación (1) y su raya publicada,
+   * y un avión de envergadura hasta el AT72. Quién lo pide ya lo ha dicho al traer `potencia`: el turbohélice. Ver
+   * `salePorPotencia` y `salePorSuRayaConPotencia`.
+   */
+  const conPotencia = (p: EnElPlano, ala: number | undefined): boolean => {
+    const aip = delAipEn(aero, p.x, p.z);
+    return (
+      salePorPotencia(aero, aip, { motor: "turboprop", envergadura: ala ?? Infinity }) &&
+      salePorSuRayaConPotencia(aip, entradaDelPuesto(aero, p.x, p.z))
+    );
+  };
+
+  /**
    * **Cómo aparca el tráfico en su puesto de contacto y cómo lo saca el tractor**: sobre su
    * raya pintada, siempre, y con el empuje corto. Ver `empujeDesdeElPuesto`.
    */
-  const empujeDelTrafico = (p0: EnElPlano, raya: readonly EnElPlano[], pasarela: PasarelaDelTrafico) => {
+  const empujeDelTrafico = (p0: EnElPlano, raya: readonly EnElPlano[], pasarela: PasarelaDelTrafico, hastaLaCalle = false) => {
     const morro = pasarela.morro ?? MORRO_DEL_TRAFICO.reactor;
-    return empujeDesdeElPuesto(p0, edificios, raya, entradaDelPuesto(aero, p0.x, p0.z), pasarela.batalla, (r) => conLaRuedaEn(p0, r, morro), {
+    const centroCon = (r: number) => conLaRuedaEn(p0, r, morro);
+    const entrada = entradaDelPuesto(aero, p0.x, p0.z);
+    /*
+     * **El power-back, hasta el eje de la calle** (H166): «the push-back and power exit manoeuvres (…) shall be carried
+     * out up to the centre line of corresponding TWY» (AD 2-GCXO, casilla 20.1.2 D). Es la trayectoria del de quien
+     * juega, por su raya pintada hasta la calle; si su raya no lo saca bien, la corta del tráfico.
+     */
+    if (hastaLaCalle) {
+      const largo = empujeDesdeElPuesto(p0, edificios, raya, entrada, pasarela.batalla, centroCon);
+      if (largo?.empuje && largo.empuje.largo <= LARGO_DEL_POWER_BACK && sacaBienPorSuRaya(largo, raya)) return largo;
+    }
+    return empujeDesdeElPuesto(p0, edificios, raya, entrada, pasarela.batalla, centroCon, {
       porLaPlataforma: false,
       siempreLaPintada: true,
     });
@@ -1155,10 +1201,10 @@ export function sueloDelTrafico(
    * el camino por delante —los tramos, ceder el paso— ve también por dónde va
    * a pasar empujado. Si no hay por dónde, sale como antes.
    */
-  const empujado = (s: SalidaDelPuesto, pasarela: PasarelaDelTrafico): SalidaDelPuesto => {
+  const empujado = (s: SalidaDelPuesto, pasarela: PasarelaDelTrafico, yaVisto = false): SalidaDelPuesto => {
     const camino = s.camino;
     const p0 = camino[0];
-    if (!p0 || !enUnPuestoDeEmpuje(p0, pasarela)) return s;
+    if (!p0 || (!yaVisto && !enUnPuestoDeEmpuje(p0, pasarela))) return s;
     const acum: number[] = [0];
     for (let i = 1; i < camino.length; i++) acum.push(acum[i - 1]! + dist(camino[i - 1]!, camino[i]!));
     let k = 1;
@@ -1182,7 +1228,7 @@ export function sueloDelTrafico(
      * aparcó sale. El tractor lo saca de espaldas por su prolongación hasta la raya del
      * camino, si la encuentra. Ver `empujeDesdeElPuesto`.
      */
-    const trayectoria = empujeDelTrafico(p0, raya, pasarela)?.empuje;
+    const trayectoria = empujeDelTrafico(p0, raya, pasarela, yaVisto)?.empuje;
     if (!trayectoria) return s;
     const fin = trayectoria.poses[trayectoria.poses.length - 1]!;
     const adelante = vector(fin.rumbo);
@@ -1684,11 +1730,11 @@ export function sueloDelTrafico(
       return { boca: boca.along - umbral, camino, pista: libre };
     },
 
-    salida(evitar, porDondeVas, pistaQueNecesita = 0, pasarela, deOtros, morro, ala, remolcada) {
+    salida(evitar, porDondeVas, pistaQueNecesita = 0, pasarela, deOtros, morro, ala, remolcada, potencia) {
       if (deOtros?.ocupados.length && !deOtros.conTodos)
         return (
-          suelo.salida(evitar, porDondeVas, pistaQueNecesita, pasarela, { ...deOtros, conTodos: true }, morro, ala, remolcada) ??
-          suelo.salida(evitar, porDondeVas, pistaQueNecesita, pasarela, sinLosDemas(deOtros), morro, ala, remolcada)
+          suelo.salida(evitar, porDondeVas, pistaQueNecesita, pasarela, { ...deOtros, conTodos: true }, morro, ala, remolcada, potencia) ??
+          suelo.salida(evitar, porDondeVas, pistaQueNecesita, pasarela, sinLosDemas(deOtros), morro, ala, remolcada, potencia)
         );
       // Los de la GA 2, si se deja remolcar (H157).
       const remolcables = pasarela ? [] : remolcablesPara(ala, remolcada, morro);
@@ -1700,8 +1746,17 @@ export function sueloDelTrafico(
       const conSuRueda = (h: SalidaDelPuesto): SalidaDelPuesto => {
         // El remolcado ya empieza con la rueda de morro en el punto del puesto (H157): ver `remolcadaHastaSuCalle`.
         if (h.empuje) return h;
-        // Y el que sale hacia delante sin dar la vuelta, con el centro detrás de la parada (H152).
         const p0 = h.camino[0];
+        /*
+         * **O el turbohélice en power-back** (H166): de un «R» con la observación (1), marcha atrás con sus hélices por
+         * la trayectoria del empuje del tráfico, y sin tractor. Aparecía ya dado la vuelta y salía hacia delante, que
+         * no lo hace nadie. Si su raya no lo saca, como antes.
+         */
+        if (!pasarela && potencia && p0 && conPotencia(p0, ala)) {
+          const atras = empujado(h, potencia, true);
+          if (atras.empuje) return { ...atras, porPotencia: true };
+        }
+        // Y el que sale hacia delante sin dar la vuelta, con el centro detrás de la parada (H152).
         if (!pasarela && p0 && rumboDeSuVuelta(aero, [p0.x, -p0.z]) !== null) return detrasDeLaRueda(h, morro);
         return desdeLaRueda(pasarela ? empujado(h, pasarela) : h, morro);
       };
@@ -1832,6 +1887,53 @@ export function sueloDelTrafico(
         const todo = [...tramo.map((q): Punto => [q.x, -q.z]), ...resto];
         return valeParaSalir(true)(todo) ? { puntos: todo, empuje: { trayectoria, hasta } } : null;
       };
+      /**
+       * **Y el turbohélice no sale de un «R» del que no puede salir en power-back** (H166): no lleva tractor, y de uno así
+       * aparecía dado la vuelta. Es el 13 de Los Rodeos, a 11 m de su punto publicado y sin raya publicada (`lejos`), que
+       * por la 30 era el primero que cogía. Si no queda otro, como antes.
+       */
+      const deEmpuje = (p: EnElPlano): boolean => {
+        const aip = delAipEn(aero, p.x, p.z);
+        return !!aip?.porPotencia && seSaleEmpujado(aip);
+      };
+      // Y los que lo dejan pero de los que no sale la trayectoria, vistos al probar (abajo).
+      const noSalen: EnElPlano[] = [];
+      const queSalenSinTractor = (c: Candidatos): Candidatos => {
+        if (!potencia || pasarela) return c;
+        /*
+         * Ni uno que el AIP no publica, en el campo que da el power-back: en Los Rodeos, el de OpenStreetMap sin nombre
+         * que queda entre el 12 y el 13, que con el 13 fuera era el primero que cogía por la 30, y salía igual.
+         */
+        const publica = !!aero.aipPuestos?.porPotencia;
+        const lista = c.lista.filter((xy) => {
+          const p = { x: xy[0], z: -xy[1] };
+          if (publica && !delAipEn(aero, p.x, p.z)?.carta) return false;
+          return (!deEmpuje(p) || conPotencia(p, ala)) && !noSalen.some((q) => dist(q, p) < 1);
+        });
+        return lista.length ? { ...c, lista } : c;
+      };
+      /**
+       * **Y en power-back, de espaldas por su raya pintada** (H166): la ruta sale del puesto hacia atrás por la raya, como
+       * la de quien juega (`saleDeEspaldas` en `plan-de-vuelo.ts`), y el power-back acaba donde ella encuentra la calle.
+       * Con la ruta de salir hacia delante, la prolongación de la raya la encontraba lejos: del 29 por la 12, a 181 m, al
+       * otro lado de la Z. `null` si el puesto no es de esos o no hay ruta así.
+       */
+      const deEspaldasConPotencia = (puntos: readonly Punto[]): Punto[] | null => {
+        const puesto = puntos[0]!;
+        const destino = puntos[puntos.length - 1]!;
+        const p0 = alMundo(puesto);
+        if (!potencia || !conPotencia(p0, ala)) return null;
+        const pintada = rumboDeLaPintada(p0.x, p0.z, edificios, entradaDelPuesto(aero, p0.x, p0.z));
+        if (pintada === null) return null;
+        const deEspaldas: Punto = [-Math.sin(pintada), -Math.cos(pintada)];
+        const salePor = delAipEn(aero, p0.x, p0.z)?.salePor;
+        const suGrafo = salePor ? porEllas(salePor) : grafo;
+        const ruta = porSuPuerta(suGrafo, puesto, destino, 220, undefined, { deEspaldas });
+        if (!ruta) return null;
+        const [pasando] = pasandoElCruce(suGrafo, [destino], [ruta], deEspaldas, undefined, undefined);
+        for (const r of [pasando, ruta]) if (r && porElAsfalto(r.puntos) && valeParaSalir(true)(r.puntos)) return [...r.puntos];
+        return null;
+      };
       const haciaSuAproar = (puntos: readonly Punto[], pasarela: PasarelaDelTrafico): Punto[] | null => {
         const puesto = puntos[0]!;
         const destino = puntos[puntos.length - 1]!;
@@ -1909,7 +2011,7 @@ export function sueloDelTrafico(
             "punto",
             evitar,
             undefined,
-            candidatosPara(pasarela, deOtros, ala, remolcables),
+            queSalenSinTractor(candidatosPara(pasarela, deOtros, ala, remolcables)),
             deOtros,
             valeParaSalir(deLadoTambien),
           )?.puntos;
@@ -1919,7 +2021,9 @@ export function sueloDelTrafico(
           if (remolcado === null) continue;
           const conRemolque = remolcado ? { empuje: remolcado.empuje } : {};
           // Del puesto elegido, hacia su APROAR, si la carta lo da (H76).
-          const ruta = remolcado?.puntos ?? ((pasarela ? haciaSuAproar(masCorta, pasarela) : porLasDeSalir(masCorta)) || masCorta);
+          const ruta =
+            remolcado?.puntos ??
+            ((pasarela ? haciaSuAproar(masCorta, pasarela) : (deEspaldasConPotencia(masCorta) ?? porLasDeSalir(masCorta))) || masCorta);
           /*
            * Si da su pista se mira ya con la calle por la que se llega, que es la
            * que decide cuánto se come alinearse: ver `pistaDesde`.
@@ -1971,7 +2075,29 @@ export function sueloDelTrafico(
         }
         return deReserva ?? remonte ?? remonteEncima;
       };
-      const hecha = buscar(false) ?? buscar(true);
+      /*
+       * Y si del «R» que cogió no le sale el power-back (H166) —la ruta de ese puesto no da la trayectoria—, otra vez sin
+       * él, unas pocas: de ahí no tiene cómo salir sin tractor.
+       */
+      /*
+       * Y el puesto es el de la ficha más cercano: la ruta de uno puede acabar recortada en el nudo de al lado, y del 12 por
+       * la 30 acababa entre el 12 y el 13, a 10 m del suyo.
+       */
+      const elPuesto = (p: EnElPlano): EnElPlano | null => {
+        let mejor: EnElPlano | null = null;
+        for (const xy of puestos) {
+          const q = { x: xy[0], z: -xy[1] };
+          if (dist(q, p) < RECORTADO_HASTA && (!mejor || dist(q, p) < dist(mejor, p))) mejor = q;
+        }
+        return mejor;
+      };
+      let hecha = buscar(false) ?? buscar(true);
+      for (let otra = 0; otra < 4 && hecha && potencia && !pasarela; otra++) {
+        const p0 = hecha.camino[0] && elPuesto(hecha.camino[0]);
+        if (!p0 || !deEmpuje(p0) || conSuRueda(hecha).porPotencia) break;
+        noSalen.push(p0);
+        hecha = buscar(false) ?? buscar(true) ?? hecha;
+      }
       return hecha ? conSuRueda(hecha) : hecha;
     },
 
