@@ -31,13 +31,17 @@ export type LoDelRemolque =
   | "sin-motores"
   | "con-motores"
   | "saludo"
+  /** El power-back, con los motores en marcha, por pedir; y pedido, hasta que el avión para (H165). */
+  | "marcha-atras"
+  | "marcha-atras-pedida"
   | "libre";
 
 /**
  * El dibujo que pone el tractor y se queda esperando mientras lleva la
  * salida, o `null` si lo que toca lo cuenta la tarjeta de la fase.
  */
-export function laDelTractor(lo: LoDelRemolque): "remolque" | "pasador" | null {
+export function laDelTractor(lo: LoDelRemolque): "remolque" | "pasador" | "marcha-atras" | null {
+  if (lo === "marcha-atras" || lo === "marcha-atras-pedida") return "marcha-atras";
   return lo === "con-motores" ? "remolque" : lo === "saludo" ? "pasador" : null;
 }
 
@@ -49,7 +53,7 @@ export function queSeRepone(
   fase: Fase,
   elRemolqueLlevaLaSalida: boolean,
   loDelRemolque: LoDelRemolque,
-): "la-fase" | "remolque" | "pasador" | null {
+): "la-fase" | "remolque" | "pasador" | "marcha-atras" | null {
   if (elRemolqueLlevaLaSalida) return laDelTractor(loDelRemolque);
   return SE_QUEDAN.has(fase) ? "la-fase" : null;
 }

@@ -348,6 +348,25 @@ const POR_SUS_MEDIOS = {
 };
 
 /**
+ * **De qué puestos «R» se puede salir marcha atrás con los motores** (H165): el power-back. Los Rodeos lo pone como
+ * observación del puesto, «(1) Salida retroceso (Power-back previa autorización)», y la casilla 20.1.2 H lo deja a los
+ * turbohélices hasta el AT72 con la petición y el permiso en el momento. Va a cada puesto «R» que la lleva como
+ * `porPotencia`, y la regla al campo, con su fuente. Los «A-R» la llevan también, pero de ellos se sale por sus
+ * medios hacia delante. En La Palma se pide por escrito (AD 2-GCLA, casilla 20.1.3.1), y no va.
+ */
+const POR_POTENCIA = {
+  GCXO: {
+    observacion: "(1)",
+    hasta: "AT72",
+    fuente:
+      "AIP España AD 2-GCXO PDC 1.3 (WEF 06-AUG-26), (1): «Salida retroceso (Power-back previa autorización). // Push-back exit (Power-back prior clearance).» AD 2-GCXO, casilla 20.1.2 (AMDT 413/26, 26-NOV-26), B: «Tenerife Norte GMC is responsible for issuing authorisations and instructions for towed push-back, power-back and aircraft taxiing»; D: «The push-back and power exit manoeuvres (…) shall be carried out up to the centre line of corresponding TWY»; H: «This type of operation is only permitted for: Turboprops of dimensions less than or equal to AT72; the request and clearance shall be handled in real time.»",
+  },
+};
+
+/** Si de este puesto de la carta se puede salir en power-back (`POR_POTENCIA`): solo los «R» que llevan la observación. */
+const porPotenciaDe = (id, a) => a.salida === "R" && !!POR_POTENCIA[id] && (a.obs ?? "").includes(POR_POTENCIA[id].observacion);
+
+/**
  * **La aviación general que publica la carta y OpenStreetMap no trae** (H105). En Los Rodeos, AD 2-GCXO PDC 1.2
  * (WEF 06-AUG-26): del AG1 al AG7, «A», con su punto y su mayor avión —CN35, G150 y PA34—; la PDC 1.1 (WEF
  * 29-OCT-26) los reparte en dos plataformas, la APN GA 1 (AG1 a AG3) y la APN GA 2 (AG4 a AG7), con la Y y la W
@@ -1170,6 +1189,8 @@ async function juntar(id) {
     // Y si la carta no dice si tiene pasarela, lo que se ve (H87).
     const suya = a.contacto === null ? conPasarela(id, a.ref) : undefined;
     if (suya !== undefined) nuevo.aip.pasarela = suya;
+    // Y si se puede salir de él marcha atrás con los motores (H165).
+    if (porPotenciaDe(id, a)) nuevo.aip.porPotencia = true;
     // Hacia dónde queda el morro al acabar el empuje, si la carta lo da (H76).
     if (a.aproar) {
       nuevo.aip.aproar = a.aproar;
@@ -1281,6 +1302,7 @@ async function juntar(id) {
     const desde = hastaSuCalle(ficha, xy, aparcadoAl, entra);
     if (!desde) throw new Error(`la recta del ${a.ref} no da en la ${entra}`);
     const suyo = { salida: a.salida, max: a.max, contacto: false, carta: a.carta, salePor: [sale], llegaPor: { norte: [entra], sur: [entra] }, aparcadoAl };
+    if (porPotenciaDe(id, a)) suyo.porPotencia = true;
     finales.push({ ref: a.ref, xy, entrada: [desde, xy], manual: true, aip: suyo });
     // Y el de salida autónoma, la misma recta hacia delante hasta la calle a la que sale, como raya de ella (H97, `DE_PASO`).
     if (a.salida === "R") continue;
@@ -1321,6 +1343,7 @@ async function juntar(id) {
     ...(NUNCA_A_LA_VEZ[id] ? { nuncaALaVez: NUNCA_A_LA_VEZ[id] } : {}),
     ...(incompatibles ? { incompatibles } : {}),
     ...(POR_SUS_MEDIOS[id] ? { porSusMedios: { puestos: POR_SUS_MEDIOS[id].puestos, fuente: POR_SUS_MEDIOS[id].fuente } } : {}),
+    ...(POR_POTENCIA[id] ? { porPotencia: { hasta: POR_POTENCIA[id].hasta, fuente: POR_POTENCIA[id].fuente } } : {}),
     ...(POR_SUS_MEDIOS[id]?.calle && !RODAJE_DE_LA_CASILLA[id]
       ? { callesDePlataforma: [POR_SUS_MEDIOS[id].calle, ...Object.keys(general?.calles ?? {})] }
       : {}),

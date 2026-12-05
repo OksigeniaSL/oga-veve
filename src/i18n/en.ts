@@ -465,6 +465,7 @@ export const EN: Dictionary = {
   "palabra.duro": "Hard",
   "palabra.roto": "Broken",
   "palabra.tractor": "Tug",
+  "palabra.marchaAtras": "Power-back",
   "vuelo.estacionado": "Start the engine",
   "vuelo.estacionado.varios": "Start the engines",
   "vuelo.arrancando": "Release the brakes and roll slowly",
@@ -479,6 +480,9 @@ export const EN: Dictionary = {
     "We ended up on the grass, off the line. No problem: tap the tug and it will come and take us back to the green line",
   "vuelo.tractorALaRaya.tarjeta": "Tap the tug: it takes us back to the line",
   "vuelo.remolqueHaciaDelante": "Tap the tug: it tows us to the taxiway, and we start up once it's gone",
+  "vuelo.marchaAtras": "Ask for the power-back: the aircraft backs out to the taxiway with its propellers",
+  "vuelo.marchaAtrasExplica":
+    "This aircraft can back up on its own: the propeller blades change their angle and push the air forwards. So we leave without a tug, nice and slow",
   "vuelo.remolqueDeEspaldas": "Tap the tug: it pushes us back into our stand",
   "vuelo.rodando": "Follow the green line",
   "vuelo.esperando": "Stop completely and wait for the light",

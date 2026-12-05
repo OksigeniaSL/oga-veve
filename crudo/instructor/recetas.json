@@ -2963,5 +2963,11 @@
   ],
   "vuelo.remolqueDeEspaldas": [
     "vuelo.remolqueDeEspaldas"
+  ],
+  "vuelo.marchaAtras": [
+    "vuelo.marchaAtras"
+  ],
+  "vuelo.marchaAtrasExplica": [
+    "vuelo.marchaAtrasExplica"
   ]
 }

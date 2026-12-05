@@ -1403,6 +1403,17 @@
     "{c5}",
     "torre.solo.pushback"
   ],
+  "torre.solo.powerBack": [
+    "torre.solo.powerBack"
+  ],
+  "torre.powerBack": [
+    "{c1}",
+    "{c2}",
+    "{c3}",
+    "{c4}",
+    "{c5}",
+    "torre.solo.powerBack"
+  ],
   "torre.solo.regresoPorPista": [
     "torre.solo.regresoPorPista"
   ],

@@ -786,7 +786,8 @@ const fotos = (async () => {
           delBanco: globalThis.__delBanco?.estado ?? null,
           tractor: (() => {
             const r = o.inicio?.()?.remolque;
-            return r?.alPuesto ? r.fase : null;
+            // Y el power-back (H165), con las mismas fotos: cada cuatro segundos marcha atrás.
+            return r?.alPuesto ? r.fase : r?.porPotencia ? `power-back-${r.fase}` : null;
           })(),
         };
       })
@@ -844,7 +845,7 @@ const fotos = (async () => {
      * Y con el tractor de la llegada a la GA 2 (H159), una al engancharse, cada cuatro segundos empujando y al dejarlo,
      * y otra desde encima del avión. Y cada cuatro segundos mientras viene rodando (H163).
      */
-    if (dato.tractor && (dato.tractor !== ultimoTractor || ((dato.tractor === "empujando" || dato.tractor === "llegando") && dato.t - ultimoTractorT >= 4))) {
+    if (dato.tractor && (dato.tractor !== ultimoTractor || ((/empujando$/.test(dato.tractor) || dato.tractor === "llegando") && dato.t - ultimoTractorT >= 4))) {
       ultimoTractor = dato.tractor;
       ultimoTractorT = dato.t;
       const base = `${FOTOS}/${String(n++).padStart(2, "0")}-${dato.t.toFixed(0)}s-tractor-${dato.tractor}`;
@@ -8156,7 +8157,9 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
         c.throttle = 0;
         c.brakes = aLosToboganes ? 1 : 0;
         if (!aLosToboganes) {
-          if (elRemolque.fase === "enganchado") {
+          // El power-back (H165): primero los motores, con la llave, y con ellos en marcha, la llave lo pide.
+          if (elRemolque.porPotencia && elRemolque.fase === "enganchado" && !o.controles().engineOn) o.tocarMando("motor");
+          else if (elRemolque.fase === "enganchado") {
             if (!elRemolque.baliza) o.tocarMando("baliza");
             else if (!empujePedido) {
               o.tocarMando("motor");

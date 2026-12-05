@@ -99,12 +99,13 @@ describe("las fichas, con lo del AIP", async () => {
   }
   const de = (id: string) => campos.find((c) => c.aerodrome!.id === id)!.aerodrome!;
 
-  it("el 24 de Los Rodeos: «R», B744 y pasarela (AD 2-GCXO PDC 1.2); el 17, «A» y AT72, sin ella", () => {
+  it("el 24 de Los Rodeos: «R», B744, pasarela y power-back (AD 2-GCXO PDC 1.2 y 1.3, (1)); el 17, «A» y AT72, sin ellos", () => {
     const gcxo = de("GCXO");
     const p24 = gcxo.parkingPositions!.find((p) => p.ref === "24")!;
-    expect(p24.aip).toEqual({ salida: "R", max: "B744", contacto: true, carta: "AD 2-GCXO PDC 1.2" });
+    expect(p24.aip).toEqual({ salida: "R", max: "B744", contacto: true, carta: "AD 2-GCXO PDC 1.2", porPotencia: true });
     const p17 = gcxo.parkingPositions!.find((p) => p.ref === "17")!;
     expect(p17.aip?.salida).toBe("A");
+    expect(p17.aip?.porPotencia).toBeUndefined();
     expect(p17.aip?.contacto).toBe(false);
     expect(gcxo.aipPuestos?.cartas).toContainEqual({ carta: "AD 2-GCXO PDC 1.2", wef: "06-AUG-26" });
   });

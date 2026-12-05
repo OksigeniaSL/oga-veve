@@ -72,6 +72,11 @@ export interface DelAip {
    */
   readonly salePor?: readonly string[];
   /**
+   * **Si de él se puede salir marcha atrás con los motores** (H165): el power-back, en los «R» de Los Rodeos que llevan
+   * la observación (1). Ver `salePorPotencia`.
+   */
+  readonly porPotencia?: boolean;
+  /**
    * **Si la carta lo da en la plataforma de carga y aviación general** (H85), de qué es: los que dan su
    * mayor avión por envergadura —«24 m», «15 m»—, de las avionetas; los que lo dan por un tipo —B767,
    * A321, A320 y CL-600—, de carga y ambulancia. Ahí no va el pasaje. Y en Tenerife Sur, los cinco que su
@@ -319,6 +324,23 @@ export function dePorSusMedios<P extends { readonly ref?: string | null; readonl
   const refs = aero.aipPuestos?.porSusMedios?.puestos;
   if (!refs) return [];
   return puestos.filter((p) => p.ref != null && refs.includes(p.ref) && admite(p.aip, envergadura));
+}
+
+/**
+ * **Si este avión sale de este puesto marcha atrás con sus hélices** (H165): el power-back. Los Rodeos lo da en los «R»
+ * con la observación (1) de la PDC 1.3 (`porPotencia`, de la ficha) y la casilla 20.1.2 H lo deja a los turbohélices
+ * «of dimensions less than or equal to AT72», con la petición y el permiso en el momento. Un turbohélice va hacia atrás
+ * cambiando el paso de sus hélices, y por eso no hace falta tractor; a los reactores Los Rodeos no se lo deja. Por
+ * envergadura, la del AT72 de la tabla.
+ */
+export function salePorPotencia(
+  aero: Pick<Aerodrome, "aipPuestos"> | null | undefined,
+  aip: DelAip | null | undefined,
+  avion: { readonly motor: string; readonly envergadura: number },
+): boolean {
+  const regla = aero?.aipPuestos?.porPotencia;
+  if (!regla || !aip?.porPotencia || avion.motor !== "turboprop") return false;
+  return avion.envergadura <= (ENVERGADURA[regla.hasta] ?? 0) + 0.05;
 }
 
 /**

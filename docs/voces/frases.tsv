@@ -6,6 +6,8 @@ instructor	instructor/vuelo.remolqueBaliza.ogg	es-PY	Prendé la baliza: avisa a 
 instructor	instructor/vuelo.remolque.ogg	es-PY	Pedí el tractor: nos empuja para atrás hasta la calle	lo que toca hacer ahora, en vuelo y en tierra
 instructor	instructor/vuelo.remolqueArranca.ogg	es-PY	El tractor nos lleva para atrás, porque desde la cabina no se ve lo que hay detrás. Mientras tanto, arrancá los motores	lo que toca hacer ahora, en vuelo y en tierra
 instructor	instructor/vuelo.remolqueSuelta.ogg	es-PY	Mirá a la izquierda: te enseña el pasador con su cinta roja y te saluda. Sin él, la rueda de adelante vuelve a ser tuya: ya podés rodar	lo que toca hacer ahora, en vuelo y en tierra
+instructor	instructor/vuelo.marchaAtras.ogg	es-PY	Pedí la marcha atrás: el avión va para atrás con sus hélices hasta la calle	lo que toca hacer ahora, en vuelo y en tierra
+instructor	instructor/vuelo.marchaAtrasExplica.ogg	es-PY	Este avión puede ir para atrás solito: las palas de las hélices cambian de ángulo y empujan el aire para adelante. Así salimos sin tractor, despacito	lo que toca hacer ahora, en vuelo y en tierra
 instructor	instructor/vuelo.rodando.ogg	es-PY	Seguí la raya verde	lo que toca hacer ahora, en vuelo y en tierra
 instructor	instructor/vuelo.esperando.ogg	es-PY	Pará del todo y esperá la luz	lo que toca hacer ahora, en vuelo y en tierra
 instructor	instructor/vuelo.esperaQueAterrice.ogg	es-PY	Esperamos: viene un avión a aterrizar	lo que toca hacer ahora, en vuelo y en tierra
@@ -1171,6 +1173,7 @@ torre	torre/torre.solo.contactApproach.ogg	en	contact approach	cerca del campo a
 torre	torre/torre.solo.contactTower.ogg	en	contact tower	entrás en la zona de la torre: te habla ella otra vez
 torre	torre/torre.solo.minimumFuel.ogg	en	roger, minimum fuel, no delay expected	la torre oyó «minimum fuel»: sin demora
 torre	torre/torre.solo.pushback.ogg	en	pushback and start-up approved	pediste el tractor: te dejan salir empujado y arrancar
+torre	torre/torre.solo.powerBack.ogg	en	power-back approved	pediste la marcha atrás: te dejan salir para atrás con las hélices
 torre	torre/torre.solo.birdsOnFinal.ogg	en	caution, flock of birds on final	aves en la final; detrás, a cuántos pies
 torre	torre/torre.solo.free.ogg	en	free	un AFIS: la pista, libre; detrás de su número
 torre	torre/torre.solo.occupied.ogg	en	occupied	un AFIS: la pista, ocupada; detrás de su número
@@ -1367,6 +1370,7 @@ torre-canarias	torre-canarias/torre.canario.solo.contactApproach.ogg	en	contact 
 torre-canarias	torre-canarias/torre.canario.solo.contactTower.ogg	en	contact tower	entrás en la zona de la torre: te habla ella otra vez, en Canarias
 torre-canarias	torre-canarias/torre.canario.solo.minimumFuel.ogg	en	roger, minimum fuel, no delay expected	la torre oyó «minimum fuel»: sin demora, en Canarias
 torre-canarias	torre-canarias/torre.canario.solo.pushback.ogg	en	pushback and start-up approved	pediste el tractor: te dejan salir empujado y arrancar, en Canarias
+torre-canarias	torre-canarias/torre.canario.solo.powerBack.ogg	en	power-back approved	pediste la marcha atrás: te dejan salir para atrás con las hélices, en Canarias
 torre-canarias	torre-canarias/torre.canario.solo.birdsOnFinal.ogg	en	caution, birds on final	aves en la final; detrás, a cuántos pies, en Canarias
 torre-canarias	torre-canarias/torre.canario.solo.free.ogg	en	free	un AFIS: la pista, libre; detrás de su número, en Canarias
 torre-canarias	torre-canarias/torre.canario.solo.occupied.ogg	en	occupied	un AFIS: la pista, ocupada; detrás de su número, en Canarias
