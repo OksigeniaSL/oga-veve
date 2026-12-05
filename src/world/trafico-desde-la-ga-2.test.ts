@@ -6,7 +6,7 @@
  * se da. Ver `remolcadaHastaSuCalle` en `suelo-del-trafico.ts` y `remolcandoHastaSuCalle` en `trafico.ts`.
  */
 import { describe, expect, it } from "vitest";
-import { EMPIEZA_A_RODAR } from "../flight/radio";
+import { EMPIEZA_A_RODAR, RETENIDO } from "../flight/radio";
 import { enElPavimentoDe, type Aerodrome, type Punto } from "./aerodrome";
 import { tractorPara, vector } from "./remolque";
 import { pavimentoDibujado } from "./rodaje";
@@ -14,7 +14,7 @@ import { MORRO_DEL_TRAFICO, ruedaDeMorroEn } from "./rueda-de-morro";
 import { AL_BORDE_DEL_PAVIMENTO } from "./ruedas-en-el-empuje";
 import { conSuAerodromo, SCENARIOS } from "./scenarios";
 import { sueloDelTrafico, type EnElPlano } from "./suelo-del-trafico";
-import { crearTrafico, pistaQuePideConSuMargen, remolcadaDelTrafico, TIPOS } from "./trafico";
+import { crearTrafico, pistaQuePideConSuMargen, PONE_EN_MARCHA, remolcadaDelTrafico, TIPOS } from "./trafico";
 
 const GA_2 = ["AG4", "AG5", "AG6", "AG7"];
 const GRADO = Math.PI / 180;
@@ -116,6 +116,36 @@ describe("Los Rodeos, el tráfico saliendo de la GA 2 (H157)", async () => {
     }
   });
 
+  /*
+   * **Con la rueda de morro como mucho a 30°** (H160), como quien juega: el límite con vehículo del 172R. El remolque
+   * usaba la cuenta de la vuelta a la raya, con la rueda hasta 70°. Se mide en el tren principal: lo que gira el rumbo
+   * por metro que anda, por la batalla, es la tangente del ángulo de la rueda de morro.
+   */
+  it("la avioneta y el bimotor, de cada puesto de la GA 2 a la W con la rueda de morro como mucho a 30°", () => {
+    for (const heading of cabeceras) {
+      const suelo = sueloDelTrafico(aero, { ...esc.runway, heading }, ancho)!;
+      for (const t of [TIPOS.avioneta, TIPOS.bimotor]) {
+        const morro = MORRO_DEL_TRAFICO[t.id];
+        const remolcada = remolcadaDelTrafico(t)!;
+        const atras = morro.rueda - remolcada.batalla;
+        for (const ref of GA_2) {
+          const caso = `${t.id} ${ref} por el ${heading.toFixed(0)}`;
+          const deOtros = { semiala: t.envergadura / 2, ocupados: [], soloEn: enElMundo(ref) };
+          const sale = suelo.salida(undefined, undefined, pistaQuePideConSuMargen(t), undefined, deOtros, morro, t.envergadura, remolcada)!;
+          const poses = sale.empuje!.trayectoria.poses;
+          let mas = 0;
+          for (let i = 1; i < poses.length; i++) {
+            const [a, b] = [poses[i - 1]!, poses[i]!];
+            const [va, vb] = [vector(a.rumbo), vector(b.rumbo)];
+            const anda = Math.hypot(b.x + vb.x * atras - a.x - va.x * atras, b.z + vb.z * atras - a.z - va.z * atras);
+            if (anda > 1e-6) mas = Math.max(mas, Math.atan((entre(a.rumbo / GRADO, b.rumbo / GRADO) * GRADO * remolcada.batalla) / anda));
+          }
+          expect(mas / GRADO, caso).toBeLessThan(30.3);
+        }
+      }
+    }
+  });
+
   it("de día la GA 2 entra en la lista para salir de quien se deja remolcar, y nunca en la de llegar; de noche, cerrada", () => {
     const salidas: string[] = [];
     for (const heading of cabeceras)
@@ -155,7 +185,7 @@ describe("Los Rodeos, el tráfico saliendo de la GA 2 (H157)", async () => {
     for (const t of [TIPOS.avioneta, TIPOS.bimotor]) expect(tractorPara(remolcadaDelTrafico(t)!.batalla), t.id).toEqual({ largo: 3, ancho: 1.5, alto: 1.3 });
   });
 
-  it("en el juego: aparece en su puesto con el tractor, que la lleva hacia delante hasta la W, y «rodando» lo dice suelta", () => {
+  it("en el juego: aparece en su puesto con el tractor, que la lleva hacia delante hasta la W, y «rodando» lo dice suelta y arrancada", () => {
     const suelo = sueloDelTrafico(aero, { ...esc.runway, heading: cabeceras[1]! }, ancho)!;
     for (const ref of ["AG4", "AG7"]) {
       const trafico = crearTrafico({ ...esc.runway, heading: cabeceras[1]! }, cota, "ala-alta", "izquierda", 1, undefined, {
@@ -185,6 +215,10 @@ describe("Los Rodeos, el tráfico saliendo de la GA 2 (H157)", async () => {
       let callada = 0;
       let suelta: { x: number; z: number; rumbo: number } | null = null;
       let antes = inicio;
+      // Y suelta, el rato de poner en marcha (H158): sin tractor, todavía callada y quieta donde la dejó.
+      let sinTractor = 0;
+      let dondeLaDeja: { x: number; z: number } | null = null;
+      let seMueve = 0;
       for (let t = 0; t < 200; t += 0.1) {
         trafico.paso(0.1);
         const q = donde()!;
@@ -199,12 +233,20 @@ describe("Los Rodeos, el tráfico saliendo de la GA 2 (H157)", async () => {
         } else if (conTractor > 0 && !espera) {
           suelta = { x: q.x, z: q.z, rumbo: q.rumbo };
           break;
+        } else if (conTractor > 0) {
+          sinTractor += 0.1;
+          dondeLaDeja ??= { x: q.x, z: q.z };
+          seMueve = Math.max(seMueve, Math.hypot(q.x - dondeLaDeja.x, q.z - dondeLaDeja.z));
         }
         antes = q;
       }
+      expect(sinTractor, `${ref}: el rato de poner en marcha, suelta`).toBeGreaterThan(PONE_EN_MARCHA - 0.3);
+      expect(sinTractor, ref).toBeLessThan(PONE_EN_MARCHA + 0.3);
+      expect(seMueve, `${ref}: quieta mientras arranca`).toBeLessThan(0.05);
       expect(conTractor, ref).toBeGreaterThan(20);
       expect(callada, `${ref}: callada mientras la remolcan`).toBeCloseTo(conTractor, 0);
-      expect(haciaDelante, ref).toBeGreaterThan(30);
+      // Al menos lo que hay de su centro en el puesto al eje de la W: desde la H160 suelta en el punto más cercano que cabe.
+      expect(haciaDelante, ref).toBeGreaterThan(aLaW(inicio) - 0.5);
       expect(deCulo, ref).toBeLessThan(0.5);
       expect(suelta, ref).toBeTruthy();
       expect(aLaW(suelta!), ref).toBeLessThan(0.5);
@@ -224,5 +266,79 @@ describe("Los Rodeos, el tráfico saliendo de la GA 2 (H157)", async () => {
       expect(rodado, ref).toBeGreaterThan(10);
       trafico.dispose();
     }
+  });
+
+  /*
+   * **Retenida por la torre ya fuera de su puesto, espera donde está** (H160). El banco del navegador de la tanda 62, del
+   * AG4 a tiempo real: la torre la retenía —«hold position», con uno que venía a aterrizar— mientras el tractor la llevaba
+   * o ya suelta en la W, y esa marca es la de quien espera en su puesto, con el tope en él. Al soltarla, o al decir su
+   * llamada, volvía de golpe a su puesto sin tractor, y la respuesta de la torre le enganchaba otro allí. Se hace aquí lo
+   * que hace el banco (sentarla con `RETENIDO` y sacarla con «rodando») y lo que hace el turno (`RETENIDO` cuando la llamada
+   * se dice «en su puesto»), en los dos momentos.
+   */
+  it("retenida mientras el tractor la lleva, o ya suelta en la W: espera en la W, no vuelve a su puesto ni se le engancha otro tractor", () => {
+    const suelo = sueloDelTrafico(aero, { ...esc.runway, heading: cabeceras[0]! }, ancho)!;
+    for (const ref of ["AG4", "AG7"])
+      for (const cuando of ["remolcándola", "suelta"] as const) {
+        const caso = `${ref}, retenida ${cuando}`;
+        const trafico = crearTrafico({ ...esc.runway, heading: cabeceras[0]! }, cota, "ala-alta", "izquierda", 1, undefined, {
+          tipos: [TIPOS.avioneta],
+          tierra: () => ({ suelo, alto: () => cota }),
+        });
+        const QUIEN = "EC-JZB";
+        expect(trafico.paraElBanco(QUIEN, "avioneta", enElMundo(ref))).toBe(true);
+        trafico.anuncia(QUIEN, RETENIDO);
+        trafico.anuncia(QUIEN, "otro.rodando");
+        const donde = () => trafico.quienes().find((q) => q.matricula === QUIEN)!;
+        const tractor = () => trafico.grupo.children.find((o) => o.name === "remolque");
+        const enSuPuesto = () => {
+          const q = donde();
+          return Math.hypot(ruedaDeMorroEn(q, q.rumbo * GRADO, MORRO_DEL_TRAFICO.avioneta).x - enElMundo(ref).x, ruedaDeMorroEn(q, q.rumbo * GRADO, MORRO_DEL_TRAFICO.avioneta).z - enElMundo(ref).z);
+        };
+        let retenida = false;
+        let conTractor = 0;
+        let suelta: { x: number; z: number } | null = null;
+        let tractoresDespues = 0;
+        let lejos = Infinity;
+        // A fotogramas de sesenta por segundo, como en el juego: la torre contesta en el fotograma en que llama.
+        const dt = 1 / 60;
+        for (let t = 0; t < 240; t += dt) {
+          trafico.paso(dt);
+          const q = donde();
+          expect(q, caso).toBeTruthy();
+          if (tractor()) {
+            conTractor += dt;
+            if (suelta) tractoresDespues++;
+            // Ya fuera de su puesto, con el tractor tirando: la torre la retiene.
+            if (cuando === "remolcándola" && !retenida && enSuPuesto() > 5) {
+              trafico.anuncia(QUIEN, RETENIDO);
+              retenida = true;
+            }
+          } else if (conTractor > 0) {
+            suelta ??= { x: q.x, z: q.z };
+            lejos = Math.min(lejos, enSuPuesto());
+            // Arrancada, llama para rodar «en su puesto» y la torre le contesta que espere: dos veces `RETENIDO`.
+            if (cuando === "suelta" && !retenida && !trafico.todaviaNo(QUIEN, EMPIEZA_A_RODAR)) {
+              trafico.anuncia(QUIEN, RETENIDO);
+              retenida = true;
+            } else if (retenida && t > 200) trafico.anuncia(QUIEN, RETENIDO);
+          }
+        }
+        expect(retenida, caso).toBe(true);
+        expect(suelta, `${caso}: el tractor la suelta`).toBeTruthy();
+        expect(aLaW(suelta!), `${caso}: la suelta en la W`).toBeLessThan(0.5);
+        // La rueda de morro, de su puesto, al menos lo que hay del puesto al eje de la W.
+        expect(lejos, `${caso}: no vuelve a su puesto`).toBeGreaterThan(aLaW(enElMundo(ref)) - 1);
+        expect(tractoresDespues, `${caso}: ni le enganchan otro tractor`).toBe(0);
+        const q = donde();
+        expect(Math.hypot(q.x - suelta!.x, q.z - suelta!.z), `${caso}: espera donde la soltaron`).toBeLessThan(0.5);
+        // Y cuando la sueltan, «rodando», rueda desde ahí.
+        trafico.anuncia(QUIEN, EMPIEZA_A_RODAR);
+        for (let t = 0; t < 20; t += 0.1) trafico.paso(0.1);
+        const r = donde();
+        expect(Math.hypot(r.x - suelta!.x, r.z - suelta!.z), `${caso}: rueda`).toBeGreaterThan(10);
+        expect(tractor(), caso).toBeUndefined();
+        trafico.dispose();
+      }
   });
 });

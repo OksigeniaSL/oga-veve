@@ -767,6 +767,8 @@ const fotos = (async () => {
   let ultimaT = -Infinity;
   let n = 0;
   let ultimoDelBanco = null;
+  let ultimoTractor = null;
+  let ultimoTractorT = -Infinity;
   const fotografiadas = new Set();
   while (fotografiando) {
     await new Promise((r) => setTimeout(r, 700));
@@ -782,6 +784,10 @@ const fotos = (async () => {
           aves: o.avesDelante?.() ?? null,
           tarjeta: o.tarjeta?.()?.dibujo ?? "",
           delBanco: globalThis.__delBanco?.estado ?? null,
+          tractor: (() => {
+            const r = o.inicio?.()?.remolque;
+            return r?.alPuesto ? r.fase : null;
+          })(),
         };
       })
       .catch(() => null);
@@ -823,6 +829,33 @@ const fotos = (async () => {
           const cam = o.camaraViva().clone();
           cam.position.set(c.x, tu.y + alto, c.z + alto * 0.4);
           cam.lookAt(c.x, tu.y, c.z);
+          cam.updateMatrixWorld();
+          o.pintor().render(o.escena(), cam);
+          return o.pintor().domElement.toDataURL("image/png");
+        })
+        .catch(() => null);
+      if (arriba) {
+        const { writeFile } = await import("node:fs/promises");
+        await writeFile(`${base}-desde-encima.png`, Buffer.from(arriba.split(",")[1], "base64"));
+      }
+      continue;
+    }
+    /*
+     * Y con el tractor de la llegada a la GA 2 (H159), una al engancharse, cada cuatro segundos empujando y al dejarlo,
+     * y otra desde encima del avión.
+     */
+    if (dato.tractor && (dato.tractor !== ultimoTractor || (dato.tractor === "empujando" && dato.t - ultimoTractorT >= 4))) {
+      ultimoTractor = dato.tractor;
+      ultimoTractorT = dato.t;
+      const base = `${FOTOS}/${String(n++).padStart(2, "0")}-${dato.t.toFixed(0)}s-tractor-${dato.tractor}`;
+      await page.screenshot({ path: `${base}.png` }).catch(() => {});
+      const arriba = await page
+        .evaluate(() => {
+          const o = globalThis.__oga;
+          const tu = o.estado().position;
+          const cam = o.camaraViva().clone();
+          cam.position.set(tu.x, tu.y + 45, tu.z + 18);
+          cam.lookAt(tu.x, tu.y, tu.z);
           cam.updateMatrixWorld();
           o.pintor().render(o.escena(), cam);
           return o.pintor().domElement.toDataURL("image/png");
@@ -4796,6 +4829,25 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
   let esperandoParaArrancar = 0;
   /** Si ya se pidió el empuje al tractor del puesto. Ver la etapa «arrancar». */
   let empujePedido = false;
+  /**
+   * **La llegada a la GA 2 de Los Rodeos** (H159): si el plan la dio, el tractor que se engancha al apagar en la W, sus
+   * fases, si el motor se puso en marcha empujando, si el vuelo se dio por terminado antes de dejarlo en el puesto, y a
+   * cuánto del puesto lo dejó. Ver la etapa «apagar».
+   */
+  const llegadaConTractor = {
+    plan: null,
+    enganchado: null,
+    pedido: false,
+    fases: [],
+    motorEmpujando: false,
+    terminadoAntes: false,
+    terminado: false,
+    alAcabar: null,
+    fuera: null,
+    largo: null,
+    peorAdelante: null,
+    siguiente: null,
+  };
   /** En qué campo se puso el avión al cruzar, si se cruzó. Ver `destino`. */
   let enElDestino = null;
   /**
@@ -10313,7 +10365,34 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
        * de fin no sale en el mismo fotograma en que se para la hélice —tiene
        * su pausa, a propósito— y el banco salía corriendo antes de verla.
        */
-      if (fase === "apagado") {
+      /*
+       * **Y llegando a la GA 2 de Los Rodeos (H159), apagar en la W no es el final**: el tractor se engancha y se le
+       * pide como quien juega, con la baliza y la llave, y el vuelo acaba cuando lo deja en el puesto.
+       */
+      llegadaConTractor.plan ??= o.inicio?.()?.llegadaConTractor ?? null;
+      const deLlegada = fase === "apagado" ? (o.inicio?.()?.remolque ?? null) : null;
+      if (deLlegada?.alPuesto) {
+        const l = llegadaConTractor;
+        if (l.fases.at(-1) !== deLlegada.fase) l.fases.push(deLlegada.fase);
+        l.enganchado ??= +t.toFixed(1);
+        l.largo ??= deLlegada.medida?.largo ?? null;
+        if (deLlegada.fase === "empujando" && o.controles().engineOn) l.motorEmpujando = true;
+        if (deLlegada.vueloTerminado && !deLlegada.acabado) l.terminadoAntes = true;
+        if (deLlegada.fase === "enganchado" && o.tocarMando) {
+          if (!deLlegada.baliza) o.tocarMando("baliza");
+          else if (!l.pedido) {
+            o.tocarMando("motor");
+            l.pedido = true;
+          }
+        }
+        if (deLlegada.acabado) {
+          l.alAcabar ??= deLlegada.alPuntoDelPuesto;
+          l.fuera = deLlegada.medida?.fueraDelPavimento ?? null;
+          l.peorAdelante = deLlegada.medida?.peorAdelante ?? null;
+          l.terminado = deLlegada.vueloTerminado;
+        }
+      }
+      if (fase === "apagado" && !(deLlegada?.alPuesto && !(deLlegada.acabado && deLlegada.vueloTerminado))) {
         await new Promise((r) => setTimeout(r, 3000));
         break;
       }
@@ -10548,6 +10627,7 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
     largoDeLaRuta: Math.round(largoDeLaRuta),
     ortofoto: o.ortofoto?.() ?? null,
     pendiente: pendiente === null ? null : +(pendiente * 100).toFixed(1),
+    llegadaConTractor,
     senalero: {
       visto: senalero.visto,
       donde: senalero.donde,
@@ -10775,6 +10855,17 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
     lectura.enElSuelo = o.estado().onGround;
     return lectura;
   })();
+  /*
+   * **Y de la GA 2, el tramo siguiente** (H160): la llave, como quien juega, abre otro tramo y engancha el tractor que lo
+   * saca hacia delante hasta la W, con el motor parado; ni arranca ni sale rodando. Va lo último, como `deVuelta`: abrir un
+   * tramo cierra el panel del final y pone los galones a cero.
+   */
+  if (llegadaConTractor.terminado && !resultado.deVuelta && o.fase() === "apagado" && o.tocarMando) {
+    o.tocarMando("motor");
+    await new Promise((r) => setTimeout(r, 1500));
+    const sig = o.inicio?.()?.remolque ?? null;
+    llegadaConTractor.siguiente = { haciaDelante: sig?.haciaDelante ?? null, fase: sig?.fase ?? null, motor: o.controles().engineOn };
+  }
   return resultado;
 }, [VECES, DESTINO, TRAMO, CRUCERO_PEDIDO, !!process.env.OGA_TRAZA_COCHE, A_TIEMPO_REAL, process.env.OGA_PISTA_OCUPADA === "1", BAMBOLEO, OBEDIENTE, process.env.OGA_FILA_DE_SALIDA === "1", RUTA_PEDIDA, TOMA_LARGA, LLEGA_AL_ESPERAR, TRAFICO_PEDIDO]);
 fotografiando = false;
@@ -12303,6 +12394,39 @@ if (vuelo.enBici) {
         (vuelo.senalero.alApagarComo ? ` · ${vuelo.senalero.alApagarComo}` : ""),
       "«llegaste, apagá el motor» antes que el señalero (captura 128)",
     );
+}
+
+/*
+ * **Y a la GA 2 de Los Rodeos, de espaldas desde la W** (H159): si el plan la dio al llegar, se para en la W, se apaga, y
+ * el tractor lo empuja hacia atrás hasta el puesto con el motor parado y sin sacar ninguna rueda del pavimento; el vuelo
+ * se termina ahí, y no en la W.
+ */
+if (vuelo.llegadaConTractor?.plan) {
+  const l = vuelo.llegadaConTractor;
+  comprobar(
+    "y a la GA 2, el tractor lo mete de espaldas desde la W hasta su puesto, con el motor parado, y el vuelo acaba ahí",
+    l.enganchado !== null &&
+      ["enganchado", "empujando", "frenado"].every((f) => l.fases.includes(f)) &&
+      !l.motorEmpujando &&
+      !l.terminadoAntes &&
+      l.terminado &&
+      (l.alAcabar ?? Infinity) < 0.5 &&
+      l.fuera === 0 &&
+      (l.peorAdelante ?? 1) < 0,
+    `puesto: ${l.plan.ref} · enganchado a los ${l.enganchado ?? "—"} s · fases: ${l.fases.join(", ") || "ninguna"} · empuje de ${
+      l.largo?.toFixed?.(1) ?? "?"
+    } m · motor empujando: ${l.motorEmpujando ? "sí" : "no"} · terminado antes del puesto: ${l.terminadoAntes ? "sí" : "no"} · al acabar, a ${
+      l.alAcabar?.toFixed?.(2) ?? "—"
+    } m de la parada · fuera del pavimento: ${l.fuera ?? "—"} m · lo más hacia delante: ${l.peorAdelante?.toFixed?.(2) ?? "—"}`,
+    "a la GA 2 se llega parando en la W, y el tractor la mete de espaldas (AD 2-GCXO 20.1.4; H155)",
+  );
+  const s = l.siguiente;
+  comprobar(
+    "y de la GA 2, el tramo siguiente sale remolcado hasta la W: la llave engancha el tractor hacia delante, con el motor parado",
+    !!s && s.haciaDelante === true && s.fase === "enganchado" && s.motor === false,
+    `tras la llave: ${s ? `${s.haciaDelante ? "tractor hacia delante" : s.haciaDelante === false ? "tractor hacia atrás" : "sin tractor"}, ${s.fase ?? "—"}, motor ${s.motor ? "en marcha" : "parado"}` : "no se miró"}`,
+    "de la GA 2 se sale remolcado hasta el eje de la W (AD 2-GCXO 20.1.2 J; H153, H160)",
+  );
 }
 
 /*

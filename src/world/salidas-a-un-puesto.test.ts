@@ -176,9 +176,14 @@ describe("de cada salida de pista se llega a un puesto", () => {
             const donde = `${esc.id} ${avion.id} pista ${Math.round(pista.heading)} salida (${s.nudo.map(Math.round).join(", ")})`;
             expect(ruta.length, `${donde}: sin ruta`).toBeGreaterThan(1);
             const fin = ruta[ruta.length - 1]!;
-            const aPuesto = Math.min(
-              ...puestos.map((q) => Math.hypot(q.xy[0] - fin[0], -q.xy[1] - fin[1])),
-            );
+            /*
+             * O en el punto de la calle en el que se para para que el tractor lo meta de espaldas en su puesto: la W de
+             * Los Rodeos, frente a la GA 2 (H159).
+             */
+            const conTractor = plan.llegadaConTractor;
+            const aPuesto = conTractor
+              ? Math.hypot(conTractor.meta[0] - fin[0], -conTractor.meta[1] - fin[1])
+              : Math.min(...puestos.map((q) => Math.hypot(q.xy[0] - fin[0], -q.xy[1] - fin[1])));
             expect(aPuesto, `${donde}: la ruta no acaba en un puesto`).toBeLessThan(10);
             const aLaRaya = aLaPolilinea([s.fuera[0], -s.fuera[1]], ruta as Punto[]);
             expect(aLaRaya, `${donde}: la ruta no pasa por el avión`).toBeLessThan(30);

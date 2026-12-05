@@ -129,11 +129,13 @@ describe("Los Rodeos, la aviación general de noche (H154)", async () => {
     plan.reiniciar();
     const llega = (h: Punto) => (plan as unknown as ConLlegada).puestoDeLlegada(h, false)?.ref;
     const h = aero.holdingPositions[0]!.xy;
-    expect(GA_1).toContain(llega(h));
+    // De día, desde esta doble raya, a la GA 2, que es lo que menos se rueda, parando en la W (H159).
+    const deDia = llega(h);
+    expect(GA_2).toContain(deDia);
     sol = DE_NOCHE;
     expect(COMERCIAL).toContain(llega(h));
     sol = DE_DIA;
-    expect(GA_1).toContain(llega(h));
+    expect(llega(h)).toBe(deDia);
   });
 
   it("los turbohélices y los reactores de quien juega, de noche como de día, saliendo y llegando", () => {

@@ -824,7 +824,6 @@ export function sueloDelTrafico(
     const clave = `${xy[0]},${xy[1]}|${remolcada.batalla}|${remolcada.mediaVia}|${morro.rueda}`;
     let hecho = remolques.get(clave);
     if (hecho === undefined) {
-      const r = remolqueHastaSuCalle(aero, alMundo(xy), remolcada.batalla, morro);
       const ruedas = (q: { x: number; z: number; rumbo: number }): EnElPlano[] => {
         const n = { x: Math.sin(q.rumbo), z: -Math.cos(q.rumbo) };
         const lado = { x: -n.z, z: n.x };
@@ -836,8 +835,10 @@ export function sueloDelTrafico(
           { x: q.x + n.x * atras - lado.x * v, z: q.z + n.z * atras - lado.z * v },
         ];
       };
-      const sobreElPavimento = !!r && r.empuje.poses.slice(1).every((q) => ruedas(q).every(pisa));
-      remolques.set(clave, (hecho = r && sobreElPavimento ? r.empuje : null));
+      const sobreElPavimento = (poses: readonly { x: number; z: number; rumbo: number }[]) =>
+        poses.slice(1).every((q) => ruedas(q).every(pisa));
+      const r = remolqueHastaSuCalle(aero, alMundo(xy), remolcada.batalla, morro, sobreElPavimento);
+      remolques.set(clave, (hecho = r ? r.empuje : null));
     }
     return hecho;
   };

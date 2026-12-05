@@ -67,6 +67,11 @@ export class PuertaAsignada<T> {
     this.firme = false;
   }
 
+  /** La puerta de ahora, en firme o la provisional: a la que va la raya. */
+  get ahora(): T | null {
+    return this.puerta;
+  }
+
   /**
    * La puerta en firme, o `null` si todavía es la provisional.
    *
