@@ -816,6 +816,19 @@ const SENALERO_CORTAR = senalero(`
 `);
 
 /**
+ * Marcha atrás (H166, Anexo 2, seña 13): los dos brazos por delante, a la altura de la cintura, y la vuelta que dan
+ * hacia delante, hacia el avión. Es la que guía un power-back.
+ */
+const SENALERO_ATRAS = senalero(`
+  ${brazos(8.6, 12.6, 15.4, 12.6)}
+  <circle cx="8.6" cy="12.6" r="1.2" />
+  <circle cx="15.4" cy="12.6" r="1.2" />
+  <path d="M7.6 9.2 A3.4 3.4 0 1 0 10.2 15.6 M16.4 9.2 A3.4 3.4 0 1 1 13.8 15.6"
+        stroke="currentColor" stroke-width="1.2" fill="none" stroke-linecap="round" />
+  <path d="M9.4 14.6 L11.4 16.2 L9.2 16.9 Z M14.6 14.6 L12.6 16.2 L14.8 16.9 Z" />
+`);
+
+/**
  * El PAPI, dibujado: cuatro luces y qué hacer con ellas.
  *
  * Es el instrumento más bonito que tiene la aviación y hasta hoy estaba en el
@@ -2532,6 +2545,7 @@ export const DIBUJOS = {
   "senalero-frenos": SENALERO_FRENOS,
   "senalero-calzos": SENALERO_CALZOS,
   "senalero-cortar": SENALERO_CORTAR,
+  "senalero-atras": SENALERO_ATRAS,
   /*
    * **El piloto automático suelto**: el mismo avión con la raya recta detrás
    * que lleva su botón, tachado. Que se parezcan es la mitad del aviso —lo

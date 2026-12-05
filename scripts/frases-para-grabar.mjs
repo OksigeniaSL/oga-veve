@@ -1007,6 +1007,7 @@ const OTRO_SOLO = [
   ["otro.solo.enCola", "viento en cola", "entra en el circuito"],
   ["otro.solo.final", "en final", "ya viene a la pista"],
   ["otro.solo.pistaLibre", "pista libre", "y la deja"],
+  ["otro.solo.powerBack", "solicito power-back", "pide salir marcha atrás con sus hélices, en Los Rodeos (H166)"],
 ];
 
 /*

@@ -11605,6 +11605,13 @@
     "para": "y la deja"
   },
   {
+    "id": "otro.solo.powerBack",
+    "voz": "otro",
+    "idioma": "es",
+    "texto": "solicito power-back",
+    "para": "pide salir marcha atrás con sus hélices, en Los Rodeos (H166)"
+  },
+  {
     "id": "otro.solo.pirep.ligera",
     "voz": "otro",
     "idioma": "en",

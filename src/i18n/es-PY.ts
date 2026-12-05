@@ -1790,6 +1790,12 @@ export const ES_PY = {
    */
   "otro.buenosDias": "Buenos días, {indicativo}, rodando a la cabecera",
   "otro.rodando": "{indicativo}, rodando a la cabecera",
+  /*
+   * Y el que sale marcha atrás con sus hélices de un «R» de Los Rodeos no rueda todavía: lo pide (H166). «Power-back» va
+   * tal cual, como lo publica el AIP, «Power-back previa autorización», y como lo contesta la torre.
+   */
+  "otro.buenosDiasPowerBack": "Buenos días, {indicativo}, solicito power-back",
+  "otro.powerBack": "{indicativo}, solicito power-back",
   "otro.enCola": "{indicativo}, viento en cola",
   "otro.final": "{indicativo}, en final",
   "otro.pistaLibre": "{indicativo}, pista libre",
