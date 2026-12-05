@@ -429,6 +429,12 @@ const CLIC_DE_LA_RUEDA = 0.08;
  */
 const TOPE_DEL_DE_AL_LADO = 180;
 
+/**
+ * Lo más lejos de su punto en la calle que puede quedar la rueda de morro para que el tractor meta el avión de espaldas
+ * en la GA 2 (H159), m: lo que el señalero deja de holgura, y algo más. Ver `engancharALaLlegada`.
+ */
+const LEJOS_DE_LA_PARADA = 6;
+
 /** A qué distancia de la cabecera empieza la lección de aterrizar, m. */
 /** A cuántos metros del umbral empieza la lección de aterrizar. */
 const APROXIMACION = ENTRADA_EN_FINAL;
@@ -1462,7 +1468,7 @@ import {
 import { DibujoDelRemolque } from "./world/tractor-de-remolque";
 import { barraAlTrenDe, conLaRuedaEn, morroDe, ruedaDeMorroEn } from "./world/rueda-de-morro";
 import { empujaSobrePavimento, ruedasFuera } from "./world/ruedas-en-el-empuje";
-import { remolqueHastaSuCalle } from "./world/remolque-hasta-la-calle";
+import { remolqueDesdeSuCalle, remolqueHastaSuCalle } from "./world/remolque-hasta-la-calle";
 import { pavimentoDibujado } from "./world/rodaje";
 import { AvisoDeLaRaya } from "./flight/aviso-de-la-raya";
 import { AvisoDeVelocidad } from "./flight/aviso-de-velocidad";
@@ -10202,6 +10208,8 @@ export class Game {
     readonly tripulacion: VueloDeLinea["estado"] | null;
     /** Y el remolque del puesto, si se sale empujado, con lo medido. Ver `medirElRemolque`. */
     readonly remolque: ReturnType<Game["remolqueParaBanco"]>;
+    /** Y si esta llegada es a la GA 2, parando en la W (H159): el puesto y la parada, en el mundo. */
+    readonly llegadaConTractor: { readonly ref: string | null; readonly puesto: readonly [number, number]; readonly parada: readonly [number, number] } | null;
     /** Y el edificio de delante, en el suelo: si se llegó de frente a un puesto de contacto. */
     readonly alEdificio: ReturnType<Game["alEdificioParaBanco"]>;
     readonly lecturaDeLinea: LecturaDeLinea | null;
@@ -10299,6 +10307,12 @@ export class Game {
       },
       tripulacion: this.tripulacionDeLinea?.estado ?? null,
       remolque: this.remolqueParaBanco(),
+      llegadaConTractor: (() => {
+        const l = this.plan?.llegadaConTractor;
+        if (!l) return null;
+        const ref = this.plan?.aerodromoActual?.parkingPositions?.find((p) => p.xy[0] === l.puesto[0] && p.xy[1] === l.puesto[1])?.ref ?? null;
+        return { ref, puesto: [l.puesto[0], -l.puesto[1]] as const, parada: [l.meta[0], -l.meta[1]] as const };
+      })(),
       alEdificio: this.alEdificioParaBanco(),
       lecturaDeLinea: this.lecturaDeLinea,
       manos: this.manosDeLinea,
@@ -15098,9 +15112,13 @@ export class Game {
     if (this.salirEmpujadoDeDondeSeLlego()) return;
     /*
      * Y con el tractor de la vuelta a la raya enganchado, la llave no arranca: hay gente junto a la rueda. Ni con el
-     * que saca la avioneta de la GA 2 hasta la W (H153), que va delante de la hélice: hasta que se ha ido.
+     * que saca la avioneta de la GA 2 hasta la W (H153), que va delante de la hélice: hasta que se ha ido. Ni con el que
+     * la mete de espaldas al llegar (H159).
      */
-    if (this.remolcandoALaRaya || (this.remolqueDeQuienJuega?.empuje.haciaDelante && !this.input.controls.engineOn)) {
+    if (
+      this.remolcandoALaRaya ||
+      ((this.remolqueDeQuienJuega?.empuje.haciaDelante || this.remolqueDeQuienJuega?.empuje.alPuesto) && !this.input.controls.engineOn)
+    ) {
       this.avisar("error");
       return;
     }
@@ -24133,6 +24151,12 @@ export class Game {
      * doscientos veinte de su sitio, no aparecía. Contado jugando: «no había
      * nadie esperando, ni coche ni señor con señales».
      */
+    /*
+     * **Y la parada en la calle de la llegada con tractor** (H159): a la GA 2 de Los Rodeos se llega parando en el eje de
+     * la W, y ahí es donde el señalero tiene que pararte, no en el puesto, al que te mete el tractor.
+     */
+    const conTractor = this.plan?.llegadaConTractor;
+    if (conTractor && Math.hypot(conTractor.meta[0] - donde[0], -conTractor.meta[1] - donde[1]) < 1) return true;
     const puestos = (this.plan?.aerodromoActual ?? this.scenario.aerodrome)
       ?.parkingPositions;
     if (!puestos?.length) return false;
@@ -24388,7 +24412,8 @@ export class Game {
      * **Salvo la avioneta remolcada hacia delante** (H153): con la hélice delante de la rueda de morro, el motor
      * se arranca cuando el tractor se ha ido y la persona ha saludado, como en la vuelta a la raya.
      */
-    if (!this.dePasaje && !empuje.haciaDelante) this.remolque.esperaLosMotores = true;
+    // Ni la que se mete de espaldas al llegar (H159), que no arranca: el motor se queda apagado.
+    if (!this.dePasaje && !empuje.haciaDelante && !empuje.alPuesto) this.remolque.esperaLosMotores = true;
     this.dibujoDelRemolque = new DibujoDelRemolque(this.remolque.medidasDelTractor);
     this.scene.add(this.dibujoDelRemolque.grupo);
     this.dibujoDelRemolque.poner(this.remolque, (x, z) => this.terrain.sampleSurface(x, z), 0);
@@ -24426,6 +24451,43 @@ export class Game {
   }
 
   private readonly posicionDelEmpuje = new Vector3();
+
+  /**
+   * **Apagado en la parada de la W, llegando a la GA 2 de Los Rodeos** (H159): se engancha el tractor de cuna delante del
+   * morro para meterlo de espaldas hasta su puesto, con el motor parado. Lo que se pide después es lo del empuje del
+   * puesto: la baliza, y el tractor con la llave o con su tarjeta (`tarjetaDelRemolque`). El vuelo se termina cuando lo
+   * deja en el puesto (`empujarElAvion`), no aquí.
+   *
+   * El empuje sale de donde se ha parado el avión, que el señalero no lo deja al centímetro; si desde ahí no hay camino
+   * con las tres ruedas sobre el pavimento, el de la parada de la ficha, que queda a unos pasos. Lejos de ella no:
+   * quien apaga a medio camino termina ahí, como en cualquier otro sitio.
+   */
+  private engancharALaLlegada(): void {
+    const llegada = this.plan?.llegadaConTractor;
+    const aero = this.plan?.aerodromoActual;
+    const s = this.flight.state;
+    if (!llegada || !aero || this.remolque || this.dePasaje || !s.onGround) return;
+    const morro = morroDe(this.aircraft);
+    const rueda = ruedaDeMorroEn(s.position, s.heading, morro);
+    if (Math.hypot(rueda.x - llegada.meta[0], rueda.z + llegada.meta[1]) > LEJOS_DE_LA_PARADA) return;
+    const puesto: [number, number] = [llegada.puesto[0], -llegada.puesto[1]];
+    const desdeAqui = remolqueDesdeSuCalle(
+      aero,
+      { x: puesto[0], z: puesto[1] },
+      this.aircraft,
+      morro,
+      pavimentoDibujado(aero),
+      { x: s.position.x, z: s.position.z, rumbo: s.heading },
+    );
+    const { empuje } = desdeAqui ?? llegada;
+    this.engancharElTractor({ rumbo: empuje.poses[0]!.rumbo, centro: empuje.poses[0]!, empuje }, puesto, edificiosDePasarela(aero), morro);
+    /*
+     * Y las tarjetas del señalero, fuera, que se ha ido: su «alto», con prioridad y sin caducar, se quedaba puesto
+     * todo el empuje tapando la de la baliza y la del tractor. Lo que toca ahora lo pone la fase, en este mismo fotograma.
+     */
+    this.hud.senal.limpiar();
+    this.gestoEnPantalla = null;
+  }
 
   /** **El remolque fuera**, con su dibujo: vuelo nuevo, o escena nueva. */
   private quitarElRemolque(): void {
@@ -24586,8 +24648,20 @@ export class Game {
    */
   private tarjetaDelRemolque(
     vista: Vista,
-  ): { readonly clave: string; readonly icono: string; readonly baliza?: boolean } | null {
+  ): { readonly clave: string; readonly icono: string; readonly baliza?: boolean; readonly llave?: boolean } | null {
     const r = this.remolqueDeQuienJuega;
+    /*
+     * **La llegada a la GA 2, de espaldas desde la W** (H159), con el motor ya apagado: la baliza, y luego el tractor, que
+     * «nos lleva a la raya» del puesto, con el dibujo del empuje, la flecha hacia atrás. Se pide con la llave o tocándola,
+     * como el empuje del puesto. Esa frase de la tarjeta no está grabada, como en la salida: se lee y no se oye. Ya
+     * empujado, nada: lo que toca es el final del vuelo.
+     */
+    if (r?.empuje.alPuesto) {
+      if (vista.fase !== "apagado" || r.acabado) return null;
+      return r.fase === "enganchado" && !this.baliza.encendida && this.paraEmpujar === null
+        ? { clave: "vuelo.remolqueBaliza", icono: "baliza", baliza: true }
+        : { clave: "vuelo.tractorALaRaya.tarjeta", icono: "remolque", llave: r.fase === "enganchado" && this.paraEmpujar === null };
+    }
     if (!r || vista.fase !== "estacionado") return null;
     /*
      * **La avioneta de la GA 2, hacia delante** (H153): la baliza y el tractor, que «nos lleva a la raya», que es lo
@@ -24631,6 +24705,8 @@ export class Game {
   private atenderAlRemolque(): void {
     const r = this.remolque;
     if (!r || this.dePasaje) return;
+    // La llegada a la GA 2 (H159), ya en su puesto: lo que se cuenta es el final del vuelo, no el saludo de la salida.
+    if (r.empuje.alPuesto && r.acabado) return;
     const motor = this.input.controls.engineOn;
     const ahora = r.libre
       ? "libre"
@@ -24645,7 +24721,7 @@ export class Game {
              * La avioneta que se saca hacia delante (H153) no arranca mientras la llevan: la tarjeta del tractor se
              * queda, como pedida, hasta que enseñan el pasador.
              */
-            r.empuje.haciaDelante
+            r.empuje.haciaDelante || r.empuje.alPuesto
             ? r.fase === "saludando"
               ? "saludo"
               : "pedido"
@@ -24673,6 +24749,8 @@ export class Game {
       case "pedido":
         // Pedido: la tarjeta se queda, sin la llave, que ya no hay nada que hacer.
         this.hud.senal.mostrar(comoDibujo(r.empuje.haciaDelante ? "tractor-a-la-raya" : "remolque"), "", null, { segundos: Infinity });
+        // Y llegando (H159), sin permiso de la torre: el «pushback approved» y la ruta son de salir.
+        if (r.empuje.alPuesto) break;
         this.autorizarElEmpuje();
         break;
       case "sin-motores":
@@ -24761,9 +24839,14 @@ export class Game {
     this.faseOidaALaTierra = fase;
     if (antes === "" || laInstructoraLoExplica(this.tier.avisos)) return;
     // «Empezamos a empujar, ya pueden arrancar los motores», no a la avioneta que se saca hacia delante (H153).
-    if (fase === "empujando" && !this.remolque?.empuje.haciaDelante) this.hablaLaTierra("empujamos");
+    /*
+     * Ni el «empezamos a empujar, ya pueden arrancar» ni el «desconecto, miren mi señal» a quien llega a la GA 2 (H159),
+     * que no arranca ni sale: el freno de aparcamiento sí, al dejarlo en su puesto.
+     */
+    const llegando = this.remolque?.empuje.alPuesto === true;
+    if (fase === "empujando" && !this.remolque?.empuje.haciaDelante && !llegando) this.hablaLaTierra("empujamos");
     else if (fase === "frenado") this.hablaLaTierra("freno");
-    else if (fase === "soltando") this.hablaLaTierra("suelto");
+    else if (fase === "soltando" && !llegando) this.hablaLaTierra("suelto");
   }
 
   /** La fase del tractor que ya se miró para la persona de tierra. Ver `atenderALaTierra`. */
@@ -24831,6 +24914,14 @@ export class Game {
       this.flight.reset({ position: this.posicionDelEmpuje, heading: p.rumbo, airspeed: 0 });
       // Y la raya empieza donde acaba el empuje, y no en el puesto (H79).
       if (antes === "empujando" && r.fase !== "empujando") this.plan?.acabaElEmpuje(p);
+      /*
+       * Y el de la llegada a la GA 2 (H159), en su puesto: la fase «apagado» se vuelve a anunciar, ahora con su «vuelo
+       * terminado», y termina el vuelo. Ver `engancharALaLlegada`.
+       */
+      if (antes === "empujando" && r.fase !== "empujando" && r.empuje.alPuesto) {
+        this.faseAnunciada = "";
+        if (this.hud.senal.puesto.dibujo === "remolque") this.hud.senal.caducar("remolque");
+      }
     }
     // La persona de tierra saluda a la altura de la ventanilla de Ara: ver `Remolque.saludaA`.
     if (r.saludaA === null && antes === "empujando") r.saludaA = this.ventanillaDeAraPorDelante();
@@ -25343,10 +25434,20 @@ export class Game {
     readonly persona: { readonly x: number; readonly z: number; readonly rumbo: number };
     readonly baliza: boolean;
     readonly medida: MedidaDelRemolque | null;
+    /** Si es el de la llegada a la GA 2 (H159), si ya lo dejó, si el vuelo se dio por terminado y a cuánto de la parada está, m. */
+    readonly alPuesto: boolean;
+    readonly acabado: boolean;
+    readonly vueloTerminado: boolean;
+    readonly alPuntoDelPuesto: number;
   } | null {
     const r = this.remolque;
     if (!r) return null;
+    const fin = r.empuje.poses.at(-1)!;
     return {
+      alPuesto: r.empuje.alPuesto === true,
+      acabado: r.acabado,
+      vueloTerminado: this.vueloTerminado,
+      alPuntoDelPuesto: Math.hypot(r.avion.x - fin.x, r.avion.z - fin.z),
       fase: r.fase,
       gesto: r.gesto,
       avion: { ...r.avion },
@@ -32766,6 +32867,7 @@ export class Game {
       this.soloLaTarjeta = cambiaAlArrancar === "parado";
     }
 
+    if (vista.fase === "apagado" && this.faseAnunciada !== "apagado") this.engancharALaLlegada();
     const sigueEnLaFinal =
       vista.fase === "en-vuelo" &&
       this.faseAnunciada === "final" &&
@@ -32975,16 +33077,19 @@ export class Game {
         conLetras ? frase : "",
         letra,
         {
-          segundos: deLaFase.segundos,
+          // Con el tractor de la llegada (H159), en «apagado», hasta que se haga: la del final dura nueve segundos.
+          segundos: delRemolque ? Infinity : deLaFase.segundos,
           tecla: delRemolque?.baliza
             ? nombreDeTecla(this.input.preferredKey("baliza"))
-            : deLaFase.tecla
-              ? nombreDeTecla(this.input.preferredKey(deLaFase.tecla))
-              : null,
+            : delRemolque?.llave
+              ? nombreDeTecla(this.input.preferredKey("engine"))
+              : deLaFase.tecla
+                ? nombreDeTecla(this.input.preferredKey(deLaFase.tecla))
+                : null,
           // Y la tarjeta **hace** lo que dice al tocarla. Ver `ESPERAN_LA_LLAVE`.
           accion: delRemolque?.baliza
             ? () => this.moverLaBaliza()
-            : deLaFase.tocarEsLaLlave
+            : deLaFase.tocarEsLaLlave || delRemolque?.llave
               ? () => this.toggleEngine()
               : null,
         },
@@ -33086,7 +33191,11 @@ export class Game {
       if (vista.fase === "apagado") {
         // Y lo que pedía llegar y apagar, si todavía espera, ya está hecho.
         this.retirarLoDelPuesto(caducaAlApagar);
-        this.terminarElVuelo();
+        /*
+         * Salvo apagado en la parada de la W, llegando a la GA 2 (H159): el vuelo acaba en el puesto, cuando el tractor
+         * lo ha dejado en él. Ver `engancharALaLlegada`.
+         */
+        if (!this.remolque?.empuje.alPuesto || this.remolque.acabado) this.terminarElVuelo();
       }
     } else if (tocaIrMasDespacio) {
       this.avisoDeVelocidad.dicho();

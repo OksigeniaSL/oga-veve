@@ -76,7 +76,8 @@ import {
   SIGUE_LA_RAYA,
 } from "./remolque";
 import { abiertoConElSol, admite, aproarDe, cumpleElAproar, deAviacionGeneral, delAipEn, dePorSusMedios, EN_ESE_PUESTO, ENTRANDO_EN_SU_PUESTO, ESPERA_AL_DE_AL_LADO, incompatiblesCon, llegaPorDe, puestoEn, rumboDeSuVuelta, saleDeFrente, saleDeSuVuelta, tramoDelSol, valeParaElEmpuje, vueltaDeSalida, type DelAip } from "./puestos-del-aip";
-import { conLaRuedaEn, morroDe } from "./rueda-de-morro";
+import { conLaRuedaEn, morroDe, ruedaDeMorroEn } from "./rueda-de-morro";
+import { remolqueDesdeSuCalle, type RemolqueDesdeLaCalle } from "./remolque-hasta-la-calle";
 import { empujaSobrePavimento, fueraDelPavimento, ruedasEn } from "./ruedas-en-el-empuje";
 import { YA_EN_SU_SITIO } from "../flight/senalero";
 import {
@@ -2593,10 +2594,15 @@ export class PlanDeVuelo {
       if (!puestos.length) return null;
       let mejor: { ref: string | null; xy: Punto } | null = null;
       let corto = Infinity;
+      /*
+       * Hasta donde para la rueda de morro: el punto del puesto, o el de la calle en la que se para a que el tractor lo
+       * meta de espaldas (H159, `metaDeLlegada`).
+       */
+      const metas = puestos.map((p) => this.metaDeLlegada(p)!);
       const rutas = rodajesDesde(
         this.grafo,
         desde,
-        puestos.map((p) => p.xy),
+        metas,
         600,
         undefined,
         { desdeFuera: true },
@@ -2610,7 +2616,7 @@ export class PlanDeVuelo {
       if (this.aero.aipPuestos?.callesDePlataforma) {
         const cerca = new Set([...largos.keys()].sort((a, b) => largos[a]! - largos[b]!).slice(0, MIRA_POR_LAS_SUYAS));
         largos = largos.map((l, k) => {
-          const xy = puestos[k]!.xy;
+          const xy = metas[k]!;
           if (!cerca.has(k) || l === Infinity) return Infinity;
           const r = rodajeEntre(this.grafoDeLlegada(xy), desde, xy, 600, undefined, { desdeFuera: true, ...this.llegaEn(xy) });
           return r ? r.largo : l;
@@ -2678,9 +2684,9 @@ export class PlanDeVuelo {
   /**
    * Los puestos de los que puede salir una avioneta, sin ordenar; o, sin `paraSalir`, a los que puede llegar.
    *
-   * **Los que se dejan con tractor hasta una calle, solo para salir** (H153): de la GA 2 de Los Rodeos el tractor te
-   * saca hasta el eje de la W (`remolqueHastaSuCalle`). Para llegar a ella habría que parar en la W y que te metan de
-   * espaldas, y eso no está: se llega a la GA 1.
+   * **Los que se dejan con tractor hasta una calle** (H153): de la GA 2 de Los Rodeos el tractor te saca hasta el eje de
+   * la W (`remolqueHastaSuCalle`); y desde la H159 se llega a ella parando en la W, y el tractor te mete de espaldas
+   * (`llegadaConTractorA`).
    *
    * **Y de noche, los que no cierran** (H154, `abiertoConElSol`): en Los Rodeos la GA 2 cierra al ponerse el sol
    * (casilla 20.1.4), y quien vuela VFR de noche sale de la plataforma comercial y llega a ella (22.5). Sin aviación
@@ -2705,6 +2711,12 @@ export class PlanDeVuelo {
      * `puestosEnElAsfalto` ya quita los que no lo admiten: el JAZ 25, de 12,5 m, no va a la GA 2 de Los Rodeos.
      */
     if (paraSalir) elegidos.push(...deTodos.filter((p) => p.aip?.conTractorHasta && deAviacionGeneral(p.aip, true)));
+    /*
+     * **Y para llegar, los mismos, si el tractor puede meter este avión de espaldas desde la calle** (H159,
+     * `llegadaConTractorA`): se para en el eje de la W frente al puesto, se apaga y el tractor lo empuja hasta la parada.
+     * De noche ya no están (`abiertoConElSol`), y el que no cabe tampoco (`puestosEnElAsfalto`).
+     */
+    if (!paraSalir) elegidos.push(...deTodos.filter((p) => p.aip?.conTractorHasta && deAviacionGeneral(p.aip, true) && this.llegadaConTractorA(p.xy)));
     (paraSalir ? this.candidatosParaSalir : this.candidatosGuardados).set(tramo, elegidos);
     return elegidos;
   }
@@ -2745,6 +2757,58 @@ export class PlanDeVuelo {
       0,
       Math.max(1, Math.ceil(porLejania.length / 3)),
     );
+  }
+
+  /**
+   * **El remolque de espaldas de la llegada a un puesto que se deja con tractor hasta una calle** (H159): el de
+   * `remolqueDesdeSuCalle` para este avión, con las tres ruedas sobre el pavimento dibujado; `null` si el puesto no es
+   * de esos o no hay por dónde. Una vez por puesto y grafo, que el grafo se rehace al mudarse de campo.
+   */
+  private llegadaConTractorA(xy: Punto): RemolqueDesdeLaCalle | null {
+    if (this.remolquesDeLlegada.grafo !== this.grafo) this.remolquesDeLlegada = { grafo: this.grafo, de: new Map() };
+    const clave = `${xy[0]},${xy[1]}`;
+    const de = this.remolquesDeLlegada.de;
+    if (!de.has(clave)) {
+      const aip = delAipEn(this.aero, xy[0], -xy[1]);
+      de.set(
+        clave,
+        aip?.conTractorHasta
+          ? remolqueDesdeSuCalle(this.aero, { x: xy[0], z: -xy[1] }, this.avion, morroDe(this.avion), pavimentoDibujado(this.aero))
+          : null,
+      );
+    }
+    return de.get(clave) ?? null;
+  }
+
+  private remolquesDeLlegada: { readonly grafo: Grafo | null; readonly de: Map<string, RemolqueDesdeLaCalle | null> } = {
+    grafo: null,
+    de: new Map(),
+  };
+
+  /**
+   * **Hasta dónde se rueda para llegar a un puesto**: su punto, que es donde para la rueda de morro; o, si se entra en él
+   * de espaldas con el tractor (H159), el punto de la calle en el que se para la rueda de morro, mirando hacia donde se
+   * venía. La raya de la vuelta acaba ahí, y ahí lo para el señalero.
+   */
+  private metaDeLlegada(p: { readonly xy: Punto } | null): Punto | undefined {
+    if (!p) return undefined;
+    const conTractor = this.llegadaConTractorA(p.xy);
+    if (!conTractor) return p.xy;
+    const rueda = ruedaDeMorroEn(conTractor.parada, conTractor.parada.rumbo, morroDe(this.avion));
+    return [rueda.x, -rueda.z];
+  }
+
+  /**
+   * **El remolque de espaldas de esta llegada**, si el puesto que le toca se deja con tractor hasta una calle (H159): con
+   * la parada en la calle, el empuje hasta el puesto y el puesto. Lo mira el juego al apagar en esa parada, que no
+   * termina el vuelo: lo termina el tractor al dejarlo en su sitio. `null` en cualquier otra llegada.
+   */
+  get llegadaConTractor(): (RemolqueDesdeLaCalle & { readonly puesto: Punto; readonly meta: Punto }) | null {
+    if (this.destino !== null && this.destino !== "puesto") return null;
+    const p = this.puerta.ahora;
+    const conTractor = p ? this.llegadaConTractorA(p.xy) : null;
+    const meta = conTractor ? this.metaDeLlegada(p) : undefined;
+    return p && conTractor && meta ? { ...conTractor, puesto: p.xy, meta } : null;
   }
 
   /** Ver `puestosCandidatos`, por el tramo del día (`tramoDelSol`). Se tira al mudarse de campo. */
@@ -5402,12 +5466,11 @@ export class PlanDeVuelo {
      */
     const meta =
       quiere === "puesto"
-        ? (fase === "aterrizado" ||
+        ? fase === "aterrizado" ||
           fase === "abandonando" ||
           fase === "a-plataforma"
-            ? this.puestoDeLlegada(this.ultimaPos, fase !== "aterrizado")
-            : this.puestoDeSalida()
-          )?.xy
+          ? this.metaDeLlegada(this.puestoDeLlegada(this.ultimaPos, fase !== "aterrizado"))
+          : this.puestoDeSalida()?.xy
         : this.esperaDeSalida();
     if (!meta) {
       this.ponerRuta(null);
@@ -5965,10 +6028,9 @@ export class PlanDeVuelo {
       fase === "aterrizado" || fase === "abandonando" || fase === "a-plataforma";
     const meta =
       this.destino === "puesto"
-        ? (volviendo
-            ? this.puestoDeLlegada(this.ultimaPos, fase !== "aterrizado")
-            : this.puestoDeSalida()
-          )?.xy
+        ? volviendo
+          ? this.metaDeLlegada(this.puestoDeLlegada(this.ultimaPos, fase !== "aterrizado"))
+          : this.puestoDeSalida()?.xy
         : this.esperaDeSalida();
     if (!meta) return;
     /*
