@@ -90,8 +90,12 @@ describe("el tráfico que el banco sienta en un puesto (H152)", async () => {
       }
   });
 
-  it("y la gemela: llega al puesto que se le pide, el AG1, y sin pedirlo al AG2, que es al que menos se rueda (H149)", () => {
-    for (const [pedido, llega] of [["AG1", "AG1"], [null, "AG2"]] as const) {
+  /*
+   * Sin pedirlo, al que menos se rueda: era el AG2 (H149), y desde que la GA 2 se le da al llegar, de día y si se deja
+   * remolcar, es el AG7, hasta la parada de la W, y el tractor la mete de espaldas (H162).
+   */
+  it("y la gemela: llega al puesto que se le pide, el AG1, y sin pedirlo al que menos se rueda, el AG7 (H149, H162)", () => {
+    for (const [pedido, llega] of [["AG1", "AG1"], [null, "AG7"]] as const) {
       const trafico = rodeos.montar([TIPOS.bimotor]);
       if (pedido) expect(trafico.paraElBanco(QUIEN, "bimotor", rodeos.puesto(pedido))).toBe(true);
       trafico.anuncia(QUIEN, "otro.enCola", true);

@@ -155,6 +155,12 @@ const PASO_DEL_EMPUJE = 0.25;
  */
 const MAS_QUE_MEDIA_VUELTA = (240 * Math.PI) / 180;
 
+/** **El avión del tráfico, para el remolque de espaldas** (H162): su batalla y si las posturas de su centro llevan sus ruedas por el pavimento. */
+export interface PorSusRuedas {
+  readonly batalla: number;
+  readonly sobreElPavimento: (poses: readonly Pose[]) => boolean;
+}
+
 /** Lo que va del remolque de espaldas: dónde se para el avión en la calle, y el empuje desde ahí hasta la parada. */
 export interface RemolqueDesdeLaCalle {
   /** Dónde para el avión que llega, en el eje de la calle y mirando hacia donde venía rodando. */
@@ -180,11 +186,14 @@ export interface RemolqueDesdeLaCalle {
  * arco (Dubins), del puesto a cada punto de la calle a `BUSCA_DONDE_PARAR` metros del más cercano, recorrido del revés,
  * y entrando los últimos `RECTO_EN_LA_PARADA` metros derecho. Con `pavimento`, solo los que no sacan ninguna de las
  * tres ruedas. `null` si el puesto no es de tractor, no dice cómo aparca, o no hay camino.
+ *
+ * **Y el tráfico** (H162), que no tiene la ficha de un avión de quien juega: trae su batalla y cómo mira sus tres
+ * ruedas sobre el pavimento (`PorSusRuedas`), como en el remolque hacia delante de la H160.
  */
 export function remolqueDesdeSuCalle(
   aero: Pick<Aerodrome, "parkingPositions" | "taxiways">,
   puesto: PuntoXZ,
-  avion: Parameters<typeof empujaSobrePavimento>[0],
+  avion: Parameters<typeof empujaSobrePavimento>[0] | PorSusRuedas,
   morro: { readonly rueda: number },
   pavimento?: (p: Punto) => boolean,
   /**
@@ -233,7 +242,7 @@ export function remolqueDesdeSuCalle(
       if (Math.hypot(fin.x - parada.x, fin.z - parada.z) > 0.3) continue;
       // Del revés: de la calle a la parada, siempre hacia atrás.
       const poses = [...enRecta(centro, rumbo, RECTO_EN_LA_PARADA), ...camino.poses.slice(1)].reverse();
-      if (pavimento && !empujaSobrePavimento(avion, poses, pavimento)) continue;
+      if ("sobreElPavimento" in avion ? !avion.sobreElPavimento(poses) : pavimento && !empujaSobrePavimento(avion, poses, pavimento)) continue;
       elegido = { largo, poses, parada };
     }
   };
