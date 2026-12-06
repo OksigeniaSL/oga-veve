@@ -2945,6 +2945,28 @@ esconde en el teléfono tumbado, donde no queda un renglón (sigue en el lector 
 se lee: si la pista no llega, la barra ya lo dice. Ver `cuentasDelDia` en `ui/hoja-de-carga.ts` y `loQueAnadeElDia` en
 `flight/hoja-de-carga.ts`.
 
+### Pruebas
+
+- `pendiente-de-la-pista.test.ts`, nueva, 15 casos: la regla de cada clase con su cifra, la pendiente de Los Rodeos y
+  de Guaraní contra su AIP (a menos de 0,02 puntos), la misma pista pidiendo más por la cabecera de subida, el porqué
+  de la cuesta, y el modelo de coeficientes rodando por un suelo inclinado (lo que se alarga, a punto y medio de la
+  cuenta; parado y sin frenos en un 1 %, quieto). Sobre las fuentes de antes del cambio fallan 9 de los 15; los seis
+  que pasan son los cuatro de la pendiente contra el AIP, que solo leen datos, el del 747, que no se mueve, y el del
+  avión parado.
+- El vitest entero, con candado y dos hilos, sobre fa30112a: 646 ficheros y 12.656 pruebas, todas bien, 31 saltadas,
+  en 34 minutos. Ningún umbral tocado.
+- `tsc`, limpio.
+
+### Volado
+
+- `verificar-vuelo-entero.mjs tenerife-norte guyrami 3 jaz-20`, con la GPU, el 06-12-2026, puerto 5693: **67 de 67**,
+  cuatro sin medir. Despega desde la intersección por la 12, que baja, toca a 332 m del umbral y en el eje a 0,81 m/s,
+  y acaba apagado en su puesto.
+- `ver-la-pendiente-en-la-hoja.mjs`, con la GPU: la hoja del JAZ 90 en Los Rodeos en Taguató Ruvichá, por la 12 y por
+  la 30, en la tableta (1000×620) y en el teléfono tumbado (800×360). Por la 12, «SLOPE −0,53 % −30 m» y 1.291 m de
+  barra; por la 30, «SLOPE +0,53 % +30 m» y 1.352 m. La fila mide 42 px en la tableta y 30 en el teléfono, y el sello
+  del veredicto sigue en pantalla en los dos.
+
 ### Lo que no
 
 - **La parada desde la V1 sigue en llano.** Cuesta arriba se acelera peor y se para mejor, y al revés; las dos mitades
