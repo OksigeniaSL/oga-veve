@@ -7794,6 +7794,8 @@ export class Game {
       if (suGranja) {
         mundo.colgarDeCerca(suGranja.grupo);
         mundo.terreno.pintarEncima(suGranja.pintura);
+        // Y su tajamar, en sus coordenadas, que son las de su terreno.
+        mundo.terreno.ponerAguaDibujada((x, z) => suGranja.aguaEn(x, z));
       }
       this.scene.add(mundo.grupo);
     }
@@ -20510,6 +20512,8 @@ export class Game {
       }
     }
     const granja = this.granja;
+    // Y el tajamar, que se pisa como agua donde se dibuja: ver `Terrain.ponerAguaDibujada`.
+    this.terrain.ponerAguaDibujada(granja ? (x, z) => granja.aguaEn(x, z) : null);
     this.vegetacion = createVegetation(
       this.scenario,
       (x, z) => this.terrain.sampleHeight(x, z),
