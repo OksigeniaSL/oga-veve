@@ -7,7 +7,7 @@
  * Despega unos segundos —para que el avión esté volando de verdad—, recoge
  * el tren y los flaps, y se pone a dos mil metros sobre el mar con la
  * indicada quince nudos por debajo de su Vmo. Dos segundos así, a gas de
- * crucero; luego gas a fondo y el morro un poco abajo hasta pasarla; unos
+ * crucero; luego gas a fondo y el morro once grados abajo hasta pasarla; unos
  * segundos pasado; y gas al mínimo y el morro arriba hasta volver por debajo.
  * Mira, cada décima de segundo, si suena el aviso (`sonido().sobrevelocidad`)
  * y lo que se apunta en el registro de cantos:
@@ -174,7 +174,7 @@ try {
       await espera(100);
     }
     return { muestras, cantados: o.cantados().slice(desde) };
-  }, { vmo: VMO[AVION], retractil: !["jaz-20", "jaz-25"].includes(AVION), picado: CON_AVISO ? -0.06 : -0.2 });
+  }, { vmo: VMO[AVION], retractil: !["jaz-20", "jaz-25"].includes(AVION), picado: -0.2 });
   const { muestras, cantados } = traza;
   writeFileSync(`${SALIDA}/traza-${AVION}-${TRAMO}.json`, JSON.stringify(traza, null, 1));
   console.log(`    traza: ${SALIDA}/traza-${AVION}-${TRAMO}.json`);
