@@ -1772,6 +1772,19 @@ const TRACTOR_A_LA_RAYA = icono(`
  * los pilotos. La cinta, oscura y con filo claro, como la luz roja del PAPI, que
  * sobre el barro de la tarjeta un rojo vivo no se ve.
  */
+/**
+ * **El power-back** (H165): el avión del empuje, sin el tractor en el morro y con las dos hélices delante del ala, y
+ * la flecha hacia atrás. Va para atrás con sus motores, y eso es lo que se dibuja. Ver `Game.mostrarLaMarchaAtras`.
+ */
+const MARCHA_ATRAS = icono(`
+  <g transform="translate(9.5 12) scale(0.8) translate(-12 -12)">
+    <path d="M12 4 13.4 11 21 12.6v1.6l-7.6-1.2L12 20l-1.4-6.2L3 14.2v-1.6L10.6 11Z" />
+  </g>
+  <path d="M3.4 10.6 H7.4 M11.6 10.6 H15.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+  <path d="M20.5 4 V16.4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" />
+  <path d="M17 15.6 H24 L20.5 21.4 Z" />
+`);
+
 const PASADOR = icono(`
   <circle cx="7" cy="6" r="3.6" />
   <circle class="senal__hueco" cx="7" cy="6" r="1.7" />
@@ -2317,6 +2330,7 @@ export const DIBUJOS = {
   remolque: REMOLQUE,
   "tractor-a-la-raya": TRACTOR_A_LA_RAYA,
   pasador: PASADOR,
+  "marcha-atras": MARCHA_ATRAS,
   baliza: BALIZA,
   "vuelta-derecha": vueltaEntera(false),
   "vuelta-izquierda": vueltaEntera(true),

@@ -5,6 +5,8 @@ Prendé la baliza: avisa a los de tierra que nos vamos a mover
 Pedí el tractor: nos empuja para atrás hasta la calle
 El tractor nos lleva para atrás, porque desde la cabina no se ve lo que hay detrás. Mientras tanto, arrancá los motores
 Mirá a la izquierda: te enseña el pasador con su cinta roja y te saluda. Sin él, la rueda de adelante vuelve a ser tuya: ya podés rodar
+Pedí la marcha atrás: el avión va para atrás con sus hélices hasta la calle
+Este avión puede ir para atrás solito: las palas de las hélices cambian de ángulo y empujan el aire para adelante. Así salimos sin tractor, despacito
 Seguí la raya verde
 Pará del todo y esperá la luz
 Esperamos: viene un avión a aterrizar

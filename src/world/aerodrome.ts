@@ -400,6 +400,11 @@ export interface Aerodrome {
      */
     readonly porSusMedios?: { readonly puestos: readonly string[]; readonly fuente: string };
     /**
+     * **De qué puestos se sale marcha atrás con los motores, y quién** (H165): en Los Rodeos, los «R» con la
+     * observación (1) de la PDC 1.3, y los turbohélices hasta el AT72 (casilla 20.1.2 H). Ver `salePorPotencia`.
+     */
+    readonly porPotencia?: { readonly hasta: string; readonly fuente: string };
+    /**
      * **Los puestos de al lado en los que no se maniobra a la vez** (H97): «simultaneous arrival/departure
      * manoeuvres from adjacent stands J1 and G2 (…) are incompatible» (AD 2-GCTS, casilla 20.3.2). Ver
      * `nuncaALaVezCon`.

@@ -70,12 +70,13 @@ import {
   esDeContacto,
   esPuestoDeContacto,
   saleConRemolque,
+  salePorSuRayaConPotencia,
   rayaDeLado,
   rumboAlEdificio,
   rumboDeLaPintada,
   SIGUE_LA_RAYA,
 } from "./remolque";
-import { abiertoConElSol, admite, aproarDe, cumpleElAproar, deAviacionGeneral, delAipEn, dePorSusMedios, EN_ESE_PUESTO, ENTRANDO_EN_SU_PUESTO, ESPERA_AL_DE_AL_LADO, incompatiblesCon, llegaPorDe, puestoEn, rumboDeSuVuelta, saleDeFrente, saleDeSuVuelta, tramoDelSol, valeParaElEmpuje, vueltaDeSalida, type DelAip } from "./puestos-del-aip";
+import { abiertoConElSol, admite, aproarDe, cumpleElAproar, deAviacionGeneral, delAipEn, dePorSusMedios, EN_ESE_PUESTO, ENTRANDO_EN_SU_PUESTO, ESPERA_AL_DE_AL_LADO, incompatiblesCon, llegaPorDe, puestoEn, rumboDeSuVuelta, saleDeFrente, saleDeSuVuelta, salePorPotencia, tramoDelSol, valeParaElEmpuje, vueltaDeSalida, type DelAip } from "./puestos-del-aip";
 import { conLaRuedaEn, morroDe, ruedaDeMorroEn } from "./rueda-de-morro";
 import { remolqueDesdeSuCalle, type RemolqueDesdeLaCalle } from "./remolque-hasta-la-calle";
 import { empujaSobrePavimento, fueraDelPavimento, ruedasEn } from "./ruedas-en-el-empuje";
@@ -3071,6 +3072,26 @@ export class PlanDeVuelo {
   }
 
   /**
+   * **Si de este puesto se sale de espaldas**: empujado, con pasaje y a una pasarela; o, un turbohélice en un «R» de
+   * Los Rodeos, en power-back, marcha atrás con sus hélices por donde lo llevaría el tractor (H165, `porPotenciaDe`).
+   * Las dos van por la misma trayectoria y la ruta empieza donde acaba.
+   */
+  private saleDeEspaldas(puesto: Punto): boolean {
+    return (this.deContacto && vaALaPasarela(this.avion)) || this.porPotenciaDe(puesto);
+  }
+
+  /**
+   * **Si de este puesto sale en power-back** (H165): un turbohélice hasta el AT72 en un «R» con la observación (1) de
+   * Los Rodeos. Ver `salePorPotencia`. En el grafo, `y` al norte.
+   */
+  porPotenciaDe(puesto: Punto): boolean {
+    return salePorPotencia(this.aero, delAipEn(this.aero, puesto[0], -puesto[1]), {
+      motor: this.avion.sound.engine,
+      envergadura: this.avion.wingSpan,
+    });
+  }
+
+  /**
    * **Si la ruta de este puesto es la de salir empujado**: el que tiene la terminal a lo que alcanza una
    * pasarela, y el que no la tiene y del que el tractor saca igual (H87, `saleConRemolque`): si el plan
    * pone ahí al avión, la ruta empieza donde el tractor lo deja.
@@ -3078,7 +3099,11 @@ export class PlanDeVuelo {
   private seEmpujaDe(x: number, z: number, edificios: ReturnType<typeof edificiosDePasarela>): boolean {
     const morro = morroDe(this.avion);
     if (esPuestoDeContacto(x, z, edificios, morro)) return true;
-    return saleConRemolque(true, x, z, edificios, morro, delAipEn(this.aero, x, z), entradaDelPuesto(this.aero, x, z));
+    const aip = delAipEn(this.aero, x, z);
+    const entrada = entradaDelPuesto(this.aero, x, z);
+    // O en power-back por su raya, el turbohélice que puede (H165).
+    if (this.porPotenciaDe([x, -z]) && salePorSuRayaConPotencia(aip, entrada)) return true;
+    return saleConRemolque(true, x, z, edificios, morro, aip, entrada);
   }
 
   /**
@@ -3097,7 +3122,7 @@ export class PlanDeVuelo {
    * sobre su raya (H60b, 202 de los 280 empujes del barrido en los que no coinciden).
    */
   private deEspaldasDesde(puesto: Punto): Punto | null {
-    if (!this.deContacto || !vaALaPasarela(this.avion)) return null;
+    if (!this.saleDeEspaldas(puesto)) return null;
     const x = puesto[0];
     const z = -puesto[1];
     const edificios = edificiosDePasarela(this.aero);
@@ -3349,7 +3374,7 @@ export class PlanDeVuelo {
    */
   private rutasHaciaElAproar(puesto: Punto, esperas: readonly Punto[], ocupados?: Ocupados): (Ruta | null)[] {
     const rutas: (Ruta | null)[] = esperas.map(() => null);
-    if (!this.deContacto || !vaALaPasarela(this.avion)) return rutas;
+    if (!this.saleDeEspaldas(puesto)) return rutas;
     const aproar = aproarDe(delAipEn(this.aero, puesto[0], -puesto[1]), this.pista.heading);
     if (!aproar || !this.seEmpujaDe(puesto[0], -puesto[1], edificiosDePasarela(this.aero))) return rutas;
     const haciaEl = this.rutasHacia(aproar, puesto, esperas, ocupados);

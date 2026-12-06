@@ -3614,7 +3614,9 @@ PDC —«INCOMP. 10 (2), 11, 13, 14 (3), 15 (3)» en el 12 de La Palma— y que 
 tener, otro, como hace la H97 con las tres parejas de Tenerife Sur. Con eso, el cambio es una línea en `suyosPorAla`.
 
 **El power-back** de los turbohélices, que Los Rodeos da en el momento (20.1.2 H): de los «R» de AT72 que trae la ficha, el 15, el 16, el 20 y el 21,
-un ATR puede salir de espaldas con sus motores. El juego no lo hace: el turbohélice de quien juega sale del 19 hacia delante.
+un ATR puede salir de espaldas con sus motores. El juego no lo hace: el turbohélice de quien juega sale del 19 hacia delante. **Hecho en la
+H165** para los turbohélices de quien juega, cuando les toca un «R» con la (1); el del tráfico sigue saliendo de ellos hacia delante: ver
+el «Lo que queda» de la H165.
 
 **En el navegador**, que son los que salen de otro puesto con esto: `OGA_PUERTO=5693 OGA_GPU=1 node scripts/verificar-vuelo-entero.mjs tenerife-norte
 guyrami 3 jaz-20` y `tenerife-norte taguato 1 jaz-50`, del 19 por la F; y `OGA_PUERTO=5693 OGA_GPU=1 OGA_ESCENARIO=tenerife-norte node
@@ -5772,7 +5774,111 @@ reactores van a la pasarela y los turbohélices, a los de salida autónoma.
 
 **El turbohélice del tráfico en Los Rodeos** elige entre todos los comerciales que lo admiten (`suyosPorAla`), y ahora están estos once:
 la mesa de salidas y llegadas del tráfico de la H105, puesto a puesto, antes y después, dice si se va a alguno, y a cuál. Si es a uno «R»
-del 29 al 33, sale por sus medios como hoy del 25, que es el power-back de la H165.
+del 29 al 33, sale por sus medios como hoy del 25, que es el power-back de la H165. **Mirado en la H165**: por la 12 coge el 34, el 32,
+el 30 y el 28, y luego el 25; por la 30, el 13, que es «R», y luego el 15 y el 14; y de un «R» sigue saliendo hacia delante, ya dado la vuelta.
+
+## Enmienda (05-12-2026, H165): el power-back de los turbohélices de quien juega en Los Rodeos
+
+### El caso
+
+Lo que dejaron escrito la H103 y la H164. Casi todos los «R» de Los Rodeos llevan la observación (1) de la PDC 1.3, y un
+turbohélice de hasta un AT72 puede salir de ellos marcha atrás con sus hélices, sin tractor. El juego no lo hacía: el
+turbohélice de quien juega que salía de uno aparecía ya dado la vuelta y salía hacia delante, y el del tráfico, igual.
+
+### Lo que publica el AIP
+
+El AD 2 y la PDC de la H154 y la H164, leídos otra vez.
+
+- **AD 2-GCXO PDC 1.3 (WEF 06-AUG-26)**, (1): «Salida retroceso (Power-back previa autorización). // Push-back exit (Power-back
+  prior clearance).» La llevan del 2 al 16, del 20 al 33 y del 35 al 37; no el 17 ni el 19, «A», ni el 34 ni el 38.
+- **Casilla 20.1.2 (AMDT 413/26, 26-NOV-26)**: A, «Pilots shall request permission for push-back and taxiing from Tenerife Norte
+  GMC»; B, el GMC da «authorisations and instructions for towed push-back, power-back and aircraft taxiing»; D, «the push-back and
+  power exit manoeuvres (…) shall be carried out up to the centre line of corresponding TWY»; H, el power-back con autorización
+  previa de la Dirección del Aeropuerto, y «only permitted for: Turboprops of dimensions less than or equal to AT72; the request and
+  clearance shall be handled in real time».
+- **Procedimiento propio, no da.** Por dónde, el de la salida en retroceso de cada puesto; hasta dónde, el eje de la calle (D);
+  quién mira detrás, no lo dice.
+
+### Lo que hacen los operadores
+
+Binter sale así en Los Rodeos: un ATR 72-600 suyo, EC-MVI, el 26-01-2019, «A punto de retroceder por potencia. Vuelo NT192 con
+destino Gran Canaria» (AviationCorner, foto 524890). Y Islas Airways en 2008, con alguien de Groundforce guiándolo desde fuera
+(JetPhotos, foto 336824, leído en el extracto del buscador). No se ha encontrado cuántas salidas son así y cuántas con tractor,
+ni de qué puestos: se sabe que se hace. Como el AIP lo permite y se hace, va. La regla del plan no se cambia, porque no se ha
+encontrado que los turbohélices aparquen en los «R» antes que en los de salida autónoma: los de quien juega siguen saliendo
+del 34 por la 12 y del 19 por la 30, y el power-back es para cuando le toca un «R».
+
+### Decisión
+
+1. **De qué puestos, en la ficha** (`POR_POTENCIA` en `scripts/puestos-del-aip.mjs`): `porPotencia` en los 16 «R» de la ficha que
+   llevan la (1), y la regla en `aipPuestos.porPotencia`, hasta el AT72, con su fuente. Los «A-R» del 28 al 37 la llevan también,
+   pero de ellos se sale hacia delante. Solo Los Rodeos: en La Palma se pide por escrito. `juntar GCXO` sale igual dos veces.
+2. **Quién** (`salePorPotencia`): un turbohélice que no pase del AT72, el JAZ 50 y el JAZ 60. Los reactores, los de pistón y los
+   turbohélices más grandes, no.
+3. **Por dónde** (`salePorSuRayaConPotencia`, `saleDeEspaldas` en el plan): por la misma trayectoria que el tractor, de espaldas por
+   su raya publicada, y la ruta empieza donde acaba, como en la H79. No pide pasarela: el 15, el 16, el 20 y el 21, de AT72, están
+   lejos de la terminal.
+4. **Cómo lo hace quien juega**: con los motores parados, la tarjeta de siempre, arrancarlos con la llave. En marcha, la tarjeta de
+   la marcha atrás, el avión con sus dos hélices y la flecha hacia atrás; tocarla o la llave lo pide. La torre lo autoriza, «power-back
+   approved», donde habla en inglés, y en los peldaños de abajo la instructora cuenta que las palas cambian de ángulo y empujan el aire
+   hacia delante. Va a paso de persona, con la reversa sonando a un tercio, sin tractor, sin persona y sin la rueda en vilo
+   (`Remolque.porPotencia`). Parado, frena, y es suyo: la fase vuelve a pedir rodar.
+5. **Frases nuevas, grabadas**: `vuelo.marchaAtras` y `vuelo.marchaAtrasExplica` de la instructora y `torre.solo.powerBack` de las
+   dos torres, con su receta con el indicativo. El guaraní no se toca.
+
+### Antes y después
+
+Quien juega, del puesto a mano, con el JAZ 50 y el JAZ 60:
+
+| Puesto | Antes | Ahora |
+|---|---|---|
+| 15 y 16 | hacia delante, por la F hasta la R | de espaldas 78 a 79 m hasta el eje de la R, y por la R |
+| 20 y 21 | hacia delante, hasta la R | de espaldas 79 a 80 m hasta el eje de la R |
+| 29, 31 y 33 | hacia delante, hasta la Z | de espaldas 59 a 60 m hasta el eje de la Z |
+| 12, 14 y 22 | hacia delante, hasta la R | de espaldas 145 a 162 m, como el tractor de los reactores |
+| 17, 19 y del 28 al 38 | por sus medios | igual |
+
+Sin el puesto a mano no cambia nada: `puesto-de-salida-de-cada-campo.json`, igual.
+
+### Lo medido
+
+- **La receta**: `juntar GCXO` dos veces, igual byte a byte; cambian los 16 puestos y la regla, y nada más.
+- **La mesa**, con node: de los 16, con el JAZ 50 y el JAZ 60 y por las dos cabeceras, la marcha atrás de cada uno, si va sobre
+  pavimento y dónde acaba. Del 15, el 16, el 20 y el 21, a menos de un metro del eje de la R; del 29, el 31 y el 33, del de la Z; ninguna
+  rueda fuera en ninguno. Antes del cambio, de esos siete no salía ninguna marcha atrás y la ruta iba hacia delante.
+- **Prueba nueva** (`power-back-de-los-rodeos.test.ts`, 11): la ficha con su fuente y solo en Los Rodeos; quién lo hace y quién no;
+  de cada uno de los siete, de espaldas por su raya hasta el eje de su calle a menos de metro y medio, sin pisar fuera, y la ruta
+  por esa calle; el `Remolque` sin cable ni rueda en vilo, de «empujando» a «frenado» y a «libre»; y el 19, como antes. Sobre el
+  árbol de antes (6ee0c6f7), con solo la prueba nueva, las 11 en rojo: la primera, 0 de 16, y las demás, sin la regla.
+- **Cambia** `puestos-del-aip.test.ts`, que esperaba el 24 sin `porPotencia`.
+- **Las de los puestos, del remolque, del rodaje, del tráfico, de la GA 2, de la noche, `flecos-de-las-plataformas`,
+  `salida-autonoma-de-los-rodeos` y las de la H164**, con las de las voces, los dibujos y los idiomas: 53 ficheros en `--pool=threads`,
+  1.269 en verde, una saltada y la del 24, que se arregló así: luego, ella, la nueva y la de la tarjeta, 53 en verde.
+  `npm run voces`, 130 de 130. **El vitest entero, no**: con el candado repartido no cabía en el tiempo de la tanda.
+- **Navegador**, con la GPU (`OGA_GPU=1`), a tiempo real: `OGA_PUESTO=15 … verificar-vuelo-entero.mjs tenerife-norte taguato 1 jaz-50`.
+  El JAZ 50 aparece en el 15 mirando a su parada, arranca, pide la marcha atrás y va de espaldas sin tractor de los 8 a los 95 s,
+  frena, queda en el eje de la R mirando al oeste, rueda por la R a la doble raya, espera, entra y despega. Fotos cada cuatro segundos,
+  desde la cabina y desde encima. Se cortó a mano en vuelo, a los 274 s, para dejar sitio al banco de la Guyrami: el vuelo a Tenerife
+  Sur es de 35 minutos. Se vio que la tarjeta seguía diciendo «Pedí la marcha atrás» ya pedida, y ahora dice «Marcha atrás».
+  Y `OGA_PUERTO=5693 OGA_GPU=1 node scripts/verificar-vuelo-entero.mjs tenerife-norte guyrami 3 jaz-20`, 68 de 68 y 3 sin medir.
+
+### Lo que queda
+
+**El tráfico.** Su turbohélice, la clase del ATR 72, elige entre todos los comerciales que lo admiten (`suyosPorAla`): por la 12, el 34,
+el 32, el 30 y el 28, y luego el 25; por la 30, el 13, que es «R», y luego el 15 y el 14. Llega al 13. De un «R» sale como siempre: aparece
+dado la vuelta y rueda hacia delante, sin empuje ni marcha atrás, y la torre no dice nada. Pide lo mismo que esto en `suelo-del-trafico.ts`
+(un `empuje` sin tractor para el turbohélice en un puesto con `porPotencia`), en `trafico.ts` y en el dibujo (que el `Remolque` del tráfico
+lleve `porPotencia` y no se dibuje tractor), y su petición y su permiso por la radio, que hoy el tráfico empujado no tiene.
+
+**Quién mira detrás.** En la foto de 2008 hay alguien de tierra guiándolo; el juego quita al señalero en cuanto hay remolque, y en el
+power-back no queda nadie a la vista.
+
+**Sin correr**: el vitest entero; el vuelo del 15 hasta Tenerife Sur, que se cortó en el aire; y `scripts/ver-trafico-en-su-puesto.mjs`
+con el turbohélice del tráfico, que no cambia hasta que se haga lo de arriba.
+
+**El 11, el 13, el 23, el 25 y el 26.** El 13 está a 11 m de su punto publicado y sin raya publicada, y de él se sigue saliendo hacia
+delante. Del 11 y del 23 por la 12 la trayectoria no sale bien por su raya, y la del 25 y el 26 acaba a 4 o 5 m del eje de la Z, como la
+del tractor de los reactores en esos puestos. Sin mirar en el navegador.
 
 ## Lo que queda
 
@@ -5795,7 +5901,7 @@ medios, del 17 y el 19 por la F, y el R45 por la D2, desde la H103; su aviación
 todavía sin nadie, y la vuelta pintada del AG1, por la que se entra y de la que se sale de frente, desde la H149; la salida del AG2
 y del AG3 por su vuelta pintada, la curva de la raya del AG3 como en la foto y la Y con sus envergaduras, desde la H150; y su
 tráfico, visto en el navegador y esperando con la rueda de morro en la parada, desde la H152; y la salida de quien juega de la GA 2,
-remolcado hasta el eje de la W, desde la H153; y la noche, que cierra la GA 2 al ponerse el sol y deja la aviación general sin vuelos VFR nocturnos, desde la H154; y la W hasta 12 m hacia la GA 2, con el tráfico de la GA 1 llevando la rueda de morro por encima de su vuelta pintada, desde la H155; y el tráfico saliendo de la GA 2, remolcado hasta la W, desde la H157; y su rato de arrancar ya suelto, con el remolque de espaldas de la W a la GA 2 hecho y todavía sin usar, desde la H158; y quien juega llegando a la GA 2, parando en la W y metido de espaldas por el tractor, desde la H159; y el remolque hacia delante a 30°, el tramo siguiente remolcado desde la GA 2 y la avioneta retenida que espera en la W sin volver a su puesto, desde la H160; y esa retenida esperando en su puesto, con el tractor delante, y no en la W, desde la H161; y el tráfico llegando a ella, parando en la W y metido de espaldas por el tractor, con la W de una sola mano, desde la H162; y el tractor de la llegada viniendo rodando desde la GA 2, con la tarjeta del tractor dicha con su voz, desde la H163: ver el «Lo que queda» de las catorce. Y del 28 al 38, en la ficha desde la carta, con los turbohélices saliendo del 34 por sus medios, desde la H164: ver el suyo. Los puestos que no se usan a la vez, en la ficha y respetados por el tráfico desde la H106, y por
+remolcado hasta el eje de la W, desde la H153; y la noche, que cierra la GA 2 al ponerse el sol y deja la aviación general sin vuelos VFR nocturnos, desde la H154; y la W hasta 12 m hacia la GA 2, con el tráfico de la GA 1 llevando la rueda de morro por encima de su vuelta pintada, desde la H155; y el tráfico saliendo de la GA 2, remolcado hasta la W, desde la H157; y su rato de arrancar ya suelto, con el remolque de espaldas de la W a la GA 2 hecho y todavía sin usar, desde la H158; y quien juega llegando a la GA 2, parando en la W y metido de espaldas por el tractor, desde la H159; y el remolque hacia delante a 30°, el tramo siguiente remolcado desde la GA 2 y la avioneta retenida que espera en la W sin volver a su puesto, desde la H160; y esa retenida esperando en su puesto, con el tractor delante, y no en la W, desde la H161; y el tráfico llegando a ella, parando en la W y metido de espaldas por el tractor, con la W de una sola mano, desde la H162; y el tractor de la llegada viniendo rodando desde la GA 2, con la tarjeta del tractor dicha con su voz, desde la H163: ver el «Lo que queda» de las catorce. Y del 28 al 38, en la ficha desde la carta, con los turbohélices saliendo del 34 por sus medios, desde la H164; y el power-back de los turbohélices de quien juega desde los «R» con la (1), desde la H165: ver el «Lo que queda» de las dos. Los puestos que no se usan a la vez, en la ficha y respetados por el tráfico desde la H106, y por
 quien juega, que espera en la calle al empuje de al lado, desde la H148; y el tráfico que llega espera también al de al lado
 ya suelto, como quien juega, desde la H156: ver su «Lo que queda». El turbohélice de La Palma, en los suyos desde la H146,
 con el coche del sígame parándose antes del que se le cruza; la avioneta y el bimotor que se quedan en su doble raya dentro de tu salida,

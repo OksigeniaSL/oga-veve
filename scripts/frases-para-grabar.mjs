@@ -834,6 +834,16 @@ const TORRE_SOLO = [
     "pediste el tractor: te dejan salir empujado y arrancar",
   ],
   /*
+   * **Y el del power-back** (H165): el turbohélice que sale marcha atrás con sus hélices de un «R» de Los Rodeos, con
+   * los motores ya en marcha. Lo da Tenerife Norte GMC «in real time» (AD 2-GCXO, casilla 20.1.2 B y H). Tu indicativo
+   * delante, en la receta. Ver `autorizarElEmpuje` en `src/game.ts`.
+   */
+  [
+    "torre.solo.powerBack",
+    "power-back approved",
+    "pediste la marcha atrás: te dejan salir para atrás con las hélices",
+  ],
+  /*
    * **Y lo que dice un AFIS**, que informa y no autoriza: la pista libre u
    * ocupada detrás de su número, y «no reported traffic» detrás de la pista
    * en uso. Ver `DICE_UN_AFIS` en `src/audio/torre.ts`.

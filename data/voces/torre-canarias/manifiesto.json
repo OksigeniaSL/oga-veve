@@ -511,6 +511,10 @@
       "ms": 935,
       "h": "165905901e"
     },
+    "torre.canario.solo.powerBack": {
+      "ms": 1109,
+      "h": "70695020d9"
+    },
     "torre.canario.solo.pushback": {
       "ms": 1485,
       "h": "259191ecfa"
@@ -2126,6 +2130,17 @@
       "{c4}",
       "{c5}",
       "torre.canario.solo.pushback"
+    ],
+    "torre.canario.solo.powerBack": [
+      "torre.canario.solo.powerBack"
+    ],
+    "torre.canario.powerBack": [
+      "{c1}",
+      "{c2}",
+      "{c3}",
+      "{c4}",
+      "{c5}",
+      "torre.canario.solo.powerBack"
     ],
     "torre.canario.solo.regresoPorPista": [
       "torre.canario.solo.regresoPorPista"

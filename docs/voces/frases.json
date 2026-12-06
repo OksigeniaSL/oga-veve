@@ -49,6 +49,20 @@
     "para": "lo que toca hacer ahora, en vuelo y en tierra"
   },
   {
+    "id": "vuelo.marchaAtras",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "Pedí la marcha atrás: el avión va para atrás con sus hélices hasta la calle",
+    "para": "lo que toca hacer ahora, en vuelo y en tierra"
+  },
+  {
+    "id": "vuelo.marchaAtrasExplica",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "Este avión puede ir para atrás solito: las palas de las hélices cambian de ángulo y empujan el aire para adelante. Así salimos sin tractor, despacito",
+    "para": "lo que toca hacer ahora, en vuelo y en tierra"
+  },
+  {
     "id": "vuelo.rodando",
     "voz": "instructor",
     "idioma": "es-PY",
@@ -12271,6 +12285,13 @@
     "para": "pediste el tractor: te dejan salir empujado y arrancar"
   },
   {
+    "id": "torre.solo.powerBack",
+    "voz": "torre",
+    "idioma": "en",
+    "texto": "power-back approved",
+    "para": "pediste la marcha atrás: te dejan salir para atrás con las hélices"
+  },
+  {
     "id": "torre.solo.birdsOnFinal",
     "voz": "torre",
     "idioma": "en",
@@ -13642,6 +13663,13 @@
     "idioma": "en",
     "texto": "pushback and start-up approved",
     "para": "pediste el tractor: te dejan salir empujado y arrancar, en Canarias"
+  },
+  {
+    "id": "torre.canario.solo.powerBack",
+    "voz": "torre-canarias",
+    "idioma": "en",
+    "texto": "power-back approved",
+    "para": "pediste la marcha atrás: te dejan salir para atrás con las hélices, en Canarias"
   },
   {
     "id": "torre.canario.solo.birdsOnFinal",

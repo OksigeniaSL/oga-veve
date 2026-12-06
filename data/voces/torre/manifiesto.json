@@ -515,6 +515,10 @@
       "ms": 526,
       "h": "ef9b4093f2"
     },
+    "torre.solo.powerBack": {
+      "ms": 1237,
+      "h": "5c28dad33d"
+    },
     "torre.solo.pushback": {
       "ms": 1823,
       "h": "cea1e6b6d8"
@@ -2112,6 +2116,17 @@
       "{c4}",
       "{c5}",
       "torre.solo.pushback"
+    ],
+    "torre.solo.powerBack": [
+      "torre.solo.powerBack"
+    ],
+    "torre.powerBack": [
+      "{c1}",
+      "{c2}",
+      "{c3}",
+      "{c4}",
+      "{c5}",
+      "torre.solo.powerBack"
     ],
     "torre.solo.regresoPorPista": [
       "torre.solo.regresoPorPista"
