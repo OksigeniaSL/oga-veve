@@ -36,10 +36,13 @@
             4092.2
           ],
           "elevM": 606.9,
+          "endElevM": 609.0,
           "headingTrue": 179.7,
           "displacedM": 814,
           "papi": null,
-          "approachLights": null
+          "approachLights": null,
+          "manual": true,
+          "fuenteCota": "ENAIRE AIP AD 2-LEMD-7 (2.12) y AD 2-LEMD-9 (12.1 Perfil, punta norte 609.0 m), AIRAC 11/26"
         },
         "36L": {
           "xy": [
@@ -79,10 +82,13 @@
             4359.5
           ],
           "elevM": 585.9,
+          "endElevM": 584.92,
           "headingTrue": 179.8,
           "displacedM": 500,
           "papi": null,
-          "approachLights": null
+          "approachLights": null,
+          "manual": true,
+          "fuenteCota": "ENAIRE AIP AD 2-LEMD-7 (2.12) y AD 2-LEMD-9 (12.1 Perfil, punta norte 584.92 m), AIRAC 11/26"
         },
         "36R": {
           "xy": [
@@ -133,10 +139,13 @@
             -4106.3
           ],
           "elevM": 589.1,
+          "endElevM": 581.9,
           "headingTrue": 322.3,
           "displacedM": 928,
           "papi": null,
-          "approachLights": null
+          "approachLights": null,
+          "manual": true,
+          "fuenteCota": "ENAIRE AIP AD 2-LEMD-7 (2.12) y AD 2-LEMD-9 (12.1 Perfil, punta sureste 581.9 m), AIRAC 11/26"
         }
       },
       "markings": null,
@@ -176,10 +185,13 @@
             -2601.6
           ],
           "elevM": 574.8,
+          "endElevM": 571.94,
           "headingTrue": 322.3,
           "displacedM": 500,
           "papi": null,
-          "approachLights": null
+          "approachLights": null,
+          "manual": true,
+          "fuenteCota": "ENAIRE AIP AD 2-LEMD-7 (2.12) y AD 2-LEMD-9 (12.1 Perfil, punta sureste 571.94 m), AIRAC 11/26"
         }
       },
       "markings": null,

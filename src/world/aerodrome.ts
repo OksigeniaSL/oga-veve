@@ -71,6 +71,7 @@ import {
   puntoDeVisada,
 } from "../flight/toma-larga";
 import { TramosCercanos } from "./calle-mas-cercana";
+import { cotaEnElPerfil, nudosDelPerfil } from "./perfil-de-la-pista";
 
 /**
  * Lo más corto que puede medir algo para que cuente como pista, m.
@@ -95,10 +96,17 @@ function largoDePista(pista: Pista): number {
 export type Punto = readonly [number, number];
 
 export interface Umbral {
+  /** La punta de la pista por esta cabecera. */
   readonly xy: Punto | null;
+  /** La cota del umbral (AD 2.12), que está a `displacedM` de la punta. */
   readonly elevM: number | null;
   readonly headingTrue: number | null;
   readonly displacedM: number;
+  /**
+   * La cota de la punta, si el AIP la publica (12.1 Perfil) y el umbral está
+   * desplazado. Ver `perfil-de-la-pista.ts`.
+   */
+  readonly endElevM?: number | null;
 }
 
 export interface Pista {
@@ -1020,13 +1028,47 @@ function densificar(eje: readonly Punto[], paso = 50): Punto[] {
   return salida;
 }
 
+/**
+ * Mete en el eje, como un punto más, cada quiebro del perfil que caiga sobre
+ * él: el sitio exacto donde cambia la pendiente.
+ */
+function conQuiebros(eje: readonly Punto[], quiebros: readonly Punto[]): Punto[] {
+  const salida = [...eje];
+  for (const [qx, qy] of quiebros) {
+    for (let i = 0; i < salida.length - 1; i++) {
+      const [ax, ay] = salida[i]!;
+      const [bx, by] = salida[i + 1]!;
+      const dx = bx - ax;
+      const dy = by - ay;
+      const l2 = dx * dx + dy * dy;
+      if (!(l2 > 0)) continue;
+      const s = ((qx - ax) * dx + (qy - ay) * dy) / l2;
+      if (s <= 0 || s >= 1) continue;
+      const p: Punto = [ax + dx * s, ay + dy * s];
+      if (Math.hypot(p[0] - qx, p[1] - qy) > 60) continue;
+      salida.splice(i + 1, 0, p);
+      break;
+    }
+  }
+  return salida;
+}
+
 function cinta(
   ejeCrudo: readonly Punto[],
   ancho: number,
   altura: (p: Punto) => number,
+  /**
+   * Dónde cambia la pendiente a lo largo, si cambia: los umbrales desplazados
+   * (ver `quiebrosDelPerfil`). *Earcut* une puntos lejanos del eje con
+   * triángulos largos, y uno que salta un quiebro corta la loma por debajo: en
+   * el umbral de la 19 de Fuerteventura el asfalto quedaba 74 cm por debajo del
+   * suelo. Con quiebros, la cinta va en franjas de estación a estación, con un
+   * quiebro en cada una. Sin ellos, como siempre.
+   */
+  quiebros: readonly Punto[] = [],
 ): BufferGeometry | null {
   if (ejeCrudo.length < 2) return null;
-  const eje = densificar(ejeCrudo);
+  const eje = quiebros.length ? conQuiebros(densificar(ejeCrudo), quiebros) : densificar(ejeCrudo);
   const medio = ancho / 2;
   const izq: Punto[] = [];
   const der: Punto[] = [];
@@ -1047,9 +1089,57 @@ function cinta(
     der.push([p[0] - nx, p[1] - ny]);
   }
 
+  if (quiebros.length) return enFranjas(izq, der, altura);
   // Se cierra el contorno: por un borde y de vuelta por el otro.
   const contorno = [...izq, ...der.slice().reverse()];
   return desdePoligono(contorno, altura);
+}
+
+/**
+ * La cinta en franjas: dos triángulos de cada estación a la siguiente, en el
+ * plano XY como los de `ShapeGeometry` (posición, normal y uv) y colocada
+ * igual que en `desdePoligono`.
+ */
+function enFranjas(
+  izq: readonly Punto[],
+  der: readonly Punto[],
+  altura: (p: Punto) => number,
+): BufferGeometry {
+  const n = izq.length;
+  const pos = new Float32Array(n * 2 * 3);
+  const uv = new Float32Array(n * 2 * 2);
+  const nor = new Float32Array(n * 2 * 3);
+  for (let i = 0; i < n; i++) {
+    const a = der[i]!;
+    const b = izq[i]!;
+    pos.set([a[0], a[1], 0, b[0], b[1], 0], i * 6);
+    uv.set([a[0], a[1], b[0], b[1]], i * 4);
+    nor.set([0, 0, 1, 0, 0, 1], i * 6);
+  }
+  const indice: number[] = [];
+  for (let i = 0; i < n - 1; i++) {
+    const d0 = i * 2;
+    const i0 = i * 2 + 1;
+    const d1 = (i + 1) * 2;
+    const i1 = (i + 1) * 2 + 1;
+    indice.push(d0, d1, i1, d0, i1, i0);
+  }
+  const geo = new BufferGeometry();
+  geo.setAttribute("position", new BufferAttribute(pos, 3));
+  geo.setAttribute("normal", new BufferAttribute(nor, 3));
+  geo.setAttribute("uv", new BufferAttribute(uv, 2));
+  geo.setIndex(indice);
+  const arr = pos;
+  for (let i = 0; i < n * 2; i++) {
+    const x = arr[i * 3]!;
+    const y = arr[i * 3 + 1]!;
+    arr[i * 3 + 1] = altura([x, y]);
+    arr[i * 3 + 2] = -y;
+  }
+  geo.computeVertexNormals();
+  geo.computeBoundingBox();
+  geo.computeBoundingSphere();
+  return geo;
 }
 
 /**
@@ -1134,9 +1224,10 @@ const plano = (h: number) => () => h;
 /**
  * Altura interpolada entre los dos umbrales de una pista.
  *
- * Se proyecta el punto sobre el eje que une los umbrales y se interpola. Es
+ * Se proyecta el punto sobre el eje que une las puntas y se interpola. Es
  * lo que hace que la pista de Asunción caiga sus trece metros de verdad en
- * lugar de quedarse tumbada a una cota media.
+ * lugar de quedarse tumbada a una cota media. Con umbral desplazado, cada cota
+ * va donde la pone el AIP: ver `perfil-de-la-pista.ts`.
  */
 function perfil(pista: Pista, base: number): (p: Punto) => number {
   const umbrales = Object.values(pista.thresholds).filter(
@@ -1150,14 +1241,39 @@ function perfil(pista: Pista, base: number): (p: Punto) => number {
   const dx = b.xy![0] - ax;
   const dy = b.xy![1] - ay;
   const largo2 = dx * dx + dy * dy || 1;
+  const nudos = nudosDelPerfil(a, b);
 
   return ([x, y]) => {
     const t = Math.max(
       0,
       Math.min(1, ((x - ax) * dx + (y - ay) * dy) / largo2),
     );
-    return a.elevM! + (b.elevM! - a.elevM!) * t;
+    return cotaEnElPerfil(nudos, t);
   };
+}
+
+/**
+ * Los umbrales desplazados de una pista, que es donde su perfil puede cambiar
+ * de pendiente. Vacío si no hay ninguno. Ver `perfil-de-la-pista.ts`.
+ */
+function quiebrosDelPerfil(pista: Pista): Punto[] {
+  const umbrales = Object.values(pista.thresholds).filter(
+    (u): u is Umbral => u !== null && u.xy !== null && u.elevM !== null,
+  );
+  if (umbrales.length < 2) return [];
+  const [a, b] = umbrales as [Umbral, Umbral];
+  const largo = Math.hypot(b.xy![0] - a.xy![0], b.xy![1] - a.xy![1]);
+  if (!(largo > 0)) return [];
+  const quiebros: Punto[] = [];
+  for (const [u, otro] of [
+    [a, b],
+    [b, a],
+  ] as const) {
+    if (!(u.displacedM > 0)) continue;
+    const k = u.displacedM / largo;
+    quiebros.push([u.xy![0] + (otro.xy![0] - u.xy![0]) * k, u.xy![1] + (otro.xy![1] - u.xy![1]) * k]);
+  }
+  return quiebros;
 }
 
 /** Cuánto mide un aeródromo, para saber qué trozo de terreno ocupa. */
@@ -1268,6 +1384,7 @@ export function createAerodrome(
         pista.centerline,
         pista.widthM ?? 45,
         sobreLaFoto(perfil(pista, suelo)),
+        quiebrosDelPerfil(pista),
       ),
     );
   }
