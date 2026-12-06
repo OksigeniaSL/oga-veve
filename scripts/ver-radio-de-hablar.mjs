@@ -73,13 +73,21 @@ try {
     }
     return null;
   }, CAMPO);
-  // La de la torre del campo pedido, si está en el plano; si no, la primera que haya.
+  /*
+   * La de la torre del campo pedido, si está en el plano; si no, la de otro
+   * campo de las islas, que no sea la que ya está en la activa; y si no, la
+   * primera que haya.
+   */
   const pedida = await page.evaluate(async (oaci) => {
     const { frecuenciasDeLaCarta } = await import("/src/world/frecuencias-publicadas.ts");
-    const t = frecuenciasDeLaCarta(oaci)?.torre;
-    if (!t) return null;
-    const r = `${t.servicio} ${t.f.cifra}`;
-    return globalThis.__oga?.dondeTocarEnElPlano?.(t.servicio.toLowerCase(), r) ?? null;
+    const activa = globalThis.__oga?.radioDeHablar?.()?.activa ?? null;
+    for (const o of [oaci, "GCTS", "GCLP", "GCHI", "GCRR", "GCFV", "GCLA", "GCGM"]) {
+      const t = frecuenciasDeLaCarta(o)?.torre;
+      if (!t || t.f.cifra === activa) continue;
+      const d = globalThis.__oga?.dondeTocarEnElPlano?.(t.servicio.toLowerCase(), `${t.servicio} ${t.f.cifra}`);
+      if (d) return d;
+    }
+    return null;
   }, CAMPO);
   const donde = pedida ?? rotulo;
   if (!donde) {

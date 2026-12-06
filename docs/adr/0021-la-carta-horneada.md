@@ -738,7 +738,10 @@ grabado, y la colación se lee en la tira.
 frecuencia puesta, así que queda a la vista en la colación, en la tira. Y no
 se espera nada de quien juega antes de colacionar: se colaciona sola. Llamar a
 la dependencia nueva al entrar en su frecuencia (SERA.14065: la dependencia,
-el distintivo y el nivel) no entra aquí.
+el distintivo y el nivel) no entra aquí. **Hecho en H181** (ADR 0030): desde
+Taguató la ventanilla COM del cuadro y de la cabina enseña la activa y la de
+reserva, el relevo pasa la nueva a la activa y tocar la torre en la carta la
+deja en la reserva.
 
 ## Enmienda H179 (06-12-2026): la dependencia de ruta, la de su AIP
 
