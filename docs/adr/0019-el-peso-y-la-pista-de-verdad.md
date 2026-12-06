@@ -2857,14 +2857,14 @@ La media, de las cotas de los dos umbrales en `data/aerodromes/*.aero.json` y la
 | Los Rodeos | 30 | +0,53 % | +0,54 % | ídem |
 | Guaraní | 05 | −0,65 % | −0,64 % | DINAC, AD 2.2-12 (THR 258 y 236 m, perfil por tramos) |
 | Guaraní | 23 | +0,65 % | +0,64 % | ídem |
-| El Hierro | 16 | +0,78 % | | sin AIP leído en este encargo |
-| Encarnación | 02 | +0,56 % | | sin AIP leído en este encargo |
-| La Palma | 18 | +0,51 % | +0,51 % | ENAIRE, AD 2.12 (THR 20,3 y 31,7 m) |
+| El Hierro | 16 | +0,78 % | +0,79 % | ENAIRE, AD 2-GCHI-5, 12.1 Perfil (21,63 y 31,51 m en 1.250 m); con los pies del AD 2.12, +0,78 % (H172) |
+| Encarnación | 02 | +0,56 % | +0,56 % | DINAC, AD 2.5-12 (THR 616 y 653 ft en 2.000 m), pendientes «NIL» (H172) |
+| La Palma | 18 | +0,56 % | +0,56 % | ENAIRE, AD 2-GCLA-6, 12.1 Perfil: de la punta norte (19,83 m) al umbral 36 (31,69 m), los 2.110 m de su TORA (H172; antes, +0,51 % entre umbrales) |
 | Gran Canaria | 03L | −0,44 % | −0,44 % | ENAIRE, AD 2.12 (THR 23,6 y 9,9 m) |
 | Asunción | 02 | −0,39 % | −0,37 % | DINAC, AD 2.1-12 (THR 88,21 y 75,77 m) |
-| Lanzarote | 03 | +0,37 % | +0,39 % | ENAIRE, AD 2-GCRR-6, 12.1 Perfil (5,43 y 14,69 m) |
-| Fuerteventura | 01 | +0,34 % | +0,46 % | ENAIRE, AD 2-GCFV-7, 12.1 Perfil (7,31 y 23,08 m en 3.406 m) |
-| Fuerteventura | 19 | −0,34 % | −0,49 % | ídem, en los 2.404 m de su TORA |
+| Lanzarote | 03 | +0,39 % | +0,39 % | ENAIRE, AD 2-GCRR-6, 12.1 Perfil (5,43 y 14,69 m) (H172; antes, +0,37 %) |
+| Fuerteventura | 01 | +0,46 % | +0,46 % | ENAIRE, AD 2-GCFV-7, 12.1 Perfil (7,31 y 23,08 m en 3.406 m) (H172; antes, +0,34 %) |
+| Fuerteventura | 19 | −0,49 % | −0,49 % | ídem, en los 2.404 m de su TORA (H172; antes, −0,34 %) |
 | Mariscal Estigarribia | 01 | +0,03 % | −0,06 % | DINAC, AD 2.3-12 (THR 169 y 167 m), pendientes «NIL» |
 
 La pista con 22 m de desnivel entre la 05 y la 23 es Guaraní, no Mariscal Estigarribia, que es llana.
@@ -2872,7 +2872,8 @@ La pista con 22 m de desnivel entre la 05 y la 23 es Guaraní, no Mariscal Estig
 Solo Fuerteventura se aparta del AIP, 0,12 puntos: los datos ponen en el extremo sur la cota del umbral desplazado de
 la 01 (11,3 m) en vez de la del extremo (7,31). Manda el AIP, pero arreglarlo es cambiar esa cota en `gcfv.aero.json`
 y con ella el aplanado del terreno y el mapa del pavimento, que se generó con la cota de ahora. Queda para otro
-encargo. En la cuenta son un 0,6 % de distancia en la clase B.
+encargo. En la cuenta son un 0,6 % de distancia en la clase B. Arreglado en la H172: la tabla ya da las pendientes
+de después, con lo de antes entre paréntesis.
 
 ### Desde cualquier entrada, la misma
 
@@ -2974,4 +2975,105 @@ se lee: si la pista no llega, la barra ya lo dice. Ver `cuentasDelDia` en `ui/ho
 - **La pendiente en la toma**, que en la clase B pide un 5 % más por cada 1 % cuesta abajo: no era de este encargo. El
   avión ya la nota al frenar.
 - **El perfil del AIP**: el mundo dibuja un plano entre los dos umbrales.
-- **La cota del extremo sur de Fuerteventura** (arriba).
+- ~~**La cota del extremo sur de Fuerteventura** (arriba).~~ Hecho en la H172, con las de las demás pistas con umbral
+  desplazado.
+
+## Enmienda H172 (06-12-2026): la cota de las cabeceras con umbral desplazado
+
+En `data/aerodromes/*.aero.json`, `xy` es la punta de la pista y `elevM` la cota del umbral, la del AD 2.12. Donde el
+umbral está desplazado son dos puntos distintos, y el mundo ponía la cota del umbral en la punta: en el asfalto dibujado
+(`perfil` en `aerodrome.ts`), en el aplanado y en el suelo de las ruedas (`flattenAerodrome` y `Terrain.cotaDeLaPista`)
+y en la pendiente de la cuenta (`pendienteAlDespegar`). El pavimento horneado sale de los tres primeros y llevaba lo
+mismo. Ni el umbral tenía su cota ni la punta la suya.
+
+### Las cotas, contra el AIP
+
+«Antes» es lo que daba el mundo en ese punto. Entre paréntesis, la cota del 12.1 Perfil donde no es la del AD 2.12.
+
+| Pista | Cabecera | Desplazado | Umbral, AIP | Punta, AIP | Umbral, antes | Punta, antes | Fuente |
+|---|---|---|---|---|---|---|---|
+| Fuerteventura 01/19 | 01 | 1.001 m | 11,3 m | 7,31 m | 14,70 m | 11,30 m | ENAIRE, AD 2-GCFV-6 (2.12) y AD 2-GCFV-7 (12.1 Perfil), AMDT 413/26 |
+| Fuerteventura 01/19 | 19 | 465 m | 25,4 m | 23,08 m | 21,32 m | 22,90 m | ídem |
+| La Palma 18/36 | 18 | 52 m | 20,3 m | 19,83 m | 20,56 m | 20,30 m | ENAIRE, AD 2-GCLA-5 (2.12) y AD 2-GCLA-6 (12.1 Perfil), AIRAC 09/26 |
+| La Palma 18/36 | 36 | 142 m | 31,7 m | 30,76 m | 30,98 m | 31,70 m | ídem |
+| Lanzarote 03/21 | 03 | 90 m | 5,6 m | 5,43 m | 5,83 m | 5,50 m | ENAIRE, AD 2-GCRR-6 (2.12 y 12.1 Perfil), AMDT 413/26 |
+| Lanzarote 03/21 | 21 | 0 | 15 m / 48 ft (14,69) | la del umbral | 14,30 m | 14,30 m | ídem |
+| Barajas 18R/36L | 18R | 814 m | 606,9 m | 609,0 m | 606,53 m | 606,90 m | ENAIRE, AD 2-LEMD-7 (2.12) y AD 2-LEMD-9 (12.1 Perfil), AIRAC 11/26 |
+| Barajas 18L/36R | 18L | 500 m | 585,9 m | 584,92 m | 586,77 m | 585,90 m | ídem |
+| Barajas 14R/32L | 32L | 928 m | 589,1 m | 581,9 m | 593,50 m | 589,10 m | ídem |
+| Barajas 14L/32R | 32R | 500 m | 574,8 m | 571,94 m | 577,26 m | 574,80 m | ídem |
+| Pilar 02/20 | 02 | 60 m | 56,89 m | sin publicar | 56,89 m | 56,89 m | DINAC, AD 2.8-12 (página AD 2.8-5, 01 OCT 2026), pendientes «NIL» |
+
+Dos cotas de umbral tampoco eran las del AIP: la 19 de Fuerteventura traía 22,9 m, que no es ni la del umbral (25,4) ni
+la de la punta (23,08), y la 21 de Lanzarote 14,3 m. Su AD 2.12 da «15 m / 48 ft», que no casan entre sí (48 ft son
+14,63 m); el perfil da 14,69 m, que redondea a los dos, y es la que se pone.
+
+El Hierro y Encarnación no tienen nada desplazado y cuadran con su AIP: El Hierro, +0,78 % por la 16 en los datos y
++0,79 % en su perfil (AD 2-GCHI-5: 21,63 y 31,51 m en 1.250 m; con los pies del AD 2.12, +0,78 %); Encarnación, +0,56 %
+en los dos (DINAC AD 2.5-12, página AD 2.5-5: 616 y 653 ft en 2.000 m).
+
+### El arreglo
+
+- **En el dato**: cada umbral desplazado cuyo AIP publica la cota de la punta la lleva en `endElevM`, con `fuenteCota` y
+  `manual`, que la extracción no pisa (`conservarManual` en `osm-a-aerodromo.mjs`). OurAirports no la trae.
+- **En cómo lo lee el mundo**: un solo sitio, `world/perfil-de-la-pista.ts`. La cota del umbral va en el umbral, a
+  `displacedM` de la punta, y la de la punta en la punta. Entre puntos conocidos, una recta. Sin la punta publicada
+  (Pilar), la recta entre los dos umbrales sigue hasta ella. Lo usan el asfalto dibujado, el aplanado, el suelo de las
+  ruedas y la cuenta. Sin nada desplazado quedan dos puntos, en 0 y en 1, y la cuenta es la de antes, al bit.
+- **El asfalto de las pistas con quiebro, en franjas.** *Earcut* triangulaba la cinta de la pista con triángulos que unen
+  puntos lejanos del eje, y en un plano daba igual. Con un quiebro, un triángulo que lo salta corta la loma por debajo:
+  en el umbral de la 19 de Fuerteventura el asfalto quedaba 74 cm por debajo del suelo de las ruedas
+  (`ruedas-en-el-asfalto.test.ts`) y la pintura 9 cm fuera (`pintura-sobre-el-asfalto.test.ts`). La cinta de una pista
+  con umbral desplazado lleva el umbral como un punto más del eje y va en franjas, dos triángulos de estación a
+  estación (`enFranjas` en `aerodrome.ts`). Las demás, con *earcut* como siempre.
+- **La pendiente de la cuenta** es la media sobre la TORA (AD 2.13), de la punta por la que se sale hasta donde acaba la
+  TORA. En Fuerteventura la 19 acaba en el umbral de la 01, a 11,3 m: los últimos 1.001 m no sirven para despegar.
+  Donde la TORA es la pista entera, de punta a punta, como antes.
+- **La senda**: el PAPI, el rombo, los aros y el faro miden desde `cotaDeLaPista` en el umbral de aterrizar, así que
+  ahora parten de la cota del AD 2.12: en la 01 de Fuerteventura, 3,4 m más abajo que antes, y en la 19, 4,1 m más
+  arriba. Esa cota sale de la pista principal de cada campo (`runways[0]`), como antes.
+
+### Lo que cambia
+
+- **El pavimento horneado**: cambian los de Fuerteventura, La Palma, Lanzarote, Barajas y Pilar. Los otros catorce
+  quedan iguales byte a byte: md5 antes y después del horneado, y `npm run pavimento -- --comprobar` ya con las franjas
+  los da iguales a la cuenta del navegador y usados al arrancar. Pilar cambia por milímetros: su umbral de la 02 pasa a
+  su sitio, y con 0,12 m de desnivel en 1.500 m la punta se mueve medio centímetro. **Falta hornear los cinco con las
+  franjas**: los del commit se hornearon con el perfil nuevo y la cinta de antes, y el horneado de después no tuvo
+  sitio en la máquina (tres veces sin turno). El juego los reconoce por la huella y hace la cuenta al arrancar, así que
+  no se rompe nada; solo no ahorran. Se hace con `npm run pavimento -- fuerteventura la-palma lanzarote barajas pilar`
+  y se comprueba con `--comprobar`.
+- **Las pendientes**: las de la tabla de la H171, puestas al día. Fuerteventura da la del AIP, +0,46 % por la 01 y
+  −0,49 % por la 19. La Palma pasa de +0,51 % (entre umbrales) a +0,56 % por la 18, que es su TORA en el perfil; por la
+  36, −0,47 % contra −0,48 % del perfil. Lanzarote, +0,39 % por la 03 y −0,39 % por la 21. Barajas, por la 18R, de
+  −0,05 % a −0,10 %: su punta norte está 2,1 m por encima del umbral.
+
+### Pruebas
+
+- `perfil-de-la-pista.test.ts`, nueva, 20 casos: el suelo que pisa el avión (`Terrain.cotaDeLaPista`) a la cota del AIP
+  en el umbral y en la punta de Fuerteventura, Lanzarote y La Palma; las cuatro pistas de Barajas en su perfil; la
+  cuenta de antes al bit sin nada desplazado; y la pendiente de la cuenta contra la de su AIP, a menos de 0,02 puntos,
+  en Fuerteventura, El Hierro, Encarnación, Lanzarote y La Palma, por las dos cabeceras.
+  Sobre las fuentes y los datos de antes fallan 15 de los 20: pasan los dos de El Hierro y los dos de Encarnación, que ya
+  cuadraban, y el de la cuenta al bit.
+- Las 65 que miran el suelo, el pavimento, la pista, la senda, la pendiente, el despegue, la toma y el rodaje, sin tocar
+  ningún umbral: 1.702 pruebas. Con el perfil nuevo y la cinta de antes fallaban dos, las de arriba; con las franjas,
+  todas bien.
+- `tsc`, limpio.
+
+### Volado
+
+Nada. El banco de Fuerteventura (`verificar-vuelo-entero.mjs fuerteventura taguato 1 jaz-60`, con la GPU) se paró a
+medio vuelo al salir las dos pruebas del asfalto que fallaban, porque volaba sobre la cinta de antes, y después no hubo
+sitio en la máquina para volver a lanzarlo. Tampoco el de Tenerife Norte ni los de las otras pistas que cambian. Sin
+fotos del suelo.
+
+### Lo que no
+
+- **Los bancos de vuelo y el horneado con las franjas** (arriba).
+- **El vitest entero**: el candado lo tuvo una ronda partida en doce trozos casi todo el encargo.
+- **El perfil entero del AIP**: el mundo dibuja tramos rectos entre la punta, los umbrales y la otra punta. Los
+  quiebros de en medio (Los Rodeos, La Palma, Barajas) siguen fuera.
+- **La pendiente desde una intersección** con umbral desplazado: la cuenta da la media de la TORA entera desde la punta.
+- **Las otras tres pistas de Barajas** se dibujan con su perfil, pero el aplanado y `cotaDeLaPista` salen de la primera
+  (`runways[0]`), como antes.

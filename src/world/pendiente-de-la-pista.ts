@@ -8,18 +8,21 @@
  * misma pista. Sale de aquí.
  *
  * **De las cotas de los dos umbrales**, que son las del AD 2.12 de su AIP, y
- * las mismas con las que se aplana el terreno: `Terrain.cotaDeLaPista`
- * interpola entre ellas, así que el asfalto por el que rueda el avión tiene
- * esta pendiente y no otra. Por eso vale igual **desde cualquier entrada**,
+ * de las de las puntas donde el umbral está desplazado y el AIP las publica:
+ * las mismas con las que se aplana el terreno (`perfil-de-la-pista.ts`), así
+ * que el asfalto por el que rueda el avión tiene esta pendiente y no otra. Sin
+ * desplazados es un plano, y vale igual **desde cualquier entrada**,
  * intersección incluida: lo que queda por delante de un plano tiene la
- * pendiente del plano. El perfil del AIP no es un plano —Los Rodeos sube un
- * 0,65 % los primeros 662 m de la 12 y luego baja—, y desde una intersección
- * su media es otra; el mundo no lo dibuja, y la cuenta dice lo que vuela el
- * avión (ADR 0019, enmienda H171).
+ * pendiente del plano. El perfil entero del AIP no es un plano —Los Rodeos
+ * sube un 0,65 % los primeros 662 m de la 12 y luego baja—, y desde una
+ * intersección su media es otra; el mundo no lo dibuja, y la cuenta dice lo
+ * que vuela el avión (ADR 0019, enmiendas H171 y H172).
  */
 
 import type { Scenario } from "./scenarios";
 import { cabeceraEnUso } from "./cabecera-en-uso";
+import { cotaEnElPerfil, nudosDelPerfil } from "./perfil-de-la-pista";
+import { umbralPublicado } from "./umbrales-publicados";
 
 /**
  * La pendiente media de la pista en uso **en la dirección del despegue**, en
@@ -36,5 +39,16 @@ export function pendienteAlDespegar(escenario: Scenario): number {
   if (!desde?.xy || !hasta?.xy || desde.elevM === null || hasta.elevM === null) return 0;
   const largo = Math.hypot(hasta.xy[0] - desde.xy[0], hasta.xy[1] - desde.xy[1]);
   if (!(largo > 0)) return 0;
-  return (hasta.elevM - desde.elevM) / largo;
+  /*
+   * **Sobre la pista que se corre, con la cota de cada punto donde la pone su
+   * AIP**: de la punta por la que se sale hasta donde acaba su TORA (AD 2.13).
+   * En Fuerteventura la 19 no se corre entera —los últimos 1.001 m no sirven
+   * para despegar— y acaba en el umbral de la 01, a 11,3 m, no en la punta sur.
+   * Donde la TORA es la pista entera, de punta a punta, como antes (enmienda
+   * H172).
+   */
+  const tora = umbralPublicado(escenario.aerodrome?.id, nombre)?.tora ?? null;
+  const corre = tora !== null && tora > 0 && tora < largo ? tora : largo;
+  const nudos = nudosDelPerfil(desde, hasta);
+  return (cotaEnElPerfil(nudos, corre / largo) - cotaEnElPerfil(nudos, 0)) / corre;
 }

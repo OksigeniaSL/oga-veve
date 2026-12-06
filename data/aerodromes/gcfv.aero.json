@@ -37,12 +37,14 @@
             39.7,
             1207.1
           ],
-          "elevM": 22.9,
+          "elevM": 25.4,
+          "endElevM": 23.08,
           "headingTrue": 182,
           "displacedM": 466,
           "papi": null,
           "approachLights": null,
-          "manual": true
+          "manual": true,
+          "fuenteCota": "ENAIRE AIP AD 2-GCFV-6 (2.12, THR 25.4 m) y AD 2-GCFV-7 (12.1 Perfil, punta norte 23.08 m), AMDT 413/26"
         },
         "01": {
           "xy": [
@@ -50,11 +52,13 @@
             -2205.2
           ],
           "elevM": 11.3,
+          "endElevM": 7.31,
           "headingTrue": 2,
           "displacedM": 1000,
           "papi": null,
           "approachLights": null,
-          "manual": true
+          "manual": true,
+          "fuenteCota": "ENAIRE AIP AD 2-GCFV-6 (2.12, THR 11.3 m) y AD 2-GCFV-7 (12.1 Perfil, punta sur 7.31 m), AMDT 413/26"
         }
       },
       "markings": null,

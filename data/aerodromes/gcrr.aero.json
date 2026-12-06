@@ -37,23 +37,27 @@
             544.9,
             1067.5
           ],
-          "elevM": 14.3,
+          "elevM": 14.69,
           "headingTrue": 207,
           "displacedM": 0,
           "papi": null,
-          "approachLights": null
+          "approachLights": null,
+          "manual": true,
+          "fuenteCota": "ENAIRE AIP AD 2-GCRR-6, 12.1 Perfil (THR 21 14.69 m; el 2.12 da 15 m / 48 ft), AMDT 413/26"
         },
         "03": {
           "xy": [
             -544.9,
             -1078.4
           ],
-          "elevM": 5.5,
+          "elevM": 5.6,
+          "endElevM": 5.43,
           "headingTrue": 27,
           "displacedM": 90,
           "papi": null,
           "approachLights": null,
-          "manual": true
+          "manual": true,
+          "fuenteCota": "ENAIRE AIP AD 2-GCRR-6 (2.12, THR 5.6 m; 12.1 Perfil, punta sur 5.43 m), AMDT 413/26"
         }
       },
       "markings": null,

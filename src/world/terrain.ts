@@ -68,6 +68,7 @@ import {
 } from "./lagos";
 import { vecesLejosDe, type Scenario } from "./scenarios";
 import { cabeceraEnUso } from "./cabecera-en-uso";
+import { cotaEnElPerfil, nudosDelPerfil, type NudoDelPerfil } from "./perfil-de-la-pista";
 
 /*
  * Vive aparte para que la carta del hangar la pueda usar sin traerse el
@@ -337,7 +338,9 @@ export class Terrain {
    * ## Cómo se calcula
    *
    * Se proyecta el punto sobre el eje de la pista y se interpola entre las
-   * cotas de sus dos umbrales, que es exactamente lo que hace el aplanado del
+   * cotas de sus dos umbrales, cada una donde la pone su AIP —la del umbral en
+   * el umbral y la de la punta en la punta, ver `perfil-de-la-pista.ts`—, que
+   * es exactamente lo que hace el aplanado del
    * terreno —ver `cota` en `flattenAerodrome`—, así que el asfalto dibujado y
    * esta cuenta dicen lo mismo por construcción. Fuera de la pista se estira el
    * mismo plano, que es lo que hace falta en la aproximación: quien viene en
@@ -348,7 +351,7 @@ export class Terrain {
   cotaDeLaPista(x: number, z: number): number {
     const umbrales = this.umbralesDePista;
     if (!umbrales) return this.runwayElevation;
-    const { ax, az, dx, dz, largo2, cotaA, cotaB } = umbrales;
+    const { ax, az, dx, dz, largo2, nudos } = umbrales;
     /*
      * **Fuera del asfalto manda el umbral, no la prolongación del plano.**
      *
@@ -365,7 +368,7 @@ export class Terrain {
       0,
       Math.min(1, ((x - ax) * dx + (z - az) * dz) / largo2),
     );
-    return cotaA + (cotaB - cotaA) * t + this.runwayElevationMovida;
+    return cotaEnElPerfil(nudos, t) + this.runwayElevationMovida;
   }
 
   /**
@@ -380,8 +383,8 @@ export class Terrain {
     dx: number;
     dz: number;
     largo2: number;
-    cotaA: number;
-    cotaB: number;
+    /** La cota a lo largo, de punta a punta: ver `perfil-de-la-pista.ts`. */
+    nudos: readonly NudoDelPerfil[];
   } | null = null;
 
   /** Cota de la pista. La necesita el juego para colocar el avión. */
@@ -447,8 +450,7 @@ export class Terrain {
           dx,
           dz,
           largo2: dx * dx + dz * dz || 1,
-          cotaA: a.elevM!,
-          cotaB: b.elevM!,
+          nudos: nudosDelPerfil(a, b),
         };
       }
     } else {
@@ -2925,6 +2927,7 @@ function flattenAerodrome(
       )
     : [];
   const [a, b] = umbrales;
+  const nudos = a && b ? nudosDelPerfil(a, b) : [];
 
   const cota = (x: number, z: number): number => {
     if (!a || !b) return base;
@@ -2938,7 +2941,7 @@ function flattenAerodrome(
       Math.min(1, ((x - ax) * dx + (z - ay) * dy) / largo2),
     );
     if (perfil) return perfil(t) + alzado;
-    return a.elevM! + (b.elevM! - a.elevM!) * t + alzado;
+    return cotaEnElPerfil(nudos, t) + alzado;
   };
 
   // Cuánto tiene que moverse el terreno para recibir al aeródromo. Si el
