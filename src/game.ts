@@ -1426,7 +1426,10 @@ import {
   colacionDelRelevo,
   frecuenciaDelRelevo,
   frecuenciaEnRadio,
+  loQueDiceElRelevo,
+  piezaDelRelevo,
   relevoEnFraseologia,
+  type PiezaDelRelevo,
 } from "./flight/relevo-de-frecuencia";
 import {
   alLevantarLaOrden,
@@ -6056,6 +6059,20 @@ export class Game {
           ) / MILLA,
         pies: (s.position.y - this.cotaDelCampo(campo)) / PIE_EN_METROS,
         esElDeSalida: campo.id === this.salidaId,
+        // El campo montado es el más cercano, y camino del destino puede ser otro.
+        esElDeLlegada:
+          this.destinoId === this.salidaId || campo.id === (this.desvioId ?? this.destinoId),
+        // Y con qué TMA: el del sitio, por su OACI y su techo (H179).
+        oaci: oaciDe(campo.escenario),
+        altitud: s.position.y / PIE_EN_METROS,
+        millasA: (oaci) => {
+          const otro =
+            oaciDe(this.laCasa.escenario) === oaci
+              ? this.laCasa
+              : this.vecinos.find((v) => oaciDe(v.campo.escenario) === oaci)?.campo;
+          if (!otro) return null;
+          return Math.hypot(s.position.x - otro.pista.x, s.position.z - otro.pista.z) / MILLA;
+        },
       },
       this.dependencia,
     );
@@ -6084,10 +6101,12 @@ export class Game {
    *
    * - **De Taguató para arriba, en fraseología**, con tu indicativo delante
    *   como toda frase de la torre: «…, contact departure» al dejar su zona,
-   *   «contact Asunción control» —o «Canarias control»— lejos del campo,
-   *   «contact approach» cerca del de llegada y «contact tower» al entrar en
-   *   su zona. Escrito en la tira de la radio siempre; con voz, **solo con su
-   *   grabación**, que la del navegador en el Brave de Linux es silencio. Lo
+   *   en ruta la dependencia que diga su AIP —«contact Canarias approach»
+   *   entre islas, que van dentro del TMA de Canarias, y «contact Asunción
+   *   control» al salir del de Asunción (H179)—, «contact approach» cerca del
+   *   de llegada y «contact tower» al entrar en su zona. Escrito en la tira
+   *   de la radio siempre; con voz, **solo con su grabación**, que la del
+   *   navegador en el Brave de Linux es silencio. Lo
    *   dice la voz de la torre del sitio, que hace de todas las dependencias:
    *   la simplificación es de quién habla, no de lo que se dice. Iba sin la
    *   frecuencia, porque unas inventadas enseñarían algo que no es; desde
@@ -6107,14 +6126,7 @@ export class Game {
     const campo = this.elCampoMontado().escenario.aerodrome;
     if (!this.hayTorreQueHable() || esAfis(campo)) return;
     const habla = hablaDe(campo?.id);
-    const pieza =
-      ahora === "salida"
-        ? "contactDeparture"
-        : ahora === "control"
-          ? "contactControl"
-          : ahora === "aproximacion"
-            ? "contactApproach"
-            : "contactTower";
+    const pieza = piezaDelRelevo(ahora);
     if (relevoEnFraseologia(this.tier.instruments)) {
       this.relevoConSuCifra(antes, ahora, pieza, habla);
       return;
@@ -6156,7 +6168,7 @@ export class Game {
   private relevoConSuCifra(
     antes: Dependencia,
     ahora: Dependencia,
-    pieza: "contactDeparture" | "contactControl" | "contactApproach" | "contactTower",
+    pieza: PiezaDelRelevo,
     habla: Habla,
   ): void {
     const yo = this.miIndicativo;
@@ -6172,14 +6184,8 @@ export class Game {
     const enRadio = f ? frecuenciaEnRadio(f, decimal) : null;
     // El ACC de los campos de la península es Madrid; la pieza de casa dice Asunción.
     const madrid = /^LE/i.test(aqui ?? "");
-    const control = habla === "canario" ? "Canarias" : madrid ? "Madrid" : "Asunción";
-    const dice: Record<typeof pieza, string> = {
-      contactDeparture: "contact departure",
-      contactControl: `contact ${control} control`,
-      contactApproach: "contact approach",
-      contactTower: "contact tower",
-    };
-    const sinCifra = `${yo.dicho}, ${dice[pieza]}`;
+    // Quién lleva la ruta y su distintivo lo dicen su AIP y `flight/dependencia.ts` (H179).
+    const sinCifra = `${yo.dicho}, ${loQueDiceElRelevo(ahora, aqui)}`;
     const texto = f && enRadio ? `${sinCifra} ${f.cifra}` : sinCifra;
     const colacion = colacionDelRelevo(enRadio ? f : null, yo.dicho, letras);
     this.apuntarCanto(`relevo: ${antes}→${ahora}: «${texto}» «${colacion.texto}»`);

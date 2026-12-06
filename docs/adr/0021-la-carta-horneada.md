@@ -694,7 +694,8 @@ de qué sector es cada una, y elegir una sería inventarla. Madrid, igual. Queda
 apuntado lo que dice el ENR 2.1-13: el TMA Canarias va de FL145 a FL460 sobre
 todas las islas y su distintivo es «Canarias Aproximación», así que un vuelo
 entre islas, de verdad, no pasa a «Canarias Control». La pieza grabada dice
-«contact Canarias control» y cambiarla es otra toma.
+«contact Canarias control» y cambiarla es otra toma. **Hecho en H179**: entre
+islas, en ruta, «contact Canarias approach».
 
 **Cómo se dice la cifra.** La coma es DECIMAL (SERA.14035(a)(5); DINAC R10,
 vol. II, 5.2.1.4.3.1). En España, con canales de 8,33 kHz, las seis cifras
@@ -738,3 +739,78 @@ frecuencia puesta, así que queda a la vista en la colación, en la tira. Y no
 se espera nada de quien juega antes de colacionar: se colaciona sola. Llamar a
 la dependencia nueva al entrar en su frecuencia (SERA.14065: la dependencia,
 el distintivo y el nivel) no entra aquí.
+
+## Enmienda H179 (06-12-2026): la dependencia de ruta, la de su AIP
+
+Lejos de los dos campos el relevo decía siempre «contact … control», y entre
+islas eso no lo dice nadie. La H174 lo dejó apuntado; esto lo cierra.
+
+**Lo que dice el AIP.** El TMA de Canarias cubre todas las islas y va de
+1000 ft sobre el terreno, o 1650 ft sobre el mar si es más, hasta FL460: de
+clase D hasta FL145 en su Área 1, que es la de las islas, y de clase C por
+encima (ENR 2.1-12 y 2.1-13, AIRAC AMDT 11/26). La H174 lo apuntó como «de
+FL145 a FL460», que es solo su parte de clase C. Su dependencia es el ACC de
+Canarias con el distintivo «Canarias Aproximación // Approach». El TMA de
+Asunción es un círculo de 50 NM alrededor del DVOR/DME VAS, de 1000 ft sobre
+el terreno a FL195, con «Asunción Aproximación» (SGAS AD 2.1-17, página
+AD 2.1-7). Los vuelos del juego van de FL030 a FL290 (la sonda de H49).
+
+| Dónde se vuela                              | Con quién se habla      | Frecuencia | Fuente                     |
+|---------------------------------------------|-------------------------|------------|----------------------------|
+| Entre islas, a cualquier nivel del juego    | Canarias Approach       | sin cifra  | ENR 2.1-13, 2.1-67, 2.1-68 |
+| A menos de 50 NM del VAS y hasta FL195      | Asunción, salida o APP  | 119.7      | SGAS AD 2.1-7              |
+| En Paraguay, fuera del TMA de Asunción      | Asunción Control        | 128.4      | SGAS AD 2.1-7              |
+
+Canarias Aproximación tiene cuatro frecuencias de trabajo en el apartado 2.2
+del ENR 2.1 (125.350, 126.100, 128.600 y 129.300), sin decir de qué sector es
+cada una, así que en ruta va sin cifra, como iba el control.
+
+**En el código.** La tabla está en `TMAS`, en `flight/dependencia.ts`, con sus
+límites y su fuente, y el control de cada país en `ACC`. La cadena tiene una
+dependencia nueva, `"tma"`: la aproximación del TMA cuando se vuela en ruta
+dentro de uno que cubre la ruta entera, como el de Canarias. El control queda
+para donde se sale de él. Con el TMA de un campo, como el de Asunción, la
+salida y la aproximación llegan hasta su borde, de lado o por arriba, en vez
+de a las treinta millas. Lo que dice el relevo y su pieza salen de
+`loQueDiceElRelevo` y `piezaDelRelevo`, en `flight/relevo-de-frecuencia.ts`;
+el distintivo va entero, «Canarias approach», porque es una dependencia con
+la que todavía no se ha hablado (DINAC R10, vol. II, 5.2.1.7.3.3.1). La
+colación de quien vuela no cambia: sin cifra, acusa recibo con su distintivo.
+
+**El campo que se pasa cerca.** El campo montado es el más cercano, y de Los
+Rodeos a La Palma la ruta pasa a menos de treinta millas de La Gomera, que un
+rato es la más cercana: la cadena la tomaba por la aproximación de llegada, su
+AFIS callaba el relevo y luego La Palma heredaba esa aproximación sin decir
+nada. En el banco faltó justo ese relevo: «contact approach» con la 126.100 de
+La Palma. No era
+de H179: pasaba igual con el control. Ahora un campo que no es el de salida ni el de llegada no da
+aproximación, y en ruta se sigue con la de ruta (`esElDeLlegada`). En una
+vuelta al campo, sin destino, cuenta como antes.
+
+**Lo que se graba.** Una pieza, al final de la lista:
+
+| Voz            | Pieza                           | Texto                     |
+|----------------|---------------------------------|---------------------------|
+| torre-canarias | `torre.canario.solo.contactTma` | contact Canarias approach |
+
+Y su receta en `crudo/torre-canarias/recetas.json`, como las de H174:
+`torre.canario.contactTma` con las cinco letras, la pieza y
+`"{frecuencia?}"`. Hasta que esté, el relevo en ruta entre islas se lee en la
+tira y no suena; «contact Canarias control» ya no se dice en ningún vuelo.
+
+**Lo que no.**
+
+- La CTR Guaraní es un polígono con un arco de 40 NM alrededor del VOR FOZ,
+  hasta FL085, y por encima está el TMA FOZ, que es de Brasil (SGES AD 2.2-7 y
+  su carta AD 2.2-21). Sin esa carta, Guaraní, Encarnación y los AFIS siguen
+  con las treinta millas.
+- El TMA de Madrid va por sectores con frecuencias por banda (ENR 2.1-16 y
+  2.1-68). Barajas y Cuatro Vientos no tienen rutas en el juego.
+- Fuera del TMA de Asunción, por debajo de FL145, el AIP público de la DINAC no
+  trae su ENR 2.1, que es el que daría la clase del espacio para las
+  avionetas visuales. Siguen con Asunción Control.
+- La salida se sigue diciendo «contact departure». En Canarias no hay ninguna
+  dependencia «Departure»: la de salida de cada campo es su aproximación,
+  «Tenerife Norte Approach», «Canarias Approach». Cambiarlo es una pieza por
+  campo.
+

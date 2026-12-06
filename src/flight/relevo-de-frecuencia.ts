@@ -18,6 +18,10 @@
  *   En Canarias y en Madrid, ninguna: el ENR 2.1 de España (2.1-62 y 2.1-63,
  *   AIRAC AMDT 11/26) da trece frecuencias a «Canarias Control» sin decir de
  *   qué sector es cada una, y elegir una sería inventarla.
+ * - **La aproximación del TMA en ruta** (H179): la que su AIP dé para la zona.
+ *   La de Canarias, ninguna: el ENR 2.1-67 y 2.1-68 dan a «Canarias
+ *   Aproximación» la 125.350, la 126.100, la 128.600 y la 129.300 sin decir de
+ *   qué sector es cada una. Ver `TMAS` en `flight/dependencia.ts`.
  *
  * De cada servicio, la primera que no sea secundaria, de reserva, de
  * emergencia, de rodadura ni de autorización; si todas lo son —la única de
@@ -55,7 +59,7 @@
  * Sin three.js ni DOM: se comprueba sin volar.
  */
 
-import type { Dependencia } from "./dependencia";
+import { accDe, tmaDeRutaDe, type Dependencia } from "./dependencia";
 import {
   RADIO,
   frecuenciasDeLaCarta,
@@ -125,8 +129,65 @@ export function frecuenciaDelRelevo(
       if (!oaci || conOchoTresTres(oaci)) return null;
       return deUnServicio(ACC_ASUNCION, "ACC");
     }
+    case "tma": {
+      const oaci = campos.aqui ?? campos.salida;
+      const tma = tmaDeRutaDe(oaci);
+      if (!oaci || !tma?.frecuencia) return null;
+      return { cifra: tma.frecuencia, seisCifras: conOchoTresTres(oaci), fuente: tma.fuente };
+    }
     case "tierra":
       return null;
+  }
+}
+
+/** La pieza grabada de cada relevo, sin el habla: `torre.contactTma`… */
+export type PiezaDelRelevo =
+  | "contactDeparture"
+  | "contactControl"
+  | "contactTma"
+  | "contactApproach"
+  | "contactTower";
+
+/** **La pieza del relevo a `ahora`.** Tierra no da relevo: es la de la torre. */
+export function piezaDelRelevo(ahora: Dependencia): PiezaDelRelevo {
+  switch (ahora) {
+    case "salida":
+      return "contactDeparture";
+    case "control":
+      return "contactControl";
+    case "tma":
+      return "contactTma";
+    case "aproximacion":
+      return "contactApproach";
+    case "torre":
+    case "tierra":
+      return "contactTower";
+  }
+}
+
+/**
+ * **Lo que dice el relevo a `ahora`**, sin indicativo ni cifra: «contact
+ * departure», «contact Canarias approach». `aqui` es el OACI del campo
+ * montado, que dice de qué TMA o de qué control es la ruta (H179).
+ *
+ * En ruta se dice el distintivo entero, el sitio delante, porque es una
+ * dependencia con la que no se ha hablado todavía; el abreviado, «approach» a
+ * secas, vale cuando ya hay comunicación y no hay confusión posible (DINAC
+ * R10, vol. II, 5.2.1.7.3.3.1). Sin TMA ni ACC que lo diga —los campos
+ * inventados—, el control es el de casa, Asunción.
+ */
+export function loQueDiceElRelevo(ahora: Dependencia, aqui: string | null): string {
+  switch (piezaDelRelevo(ahora)) {
+    case "contactDeparture":
+      return "contact departure";
+    case "contactControl":
+      return `contact ${accDe(aqui) ?? "Asunción"} control`;
+    case "contactTma":
+      return `contact ${tmaDeRutaDe(aqui)?.distintivo ?? accDe(aqui) ?? "Asunción"} approach`;
+    case "contactApproach":
+      return "contact approach";
+    case "contactTower":
+      return "contact tower";
   }
 }
 
