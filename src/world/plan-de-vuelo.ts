@@ -75,6 +75,7 @@ import {
   rumboAlEdificio,
   rumboDeLaPintada,
   SIGUE_LA_RAYA,
+  tuerceBajoElAvion,
 } from "./remolque";
 import { abiertoConElSol, admite, aproarDe, cumpleElAproar, deAviacionGeneral, delAipEn, dePorSusMedios, EN_ESE_PUESTO, ENTRANDO_EN_SU_PUESTO, ESPERA_AL_DE_AL_LADO, incompatiblesCon, llegaPorDe, puestoEn, rumboDeSuVuelta, saleDeFrente, saleDeSuVuelta, salePorPotencia, tramoDelSol, valeParaElEmpuje, vueltaDeSalida, type DelAip } from "./puestos-del-aip";
 import { conLaRuedaEn, morroDe, ruedaDeMorroEn } from "./rueda-de-morro";
@@ -3134,6 +3135,32 @@ export class PlanDeVuelo {
   }
 
   /**
+   * **Las rutas de espaldas por la raya pintada cuando tuerce bajo el avión** (H169, `tuerceBajoElAvion`): la raya al
+   * revés, de la parada a donde empieza, tal cual, y desde ahí de espaldas por la prolongación de su primer tramo hasta la
+   * calle, como cualquier otra (`deEspaldas` en `rodajesDesde`). La del 11 de Los Rodeos viene de la R recta y tuerce en
+   * sus últimos treinta metros: con la prolongación de su final la ruta de espaldas iba recta al 205 por la plataforma, el
+   * empuje no la encontraba y el avión se quedaba en ella (por la 12) o cruzaba la plataforma en diagonal 235 m (por la
+   * 30). `null` si de este puesto no se sale de espaldas o su raya no tuerce así; entonces, lo de siempre.
+   */
+  private porSuRayaQueTuerce(puesto: Punto, esperas: readonly Punto[], ocupados: Ocupados | undefined): (Ruta | null)[] | null {
+    if (!this.saleDeEspaldas(puesto)) return null;
+    const x = puesto[0];
+    const z = -puesto[1];
+    const entrada = entradaDelPuesto(this.aero, x, z);
+    if (!entrada || entrada.length < 3 || !tuerceBajoElAvion(entrada) || !this.seEmpujaDe(x, z, edificiosDePasarela(this.aero)))
+      return null;
+    if (rumboDeLaPintada(x, z, edificiosDePasarela(this.aero), entrada) === null) return null;
+    const alReves: Punto[] = [...entrada].reverse().map((q) => [q.x, -q.z]);
+    const [inicio, siguiente] = [entrada[0]!, entrada[1]!];
+    const largo = Math.hypot(inicio.x - siguiente.x, inicio.z - siguiente.z);
+    if (largo < 1e-6) return null;
+    const deEspaldas: Punto = [(inicio.x - siguiente.x) / largo, -(inicio.z - siguiente.z) / largo];
+    return this.porSuPuerta(this.grafoDeSalida(puesto), alReves.at(-1)!, esperas, ocupados, { deEspaldas }).map(
+      (r) => r && precedidaDe(alReves, null, alReves.length - 1, r),
+    );
+  }
+
+  /**
    * **La ruta de salida de un puesto a su punto de espera**: hacia el APROAR que publica el AIP,
    * si lo publica y el tractor lo deja así (H76, `rutasHaciaElAproar`); si no, de espaldas por su
    * raya pintada hasta la calle a la que llega, si de ahí sale empujado y el tractor lo saca bien
@@ -3145,9 +3172,12 @@ export class PlanDeVuelo {
     if (haciaSuAproar) return haciaSuAproar;
     const deEspaldas = desdeFuera ? null : this.deEspaldasDesde(puesto);
     if (deEspaldas) {
-      const [porLaPintada = null] = this.porSuPuerta(this.grafoDeSalida(puesto), puesto, [espera], ocupados, { deEspaldas });
       // Sin la terminal a su alcance, sin sacar una rueda del pavimento, o no hay tractor (H87): ver `sacaBienPorSuRaya`.
       const sobrePavimento = !esPuestoDeContacto(puesto[0], -puesto[1], edificiosDePasarela(this.aero), morroDe(this.avion));
+      // Por su raya, si tuerce bajo el avión (H169).
+      const [porSuRaya = null] = this.porSuRayaQueTuerce(puesto, [espera], ocupados) ?? [];
+      if (porSuRaya && this.saleBienDeEspaldas(puesto, porSuRaya, null, sobrePavimento)) return porSuRaya;
+      const [porLaPintada = null] = this.porSuPuerta(this.grafoDeSalida(puesto), puesto, [espera], ocupados, { deEspaldas });
       if (porLaPintada && this.saleBienDeEspaldas(puesto, porLaPintada, null, sobrePavimento))
         return this.desdeDondeAcabaElEmpuje(puesto, [espera], [porLaPintada], deEspaldas, ocupados)[0] ?? porLaPintada;
     }
@@ -3669,8 +3699,24 @@ export class PlanDeVuelo {
         const pasando = deEspaldas
           ? this.desdeDondeAcabaElEmpuje(puesto.xy, esperas, buenas, deEspaldas, undefined, null, true, grafo)
           : [];
+        // Por su raya, si tuerce bajo el avión (H169).
+        const porSuRaya = (deEspaldas && this.porSuRayaQueTuerce(puesto.xy, esperas, undefined)) || [];
+        const sobrePavimento = !esPuestoDeContacto(puesto.xy[0], -puesto.xy[1], edificiosDePasarela(this.aero), morroDe(this.avion));
+        const suyas = comoSiempre.map((_, k) => {
+          const p = porSuRaya[k];
+          return !rutas[k] && p && this.saleBienDeEspaldas(puesto.xy, p, null, sobrePavimento) ? p : null;
+        });
+        /*
+         * **Y en power-back, de espaldas o a otra espera** (H169): de un «R» se sale en retroceso hasta la calle (AD 2-GCXO
+         * PDC 1.3, (1), y casilla 20.1.2 D), y la ruta hacia delante no es una salida de ese puesto. Si de espaldas sale
+         * bien a alguna espera, las que solo tienen la de hacia delante no se ofrecen. Del 23 de Los Rodeos por la 12, el
+         * JAZ 50 y el JAZ 60 elegían el Z1, al que de espaldas no se llega sin subir la Z hacia la plataforma, y salían
+         * dados la vuelta por ella. Solo el power-back: el reactor de un puesto de contacto va siempre con tractor.
+         */
+        const soloDeEspaldas =
+          this.porPotenciaDe(puesto.xy) && comoSiempre.some((_, k) => suyas[k] ?? pasando[k] ?? buenas[k]);
         comoSiempre.forEach((r, k) => {
-          rutas[k] ??= pasando[k] ?? buenas[k] ?? r;
+          rutas[k] ??= suyas[k] ?? pasando[k] ?? buenas[k] ?? (soloDeEspaldas ? null : r);
         });
       }
       esperas.forEach((espera, k) => {
