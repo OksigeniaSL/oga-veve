@@ -3125,6 +3125,19 @@ export const ES_PY = {
   "vuelo.alAireVientoDeCola":
     "Con viento de cola no frenás a tiempo: andate al aire y volvé por la otra punta",
   "vuelo.sacaElTren": "Sacá el tren",
+  /*
+   * La explicación de la bocina del tren, detrás de ella y en los tres peldaños
+   * de abajo: es lo que antes era «sacá el tren», no un aviso más. Dice lo que
+   * la disparó en ese avión: ver `explicacionDeLaBocina` en `flight/tren.ts`.
+   */
+  "vuelo.bocinaDelTren":
+    "Eso que suena es el avión: con poco motor y el tren arriba, te avisa que vas a aterrizar sin ruedas. Sacá el tren.",
+  "vuelo.bocinaDelTren.lejos":
+    "Eso que suena es el avión: con poco motor y el tren arriba, te avisa por si vas a aterrizar. Si todavía no, dale un poco de motor y se calla.",
+  "vuelo.bocinaDelTren.cercaDelSuelo":
+    "Eso que suena es el avión: con poco motor cerca del suelo y el tren arriba, te avisa que vas a aterrizar sin ruedas. Sacá el tren.",
+  "vuelo.bocinaDelTren.flaps":
+    "Eso que suena es el avión: con los flaps de aterrizar y el tren arriba, te avisa que vas a aterrizar sin ruedas. Sacá el tren.",
   "vuelo.trenEnElSuelo": "Con el avión en el suelo, el tren no se mete",
   "palabra.tren": "Tren",
   "palabra.aerofrenos": "Aerofrenos",

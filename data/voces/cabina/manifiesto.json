@@ -111,6 +111,10 @@
       "ms": 1937,
       "h": "ef50615487"
     },
+    "cabina.landingGear": {
+      "ms": 710,
+      "h": "99ee3a9353"
+    },
     "cabina.levelOff": {
       "ms": 1279,
       "h": "d35f002e54"
@@ -329,6 +333,9 @@
     ],
     "cabina.increaseDescent": [
       "cabina.increaseDescent"
+    ],
+    "cabina.landingGear": [
+      "cabina.landingGear"
     ],
     "cabina.levelOff": [
       "cabina.levelOff"

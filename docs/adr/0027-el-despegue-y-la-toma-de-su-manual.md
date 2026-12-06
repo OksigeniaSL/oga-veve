@@ -12938,3 +12938,121 @@ el arreglo, con quien juega aparcado en el AG1: la del AG2 pasa por la boca de l
 
 Con los dos, las 29 de lo que se toca y del tráfico en tierra, sin tocar sus umbrales: 623 en verde y una saltada, las dos
 nuevas incluidas. El vitest entero lo corre la ronda que junta.
+
+## Enmienda H170 (06-12-2026): la bocina del tren, en cada avión que lo mete, como suena en el suyo (#45)
+
+Ningún avión del juego llevaba la bocina del tren. Si se venía a aterrizar con el tren arriba lo decía el juego, con la
+tarjeta y la voz de «sacá el tren» (`avisaDelTren`), pero el avión no sonaba. Todo avión de tren retráctil lleva ese aviso, y lo
+lleva porque el tren se olvida, también con miles de horas. La norma de transporte lo pide así: «an aural warning that
+functions continuously, or is periodically repeated, if a landing is attempted when the landing gear is not locked down», sin
+un mando a mano que lo calle por reflejo (14 CFR 25.729 e 2 y e 4).
+
+### Avión por avión
+
+| | Qué la dispara | Cómo suena | Si se calla | Fuente | Se puso |
+|---|---|---|---|---|---|
+| JAZ 40 (Seneca II) | Tren sin trabar abajo y menos de 14 pulgadas de admisión en uno o en los dos motores, con un interruptor en el recorrido final de los gases. Ni flaps ni altura | Bocina de pitidos, «90 cycle per minute beeping», distinta de la de pérdida, que es continua | No hay con qué: suena hasta que el tren traba o se mete gas | POH del Seneca III (Piper, VB-1110), pp. 7-3, 7-10a, 7-10b, 7-35 y 7-36. El del Seneca II no se ha encontrado | **Sí**, con las 14 pulgadas en el 35 % del gas |
+| JAZ 60 (1900D) | No encontrado | Bocina, según un informe de la NTSB de un 1900D (N218YV, 2011) visto solo en el extracto de un buscador | No encontrado | Lo que sale son los manuales del Ejército de los King Air (C-12), que son otro tipo | No: sin disparo ni sonido de su tipo |
+| JAZ 90 (E170) | Una pata sin trabar abajo y flaps a 5 o FULL, con cualquier gas; o menos de 700 ft y las dos palancas por debajo de 45° | Una voz, «LANDING GEAR», que se repite mientras dura | Con flaps a 5 o FULL, no; del otro caso la fuente no dice nada. La toma sin tren manda sacar los disyuntores AURAL 1 y AURAL 2 | BEA, informe del ERJ170 F-HBXI (Toulouse, 11-5-2024), pp. 3 y 11; C. Regli, *Embraer EMB190 – Summary* (2025), pp. 1-26, 1-51 y 1-52 | **Sí**, con su voz, `cabina.landingGear`, que espera su toma. Flaps 5 o FULL son la última muesca de la palanca del juego, y los 45° el 38 % del gas |
+| JAZ 110 (787-9) | No leído | No leído | No leído | Su FCOM no se ha podido leer; lo que circula es de un 777 o de foros | No |
+| JAZ 120 (747) | Tren sin trabar abajo, una palanca al ralentí y menos de 800 ft de radioaltímetro; lo de los flaps de aterrizaje, no leído | «The aural alert», sin decir cuál | En ese caso, con el MASTER WARNING/CAUTION RESET | Formación de diferencias del 747-400 (2011), de su FCOM; el capítulo 15.20 no se ha leído | No: sin su sonido |
+
+Cada ficha lo dice en `bocinaDelTren` de `AvisosDeABordo`, puesta o con su `null` y su porqué, como `configuracionDeDespegue`.
+El «too low gear» del E170 es del EGPWS y va aparte (Regli, p. 1-52): no entra aquí.
+
+**Las 14 pulgadas, en la palanca.** El modelo no lleva presión de admisión. A vueltas fijas la potencia de un pistón va casi en
+proporción con ella, y el motor del JAZ 40 da la entera a 40 pulgadas: la bocina pita con el gas por debajo de 14/40, el 35 %.
+Es la palanca y no el empuje, porque el interruptor está en los gases.
+
+**Los 45° del E170, en la palanca.** La del E-Jet «Travels 81.5°, 5 detents: MAX (82°), TO/GA (and max continuous, 75°), IDLE
+(22°)» (Regli, p. 1-26; la familia comparte cabina). Del ralentí al máximo hay 60°, y 45° está a 23 de ellos: el 38 % del
+gas. Regli da 38° para el E1 y 45° para el E2 (p. 1-51); manda el BEA, que es de un E170. Sus flaps, por la palanca y no por
+dónde están, porque el interruptor mira «the flap control»: en la palanca del juego, de cuatro muescas, los de aterrizar son
+la última.
+
+### Lo puesto
+
+- **El disparo**, en `suenaLaBocinaDelTren` (`flight/tren.ts`), con lo que mira el interruptor de su tipo: el gas, y si los
+  tiene, los flaps desde una posición y el gas solo por debajo de una altura, que es lo que pedirían el E170 y el 747. Mira
+  las tres patas: con la rueda de morro en su pozo el tren no está abajo y trabado y pita. En el suelo no, porque con el tren
+  abajo nunca pita y la palanca no sube con el peso encima. No es `avisaDelTren`, que no se toca: aquello es la cuenta del
+  juego, bajo, bajando y en final, y esto un interruptor que no sabe si hay pista delante. Por eso pita también bajando con poco
+  gas lejos de cualquier pista, como la de verdad.
+- **El sonido**, en `audio.ts`, sintetizado como la de pérdida y sin ficheros: una cuadrada de 520 Hz que se abre y se cierra
+  noventa veces por minuto, más grave que la de pérdida (800 Hz) y sin su temblor (`BOCINA_DEL_TREN` en
+  `audio/tonos-de-aviso.ts`). Por el bus de avisos, en los cuatro peldaños y en el instante, sin turno detrás de la radio. Desde
+  el asiento de pasaje no se oye, y en la pantalla de un percance se calla. Cuenta como aviso sonando para la carta
+  (`suenaUnAviso`).
+- **La voz del E170**, por la máquina, en los cuatro peldaños y en el instante, como las demás cajas que hablan: «landing gear»
+  en `CLAVE_DE_CABINA`, `VOZ_DEL_TREN`, y solo la dice el tipo cuya `bocinaDelTren` es de voz (`loDiceElAvion`). Mientras dura
+  se repite cada tres segundos desde que empezó la anterior (`REPITE_LA_VOZ_DEL_TREN`): es la caja, que la norma pide continua
+  o repetida, no un recordatorio del juego. La primera la pide `cantarLoGrabado`, con la explicación detrás; sin la explicación
+  grabada, la voz sola. Grabada al juntar, ya no espera su toma.
+- **La instructora, detrás**, en los tres peldaños de abajo, con la tarjeta del tren, y dice lo que la disparó en ese avión
+  (`explicacionDeLaBocina`). En el JAZ 40, a los 1,4 s de empezar a pitar (dos pitidos): «Eso que suena es el avión: con poco
+  motor y el tren arriba, te avisa que vas a aterrizar sin ruedas. Sacá el tren.» En el E170, detrás de su voz: «con poco
+  motor cerca del suelo y el tren arriba» o «con los flaps de aterrizar y el tren arriba», con el mismo principio y el mismo
+  final. En el de cabina, lo del avión solo y la tarjeta.
+- **Lejos de la final, la del JAZ 40 no pide el tren.** Pita con poco gas a cualquier altura, como la de verdad, y bajando en
+  crucero «sacá el tren» sería sacarlo a una velocidad que no aguanta. Fuera del embudo de la final la instructora dice, una
+  vez por despegue: «Eso que suena es el avión: con poco motor y el tren arriba, te avisa por si vas a aterrizar. Si todavía
+  no, dale un poco de motor y se calla.» Sin tarjeta, y sin gastar el «saca», que queda para la final. Visto al juntar.
+- **Junto con el aviso que ya había**, porque es el mismo suceso, el «saca» de `dichoDelTren`. Si la bocina pita antes, lo que se
+  dice es su explicación, y ni el «sacá el tren» de la final ni el del paso del tren del «¿y ahora qué?» salen detrás; en el de
+  cabina, tampoco su «gear down». Si el aviso del juego salió antes, con gas puesto, la bocina pita sin repetir nada. Con el tren
+  ya pedido no se dice nada, porque pita solo hasta que traba. Lo rearma lo de siempre: mover la palanca o tocar el suelo.
+- **Sin instructora**, la explicación sigue sonando, como «sacá el tren» (`sin-instructora.ts`).
+- **Y un banco para oírla**, `scripts/oir-la-bocina-del-tren.mjs`: el JAZ 40 en la final de Gran Canaria a 300 m, con el tren
+  dentro y el gas de 0,55 a 0,2, apuntando cada décima si pita (`sonido().bocinaDelTren`) y el registro de cantos, donde la
+  bocina deja «bocina del tren: pita» y «se calla».
+
+### Las voces
+
+Grabadas al juntar, el 06-12-2026:
+
+- `cabina.landingGear`, «LANDING GEAR», con la voz de cabina. Ya no está en `ESPERAN_SU_TOMA`.
+- De la instructora, en `es-PY.ts` y en `en.ts`: `vuelo.bocinaDelTren` (la del JAZ 40), `vuelo.bocinaDelTren.cercaDelSuelo`
+  y `vuelo.bocinaDelTren.flaps` (las del E170), y `vuelo.bocinaDelTren.lejos`, la del JAZ 40 lejos de la final. El guaraní
+  no se toca.
+
+### Pruebas
+
+`bocina-del-tren.test.ts`, veinte: los cinco de tren retráctil la dicen en su ficha y los de tren fijo no la llevan; la del
+JAZ 40 y la del E170 son las de su manual; los tres sin fuente no la llevan; en el E170 suena con los flaps de aterrizar con
+cualquier gas y altura, con poco gas solo por debajo de 700 ft, y no con el tren abajo ni en el suelo; la instructora dice lo
+que la disparó en cada avión; la voz del tren es de una caja, la dice solo el E170 y espera su toma; pita en el que la lleva con su disparo, y no pita con el tren
+abajo, en el suelo, con el gas de subir metiendo el tren, ni en ningún otro avión; con la rueda de morro dentro pita; y el
+disparo de flaps y altura de un reactor, con una ficha de prueba. Sin el cambio fallaban trece de las catorce primeras, y sin el
+del E170 fallan siete de las veinte. Con las del tren, la
+cabina, la escalera, `sin-instructora`, `siguiente-paso`, las de los ejercicios del tren (`practica`, `boca`), las de los
+flaps de despegue y las del diccionario, sin tocar sus umbrales: 14 ficheros y 424 en verde; con el E170, 15 y 442, con
+`maquina`, y `por-grabar` y `torre` en verde.
+
+El vitest entero, una vez y sobre ed0f9035, antes del E170, con dos hilos: 645 ficheros, 12.633 en verde, 32 saltadas y una por hacer, en
+33 minutos.
+
+
+### Visto
+
+Con la Intel (ANGLE, Mesa Intel Iris Xe), en el puerto 5693, a tiempo real.
+
+| Qué | Lo que salió |
+|---|---|
+| JAZ 40, Guyrami, con el tren dentro y el gas de 0,55 a 0,2 | Con gas, ni un pitido en 2 s. Pita a la décima de quitar gas, a 270 m. La instructora la explica detrás, a los 1,4 s; el paso del tren, a 254 m, se calla («ya lo dijo la bocina»). Pedido el tren, sigue pitando los 7 s que tarda en salir y se calla al trabar, a 226 m. Con el tren abajo y el gas en 0,2, callada. 5 de 5 |
+| Lo mismo en Tukã | 5 de 5: pita a 265 m, la explicación detrás y el paso del tren callado |
+| Lo mismo en Taguato Ruvicha | 5 de 5: pita a 272 m y suena sola, sin explicación; el paso del tren no dice su «gear down» («ya lo dijo la bocina»), y se calla al trabar, a 179 m |
+| El vuelo entero, `tenerife-norte guyrami 3 jaz-20` | 67 de 67 y 4 sin medir |
+| El vuelo entero, `tenerife-norte guyrami 3 jaz-90`, de tren retráctil, antes del E170 | 67 de 67 y 5 sin medir |
+| JAZ 90, Guyrami, en la final a 300 m y 146 kt, con el tren dentro, y de los flaps de antes a los de aterrizar (`oir-la-bocina-del-tren.mjs <carpeta> guyrami jaz-90`) | 4 de 4. Con los flaps de antes, callada. Con la palanca en los de aterrizar, la caja la pide en el acto, a 271 m («habla (flaps)»); la bocina de pitidos no suena. Sin su toma no se oye nada de la caja. Se calla al trabar el tren |
+| JAZ 40, Guyrami, otra vez, con la frase que dice lo que la disparó | 5 de 5, como arriba: «pita (gas)», la explicación detrás y el paso del tren callado |
+
+
+### Lo que no
+
+- **La voz del E170 no se ha oído**: espera su toma. Sin ella, el banco solo ve que la caja la pide y que el juego avisa como
+  antes. Y los flaps 5 o FULL son la última muesca porque la palanca del juego tiene cuatro, no las siete del E-Jet.
+- **El 1900D, el 787 y el 747**: hasta que se lea su manual. Del 747 faltan el sonido y la condición de los flaps.
+- **El Seneca II**: su POH no se ha encontrado; se ha tomado el del Seneca III, como ya hacían las luces del tren.
+- **La segunda condición del Seneca**, la palanca del tren arriba con el avión en el suelo: en el juego no puede darse.
+- **Lo que suena de verdad por el altavoz** no se ha podido oír desde el banco: se ha mirado que el contexto de audio está en
+  marcha y que la bocina se abre y se cierra cuando debe.

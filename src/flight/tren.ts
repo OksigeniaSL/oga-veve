@@ -323,6 +323,130 @@ export function avisaDelTren(
 export const AVISA_DESDE = 250;
 
 /**
+ * **La bocina del tren de un tipo**: lo que la dispara según su manual y cómo
+ * pita. Va en `AvisosDeABordo.bocinaDelTren`, con su fuente en la ficha.
+ *
+ * No es `avisaDelTren`. Aquello es la cuenta del juego —bajo, bajando y en
+ * final— y lo dice quien va sentado al lado; esto es un interruptor del avión
+ * que mira los gases, los flaps o la altura, y no sabe si hay una pista
+ * delante. Por eso suena también bajando con poco gas lejos de cualquier
+ * pista, que es lo que hace la de verdad, y por eso no espera a nadie.
+ */
+export interface BocinaDelTren {
+  /**
+   * Con el gas por debajo de esto, de 0 a 1, suena si el tren no está abajo y
+   * trabado. Es la palanca, no el empuje.
+   */
+  readonly gasPorDebajoDe: number;
+  /**
+   * Y lo del gas, solo por debajo de esta altura sobre el suelo, m; `null` si
+   * cuenta a cualquier altura, como en el de pistón.
+   */
+  readonly gasPorDebajoDeLaAltura: number | null;
+  /**
+   * Desde qué posición de la palanca de flaps, de 0 a 1, suena siempre con el
+   * tren sin trabar, con cualquier gas; `null` si los flaps no la disparan.
+   */
+  readonly flapsDesde: number | null;
+  /**
+   * Cómo suena: una bocina de pitidos, sintetizada como la de pérdida, o una
+   * voz de la máquina, `VOZ_DEL_TREN` en `audio/cabina.ts`.
+   */
+  readonly suena: "bocina" | "voz";
+  /** Cuántas veces pita por minuto la bocina; `null` en la voz. */
+  readonly pitidosPorMinuto: number | null;
+}
+
+/** Qué la ha disparado: los flaps de aterrizaje, o el gas. */
+export type PorQueSuena = "flaps" | "gas";
+
+/**
+ * **Cuánto pita la bocina antes de que la instructora la explique**, s: dos
+ * pitidos a noventa por minuto. Detrás y no a la vez —la regla de la cabecera
+ * de `flight/escalera.ts`—, para que lo primero que se oiga sea el avión y lo
+ * segundo, a alguien que no se asusta.
+ */
+export const DETRAS_DE_LA_BOCINA = 1.4;
+
+/** Lo que mira la bocina del tren. Ver `suenaLaBocinaDelTren`. */
+export interface LoQueMiraLaBocina {
+  /** Dónde están las patas principales, de 0 dentro a 1 fuera y trabadas. */
+  readonly donde: number;
+  /** Y la de morro, que puede haberse quedado en su pozo. */
+  readonly morro: number;
+  /** La palanca de gas, de 0 a 1. */
+  readonly gas: number;
+  /** La palanca de flaps, de 0 a 1. */
+  readonly flaps: number;
+  /** Metros sobre el suelo. */
+  readonly alto: number;
+  readonly enElAire: boolean;
+}
+
+/**
+ * **Si suena ahora la bocina del tren**, con lo que dice el manual de su tipo.
+ *
+ * Mira las tres patas y no el tren entero: el interruptor es de cada una, y
+ * con la rueda de morro en su pozo el tren no está abajo y trabado aunque la
+ * palanca diga lo contrario (POH del Seneca III, VB-1110, p. 7-10b: «The gear
+ * is not locked down»).
+ *
+ * **En el suelo no suena.** Con el tren abajo nunca suena, y el otro caso de
+ * su manual —la palanca arriba con el avión en el suelo— no puede darse: con
+ * el peso encima la palanca no se mueve (`sePuedeMeter`). Lo que queda es el
+ * avión ya posado sobre la panza, y eso lo cuenta la pantalla del percance.
+ */
+export function suenaLaBocinaDelTren(b: BocinaDelTren | null, m: LoQueMiraLaBocina): boolean {
+  return porQueSuenaLaBocina(b, m) !== null;
+}
+
+/**
+ * Y **por qué suena**, o `null` si no suena: los flaps mandan sobre el gas,
+ * porque con ellos suena con cualquier gas. Es lo que la instructora cuenta
+ * detrás; ver `explicacionDeLaBocina`.
+ */
+export function porQueSuenaLaBocina(b: BocinaDelTren | null, m: LoQueMiraLaBocina): PorQueSuena | null {
+  if (!b || !m.enElAire) return null;
+  if (Math.min(m.donde, m.morro) >= 1) return null;
+  if (b.flapsDesde !== null && m.flaps >= b.flapsDesde) return "flaps";
+  const bajo = b.gasPorDebajoDeLaAltura === null || m.alto < b.gasPorDebajoDeLaAltura;
+  return bajo && m.gas < b.gasPorDebajoDe ? "gas" : null;
+}
+
+/**
+ * **Lo que dice la instructora detrás**, según lo que la disparó en ese
+ * avión: con poco motor; con poco motor cerca del suelo, en el que solo
+ * mira el gas por debajo de una altura; o con los flaps de aterrizaje.
+ *
+ * **Y lejos de la final, con poco motor, no pide el tren.** La del de pistón
+ * pita con poco gas a cualquier altura, también bajando en crucero a una
+ * velocidad a la que el tren no se saca. Ahí lo que la calla es un poco de
+ * motor, y eso es lo que se dice; el «sacá el tren» queda para cuando se
+ * viene a aterrizar (`vieneAAterrizar`, que lo cuenta el juego).
+ */
+export function explicacionDeLaBocina(
+  b: BocinaDelTren,
+  porque: PorQueSuena,
+  vieneAAterrizar = true,
+):
+  | "vuelo.bocinaDelTren"
+  | "vuelo.bocinaDelTren.lejos"
+  | "vuelo.bocinaDelTren.cercaDelSuelo"
+  | "vuelo.bocinaDelTren.flaps" {
+  if (porque === "flaps") return "vuelo.bocinaDelTren.flaps";
+  if (b.gasPorDebajoDeLaAltura !== null) return "vuelo.bocinaDelTren.cercaDelSuelo";
+  return vieneAAterrizar ? "vuelo.bocinaDelTren" : "vuelo.bocinaDelTren.lejos";
+}
+
+/**
+ * **Cada cuánto repite su voz la máquina** mientras dura, s, desde que
+ * empezó la anterior. La norma pide un aviso «that functions continuously,
+ * or is periodically repeated» (14 CFR 25.729 e 2): no es un recordatorio del
+ * juego, es la caja, que no para hasta que el tren traba.
+ */
+export const REPITE_LA_VOZ_DEL_TREN = 3;
+
+/**
  * Lo último que se avisó del tren, para no repetirlo.
  *
  * `pedido` es lo que estaba pedido el mando cuando se dijo —no dónde estaba el

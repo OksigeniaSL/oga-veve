@@ -272,6 +272,10 @@ instructor	instructor/vuelo.calor.ogg	es-PY	Hace calor: vamos a necesitar más p
 instructor	instructor/vuelo.alAireOtraPunta.ogg	es-PY	Por esa punta no: andate al aire y volvé por la otra	lo que toca hacer ahora, en vuelo y en tierra
 instructor	instructor/vuelo.alAireVientoDeCola.ogg	es-PY	Con viento de cola no frenás a tiempo: andate al aire y volvé por la otra punta	lo que toca hacer ahora, en vuelo y en tierra
 instructor	instructor/vuelo.sacaElTren.ogg	es-PY	Sacá el tren	lo que toca hacer ahora, en vuelo y en tierra
+instructor	instructor/vuelo.bocinaDelTren.ogg	es-PY	Eso que suena es el avión: con poco motor y el tren arriba, te avisa que vas a aterrizar sin ruedas. Sacá el tren.	lo que toca hacer ahora, en vuelo y en tierra
+instructor	instructor/vuelo.bocinaDelTren.lejos.ogg	es-PY	Eso que suena es el avión: con poco motor y el tren arriba, te avisa por si vas a aterrizar. Si todavía no, dale un poco de motor y se calla.	lo que toca hacer ahora, en vuelo y en tierra
+instructor	instructor/vuelo.bocinaDelTren.cercaDelSuelo.ogg	es-PY	Eso que suena es el avión: con poco motor cerca del suelo y el tren arriba, te avisa que vas a aterrizar sin ruedas. Sacá el tren.	lo que toca hacer ahora, en vuelo y en tierra
+instructor	instructor/vuelo.bocinaDelTren.flaps.ogg	es-PY	Eso que suena es el avión: con los flaps de aterrizar y el tren arriba, te avisa que vas a aterrizar sin ruedas. Sacá el tren.	lo que toca hacer ahora, en vuelo y en tierra
 instructor	instructor/vuelo.trenEnElSuelo.ogg	es-PY	Con el avión en el suelo, el tren no se mete	lo que toca hacer ahora, en vuelo y en tierra
 instructor	instructor/vuelo.despacio.ogg	es-PY	Más despacio	lo que toca hacer ahora, en vuelo y en tierra
 instructor	instructor/vuelo.alto.ogg	es-PY	Pará acá	lo que toca hacer ahora, en vuelo y en tierra
@@ -1017,6 +1021,7 @@ cabina	cabina/cabina.forty.ogg	en	forty	cuenta de la toma, en pies
 cabina	cabina/cabina.thirty.ogg	en	thirty	cuenta de la toma, en pies
 cabina	cabina/cabina.twenty.ogg	en	twenty	cuenta de la toma, en pies
 cabina	cabina/cabina.ten.ogg	en	ten	cuenta de la toma, en pies
+cabina	cabina/cabina.landingGear.ogg	en	landing gear	el avión avisa que vas a aterrizar con el tren arriba
 otro	otro/fonetico.alfa.ogg	es	Alfa	una letra del indicativo
 otro	otro/fonetico.bravo.ogg	es	Bravo	una letra del indicativo
 otro	otro/fonetico.charlie.ogg	es	Charlie	una letra del indicativo

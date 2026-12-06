@@ -2969,5 +2969,17 @@
   ],
   "vuelo.marchaAtrasExplica": [
     "vuelo.marchaAtrasExplica"
+  ],
+  "vuelo.bocinaDelTren": [
+    "vuelo.bocinaDelTren"
+  ],
+  "vuelo.bocinaDelTren.cercaDelSuelo": [
+    "vuelo.bocinaDelTren.cercaDelSuelo"
+  ],
+  "vuelo.bocinaDelTren.flaps": [
+    "vuelo.bocinaDelTren.flaps"
+  ],
+  "vuelo.bocinaDelTren.lejos": [
+    "vuelo.bocinaDelTren.lejos"
   ]
 }

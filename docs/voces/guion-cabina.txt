@@ -57,5 +57,6 @@ forty
 thirty
 twenty
 ten
+landing gear
 flaps up
 eighty knots
