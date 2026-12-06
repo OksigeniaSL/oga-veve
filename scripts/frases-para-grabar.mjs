@@ -3797,6 +3797,51 @@ for (const [voz, id, texto, para] of DE_LA_RUTA_EN_EL_TMA) {
 }
 
 /*
+ * **Y cada relevo con el distintivo de su AIP** (06-12-2026, H180). Se oía
+ * «contact departure» al salir de cualquier campo, y en Canarias no hay
+ * ninguna dependencia con ese distintivo: la salida de cada campo es su
+ * aproximación, con el suyo en el AD 2.18, «Tenerife Norte APP», «Canarias
+ * APP». Un distintivo por pieza, con «contact» delante como la de la ruta, y
+ * no una frase por campo: la frase la monta la receta. «Contact Canarias
+ * approach» y «contact Asunción control» ya estaban grabadas. Detrás de todo,
+ * para no renumerar.
+ *
+ * Las recetas, al grabarlas:
+ * - `crudo/torre/recetas.json`: `"torre.relevo": ["{c1}", "{c2}", "{c3}",
+ *   "{c4}", "{c5}", "{dependencia}", "{frecuencia?}"]`;
+ * - `crudo/torre-canarias/recetas.json`: `"torre.canario.relevo"`, la misma.
+ *
+ * El hueco `{dependencia}` lo llena `piezaDelDistintivo`. Ver
+ * `distintivoDelRelevo` en `src/flight/relevo-de-frecuencia.ts`.
+ */
+const DEL_RELEVO_CON_SU_DISTINTIVO = [
+  ["torre-canarias", "torre.canario.solo.contact.tenerifeNorteApproach", "contact Tenerife Norte approach", "al salir de Los Rodeos o al llegar: su aproximación"],
+  ["torre-canarias", "torre.canario.solo.contact.tenerifeSurApproach", "contact Tenerife Sur approach", "al salir de Tenerife Sur o al llegar: su aproximación"],
+  ["torre-canarias", "torre.canario.solo.contact.granCanariaApproach", "contact Gran Canaria approach", "al salir de Gran Canaria o al llegar: su aproximación"],
+  ["torre-canarias", "torre.canario.solo.contact.tenerifeNorteTower", "contact Tenerife Norte tower", "llegando a Los Rodeos: su torre"],
+  ["torre-canarias", "torre.canario.solo.contact.tenerifeSurTower", "contact Tenerife Sur tower", "llegando a Tenerife Sur: su torre"],
+  ["torre-canarias", "torre.canario.solo.contact.granCanariaTower", "contact Gran Canaria tower", "llegando a Gran Canaria: su torre"],
+  ["torre-canarias", "torre.canario.solo.contact.lanzaroteTower", "contact Lanzarote tower", "llegando a Lanzarote: su torre"],
+  ["torre-canarias", "torre.canario.solo.contact.fuerteventuraTower", "contact Fuerteventura tower", "llegando a Fuerteventura: su torre"],
+  ["torre-canarias", "torre.canario.solo.contact.laPalmaTower", "contact La Palma tower", "llegando a La Palma: su torre"],
+  ["torre-canarias", "torre.canario.solo.contact.hierroTower", "contact Hierro tower", "llegando a El Hierro: su torre"],
+  ["torre", "torre.solo.contact.asuncionApproach", "contact Asunción approach", "al salir de Asunción o al llegar: su aproximación"],
+  ["torre", "torre.solo.contact.asuncionTower", "contact Asunción tower", "llegando a Asunción: su torre"],
+  ["torre", "torre.solo.contact.guaraniApproach", "contact Guaraní approach", "al salir de Guaraní o al llegar: su aproximación"],
+  ["torre", "torre.solo.contact.guaraniTower", "contact Guaraní tower", "llegando a Guaraní: su torre"],
+  ["torre", "torre.solo.contact.encarnacionTower", "contact Encarnación tower", "llegando a Encarnación: su torre"],
+  ["torre", "torre.solo.contact.madridApproach", "contact Madrid approach", "al salir de Barajas o al llegar: su aproximación"],
+  ["torre", "torre.solo.contact.madridControl", "contact Madrid control", "en la península, lejos del campo: el control en ruta"],
+  ["torre", "torre.solo.contact.barajasTower", "contact Barajas tower", "llegando a Barajas: su torre"],
+  ["torre", "torre.solo.contact.cuatroVientosTower", "contact Cuatro Vientos tower", "llegando a Cuatro Vientos: su torre"],
+];
+for (const [voz, id, texto, para] of DEL_RELEVO_CON_SU_DISTINTIVO) {
+  if (filas.some((f) => f.id === id && f.voz === voz)) continue;
+  filas.push({ id, voz, idioma: "en", texto, para });
+  total += texto.length;
+}
+
+/*
  * Y un fichero por voz con **solo el texto**, una frase por línea y en el
  * orden de la tabla: es lo que se pega de una vez en el estudio, y lo que
  * vuelve son los audios en ese mismo orden.

@@ -176,3 +176,12 @@ detrás
 behind the landing traffic, line up and wait runway
 behind
 decimal
+contact Asunción approach
+contact Asunción tower
+contact Guaraní approach
+contact Guaraní tower
+contact Encarnación tower
+contact Madrid approach
+contact Madrid control
+contact Barajas tower
+contact Cuatro Vientos tower

@@ -28,6 +28,14 @@
  * torre de Los Rodeos viene marcada «Secundaria»—, la primera. Donde el AIP no
  * publica nada, `null`, y ese relevo se dice sin cifra, como antes.
  *
+ * ## Con qué distintivo (H180)
+ *
+ * Se oía «contact departure» al salir de cualquier campo, y en Canarias no
+ * hay ninguna dependencia con ese distintivo: la salida de cada campo es su
+ * aproximación, y cada una tiene el suyo en la columna «Call sign» de su
+ * AD 2.18, «Tenerife Norte APP», «Canarias APP». Cada relevo dice el de su
+ * AIP, leído del mismo sitio que su frecuencia. Ver `distintivoDelRelevo`.
+ *
  * ## Cómo se dice
  *
  * La coma, DECIMAL (SERA.14035(a)(5); DINAC R10, vol. II, 5.2.1.4.3.1). Y las
@@ -60,6 +68,7 @@
  */
 
 import { accDe, tmaDeRutaDe, type Dependencia } from "./dependencia";
+import { comoSeDiceAqui, type Habla } from "../i18n/habla";
 import {
   RADIO,
   frecuenciasDeLaCarta,
@@ -166,29 +175,164 @@ export function piezaDelRelevo(ahora: Dependencia): PiezaDelRelevo {
 }
 
 /**
- * **Lo que dice el relevo a `ahora`**, sin indicativo ni cifra: «contact
- * departure», «contact Canarias approach». `aqui` es el OACI del campo
- * montado, que dice de qué TMA o de qué control es la ruta (H179).
+ * **El sitio de un distintivo de su AD 2.18**, sin el servicio: «Tenerife
+ * Norte» de «Tenerife Norte APP», «Asunción» de «Asunción Aproximación». La
+ * DINAC escribe alguno en mayúsculas, «ENCARNACIÓN TWR», y se dice igual que
+ * los demás.
+ */
+export function sitioDelDistintivo(indicativo: string): string {
+  const sitio = indicativo.replace(/\s+(?:APP|TWR|ACC|Aproximación|Torre|Control)$/iu, "").trim();
+  if (sitio !== sitio.toUpperCase()) return sitio;
+  return sitio.toLowerCase().replace(/(^|\s)(\p{L})/gu, (_, antes: string, l: string) => antes + l.toUpperCase());
+}
+
+/** El distintivo del servicio de su AD 2.18, dicho en inglés: «Canarias approach». */
+function delAd218(oaci: string | null, servicio: string, enIngles: string): string | null {
+  const s = oaci ? RADIO[oaci.toUpperCase()]?.servicios.find((x) => x.servicio === servicio) : undefined;
+  return s?.indicativo ? `${sitioDelDistintivo(s.indicativo)} ${enIngles}` : null;
+}
+
+/**
+ * **El distintivo de la dependencia del relevo a `ahora`**, como se dice en
+ * la frecuencia en inglés: «Tenerife Norte approach», «La Palma tower»,
+ * «Canarias approach» (H180). `null` donde el AIP no lo da: Encarnación y
+ * Cuatro Vientos no tienen APP en su AD 2.18, y los campos inventados no
+ * tienen AIP.
  *
- * En ruta se dice el distintivo entero, el sitio delante, porque es una
- * dependencia con la que no se ha hablado todavía; el abreviado, «approach» a
- * secas, vale cuando ya hay comunicación y no hay confusión posible (DINAC
- * R10, vol. II, 5.2.1.7.3.3.1). Sin TMA ni ACC que lo diga —los campos
- * inventados—, el control es el de casa, Asunción.
+ * - **Salida y aproximación**: el APP del AD 2.18 del campo montado, que es el
+ *   de salida al salir y el de llegada al llegar. En Canarias no hay ninguna
+ *   dependencia «Departure»: la salida de Los Rodeos es «Tenerife Norte APP»,
+ *   y la de La Palma, «Canarias APP».
+ * - **Torre**: el TWR del campo de llegada, el mismo que da su frecuencia.
+ * - **En ruta**, el de `TMAS` y `ACC` (H179). Sin TMA ni ACC que lo diga —los
+ *   campos inventados—, el control es el de casa, Asunción.
+ *
+ * El sitio va tal como lo imprime el AIP y el servicio en inglés, como lo
+ * escribe el ENR 2.1 de España: «Tenerife Norte Aproximación // Approach».
+ */
+export function distintivoDelRelevo(ahora: Dependencia, aqui: string | null): string | null {
+  switch (ahora) {
+    case "salida":
+    case "aproximacion":
+      return delAd218(aqui, "APP", "approach");
+    case "torre":
+    case "tierra":
+      // Un AFIS publicado en la casilla de la torre no es una torre.
+      if (frecuenciasDeLaCarta(aqui?.toUpperCase() ?? null)?.torre?.servicio !== "TWR") return null;
+      return delAd218(aqui, "TWR", "tower");
+    case "tma":
+      return `${tmaDeRutaDe(aqui)?.distintivo ?? accDe(aqui) ?? "Asunción"} approach`;
+    case "control":
+      return `${accDe(aqui) ?? "Asunción"} control`;
+  }
+}
+
+/**
+ * **Lo que dice el relevo a `ahora`**, sin indicativo ni cifra: «contact
+ * Tenerife Norte approach», «contact Canarias approach». `aqui` es el OACI del
+ * campo montado. Ver `distintivoDelRelevo`.
+ *
+ * Se dice el distintivo entero, el sitio delante, porque es una dependencia
+ * con la que no se ha hablado todavía (Doc 4444, 12.3.1.4 a, «CONTACT (unit
+ * call sign) (frequency)»); el abreviado, «approach» a secas, vale cuando ya
+ * hay comunicación y no hay confusión posible (DINAC R10, vol. II,
+ * 5.2.1.7.3.3.1). Donde el AIP no da distintivo, como antes de H180.
  */
 export function loQueDiceElRelevo(ahora: Dependencia, aqui: string | null): string {
+  const distintivo = distintivoDelRelevo(ahora, aqui);
+  if (distintivo) return `contact ${distintivo}`;
   switch (piezaDelRelevo(ahora)) {
     case "contactDeparture":
       return "contact departure";
-    case "contactControl":
-      return `contact ${accDe(aqui) ?? "Asunción"} control`;
-    case "contactTma":
-      return `contact ${tmaDeRutaDe(aqui)?.distintivo ?? accDe(aqui) ?? "Asunción"} approach`;
     case "contactApproach":
       return "contact approach";
-    case "contactTower":
+    default:
       return "contact tower";
   }
+}
+
+/**
+ * La receta del relevo con su distintivo, sin el habla: `["{c1}"…"{c5}",
+ * "{dependencia}", "{frecuencia?}"]`. El hueco `{dependencia}` lleva la pieza
+ * de su distintivo, así que se graba un distintivo por pieza y no una frase
+ * por campo. Ver `comoSeDiceElRelevo`.
+ */
+export const RELEVO = "torre.relevo";
+
+/**
+ * Las piezas que ya estaban grabadas con su distintivo dentro antes de H180,
+ * con el nombre de su dependencia: dicen lo mismo y no se graban otra vez.
+ */
+const YA_GRABADAS: Readonly<Record<string, string>> = {
+  "torre.solo.contact.asuncionControl": "torre.solo.contactControl",
+  "torre.canario.solo.contact.canariasControl": "torre.canario.solo.contactControl",
+  "torre.canario.solo.contact.canariasApproach": "torre.canario.solo.contactTma",
+};
+
+/**
+ * **La pieza grabada de un distintivo** con la voz de la torre de `habla`:
+ * «contact Tenerife Norte approach» es `torre.canario.solo.contact.tenerifeNorteApproach`.
+ */
+export function piezaDelDistintivo(distintivo: string, habla: Habla): string {
+  const palabras = distintivo.normalize("NFD").replace(/\p{M}/gu, "").split(/\s+/).filter(Boolean);
+  const nombre = palabras
+    .map((p, i) => (i === 0 ? p.toLowerCase() : p.charAt(0).toUpperCase() + p.slice(1).toLowerCase()))
+    .join("");
+  const pieza = `${comoSeDiceAqui("torre.solo", habla)}.contact.${nombre}`;
+  return YA_GRABADAS[pieza] ?? pieza;
+}
+
+/** Una forma de decir el relevo con la voz de la torre: su clave y su relleno. */
+export interface ComoSeDiceElRelevo {
+  readonly clave: string;
+  readonly relleno: Readonly<Record<string, string>>;
+}
+
+/**
+ * **Cómo se dice el relevo a `ahora`**, por orden de preferencia: la receta
+ * con el distintivo en su hueco y, si su pieza ya estaba grabada antes de
+ * H180 —«contact Canarias approach», «contact Asunción control»—, la receta de
+ * esa pieza, que dice lo mismo: `torre.canario.contactTma` monta
+ * `torre.canario.solo.contactTma`, también al salir de La Palma o al llegar a
+ * ella. Sin distintivo, la de su dependencia, como antes. `letras` es el
+ * relleno del indicativo, `{c1}`…`{c5}`.
+ *
+ * Nunca una receta que diga otra cosa que la tira: «contact departure» no
+ * suena donde se lee «contact Tenerife Norte approach».
+ */
+export function comoSeDiceElRelevo(
+  ahora: Dependencia,
+  aqui: string | null,
+  habla: Habla,
+  letras: Readonly<Record<string, string>>,
+): ComoSeDiceElRelevo[] {
+  const distintivo = distintivoDelRelevo(ahora, aqui);
+  if (!distintivo)
+    return [{ clave: comoSeDiceAqui(`torre.${piezaDelRelevo(ahora)}`, habla), relleno: { ...letras } }];
+  const suya = piezaDelDistintivo(distintivo, habla);
+  const conSuDistintivo = { clave: comoSeDiceAqui(RELEVO, habla), relleno: { ...letras, dependencia: suya } };
+  const yaGrabada = Object.values(YA_GRABADAS).includes(suya);
+  return yaGrabada
+    ? [conSuDistintivo, { clave: suya.replace(".solo.", "."), relleno: { ...letras } }]
+    : [conSuDistintivo];
+}
+
+/** Con quién se está hablando: el distintivo y la frecuencia del último relevo. */
+export interface Sintonia {
+  /** Lo que dijo el relevo, «contact Canarias approach». */
+  readonly dice: string;
+  readonly cifra: string | null;
+}
+
+/**
+ * **Si un relevo sobra**: el que pasa a la misma dependencia sin frecuencia
+ * nueva. Al salir de La Palma se habla con Canarias approach en la 126.100, y
+ * en ruta, dentro del TMA, la dependencia sigue siendo Canarias approach, sin
+ * cifra; «contact Canarias approach» ahí no dice nada. De Lanzarote a
+ * Fuerteventura, Canarias approach en la 129.300 a los dos lados: tampoco.
+ */
+export function relevoQueSobra(antes: Sintonia | null, ahora: Sintonia): boolean {
+  return antes !== null && antes.dice === ahora.dice && (ahora.cifra === null || ahora.cifra === antes.cifra);
 }
 
 /** Las cifras como se dicen por radio. «Niner», no «nine». */

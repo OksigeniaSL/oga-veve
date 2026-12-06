@@ -812,5 +812,88 @@ tira y no suena; «contact Canarias control» ya no se dice en ningún vuelo.
 - La salida se sigue diciendo «contact departure». En Canarias no hay ninguna
   dependencia «Departure»: la de salida de cada campo es su aproximación,
   «Tenerife Norte Approach», «Canarias Approach». Cambiarlo es una pieza por
-  campo.
+  campo. **Hecho en H180**: cada relevo dice el distintivo de su AD 2.18, con
+  una pieza por distintivo y no por campo.
 
+## Enmienda H180 (06-12-2026): el relevo con el distintivo de su AIP
+
+Al dejar la zona de la torre se oía «contact departure» en todos los campos, y
+en Canarias no hay ninguna dependencia con ese distintivo. La salida de cada
+campo es su aproximación, y cada aproximación y cada torre tienen el suyo en la
+columna «Call sign» de su AD 2.18. «Contact approach» y «contact tower» iban
+igual de vacíos. La H179 lo dejó en su «Lo que no»; esto lo cierra.
+
+**Lo que dice el AIP.** Las fichas AD 2 de ENAIRE en inglés, leídas el 6 de
+diciembre de 2026, y el AIP de la DINAC, AMDT AIRAC 02/2026:
+
+| Campo | Salida y aproximación   | Torre                | Fuente                          |
+|-------|-------------------------|----------------------|---------------------------------|
+| GCXO  | Tenerife Norte approach | Tenerife Norte tower | AD 2-GCXO-9                     |
+| GCTS  | Tenerife Sur approach   | Tenerife Sur tower   | AD 2-GCTS-9 y 2-GCTS-10         |
+| GCLP  | Gran Canaria approach   | Gran Canaria tower   | AD 2-GCLP-14                    |
+| GCRR  | Canarias approach       | Lanzarote tower      | AD 2-GCRR-9                     |
+| GCFV  | Canarias approach       | Fuerteventura tower  | AD 2-GCFV-9                     |
+| GCLA  | Canarias approach       | La Palma tower       | AD 2-GCLA-8                     |
+| GCHI  | Canarias approach       | Hierro tower         | AD 2-GCHI-8                     |
+| LEMD  | Madrid approach         | Barajas tower        | AD 2-LEMD-15 y 2-LEMD-16        |
+| LECU  | sin APP                 | Cuatro Vientos tower | AD 2-LECU/LEVS-8                |
+| SGAS  | Asunción approach       | Asunción tower       | SGAS AD 2.1-18, página AD 2.1-7 |
+| SGES  | Guaraní approach        | Guaraní tower        | SGES AD 2.2-18, página AD 2.2-8 |
+| SGEN  | sin APP                 | Encarnación tower    | SGEN AD 2.5-17, página AD 2.5-7 |
+
+El sitio va tal cual lo imprime el AIP y el servicio en inglés, como lo
+escribe el ENR 2.1 de España: «Tenerife Norte Aproximación // Approach»,
+«Canarias Aproximación // Approach» (ENR 2.1-13, AIRAC AMDT 11/26). Va entero
+porque es una dependencia con la que todavía no se ha hablado (Doc 4444,
+12.3.1.4 a, «CONTACT (unit call sign) (frequency)»). En ruta no cambia nada:
+Canarias Approach entre islas y Asunción Control fuera del TMA de Asunción,
+de la H179.
+
+**En el código.** `distintivoDelRelevo`, en `flight/relevo-de-frecuencia.ts`,
+lo lee del `indicativo` de cada servicio en `world/frecuencias-publicadas.ts`,
+que es el mismo sitio de donde sale la frecuencia del relevo, y en ruta de
+`TMAS` y `ACC`. No hay una lista de nombres aparte. Donde el AIP no da
+distintivo se dice como antes: la salida de Encarnación y de Cuatro Vientos
+sigue siendo «contact departure», sin cifra.
+
+**El relevo que no dice nada.** Al salir de La Palma se habla con Canarias
+Approach en la 126.100. En ruta, dentro del TMA, la dependencia sigue siendo
+Canarias Approach, sin cifra, y «contact Canarias approach» ahí no dice nada:
+no se da (`relevoQueSobra`). Lo mismo de Lanzarote a Fuerteventura, con la
+129.300 a los dos lados. Con una frecuencia nueva sí se da, aunque el
+distintivo sea el mismo: de la ruta a la aproximación de La Palma,
+«contact Canarias approach one two six decimal one».
+
+**Lo que se graba.** Un distintivo por pieza, con «contact» delante como la
+pieza de la ruta de la H179, y no una frase por campo. Diecinueve piezas, al
+final de la lista; cada una dice «contact» y su distintivo, «contact Tenerife
+Norte approach»:
+
+| Voz            | Prefijo                       | Piezas |
+|----------------|-------------------------------|--------|
+| torre-canarias | `torre.canario.solo.contact.` | `tenerifeNorteApproach`, `tenerifeSurApproach`, `granCanariaApproach`, `tenerifeNorteTower`, `tenerifeSurTower`, `granCanariaTower`, `lanzaroteTower`, `fuerteventuraTower`, `laPalmaTower`, `hierroTower` |
+| torre          | `torre.solo.contact.`         | `asuncionApproach`, `asuncionTower`, `guaraniApproach`, `guaraniTower`, `encarnacionTower`, `madridApproach`, `madridControl`, `barajasTower`, `cuatroVientosTower` |
+
+«Contact Canarias approach» y «contact Asunción control» ya estaban grabadas
+y no se repiten. La frase la monta una receta por voz, con el distintivo en
+su hueco:
+
+| Receta                 | Fichero                             | Piezas                                            |
+|------------------------|-------------------------------------|---------------------------------------------------|
+| `torre.relevo`         | `crudo/torre/recetas.json`          | `{c1}` a `{c5}`, `{dependencia}`, `{frecuencia?}` |
+| `torre.canario.relevo` | `crudo/torre-canarias/recetas.json` | `{c1}` a `{c5}`, `{dependencia}`, `{frecuencia?}` |
+
+Hasta que estén, el relevo se lee en la tira y no suena, salvo «contact
+Canarias approach» y «contact Asunción control», que ya tenían su pieza y
+suenan con su receta, también al salir de La Palma o al llegar a ella. Nunca
+suena una pieza que diga otra cosa que la tira. La de Madrid Control quita además el silencio que
+tenía el control en la península, cuya pieza decía Asunción.
+
+**Lo que no.**
+
+- Barajas tiene la única «Departures» de los campos del juego: el ENR 2.1-68
+  da «Madrid Despegues // Departures» en la 124.230 C y la 131.175, y pone la
+  118.400 bajo «Madrid Control». Su AD 2.18 lo da todo como «Madrid APP», con
+  «DEP W» y «DEP E» en observaciones. Se sigue el AD 2.18, que es la ficha del
+  campo; Barajas no tiene rutas en el juego.
+- La colación de quien vuela no cambia.

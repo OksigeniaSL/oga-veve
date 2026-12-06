@@ -24948,5 +24948,138 @@
     "idioma": "en",
     "texto": "contact Canarias approach",
     "para": "en ruta entre islas, dentro del TMA de Canarias: te habla Canarias Aproximación"
+  },
+  {
+    "id": "torre.canario.solo.contact.tenerifeNorteApproach",
+    "voz": "torre-canarias",
+    "idioma": "en",
+    "texto": "contact Tenerife Norte approach",
+    "para": "al salir de Los Rodeos o al llegar: su aproximación"
+  },
+  {
+    "id": "torre.canario.solo.contact.tenerifeSurApproach",
+    "voz": "torre-canarias",
+    "idioma": "en",
+    "texto": "contact Tenerife Sur approach",
+    "para": "al salir de Tenerife Sur o al llegar: su aproximación"
+  },
+  {
+    "id": "torre.canario.solo.contact.granCanariaApproach",
+    "voz": "torre-canarias",
+    "idioma": "en",
+    "texto": "contact Gran Canaria approach",
+    "para": "al salir de Gran Canaria o al llegar: su aproximación"
+  },
+  {
+    "id": "torre.canario.solo.contact.tenerifeNorteTower",
+    "voz": "torre-canarias",
+    "idioma": "en",
+    "texto": "contact Tenerife Norte tower",
+    "para": "llegando a Los Rodeos: su torre"
+  },
+  {
+    "id": "torre.canario.solo.contact.tenerifeSurTower",
+    "voz": "torre-canarias",
+    "idioma": "en",
+    "texto": "contact Tenerife Sur tower",
+    "para": "llegando a Tenerife Sur: su torre"
+  },
+  {
+    "id": "torre.canario.solo.contact.granCanariaTower",
+    "voz": "torre-canarias",
+    "idioma": "en",
+    "texto": "contact Gran Canaria tower",
+    "para": "llegando a Gran Canaria: su torre"
+  },
+  {
+    "id": "torre.canario.solo.contact.lanzaroteTower",
+    "voz": "torre-canarias",
+    "idioma": "en",
+    "texto": "contact Lanzarote tower",
+    "para": "llegando a Lanzarote: su torre"
+  },
+  {
+    "id": "torre.canario.solo.contact.fuerteventuraTower",
+    "voz": "torre-canarias",
+    "idioma": "en",
+    "texto": "contact Fuerteventura tower",
+    "para": "llegando a Fuerteventura: su torre"
+  },
+  {
+    "id": "torre.canario.solo.contact.laPalmaTower",
+    "voz": "torre-canarias",
+    "idioma": "en",
+    "texto": "contact La Palma tower",
+    "para": "llegando a La Palma: su torre"
+  },
+  {
+    "id": "torre.canario.solo.contact.hierroTower",
+    "voz": "torre-canarias",
+    "idioma": "en",
+    "texto": "contact Hierro tower",
+    "para": "llegando a El Hierro: su torre"
+  },
+  {
+    "id": "torre.solo.contact.asuncionApproach",
+    "voz": "torre",
+    "idioma": "en",
+    "texto": "contact Asunción approach",
+    "para": "al salir de Asunción o al llegar: su aproximación"
+  },
+  {
+    "id": "torre.solo.contact.asuncionTower",
+    "voz": "torre",
+    "idioma": "en",
+    "texto": "contact Asunción tower",
+    "para": "llegando a Asunción: su torre"
+  },
+  {
+    "id": "torre.solo.contact.guaraniApproach",
+    "voz": "torre",
+    "idioma": "en",
+    "texto": "contact Guaraní approach",
+    "para": "al salir de Guaraní o al llegar: su aproximación"
+  },
+  {
+    "id": "torre.solo.contact.guaraniTower",
+    "voz": "torre",
+    "idioma": "en",
+    "texto": "contact Guaraní tower",
+    "para": "llegando a Guaraní: su torre"
+  },
+  {
+    "id": "torre.solo.contact.encarnacionTower",
+    "voz": "torre",
+    "idioma": "en",
+    "texto": "contact Encarnación tower",
+    "para": "llegando a Encarnación: su torre"
+  },
+  {
+    "id": "torre.solo.contact.madridApproach",
+    "voz": "torre",
+    "idioma": "en",
+    "texto": "contact Madrid approach",
+    "para": "al salir de Barajas o al llegar: su aproximación"
+  },
+  {
+    "id": "torre.solo.contact.madridControl",
+    "voz": "torre",
+    "idioma": "en",
+    "texto": "contact Madrid control",
+    "para": "en la península, lejos del campo: el control en ruta"
+  },
+  {
+    "id": "torre.solo.contact.barajasTower",
+    "voz": "torre",
+    "idioma": "en",
+    "texto": "contact Barajas tower",
+    "para": "llegando a Barajas: su torre"
+  },
+  {
+    "id": "torre.solo.contact.cuatroVientosTower",
+    "voz": "torre",
+    "idioma": "en",
+    "texto": "contact Cuatro Vientos tower",
+    "para": "llegando a Cuatro Vientos: su torre"
   }
 ]

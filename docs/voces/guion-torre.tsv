@@ -176,3 +176,12 @@
 176	torre.solo.behindLineUpAndWait	behind the landing traffic, line up and wait runway
 177	torre.solo.behind	behind
 178	torre.solo.decimal	decimal
+179	torre.solo.contact.asuncionApproach	contact Asunción approach
+180	torre.solo.contact.asuncionTower	contact Asunción tower
+181	torre.solo.contact.guaraniApproach	contact Guaraní approach
+182	torre.solo.contact.guaraniTower	contact Guaraní tower
+183	torre.solo.contact.encarnacionTower	contact Encarnación tower
+184	torre.solo.contact.madridApproach	contact Madrid approach
+185	torre.solo.contact.madridControl	contact Madrid control
+186	torre.solo.contact.barajasTower	contact Barajas tower
+187	torre.solo.contact.cuatroVientosTower	contact Cuatro Vientos tower
