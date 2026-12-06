@@ -646,3 +646,95 @@ calla: la voz es la grabada o ninguna.
   distancia serían cientos de tomas.
 - **Nada se guarda**: la ruta dibujada se borra al cerrar la hoja. Es un
   ejercicio, no el plan de vuelo, que sigue siendo el publicado.
+
+## Enmienda H174 (06-12-2026): el relevo con la frecuencia de su AIP, y quien vuela que la colaciona
+
+H24c dejó escrito que el relevo se decía sin cifra a propósito: unas
+frecuencias inventadas enseñarían algo que no es. Desde H22c cada campo lleva
+las de su AIP, así que ya no hace falta inventar nada.
+
+**La torre da el relevo con su cifra.** «…, contact departure one two four
+decimal eight», que es el orden del Doc 4444 (12.3.1.4 a, «CONTACT (unit call
+sign) (frequency)») y del RD 1180/2018 (1.1.4 a). En la tira va escrita como en
+la carta, «124.800» en España y «119.7» en Paraguay. Lo decide
+`flight/relevo-de-frecuencia.ts`, que lee `world/frecuencias-publicadas.ts`:
+
+| Relevo       | Frecuencia                                          | Si no la hay |
+|--------------|-----------------------------------------------------|--------------|
+| Salida       | el APP del AD 2.18 del campo de salida              | sin cifra    |
+| Aproximación | el APP del AD 2.18 del campo de llegada             | sin cifra    |
+| Torre        | el TWR del campo de llegada, el que rotula la carta | sin cifra    |
+| Control      | el ACC Asunción, «128.4 MHZ ER» (SGAS AD 2.1-7)      | sin cifra    |
+
+De cada servicio, la primera que no sea secundaria, de reserva, de emergencia,
+de rodadura ni de autorización; si todas lo son, la primera. Las de cada campo:
+
+| Campo | Salida y aproximación | Torre     | Fuente                          |
+|-------|-----------------------|-----------|---------------------------------|
+| GCXO  | 124.800               | 118.700   | AD 2-GCXO-9, WEF 01-OCT-26       |
+| GCTS  | 127.700               | 119.000   | AD 2-GCTS-9, 01-OCT-26           |
+| GCLP  | 121.300               | 118.300   | AD 2-GCLP-14, WEF 01-OCT-26      |
+| GCRR  | 129.300               | 120.700   | AD 2-GCRR-9, WEF 03-SEP-26       |
+| GCFV  | 129.300               | 118.475   | AD 2-GCFV-9, 09-JUL-26           |
+| GCLA  | 126.100               | 118.900   | AD 2-GCLA-8, WEF 01-OCT-26       |
+| GCHI  | 125.350               | 118.075   | AD 2-GCHI-8, WEF 11-JUN-26       |
+| LEMD  | 118.400               | 118.080 C | AD 2-LEMD-15, AIRAC AMDT 10/26   |
+| LECU  | sin cifra             | 118.705 C | AD 2-LECU/LEVS-8, WEF 06-AUG-26  |
+| SGAS  | 119.7                 | 118.1     | AIP Paraguay AD 2.1-7, 07 AUG 2025 |
+| SGES  | 119.3                 | 118.1     | AD 2.2-8, 18 APR 2024            |
+| SGEN  | sin cifra             | 118.0     | AD 2.5-7, 01 OCT 2026            |
+
+La Gomera, Mariscal Estigarribia, Pedro Juan Caballero, Concepción y Pilar
+contestan como AFIS, y un AFIS no da relevo. Ayolas y Yvytu Rape no publican
+frecuencias.
+
+**El control de Canarias va sin cifra.** El ENR 2.1 de España (2.1-62 y
+2.1-63, AIRAC AMDT 11/26) da trece frecuencias a «Canarias Control» sin decir
+de qué sector es cada una, y elegir una sería inventarla. Madrid, igual. Queda
+apuntado lo que dice el ENR 2.1-13: el TMA Canarias va de FL145 a FL460 sobre
+todas las islas y su distintivo es «Canarias Aproximación», así que un vuelo
+entre islas, de verdad, no pasa a «Canarias Control». La pieza grabada dice
+«contact Canarias control» y cambiarla es otra toma.
+
+**Cómo se dice la cifra.** La coma es DECIMAL (SERA.14035(a)(5); DINAC R10,
+vol. II, 5.2.1.4.3.1). En España, con canales de 8,33 kHz, las seis cifras
+salvo que la quinta y la sexta sean cero (SERA.14035(a)(6); R10, 5.2.1.7.3.4.3):
+125.350 es «one two five decimal three five zero» y 124.800, «one two four
+decimal eight». En Paraguay, todo a 25 kHz, cinco cifras con la misma
+excepción (R10, 5.2.1.7.3.4.4), y como la DINAC publica un solo decimal, son
+siempre cuatro. En castellano la coma sería COMA (R10, 5.2.1.4.1.3), pero el
+relevo de este juego va en fraseología inglesa.
+
+**Quien vuela colaciona.** Detrás de la torre, la frecuencia nueva y el
+distintivo al final: «one two four decimal eight, Echo Charlie Juliett Alfa
+Zulu». En España el canal nuevo se colaciona siempre (SERA.8015(e)(1)(iii)); en
+Paraguay se colaciona o se acusa recibo (DINAC R11, 3.7.3.1.1). El distintivo
+va al final (R10, 5.2.1.9.2.2) y siempre (SERA.14055(c)(2)). Sin cifra que
+repetir, el acuse de recibo es el distintivo solo (SERA.14075(a)(1)). Solo de
+Taguató para arriba, como el relevo en fraseología; en los dos de abajo la
+instructora lo sigue contando en casa.
+
+Hasta ahora nadie hablaba por quien vuela: el MAYDAY se lee en la tira. La
+colación se graba con la voz de la comandante, que es Jazlyn y es quien vuela,
+como en el modo inicio; por la radio y por la misma boca que la torre, así que
+no se pisan. Las piezas nuevas esperan su toma y van al final de la lista:
+
+| Voz            | Pieza                                     | Texto    |
+|----------------|-------------------------------------------|----------|
+| torre          | `torre.solo.decimal`                      | decimal  |
+| torre-canarias | `torre.canario.solo.decimal`              | decimal  |
+| comandante     | `piloto.solo.decimal`                     | decimal  |
+| comandante     | `cifra.0` a `cifra.9`                     | zero a niner |
+| comandante     | `fonetico.alfa` a `fonetico.zulu`         | Alfa a Zulu |
+
+Y las recetas, al grabarlas: `"{frecuencia?}"` al final de las ocho
+`torre.contact*` y `torre.canario.contact*`, y `piloto.colacion` en la
+comandante, `["{frecuencia?}", "{c1}", "{c2}", "{c3}", "{c4}", "{c5}"]`.
+Mientras no estén, la torre dice el relevo sin cifra, que es lo que ya tiene
+grabado, y la colación se lee en la tira.
+
+**La radio que el juego no tiene, sigue sin estar.** No hay COM que enseñe la
+frecuencia puesta, así que queda a la vista en la colación, en la tira. Y no
+se espera nada de quien juega antes de colacionar: se colaciona sola. Llamar a
+la dependencia nueva al entrar en su frecuencia (SERA.14065: la dependencia,
+el distintivo y el nivel) no entra aquí.

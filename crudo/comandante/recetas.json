@@ -1586,5 +1586,124 @@
   ],
   "comandante.largo.cinturon": [
     "comandante.largo.cinturon"
+  ],
+  "piloto.solo.decimal": [
+    "piloto.solo.decimal"
+  ],
+  "cifra.0": [
+    "cifra.0"
+  ],
+  "cifra.1": [
+    "cifra.1"
+  ],
+  "cifra.2": [
+    "cifra.2"
+  ],
+  "cifra.3": [
+    "cifra.3"
+  ],
+  "cifra.4": [
+    "cifra.4"
+  ],
+  "cifra.5": [
+    "cifra.5"
+  ],
+  "cifra.6": [
+    "cifra.6"
+  ],
+  "cifra.7": [
+    "cifra.7"
+  ],
+  "cifra.8": [
+    "cifra.8"
+  ],
+  "cifra.9": [
+    "cifra.9"
+  ],
+  "fonetico.alfa": [
+    "fonetico.alfa"
+  ],
+  "fonetico.bravo": [
+    "fonetico.bravo"
+  ],
+  "fonetico.charlie": [
+    "fonetico.charlie"
+  ],
+  "fonetico.delta": [
+    "fonetico.delta"
+  ],
+  "fonetico.echo": [
+    "fonetico.echo"
+  ],
+  "fonetico.foxtrot": [
+    "fonetico.foxtrot"
+  ],
+  "fonetico.golf": [
+    "fonetico.golf"
+  ],
+  "fonetico.hotel": [
+    "fonetico.hotel"
+  ],
+  "fonetico.india": [
+    "fonetico.india"
+  ],
+  "fonetico.juliett": [
+    "fonetico.juliett"
+  ],
+  "fonetico.kilo": [
+    "fonetico.kilo"
+  ],
+  "fonetico.lima": [
+    "fonetico.lima"
+  ],
+  "fonetico.mike": [
+    "fonetico.mike"
+  ],
+  "fonetico.november": [
+    "fonetico.november"
+  ],
+  "fonetico.oscar": [
+    "fonetico.oscar"
+  ],
+  "fonetico.papa": [
+    "fonetico.papa"
+  ],
+  "fonetico.quebec": [
+    "fonetico.quebec"
+  ],
+  "fonetico.romeo": [
+    "fonetico.romeo"
+  ],
+  "fonetico.sierra": [
+    "fonetico.sierra"
+  ],
+  "fonetico.tango": [
+    "fonetico.tango"
+  ],
+  "fonetico.uniform": [
+    "fonetico.uniform"
+  ],
+  "fonetico.victor": [
+    "fonetico.victor"
+  ],
+  "fonetico.whiskey": [
+    "fonetico.whiskey"
+  ],
+  "fonetico.xray": [
+    "fonetico.xray"
+  ],
+  "fonetico.yankee": [
+    "fonetico.yankee"
+  ],
+  "fonetico.zulu": [
+    "fonetico.zulu"
+  ],
+  "piloto.colacion": [
+    "{frecuencia?}",
+    "{c1}",
+    "{c2}",
+    "{c3}",
+    "{c4}",
+    "{c5}"
   ]
 }

@@ -383,6 +383,10 @@
       "ms": 1174,
       "h": "93ce9d3efb"
     },
+    "torre.canario.solo.decimal": {
+      "ms": 844,
+      "h": "b2d6ead321"
+    },
     "torre.canario.solo.departingTraffic": {
       "ms": 992,
       "h": "5a3cad9c43"
@@ -2010,7 +2014,8 @@
       "{c3}",
       "{c4}",
       "{c5}",
-      "torre.canario.solo.contactDeparture"
+      "torre.canario.solo.contactDeparture",
+      "{frecuencia?}"
     ],
     "torre.canario.contactControl": [
       "{c1}",
@@ -2018,7 +2023,8 @@
       "{c3}",
       "{c4}",
       "{c5}",
-      "torre.canario.solo.contactControl"
+      "torre.canario.solo.contactControl",
+      "{frecuencia?}"
     ],
     "torre.canario.contactApproach": [
       "{c1}",
@@ -2026,7 +2032,8 @@
       "{c3}",
       "{c4}",
       "{c5}",
-      "torre.canario.solo.contactApproach"
+      "torre.canario.solo.contactApproach",
+      "{frecuencia?}"
     ],
     "torre.canario.contactTower": [
       "{c1}",
@@ -2034,7 +2041,8 @@
       "{c3}",
       "{c4}",
       "{c5}",
-      "torre.canario.solo.contactTower"
+      "torre.canario.solo.contactTower",
+      "{frecuencia?}"
     ],
     "metros.thousand": [
       "metros.thousand"
@@ -2315,6 +2323,9 @@
       "{r2}",
       "lado.center",
       "torre.canario.solo.behind"
+    ],
+    "torre.canario.solo.decimal": [
+      "torre.canario.solo.decimal"
     ]
   }
 }

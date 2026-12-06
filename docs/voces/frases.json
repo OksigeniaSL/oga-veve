@@ -24472,5 +24472,278 @@
     "idioma": "en",
     "texto": "behind",
     "para": "la condicional en el punto de espera: detrás del que aterriza, entrá y alineate, y esperá el despegue; las cifras de la pista van entre medias"
+  },
+  {
+    "id": "torre.solo.decimal",
+    "voz": "torre",
+    "idioma": "en",
+    "texto": "decimal",
+    "para": "la coma de la frecuencia del relevo: «contact departure one two four decimal eight»"
+  },
+  {
+    "id": "torre.canario.solo.decimal",
+    "voz": "torre-canarias",
+    "idioma": "en",
+    "texto": "decimal",
+    "para": "la coma de la frecuencia del relevo, en Canarias"
+  },
+  {
+    "id": "piloto.solo.decimal",
+    "voz": "comandante",
+    "idioma": "en",
+    "texto": "decimal",
+    "para": "quien vuela colaciona la frecuencia nueva: la coma"
+  },
+  {
+    "id": "cifra.0",
+    "voz": "comandante",
+    "idioma": "en",
+    "texto": "zero",
+    "para": "quien vuela colaciona la frecuencia nueva: una cifra"
+  },
+  {
+    "id": "cifra.1",
+    "voz": "comandante",
+    "idioma": "en",
+    "texto": "one",
+    "para": "quien vuela colaciona la frecuencia nueva: una cifra"
+  },
+  {
+    "id": "cifra.2",
+    "voz": "comandante",
+    "idioma": "en",
+    "texto": "two",
+    "para": "quien vuela colaciona la frecuencia nueva: una cifra"
+  },
+  {
+    "id": "cifra.3",
+    "voz": "comandante",
+    "idioma": "en",
+    "texto": "three",
+    "para": "quien vuela colaciona la frecuencia nueva: una cifra"
+  },
+  {
+    "id": "cifra.4",
+    "voz": "comandante",
+    "idioma": "en",
+    "texto": "four",
+    "para": "quien vuela colaciona la frecuencia nueva: una cifra"
+  },
+  {
+    "id": "cifra.5",
+    "voz": "comandante",
+    "idioma": "en",
+    "texto": "five",
+    "para": "quien vuela colaciona la frecuencia nueva: una cifra"
+  },
+  {
+    "id": "cifra.6",
+    "voz": "comandante",
+    "idioma": "en",
+    "texto": "six",
+    "para": "quien vuela colaciona la frecuencia nueva: una cifra"
+  },
+  {
+    "id": "cifra.7",
+    "voz": "comandante",
+    "idioma": "en",
+    "texto": "seven",
+    "para": "quien vuela colaciona la frecuencia nueva: una cifra"
+  },
+  {
+    "id": "cifra.8",
+    "voz": "comandante",
+    "idioma": "en",
+    "texto": "eight",
+    "para": "quien vuela colaciona la frecuencia nueva: una cifra"
+  },
+  {
+    "id": "cifra.9",
+    "voz": "comandante",
+    "idioma": "en",
+    "texto": "niner",
+    "para": "quien vuela colaciona la frecuencia nueva: una cifra"
+  },
+  {
+    "id": "fonetico.alfa",
+    "voz": "comandante",
+    "idioma": "en",
+    "texto": "Alfa",
+    "para": "quien vuela colaciona: una letra de nuestro distintivo, al final"
+  },
+  {
+    "id": "fonetico.bravo",
+    "voz": "comandante",
+    "idioma": "en",
+    "texto": "Bravo",
+    "para": "quien vuela colaciona: una letra de nuestro distintivo, al final"
+  },
+  {
+    "id": "fonetico.charlie",
+    "voz": "comandante",
+    "idioma": "en",
+    "texto": "Charlie",
+    "para": "quien vuela colaciona: una letra de nuestro distintivo, al final"
+  },
+  {
+    "id": "fonetico.delta",
+    "voz": "comandante",
+    "idioma": "en",
+    "texto": "Delta",
+    "para": "quien vuela colaciona: una letra de nuestro distintivo, al final"
+  },
+  {
+    "id": "fonetico.echo",
+    "voz": "comandante",
+    "idioma": "en",
+    "texto": "Echo",
+    "para": "quien vuela colaciona: una letra de nuestro distintivo, al final"
+  },
+  {
+    "id": "fonetico.foxtrot",
+    "voz": "comandante",
+    "idioma": "en",
+    "texto": "Foxtrot",
+    "para": "quien vuela colaciona: una letra de nuestro distintivo, al final"
+  },
+  {
+    "id": "fonetico.golf",
+    "voz": "comandante",
+    "idioma": "en",
+    "texto": "Golf",
+    "para": "quien vuela colaciona: una letra de nuestro distintivo, al final"
+  },
+  {
+    "id": "fonetico.hotel",
+    "voz": "comandante",
+    "idioma": "en",
+    "texto": "Hotel",
+    "para": "quien vuela colaciona: una letra de nuestro distintivo, al final"
+  },
+  {
+    "id": "fonetico.india",
+    "voz": "comandante",
+    "idioma": "en",
+    "texto": "India",
+    "para": "quien vuela colaciona: una letra de nuestro distintivo, al final"
+  },
+  {
+    "id": "fonetico.juliett",
+    "voz": "comandante",
+    "idioma": "en",
+    "texto": "Juliett",
+    "para": "quien vuela colaciona: una letra de nuestro distintivo, al final"
+  },
+  {
+    "id": "fonetico.kilo",
+    "voz": "comandante",
+    "idioma": "en",
+    "texto": "Kilo",
+    "para": "quien vuela colaciona: una letra de nuestro distintivo, al final"
+  },
+  {
+    "id": "fonetico.lima",
+    "voz": "comandante",
+    "idioma": "en",
+    "texto": "Lima",
+    "para": "quien vuela colaciona: una letra de nuestro distintivo, al final"
+  },
+  {
+    "id": "fonetico.mike",
+    "voz": "comandante",
+    "idioma": "en",
+    "texto": "Mike",
+    "para": "quien vuela colaciona: una letra de nuestro distintivo, al final"
+  },
+  {
+    "id": "fonetico.november",
+    "voz": "comandante",
+    "idioma": "en",
+    "texto": "November",
+    "para": "quien vuela colaciona: una letra de nuestro distintivo, al final"
+  },
+  {
+    "id": "fonetico.oscar",
+    "voz": "comandante",
+    "idioma": "en",
+    "texto": "Oscar",
+    "para": "quien vuela colaciona: una letra de nuestro distintivo, al final"
+  },
+  {
+    "id": "fonetico.papa",
+    "voz": "comandante",
+    "idioma": "en",
+    "texto": "Papa",
+    "para": "quien vuela colaciona: una letra de nuestro distintivo, al final"
+  },
+  {
+    "id": "fonetico.quebec",
+    "voz": "comandante",
+    "idioma": "en",
+    "texto": "Quebec",
+    "para": "quien vuela colaciona: una letra de nuestro distintivo, al final"
+  },
+  {
+    "id": "fonetico.romeo",
+    "voz": "comandante",
+    "idioma": "en",
+    "texto": "Romeo",
+    "para": "quien vuela colaciona: una letra de nuestro distintivo, al final"
+  },
+  {
+    "id": "fonetico.sierra",
+    "voz": "comandante",
+    "idioma": "en",
+    "texto": "Sierra",
+    "para": "quien vuela colaciona: una letra de nuestro distintivo, al final"
+  },
+  {
+    "id": "fonetico.tango",
+    "voz": "comandante",
+    "idioma": "en",
+    "texto": "Tango",
+    "para": "quien vuela colaciona: una letra de nuestro distintivo, al final"
+  },
+  {
+    "id": "fonetico.uniform",
+    "voz": "comandante",
+    "idioma": "en",
+    "texto": "Uniform",
+    "para": "quien vuela colaciona: una letra de nuestro distintivo, al final"
+  },
+  {
+    "id": "fonetico.victor",
+    "voz": "comandante",
+    "idioma": "en",
+    "texto": "Victor",
+    "para": "quien vuela colaciona: una letra de nuestro distintivo, al final"
+  },
+  {
+    "id": "fonetico.whiskey",
+    "voz": "comandante",
+    "idioma": "en",
+    "texto": "Whiskey",
+    "para": "quien vuela colaciona: una letra de nuestro distintivo, al final"
+  },
+  {
+    "id": "fonetico.xray",
+    "voz": "comandante",
+    "idioma": "en",
+    "texto": "X-ray",
+    "para": "quien vuela colaciona: una letra de nuestro distintivo, al final"
+  },
+  {
+    "id": "fonetico.yankee",
+    "voz": "comandante",
+    "idioma": "en",
+    "texto": "Yankee",
+    "para": "quien vuela colaciona: una letra de nuestro distintivo, al final"
+  },
+  {
+    "id": "fonetico.zulu",
+    "voz": "comandante",
+    "idioma": "en",
+    "texto": "Zulu",
+    "para": "quien vuela colaciona: una letra de nuestro distintivo, al final"
   }
 ]

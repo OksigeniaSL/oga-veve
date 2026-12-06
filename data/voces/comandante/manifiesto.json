@@ -3,6 +3,46 @@
   "voz": "comandante",
   "idioma": "es-PY",
   "piezas": {
+    "cifra.0": {
+      "ms": 665,
+      "h": "4ffaf6780b"
+    },
+    "cifra.1": {
+      "ms": 638,
+      "h": "6244f9839b"
+    },
+    "cifra.2": {
+      "ms": 608,
+      "h": "c045f937fd"
+    },
+    "cifra.3": {
+      "ms": 650,
+      "h": "ae751bd56b"
+    },
+    "cifra.4": {
+      "ms": 512,
+      "h": "09beba6209"
+    },
+    "cifra.5": {
+      "ms": 452,
+      "h": "091dc23868"
+    },
+    "cifra.6": {
+      "ms": 561,
+      "h": "462995dbe3"
+    },
+    "cifra.7": {
+      "ms": 540,
+      "h": "17a845492a"
+    },
+    "cifra.8": {
+      "ms": 440,
+      "h": "b1ecddbb44"
+    },
+    "cifra.9": {
+      "ms": 478,
+      "h": "af78e01e4e"
+    },
     "comandante.alturaSegura": {
       "ms": 2373,
       "h": "077032db17"
@@ -1559,6 +1599,110 @@
       "ms": 9507,
       "h": "8ec74176a0"
     },
+    "fonetico.alfa": {
+      "ms": 574,
+      "h": "b6e58951b8"
+    },
+    "fonetico.bravo": {
+      "ms": 621,
+      "h": "f49a947e02"
+    },
+    "fonetico.charlie": {
+      "ms": 642,
+      "h": "8a72cc7456"
+    },
+    "fonetico.delta": {
+      "ms": 786,
+      "h": "9d27f3ae72"
+    },
+    "fonetico.echo": {
+      "ms": 703,
+      "h": "004c7dc39e"
+    },
+    "fonetico.foxtrot": {
+      "ms": 633,
+      "h": "517dcc28cb"
+    },
+    "fonetico.golf": {
+      "ms": 750,
+      "h": "8808f0c02a"
+    },
+    "fonetico.hotel": {
+      "ms": 600,
+      "h": "ea33957ad7"
+    },
+    "fonetico.india": {
+      "ms": 649,
+      "h": "4f5718482b"
+    },
+    "fonetico.juliett": {
+      "ms": 560,
+      "h": "4d3a909349"
+    },
+    "fonetico.kilo": {
+      "ms": 738,
+      "h": "b12b71edbb"
+    },
+    "fonetico.lima": {
+      "ms": 640,
+      "h": "7425fb51df"
+    },
+    "fonetico.mike": {
+      "ms": 516,
+      "h": "75e63a3422"
+    },
+    "fonetico.november": {
+      "ms": 684,
+      "h": "bbc745d7d4"
+    },
+    "fonetico.oscar": {
+      "ms": 711,
+      "h": "f732884246"
+    },
+    "fonetico.papa": {
+      "ms": 670,
+      "h": "a175f4ca53"
+    },
+    "fonetico.quebec": {
+      "ms": 795,
+      "h": "a571f19d20"
+    },
+    "fonetico.romeo": {
+      "ms": 653,
+      "h": "5f0fb6ad66"
+    },
+    "fonetico.sierra": {
+      "ms": 717,
+      "h": "8eac144e91"
+    },
+    "fonetico.tango": {
+      "ms": 754,
+      "h": "138dca8069"
+    },
+    "fonetico.uniform": {
+      "ms": 785,
+      "h": "904f6794c8"
+    },
+    "fonetico.victor": {
+      "ms": 745,
+      "h": "d257ac5c5b"
+    },
+    "fonetico.whiskey": {
+      "ms": 686,
+      "h": "1ef7d5b628"
+    },
+    "fonetico.xray": {
+      "ms": 570,
+      "h": "f1c7759f0a"
+    },
+    "fonetico.yankee": {
+      "ms": 720,
+      "h": "b602259f32"
+    },
+    "fonetico.zulu": {
+      "ms": 676,
+      "h": "3770a7fb5f"
+    },
     "inicio.mama.aterrizar.aros": {
       "ms": 7507,
       "h": "84f471f071"
@@ -1822,6 +1966,10 @@
     "inicio.mama.pasaje.vueltaEnPista": {
       "ms": 9207,
       "h": "2f3cac151f"
+    },
+    "piloto.solo.decimal": {
+      "ms": 716,
+      "h": "948721fc5b"
     },
     "ventanilla.anaga": {
       "ms": 9907,
@@ -3660,6 +3808,125 @@
     ],
     "comandante.largo.cinturon": [
       "comandante.largo.cinturon"
+    ],
+    "piloto.solo.decimal": [
+      "piloto.solo.decimal"
+    ],
+    "cifra.0": [
+      "cifra.0"
+    ],
+    "cifra.1": [
+      "cifra.1"
+    ],
+    "cifra.2": [
+      "cifra.2"
+    ],
+    "cifra.3": [
+      "cifra.3"
+    ],
+    "cifra.4": [
+      "cifra.4"
+    ],
+    "cifra.5": [
+      "cifra.5"
+    ],
+    "cifra.6": [
+      "cifra.6"
+    ],
+    "cifra.7": [
+      "cifra.7"
+    ],
+    "cifra.8": [
+      "cifra.8"
+    ],
+    "cifra.9": [
+      "cifra.9"
+    ],
+    "fonetico.alfa": [
+      "fonetico.alfa"
+    ],
+    "fonetico.bravo": [
+      "fonetico.bravo"
+    ],
+    "fonetico.charlie": [
+      "fonetico.charlie"
+    ],
+    "fonetico.delta": [
+      "fonetico.delta"
+    ],
+    "fonetico.echo": [
+      "fonetico.echo"
+    ],
+    "fonetico.foxtrot": [
+      "fonetico.foxtrot"
+    ],
+    "fonetico.golf": [
+      "fonetico.golf"
+    ],
+    "fonetico.hotel": [
+      "fonetico.hotel"
+    ],
+    "fonetico.india": [
+      "fonetico.india"
+    ],
+    "fonetico.juliett": [
+      "fonetico.juliett"
+    ],
+    "fonetico.kilo": [
+      "fonetico.kilo"
+    ],
+    "fonetico.lima": [
+      "fonetico.lima"
+    ],
+    "fonetico.mike": [
+      "fonetico.mike"
+    ],
+    "fonetico.november": [
+      "fonetico.november"
+    ],
+    "fonetico.oscar": [
+      "fonetico.oscar"
+    ],
+    "fonetico.papa": [
+      "fonetico.papa"
+    ],
+    "fonetico.quebec": [
+      "fonetico.quebec"
+    ],
+    "fonetico.romeo": [
+      "fonetico.romeo"
+    ],
+    "fonetico.sierra": [
+      "fonetico.sierra"
+    ],
+    "fonetico.tango": [
+      "fonetico.tango"
+    ],
+    "fonetico.uniform": [
+      "fonetico.uniform"
+    ],
+    "fonetico.victor": [
+      "fonetico.victor"
+    ],
+    "fonetico.whiskey": [
+      "fonetico.whiskey"
+    ],
+    "fonetico.xray": [
+      "fonetico.xray"
+    ],
+    "fonetico.yankee": [
+      "fonetico.yankee"
+    ],
+    "fonetico.zulu": [
+      "fonetico.zulu"
+    ],
+    "piloto.colacion": [
+      "{frecuencia?}",
+      "{c1}",
+      "{c2}",
+      "{c3}",
+      "{c4}",
+      "{c5}"
     ]
   }
 }

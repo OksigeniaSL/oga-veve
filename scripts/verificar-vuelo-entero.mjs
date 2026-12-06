@@ -770,6 +770,7 @@ const fotos = (async () => {
   let ultimoTractor = null;
   let ultimoTractorT = -Infinity;
   const fotografiadas = new Set();
+  let relevosVistos = 0;
   while (fotografiando) {
     await new Promise((r) => setTimeout(r, 700));
     const dato = await page
@@ -783,6 +784,9 @@ const fotos = (async () => {
           vel: Math.round(s.airspeed * 1.944),
           aves: o.avesDelante?.() ?? null,
           tarjeta: o.tarjeta?.()?.dibujo ?? "",
+          // Cuántos relevos de frecuencia van: una foto de la tira en cada uno (H174).
+          relevos: (o.cantados?.() ?? []).filter((c) => c.startsWith("relevo:")).length,
+          ultimoRelevo: (o.cantados?.() ?? []).filter((c) => c.startsWith("relevo:")).at(-1)?.split(" [")[0] ?? null,
           delBanco: globalThis.__delBanco?.estado ?? null,
           tractor: (() => {
             const r = o.inicio?.()?.remolque;
@@ -797,6 +801,20 @@ const fotos = (async () => {
      * Y una cuando sale la tarjeta de un sello, que dura cinco segundos y
      * entre dos fotos de fase se pierde. Ver `celebrarLosSellosSiToca`.
      */
+    /*
+     * Y dos de la tira de la radio en cada relevo de frecuencia (H174): la de la torre al salir y, pasado su rato a
+     * la vista, la colación de quien vuela. Ver `relevoConSuCifra` en `src/game.ts`.
+     */
+    if (dato.relevos > relevosVistos) {
+      relevosVistos = dato.relevos;
+      // Y lo que dijo, en cuanto se dice: si el banco se corta, la traza ya está fuera.
+      console.log(`  ${dato.t.toFixed(0)} s, ${dato.fase}: ${dato.ultimoRelevo}`);
+      const base = `${FOTOS}/${String(n++).padStart(2, "0")}-${dato.t.toFixed(0)}s-relevo-${relevosVistos}`;
+      await page.screenshot({ path: `${base}-torre.png` }).catch(() => {});
+      await new Promise((r) => setTimeout(r, 3200));
+      await page.screenshot({ path: `${base}-colacion.png` }).catch(() => {});
+      continue;
+    }
     const sello = dato.tarjeta.startsWith("sello-") && !fotografiadas.has(dato.tarjeta);
     if (sello) {
       fotografiadas.add(dato.tarjeta);
@@ -10907,6 +10925,9 @@ await fotos;
 /** Lo que de verdad sonó en el vuelo. Ver `scripts/oido.mjs`. */
 const oido = await loOido(page);
 const frasesDelVuelo = frasesOidas(oido.sonidos);
+// Y los relevos de frecuencia, con lo que dijo la torre y la colación (H174).
+for (const c of (vuelo.cantados ?? []).filter((x) => x.startsWith("relevo:")))
+  console.log(`  ${c.split(" [")[0]}`);
 /*
  * **Y la tarjeta del tractor de la GA 2, con su voz** (H163): «nos lleva hasta la calle» al salir de ella y «nos mete de
  * espaldas» al llegar. Sin grabar, en el Brave de Linux, que no tiene voces del sistema, no sonaban.

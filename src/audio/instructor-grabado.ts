@@ -393,6 +393,19 @@ export class InstructorGrabado implements Instructor {
    * que es lo que estuvo roto desde que existen las grabaciones: el pack
    * entero se bajaba y solo lo consultaba la instructora. Ver `sondas.ts`.
    */
+  /**
+   * Las piezas con que sonaría esta frase, o `null` si no tiene grabación.
+   *
+   * Para saber si un hueco que puede ir vacío entra de verdad: una receta sin
+   * él suena igual, sin lo que se le pasó. Ver `Game.relevoConSuCifra`.
+   */
+  nombresDeLasPiezas(
+    clave: string,
+    relleno?: Readonly<Record<string, string>>,
+  ): readonly string[] | null {
+    return this.quienLaDice(clave, relleno)?.piezas ?? null;
+  }
+
   vozDe(
     clave: string,
     relleno?: Readonly<Record<string, string>>,
