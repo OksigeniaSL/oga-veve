@@ -271,6 +271,10 @@
       "ms": 8307,
       "h": "c5364e1edc"
     },
+    "inicio.tripulacion.pasaje.demo.filas": {
+      "ms": 10807,
+      "h": "f4397bf9b8"
+    },
     "inicio.tripulacion.pasaje.demo.gracia.examen.despedida": {
       "ms": 7907,
       "h": "be9e5ffaf8"
@@ -302,6 +306,10 @@
     "inicio.tripulacion.pasaje.demo.mascaras": {
       "ms": 15607,
       "h": "4c1805c6a9"
+    },
+    "inicio.tripulacion.pasaje.demo.posicion": {
+      "ms": 20207,
+      "h": "17421d9bc1"
     },
     "inicio.tripulacion.pasaje.demo.salidas": {
       "ms": 15207,
@@ -733,6 +741,12 @@
     ],
     "inicio.tripulacion.pasaje.cerca.pasador": [
       "inicio.tripulacion.pasaje.cerca.pasador"
+    ],
+    "inicio.tripulacion.pasaje.demo.filas": [
+      "inicio.tripulacion.pasaje.demo.filas"
+    ],
+    "inicio.tripulacion.pasaje.demo.posicion": [
+      "inicio.tripulacion.pasaje.demo.posicion"
     ]
   }
 }

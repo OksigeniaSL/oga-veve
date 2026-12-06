@@ -315,5 +315,11 @@
   ],
   "inicio.tripulacion.pasaje.cerca.pasador": [
     "inicio.tripulacion.pasaje.cerca.pasador"
+  ],
+  "inicio.tripulacion.pasaje.demo.filas": [
+    "inicio.tripulacion.pasaje.demo.filas"
+  ],
+  "inicio.tripulacion.pasaje.demo.posicion": [
+    "inicio.tripulacion.pasaje.demo.posicion"
   ]
 }

@@ -183,6 +183,58 @@
       "ms": 5407,
       "h": "16fdce6b95"
     },
+    "inicio.ara.pasaje.fila.1": {
+      "ms": 426,
+      "h": "803953d561"
+    },
+    "inicio.ara.pasaje.fila.10": {
+      "ms": 584,
+      "h": "064953a726"
+    },
+    "inicio.ara.pasaje.fila.11": {
+      "ms": 507,
+      "h": "4b33aa5dd9"
+    },
+    "inicio.ara.pasaje.fila.12": {
+      "ms": 514,
+      "h": "dfdac86a0c"
+    },
+    "inicio.ara.pasaje.fila.2": {
+      "ms": 481,
+      "h": "9ba7647636"
+    },
+    "inicio.ara.pasaje.fila.3": {
+      "ms": 438,
+      "h": "6eedd4fdeb"
+    },
+    "inicio.ara.pasaje.fila.4": {
+      "ms": 520,
+      "h": "6418c8e7d2"
+    },
+    "inicio.ara.pasaje.fila.5": {
+      "ms": 661,
+      "h": "4f59e2abd6"
+    },
+    "inicio.ara.pasaje.fila.6": {
+      "ms": 582,
+      "h": "bb9772e36b"
+    },
+    "inicio.ara.pasaje.fila.7": {
+      "ms": 650,
+      "h": "167dd650ea"
+    },
+    "inicio.ara.pasaje.fila.8": {
+      "ms": 518,
+      "h": "e8ca0c0452"
+    },
+    "inicio.ara.pasaje.fila.9": {
+      "ms": 621,
+      "h": "9eafefcc81"
+    },
+    "inicio.ara.pasaje.filasContadas": {
+      "ms": 5807,
+      "h": "5f83df4187"
+    },
     "inicio.ara.pasaje.fin": {
       "ms": 5507,
       "h": "905d36870a"
@@ -887,6 +939,45 @@
     ],
     "inicio.ara.pasaje.estrellas": [
       "inicio.ara.pasaje.estrellas"
+    ],
+    "inicio.ara.pasaje.fila.1": [
+      "inicio.ara.pasaje.fila.1"
+    ],
+    "inicio.ara.pasaje.fila.10": [
+      "inicio.ara.pasaje.fila.10"
+    ],
+    "inicio.ara.pasaje.fila.11": [
+      "inicio.ara.pasaje.fila.11"
+    ],
+    "inicio.ara.pasaje.fila.12": [
+      "inicio.ara.pasaje.fila.12"
+    ],
+    "inicio.ara.pasaje.fila.2": [
+      "inicio.ara.pasaje.fila.2"
+    ],
+    "inicio.ara.pasaje.fila.3": [
+      "inicio.ara.pasaje.fila.3"
+    ],
+    "inicio.ara.pasaje.fila.4": [
+      "inicio.ara.pasaje.fila.4"
+    ],
+    "inicio.ara.pasaje.fila.5": [
+      "inicio.ara.pasaje.fila.5"
+    ],
+    "inicio.ara.pasaje.fila.6": [
+      "inicio.ara.pasaje.fila.6"
+    ],
+    "inicio.ara.pasaje.fila.7": [
+      "inicio.ara.pasaje.fila.7"
+    ],
+    "inicio.ara.pasaje.fila.8": [
+      "inicio.ara.pasaje.fila.8"
+    ],
+    "inicio.ara.pasaje.fila.9": [
+      "inicio.ara.pasaje.fila.9"
+    ],
+    "inicio.ara.pasaje.filasContadas": [
+      "inicio.ara.pasaje.filasContadas"
     ],
     "inicio.ara.pasaje.fin": [
       "inicio.ara.pasaje.fin"
