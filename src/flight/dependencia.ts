@@ -235,8 +235,8 @@ export function dependenciaDe(
   const aqui = d.oaci?.toUpperCase() ?? null;
   const delCampo = aqui !== null && TMAS.some((t) => t.radio?.centro === aqui);
   const cerca = tma?.radio ? true : !delCampo && d.millas <= CERCA_DEL_CAMPO;
-  // De Los Rodeos a La Palma se pasa a veinticinco millas de La Gomera, que
-  // es el campo más cercano un rato: eso no es llegar a ella.
+  // De Los Rodeos a La Palma se pasa a menos de treinta millas de La Gomera,
+  // que un rato es el campo más cercano: eso no es llegar a ella.
   const deEsteVuelo = d.esElDeSalida || d.esElDeLlegada !== false;
   if (cerca && deEsteVuelo) return d.esElDeSalida ? "salida" : "aproximacion";
   return tma ? "tma" : "control";

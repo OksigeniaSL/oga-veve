@@ -173,7 +173,7 @@ describe("la dependencia de ruta de cada vuelo, la de su AIP (H179)", () => {
   });
 
   it("un campo que se pasa cerca camino de otro no da aproximación: se sigue con la de ruta", () => {
-    // De Los Rodeos a La Palma, por fuera de La Gomera: a veinticinco millas de ella y a cuarenta de las dos puntas.
+    // De Los Rodeos a La Palma la ruta pasa a menos de treinta millas de La Gomera, lejos de las dos puntas.
     const d: DondeEscucha = {
       fase: "en-vuelo",
       enTierra: false,
