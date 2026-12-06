@@ -12994,9 +12994,13 @@ la última.
   motor cerca del suelo y el tren arriba» o «con los flaps de aterrizar y el tren arriba», con el mismo principio y el mismo
   final. En el de cabina, lo del avión solo y la tarjeta.
 - **Lejos de la final, la del JAZ 40 no pide el tren.** Pita con poco gas a cualquier altura, como la de verdad, y bajando en
-  crucero «sacá el tren» sería sacarlo a una velocidad que no aguanta. Fuera del embudo de la final la instructora dice, una
+  crucero «sacá el tren» sería sacarlo a una velocidad que no aguanta. Cuando no viene a aterrizar, la instructora dice, una
   vez por despegue: «Eso que suena es el avión: con poco motor y el tren arriba, te avisa por si vas a aterrizar. Si todavía
   no, dale un poco de motor y se calla.» Sin tarjeta, y sin gastar el «saca», que queda para la final. Visto al juntar.
+  **Viene a aterrizar** desde que la torre lo ve en final, en la fase final del plan o de la ruta, en el viento en cola y la
+  base del circuito, y en el embudo de la final. Al principio solo contaba el embudo, que mira los últimos kilómetros, y el
+  banco de la bocina lo cogió en la ronda: el JAZ 40 en la final a 870 ft oía esta frase y luego el «sacá el tren» de los
+  pasos.
 - **Junto con el aviso que ya había**, porque es el mismo suceso, el «saca» de `dichoDelTren`. Si la bocina pita antes, lo que se
   dice es su explicación, y ni el «sacá el tren» de la final ni el del paso del tren del «¿y ahora qué?» salen detrás; en el de
   cabina, tampoco su «gear down». Si el aviso del juego salió antes, con gas puesto, la bocina pita sin repetir nada. Con el tren

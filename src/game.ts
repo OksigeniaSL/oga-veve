@@ -41929,8 +41929,23 @@ export class Game {
        * qué es y que se calla con un poco de motor, una vez por despegue; el
        * «sacá el tren» no se gasta aquí y queda para la final, donde toca.
        */
+      /*
+       * **Y viene a aterrizar desde que la torre lo ve en final**, a millas del
+       * umbral, o vuelve por el circuito: el embudo solo mira los últimos
+       * kilómetros, y con él solo, el JAZ 40 en la final a 870 ft oía «si todavía
+       * no vas a aterrizar, dale un poco de motor» y luego el «sacá el tren» de
+       * los pasos: dos voces y la que no tocaba (06-12-2026, el banco de la
+       * bocina en la ronda de la tanda 73). En el viento en cola y en la base el
+       * tren ya va abajo.
+       */
+      const tramo = this.laAproximacion.tramoDelCircuito;
       const vieneAAterrizar =
-        this.vieneSinTren() || enElEmbudoDeFinal(this.laPistaDeAhora(), s.position.x, s.position.z) !== null;
+        this.vieneSinTren() ||
+        this.enLaFinalDeLaTorre ||
+        this.faseDeAhora === "final" ||
+        (this.laAproximacion.enElCircuito && (tramo === "encola" || tramo === "base")) ||
+        (this.navegacion.plan !== null && this.navegacion.enLaFinal(this.lecturaDeRuta())) ||
+        enElEmbudoDeFinal(this.laPistaDeAhora(), s.position.x, s.position.z) !== null;
       const lejos =
         bocinaSinTren && suBocina && porque ? explicacionDeLaBocina(suBocina, porque, vieneAAterrizar) : null;
       if (lejos === "vuelo.bocinaDelTren.lejos") {
