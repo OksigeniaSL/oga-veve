@@ -205,6 +205,13 @@ const LAS_EMERGENCIAS = [
   "vuelo.sinMotor",
   "vuelo.planeoLento",
   "vuelo.planeoRapido",
+  /*
+   * Y lo mismo dicho detrás del claxon de sobrevelocidad, en el avión que lo
+   * lleva. El «bajá el motor» de pasarse con motor, en cambio, es consejo y
+   * se calla también como explicación: el claxon sigue sonando, que es del
+   * avión.
+   */
+  "vuelo.planeoRapido.suena",
   "vuelo.sinCombustible",
   "vuelo.reserva",
   // La reserva llegando al destino: el mismo aviso, aterrizando aquí.

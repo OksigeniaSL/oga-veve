@@ -210,7 +210,6 @@ describe("los cantos de cabina", () => {
         "airspeed low",
         "stall, stall",
         "going around. good decision",
-        "too fast",
         "off the runway",
         "go around, runway occupied",
         "too low, climb",

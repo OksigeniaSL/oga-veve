@@ -3,6 +3,7 @@ import { airDensity, SEA_LEVEL_DENSITY } from "./atmosphere";
 import type { EquipoTcas } from "./tcas";
 import type { FrenosDelTipo } from "./frenada";
 import type { BocinaDelTren, TardaElTren } from "./tren";
+import type { AvisoDeSobrevelocidad } from "./aviso-de-sobrevelocidad";
 import type { PiesDeLaCuenta } from "./avisos-de-altura";
 import type { FichaDeHelicoptero } from "./helicoptero";
 import { MK_VI, type TerrInhibit } from "./inhibir-terreno";
@@ -862,6 +863,18 @@ export interface AvisosDeABordo {
    * `flight/tren.ts` y el ADR 0027, enmienda H170.
    */
   readonly bocinaDelTren: BocinaDelTren | null;
+  /**
+   * **El aviso de sobrevelocidad**: cómo suena al pasar de la Vmo o del Mmo,
+   * y si mira también los flaps y el tren, o `null` si no lo lleva **o si no
+   * se ha encontrado cómo suena**: un aviso suena como en su tipo, o no se
+   * pone. La norma se lo pide a todo reactor y a todo avión de turbina
+   * (14 CFR 25.1303 c 1, y 23.1303 e hasta 2017), así que en ésos el `null`
+   * es de fuente que falta, y su ficha lo dice. Suena en los cuatro
+   * peldaños, por su vía y en el instante; ver
+   * `porQueSuenaLaSobrevelocidad` en `flight/aviso-de-sobrevelocidad.ts` y
+   * el ADR 0027, enmienda H176.
+   */
+  readonly sobrevelocidad: AvisoDeSobrevelocidad | null;
 }
 
 /**
@@ -882,6 +895,14 @@ export const AVISOS_DE_UNA_AVIONETA: AvisosDeABordo = {
   configuracionDeDespegue: null,
   // Ni tren que meter: la avioneta y el fumigador lo llevan fijo.
   bocinaDelTren: null,
+  /*
+   * Ni aviso de sobrevelocidad: son de pistón y sin Vmo —su tope es la VNE,
+   * la raya roja del anemómetro—, y la norma solo se lo pedía a los de
+   * turbina y a los que tienen Vmo (14 CFR 23.1303 e, hasta 2017). El manual
+   * de la avioneta no describe más aviso sonoro que la bocina de pérdida
+   * (Cessna 172S *Information Manual*, sección 7).
+   */
+  sobrevelocidad: null,
 };
 
 /** Cómo suenan los avisos de a bordo de este avión. Ver `AvisosDeABordo`. */
@@ -2978,6 +2999,14 @@ export const JAZ_50: AircraftConfig = {
     configuracionDeDespegue: null,
     // Tren fijo: no hay bocina del tren que poner.
     bocinaDelTren: null,
+    /*
+     * **Sin fuente.** La norma de los de turbina de la parte 23 le pedía un
+     * aviso sonoro de velocidad (14 CFR 23.1303 e, hasta 2017), pero ni su
+     * MMEL (FAA, DHC-6, rev. 15 en borrador) nombra uno ni se ha encontrado
+     * cómo suena en el suyo. No suena hasta que se sepa: ADR 0027, enmienda
+     * H176.
+     */
+    sobrevelocidad: null,
   },
   /*
    * **Solo *five hundred*, y solo sin ILS delante**, por lo mismo que el JAZ 60:
@@ -3457,6 +3486,15 @@ export const ARASUNU: AircraftConfig = {
      * tipo, y su AFM no se ha leído. ADR 0027, enmienda H170.
      */
     bocinaDelTren: null,
+    /*
+     * **Sin fuente.** Es de turbina, y la norma de la parte 23 le pedía un
+     * aviso sonoro de velocidad (14 CFR 23.1303 e, hasta 2017), pero la guía
+     * de examen de su tipo (ASA, *BE-1900*) da su Vmo y su Mmo sin nombrar
+     * aviso ninguno, y lo de una bocina es de un cuaderno del King Air 350,
+     * otro tipo, visto solo en el extracto de un buscador. No suena hasta que
+     * se sepa: ADR 0027, enmienda H176.
+     */
+    sobrevelocidad: null,
   },
   /*
    * **Solo *five hundred*, y solo sin ILS delante**: lo único que se puede
@@ -3964,6 +4002,16 @@ export const ARAI: AircraftConfig = {
       suena: "voz",
       pitidosPorMinuto: null,
     },
+    /*
+     * **Sin fuente.** La 25.1303 c 1 se lo pide; que sea una voz, «HIGH
+     * SPEED», y que mire también los flaps, solo se ha visto en el extracto
+     * de un buscador de un documento de Embraer que no se abre entero, y lo
+     * de la voz femenina es de un foro y del ERJ-145, otro avión. Su MMEL
+     * (FAA, ERJ-170/190, rev. 19 en borrador) no lo nombra. Callarlo, solo
+     * con los disyuntores AURAL 1 y AURAL 2, que callan todas las voces (BEA,
+     * F-HBXI, p. 11). No suena hasta que se lea: ADR 0027, enmienda H176.
+     */
+    sobrevelocidad: null,
   },
   /*
    * **La de los E-Jets, sin cuatrocientos ni trescientos**: «RA calls: 2500,
@@ -4459,6 +4507,21 @@ export const YVAGA: AircraftConfig = {
      * suena hasta que se lea: ADR 0027, enmienda H170.
      */
     bocinaDelTren: null,
+    /*
+     * **El claxon, el de los 747**: «The 747 uses a "clacker" for overspeed
+     * warning» (NASA, *Some Human Factors Issues in the Development and
+     * Evaluation of Cockpit Alerting and Warning Systems*, RP-1055, 1980,
+     * p. 8), que es el 747 de la época del -100, cuyos números vuela este
+     * avión: Vmo 365 y Mmo 0,92. Suena al pasar la Vmo y dura lo que dura el
+     * exceso: en un -400, «at the altitude of the overspeed the VMO was 365
+     * KIAS» y «the overspeed warning lasted 55 seconds» (AAIB, G-ONEE,
+     * 2024). Solo la Vmo y el Mmo: de los flaps y el tren no se ha leído que
+     * avise. Cómo suena el clacker, medido, en `CLAXON` de
+     * `audio/tonos-de-aviso.ts`. Del -400 no se ha leído su FCOM en esto: un
+     * foro le da la sirena con su EICAS OVERSPEED, que si un día se lee, es
+     * la que se pone. ADR 0027, enmienda H176.
+     */
+    sobrevelocidad: { suena: "claxon", flaps: false, tren: false },
   },
   /*
    * **La de un 747-400 de verdad**, oída en su cabina: la transcripción del
@@ -4918,6 +4981,13 @@ export const TIJERETA: AircraftConfig = {
      * un 777 o de foros. ADR 0027, enmienda H170.
      */
     bocinaDelTren: null,
+    /*
+     * **Sin fuente.** La 25.1303 c 1 se lo pide; con qué suena estaría en su
+     * FCOM, que no se ha podido leer, y la sirena con su EICAS OVERSPEED solo
+     * sale del manual de un simulador, visto en el extracto de un buscador.
+     * No suena hasta que se lea: ADR 0027, enmienda H176.
+     */
+    sobrevelocidad: null,
   },
   /*
    * **Por verificar.** La cuenta es un menú que elige cada operador y no se ha

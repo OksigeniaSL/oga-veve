@@ -151,3 +151,64 @@ export const BOCINA_DEL_TREN = {
 export function pitidosPorSegundo(porMinuto: number): number {
   return Math.max(0.1, porMinuto) / 60;
 }
+
+/**
+ * **El claxon de sobrevelocidad**, el *clacker*: suena mientras se va más
+ * rápido de lo que aguanta el avión, y se calla al volver por debajo. Qué
+ * tipo lo lleva está en su ficha, `sobrevelocidad` en `flight/aircraft.ts`.
+ *
+ * Está medido. Patterson analizó para la CAA británica el de un BAC 1-11:
+ * «Overspeed | BAC 1-11 | 17-Hz repetition rate. 35-ms triangular pulses
+ * separated by 25-ms gaps. | Broad spectrum with broad hump near 2.4 kHz. |
+ * Clacker» (*Guidelines for auditory warning systems on civil aircraft*, CAA
+ * Paper 82017, 1982, tabla B1, p. 25). No es un tono: es un tren de golpes
+ * secos, tan seguidos que suenan a carraca, y por eso aquí es ruido pasado
+ * por un filtro de banda en los 2,4 kHz y abierto en pulsos triangulares de
+ * 35 ms con 25 de silencio. Es la clase de sonido del 747 —«The 747 uses a
+ * "clacker" for overspeed warning» (NASA, RP-1055, 1980, p. 8)—, uno de los
+ * avisos que ya entonces se reconocían por costumbre en todos los aviones
+ * que lo llevaban. Que no se confunde con la bocina del tren ni con
+ * la de pérdida, que son tonos, lo pide la norma: «differing distinctively
+ * from aural warnings used for other purposes» (14 CFR 25.1303 c 1).
+ */
+export const CLAXON = {
+  /** Lo que dura cada golpe, s. */
+  pulso: 0.035,
+  /** Y el silencio entre dos, s: 35 + 25 son 60 ms, diecisiete golpes por segundo. */
+  hueco: 0.025,
+  /** Dónde está la joroba de su espectro, Hz. */
+  banda: 2400,
+  /**
+   * Cuánto pega a fondo, de 0 a 1. Más que la bocina del tren, porque el
+   * filtro de banda deja pasar poco del ruido y los golpes abren menos de la
+   * mitad del tiempo: así suenan parecido de fuertes.
+   */
+  fuerza: 0.9,
+} as const;
+
+/**
+ * **Los golpes del claxon por segundo**, con su pulso y su hueco: diecisiete,
+ * los de la medida.
+ */
+export function golpesDelClaxon(): number {
+  return 1 / (CLAXON.pulso + CLAXON.hueco);
+}
+
+/**
+ * **La curva que convierte un triángulo en los golpes del claxon.**
+ *
+ * Un triángulo de -1 a 1 con su cresta recortada por encima de un umbral deja
+ * pulsos triangulares, y el umbral decide cuánto dura cada uno: la fracción
+ * del periodo por encima de `u` es `(1 - u) / 2`. Con 35 ms de 60, el umbral
+ * queda en -1/6. Por debajo, cero; por encima, de cero a uno.
+ */
+export function curvaDelClaxon(puntos = 257): Float32Array<ArrayBuffer> {
+  const enPulso = CLAXON.pulso / (CLAXON.pulso + CLAXON.hueco);
+  const umbral = 1 - 2 * enPulso;
+  const curva = new Float32Array(puntos);
+  for (let i = 0; i < puntos; i++) {
+    const x = -1 + (2 * i) / (puntos - 1);
+    curva[i] = x <= umbral ? 0 : (x - umbral) / (1 - umbral);
+  }
+  return curva;
+}

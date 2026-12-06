@@ -30,9 +30,12 @@ import type { ControlInputs, FlightState } from "../flight/model";
 import { vueltasDelMotor, type AircraftSound } from "../flight/aircraft";
 import {
   BOCINA_DEL_TREN,
+  CLAXON,
   FORMAS,
   SACUDIDOR,
+  curvaDelClaxon,
   duracionDe,
+  golpesDelClaxon,
   pitidosPorSegundo,
   type TonoDeABordo,
 } from "./tonos-de-aviso";
@@ -714,6 +717,15 @@ export class Audio {
   private gearHornPulse: OscillatorNode | null = null;
   /** Si la bocina del tren está sonando. Ver `suenaUnAviso`. */
   private bocinaDelTrenSuena = false;
+  /**
+   * **El claxon de sobrevelocidad**: su volumen, y el enchufe que lo conecta
+   * solo mientras suena, que el ruido filtrado cuesta aunque esté callado.
+   * Ver `ponerAvisoDeSobrevelocidad`.
+   */
+  private claxonGain: GainNode | null = null;
+  private enchufeDelClaxon: Enchufe | null = null;
+  /** Si el claxon de sobrevelocidad está sonando. Ver `suenaUnAviso`. */
+  private claxonSuena = false;
 
   get available(): boolean {
     return this.context !== null;
@@ -1219,12 +1231,14 @@ export class Audio {
    * sería muda sin que ningún banco se enterara, porque no hay nada que mirar
    * en la pantalla. Ver `callarElMundo`.
    */
-  comoVa(): { contexto: string; mundoCallado: boolean; bocinaDelTren: boolean } {
+  comoVa(): { contexto: string; mundoCallado: boolean; bocinaDelTren: boolean; sobrevelocidad: boolean } {
     return {
       contexto: this.context?.state ?? "sin contexto",
       mundoCallado: this.mundoCallado,
       // Y si pita la bocina del tren: el banco no la oye, pero la puede mirar.
       bocinaDelTren: this.bocinaDelTrenSuena,
+      // Y lo mismo el claxon de sobrevelocidad.
+      sobrevelocidad: this.claxonSuena,
     };
   }
 
@@ -1288,6 +1302,24 @@ export class Audio {
     const now = ctx.currentTime;
     this.fijar(this.gearHornPulse?.frequency, pitidosPorSegundo(pitidosPorMinuto), now, 0.01);
     this.fijar(this.gearHornGain?.gain, suena ? BOCINA_DEL_TREN.fuerza : 0, now, 0.02);
+  }
+
+  /**
+   * **El aviso de sobrevelocidad**, sonando o callado: el claxon, en el tipo
+   * que avisa con él, o `null` callado.
+   *
+   * Como la bocina del tren, suena mientras dura: lo decide el juego en cada
+   * paso con lo que mira la caja de su tipo —ver `porQueSuenaLaSobrevelocidad`
+   * en `flight/aviso-de-sobrevelocidad.ts`— y aquí solo se abre o se cierra.
+   * Por el bus de avisos y sin pedir turno a nadie: es del avión.
+   */
+  ponerAvisoDeSobrevelocidad(suena: "claxon" | null): void {
+    const ctx = this.context;
+    this.claxonSuena = suena === "claxon";
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    this.enchufeDelClaxon?.seguir(this.claxonSuena, now);
+    this.fijar(this.claxonGain?.gain, this.claxonSuena ? CLAXON.fuerza : 0, now, 0.01);
   }
 
   /**
@@ -1605,6 +1637,32 @@ export class Audio {
     mitad.gain.value = 0.5;
     this.gearHornPulse.connect(mitad).connect(abreLaBocina.gain);
     this.gearHornPulse.start();
+
+    /*
+     * ── El claxon de sobrevelocidad: golpes de ruido, no un tono ─────────
+     *
+     * Ruido por un filtro de banda en la joroba de su espectro, abierto por
+     * un triángulo de diecisiete por segundo al que una curva le deja solo la
+     * cresta: pulsos triangulares de 35 ms con 25 de silencio. Va enchufado
+     * solo mientras suena. Ver `CLAXON` en `audio/tonos-de-aviso.ts`.
+     */
+    const joroba = ctx.createBiquadFilter();
+    joroba.type = "bandpass";
+    joroba.frequency.value = CLAXON.banda;
+    joroba.Q.value = 1.2;
+    const golpes = ctx.createGain();
+    golpes.gain.value = 0;
+    this.claxonGain = ctx.createGain();
+    this.claxonGain.gain.value = 0;
+    this.loopNoise(noise).connect(joroba).connect(golpes).connect(this.claxonGain);
+    const triangulo = ctx.createOscillator();
+    triangulo.type = "triangle";
+    triangulo.frequency.value = golpesDelClaxon();
+    const cresta = ctx.createWaveShaper();
+    cresta.curve = curvaDelClaxon();
+    triangulo.connect(cresta).connect(golpes.gain);
+    triangulo.start();
+    this.enchufeDelClaxon = new Enchufe(this.claxonGain, this.bus("avisos"), 1);
 
     // ── El sacudidor de palanca: un golpeteo grave, no un tono ─────────
     // Ver `SACUDIDOR` en `audio/tonos-de-aviso.ts`.
@@ -1935,7 +1993,12 @@ export class Audio {
   get suenaUnAviso(): boolean {
     const ctx = this.context;
     if (!ctx) return false;
-    return this.margenDePerdida > 0 || this.bocinaDelTrenSuena || ctx.currentTime < this.avisoHasta;
+    return (
+      this.margenDePerdida > 0 ||
+      this.bocinaDelTrenSuena ||
+      this.claxonSuena ||
+      ctx.currentTime < this.avisoHasta
+    );
   }
 
   /**

@@ -1736,6 +1736,12 @@ import { masaSinCombustibleDeLaHoja, pasajerosDeSuFicha, pesar, type Hoja } from
 import { centradoDeSuTipo, desplazamientoDelCentrado, repartoQueVale } from "./flight/centrado";
 import { cargaSuelta, corrimientoDeLaCarga, repartoDelEjercicio, TARDA_EN_CORRERSE } from "./flight/carga-suelta";
 import type { LoDichoDelTren } from "./flight/tren";
+import {
+  explicacionDeLaSobrevelocidad,
+  porQueSuenaLaSobrevelocidad,
+  type LoQueSeDiceAlPasarse,
+  type PorQueSuenaLaSobrevelocidad,
+} from "./flight/aviso-de-sobrevelocidad";
 import type { MandoDeCabina } from "./world/botones-cabina";
 import {
   ANUNCIOS,
@@ -1913,6 +1919,7 @@ import {
 } from "./flight/terreno-delante";
 import {
   loQueSePasa,
+  machDe,
   topeDeLoSacado,
   vfeDeLaMuesca,
   vfeEn,
@@ -11072,11 +11079,19 @@ export class Game {
       this.avisar("attention");
       const dicho =
         veredicto === "rapido" ? "hud.landedFast" : "hud.landedOffRunway";
-      this.cantar(
-        veredicto === "rapido" ? "too fast" : "off the runway",
-        t(dicho),
-        dicho,
-      );
+      /*
+       * **Tocar rápido no lo canta ningún avión**: lo dice la instructora, en
+       * los cuatro peldaños, como la toma corta. Era «too fast» con la voz de
+       * cabina en el de arriba, y esa voz no existe en ninguna cabina: quien
+       * aprenda aquí no tiene que esperarla el día que vuele (ADR 0027,
+       * enmienda H176).
+       */
+      if (veredicto === "rapido") {
+        if (!this.dePasaje) {
+          this.apuntarCanto(`toma rápida→${dicho} (lo dice la instructora)`);
+          this.instructor.decir(t(dicho), dicho);
+        }
+      } else this.cantar("off the runway", t(dicho), dicho);
       /*
        * **Y con dibujo**, que es lo que faltaba.
        *
@@ -21547,6 +21562,8 @@ export class Game {
     this.audio.update(this.flight.state, this.input.controls);
     // Y la bocina del tren, que de una toma sin tren llega pitando: ver `suenaLaBocina`.
     this.audio.ponerBocinaDelTren(false);
+    // Y el claxon de sobrevelocidad, que de un picado llega sonando.
+    this.audio.ponerAvisoDeSobrevelocidad(null);
     /*
      * Y aquí **no se pinta**: lo hace el fotograma, una sola vez. Pintar
      * también aquí era pintar dos veces por cuadro —y con el reloj a
@@ -23325,6 +23342,7 @@ export class Game {
       bocinaDelTren?.suena === "bocina" && this.suenaLaBocina() !== null,
       bocinaDelTren?.pitidosPorMinuto ?? undefined,
     );
+    this.oirLaSobrevelocidad();
     // Y el helicóptero suena a helicóptero: su rotor, su rotor de cola y sus turbinas.
     const heli = this.flight instanceof HelicopteroComoModelo ? this.flight.modelo : null;
     this.audio.ponerRotor(
@@ -39197,7 +39215,7 @@ export class Game {
      * se quedan como están: recoger lo que se está forzando sigue siendo lo
      * que hay que hacer, con motor o sin él. Ver `flight/sin-motor.ts`.
      */
-    const clave =
+    const clave: LoQueSeDiceAlPasarse =
       queSeDice === "flaps"
         ? "vuelo.flapsPasados"
         : queSeDice === "tren"
@@ -39218,12 +39236,66 @@ export class Game {
       { segundos: SE_QUEDA_EL_ARO, prioridad: IMPORTANTE },
     );
     /*
+     * **Y lo dice el avión, no una voz que diga «too fast».** Ese canto no lo
+     * lleva ningún avión: el que tiene aviso suena con el suyo, mientras dura
+     * y desde el instante en que se pasa (`oirLaSobrevelocidad`). Aquí queda
+     * lo que se decía, que pasa a ser su explicación: detrás del sonido, que
+     * lleva ya dos segundos, y en los tres peldaños de abajo. En el de
+     * cabina, el avión solo y la tarjeta. Donde el avión no tiene aviso, o el
+     * suyo no mira lo que se pasa, lo dice la instructora en todos, que es
+     * quien lo diría sentada al lado (ADR 0027, enmienda H176).
+     *
      * **Y avisa, no corta.** Era «urgente», o sea que se llevaba por delante
      * a quien estuviera hablando — y venir rápido no es una emergencia: es un
      * dato que se dice y ya. Lo urgente son el terreno, la pista ocupada y la
      * frustrada, y poco más. Ver `audio/boca.ts`.
      */
-    this.cantar("too fast", t(clave as TranslationKey), clave);
+    if (this.dePasaje) return;
+    if (this.sobrevelocidadSuena !== null) {
+      const explica = explicacionDeLaSobrevelocidad(clave);
+      if (laInstructoraLoExplica(this.tier.avisos)) {
+        this.apuntarCanto(`sobrevelocidad→su caja, mientras dura: lo explica ${explica}`);
+        this.instructor.decir(t(explica), explica, "mando");
+      } else this.apuntarCanto("sobrevelocidad→su caja, mientras dura");
+      return;
+    }
+    this.apuntarCanto(`sobrevelocidad→${clave} (lo dice la instructora)`);
+    this.instructor.decir(t(clave), clave);
+  }
+
+  /** Por qué suena ahora el aviso de sobrevelocidad, o `null`. Ver `oirLaSobrevelocidad`. */
+  private sobrevelocidadSuena: PorQueSuenaLaSobrevelocidad | null = null;
+
+  /**
+   * **El aviso de sobrevelocidad, en el avión que lo lleva**: suena por su
+   * vía, en el instante y en los cuatro peldaños, mientras se va más rápido
+   * de lo que mira su caja, y se calla al volver por debajo. Lo que dice la
+   * instructora detrás está en `atenderALaSobrevelocidad`.
+   *
+   * La caja mira la indicada y el Mach, que es lo que le da su central de
+   * datos de aire, y los flaps y el tren donde están, no la palanca. Desde el
+   * asiento de pasaje no se oye: es de la cabina de mando, como la bocina del
+   * tren. Ver `porQueSuenaLaSobrevelocidad`.
+   */
+  private oirLaSobrevelocidad(): void {
+    const aviso = avisosDeABordo(this.aircraft).sobrevelocidad;
+    const s = this.flight.state;
+    const porque = this.dePasaje
+      ? null
+      : porQueSuenaLaSobrevelocidad(aviso, this.aircraft, {
+          indicadaKt: this.indicadaAhora() / NUDO,
+          mach: machDe(s.airspeed, s.position.y, this.flight.aireDelDia()),
+          flaps: this.input.controls.flaps,
+          tren: this.input.controls.tren,
+        });
+    // Apuntado al empezar y al callarse, para que los bancos vean qué va detrás de qué.
+    if (porque !== this.sobrevelocidadSuena) {
+      if (porque === null) this.apuntarCanto("sobrevelocidad: se calla");
+      else if (this.sobrevelocidadSuena === null)
+        this.apuntarCanto(`sobrevelocidad: ${aviso?.suena ?? "nada"} (${porque})`);
+      this.sobrevelocidadSuena = porque;
+    }
+    this.audio.ponerAvisoDeSobrevelocidad(porque !== null && aviso ? aviso.suena : null);
   }
 
   /**

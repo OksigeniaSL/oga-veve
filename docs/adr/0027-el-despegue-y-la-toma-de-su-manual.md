@@ -13181,3 +13181,110 @@ instructora).
 - **El 1900D y el 787**, hasta que se lea su caja. Del 747, si lleva el botón que inhibe la senda.
 - **El botón *glideslope cancel***: el juego no lo tiene.
 - **El vitest entero**: no ha cabido en la tanda, con la ronda de cierre en el candado de vitest.
+
+## Enmienda H176 (06-12-2026): el aviso de sobrevelocidad, como suena en cada avión, y fuera el «too fast» (#45)
+
+Pasado de velocidad, el juego cantaba «too fast» con la voz de cabina en el peldaño de arriba, y ningún avión dice eso al
+pasarse de su Vmo: lo que suena es un claxon, una sirena o una voz, según el tipo, y en los de pistón, nada. Lo mismo al tocar
+rápido: el veredicto se cantaba «too fast», y no hay avión que lo cante. Quien aprenda aquí tiene que reconocer el sonido de
+verdad el día que lo oiga, y no esperar una voz que no existe.
+
+La norma pide el aviso a todo reactor: «The speed warning device must give effective aural warning (differing distinctively
+from aural warnings used for other purposes) to the pilots, whenever the speed exceeds VMO plus 6 knots or MMO + 0.01»
+(14 CFR 25.1303 c 1). La parte 23 se lo pedía igual a los de turbina (23.1303 e, hasta la reforma de 2017), y a los de pistón
+sin Vmo, nada. No dice nada de flaps ni de tren, ni de si se calla.
+
+### Avión por avión
+
+| Avión | Qué aviso | Cómo suena | Fuente | Se puso |
+|---|---|---|---|---|
+| JAZ 20 (172), JAZ 25 (Ag Cat), JAZ 40 (Seneca II) | Ninguno: son de pistón, con VNE y sin Vmo, y la norma no se lo pide | Nada | 14 CFR 23.1303 e, hasta 2017; el manual del 172 solo describe la bocina de pérdida | No lo llevan |
+| JAZ 50 (Twin Otter -400) | La norma se lo pedía, por ser de turbina | No encontrado | Su MMEL (FAA, rev. 15 en borrador) no lo nombra | **No**: sin el sonido de su tipo |
+| JAZ 60 (1900D) | Igual | No encontrado. Lo de una bocina es de un cuaderno del King Air 350, otro tipo, visto en el extracto de un buscador | La guía de examen de ASA da su Vmo y su Mmo sin nombrar aviso | **No** |
+| JAZ 90 (E170) | Lo pide la 25.1303 c 1 | Una voz, «HIGH SPEED», que miraría también los flaps, solo en el extracto de un buscador de un documento de Embraer que no se abre entero | Su MMEL no lo nombra. Callarlo, solo con los disyuntores AURAL 1 y AURAL 2, que callan todas las voces (BEA, F-HBXI, p. 11) | **No**: sin leer |
+| JAZ 110 (787-9) | Lo pide la 25.1303 c 1 | Sirena, según el manual de un simulador, sin leer | Su FCOM no se ha podido leer | **No** |
+| JAZ 120 (747) | Vmo y Mmo. De flaps y tren no se ha leído nada | El claxon: «The 747 uses a "clacker" for overspeed warning» | NASA, RP-1055 (1980), p. 8, del 747 de la época del -100, cuyos números vuela; salta con la Vmo (NTSB, AAR-86/03) y dura lo que el exceso, 55 s en un -400 (AAIB, G-ONEE, 2024) | **Sí** |
+
+Del -400 no se ha leído su FCOM en esto. Un foro le da la sirena con el mensaje EICAS OVERSPEED; si se lee y es así, es la que
+se pone, porque es la cabina de las demás cajas del JAZ 120. Callarlo con el MASTER RESET era una opción de cliente, y la EASA
+la prohibió por la 25.1303 c 1 (AD 2005-0026R1): en el juego no hay con qué callarlo.
+
+**El claxon, medido.** Cómo suena un *clacker* lo midió Patterson en un BAC 1-11: «17-Hz repetition rate. 35-ms triangular
+pulses separated by 25-ms gaps. Broad spectrum with broad hump near 2.4 kHz» (CAA Paper 82017, 1982, tabla B1, p. 25). Es de
+otro avión, y vale como forma de la clase de sonido: la NASA cuenta el claxon de sobrevelocidad entre los avisos que ya se
+reconocían por costumbre, parecidos en los aviones que lo llevaban (RP-1055).
+
+**El «too fast» que sí existe es otra cosa.** Hay cajas que lo dicen, como el RAAS avanzado de Honeywell, en la final y con
+la velocidad de aproximación (C. Regli, *Embraer EMB190 – Summary*, 2025, p. 1-42, en el E190 de un operador). Es equipo
+opcional y no avisa de la Vmo ni de una toma rápida.
+
+### Lo puesto
+
+- **La caja**, en `flight/aviso-de-sobrevelocidad.ts`: `porQueSuenaLaSobrevelocidad` mira la indicada contra la Vmo y el Mach
+  contra el Mmo, y los flaps y el tren solo en la caja que los mira. Suena al pasar y se calla al volver por debajo, sin
+  esperar. Mira la indicada (`indicadaAhora`), el Mach con el aire del día, y los flaps y el tren donde están, no su palanca.
+- **La ficha**: `sobrevelocidad` en `AvisosDeABordo`, con su fuente en el comentario o su `null` y su porqué, como
+  `bocinaDelTren`. Los de pistón no la llevan (`AVISOS_DE_UNA_AVIONETA`).
+- **El sonido**, en `audio.ts`, sintetizado y sin ficheros: ruido por un filtro de banda en 2,4 kHz, abierto en pulsos
+  triangulares de 35 ms con 25 de silencio, diecisiete por segundo, que es el claxon medido por Patterson (`CLAXON` en
+  `audio/tonos-de-aviso.ts`). Por el bus de avisos, en los cuatro peldaños y en el instante, enchufado solo mientras suena.
+  Desde el asiento de pasaje no se oye, y en la pantalla de un percance se calla. Cuenta como aviso sonando para la carta
+  (`suenaUnAviso`).
+- **La instructora, detrás.** Lo que decía el juego al pasarse sigue saliendo a los dos segundos, como antes, con su tarjeta.
+  En el avión cuyo aviso está sonando, en los tres peldaños de abajo, pasa a ser su explicación, empezando por lo que es eso
+  que suena: «Eso que suena es el avión: te avisa que vas más rápido de lo que aguanta. Bajá el motor.» En el de cabina, el
+  claxon solo y la tarjeta. Donde el avión no lleva aviso, o el suyo no mira lo que se pasa, lo dice la instructora en los
+  cuatro, que es quien lo diría sentada al lado, como el *terrain* en la avioneta.
+- **El «too fast» sale de los dos sitios.** Del aviso en vuelo, como arriba. Del veredicto de la toma rápida, que ahora lo
+  dice la instructora en los cuatro peldaños, como la toma corta: es del juego, no del avión.
+
+### Las voces
+
+Nada de la cabina: el claxon es sintetizado y no hay toma nueva. `cabina.tooFast` deja de pedirse y se queda en
+`CLAVE_DE_CABINA` porque su toma está en el manifiesto, y la tabla y el manifiesto cuadran en las dos direcciones.
+
+De la instructora, en `es-PY.ts` y en `en.ts`, por grabar al juntar: `vuelo.sobrevelocidad.suena`,
+`vuelo.sobrevelocidadAire.suena`, `vuelo.planeoRapido.suena`, `vuelo.flapsPasados.suena` y `vuelo.trenPasado.suena`. Las
+de antes siguen en uso: son las del avión sin aviso y las tarjetas. El guaraní no se toca. Sin instructora sigue sonando la
+del planeo, como el planeo; la de bajar el motor se calla, como antes, y el claxon suena igual.
+
+### Pruebas
+
+`aviso-de-sobrevelocidad.test.ts`, trece: los ocho aviones llevan lo de su manual, y los de turbina lo dicen en su ficha; los
+de pistón no llevan ninguno; en el que lo lleva suena al pasar la Vmo y el Mmo y calla por debajo; de los flaps y el tren solo
+la caja que los mira, con una ficha de prueba; en el que no lo lleva no suena nunca; el claxon es el medido; las cinco
+explicaciones existen en los dos idiomas; el juego ya no tiene «too fast» en ningún canto; al pasarse no se canta nada, se
+explica solo abajo y el sonido va por su vía; y la toma rápida la dice la instructora. En una copia aparte del árbol de antes,
+con el módulo nuevo y la prueba, fallan siete de trece; las seis que pasan son las del módulo solo, que sin ningún avión con
+aviso no tienen qué mirar o usan la ficha de prueba, y la forma del claxon.
+
+`cabina.test.ts` pedía «too fast» entre los ejemplos de lo que tiene que ver su lector de cantos; se quita de la lista, que
+el lector sigue viendo los otros seis.
+
+Con las de la cabina, la escalera, `sin-instructora`, la máquina, la bocina del tren, los modos 3 y 5, los límites,
+`por-grabar`, la mezcla y las del diccionario, sin tocar sus umbrales: 12 ficheros y 248 en verde.
+
+### Visto
+
+El banco es `scripts/oir-el-aviso-de-sobrevelocidad.mjs`. Pone el JAZ 120 a dos mil metros, quince nudos por debajo de su
+Vmo, lo acelera hasta pasarla y lo vuelve a frenar. Cada décima mira si suena el claxon (`sonido().sobrevelocidad`) y lo
+que se apunta en el registro de cantos: «sobrevelocidad: claxon (vmo)», la explicación detrás en los tres peldaños de abajo y
+sola en el de cabina, «se calla», y que nadie diga «too fast». Con `OGA_CON_AVISO=0` y el JAZ 20 mira que no suene nada de
+la máquina y que lo diga la instructora.
+
+Ha volado una vez, con la Intel (ANGLE, Mesa Intel Iris Xe), en el puerto 5693, en Guyrami, y no ha servido: con el morro
+3,4° abajo y gas a fondo, el 747 se fue de 345 a 277 kt subiendo, sin llegar a su Vmo. Callado por debajo y ningún «too
+fast», pero el claxon no tuvo ocasión de sonar: 2 de 6. Se cambió el picado a once grados. La tirada siguiente, y el vuelo
+entero de siempre, se quedaron en la cola del candado del navegador detrás de la ronda de cierre de la tanda 78, y no les
+llegó el turno dentro de la tanda.
+
+### Lo que no
+
+- **Oírlo**: el claxon no ha sonado en el navegador, y el vuelo entero no ha volado, por el candado del navegador. Tampoco
+  el vitest entero, por el de vitest: la ronda de cierre lo tuvo casi toda la tanda.
+- **El E170, el 787, el 1900D y el Twin Otter**, hasta que se lea cómo suena el suyo. Del E170, si de verdad es una voz,
+  «HIGH SPEED», y si mira la VFE; del 787, si es la sirena.
+- **El 747 -400**: si su FCOM da la sirena con el EICAS OVERSPEED, cambia el sonido del JAZ 120.
+- **Los flaps y el tren** no los mira ninguna caja puesta; el juego sigue diciéndolo con la instructora.
+- **El margen**: la caja suena al pasar la Vmo justa. La norma deja hasta seis nudos por encima, y dónde salta la del 747
+  no se ha leído.
