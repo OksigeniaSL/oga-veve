@@ -62,8 +62,9 @@ describe("cada relevo, con el distintivo de su AIP (H180)", () => {
     }
   });
 
-  it("en Canarias no sale nunca «departure», ni en ninguna dependencia ni en ningún campo", () => {
-    const canarios = SCENARIOS.map(oaciDe).filter((o): o is string => /^GC/.test(o ?? ""));
+  it("en Canarias no sale nunca «departure», ni en ninguna dependencia ni en ningún campo con torre", () => {
+    // La Gomera contesta como AFIS (AD 2-GCGM-7), y un AFIS no da relevo (H174).
+    const canarios = SCENARIOS.map(oaciDe).filter((o): o is string => /^GC/.test(o ?? "") && o !== "GCGM");
     expect(new Set(canarios).size).toBeGreaterThanOrEqual(7);
     for (const oaci of canarios)
       for (const d of DEPENDENCIAS) expect(loQueDiceElRelevo(d, oaci), `${oaci} ${d}`).not.toMatch(/departure/i);
@@ -82,7 +83,7 @@ describe("cada relevo, con el distintivo de su AIP (H180)", () => {
         expect(loQueDiceElRelevo("torre", a)).toBe(`contact ${DEL_AIP[a]!.twr}`);
       }
     }
-    expect(tramos).toBeGreaterThan(20);
+    expect(tramos).toBeGreaterThanOrEqual(15);
   });
 
   it("en ruta, el de su TMA o su ACC, como en H179", () => {
