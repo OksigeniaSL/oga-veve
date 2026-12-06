@@ -1417,6 +1417,14 @@ import {
   type Dependencia,
 } from "./flight/dependencia";
 import {
+  COLACION,
+  DECIMAL,
+  colacionDelRelevo,
+  frecuenciaDelRelevo,
+  frecuenciaEnRadio,
+  relevoEnFraseologia,
+} from "./flight/relevo-de-frecuencia";
+import {
   alLevantarLaOrden,
   EXPLICA_LA_ESPERA,
   HOLD_SHORT_POR,
@@ -6054,9 +6062,10 @@ export class Game {
    *   su zona. Escrito en la tira de la radio siempre; con voz, **solo con su
    *   grabación**, que la del navegador en el Brave de Linux es silencio. Lo
    *   dice la voz de la torre del sitio, que hace de todas las dependencias:
-   *   la simplificación es de quién habla, no de lo que se dice. Sin la
-   *   frecuencia en cifras, a propósito: las de verdad cambian, y unas
-   *   inventadas enseñarían algo que no es.
+   *   la simplificación es de quién habla, no de lo que se dice. Iba sin la
+   *   frecuencia, porque unas inventadas enseñarían algo que no es; desde
+   *   H174 lleva la de su AIP, y quien vuela la colaciona. Ver
+   *   `relevoConSuCifra`.
    * - **En los dos de abajo, que no leen fraseología**, la instructora lo
    *   cuenta en casa una vez por vuelo al salir de la zona y otra al volver a
    *   oír a la torre; también solo con su grabación.
@@ -6079,26 +6088,11 @@ export class Game {
           : ahora === "aproximacion"
             ? "contactApproach"
             : "contactTower";
-    const conCifras =
-      this.tier.instruments === "numeric" || this.tier.instruments === "full";
-    this.apuntarCanto(`relevo: ${antes}→${ahora}`);
-    if (conCifras) {
-      const yo = this.miIndicativo;
-      const relleno = rellenoDe(yo);
-      const clave = comoSeDiceAqui(`torre.${pieza}`, habla);
-      const dice: Record<typeof pieza, string> = {
-        contactDeparture: "contact departure",
-        contactControl:
-          habla === "canario" ? "contact Canarias control" : "contact Asunción control",
-        contactApproach: "contact approach",
-        contactTower: "contact tower",
-      };
-      const texto = `${yo.dicho}, ${dice[pieza]}`;
-      this.hud.radio(texto, undefined, true);
-      if (this.instructor.vozDe(clave, relleno))
-        this.torre.decir(texto, clave, "mando", relleno);
+    if (relevoEnFraseologia(this.tier.instruments)) {
+      this.relevoConSuCifra(antes, ahora, pieza, habla);
       return;
     }
+    this.apuntarCanto(`relevo: ${antes}→${ahora}`);
     const vuelve = ahora === "torre";
     // Al salir, solo al dejar la torre: de salida a control ya no hay nada nuevo.
     if (!vuelve && !seOyeElCampo(antes)) return;
@@ -6110,6 +6104,70 @@ export class Game {
     if (vuelve) this.relevoContado.dentro = true;
     else this.relevoContado.fuera = true;
     this.instructor.decir(t(clave), clave);
+  }
+
+  /**
+   * **El relevo en fraseología, con la frecuencia de su AIP, y la colación de
+   * quien vuela** (H174), de Taguató para arriba.
+   *
+   * La torre dice «…, contact departure one two four decimal eight», y en la
+   * tira va escrita como en la carta, «124.800». Detrás, quien vuela la
+   * colaciona con su distintivo al final, «124.800, Echo Charlie…», con su
+   * voz —la de la comandante, por la radio— y por la misma boca que la torre,
+   * así que no se pisan. Sin frecuencia publicada, el relevo va sin cifra como
+   * antes y quien vuela acusa recibo con su distintivo.
+   *
+   * Las dos voces, solo con su grabación. La torre con la cifra pide su receta
+   * con el hueco `{frecuencia?}` y su pieza DECIMAL; si todavía no están, dice
+   * el relevo sin cifra, que es lo que ya tiene grabado. Ver
+   * `flight/relevo-de-frecuencia.ts`.
+   *
+   * El juego no enseña la radio de hablar —la de la torre no se sintoniza, ver
+   * `ui/carta/tocar-la-carta.ts`—, así que la frecuencia nueva queda a la
+   * vista en la tira, en la colación.
+   */
+  private relevoConSuCifra(
+    antes: Dependencia,
+    ahora: Dependencia,
+    pieza: "contactDeparture" | "contactControl" | "contactApproach" | "contactTower",
+    habla: Habla,
+  ): void {
+    const yo = this.miIndicativo;
+    const letras = rellenoDe(yo);
+    const clave = comoSeDiceAqui(`torre.${pieza}`, habla);
+    const aqui = oaciDe(this.elCampoMontado().escenario);
+    const deSalida = this.campoPorId(this.salidaId)?.escenario;
+    const f = frecuenciaDelRelevo(ahora, {
+      salida: deSalida ? oaciDe(deSalida) : null,
+      aqui,
+    });
+    const decimal = habla === "canario" ? DECIMAL["torre-canarias"] : DECIMAL.torre;
+    const enRadio = f ? frecuenciaEnRadio(f, decimal) : null;
+    // El ACC de los campos de la península es Madrid; la pieza de casa dice Asunción.
+    const madrid = /^LE/i.test(aqui ?? "");
+    const control = habla === "canario" ? "Canarias" : madrid ? "Madrid" : "Asunción";
+    const dice: Record<typeof pieza, string> = {
+      contactDeparture: "contact departure",
+      contactControl: `contact ${control} control`,
+      contactApproach: "contact approach",
+      contactTower: "contact tower",
+    };
+    const sinCifra = `${yo.dicho}, ${dice[pieza]}`;
+    const texto = f && enRadio ? `${sinCifra} ${f.cifra}` : sinCifra;
+    const colacion = colacionDelRelevo(enRadio ? f : null, yo.dicho, letras);
+    this.apuntarCanto(`relevo: ${antes}→${ahora}: «${texto}» «${colacion.texto}»`);
+    this.hud.radio(texto, undefined, true);
+    if (!(madrid && pieza === "contactControl")) {
+      const conCifra = enRadio ? { ...letras, frecuencia: enRadio.piezas } : null;
+      // Con la cifra solo si la receta la monta: sin su hueco, sonaría sin ella.
+      if (conCifra && this.instructor.nombresDeLasPiezas(clave, conCifra)?.includes(decimal))
+        this.torre.decir(`${sinCifra} ${enRadio!.dicho}`, clave, "mando", conCifra);
+      else if (this.instructor.vozDe(clave, letras))
+        this.torre.decir(sinCifra, clave, "mando", letras);
+    }
+    this.hud.radio(colacion.texto, undefined, true);
+    if (this.instructor.vozDe(COLACION, colacion.relleno))
+      this.quienVuela.decir(colacion.dicho, COLACION, "mando", colacion.relleno);
   }
   /**
    * **Y lo que cuenta la radio del tráfico que se acerca**, lleve el avión
@@ -6798,6 +6856,22 @@ export class Game {
     elegirAra(this.vozDelSistema, this.torre, this.otroAvion, this.comandante),
     BOCA,
     this.grabaciones,
+  );
+  /**
+   * **Y quien vuela, por la radio**: la colación del relevo de frecuencia (H174).
+   *
+   * Hasta ahora nadie hablaba por quien vuela: su MAYDAY se lee en la tira y
+   * nada más. La colación se graba con la voz de la comandante, que es Jazlyn
+   * y es quien vuela, igual que `mama` en el modo inicio; aquí por la radio y
+   * por la boca de todos, así que suena detrás de la torre y no a la vez.
+   * Solo con su grabación. Ver `flight/relevo-de-frecuencia.ts`.
+   */
+  private readonly quienVuela: InstructorGrabado = new InstructorGrabado(
+    this.audio,
+    elegirComandante(this.vozDelSistema, this.torre, this.otroAvion),
+    BOCA,
+    this.grabaciones,
+    true,
   );
   /**
    * El modo inicio, mientras dure: el despegue, el aterrizaje o el vuelo de

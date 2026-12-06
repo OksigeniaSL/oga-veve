@@ -177,3 +177,4 @@ detrás del tráfico que aterriza, alinee y mantenga pista
 detrás
 behind the landing traffic, line up and wait runway
 behind
+decimal

@@ -811,9 +811,10 @@ const TORRE_SOLO = [
    * **Y el relevo de frecuencia**: a quien sale de la zona de la torre se le
    * pasa a salida, de salida a control, de control a aproximación y de ahí
    * otra vez a la torre del campo al que se llega. «Contact» y la dependencia,
-   * con tu indicativo delante, que va en la receta. **Sin la frecuencia en
-   * cifras**, a propósito: las de verdad cambian, y decir unas inventadas
-   * sería enseñar algo que no es. Ver `relevoDeFrecuencia` en `src/game.ts`.
+   * con tu indicativo delante, que va en la receta. La frecuencia de su AIP
+   * va detrás, en el hueco `{frecuencia?}`, con las cifras de la torre y su
+   * pieza DECIMAL: ver `DEL_RELEVO_CON_SU_CIFRA`, al final. Ver
+   * `relevoDeFrecuencia` en `src/game.ts`.
    */
   ["torre.solo.contactDeparture", "contact departure", "dejás la zona de la torre: te habla salida"],
   ["torre.solo.contactControl", "contact Asunción control", "lejos del campo: te habla el control en ruta"],
@@ -3719,6 +3720,48 @@ for (const [voz, id, texto, idioma] of DE_LA_CONDICIONAL) {
     texto,
     para: "la condicional en el punto de espera: detrás del que aterriza, entrá y alineate, y esperá el despegue; las cifras de la pista van entre medias",
   });
+  total += texto.length;
+}
+
+/*
+ * **Y el relevo con su cifra, y quien vuela que lo colaciona** (06-12-2026,
+ * H174): «…, contact departure one two four decimal eight» y, detrás, «one two
+ * four decimal eight, Echo Charlie…». La frecuencia sale del AIP de cada campo
+ * y se monta con las cifras que ya tiene cada torre y su pieza DECIMAL. La
+ * colación la dice quien vuela, que no tenía voz: se graba con la de la
+ * comandante, que es Jazlyn y es quien vuela, con su alfabeto y sus cifras en
+ * inglés de radio. Detrás de todo, por lo mismo que las de arriba: lo ya
+ * grabado no se renumera.
+ *
+ * Las recetas, al grabarlas:
+ * - `crudo/torre/recetas.json`: a `torre.contactDeparture`, `torre.contactControl`,
+ *   `torre.contactApproach` y `torre.contactTower`, `"{frecuencia?}"` al final;
+ *   y lo mismo a las cuatro `torre.canario.contact*` de `crudo/torre-canarias/recetas.json`.
+ * - `crudo/comandante/recetas.json`:
+ *   `"piloto.colacion": ["{frecuencia?}", "{c1}", "{c2}", "{c3}", "{c4}", "{c5}"]`.
+ *
+ * Ver `src/flight/relevo-de-frecuencia.ts` y `relevoConSuCifra` en `src/game.ts`.
+ */
+const DEL_RELEVO_CON_SU_CIFRA = [
+  ["torre", "torre.solo.decimal", "decimal", "la coma de la frecuencia del relevo: «contact departure one two four decimal eight»"],
+  ["torre-canarias", "torre.canario.solo.decimal", "decimal", "la coma de la frecuencia del relevo, en Canarias"],
+  ["comandante", "piloto.solo.decimal", "decimal", "quien vuela colaciona la frecuencia nueva: la coma"],
+  ...CIFRAS.map(([palabra, cifra]) => [
+    "comandante",
+    `cifra.${cifra}`,
+    palabra,
+    "quien vuela colaciona la frecuencia nueva: una cifra",
+  ]),
+  ...FONETICO.map((letra) => [
+    "comandante",
+    piezaFonetica(letra),
+    letra,
+    "quien vuela colaciona: una letra de nuestro distintivo, al final",
+  ]),
+];
+for (const [voz, id, texto, para] of DEL_RELEVO_CON_SU_CIFRA) {
+  if (filas.some((f) => f.id === id && f.voz === voz)) continue;
+  filas.push({ id, voz, idioma: "en", texto, para });
   total += texto.length;
 }
 
