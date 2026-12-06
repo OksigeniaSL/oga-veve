@@ -88,10 +88,13 @@ import { objectiveTarget, type Mission } from "../missions/types";
 import {
   DEL_HANGAR,
   SCENARIOS,
+  conViento,
   destinosDe,
   oaciDe,
   type Scenario,
 } from "../world/scenarios";
+import { cabeceraEnUso } from "../world/cabecera-en-uso";
+import { pendienteAlDespegar } from "../world/pendiente-de-la-pista";
 import { PROXIMAMENTE } from "../world/proximamente";
 import {
   abrirFichaDeLaCarta,
@@ -2594,6 +2597,12 @@ export function abrirHangar(
       (crudo ? leerMetar(crudo) : null) ??
       partes.get(sitio.aerodrome?.id ?? "") ??
       vientoDeCasa(sitio.vientoDominante);
+    /*
+     * La pista en uso, la que da el viento del parte, como en el vuelo
+     * (`conViento`), y su pendiente de un solo sitio: la misma que cuenta la
+     * torre. El viento, en calma, como se despacha (ADR 0019, H38a).
+     */
+    const enUso = conViento(sitio, parte);
     return {
       avion,
       hoja: hojaDeAhora(),
@@ -2604,6 +2613,8 @@ export function abrirHangar(
         qnh: parte.qnh,
         cota: sitio.aerodrome?.elevationM ?? 0,
         superficie: campo.superficie,
+        pendiente: pendienteAlDespegar(enUso),
+        cabecera: cabeceraEnUso(enUso),
       },
       peldano: tramo.avisos,
     };

@@ -27,6 +27,8 @@ Hoy hace calor y el avión necesita más pista: vamos por la pista hasta el fina
 Hoy el viento viene de atrás y el avión necesita más pista: vamos por la pista hasta el final y damos la vuelta allá
 Hoy hace calor y el avión necesita más pista: vamos un trecho por la pista y damos la vuelta
 Hoy el viento viene de atrás y el avión necesita más pista: vamos un trecho por la pista y damos la vuelta
+Por acá la pista sube y el avión necesita más pista: vamos por la pista hasta el final y damos la vuelta allá
+Por acá la pista sube y el avión necesita más pista: vamos un trecho por la pista y damos la vuelta
 Ponete derechito en el eje
 Mirá la pista: ¿la ves?
 Así no: andate y volvé a intentarlo

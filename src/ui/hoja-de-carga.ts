@@ -21,6 +21,7 @@ import {
   ADULTO,
   cargaDeSuTipo,
   MALETA,
+  loQueAnadeElDia,
   pesar,
   pistaDeHoy,
   type AireDelCampo,
@@ -172,7 +173,14 @@ function bascula(p: Pesada, cifras: boolean, cabina: boolean, gente: number): st
  * barra de lo que pide hoy con su avión al final. Si la barra se sale del
  * asfalto, se sale de verdad: por encima de la hierba, en ámbar.
  */
-function pista(v: Veredicto, hierba: boolean, cifras: boolean, cabina: boolean): string {
+function pista(
+  v: Veredicto,
+  hierba: boolean,
+  cifras: boolean,
+  cabina: boolean,
+  dia = "",
+  cabecera: string | null = null,
+): string {
   // De HTML y no de SVG estirado: el avión del final de la barra no se deforma
   // por ancha que sea la pantalla.
   const tope = Math.max(v.hay, v.pide) * 1.08;
@@ -193,10 +201,61 @@ function pista(v: Veredicto, hierba: boolean, cifras: boolean, cabina: boolean):
         cifras
           ? `<div class="hoja__cifras">
               <span><b>${m(v.pide)}</b></span>
-              <span>${cabina ? "TORA " : ""}${m(v.hay)}</span>
+              <span>${cabina ? `${cabecera ? `RWY ${cabecera} ` : ""}TORA ` : ""}${m(v.hay)}</span>
             </div>`
           : ""
       }
+      ${dia}
+    </div>`;
+}
+
+/**
+ * **Las cuentas completas, en el peldaño de cabina** (#91, H171): lo que
+ * añade a la barra cada cosa del día, con su signo —la altura del campo, el
+ * calor, el viento y la pendiente de la pista en uso—, desde la pista de las
+ * tablas. Los rótulos, como en un despacho de verdad, no se traducen (OAT,
+ * ELEV, WIND, SLOPE); la glosa pequeña de debajo, sí. En los peldaños de abajo
+ * no se lee: si la pista no llega, la barra ya lo dice.
+ */
+function cuentasDelDia(v: VueloDeLaHoja, masa: number): string {
+  const d = loQueAnadeElDia(v.avion, masa, v.aire);
+  const mas = (n: number): string =>
+    `${Math.round(n).toLocaleString(idioma(), { signDisplay: "exceptZero" })} m`;
+  const pies = Math.round(v.aire.cota / 0.3048).toLocaleString(idioma());
+  const nudos = Math.round((v.aire.vientoDeFrente ?? 0) / 0.514444);
+  const pendiente = ((v.aire.pendiente ?? 0) * 100).toLocaleString(idioma(), {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+    signDisplay: "exceptZero",
+  });
+  /*
+   * Cada cosa en su columna, con lo que añade debajo: las cuatro caben en una
+   * fila en el teléfono tumbado. La glosa, debajo y en pequeño donde hay alto
+   * (ver `.hoja__cosa small`), y siempre en lo que lee el lector de pantalla.
+   */
+  const cosa = (rotulo: string, valor: string, anade: number, glosa: string): string => `
+      <span class="hoja__cosa" title="${glosa}" aria-label="${glosa}: ${valor}, ${mas(anade)}">
+        <span><b>${rotulo}</b> ${valor}</span>
+        <em>${mas(anade)}</em>
+        <small>${glosa}</small>
+      </span>`;
+  const p = v.aire.pendiente ?? 0;
+  return `
+    <div class="hoja__dia">
+      ${cosa("ELEV", `${pies} ft`, d.altura, t("hoja.dia.elev"))}
+      ${cosa("OAT", `${Math.round(v.aire.temp).toLocaleString(idioma())} °C`, d.calor, t("hoja.dia.oat"))}
+      ${cosa(
+        "WIND",
+        `${nudos.toLocaleString(idioma(), { signDisplay: "exceptZero" })} kt`,
+        d.viento,
+        t(nudos === 0 ? "hoja.dia.calma" : nudos > 0 ? "hoja.dia.frente" : "hoja.dia.cola"),
+      )}
+      ${cosa(
+        "SLOPE",
+        `${pendiente} %`,
+        d.cuesta,
+        t(p > 0 ? "hoja.dia.sube" : p < 0 ? "hoja.dia.baja" : "hoja.dia.llana"),
+      )}
     </div>`;
 }
 
@@ -783,7 +842,14 @@ export function vistaDeLaHoja(v: VueloDeLaHoja): string {
           : ""
     }
     ${bascula(r.pesada, canales.cifra, canales.cabina, gente)}
-    ${pista(r, hierba, canales.cifra, canales.cabina)}
+    ${pista(
+      r,
+      hierba,
+      canales.cifra,
+      canales.cabina,
+      canales.cabina ? cuentasDelDia(v, r.pesada.despegue) : "",
+      v.aire.cabecera ?? null,
+    )}
     <div class="hoja__veredicto hoja__veredicto--${bien ? "bien" : "no"}" role="status">
       <span class="hoja__sello" aria-hidden="true">${bien ? "✓" : "!"}</span>
       ${texto ? `<span class="hoja__texto">${texto}</span>` : ""}

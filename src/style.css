@@ -8940,6 +8940,46 @@ button.motor__tecla::after {
   font-size: 15px;
 }
 
+/*
+ * Las cuentas completas del peldaño de cabina: lo que añade cada cosa del día
+ * a la barra, en una fila que se reparte el ancho de la pista.
+ */
+.hoja__dia {
+  display: grid;
+  grid-template-columns: repeat(4, auto);
+  justify-content: space-between;
+  gap: 0 8px;
+  margin-top: 3px;
+  color: var(--tinta);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.hoja__cosa {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+
+.hoja__cosa em {
+  font-style: normal;
+  font-weight: 700;
+}
+
+/* La glosa, donde hay alto; en el teléfono tumbado la hoja no tiene ni un renglón de sobra. */
+.hoja__cosa small {
+  display: none;
+  font-size: 10.5px;
+  opacity: 0.75;
+}
+
+@media (min-height: 480px) {
+  .hoja__cosa small {
+    display: block;
+  }
+}
+
 /* La báscula: tres tramos seguidos y la raya del máximo. */
 .hoja__bascula {
   grid-area: bascula;
