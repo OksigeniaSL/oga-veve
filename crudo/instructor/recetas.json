@@ -2981,5 +2981,11 @@
   ],
   "vuelo.bocinaDelTren.lejos": [
     "vuelo.bocinaDelTren.lejos"
+  ],
+  "vuelo.remontar.cuesta": [
+    "vuelo.remontar.cuesta"
+  ],
+  "vuelo.remontarUnTrecho.cuesta": [
+    "vuelo.remontarUnTrecho.cuesta"
   ]
 }

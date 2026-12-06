@@ -3563,6 +3563,10 @@
       "ms": 5807,
       "h": "8ea405c91b"
     },
+    "vuelo.remontar.cuesta": {
+      "ms": 5607,
+      "h": "a32e98144e"
+    },
     "vuelo.remontar": {
       "ms": 3107,
       "h": "87106515f2"
@@ -3574,6 +3578,10 @@
     "vuelo.remontarUnTrecho.cola": {
       "ms": 5707,
       "h": "bf794ba100"
+    },
+    "vuelo.remontarUnTrecho.cuesta": {
+      "ms": 5207,
+      "h": "6b161a6227"
     },
     "vuelo.remontarUnTrecho": {
       "ms": 4307,
@@ -6831,6 +6839,12 @@
     ],
     "vuelo.bocinaDelTren.lejos": [
       "vuelo.bocinaDelTren.lejos"
+    ],
+    "vuelo.remontar.cuesta": [
+      "vuelo.remontar.cuesta"
+    ],
+    "vuelo.remontarUnTrecho.cuesta": [
+      "vuelo.remontarUnTrecho.cuesta"
     ]
   }
 }

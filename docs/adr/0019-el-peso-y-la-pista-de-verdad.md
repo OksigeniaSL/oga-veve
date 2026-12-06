@@ -2891,8 +2891,8 @@ da −0,53 % y +0,53 %, que en las dos es lo más prudente. La cuenta dice lo qu
   se despacha (enmienda H38a).
 
 `porQueHoyMasPista` tiene un tercer motivo, `cuesta`, cuando lo que más alarga la cuenta es la pendiente. La
-instructora lo dice al remontar con dos frases nuevas, `vuelo.remontar.cuesta` y `vuelo.remontarUnTrecho.cuesta`, que
-se graban al juntar; hasta entonces suena la frase sin porqué, como con las otras.
+instructora lo dice al remontar con dos frases nuevas, `vuelo.remontar.cuesta` y `vuelo.remontarUnTrecho.cuesta`,
+grabadas al juntar, el 06-12-2026.
 
 ### El avión, también
 

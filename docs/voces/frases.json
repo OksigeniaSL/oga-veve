@@ -203,6 +203,20 @@
     "para": "lo que toca hacer ahora, en vuelo y en tierra"
   },
   {
+    "id": "vuelo.remontar.cuesta",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "Por acá la pista sube y el avión necesita más pista: vamos por la pista hasta el final y damos la vuelta allá",
+    "para": "lo que toca hacer ahora, en vuelo y en tierra"
+  },
+  {
+    "id": "vuelo.remontarUnTrecho.cuesta",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "Por acá la pista sube y el avión necesita más pista: vamos un trecho por la pista y damos la vuelta",
+    "para": "lo que toca hacer ahora, en vuelo y en tierra"
+  },
+  {
     "id": "vuelo.alineando",
     "voz": "instructor",
     "idioma": "es-PY",
