@@ -64,3 +64,29 @@ export function caidaContraElSuelo(
    */
   return (vx * gx + vz * gz - vy) / Math.sqrt(1 + gx * gx + gz * gz);
 }
+
+/**
+ * **Lo que sube el suelo por metro hacia donde se va**, en fracción: la
+ * pendiente en `(x, z)` a lo largo de la dirección horizontal `(hx, hz)`, que
+ * no hace falta que venga de largo uno. Positiva cuesta arriba.
+ *
+ * Medida como `caidaContraElSuelo`, del mismo suelo en el que apoyan las
+ * ruedas y con la misma base de diez metros a cada lado: lo que el avión pisa
+ * es lo que lo frena cuesta arriba (H171). Si el suelo no contesta un número,
+ * llano.
+ */
+export function pendienteHacia(
+  ground: GroundSampler,
+  x: number,
+  z: number,
+  hx: number,
+  hz: number,
+): number {
+  const largo = Math.hypot(hx, hz);
+  if (!(largo > 0)) return 0;
+  const d = MEDIA_BASE_DE_LA_PENDIENTE;
+  const ux = hx / largo;
+  const uz = hz / largo;
+  const p = (ground(x + d * ux, z + d * uz) - ground(x - d * ux, z - d * uz)) / (2 * d);
+  return Number.isFinite(p) ? p : 0;
+}

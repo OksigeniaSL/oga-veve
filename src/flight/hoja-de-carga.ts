@@ -259,6 +259,13 @@ export interface AireDelCampo {
   readonly superficie: Superficie;
   /** El viento de frente en la cabecera, m/s; en calma, cero. */
   readonly vientoDeFrente?: number;
+  /**
+   * La pendiente de la pista por la cabecera en uso, en fracción: positiva
+   * cuesta arriba. Ver `pendienteAlDespegar` en `world/pendiente-de-la-pista.ts`.
+   */
+  readonly pendiente?: number;
+  /** La cabecera en uso, como se escribe en la pista: «30». */
+  readonly cabecera?: string | null;
 }
 
 /**
@@ -274,5 +281,45 @@ export function pistaDeHoy(a: AircraftConfig, masa: number, aire: AireDelCampo):
     vientoDeFrente: aire.vientoDeFrente ?? 0,
     superficie: aire.superficie,
     masa,
+    pendiente: aire.pendiente ?? 0,
   });
+}
+
+/**
+ * **Lo que añade cada cosa del día a la pista de hoy**, m, con su signo: las
+ * cuentas completas del #91 en el peldaño de cabina. Se suma de una en una,
+ * desde la pista de las tablas —nivel del mar, día estándar, en calma y en
+ * llano, con el peso y el suelo de hoy—: primero la altura del campo con su
+ * día estándar, luego el calor del parte, el viento y la cuesta. Así las
+ * cuatro suman exactamente lo que va de las tablas a la barra.
+ */
+export interface LoQueAnadeElDia {
+  readonly tablas: number;
+  readonly altura: number;
+  readonly calor: number;
+  readonly viento: number;
+  readonly cuesta: number;
+}
+
+export function loQueAnadeElDia(a: AircraftConfig, masa: number, aire: AireDelCampo): LoQueAnadeElDia {
+  const estandar = 15 - 0.0065 * aire.cota;
+  const tablas = pistaDeHoy(a, masa, {
+    ...aire,
+    cota: 0,
+    temp: 15,
+    qnh: 1013.25,
+    vientoDeFrente: 0,
+    pendiente: 0,
+  });
+  const alto = pistaDeHoy(a, masa, { ...aire, temp: estandar, vientoDeFrente: 0, pendiente: 0 });
+  const caliente = pistaDeHoy(a, masa, { ...aire, vientoDeFrente: 0, pendiente: 0 });
+  const conViento = pistaDeHoy(a, masa, { ...aire, pendiente: 0 });
+  const hoy = pistaDeHoy(a, masa, aire);
+  return {
+    tablas,
+    altura: alto - tablas,
+    calor: caliente - alto,
+    viento: conViento - caliente,
+    cuesta: hoy - conViento,
+  };
 }

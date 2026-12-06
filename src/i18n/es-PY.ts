@@ -2013,6 +2013,11 @@ export const ES_PY = {
     "Hoy hace calor y el avión necesita más pista: vamos un trecho por la pista y damos la vuelta",
   "vuelo.remontarUnTrecho.cola":
     "Hoy el viento viene de atrás y el avión necesita más pista: vamos un trecho por la pista y damos la vuelta",
+  // La pista que sube por delante: el peso tira hacia atrás. Ver `porQueHoyMasPista` (H171).
+  "vuelo.remontar.cuesta":
+    "Por acá la pista sube y el avión necesita más pista: vamos por la pista hasta el final y damos la vuelta allá",
+  "vuelo.remontarUnTrecho.cuesta":
+    "Por acá la pista sube y el avión necesita más pista: vamos un trecho por la pista y damos la vuelta",
   "vuelo.alineando": "Ponete derechito en el eje",
   "vuelo.minimos": "Mirá la pista: ¿la ves?",
   "vuelo.noEstabilizada": "Así no: andate y volvé a intentarlo",
@@ -3244,6 +3249,18 @@ export const ES_PY = {
   "hoja.pesado.uno": "Sobran {kg}: bajá un pasajero, o elegí un destino más cerca.",
   "hoja.pesado.combustible": "Sobran {kg}, y no es la gente: es el combustible. Elegí un destino más cerca.",
   "hoja.corta.largo": "Hoy hacen falta {pide} de pista y hay {hay}: sacá carga o combustible.",
+  /*
+   * Las cuentas completas del peldaño de cabina (H171): la glosa pequeña de
+   * debajo de cada rótulo (ELEV, OAT, WIND, SLOPE), que no se traducen.
+   */
+  "hoja.dia.elev": "altura del campo",
+  "hoja.dia.oat": "temperatura",
+  "hoja.dia.calma": "viento en calma",
+  "hoja.dia.frente": "viento de frente",
+  "hoja.dia.cola": "viento de cola",
+  "hoja.dia.sube": "la pista sube",
+  "hoja.dia.baja": "la pista baja",
+  "hoja.dia.llana": "pista llana",
   "hoja.pesado.llenos": "Con los tanques llenos sobran {kg}: cargá solo lo del vuelo.",
   "hoja.nollega.largo": "No llega con la reserva: el plan pide {pide} y en los tanques caben {cabe}. Elegí un destino más cerca.",
   "hoja.quitar": "Bajar a los que sobran",

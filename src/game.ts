@@ -177,6 +177,7 @@ import {
 import type { FlightModel, FlightState, MotorTocado } from "./flight/model";
 import type { PasoDeLaPalanca } from "./flight/ave-en-el-motor";
 import { Terrain, cabeceraContraria, cabeceraEnUso, soltarElMaterial } from "./world/terrain";
+import { pendienteAlDespegar } from "./world/pendiente-de-la-pista";
 import {
   rutaDe,
   Seguimiento,
@@ -18862,6 +18863,9 @@ export class Game {
       // Y lo que pesa hoy: un vuelo largo sale con más combustible y necesita
       // más pista. Ver `masaConCombustible`.
       masa: this.masaDeAhora(),
+      // Y la cuesta de la pista por la cabecera en uso: la misma que pisa el
+      // avión. Ver `pendienteAlDespegar`.
+      pendiente: pendienteAlDespegar(campo.escenario),
     };
   }
 

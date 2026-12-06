@@ -30,7 +30,7 @@
 import { Quaternion, Vector3 } from "three";
 import { actitudEnTierra, alturaSobreLasRuedas, brazoDelTren } from "./apoyo";
 import { resistenciaDelTren } from "./tren";
-import { caidaContraElSuelo } from "./caida-contra-el-suelo";
+import { caidaContraElSuelo, pendienteHacia } from "./caida-contra-el-suelo";
 import { efectoSuelo, efectoSueloRodando, momentoDelSuelo } from "./efecto-suelo";
 import {
   anguloDePerdida,
@@ -2406,6 +2406,26 @@ export class CoefficientFlightModel implements FlightModel {
      * verdad, y de ellos sale que una pista de hierba pida más carrera de
      * despegue que una de asfalto. Ver `world/superficie.ts`.
      */
+    /*
+     * **Y la cuesta** (H171): rodando por una pista que sube, una parte del
+     * peso tira hacia atrás, g·sen θ, y en una que baja empuja. No estaba: el
+     * avión se pegaba al suelo subiendo la pista sin que le costara nada, y la
+     * cuenta de la pista que hace falta hoy, que ya la lleva, habría dicho una
+     * cosa y el avión hecho otra. Va antes de la rodadura, que se la come
+     * entera en reposo mientras la cuesta no pase de su rozamiento —un 2 % en
+     * asfalto—: un avión parado en una pista con pendiente no se va solo. La
+     * pendiente, del mismo suelo que pisan las ruedas. En llano no se suma
+     * nada, y el avión rueda como siempre al bit. Ver `pendienteHacia`.
+     */
+    const fx = this.forward.x;
+    const fz = this.forward.z;
+    const cuesta = pendienteHacia(this.ground, s.position.x, s.position.z, fx, fz);
+    if (cuesta !== 0) {
+      const tira = (GRAVITY * cuesta) / Math.sqrt(1 + cuesta * cuesta);
+      const horizontal = Math.hypot(fx, fz);
+      s.velocity.x -= (tira * fx * dt) / horizontal;
+      s.velocity.z -= (tira * fz * dt) / horizontal;
+    }
     const longitudinal = s.velocity.dot(this.forward);
     const rapidez = Math.abs(longitudinal);
     const apoyado = Math.max(0, masaDe(ac) * GRAVITY - this.apoyoDelAire);

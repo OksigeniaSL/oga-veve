@@ -511,6 +511,10 @@ export const EN: Dictionary = {
     "It's hot today and the plane needs more runway: we'll taxi back along the runway a little way and turn around",
   "vuelo.remontarUnTrecho.cola":
     "The wind is from behind today and the plane needs more runway: we'll taxi back along the runway a little way and turn around",
+  "vuelo.remontar.cuesta":
+    "This way the runway goes uphill and the plane needs more runway: we'll taxi along the runway to the far end and turn around there",
+  "vuelo.remontarUnTrecho.cuesta":
+    "This way the runway goes uphill and the plane needs more runway: we'll taxi back along the runway a little way and turn around",
   "vuelo.alineando": "Line up on the centreline",
   "vuelo.minimos": "Look at the runway: can you see it?",
   "vuelo.noEstabilizada": "Not like this: go around and try again",
@@ -1348,6 +1352,14 @@ export const EN: Dictionary = {
   "hoja.pesado.uno": "{kg} too heavy: leave one passenger on the ground, or pick a closer destination.",
   "hoja.pesado.combustible": "{kg} too heavy, and it isn't the passengers: it's the fuel. Pick a closer destination.",
   "hoja.corta.largo": "Today it needs {pide} of runway and there are {hay}: take out load or fuel.",
+  "hoja.dia.elev": "field elevation",
+  "hoja.dia.oat": "temperature",
+  "hoja.dia.calma": "calm wind",
+  "hoja.dia.frente": "headwind",
+  "hoja.dia.cola": "tailwind",
+  "hoja.dia.sube": "runway uphill",
+  "hoja.dia.baja": "runway downhill",
+  "hoja.dia.llana": "level runway",
   "hoja.pesado.llenos": "With full tanks it is {kg} too heavy: load only the trip fuel.",
   "hoja.nollega.largo": "It can't make it with the reserve: the plan needs {pide} and the tanks hold {cabe}. Pick a closer destination.",
   "hoja.quitar": "Leave the extra passengers behind",
