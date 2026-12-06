@@ -359,6 +359,46 @@
       "ms": 720,
       "h": "29848ea220"
     },
+    "torre.canario.solo.contact.fuerteventuraTower": {
+      "ms": 1404,
+      "h": "de8cdd8e6c"
+    },
+    "torre.canario.solo.contact.granCanariaApproach": {
+      "ms": 1521,
+      "h": "2cb3951b33"
+    },
+    "torre.canario.solo.contact.granCanariaTower": {
+      "ms": 1401,
+      "h": "8f289d79a3"
+    },
+    "torre.canario.solo.contact.hierroTower": {
+      "ms": 1159,
+      "h": "95a1942be9"
+    },
+    "torre.canario.solo.contact.laPalmaTower": {
+      "ms": 1204,
+      "h": "f66a91c730"
+    },
+    "torre.canario.solo.contact.lanzaroteTower": {
+      "ms": 1511,
+      "h": "d29df7080b"
+    },
+    "torre.canario.solo.contact.tenerifeNorteApproach": {
+      "ms": 1724,
+      "h": "14c6369380"
+    },
+    "torre.canario.solo.contact.tenerifeNorteTower": {
+      "ms": 1578,
+      "h": "eedd1b4d82"
+    },
+    "torre.canario.solo.contact.tenerifeSurApproach": {
+      "ms": 1568,
+      "h": "3b1f85390e"
+    },
+    "torre.canario.solo.contact.tenerifeSurTower": {
+      "ms": 1518,
+      "h": "81799db090"
+    },
     "torre.canario.solo.contactApproach": {
       "ms": 1073,
       "h": "625cc2724a"
@@ -2341,6 +2381,45 @@
       "{c4}",
       "{c5}",
       "torre.canario.solo.contactTma",
+      "{frecuencia?}"
+    ],
+    "torre.canario.solo.contact.tenerifeNorteApproach": [
+      "torre.canario.solo.contact.tenerifeNorteApproach"
+    ],
+    "torre.canario.solo.contact.tenerifeSurApproach": [
+      "torre.canario.solo.contact.tenerifeSurApproach"
+    ],
+    "torre.canario.solo.contact.granCanariaApproach": [
+      "torre.canario.solo.contact.granCanariaApproach"
+    ],
+    "torre.canario.solo.contact.tenerifeNorteTower": [
+      "torre.canario.solo.contact.tenerifeNorteTower"
+    ],
+    "torre.canario.solo.contact.tenerifeSurTower": [
+      "torre.canario.solo.contact.tenerifeSurTower"
+    ],
+    "torre.canario.solo.contact.granCanariaTower": [
+      "torre.canario.solo.contact.granCanariaTower"
+    ],
+    "torre.canario.solo.contact.lanzaroteTower": [
+      "torre.canario.solo.contact.lanzaroteTower"
+    ],
+    "torre.canario.solo.contact.fuerteventuraTower": [
+      "torre.canario.solo.contact.fuerteventuraTower"
+    ],
+    "torre.canario.solo.contact.laPalmaTower": [
+      "torre.canario.solo.contact.laPalmaTower"
+    ],
+    "torre.canario.solo.contact.hierroTower": [
+      "torre.canario.solo.contact.hierroTower"
+    ],
+    "torre.canario.relevo": [
+      "{c1}",
+      "{c2}",
+      "{c3}",
+      "{c4}",
+      "{c5}",
+      "{dependencia}",
       "{frecuencia?}"
     ]
   }

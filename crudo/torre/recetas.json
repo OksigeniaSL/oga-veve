@@ -1594,5 +1594,41 @@
   ],
   "torre.solo.decimal": [
     "torre.solo.decimal"
+  ],
+  "torre.solo.contact.asuncionApproach": [
+    "torre.solo.contact.asuncionApproach"
+  ],
+  "torre.solo.contact.asuncionTower": [
+    "torre.solo.contact.asuncionTower"
+  ],
+  "torre.solo.contact.guaraniApproach": [
+    "torre.solo.contact.guaraniApproach"
+  ],
+  "torre.solo.contact.guaraniTower": [
+    "torre.solo.contact.guaraniTower"
+  ],
+  "torre.solo.contact.encarnacionTower": [
+    "torre.solo.contact.encarnacionTower"
+  ],
+  "torre.solo.contact.madridApproach": [
+    "torre.solo.contact.madridApproach"
+  ],
+  "torre.solo.contact.madridControl": [
+    "torre.solo.contact.madridControl"
+  ],
+  "torre.solo.contact.barajasTower": [
+    "torre.solo.contact.barajasTower"
+  ],
+  "torre.solo.contact.cuatroVientosTower": [
+    "torre.solo.contact.cuatroVientosTower"
+  ],
+  "torre.relevo": [
+    "{c1}",
+    "{c2}",
+    "{c3}",
+    "{c4}",
+    "{c5}",
+    "{dependencia}",
+    "{frecuencia?}"
   ]
 }

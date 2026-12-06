@@ -363,6 +363,42 @@
       "ms": 688,
       "h": "a3202382c7"
     },
+    "torre.solo.contact.asuncionApproach": {
+      "ms": 1607,
+      "h": "672afc4277"
+    },
+    "torre.solo.contact.asuncionTower": {
+      "ms": 1464,
+      "h": "3685ced7d6"
+    },
+    "torre.solo.contact.barajasTower": {
+      "ms": 1471,
+      "h": "d2bd696101"
+    },
+    "torre.solo.contact.cuatroVientosTower": {
+      "ms": 2066,
+      "h": "297ce65fc6"
+    },
+    "torre.solo.contact.encarnacionTower": {
+      "ms": 1473,
+      "h": "140059da76"
+    },
+    "torre.solo.contact.guaraniApproach": {
+      "ms": 1571,
+      "h": "df41c38f7a"
+    },
+    "torre.solo.contact.guaraniTower": {
+      "ms": 1343,
+      "h": "65de017db8"
+    },
+    "torre.solo.contact.madridApproach": {
+      "ms": 1313,
+      "h": "8c3e09118a"
+    },
+    "torre.solo.contact.madridControl": {
+      "ms": 1568,
+      "h": "11c102a612"
+    },
     "torre.solo.contactApproach": {
       "ms": 1018,
       "h": "420609bbc9"
@@ -2312,6 +2348,42 @@
     ],
     "torre.solo.decimal": [
       "torre.solo.decimal"
+    ],
+    "torre.solo.contact.asuncionApproach": [
+      "torre.solo.contact.asuncionApproach"
+    ],
+    "torre.solo.contact.asuncionTower": [
+      "torre.solo.contact.asuncionTower"
+    ],
+    "torre.solo.contact.guaraniApproach": [
+      "torre.solo.contact.guaraniApproach"
+    ],
+    "torre.solo.contact.guaraniTower": [
+      "torre.solo.contact.guaraniTower"
+    ],
+    "torre.solo.contact.encarnacionTower": [
+      "torre.solo.contact.encarnacionTower"
+    ],
+    "torre.solo.contact.madridApproach": [
+      "torre.solo.contact.madridApproach"
+    ],
+    "torre.solo.contact.madridControl": [
+      "torre.solo.contact.madridControl"
+    ],
+    "torre.solo.contact.barajasTower": [
+      "torre.solo.contact.barajasTower"
+    ],
+    "torre.solo.contact.cuatroVientosTower": [
+      "torre.solo.contact.cuatroVientosTower"
+    ],
+    "torre.relevo": [
+      "{c1}",
+      "{c2}",
+      "{c3}",
+      "{c4}",
+      "{c5}",
+      "{dependencia}",
+      "{frecuencia?}"
     ]
   }
 }
