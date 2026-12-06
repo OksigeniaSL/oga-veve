@@ -114,15 +114,19 @@ son para un amerizaje forzoso, que termina el vuelo igual.
 
 ### Lo que el mundo no sabe
 
-Dónde hay agua lo sabe el mundo **por la cota y por los lagos**, no por un
-contorno del mar ni de los ríos:
+Dónde hay agua lo sabe el mundo **por la cota, por los lagos y por lo que
+dibuja aparte quien lo dibuja**, no por un contorno del mar ni de los ríos:
 
 - un río que el relieve no talla por debajo de su lámina no es agua (los de
-  casa —el Paraguay en Asunción, el Paraná en Guaraní— sí lo están);
+  casa —el Paraguay en Asunción, Concepción y Pilar, el Paraná en Guaraní,
+  Ayolas y Encarnación— sí lo están);
 - de lagos solo hay dos con contorno, el Ypacaraí y el embalse de Itaipú
-  (`data/terrain/lagos.json`); cualquier otra laguna o estero es tierra;
-- el tajamar de Yvytu Rape se dibuja (`world/granja.ts`) y la física no lo
-  sabe;
+  (`data/terrain/lagos.json`); cualquier otra laguna, estero, balsa, presa o
+  gravera es tierra. Se ve en la fotografía y no tiene contorno: los de
+  OpenStreetMap que hay en `data/cities/` no se dibujan ni se pisan (enmienda
+  H177);
+- el tajamar de Yvytu Rape se dibuja (`world/granja.ts`) y, desde la enmienda
+  H177, la física lo sabe con el mismo borde con el que se dibuja;
 - con la fotografía 3D puesta fuera del escenario, lo que se pisa allí es ella
   y no hay agua lejana (`ponerAguaLejana(null)`), como no hay superficie lejana.
 
@@ -288,3 +292,94 @@ primera y 59 de 59 en la segunda; la pista, todo asfalto; el campo, campo
 hasta romper el tren a los 0,3 s. Ninguna de las catorce pruebas leyó otra
 cosa antes del primer paso, así que el fallo no se volvió a dar: lo que dice
 que era este es lo leído en la tanda 18.
+
+## Enmienda H177 (06-12-2026): el tajamar es agua, y el resto del agua que se ve está en la foto
+
+### Lo que pasaba
+
+El tajamar de Yvytu Rape se dibujaba y la física no lo sabía. Es una lámina
+de veinticuatro metros de radio en el bajo del potrero, más chica que una
+muestra del mapa de alturas, así que la cota no la distingue, y no es uno de
+los dos lagos con contorno. Quien se posaba en él rodaba sobre el agua.
+
+### Lo cambiado
+
+**El borde del agua es uno solo.** `bordeDelTajamar`, en `world/granja.ts`,
+da el polígono de dieciocho lados del que sale la lámina dibujada, y del
+mismo borde sale `Granja.aguaEn(x, z)`: la cota del agua dentro, `null`
+fuera. No hay un contorno copiado para la física, así que retocar el dibujo
+mueve también el agua que se pisa.
+
+**El terreno lo pregunta** con `Terrain.ponerAguaDibujada`, que es la misma
+forma que ya tenían el agua y la superficie lejanas. Dentro del borde,
+`esAgua` dice agua y `sampleSurface` pone el suelo a la cota de la lámina,
+como hace con el mar: el que lleve flotadores flota en ella. Solo dentro del
+mapa fino; la granja de un vecino se lo dice a su propio terreno, en sus
+coordenadas.
+
+**Fuera del borde no cambia nada.** Con el relieve de verdad, en una rejilla
+de cuarenta metros sobre los doce kilómetros del mapa fino, los noventa mil
+puntos de fuera del tajamar dan el mismo `esAgua` y la misma `sampleSurface`
+con la granja puesta que sin ella (`flight/tren-y-agua.test.ts`).
+
+**Se nota como el resto del agua**: es campo, no pista ni pavimento, así que
+posarse en él sin flotadores es `percanceEnElAgua`, con el dibujo y la frase
+de siempre. No hay nada nuevo que grabar.
+
+### Lo que se ve y la física no sabe
+
+Lo único que el mundo dibujaba como agua sin que la física lo supiera era el
+tajamar. El resto está en la fotografía: lagunas, balsas, presas, graveras y
+esteros que se ven como píxeles y no salen de ningún contorno. En
+`data/cities/` hay polígonos de agua de OpenStreetMap, horneados con la
+ciudad, pero **no se dibujan**: `cargarCiudad` no los lee. Medidos contra lo
+que la física ya sabe, en el mapa fino:
+
+| Escenario | Contornos cerrados | Superficie | Ya agua para la física |
+|---|---|---|---|
+| Silvio Pettirossi | 32 | 245 ha | 0 % |
+| Guaraní | 10 | 124 ha | 0 % |
+| Concepción | 11 | 2.197 ha | 1 % |
+| Ayolas | 5 | 1.025 ha | 36 % |
+| Pilar | 14 | 458 ha | 60 % |
+| Encarnación | 1 | 383 ha | 88 % |
+| Barajas | 30 | 142 ha | 0 % |
+| Gran Canaria | 6 | 248 ha | 0 % |
+| Cuatro Vientos | 6 | 60 ha | 0 % |
+| La Gomera | 7 | 57 ha | 0 % |
+
+Los ríos grandes, que el relieve sí talla, entran en esos ficheros como
+relaciones de OpenStreetMap, y `osm-a-ciudad.mjs` guarda cada vía de la
+relación por separado: trozos abiertos, sin juntar en anillos y sin restar
+las islas. Y solo guarda lo que pasa de dos hectáreas. Así que esos
+polígonos no sirven tal cual, y darlos por agua sin dibujarlos cambiaría un
+desajuste por el contrario: agua que no se ve, en una laguna que la foto,
+de otra estación, enseña seca.
+
+### Lo que haría falta
+
+Que cada laguna entre como entraron el Ypacaraí e Itaipú: con contorno en un
+fichero de agua, y que de ese contorno salgan a la vez la lámina que se
+dibuja y `esAgua`. La extracción, por escenario y en la caja del mapa fino,
+es una consulta a Overpass de `natural=water` y `waterway=riverbank`, vías y
+relaciones, más `landuse=reservoir` y `landuse=basin`, con `out geom`;
+después, juntar los miembros `outer` de cada relación en anillos, restar los
+`inner`, simplificar a quince metros, quedarse con lo que pase de media
+hectárea y medir la cota de cada lámina en el relieve. Pesaría de treinta a
+ciento cincuenta kilobytes en los escenarios con río y decenas en el resto,
+y es una consulta de agua sola: minutos por escenario, una o dos horas para
+los diecinueve en segundo plano, nunca dos del mismo a la vez. La licencia
+es la ODbL de OpenStreetMap, ya anotada en `CREDITOS.md`. No se ha lanzado.
+
+### Volado
+
+`scripts/verificar-el-tajamar.mjs`, a tiempo real y con la Intel, dos
+veces, **6 de 6** las dos. En Taguató Ruvichá y en Guyrami, posarse en el
+tajamar viniendo del aire da el percance del agua, tocando entre uno y siete
+metros del centro; estar en él sin venir del aire, también; y el potrero de
+al lado, pasada la orilla, es campo y rodar despacio por él no da nada. La
+foto de la final enseña el avión llegando a la lámina con su orilla de
+barro, y la del percance, el avión metido en ella detrás del dibujo.
+
+Y lo de siempre no va a peor: `verificar-vuelo-entero.mjs tenerife-norte
+guyrami 3 jaz-20`, 67 de 67.
