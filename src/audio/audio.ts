@@ -28,7 +28,14 @@
 import type { LoQueSuenaElRotor } from "./rotor";
 import type { ControlInputs, FlightState } from "../flight/model";
 import { vueltasDelMotor, type AircraftSound } from "../flight/aircraft";
-import { FORMAS, SACUDIDOR, duracionDe, type TonoDeABordo } from "./tonos-de-aviso";
+import {
+  BOCINA_DEL_TREN,
+  FORMAS,
+  SACUDIDOR,
+  duracionDe,
+  pitidosPorSegundo,
+  type TonoDeABordo,
+} from "./tonos-de-aviso";
 import { indicatedAirspeed } from "../flight/atmosphere";
 import type { Lluvia } from "../world/meteo";
 import { FIRME_LISO, type Firme } from "../world/firme";
@@ -699,6 +706,14 @@ export class Audio {
    * de palanca. Lo pone el juego al cambiar de avión. Ver `AvisosDeABordo`.
    */
   private perdidaSuena: "bocina" | "sacudidor" = "bocina";
+  /**
+   * **La bocina del tren**: su volumen y el pulso que la abre y la cierra a
+   * los pitidos por minuto de su tipo. Ver `ponerBocinaDelTren`.
+   */
+  private gearHornGain: GainNode | null = null;
+  private gearHornPulse: OscillatorNode | null = null;
+  /** Si la bocina del tren está sonando. Ver `suenaUnAviso`. */
+  private bocinaDelTrenSuena = false;
 
   get available(): boolean {
     return this.context !== null;
@@ -1204,10 +1219,12 @@ export class Audio {
    * sería muda sin que ningún banco se enterara, porque no hay nada que mirar
    * en la pantalla. Ver `callarElMundo`.
    */
-  comoVa(): { contexto: string; mundoCallado: boolean } {
+  comoVa(): { contexto: string; mundoCallado: boolean; bocinaDelTren: boolean } {
     return {
       contexto: this.context?.state ?? "sin contexto",
       mundoCallado: this.mundoCallado,
+      // Y si pita la bocina del tren: el banco no la oye, pero la puede mirar.
+      bocinaDelTren: this.bocinaDelTrenSuena,
     };
   }
 
@@ -1254,6 +1271,23 @@ export class Audio {
    */
   ponerAvisoDePerdida(suena: "bocina" | "sacudidor"): void {
     this.perdidaSuena = suena;
+  }
+
+  /**
+   * **La bocina del tren**, sonando o callada, y a cuántos pitidos por minuto.
+   *
+   * Como la de pérdida, suena mientras dura y no de una vez: la decide el
+   * juego en cada paso con lo que mira el interruptor de su tipo —ver
+   * `suenaLaBocinaDelTren` en `flight/tren.ts`— y aquí solo se abre o se
+   * cierra. Por el bus de avisos y sin pedir turno a nadie: es del avión.
+   */
+  ponerBocinaDelTren(suena: boolean, pitidosPorMinuto = 90): void {
+    const ctx = this.context;
+    this.bocinaDelTrenSuena = suena;
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    this.fijar(this.gearHornPulse?.frequency, pitidosPorSegundo(pitidosPorMinuto), now, 0.01);
+    this.fijar(this.gearHornGain?.gain, suena ? BOCINA_DEL_TREN.fuerza : 0, now, 0.02);
   }
 
   /**
@@ -1546,6 +1580,31 @@ export class Audio {
     this.hornPulse.connect(pulseDepth).connect(hornShape.gain);
     hornShape.gain.value = 0.5;
     this.hornPulse.start();
+
+    /*
+     * ── La bocina del tren: pitidos, no un tono seguido ─────────────────
+     *
+     * Una cuadrada que un pulso de su mismo tipo de onda abre y cierra: la
+     * cuadrada del pulso va de menos uno a uno, y con la mitad de ganancia
+     * sobre una base de un medio deja la bocina en cero o en uno, mitad y
+     * mitad. Ver `BOCINA_DEL_TREN` en `audio/tonos-de-aviso.ts`.
+     */
+    const bocinaDelTren = ctx.createOscillator();
+    bocinaDelTren.type = "square";
+    bocinaDelTren.frequency.value = BOCINA_DEL_TREN.nota;
+    const abreLaBocina = ctx.createGain();
+    abreLaBocina.gain.value = 0.5;
+    this.gearHornGain = ctx.createGain();
+    this.gearHornGain.gain.value = 0;
+    bocinaDelTren.connect(abreLaBocina).connect(this.gearHornGain).connect(this.bus("avisos"));
+    bocinaDelTren.start();
+    this.gearHornPulse = ctx.createOscillator();
+    this.gearHornPulse.type = "square";
+    this.gearHornPulse.frequency.value = pitidosPorSegundo(90);
+    const mitad = ctx.createGain();
+    mitad.gain.value = 0.5;
+    this.gearHornPulse.connect(mitad).connect(abreLaBocina.gain);
+    this.gearHornPulse.start();
 
     // ── El sacudidor de palanca: un golpeteo grave, no un tono ─────────
     // Ver `SACUDIDOR` en `audio/tonos-de-aviso.ts`.
@@ -1876,7 +1935,7 @@ export class Audio {
   get suenaUnAviso(): boolean {
     const ctx = this.context;
     if (!ctx) return false;
-    return this.margenDePerdida > 0 || ctx.currentTime < this.avisoHasta;
+    return this.margenDePerdida > 0 || this.bocinaDelTrenSuena || ctx.currentTime < this.avisoHasta;
   }
 
   /**

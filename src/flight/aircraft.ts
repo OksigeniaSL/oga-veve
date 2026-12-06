@@ -2,7 +2,7 @@ import { nombreEnteroDe } from "./flota";
 import { airDensity, SEA_LEVEL_DENSITY } from "./atmosphere";
 import type { EquipoTcas } from "./tcas";
 import type { FrenosDelTipo } from "./frenada";
-import type { TardaElTren } from "./tren";
+import type { BocinaDelTren, TardaElTren } from "./tren";
 import type { PiesDeLaCuenta } from "./avisos-de-altura";
 import type { FichaDeHelicoptero } from "./helicoptero";
 import { MK_VI, type TerrInhibit } from "./inhibir-terreno";
@@ -851,6 +851,16 @@ export interface AvisosDeABordo {
    * y el ADR 0027, enmienda H14a.
    */
   readonly configuracionDeDespegue: "sirena" | null;
+  /**
+   * **La bocina del tren**: lo que la dispara según el manual de su tipo y
+   * cómo pita, o `null` si no lo lleva **o si no se ha encontrado qué la
+   * dispara o cómo suena**: un aviso suena como en su tipo, o no se pone. La
+   * norma de transporte se la pide a todos (14 CFR 25.729 e), así que en ésos
+   * el `null` es de fuente que falta, y su ficha lo dice. Suena en los cuatro
+   * peldaños, por su vía y en el instante; ver `suenaLaBocinaDelTren` en
+   * `flight/tren.ts` y el ADR 0027, enmienda H170.
+   */
+  readonly bocinaDelTren: BocinaDelTren | null;
 }
 
 /**
@@ -869,6 +879,8 @@ export const AVISOS_DE_UNA_AVIONETA: AvisosDeABordo = {
   // lo pide es la de transporte, y el manual de la avioneta solo describe la
   // bocina de pérdida (Cessna 172S *Information Manual*, sección 7).
   configuracionDeDespegue: null,
+  // Ni tren que meter: la avioneta y el fumigador lo llevan fijo.
+  bocinaDelTren: null,
 };
 
 /** Cómo suenan los avisos de a bordo de este avión. Ver `AvisosDeABordo`. */
@@ -2463,6 +2475,37 @@ export const PANAMBI: AircraftConfig = {
   cantosDeLaCarrera: null,
   tcas: null,
   avisosHablados: false,
+  /*
+   * **Los de una avioneta, y la bocina del tren.** El manual del Seneca II no
+   * se ha encontrado; el más cercano es el del Seneca III, el mismo que ya da
+   * las luces del tren (Piper, VB-1110, 1981):
+   *
+   * - **Qué la dispara**: «A micro switch incorporated in the throttle
+   *   quadrant activates the gear warning horn under the following
+   *   conditions: (a) The gear is not locked down and the manifold pressure
+   *   has fallen below 14 inches on either one or both engines» (p. 7-10b),
+   *   «during the last portion of travel of the throttle levers to the low
+   *   power position» (p. 7-3). Ni flaps ni altura.
+   * - **Cómo suena**: «The gear warning horn emits a 90 cycle per minute
+   *   beeping sound» (p. 7-10a), distinta de la de pérdida, que es «a
+   *   continuous sounding horn» (pp. 7-35 y 7-36).
+   * - **Si se calla**: no hay con qué. «The horn will sound until the gear is
+   *   down and locked or until the power setting is increased» (p. 7-3).
+   *
+   * **Las 14 pulgadas, en la palanca**: el modelo no lleva presión de
+   * admisión, y a vueltas fijas la potencia de un pistón va casi en
+   * proporción con ella. Su motor da la potencia entera a 40 pulgadas (ver
+   * `alturaCritica`): 14 de 40 es el 35 % del gas.
+   */
+  avisosDeABordo: {
+    ...AVISOS_DE_UNA_AVIONETA,
+    bocinaDelTren: {
+      gasPorDebajoDe: 14 / 40,
+      gasPorDebajoDeLaAltura: null,
+      flapsDesde: null,
+      pitidosPorMinuto: 90,
+    },
+  },
   cuentaDeLaToma: null,
   cuentaSoloSinIls: false,
   cantaLosMinimos: false,
@@ -2912,6 +2955,8 @@ export const JAZ_50: AircraftConfig = {
      * No suena hasta que se sepa: ADR 0027, enmienda H14a.
      */
     configuracionDeDespegue: null,
+    // Tren fijo: no hay bocina del tren que poner.
+    bocinaDelTren: null,
   },
   /*
    * **Solo *five hundred*, y solo sin ILS delante**, por lo mismo que el JAZ 60:
@@ -3373,6 +3418,15 @@ export const ARASUNU: AircraftConfig = {
      * leído de la NTSB y la TSB dicen si lo lleva. ADR 0027, enmienda H14a.
      */
     configuracionDeDespegue: null,
+    /*
+     * **Sin fuente.** Que lleva bocina del tren lo cuenta un informe de la
+     * NTSB de un 1900D (N218YV, 2011) citando su QRH, y solo se ha visto en
+     * el extracto de un buscador. Qué la dispara —palancas, flaps— y si se
+     * calla, no se ha encontrado del 1900D: lo que sale son los manuales del
+     * Ejército de los King Air (C-12, TM 1-1510-218-10 y otros), que son otro
+     * tipo, y su AFM no se ha leído. ADR 0027, enmienda H170.
+     */
+    bocinaDelTren: null,
   },
   /*
    * **Solo *five hundred*, y solo sin ILS delante**: lo único que se puede
@@ -3836,6 +3890,21 @@ export const ARAI: AircraftConfig = {
      * enmienda H14a.
      */
     configuracionDeDespegue: null,
+    /*
+     * **Lo lleva, se sabe qué lo dispara, y es una voz sin toma.** Dice
+     * «LANDING GEAR» mientras una de las tres patas no esté abajo y trabada y
+     * el avión «detects an intention to land»: «The flap control is in
+     * position 5 or FULL, or the height of the aeroplane is less than 700 ft
+     * above ground level and the thrust lever position is less than 45° for
+     * two operational engines» (BEA, informe del ERJ170 F-HBXI, Toulouse,
+     * 11-5-2024, p. 11). Con los flaps a 5 o FULL no se calla (C. Regli,
+     * *Embraer EMB190 – Summary*, 2025, p. 1-51); el procedimiento de toma sin
+     * tren manda sacar los disyuntores AURAL 1 y AURAL 2 (BEA, p. 11). No es
+     * el «too low gear» del EGPWS, que va aparte (Regli, p. 1-52). Suena el
+     * día que se grabe su voz, `cabina.landingGear`: este campo solo admite
+     * la bocina sintetizada. ADR 0027, enmienda H170.
+     */
+    bocinaDelTren: null,
   },
   /*
    * **La de los E-Jets, sin cuatrocientos ni trescientos**: «RA calls: 2500,
@@ -4309,6 +4378,17 @@ export const YVAGA: AircraftConfig = {
      * intermitente. No suena hasta que se lea: ADR 0027, enmienda H14a.
      */
     configuracionDeDespegue: null,
+    /*
+     * **Sin su sonido.** Su FCOM, citado en la formación de diferencias del
+     * 747-400 (2011): el botón de MASTER WARNING/CAUTION RESET «silences the
+     * aural alert that accompany the EICAS warning messages: … CONFIG GEAR,
+     * if displayed because landing gear not down and locked, any thrust
+     * lever at idle, and radio altitude less than 800 feet». Qué suena
+     * —«the aural alert»— no lo dice, el capítulo 15.20 no se ha leído y la
+     * otra mitad del disparo, la de los flaps de aterrizaje, tampoco. No
+     * suena hasta que se lea: ADR 0027, enmienda H170.
+     */
+    bocinaDelTren: null,
   },
   /*
    * **La de un 747-400 de verdad**, oída en su cabina: la transcripción del
@@ -4755,6 +4835,12 @@ export const TIJERETA: AircraftConfig = {
      * ha podido leer. No suena hasta que se lea: ADR 0027, enmienda H14a.
      */
     configuracionDeDespegue: null,
+    /*
+     * **Sin fuente.** La 25.729 e se la pide; qué la dispara y cómo suena
+     * estarían en su FCOM, que no se ha podido leer, y lo que circula es de
+     * un 777 o de foros. ADR 0027, enmienda H170.
+     */
+    bocinaDelTren: null,
   },
   /*
    * **Por verificar.** La cuenta es un menú que elige cada operador y no se ha
