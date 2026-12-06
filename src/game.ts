@@ -39118,7 +39118,16 @@ export class Game {
      * «Vas muy rápido» a secas deja a quien lo oye sin saber qué tocar. Ver
      * `loQueSePasa` en `flight/limites.ts`.
      */
-    const kt = s.airspeed * NUDOS;
+    /*
+     * **Los de lo sacado son de indicada**, como los rotula el manual y el arco
+     * blanco del anemómetro: VFE y VLE. Se comparaban con la verdadera, que en
+     * altura va por encima, y el aviso saltaba antes de tiempo: un 3 % en Los
+     * Rodeos y un 16 % a diez mil pies (06-12-2026, lo vio la H176). El tope del
+     * avión entero, Vmo o Mmo, ya sale en verdadera de `limiteDeVelocidad`, y
+     * con ella se compara.
+     */
+    const ias = indicatedAirspeed(s.airspeed, s.position.y, this.flight.aireDelDia());
+    const kt = ias * NUDOS;
     const forzando = loQueSePasa(kt, this.aircraft, this.input.controls);
     // El de los flaps es el de **su posición**: ver `vfeEn`.
     const tope = forzando
@@ -39126,7 +39135,8 @@ export class Game {
           ? vfeEn(this.aircraft.vfePorMuesca, this.input.controls.flaps)
           : this.aircraft.vleKt) / NUDOS
       : this.flight.limiteDeVelocidad();
-    const pasado = s.airspeed > tope;
+    const velocidad = forzando ? ias : s.airspeed;
+    const pasado = velocidad > tope;
     this.sobrandoVelocidad = pasado ? this.sobrandoVelocidad + dt : 0;
     /*
      * **Y la luz roja, solo en el avión que la lleva.** Una avioneta no tiene
@@ -39164,7 +39174,7 @@ export class Game {
     if (!pasado) {
       // Se rearma al volver a estar dentro con holgura: si no, volvería a
       // cantar en cuanto la aguja rozara el tope otra vez.
-      if (s.airspeed < tope * 0.94) this.dichoDeSobrevelocidad = null;
+      if (velocidad < tope * 0.94) this.dichoDeSobrevelocidad = null;
       return;
     }
     /*
