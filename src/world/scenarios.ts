@@ -1938,8 +1938,10 @@ export const MADRID_BARAJAS: Scenario = {
   reliefScale: 4.6,
   ridgeMix: 0.15,
   /*
-   * Sin mar. El Jarama pasa al lado de la pista, pero su agua la trae la
-   * ciudad de OpenStreetMap y no la lámina. Y la lámina a 350, no a 400 como en
+   * Sin mar. El Jarama pasa al lado de la pista, pero su agua no la trae la
+   * lámina: el río y las graveras de la vega se ven en la fotografía y la
+   * física no los sabe. El agua de OpenStreetMap del fichero de la ciudad no
+   * se dibuja ni se pisa (ADR 0032, enmienda H177). Y la lámina a 350, no a 400 como en
    * Cuatro Vientos: el anillo lejano de aquí baja hasta el Tajo, a 388 m, y a
    * 400 salía un lago donde está la vega de Aranjuez.
    */
