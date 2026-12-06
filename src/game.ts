@@ -1633,6 +1633,7 @@ import {
   esTonoDeABordo,
   loDiceElAvion,
   loQueSuenaEnEsteAvion,
+  VOZ_DEL_TREN,
   TONO_DE_A_BORDO,
   VOZ_DEL_RA,
 } from "./audio/cabina";
@@ -1694,8 +1695,11 @@ import {
   MARGEN_DEL_PRIMER_PELDANO,
   NADA_RECORDADO,
   avisaDelTren,
-  suenaLaBocinaDelTren,
+  porQueSuenaLaBocina,
+  explicacionDeLaBocina,
   DETRAS_DE_LA_BOCINA,
+  REPITE_LA_VOZ_DEL_TREN,
+  type PorQueSuena,
   luzRojaDelTren,
   recordarElTren,
   seVuelveADecir,
@@ -23205,9 +23209,11 @@ export class Game {
       // Con uno parado, se oye la parte que va. Ver `enMarcha` en `audio.ts`.
       estados ? (enMarcha(estados) - this.loQueCallaElDelAve()) / Math.max(1, estados.length) : 1,
     );
+    // La bocina, en el que pita; la voz del que habla la dice la máquina (`atenderAlTren`).
+    const bocinaDelTren = avisosDeABordo(this.aircraft).bocinaDelTren;
     this.audio.ponerBocinaDelTren(
-      this.suenaLaBocina(),
-      avisosDeABordo(this.aircraft).bocinaDelTren?.pitidosPorMinuto,
+      bocinaDelTren?.suena === "bocina" && this.suenaLaBocina() !== null,
+      bocinaDelTren?.pitidosPorMinuto ?? undefined,
     );
     // Y el helicóptero suena a helicóptero: su rotor, su rotor de cola y sus turbinas.
     const heli = this.flight instanceof HelicopteroComoModelo ? this.flight.modelo : null;
@@ -37032,16 +37038,19 @@ export class Game {
    * que es cuando suena la de verdad. Ver `suenaLaBocinaDelTren`.
    *
    * Desde el asiento de pasaje no se oye: es de la cabina de mando, como las
-   * cajas que hablan (`cantar`).
+   * cajas que hablan (`cantar`). Devuelve qué la disparó, o `null` callada.
+   *
+   * Los flaps, por la palanca y no por dónde están: el interruptor del E-Jet
+   * mira «the flap control» (BEA, F-HBXI, p. 11).
    */
-  private suenaLaBocina(): boolean {
-    if (this.dePasaje || !this.aircraft.trenRetractil) return false;
+  private suenaLaBocina(): PorQueSuena | null {
+    if (this.dePasaje || !this.aircraft.trenRetractil) return null;
     const s = this.flight.state;
-    return suenaLaBocinaDelTren(avisosDeABordo(this.aircraft).bocinaDelTren, {
+    return porQueSuenaLaBocina(avisosDeABordo(this.aircraft).bocinaDelTren, {
       donde: this.input.controls.tren,
       morro: this.trenDeMorro(),
       gas: this.input.controls.throttle,
-      flaps: this.input.controls.flaps,
+      flaps: this.input.palancaDeFlaps,
       alto: s.heightAboveGround,
       enElAire: !s.onGround,
     });
@@ -41058,7 +41067,7 @@ export class Game {
      * sobran. La tarjeta sale igual. Ver `atenderAlTren`.
      */
     const laBocinaYaLoDijo =
-      this.bocinaDesde !== null && !seVuelveADecir(this.dichoDelTren, "saca", this.input.trenQueSePide);
+      this.laBocinaDijoElTren && !seVuelveADecir(this.dichoDelTren, "saca", this.input.trenQueSePide);
     if (p.que === "tren" && laBocinaYaLoDijo) {
       this.apuntarCanto("paso tren: ya lo dijo la bocina");
     } else if (p.que === "tren") {
@@ -41568,6 +41577,10 @@ export class Game {
   private dichoDelTren: LoDichoDelTren | null = null;
   /** Desde cuándo pita la bocina del tren, en el reloj del juego; `null` callada. */
   private bocinaDesde: number | null = null;
+  /** Cuándo empezó la última vez la voz del tren, en el reloj del juego. Ver `REPITE_LA_VOZ_DEL_TREN`. */
+  private vozDelTrenDesde: number | null = null;
+  /** Si lo que se dijo del tren en este suceso lo dijo la bocina. Ver el paso del tren. */
+  private laBocinaDijoElTren = false;
 
   /**
    * El tren: cuándo se pide meterlo y cuándo sacarlo.
@@ -41712,16 +41725,43 @@ export class Game {
      * nada: se calla sola en cuanto traba, y «sacá el tren» con el tren
      * saliendo enseña a no hacer caso.
      */
-    const bocina = this.suenaLaBocina();
+    const porque = this.suenaLaBocina();
+    const suBocina = avisosDeABordo(this.aircraft).bocinaDelTren;
     // Apuntado al empezar y al callarse, para que los bancos vean qué va detrás de qué.
-    if (!bocina && this.bocinaDesde !== null) {
+    if (!porque && this.bocinaDesde !== null) {
       this.bocinaDesde = null;
+      this.vozDelTrenDesde = null;
+      this.laBocinaDijoElTren = false;
       this.apuntarCanto("bocina del tren: se calla");
-    } else if (bocina && this.bocinaDesde === null) {
+    } else if (porque && this.bocinaDesde === null) {
       this.bocinaDesde = this.relojDelJuego;
-      this.apuntarCanto("bocina del tren: pita");
+      this.apuntarCanto(`bocina del tren: ${suBocina?.suena === "voz" ? "habla" : "pita"} (${porque})`);
     }
+    /*
+     * **La voz de la caja del E-Jet se repite mientras dura**, como la caja de
+     * verdad, por la máquina y sin la instructora: la primera vez la pide
+     * abajo, con su explicación detrás. Solo si está grabada; sin su toma no
+     * suena nada y avisa el juego como antes.
+     */
+    const conVoz = suBocina?.suena === "voz";
+    const vozGrabada = conVoz && this.instructor.vozDe(VOZ_DEL_TREN) !== null;
+    if (
+      porque &&
+      vozGrabada &&
+      this.vozDelTrenDesde !== null &&
+      this.relojDelJuego - this.vozDelTrenDesde >= REPITE_LA_VOZ_DEL_TREN &&
+      !this.maquina.ocupada
+    ) {
+      this.vozDelTrenDesde = this.relojDelJuego;
+      this.maquina.decir(VOZ_DEL_TREN);
+    }
+    const bocina = porque !== null && (!conVoz || vozGrabada);
     const bocinaSinTren = bocina && !pedido;
+    // Con el tren ya pedido la voz suena igual, sin explicación: es la caja.
+    if (porque && vozGrabada && pedido && this.vozDelTrenDesde === null) {
+      this.vozDelTrenDesde = this.relojDelJuego;
+      this.maquina.decir(VOZ_DEL_TREN);
+    }
 
     /*
      * El de sacarlo es un aviso de seguridad y manda: se dice aunque se acabe
@@ -41740,16 +41780,29 @@ export class Game {
          * luego, en los tres peldaños de abajo, la instructora cuenta qué es
          * eso y qué se hace. En el de cabina, la bocina sola, como en su avión.
          */
-        if (this.relojDelJuego - (this.bocinaDesde ?? this.relojDelJuego) < DETRAS_DE_LA_BOCINA) return;
+        const explica = suBocina && porque ? explicacionDeLaBocina(suBocina, porque) : "vuelo.bocinaDelTren";
+        if (conVoz) {
+          /*
+           * La voz la dice la máquina, en el instante y en los cuatro
+           * peldaños; la explicación va detrás de ella, que es lo que hace
+           * `cantar` con cualquier caja que habla. Ver `VOZ_DEL_TREN`.
+           */
+          if (this.vozDelTrenDesde !== null) return;
+          this.vozDelTrenDesde = this.relojDelJuego;
+          // Sin la explicación grabada, la voz sola: la caja no espera a nadie.
+          if (!this.cantarLoGrabado("landing gear", explica, "mando")) this.maquina.decir(VOZ_DEL_TREN);
+        } else if (this.relojDelJuego - (this.bocinaDesde ?? this.relojDelJuego) < DETRAS_DE_LA_BOCINA) return;
         this.dichoDelTren = { que: "saca", pedido };
+        this.laBocinaDijoElTren = true;
         this.hud.senal.mostrar("tren", this.rotulo("vuelo.sacaElTren", "palabra.tren"), null, {
           segundos: SE_QUEDA_EL_ARO,
           prioridad: IMPORTANTE,
           tecla: nombreDeTecla(this.input.preferredKey("tren")),
         });
+        if (conVoz) return;
         if (laInstructoraLoExplica(this.tier.avisos)) {
-          this.apuntarCanto("bocina del tren→su caja, mientras dura: lo explica vuelo.bocinaDelTren");
-          this.instructor.decir(t("vuelo.bocinaDelTren"), "vuelo.bocinaDelTren", "mando");
+          this.apuntarCanto(`bocina del tren→su caja, mientras dura: lo explica ${explica}`);
+          this.instructor.decir(t(explica), explica, "mando");
         } else this.apuntarCanto("bocina del tren→su caja, mientras dura");
         return;
       }

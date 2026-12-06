@@ -10,9 +10,22 @@
  */
 
 import { describe, expect, it } from "vitest";
-import { AIRCRAFT, avisosDeABordo, PANAMBI } from "./aircraft";
-import { suenaLaBocinaDelTren, type BocinaDelTren, type LoQueMiraLaBocina } from "./tren";
+import { AIRCRAFT, ARAI, avisosDeABordo, PANAMBI } from "./aircraft";
+import {
+  explicacionDeLaBocina,
+  porQueSuenaLaBocina,
+  suenaLaBocinaDelTren,
+  type BocinaDelTren,
+  type LoQueMiraLaBocina,
+} from "./tren";
 import { BOCINA_DEL_TREN, pitidosPorSegundo } from "../audio/tonos-de-aviso";
+import {
+  claveDeCabina,
+  esDeUnaCaja,
+  ESPERAN_SU_TOMA,
+  loDiceElAvion,
+  VOZ_DEL_TREN,
+} from "../audio/cabina";
 
 /** Bajando a una pista con poco gas y el tren arriba: lo que la dispara en el Seneca. */
 const SIN_TREN_Y_SIN_GAS: LoQueMiraLaBocina = {
@@ -56,11 +69,57 @@ describe("la bocina del tren", () => {
     // Su manual no nombra ni flaps ni altura.
     expect(b?.flapsDesde).toBeNull();
     expect(b?.gasPorDebajoDeLaAltura).toBeNull();
+    expect(b?.suena).toBe("bocina");
+  });
+
+  it("el JAZ 90, la voz del E170: flaps de aterrizar, o por debajo de 700 ft con las palancas por debajo de 45°", () => {
+    const b = avisosDeABordo(ARAI).bocinaDelTren;
+    expect(b?.suena).toBe("voz");
+    expect(b?.pitidosPorMinuto).toBeNull();
+    // Los de aterrizar son la última muesca de la palanca.
+    expect(b?.flapsDesde).toBe(1);
+    // 45° en un recorrido de 22° (ralentí) a 82° (máximo).
+    expect(b?.gasPorDebajoDe).toBeCloseTo(23 / 60, 6);
+    expect(b?.gasPorDebajoDeLaAltura).toBeCloseTo(213.36, 2);
   });
 
   it("los que no tienen fuente de cómo suena o qué la dispara no la llevan", () => {
-    for (const id of ["jaz-60", "jaz-90", "jaz-110", "jaz-120"])
+    for (const id of ["jaz-60", "jaz-110", "jaz-120"])
       expect(avisosDeABordo(porId(id)).bocinaDelTren, id).toBeNull();
+  });
+
+  const e170 = avisosDeABordo(ARAI).bocinaDelTren;
+
+  it("en el E170, con los flaps de aterrizar suena con cualquier gas y a cualquier altura", () => {
+    expect(porQueSuenaLaBocina(e170, { ...SIN_TREN_Y_SIN_GAS, flaps: 1, gas: 0.9, alto: 3000 })).toBe("flaps");
+    // Con la muesca de antes, no.
+    expect(porQueSuenaLaBocina(e170, { ...SIN_TREN_Y_SIN_GAS, flaps: 2 / 3, gas: 0.9, alto: 3000 })).toBeNull();
+  });
+
+  it("y con poco gas, solo por debajo de 700 ft", () => {
+    expect(porQueSuenaLaBocina(e170, { ...SIN_TREN_Y_SIN_GAS, flaps: 2 / 3, gas: 0.3, alto: 150 })).toBe("gas");
+    expect(porQueSuenaLaBocina(e170, { ...SIN_TREN_Y_SIN_GAS, flaps: 2 / 3, gas: 0.3, alto: 400 })).toBeNull();
+    expect(porQueSuenaLaBocina(e170, { ...SIN_TREN_Y_SIN_GAS, flaps: 2 / 3, gas: 0.4, alto: 150 })).toBeNull();
+  });
+
+  it("y en el E170 tampoco suena con el tren abajo ni en el suelo", () => {
+    expect(porQueSuenaLaBocina(e170, { ...SIN_TREN_Y_SIN_GAS, donde: 1, morro: 1, flaps: 1 })).toBeNull();
+    expect(porQueSuenaLaBocina(e170, { ...SIN_TREN_Y_SIN_GAS, flaps: 1, alto: 0, enElAire: false })).toBeNull();
+  });
+
+  it("la instructora dice lo que la disparó en cada avión", () => {
+    const seneca = avisosDeABordo(PANAMBI).bocinaDelTren;
+    if (!seneca || !e170) throw new Error("sin bocina");
+    expect(explicacionDeLaBocina(seneca, "gas")).toBe("vuelo.bocinaDelTren");
+    expect(explicacionDeLaBocina(e170, "gas")).toBe("vuelo.bocinaDelTren.cercaDelSuelo");
+    expect(explicacionDeLaBocina(e170, "flaps")).toBe("vuelo.bocinaDelTren.flaps");
+  });
+
+  it("la voz del tren es de una caja, la dice solo el E170 y espera su toma", () => {
+    expect(claveDeCabina("landing gear")).toBe(VOZ_DEL_TREN);
+    expect(esDeUnaCaja(VOZ_DEL_TREN)).toBe(true);
+    expect(ESPERAN_SU_TOMA.has(VOZ_DEL_TREN)).toBe(true);
+    for (const a of AIRCRAFT) expect(loDiceElAvion(VOZ_DEL_TREN, a), a.id).toBe(a.id === "jaz-90");
   });
 
   it("suena en cada avión que la lleva con lo que la dispara su manual", () => {
@@ -121,6 +180,7 @@ describe("la bocina del tren", () => {
       gasPorDebajoDe: 0.2,
       gasPorDebajoDeLaAltura: 700 * 0.3048,
       flapsDesde: 0.8,
+      suena: "bocina",
       pitidosPorMinuto: 60,
     };
     // Con los flaps de aterrizaje y el gas puesto, a cualquier altura.

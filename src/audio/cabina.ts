@@ -182,6 +182,12 @@ export const CLAVE_DE_CABINA: Readonly<Record<string, string>> = {
    * `flight/flaps-de-despegue.ts`.
    */
   "flaps up": "cabina.flapsUp",
+  /*
+   * **Y la voz del tren del E-Jet**, «LANDING GEAR»: la caja que avisa de que
+   * se va a aterrizar sin el tren trabado. Solo en el tipo que la dice con
+   * voz; ver `VOZ_DEL_TREN` y `bocinaDelTren` en la ficha.
+   */
+  "landing gear": "cabina.landingGear",
 };
 
 /**
@@ -194,7 +200,10 @@ export const CLAVE_DE_CABINA: Readonly<Record<string, string>> = {
  * salió fue «eighty knots», los ochenta nudos de la carrera de despegue del
  * E-Jet (ADR 0014, enmienda H44a), grabado el 20-11-2026.
  */
-export const ESPERAN_SU_TOMA: ReadonlySet<string> = new Set<string>([]);
+export const ESPERAN_SU_TOMA: ReadonlySet<string> = new Set<string>([
+  // La voz del tren del E-Jet (ADR 0027, enmienda H170), escrita el 06-12-2026.
+  "cabina.landingGear",
+]);
 
 /**
  * **Los cantos de la carrera de aterrizaje de cada familia**: no los dice
@@ -390,6 +399,14 @@ export const TONO_DE_A_BORDO = {
  */
 export const VOZ_DEL_AUTOMATICO_DE_EMBRAER = "cabina.autopilot";
 
+/**
+ * **La voz del tren**, la de la caja que avisa de que se va a aterrizar con el
+ * tren sin trabar, en el tipo que la dice con voz: «LANDING GEAR» en el E170
+ * (BEA, informe del F-HBXI, 2024, p. 11). La dice el avión cuya
+ * `bocinaDelTren` es de voz; ver `loDiceElAvion`.
+ */
+export const VOZ_DEL_TREN = "cabina.landingGear";
+
 /** Si esta clave es un tono sintetizado y no una grabación. */
 export function esTonoDeABordo(clave: string): boolean {
   return (Object.values(TONO_DE_A_BORDO) as string[]).includes(clave);
@@ -463,6 +480,7 @@ export function esDeUnaCaja(clave: string): boolean {
     DE_LOS_AVISADORES.has(clave) ||
     esTonoDeABordo(clave) ||
     clave === VOZ_DEL_AUTOMATICO_DE_EMBRAER ||
+    clave === VOZ_DEL_TREN ||
     DE_LA_PRESURIZACION.has(clave) ||
     clave === "cabina.traffic" ||
     DEL_RA.has(clave)
@@ -486,6 +504,8 @@ export function loDiceElAvion(clave: string, avion: EquipoDeCabina): boolean {
   // La maniobra, solo el TCAS II: el TCAS I solo avisa. Ver `daLaManiobra`.
   if (DEL_RA.has(clave)) return avion.tcas === "TCAS II";
   if (DE_LA_PRESURIZACION.has(clave)) return avion.presurizacion?.avisoHablado === true;
+  // La voz del tren, solo en el tipo cuya caja del tren habla. Ver `VOZ_DEL_TREN`.
+  if (clave === VOZ_DEL_TREN) return avisosDeABordo(avion).bocinaDelTren?.suena === "voz";
   // *Minimums*, solo en la caja que lo lleva en su menú: ver `cantaLosMinimos`.
   if (clave === "cabina.minimums") return avion.avisosHablados && avion.cantaLosMinimos === true;
   // Los de a bordo, solo con voz en el tipo que la tiene. Ver `DE_A_BORDO`.

@@ -2503,6 +2503,7 @@ export const PANAMBI: AircraftConfig = {
       gasPorDebajoDe: 14 / 40,
       gasPorDebajoDeLaAltura: null,
       flapsDesde: null,
+      suena: "bocina",
       pitidosPorMinuto: 90,
     },
   },
@@ -3891,20 +3892,38 @@ export const ARAI: AircraftConfig = {
      */
     configuracionDeDespegue: null,
     /*
-     * **Lo lleva, se sabe qué lo dispara, y es una voz sin toma.** Dice
-     * «LANDING GEAR» mientras una de las tres patas no esté abajo y trabada y
-     * el avión «detects an intention to land»: «The flap control is in
-     * position 5 or FULL, or the height of the aeroplane is less than 700 ft
-     * above ground level and the thrust lever position is less than 45° for
-     * two operational engines» (BEA, informe del ERJ170 F-HBXI, Toulouse,
-     * 11-5-2024, p. 11). Con los flaps a 5 o FULL no se calla (C. Regli,
-     * *Embraer EMB190 – Summary*, 2025, p. 1-51); el procedimiento de toma sin
-     * tren manda sacar los disyuntores AURAL 1 y AURAL 2 (BEA, p. 11). No es
-     * el «too low gear» del EGPWS, que va aparte (Regli, p. 1-52). Suena el
-     * día que se grabe su voz, `cabina.landingGear`: este campo solo admite
-     * la bocina sintetizada. ADR 0027, enmienda H170.
+     * **Su voz, «LANDING GEAR»**, mientras una de las tres patas no esté
+     * abajo y trabada y el avión «detects an intention to land»: «The flap
+     * control is in position 5 or FULL, or the height of the aeroplane is
+     * less than 700 ft above ground level and the thrust lever position is
+     * less than 45° for two operational engines» (BEA, informe del ERJ170
+     * F-HBXI, Toulouse, 11-5-2024, p. 11; y en vuelo, p. 3: «The LANDING GEAR
+     * aural warning was activated on selecting the FLAPS 5 position»). No es
+     * el «too low gear» del EGPWS, que va aparte (C. Regli, *Embraer EMB190 –
+     * Summary*, 2025, p. 1-52).
+     *
+     * - **Los flaps**: 5 y FULL son los de aterrizar del E-Jet, y en la
+     *   palanca del juego, de cuatro muescas, los de aterrizar son la última.
+     * - **Los 45°, en la palanca**: la del E-Jet «Travels 81.5°, 5 detents:
+     *   MAX (82°), TO/GA (and max continuous, 75°), IDLE (22°)» (Regli, p.
+     *   1-26; la familia comparte cabina). Del ralentí al máximo hay 60°, y
+     *   45° está a 23 de ellos: el 38 % del gas. Regli da 38° para el E1 y 45°
+     *   para el E2 (p. 1-51); manda el BEA, que es de un E170.
+     * - **Si se calla**: con los flaps a 5 o FULL, no: «F5-Ffull Always. Not
+     *   silenceable» (Regli, p. 1-51). Del otro caso no dice nada, y el juego
+     *   no tiene con qué callarla. La toma sin tren manda sacar los
+     *   disyuntores AURAL 1 y AURAL 2 (BEA, p. 11).
+     *
+     * La voz espera su toma (`ESPERAN_SU_TOMA` en `audio/cabina.ts`): hasta
+     * que esté grabada, avisa el juego como antes. ADR 0027, enmienda H170.
      */
-    bocinaDelTren: null,
+    bocinaDelTren: {
+      gasPorDebajoDe: (45 - 22) / (82 - 22),
+      gasPorDebajoDeLaAltura: 700 * 0.3048,
+      flapsDesde: 1,
+      suena: "voz",
+      pitidosPorMinuto: null,
+    },
   },
   /*
    * **La de los E-Jets, sin cuatrocientos ni trescientos**: «RA calls: 2500,

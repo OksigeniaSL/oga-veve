@@ -186,6 +186,8 @@ const LA_FRUSTRADA = [
   "vuelo.sacaElTren",
   // Y lo mismo dicho detrás de la bocina del tren, en el avión que la lleva.
   "vuelo.bocinaDelTren",
+  "vuelo.bocinaDelTren.cercaDelSuelo",
+  "vuelo.bocinaDelTren.flaps",
   /*
    * **Y el «¡bien hecho!» de después.** Es un elogio, y los elogios se callan;
    * este no. Renunciar es ganar (AGENTS.md), y si el modo sin instructora

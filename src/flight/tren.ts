@@ -348,9 +348,17 @@ export interface BocinaDelTren {
    * tren sin trabar, con cualquier gas; `null` si los flaps no la disparan.
    */
   readonly flapsDesde: number | null;
-  /** Cuántas veces pita por minuto. */
-  readonly pitidosPorMinuto: number;
+  /**
+   * Cómo suena: una bocina de pitidos, sintetizada como la de pérdida, o una
+   * voz de la máquina, `VOZ_DEL_TREN` en `audio/cabina.ts`.
+   */
+  readonly suena: "bocina" | "voz";
+  /** Cuántas veces pita por minuto la bocina; `null` en la voz. */
+  readonly pitidosPorMinuto: number | null;
 }
+
+/** Qué la ha disparado: los flaps de aterrizaje, o el gas. */
+export type PorQueSuena = "flaps" | "gas";
 
 /**
  * **Cuánto pita la bocina antes de que la instructora la explique**, s: dos
@@ -389,12 +397,42 @@ export interface LoQueMiraLaBocina {
  * avión ya posado sobre la panza, y eso lo cuenta la pantalla del percance.
  */
 export function suenaLaBocinaDelTren(b: BocinaDelTren | null, m: LoQueMiraLaBocina): boolean {
-  if (!b || !m.enElAire) return false;
-  if (Math.min(m.donde, m.morro) >= 1) return false;
-  if (b.flapsDesde !== null && m.flaps >= b.flapsDesde) return true;
-  const bajo = b.gasPorDebajoDeLaAltura === null || m.alto < b.gasPorDebajoDeLaAltura;
-  return bajo && m.gas < b.gasPorDebajoDe;
+  return porQueSuenaLaBocina(b, m) !== null;
 }
+
+/**
+ * Y **por qué suena**, o `null` si no suena: los flaps mandan sobre el gas,
+ * porque con ellos suena con cualquier gas. Es lo que la instructora cuenta
+ * detrás; ver `explicacionDeLaBocina`.
+ */
+export function porQueSuenaLaBocina(b: BocinaDelTren | null, m: LoQueMiraLaBocina): PorQueSuena | null {
+  if (!b || !m.enElAire) return null;
+  if (Math.min(m.donde, m.morro) >= 1) return null;
+  if (b.flapsDesde !== null && m.flaps >= b.flapsDesde) return "flaps";
+  const bajo = b.gasPorDebajoDeLaAltura === null || m.alto < b.gasPorDebajoDeLaAltura;
+  return bajo && m.gas < b.gasPorDebajoDe ? "gas" : null;
+}
+
+/**
+ * **Lo que dice la instructora detrás**, según lo que la disparó en ese
+ * avión: con poco motor; con poco motor cerca del suelo, en el que solo
+ * mira el gas por debajo de una altura; o con los flaps de aterrizaje.
+ */
+export function explicacionDeLaBocina(
+  b: BocinaDelTren,
+  porque: PorQueSuena,
+): "vuelo.bocinaDelTren" | "vuelo.bocinaDelTren.cercaDelSuelo" | "vuelo.bocinaDelTren.flaps" {
+  if (porque === "flaps") return "vuelo.bocinaDelTren.flaps";
+  return b.gasPorDebajoDeLaAltura === null ? "vuelo.bocinaDelTren" : "vuelo.bocinaDelTren.cercaDelSuelo";
+}
+
+/**
+ * **Cada cuánto repite su voz la máquina** mientras dura, s, desde que
+ * empezó la anterior. La norma pide un aviso «that functions continuously,
+ * or is periodically repeated» (14 CFR 25.729 e 2): no es un recordatorio del
+ * juego, es la caja, que no para hasta que el tren traba.
+ */
+export const REPITE_LA_VOZ_DEL_TREN = 3;
 
 /**
  * Lo último que se avisó del tren, para no repetirlo.

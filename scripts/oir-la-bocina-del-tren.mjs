@@ -2,7 +2,13 @@
  * **La bocina del tren, oída** (ADR 0027, enmienda H170): el JAZ 40 en la
  * final de Gran Canaria con el tren arriba y el gas reducido, a tiempo real.
  *
- *   node scripts/oir-la-bocina-del-tren.mjs <carpeta> [tramo]
+ *   node scripts/oir-la-bocina-del-tren.mjs <carpeta> [tramo] [avion]
+ *
+ * Con `jaz-90`, el E170: en vez de quitar gas pone los flaps de aterrizar, que
+ * es lo que dispara su voz, «LANDING GEAR», con cualquier gas. Esa voz espera
+ * su toma: sin ella, el banco mira que la caja la pide (el registro de cantos
+ * dice «habla (flaps)»), que no suena la bocina de pitidos y que se calla al
+ * trabar el tren.
  *
  * Despega unos segundos —para que el avión esté volando de verdad—, se pone
  * en la final a trescientos metros, mete el tren y quita gas por debajo de lo
@@ -25,6 +31,10 @@ import { baseDe } from "./servidor.mjs";
 
 const SALIDA = process.argv[2] ?? "capturas-bocina-del-tren";
 const TRAMO = process.argv[3] ?? "guyrami";
+const AVION = process.argv[4] ?? "jaz-40";
+const CON_VOZ = AVION === "jaz-90";
+// El reactor, más deprisa: a cincuenta metros por segundo y limpio, se cae.
+const VELOCIDAD = CON_VOZ ? 75 : 50;
 const PUERTO = Number(process.env.OGA_PUERTO ?? 5693);
 const CON_GPU = process.env.OGA_GPU === "1";
 mkdirSync(SALIDA, { recursive: true });
@@ -60,7 +70,7 @@ try {
   const page = await contexto.newPage();
   page.on("pageerror", (e) => console.log("  ERROR:", e.message.slice(0, 200)));
   await page.addInitScript(() => localStorage.setItem("oga-veve:teclas-vistas", "1"));
-  await page.goto(`${BASE}/?escenario=gran-canaria&hora=12&avion=jaz-40&tramo=${TRAMO}&meteo=&viento=000/00`);
+  await page.goto(`${BASE}/?escenario=gran-canaria&hora=12&avion=${AVION}&tramo=${TRAMO}&meteo=&viento=000/00`);
   await page.waitForFunction(() => globalThis.__oga?.estado?.() && globalThis.__oga?.aeronave?.().deVerdad, null, {
     timeout: 180000,
   });
@@ -72,7 +82,7 @@ try {
   });
   console.log(`\n  tarjeta: ${tarjeta}, tramo ${TRAMO}`);
 
-  const traza = await page.evaluate(async () => {
+  const traza = await page.evaluate(async ({ conVoz, velocidad }) => {
     const o = globalThis.__oga;
     const espera = (ms) => new Promise((r) => setTimeout(r, ms));
     const acota = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -89,7 +99,7 @@ try {
     const cota = o.cotaDePistaDeAhora(t.x, t.z);
     let gas = 0.55;
     let cabeceo = 0.04;
-    o.colocar(t.x, cota + 300, t.z, 50, t.h);
+    o.colocar(t.x, cota + 300, t.z, velocidad, t.h);
     o.pilotar((c) => {
       const s = o.estado();
       const a = o.actitud();
@@ -108,7 +118,7 @@ try {
     }
     for (let i = 0; i < 200 && o.controles().tren > 0; i++) await espera(100);
     // Otra vez en la final, con el tren ya dentro y el gas de volar a nivel.
-    o.colocar(t.x, cota + 300, t.z, 50, t.h);
+    o.colocar(t.x, cota + 300, t.z, velocidad, t.h);
     const desde = o.cantados().length;
     const muestras = [];
     const t0 = performance.now();
@@ -121,6 +131,7 @@ try {
         gas: +o.controles().throttle.toFixed(2),
         tren: +o.controles().tren.toFixed(2),
         alto: Math.round(o.estado().heightAboveGround),
+        palanca: +o.palancaDeFlaps().toFixed(2),
       });
     // Dos segundos con gas: no pita.
     for (let i = 0; i < 20; i++) {
@@ -128,8 +139,11 @@ try {
       await espera(100);
     }
     // Se quita gas, por debajo de las 14 pulgadas, y se baja el morro.
-    gas = 0.2;
-    cabeceo = -0.05;
+    if (conVoz) o.pedirFlaps(1);
+    else {
+      gas = 0.2;
+      cabeceo = -0.05;
+    }
     for (let i = 0; i < 80; i++) {
       muestra("sin gas, tren arriba");
       await espera(100);
@@ -145,43 +159,56 @@ try {
       await espera(100);
     }
     return { muestras, cantados: o.cantados().slice(desde) };
-  });
+  }, { conVoz: CON_VOZ, velocidad: VELOCIDAD });
   const { muestras, cantados } = traza;
-  writeFileSync(`${SALIDA}/traza-${TRAMO}.json`, JSON.stringify(traza, null, 1));
-  console.log(`    traza: ${SALIDA}/traza-${TRAMO}.json`);
-  const primera = muestras.find((m) => m.pita);
-  const conGas = muestras.filter((m) => m.que === "con gas");
-  const abajo = muestras.filter((m) => m.que === "tren abajo, sin gas");
-  comprobar("con gas y el tren arriba no pita", conGas.every((m) => !m.pita), `${conGas.length} muestras`);
-  comprobar(
-    "al quitar gas con el tren arriba, pita",
-    primera?.que === "sin gas, tren arriba",
-    primera ? `a los ${primera.t} s, gas ${primera.gas}, contexto ${primera.contexto}` : "no pitó",
-  );
-  comprobar("con el tren abajo y trabado se calla", abajo.length > 0 && abajo.every((m) => !m.pita));
-  const linea = (re) => cantados.findIndex((c) => re.test(c));
-  const pita = linea(/^bocina del tren: pita/);
-  const explica = linea(/bocina del tren→su caja, mientras dura: lo explica vuelo\.bocinaDelTren/);
-  const sola = linea(/bocina del tren→su caja, mientras dura(?!:)/);
-  const otroAviso = cantados.filter((c) => /gear down|vuelo\.sacaElTren/.test(c));
-  if (TRAMO === "taguato-ruvicha") {
-    comprobar("en el de cabina suena sola, sin explicación", sola > pita && pita >= 0 && explica < 0);
+  writeFileSync(`${SALIDA}/traza-${AVION}-${TRAMO}.json`, JSON.stringify(traza, null, 1));
+  console.log(`    traza: ${SALIDA}/traza-${AVION}-${TRAMO}.json`);
+  if (CON_VOZ) {
+    const linea = (re) => traza.cantados.findIndex((c) => re.test(c));
+    const habla = linea(/^bocina del tren: habla \(flaps\)/);
+    const calla = linea(/^bocina del tren: se calla/);
+    const antes = traza.muestras.filter((m) => m.que === "con gas");
+    comprobar("con los flaps de antes y el tren arriba, la caja calla", antes.every((m) => m.palanca < 1));
+    comprobar("con los flaps de aterrizar y el tren arriba, la caja la pide", habla >= 0);
+    comprobar("y en el que habla no suena la bocina de pitidos", traza.muestras.every((m) => !m.pita));
+    comprobar("y se calla al trabar el tren", calla > habla && habla >= 0);
+    console.log("  registro de cantos:");
+    for (const c of traza.cantados) console.log(`    ${c}`);
   } else {
-    comprobar("la instructora la explica detrás de la bocina", pita >= 0 && explica > pita, `líneas ${pita} y ${explica}`);
-  }
-  comprobar("y no sale además el «sacá el tren»: un suceso, una voz", otroAviso.length === 0, otroAviso.join(" | "));
-  console.log("  registro de cantos:");
-  for (const c of cantados) console.log(`    ${c}`);
+    const primera = muestras.find((m) => m.pita);
+    const conGas = muestras.filter((m) => m.que === "con gas");
+    const abajo = muestras.filter((m) => m.que === "tren abajo, sin gas");
+    comprobar("con gas y el tren arriba no pita", conGas.every((m) => !m.pita), `${conGas.length} muestras`);
+    comprobar(
+      "al quitar gas con el tren arriba, pita",
+      primera?.que === "sin gas, tren arriba",
+      primera ? `a los ${primera.t} s, gas ${primera.gas}, contexto ${primera.contexto}` : "no pitó",
+    );
+    comprobar("con el tren abajo y trabado se calla", abajo.length > 0 && abajo.every((m) => !m.pita));
+    const linea = (re) => cantados.findIndex((c) => re.test(c));
+    const pita = linea(/^bocina del tren: pita/);
+    const explica = linea(/bocina del tren→su caja, mientras dura: lo explica vuelo\.bocinaDelTren/);
+    const sola = linea(/bocina del tren→su caja, mientras dura(?!:)/);
+    const otroAviso = cantados.filter((c) => /gear down|vuelo\.sacaElTren/.test(c));
+    if (TRAMO === "taguato-ruvicha") {
+      comprobar("en el de cabina suena sola, sin explicación", sola > pita && pita >= 0 && explica < 0);
+    } else {
+      comprobar("la instructora la explica detrás de la bocina", pita >= 0 && explica > pita, `líneas ${pita} y ${explica}`);
+    }
+    comprobar("y no sale además el «sacá el tren»: un suceso, una voz", otroAviso.length === 0, otroAviso.join(" | "));
+    console.log("  registro de cantos:");
+    for (const c of cantados) console.log(`    ${c}`);
 
-  // Una foto con la bocina pitando y su tarjeta.
-  await page.evaluate(() => {
-    const o = globalThis.__oga;
-    o.pedirTren(false);
-  });
-  await pausa(3000);
-  const pitaAhora = await page.evaluate(() => globalThis.__oga.sonido().bocinaDelTren);
-  await page.screenshot({ path: `${SALIDA}/bocina-${TRAMO}.png` });
-  console.log(`    foto: ${SALIDA}/bocina-${TRAMO}.png (pita: ${pitaAhora})`);
+    // Una foto con la bocina pitando y su tarjeta.
+    await page.evaluate(() => {
+      const o = globalThis.__oga;
+      o.pedirTren(false);
+    });
+    await pausa(3000);
+    const pitaAhora = await page.evaluate(() => globalThis.__oga.sonido().bocinaDelTren);
+    await page.screenshot({ path: `${SALIDA}/bocina-${TRAMO}.png` });
+    console.log(`    foto: ${SALIDA}/bocina-${TRAMO}.png (pita: ${pitaAhora})`);
+  }
 } catch (e) {
   console.log("  ERROR del banco:", e?.message ?? e);
   codigo = 1;
