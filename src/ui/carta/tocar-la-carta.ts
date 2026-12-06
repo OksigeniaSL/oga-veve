@@ -41,9 +41,10 @@
  * Tocar una frecuencia la explica, y **la pone en la radio** si el avión
  * lleva la caja: un VOR o un ILS en la NAV y un NDB en el ADF, que enchufa
  * `Game` por `ponerRadioDeLaCarta` (ver `flight/radio-de-navegacion.ts` y el
- * ADR 0030). La de hablar no se sintoniza: la torre que se oye es la del
- * campo en el que se está, y la dependencia cambia sola (ver
- * `flight/dependencia.ts`).
+ * ADR 0030). Y una de hablar —la torre, la aproximación, el ATIS— va a la
+ * reserva de la radio de hablar, que llevan todos: la activa sigue con la
+ * dependencia con la que se habla, que cambia sola con el relevo (ver
+ * `flight/radio-de-hablar.ts` y `flight/dependencia.ts`).
  */
 
 import { calcosDe, canalesDe, type Peldano } from "../../flight/escalera";
