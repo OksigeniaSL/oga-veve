@@ -41051,14 +41051,15 @@ export class Game {
     // Y lo que nombra, latiendo con la tarjeta. Ver `decirElConsejo`.
     this.senalarLoQueNombra(forma?.id ?? escrita);
     /*
-     * **Y si la bocina del tren ya pita y la instructora ya la explicó**, el
-     * paso del tren no lo vuelve a decir: su explicación termina en «sacá el
-     * tren», y dos voces para un suceso sobran. La tarjeta sale igual. Ver
-     * `atenderAlTren`.
+     * **Y si la bocina del tren ya pita y ya se dio por dicha**, el paso del
+     * tren no lo vuelve a decir: abajo, la explicación de la instructora
+     * termina en «sacá el tren»; en el de cabina, la bocina es lo que suena,
+     * como con el «gear down» del aviso de la final. Dos voces para un suceso
+     * sobran. La tarjeta sale igual. Ver `atenderAlTren`.
      */
     const laBocinaYaLoDijo =
       this.bocinaDesde !== null && !seVuelveADecir(this.dichoDelTren, "saca", this.input.trenQueSePide);
-    if (p.que === "tren" && habla && laBocinaYaLoDijo) {
+    if (p.que === "tren" && laBocinaYaLoDijo) {
       this.apuntarCanto("paso tren: ya lo dijo la bocina");
     } else if (p.que === "tren") {
       // Lo que se canta al sacarlo en cualquier cabina: grabado.
