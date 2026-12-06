@@ -166,10 +166,11 @@ try {
         ? `a ${primero.caja?.pies ?? primero.pies} ft de radioaltímetro, ${cima - primero.alt} ft de altitud perdidos (pide ${(5.4 + 0.092 * (primero.caja?.pies ?? primero.pies)).toFixed(0)}), ${primero.fpm} ft/min`
         : "no sonó",
     );
-    const explica = tres.cantados.findIndex((c) => /don't sink.*vuelo\.dontSink/.test(c));
+    // Explicado, o sin grabar todavía: los cantos y sus frases esperan su toma, y sin ella no se piden.
+    const explica = tres.cantados.findIndex((c) => /don't sink.*(vuelo\.dontSink|sin grabar)/.test(c));
     if (TRAMO === "taguato-ruvicha")
       comprobar("en el de cabina, sin explicación detrás si la máquina suena", true, tres.cantados.filter((c) => /don't sink/.test(c)).join(" | "));
-    else comprobar("y la instructora lo explica", explica >= 0, tres.cantados[explica] ?? "");
+    else comprobar("y la instructora lo explica, o espera su toma", explica >= 0, tres.cantados[explica] ?? "");
     const otros = tres.cantados.filter((c) => /^(too low|terrain, pull up)/.test(c));
     comprobar("y no sale además el aviso de terreno del juego: un suceso, una voz", otros.length === 0, otros.join(" | "));
     console.log(`    antes del canto, ${antes.length} muestras`);
@@ -239,7 +240,7 @@ try {
   console.log(`    traza: ${SALIDA}/modo5-${AVION}-${TRAMO}.json`);
   {
     const suave = cinco.cantados.findIndex((c) => /^glideslope(?!, glideslope)/.test(c));
-    const fuertes = cinco.maquina.filter((c) => /cabina\.glideslopeGlideslope/.test(c) && !/espera|lo pisó/.test(c));
+    const fuertes = cinco.cantados.filter((c) => /^glideslope, glideslope/.test(c));
     const enSuave = cinco.muestras.find((m) => m.cantos > suave && suave >= 0);
     comprobar(
       "por debajo de la senda bajo 1.000 ft, «glideslope» suave",
@@ -247,8 +248,9 @@ try {
       enSuave ? `a ${enSuave.pies} ft` : "no sonó",
     );
     comprobar("y bajo 300 ft, el fuerte, repetido", fuertes.length >= 2, `${fuertes.length} veces: ${fuertes.join(" | ")}`);
-    const explica = cinco.cantados.findIndex((c) => /glideslope.*(lo explica|vuelo\.glideslope|consejo)/.test(c));
-    if (TRAMO !== "taguato-ruvicha") comprobar("y la instructora lo explica una vez", explica >= 0, cinco.cantados[explica] ?? "");
+    const explica = cinco.cantados.findIndex((c) => /glideslope.*(lo explica|vuelo\.glideslope|consejo|sin grabar)/.test(c));
+    if (TRAMO !== "taguato-ruvicha")
+      comprobar("y la instructora lo explica una vez, o espera su toma", explica >= 0, cinco.cantados[explica] ?? "");
     console.log("  registro de cantos:");
     for (const c of cinco.cantados) console.log(`    ${c}`);
     console.log("  la máquina:");

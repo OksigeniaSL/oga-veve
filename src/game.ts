@@ -39475,32 +39475,60 @@ export class Game {
       });
       this.avisar("attention");
       if (this.dontSinkExplicado) {
-        this.cantar(canto);
+        this.laCajaRepite(canto);
         return;
       }
       this.dontSinkExplicado = true;
-      this.cantar(canto, t("vuelo.dontSink"), "vuelo.dontSink");
+      // Sin la explicación grabada, la caja sola; sin la caja grabada, nada: ver `cantarLoGrabado`.
+      if (!this.cantarLoGrabado("don't sink", "vuelo.dontSink", "mando")) this.laCajaRepite(canto);
       return;
     }
     // Lo que repite la caja —el suave que crece, el fuerte cada tres segundos— va sin explicación.
     if (this.glideslopeExplicado) {
-      this.cantar(canto);
+      this.laCajaRepite(canto);
       return;
     }
     this.glideslopeExplicado = true;
     this.avisar("attention");
     const delConsejero = this.lecturaDelConsejo;
     const consejo = delConsejero?.activo ? this.consejero.porLaCaja("bajo", delConsejero) : null;
-    // Con el consejo, su tarjeta y su frase; sin él, la de la caja.
+    /*
+     * Con el consejo, su tarjeta y su frase detrás de la caja; sin la caja
+     * grabada, el consejo solo, como lo daba antes la instructora de la
+     * bajada. Sin consejo, la tarjeta y la explicación de la caja.
+     */
     if (consejo) {
-      this.decirElConsejo(consejo, canto);
+      const grabada = this.instructor.vozDe(claveDeCabina(canto) ?? "") !== null;
+      if (!grabada) this.apuntarCanto(`${canto}: sin grabar, el consejo solo`);
+      this.decirElConsejo(consejo, grabada ? canto : null);
       return;
     }
     this.hud.senal.mostrar("senda", this.rotulo("vuelo.glideslope", "palabra.subi"), null, {
       segundos: 3,
       prioridad: IMPORTANTE,
     });
-    this.cantar(canto, t("vuelo.glideslope"), "vuelo.glideslope");
+    if (
+      !this.cantarLoGrabado(
+        canto === "glideslope" ? "glideslope" : "glideslope, glideslope",
+        "vuelo.glideslope",
+        "mando",
+      )
+    )
+      this.laCajaRepite(canto);
+  }
+
+  /**
+   * **Lo que la caja repite, sola**: por la máquina, en los cuatro peldaños y
+   * sin explicación, y solo con su toma. Los tres cantos esperan su toma
+   * (`ESPERAN_SU_TOMA`), y sin ella no se piden: la voz del navegador, en el
+   * Brave de Enrique, es silencio. Mientras, quedan la tarjeta y el tono.
+   */
+  private laCajaRepite(canto: Exclude<CantoDeLosModos, null>): void {
+    const clave = claveDeCabina(canto);
+    if (clave && this.instructor.vozDe(clave) !== null) {
+      const como = this.maquina.decir(clave);
+      this.apuntarCanto(`${canto}→máquina(${clave}): ${como}`);
+    } else this.apuntarCanto(`${canto}: sin grabar, no se pide`);
   }
 
   // ── Lo que nombra la instructora: solo si se ve, y señalado ─────────
