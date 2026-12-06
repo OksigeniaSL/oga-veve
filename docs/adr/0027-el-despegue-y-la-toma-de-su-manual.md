@@ -13002,6 +13002,9 @@ disparo de flaps y altura de un reactor, con una ficha de prueba. Sin el cambio 
 cabina, la escalera, `sin-instructora`, `siguiente-paso`, las de los ejercicios del tren (`practica`, `boca`), las de los
 flaps de despegue y las del diccionario, sin tocar sus umbrales: 14 ficheros y 424 en verde.
 
+El vitest entero, una vez y sobre ed0f9035, con dos hilos: 645 ficheros, 12.633 en verde, 32 saltadas y una por hacer, en
+33 minutos.
+
 
 ### Visto
 
