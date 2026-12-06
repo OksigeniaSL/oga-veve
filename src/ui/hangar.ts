@@ -2157,6 +2157,19 @@ const EJ_AVE = escena(`
   <g class="ejercicio__pedal">${dibujoEn("palanca-atras-izquierda", 84, 42, 32)}</g>
 `);
 
+/**
+ * **El regreso con el avión pesado**: la gente a bordo, que es por quien se
+ * vuelve, y la toma, que es lo que se practica: suave, en su sitio. Sin morbo:
+ * dos personas de pie, como en la misión de Teno. Ver el ADR 0019, enmienda
+ * H178.
+ */
+const EJ_REGRESO_PESADO = escena(`
+  <path class="leccion__asfalto" d="M-6 84 L26 52 h34 L92 84 Z" />
+  <path d="M43 56 V64 M43 70 V84" style="stroke: #f2f1ec; stroke-width: 1.6; opacity: 0.7" />
+  <g class="ejercicio__pedal">${dibujoEn("toma", 10, 4, 56)}</g>
+  <g class="ejercicio__pedal">${dibujoEn("gente", 84, 30, 30)}</g>
+`);
+
 const DIBUJOS_EJERCICIO: Record<Ejercicio["id"], string> = {
   rumbo: EJ_RUMBO,
   deriva: EJ_DERIVA,
@@ -2208,6 +2221,8 @@ const DIBUJOS_EJERCICIO: Record<Ejercicio["id"], string> = {
   "reventon-al-tomar": EJ_REVENTON_AL_TOMAR,
   // El ave, el motor que petardea y su palanca atrás. Ver el ADR 0014, enmienda H77.
   ave: EJ_AVE,
+  // La toma y la gente por la que se vuelve. Ver el ADR 0019, enmienda H178.
+  "regreso-pesado": EJ_REGRESO_PESADO,
 };
 
 function fichaDeEjercicio(e: Ejercicio, elegido: boolean): string {

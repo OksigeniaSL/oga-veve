@@ -329,7 +329,7 @@ export interface FdmOptions {
 }
 
 import { ROZAMIENTO, type Superficie } from "../world/superficie";
-import { DURO_DE_TRANSPORTE } from "./aterrizaje";
+import { duroDeEsteAvion } from "./toma-pesada";
 import { perdidaCon, V2_SOBRE_LA_PERDIDA } from "./velocidades-de-despegue";
 import { avanzarGiro, gasQueDa, giroAsentado, type GiroDelMotor } from "./respuesta-del-motor";
 import { GAS_DE_REVERSA } from "./reversa";
@@ -1272,9 +1272,14 @@ export class CoefficientFlightModel implements FlightModel {
    * Diez pies por segundo: el del tren certificado. Este modelo lleva recogida
    * de verdad —se levanta la nariz y el avión deja de bajar—, así que lo que
    * pasa de ahí es lo que pasaría en el avión. Ver `DURO_DE_TRANSPORTE`.
+   *
+   * **Y menos en el de transporte que pesa más de lo que puede aterrizar**:
+   * su tren se calcula para seis pies por segundo al peso de despegue, y entre
+   * los dos pesos baja por una recta. Con la masa de ahora, que es la que toca
+   * el suelo. Ver `flight/toma-pesada.ts` (H178).
    */
   limiteDeDuro(): number {
-    return DURO_DE_TRANSPORTE;
+    return duroDeEsteAvion(this.aircraft);
   }
 
   velocidadDeEntradaEnFinal(vref: number): number {

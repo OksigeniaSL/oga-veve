@@ -428,6 +428,8 @@ export const EN: Dictionary = {
   "palabra.aterriza": "Land!",
   "palabra.alAire": "Go around!",
   "palabra.vuelta": "Orbit!",
+  "palabra.volvemos": "Going back",
+  "palabra.suave": "Gently",
   "palabra.laPista": "Runway?",
   "palabra.cuidado": "Careful!",
   "palabra.mira": "Look!",
@@ -535,6 +537,8 @@ export const EN: Dictionary = {
   "vuelo.tocasteLargo":
     "You touched down long, far from the markings: that eats up the runway. Firm and on the spot beats smooth and far",
   "vuelo.tocasteDuro": "Hard landing: now the plane has to be inspected. Next time, flare a little more at the end",
+  "vuelo.tocasteDuroPesado":
+    "Hard landing for this weight: with the airplane so heavy, the gear takes less of a bump, and now it has to be inspected. Next time, sink more slowly at the end",
   "vuelo.tocasteLargoFacil":
     "You landed! But far from the big white stripes: next time, touch down near them, so there's runway left to stop",
   "vuelo.tocasteDuroFacil":
@@ -1555,6 +1559,7 @@ export const EN: Dictionary = {
   "hangar.ejercicio.reventon": "A tire bursts",
   "hangar.ejercicio.reventon-al-tomar": "A tire bursts at touchdown",
   "hangar.ejercicio.ave": "A bird in the engine",
+  "hangar.ejercicio.regreso-pesado": "Returning heavy",
   "ejercicio.planeo.antes":
     "Today we practise gliding. In a little while the engine will stop, on purpose: we lower the nose, hold the speed and glide to the runway",
   "ejercicio.antes-de-v1.antes":
@@ -1887,6 +1892,20 @@ export const EN: Dictionary = {
     "Exercise done: first fly, and then that engine's lever. Engines like these are tested by putting birds into them at full power, and they have to keep running for twenty minutes. That's why we fly it calmly",
   "ejercicio.ave.bienParado":
     "Exercise done: first fly, then the lever, and since it wouldn't hold, we shut it down. Engines like these are tested by putting birds into them, and with the biggest one what they must do is shut down safely. And the airplane flies well on the other one",
+  "ejercicio.regreso-pesado.antes":
+    "Today we practise returning with a heavy airplane. We leave full, with everyone on board and fuel to go far, and soon after takeoff a passenger will feel unwell: we turn back. The airplane will weigh more than it may weigh for landing. We can land anyway, because safety comes first, but touching down gently",
+  "ejercicio.pesado.malestar":
+    "The cabin is calling: a passenger fainted. He's awake again, but a doctor on the ground should see him, so we go back. We tell the tower with PAN PAN: it's urgent, and the airplane is fine",
+  "ejercicio.pesado.pesa":
+    "We left with fuel to go far, and this airplane can't dump it in the air: we land heavy. We can, because the passenger comes first, but we must touch down gently: with so much weight, the gear takes less of a bump",
+  "ejercicio.pesado.pesaConVaciado":
+    "We left with fuel to go far. This airplane can dump it in the air, but it takes time, and the passenger shouldn't wait: we land heavy. We can, because safety comes first, but we must touch down gently: with so much weight, the gear takes less of a bump",
+  "ejercicio.pesado.toma":
+    "With this weight, don't let it sink faster than usual. At the end, flare as always and touch down on the spot, without floating to look for a perfect landing",
+  "ejercicio.pesado.bien":
+    "Exercise done: you came straight back with the heavy airplane, called PAN PAN and touched down gently. It still goes in the airplane's logbook and gets checked, as always after a heavy landing",
+  "ejercicio.pesado.bienDuro":
+    "Exercise done: coming straight back with the heavy airplane was the right thing to do. Before it flies again they check the gear, and next time, more gently",
   "ejercicio.fallo-de-radio.antes":
     "Today we practise losing the radio. As we climb it will go quiet, on purpose. That's fine: we set a number on the transponder that tells the tower, we fly back into the circuit and watch the tower, which will talk to us with lights",
   "ejercicio.radio.callada":

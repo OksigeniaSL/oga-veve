@@ -100,12 +100,23 @@
  *   avanzarla y se para. `OGA_MOTOR`, `OGA_FOTOS` y `OGA_VIENTO`, como en
  *   `reventon`: vuela en calma.
  *
+ * - `pesado`: el regreso con el avión pesado (H178), en Taguató con el JAZ 90.
+ *   Sale con la hoja llena —todos los asientos y combustible hasta su peso
+ *   máximo al despegue, o lo que deje la pista—; subiendo, a seiscientos pies,
+ *   un pasajero se pone malo: la instructora lo cuenta, se avisa con PAN PAN y
+ *   la torre contesta, se cuenta por qué se toca suave y, en la final, cómo. El
+ *   piloto del banco da el circuito y toma como siempre. Mira el aviso con su
+ *   tarjeta, la llamada y su respuesta, las frases en su orden, los bomberos,
+ *   que se toca por encima del peso máximo al aterrizar con el juez más
+ *   estricto —el de la 25.473 a ese peso— y el cierre que va con la toma.
+ *   `OGA_FOTOS` y `OGA_VIENTO`, como en `reventon`: vuela en calma.
+ *
  * **Las voces que no están grabadas no suenan** —ver `decirDelEjercicio` en
  * `game.ts`—, y el juego apunta cada una que se calla en `cantados`. Así que
  * lo que se mira aquí es que se **pidió**, grabado o no: lo dicho por la
  * instructora y lo callado por sin grabar.
  *
- * Uso: `node scripts/verificar-emergencias.mjs <antes|despues|carrera|tren|planeo|despres|carga|morro|radio|reventon|toma|ave>
+ * Uso: `node scripts/verificar-emergencias.mjs <antes|despues|carrera|tren|planeo|despres|carga|morro|radio|reventon|toma|ave|pesado>
  *        [escenario] [avion] [tramo]`
  *
  * Con `OGA_TRAZA=1` escribe la traza del vuelo aunque todo vaya bien. Con
@@ -132,10 +143,11 @@ const EJERCICIO = {
   reventon: "reventon",
   toma: "reventon-al-tomar",
   ave: "ave",
+  pesado: "regreso-pesado",
 }[MODO];
 if (!EJERCICIO) {
   console.error(
-    "Uso: verificar-emergencias.mjs <antes|despues|carrera|tren|planeo|despres|carga|morro|radio|reventon|toma|ave> [escenario] [avion] [tramo]",
+    "Uso: verificar-emergencias.mjs <antes|despues|carrera|tren|planeo|despres|carga|morro|radio|reventon|toma|ave|pesado> [escenario] [avion] [tramo]",
   );
   process.exit(2);
 }
@@ -182,10 +194,13 @@ const DEJA = MODO === "toma" && process.env.OGA_DEJA_LA_PISTA === "1";
 /** Con `OGA_NO_AGUANTA=1`, en `ave` el motor vuelve a estallar al avanzar su palanca, y se para (H77). */
 const NO_AGUANTA = MODO === "ave" && process.env.OGA_NO_AGUANTA === "1";
 /** El viento de los reventones y del ave, en calma si no se dice otro: lo que tira es la rueda o el motor y no la racha. */
-const VIENTO = MODO === "reventon" || MODO === "toma" || MODO === "ave" ? (process.env.OGA_VIENTO ?? "000/00") : null;
+const VIENTO =
+  MODO === "reventon" || MODO === "toma" || MODO === "ave" || MODO === "pesado" ? (process.env.OGA_VIENTO ?? "000/00") : null;
 /** Dónde dejar las fotos de las tarjetas, si se piden. */
 const FOTOS =
-  MODO === "reventon" || MODO === "toma" || MODO === "ave" || MODO === "radio" ? process.env.OGA_FOTOS : undefined;
+  MODO === "reventon" || MODO === "toma" || MODO === "ave" || MODO === "radio" || MODO === "pesado"
+    ? process.env.OGA_FOTOS
+    : undefined;
 const TRAMO = process.argv[5] ?? (MODO === "planeo" ? "tuka" : "taguato");
 // Uno propio, que otro banco puede estar corriendo a la vez: `OGA_PUERTO` para otro.
 const PUERTO = Number(process.env.OGA_PUERTO ?? 5337);
@@ -205,9 +220,17 @@ const server = await createServer({
 });
 await server.listen();
 const BASE = baseDe(server, PUERTO);
+/*
+ * **Y con la tarjeta de verdad, si se pide**, como en `verificar-vuelo-entero.mjs`:
+ * `OGA_GPU=1` lanza Chrome con la GPU del equipo en vez de SwiftShader, que es
+ * lo que hace falta para mirar las fotos de `OGA_FOTOS`.
+ */
+const CON_GPU = process.env.OGA_GPU === "1";
 const navegador = await chromium.launch({
   executablePath: "/usr/bin/google-chrome",
-  args: ["--use-gl=angle", "--use-angle=gl", "--enable-unsafe-swiftshader"],
+  args: CON_GPU
+    ? ["--headless=new", "--enable-gpu", "--ignore-gpu-blocklist", "--use-angle=gl"]
+    : ["--use-gl=angle", "--use-angle=gl", "--enable-unsafe-swiftshader"],
 });
 const resultados = [];
 const comprobar = (nombre, ok, detalle) =>
@@ -307,6 +330,13 @@ try {
     timeout: 90000,
   });
   await page.waitForTimeout(12000);
+  // Con qué tarjeta dibuja: una foto de SwiftShader no juzga nada.
+  const tarjeta = await page.evaluate(() => {
+    const gl = document.createElement("canvas").getContext("webgl2");
+    const ext = gl?.getExtension("WEBGL_debug_renderer_info");
+    return ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : "sin WebGL";
+  });
+  console.log(`  dibuja con: ${tarjeta}`);
 
   const r = await page.evaluate(
     async ({ modo, tope, sinTren, pistaOcupada, parar, meteTren, deja, deNoche, avionId, peldano }) => {
@@ -408,6 +438,8 @@ try {
       let tramo = modo === "planeo" ? "planeo" : modo === "despres" ? "crucero" : "carrera";
       let paso = 0;
       let tocoEn = null;
+      /** El regreso pesado: lo que pesa al fallar y cuándo se pide la toma (H178). */
+      const pes = { alFallar: null, alSalir: null, fotoDeLaToma: false };
       let bajo = Infinity;
       let mandoAlAire = false;
       let pedalMaximo = 0;
@@ -628,7 +660,13 @@ try {
            * de veinticuatro: con las frases grabadas, el «tampoco» llegaba con
            * el avión ya parado. Las voces no van más deprisa con el reloj.
            */
-          if (modo === "morro" || modo === "reventon" || modo === "toma" || modo === "ave") o.acelerar?.(1);
+          if (modo === "morro" || modo === "reventon" || modo === "toma" || modo === "ave" || modo === "pesado") o.acelerar?.(1);
+          if (modo === "pesado") {
+            // La tarjeta del aviso de cabina: la gente.
+            globalThis.setTimeout(() => globalThis.__foto?.("aviso"), 1500);
+            const juego = o.juegoParaTrazas();
+            pes.alFallar = { masa: juego.flight.masaAhora?.() ?? null, duro: o.limiteDeDuro() };
+          }
           if (modo === "toma") {
             rev.lado = ej?.reventon?.lado ?? null;
             rev.rumbo = s.heading;
@@ -653,6 +691,15 @@ try {
           }
           alFallar = { sobre, trenFuera: o.trenQueSePide() };
           centradoAlFallar = ej?.centrado ?? null;
+        }
+        if (modo === "pesado") {
+          // Lo que pesa al soltar frenos, y la tarjeta de la toma ya en la final.
+          if (pes.alSalir === null && s.onGround && s.airspeed > 10)
+            pes.alSalir = o.juegoParaTrazas().flight.masaAhora?.() ?? null;
+          if (!pes.fotoDeLaToma && tramo === "final" && ej?.fase === "fallo") {
+            pes.fotoDeLaToma = true;
+            globalThis.setTimeout(() => globalThis.__foto?.("final"), 8000);
+          }
         }
         if (ej?.fase !== "armada" && typeof ej?.centrado === "number")
           centradoMaximo = Math.max(centradoMaximo, ej.centrado);
@@ -1121,6 +1168,9 @@ try {
           if (s.onGround) {
             if (tocoEn === null)
               tocoEn = {
+                // Lo que pesa al tocar y desde qué caída es dura con ese peso (H178).
+                masa: o.juegoParaTrazas().flight.masaAhora?.() ?? null,
+                duro: o.limiteDeDuro(),
                 enPista: !!s.onRunway,
                 a: p.a,
                 vs: s.verticalSpeed,
@@ -1460,6 +1510,8 @@ try {
         ejercicio: o.ejercicio(),
         velocidades: vel,
         tocoEn,
+        pes,
+        ultimaToma: o.inicio().ultimaToma,
         bajo,
         mandoAlAire,
         pedalMaximo,
@@ -1549,6 +1601,8 @@ try {
           : MODO === "ave"
             ? ej.averia?.que === "ave" && !ej.parar && r.alFallar?.sobre > 80 && r.alFallar.sobre < 160 &&
               (NO_AGUANTA ? ej.motorParado === r.av.motor : ej.motorParado === null)
+          : MODO === "pesado"
+            ? ej.averia?.que === "pasajero" && ej.motorParado === null && r.alFallar?.sobre > 150
           : MODO === "planeo"
             ? ej.motorParado === null
             : ej.motorParado !== null) &&
@@ -2247,6 +2301,47 @@ try {
       `cierre ${ej?.cierre} · lo más bajo ${Math.round(r.bajo)} m`,
     );
   }
+  if (MODO === "pesado") {
+    const { pesosDeLaToma } = await server.ssrLoadModule("/src/flight/toma-pesada.ts");
+    const p = pesosDeLaToma(AVION);
+    const kg = (m) => (m === null || m === undefined ? "—" : `${Math.round(m)} kg`);
+    const fps = (v) => (v === null || v === undefined ? "—" : `${(v / 0.3048).toFixed(1)} ft/s`);
+    comprobar(
+      "sale pesado: por encima de su peso máximo al aterrizar",
+      p && r.pes.alSalir > p.aterrizaje,
+      `al soltar frenos ${kg(r.pes.alSalir)} · máximo al aterrizar ${kg(p?.aterrizaje)} · al despegar ${kg(p?.despegue)}`,
+    );
+    comprobar(
+      "el aviso de cabina: un pasajero, con su tarjeta y dicho",
+      ej?.averia?.que === "pasajero" && ej.motorParado === null && r.alFallar?.sobre > 150 && dice(pedido, "ejercicio.pesado.malestar"),
+      `${ej?.averia?.que} a ${r.alFallar ? Math.round(r.alFallar.sobre) : "—"} m · ${pedido.filter((k) => /pesado\.malestar/.test(k)).join(" · ") || "no dicho"}`,
+    );
+    comprobar(
+      "PAN PAN, y la torre contesta; MAYDAY no",
+      ej?.declarada && dice(r.torre, "panpan") && !dice(r.torre, "mayday"),
+      `declarada ${ej?.declarada} · torre: ${r.torre.filter((k) => /mayday|panpan/i.test(k)).join(" · ") || "nada"}`,
+    );
+    const orden = ["ejercicio.pesado.malestar", "ejercicio.pesado.pesa", "ejercicio.pesado.toma"].map((k) =>
+      pedido.findIndex((x) => String(x).includes(k)),
+    );
+    comprobar(
+      "por qué suave y, en la final, cómo: en su orden",
+      orden.every((i) => i >= 0) && orden[0] < orden[1] && orden[1] < orden[2],
+      pedido.filter((k) => /pesado\./.test(k)).join(" · ") || "nada",
+    );
+    comprobar(
+      "con los bomberos del aeródromo esperando",
+      ej?.bomberos,
+      `bomberos ${ej?.bomberos} · ${ej?.camiones} camiones`,
+    );
+    const t = r.tocoEn;
+    comprobar(
+      "toca por encima del peso máximo al aterrizar, con el juez de la 25.473 a ese peso",
+      t && p && t.masa > p.aterrizaje && t.duro < 10 * 0.3048 && t.duro >= 6 * 0.3048 - 1e-6,
+      t ? `al tocar ${kg(t.masa)} · duro desde ${fps(t.duro)} · cayendo ${fps(-t.vs)} · ${r.ultimaToma?.veredicto ?? "sin veredicto"}` : "no tocó",
+    );
+    if (FOTOS) console.log(`    fotos: ${fotosHechas.join(" · ") || "ninguna"}`);
+  }
   const cierreQueToca =
     MODO === "carga" && !AMARRADA
       ? "ejercicio.carga.bien"
@@ -2266,13 +2361,17 @@ try {
               ? NO_AGUANTA
                 ? "ejercicio.ave.bienParado"
                 : "ejercicio.ave.bien"
+            : MODO === "pesado"
+              ? r.ultimaToma?.veredicto === "duro"
+                ? "ejercicio.pesado.bienDuro"
+                : "ejercicio.pesado.bien"
             : "ejercicio.bien";
   comprobar(
     "y la instructora lo cierra celebrándolo",
     dice(pedido, cierreQueToca) &&
       (MODO !== "ave" || NO_AGUANTA || !dice(pedido, "ejercicio.ave.bienParado")) &&
       (MODO !== "toma" || DEJA || !dice(pedido, "ejercicio.rueda.bienFuera")),
-    pedido.filter((k) => /ejercicio\.(bien|bomberos|carga\.bien|morro\.bien|radio\.bien|reventon\.bien|rueda\.bien|ave\.bien)/.test(k)).join(" · ") || "no",
+    pedido.filter((k) => /ejercicio\.(bien|bomberos|carga\.bien|morro\.bien|radio\.bien|reventon\.bien|rueda\.bien|ave\.bien|pesado\.bien)/.test(k)).join(" · ") || "no",
   );
   const mal = resultados.some((x) => !x.ok);
   if (process.env.OGA_TRAZA || mal) {
