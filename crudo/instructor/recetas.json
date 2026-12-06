@@ -2978,5 +2978,8 @@
   ],
   "vuelo.bocinaDelTren.flaps": [
     "vuelo.bocinaDelTren.flaps"
+  ],
+  "vuelo.bocinaDelTren.lejos": [
+    "vuelo.bocinaDelTren.lejos"
   ]
 }

@@ -15538,6 +15538,7 @@ export class Game {
     this.terrenoDicho = null;
     this.reiniciarTerrInhibit();
     this.dichoDelTren = null;
+    this.bocinaLejosDicha = false;
     this.recordadoDelTren = NADA_RECORDADO;
     this.trenPorMeter = true;
     this.tormentasDichas.clear();
@@ -41581,6 +41582,8 @@ export class Game {
   private vozDelTrenDesde: number | null = null;
   /** Si lo que se dijo del tren en este suceso lo dijo la bocina. Ver el paso del tren. */
   private laBocinaDijoElTren = false;
+  /** Si ya se explicó, en este despegue, la bocina que pita lejos de la final. Ver `atenderAlTren`. */
+  private bocinaLejosDicha = false;
 
   /**
    * El tren: cuándo se pide meterlo y cuándo sacarlo.
@@ -41716,7 +41719,10 @@ export class Game {
      * el reloj: el aviso vuelve una vez por despegue, que es cuando se canta
      * en cualquier cabina. Ver `seVuelveADecir` en `flight/tren.ts`.
      */
-    if (s.onGround) this.dichoDelTren = null;
+    if (s.onGround) {
+      this.dichoDelTren = null;
+      this.bocinaLejosDicha = false;
+    }
 
     /*
      * **La bocina del tren, en el avión que la lleva.** Pita sola, por su vía
@@ -41773,6 +41779,27 @@ export class Game {
      * la explica, y no un segundo aviso detrás.
      */
     if (this.vieneSinTren() || bocinaSinTren) {
+      /*
+       * **Lejos de la final, la bocina no pide el tren.** En el de pistón pita
+       * con poco gas a cualquier altura, y bajando en crucero «sacá el tren»
+       * sería sacarlo a una velocidad que no aguanta. Ahí la instructora cuenta
+       * qué es y que se calla con un poco de motor, una vez por despegue; el
+       * «sacá el tren» no se gasta aquí y queda para la final, donde toca.
+       */
+      const vieneAAterrizar =
+        this.vieneSinTren() || enElEmbudoDeFinal(this.laPistaDeAhora(), s.position.x, s.position.z) !== null;
+      const lejos =
+        bocinaSinTren && suBocina && porque ? explicacionDeLaBocina(suBocina, porque, vieneAAterrizar) : null;
+      if (lejos === "vuelo.bocinaDelTren.lejos") {
+        if (this.bocinaLejosDicha) return;
+        if (this.relojDelJuego - (this.bocinaDesde ?? this.relojDelJuego) < DETRAS_DE_LA_BOCINA) return;
+        this.bocinaLejosDicha = true;
+        if (laInstructoraLoExplica(this.tier.avisos)) {
+          this.apuntarCanto(`bocina del tren lejos de la final: lo explica ${lejos}`);
+          this.instructor.decir(t(lejos), lejos, "mando");
+        } else this.apuntarCanto("bocina del tren lejos de la final");
+        return;
+      }
       if (!seVuelveADecir(this.dichoDelTren, "saca", pedido)) return;
       if (bocinaSinTren) {
         /*

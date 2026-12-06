@@ -2539,6 +2539,10 @@
       "ms": 7207,
       "h": "998132776e"
     },
+    "vuelo.bocinaDelTren.lejos": {
+      "ms": 7407,
+      "h": "9760e82984"
+    },
     "vuelo.bocinaDelTren": {
       "ms": 6107,
       "h": "53c013f845"
@@ -6824,6 +6828,9 @@
     ],
     "vuelo.bocinaDelTren.flaps": [
       "vuelo.bocinaDelTren.flaps"
+    ],
+    "vuelo.bocinaDelTren.lejos": [
+      "vuelo.bocinaDelTren.lejos"
     ]
   }
 }

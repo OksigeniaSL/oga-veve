@@ -2236,6 +2236,13 @@
     "para": "lo que toca hacer ahora, en vuelo y en tierra"
   },
   {
+    "id": "vuelo.bocinaDelTren.lejos",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "Eso que suena es el avión: con poco motor y el tren arriba, te avisa por si vas a aterrizar. Si todavía no, dale un poco de motor y se calla.",
+    "para": "lo que toca hacer ahora, en vuelo y en tierra"
+  },
+  {
     "id": "vuelo.bocinaDelTren.cercaDelSuelo",
     "voz": "instructor",
     "idioma": "es-PY",

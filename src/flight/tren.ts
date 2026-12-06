@@ -417,13 +417,25 @@ export function porQueSuenaLaBocina(b: BocinaDelTren | null, m: LoQueMiraLaBocin
  * **Lo que dice la instructora detrás**, según lo que la disparó en ese
  * avión: con poco motor; con poco motor cerca del suelo, en el que solo
  * mira el gas por debajo de una altura; o con los flaps de aterrizaje.
+ *
+ * **Y lejos de la final, con poco motor, no pide el tren.** La del de pistón
+ * pita con poco gas a cualquier altura, también bajando en crucero a una
+ * velocidad a la que el tren no se saca. Ahí lo que la calla es un poco de
+ * motor, y eso es lo que se dice; el «sacá el tren» queda para cuando se
+ * viene a aterrizar (`vieneAAterrizar`, que lo cuenta el juego).
  */
 export function explicacionDeLaBocina(
   b: BocinaDelTren,
   porque: PorQueSuena,
-): "vuelo.bocinaDelTren" | "vuelo.bocinaDelTren.cercaDelSuelo" | "vuelo.bocinaDelTren.flaps" {
+  vieneAAterrizar = true,
+):
+  | "vuelo.bocinaDelTren"
+  | "vuelo.bocinaDelTren.lejos"
+  | "vuelo.bocinaDelTren.cercaDelSuelo"
+  | "vuelo.bocinaDelTren.flaps" {
   if (porque === "flaps") return "vuelo.bocinaDelTren.flaps";
-  return b.gasPorDebajoDeLaAltura === null ? "vuelo.bocinaDelTren" : "vuelo.bocinaDelTren.cercaDelSuelo";
+  if (b.gasPorDebajoDeLaAltura !== null) return "vuelo.bocinaDelTren.cercaDelSuelo";
+  return vieneAAterrizar ? "vuelo.bocinaDelTren" : "vuelo.bocinaDelTren.lejos";
 }
 
 /**

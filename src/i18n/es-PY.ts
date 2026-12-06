@@ -3132,6 +3132,8 @@ export const ES_PY = {
    */
   "vuelo.bocinaDelTren":
     "Eso que suena es el avión: con poco motor y el tren arriba, te avisa que vas a aterrizar sin ruedas. Sacá el tren.",
+  "vuelo.bocinaDelTren.lejos":
+    "Eso que suena es el avión: con poco motor y el tren arriba, te avisa por si vas a aterrizar. Si todavía no, dale un poco de motor y se calla.",
   "vuelo.bocinaDelTren.cercaDelSuelo":
     "Eso que suena es el avión: con poco motor cerca del suelo y el tren arriba, te avisa que vas a aterrizar sin ruedas. Sacá el tren.",
   "vuelo.bocinaDelTren.flaps":

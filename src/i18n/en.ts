@@ -1260,6 +1260,8 @@ export const EN: Dictionary = {
   "vuelo.sacaElTren": "Gear down",
   "vuelo.bocinaDelTren":
     "That sound is the airplane: with low power and the gear up, it's warning you that you're about to land without wheels. Gear down.",
+  "vuelo.bocinaDelTren.lejos":
+    "That sound is the airplane: with low power and the gear up, it's warning you in case you're about to land. If you're not yet, add a little power and it stops.",
   "vuelo.bocinaDelTren.cercaDelSuelo":
     "That sound is the airplane: with low power close to the ground and the gear up, it's warning you that you're about to land without wheels. Gear down.",
   "vuelo.bocinaDelTren.flaps":

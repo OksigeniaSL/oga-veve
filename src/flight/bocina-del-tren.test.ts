@@ -116,6 +116,17 @@ describe("la bocina del tren", () => {
     expect(explicacionDeLaBocina(e170, "flaps")).toBe("vuelo.bocinaDelTren.flaps");
   });
 
+  it("lejos de la final, la del de pistón no pide el tren sino un poco de motor", () => {
+    const seneca = avisosDeABordo(PANAMBI).bocinaDelTren;
+    if (!seneca || !e170) throw new Error("sin bocina");
+    // Bajando en crucero con poco gas: sacar el tren ahí sería sacarlo a una velocidad que no aguanta.
+    expect(explicacionDeLaBocina(seneca, "gas", false)).toBe("vuelo.bocinaDelTren.lejos");
+    expect(explicacionDeLaBocina(seneca, "gas", true)).toBe("vuelo.bocinaDelTren");
+    // La del E170 ya solo mira el gas cerca del suelo, y los flaps de aterrizar son aterrizar.
+    expect(explicacionDeLaBocina(e170, "gas", false)).toBe("vuelo.bocinaDelTren.cercaDelSuelo");
+    expect(explicacionDeLaBocina(e170, "flaps", false)).toBe("vuelo.bocinaDelTren.flaps");
+  });
+
   it("la voz del tren es de una caja, la dice solo el E170 y tiene su toma", () => {
     expect(claveDeCabina("landing gear")).toBe(VOZ_DEL_TREN);
     expect(esDeUnaCaja(VOZ_DEL_TREN)).toBe(true);

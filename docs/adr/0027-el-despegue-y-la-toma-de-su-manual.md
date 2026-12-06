@@ -12987,13 +12987,16 @@ la última.
   en `CLAVE_DE_CABINA`, `VOZ_DEL_TREN`, y solo la dice el tipo cuya `bocinaDelTren` es de voz (`loDiceElAvion`). Mientras dura
   se repite cada tres segundos desde que empezó la anterior (`REPITE_LA_VOZ_DEL_TREN`): es la caja, que la norma pide continua
   o repetida, no un recordatorio del juego. La primera la pide `cantarLoGrabado`, con la explicación detrás; sin la explicación
-  grabada, la voz sola. Espera su toma (`ESPERAN_SU_TOMA`): hasta que esté grabada no suena nada de la caja y avisa el juego
-  como antes, con su «sacá el tren».
+  grabada, la voz sola. Grabada al juntar, ya no espera su toma.
 - **La instructora, detrás**, en los tres peldaños de abajo, con la tarjeta del tren, y dice lo que la disparó en ese avión
   (`explicacionDeLaBocina`). En el JAZ 40, a los 1,4 s de empezar a pitar (dos pitidos): «Eso que suena es el avión: con poco
   motor y el tren arriba, te avisa que vas a aterrizar sin ruedas. Sacá el tren.» En el E170, detrás de su voz: «con poco
   motor cerca del suelo y el tren arriba» o «con los flaps de aterrizar y el tren arriba», con el mismo principio y el mismo
   final. En el de cabina, lo del avión solo y la tarjeta.
+- **Lejos de la final, la del JAZ 40 no pide el tren.** Pita con poco gas a cualquier altura, como la de verdad, y bajando en
+  crucero «sacá el tren» sería sacarlo a una velocidad que no aguanta. Fuera del embudo de la final la instructora dice, una
+  vez por despegue: «Eso que suena es el avión: con poco motor y el tren arriba, te avisa por si vas a aterrizar. Si todavía
+  no, dale un poco de motor y se calla.» Sin tarjeta, y sin gastar el «saca», que queda para la final. Visto al juntar.
 - **Junto con el aviso que ya había**, porque es el mismo suceso, el «saca» de `dichoDelTren`. Si la bocina pita antes, lo que se
   dice es su explicación, y ni el «sacá el tren» de la final ni el del paso del tren del «¿y ahora qué?» salen detrás; en el de
   cabina, tampoco su «gear down». Si el aviso del juego salió antes, con gas puesto, la bocina pita sin repetir nada. Con el tren
@@ -13009,7 +13012,8 @@ Grabadas al juntar, el 06-12-2026:
 
 - `cabina.landingGear`, «LANDING GEAR», con la voz de cabina. Ya no está en `ESPERAN_SU_TOMA`.
 - De la instructora, en `es-PY.ts` y en `en.ts`: `vuelo.bocinaDelTren` (la del JAZ 40), `vuelo.bocinaDelTren.cercaDelSuelo`
-  y `vuelo.bocinaDelTren.flaps` (las del E170). El guaraní no se toca.
+  y `vuelo.bocinaDelTren.flaps` (las del E170), y `vuelo.bocinaDelTren.lejos`, la del JAZ 40 lejos de la final. El guaraní
+  no se toca.
 
 ### Pruebas
 
