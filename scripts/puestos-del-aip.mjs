@@ -569,6 +569,43 @@ const DE_LA_CARTA_SIN_OSM = {
   },
 };
 
+/**
+ * **Los de OpenStreetMap cuya raya no es la de verdad** (H167): se llevan a su punto publicado y su raya pasa a ser la recta
+ * de su rumbo, de la calle de la que viene a la parada (`hastaSuCalle`), en lugar de la de OpenStreetMap.
+ *
+ * El 13 de Los Rodeos: su punto publicado quedaba 9 m al este de su raya de OpenStreetMap, y la receta no lo movía
+ * (`lejos`). La carta (PDC 1.1) dibuja su raya recta y perpendicular a la R hasta la parada publicada. La ortofoto es de
+ * antes de la PDC de agosto y no la tiene: lo que se ve es una doble raya vieja al 032 con el «12» de otra numeración
+ * pintado en su cabeza, que es la que OpenStreetMap llama 13.
+ *
+ * El 25 y el 26 no van, aunque la foto da la del 25 (una doble raya al 058 que pasa a 0,2 m de su punto publicado y cruza
+ * la Z): con ella la marcha atrás por la 30 cruzaba la Z y acababa a 34 m de la R, y la del 26 seguía a 11 m del eje.
+ * Ver «Lo que queda» de la H167 en el ADR 0025.
+ */
+const DE_SU_RUMBO = {
+  GCXO: {
+    fuente:
+      "AIP España AD 2-GCXO PDC 1.2 (WEF 06-AUG-26): el 13, con su punto; PDC 1.1 (WEF 29-OCT-26), la carta: su raya, recta y perpendicular a la R hasta la parada. La ortofoto PNOA de máxima actualidad, Instituto Geográfico Nacional de España (CC BY 4.0), vista el 05-12-2026 a 13 cm por píxel, es de antes de la PDC de agosto y no la tiene: allí está la raya vieja al 032, con el «12» de la numeración de antes pintado en su cabeza.",
+    puestos: {
+      // Perpendicular a la R, que va al 290,7.
+      13: { desde: "R", rumbo: 20.7 },
+    },
+  },
+};
+
+/**
+ * **Los de OpenStreetMap que el AIP no publica y no son de nadie** (H167), por su punto en la ficha: se quitan. En Los
+ * Rodeos, el que no tiene nombre al final de la raya vieja del «13», junto al «12» pintado de la numeración de antes: la
+ * PDC 1.2 no publica ninguno a menos de 15 m de él.
+ */
+const NO_PUBLICADOS = {
+  GCXO: {
+    fuente:
+      "AIP España AD 2-GCXO PDC 1.2 (WEF 06-AUG-26): ningún puesto publicado a menos de 15 m; en la ortofoto PNOA de máxima actualidad, la parada de la raya vieja al 032, con el «12» de la numeración de antes pintado al lado.",
+    puestos: [[-315.3, 398.9]],
+  },
+};
+
 /** Lo que puede pasarse la recta de un puesto de la punta de un tramo de su calle y darse por que llega a él, m. */
 const PASADA_LA_PUNTA = 3;
 
@@ -1131,7 +1168,12 @@ async function juntar(id) {
   const general = GENERAL_DE_LA_CARTA[id];
   // Y los de la plataforma comercial que tampoco trae (H164, `DE_LA_CARTA_SIN_OSM`).
   const sinOsm = DE_LA_CARTA_SIN_OSM[id];
-  const deOsm = ficha.parkingPositions.filter((p) => !(p.manual && (general?.puestos[p.ref] || sinOsm?.puestos[p.ref])));
+  // Y los de OpenStreetMap que el AIP no publica (H167, `NO_PUBLICADOS`).
+  const noPublicados = NO_PUBLICADOS[id]?.puestos ?? [];
+  const quitados = ficha.parkingPositions.filter((p) => !p.ref && noPublicados.some((q) => Math.hypot(q[0] - p.xy[0], q[1] - p.xy[1]) < 0.05));
+  const deOsm = ficha.parkingPositions.filter((p) => !(p.manual && (general?.puestos[p.ref] || sinOsm?.puestos[p.ref])) && !quitados.includes(p));
+  const deSuRumbo = DE_SU_RUMBO[id];
+  const conSuRumbo = [];
   const cuenta = { puestos: deOsm.length, casan: 0, movidos: 0, sinLinea: 0, copias: 0, sinAip: [] };
   const { lista, cambiados, repetidos } = casar(deOsm, aip, proyectar);
   const cabos = [];
@@ -1211,9 +1253,17 @@ async function juntar(id) {
      * la suya, a donde ella acaba, aunque esté cerca: la raya acaba en el puesto.
      */
     const entrada = suLinea ?? limpio.entrada;
-    const mover = lejos > LEJOS || suLinea !== null;
+    const suRumbo = deSuRumbo?.puestos[a.ref];
+    const mover = !suRumbo && (lejos > LEJOS || suLinea !== null);
     const linea = mover ? lineaAlPublicado(entrada, publicado) : undefined;
-    if (mover && (linea === null || (!entrada && !enLaPlataforma(ficha, publicado)))) {
+    if (suRumbo) {
+      // A su punto publicado, con la recta de su rumbo desde su calle (H167, `DE_SU_RUMBO`).
+      const desde = hastaSuCalle(ficha, publicado, suRumbo.rumbo, suRumbo.desde);
+      if (!desde) throw new Error(`la recta del ${a.ref} no da en la ${suRumbo.desde}`);
+      nuevo.xy = publicado;
+      nuevo.entrada = [desde, publicado];
+      conSuRumbo.push(`${p.ref} ${lejos.toFixed(1)} m`);
+    } else if (mover && (linea === null || (!entrada && !enLaPlataforma(ficha, publicado)))) {
       cuenta.sinLinea++;
       movidos.push(`${p.ref} ${lejos.toFixed(0)} m (fuera de su raya, sin mover)`);
       nuevo.aip.lejos = Math.round(lejos);
@@ -1344,6 +1394,8 @@ async function juntar(id) {
     ...(incompatibles ? { incompatibles } : {}),
     ...(POR_SUS_MEDIOS[id] ? { porSusMedios: { puestos: POR_SUS_MEDIOS[id].puestos, fuente: POR_SUS_MEDIOS[id].fuente } } : {}),
     ...(POR_POTENCIA[id] ? { porPotencia: { hasta: POR_POTENCIA[id].hasta, fuente: POR_POTENCIA[id].fuente } } : {}),
+    ...(deSuRumbo ? { deSuRumbo: deSuRumbo.fuente } : {}),
+    ...(NO_PUBLICADOS[id] ? { noPublicados: NO_PUBLICADOS[id].fuente } : {}),
     ...(POR_SUS_MEDIOS[id]?.calle && !RODAJE_DE_LA_CASILLA[id]
       ? { callesDePlataforma: [POR_SUS_MEDIOS[id].calle, ...Object.keys(general?.calles ?? {})] }
       : {}),
@@ -1363,6 +1415,8 @@ async function juntar(id) {
   if (sueltos.length) console.log(`  sin nombre y sin línea, junto a uno de la carta, quitados: ${sueltos.join(" · ")}`);
   if (deducidas.length) console.log(`  con la línea deducida de sus incompatibles: ${deducidas.join(", ")}`);
   if (movidos.length) console.log(`  movidos: ${movidos.join(", ")}`);
+  if (conSuRumbo.length) console.log(`  a su punto publicado con la recta de su rumbo: ${conSuRumbo.join(", ")}`);
+  if (quitados.length) console.log(`  que el AIP no publica, quitados: ${quitados.map((p) => `(${p.xy})`).join(" ")}`);
 }
 
 const CARDINALES = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
