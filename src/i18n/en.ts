@@ -3519,6 +3519,23 @@ export const EN: Dictionary = {
   "inicio.ara.pasaje.demoMascara": "The grown-ups put their masks on first, and then mine! That way they can help me.",
   "inicio.ara.pasaje.demoChaleco": "There's a yellow life jacket under my seat. And it only gets inflated outside the plane!",
   "inicio.ara.pasaje.demoTarjeta": "I found the card in the pocket in front! It has little pictures of everything.",
+  "inicio.tripulacion.pasaje.demo.filas":
+    "Count the rows from your seat to the nearest exit: if smoke made it impossible to see, you would find your way to it by touching the seat backs.",
+  "inicio.ara.pasaje.fila.1": "One.",
+  "inicio.ara.pasaje.fila.2": "Two.",
+  "inicio.ara.pasaje.fila.3": "Three.",
+  "inicio.ara.pasaje.fila.4": "Four.",
+  "inicio.ara.pasaje.fila.5": "Five.",
+  "inicio.ara.pasaje.fila.6": "Six.",
+  "inicio.ara.pasaje.fila.7": "Seven.",
+  "inicio.ara.pasaje.fila.8": "Eight.",
+  "inicio.ara.pasaje.fila.9": "Nine.",
+  "inicio.ara.pasaje.fila.10": "Ten.",
+  "inicio.ara.pasaje.fila.11": "Eleven.",
+  "inicio.ara.pasaje.fila.12": "Twelve.",
+  "inicio.ara.pasaje.filasContadas": "Now I know how many there are! If I couldn't see, I'd count them by touching the seat backs.",
+  "inicio.tripulacion.pasaje.demo.posicion":
+    "The card also shows the brace position, in case we ever ask you to take it: seat belt tight and low, feet on the floor, lean forward and rest your head against the seat in front. That way your head isn't thrown about and doesn't hit what's in front of you.",
   "inicio.tripulacion.pasaje.demo.gracia.ventanilla.entrada":
     "I know the view from the window beats looking at us, but the scenery isn't going anywhere: I promise.",
   "inicio.tripulacion.pasaje.demo.gracia.ventanilla.despedida":
@@ -3623,6 +3640,7 @@ export const EN: Dictionary = {
   "inicio.dibujo.mascara": "The oxygen masks: the grown-up puts one on first, and then helps.",
   "inicio.dibujo.chaleco": "The life jacket, under the seat: it's inflated outside the plane.",
   "inicio.dibujo.tarjeta": "The safety card, in the pocket of the seat in front.",
+  "inicio.dibujo.posicion": "The brace position: seat belt tight, feet on the floor and head against the seat in front.",
   "inicio.dibujo.modo-avion": "The phone in flight mode.",
   "inicio.dibujo.persiana": "The window blind up for take-off, so you can see outside.",
   "inicio.dibujo.nube": "A cloud up close: water droplets below and tiny ice crystals above.",

@@ -66,6 +66,7 @@ export type DibujoDelPasaje =
   | "mascara"
   | "chaleco"
   | "tarjeta"
+  | "posicion"
   | "modo-avion"
   | "persiana"
   | "nube"
@@ -303,6 +304,47 @@ const TARJETA = lamina(
 <path d="M110 236 h260 v58 h-260z" fill="#24506d" class="tf fino"/>`,
   `.sale{animation:sale 4s infinite ease-out}
 @keyframes sale{0%{transform:translateY(60px)}35%,100%{transform:translateY(0)}}`,
+);
+
+/**
+ * **La posición de seguridad** (#81), la de la tarjeta: de perfil y con el
+ * morro a la derecha, en un asiento con otro delante. El cinturón bien
+ * ajustado y bajo, los pies planos en el suelo y por detrás de las rodillas,
+ * el cuerpo doblado hacia delante, la cabeza contra el respaldo de delante y
+ * las manos agarrando la parte baja de las piernas. Es la de la FAA en la
+ * AC 121-24E, apéndice D, la más nueva: las manos ya no van al respaldo de
+ * delante, que al empujarlo dejaban la cabeza suelta. Las fuentes, en el ADR
+ * 0020. El cuerpo se inclina despacio desde sentado y se queda: con movimiento
+ * reducido, quieto en la posición. Sin nada que asuste: ni flechas de golpe ni
+ * rojo.
+ */
+const POSICION = lamina(
+  `<path d="M30 284 h420" stroke="${C.gris}" stroke-width="10" stroke-linecap="round"/>
+<path d="M66 72 q-2 -16 14 -16 h22 q14 0 16 14 l14 138 h-52z" fill="#3c7a6a" class="tf fino"/>
+<path d="M84 204 h118 q12 0 12 12 v14 h-130z" fill="#3c7a6a" class="tf fino"/>
+<path d="M150 232 v50" class="t"/>
+<path d="M318 72 q-2 -16 14 -16 h22 q14 0 16 14 l14 138 h-52z" fill="#3c7a6a" class="tf fino"/>
+<path d="M336 204 h108 q12 0 12 12 v14 h-120z" fill="#3c7a6a" class="tf fino"/>
+<path d="M398 232 v50" class="t"/>
+<path d="M150 196 L236 194" stroke="${C.tinta}" stroke-width="34" stroke-linecap="round"/>
+<path d="M150 196 L236 194" stroke="${C.marHondo}" stroke-width="24" stroke-linecap="round"/>
+<path d="M236 196 L226 270" stroke="${C.tinta}" stroke-width="30" stroke-linecap="round"/>
+<path d="M236 196 L226 270" stroke="${C.marHondo}" stroke-width="20" stroke-linecap="round"/>
+<path d="M210 268 h38 q10 0 10 10 v4 h-48z" fill="${C.tinta}"/>
+<g class="cuerpo">
+<path d="M152 186 L262 134" stroke="${C.tinta}" stroke-width="46" stroke-linecap="round"/>
+<path d="M152 186 L262 134" stroke="${C.terracota}" stroke-width="36" stroke-linecap="round"/>
+<circle cx="296" cy="122" r="24" fill="${C.piel}" class="tf fino"/>
+<path d="M280 102 q14 -10 30 -2" stroke="#2a1e17" stroke-width="9" fill="none" stroke-linecap="round"/>
+<path d="M254 144 L246 186 L236 226" fill="none" stroke="${C.tinta}" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M254 144 L246 186 L236 226" fill="none" stroke="${C.terracota}" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="235" cy="230" r="10" fill="${C.piel}" class="tf fino"/>
+</g>
+<path d="M146 214 L176 174" stroke="${C.tinta}" stroke-width="13" stroke-linecap="round"/>
+<path d="M146 214 L176 174" stroke="${C.amarillo}" stroke-width="7" stroke-linecap="round"/>
+<rect x="158" y="184" width="18" height="13" rx="3" fill="#c9ccc9" stroke="${C.tinta}" stroke-width="3" transform="rotate(-53 167 190)"/>`,
+  `.cuerpo{transform-box:view-box;transform-origin:152px 186px;animation:inclina 7s ease-in-out infinite}
+@keyframes inclina{0%,12%{transform:rotate(-52deg)}42%,100%{transform:rotate(0)}}`,
 );
 
 /** **El teléfono en modo avión**: el avioncito encendido y las ondas tachadas. */
@@ -828,6 +870,7 @@ export const DIBUJOS_DEL_PASAJE: Readonly<Record<DibujoDelPasaje, string>> = {
   mascara: MASCARA,
   chaleco: CHALECO,
   tarjeta: TARJETA,
+  posicion: POSICION,
   "modo-avion": MODO_AVION,
   persiana: PERSIANA,
   nube: NUBE,

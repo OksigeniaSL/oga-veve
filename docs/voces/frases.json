@@ -17298,6 +17298,188 @@
     }
   },
   {
+    "id": "inicio.ara.pasaje.fila.1",
+    "voz": "ara",
+    "idioma": "es-PY",
+    "texto": "Una.",
+    "para": "el modo inicio, de pasaje: Ara, en voz baja junto a la ventanilla",
+    "ajustes": {
+      "stability": 0.35,
+      "similarity_boost": 0.8,
+      "style": 0.45,
+      "use_speaker_boost": true,
+      "speed": 1
+    }
+  },
+  {
+    "id": "inicio.ara.pasaje.fila.2",
+    "voz": "ara",
+    "idioma": "es-PY",
+    "texto": "Dos.",
+    "para": "el modo inicio, de pasaje: Ara, en voz baja junto a la ventanilla",
+    "ajustes": {
+      "stability": 0.35,
+      "similarity_boost": 0.8,
+      "style": 0.45,
+      "use_speaker_boost": true,
+      "speed": 1
+    }
+  },
+  {
+    "id": "inicio.ara.pasaje.fila.3",
+    "voz": "ara",
+    "idioma": "es-PY",
+    "texto": "Tres.",
+    "para": "el modo inicio, de pasaje: Ara, en voz baja junto a la ventanilla",
+    "ajustes": {
+      "stability": 0.35,
+      "similarity_boost": 0.8,
+      "style": 0.45,
+      "use_speaker_boost": true,
+      "speed": 1
+    }
+  },
+  {
+    "id": "inicio.ara.pasaje.fila.4",
+    "voz": "ara",
+    "idioma": "es-PY",
+    "texto": "Cuatro.",
+    "para": "el modo inicio, de pasaje: Ara, en voz baja junto a la ventanilla",
+    "ajustes": {
+      "stability": 0.35,
+      "similarity_boost": 0.8,
+      "style": 0.45,
+      "use_speaker_boost": true,
+      "speed": 1
+    }
+  },
+  {
+    "id": "inicio.ara.pasaje.fila.5",
+    "voz": "ara",
+    "idioma": "es-PY",
+    "texto": "Cinco.",
+    "para": "el modo inicio, de pasaje: Ara, en voz baja junto a la ventanilla",
+    "ajustes": {
+      "stability": 0.35,
+      "similarity_boost": 0.8,
+      "style": 0.45,
+      "use_speaker_boost": true,
+      "speed": 1
+    }
+  },
+  {
+    "id": "inicio.ara.pasaje.fila.6",
+    "voz": "ara",
+    "idioma": "es-PY",
+    "texto": "Seis.",
+    "para": "el modo inicio, de pasaje: Ara, en voz baja junto a la ventanilla",
+    "ajustes": {
+      "stability": 0.35,
+      "similarity_boost": 0.8,
+      "style": 0.45,
+      "use_speaker_boost": true,
+      "speed": 1
+    }
+  },
+  {
+    "id": "inicio.ara.pasaje.fila.7",
+    "voz": "ara",
+    "idioma": "es-PY",
+    "texto": "Siete.",
+    "para": "el modo inicio, de pasaje: Ara, en voz baja junto a la ventanilla",
+    "ajustes": {
+      "stability": 0.35,
+      "similarity_boost": 0.8,
+      "style": 0.45,
+      "use_speaker_boost": true,
+      "speed": 1
+    }
+  },
+  {
+    "id": "inicio.ara.pasaje.fila.8",
+    "voz": "ara",
+    "idioma": "es-PY",
+    "texto": "Ocho.",
+    "para": "el modo inicio, de pasaje: Ara, en voz baja junto a la ventanilla",
+    "ajustes": {
+      "stability": 0.35,
+      "similarity_boost": 0.8,
+      "style": 0.45,
+      "use_speaker_boost": true,
+      "speed": 1
+    }
+  },
+  {
+    "id": "inicio.ara.pasaje.fila.9",
+    "voz": "ara",
+    "idioma": "es-PY",
+    "texto": "Nueve.",
+    "para": "el modo inicio, de pasaje: Ara, en voz baja junto a la ventanilla",
+    "ajustes": {
+      "stability": 0.35,
+      "similarity_boost": 0.8,
+      "style": 0.45,
+      "use_speaker_boost": true,
+      "speed": 1
+    }
+  },
+  {
+    "id": "inicio.ara.pasaje.fila.10",
+    "voz": "ara",
+    "idioma": "es-PY",
+    "texto": "Diez.",
+    "para": "el modo inicio, de pasaje: Ara, en voz baja junto a la ventanilla",
+    "ajustes": {
+      "stability": 0.35,
+      "similarity_boost": 0.8,
+      "style": 0.45,
+      "use_speaker_boost": true,
+      "speed": 1
+    }
+  },
+  {
+    "id": "inicio.ara.pasaje.fila.11",
+    "voz": "ara",
+    "idioma": "es-PY",
+    "texto": "Once.",
+    "para": "el modo inicio, de pasaje: Ara, en voz baja junto a la ventanilla",
+    "ajustes": {
+      "stability": 0.35,
+      "similarity_boost": 0.8,
+      "style": 0.45,
+      "use_speaker_boost": true,
+      "speed": 1
+    }
+  },
+  {
+    "id": "inicio.ara.pasaje.fila.12",
+    "voz": "ara",
+    "idioma": "es-PY",
+    "texto": "Doce.",
+    "para": "el modo inicio, de pasaje: Ara, en voz baja junto a la ventanilla",
+    "ajustes": {
+      "stability": 0.35,
+      "similarity_boost": 0.8,
+      "style": 0.45,
+      "use_speaker_boost": true,
+      "speed": 1
+    }
+  },
+  {
+    "id": "inicio.ara.pasaje.filasContadas",
+    "voz": "ara",
+    "idioma": "es-PY",
+    "texto": "¡Ya sé cuántas son! Si no se viera nada, las cuento tocando los respaldos.",
+    "para": "el modo inicio, de pasaje: Ara, en voz baja junto a la ventanilla",
+    "ajustes": {
+      "stability": 0.35,
+      "similarity_boost": 0.8,
+      "style": 0.45,
+      "use_speaker_boost": true,
+      "speed": 1
+    }
+  },
+  {
     "id": "inicio.ara.pasaje.persiana",
     "voz": "ara",
     "idioma": "es-PY",
@@ -18198,6 +18380,34 @@
     "voz": "tripulacion-canarias",
     "idioma": "es-PY",
     "texto": "Y los teléfonos y aparatos electrónicos, en modo avión durante todo el vuelo. Muchas gracias por su atención.",
+    "para": "el modo inicio, de pasaje: la tripulación de cabina de Canarias, por la megafonía",
+    "ajustes": {
+      "stability": 0.35,
+      "similarity_boost": 0.8,
+      "style": 0.45,
+      "use_speaker_boost": true,
+      "speed": 1
+    }
+  },
+  {
+    "id": "inicio.tripulacion.pasaje.demo.filas",
+    "voz": "tripulacion-canarias",
+    "idioma": "es-PY",
+    "texto": "Cuenten las filas que hay desde su asiento hasta la salida más cercana: si con humo no se viera nada, se llega a ella tocando los respaldos con la mano.",
+    "para": "el modo inicio, de pasaje: la tripulación de cabina de Canarias, por la megafonía",
+    "ajustes": {
+      "stability": 0.35,
+      "similarity_boost": 0.8,
+      "style": 0.45,
+      "use_speaker_boost": true,
+      "speed": 1
+    }
+  },
+  {
+    "id": "inicio.tripulacion.pasaje.demo.posicion",
+    "voz": "tripulacion-canarias",
+    "idioma": "es-PY",
+    "texto": "La tarjeta enseña también la posición de seguridad, por si alguna vez se la pedimos: el cinturón bien ajustado y bajo, los pies en el suelo, el cuerpo hacia adelante y la cabeza contra el asiento de delante. Así la cabeza no se sacude de golpe ni choca con lo que tiene delante.",
     "para": "el modo inicio, de pasaje: la tripulación de cabina de Canarias, por la megafonía",
     "ajustes": {
       "stability": 0.35,

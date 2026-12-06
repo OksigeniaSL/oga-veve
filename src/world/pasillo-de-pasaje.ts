@@ -56,7 +56,7 @@ import {
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import type { AsientoDeAra } from "./asiento-de-ara";
 import type { AsientoDePasaje, PuertaDePasaje, VentanillaDePasaje } from "./asiento-de-pasaje";
-import { montarLaCabina333 } from "./cabina-333";
+import { filasDeLaCabinaDelanteDeAra, montarLaCabina333 } from "./cabina-333";
 import { COLORES_DE_LA_CABINA } from "./marco-de-ventanilla";
 import type { PantallaDelRespaldo } from "./pantalla-del-respaldo";
 
@@ -134,6 +134,15 @@ export interface PasilloDePasaje {
   readonly tamanoDelLetrero: { readonly ancho: number; readonly alto: number };
   /** **Las tiras del suelo**, puntos a lo largo de las dos, de Ara a las puertas. */
   readonly tiras: readonly Punto[];
+  /**
+   * **Los respaldos que cuenta Ara hasta la salida**, en coordenadas del
+   * avión: lo alto del respaldo de cada fila de delante, en la esquina del
+   * pasillo de su lado, que es donde se pone la mano para ir tocándolos. El
+   * primero es el de la fila de delante y el último, el de la fila que tiene
+   * la puerta delante. Cuántos son es `filasHastaLaSalida`. Ver
+   * `flight/contar-las-filas.ts`.
+   */
+  readonly respaldos: readonly Punto[];
   /** Las mallas que tapan lo que hay detrás: para mirar con rayos si el letrero se ve. */
   readonly mallas: readonly Mesh[];
   /** De dónde a dónde va la cabina montada, a lo largo, y el suelo. */
@@ -233,6 +242,54 @@ function texturaDelLetrero(conFlechas: boolean): CanvasTexture | null {
   return t;
 }
 
+/** La cara de atrás del respaldo de Ara, por detrás de sus ojos sentada, m: de ahí salen las filas de delante. */
+const RESPALDO_TRAS_LOS_OJOS = 0.27;
+
+/**
+ * **La puerta de delante de Ara**: la más cercana de las que le quedan
+ * delante, o `undefined` si no hay ninguna. Es la que se mira asomada al
+ * pasillo, en las dos cabinas.
+ */
+export function puertaDeDelante(ara: AsientoDeAra, puertas: readonly PuertaDePasaje[]): PuertaDePasaje | undefined {
+  const z = ara.poses.sentada.ojo.z;
+  return puertas.filter((p) => p.zMax < z).sort((a, b) => b.zMax - a.zMax)[0];
+}
+
+/**
+ * **Las filas de delante de Ara, en un regional**: la cara de atrás del
+ * respaldo de cada una, m a lo largo del avión, de la de delante de Ara hacia
+ * la puerta, a la distancia entre filas y hasta la última que deja libre el
+ * paso de la puerta. Es lo que monta el pasillo y lo que cuenta Ara: una
+ * cuenta para las dos cosas.
+ */
+export function respaldosHastaLaPuerta(respaldoDeAra: number, puerta: PuertaDePasaje): number[] {
+  const zs: number[] = [];
+  for (let zr = respaldoDeAra - CABINA.entreFilas; zr - 0.55 > puerta.zMax + 0.3; zr -= CABINA.entreFilas) zs.push(zr);
+  return zs;
+}
+
+/**
+ * **Cuántas filas hay del asiento de Ara a su salida más cercana**, en la
+ * cabina que se monta: los respaldos que toca para llegar a la puerta de
+ * delante. `null` si no hay puerta delante, o si la de detrás le queda más
+ * cerca: asomada al pasillo se mira hacia delante, y contar hacia la que no
+ * es la más cercana enseñaría lo contrario de lo que pide la demostración.
+ * Ver `flight/contar-las-filas.ts`.
+ */
+export function filasHastaLaSalida(
+  ara: AsientoDeAra,
+  puertas: readonly PuertaDePasaje[],
+  disposicion?: "3-3-3",
+): number | null {
+  const delante = puertaDeDelante(ara, puertas);
+  if (!delante) return null;
+  const z = ara.poses.sentada.ojo.z;
+  const detras = puertas.filter((p) => p.zMin > z).sort((a, b) => a.zMin - b.zMin)[0];
+  if (detras && detras.zMin - z < z - delante.zMax) return null;
+  if (disposicion === "3-3-3") return filasDeLaCabinaDelanteDeAra(ara, delante);
+  return respaldosHastaLaPuerta(z + RESPALDO_TRAS_LOS_OJOS, delante).length;
+}
+
 /**
  * **Monta el pasillo** delante del asiento de Ara, o `null` si el modelo no
  * da con qué: sin puertas delante de Ara no hay salida que mirar.
@@ -250,7 +307,7 @@ export function montarElPasillo(
 ): PasilloDePasaje | null {
   if (disposicion === "3-3-3") return montarLaCabina333(ara, lado, puertas, franja);
   const sentada = ara.poses.sentada.ojo;
-  const delante = puertas.find((p) => p.zMax < sentada.z);
+  const delante = puertaDeDelante(ara, puertas);
   if (!delante) return null;
   const s = lado === "izquierda" ? -1 : 1;
   const suelo = delante.yMin + 0.04;
@@ -258,7 +315,7 @@ export function montarElPasillo(
   const yVentana = ara.ventanilla.centro.y;
   const xPared = Math.abs(ara.ventanilla.centro.x) - CABINA.forro;
   // La cara de atrás del respaldo de Ara, y de ahí las filas de delante.
-  const respaldoDeAra = sentada.z + 0.27;
+  const respaldoDeAra = sentada.z + RESPALDO_TRAS_LOS_OJOS;
   const frente = delante.zMin - 0.25;
   const desde = frente;
   const hasta = respaldoDeAra + 0.6;
@@ -327,8 +384,11 @@ export function montarElPasillo(
   const cabezas: BufferGeometry[] = [];
   const franjaDeLaFunda = `#${new Color(franja).getHexString()}`;
   let fila = 0;
-  for (let zr = respaldoDeAra - CABINA.entreFilas; zr - 0.55 > delante.zMax + 0.3; zr -= CABINA.entreFilas) {
+  const respaldos: Punto[] = [];
+  for (const zr of respaldosHastaLaPuerta(respaldoDeAra, delante)) {
     fila++;
+    // Lo alto del respaldo de su lado, en la esquina del pasillo: donde Ara pone la mano al contar.
+    respaldos.push({ x: s * (CABINA.pasillo / 2 + 0.07), y: suelo + CABINA.respaldo, z: zr - 0.05 });
     for (const k of [-1, 1]) {
       for (const [i, xa] of xAsientos.entries()) {
         const x = -k * xa;
@@ -434,6 +494,7 @@ export function montarElPasillo(
     letreros,
     tamanoDelLetrero: { ancho: LETRERO.ancho, alto: LETRERO.alto },
     tiras,
+    respaldos,
     mallas,
     desde,
     hasta,
