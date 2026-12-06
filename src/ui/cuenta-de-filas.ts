@@ -24,12 +24,18 @@ export interface DondeSeToca {
   readonly mano: number;
 }
 
-/** **El ancho de la mano**, px: el de la fila de delante y el más pequeño, para que la del fondo se siga viendo. */
-export const MANO = { cerca: 64, lejos: 30 } as const;
+/**
+ * **El ancho de la mano**, px: el de la fila de delante y el más pequeño, para
+ * que la del fondo se siga viendo. El dibujo ocupa la mitad de su caja, así
+ * que la mano que se ve mide la mitad: con 30 px de tope, de la segunda fila
+ * en adelante quedaba en unos 15, un punto al fondo del pasillo que no se
+ * reconocía como mano (06-12-2026, la foto del banco de la H173).
+ */
+export const MANO = { cerca: 96, lejos: 60 } as const;
 
 /** El ancho de la mano para un respaldo a `metros` de los ojos: como se ve una mano de verdad, entre los dos topes. */
 export function anchoDeLaMano(metros: number): number {
-  return Math.max(MANO.lejos, Math.min(MANO.cerca, 36 / Math.max(metros, 0.1)));
+  return Math.max(MANO.lejos, Math.min(MANO.cerca, 72 / Math.max(metros, 0.1)));
 }
 
 /**
