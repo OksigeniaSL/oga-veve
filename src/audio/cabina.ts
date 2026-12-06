@@ -197,13 +197,10 @@ export const CLAVE_DE_CABINA: Readonly<Record<string, string>> = {
  * pruebas de `cabina.test.ts`—, y estos son la excepción escrita: el juego ya
  * sabe cuándo decirlos y los pide solo si están en el pack. Cuando se graben,
  * salen de aquí; la prueba lo recuerda. Hoy no espera ninguno. El último que
- * salió fue «eighty knots», los ochenta nudos de la carrera de despegue del
- * E-Jet (ADR 0014, enmienda H44a), grabado el 20-11-2026.
+ * salió fue «landing gear», la voz del aviso del tren del E-Jet (ADR 0027,
+ * enmienda H170), grabado el 06-12-2026.
  */
-export const ESPERAN_SU_TOMA: ReadonlySet<string> = new Set<string>([
-  // La voz del tren del E-Jet (ADR 0027, enmienda H170), escrita el 06-12-2026.
-  "cabina.landingGear",
-]);
+export const ESPERAN_SU_TOMA: ReadonlySet<string> = new Set<string>([]);
 
 /**
  * **Los cantos de la carrera de aterrizaje de cada familia**: no los dice

@@ -26,6 +26,7 @@ import {
   loDiceElAvion,
   VOZ_DEL_TREN,
 } from "../audio/cabina";
+import manifiesto from "../../data/voces/cabina/manifiesto.json";
 
 /** Bajando a una pista con poco gas y el tren arriba: lo que la dispara en el Seneca. */
 const SIN_TREN_Y_SIN_GAS: LoQueMiraLaBocina = {
@@ -115,10 +116,11 @@ describe("la bocina del tren", () => {
     expect(explicacionDeLaBocina(e170, "flaps")).toBe("vuelo.bocinaDelTren.flaps");
   });
 
-  it("la voz del tren es de una caja, la dice solo el E170 y espera su toma", () => {
+  it("la voz del tren es de una caja, la dice solo el E170 y tiene su toma", () => {
     expect(claveDeCabina("landing gear")).toBe(VOZ_DEL_TREN);
     expect(esDeUnaCaja(VOZ_DEL_TREN)).toBe(true);
-    expect(ESPERAN_SU_TOMA.has(VOZ_DEL_TREN)).toBe(true);
+    expect(ESPERAN_SU_TOMA.has(VOZ_DEL_TREN)).toBe(false);
+    expect(Object.keys((manifiesto as { recetas: Record<string, unknown> }).recetas)).toContain(VOZ_DEL_TREN);
     for (const a of AIRCRAFT) expect(loDiceElAvion(VOZ_DEL_TREN, a), a.id).toBe(a.id === "jaz-90");
   });
 

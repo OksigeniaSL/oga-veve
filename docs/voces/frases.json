@@ -2229,6 +2229,27 @@
     }
   },
   {
+    "id": "vuelo.bocinaDelTren",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "Eso que suena es el avión: con poco motor y el tren arriba, te avisa que vas a aterrizar sin ruedas. Sacá el tren.",
+    "para": "lo que toca hacer ahora, en vuelo y en tierra"
+  },
+  {
+    "id": "vuelo.bocinaDelTren.cercaDelSuelo",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "Eso que suena es el avión: con poco motor cerca del suelo y el tren arriba, te avisa que vas a aterrizar sin ruedas. Sacá el tren.",
+    "para": "lo que toca hacer ahora, en vuelo y en tierra"
+  },
+  {
+    "id": "vuelo.bocinaDelTren.flaps",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "Eso que suena es el avión: con los flaps de aterrizar y el tren arriba, te avisa que vas a aterrizar sin ruedas. Sacá el tren.",
+    "para": "lo que toca hacer ahora, en vuelo y en tierra"
+  },
+  {
     "id": "vuelo.trenEnElSuelo",
     "voz": "instructor",
     "idioma": "es-PY",
@@ -11190,6 +11211,13 @@
     "idioma": "en",
     "texto": "ten",
     "para": "cuenta de la toma, en pies"
+  },
+  {
+    "id": "cabina.landingGear",
+    "voz": "cabina",
+    "idioma": "en",
+    "texto": "landing gear",
+    "para": "el avión avisa que vas a aterrizar con el tren arriba"
   },
   {
     "id": "fonetico.alfa",

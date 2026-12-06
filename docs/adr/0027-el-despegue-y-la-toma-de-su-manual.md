@@ -13005,10 +13005,9 @@ la última.
 
 ### Las voces
 
-Sin grabar, y se graban al juntar:
+Grabadas al juntar, el 06-12-2026:
 
-- `cabina.landingGear`, «LANDING GEAR», con la voz de cabina, en `ESPERAN_SU_TOMA`. Al grabarla sale de esa lista; la prueba
-  de `cabina.test.ts` lo recuerda.
+- `cabina.landingGear`, «LANDING GEAR», con la voz de cabina. Ya no está en `ESPERAN_SU_TOMA`.
 - De la instructora, en `es-PY.ts` y en `en.ts`: `vuelo.bocinaDelTren` (la del JAZ 40), `vuelo.bocinaDelTren.cercaDelSuelo`
   y `vuelo.bocinaDelTren.flaps` (las del E170). El guaraní no se toca.
 

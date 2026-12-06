@@ -271,6 +271,9 @@ Hace calor: vamos a necesitar más pista para despegar
 Por esa punta no: andate al aire y volvé por la otra
 Con viento de cola no frenás a tiempo: andate al aire y volvé por la otra punta
 Sacá el tren
+Eso que suena es el avión: con poco motor y el tren arriba, te avisa que vas a aterrizar sin ruedas. Sacá el tren.
+Eso que suena es el avión: con poco motor cerca del suelo y el tren arriba, te avisa que vas a aterrizar sin ruedas. Sacá el tren.
+Eso que suena es el avión: con los flaps de aterrizar y el tren arriba, te avisa que vas a aterrizar sin ruedas. Sacá el tren.
 Con el avión en el suelo, el tren no se mete
 Más despacio
 Pará acá

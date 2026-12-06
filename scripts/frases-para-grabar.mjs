@@ -521,6 +521,12 @@ const CABINA = [
   ["cabina.thirty", "thirty", "cuenta de la toma, en pies"],
   ["cabina.twenty", "twenty", "cuenta de la toma, en pies"],
   ["cabina.ten", "ten", "cuenta de la toma, en pies"],
+  /*
+   * Al final y no junto a «gear down», para no renumerar el guion. Es la voz
+   * del aviso del tren del E170: tren sin trabar con los flaps de aterrizar, o
+   * con poco motor cerca del suelo (H170, ADR 0027).
+   */
+  ["cabina.landingGear", "landing gear", "el avión avisa que vas a aterrizar con el tren arriba"],
 ];
 
 /**
