@@ -71,6 +71,7 @@ import {
   puntoDeVisada,
 } from "../flight/toma-larga";
 import { TramosCercanos } from "./calle-mas-cercana";
+import { cotaEnElPerfil, nudosDelPerfil } from "./perfil-de-la-pista";
 
 /**
  * Lo más corto que puede medir algo para que cuente como pista, m.
@@ -95,10 +96,17 @@ function largoDePista(pista: Pista): number {
 export type Punto = readonly [number, number];
 
 export interface Umbral {
+  /** La punta de la pista por esta cabecera. */
   readonly xy: Punto | null;
+  /** La cota del umbral (AD 2.12), que está a `displacedM` de la punta. */
   readonly elevM: number | null;
   readonly headingTrue: number | null;
   readonly displacedM: number;
+  /**
+   * La cota de la punta, si el AIP la publica (12.1 Perfil) y el umbral está
+   * desplazado. Ver `perfil-de-la-pista.ts`.
+   */
+  readonly endElevM?: number | null;
 }
 
 export interface Pista {
@@ -1134,9 +1142,10 @@ const plano = (h: number) => () => h;
 /**
  * Altura interpolada entre los dos umbrales de una pista.
  *
- * Se proyecta el punto sobre el eje que une los umbrales y se interpola. Es
+ * Se proyecta el punto sobre el eje que une las puntas y se interpola. Es
  * lo que hace que la pista de Asunción caiga sus trece metros de verdad en
- * lugar de quedarse tumbada a una cota media.
+ * lugar de quedarse tumbada a una cota media. Con umbral desplazado, cada cota
+ * va donde la pone el AIP: ver `perfil-de-la-pista.ts`.
  */
 function perfil(pista: Pista, base: number): (p: Punto) => number {
   const umbrales = Object.values(pista.thresholds).filter(
@@ -1150,13 +1159,14 @@ function perfil(pista: Pista, base: number): (p: Punto) => number {
   const dx = b.xy![0] - ax;
   const dy = b.xy![1] - ay;
   const largo2 = dx * dx + dy * dy || 1;
+  const nudos = nudosDelPerfil(a, b);
 
   return ([x, y]) => {
     const t = Math.max(
       0,
       Math.min(1, ((x - ax) * dx + (y - ay) * dy) / largo2),
     );
-    return a.elevM! + (b.elevM! - a.elevM!) * t;
+    return cotaEnElPerfil(nudos, t);
   };
 }
 

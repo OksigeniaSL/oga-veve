@@ -37,10 +37,13 @@
             1100.9
           ],
           "elevM": 20.3,
+          "endElevM": 19.83,
           "headingTrue": 179.01,
           "displacedM": 52,
           "papi": null,
-          "approachLights": null
+          "approachLights": null,
+          "manual": true,
+          "fuenteCota": "ENAIRE AIP AD 2-GCLA-5 (2.12, THR 20.3 m) y AD 2-GCLA-6 (12.1 Perfil, punta norte 19.83 m), AIRAC 09/26"
         },
         "36": {
           "xy": [
@@ -48,10 +51,13 @@
             -1156.9
           ],
           "elevM": 31.7,
+          "endElevM": 30.76,
           "headingTrue": 359.01,
           "displacedM": 142,
           "papi": null,
-          "approachLights": null
+          "approachLights": null,
+          "manual": true,
+          "fuenteCota": "ENAIRE AIP AD 2-GCLA-5 (2.12, THR 31.7 m) y AD 2-GCLA-6 (12.1 Perfil, punta sur 30.76 m), AIRAC 09/26"
         }
       },
       "markings": null,
