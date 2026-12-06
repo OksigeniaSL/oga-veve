@@ -22725,8 +22725,8 @@ export class Game {
        * mismo suceso que *don't sink*, y antes: saltaba con cualquier bajada
        * por debajo de ciento veinte metros, y la caja espera a que se pierda
        * altura de verdad. Un suceso, una voz. Lo de delante, «monte», sigue.
+       * No se da por dicho: si después se nivela bajo, el «vas muy bajo» llega.
        */
-      this.terrenoDicho = terreno;
     } else if (terreno && terreno !== this.terrenoDicho && puedeAvisar) {
       this.terrenoDicho = terreno;
       // Lo que se dice y lo que se lee, lo mismo.
@@ -39450,6 +39450,12 @@ export class Game {
     // Un «sube» que pide lo de delante es *terrain ahead*, de otro modo.
     if (this.delante?.aviso) return false;
     if (!this.modos3y5?.caja.enLaFaseDeDespegue) return false;
+    /*
+     * **Solo bajando.** El modo 3 avisa de perder altura; ir bajo y nivelado
+     * justo después de despegar no es su suceso, y el «vas muy bajo» del
+     * juego se sigue diciendo (06-12-2026, al juntar la H175).
+     */
+    if (this.flight.state.verticalSpeed >= 0) return false;
     const trenAbajo = !this.aircraft.trenRetractil || this.input.controls.tren > 0.9;
     return !(trenAbajo && this.input.controls.flaps >= 0.99);
   }

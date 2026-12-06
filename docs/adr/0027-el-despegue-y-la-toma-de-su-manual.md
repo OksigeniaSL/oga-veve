@@ -13122,8 +13122,9 @@ porqué.
 - **Un suceso, una voz.** Ir bajo en la final ya lo decía el consejero; ahora, cuando suena el modo 5, su consejo es la
   explicación del canto y cuenta como dado. Bajar después de despegar lo decía el aviso de terreno del juego, con «vas muy
   bajo» o «terrain, pull up» en cuanto se bajaba por debajo de 120 m: en el avión con modo 3, mientras su caja está en la fase
-  de despegue y fuera de configuración de aterrizar, ese aviso ya no habla, y lo dice el modo 3 cuando se pierde lo que pide.
-  Lo de delante, *caution terrain* y *terrain ahead*, sigue igual.
+  de despegue y fuera de configuración de aterrizar, ese aviso no habla **mientras se baja**, y lo dice el modo 3 cuando se
+  pierde lo que pide. Ir bajo y nivelado no es perder altura, y ahí el «vas muy bajo» sigue; al principio callaba también
+  nivelado, y se cambió al juntar. Lo de delante, *caution terrain* y *terrain ahead*, sigue igual.
 - **Sin instructora**, las dos explicaciones siguen sonando (`sin-instructora.ts`).
 - **No hay botón** para cancelar la senda: el juego no lo tiene, y el modo 5 no se calla a mano.
 
@@ -13136,6 +13137,8 @@ cabina; lo cazó `cabina.test.ts` y se cambió (36ac8201).
 - Con la voz de cabina: `cabina.dontSink`, «Don't sink, don't sink»; `cabina.glideslope`, «Glideslope» (se reproduce a media
   amplitud, se graba a la normal); `cabina.glideslopeGlideslope`, «Glideslope, glideslope».
 - De la instructora, en `es-PY.ts` y en `en.ts`: `vuelo.dontSink` y `vuelo.glideslope`. El guaraní no se toca.
+- **Grabadas al juntar**, el 06-12-2026, las cinco; los tres cantos salen de `ESPERAN_SU_TOMA`, que vuelve a quedar vacío.
+  Se siguen pidiendo con `cantarLoGrabado`.
 
 ### Pruebas
 
