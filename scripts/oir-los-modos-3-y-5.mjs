@@ -82,13 +82,16 @@ try {
     const a = o.avion();
     let cabeceo = 0.14;
     let gas = 1;
+    // Bajando, el morro busca un ritmo y no un ángulo: en el modelo completo, a 200 kt, -3,4° todavía sube.
+    let ritmo = null;
     const piloto = (c) => {
       const s = o.estado();
       const at = o.actitud();
       c.engineOn = true;
       c.throttle = gas;
       c.brakes = 0;
-      c.elevator = acota(3 * (cabeceo - at.cabeceo) - 1.2 * s.pitchRate, -1, 1);
+      const quiero = ritmo === null ? cabeceo : acota(0.04 * (ritmo - s.verticalSpeed), -0.15, 0.15);
+      c.elevator = acota(3 * (quiero - at.cabeceo) - 1.2 * s.pitchRate, -1, 1);
       c.aileron = acota(-1.6 * at.alabeo - 0.3 * s.rollRate, -0.6, 0.6);
       c.rudder = 0;
     };
@@ -109,6 +112,8 @@ try {
         t: +((performance.now() - t0) / 1000).toFixed(2),
         que,
         pies: Math.round(s.heightAboveGround / PIE),
+        // La altitud, que es con lo que la caja mide la pérdida.
+        alt: Math.round(s.position.y / PIE),
         fpm: Math.round((s.verticalSpeed / PIE) * 60),
         tren: +o.controles().tren.toFixed(2),
         flaps: +o.palancaDeFlaps().toFixed(2),
@@ -122,14 +127,15 @@ try {
       muestra("subiendo");
       await espera(100);
     }
-    // Baja el morro, con algo de gas: pierde altura justo después de despegar.
-    cabeceo = -0.06;
+    // Baja el morro, con algo de gas: pierde altura justo después de despegar, a unos 700 ft/min.
+    ritmo = -3.5;
     gas = 0.35;
     for (let i = 0; i < 400 && o.estado().heightAboveGround > 200 * PIE; i++) {
       muestra("bajando");
       await espera(100);
     }
     // Y vuelve a subir: la caja se calla.
+    ritmo = null;
     cabeceo = 0.15;
     gas = 1;
     for (let i = 0; i < 80; i++) {
@@ -149,12 +155,16 @@ try {
     const subiendo = tres.muestras.filter((m) => m.que === "subiendo");
     const primero = tres.muestras.find((m) => m.cantos > i && i >= 0);
     const antes = i >= 0 ? tres.muestras.filter((m) => m.cantos <= i) : tres.muestras;
-    const cima = Math.max(...subiendo.map((m) => m.pies));
+    // La pérdida, en altitud y desde lo más alto antes del canto, que es lo que mide la caja.
+    const hastaElCanto = primero ? tres.muestras.slice(0, tres.muestras.indexOf(primero) + 1) : subiendo;
+    const cima = Math.max(...hastaElCanto.map((m) => m.alt));
     comprobar("subiendo después de despegar, la caja calla", subiendo.every((m) => m.cantos === 0 || i < 0 || m.cantos <= i));
     comprobar(
       "bajando después de despegar, «don't sink»",
       i >= 0,
-      primero ? `a ${primero.pies} ft, ${cima - primero.pies} ft perdidos desde ${cima}, ${primero.fpm} ft/min` : "no sonó",
+      primero
+        ? `a ${primero.caja?.pies ?? primero.pies} ft de radioaltímetro, ${cima - primero.alt} ft de altitud perdidos (pide ${(5.4 + 0.092 * (primero.caja?.pies ?? primero.pies)).toFixed(0)}), ${primero.fpm} ft/min`
+        : "no sonó",
     );
     const explica = tres.cantados.findIndex((c) => /don't sink.*vuelo\.dontSink/.test(c));
     if (TRAMO === "taguato-ruvicha")
@@ -180,14 +190,16 @@ try {
     const a = o.avion();
     // A 650 ft sobre la pista a seis kilómetros: la senda pasa a unos mil.
     let ritmo = -3.8;
-    let gas = 0.5;
+    let gas = 0.35;
     const piloto = (c) => {
       const s = o.estado();
       const at = o.actitud();
       c.engineOn = true;
       c.throttle = gas;
       c.brakes = 0;
-      const quiero = acota(0.03 + 0.03 * (ritmo - s.verticalSpeed), -0.12, 0.2);
+      const quiero = acota(0.04 * (ritmo - s.verticalSpeed), -0.15, 0.15);
+      // Los flaps de aterrizar, siempre: en los peldaños de abajo la instructora sube los del despegue de antes.
+      if (ritmo < 0) o.pedirFlaps(1);
       c.elevator = acota(3 * (quiero - at.cabeceo) - 1.2 * s.pitchRate, -1, 1);
       c.aileron = acota(-1.6 * at.alabeo - 0.3 * s.rollRate, -0.6, 0.6);
       c.rudder = 0;
