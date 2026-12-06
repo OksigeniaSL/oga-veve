@@ -549,6 +549,7 @@ describe("cada cosa en su momento del vuelo", () => {
       "bienvenida",
       "demostracion",
       "demoSalidas",
+      "demoFilas",
       "demoEquipo",
       "revision",
       "espera",

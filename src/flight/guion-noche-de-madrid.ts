@@ -83,6 +83,7 @@
 
 import type { Linea } from "./conversacion";
 import { GUION_TENERIFE_LA_PALMA, LADO_DE_ARA } from "./guion-tenerife-la-palma";
+import { laCuentaDeLasFilas, PIDE_CONTAR_LAS_FILAS } from "./contar-las-filas";
 import {
   bajando,
   DIEZ_MIL_PIES,
@@ -259,6 +260,7 @@ export type MomentoDeMadrid =
   | "motores"
   | "demostracion"
   | "demoSalidas"
+  | "demoFilas"
   | "demoEquipo"
   | "lucesDeLasCalles"
   | "espera"
@@ -323,7 +325,9 @@ const yaEnLaPista = (l: LecturaDelPasaje): boolean => !enElSuelo(l.tramo) || l.t
 /**
  * **La demostración**, la misma del vuelo corto en sus tres trozos, con las salidas de este
  * avión: ocho, cuatro por lado, las de su clase. Sin el dibujo de las salidas, que es el del
- * avión corto y pinta cuatro: lo que se mira es el letrero del pasillo.
+ * avión corto y pinta cuatro: lo que se mira es el letrero del pasillo. Y como en el vuelo
+ * corto, las filas que Ara cuenta hasta la puerta 2, las de su asiento en esta cabina, y la
+ * posición de seguridad detrás de la tarjeta (#81).
  */
 const DEMOSTRACION: readonly Linea[] = [tripulacion("demo.intro"), con(tripulacion("demo.cinturon"), "cinturon")];
 const DEMO_SALIDAS: readonly Linea[] = [tripulacion("demo.salidasLargo")];
@@ -334,6 +338,7 @@ const DEMO_EQUIPO: readonly Linea[] = [
   con(ara("demoChaleco"), "chaleco"),
   con(tripulacion("demo.tarjeta"), "tarjeta"),
   con(ara("demoTarjeta"), "tarjeta"),
+  con(tripulacion("demo.posicion"), "posicion"),
   con(tripulacion("demo.aparatos"), "modo-avion"),
 ];
 
@@ -400,6 +405,16 @@ const MOMENTOS: readonly Momento[] = [
     cuando: (l, e) => rodandoALaPista(l) && e.callaDesde >= 0.3,
     caduca: yaEnLaPista,
     lineas: DEMO_SALIDAS,
+    plano: "pasillo",
+    sigue: "demostracion",
+  },
+  {
+    // Y las filas hasta la puerta 2, que Ara cuenta asomada al pasillo, respaldo a respaldo.
+    id: "demoFilas",
+    cuando: (l, e) => rodandoALaPista(l) && e.callaDesde >= 0.3,
+    caduca: yaEnLaPista,
+    lineas: [PIDE_CONTAR_LAS_FILAS],
+    segun: (l) => laCuentaDeLasFilas(l.filasHastaLaSalida),
     plano: "pasillo",
     sigue: "demostracion",
   },

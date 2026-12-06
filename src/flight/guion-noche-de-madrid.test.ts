@@ -287,6 +287,7 @@ describe("el capítulo, de puerta a puerta", () => {
       "motores",
       "demostracion",
       "demoSalidas",
+      "demoFilas",
       "demoEquipo",
       "lucesDeLasCalles",
       "espera",

@@ -1395,7 +1395,8 @@ import { CabinaDePasaje, cabinaPreparada, enLaPuerta } from "./world/cabina-de-p
 import type { AsientoDePasaje } from "./world/asiento-de-pasaje";
 import { CERCANO_EN_LA_CABINA } from "./world/cabina-333";
 import { CERCANO_EN_EL_HELICOPTERO, type LoQueTapaAbajo } from "./cameras/dentro";
-import { montarElPasillo, type PasilloDePasaje } from "./world/pasillo-de-pasaje";
+import { filasHastaLaSalida, montarElPasillo, type PasilloDePasaje } from "./world/pasillo-de-pasaje";
+import { anchoDeLaMano, CuentaDeFilas } from "./ui/cuenta-de-filas";
 import type { ModoDeLaPantalla, PantallaDelRespaldo } from "./world/pantalla-del-respaldo";
 import { diaEnLaCabina } from "./world/luz-de-cabina";
 import { nombreDeTecla } from "./flight/keymap";
@@ -9339,6 +9340,8 @@ export class Game {
       cabina: this.ritmoDeCabina,
       faltaParaTocar: linea.faltaParaTocar,
       alineado: e.alineado,
+      // Las filas que cuenta Ara hasta la salida: las de la cabina que se monta. Ver `filasDeAra`.
+      filasHastaLaSalida: this.filasDeAra(),
       fase: this.vistaActual?.fase,
       // Lo que se nota y se ve: el giro, el tren, el mar debajo y el frío de fuera.
       alabeo: bankAngleOf(s.orientation),
@@ -9854,6 +9857,8 @@ export class Game {
     if (inicio instanceof MotorDelPasaje) {
       const p = inicio.estado;
       this.ponerLaVentanitaDeLaEscena(p.dibujo);
+      // La mano de Ara en el respaldo que cuenta, asomada al pasillo. Ver `ponerLaCuentaDeFilas`.
+      this.ponerLaCuentaDeFilas(p.linea?.fila ?? null);
       // Antes que el kit, que se coloca con lo que la barra le deja libre.
       this.pintarLaConsola(inicio);
       // El kit, con la pieza de la que habla Ara brillando mientras lo dice.
@@ -36238,6 +36243,57 @@ export class Game {
     return this.pasilloMontado.pasillo;
   }
 
+  /**
+   * **Las filas del asiento de Ara a su salida más cercana**, en la cabina que se
+   * monta para este modelo, o `null` si no se sabe. Se cuenta una vez por modelo:
+   * es la misma cuenta que pone las filas en el pasillo, sin montarlo. Ver
+   * `filasHastaLaSalida` en `world/pasillo-de-pasaje.ts`.
+   */
+  private filasContadas: { readonly de: object; readonly filas: number | null } | null = null;
+  private filasDeAra(): number | null {
+    const pasaje = this.aircraftMesh.pasaje;
+    if (!pasaje) return null;
+    if (this.filasContadas?.de !== pasaje) {
+      const ara = pasaje.deAra[LADO_DE_ARA];
+      this.filasContadas = {
+        de: pasaje,
+        filas: ara ? filasHastaLaSalida(ara, pasaje.puertas, this.aircraft.disposicionDelPasaje) : null,
+      };
+    }
+    return this.filasContadas.filas;
+  }
+
+  /**
+   * **La mano de Ara contando las filas** (#81): asomada al pasillo, encima del
+   * respaldo de la fila que dice la frase de ahora, llevado a la pantalla con la
+   * cámara de este fotograma. Fuera del pasillo, o sin fila, se quita. Ver
+   * `ui/cuenta-de-filas.ts`.
+   */
+  private readonly cuentaDeFilas = new CuentaDeFilas();
+  private readonly puntoDelRespaldo = new Vector3();
+  private ponerLaCuentaDeFilas(fila: number | null): void {
+    const p = fila && this.enElPasillo ? this.pasilloMontado?.pasillo : null;
+    const r = p ? p.respaldos[fila! - 1] : undefined;
+    if (!p || !r || p.grupo.parent !== this.aircraftMesh.group) {
+      this.cuentaDeFilas.poner(null, 0);
+      return;
+    }
+    const cam = this.camera;
+    p.grupo.updateWorldMatrix(true, false);
+    cam.updateMatrixWorld();
+    const q = this.puntoDelRespaldo.set(r.x, r.y, r.z).applyMatrix4(p.grupo.matrixWorld);
+    const metros = q.distanceTo(cam.position);
+    const enLaCamara = q.clone().applyMatrix4(cam.matrixWorldInverse);
+    q.project(cam);
+    const fuera = enLaCamara.z >= 0 || Math.abs(q.x) > 1 || Math.abs(q.y) > 1;
+    this.cuentaDeFilas.poner(
+      fuera
+        ? null
+        : { x: ((q.x + 1) / 2) * window.innerWidth, y: ((1 - q.y) / 2) * window.innerHeight, mano: anchoDeLaMano(metros) },
+      fila!,
+    );
+  }
+
   /** Si lo que se ve ahora es el pasillo, en la escena de pasaje. */
   private get enElPasillo(): boolean {
     if (!(this.inicio instanceof MotorDelPasaje)) return false;
@@ -36568,6 +36624,7 @@ export class Game {
     readonly fov: number;
     readonly letrero: { readonly entero: boolean; readonly tapado: boolean; readonly caja: { left: number; top: number; right: number; bottom: number } } | null;
     readonly tiras: { readonly vistas: number; readonly de: number };
+    readonly cuenta: { readonly filas: number | null; readonly respaldos: number; readonly mano: number };
   } | null {
     const p = this.pasilloMontado?.pasillo;
     if (!p) return null;
@@ -36624,6 +36681,8 @@ export class Game {
       fov: cam.fov,
       letrero,
       tiras: { vistas, de: p.tiras.length },
+      // Lo que cuenta Ara: las filas de la lectura, los respaldos montados y el número de la mano que se ve.
+      cuenta: { filas: this.filasDeAra(), respaldos: p.respaldos.length, mano: this.cuentaDeFilas.loQueSeVe },
     };
   }
 

@@ -336,6 +336,13 @@ export interface LecturaDelPasaje {
    */
   readonly cinturon?: boolean;
   /**
+   * **Las filas que hay del asiento de Ara a su salida más cercana**, las de la
+   * cabina que se monta en el mundo: los respaldos que toca contando. `null`
+   * si no se sabe —sin modelo medido, o con la más cercana detrás—, y entonces
+   * no se cuentan. Ver `flight/contar-las-filas.ts`.
+   */
+  readonly filasHastaLaSalida?: number | null;
+  /**
    * **Si suena ahora el hilo musical** por el altavoz del techo, de verdad: la
    * música de llegada que pone el juego —ver `audio/hilo-musical.ts`—, no la
    * que tocaría. Sin esto —las pruebas que no la miran—, no suena: lo que no
