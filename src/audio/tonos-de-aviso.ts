@@ -125,3 +125,29 @@ export const SACUDIDOR = {
   /** Cuánto pega a fondo, de 0 a 1. */
   fuerza: 0.22,
 } as const;
+
+/**
+ * **La bocina del tren**, que pita mientras dura: tren sin trabar abajo y lo
+ * que la dispare en su tipo. Qué tipo la lleva y a qué ritmo pita está en su
+ * ficha, `bocinaDelTren` en `flight/aircraft.ts`.
+ *
+ * Del manual sale el ritmo: «The gear warning horn emits a 90 cycle per
+ * minute beeping sound» (POH del Seneca III, VB-1110, p. 7-10a), pitidos con
+ * su silencio en medio, y por eso aquí el tono se abre y se cierra a ese
+ * ritmo, mitad y mitad. Y que no se parezca a la de pérdida, que en la misma
+ * cabina es «a continuous sounding horn» y «has a different sound from that
+ * of the gear warning horn» (pp. 7-35 y 7-36). La nota no está publicada: va
+ * más grave que la de pérdida —ochocientos hercios en `audio.ts`— y sin su
+ * temblor, para que se oigan dos avisos y no uno.
+ */
+export const BOCINA_DEL_TREN = {
+  /** La nota, Hz, de una onda cuadrada: una bocina, no un pitido limpio. */
+  nota: 520,
+  /** Cuánto pega a fondo, de 0 a 1: lo de la bocina de pérdida. */
+  fuerza: 0.16,
+} as const;
+
+/** Cuántas veces por segundo se abre la bocina del tren, con sus pitidos por minuto. */
+export function pitidosPorSegundo(porMinuto: number): number {
+  return Math.max(0.1, porMinuto) / 60;
+}

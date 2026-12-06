@@ -1258,6 +1258,12 @@ export const EN: Dictionary = {
   "vuelo.alAireVientoDeCola":
     "With a tailwind you will not stop in time: go around and come back to the other end",
   "vuelo.sacaElTren": "Gear down",
+  "vuelo.bocinaDelTren":
+    "That sound is the airplane: with low power and the gear up, it's warning you that you're about to land without wheels. Gear down.",
+  "vuelo.bocinaDelTren.cercaDelSuelo":
+    "That sound is the airplane: with low power close to the ground and the gear up, it's warning you that you're about to land without wheels. Gear down.",
+  "vuelo.bocinaDelTren.flaps":
+    "That sound is the airplane: with landing flaps and the gear up, it's warning you that you're about to land without wheels. Gear down.",
   "vuelo.trenEnElSuelo": "On the ground, the gear stays down",
   "palabra.tren": "Gear",
   "palabra.aerofrenos": "Speed brakes",
