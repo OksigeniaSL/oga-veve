@@ -100,6 +100,7 @@ import {
 } from "./remolque";
 import { RECULA_EN_LA_CALLE } from "./remolque-hasta-la-calle";
 import { DibujoDelRemolque } from "./tractor-de-remolque";
+import { AL_LADO_DEL_POWER_BACK, Senalero } from "./senalero";
 import { CUERPO_DEL_TRAFICO, MORRO_DEL_TRAFICO, mediaViaDe, ruedaDeMorroEn } from "./rueda-de-morro";
 import { EN_ESE_PUESTO, ENTRANDO_EN_SU_PUESTO, ESPERA_AL_DE_AL_LADO } from "./puestos-del-aip";
 import {
@@ -340,6 +341,8 @@ export interface Caminos {
     readonly empuje?: { readonly trayectoria: Empuje; readonly hasta: number } | null;
     /** Si sale hacia delante mirando como aparcó (H152). Ver `SalidaDelPuesto.comoAparca`. */
     readonly comoAparca?: boolean;
+    /** Si el empuje es un power-back, sin tractor (H166). Ver `SalidaDelPuesto.porPotencia`. */
+    readonly porPotencia?: boolean;
     /**
      * **Si llega a un puesto en el que el tractor la mete de espaldas** (H162), la GA 2 de Los Rodeos: el empuje, y en
      * metros de `llegada` dónde para en el eje de la W y dónde entra en ella. Ver `LlegadaConTractor` en
@@ -657,6 +660,16 @@ export function remolcadaDelTrafico(t: Pick<TipoDeTrafico, "id">): RemolcadaDelT
 }
 
 /**
+ * **Si sale en power-back de los «R» que lo dejan** (H166): el turbohélice, la clase del ATR 72, que es hasta donde Los
+ * Rodeos lo permite (casilla 20.1.2 H). Con la batalla y el morro de su dibujo, que son los que giran marcha atrás. De
+ * qué puestos lo dice la ficha: ver `conPotencia` en `suelo-del-trafico.ts`.
+ */
+export function potenciaDelTrafico(t: Pick<TipoDeTrafico, "id">): PasarelaDelTrafico | undefined {
+  if (t.id !== "turbohelice") return undefined;
+  return { batalla: CUERPO_DEL_TRAFICO.turbohelice.batalla, morro: MORRO_DEL_TRAFICO.turbohelice };
+}
+
+/**
  * **La marca del que sale remolcado hasta una calle** (H157): del puesto al sitio donde le suelta el tractor, y ahí
  * espera. No es una llamada de la radio: es lo que hace antes de decir «rodando», que lo dice cuando ya rueda por sus
  * medios. Ver `todaviaNo`.
@@ -699,6 +712,16 @@ export const TRACTORES_A_LA_VEZ = 2;
  * en `game.ts`.
  */
 const BALIZA_ANTES = 3;
+
+/**
+ * **Lo que espera el del power-back al permiso de la torre**, s (H166): pedido al decir que sale, la torre contesta en
+ * unos segundos (`RESPUESTA_MAXIMA`), y si con la frecuencia ocupada o callada no llega, pasado esto se mueve igual. Es
+ * la red del candado: un avión no se queda en su puesto para siempre esperando una frase.
+ */
+export const RED_DEL_POWER_BACK = 20;
+
+/** **Del permiso a moverse**, s: soltar los frenos y meter la reversa, mirando al señalero. */
+const DE_PERMISO_A_MOVERSE = 2;
 
 /**
  * **Lo que tarda en enganchársele el tractor de cuna en la parada de la W**, s (H162): parar el motor, que la persona
@@ -1409,6 +1432,7 @@ export function trazar(
       morro,
       t.envergadura,
       remolcadaDelTrafico(t),
+      potenciaDelTrafico(t),
     );
     if (sale && sale.camino.length > 1) {
       const rodando = sale.camino.map(sobre);
@@ -1465,6 +1489,7 @@ export function trazar(
         remonte: sale.remonta > 0 ? (sale.remonte ?? null) : null,
         empuje: sale.empuje ?? null,
         ...(sale.comoAparca ? { comoAparca: true } : {}),
+        ...(sale.porPotencia ? { porPotencia: true } : {}),
       };
     }
   }
@@ -2576,6 +2601,12 @@ interface Volando {
   remolque: Remolque | null;
   /** Y su dibujo, solo mientras hace falta: de la baliza al saludo. */
   dibujoDelRemolque: DibujoDelRemolque | null;
+  /** **El señalero que guía su power-back**, solo mientras dura (H166). Ver `senaleroDelPowerBack`. */
+  senalero: Senalero | null;
+  /** **Cuándo pidió el power-back**, en el reloj del tráfico, o `null` (H166). Ver `RED_DEL_POWER_BACK`. */
+  pidioElPowerBack: number | null;
+  /** **Si la torre ya le dio el power-back** (H166). Ver `autorizarElPowerBack`. */
+  powerBackAutorizado: boolean;
   /** Lo que falta para que el tractor eche a andar, con la baliza ya encendida, s. */
   paraEmpujar: number | null;
   /**
@@ -2679,6 +2710,13 @@ export interface Trafico {
    * frecuencia cuando la torre la deja salir, y solo entonces se la remolca. Ver `remolcandoHastaSuCalle`.
    */
   esperaSuRemolque?(matricula: string): boolean;
+  /**
+   * **Si el de esa matrícula sale en power-back y todavía no tiene el permiso** (H166): su primera llamada es pedirlo,
+   * y lo que le contesta la torre, dárselo. Ver `pedirElPowerBack` en `flight/turno-de-pista.ts`.
+   */
+  pideElPowerBack?(matricula: string): boolean;
+  /** **Y la torre se lo da** (H166): sale marcha atrás. Ver `RED_DEL_POWER_BACK`. */
+  autorizarElPowerBack?(matricula: string): void;
   /**
    * Si el avión dibujado de esa matrícula **todavía no está donde esa llamada
    * dice que está**: «en final» sin haber girado a final, «pista libre» sin
@@ -4580,13 +4618,19 @@ export function crearTrafico(
        * El de pasarela, con la suya; y la avioneta remolcada hacia delante hasta una calle (H157), con la de su
        * dibujo, que le da el tractor de cuna (`tractorPara`).
        */
-      const batalla = pasarelaDelTrafico(quien.tipo)?.batalla ?? (e.trayectoria.haciaDelante ? CUERPO_DEL_TRAFICO[quien.tipo.id].batalla : null);
+      // Y el del power-back, con la de su dibujo, sin tractor (H166).
+      const porPotencia = !!c.enTierra?.porPotencia;
+      const batalla =
+        pasarelaDelTrafico(quien.tipo)?.batalla ??
+        (e.trayectoria.haciaDelante || porPotencia ? CUERPO_DEL_TRAFICO[quien.tipo.id].batalla : null);
       if (batalla === null) return;
       quien.remolque = new Remolque(e.trayectoria, {
         batalla,
         envergadura: quien.tipo.envergadura,
         rueda: MORRO_DEL_TRAFICO[quien.tipo.id].rueda,
+        ...(porPotencia ? { sinVilo: true } : {}),
       });
+      quien.remolque.porPotencia = porPotencia;
       quien.recorrido = 0;
       /*
        * **Y la remolcada espera ya enganchada, con el tractor delante** (H157), como quien juega en la GA 2: el
@@ -4841,12 +4885,21 @@ export function crearTrafico(
         let tractores = 0;
         // Los de los puestos: el del que se aparta de tu calle es otro, ver `tractorDelQueSeAparta`.
         for (const b of aviones.values()) if (b !== quien && b.dibujoDelRemolque && b.remolque) tractores++;
-        if (tope > 0.5 && tractores < TRACTORES_A_LA_VEZ && calleLibreParaEmpujar(quien, tu)) {
-          quien.paraEmpujar = BALIZA_ANTES;
+        /*
+         * **El del power-back, con el permiso de la torre** (H166): lo pide al decir que sale y se mueve cuando la torre
+         * se lo da (`autorizarElPowerBack`), o, si la frecuencia no llega a decirlo, pasada su red. Sin tractor que
+         * contar.
+         */
+        const puede = r.porPotencia
+          ? quien.powerBackAutorizado || (quien.pidioElPowerBack !== null && reloj - quien.pidioElPowerBack >= RED_DEL_POWER_BACK)
+          : tractores < TRACTORES_A_LA_VEZ;
+        if (r.porPotencia && tope > 0.5 && quien.pidioElPowerBack === null) quien.pidioElPowerBack = reloj;
+        if (tope > 0.5 && puede && calleLibreParaEmpujar(quien, tu)) {
+          quien.paraEmpujar = r.porPotencia ? DE_PERMISO_A_MOVERSE : BALIZA_ANTES;
           quien.zona = zonaDelEmpuje(quien);
           quien.salioDe = puestoDelEmpuje(quien);
-          // El de la remolcada ya está, desde que apareció (H157).
-          if (!quien.dibujoDelRemolque) {
+          // El de la remolcada ya está, desde que apareció (H157). Y el del power-back no lleva (H166).
+          if (!quien.dibujoDelRemolque && !r.porPotencia) {
             quien.dibujoDelRemolque = new DibujoDelRemolque(r.medidasDelTractor);
             grupo.add(quien.dibujoDelRemolque.grupo);
           }
@@ -4862,6 +4915,12 @@ export function crearTrafico(
      */
     r.motoresEnMarcha = !r.empuje.haciaDelante;
     r.paso(dt);
+    // El señalero del power-back, desde que lo pide (H166): marcha atrás empujando, alto al frenar.
+    if (r.porPotencia && quien.pidioElPowerBack !== null) {
+      quien.senalero ??= senaleroDelPowerBack(quien, r);
+      quien.senalero?.guiar(r.fase === "empujando" ? "atras" : r.fase === "frenado" ? "alto" : null);
+      quien.senalero?.paso(dt, { x: 0, z: 0, velocidad: 0, enElSuelo: true }, false);
+    }
     quien.recorrido = Math.min(e.hasta, (r.empujado / Math.max(1e-6, r.empuje.largo)) * e.hasta);
     const suelo = (porElCamino(quien.marca.camino, quien.recorrido)?.sitio.y ?? cota + EN_TIERRA) - EN_TIERRA;
     quien.dibujoDelRemolque?.poner(r, () => suelo, dt);
@@ -5005,6 +5064,36 @@ export function crearTrafico(
   const guardarElTractor = (quien: Volando): void => {
     quien.dibujoDelRemolque?.quitar();
     quien.dibujoDelRemolque = null;
+    // Y el señalero del power-back, que se va con él (H166).
+    const s = quien.senalero;
+    if (s) {
+      grupo.remove(s.grupo);
+      s.grupo.traverse((o) => {
+        if (o instanceof Mesh) {
+          o.geometry.dispose();
+          (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => m.dispose());
+        }
+      });
+      quien.senalero = null;
+    }
+  };
+
+  /**
+   * **El señalero del power-back del tráfico** (H166): como el de quien juega, fuera, delante del avión y a su
+   * izquierda, donde lo ve el comandante (OACI, Anexo 2, apéndice 1, nota 1), mirándole. Lo guía hacia atrás con la seña
+   * 13 y lo para con el alto; suelto el avión, se va con él (`guardarElTractor`). Ver `Senalero.guiar`.
+   */
+  const senaleroDelPowerBack = (quien: Volando, r: Remolque): Senalero | null => {
+    const p0 = r.empuje.poses[0];
+    if (!p0) return null;
+    const rueda = ruedaDeMorroEn(p0, p0.rumbo, MORRO_DEL_TRAFICO[quien.tipo.id]);
+    const atras = vector(p0.rumbo + Math.PI);
+    const suelo = (porElCamino(quien.marca.camino, 0)?.sitio.y ?? cota + EN_TIERRA) - EN_TIERRA;
+    const s = new Senalero();
+    s.colocar([rueda.x, rueda.z], [rueda.x + atras.x * 10, rueda.z + atras.z * 10], () => suelo, AL_LADO_DEL_POWER_BACK);
+    s.guiar(null);
+    grupo.add(s.grupo);
+    return s;
   };
 
   const quitar = (matricula: string, quien: Volando): void => {
@@ -6598,6 +6687,9 @@ export function crearTrafico(
           girado: 0,
           remolque: null,
           dibujoDelRemolque: null,
+          senalero: null,
+          pidioElPowerBack: null,
+          powerBackAutorizado: false,
           paraEmpujar: null,
           zona: [],
           salioDe: null,
@@ -7192,6 +7284,14 @@ export function crearTrafico(
     esperaSuRemolque(matricula) {
       const quien = aviones.get(matricula);
       return !!quien?.remolque && !!quien.caminos?.enTierra?.empuje?.trayectoria.haciaDelante && enSuPuesto(quien);
+    },
+    pideElPowerBack(matricula) {
+      const quien = aviones.get(matricula);
+      return !!quien?.caminos?.enTierra?.porPotencia && !quien.powerBackAutorizado && quien.recorrido < 0.5;
+    },
+    autorizarElPowerBack(matricula) {
+      const quien = aviones.get(matricula);
+      if (quien) quien.powerBackAutorizado = true;
     },
     delanteEnLaSalida() {
       return [...aviones]

@@ -1453,7 +1453,7 @@ import {
 import { comoDibujo, dibujoDelCdi, dibujoDelIls, type ComoVaLaBarra, type DibujoDeSenal } from "./ui/senal";
 import { dibujoDeCierre } from "./ui/cierre-de-ejercicio";
 import { LeccionDelRotor, type SucesoDelRotor } from "./flight/lecciones-del-rotor";
-import { Senalero } from "./world/senalero";
+import { AL_LADO_DEL_POWER_BACK, Senalero } from "./world/senalero";
 import { GenteDeLaMisionDibujada } from "./world/gente-de-la-mision";
 import {
   comoMiraALaTerminal,
@@ -24160,7 +24160,8 @@ export class Game {
      * la llegada venía por detrás, y una de costado lo dejaba puesto para la salida:
      * ver `Senalero.miraA`.
      */
-    if (enSuSitio && (!porDonde || this.senalero.miraA(puesto, porDonde))) return;
+    // El que guió un power-back (H166) se coloca otra vez para la llegada, aunque esté en el sitio: si no, no la guía.
+    if (enSuSitio && !this.senalero.guiaUnPowerBack && (!porDonde || this.senalero.miraA(puesto, porDonde))) return;
     this.senalero.colocar(puesto, porDonde, (x, z) =>
       this.terrain.sampleSurface(x, z),
     );
@@ -24819,6 +24820,7 @@ export class Game {
     const r = this.remolque;
     if (!r || this.dePasaje) return;
     if (r.porPotencia) {
+      this.guiarElPowerBack(r);
       this.atenderAlPowerBack(r);
       return;
     }
@@ -24910,6 +24912,30 @@ export class Game {
     }
   }
 
+  /**
+   * **El señalero del power-back** (H166): se queda fuera, delante del avión y a la izquierda, donde lo ve el comandante
+   * (OACI, Anexo 2, apéndice 1, nota 1), y lo lleva hacia atrás con la seña de marcha atrás (13, «Move back») hasta el
+   * alto (6). Se quitaba en cuanto había remolque, y en el power-back no quedaba nadie fuera; en Los Rodeos, en 2008, a
+   * un ATR lo guiaba uno de tierra (JetPhotos 336824). Se coloca una vez, delante de la rueda de morro tal como aparca;
+   * suelto el avión, se queda con los bastones abajo. Ver `Senalero.guiar`.
+   */
+  private guiarElPowerBack(r: Remolque): void {
+    if (this.campoParticular) return;
+    if (!this.senalero.guiaUnPowerBack) {
+      const p0 = r.empuje.poses[0];
+      if (r.libre || !p0) return;
+      const rueda = ruedaDeMorroEn(p0, p0.rumbo, morroDe(this.aircraft));
+      const atras = vector(p0.rumbo + Math.PI);
+      this.senalero.colocar(
+        [rueda.x, rueda.z],
+        [rueda.x + atras.x * 10, rueda.z + atras.z * 10],
+        (x, z) => this.terrain.sampleSurface(x, z),
+        AL_LADO_DEL_POWER_BACK,
+      );
+    }
+    this.senalero.guiar(r.libre ? null : r.fase === "empujando" ? "atras" : r.fase === "frenado" ? "alto" : null);
+  }
+
   /** Lo último que se contó del remolque de quien juega. Ver `atenderAlRemolque`. */
   private remolqueContado: LoDelRemolque = "";
 
@@ -24937,7 +24963,7 @@ export class Game {
     switch (ahora) {
       case "sin-motores":
       case "libre":
-        if (puesta.dibujo === "marcha-atras") this.hud.senal.caducar("marcha-atras");
+        if (puesta.dibujo === "marcha-atras" || puesta.dibujo === "senalero-atras") this.hud.senal.caducar(puesta.dibujo);
         this.faseAnunciada = "";
         break;
       case "marcha-atras":
@@ -24961,7 +24987,12 @@ export class Game {
    */
   private mostrarLaMarchaAtras(pedible: boolean): void {
     const clave = claveDelAviso(this.tier.avisos, pedible ? "vuelo.marchaAtras" : "palabra.marchaAtras", "palabra.marchaAtras");
-    this.hud.senal.mostrar("marcha-atras", clave ? t(clave as TranslationKey) : "", null, {
+    /*
+     * Pedida, la seña del señalero que la guía (H166), como las demás señas en la tarjeta: lo que se ve en el cristal y
+     * en la tarjeta es el mismo dibujo. Ver `guiarElPowerBack`.
+     */
+    const dibujo = pedible || this.campoParticular ? "marcha-atras" : "senalero-atras";
+    this.hud.senal.mostrar(dibujo, clave ? t(clave as TranslationKey) : "", null, {
       segundos: Infinity,
       tecla: pedible ? nombreDeTecla(this.input.preferredKey("engine")) : null,
       accion: pedible ? () => this.pedirElRemolque() : null,

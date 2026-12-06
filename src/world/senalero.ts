@@ -50,6 +50,14 @@ const A_UN_LADO = 7;
 const POR_DELANTE = 14;
 
 /**
+ * **Dónde se pone el señalero de un power-back** (H166), en metros desde la rueda de morro tal como aparca: a la altura
+ * de la cabina y once a la izquierda, por delante de la punta del ala izquierda y donde lo ve el comandante (OACI, Anexo
+ * 2, apéndice 1, nota 1). A los catorce de las llegadas, en el 29, el 31 y el 33 de Los Rodeos, que miran al borde
+ * norte de la plataforma, quedaba fuera de ella, en la tierra (se vio en el navegador); y el avión se le va hacia atrás.
+ */
+export const AL_LADO_DEL_POWER_BACK = { delante: 1, aUnLado: 11 } as const;
+
+/**
  * **Lo más torcido que puede quedar de la llegada sin recolocarlo**, en coseno:
  * treinta grados. Más que lo que se tuerce una raya al rehacerse desde otro
  * sitio de la misma calle —recolocarlo por dos grados le reiniciaría la postura—,
@@ -197,6 +205,16 @@ const POSTURAS: Record<Exclude<Gesto, null>, Postura> = {
     izq: { x: -172, z: -6, vaiven: 0, vaivenDeLado: 9 },
     der: { x: -172, z: 6, vaiven: 0, vaivenDeLado: -9 },
     ritmo: 1.3,
+  },
+  /*
+   * **Marcha atrás** (H166, Anexo 2, seña 13, «Move back»): «With arms in front of body at waist height, rotate arms in a
+   * forward motion». Los dos brazos por delante, a la altura de la cintura, yendo y viniendo a la vez hacia el avión:
+   * con un brazo de una pieza, el vaivén es lo que se ve de la rueda.
+   */
+  atras: {
+    izq: { x: -70, z: 10, vaiven: 24 },
+    der: { x: -70, z: -10, vaiven: 24 },
+    ritmo: 1.1,
   },
   /*
    * **Cortar motores**: el brazo estirado a la altura del hombro y el bastón
@@ -441,10 +459,16 @@ export class Senalero {
     puesto: readonly [number, number],
     saliendo: readonly [number, number] | null,
     cota: (x: number, z: number) => number,
+    /**
+     * Dónde se pone, si no es el de las llegadas: metros por delante de la parada y a la izquierda. El del power-back
+     * (H166) va más cerca, ver `AL_LADO_DEL_POWER_BACK`.
+     */
+    sitio: { readonly delante: number; readonly aUnLado: number } = { delante: POR_DELANTE, aUnLado: A_UN_LADO },
   ): void {
     const dx = (saliendo?.[0] ?? puesto[0] + 1) - puesto[0];
     const dz = (saliendo?.[1] ?? puesto[1]) - puesto[1];
     const largo = Math.hypot(dx, dz) || 1;
+    this.guiando = undefined;
     // La llegada es al revés que la salida.
     const hacia = { x: -dx / largo, z: -dz / largo };
     this.hacia = hacia;
@@ -458,8 +482,8 @@ export class Senalero {
      */
     const izquierdaX = hacia.z;
     const izquierdaZ = -hacia.x;
-    const x = puesto[0] + hacia.x * POR_DELANTE + izquierdaX * A_UN_LADO;
-    const z = puesto[1] + hacia.z * POR_DELANTE + izquierdaZ * A_UN_LADO;
+    const x = puesto[0] + hacia.x * sitio.delante + izquierdaX * sitio.aUnLado;
+    const z = puesto[1] + hacia.z * sitio.delante + izquierdaZ * sitio.aUnLado;
     this.suSitio = { x, z };
     this.cota = cota;
     this.apartado = 0;
@@ -489,6 +513,7 @@ export class Senalero {
   ): Gesto {
     this.ultimoVolviendo = volviendo;
     if (this.posado) return this.animar(dt, this.posado);
+    if (this.guiando !== undefined) return this.animar(dt, this.guiando);
     if (!this.parada) return null;
 
     const vx = this.parada.x - avion.x;
@@ -588,6 +613,25 @@ export class Senalero {
   private posado: Gesto = null;
 
   /**
+   * **Guía la salida de un power-back** (H166): a la vista, en el sitio en que lo puso `colocar`, con la seña que le
+   * toca —`null`, esperando con los bastones abajo— y no con las de la llegada. En el power-back el señalero se queda
+   * fuera, delante del avión y a su izquierda, donde lo ve el comandante, y lo lleva hacia atrás con la seña 13 hasta
+   * el alto (OACI, Anexo 2, apéndice 1, nota 1 y señas 6 y 13). `colocar` y `reiniciar` lo sueltan.
+   */
+  guiar(gesto: Gesto): void {
+    this.guiando = gesto;
+    this.grupo.visible = true;
+  }
+
+  /** La seña del power-back que guía, o `undefined` si no guía ninguno. Ver `guiar`. */
+  private guiando: Gesto | undefined = undefined;
+
+  /** Si está guiando un power-back. */
+  get guiaUnPowerBack(): boolean {
+    return this.guiando !== undefined;
+  }
+
+  /**
    * Se quita de en medio si hace falta, y vuelve cuando pasa el peligro.
    *
    * Devuelve `true` mientras está apartándose o apartado, porque entonces el
@@ -665,6 +709,7 @@ export class Senalero {
   /** Vuelta a empezar: otro vuelo, y todavía no hay nadie esperando. */
   reiniciar(): void {
     this.gesto = null;
+    this.guiando = undefined;
     this.parado = 0;
     this.t = 0;
     this.restante = Infinity;

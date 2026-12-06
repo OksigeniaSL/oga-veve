@@ -43,8 +43,11 @@ import {
   type QuienTapaTuSalida,
 } from "../world/trafico";
 import {
+  CON_SALUDO,
   EMPIEZA_A_RODAR,
   laQueSeDice,
+  PIDE_EL_POWER_BACK,
+  PIDE_EL_POWER_BACK_CON_SALUDO,
   PISTA_TUYA,
   RETENIDO,
   type Frecuencia,
@@ -65,6 +68,10 @@ export interface BocaDelTurno {
 /** Lo que se le pide al tráfico dibujado. Ver `world/trafico.ts`. */
 export interface DibujoDelTurno {
   anuncia(matricula: string, clave: string, puedeAterrizar?: boolean): void;
+  /** Si sale en power-back y aún no tiene el permiso (H166). Sin esto, nadie. Ver `pedirElPowerBack`. */
+  pideElPowerBack?(matricula: string): boolean;
+  /** Y la torre se lo da (H166). */
+  autorizarElPowerBack?(matricula: string): void;
   paso(dt: number, alLlegarSinPermiso?: (matricula: string) => boolean): string[];
   todaviaNo(matricula: string, clave: string, retenido?: boolean): boolean;
   enFinal(matricula: string): number | null;
@@ -1267,6 +1274,30 @@ export class TurnoDePista {
     if (dice && trafico?.dibujado && !trafico.dibujado(dice.de.matricula)) {
       this.de.radio.retirar(dice.de.matricula);
       return null;
+    }
+    return dice && this.pedirElPowerBack(dice);
+  }
+
+  /** Los que pidieron el power-back y esperan la respuesta de la torre (H166). */
+  private readonly pidieronElPowerBack = new Set<string>();
+
+  /**
+   * **El power-back del tráfico, pedido y autorizado** (H166). El turbohélice que sale marcha atrás de un «R» de Los
+   * Rodeos no anuncia que rueda: pide el power-back, «solicito power-back», y la torre se lo da, «power-back approved»,
+   * en el sitio de la llamada con la que sale y de lo primero que le contesta («hold short of the runway»). Es la
+   * petición y el permiso «in real time» de la casilla 20.1.2 H; la marca que le mueve es la de siempre, ya puesta. Sin
+   * oírlo, sale igual pasada su red (`RED_DEL_POWER_BACK`).
+   */
+  private pedirElPowerBack(dice: Transmision): Transmision {
+    const m = dice.de.matricula;
+    const trafico = this.de.trafico();
+    if (dice.voz === "otro" && (dice.clave === EMPIEZA_A_RODAR || dice.clave === CON_SALUDO) && trafico?.pideElPowerBack?.(m)) {
+      this.pidieronElPowerBack.add(m);
+      return { ...dice, clave: dice.clave === CON_SALUDO ? PIDE_EL_POWER_BACK_CON_SALUDO : PIDE_EL_POWER_BACK };
+    }
+    if (dice.voz === "torre" && dice.clave === "torre.holdShort" && this.pidieronElPowerBack.delete(m)) {
+      trafico?.autorizarElPowerBack?.(m);
+      return { ...dice, clave: "torre.powerBack" };
     }
     return dice;
   }

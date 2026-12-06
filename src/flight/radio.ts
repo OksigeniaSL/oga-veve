@@ -157,6 +157,14 @@ const SE_SALUDA_EN = "otro.rodando";
 export const EMPIEZA_A_RODAR = SE_SALUDA_EN;
 
 /**
+ * **Y la del que sale en power-back**, en su lugar (H166): «{indicativo}, solicito power-back», con los buenos días
+ * delante de día. La dice el turbohélice que sale marcha atrás de un «R» de Los Rodeos, y la torre le contesta
+ * «power-back approved». Ver `pedirElPowerBack` en `flight/turno-de-pista.ts`.
+ */
+export const PIDE_EL_POWER_BACK = "otro.powerBack";
+export const PIDE_EL_POWER_BACK_CON_SALUDO = "otro.buenosDiasPowerBack";
+
+/**
  * **Lo que se le dice al que la torre no deja salir de su puesto**: «hold
  * position», y el porqué detrás, que siempre es uno que aterriza. Ver
  * `Momento.retenidos`.
