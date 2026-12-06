@@ -228,6 +228,11 @@ instructor	instructor/vuelo.sobrevelocidad.ogg	es-PY	Muy rápido: bajá el motor
 instructor	instructor/vuelo.sobrevelocidadAire.ogg	es-PY	Muy rápido para esta altura	lo que toca hacer ahora, en vuelo y en tierra
 instructor	instructor/vuelo.trenPasado.ogg	es-PY	Muy rápido con el tren fuera: metélo	lo que toca hacer ahora, en vuelo y en tierra
 instructor	instructor/vuelo.flapsPasados.ogg	es-PY	Muy rápido con los flaps: recogélos	lo que toca hacer ahora, en vuelo y en tierra
+instructor	instructor/vuelo.sobrevelocidad.suena.ogg	es-PY	Eso que suena es el avión: te avisa que vas más rápido de lo que aguanta. Bajá el motor.	lo que toca hacer ahora, en vuelo y en tierra
+instructor	instructor/vuelo.sobrevelocidadAire.suena.ogg	es-PY	Eso que suena es el avión: te avisa que, a esta altura, vas más rápido de lo que aguanta. Bajá el motor.	lo que toca hacer ahora, en vuelo y en tierra
+instructor	instructor/vuelo.planeoRapido.suena.ogg	es-PY	Eso que suena es el avión: te avisa que vas más rápido de lo que aguanta. Levantá un poco la nariz.	lo que toca hacer ahora, en vuelo y en tierra
+instructor	instructor/vuelo.flapsPasados.suena.ogg	es-PY	Eso que suena es el avión: te avisa que vas muy rápido con los flaps fuera. Recogélos.	lo que toca hacer ahora, en vuelo y en tierra
+instructor	instructor/vuelo.trenPasado.suena.ogg	es-PY	Eso que suena es el avión: te avisa que vas muy rápido con el tren fuera. Metélo.	lo que toca hacer ahora, en vuelo y en tierra
 instructor	instructor/vuelo.pediFlaps.ogg	es-PY	Bajá los flaps para frenar	lo que toca hacer ahora, en vuelo y en tierra
 instructor	instructor/vuelo.alivioDeFlaps.ogg	es-PY	Los flaps subieron un punto solos: el avión los cuida porque vamos rápido. Bajá la velocidad y vuelven.	lo que toca hacer ahora, en vuelo y en tierra
 instructor	instructor/vuelo.flapsTocados.ogg	es-PY	Nos pasamos de velocidad con los flaps y quedaron tocados: ya no bajan más del primer punto. En tierra los revisa el mecánico.	lo que toca hacer ahora, en vuelo y en tierra
@@ -1580,6 +1585,8 @@ torre-canarias	torre-canarias/torre.canario.solo.subir.4.ogg	es	suba a cuatro mi
 torre-canarias	torre-canarias/torre.canario.solo.subir.5.ogg	es	suba a cinco mil pies	la altura que autoriza el control, en pies por debajo de la transición
 torre-canarias	torre-canarias/torre.canario.solo.subir.6.ogg	es	suba a seis mil pies	la altura que autoriza el control, en pies por debajo de la transición
 instructor	instructor/hud.landedShort.ogg	es-PY	Bajaste antes de la barra blanca: las flechas son para rodar y despegar	se dice en src/game.ts
+instructor	instructor/hud.landedFast.ogg	es-PY	¡Muy rápido! Bajá el motor antes de tocar	se dice en src/game.ts
+instructor	instructor/hud.landedOffRunway.ogg	es-PY	Bajaste fuera de la pista, pero bajaste	se dice en src/game.ts
 instructor	instructor/gafas.ganadas.ogg	es-PY	¡Tus gafas de sol!	se dice en src/game.ts
 instructor	instructor/pitot.noMarca.ogg	es-PY	El anemómetro no marca: gas atrás y frená, con calma.	se dice en src/game.ts
 instructor	instructor/pitot.abortado.ogg	es-PY	¡Muy bien! Parar era lo correcto. Era la funda del pitot: volvemos al puesto a sacarla.	se dice en src/game.ts

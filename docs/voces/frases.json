@@ -1808,6 +1808,41 @@
     "para": "lo que toca hacer ahora, en vuelo y en tierra"
   },
   {
+    "id": "vuelo.sobrevelocidad.suena",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "Eso que suena es el avión: te avisa que vas más rápido de lo que aguanta. Bajá el motor.",
+    "para": "lo que toca hacer ahora, en vuelo y en tierra"
+  },
+  {
+    "id": "vuelo.sobrevelocidadAire.suena",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "Eso que suena es el avión: te avisa que, a esta altura, vas más rápido de lo que aguanta. Bajá el motor.",
+    "para": "lo que toca hacer ahora, en vuelo y en tierra"
+  },
+  {
+    "id": "vuelo.planeoRapido.suena",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "Eso que suena es el avión: te avisa que vas más rápido de lo que aguanta. Levantá un poco la nariz.",
+    "para": "lo que toca hacer ahora, en vuelo y en tierra"
+  },
+  {
+    "id": "vuelo.flapsPasados.suena",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "Eso que suena es el avión: te avisa que vas muy rápido con los flaps fuera. Recogélos.",
+    "para": "lo que toca hacer ahora, en vuelo y en tierra"
+  },
+  {
+    "id": "vuelo.trenPasado.suena",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "Eso que suena es el avión: te avisa que vas muy rápido con el tren fuera. Metélo.",
+    "para": "lo que toca hacer ahora, en vuelo y en tierra"
+  },
+  {
     "id": "vuelo.pediFlaps",
     "voz": "instructor",
     "idioma": "es-PY",
@@ -15888,6 +15923,20 @@
     "voz": "instructor",
     "idioma": "es-PY",
     "texto": "Bajaste antes de la barra blanca: las flechas son para rodar y despegar",
+    "para": "se dice en src/game.ts"
+  },
+  {
+    "id": "hud.landedFast",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "¡Muy rápido! Bajá el motor antes de tocar",
+    "para": "se dice en src/game.ts"
+  },
+  {
+    "id": "hud.landedOffRunway",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "Bajaste fuera de la pista, pero bajaste",
     "para": "se dice en src/game.ts"
   },
   {
