@@ -41787,10 +41787,17 @@ export class Game {
            * peldaños; la explicación va detrás de ella, que es lo que hace
            * `cantar` con cualquier caja que habla. Ver `VOZ_DEL_TREN`.
            */
-          if (this.vozDelTrenDesde !== null) return;
-          this.vozDelTrenDesde = this.relojDelJuego;
-          // Sin la explicación grabada, la voz sola: la caja no espera a nadie.
-          if (!this.cantarLoGrabado("landing gear", explica, "mando")) this.maquina.decir(VOZ_DEL_TREN);
+          if (this.vozDelTrenDesde === null) {
+            this.vozDelTrenDesde = this.relojDelJuego;
+            // Sin la explicación grabada, la voz sola: la caja no espera a nadie.
+            if (!this.cantarLoGrabado("landing gear", explica, "mando")) this.maquina.decir(VOZ_DEL_TREN);
+          } else if (laInstructoraLoExplica(this.tier.avisos)) {
+            /*
+             * La voz ya sonaba —empezó con el tren pedido, y se ha vuelto a
+             * subir la palanca—: la explicación, sola, que la voz se repite.
+             */
+            this.decirLoGrabado(explica, "mando");
+          }
         } else if (this.relojDelJuego - (this.bocinaDesde ?? this.relojDelJuego) < DETRAS_DE_LA_BOCINA) return;
         this.dichoDelTren = { que: "saca", pedido };
         this.laBocinaDijoElTren = true;
