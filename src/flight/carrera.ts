@@ -58,6 +58,15 @@ const RHO = 1.225;
 const G = 9.81;
 
 /**
+ * **Lo que frena la cuesta**, m/s²: la parte del peso que va a lo largo de una
+ * pista con esta pendiente, g·sen θ; negativa cuesta abajo. En llano, cero
+ * exacto, y las cuentas de siempre salen igual al bit.
+ */
+export function loQueTiraLaCuesta(pendiente: number): number {
+  return pendiente === 0 ? 0 : (G * pendiente) / Math.sqrt(1 + pendiente * pendiente);
+}
+
+/**
  * La carrera de rodadura hasta la velocidad de rotación, en metros.
  *
  * Se integra `v·dv/a` con lo que de verdad manda en el suelo: el empuje
@@ -93,6 +102,15 @@ export function carreraHastaVr(
    * `ponerViento`).
    */
   vientoDeFrente = 0,
+  /**
+   * **La pendiente de la pista por delante**, en fracción: 0,005 es medio por
+   * ciento cuesta arriba; negativa, cuesta abajo. Cuesta arriba una parte del
+   * peso tira hacia atrás, g·sen θ, y cuesta abajo empuja: es el «effective
+   * runway gradient» que la norma de los aviones de transporte pide en sus
+   * datos de despegue (14 CFR 25.105 d 2, CS 25.105 d 2). Ver
+   * `pistaNecesariaHoy` para la regla de cada clase.
+   */
+  pendiente = 0,
 ): number {
   const alargamiento = (a.wingSpan * a.wingSpan) / a.wingArea;
   // **Con lo que pesa ahora**: un vuelo largo sale con más combustible, rueda
@@ -111,6 +129,7 @@ export function carreraHastaVr(
   // Lo que hay que ganar respecto al suelo: con viento de cara, menos.
   const hastaVr = vr - vientoDeFrente;
   if (hastaVr <= 0) return 0;
+  const cuesta = loQueTiraLaCuesta(pendiente);
   const pasos = 400;
   const dv = hastaVr / pasos;
   let s = 0;
@@ -132,7 +151,7 @@ export function carreraHastaVr(
     const sustenta = Math.max(0, q) * cl;
     const empuje =
       a.maxThrust * motor * parteDelEmpuje(a, Math.max(0, aire));
-    const acc = (empuje - q * cd - mu * Math.max(0, peso - sustenta)) / masa;
+    const acc = (empuje - q * cd - mu * Math.max(0, peso - sustenta)) / masa - cuesta;
     if (acc <= 0) return Infinity;
     s += (v / acc) * dv;
   }
@@ -162,8 +181,12 @@ export function distanciaDeDespegue(
   superficie: Superficie = "asfalto",
   densidad: number = RHO,
   vientoDeFrente = 0,
+  /** La pendiente por delante, en fracción. Ver `carreraHastaVr`. */
+  pendiente = 0,
 ): number {
-  return carreraHastaVr(a, superficie, densidad, vientoDeFrente) * deRodarADespegar(a);
+  return (
+    carreraHastaVr(a, superficie, densidad, vientoDeFrente, pendiente) * deRodarADespegar(a)
+  );
 }
 
 /** La altura de su norma, m: cincuenta pies una avioneta (CS 23), treinta y cinco un avión de transporte (CS 25.113). */
@@ -208,8 +231,15 @@ export function despegueVolado(
   superficie: Superficie = "asfalto",
   densidad: number = RHO,
   vientoDeFrente = 0,
+  /**
+   * La pendiente por delante, en fracción. En tierra frena o empuja como en
+   * `carreraHastaVr`; en el aire, la altura de su norma se cuenta sobre la
+   * pista que sigue subiendo o bajando por debajo, que es la superficie de
+   * despegue de la norma («35 feet above the takeoff surface», CS 25.113 a).
+   */
+  pendiente = 0,
 ): number {
-  const rodado = carreraHastaVr(a, superficie, densidad, vientoDeFrente);
+  const rodado = carreraHastaVr(a, superficie, densidad, vientoDeFrente, pendiente);
   if (!Number.isFinite(rodado)) return Infinity;
   const masa = masaDe(a);
   const peso = masa * G;
@@ -233,6 +263,9 @@ export function despegueVolado(
   let h = 0;
   let x = rodado;
   let enTierra = true;
+  const cuesta = loQueTiraLaCuesta(pendiente);
+  // Donde se separa: desde ahí la pista sigue con su pendiente por debajo.
+  let separado = rodado;
   for (let t = 0; t < 90; t += dt) {
     const suelo = efectoSuelo(a, h + a.gearHeight + a.alturaDelAla);
     const alfa = Math.min(alfaMaximo, actitud - senda);
@@ -244,13 +277,14 @@ export function despegueVolado(
     if (enTierra) {
       if (sustenta < peso) {
         actitud = Math.min(techoEnTierra, actitud + RITMO_DE_ROTAR * dt);
-        const acc = (empuje - frena - mu * (peso - sustenta)) / masa;
+        const acc = (empuje - frena - mu * (peso - sustenta)) / masa - cuesta;
         if (acc <= 0 && actitud >= techoEnTierra) return Infinity;
         v += acc * dt;
         x += (v - vientoDeFrente) * dt;
         continue;
       }
       enTierra = false;
+      separado = x;
     }
     const ritmo = Math.max(-3, Math.min(3, v - subirA)) * (Math.PI / 180);
     actitud = Math.max(0, Math.min(VEINTE_GRADOS, actitud + ritmo * dt));
@@ -259,7 +293,7 @@ export function despegueVolado(
     if (h <= 0 && senda < 0) senda = 0;
     h = Math.max(0, h + v * Math.sin(senda) * dt);
     x += (v * Math.cos(senda) - vientoDeFrente) * dt;
-    if (h >= altura) return x;
+    if (h - pendiente * (x - separado) >= altura) return x;
   }
   return Infinity;
 }
@@ -284,6 +318,14 @@ export interface DiaDeDespegue {
    * alto y corto», y la que más cambia de un vuelo a otro en un avión grande.
    */
   readonly masa?: number;
+  /**
+   * **La pendiente media de la pista que queda por delante**, en la dirección
+   * del despegue y en fracción: 0,005 es medio por ciento cuesta arriba;
+   * negativa, cuesta abajo. Sin ella, llana. Sale de un solo sitio,
+   * `pendienteAlDespegar` en `world/pendiente-de-la-pista.ts`, para que la
+   * hoja de carga, la torre y el plan no digan cosas distintas.
+   */
+  readonly pendiente?: number;
 }
 
 /** El día de tablas: nivel del mar, quince grados, sin viento y en asfalto. */
@@ -331,6 +373,27 @@ export function margenDeSuClase(a: AircraftConfig): {
 export const MARGEN_DE_CERTIFICACION = 1.15;
 
 /**
+ * **Lo que pide la pendiente en la avioneta y el bimotor de pistón**: un 5 %
+ * más de distancia de despegue por cada 1 % cuesta arriba, y nada menos cuesta
+ * abajo. Es la regla de la clase B de performance (JAR-OPS 1.530, hoy
+ * Reglamento (UE) 965/2012, CAT.POL.A.305 e 5 y su AMC), con sus palabras en
+ * la CAA, CAP 698, sección 2, SEP1, 1.1 d: «Take-off distance should be
+ * increased by 5% for each 1% upslope. No factorisation is permitted for
+ * downslope».
+ *
+ * Los de línea no llevan un porcentaje: su manual da la distancia con el
+ * gradiente efectivo de la pista dentro, en los dos sentidos (14 CFR 25.105
+ * d 2 y 121.189 e; CS 25.105 d 2), y eso es la física de `carreraHastaVr`
+ * con su pendiente. Ver `pistaNecesariaHoy`.
+ */
+export const POR_CADA_PUNTO_CUESTA_ARRIBA = 5;
+
+/** El factor de la regla de la clase B para esta pendiente, en fracción: 1,025 con medio por ciento cuesta arriba. */
+export function factorDeLaCuesta(pendiente: number): number {
+  return 1 + POR_CADA_PUNTO_CUESTA_ARRIBA * Math.max(0, pendiente);
+}
+
+/**
  * **La pista que necesita este avión hoy**, m: la distancia de despegue con
  * el aire, el viento, el suelo y el peso del día, por el margen de su clase.
  * Es la cuenta que se hace antes de aceptar una pista o una intersección: «la
@@ -353,21 +416,40 @@ export const MARGEN_DE_CERTIFICACION = 1.15;
  * regla que la de qué avión cabe en qué campo. Sin ella, el JAZ 120 aceptaba
  * una intersección con 1.800 m por delante en un día de tablas, donde parar
  * desde su V1 pide 1.869 (ADR 0027).
+ *
+ * **Y con la pendiente de la pista por delante, con la regla de su clase**
+ * (H171). En el de línea, la física: la carrera con la parte del peso que va
+ * a lo largo de la pista, más larga cuesta arriba y más corta cuesta abajo,
+ * que es como lo da su manual. En la avioneta y el bimotor de pistón, la
+ * distancia de despegue en llano —la mayor de la del manual y la volada— por
+ * `factorDeLaCuesta`, que no descuenta nada cuesta abajo, y nunca menos que
+ * la volada cuesta arriba, si la física pide más que la regla. La parada desde
+ * la V1 sigue en llano (ADR 0019, enmienda H171).
  */
 export function pistaNecesariaHoy(a: AircraftConfig, dia: DiaDeDespegue = DIA_DE_TABLAS): number {
-  const clave = `${dia.masa ?? ""}|${dia.superficie}|${dia.densidad}|${dia.vientoDeFrente}`;
+  const pendiente = dia.pendiente ?? 0;
+  const clave = `${dia.masa ?? ""}|${dia.superficie}|${dia.densidad}|${dia.vientoDeFrente}|${pendiente}`;
   let delAvion = CUENTAS_DEL_DIA.get(a);
   if (!delAvion) CUENTAS_DEL_DIA.set(a, (delAvion = new Map()));
   const hecha = delAvion.get(clave);
   if (hecha !== undefined) return hecha;
   const avion = dia.masa === undefined ? a : conMasa(a, dia.masa);
-  const pide = Math.max(
-    Math.max(
-      distanciaDeDespegue(avion, dia.superficie, dia.densidad, dia.vientoDeFrente),
-      despegueVolado(avion, dia.superficie, dia.densidad, dia.vientoDeFrente),
-    ) * margenDeSuClase(a).factor,
-    acelerarYPararDeSuNorma(avion, dia.densidad),
-  );
+  const margen = margenDeSuClase(a);
+  const { superficie, densidad, vientoDeFrente } = dia;
+  const despegue =
+    margen.fuente === "certificacion"
+      ? Math.max(
+          distanciaDeDespegue(avion, superficie, densidad, vientoDeFrente, pendiente),
+          despegueVolado(avion, superficie, densidad, vientoDeFrente, pendiente),
+        )
+      : Math.max(
+          Math.max(
+            distanciaDeDespegue(avion, superficie, densidad, vientoDeFrente),
+            despegueVolado(avion, superficie, densidad, vientoDeFrente),
+          ) * factorDeLaCuesta(pendiente),
+          pendiente > 0 ? despegueVolado(avion, superficie, densidad, vientoDeFrente, pendiente) : 0,
+        );
+  const pide = Math.max(despegue * margen.factor, acelerarYPararDeSuNorma(avion, densidad));
   if (delAvion.size >= 64) delAvion.clear();
   delAvion.set(clave, pide);
   return pide;
@@ -437,22 +519,27 @@ export function deRodarADespegar(a: AircraftConfig): number {
 
 /**
  * **Por qué hoy hace falta más pista que en las tablas**, si hace falta
- * bastante más: el calor y la altura del campo —el aire fino—, o el viento de
- * cola. Lo que más pesa de los dos, y solo si alarga la cuenta una décima o
- * más, que es lo que `caliente-y-alto.ts` cuenta como que pesa. `null` si hoy
- * es como cualquier día.
+ * bastante más: el calor y la altura del campo —el aire fino—, el viento de
+ * cola o la pista cuesta arriba. Lo que más pesa de los tres, y solo si alarga
+ * la cuenta una décima o más, que es lo que `caliente-y-alto.ts` cuenta como
+ * que pesa. Las tablas son en llano. `null` si hoy es como cualquier día.
  */
 export function porQueHoyMasPista(
   a: AircraftConfig,
   dia: DiaDeDespegue,
-): "calor" | "cola" | null {
-  const tablas = pistaNecesariaHoy(a, { ...dia, densidad: RHO, vientoDeFrente: 0 });
+): PorQueMasPista | null {
+  const tablas = pistaNecesariaHoy(a, { ...dia, densidad: RHO, vientoDeFrente: 0, pendiente: 0 });
   const hoy = pistaNecesariaHoy(a, dia);
   if (!(hoy >= tablas * 1.1)) return null;
-  const soloAire = pistaNecesariaHoy(a, { ...dia, vientoDeFrente: 0 });
-  const soloViento = pistaNecesariaHoy(a, { ...dia, densidad: RHO });
-  return soloViento - tablas > soloAire - tablas ? "cola" : "calor";
+  const soloAire = pistaNecesariaHoy(a, { ...dia, vientoDeFrente: 0, pendiente: 0 });
+  const soloViento = pistaNecesariaHoy(a, { ...dia, densidad: RHO, pendiente: 0 });
+  const soloCuesta = pistaNecesariaHoy(a, { ...dia, densidad: RHO, vientoDeFrente: 0 });
+  const porQue = soloViento - tablas > soloAire - tablas ? "cola" : "calor";
+  return soloCuesta - tablas > Math.max(soloViento, soloAire) - tablas ? "cuesta" : porQue;
 }
+
+/** Lo que hace que hoy haga falta bastante más pista. Ver `porQueHoyMasPista`. */
+export type PorQueMasPista = "calor" | "cola" | "cuesta";
 
 /**
  * **El margen con el que se acepta una pista para despegar**: la distancia de

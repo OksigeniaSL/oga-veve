@@ -54,6 +54,7 @@ import {
   pistaNecesariaHoy,
   pistaQueHaceFalta,
   porQueHoyMasPista,
+  type PorQueMasPista,
   remontaHastaLaCabecera,
   type DiaDeDespegue,
   distanciaDeDespegue,
@@ -528,7 +529,7 @@ export interface ComoSeSale {
   /** La que este avión necesita hoy, con su margen, m. Ver `pistaNecesariaHoy`. */
   readonly necesitaHoy: number;
   /** Por qué hoy necesita bastante más que en las tablas, si es así. */
-  readonly porQue: "calor" | "cola" | null;
+  readonly porQue: PorQueMasPista | null;
 }
 
 /**
@@ -4322,6 +4323,7 @@ export class PlanDeVuelo {
       dia.superficie,
       dia.densidad,
       dia.vientoDeFrente,
+      dia.pendiente,
     );
   }
 

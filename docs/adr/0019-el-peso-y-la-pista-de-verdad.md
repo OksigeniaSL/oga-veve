@@ -2824,3 +2824,132 @@ que no se ha volado.
 - La toma larga a propósito sin el aguante: 15 de 20 dentro en Los Rodeos, donde la prueba pide 17.
 - Lo de la tabla de arriba, y lo que no está en los ochenta ficheros, que con las de su clase no se ha corrido.
 - Las inercias de su clase en el JAZ 90 siguen escritas en la ficha, con su combustible y su carga.
+
+## Enmienda H171 (06-12-2026): la pendiente de la pista, en la pista que hace falta para despegar
+
+El #91 pide las cuentas completas en Taguató Ruvichá: temperatura, altitud, viento **y pendiente**. La pista que hace
+falta hoy (`pistaNecesariaHoy`) ya contaba el peso, el aire, el viento y el suelo, pero no la cuesta. Tampoco la notaba
+el avión: la pista del mundo sí sigue la cota de sus dos umbrales (`Terrain.cotaDeLaPista`), pero en tierra los dos
+modelos de vuelo pegaban el avión al suelo sin que subir le costara nada. Si la pendiente entraba solo en la cuenta, la
+cuenta y el avión se separaban. Entra en los dos.
+
+### La regla de cada clase
+
+| Clase | Aviones | Cuesta arriba | Cuesta abajo | Fuente |
+|---|---|---|---|---|
+| B (escuela) | JAZ 20, JAZ 25, JAZ 40 | la distancia en llano por 1 + 5 × pendiente: un 5 % más por cada 1 % | nada menos | CAA, CAP 698 (2006), sección 2 SEP1, 1.1 d, y sección 3 MEP1: «Take-off distance should be increased by 5% for each 1% upslope. No factorisation is permitted for downslope». Es la regla de JAR-OPS 1.530, hoy CAT.POL.A.305 e 5 y su AMC |
+| A (certificación) | JAZ 50, JAZ 60, JAZ 90, JAZ 110, JAZ 120 | la física: g·sen θ en contra durante la carrera | la física: g·sen θ a favor | 14 CFR 25.105 d 2 y CS 25.105 d 2 («effective runway gradients»); 14 CFR 121.189 e. Su manual la da dentro de la cuenta, en los dos sentidos (CAP 698, sección 4 MRJT1, 2.1 y figura 4.4) |
+
+En la clase B se aplica el factor a la mayor de la del manual y la volada en llano, y nunca se pide menos que la volada
+cuesta arriba, que en el 172R crece algo más que la regla (un 6 % por cada 1 %). En la clase A la carrera hasta la Vr
+(`carreraHastaVr`) y el despegue volado (`despegueVolado`) llevan la componente del peso a lo largo de la pista, y la
+altura de su norma se cuenta sobre la pista, que sigue subiendo o bajando por debajo («35 feet above the takeoff
+surface»). Ver `factorDeLaCuesta` y `loQueTiraLaCuesta` en `carrera.ts`.
+
+### La pendiente de cada pista
+
+La media, de las cotas de los dos umbrales en `data/aerodromes/*.aero.json` y la distancia entre ellos, contra el AD
+2.12 de su AIP. Positiva, cuesta arriba al despegar por esa cabecera.
+
+| Campo | Cabecera | De los datos | Del AIP | Fuente del AIP |
+|---|---|---|---|---|
+| Los Rodeos | 12 | −0,53 % | −0,54 % | ENAIRE, AD 2-GCXO-6 (THR 628,6 y 611,6 m) y 12.1 Perfil, AD 2-GCXO-7 |
+| Los Rodeos | 30 | +0,53 % | +0,54 % | ídem |
+| Guaraní | 05 | −0,65 % | −0,64 % | DINAC, AD 2.2-12 (THR 258 y 236 m, perfil por tramos) |
+| Guaraní | 23 | +0,65 % | +0,64 % | ídem |
+| El Hierro | 16 | +0,78 % | | sin AIP leído en este encargo |
+| Encarnación | 02 | +0,56 % | | sin AIP leído en este encargo |
+| La Palma | 18 | +0,51 % | +0,51 % | ENAIRE, AD 2.12 (THR 20,3 y 31,7 m) |
+| Gran Canaria | 03L | −0,44 % | −0,44 % | ENAIRE, AD 2.12 (THR 23,6 y 9,9 m) |
+| Asunción | 02 | −0,39 % | −0,37 % | DINAC, AD 2.1-12 (THR 88,21 y 75,77 m) |
+| Lanzarote | 03 | +0,37 % | +0,39 % | ENAIRE, AD 2-GCRR-6, 12.1 Perfil (5,43 y 14,69 m) |
+| Fuerteventura | 01 | +0,34 % | +0,46 % | ENAIRE, AD 2-GCFV-7, 12.1 Perfil (7,31 y 23,08 m en 3.406 m) |
+| Fuerteventura | 19 | −0,34 % | −0,49 % | ídem, en los 2.404 m de su TORA |
+| Mariscal Estigarribia | 01 | +0,03 % | −0,06 % | DINAC, AD 2.3-12 (THR 169 y 167 m), pendientes «NIL» |
+
+La pista con 22 m de desnivel entre la 05 y la 23 es Guaraní, no Mariscal Estigarribia, que es llana.
+
+Solo Fuerteventura se aparta del AIP, 0,12 puntos: los datos ponen en el extremo sur la cota del umbral desplazado de
+la 01 (11,3 m) en vez de la del extremo (7,31). Manda el AIP, pero arreglarlo es cambiar esa cota en `gcfv.aero.json`
+y con ella el aplanado del terreno y el mapa del pavimento, que se generó con la cota de ahora. Queda para otro
+encargo. En la cuenta son un 0,6 % de distancia en la clase B.
+
+### Desde cualquier entrada, la misma
+
+El asfalto del mundo es un plano entre las cotas de sus dos umbrales, así que lo que queda por delante desde una
+intersección tiene la pendiente de la pista entera. El perfil del AIP no es un plano: Los Rodeos sube un 0,65 % los
+primeros 662 m de la 12 y luego baja. Desde la 12 INT E-2 su media es −0,83 % y desde la 30 INT E-4 +0,45 %; el plano
+da −0,53 % y +0,53 %, que en las dos es lo más prudente. La cuenta dice lo que vuela el avión, que rueda por el plano.
+
+### Un solo sitio
+
+`pendienteAlDespegar` (`world/pendiente-de-la-pista.ts`) da la pendiente de la cabecera en uso, la que eligió el viento
+(`cabeceraEnUso`). La usan:
+
+- la torre y el plan de tierra, por `Game.diaDeDespegue`, que es de donde el plan saca su día (`diaDeHoy`);
+- la hoja de carga del hangar, con la cabecera que daría el viento del parte (`conViento`) y el viento en calma, como
+  se despacha (enmienda H38a).
+
+`porQueHoyMasPista` tiene un tercer motivo, `cuesta`, cuando lo que más alarga la cuenta es la pendiente. La
+instructora lo dice al remontar con dos frases nuevas, `vuelo.remontar.cuesta` y `vuelo.remontarUnTrecho.cuesta`, que
+se graban al juntar; hasta entonces suena la frase sin porqué, como con las otras.
+
+### El avión, también
+
+- **Modelo de coeficientes** (`resolveGround` en `fdm.ts`): antes de la rodadura, la velocidad a lo largo del morro
+  pierde g·sen θ por segundo cuesta arriba y la gana cuesta abajo. La pendiente sale del mismo suelo que pisan las
+  ruedas, con diez metros a cada lado (`pendienteHacia`, junto a `caidaContraElSuelo`). En reposo la rodadura se la
+  come entera mientras la cuesta no pase de su rozamiento, un 2 % en asfalto: un avión parado y sin frenos en una
+  pista del 1 % no se mueve. En llano no se suma nada, y el avión rueda como antes al bit.
+- **Modelo sencillo** (`arcade.ts`, Guyrami): su carrera dura lo que dice `carreraHastaVr`, y ahora con la pendiente que
+  pisa.
+
+Medido con el modelo de coeficientes en una pista inclinada, a nivel del mar, hasta la Vr:
+
+| Avión | Carrera en llano | Modelo, +1 % | Cuenta, +1 % | Modelo, −1 % |
+|---|---|---|---|---|
+| JAZ 20 | 230 m | +6,2 % | +6,0 % | −5,5 % |
+| JAZ 25 | 137 m | +4,2 % | +4,1 % | −3,8 % |
+| JAZ 40 | 323 m | +4,9 % | +4,8 % | −4,5 % |
+| JAZ 50 | 213 m | +3,2 % | +3,0 % | −2,9 % |
+| JAZ 60 | 496 m | +3,7 % | +3,6 % | −3,5 % |
+| JAZ 90 | 612 m | +2,8 % | +2,9 % | −2,7 % |
+| JAZ 110 | 1.061 m | +3,7 % | +3,8 % | −3,4 % |
+| JAZ 120 | 1.039 m | +3,9 % | +3,9 % | −3,5 % |
+
+### Lo que cambia en qué cabe dónde
+
+Con la masa de la ficha, en calma, a la temperatura estándar del campo y a 35 °C, por cada cabecera de cada campo:
+**ningún avión pasa de caber a no caber** en la TORA entera ni en las intersecciones con TORA publicada. Lo que se mueve
+es la cifra. En un día estándar:
+
+| Campo y cabecera | Pendiente | JAZ 20 | JAZ 90 | JAZ 120 |
+|---|---|---|---|---|
+| Los Rodeos 30 | +0,53 % | 682 → 705 m | 1.297 → 1.326 m | 2.043 m |
+| Los Rodeos 12 | −0,53 % | 682 m | 1.297 → 1.268 m | 2.043 m |
+| Guaraní 23 | +0,65 % | 635 → 660 m | 1.229 → 1.263 m | 1.942 m |
+| El Hierro 16 | +0,78 % | 610 → 637 m | 1.190 → 1.230 m | 1.884 m |
+| El Hierro 34 | −0,78 % | 610 m | 1.190 → 1.152 m | 1.884 m |
+
+El JAZ 120 no se mueve: con la masa de su ficha manda la parada desde la V1, que sigue en llano. Qué avión se ofrece
+en un campo (`cabeEn`) no cambia: despacha con la mejor cabecera en aire en calma, y la mejor nunca es la de subida
+para quien no descuenta la bajada. Las intersecciones sin TORA publicada, que el plan mide por la geometría, no se han
+recorrido una a una.
+
+### En pantalla
+
+En la hoja de carga, en Taguató Ruvichá, debajo de la barra: lo que añade cada cosa del día, de una en una desde la
+pista de las tablas (nivel del mar, día estándar, en calma y en llano): ELEV, OAT, WIND y SLOPE, con su signo, y la
+cabecera junto a la TORA («RWY 30 TORA 3.171 m»). Los rótulos no se traducen; la glosa pequeña de debajo sí, y se
+esconde en el teléfono tumbado, donde no queda un renglón (sigue en el lector de pantalla). En los peldaños de abajo no
+se lee: si la pista no llega, la barra ya lo dice. Ver `cuentasDelDia` en `ui/hoja-de-carga.ts` y `loQueAnadeElDia` en
+`flight/hoja-de-carga.ts`.
+
+### Lo que no
+
+- **La parada desde la V1 sigue en llano.** Cuesta arriba se acelera peor y se para mejor, y al revés; las dos mitades
+  casi se comen. Donde manda ella (el JAZ 120 con la masa de su ficha), la cuesta no mueve la cifra.
+- **La pendiente en la toma**, que en la clase B pide un 5 % más por cada 1 % cuesta abajo: no era de este encargo. El
+  avión ya la nota al frenar.
+- **El perfil del AIP**: el mundo dibuja un plano entre los dos umbrales.
+- **La cota del extremo sur de Fuerteventura** (arriba).

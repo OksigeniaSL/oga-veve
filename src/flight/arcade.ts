@@ -49,7 +49,7 @@ import {
 } from "./escalera-de-velocidades";
 import { actitudEnTierra, alturaSobreLasRuedas } from "./apoyo";
 import { resistenciaDelTren } from "./tren";
-import { caidaContraElSuelo } from "./caida-contra-el-suelo";
+import { caidaContraElSuelo, pendienteHacia } from "./caida-contra-el-suelo";
 import {
   fraccionDeLosFlaps,
   resistenciaDeLosFlaps,
@@ -1011,10 +1011,10 @@ export class ArcadeFlightModel implements FlightModel {
    * ningún avión de la flota, pero pasaría con uno mal fichado— se deja el
    * ritmo de antes en vez de dividir por cero.
    */
-  private ritmoDeCarrera(superficie: Superficie = this.superficie): number {
+  private ritmoDeCarrera(superficie: Superficie = this.superficie, pendiente = 0): number {
     const punta = this.puntaEnElSuelo(superficie);
     const r = this.aircraft.rotationSpeed / punta;
-    const metros = carreraHastaVr(this.aircraft, superficie);
+    const metros = carreraHastaVr(this.aircraft, superficie, undefined, 0, pendiente);
     if (r >= 0.98 || !Number.isFinite(metros) || metros <= 0) return 0.18;
     return (punta * (-Math.log(1 - r) - r)) / metros;
   }
@@ -1293,8 +1293,25 @@ export class ArcadeFlightModel implements FlightModel {
      * del que salen la pista que hace falta y el veredicto de si el avión cabe
      * — o sea que **frenar, caber y despegar dejan de ser tres opiniones**.
      */
+    /*
+     * **Con la cuesta de donde rueda** (H171): cuesta arriba la carrera hasta
+     * la Vr es más larga, y este modelo, que corre los metros de
+     * `carreraHastaVr`, los corre con la pendiente que pisa, la misma que
+     * cuenta la pista que hace falta hoy. Ver `pendienteHacia`.
+     */
     const base =
-      this.state.onGround && !frenando ? this.ritmoDeCarrera() : 0.18;
+      this.state.onGround && !frenando
+        ? this.ritmoDeCarrera(
+            this.superficie,
+            pendienteHacia(
+              this.ground,
+              this.state.position.x,
+              this.state.position.z,
+              Math.sin(this.heading),
+              -Math.cos(this.heading),
+            ),
+          )
+        : 0.18;
     /*
      * **Y sobre hierba se acelera peor y se frena solo.**
      *
