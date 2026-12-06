@@ -3774,6 +3774,29 @@ for (const [voz, id, texto, para] of DEL_RELEVO_CON_SU_CIFRA) {
 }
 
 /*
+ * **Y entre islas, la aproximación de Canarias en ruta** (06-12-2026, H179). Un
+ * vuelo entre islas va de punta a punta dentro del TMA de Canarias, que llega
+ * hasta FL460 y cuyo distintivo es «Canarias Aproximación // Approach» (AIP
+ * España, ENR 2.1-13, AIRAC AMDT 11/26): en ruta no se pasa a «Canarias
+ * control». Detrás de todo, para no renumerar.
+ *
+ * Las recetas, al grabarla, en `crudo/torre-canarias/recetas.json`:
+ * - `"torre.canario.solo.contactTma": ["torre.canario.solo.contactTma"]`;
+ * - `"torre.canario.contactTma": ["{c1}", "{c2}", "{c3}", "{c4}", "{c5}",
+ *   "torre.canario.solo.contactTma", "{frecuencia?}"]`.
+ *
+ * Ver `TMAS` en `src/flight/dependencia.ts` y `relevoConSuCifra` en `src/game.ts`.
+ */
+const DE_LA_RUTA_EN_EL_TMA = [
+  ["torre-canarias", "torre.canario.solo.contactTma", "contact Canarias approach", "en ruta entre islas, dentro del TMA de Canarias: te habla Canarias Aproximación"],
+];
+for (const [voz, id, texto, para] of DE_LA_RUTA_EN_EL_TMA) {
+  if (filas.some((f) => f.id === id && f.voz === voz)) continue;
+  filas.push({ id, voz, idioma: "en", texto, para });
+  total += texto.length;
+}
+
+/*
  * Y un fichero por voz con **solo el texto**, una frase por línea y en el
  * orden de la tabla: es lo que se pega de una vez en el estudio, y lo que
  * vuelve son los audios en ese mismo orden.
