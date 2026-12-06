@@ -1311,11 +1311,13 @@ import {
 import {
   colocacionDelIls,
   IlsConAgujas,
+  ilsDeLaCabecera,
   ilsDelVuelo,
   rotuloDelIls,
   type ColocacionDelIls,
   type SucesoDelIls,
 } from "./flight/ils-con-agujas";
+import { ModosTresYCinco, type CantoDeLosModos } from "./flight/modos-3-y-5";
 import { PantallaDespierta } from "./ui/pantalla-despierta";
 import { ahoraEsTelefonoApaisado } from "./ui/telefono";
 import { PantallaDeAjustes } from "./ui/pantalla-ajustes";
@@ -1643,6 +1645,7 @@ import {
   esTonoDeABordo,
   loDiceElAvion,
   loQueSuenaEnEsteAvion,
+  A_MEDIA_VOZ,
   VOZ_DEL_TREN,
   TONO_DE_A_BORDO,
   VOZ_DEL_RA,
@@ -5887,8 +5890,9 @@ export class Game {
       const piezas = this.instructor.piezasDe(clave);
       // Por el bus de avisos: una caja no baja del mínimo audible cuando se
       // baja el volumen. Ver `MINIMO_DE_AVISOS`.
+      // Y a media voz lo que la caja dice así: el suave del modo 5. Ver `A_MEDIA_VOZ`.
       return piezas
-        ? this.audio.encadenarVoz(piezas, alAcabar, false, false, true)
+        ? this.audio.encadenarVoz(piezas, alAcabar, false, false, true, A_MEDIA_VOZ.has(clave) ? 0.5 : 1)
         : null;
     },
   });
@@ -6544,6 +6548,12 @@ export class Game {
     this.tcas.reiniciar();
     if (this.remolqueDeQuienJuega) this.quitarElRemolque();
     this.olvidarLaHierba();
+    /*
+     * Y la caja de los modos 3 y 5: la altitud de donde empezó a bajar es de
+     * antes del salto, y puesta en el aire no acaba de despegar. Ver
+     * `mirarLosModos3y5`.
+     */
+    this.modos3y5?.caja.reiniciar();
   }
   /**
    * Cuántas veces el juego ha decidido decir «ya podés tocar».
@@ -15609,6 +15619,10 @@ export class Game {
     this.avisadoDeLaPasada = false;
     // Una cuenta atrás a medias de un vuelo que ya no existe.
     this.avisosDeAltura.reiniciar();
+    // Y la caja de los modos 3 y 5, que mira de nuevo dónde la ponen. Ver `mirarLosModos3y5`.
+    this.modos3y5?.caja.reiniciar();
+    this.dontSinkExplicado = false;
+    this.glideslopeExplicado = false;
     this.alturaEnGrande.reiniciar();
     this.laRecogida.avisos.reiniciar();
     this.narizPedida = false;
@@ -21915,6 +21929,8 @@ export class Game {
     const aviso = this.avisosDeAltura.paso(lectura);
     if (aviso) this.cantarLaCuenta(aviso);
     this.acompanarLaRecogida(lectura);
+    // Y los modos 3 y 5 del avisador, con el mismo radioaltímetro. Ver `mirarLosModos3y5`.
+    this.mirarLosModos3y5(dt);
     /*
      * **Y si en esta toma ya se ha tocado tierra, con las ruedas.**
      *
@@ -22701,7 +22717,17 @@ export class Game {
       this.terrenoDicho === null ||
       this.terrenoTranquiloDesde >= SE_REARMA ||
       gravedadDelSuelo(terreno) > gravedadDelSuelo(this.terrenoDicho);
-    if (terreno && terreno !== this.terrenoDicho && puedeAvisar) {
+    if (terreno && terreno !== this.terrenoDicho && puedeAvisar && this.loDiceElModo3(terreno)) {
+      /*
+       * **Bajar después de despegar lo dice la caja, con su modo 3.** En el
+       * avión que lo lleva, mientras su avisador está en la fase de despegue y
+       * no en configuración de aterrizar, el «vas muy bajo» del juego era el
+       * mismo suceso que *don't sink*, y antes: saltaba con cualquier bajada
+       * por debajo de ciento veinte metros, y la caja espera a que se pierda
+       * altura de verdad. Un suceso, una voz. Lo de delante, «monte», sigue.
+       */
+      this.terrenoDicho = terreno;
+    } else if (terreno && terreno !== this.terrenoDicho && puedeAvisar) {
       this.terrenoDicho = terreno;
       // Lo que se dice y lo que se lee, lo mismo.
       const cual =
@@ -39303,6 +39329,178 @@ export class Game {
         ? queExplicaElSinkRate(this.bandaDeAhora, this.sinMotor)
         : "vuelo.muyInclinado";
     this.cantar(ahora, t(clave), clave, "normal");
+  }
+
+  /**
+   * **La caja de los modos 3 y 5**, en el avión cuyo avisador los lleva;
+   * `null` en los demás. Se hace al primer paso, y de nuevo si cambia el avión.
+   * Ver `flight/modos-3-y-5.ts`.
+   */
+  private modos3y5: { readonly de: string; readonly caja: ModosTresYCinco } | null = null;
+  /**
+   * **Si *don't sink* ya se explicó en este despegue**, y *glideslope* en esta
+   * final. La caja suena cada vez que avisa, que es lo real del avión; la
+   * explicación de la instructora va detrás **una vez**, como la del *sink
+   * rate*. Se olvidan al tocar el suelo y al poner el avión en otro sitio.
+   */
+  private dontSinkExplicado = false;
+  private glideslopeExplicado = false;
+
+  /**
+   * **Los modos 3 y 5 del avisador de terreno**: *don't sink* perdiendo altura
+   * después de despegar, y *glideslope* por debajo de la senda del ILS.
+   *
+   * Lo decide la caja con lo que mide la de verdad —el radioaltímetro, la
+   * altitud, el tren, los flaps y la aguja de la senda—, y aquí solo queda
+   * quién lo dice. **La senda es la del ILS de la cabecera en uso**, con su
+   * antena y su bandera (`leerNav`), y no la del PAPI ni la de los aros: en la
+   * pista sin ILS el modo 5 no tiene con qué avisar. Se toma sintonizado, que
+   * es como se vuela una final con ILS en el avión que lleva esta caja.
+   */
+  private mirarLosModos3y5(dt: number): void {
+    const modos = this.aircraft.modosDelAvisador;
+    if (
+      !modos ||
+      (!modos.modo3 && !modos.modo5) ||
+      !this.aircraft.avisosHablados ||
+      this.aircraft.helicoptero
+    ) {
+      this.modos3y5 = null;
+      return;
+    }
+    if (!this.modos3y5 || this.modos3y5.de !== this.aircraft.id)
+      this.modos3y5 = { de: this.aircraft.id, caja: new ModosTresYCinco(modos) };
+    const s = this.flight.state;
+    if (s.onGround) {
+      this.dontSinkExplicado = false;
+      this.glideslopeExplicado = false;
+    }
+    const senda = modos.modo5 && !s.onGround ? this.laSendaDelIls() : null;
+    const canto = this.modos3y5.caja.paso({
+      enTierra: s.onGround,
+      radioAltura: this.radioAltura ?? Math.max(0, this.ruedasSobreElSuelo(s)),
+      altitud: s.position.y,
+      vertical: s.verticalSpeed,
+      indicadaKt: indicatedAirspeed(s.airspeed, s.position.y, this.flight.aireDelDia()) * NUDOS,
+      // El tren fijo está siempre abajo, que es como lo ve la caja.
+      trenAbajo: !this.aircraft.trenRetractil || this.input.controls.tren > 0.9,
+      // Los de aterrizar son la última muesca de la palanca. Ver `bocinaDelTren`.
+      flapsDeAterrizar: this.input.controls.flaps >= 0.99,
+      puntosBajoLaSenda: senda?.bajo ?? null,
+      puntosDelLocalizador: senda?.loc ?? null,
+      dt,
+      reloj: this.relojDelJuego,
+    });
+    this.lecturaDeLosModos = {
+      pies: Math.round((this.radioAltura ?? Math.max(0, this.ruedasSobreElSuelo(s))) / 0.3048),
+      puntosBajoLaSenda: senda ? +senda.bajo.toFixed(2) : null,
+    };
+    if (canto) this.cantarElModo(canto);
+  }
+
+  /** Lo último que miró la caja de los modos 3 y 5. Ver `modos3y5ParaBanco`. */
+  private lecturaDeLosModos: { readonly pies: number; readonly puntosBajoLaSenda: number | null } | null = null;
+
+  /** Cómo está la caja de los modos 3 y 5, para el banco; `null` sin ella. */
+  get modos3y5ParaBanco(): {
+    readonly despegue: boolean;
+    readonly dontSink: boolean;
+    readonly senda: boolean;
+    readonly pies: number | null;
+    readonly puntosBajoLaSenda: number | null;
+  } | null {
+    const c = this.modos3y5?.caja;
+    if (!c) return null;
+    return {
+      despegue: c.enLaFaseDeDespegue,
+      dontSink: c.noTeHundasPuesto,
+      senda: c.sendaPuesta,
+      pies: this.lecturaDeLosModos?.pies ?? null,
+      puntosBajoLaSenda: this.lecturaDeLosModos?.puntosBajoLaSenda ?? null,
+    };
+  }
+
+  /**
+   * **Lo que marca la aguja de la senda del ILS de la cabecera en uso**, en
+   * puntos por debajo (positivo, lo que pide subir), y la del localizador sin
+   * signo; `null` si esa cabecera no tiene ILS o la senda lleva la bandera.
+   */
+  private laSendaDelIls(): { readonly bajo: number; readonly loc: number | null } | null {
+    const campo = this.elCampo().escenario;
+    const ils = ilsDeLaCabecera(oaciDe(campo), cabeceraEnUso(campo));
+    const a = this.avionParaLaRadio();
+    if (!ils || !a) return null;
+    const l = leerNav(ils.mhz, 0, a, this.elevacionDeLaEstacion, [ils]);
+    const puntos = l.senda?.puntos;
+    if (l.senda?.bandera !== false || puntos === null || puntos === undefined) return null;
+    return {
+      bajo: -puntos,
+      loc: l.desviacion === null ? null : Math.abs(puntosDelLocalizador(l.desviacion)),
+    };
+  }
+
+  /**
+   * **Si este aviso de terreno del juego es cosa del modo 3**: el de debajo
+   * —«bajo» o «sube», no el de delante—, en el avión cuyo avisador lleva el
+   * modo 3, con la caja en su fase de despegue y sin la configuración de
+   * aterrizar, que es cuando ese modo mira. Ver el bloque del terreno.
+   */
+  private loDiceElModo3(terreno: "bajo" | "sube" | "monte"): boolean {
+    if (terreno === "monte" || !this.aircraft.modosDelAvisador?.modo3) return false;
+    // Un «sube» que pide lo de delante es *terrain ahead*, de otro modo.
+    if (this.delante?.aviso) return false;
+    if (!this.modos3y5?.caja.enLaFaseDeDespegue) return false;
+    const trenAbajo = !this.aircraft.trenRetractil || this.input.controls.tren > 0.9;
+    return !(trenAbajo && this.input.controls.flaps >= 0.99);
+  }
+
+  /**
+   * **El canto de los modos 3 y 5, con su tarjeta y su explicación.**
+   *
+   * La caja lo dice con su voz en los cuatro peldaños; en los tres de abajo,
+   * detrás y una vez, la instructora cuenta qué ha sonado y qué se hace. Y lo
+   * que el juego ya decía por lo mismo pasa a ser esa explicación: ir bajo
+   * por la senda lo explica el consejo que habría dado la instructora de la
+   * bajada (`porLaCaja`), y bajar después de despegar ya no lo canta el aviso
+   * de terreno del juego mientras la caja está en su fase de despegue (ver
+   * `loDiceElModo3`). Un suceso, una voz.
+   */
+  private cantarElModo(canto: Exclude<CantoDeLosModos, null>): void {
+    // Desde el asiento de pasaje la cabina de mando no se oye ni se ve. Ver `cantar`.
+    if (this.dePasaje) return;
+    if (canto === "don't sink") {
+      this.hud.senal.mostrar("subida", this.rotulo("vuelo.dontSink", "palabra.subi"), null, {
+        segundos: 3,
+        prioridad: IMPORTANTE,
+      });
+      this.avisar("attention");
+      if (this.dontSinkExplicado) {
+        this.cantar(canto);
+        return;
+      }
+      this.dontSinkExplicado = true;
+      this.cantar(canto, t("vuelo.dontSink"), "vuelo.dontSink");
+      return;
+    }
+    // Lo que repite la caja —el suave que crece, el fuerte cada tres segundos— va sin explicación.
+    if (this.glideslopeExplicado) {
+      this.cantar(canto);
+      return;
+    }
+    this.glideslopeExplicado = true;
+    this.avisar("attention");
+    const delConsejero = this.lecturaDelConsejo;
+    const consejo = delConsejero?.activo ? this.consejero.porLaCaja("bajo", delConsejero) : null;
+    // Con el consejo, su tarjeta y su frase; sin él, la de la caja.
+    if (consejo) {
+      this.decirElConsejo(consejo, canto);
+      return;
+    }
+    this.hud.senal.mostrar("senda", this.rotulo("vuelo.glideslope", "palabra.subi"), null, {
+      segundos: 3,
+      prioridad: IMPORTANTE,
+    });
+    this.cantar(canto, t("vuelo.glideslope"), "vuelo.glideslope");
   }
 
   // ── Lo que nombra la instructora: solo si se ve, y señalado ─────────

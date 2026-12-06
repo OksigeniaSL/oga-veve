@@ -65,6 +65,15 @@ export const PRIORIDAD: Readonly<Record<string, number>> = {
   "cabina.cautionTerrain": 65,
   "cabina.minimums": 60,
   "cabina.sinkRate": 50,
+  /*
+   * **Los modos 3 y 5, detrás del *sink rate* y delante del alabeo**, que es
+   * su orden en la caja: «Sink Rate», «Don't Sink», «Glideslope», y más abajo
+   * «Bank Angle» (Honeywell, *MK V and MK VII EGPWS Pilot's Guide*,
+   * 060-4241-000, p. 39). El fuerte de la senda, por delante del suave.
+   */
+  "cabina.dontSink": 48,
+  "cabina.glideslopeGlideslope": 47,
+  "cabina.glideslope": 46,
   "cabina.airspeedLow": 45,
   // Y su pitido, en el tipo que la da sin voz: manda lo mismo que su voz.
   "tono.pitidoDePrecaucion": 45,

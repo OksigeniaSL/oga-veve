@@ -3144,6 +3144,16 @@ export const ES_PY = {
   "vuelo.bocinaDelTren.flaps":
     "Eso que suena es el avión: con los flaps de aterrizar y el tren arriba, te avisa que vas a aterrizar sin ruedas. Sacá el tren.",
   "vuelo.trenEnElSuelo": "Con el avión en el suelo, el tren no se mete",
+  /*
+   * Las explicaciones de los modos 3 y 5 del avisador de terreno, detrás de su
+   * canto y en los tres peldaños de abajo: *don't sink* y *glideslope*. La del
+   * 5 es la de cuando la instructora no tiene un consejo mejor que dar; ver
+   * `cantarElModo` en `game.ts`.
+   */
+  "vuelo.dontSink":
+    "Eso que sonó es el avión: avisa que estás perdiendo altura y recién despegaste. Subí, que después de despegar no se baja.",
+  "vuelo.glideslope":
+    "Eso que sonó es el avión: avisa que vas por debajo de la senda del ILS. Subí un poco, hasta volver a la senda.",
   "palabra.tren": "Tren",
   "palabra.aerofrenos": "Aerofrenos",
   "palabra.terrInhibitApagado": "Apagado",

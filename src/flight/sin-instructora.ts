@@ -188,6 +188,9 @@ const LA_FRUSTRADA = [
   "vuelo.bocinaDelTren",
   "vuelo.bocinaDelTren.cercaDelSuelo",
   "vuelo.bocinaDelTren.flaps",
+  // Y detrás de *don't sink* y de *glideslope*: el suelo, después de despegar y bajo la senda.
+  "vuelo.dontSink",
+  "vuelo.glideslope",
   /*
    * **Y el «¡bien hecho!» de después.** Es un elogio, y los elogios se callan;
    * este no. Renunciar es ganar (AGENTS.md), y si el modo sin instructora
