@@ -280,6 +280,13 @@
     "para": "lo que toca hacer ahora, en vuelo y en tierra"
   },
   {
+    "id": "vuelo.tocasteDuroPesado",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "Aterrizaje duro para este peso: con el avión tan pesado, el tren aguanta menos golpe, y ahora hay que revisarlo. La próxima, bajá más despacio al final",
+    "para": "lo que toca hacer ahora, en vuelo y en tierra"
+  },
+  {
     "id": "vuelo.tomaLargaSinPista",
     "voz": "instructor",
     "idioma": "es-PY",
@@ -4345,6 +4352,111 @@
     "texto": "¡Bien decidido! Parar en la pista cuando no da también es despegar bien",
     "para": "los ejercicios de emergencia: antes, durante y después",
     "dicho": "¡Bien decidido! Parar en la pista cuando no da también es despegar bien.",
+    "ajustes": {
+      "stability": 0.85,
+      "similarity_boost": 0.75,
+      "style": 0,
+      "use_speaker_boost": false,
+      "speed": 0.95
+    }
+  },
+  {
+    "id": "ejercicio.regreso-pesado.antes",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "Hoy practicamos volver con el avión pesado. Salimos llenos, con toda la gente y combustible para ir lejos, y al rato de despegar un pasajero se va a sentir mal: volvemos. El avión va a pesar más de lo que puede pesar al aterrizar. Se puede aterrizar igual, porque primero está la seguridad, pero tocando suave",
+    "para": "los ejercicios de emergencia: antes, durante y después",
+    "dicho": "Hoy practicamos volver con el avión pesado. Salimos llenos, con toda la gente y combustible para ir lejos, y al rato de despegar un pasajero se va a sentir mal: volvemos. El avión va a pesar más de lo que puede pesar al aterrizar. Se puede aterrizar igual, porque primero está la seguridad, pero tocando suave.",
+    "ajustes": {
+      "stability": 0.85,
+      "similarity_boost": 0.75,
+      "style": 0,
+      "use_speaker_boost": false,
+      "speed": 0.95
+    }
+  },
+  {
+    "id": "ejercicio.pesado.malestar",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "Nos llaman de la cabina: un pasajero se desmayó. Ya se despertó, pero conviene que lo vea un médico en tierra, así que volvemos. Avisamos a la torre con PAN PAN: es urgente, y el avión está bien",
+    "para": "los ejercicios de emergencia: antes, durante y después",
+    "dicho": "Nos llaman de la cabina: un pasajero se desmayó. Ya se despertó, pero conviene que lo vea un médico en tierra, así que volvemos. Avisamos a la torre con PAN PAN: es urgente, y el avión está bien.",
+    "ajustes": {
+      "stability": 0.85,
+      "similarity_boost": 0.75,
+      "style": 0,
+      "use_speaker_boost": false,
+      "speed": 0.95
+    }
+  },
+  {
+    "id": "ejercicio.pesado.pesa",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "Salimos con combustible para ir lejos, y este avión no lo puede tirar en el aire: aterrizamos pesados. Se puede, porque primero está el pasajero, pero hay que tocar suave: con tanto peso, el tren aguanta menos golpe",
+    "para": "los ejercicios de emergencia: antes, durante y después",
+    "dicho": "Salimos con combustible para ir lejos, y este avión no lo puede tirar en el aire: aterrizamos pesados. Se puede, porque primero está el pasajero, pero hay que tocar suave: con tanto peso, el tren aguanta menos golpe.",
+    "ajustes": {
+      "stability": 0.85,
+      "similarity_boost": 0.75,
+      "style": 0,
+      "use_speaker_boost": false,
+      "speed": 0.95
+    }
+  },
+  {
+    "id": "ejercicio.pesado.pesaConVaciado",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "Salimos con combustible para ir lejos. Este avión lo puede tirar en el aire, pero tarda, y el pasajero no tiene que esperar: aterrizamos pesados. Se puede, porque primero está la seguridad, pero hay que tocar suave: con tanto peso, el tren aguanta menos golpe",
+    "para": "los ejercicios de emergencia: antes, durante y después",
+    "dicho": "Salimos con combustible para ir lejos. Este avión lo puede tirar en el aire, pero tarda, y el pasajero no tiene que esperar: aterrizamos pesados. Se puede, porque primero está la seguridad, pero hay que tocar suave: con tanto peso, el tren aguanta menos golpe.",
+    "ajustes": {
+      "stability": 0.85,
+      "similarity_boost": 0.75,
+      "style": 0,
+      "use_speaker_boost": false,
+      "speed": 0.95
+    }
+  },
+  {
+    "id": "ejercicio.pesado.toma",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "Con este peso, que no baje más rápido que de costumbre. Al final recogé como siempre y tocá en su sitio, sin quedarte flotando para buscar una toma perfecta",
+    "para": "los ejercicios de emergencia: antes, durante y después",
+    "dicho": "Con este peso, que no baje más rápido que de costumbre. Al final recogé como siempre y tocá en su sitio, sin quedarte flotando para buscar una toma perfecta.",
+    "ajustes": {
+      "stability": 0.85,
+      "similarity_boost": 0.75,
+      "style": 0,
+      "use_speaker_boost": false,
+      "speed": 0.95
+    }
+  },
+  {
+    "id": "ejercicio.pesado.bien",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "Ejercicio hecho: volviste enseguida con el avión pesado, avisaste con PAN PAN y tocaste suave. Igual se anota en el libro del avión y lo revisan, que es lo de siempre después de una toma pesada",
+    "para": "los ejercicios de emergencia: antes, durante y después",
+    "dicho": "Ejercicio hecho: volviste enseguida con el avión pesado, avisaste con PAN PAN y tocaste suave. Igual se anota en el libro del avión y lo revisan, que es lo de siempre después de una toma pesada.",
+    "ajustes": {
+      "stability": 0.85,
+      "similarity_boost": 0.75,
+      "style": 0,
+      "use_speaker_boost": false,
+      "speed": 0.95
+    }
+  },
+  {
+    "id": "ejercicio.pesado.bienDuro",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "Ejercicio hecho: volver enseguida con el avión pesado era lo que había que hacer. Antes de que vuelva a volar le revisan el tren, y la próxima, más suave",
+    "para": "los ejercicios de emergencia: antes, durante y después",
+    "dicho": "Ejercicio hecho: volver enseguida con el avión pesado era lo que había que hacer. Antes de que vuelva a volar le revisan el tren, y la próxima, más suave.",
     "ajustes": {
       "stability": 0.85,
       "similarity_boost": 0.75,

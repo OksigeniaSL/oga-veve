@@ -3014,5 +3014,29 @@
   ],
   "hud.landedOffRunway": [
     "hud.landedOffRunway"
+  ],
+  "ejercicio.regreso-pesado.antes": [
+    "ejercicio.regreso-pesado.antes"
+  ],
+  "ejercicio.pesado.malestar": [
+    "ejercicio.pesado.malestar"
+  ],
+  "ejercicio.pesado.pesa": [
+    "ejercicio.pesado.pesa"
+  ],
+  "ejercicio.pesado.pesaConVaciado": [
+    "ejercicio.pesado.pesaConVaciado"
+  ],
+  "ejercicio.pesado.toma": [
+    "ejercicio.pesado.toma"
+  ],
+  "ejercicio.pesado.bien": [
+    "ejercicio.pesado.bien"
+  ],
+  "ejercicio.pesado.bienDuro": [
+    "ejercicio.pesado.bienDuro"
+  ],
+  "vuelo.tocasteDuroPesado": [
+    "vuelo.tocasteDuroPesado"
   ]
 }

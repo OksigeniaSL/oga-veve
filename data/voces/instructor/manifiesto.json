@@ -759,6 +759,30 @@
       "ms": 5407,
       "h": "1868b09843"
     },
+    "ejercicio.pesado.bien": {
+      "ms": 10107,
+      "h": "852dceb76e"
+    },
+    "ejercicio.pesado.bienDuro": {
+      "ms": 8107,
+      "h": "3fcc01b858"
+    },
+    "ejercicio.pesado.malestar": {
+      "ms": 11407,
+      "h": "f020eca8b3"
+    },
+    "ejercicio.pesado.pesa": {
+      "ms": 11407,
+      "h": "2ef98504f0"
+    },
+    "ejercicio.pesado.pesaConVaciado": {
+      "ms": 16206,
+      "h": "4df24ec5a7"
+    },
+    "ejercicio.pesado.toma": {
+      "ms": 8807,
+      "h": "cb1a42543e"
+    },
     "ejercicio.pieDerecho": {
       "ms": 3707,
       "h": "f78bacbc60"
@@ -910,6 +934,10 @@
     "ejercicio.radio.verde": {
       "ms": 2520,
       "h": "f43b924db4"
+    },
+    "ejercicio.regreso-pesado.antes": {
+      "ms": 16407,
+      "h": "6e75b8f4b9"
     },
     "ejercicio.reventon-al-tomar.antes": {
       "ms": 17507,
@@ -3746,6 +3774,10 @@
     "vuelo.tocasteDuroFacil": {
       "ms": 6207,
       "h": "ac414ee3c0"
+    },
+    "vuelo.tocasteDuroPesado": {
+      "ms": 8607,
+      "h": "26820e26f3"
     },
     "vuelo.tocasteLargo": {
       "ms": 5907,
@@ -6908,6 +6940,30 @@
     ],
     "hud.landedOffRunway": [
       "hud.landedOffRunway"
+    ],
+    "ejercicio.regreso-pesado.antes": [
+      "ejercicio.regreso-pesado.antes"
+    ],
+    "ejercicio.pesado.malestar": [
+      "ejercicio.pesado.malestar"
+    ],
+    "ejercicio.pesado.pesa": [
+      "ejercicio.pesado.pesa"
+    ],
+    "ejercicio.pesado.pesaConVaciado": [
+      "ejercicio.pesado.pesaConVaciado"
+    ],
+    "ejercicio.pesado.toma": [
+      "ejercicio.pesado.toma"
+    ],
+    "ejercicio.pesado.bien": [
+      "ejercicio.pesado.bien"
+    ],
+    "ejercicio.pesado.bienDuro": [
+      "ejercicio.pesado.bienDuro"
+    ],
+    "vuelo.tocasteDuroPesado": [
+      "vuelo.tocasteDuroPesado"
     ]
   }
 }
