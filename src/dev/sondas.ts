@@ -1796,6 +1796,8 @@ export function abrirLaVentanaDePruebas(juego: Game): void {
     sueloDeVuelo: (x: number, z: number) => juego.terrain.sampleSurface(x, z),
     /** Si en ese punto hay agua: el mar, el río de casa o un lago. Ver `Terrain.esAgua`. */
     esAgua: (x: number, z: number) => juego.terrain.esAgua(x, z),
+    /** Dónde está el tajamar de la granja, con su radio, o `null`. Ver `Granja.tajamar`. */
+    tajamar: () => juego.granja?.tajamar ?? null,
     /** De qué está hecho lo que pisa el avión ahora: asfalto, hierba o campo. */
     superficie: () => juego.superficieParaBanco,
     /**

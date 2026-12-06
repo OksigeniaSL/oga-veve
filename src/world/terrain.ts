@@ -1281,9 +1281,13 @@ export class Terrain {
      * tallados bien por debajo de su lámina—.
      */
     const fuera = Math.abs(x) > this.half || Math.abs(z) > this.half;
-    return !fuera || esAguaDeCasa(h, this.scenario.waterLevel)
-      ? Math.max(suelo, this.scenario.waterLevel)
-      : suelo;
+    const conLamina =
+      !fuera || esAguaDeCasa(h, this.scenario.waterLevel)
+        ? Math.max(suelo, this.scenario.waterLevel)
+        : suelo;
+    // Y el agua que se dibuja aparte, a su cota: ver `ponerAguaDibujada`.
+    const dibujada = fuera ? null : (this.aguaDibujada?.(x, z) ?? null);
+    return dibujada === null ? conLamina : Math.max(conLamina, dibujada);
   }
 
   /**
@@ -1305,6 +1309,8 @@ export class Terrain {
    * - **Los lagos**: el relieve mide su lámina como suelo, así que la cota no
    *   los distingue, y se pregunta a su contorno. Ver `world/lagos.ts`.
    * - **En el mundo de un vecino**, lo que diga él, con su lámina.
+   * - **El agua que se dibuja aparte**, como el tajamar de Yvytu Rape: la
+   *   pone quien la dibuja, con su mismo borde. Ver `ponerAguaDibujada`.
    */
   esAgua(x: number, z: number): boolean {
     const fuera = Math.abs(x) > this.half || Math.abs(z) > this.half;
@@ -1316,9 +1322,30 @@ export class Terrain {
     const nivel = this.scenario.waterLevel;
     if ((!fuera || esAguaDeCasa(h, nivel)) && h + this.resalteEn(x, z) < nivel)
       return true;
+    if (!fuera && (this.aguaDibujada?.(x, z) ?? null) !== null) return true;
     if (!this.lagos) return false;
     const { lat, lon } = this.aGrados(x, z);
     return this.lagos.cotaParaPisar(lat, lon) !== null;
+  }
+
+  /**
+   * **El agua que se dibuja aparte del terreno**, y su cota en cada punto, o
+   * `null` donde no la hay.
+   *
+   * El tajamar de Yvytu Rape lo cava la granja: es una lámina de veinticuatro
+   * metros sobre un bajo del potrero, más chica que una muestra del mapa de
+   * alturas, así que ni la cota ni un contorno de lago lo distinguen. Se
+   * dibujaba y la física no lo sabía: el avión que se posaba en él rodaba por
+   * el agua. Ahora quien lo dibuja le dice al terreno dónde está, con el mismo
+   * borde con el que lo dibuja —ver `Granja.aguaEn`—, y el terreno lo cuenta
+   * como agua en `esAgua` y como suelo a su cota en `sampleSurface`, igual que
+   * el mar. Solo dentro del mapa fino, que es donde está la granja de casa; la
+   * de un vecino se la dice a su propio terreno.
+   */
+  private aguaDibujada: ((x: number, z: number) => number | null) | null = null;
+
+  ponerAguaDibujada(fuente: ((x: number, z: number) => number | null) | null): void {
+    this.aguaDibujada = fuente;
   }
 
   /** Quién sabe dónde hay agua fuera del mapa fino. Ver `esAgua`. */

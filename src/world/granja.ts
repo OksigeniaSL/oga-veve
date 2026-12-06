@@ -110,6 +110,13 @@ export interface Granja {
    * vuelta al tajamar. Ver `flight/sellos.ts`.
    */
   readonly tajamar: { readonly x: number; readonly z: number; readonly r: number } | null;
+  /**
+   * **La cota del agua del tajamar en ese punto**, m, o `null` si ahí no hay
+   * agua dibujada. Sale del mismo borde con el que se dibuja la lámina —ver
+   * `bordeDelTajamar`—, para que lo que se pisa como agua sea lo que se ve
+   * como agua. Lo pregunta el terreno: ver `Terrain.ponerAguaDibujada`.
+   */
+  aguaEn(x: number, z: number): number | null;
   dispose(): void;
 }
 
@@ -1318,7 +1325,8 @@ export function crearGranja(
 
   /* ── El tajamar, en el bajo del potrero ── */
   const tajamar = buscarElBajo(marco, cota, PLANO.sur.c);
-  const agua = tajamar ? charco(obra, tajamar, cota) : null;
+  const borde = tajamar ? bordeDelTajamar(tajamar) : null;
+  const agua = tajamar && borde ? charco(obra, tajamar, borde, cota) : null;
 
   /* ── El alambrado ── */
   const postes: [number, number][] = [];
@@ -1538,6 +1546,13 @@ export function crearGranja(
     ocupa: (x, z) => enElCasco(x, z) || ocupado(x, z),
     pintura,
     tajamar: tajamar ? { x: tajamar.x, z: tajamar.z, r: tajamar.r } : null,
+    aguaEn: (x, z) => {
+      if (!tajamar || !borde) return null;
+      // El suelo se pregunta muchas veces por paso: lejos del tajamar, la primera comparación basta.
+      if (Math.abs(x - tajamar.x) > tajamar.r * 1.1 || Math.abs(z - tajamar.z) > tajamar.r * 1.1)
+        return null;
+      return dentroDelBorde(borde, x, z) ? tajamar.nivel : null;
+    },
     dispose() {
       pintura?.textura.dispose();
       grupo.traverse((o) => {
@@ -1659,10 +1674,12 @@ function buscarElBajo(
 }
 
 /**
- * El agua y su orilla: la lámina, y alrededor el terraplén de tierra que
- * sale de cavarlo, pisoteado por el ganado que baja a beber.
+ * **El borde del agua del tajamar**: de aquí sale la lámina que se dibuja y
+ * de aquí sale también dónde se pisa agua (`Granja.aguaEn`). Un solo borde y
+ * no dos: con un contorno copiado aparte para la física, el día que alguien
+ * retoque el dibujo el avión volvería a rodar sobre el agua por la orilla.
  */
-function charco(obra: Obra, t: Tajamar, cota: Cota): Mesh {
+function bordeDelTajamar(t: Tajamar): [number, number][] {
   const lados = 18;
   const borde: [number, number][] = [];
   for (let i = 0; i < lados; i++) {
@@ -1671,6 +1688,30 @@ function charco(obra: Obra, t: Tajamar, cota: Cota): Mesh {
     const r = t.r * (0.86 + 0.14 * Math.sin(a * 3 + 1.3) + 0.06 * Math.cos(a * 5));
     borde.push([t.x + Math.cos(a) * r, t.z + Math.sin(a) * r]);
   }
+  return borde;
+}
+
+/**
+ * Si un punto cae dentro del borde. La lámina es un abanico de triángulos
+ * desde el centro, y cada rayo que sale del centro corta el borde una sola
+ * vez, así que dentro del borde es exactamente lo que cubre el dibujo.
+ */
+function dentroDelBorde(borde: readonly (readonly [number, number])[], x: number, z: number): boolean {
+  let dentro = false;
+  for (let i = 0, j = borde.length - 1; i < borde.length; j = i++) {
+    const [xi, zi] = borde[i]!;
+    const [xj, zj] = borde[j]!;
+    if (zi > z !== zj > z && x < ((xj - xi) * (z - zi)) / (zj - zi) + xi) dentro = !dentro;
+  }
+  return dentro;
+}
+
+/**
+ * El agua y su orilla: la lámina, y alrededor el terraplén de tierra que
+ * sale de cavarlo, pisoteado por el ganado que baja a beber.
+ */
+function charco(obra: Obra, t: Tajamar, borde: readonly [number, number][], cota: Cota): Mesh {
+  const lados = borde.length;
   const lamina: number[] = [];
   for (let i = 0; i < lados; i++) {
     const a = borde[i]!;

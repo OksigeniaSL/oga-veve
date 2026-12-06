@@ -26,6 +26,8 @@ import type { ParcheDeRelieve } from "../world/parches-de-relieve";
 import { EXPLANADA_DEL_PUERTO_DE_GARACHICO } from "../content/missions";
 import { ES_PY as es } from "../i18n/es-PY";
 import { EN as en } from "../i18n/en";
+import { crearGranja, type Granja } from "../world/granja";
+import { sueloEn } from "../world/superficie";
 
 const jaz20 = AIRCRAFT.find((a) => a.id === "jaz-20")!;
 
@@ -240,5 +242,77 @@ describe("dónde hay agua, con los mapas de verdad", () => {
     const z = -((lat - o.lat) * R * Math.PI) / 180;
     expect(t.esAgua(x, z)).toBe(true);
     expect(puntosDeLaFranja(s.runway).filter(([px, pz]) => t.esAgua(px, pz))).toEqual([]);
+  });
+});
+
+/**
+ * **El tajamar de Yvytu Rape** (H177). Lo cava la granja en el bajo del
+ * potrero y se dibujaba, pero la física no lo sabía: el avión que se posaba en
+ * él rodaba por el agua. Con el relieve de verdad y la granja de verdad: el
+ * agua es lo que se dibuja como agua, ni un metro más allá de su orilla, y
+ * fuera de él el mundo sigue sabiendo lo mismo que sabía.
+ */
+describe("el tajamar de Yvytu Rape, con el relieve de verdad", () => {
+  async function laGranja(): Promise<{ t: Terrain; s: Scenario; granja: Granja }> {
+    const t = await mundo("yvytu-rape");
+    const s = await conSuAerodromo(SCENARIOS.find((e) => e.id === "yvytu-rape")!);
+    const granja = crearGranja(s.aerodrome!, (x, z) => t.sampleHeight(x, z), new Date(2026, 8, 27), s.seed)!;
+    return { t, s, granja };
+  }
+
+  it("su centro es agua, y su orilla de fuera no", async () => {
+    const { t, s, granja } = await laGranja();
+    const tajamar = granja.tajamar!;
+    expect(tajamar).not.toBeNull();
+    // Lo que pasaba: sin que la granja se lo diga, ni la cota ni los lagos lo saben agua.
+    expect(t.esAgua(tajamar.x, tajamar.z)).toBe(false);
+    t.ponerAguaDibujada((x, z) => granja.aguaEn(x, z));
+
+    expect(t.esAgua(tajamar.x, tajamar.z)).toBe(true);
+    // El borde va de 0,66 a 1,06 veces el radio: dentro de 0,6, todo es agua.
+    for (let k = 0; k < 16; k++) {
+      const a = (k / 16) * Math.PI * 2;
+      const x = tajamar.x + Math.cos(a) * tajamar.r * 0.6;
+      const z = tajamar.z + Math.sin(a) * tajamar.r * 0.6;
+      expect(t.esAgua(x, z), `dentro, a ${k * 22.5}°`).toBe(true);
+    }
+    // Y pasado el terraplén de siete metros que rodea el agua, tierra.
+    for (let k = 0; k < 16; k++) {
+      const a = (k / 16) * Math.PI * 2;
+      const x = tajamar.x + Math.cos(a) * (tajamar.r * 1.06 + 8);
+      const z = tajamar.z + Math.sin(a) * (tajamar.r * 1.06 + 8);
+      expect(t.esAgua(x, z), `la orilla de fuera, a ${k * 22.5}°`).toBe(false);
+    }
+
+    // Se pisa a la cota de su lámina, como el mar: el que lleve flotadores flota en ella.
+    const nivel = granja.aguaEn(tajamar.x, tajamar.z)!;
+    expect(nivel).toBeGreaterThan(t.sampleHeight(tajamar.x, tajamar.z));
+    expect(t.sampleSurface(tajamar.x, tajamar.z)).toBeCloseTo(nivel, 6);
+
+    // Y posarse en él es el percance del agua: es campo, no pista ni pavimento.
+    const superficie = sueloEn(s, tajamar.x, tajamar.z).superficie;
+    expect(superficie).toBe("campo");
+    const alli = { agua: t.esAgua(tajamar.x, tajamar.z), enElSuelo: true, enLaPista: false, superficie };
+    expect(percanceEnElAgua({ ...alli, flotadores: false })).toBe(true);
+    expect(percanceEnElAgua({ ...alli, flotadores: true })).toBe(false);
+  });
+
+  it("y fuera del tajamar no cambia nada: ni el agua ni el suelo de vuelo", async () => {
+    const { t, granja } = await laGranja();
+    const tajamar = granja.tajamar!;
+    const antes = await mundo("yvytu-rape");
+    t.ponerAguaDibujada((x, z) => granja.aguaEn(x, z));
+    const medio = 6000;
+    let mirados = 0;
+    const cambios: string[] = [];
+    for (let x = -medio; x <= medio; x += 40)
+      for (let z = -medio; z <= medio; z += 40) {
+        if (Math.hypot(x - tajamar.x, z - tajamar.z) <= tajamar.r * 1.06) continue;
+        mirados++;
+        if (t.esAgua(x, z) !== antes.esAgua(x, z) || t.sampleSurface(x, z) !== antes.sampleSurface(x, z))
+          cambios.push(`${x}, ${z}`);
+      }
+    expect(mirados).toBeGreaterThan(80000);
+    expect(cambios).toEqual([]);
   });
 });
