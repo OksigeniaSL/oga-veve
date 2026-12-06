@@ -4830,6 +4830,8 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
   let esperandoParaArrancar = 0;
   /** Si ya se pidió el empuje al tractor del puesto. Ver la etapa «arrancar». */
   let empujePedido = false;
+  /** Si la marcha atrás dejó el avión en su punto de espera y de ahí no se rodó. Ver «el rodaje de ida no aburre». */
+  let idaSinRodar = false;
   /**
    * **La llegada a la GA 2 de Los Rodeos** (H159): si el plan la dio, el tractor que se engancha al apagar en la W, sus
    * fases, si el motor se puso en marcha empujando, si el vuelo se dio por terminado antes de dejarlo en el puesto, y a
@@ -8174,6 +8176,16 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
         c.engineOn = !aLosToboganes;
         c.brakes = aLosToboganes ? 1 : 0;
         if (fase === "rodando" || fase === "arrancando") etapa = "rodar";
+        /*
+         * **Y si al soltarlo ya está en su punto de espera, a esperar** (H169). Del 23 de Los Rodeos por la 12 el
+         * power-back acaba en el eje de la R, junto a la R4, y el juego pasa a «esperando» antes de soltarlo: no hay
+         * «rodando». Este piloto solo salía de aquí por «rodando» o «arrancando», y se quedaba parado con el despegue
+         * autorizado y la luz verde hasta que el banco lo daba por atascado. Quien juega sigue la raya y la tarjeta.
+         */
+        else if (fase === "esperando" || fase === "autorizado" || fase === "alineando") {
+          etapa = "esperar";
+          idaSinRodar = true;
+        }
       }
     } else if (etapa === "rodar") {
       tiempoDeRodajeIda += paso;
@@ -10703,6 +10715,7 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
     dijoToca,
     pidioFreno,
     ida: +tiempoDeRodajeIda.toFixed(0),
+    idaSinRodar,
     idaPorTrafico: +perdidoPorTrafico.toFixed(0),
     idaPorQuien: [...porQuienSePerdio].map(([q, t]) => `${q} ${t.toFixed(0)} s`),
     idaMetros: Math.round(idaMetros),
@@ -12542,7 +12555,19 @@ const idaPorTrafico = vuelo.idaPorTrafico ?? 0;
  */
 const idaEsperandoAlQueLlega = Math.round(vuelo.llegaAlEsperar?.esperado ?? 0);
 const idaRodando = vuelo.ida - idaPorTrafico - idaEsperandoAlQueLlega;
-comprobar(
+/*
+ * **Si la marcha atrás deja el avión en su punto de espera, no hay ida que medir** (H169): la ida se cuenta desde que
+ * lo sueltan, como en los demás power-back y empujes, y del 23 de Los Rodeos por la 12 lo sueltan ya en ella.
+ */
+if (vuelo.idaSinRodar && vuelo.ida === 0)
+  resultados.push({
+    nombre: "el rodaje de ida no aburre",
+    ok: true,
+    sinMedir: true,
+    detalle: "no se midió: la marcha atrás deja el avión en su punto de espera, y de ahí no se rueda",
+    porque: "«es aburrido pasarse cuatro minutos en una pista, eso un niño no lo aguanta»",
+  });
+else comprobar(
   "el rodaje de ida no aburre",
   vuelo.ida > 0 && idaRodando <= topeDeIda,
   `${vuelo.ida} s del puesto al punto de espera` +
