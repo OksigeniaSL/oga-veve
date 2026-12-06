@@ -58,5 +58,8 @@
 058	cabina.twenty	twenty
 059	cabina.ten	ten
 060	cabina.landingGear	landing gear
-061	cabina.flapsUp	flaps up
-062	cabina.eightyKnots	eighty knots
+061	cabina.dontSink	don't sink, don't sink
+062	cabina.glideslope	glideslope
+063	cabina.glideslopeGlideslope	glideslope, glideslope
+064	cabina.flapsUp	flaps up
+065	cabina.eightyKnots	eighty knots

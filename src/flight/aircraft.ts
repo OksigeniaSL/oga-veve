@@ -6,6 +6,7 @@ import type { BocinaDelTren, TardaElTren } from "./tren";
 import type { PiesDeLaCuenta } from "./avisos-de-altura";
 import type { FichaDeHelicoptero } from "./helicoptero";
 import { MK_VI, type TerrInhibit } from "./inhibir-terreno";
+import { MODO_3_DEL_MK_V, MODO_3_DEL_MK_VI, type ModosDelAvisador } from "./modos-3-y-5";
 import { exponenteDelEmpuje, type RespuestaDelMotor } from "./respuesta-del-motor";
 
 /**
@@ -1309,6 +1310,14 @@ export interface AircraftConfig {
    * granja (ADR 0027, enmienda H14d).
    */
   terrInhibit?: TerrInhibit;
+  /**
+   * **Los modos 3 y 5 de su avisador de terreno**: *don't sink* después de
+   * despegar y *glideslope* por debajo de la senda del ILS, con los números
+   * de la caja que lleva. Sin él, ninguno: el avión sin avisador, y el que lo
+   * lleva pero sin una fuente que diga cómo avisa. Ver `flight/modos-3-y-5.ts`
+   * y el ADR 0027, enmienda H175.
+   */
+  modosDelAvisador?: ModosDelAvisador;
   /**
    * **Cómo suenan su pérdida, su velocidad baja y su automático**, en el avión
    * que lleva cajas que hablan. Sin él, los de una avioneta. Ver
@@ -2930,6 +2939,17 @@ export const JAZ_50: AircraftConfig = {
    */
   terrInhibit: MK_VI,
   /*
+   * **Los dos modos, con los números de su MK VI.** Los dos son de toda la
+   * casa: el 3, «excessive altitude loss after takeoff, or after a go-around
+   * from below 245 feet ... "DON'T SINK, DON'T SINK"», y el 5, «below 1000
+   * feet AGL and ... 1.3 dots ... a 'soft' (reduced volume) "GLIDESLOPE" ...
+   * Exceeding 2 dots below 300 feet AGL provides a hard (full volume)
+   * "GLIDESLOPE"» (Honeywell, *EGPWS Line Maintenance Manual*, 060-4199-180,
+   * rev. G, 2010, hoja 11, que vale para el MK VI). El modo 3 avisa en su caja
+   * de 50 a 925 ft (`MODO_3_DEL_MK_VI`).
+   */
+  modosDelAvisador: { modo3: MODO_3_DEL_MK_VI, modo5: true },
+  /*
    * **La pérdida, con su aviso sonoro y sin voz que se haya leído.** «The stall
    * warning system consists of two lift detecting vanes and switches … located
    * on the left wing leading edge» (Viking, 2018), y su lista mínima deja
@@ -3385,6 +3405,15 @@ export const ARASUNU: AircraftConfig = {
   // del Twin Otter se quedaba debajo, con el TCAS I. Ver `tcas`.
   tcas: "TCAS II",
   avisosHablados: true,
+  /*
+   * **Sin los modos 3 y 5, porque no se sabe con qué números avisa.** La
+   * norma del TAWS de clase A pide los dos —la pérdida de altura después de
+   * despegar y el desvío por debajo de la senda del ILS (TSO-C151, por la
+   * AC 23-18)—, pero las curvas son de cada caja, y la de un 1900D la pone
+   * cada operador (ver `cuentaDeLaToma`). Con las de otra caja no se suena.
+   * ADR 0027, enmienda H175.
+   */
+  modosDelAvisador: { modo3: null, modo5: false },
   /*
    * **La pérdida, con bocina y sin voz.** El 1900D la avisa con un computador
    * y un transductor de sustentación —«Pre-stall warning system to include:
@@ -3847,6 +3876,17 @@ export const ARAI: AircraftConfig = {
   cantosDeLaCarrera: "embraer",
   tcas: "TCAS II",
   avisosHablados: true,
+  /*
+   * **Los dos, con su voz**: su EGPWS lleva el «Mode 3 ALT loss after T/O or
+   * G/A "don't sink"» y el «Mode 5 Excessive low G/S deviation "glideslope"»
+   * (C. Regli, *Embraer EMB190 – Summary*, 2025, p. 1-57; la familia comparte
+   * cabina). Regli no da números: van los de la caja de Honeywell para
+   * transporte, el MK V/VII, «intended for Air Transport type aircraft»
+   * (*EGPWS Line Maintenance Manual*, 060-4199-180, 2010, hoja 11), en su guía
+   * del piloto (060-4241-000, pp. 13-19). Que sean esos es supuesto de
+   * familia: EGPWS es el nombre del de Honeywell. ADR 0027, enmienda H175.
+   */
+  modosDelAvisador: { modo3: MODO_3_DEL_MK_V, modo5: true },
   /*
    * **El automático se suelta diciendo «autopilot», no «autopilot
    * disconnect».** En el registrador del ERJ-170 de Shuttle America en
@@ -4356,6 +4396,17 @@ export const YVAGA: AircraftConfig = {
   tcas: "TCAS II",
   avisosHablados: true,
   /*
+   * **Los dos, con los de su MK V.** El -400 lleva EGPWS —su formación de
+   * diferencias, sacada de su FCOM, nombra el «GPWS PULL UP alert» y su
+   * cuenta (*747-400 Differences Training*, 2011)—, y la caja de Honeywell
+   * para un avión de transporte de Boeing es el MK V: «965-1690-XXX (Boeing
+   * P/N)» entre los MK V (*EGPWS Line Maintenance Manual*, 060-4199-180, 2010,
+   * hoja 8). Los dos modos, en su guía del piloto (060-4241-000, pp. 13-19).
+   * Si su caja lleva el botón que inhibe la senda no se ha leído: el capítulo
+   * del GPWS de su FCOM no se ha podido abrir. ADR 0027, enmienda H175.
+   */
+  modosDelAvisador: { modo3: MODO_3_DEL_MK_V, modo5: true },
+  /*
    * **Ninguno de los tres habla en un 747-400.** En su FCOM (D6-30151-400,
    * rev. 23, 2009):
    *
@@ -4823,6 +4874,13 @@ export const TIJERETA: AircraftConfig = {
   cantosDeLaCarrera: "boeing",
   tcas: "TCAS II",
   avisosHablados: true,
+  /*
+   * **Sin los modos 3 y 5, porque no se ha leído cómo avisan en él.** Qué
+   * avisador lleva y con qué curvas lo diría el capítulo del GPWS de su FCOM,
+   * que no se ha podido leer (lo mismo que con la bocina del tren, H170). La
+   * norma se los pide; sin su fuente no suenan. ADR 0027, enmienda H175.
+   */
+  modosDelAvisador: { modo3: null, modo5: false },
   /*
    * **Ninguno de los tres habla en un 787**, en su FCOM (D615Z003-TBC, rev. 4,
    * 2010, el del 787-8: no se ha encontrado uno del -9, que comparte cabina y

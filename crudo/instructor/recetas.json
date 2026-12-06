@@ -2987,5 +2987,11 @@
   ],
   "vuelo.remontarUnTrecho.cuesta": [
     "vuelo.remontarUnTrecho.cuesta"
+  ],
+  "vuelo.dontSink": [
+    "vuelo.dontSink"
+  ],
+  "vuelo.glideslope": [
+    "vuelo.glideslope"
   ]
 }

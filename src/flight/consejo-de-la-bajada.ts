@@ -516,18 +516,24 @@ export class ConsejoDeLaBajada {
 
   /**
    * **La explicación de lo que acaba de cantar una caja del avión**: *sink
-   * rate* o *airspeed low*. La caja ya esperó lo suyo para cantarlo, así que
-   * aquí no se espera más; pero las reglas son las mismas: si lo que tocaría
-   * es lo mismo que ya se dijo, o lo contrario sin que el avión haya
-   * respondido, la máquina suena sola y la instructora calla.
+   * rate*, *airspeed low* o *glideslope*. La caja ya esperó lo suyo para
+   * cantarlo, así que aquí no se espera más; pero las reglas son las mismas:
+   * si lo que tocaría es lo mismo que ya se dijo, o lo contrario sin que el
+   * avión haya respondido, la máquina suena sola y la instructora calla.
+   *
+   * `bajo` es el modo 5 del avisador: la caja ya sabe que se va por debajo de
+   * la senda del ILS, aunque la senda del juego, con su histéresis, todavía
+   * no lo haya juzgado. Ver `flight/modos-3-y-5.ts`.
    */
-  porLaCaja(que: "hundiendose" | "lento", l: Lectura): Consejo | null {
+  porLaCaja(que: "hundiendose" | "lento" | "bajo", l: Lectura): Consejo | null {
     if (!l.activo) return null;
     this.mirarLaRespuesta(l);
     const c =
       que === "hundiendose"
         ? queHacer(l, true)
-        : queHacer({ ...l, velocidad: "lento" });
+        : que === "bajo"
+          ? queHacer({ ...l, senda: "bajo" })
+          : queHacer({ ...l, velocidad: "lento" });
     if (!c || !this.sePuedeDar(c, l)) return null;
     return this.dar(c, l);
   }

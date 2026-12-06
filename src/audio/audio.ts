@@ -2120,23 +2120,35 @@ export class Audio {
      * cuando se baja el volumen. Ver `MINIMO_DE_AVISOS` en `audio/mezcla.ts`.
      */
     porLaCaja = false,
+    /**
+     * Cuánto se oye, de 0 a 1: el aviso suave del modo 5, que la caja da a
+     * media voz. Ver `A_MEDIA_VOZ` en `audio/cabina.ts`.
+     */
+    ganancia = 1,
   ): (() => void) | null {
     const ctx = this.context;
     if (!ctx || ctx.state !== "running" || piezas.length === 0) return null;
     const fuentes: AudioBufferSourceNode[] = [];
     let cuando = ctx.currentTime + 0.02;
+    const destino =
+      porRadio && this.entradaDeRadio
+        ? this.entradaDeRadio
+        : porAltavoz === "desde-el-pasaje" && this.entradaDeLaTripulacion
+          ? this.entradaDeLaTripulacion
+          : porAltavoz && this.entradaDeAltavoz
+            ? this.entradaDeAltavoz
+            : this.bus(porLaCaja ? "avisos" : "voz");
+    let entrada: AudioNode = destino;
+    if (ganancia !== 1) {
+      const g = ctx.createGain();
+      g.gain.value = ganancia;
+      g.connect(destino);
+      entrada = g;
+    }
     for (const pieza of piezas) {
       const fuente = ctx.createBufferSource();
       fuente.buffer = pieza;
-      fuente.connect(
-        porRadio && this.entradaDeRadio
-          ? this.entradaDeRadio
-          : porAltavoz === "desde-el-pasaje" && this.entradaDeLaTripulacion
-            ? this.entradaDeLaTripulacion
-            : porAltavoz && this.entradaDeAltavoz
-              ? this.entradaDeAltavoz
-              : this.bus(porLaCaja ? "avisos" : "voz"),
-      );
+      fuente.connect(entrada);
       fuente.start(cuando);
       cuando += pieza.duration;
       fuentes.push(fuente);

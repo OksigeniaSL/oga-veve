@@ -1271,6 +1271,10 @@ export const EN: Dictionary = {
   "vuelo.bocinaDelTren.flaps":
     "That sound is the airplane: with landing flaps and the gear up, it's warning you that you're about to land without wheels. Gear down.",
   "vuelo.trenEnElSuelo": "On the ground, the gear stays down",
+  "vuelo.dontSink":
+    "That sound is the airplane: it's warning you that you're losing height right after takeoff. Climb: after takeoff you don't go down.",
+  "vuelo.glideslope":
+    "That sound is the airplane: it's warning you that you're below the ILS glide path. Climb a little, until you're back on it.",
   "palabra.tren": "Gear",
   "palabra.aerofrenos": "Speed brakes",
   "palabra.terrInhibitApagado": "Off",

@@ -527,6 +527,14 @@ const CABINA = [
    * con poco motor cerca del suelo (H170, ADR 0027).
    */
   ["cabina.landingGear", "landing gear", "el avión avisa que vas a aterrizar con el tren arriba"],
+  /*
+   * Los modos 3 y 5 del avisador de terreno (H175, ADR 0027): perder altura
+   * después de despegar, e ir por debajo de la senda del ILS. El suave se graba
+   * a volumen normal y el juego lo baja a la mitad.
+   */
+  ["cabina.dontSink", "don't sink, don't sink", "el avión avisa que perdés altura recién despegado"],
+  ["cabina.glideslope", "glideslope", "el avión avisa que vas por debajo de la senda del ILS"],
+  ["cabina.glideslopeGlideslope", "glideslope, glideslope", "el avión avisa que vas muy por debajo de la senda del ILS"],
 ];
 
 /**

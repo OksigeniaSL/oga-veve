@@ -2787,6 +2787,10 @@
       "ms": 6207,
       "h": "0159710de7"
     },
+    "vuelo.dontSink": {
+      "ms": 6507,
+      "h": "a5c0801c9c"
+    },
     "vuelo.empezamosABajar": {
       "ms": 2918,
       "h": "0c0dbc28fb"
@@ -2902,6 +2906,10 @@
     "vuelo.giroscopo.seFue": {
       "ms": 4207,
       "h": "1149c518d2"
+    },
+    "vuelo.glideslope": {
+      "ms": 6607,
+      "h": "4623d656b0"
     },
     "vuelo.laOtraPunta": {
       "ms": 4107,
@@ -6845,6 +6853,12 @@
     ],
     "vuelo.remontarUnTrecho.cuesta": [
       "vuelo.remontarUnTrecho.cuesta"
+    ],
+    "vuelo.dontSink": [
+      "vuelo.dontSink"
+    ],
+    "vuelo.glideslope": [
+      "vuelo.glideslope"
     ]
   }
 }

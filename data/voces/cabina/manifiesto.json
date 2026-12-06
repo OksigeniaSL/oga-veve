@@ -59,6 +59,10 @@
       "ms": 1909,
       "h": "8858f62e17"
     },
+    "cabina.dontSink": {
+      "ms": 1148,
+      "h": "4db8a663f9"
+    },
     "cabina.eightyKnots": {
       "ms": 866,
       "h": "8134dbdff3"
@@ -94,6 +98,14 @@
     "cabina.gearUp": {
       "ms": 468,
       "h": "3b20ecd68e"
+    },
+    "cabina.glideslope": {
+      "ms": 798,
+      "h": "823f985cbd"
+    },
+    "cabina.glideslopeGlideslope": {
+      "ms": 1743,
+      "h": "c553462d72"
     },
     "cabina.goAround": {
       "ms": 1515,
@@ -295,6 +307,9 @@
     "cabina.descendDescendNow": [
       "cabina.descendDescendNow"
     ],
+    "cabina.dontSink": [
+      "cabina.dontSink"
+    ],
     "cabina.eightyKnots": [
       "cabina.eightyKnots"
     ],
@@ -321,6 +336,12 @@
     ],
     "cabina.gearUp": [
       "cabina.gearUp"
+    ],
+    "cabina.glideslope": [
+      "cabina.glideslope"
+    ],
+    "cabina.glideslopeGlideslope": [
+      "cabina.glideslopeGlideslope"
     ],
     "cabina.goAround": [
       "cabina.goAround"
