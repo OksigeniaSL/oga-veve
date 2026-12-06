@@ -2993,5 +2993,26 @@
   ],
   "vuelo.glideslope": [
     "vuelo.glideslope"
+  ],
+  "vuelo.sobrevelocidad.suena": [
+    "vuelo.sobrevelocidad.suena"
+  ],
+  "vuelo.sobrevelocidadAire.suena": [
+    "vuelo.sobrevelocidadAire.suena"
+  ],
+  "vuelo.planeoRapido.suena": [
+    "vuelo.planeoRapido.suena"
+  ],
+  "vuelo.flapsPasados.suena": [
+    "vuelo.flapsPasados.suena"
+  ],
+  "vuelo.trenPasado.suena": [
+    "vuelo.trenPasado.suena"
+  ],
+  "hud.landedFast": [
+    "hud.landedFast"
+  ],
+  "hud.landedOffRunway": [
+    "hud.landedOffRunway"
   ]
 }

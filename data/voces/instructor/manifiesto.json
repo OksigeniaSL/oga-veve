@@ -1535,6 +1535,14 @@
       "ms": 694,
       "h": "334181771e"
     },
+    "hud.landedFast": {
+      "ms": 2159,
+      "h": "8ddd3f2a96"
+    },
+    "hud.landedOffRunway": {
+      "ms": 2125,
+      "h": "2aebf475ef"
+    },
     "hud.landedShort": {
       "ms": 3907,
       "h": "e6f212da61"
@@ -2875,6 +2883,10 @@
       "ms": 2001,
       "h": "a51242b28d"
     },
+    "vuelo.flapsPasados.suena": {
+      "ms": 4807,
+      "h": "61a6187e16"
+    },
     "vuelo.flapsTocados": {
       "ms": 7007,
       "h": "49c01a8762"
@@ -3415,6 +3427,10 @@
       "ms": 3507,
       "h": "415786e66c"
     },
+    "vuelo.planeoRapido.suena": {
+      "ms": 5507,
+      "h": "3edc763220"
+    },
     "vuelo.primeroLaTuya.minuto": {
       "ms": 9807,
       "h": "92ea3803f1"
@@ -3683,9 +3699,17 @@
       "ms": 1354,
       "h": "79cc0de92a"
     },
+    "vuelo.sobrevelocidad.suena": {
+      "ms": 5107,
+      "h": "fd21aba05f"
+    },
     "vuelo.sobrevelocidadAire": {
       "ms": 1442,
       "h": "35594c2e26"
+    },
+    "vuelo.sobrevelocidadAire.suena": {
+      "ms": 5807,
+      "h": "613a46add2"
     },
     "vuelo.solo-vuelta": {
       "ms": 1573,
@@ -3790,6 +3814,10 @@
     "vuelo.trenPasado": {
       "ms": 2193,
       "h": "6561a0a19f"
+    },
+    "vuelo.trenPasado.suena": {
+      "ms": 4407,
+      "h": "3b53c8d967"
     },
     "vuelo.ventanillaFrustrada": {
       "ms": 6907,
@@ -6859,6 +6887,27 @@
     ],
     "vuelo.glideslope": [
       "vuelo.glideslope"
+    ],
+    "vuelo.sobrevelocidad.suena": [
+      "vuelo.sobrevelocidad.suena"
+    ],
+    "vuelo.sobrevelocidadAire.suena": [
+      "vuelo.sobrevelocidadAire.suena"
+    ],
+    "vuelo.planeoRapido.suena": [
+      "vuelo.planeoRapido.suena"
+    ],
+    "vuelo.flapsPasados.suena": [
+      "vuelo.flapsPasados.suena"
+    ],
+    "vuelo.trenPasado.suena": [
+      "vuelo.trenPasado.suena"
+    ],
+    "hud.landedFast": [
+      "hud.landedFast"
+    ],
+    "hud.landedOffRunway": [
+      "hud.landedOffRunway"
     ]
   }
 }
