@@ -53,6 +53,12 @@ export interface Linea {
    * `ui/dibujos-del-pasaje.ts`.
    */
   readonly dibujo?: string;
+  /**
+   * **El respaldo que toca Ara mientras se dice**, contando las filas hasta la
+   * salida: 1 es el de la fila de delante. Lo pinta el juego encima del
+   * respaldo de verdad. Ver `flight/contar-las-filas.ts`.
+   */
+  readonly fila?: number;
 }
 
 /**

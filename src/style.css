@@ -20188,6 +20188,89 @@ body.con-vuelta #tactil {
 }
 
 /*
+ * **La mano de Ara contando las filas**, encima del respaldo que toca, y el
+ * número encima, en el círculo de los dibujos de la ventanita. El juego pone
+ * el punto del respaldo con `transform` y el ancho de la mano con `--mano`.
+ * Ver `ui/cuenta-de-filas.ts`.
+ */
+.cuenta-de-filas {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  --mano: 48px;
+}
+.cuenta-de-filas[hidden] {
+  display: none;
+}
+.cuenta-de-filas__mano {
+  position: absolute;
+  width: var(--mano);
+  height: calc(var(--mano) * 0.75);
+  left: calc(var(--mano) * -0.5);
+  top: calc(var(--mano) * -0.333);
+  overflow: visible;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.45));
+  transform-origin: 50% 44%;
+  animation: cuenta-toca 0.45s ease-out;
+}
+.cuenta-de-filas__dorso rect {
+  fill: #e9b98f;
+  stroke: #2a1c14;
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+}
+.cuenta-de-filas__numero {
+  position: absolute;
+  left: -30px;
+  bottom: calc(var(--mano) * 0.42 + 8px);
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #c8643c;
+  border: 4px solid #2a1c14;
+  color: #fff;
+  font: 800 36px/1 system-ui, sans-serif;
+  box-shadow: 0 3px 6px rgba(0, 0, 0, 0.4);
+  animation: cuenta-sale 0.35s ease-out;
+}
+@keyframes cuenta-toca {
+  0% {
+    transform: translateY(-30%) scale(1.08);
+  }
+  60% {
+    transform: translateY(4%) scale(0.97);
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes cuenta-sale {
+  0% {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+  100% {
+    transform: none;
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cuenta-de-filas__mano,
+  .cuenta-de-filas__numero {
+    animation: none;
+  }
+}
+.sin-movimiento .cuenta-de-filas__mano,
+.sin-movimiento .cuenta-de-filas__numero {
+  animation: none;
+}
+
+/*
  * El fundido de los cambios de plano de la escena de pasaje: un azul de noche
  * y no negro del todo, que un negro de golpe parece que se apagó la pantalla.
  * La opacidad la pone el juego, fotograma a fotograma. Ver `FundidoDePlano`.

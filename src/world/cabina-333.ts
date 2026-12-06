@@ -198,6 +198,16 @@ export function filasDeLaCabina(cojinDeAra: number, puerta: number, pasoLibre = 
   return { filas, deAra: filas.length - 2 };
 }
 
+/**
+ * **Las filas de delante de Ara**, hasta el pasillo transversal de la puerta
+ * `delante`: las que monta la cabina por delante de la suya, y los respaldos
+ * que toca Ara contando hasta la salida. Ver `filasHastaLaSalida` en
+ * `pasillo-de-pasaje.ts`.
+ */
+export function filasDeLaCabinaDelanteDeAra(ara: AsientoDeAra, delante: PuertaDePasaje): number {
+  return filasDeLaCabina(ara.poses.sentada.ojo.z - COJIN_BAJO_LOS_OJOS, (delante.zMin + delante.zMax) / 2).deAra;
+}
+
 /** **Las ventanillas de la pared**, contadas desde la de Ara a su paso, sin caer en la puerta. */
 export function ventanillasDeLaPared(deAra: number, finDeLaPuerta: number, hasta: number): readonly number[] {
   const zs: number[] = [];
@@ -773,6 +783,15 @@ export function montarLaCabina333(
     }
   });
 
+  /*
+   * **Los respaldos que cuenta Ara hasta la salida**: lo alto del de cada fila de
+   * delante de la suya, en la esquina del pasillo de su bloque, de la de delante
+   * hacia la puerta. Ver `PasilloDePasaje.respaldos`.
+   */
+  const bordeDelPasillo = BLOQUE / 2 + SECCION.pasillo;
+  const respaldos: { x: number; y: number; z: number }[] = [];
+  for (let f = deAra - 1; f >= 0; f--) respaldos.push({ x: s * (bordeDelPasillo - 0.07), y: H(1.2), z: filas[f]! + POPA_DEL_ASIENTO - 0.05 });
+
   // ── La pantalla de Ara ─────────────────────────────────────────────────
   const filaDeDelante = filas[deAra - 1] ?? cojinDeAra - SECCION.entreFilas;
   const zPantalla = filaDeDelante + POPA_DEL_ASIENTO + 0.009;
@@ -943,6 +962,7 @@ export function montarLaCabina333(
     letreros,
     tamanoDelLetrero: LETRERO,
     tiras,
+    respaldos,
     mallas: [malla],
     desde: pared,
     hasta,

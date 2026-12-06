@@ -1177,6 +1177,53 @@ lo que pone la ruta, no el nivel. La decisión que faltaba la tomó Enrique:
   pendiente. Lo cambiado después —la escena por ángulos— se probó con sus
   tres ficheros: `lo-de-debajo`, `se-ve-desde-el-pasaje` y `asiento-de-ara`.
 
+### Enmienda H173 (06-12-2026): contar las filas y la posición de seguridad
+
+Dos cosas del #81 que faltaban en la demostración.
+
+**Contar las filas hasta la salida.** Detrás de las salidas, la tripulación
+pide contar las filas hasta la más cercana («si con humo no se viera nada, se
+llega tocando los respaldos»), y Ara las cuenta asomada al pasillo: su mano
+toca el respaldo de cada fila, sale el número encima y lo dice. Es el momento
+`demoFilas`, en los dos guiones. La norma europea no lo pide: ni el AMC1 ni el
+GM2 CAT.OP.MPA.170 hablan de filas, y EASA solo lo nombra como dato para el
+pasajero que no ve (GM2 CAT.OP.MPA.155(b)). Lo dicen la FAA en sus consejos al
+pasaje («Count the rows between your seat and the closest exits», faa.gov,
+*Passenger Evacuations*) y la demostración de alguna compañía (Air New
+Zealand, vídeo de 2019: «Count the rows to your nearest exit»). Cabe en la
+demostración sin contradecir nada.
+
+El número no está escrito en ningún sitio: sale de la misma cuenta que pone
+las filas y las puertas del pasillo en el mundo (`filasHastaLaSalida` en
+`world/pasillo-de-pasaje.ts`) y le llega a la escena por la lectura. Si no se
+sabe, o si la salida más cercana quedara detrás, la tripulación lo pide igual
+y Ara no cuenta.
+
+| Cabina | Filas delante de Ara | Hasta la de detrás | El avión de verdad, desde la ventanilla del motor |
+|---|---|---|---|
+| JAZ 90 (clase E170) | 9, a 8,0 m | unas 16, a 12,7 m | 7 delante y 12 detrás (E170 de LOT, aeroLOPA) |
+| JAZ 110 (clase 787-9) | 5 hasta la puerta 2, a 4,8 m | unas 14, a 11,2 m | 3 delante y 16 detrás (787-9 de Air Europa, aeroLOPA) |
+
+En los dos, la más cercana es la de delante, como en el avión de verdad. Los
+números no coinciden con un avión concreto porque Ara va en la ventanilla que
+mejor deja ver motor y ala, y el JAZ 90 es algo más largo entre puertas.
+
+**La posición de seguridad**, detrás de la tarjeta (`demo.posicion`), con su
+dibujo de perfil. EASA la pone en el material de la tarjeta o el vídeo (GM2
+CAT.OP.MPA.170 (f)(8), Decisión 2017/008/R). El dibujo es el de la FAA, AC
+121-24E, apéndice D: cinturón bajo y ajustado, pies planos y atrás, el cuerpo
+doblado, la cabeza contra el respaldo de delante y las manos agarrando la
+parte baja de las piernas. Desde 2015 las manos ya no van al respaldo de
+delante: al empujarlo dejaban la cabeza suelta (CAMI, DOT/FAA/AM-15/17). La
+británica, con las manos sobre la cabeza y sin entrelazar los dedos, sigue
+siendo válida; se eligió la más reciente. El porqué que se dice es el de la
+FAA: que la cabeza no se sacuda y no choque con lo de delante. No se dice
+«emergencia» ni «impacto»: es lo que trae la tarjeta.
+
+Quedan sin hacer: que quien juega cuente con Ara tocando la pantalla, y la
+posición sin nada delante, con un bebé en brazos o mirando hacia atrás, que la
+tarjeta de verdad trae y aquí no se dibujan.
+
 ## La cuarta escena: el vuelo largo de Ara a casa
 
 Fecha: 2026-11-01

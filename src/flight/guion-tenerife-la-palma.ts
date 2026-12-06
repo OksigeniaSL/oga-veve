@@ -13,6 +13,7 @@ import type { Linea } from "./conversacion";
 import { charlasDelRemolque } from "./charlas-del-remolque";
 import { motoresYaEnMarcha } from "./vuelo-de-linea";
 import { conGracia, FORMAS_CON_GRACIA, GRACIA, type FormaDeLaDemostracion } from "./demostracion-con-gracia";
+import { laCuentaDeLasFilas, PIDE_CONTAR_LAS_FILAS } from "./contar-las-filas";
 import { LINEAS_DEL_KIT } from "./kit-de-viaje";
 import { LINEAS_DE_LA_LUZ } from "./luz-verde";
 import { LINEAS_DE_LA_VENTANILLA_VIVA, type SelloDelViaje } from "./lo-que-se-toca";
@@ -85,6 +86,7 @@ export type MomentoDelPasaje =
   | "bienvenida"
   | "demostracion"
   | "demoSalidas"
+  | "demoFilas"
   | "demoEquipo"
   | "revision"
   | "espera"
@@ -660,6 +662,17 @@ const silboOido = (e: EscenaDelPasaje): boolean => e.oida("inicio.ara.pasaje.gar
  * propio trozo, con Ara asomada al pasillo mirando la de delante, que es la
  * suya: el corte de plano necesita su silencio, y el anuncio es el mismo.
  * Ver `docs/historias/fuentes.md`.
+ *
+ * **Y las filas hasta la salida** (#81): detrás de las salidas, la tripulación
+ * pide contarlas, y Ara las cuenta en el pasillo tocando cada respaldo, con
+ * el número de verdad de su asiento en esta cabina. Con humo no se ve nada, y
+ * se llega a la puerta contando respaldos con la mano. Ver
+ * `contar-las-filas.ts`.
+ *
+ * **Y la posición de seguridad**, detrás de la tarjeta, que es donde la
+ * enseña cualquier avión de línea: cómo se sienta uno si la tripulación lo
+ * pide y para qué, con su dibujo. Sin dramatizar: es lo que trae la tarjeta,
+ * no una emergencia.
  */
 const DEMOSTRACION: readonly Linea[] = [tripulacion("demo.intro"), con(tripulacion("demo.cinturon"), "cinturon")];
 const DEMO_SALIDAS: readonly Linea[] = [con(tripulacion("demo.salidas"), "salidas")];
@@ -670,6 +683,7 @@ const DEMO_EQUIPO: readonly Linea[] = [
   con(ara("demoChaleco"), "chaleco"),
   con(tripulacion("demo.tarjeta"), "tarjeta"),
   con(ara("demoTarjeta"), "tarjeta"),
+  con(tripulacion("demo.posicion"), "posicion"),
   con(tripulacion("demo.aparatos"), "modo-avion"),
 ];
 /**
@@ -776,6 +790,16 @@ export const GUION_DEL_PASAJE: readonly DefMomento<MomentoDelPasaje, MomentoDelP
     cuando: (l, e) => rodandoALaPista(l) && e.callaDesde >= 0.3,
     caduca: yaEnLaPista,
     lineas: DEMO_SALIDAS,
+    plano: "pasillo",
+    sigue: "demostracion",
+  },
+  {
+    // Y las filas hasta la salida, que Ara cuenta asomada al pasillo, respaldo a respaldo. Ver `DEMOSTRACION`.
+    id: "demoFilas",
+    cuando: (l, e) => rodandoALaPista(l) && e.callaDesde >= 0.3,
+    caduca: yaEnLaPista,
+    lineas: [PIDE_CONTAR_LAS_FILAS],
+    segun: (l) => laCuentaDeLasFilas(l.filasHastaLaSalida),
     plano: "pasillo",
     sigue: "demostracion",
   },

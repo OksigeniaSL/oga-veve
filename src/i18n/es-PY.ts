@@ -5423,6 +5423,36 @@ export const ES_PY = {
   "inicio.ara.pasaje.demoChaleco": "Abajo de mi asiento hay un chaleco amarillo. ¡Y se infla recién afuera del avión!",
   "inicio.ara.pasaje.demoTarjeta": "¡Encontré la tarjeta en el bolsillo de adelante! Tiene dibujitos de todo.",
   /*
+   * **Las filas hasta la salida** (#81): la tripulación pide contarlas detrás de
+   * las salidas, y Ara las cuenta en el pasillo, una frase por respaldo, con el
+   * número de su asiento en esa cabina. «Una, dos…», que lo que se cuenta son
+   * filas. Ver `flight/contar-las-filas.ts`.
+   */
+  "inicio.tripulacion.pasaje.demo.filas":
+    "Cuenten las filas que hay desde su asiento hasta la salida más cercana: si con humo no se viera nada, se llega a ella tocando los respaldos con la mano.",
+  "inicio.ara.pasaje.fila.1": "Una.",
+  "inicio.ara.pasaje.fila.2": "Dos.",
+  "inicio.ara.pasaje.fila.3": "Tres.",
+  "inicio.ara.pasaje.fila.4": "Cuatro.",
+  "inicio.ara.pasaje.fila.5": "Cinco.",
+  "inicio.ara.pasaje.fila.6": "Seis.",
+  "inicio.ara.pasaje.fila.7": "Siete.",
+  "inicio.ara.pasaje.fila.8": "Ocho.",
+  "inicio.ara.pasaje.fila.9": "Nueve.",
+  "inicio.ara.pasaje.fila.10": "Diez.",
+  "inicio.ara.pasaje.fila.11": "Once.",
+  "inicio.ara.pasaje.fila.12": "Doce.",
+  "inicio.ara.pasaje.filasContadas": "¡Ya sé cuántas son! Si no se viera nada, las cuento tocando los respaldos.",
+  /*
+   * **La posición de seguridad**, detrás de la tarjeta, que es donde la trae
+   * cualquier avión de línea (#81): cómo se sienta uno si la tripulación lo
+   * pide, y para qué: que la cabeza no se sacuda y no choque con lo de
+   * delante, que es el porqué de la FAA (AC 121-24E, apéndice D). Ver el ADR
+   * 0020. Sin dramatizar: es lo de la tarjeta, no una emergencia.
+   */
+  "inicio.tripulacion.pasaje.demo.posicion":
+    "La tarjeta enseña también la posición de seguridad, por si alguna vez se la pedimos: el cinturón bien ajustado y bajo, los pies en el suelo, el cuerpo hacia adelante y la cabeza contra el asiento de delante. Así la cabeza no se sacude de golpe ni choca con lo que tiene delante.",
+  /*
    * **La demostración con gracia, de vez en cuando** (punto 294): una frase
    * en la entrada y otra en la despedida, nunca en las instrucciones, que son
    * las de arriba y no cambian. De usted, por la megafonía, con la gracia
@@ -5587,6 +5617,7 @@ export const ES_PY = {
   "inicio.dibujo.mascara": "Las máscaras de oxígeno: primero se la pone quien es grande, y después ayuda.",
   "inicio.dibujo.chaleco": "El chaleco salvavidas, debajo del asiento: se infla fuera del avión.",
   "inicio.dibujo.tarjeta": "La tarjeta de seguridad, en el bolsillo del asiento de delante.",
+  "inicio.dibujo.posicion": "La posición de seguridad: el cinturón ajustado, los pies en el suelo y la cabeza contra el asiento de delante.",
   "inicio.dibujo.modo-avion": "El teléfono en modo avión.",
   "inicio.dibujo.persiana": "La persiana subida para despegar: así se ve afuera.",
   "inicio.dibujo.nube": "Una nube de cerca: gotitas de agua abajo y cristalitos de hielo arriba.",

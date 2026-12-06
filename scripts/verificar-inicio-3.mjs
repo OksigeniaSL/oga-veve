@@ -482,6 +482,7 @@ const MOMENTOS = [
   "bienvenida",
   "demostracion",
   "demoSalidas",
+  "demoFilas",
   "demoEquipo",
   "revision",
   "espera",
@@ -692,6 +693,12 @@ async function elVuelo() {
    * decía el subtítulo de las salidas.
    */
   const pasillo = { muestras: 0, buenas: 0, peor: null, lamina: [], texto: null, foto: false };
+  /**
+   * **Ara contando las filas hasta la salida** (#81): las que dice la lectura,
+   * los respaldos montados, los números que se vieron en la mano y la foto con
+   * la mano a media cuenta.
+   */
+  const cuenta = { filas: null, respaldos: null, vistos: new Set(), foto: false };
   /**
    * **La ladera de Mazo mientras Ara la cuenta** (punto 314): cada muestra,
    * medida con lo que se pinta —en la imagen, por el cristal y sin nube—; y la
@@ -1143,6 +1150,15 @@ async function elVuelo() {
         pasillo.foto = true;
         await foto(page, "pasillo-exit");
       }
+      if (p?.cuenta) {
+        cuenta.filas = p.cuenta.filas;
+        cuenta.respaldos = p.cuenta.respaldos;
+        if (p.cuenta.mano) cuenta.vistos.add(p.cuenta.mano);
+        if (!cuenta.foto && p.cuenta.mano >= 3) {
+          cuenta.foto = true;
+          await foto(page, "pasillo-cuenta");
+        }
+      }
     }
     // ── La siesta de Ara: en cuanto bosteza, se mira entera ──
     if (siesta === null && (e.durmiendo || (e.linea?.clave === "inicio.ara.pasaje.dormirse" && e.hablando)))
@@ -1165,6 +1181,8 @@ async function elVuelo() {
       if (en("cinturon", i.ventanita?.sitio === "dibujo:cinturon" && i.ventanita?.donde)) await pausa(800).then(() => foto(page, "cinturon"));
       if (en("rodando", sinVelo && i.planoVisto === "fuera-rodando")) await foto(page, "fuera-rodando");
       if (en("mascara", i.ventanita?.sitio === "dibujo:mascara" && i.ventanita?.donde)) await pausa(800).then(() => foto(page, "ventanita-mascara"));
+      // La posición de seguridad, ya inclinada: el cuerpo tarda tres segundos en llegar. Ver `POSICION`.
+      if (en("posicion", i.ventanita?.sitio === "dibujo:posicion" && i.ventanita?.donde)) await pausa(3200).then(() => foto(page, "ventanita-posicion"));
       if (en("oido-dibujo", i.ventanita?.sitio === "dibujo:oido" && i.ventanita?.donde)) await pausa(800).then(() => foto(page, "ventanita-oido"));
       if (en("alto-dibujo", i.ventanita?.sitio === "dibujo:alto" && i.ventanita?.donde)) await pausa(800).then(() => foto(page, "ventanita-alto"));
       if (en("torre", i.ventanita?.sitio === "ilustracion:torre-radio" && i.ventanita?.donde)) await pausa(800).then(() => foto(page, "ventanita-torre"));
@@ -1540,7 +1558,7 @@ async function elVuelo() {
       : "sin asiento",
   );
   const claves = registro.map((d) => d.clave);
-  const demo = ["intro", "cinturon", "salidas", "mascaras", "chaleco", "tarjeta", "aparatos"].map((x) => claves.indexOf(`inicio.tripulacion.pasaje.demo.${x}`));
+  const demo = ["intro", "cinturon", "salidas", "filas", "mascaras", "chaleco", "tarjeta", "posicion", "aparatos"].map((x) => claves.indexOf(`inicio.tripulacion.pasaje.demo.${x}`));
   comprobar(
     "la demostración de seguridad, entera, en su orden y antes de «sentados para el despegue»",
     demo.every((x) => x >= 0) && demo.every((x, k) => k === 0 || x > demo[k - 1]) && Math.max(...demo) < claves.indexOf("comandante.despegue"),
@@ -1649,6 +1667,24 @@ async function elVuelo() {
       pasillo.buenas >= Math.max(1, 0.8 * pasillo.muestras) &&
       pasillo.lamina.length === 0,
     `plano del pasillo a los ${pasilloEn?.desde?.toFixed(1) ?? "?"} s, las salidas a los ${salidasEn?.desde?.toFixed(1) ?? "?"} s · ${pasillo.buenas} de ${pasillo.muestras} muestras buenas${pasillo.peor ? ` · la peor: ${JSON.stringify(pasillo.peor)}` : ""}${pasillo.lamina.length ? ` · la lámina encima: ${pasillo.lamina.slice(0, 2).join(", ")}` : ""}`,
+  );
+  /*
+   * **Las filas hasta la salida** (#81): detrás de las salidas la tripulación pide contarlas,
+   * y Ara dice del uno al número de su asiento en esta cabina —el de la lectura, que es el de
+   * los respaldos montados—, con la mano encima de cada respaldo, y acaba diciendo que ya sabe.
+   */
+  const deLaCuenta = registro.filter((d) => /^inicio\.(tripulacion\.pasaje\.demo\.(salidas|filas)|ara\.pasaje\.(fila\.\d+|filasContadas))$/.test(d.clave)).map((d) => d.clave);
+  const n = cuenta.filas ?? 0;
+  const esperada = [
+    "inicio.tripulacion.pasaje.demo.salidas",
+    "inicio.tripulacion.pasaje.demo.filas",
+    ...Array.from({ length: n }, (_, k) => `inicio.ara.pasaje.fila.${k + 1}`),
+    "inicio.ara.pasaje.filasContadas",
+  ];
+  comprobar(
+    "detrás de las salidas se piden contar las filas, y Ara cuenta las de su asiento, con la mano en cada respaldo",
+    n > 0 && cuenta.respaldos === n && JSON.stringify(deLaCuenta) === JSON.stringify(esperada) && cuenta.vistos.size >= Math.min(n, 3),
+    `${n} filas en la lectura, ${cuenta.respaldos ?? "?"} respaldos montados · números vistos en la mano: ${[...cuenta.vistos].sort((a, b) => a - b).join(" ") || "ninguno"} · dicho: ${deLaCuenta.map((c) => c.replace(/^inicio\./, "")).join(" ")}`,
   );
   const despegaEn = tramos.find((x) => x.tramo === "carrera")?.t ?? Infinity;
   const dichaEn = (c) => registro.find((d) => d.clave === c)?.desde ?? null;
