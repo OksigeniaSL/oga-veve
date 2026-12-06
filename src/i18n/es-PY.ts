@@ -2851,6 +2851,22 @@ export const ES_PY = {
    */
   "vuelo.trenPasado": "Muy rápido con el tren fuera: metélo",
   "vuelo.flapsPasados": "Muy rápido con los flaps: recogélos",
+  /*
+   * **Y lo mismo, como explicación del aviso de sobrevelocidad**, detrás de
+   * él y en los tres peldaños de abajo, en el avión que lo lleva: es lo que se
+   * decía al pasarse, empezando por lo que es eso que suena. Ver
+   * `explicacionDeLaSobrevelocidad` en `flight/aviso-de-sobrevelocidad.ts`.
+   */
+  "vuelo.sobrevelocidad.suena":
+    "Eso que suena es el avión: te avisa que vas más rápido de lo que aguanta. Bajá el motor.",
+  "vuelo.sobrevelocidadAire.suena":
+    "Eso que suena es el avión: te avisa que, a esta altura, vas más rápido de lo que aguanta. Bajá el motor.",
+  "vuelo.planeoRapido.suena":
+    "Eso que suena es el avión: te avisa que vas más rápido de lo que aguanta. Levantá un poco la nariz.",
+  "vuelo.flapsPasados.suena":
+    "Eso que suena es el avión: te avisa que vas muy rápido con los flaps fuera. Recogélos.",
+  "vuelo.trenPasado.suena":
+    "Eso que suena es el avión: te avisa que vas muy rápido con el tren fuera. Metélo.",
   "vuelo.pediFlaps": "Bajá los flaps para frenar",
   "palabra.flaps": "Flaps",
   /*

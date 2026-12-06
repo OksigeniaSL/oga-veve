@@ -72,6 +72,12 @@ export const CLAVE_DE_CABINA: Readonly<Record<string, string>> = {
   // La velocidad, en el aire y en el suelo.
   airspeed: "cabina.airspeed",
   "slow down": "cabina.slowDown",
+  /*
+   * Ya no lo pide el juego: ningún avión lo canta, ni al pasarse de su Vmo ni
+   * al tocar rápido (ADR 0027, enmienda H176). Sigue aquí porque su toma está
+   * en el manifiesto, y esta tabla y el manifiesto cuadran en las dos
+   * direcciones.
+   */
   "too fast": "cabina.tooFast",
   /*
    * **Y el final que no acaba en toma, con sus dos frases, que no son una.**
@@ -117,7 +123,9 @@ export const CLAVE_DE_CABINA: Readonly<Record<string, string>> = {
    * estaba en esta tabla, así que salía por la voz del navegador teniendo
    * grabación posible. Ahora suena como las demás.
    *
-   * Y no está `overspeed`: de eso el juego dice «too fast», que ya estaba.
+   * Y no está `overspeed`: en el único tipo de la flota cuyo aviso de
+   * sobrevelocidad se ha leído, el 747, no es una voz sino un claxon, y en
+   * los demás lo dice la instructora (ADR 0027, enmienda H176).
    */
   /*
    * El tren, que el juego pedía en voz alta desde hace tiempo **sin tener la

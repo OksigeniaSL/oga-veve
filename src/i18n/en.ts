@@ -1137,6 +1137,16 @@ export const EN: Dictionary = {
   "vuelo.sobrevelocidadAire": "Too fast for this altitude",
   "vuelo.trenPasado": "Too fast with the gear down: raise it",
   "vuelo.flapsPasados": "Too fast with flaps out: retract them",
+  "vuelo.sobrevelocidad.suena":
+    "That sound is the airplane: it's warning you that you're going faster than it can take. Ease the power.",
+  "vuelo.sobrevelocidadAire.suena":
+    "That sound is the airplane: it's warning you that, at this altitude, you're going faster than it can take. Ease the power.",
+  "vuelo.planeoRapido.suena":
+    "That sound is the airplane: it's warning you that you're going faster than it can take. Raise the nose a little.",
+  "vuelo.flapsPasados.suena":
+    "That sound is the airplane: it's warning you that you're too fast with the flaps out. Retract them.",
+  "vuelo.trenPasado.suena":
+    "That sound is the airplane: it's warning you that you're too fast with the gear down. Raise it.",
   "vuelo.pediFlaps": "Flaps down to slow",
   "vuelo.alivioDeFlaps":
     "The flaps went up one notch on their own: the aircraft protects them because we're fast. Slow down and they come back.",
