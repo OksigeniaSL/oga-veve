@@ -28,6 +28,7 @@ import {
 import { claveDeCabina, esDeUnaCaja, ESPERAN_SU_TOMA, loDiceElAvion } from "../audio/cabina";
 import { canalesDe, cantaLaCabina, laInstructoraLoExplica, PELDANOS } from "./escalera";
 import { prioridadDe } from "../audio/maquina";
+import manifiesto from "../../data/voces/cabina/manifiesto.json";
 
 const PIE = 0.3048;
 const DT = 0.1;
@@ -122,9 +123,13 @@ describe("qué avión lleva cada modo", () => {
     }
   });
 
-  it("esperan su toma, y mandan en su orden de la caja: detrás del sink rate y delante del alabeo", () => {
-    for (const c of ["cabina.dontSink", "cabina.glideslope", "cabina.glideslopeGlideslope"])
-      expect(ESPERAN_SU_TOMA.has(c), c).toBe(true);
+  it("están grabados, y mandan en su orden de la caja: detrás del sink rate y delante del alabeo", () => {
+    // Grabados al juntar la H175: ya no esperan su toma, y el pack los lleva.
+    const recetas = Object.keys((manifiesto as { recetas: Record<string, unknown> }).recetas);
+    for (const c of ["cabina.dontSink", "cabina.glideslope", "cabina.glideslopeGlideslope"]) {
+      expect(ESPERAN_SU_TOMA.has(c), c).toBe(false);
+      expect(recetas, c).toContain(c);
+    }
     expect(prioridadDe("cabina.sinkRate")).toBeGreaterThan(prioridadDe("cabina.dontSink"));
     expect(prioridadDe("cabina.dontSink")).toBeGreaterThan(prioridadDe("cabina.glideslopeGlideslope"));
     expect(prioridadDe("cabina.glideslopeGlideslope")).toBeGreaterThan(prioridadDe("cabina.glideslope"));

@@ -2278,6 +2278,20 @@
     "para": "lo que toca hacer ahora, en vuelo y en tierra"
   },
   {
+    "id": "vuelo.dontSink",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "Eso que sonó es el avión: avisa que estás perdiendo altura y recién despegaste. Subí, que después de despegar no se baja.",
+    "para": "lo que toca hacer ahora, en vuelo y en tierra"
+  },
+  {
+    "id": "vuelo.glideslope",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "Eso que sonó es el avión: avisa que vas por debajo de la senda del ILS. Subí un poco, hasta volver a la senda.",
+    "para": "lo que toca hacer ahora, en vuelo y en tierra"
+  },
+  {
     "id": "vuelo.despacio",
     "voz": "instructor",
     "idioma": "es-PY",
@@ -11239,6 +11253,27 @@
     "idioma": "en",
     "texto": "landing gear",
     "para": "el avión avisa que vas a aterrizar con el tren arriba"
+  },
+  {
+    "id": "cabina.dontSink",
+    "voz": "cabina",
+    "idioma": "en",
+    "texto": "don't sink, don't sink",
+    "para": "el avión avisa que perdés altura recién despegado"
+  },
+  {
+    "id": "cabina.glideslope",
+    "voz": "cabina",
+    "idioma": "en",
+    "texto": "glideslope",
+    "para": "el avión avisa que vas por debajo de la senda del ILS"
+  },
+  {
+    "id": "cabina.glideslopeGlideslope",
+    "voz": "cabina",
+    "idioma": "en",
+    "texto": "glideslope, glideslope",
+    "para": "el avión avisa que vas muy por debajo de la senda del ILS"
   },
   {
     "id": "fonetico.alfa",

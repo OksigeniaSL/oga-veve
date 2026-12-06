@@ -278,6 +278,8 @@ Eso que suena es el avión: con poco motor y el tren arriba, te avisa por si vas
 Eso que suena es el avión: con poco motor cerca del suelo y el tren arriba, te avisa que vas a aterrizar sin ruedas. Sacá el tren.
 Eso que suena es el avión: con los flaps de aterrizar y el tren arriba, te avisa que vas a aterrizar sin ruedas. Sacá el tren.
 Con el avión en el suelo, el tren no se mete
+Eso que sonó es el avión: avisa que estás perdiendo altura y recién despegaste. Subí, que después de despegar no se baja.
+Eso que sonó es el avión: avisa que vas por debajo de la senda del ILS. Subí un poco, hasta volver a la senda.
 Más despacio
 Pará acá
 Te pasaste. Frená y volvé
