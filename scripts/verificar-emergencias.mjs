@@ -1169,8 +1169,10 @@ try {
             if (tocoEn === null)
               tocoEn = {
                 // Lo que pesa al tocar y desde qué caída es dura con ese peso (H178).
-                masa: o.juegoParaTrazas().flight.masaAhora?.() ?? null,
-                duro: o.limiteDeDuro(),
+                // Con `?.`: este trozo lo vuela también la mesa de la final
+                // (`mesa-de-la-final.mjs`), que no monta el juego entero.
+                masa: o.juegoParaTrazas?.().flight.masaAhora?.() ?? null,
+                duro: o.limiteDeDuro?.() ?? null,
                 enPista: !!s.onRunway,
                 a: p.a,
                 vs: s.verticalSpeed,

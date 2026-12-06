@@ -371,6 +371,10 @@
       "ms": 1303,
       "h": "ee3b646a75"
     },
+    "torre.canario.solo.contactTma": {
+      "ms": 1279,
+      "h": "ced8b952b3"
+    },
     "torre.canario.solo.contactTower": {
       "ms": 953,
       "h": "79ee463226"
@@ -2326,6 +2330,18 @@
     ],
     "torre.canario.solo.decimal": [
       "torre.canario.solo.decimal"
+    ],
+    "torre.canario.solo.contactTma": [
+      "torre.canario.solo.contactTma"
+    ],
+    "torre.canario.contactTma": [
+      "{c1}",
+      "{c2}",
+      "{c3}",
+      "{c4}",
+      "{c5}",
+      "torre.canario.solo.contactTma",
+      "{frecuencia?}"
     ]
   }
 }

@@ -24941,5 +24941,12 @@
     "idioma": "en",
     "texto": "Zulu",
     "para": "quien vuela colaciona: una letra de nuestro distintivo, al final"
+  },
+  {
+    "id": "torre.canario.solo.contactTma",
+    "voz": "torre-canarias",
+    "idioma": "en",
+    "texto": "contact Canarias approach",
+    "para": "en ruta entre islas, dentro del TMA de Canarias: te habla Canarias Aproximación"
   }
 ]
