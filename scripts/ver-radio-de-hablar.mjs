@@ -64,7 +64,12 @@ try {
   console.log(`antes: ${JSON.stringify(await com())} · ventanilla ${JSON.stringify(await enLaVentanilla())}`);
   await page.screenshot({ path: `${SALIDA}/1-en-tierra.png` });
   await page.evaluate(() => document.querySelector('[data-hud="mapa-boton"]')?.click());
-  await page.waitForTimeout(2000);
+  await page.waitForTimeout(2500);
+  // Más lejos, para que entren las torres de las otras islas.
+  for (let i = 0; i < 2; i++) {
+    await page.evaluate(() => document.querySelector('[data-hud="mapa"] [data-accion="lejos"]')?.click());
+    await page.waitForTimeout(900);
+  }
   const rotulo = await page.evaluate((oaci) => {
     const m = globalThis.__oga;
     for (const tipo of ["twr", "afis", "frecuencia"]) {
@@ -94,7 +99,15 @@ try {
     console.log("no hay frecuencia de torre a la vista en el plano");
   } else {
     console.log(`toco ${donde.rotulo} en ${donde.x.toFixed(0)}, ${donde.y.toFixed(0)}`);
-    await page.touchscreen.tap(donde.x, donde.y);
+    /*
+     * El clic, en el lienzo de encima del plano y en ese punto: es el que
+     * escucha `tocarElPlano`. Con el dedo en la página, lo que hubiera encima
+     * del plano en ese punto se llevaba el toque.
+     */
+    await page.evaluate(({ x, y }) => {
+      const lienzos = [...document.querySelectorAll('[data-hud="mapa"] canvas')].at(-1)?.parentElement;
+      lienzos?.dispatchEvent(new MouseEvent("click", { clientX: x, clientY: y, bubbles: true }));
+    }, donde);
     await page.waitForTimeout(700);
     const franja = await page.evaluate(() => {
       const f = [...document.querySelectorAll(".toque-rotulo")].find((x) => !x.hidden);
