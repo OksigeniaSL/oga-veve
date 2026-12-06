@@ -188,6 +188,14 @@ export const CLAVE_DE_CABINA: Readonly<Record<string, string>> = {
    * voz; ver `VOZ_DEL_TREN` y `bocinaDelTren` en la ficha.
    */
   "landing gear": "cabina.landingGear",
+  /*
+   * **Y los modos 3 y 5 del avisador de terreno**, en el avión cuya caja los
+   * lleva: *don't sink*, dos veces seguidas, y *glideslope*, suave y a media
+   * voz o fuerte y dos veces. Ver `DE_LOS_MODOS_3_Y_5` y `flight/modos-3-y-5.ts`.
+   */
+  "don't sink": "cabina.dontSink",
+  glideslope: "cabina.glideslope",
+  "glideslope, glideslope": "cabina.glideslopeGlideslope",
 };
 
 /**
@@ -196,11 +204,17 @@ export const CLAVE_DE_CABINA: Readonly<Record<string, string>> = {
  * La tabla y el manifiesto cuadran en las dos direcciones —lo exigen dos
  * pruebas de `cabina.test.ts`—, y estos son la excepción escrita: el juego ya
  * sabe cuándo decirlos y los pide solo si están en el pack. Cuando se graben,
- * salen de aquí; la prueba lo recuerda. Hoy no espera ninguno. El último que
- * salió fue «landing gear», la voz del aviso del tren del E-Jet (ADR 0027,
- * enmienda H170), grabado el 06-12-2026.
+ * salen de aquí; la prueba lo recuerda. Esperan los tres de los modos 3 y 5
+ * del avisador (enmienda H175). El último que salió fue «landing gear», la voz
+ * del aviso del tren del E-Jet (ADR 0027, enmienda H170), grabado el
+ * 06-12-2026.
  */
-export const ESPERAN_SU_TOMA: ReadonlySet<string> = new Set<string>([]);
+export const ESPERAN_SU_TOMA: ReadonlySet<string> = new Set<string>([
+  // Los modos 3 y 5 del avisador de terreno (ADR 0027, enmienda H175).
+  "cabina.dontSink",
+  "cabina.glideslope",
+  "cabina.glideslopeGlideslope",
+]);
 
 /**
  * **Los cantos de la carrera de aterrizaje de cada familia**: no los dice
@@ -404,6 +418,25 @@ export const VOZ_DEL_AUTOMATICO_DE_EMBRAER = "cabina.autopilot";
  */
 export const VOZ_DEL_TREN = "cabina.landingGear";
 
+/**
+ * **Los cantos de los modos 3 y 5 del avisador de terreno**: no los lleva
+ * cualquier avión con avisador, solo aquél cuya caja los tiene con fuente.
+ * Ver `modosDelAvisador` en `flight/aircraft.ts` y `loDiceElAvion`.
+ */
+export const DE_LOS_MODOS_3_Y_5: Readonly<Record<string, "modo3" | "modo5">> = {
+  "cabina.dontSink": "modo3",
+  "cabina.glideslope": "modo5",
+  "cabina.glideslopeGlideslope": "modo5",
+};
+
+/**
+ * **Lo que la caja dice a media voz**: el aviso suave del modo 5, «the audio
+ * message "GLIDESLOPE" is enunciated at half volume» (Honeywell, *MK V and MK
+ * VII EGPWS Pilot's Guide*, 060-4241-000, p. 19). Media voz es la mitad de
+ * amplitud: ver la máquina en `game.ts`.
+ */
+export const A_MEDIA_VOZ: ReadonlySet<string> = new Set(["cabina.glideslope"]);
+
 /** Si esta clave es un tono sintetizado y no una grabación. */
 export function esTonoDeABordo(clave: string): boolean {
   return (Object.values(TONO_DE_A_BORDO) as string[]).includes(clave);
@@ -464,6 +497,8 @@ export interface EquipoDeCabina {
   readonly tcas: string | null;
   readonly presurizacion?: { readonly avisoHablado: boolean } | null;
   readonly cantosDeLaCarrera?: "boeing" | "embraer" | null;
+  /** Los modos 3 y 5 de su avisador. Ver `DE_LOS_MODOS_3_Y_5`. */
+  readonly modosDelAvisador?: { readonly modo3: unknown; readonly modo5: boolean };
 }
 
 /**
@@ -478,6 +513,7 @@ export function esDeUnaCaja(clave: string): boolean {
     esTonoDeABordo(clave) ||
     clave === VOZ_DEL_AUTOMATICO_DE_EMBRAER ||
     clave === VOZ_DEL_TREN ||
+    clave in DE_LOS_MODOS_3_Y_5 ||
     DE_LA_PRESURIZACION.has(clave) ||
     clave === "cabina.traffic" ||
     DEL_RA.has(clave)
@@ -503,6 +539,10 @@ export function loDiceElAvion(clave: string, avion: EquipoDeCabina): boolean {
   if (DE_LA_PRESURIZACION.has(clave)) return avion.presurizacion?.avisoHablado === true;
   // La voz del tren, solo en el tipo cuya caja del tren habla. Ver `VOZ_DEL_TREN`.
   if (clave === VOZ_DEL_TREN) return avisosDeABordo(avion).bocinaDelTren?.suena === "voz";
+  // Los modos 3 y 5, solo en la caja que los lleva con fuente. Ver `DE_LOS_MODOS_3_Y_5`.
+  const modo = DE_LOS_MODOS_3_Y_5[clave];
+  if (modo === "modo3") return avion.avisosHablados && !!avion.modosDelAvisador?.modo3;
+  if (modo === "modo5") return avion.avisosHablados && avion.modosDelAvisador?.modo5 === true;
   // *Minimums*, solo en la caja que lo lleva en su menú: ver `cantaLosMinimos`.
   if (clave === "cabina.minimums") return avion.avisosHablados && avion.cantaLosMinimos === true;
   // Los de a bordo, solo con voz en el tipo que la tiene. Ver `DE_A_BORDO`.

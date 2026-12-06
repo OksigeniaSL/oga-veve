@@ -1026,6 +1026,11 @@ export function abrirLaVentanaDePruebas(juego: Game): void {
      * la cuenta y los avisos de las cajas no pasan por la boca, y sin esto
      * el volcado de voces no los veía. Ver `audio/maquina.ts`.
      */
+    /**
+     * Lo que mira la caja de los modos 3 y 5 y cómo está, o `null` en el avión
+     * que no la lleva. Ver `modos3y5ParaBanco` en `game.ts`.
+     */
+    modos3y5: () => juego.modos3y5ParaBanco,
     maquina: () => {
       const cero = BOCA.habladas[0]?.t ?? juego.maquina.oidas[0]?.t ?? 0;
       return juego.maquina.oidas.map(

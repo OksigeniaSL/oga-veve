@@ -13060,3 +13060,121 @@ Con la Intel (ANGLE, Mesa Intel Iris Xe), en el puerto 5693, a tiempo real.
 - **La segunda condición del Seneca**, la palanca del tren arriba con el avión en el suelo: en el juego no puede darse.
 - **Lo que suena de verdad por el altavoz** no se ha podido oír desde el banco: se ha mirado que el contexto de audio está en
   marcha y que la bocina se abre y se cierra cuando debe.
+
+## Enmienda H175 (06-12-2026): los modos 3 y 5 del avisador de terreno, en los aviones que los llevan (#45)
+
+Los aviones con avisador de terreno cantaban *sink rate*, *pull up*, *terrain* y *too low*, pero no el modo 3, *don't sink*,
+que avisa de perder altura justo después de despegar o de irse al aire, ni el modo 5, *glideslope*, que avisa de ir por
+debajo de la senda del ILS en la final. Son de los que más se oyen en una cabina, y el 3 enseña algo que importa: después de
+despegar no se baja.
+
+### Lo que dice la caja
+
+Los dos modos son iguales en toda la casa Honeywell (*EGPWS Line Maintenance Manual*, 060-4199-180, rev. G, 2010, hoja 11).
+Lo que hace cada uno está en la guía del piloto del MK V y el MK VII (060-4241-000, rev. D, 2000, pp. 13-19). Lo que esa
+guía da solo en gráfica lo da en números la *Product Specification* del MK VI y el MK VIII (965-1180-601, 2004), tal como la
+transcribe la emulación del MK VIII de FlightGear (`mk_viii.cxx`), y cuadra con las gráficas.
+
+- **Modo 3**: «after takeoff or low altitude go-around (less than 245 feet AGL) with gear or flaps not in the landing
+  configuration». La pérdida que avisa crece con la altura: de unos 5 ft abajo a 143 ft a 1.500 ft de radioaltímetro, en
+  recta (5,4 + 0,092 × altura), y nada por encima de 1.500. Dice «DON'T SINK, DON'T SINK», «only enunciated twice unless
+  altitude loss continues», y calla «upon establishing a positive rate of climb». Vale hasta que la caja da por acabada la
+  fase de despegue, que es cuando su suelo de franqueamiento (el 75 % del radioaltímetro, medio en 15 s, que no baja) pasa del
+  techo del modo 4A: 500 ft por debajo de 190 kt, subiendo a 1.000 a 250 kt.
+- **Modo 5**: solo en una final con ILS por delante, con la senda válida, el localizador a menos de dos puntos y el tren
+  abajo. Suave, «GLIDESLOPE» «at half volume», a 1,3 puntos o más por debajo de 1.000 ft; cada 20 % más de desvío, otro, cada
+  vez más seguido. Fuerte, «GLIDESLOPE, GLIDESLOPE» más alto, a 2 puntos o más por debajo de 300 ft, cada 3 s mientras dura.
+  Bajando a menos de 500 ft/min el techo baja hasta 500 ft, y por debajo de 150 ft hacen falta más puntos (altura > 243 − 71,43
+  × puntos el suave, > 293 − 71,43 × puntos el fuerte), hasta 30 ft. Se cancela con el botón *glideslope cancel* por debajo de
+  2.000 ft.
+
+### Avión por avión
+
+| Avión | Caja | Modo 3 | Modo 5 | Fuente | Se puso |
+|---|---|---|---|---|---|
+| JAZ 50 (Twin Otter -400) | Honeywell MK VI, de serie | «DON'T SINK, DON'T SINK», de 50 a 925 ft, con 5 ft más de pérdida por encima de 700 | Como arriba | Su ficha (Viking, 2018); LMM 060-4199-180, hoja 11; la especificación del MK VI, por la emulación | **Sí, los dos**. De qué tipo de avión es su configuración no se ha leído: entre 50 y 925 ft avisan igual todos los del MK VI |
+| JAZ 60 (1900D) | El TAWS que pone cada operador | No se sabe con qué números | No se sabe | La norma pide los dos (TSO-C151, por la AC 23-18); las curvas son de cada caja | **No** |
+| JAZ 90 (E170) | EGPWS, con los dos modos y sus voces | «don't sink», de 30 a 1.500 ft | «glideslope» | C. Regli, *Embraer EMB190 – Summary* (2025), p. 1-57; los números, de la guía del MK V/VII | **Sí, los dos**, con los números de la caja de Honeywell para transporte. Regli no da números: que sean ésos es supuesto de familia |
+| JAZ 110 (787-9) | No leído | No leído | No leído | Su FCOM no se ha podido leer en el capítulo del GPWS | **No** |
+| JAZ 120 (747, cabina de -400) | MK V: el de un avión de transporte de Boeing | «DON'T SINK, DON'T SINK», de 30 a 1.500 ft | Como arriba | Formación de diferencias del 747-400 (2011), de su FCOM; LMM, hoja 8 («965-1690-XXX (Boeing P/N)» entre los MK V); guía del MK V | **Sí, los dos**. Si lleva el botón que inhibe la senda no se ha leído |
+
+Los demás no llevan avisador de terreno y no suena ninguno. Cada ficha lo dice en `modosDelAvisador`, con su fuente o su
+porqué.
+
+### Lo puesto
+
+- **La caja**, en `flight/modos-3-y-5.ts`: `ModosTresYCinco`, con la fase de despegue, la altitud donde empezó a bajar y los
+  avisos puestos. Las dos cajas del modo 3, `MODO_3_DEL_MK_V` y `MODO_3_DEL_MK_VI`. Puesta en el aire, no acaba de despegar,
+  como la de verdad cuando se enciende en vuelo; en el suelo vuelve a su fase de despegue, y también por debajo de 245 ft en
+  configuración de aterrizar, para la frustrada. La configuración de aterrizar es el tren abajo y la última muesca de flaps.
+- **La senda es la del ILS de la cabecera en uso**, la de su antena y con su bandera (`leerNav`), no la del PAPI ni la de los
+  aros: en la pista sin ILS el modo 5 no suena. Se toma sintonizado, que es como se vuela una final con ILS en estos aviones.
+- **Los cantos**, por la máquina, en los cuatro peldaños y en el instante: «don't sink», «glideslope» y «glideslope,
+  glideslope» en `CLAVE_DE_CABINA`, de una caja (`DE_LOS_MODOS_3_Y_5`), y solo en el avión cuya ficha los lleva
+  (`loDiceElAvion`). El suave suena a media amplitud (`A_MEDIA_VOZ`, con una ganancia de 0,5 en `encadenarVoz`). Mandan
+  detrás del *sink rate* y delante del alabeo, como en la tabla de prioridades de la guía (p. 39). El fuerte se repite cada
+  3 s: es la cadencia de la caja.
+- **La instructora, detrás, una vez**, en los tres peldaños de abajo, con la tarjeta: «Eso que sonó es el avión: avisa que
+  estás perdiendo altura y recién despegaste. Subí, que después de despegar no se baja.» Para el 5, el consejo que habría dado
+  la instructora de la bajada por ir bajo (`porLaCaja("bajo")`: gas si se va lento, la nariz si no); si no toca ninguno, «Eso
+  que sonó es el avión: avisa que vas por debajo de la senda del ILS. Subí un poco, hasta volver a la senda.» Lo que la caja
+  repite va sin explicación. En el de cabina, la máquina sola.
+- **Un suceso, una voz.** Ir bajo en la final ya lo decía el consejero; ahora, cuando suena el modo 5, su consejo es la
+  explicación del canto y cuenta como dado. Bajar después de despegar lo decía el aviso de terreno del juego, con «vas muy
+  bajo» o «terrain, pull up» en cuanto se bajaba por debajo de 120 m: en el avión con modo 3, mientras su caja está en la fase
+  de despegue y fuera de configuración de aterrizar, ese aviso ya no habla, y lo dice el modo 3 cuando se pierde lo que pide.
+  Lo de delante, *caution terrain* y *terrain ahead*, sigue igual.
+- **Sin instructora**, las dos explicaciones siguen sonando (`sin-instructora.ts`).
+- **No hay botón** para cancelar la senda: el juego no lo tiene, y el modo 5 no se calla a mano.
+
+### Las voces
+
+Esperan su toma (`ESPERAN_SU_TOMA`) y se piden con `cantarLoGrabado`: sin su toma no se pide nada, y quedan la tarjeta y el
+tono. La primera versión las pedía con `cantar`, y sin toma la explicación la decía la instructora también en el peldaño de
+cabina; lo cazó `cabina.test.ts` y se cambió (36ac8201).
+
+- Con la voz de cabina: `cabina.dontSink`, «Don't sink, don't sink»; `cabina.glideslope`, «Glideslope» (se reproduce a media
+  amplitud, se graba a la normal); `cabina.glideslopeGlideslope`, «Glideslope, glideslope».
+- De la instructora, en `es-PY.ts` y en `en.ts`: `vuelo.dontSink` y `vuelo.glideslope`. El guaraní no se toca.
+
+### Pruebas
+
+`modos-3-y-5.test.ts`, veinticuatro: qué avión lleva cada modo y que solo los lleva quien tiene avisador; los tres cantos son
+de una caja y los dice solo el avión cuya ficha los lleva; esperan su toma y mandan en el orden de la caja; la recta del modo 3;
+en el Twin Otter, el E170 y el 747 suena al perder lo que pide su caja a esa altura y no antes; se repite solo si la pérdida
+sigue; no suena por encima de su techo, fuera de su fase de despegue, en el suelo, subiendo ni con el tren y los flaps de
+aterrizar; el avión puesto en el aire no acaba de despegar; vuelve a mirar en una frustrada desde abajo de 245 ft; los bordes
+del modo 5; en los tres, suave bajo 1.000 ft y fuerte cada 3 s bajo 300; nada en la senda, sin ILS, con el tren arriba, con el
+localizador lejos por encima de 500 ft, en el avión sin el modo ni en el suelo; una aguja que tiembla en el borde no lo pone a
+cada momento. Con el módulo nuevo y la ficha, la tabla de cabina y la máquina de antes, en una copia aparte del árbol: fallan
+tres de dieciocho, y las seis de cada avión no llegan a existir, porque ningún avión lleva los modos.
+
+Con las de la cabina, la máquina, `por-grabar`, el aviso de terreno, lo de delante, el TERR INHIBIT, la actitud, la cuenta, la
+escalera, `sin-instructora`, la senda de la final, `final-de-persona`, el consejero, la bocina del tren, el despegue y la toma
+del manual, el ILS con agujas, la toma larga, la flota y las del diccionario, sin tocar sus umbrales: 23 ficheros, 480 en verde
+y una roja, la de `ESPERAN_SU_TOMA` de arriba. Arreglada, otra vez la cabina, la máquina, `sin-instructora`, el consejero, la
+escalera y el aviso de terreno con la nueva: 7 ficheros y 204 en verde.
+
+### Visto
+
+Con la Intel (ANGLE, Mesa Intel Iris Xe), en el puerto 5693, a tiempo real, con `scripts/oir-los-modos-3-y-5.mjs` y el JAZ 90 en
+Gran Canaria, sobre da5412d0 (los cantos todavía por `cantar`, sin toma: la máquina dice «no pudo sonar» y lo cuenta la
+instructora).
+
+| Qué | Lo que salió |
+|---|---|
+| Guyrami, despegue a 600 ft con el tren dentro y bajando | Callada subiendo. «Don't sink» a 545 ft de radioaltímetro con 56 ft de altitud perdidos, los que pide su recta a esa altura, bajando a 464 ft/min. La instructora lo explica detrás, una vez. La caja repite a unos 490, 430, 380 y 340 ft, al seguir perdiendo, y calla al volver a subir. El aviso de terreno del juego no habla. Por medio suena la voz del tren del E170, «landing gear», porque el tren va dentro, por debajo de 700 ft y con poco gas: es su caja, y «don't sink» la corta por prioridad. 4 de 4 |
+| Guyrami, en la final de la 03L con ILS, por debajo de la senda | Suave a 535 ft. Fuerte bajo 300 ft, doce veces, cada 3 s, hasta los 50 ft. La instructora lo explica una vez. 3 de 3 |
+| Lo mismo en Taguato Ruvicha | «Don't sink» a 653 ft con 65 ft perdidos (pide 65), a 217 ft/min. Suave a 470 ft, y el fuerte cada 3 s bajo 300. 6 de 6 |
+| La primera tirada, con el piloto de la final sin afinar | En Guyrami, el suave a 556 ft con el consejo de la bajada como explicación, «narizArribaSenda»: un suceso, una voz. El fuerte no llegó: el avión no bajaba de 300 ft por debajo de la senda |
+| El vuelo entero, `tenerife-norte guyrami 3 jaz-90`, sobre 36ac8201 | 69 de 69 y 4 sin medir, llegando a Los Rodeos, cuyas dos cabeceras tienen ILS. Ni «don't sink» ni «glideslope»: en un vuelo normal no suenan |
+| El vuelo entero, `tenerife-norte guyrami 3 jaz-20` | 68 de 68 y 3 sin medir; sin avisador, ningún canto de los modos |
+
+
+### Lo que no
+
+- **Las voces no se han oído**: esperan su toma. Sin ella no suenan, y el banco ve que la caja las decide y cuándo.
+- **El JAZ 50**: el banco ha volado el E170. El Twin Otter lleva los mismos modos con el techo del MK VI y lo miran las pruebas.
+- **El 1900D y el 787**, hasta que se lea su caja. Del 747, si lleva el botón que inhibe la senda.
+- **El botón *glideslope cancel***: el juego no lo tiene.
+- **El vitest entero**: no ha cabido en la tanda, con la ronda de cierre en el candado de vitest.
