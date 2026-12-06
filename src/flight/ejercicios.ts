@@ -188,6 +188,16 @@
  * vuelve (FAA, *Airplane Turbofan Engine Operation and Malfunctions*, pp. 18 a
  * 24). Lo que hace ese motor es de `ave-en-el-motor.ts`; el orden, de
  * `practica.ts`. Ver el ADR 0014, enmienda H77.
+ *
+ * ## Y el regreso con el avión pesado
+ *
+ * «Regreso con el avión pesado» (#90) es la avería `que: "pasajero"`, que no
+ * es del avión: se sale lleno, y subiendo un pasajero se pone malo. Se avisa
+ * con PAN PAN y se vuelve enseguida, con el avión pesando más de lo que puede
+ * aterrizar, y se toca suave. Solo en los de transporte con el peso máximo al
+ * aterrizar por debajo del de despegue (`pesosDeLaToma`); el juez de la toma
+ * es de `toma-pesada.ts` y el orden, de `practica.ts`. Ver el ADR 0019,
+ * enmienda H178.
  */
 
 import type { AircraftConfig } from "./aircraft";
@@ -209,6 +219,7 @@ import { monteDelCampo, subidaDe } from "./pista-corta";
 import { conV1 } from "./decide-con-v1";
 import { centradoDeSuTipo } from "./centrado";
 import { hayLampara, SIN_RADAR } from "./fallo-de-radio";
+import { pesosDeLaToma } from "./toma-pesada";
 import type { TranslationKey } from "../i18n";
 import { oaciDe, SCENARIOS, type Scenario } from "../world/scenarios";
 
@@ -247,7 +258,8 @@ export type EjercicioId =
   | "fallo-de-radio"
   | "reventon"
   | "reventon-al-tomar"
-  | "ave";
+  | "ave"
+  | "regreso-pesado";
 
 /**
  * **Cuándo falla**, contado por lo que pasa y no por un reloj de fondo: un
@@ -302,9 +314,10 @@ export interface Averia {
    * carga de la bodega que se suelta y se va hacia la cola, la pata de
    * morro, que se queda en su pozo, la radio, que se calla, una rueda
    * principal, que revienta en la carrera o al tomar, o un motor que sigue en
-   * marcha y petardea, con un ave dentro.
+   * marcha y petardea, con un ave dentro. O nada del avión: un pasajero que se
+   * pone malo y obliga a volver con el avión pesado.
    */
-  readonly que: "motor" | "motores" | "presion" | "carga" | "morro" | "radio" | "neumatico" | "ave";
+  readonly que: "motor" | "motores" | "presion" | "carga" | "morro" | "radio" | "neumatico" | "ave" | "pasajero";
   readonly cuando: Momento;
 }
 
@@ -1317,6 +1330,41 @@ export const EJERCICIOS: readonly Ejercicio[] = [
     averias: [{ que: "ave", cuando: { en: "subida", metros: ENTRA_EL_AVE_A } }],
     ensena:
       "un ave en un motor lo hace petardear, con estallidos y llamarada, y casi nunca es grave: primero se vuela, con el pie y la velocidad; después, esa palanca atrás hasta que se calla y adelante despacio; si aguanta se deja ahí, y si no se para; se avisa y se vuelve",
+  },
+  /*
+   * **El regreso con el avión pesado** (#90, H178): se sale con la hoja llena
+   * —todos los asientos y combustible hasta el peso máximo al despegue— y,
+   * subiendo, la tripulación de cabina avisa de que un pasajero se ha puesto
+   * malo. Se avisa con PAN PAN —alguien a bordo necesita ayuda y el avión está
+   * bien: la urgencia— y se vuelve enseguida. El avión pesa más de lo que puede
+   * aterrizar, y se puede igual; la toma, suave. Ver `toma-pesada.ts` y el ADR
+   * 0019, enmienda H178.
+   */
+  {
+    id: "regreso-pesado",
+    /*
+     * **Desde Taguató**, donde están los demás regresos con la emergencia
+     * declarada, y donde el #90 pone el regreso al aeropuerto.
+     */
+    peldanos: DESDE_TAGUATO,
+    /*
+     * **Solo donde la toma pesada existe**: los de transporte con el peso
+     * máximo al aterrizar por debajo del de despegue, el JAZ 90, el JAZ 110 y
+     * el JAZ 120. En los que lo tienen igual no hay nada que practicar, y los
+     * de la norma 23 no tienen calculado el tren por encima de ese peso. Ver
+     * `pesosDeLaToma`.
+     */
+    valePara: (a) => pesosDeLaToma(a.id) !== null,
+    leccion: "vuelta",
+    /*
+     * **Subiendo, a seiscientos pies**: el despegue ya está hecho, por encima
+     * de los cuatrocientos en que se empieza a hacer algo más que volar, y por
+     * debajo de la altura de cualquier circuito de la flota, así que queda la
+     * vuelta entera para volver.
+     */
+    averias: [{ que: "pasajero", cuando: { en: "subida", metros: 600 * 0.3048 } }],
+    ensena:
+      "con el avión pesado se puede aterrizar si hace falta, porque la seguridad va primero; se avisa con PAN PAN, se vuelve, y se toca suave, sin flotar y en su sitio, porque con ese peso el tren aguanta menos golpe",
   },
 ];
 

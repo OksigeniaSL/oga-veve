@@ -954,6 +954,8 @@ const DIBUJO_DEL_EJERCICIO: Readonly<Record<Ejercicio["id"], DibujoDeSenal>> = {
   "reventon-al-tomar": "reventon-izquierda",
   // El motor que petardea y hacia dónde tira. Ver el ADR 0014, enmienda H77.
   ave: "ave-izquierdo",
+  // La toma, que es lo que se practica: suave con el avión pesado. Ver el ADR 0019, enmienda H178.
+  "regreso-pesado": "toma",
 };
 
 /**
@@ -1520,7 +1522,8 @@ import {
 } from "./world/sigueme";
 import { Vaca } from "./world/vaca";
 import { techoDeLoQueSeConstruye } from "./world/superficie-de-aproximacion";
-import { LandingWatcher, type Aterrizaje } from "./flight/aterrizaje";
+import { DURO_DE_TRANSPORTE, LandingWatcher, type Aterrizaje } from "./flight/aterrizaje";
+import { esTomaPesada, pesosDeLaToma, puedeVaciar } from "./flight/toma-pesada";
 import { Galones, type Galon } from "./flight/galones";
 import { Frustrada } from "./flight/frustrada";
 import {
@@ -1732,7 +1735,13 @@ import {
   seCargaAlCambiarDeDestino,
   type LlamadaDeCombustible,
 } from "./flight/combustible";
-import { masaSinCombustibleDeLaHoja, pasajerosDeSuFicha, pesar, type Hoja } from "./flight/hoja-de-carga";
+import {
+  cargaDelRegreso,
+  masaSinCombustibleDeLaHoja,
+  pasajerosDeSuFicha,
+  pesar,
+  type Hoja,
+} from "./flight/hoja-de-carga";
 import { centradoDeSuTipo, desplazamientoDelCentrado, repartoQueVale } from "./flight/centrado";
 import { cargaSuelta, corrimientoDeLaCarga, repartoDelEjercicio, TARDA_EN_CORRERSE } from "./flight/carga-suelta";
 import type { LoDichoDelTren } from "./flight/tren";
@@ -4249,6 +4258,13 @@ export class Game {
    * `flight/carga-suelta.ts`.
    */
   private hojaConLaCarga(): Hoja | null {
+    /*
+     * **En el regreso pesado, la hoja llena**: todos los asientos, se eligiera
+     * lo que se eligiera en el hangar. Es lo que se practica. Ver
+     * `cargaDelRegreso` y `combustibleDelRegreso`.
+     */
+    if (this.practica?.ejercicio.id === "regreso-pesado")
+      return { pasajeros: cargaDelRegreso(this.aircraft).pasajeros, llenos: false };
     const hoja = this.hojaDeEsteAvion();
     if (this.practica?.averia.que !== "carga") return hoja;
     const t = centradoDeSuTipo(this.aircraft);
@@ -15606,6 +15622,7 @@ export class Game {
     this.llamaradas = 0;
     this.llamarada.apagar();
     this.frasesDelAve.olvidar();
+    this.frasesDelRegreso.olvidar();
     // Y la radio, que vuelve: un vuelo nuevo sale con ella. Ver `seCallaLaRadio`.
     this.devolverLaRadio();
     this.frasesSinRadio.olvidar();
@@ -26809,6 +26826,7 @@ export class Game {
     this.frasesSinRadio.soltar();
     this.frasesDelReventon.soltar();
     this.frasesDelAve.soltar();
+    this.frasesDelRegreso.soltar();
     this.contarLasVelocidades();
     const p = this.practica;
     if (!p) return;
@@ -26884,6 +26902,7 @@ export class Game {
         if (suceso.averia === "radio") return this.seCallaLaRadio();
         if (suceso.averia === "neumatico") return this.revientaLaRueda();
         if (suceso.averia === "ave") return this.entraElAve();
+        if (suceso.averia === "pasajero") return this.seEnfermaUnPasajero();
         return this.fallaElMotor(suceso.motor, suceso.parar, suceso.enElSuelo);
       case "velocidad":
         return this.pedirLaVelocidadDeUnMotor();
@@ -26909,7 +26928,10 @@ export class Game {
       case "trenDentro":
         return this.elTrenSeQuedaFuera("ejercicio.reventon.sacalo");
       case "toma":
+        if (this.practica?.averia.que === "pasajero") return this.contarLaTomaPesada();
         return this.contarLaTomaReventada();
+      case "pesado":
+        return this.contarElPeso();
       case "alTocar":
         return this.ensenarElPieDelReventon();
       case "freno":
@@ -27392,6 +27414,62 @@ export class Game {
     this.frasesDelReventon.pedir(clave, () => !this.flight.state.onGround);
   }
 
+  /**
+   * **Lo que cuenta la instructora del regreso pesado, de una en una**, como lo
+   * del reventón: cada frase espera a que acabe la anterior del ejercicio, y la
+   * llamada de PAN PAN con su respuesta va por la torre. Ver el ADR 0019,
+   * enmienda H178.
+   */
+  private readonly frasesDelRegreso = new FrasesEnFila<TranslationKey>({
+    decir: (clave, alSonar) =>
+      this.decirDelEjercicio(clave, clave === "ejercicio.pesado.toma" ? "mando" : "normal", alSonar),
+    reloj: () => this.relojDePared,
+    apuntar: (que) => this.apuntarCanto(que),
+    retirar: (clave) => BOCA.retirar((c) => c === clave),
+    tope: TOPE_DE_UNA_FRASE_DEL_ALTIMETRO,
+    otraVezSi: SE_PIDE_OTRA_VEZ,
+    otraVezHasta: OTRA_VEZ_SI_SE_CAE,
+  });
+
+  /**
+   * **Un pasajero se pone malo**, que es lo que hace volver en el regreso
+   * pesado. Lo cuenta la instructora con calma, como lo contaría la
+   * tripulación de cabina por el interfono: qué pasa, que se vuelve y que se
+   * avisa a la torre. Nada en el avión cambia ni suena, y la tarjeta es la
+   * gente: alguien a bordo necesita ayuda. La llamada la hace la práctica a los
+   * pocos segundos. Ver `flight/toma-pesada.ts`.
+   */
+  private seEnfermaUnPasajero(): void {
+    const dicho = this.avisoCon("ejercicio.pesado.malestar", "palabra.volvemos");
+    this.hud.senal.mostrar("gente", dicho.rotulo, null, { segundos: 8, prioridad: IMPORTANTE });
+    this.frasesDelRegreso.pedir("ejercicio.pesado.malestar");
+  }
+
+  /**
+   * **Por qué hay que tocar suave**, ya avisada la torre: el avión pesa más de
+   * lo que puede aterrizar, y se aterriza igual porque la seguridad va
+   * primero. Y en el que puede vaciar combustible, por qué hoy no se vacía: con
+   * alguien que necesita un médico, tarda más de lo que se gana.
+   */
+  private contarElPeso(): void {
+    const clave: TranslationKey = puedeVaciar(this.aircraft.id)
+      ? "ejercicio.pesado.pesaConVaciado"
+      : "ejercicio.pesado.pesa";
+    this.frasesDelRegreso.pedir(clave, () => !this.flight.state.onGround);
+  }
+
+  /**
+   * **Cómo se toca con el avión pesado**, en la final: sin bajar más rápido de
+   * lo normal y sin quedarse flotando a buscar la toma perfecta, en su sitio
+   * (Boeing, *737 NG Flight Crew Training Manual*, pp. 6.50 y 6.51). La tarjeta
+   * es la de la toma.
+   */
+  private contarLaTomaPesada(): void {
+    const dicho = this.avisoCon("ejercicio.pesado.toma", "palabra.suave");
+    this.hud.senal.mostrar("toma", dicho.rotulo, null, { segundos: 8, prioridad: IMPORTANTE });
+    this.frasesDelRegreso.pedir("ejercicio.pesado.toma", () => !this.flight.state.onGround);
+  }
+
   /** **Cómo se toma con la rueda reventada**, en la final: el pie del otro lado y el freno suave. */
   private contarLaTomaReventada(): void {
     const clave: TranslationKey = "ejercicio.reventon.toma";
@@ -27855,7 +27933,9 @@ export class Game {
             ? socorro === "mayday"
               ? "bird strike, engine shut down, returning"
               : "bird strike, returning"
-            : "engine failure, returning";
+            : averia === "pasajero"
+              ? "medical emergency on board, returning, overweight landing"
+              : "engine failure, returning";
     if (socorro === "mayday") this.declararMayday(motivo);
     else this.declararPanPan(motivo);
     /*
@@ -27865,7 +27945,17 @@ export class Game {
      * «el tren lo dejamos afuera», y pedida aparte esperaba detrás de la torre
      * más de lo que aguanta y caducaba (H74).
      */
-    if (laInstructoraLoExplica(this.tier.avisos) && averia !== "morro" && averia !== "neumatico" && averia !== "ave")
+    /*
+     * Y en el del pasajero, tampoco: «avisamos a la torre con PAN PAN» ya va en
+     * la frase del aviso de cabina, que es la que cuenta por qué se vuelve.
+     */
+    if (
+      laInstructoraLoExplica(this.tier.avisos) &&
+      averia !== "morro" &&
+      averia !== "neumatico" &&
+      averia !== "ave" &&
+      averia !== "pasajero"
+    )
       this.decirDelEjercicio("ejercicio.declarar", "normal");
   }
 
@@ -28003,6 +28093,7 @@ export class Game {
     this.frasesDelTrenDeMorro.olvidar();
     this.frasesDelReventon.olvidar();
     this.frasesDelAve.olvidar();
+    this.frasesDelRegreso.olvidar();
     // Y en la del fallo de radio; y la radio vuelve: lo que se vuele después ya es un vuelo.
     this.frasesSinRadio.olvidar();
     this.devolverLaRadio();
@@ -28034,6 +28125,10 @@ export class Game {
             ? this.practica.motorParado === null
               ? "ejercicio.ave.bien"
               : "ejercicio.ave.bienParado"
+          : this.practica?.ejercicio.id === "regreso-pesado" && como === "vuelta"
+            ? this.ultimaToma?.veredicto === "duro"
+              ? "ejercicio.pesado.bienDuro"
+              : "ejercicio.pesado.bien"
           : como === "seguidoAntesDeV1" && !conV1(this.aircraft)
             ? SEGUIDO_CON_EL_TREN_FUERA
             : this.segunLosMotores(CIERRE_DEL_EJERCICIO[como]);
@@ -31041,6 +31136,7 @@ export class Game {
 
   /** Lo que se carga para un tramo: ida, alternativo, maniobra y reserva. */
   private cargaDelTramo(salidaId: string, destinoId: string): number {
+    if (this.practica?.ejercicio.id === "regreso-pesado") return this.combustibleDelRegreso();
     const { salida, destino } = this.tramoParaCargar(salidaId, destinoId);
     const tramos = tramosDelPlan(salida, destino, this.camposDelVuelo());
     /*
@@ -31052,6 +31148,32 @@ export class Game {
     const hoja = this.hojaDeEsteAvion();
     if (hoja) return pesar(this.aircraft, hoja, combustibleDelPlan(this.aircraft, tramos)).combustible;
     return cargaParaElPlan(this.aircraft, tramos);
+  }
+
+  /**
+   * **El combustible del regreso pesado**: hasta el peso máximo al despegue,
+   * con todos los asientos ocupados (`cargaDelRegreso`), **y lo que deje
+   * despegar la pista de hoy**. Un avión que no cabe en la pista con ese peso
+   * sale con menos, como sale de verdad: el peso de despegue de hoy lo limita
+   * la pista. Así nunca se pide despegar con más de lo que la pista da, y sigue
+   * pesando más de lo que puede aterrizar.
+   */
+  private combustibleDelRegreso(): number {
+    const carga = cargaDelRegreso(this.aircraft);
+    const sinCombustible = masaSinCombustibleDeLaHoja(this.aircraft, carga.pasajeros);
+    const hay = this.elCampo().escenario.runway.length;
+    const dia = this.diaDeDespegue();
+    const cabe = (kg: number): boolean =>
+      pistaNecesariaHoy(this.aircraft, { ...dia, masa: sinCombustible + kg }) <= hay;
+    if (cabe(carga.combustible)) return carga.combustible;
+    let poco = 0;
+    let mucho = carga.combustible;
+    for (let i = 0; i < 24; i++) {
+      const medio = (poco + mucho) / 2;
+      if (cabe(medio)) poco = medio;
+      else mucho = medio;
+    }
+    return poco;
   }
 
   /** Los dos campos de un tramo, como los carga el depósito, y su nombre. */
@@ -31837,10 +31959,31 @@ export class Game {
    * verdad: la pista que se come y el avión que hay que revisar.
    */
   private loQueSeDiceDeLaToma(veredicto: NonNullable<Aterrizaje>): TranslationKey {
+    /*
+     * **Y la dura con el avión pesado, con su porqué**: con ese peso el tren
+     * aguanta menos caída, y por eso es dura antes. Desde el peldaño de las
+     * cifras, que es donde se cuenta el porqué de verdad; abajo, la de siempre,
+     * que ya dice lo que hay que hacer. Ver `flight/toma-pesada.ts` (H178).
+     */
+    const deAbajo = this.tier.avisos === "dibujo" || this.tier.avisos === "palabra";
+    if (veredicto === "duro" && !deAbajo && this.tomaPesadaAhora())
+      return "vuelo.tocasteDuroPesado";
     // Lo mismo que se contó antes: ver `flight/como-se-aterriza.ts`.
     if (veredicto === "largo" || veredicto === "duro")
       return loQueSeJuzga(this.tier.avisos, veredicto) as TranslationKey;
     return DICHO_DE_LA_TOMA[veredicto];
+  }
+
+  /**
+   * **Si lo que acaba de tocar es una toma pesada**: por encima del peso
+   * máximo al aterrizar, y con el modelo que la juzga así, el de recogida de
+   * verdad. Ver `limiteDeDuro` en `fdm.ts`.
+   */
+  private tomaPesadaAhora(): boolean {
+    return (
+      esTomaPesada(this.masaDeAhora(), pesosDeLaToma(this.aircraft.id)) &&
+      this.flight.limiteDeDuro() < DURO_DE_TRANSPORTE
+    );
   }
 
   /**
