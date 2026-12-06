@@ -3077,3 +3077,102 @@ fotos del suelo.
 - **La pendiente desde una intersección** con umbral desplazado: la cuenta da la media de la TORA entera desde la punta.
 - **Las otras tres pistas de Barajas** se dibujan con su perfil, pero el aplanado y `cotaDeLaPista` salen de la primera
   (`runways[0]`), como antes.
+
+## Enmienda H178 (06-12-2026): la toma por encima del peso máximo de aterrizaje
+
+El juego sabía el peso de despegue de cada avión y no el de aterrizaje, y juzgaba igual una toma pesada que una ligera.
+Un avión de línea puede despegar con más peso del que puede aterrizar: la diferencia es el combustible del viaje. Si
+algo obliga a volver enseguida, aterriza pesado, y se hace porque la seguridad va primero; pero su tren se calcula para
+**diez pies por segundo al peso de aterrizaje y seis al de despegue** (CS 25.473 y 14 CFR 25.473 (a)(2) y (a)(3)). Es
+de lo poco que faltaba del catálogo del #90.
+
+### Los pesos
+
+En la ficha técnica (`DE_SU_CLASE`, `flight/ficha-tecnica.ts`), al lado del de despegue y con su fuente:
+
+| Avión | Referencia | Despegue | Aterrizaje | Norma del tren | Vacía combustible | Fuente |
+|---|---|---|---|---|---|---|
+| JAZ 20 | Cessna 172R | 2.450 lb | el mismo | 23 | no | EASA IM.A.051, n.º 11, sección 1, 12 |
+| JAZ 25 | Ag Cat G-164A | 4.500 lb | sin leer | 23 | no | la hoja 1A16 no se ha podido bajar |
+| JAZ 40 | Seneca II | 4.570 lb | 4.342 lb | 23 | no | FAA A7SO, rev. 21, II, p. 5 |
+| JAZ 50 | Twin Otter 400 | 5.670 kg | 5.579 kg | 23 | no | EASA.IM.A.575, n.º 6, A.III.12 |
+| JAZ 60 | Beech 1900D | 17.120 lb | 16.765 lb | 23 | no | FAA A24CE, rev. 121, X, p. 43 |
+| JAZ 90 | Embraer 170 LR | 37.200 kg | 32.800 kg | 25 | no | EASA IM.A.001, n.º 13, 1.14, p. 9 |
+| JAZ 110 | Boeing 787-9 | 254.692 kg | 192.776 kg | 25 | sí | EASA.IM.A.115, n.º 30, p. 37 |
+| JAZ 120 | Boeing 747-100 | 735.000 lb | 564.000 lb | 25 | sí | Boeing D6-58326, 2.1.1, p. 13 |
+
+El vaciado del 747 y del 787 es de la hoja de Boeing *In-Flight Fuel Jettison Capability* (2014); que el E170 no lo
+lleva, de una fuente secundaria (Port of Seattle). Los de la norma 23 no lo necesitan: su peso de aterrizaje queda
+dentro del 95 % que deja la 23.473 (b), y la 23.1001 (a) solo lo pide por debajo.
+
+Los 73.413 lb con que se cuenta la categoría de aproximación del E170 (`masaMaximaAlAterrizar` en `aircraft.ts`, ADR
+0027, enmienda H20e) son los 33.300 kg de la misma tabla de la EASA, los de los aviones con el boletín SB 170-00-0003 o
+0016. Se quedan donde están: la categoría sale de esa fila de la FAA, y cambiarla no era de este encargo.
+
+### El juez
+
+Solo en los de la norma 25, y solo en el modelo con recogida de verdad (`limiteDeDuro` en `fdm.ts`). Hasta el peso
+máximo de aterrizaje, diez pies por segundo, como siempre y al bit. Por encima, una recta por el peso desde los diez de
+ese peso hasta los seis del de despegue, y no baja de seis (`duroConElPeso`, `flight/toma-pesada.ts`). La norma da los
+dos puntos y nada en medio: la recta es nuestra, y es lo más sencillo que respeta los dos.
+
+La norma 23 (la redacción anterior a la enmienda 64, la de la flota) no tiene el segundo punto. Deja bajar el peso de
+cálculo de la toma hasta el 95 % del de despegue si hay combustible para quemar la diferencia en media hora (23.473
+(b)), y no dice a qué caída se toca por encima. En el Seneca, el Twin Otter y el 1900D el juez sigue como siempre.
+
+El modelo de los pequeños tampoco cambia: su listón de seis metros por segundo es por su toma sin recogida, no por el
+tren (ADR 0027, punto 299).
+
+La toma dura pesada no es un percance ni lleva castigo. Desde el peldaño de las cifras se dice con su porqué,
+`vuelo.tocasteDuroPesado`: con tanto peso el tren aguanta menos golpe, y hay que revisarlo. Abajo, la de siempre.
+
+### El ejercicio
+
+«Volver con el avión pesado», `regreso-pesado`, desde Taguató y solo en el JAZ 90, el JAZ 110 y el JAZ 120.
+
+- **Sale con la hoja llena**: todos los asientos y combustible hasta el peso máximo de despegue (`cargaDelRegreso`), o lo
+  que deje la pista de hoy si no cabe (`combustibleDelRegreso` en `game.ts`).
+- **A seiscientos pies, un pasajero se desmaya.** Es la urgencia médica más corriente a bordo, el 37,4 % (Peterson y
+  otros, *NEJM* 2013), y se cuenta sin drama: ya se despertó, pero conviene que lo vea un médico. La causa de aterrizar
+  pesado es la del artículo de Boeing, «serious illness of crew or passengers» (*AERO* 2007/3, p. 16).
+- **PAN PAN**, no MAYDAY: alguien a bordo necesita ayuda y el avión está bien, que es la urgencia del SERA.14095 (a)(1).
+  La torre contesta como al PAN PAN de los demás, y los bomberos esperan.
+- **Por qué suave**, pasada la llamada; y si el avión puede vaciar, que tarda y que el pasajero no tiene que esperar. El
+  vaciado no se vuela.
+- **En la final, cómo**: sin bajar más rápido de lo normal, y sin quedarse flotando a buscar la toma perfecta (Boeing,
+  *737 NG FCTM*, pp. 6.50 y 6.51).
+- **El cierre** va con la toma: suave, y se anota igual, que una toma pesada se revisa siempre (*AERO*, p. 20); o fuerte,
+  y se revisa el tren.
+
+### Pruebas
+
+- `toma-pesada.test.ts`, nueva, 12 casos: el peso máximo de aterrizaje de cada ficha con la cifra de su hoja de tipo;
+  que solo el JAZ 90, el JAZ 110 y el JAZ 120 tienen toma pesada; quién vacía; el juez a diez pies por segundo hasta
+  el peso de aterrizaje, a seis en el de despegue y a ocho en medio; el modelo con recogida con la masa de ahora; el de
+  los pequeños con sus seis metros; una toma a ocho pies por segundo, firme con el E170 ligero y dura con el pesado; el
+  ejercicio solo donde toca; la hoja llena hasta el peso de despegue; y el orden, del aviso a la vuelta.
+  Sobre el código de antes no carga, porque el módulo no existe. Las cuatro que se pueden escribir sin él (el peso en la
+  ficha, el juez a seis y a diez con el modelo con recogida, y el ejercicio) no se han podido correr sobre ese código:
+  en cuarenta minutos no hubo sitio en la máquina.
+- Las de la toma, la hoja de carga, el peso, los ejercicios, la práctica, la torre, la boca y los diccionarios, sin
+  tocar ningún umbral: 25 ficheros, 554 pruebas.
+- `tsc`, limpio. El vitest entero no ha corrido: tampoco tuvo sitio. El banco del vuelo entero de siempre
+  (`verificar-vuelo-entero.mjs tenerife-norte guyrami 3 jaz-20`, con la GPU), 67 de 67.
+
+### Volado
+
+`verificar-emergencias.mjs pesado gran-canaria jaz-90 taguato`, con la GPU (la Intel) y a la velocidad de verdad desde
+el aviso: el banco tiene el modo nuevo `pesado`. Sale con 37.196 kg, 4.396 por encima del peso de aterrizaje; la
+presentación, el aviso de cabina a 176 m con la tarjeta de la gente, PAN PAN con la respuesta de la torre de Gando, por
+qué suave y los tres camiones de bomberos, en su orden. Seis de diez: **la toma no llegó**. El piloto del banco llevó el
+E170, con 37 t, del viraje a la final sin flaps ni tren, porque solo los saca a cuatro kilómetros del umbral, y a 166
+nudos le saltó el aviso de pérdida; siguiendo la senda con la nariz se fue a 30° de ataque y tocó el suelo a 6,4 km. Es
+el piloto del banco, que con el peso de la ficha aterriza (`ave`, `reventon`), y no era de este encargo.
+
+### Lo que no
+
+- **El vaciado de combustible**: se cuenta y no se vuela.
+- **La toma pesada volada en el navegador** (arriba): el piloto del banco tiene que configurar antes con el avión pesado.
+- **El peso máximo de aterrizaje del Ag Cat**: la hoja 1A16 no se ha podido bajar.
+- **Lo que el FCTM pide además**: la pista más larga, la reversa a fondo y no salir pronto de la pista.
+- **La categoría de aproximación del E170** con el peso del LR (arriba).

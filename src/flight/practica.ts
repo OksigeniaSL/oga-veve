@@ -78,6 +78,13 @@
  * despacio. Si aguanta, se deja donde aguanta y se avisa con PAN PAN; si vuelve
  * a estallar, se para, y entonces es un bimotor con un motor: MAYDAY, como
  * siempre. Y se vuelve. Ver el ADR 0014, enmienda H77.
+ *
+ * **El pasajero que se pone malo** no toca nada del avión: subiendo, la
+ * tripulación de cabina avisa, y a los pocos segundos se avisa a la torre con
+ * PAN PAN —alguien a bordo necesita ayuda y el avión está bien, que es la
+ * urgencia—. Después se cuenta por qué hay que tocar suave con el avión
+ * pesado y, en la final, cómo. Se acaba como cualquier vuelta, parado en la
+ * pista, con los bomberos esperando. Ver el ADR 0019, enmienda H178.
  */
 
 import type { AircraftConfig } from "./aircraft";
@@ -209,6 +216,8 @@ export type Suceso =
   | { readonly que: "paraAqui" }
   /** Dejó la pista rodando con la rueda rota: por qué es mejor parar. */
   | { readonly que: "rodando" }
+  /** Con el avión pesado y ya avisada la torre: por qué hay que tocar suave. */
+  | { readonly que: "pesado" }
   /** Con un ave en un motor: por dónde va su palanca. Ver `PalancaDelAve`. */
   | { readonly que: "palanca"; readonly motor: number; readonly paso: PasoDeLaPalanca }
   | { readonly que: "cerrar"; readonly como: Cierre };
@@ -261,6 +270,13 @@ export const LO_QUE_SE_ESPERA_AL_TREN = 7;
  * Engine Operation and Malfunctions*, p. 24).
  */
 export const ANTES_DE_LA_PALANCA = 14;
+
+/**
+ * **Lo que se espera desde el aviso a la torre para contar por qué se toca
+ * suave**, s: lo que dura la llamada de PAN PAN y su respuesta. **Sin fuente**:
+ * es lo que tardan en decirse, y así no se pisan.
+ */
+export const ANTES_DE_CONTAR_EL_PESO = 14;
 
 /** Y lo más que se espera a que el avión vaya sujeto, s: pasado eso, se toca igual. */
 export const COMO_MUCHO_SIN_PALANCA = 30;
@@ -343,6 +359,8 @@ export class Practica {
   private motorTocado: number | null = null;
   private palanca: PalancaDelAve | null = null;
   private desdeQueSeSabe: number | null = null;
+  /** El regreso pesado: si ya se contó por qué se toca suave. */
+  private dichoElPeso = false;
 
   constructor(
     readonly ejercicio: Ejercicio,
@@ -533,6 +551,7 @@ export class Practica {
     this.motorTocado = null;
     this.palanca = null;
     this.desdeQueSeSabe = null;
+    this.dichoElPeso = false;
     this.elegida = this.sortear();
   }
 
@@ -596,6 +615,10 @@ export class Practica {
     }
     if (this.elegida.que === "ave") {
       this.pasoDelAve(l, dt, sucesos);
+      return sucesos;
+    }
+    if (this.elegida.que === "pasajero") {
+      this.pasoDelRegreso(l, sucesos);
       return sucesos;
     }
     /*
@@ -875,6 +898,32 @@ export class Practica {
     if (!this.bomberos && this.declarada && (l.enFinal || l.enElSuelo)) {
       this.bomberos = true;
       sucesos.push({ que: "bomberos", donde: "pista" });
+    }
+    if (l.enElSuelo && l.parado && this.volo) this.cerrar("vuelta", sucesos);
+  }
+
+  /**
+   * **El regreso con el avión pesado, en su orden**: a los pocos segundos del
+   * aviso de cabina, PAN PAN; pasada la llamada y su respuesta, por qué hay que
+   * tocar suave; en la final, cómo; y parado en la pista, la vuelta. Con los
+   * bomberos esperando, como en cualquier emergencia declarada.
+   */
+  private pasoDelRegreso(l: Lectura, sucesos: Suceso[]): void {
+    if (!this.declarada && !l.enElSuelo && this.desdeElFallo >= Y_DECLARAR) {
+      this.declarada = true;
+      sucesos.push({ que: "declarar", socorro: "panpan" });
+    }
+    if (this.declarada && !this.dichoElPeso && !l.enElSuelo && this.desdeElFallo >= Y_DECLARAR + ANTES_DE_CONTAR_EL_PESO) {
+      this.dichoElPeso = true;
+      sucesos.push({ que: "pesado" });
+    }
+    if (!this.bomberos && this.declarada && (l.enFinal || l.enElSuelo)) {
+      this.bomberos = true;
+      sucesos.push({ que: "bomberos", donde: "pista" });
+    }
+    if (!this.dichaLaToma && this.dichoElPeso && l.enFinal && !l.enElSuelo) {
+      this.dichaLaToma = true;
+      sucesos.push({ que: "toma" });
     }
     if (l.enElSuelo && l.parado && this.volo) this.cerrar("vuelta", sucesos);
   }

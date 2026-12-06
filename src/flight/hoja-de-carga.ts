@@ -177,6 +177,29 @@ export function pesoMaximo(a: AircraftConfig): number | null {
   return DE_SU_CLASE[a.id]?.mtow ?? null;
 }
 
+/** Con qué sale el avión del ejercicio del regreso pesado. */
+export interface CargaDelRegreso {
+  /** Los pasajeros: todos los asientos, o los de su ficha si no tiene renglón de gente. */
+  readonly pasajeros: number;
+  /** El combustible, kg. */
+  readonly combustible: number;
+}
+
+/**
+ * **La hoja llena**: todos los asientos ocupados y combustible hasta el peso
+ * máximo al despegue, o hasta llenar los depósitos si cabe antes. Es como sale
+ * un avión que va lejos y lleno, y por eso pesa más de lo que puede aterrizar.
+ * Sin renglón de gente —el 787—, su carga de siempre (`masaSinCombustible`).
+ * Ver `flight/toma-pesada.ts`.
+ */
+export function cargaDelRegreso(a: AircraftConfig): CargaDelRegreso {
+  const t = cargaDeSuTipo(a);
+  const pasajeros = t ? t.plazas : 0;
+  const sinCombustible = masaSinCombustibleDeLaHoja(a, pasajeros);
+  const tope = DE_SU_CLASE[a.id]?.mtow ?? a.mass;
+  return { pasajeros, combustible: Math.max(0, Math.min(loQueCabe(a), tope - sinCombustible)) };
+}
+
 /** Lo que dice la báscula. */
 export interface Pesada {
   /** El avión con su gente, kg. */

@@ -39,6 +39,21 @@ export interface DeSuClase {
   readonly largo: number | null;
   /** Peso máximo al despegue, kg. */
   readonly mtow: number | null;
+  /**
+   * **Peso máximo al aterrizar, kg, en los que lo tienen por debajo del de
+   * despegue.** Sin él, el mismo: el avión que puede despegar con un peso puede
+   * aterrizar con él. Ver `flight/toma-pesada.ts` y el ADR 0019, enmienda H178.
+   */
+  readonly mlw?: number;
+  /**
+   * **Si su tren se calcula con la norma de transporte**, CS 25 o 14 CFR 25:
+   * diez pies por segundo al peso de aterrizaje y seis al de despegue
+   * (25.473 (a)(2) y (a)(3)). La de las avionetas y los de cercanías, la 23,
+   * no tiene ese segundo punto. Ver `pesosDeLaToma`.
+   */
+  readonly deTransporte?: boolean;
+  /** **Si puede vaciar combustible en vuelo**, con su sistema de vaciado. */
+  readonly vaciado?: boolean;
   /** Alcance, m. */
   readonly alcance: number | null;
   /** Techo de servicio, m. */
@@ -103,6 +118,10 @@ export const DE_SU_CLASE: Readonly<Record<string, DeSuClase>> = {
     largo: null,
     // 4.570 lb.
     mtow: Math.round(4570 * LIBRA),
+    // 4.342 lb al aterrizar, «all weight in excess of 4000 lb. must be fuel»
+    // (A7SO, rev. 21, hoja II, «Maximum Weight»). Es el 95 % de la 23.473 (b):
+    // norma de avionetas, sin toma pesada. Ver `flight/toma-pesada.ts`.
+    mlw: Math.round(4342 * LIBRA),
     alcance: null,
     techo: 25000 * PIE,
     // Seis: la cabina con los asientos enfrentados de la A7SO, la de la ficha.
@@ -116,6 +135,8 @@ export const DE_SU_CLASE: Readonly<Record<string, DeSuClase>> = {
     largo: 15.77,
     // 12.500 lb (A.III.12).
     mtow: 5670,
+    // 12.300 lb al aterrizar (EASA.IM.A.575, número 6, «Maximum Weights»).
+    mlw: 5579,
     // 803 NM con 1.030 kg de carga, los depósitos de serie, a 10.000 ft y con
     // 45 minutos de reserva (300-G, 2023).
     alcance: 803 * MILLA,
@@ -137,6 +158,9 @@ export const DE_SU_CLASE: Readonly<Record<string, DeSuClase>> = {
     // 17.120 lb (FSF, *Accident Prevention*, mayo de 2004; TAR 98/07). Eran
     // las 12.500 lb del Twin Otter.
     mtow: Math.round(17120 * LIBRA),
+    // 16.765 lb al aterrizar (FAA, A24CE, rev. 121, modelo 1900D, «Maximum
+    // Weight»), la misma de la FSF que ya citaba su ficha.
+    mlw: Math.round(16765 * LIBRA),
     // Sin cifra leída en su fuente: la de Raytheon con diecinueve de pasaje no
     // se ha podido abrir.
     alcance: null,
@@ -151,6 +175,15 @@ export const DE_SU_CLASE: Readonly<Record<string, DeSuClase>> = {
     // 29,90 m.
     largo: 29.9,
     mtow: 37200,
+    /*
+     * 32.800 kg al aterrizar, el del LR (EASA, IM.A.001, número 13, sección 1,
+     * 14, «Maximum Certified Masses»); los 33.300 de esa tabla son de los que
+     * llevan los boletines SB 170-00-0003 o 0016. Los 73.413 lb con que se
+     * cuenta su categoría de aproximación, en `aircraft.ts`, son esos, de la
+     * fila «IGW» de la FAA. Transporte, sin vaciado de combustible.
+     */
+    mlw: 32800,
+    deTransporte: true,
     // 2.150 NM con alternativo a 100 NM y las reservas de siempre.
     alcance: 2150 * MILLA,
     // 41.000 ft, la altitud máxima de la ficha EASA.
@@ -166,6 +199,11 @@ export const DE_SU_CLASE: Readonly<Record<string, DeSuClase>> = {
     // 561.500 lb, en la hoja de tipo. Boeing da además una versión de 259.228 kg
     // desde su rev. Q, que esa edición no recoge.
     mtow: 254692,
+    // 425.000 lb al aterrizar (EASA.IM.A.115, número 30, p. 37). Transporte,
+    // con vaciado de combustible.
+    mlw: Math.round(425000 * LIBRA),
+    deTransporte: true,
+    vaciado: true,
     /*
      * Unas 7.600 NM, leídas a ojo en la gráfica de 3.2.2: 254 t al soltar frenos y
      * 158 t sin combustible, las 290 personas y el avión vacío de su clase. Mach
@@ -184,6 +222,12 @@ export const DE_SU_CLASE: Readonly<Record<string, DeSuClase>> = {
     largo: 70.66,
     // 735.000 lb, el mayor de los suyos.
     mtow: Math.round(735000 * LIBRA),
+    // 564.000 lb al aterrizar, en la misma fila que los 735.000 de despegue
+    // (D6-58326, 2.1.1, p. 13; se puede pedir con 585.000). Transporte, con
+    // vaciado de combustible.
+    mlw: Math.round(564000 * LIBRA),
+    deTransporte: true,
+    vaciado: true,
     // 6.100 millas terrestres: 5.300 NM.
     alcance: 5300 * MILLA,
     // El techo de servicio del 100 no se ha podido leer en una fuente.

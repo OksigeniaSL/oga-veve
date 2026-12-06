@@ -311,7 +311,7 @@ export function esLaPresentacion(clave: string | undefined): boolean {
 }
 
 const DE_UN_PASO_QUE_DURA =
-  /^ejercicio\.(?:(?:aguja|radial|interceptar|cruce|ils|carga|morro|tren-de-morro|radio|fallo-de-radio)\.|reventon\.(?!izquierda|derecha)|reventon-al-tomar\.|rueda\.(?!izquierda|derecha)|ave\.(?!izquierdo|derecho))/;
+  /^ejercicio\.(?:(?:aguja|radial|interceptar|cruce|ils|carga|morro|tren-de-morro|radio|fallo-de-radio)\.|reventon\.(?!izquierda|derecha)|reventon-al-tomar\.|rueda\.(?!izquierda|derecha)|ave\.(?!izquierdo|derecho)|pesado\.)/;
 
 /**
  * **El ejercicio de la tormenta**, que tampoco es un comentario: qué es, por

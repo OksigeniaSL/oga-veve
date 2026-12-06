@@ -1846,6 +1846,9 @@ export const ES_PY = {
   "palabra.alAire": "¡Al aire!",
   // La vuelta entera que pide la torre para que salga otro. Ver `darteUnaVuelta`.
   "palabra.vuelta": "¡Una vuelta!",
+  // El regreso pesado: la tarjeta del aviso de cabina y la de la toma. Ver el ADR 0019, enmienda H178.
+  "palabra.volvemos": "Volvemos",
+  "palabra.suave": "Suave",
   "palabra.laPista": "¿La pista?",
   "palabra.cuidado": "¡Cuidado!",
   "palabra.mira": "¡Mirá!",
@@ -2060,6 +2063,12 @@ export const ES_PY = {
   "vuelo.tocasteLargo":
     "Tocaste largo, lejos de las marcas: así se come la pista. Mejor firme y en su sitio que suave y lejos",
   "vuelo.tocasteDuro": "Aterrizaje duro: ahora hay que revisar el avión. La próxima, recogé un poco más al final",
+  /*
+   * Y la dura con el avión pesado, con su porqué: con ese peso, el tren se
+   * calcula para menos caída (CS 25.473). Ver `flight/toma-pesada.ts`.
+   */
+  "vuelo.tocasteDuroPesado":
+    "Aterrizaje duro para este peso: con el avión tan pesado, el tren aguanta menos golpe, y ahora hay que revisarlo. La próxima, bajá más despacio al final",
   /*
    * Y en los dos peldaños de abajo, en sencillo y empezando por lo que pasó:
    * se aterrizó. Ver `loQueSeDiceDeLaToma` en `game.ts`.
@@ -3516,6 +3525,7 @@ export const ES_PY = {
   "hangar.ejercicio.reventon": "Se revienta una rueda",
   "hangar.ejercicio.reventon-al-tomar": "Se revienta una rueda al tocar",
   "hangar.ejercicio.ave": "Un ave en el motor",
+  "hangar.ejercicio.regreso-pesado": "Volver con el avión pesado",
   "ejercicio.planeo.antes":
     "Hoy practicamos el planeo. En un ratito el motor se va a parar, a propósito: bajamos la nariz, sostenemos la velocidad y llegamos planeando a la pista",
   "ejercicio.antes-de-v1.antes":
@@ -4008,6 +4018,29 @@ export const ES_PY = {
     "Ejercicio hecho: primero volar, y después la palanca de ese motor. A los motores así los ensayan metiéndoles aves a toda potencia, y tienen que seguir andando veinte minutos. Por eso se vuela con calma",
   "ejercicio.ave.bienParado":
     "Ejercicio hecho: primero volar, después la palanca, y como no aguantaba, lo paramos. A los motores así los ensayan metiéndoles aves, y con la más grande lo que se les pide es que se puedan parar sin peligro. Y el avión vuela bien con el otro",
+  /*
+   * **El regreso con el avión pesado** (#90, H178): la presentación, el aviso
+   * de cabina —un desmayo, la urgencia médica más corriente a bordo, contado
+   * sin drama: ya se despertó—, por qué hay que tocar suave, con o sin vaciado
+   * de combustible, cómo se toca en la final y los dos cierres. La toma, del
+   * manual de Boeing (*737 NG FCTM*, pp. 6.50 y 6.51); el porqué, de la norma
+   * del tren (CS 25.473). Ver `flight/toma-pesada.ts` y el ADR 0019, enmienda
+   * H178.
+   */
+  "ejercicio.regreso-pesado.antes":
+    "Hoy practicamos volver con el avión pesado. Salimos llenos, con toda la gente y combustible para ir lejos, y al rato de despegar un pasajero se va a sentir mal: volvemos. El avión va a pesar más de lo que puede pesar al aterrizar. Se puede aterrizar igual, porque primero está la seguridad, pero tocando suave",
+  "ejercicio.pesado.malestar":
+    "Nos llaman de la cabina: un pasajero se desmayó. Ya se despertó, pero conviene que lo vea un médico en tierra, así que volvemos. Avisamos a la torre con PAN PAN: es urgente, y el avión está bien",
+  "ejercicio.pesado.pesa":
+    "Salimos con combustible para ir lejos, y este avión no lo puede tirar en el aire: aterrizamos pesados. Se puede, porque primero está el pasajero, pero hay que tocar suave: con tanto peso, el tren aguanta menos golpe",
+  "ejercicio.pesado.pesaConVaciado":
+    "Salimos con combustible para ir lejos. Este avión lo puede tirar en el aire, pero tarda, y el pasajero no tiene que esperar: aterrizamos pesados. Se puede, porque primero está la seguridad, pero hay que tocar suave: con tanto peso, el tren aguanta menos golpe",
+  "ejercicio.pesado.toma":
+    "Con este peso, que no baje más rápido que de costumbre. Al final recogé como siempre y tocá en su sitio, sin quedarte flotando para buscar una toma perfecta",
+  "ejercicio.pesado.bien":
+    "Ejercicio hecho: volviste enseguida con el avión pesado, avisaste con PAN PAN y tocaste suave. Igual se anota en el libro del avión y lo revisan, que es lo de siempre después de una toma pesada",
+  "ejercicio.pesado.bienDuro":
+    "Ejercicio hecho: volver enseguida con el avión pesado era lo que había que hacer. Antes de que vuelva a volar le revisan el tren, y la próxima, más suave",
   /*
    * **El fallo de radio** (H71): la presentación, la radio que se calla con
    * su 7600, lo que dice cada luz de la lámpara, las alas que contestan y los
