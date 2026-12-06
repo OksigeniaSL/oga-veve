@@ -515,3 +515,40 @@ Vamos a volar once horas y cuarto, a unos once mil metros de altura y con algo d
 Vamos a volar once horas y cuarto, a unos once mil metros de altura y con algo de viento de cara. Llegamos a Asunción a las siete y media de la mañana, hora de allá.
 Como el vuelo es largo, hoy vamos tres pilotos, y nos turnamos para descansar en unas camas que hay encima de la cabina de mando. Aunque descanse, sigo siendo la responsable del vuelo: si hace falta, me despiertan. Que tengan un buen vuelo.
 Señores pasajeros, seguimos subiendo, pero ya apagamos la luz del cinturón. Mientras estén sentados, manténganlo abrochado, por favor.
+decimal
+zero
+one
+two
+three
+four
+five
+six
+seven
+eight
+niner
+Alfa
+Bravo
+Charlie
+Delta
+Echo
+Foxtrot
+Golf
+Hotel
+India
+Juliett
+Kilo
+Lima
+Mike
+November
+Oscar
+Papa
+Quebec
+Romeo
+Sierra
+Tango
+Uniform
+Victor
+Whiskey
+X-ray
+Yankee
+Zulu

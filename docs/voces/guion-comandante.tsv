@@ -515,3 +515,40 @@
 515	comandante.largo.vueloInvierno	Vamos a volar once horas y cuarto, a unos once mil metros de altura y con algo de viento de cara. Llegamos a Asunción a las siete y media de la mañana, hora de allá.
 516	comandante.largo.tresPilotos	Como el vuelo es largo, hoy vamos tres pilotos, y nos turnamos para descansar en unas camas que hay encima de la cabina de mando. Aunque descanse, sigo siendo la responsable del vuelo: si hace falta, me despiertan. Que tengan un buen vuelo.
 517	comandante.largo.cinturon	Señores pasajeros, seguimos subiendo, pero ya apagamos la luz del cinturón. Mientras estén sentados, manténganlo abrochado, por favor.
+518	piloto.solo.decimal	decimal
+519	cifra.0	zero
+520	cifra.1	one
+521	cifra.2	two
+522	cifra.3	three
+523	cifra.4	four
+524	cifra.5	five
+525	cifra.6	six
+526	cifra.7	seven
+527	cifra.8	eight
+528	cifra.9	niner
+529	fonetico.alfa	Alfa
+530	fonetico.bravo	Bravo
+531	fonetico.charlie	Charlie
+532	fonetico.delta	Delta
+533	fonetico.echo	Echo
+534	fonetico.foxtrot	Foxtrot
+535	fonetico.golf	Golf
+536	fonetico.hotel	Hotel
+537	fonetico.india	India
+538	fonetico.juliett	Juliett
+539	fonetico.kilo	Kilo
+540	fonetico.lima	Lima
+541	fonetico.mike	Mike
+542	fonetico.november	November
+543	fonetico.oscar	Oscar
+544	fonetico.papa	Papa
+545	fonetico.quebec	Quebec
+546	fonetico.romeo	Romeo
+547	fonetico.sierra	Sierra
+548	fonetico.tango	Tango
+549	fonetico.uniform	Uniform
+550	fonetico.victor	Victor
+551	fonetico.whiskey	Whiskey
+552	fonetico.xray	X-ray
+553	fonetico.yankee	Yankee
+554	fonetico.zulu	Zulu

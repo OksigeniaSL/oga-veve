@@ -25,7 +25,8 @@
  * de la zona. Salida, control y aproximación no tienen tráfico propio que se
  * oiga: fuera de la zona del campo la radio de los demás calla, y lo que se
  * dice es **el relevo**, «contact departure» al salir y «contact tower» al
- * volver, con la voz de la torre del sitio. Ver `Game.relevoDeFrecuencia`.
+ * volver, con la voz de la torre del sitio y la frecuencia que publica su AIP.
+ * Ver `Game.relevoDeFrecuencia` y `flight/relevo-de-frecuencia.ts`.
  *
  * ## Dónde acaba la zona de la torre
  *
