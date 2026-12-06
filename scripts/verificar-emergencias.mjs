@@ -220,9 +220,17 @@ const server = await createServer({
 });
 await server.listen();
 const BASE = baseDe(server, PUERTO);
+/*
+ * **Y con la tarjeta de verdad, si se pide**, como en `verificar-vuelo-entero.mjs`:
+ * `OGA_GPU=1` lanza Chrome con la GPU del equipo en vez de SwiftShader, que es
+ * lo que hace falta para mirar las fotos de `OGA_FOTOS`.
+ */
+const CON_GPU = process.env.OGA_GPU === "1";
 const navegador = await chromium.launch({
   executablePath: "/usr/bin/google-chrome",
-  args: ["--use-gl=angle", "--use-angle=gl", "--enable-unsafe-swiftshader"],
+  args: CON_GPU
+    ? ["--headless=new", "--enable-gpu", "--ignore-gpu-blocklist", "--use-angle=gl"]
+    : ["--use-gl=angle", "--use-angle=gl", "--enable-unsafe-swiftshader"],
 });
 const resultados = [];
 const comprobar = (nombre, ok, detalle) =>
@@ -322,6 +330,13 @@ try {
     timeout: 90000,
   });
   await page.waitForTimeout(12000);
+  // Con qué tarjeta dibuja: una foto de SwiftShader no juzga nada.
+  const tarjeta = await page.evaluate(() => {
+    const gl = document.createElement("canvas").getContext("webgl2");
+    const ext = gl?.getExtension("WEBGL_debug_renderer_info");
+    return ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : "sin WebGL";
+  });
+  console.log(`  dibuja con: ${tarjeta}`);
 
   const r = await page.evaluate(
     async ({ modo, tope, sinTren, pistaOcupada, parar, meteTren, deja, deNoche, avionId, peldano }) => {
