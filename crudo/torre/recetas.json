@@ -1282,7 +1282,8 @@
     "{c3}",
     "{c4}",
     "{c5}",
-    "torre.solo.contactDeparture"
+    "torre.solo.contactDeparture",
+    "{frecuencia?}"
   ],
   "torre.contactControl": [
     "{c1}",
@@ -1290,7 +1291,8 @@
     "{c3}",
     "{c4}",
     "{c5}",
-    "torre.solo.contactControl"
+    "torre.solo.contactControl",
+    "{frecuencia?}"
   ],
   "torre.contactApproach": [
     "{c1}",
@@ -1298,7 +1300,8 @@
     "{c3}",
     "{c4}",
     "{c5}",
-    "torre.solo.contactApproach"
+    "torre.solo.contactApproach",
+    "{frecuencia?}"
   ],
   "torre.contactTower": [
     "{c1}",
@@ -1306,7 +1309,8 @@
     "{c3}",
     "{c4}",
     "{c5}",
-    "torre.solo.contactTower"
+    "torre.solo.contactTower",
+    "{frecuencia?}"
   ],
   "metros.thousand": [
     "metros.thousand"
@@ -1587,5 +1591,8 @@
     "{r2}",
     "lado.center",
     "torre.solo.behind"
+  ],
+  "torre.solo.decimal": [
+    "torre.solo.decimal"
   ]
 }
