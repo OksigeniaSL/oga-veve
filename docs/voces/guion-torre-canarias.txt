@@ -179,3 +179,13 @@ behind the landing traffic, line up and wait runway
 behind
 decimal
 contact Canarias approach
+contact Tenerife Norte approach
+contact Tenerife Sur approach
+contact Gran Canaria approach
+contact Tenerife Norte tower
+contact Tenerife Sur tower
+contact Gran Canaria tower
+contact Lanzarote tower
+contact Fuerteventura tower
+contact La Palma tower
+contact Hierro tower

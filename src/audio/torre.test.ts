@@ -100,6 +100,8 @@ describe("lo que dice la torre", () => {
     "torre.contactControl",
     "torre.contactApproach",
     "torre.contactTower",
+    // Y el relevo con su distintivo en el hueco (H180): ver `comoSeDiceElRelevo`.
+    "torre.relevo",
     /*
      * Y la salida desde la intersección —la oferta y la pista que queda—,
      * con la pista, la calle y los metros en sus huecos: las pide

@@ -179,3 +179,13 @@
 179	torre.canario.solo.behind	behind
 180	torre.canario.solo.decimal	decimal
 181	torre.canario.solo.contactTma	contact Canarias approach
+182	torre.canario.solo.contact.tenerifeNorteApproach	contact Tenerife Norte approach
+183	torre.canario.solo.contact.tenerifeSurApproach	contact Tenerife Sur approach
+184	torre.canario.solo.contact.granCanariaApproach	contact Gran Canaria approach
+185	torre.canario.solo.contact.tenerifeNorteTower	contact Tenerife Norte tower
+186	torre.canario.solo.contact.tenerifeSurTower	contact Tenerife Sur tower
+187	torre.canario.solo.contact.granCanariaTower	contact Gran Canaria tower
+188	torre.canario.solo.contact.lanzaroteTower	contact Lanzarote tower
+189	torre.canario.solo.contact.fuerteventuraTower	contact Fuerteventura tower
+190	torre.canario.solo.contact.laPalmaTower	contact La Palma tower
+191	torre.canario.solo.contact.hierroTower	contact Hierro tower
