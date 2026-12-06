@@ -27068,9 +27068,14 @@ export class Game {
     this.tocoSinRadioEn = null;
     this.torre.callaSalvo = () => false;
     this.otroAvion.callaSalvo = () => false;
-    BOCA.retirar((c) => !!c && (c.startsWith("torre.") || c.startsWith("otro.")));
+    // Y quien vuela, que sin radio tampoco colaciona nada. Ver `relevoConSuCifra`.
+    this.quienVuela.callaSalvo = () => false;
+    BOCA.retirar(
+      (c) => !!c && (c.startsWith("torre.") || c.startsWith("otro.") || c.startsWith("piloto.")),
+    );
     this.torre.callar();
     this.otroAvion.callar();
+    this.quienVuela.callar();
     this.hud.ponerSinRadio(true);
     /*
      * **Y para la torre, recién despegado**: desde aquí lleva tu turno, y tu
@@ -27134,6 +27139,7 @@ export class Game {
     this.lamparaSinRadio = null;
     this.torre.callaSalvo = null;
     this.otroAvion.callaSalvo = null;
+    this.quienVuela.callaSalvo = null;
     this.hud.ponerSinRadio(false);
     this.apuntarCanto("radio de vuelta");
   }

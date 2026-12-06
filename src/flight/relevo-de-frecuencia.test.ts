@@ -179,6 +179,9 @@ describe("quien vuela colaciona", () => {
     expect(suyo.indexOf("this.torre.decir(")).toBeGreaterThan(0);
     expect(suyo.indexOf("this.quienVuela.decir(")).toBeGreaterThan(suyo.lastIndexOf("this.torre.decir("));
     expect(suyo).toContain("this.quienVuela.decir(colacion.dicho, COLACION");
+    // Y sin radio, quien vuela tampoco colaciona: se calla con la torre.
+    const sinRadio = fuenteDelJuego.slice(fuenteDelJuego.indexOf("private seCallaLaRadio("));
+    expect(sinRadio.slice(0, sinRadio.indexOf("\n  }\n"))).toContain("this.quienVuela.callaSalvo = () => false");
   });
 
   it("y sus piezas y las DECIMAL de las torres están en la lista de grabar", () => {
