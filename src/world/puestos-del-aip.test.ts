@@ -132,17 +132,17 @@ describe("las fichas, con lo del AIP", async () => {
   /*
    * **Cada puesto en su punto publicado** (H75): a diez metros o menos, o dice a cuántos está.
    * Los que quedan lejos son los de la ficha y el AIP que no dicen el mismo sitio: los de Barajas
-   * de las rampas con otra raya, el 13 de Los Rodeos, once metros al lado de la suya, y el 7 de
-   * Lanzarote, que el AIP publica en 0133627.65W, detrás de la terminal y fuera de su fila. Y las
+   * de las rampas con otra raya y el 7 de Lanzarote, que el AIP publica en 0133627.65W, detrás de la terminal y fuera de su fila. Y las
    * puertas 5 y 6 de Pettirossi (H83): la DINAC da el arranque de su pasarela, a más de veinte
-   * metros al lado de la raya.
+   * metros al lado de la raya. El 13 de Los Rodeos estuvo once metros al lado de su raya de OpenStreetMap hasta la H167, que
+   * lo puso en su punto con la raya de la carta.
    */
   it.each([
     ["GCLA", []],
     ["GCRR", ["7"]],
     ["GCTS", []],
     ["GCLP", []],
-    ["GCXO", ["13"]],
+    ["GCXO", []],
     ["SGAS", ["5", "6"]],
     ["GCFV", []],
     ["LEMD", ["T27", "T31", "626", "628", "627", "124", "124A", "123", "123A", "122", "122A", "120", "120A", "LAV2"]],

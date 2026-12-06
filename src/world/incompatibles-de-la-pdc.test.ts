@@ -12,7 +12,17 @@ import { incompatiblesCon, nuncaALaVezCon } from "./puestos-del-aip";
 import { MORRO_DEL_TRAFICO, ruedaDeMorroEn } from "./rueda-de-morro";
 import { conSuAerodromo, SCENARIOS } from "./scenarios";
 import { sueloDelTrafico, type EnElPlano, type PuestosDeOtros } from "./suelo-del-trafico";
-import { crearTrafico, pasarelaDelTrafico, pistaQuePideConSuMargen, TIPOS, type EnTierra, type QuienJuega, type TipoDeTrafico } from "./trafico";
+import {
+  crearTrafico,
+  pasarelaDelTrafico,
+  pistaQuePideConSuMargen,
+  potenciaDelTrafico,
+  remolcadaDelTrafico,
+  TIPOS,
+  type EnTierra,
+  type QuienJuega,
+  type TipoDeTrafico,
+} from "./trafico";
 
 const delCampo = async (id: string) => {
   for (const e of SCENARIOS) {
@@ -290,4 +300,56 @@ describe("y quien juega no llega a uno incompatible con uno del tráfico", () =>
     expect(mirados - sinOtro.length).toBeGreaterThan(0);
     expect(new Set(sinOtro)).toEqual(new Set(["GCLA jaz-50 11", "GCLA jaz-50 13", "GCLA jaz-60 11", "GCLA jaz-60 13", "GCLA jaz-110 12", "GCLA jaz-120 12"]));
   }, 120_000);
+});
+
+/*
+ * **En Barajas, por la 18 y con uno en el 519** (H168): el 519 es ancho, sobre el 518 y el 520, y la tabla no deja usarlos a
+ * la vez. Por la 18 la avioneta, el bimotor y el turbohélice salían del 520; con uno en el 519 salían de un nodo sin nombre de
+ * OpenStreetMap junto a la EA-5, que ninguna PDC publica, y por la 36 salían de él siempre. Quien busca el puesto de la salida
+ * por su nombre, como el barrido de arriba, no lo veía.
+ */
+describe("en Barajas, el tráfico sale de un puesto que publica el AIP, también con uno en el 519", async () => {
+  const campo = await delCampo("LEMD");
+  const a = campo.aerodrome!;
+  /**
+   * El puesto del que sale: el de su rueda de morro, si lo empujan; si no, el punto del que arranca su camino, que va
+   * con el centro `rueda` metros por detrás de él, como aparca (`detrasDeLaRueda`), o por delante, dado la vuelta
+   * (`desdeLaRueda`).
+   */
+  const deDonde = (s: ReturnType<NonNullable<ReturnType<typeof sueloDelTrafico>>["salida"]>, t: TipoDeTrafico) => {
+    const p = s?.empuje?.trayectoria.poses[0];
+    const c0 = s?.camino[0];
+    const c1 = s?.camino.find((q) => c0 && Math.hypot(q.x - c0.x, q.z - c0.z) > 0.5);
+    if (!c0 || (!p && !c1)) return undefined;
+    const k = (s.comoAparca ? 1 : -1) * MORRO_DEL_TRAFICO[t.id].rueda;
+    const l = c1 ? Math.hypot(c1.x - c0.x, c1.z - c0.z) : 1;
+    const q = p ? ruedaDeMorroEn(p, p.rumbo, MORRO_DEL_TRAFICO[t.id]) : { x: c0.x + ((c1!.x - c0.x) / l) * k, z: c0.z + ((c1!.z - c0.z) / l) * k };
+    return a.parkingPositions!.find((pp) => Math.hypot(pp.xy[0] - q.x, pp.xy[1] + q.z) < 1);
+  };
+
+  it("en la ficha no hay puestos sin nombre: los siete nodos sueltos, fuera, con su fuente", () => {
+    expect(a.parkingPositions!.filter((p) => !p.ref)).toEqual([]);
+    expect(a.aipPuestos?.noPublicados).toMatch(/^AIP España AD 2-LEMD PDC 1\.3 a 1\.7 .*ningún puesto publicado a menos de 80 m/);
+    const sueltos: Punto[] = [[185, -27.6], [185.1, -52.2], [250.9, 754.3], [328.6, 753.6], [452.3, 753.2], [571.4, -3926.5], [-235.7, -3814.4]];
+    for (const [x, y] of sueltos) expect(a.parkingPositions!.some((p) => Math.hypot(p.xy[0] - x, p.xy[1] - y) < 5), `${x} ${y}`).toBe(false);
+  });
+
+  it("por las dos cabeceras y con los cuatro tipos, solo y con uno en el 519: de uno publicado, libre y no junto al 519", () => {
+    const mal: string[] = [];
+    const [x519, y519] = a.parkingPositions!.find((p) => p.ref === "519")!.xy;
+    for (const heading of cabeceras(campo)) {
+      const suelo = sueloDelTrafico(a, { ...campo.runway, heading }, a.runways[0]?.widthM ?? 45)!;
+      for (const t of Object.values(TIPOS))
+        for (const con519 of [false, true]) {
+          const deOtros = con519 ? { semiala: t.envergadura / 2, ocupados: [{ x: x519, z: -y519, semiala: 17 }] } : undefined;
+          const s = suelo.salida(undefined, undefined, pistaQuePideConSuMargen(t), pasarelaDelTrafico(t), deOtros, MORRO_DEL_TRAFICO[t.id], t.envergadura, remolcadaDelTrafico(t), potenciaDelTrafico(t));
+          const p = deDonde(s, t);
+          const caso = `${heading.toFixed(0)} ${t.id}${con519 ? " con uno en el 519" : ""}`;
+          if (!p?.ref || !p.aip?.carta) mal.push(`${caso}: de ${p ? "uno que el AIP no publica" : "ningún puesto"}`);
+          else if (con519 && (p.ref === "519" || incompatiblesCon(a, p.xy[0], -p.xy[1]).some(([x, y]) => Math.hypot(x - x519, y - y519) < 1)))
+            mal.push(`${caso}: del ${p.ref}`);
+        }
+    }
+    expect(mal).toEqual([]);
+  });
 });
