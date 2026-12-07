@@ -150,9 +150,13 @@ try {
         }
         const ruedas = s.position.y - j.terrain.sampleHeight(s.position.x, s.position.z) - a.gearHeight;
         if (ruedas < 12) {
-          // Recoger como se pueda: gas fuera y el morro un poco arriba. Lo que salga, sale.
+          /*
+           * Posarla: gas fuera y bajando a dos metros por segundo, que rápido
+           * como viene no hay recogida que no flote. Con uno por segundo el
+           * JAZ 90 flotó la pista entera y siguió por el valle de detrás.
+           */
           c.throttle = 0;
-          c.elevator = clamp(0.12 * (-1 - s.verticalSpeed) - 0.4 * s.pitchRate, -1, 1);
+          c.elevator = clamp(0.12 * (-2 - s.verticalSpeed) - 0.4 * s.pitchRate, -1, 1);
           return;
         }
         const ahora = o.reloj();

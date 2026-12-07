@@ -117,6 +117,7 @@ function volar(
       enElSuelo: false,
       vertical,
       suenaLaMaquina: o.maquinaHasta !== undefined && alto > o.maquinaHasta && alto < 153,
+      pasadaLaPista: false,
     });
     if (llamada) oido.primerOficial.push({ llamada, pies: Math.round(alto / 0.3048) });
     if (
@@ -177,6 +178,21 @@ describe("el primer oficial a la puerta, en el peldaño de cabina", () => {
     const oido = volar(ARAI, "cabina", { rapidez: 1.5, irseDesde: 120 });
     expect(oido.primerOficial.map((p) => p.llamada)).toEqual(["primera"]);
     expect(oido.frustradas).toEqual([true]);
+  });
+
+  it("tocar tierra o pasar la pista sin tocarla acaba la aproximación: irse después no es escucharle", () => {
+    for (const fin of [
+      { enElSuelo: true, pasadaLaPista: false },
+      { enElSuelo: false, pasadaLaPista: true },
+    ]) {
+      const po = new ElPrimerOficial();
+      po.alaPuerta("primerOficial");
+      const bajando = { altoSobreLaPista: 150, enElSuelo: false, vertical: -4, suenaLaMaquina: false, pasadaLaPista: false };
+      expect(po.paso(bajando)).toBe("primera");
+      po.paso({ ...bajando, altoSobreLaPista: 3, vertical: -1, ...fin });
+      expect(po.atento).toBe(false);
+      expect(po.seFue()).toBe(false);
+    }
   });
 
   it("y una frustrada sin su aviso es una frustrada de siempre", () => {

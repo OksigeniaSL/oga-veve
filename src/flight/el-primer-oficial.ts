@@ -111,6 +111,8 @@ export interface MomentoDelPrimerOficial {
   readonly vertical: number;
   /** Si suena una caja del avión: se habla detrás. */
   readonly suenaLaMaquina: boolean;
+  /** Si ya se pasó el final de la pista sin tocarla: esa aproximación se acabó. */
+  readonly pasadaLaPista: boolean;
 }
 
 /**
@@ -147,12 +149,19 @@ export class ElPrimerOficial {
 
   /** Un paso: qué llamada dice ahora, o `null`. */
   paso(m: MomentoDelPrimerOficial): LlamadaDelPrimerOficial | null {
-    // Otra aproximación: por encima de la puerta con margen, como la puerta.
-    if (m.altoSobreLaPista > PUERTA_ESTABILIZADA + 100) this.olvidar();
+    /*
+     * **Lo dicho es de esta aproximación, y se acaba con ella**: subiendo otra
+     * vez por encima de la puerta con margen, como la puerta; tocando tierra,
+     * que ya no es irse; o pasando el final de la pista sin tocarla. Medido en
+     * el banco: el que siguió flotó la pista entera, subió sobre el valle de
+     * detrás y la frustrada de un minuto después decía que le había escuchado.
+     */
+    if (m.altoSobreLaPista > PUERTA_ESTABILIZADA + 100 || m.enElSuelo || m.pasadaLaPista)
+      this.olvidar();
     const toca = this.porDecir;
     if (!toca) return null;
-    // Ya no baja, o ya tocó: lo que iba a decir ya no hace falta.
-    if (m.enElSuelo || m.vertical >= 0) {
+    // Ya no baja: se está yendo, y lo que iba a decir ya no hace falta.
+    if (m.vertical >= 0) {
       this.porDecir = null;
       return null;
     }

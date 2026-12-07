@@ -12112,11 +12112,16 @@ export class Game {
   private dejarHablarAlPrimerOficial(): void {
     if (!this.primerOficial.atento) return;
     const s = this.flight.state;
+    const campo = this.elCampo();
+    const pista = campo.pista;
     const llamada = this.primerOficial.paso({
-      altoSobreLaPista: s.position.y - this.cotaDePistaEn(this.elCampo(), s.position.x, s.position.z),
+      altoSobreLaPista: s.position.y - this.cotaDePistaEn(campo, s.position.x, s.position.z),
       enElSuelo: s.onGround,
       vertical: s.verticalSpeed,
       suenaLaMaquina: this.maquina.ocupada || this.audio.suenaUnAviso,
+      pasadaLaPista:
+        enEjesDePista(s.position.x, s.position.z, pista.x, pista.z, pista.heading).along >
+        pista.length / 2,
     });
     if (!llamada) return;
     const motivo = this.laAproximacion.porQueSePropuso?.motivo;
@@ -12129,7 +12134,12 @@ export class Game {
           : dice
         : "",
       null,
-      { segundos: SE_QUEDA_EL_PERMISO, prioridad: IMPORTANTE },
+      /*
+       * **Urgente, y no importante**: con la misma prioridad, la tarjeta del
+       * PAPI la tapaba en tres décimas al cambiar de luces, y la de los mínimos
+       * llega a la vez que la segunda. Visto en el banco del JAZ 90.
+       */
+      { segundos: SE_QUEDA_EL_PERMISO, prioridad: URGENTE },
     );
     const dicho = this.cantarLoGrabado("go around", undefined, "mando");
     this.apuntarCanto(`primer oficial, ${llamada}: go around${dicho ? "" : " (sin voz)"}`);
@@ -23249,7 +23259,19 @@ export class Game {
     }
 
     // Ni frustradas en la escena de aterrizar: ver `manoDeJazlyn`.
-    const renuncio = !this.manoDeJazlyn && this.frustrada.paso(cerca);
+    /*
+     * **Y la altura que arma la frustrada es la de la pista, si es menor que la
+     * del suelo de debajo.** La final de la 12 de Los Rodeos pasa sobre un
+     * valle unos setenta metros más bajo que el campo, así que a los quinientos
+     * pies de la puerta el avión iba a más de doscientos metros del suelo y el
+     * detector no se armaba: quien se iba al aire justo ahí, al «go around» del
+     * primer oficial o a la propuesta de la instructora, no tenía felicitación.
+     * Medido en el banco del primer oficial con el JAZ 90 (H196).
+     */
+    const sobreLaPista = this.flight.state.position.y - this.campoParaLaAproximacion().cota;
+    const renuncio =
+      !this.manoDeJazlyn &&
+      this.frustrada.paso({ ...cerca, sobreElSuelo: Math.min(cerca.sobreElSuelo, sobreLaPista) });
     if (renuncio) {
       // Y si te lo habían mandado, la orden se levanta: la pista vuelve a ser
       // tuya y la vaca se va, que para eso se hace la pasada.
