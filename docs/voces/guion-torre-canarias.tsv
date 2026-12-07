@@ -212,3 +212,7 @@
 212	altura.feet	feet
 213	reglaje.qnh	QNH
 214	transpondedor.squawk	squawk
+215	torre.canario.solo.cleared	cleared
+216	aproximacion.ils	ILS
+217	aproximacion.rnp	RNP
+218	aproximacion.approach	approach

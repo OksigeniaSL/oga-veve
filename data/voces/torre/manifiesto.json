@@ -103,6 +103,18 @@
       "ms": 1208,
       "h": "54dc84e599"
     },
+    "aproximacion.approach": {
+      "ms": 704,
+      "h": "3f7345e0a6"
+    },
+    "aproximacion.ils": {
+      "ms": 670,
+      "h": "d63655deaf"
+    },
+    "aproximacion.rnp": {
+      "ms": 781,
+      "h": "877690719e"
+    },
     "cifra.0": {
       "ms": 575,
       "h": "b40917077d"
@@ -426,6 +438,10 @@
     "torre.solo.birdsOnFinal": {
       "ms": 1912,
       "h": "5ba103f6d3"
+    },
+    "torre.solo.cleared": {
+      "ms": 771,
+      "h": "24c41fe892"
     },
     "torre.solo.clearedLand": {
       "ms": 1015,
@@ -2577,6 +2593,27 @@
     ],
     "transpondedor.squawk": [
       "transpondedor.squawk"
+    ],
+    "torre.solo.cleared": [
+      "torre.solo.cleared"
+    ],
+    "aproximacion.ils": [
+      "aproximacion.ils"
+    ],
+    "aproximacion.rnp": [
+      "aproximacion.rnp"
+    ],
+    "aproximacion.approach": [
+      "aproximacion.approach"
+    ],
+    "torre.clearedApproach": [
+      "{c1}",
+      "{c2}",
+      "{c3}",
+      "{c4}",
+      "{c5}",
+      "torre.solo.cleared",
+      "{aproximacion}"
     ]
   }
 }

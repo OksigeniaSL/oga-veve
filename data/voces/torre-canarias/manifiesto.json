@@ -103,6 +103,18 @@
       "ms": 978,
       "h": "48b2b5f677"
     },
+    "aproximacion.approach": {
+      "ms": 669,
+      "h": "5b8365d3b0"
+    },
+    "aproximacion.ils": {
+      "ms": 722,
+      "h": "cd9cff458c"
+    },
+    "aproximacion.rnp": {
+      "ms": 703,
+      "h": "fec49985b0"
+    },
     "cifra.0": {
       "ms": 649,
       "h": "5d9996c4e8"
@@ -422,6 +434,10 @@
     "torre.canario.solo.birdsOnFinal": {
       "ms": 1319,
       "h": "9c12920809"
+    },
+    "torre.canario.solo.cleared": {
+      "ms": 689,
+      "h": "0dfbd60453"
     },
     "torre.canario.solo.clearedLand": {
       "ms": 899,
@@ -2593,6 +2609,27 @@
     ],
     "transpondedor.squawk": [
       "transpondedor.squawk"
+    ],
+    "torre.canario.solo.cleared": [
+      "torre.canario.solo.cleared"
+    ],
+    "aproximacion.ils": [
+      "aproximacion.ils"
+    ],
+    "aproximacion.rnp": [
+      "aproximacion.rnp"
+    ],
+    "aproximacion.approach": [
+      "aproximacion.approach"
+    ],
+    "torre.canario.clearedApproach": [
+      "{c1}",
+      "{c2}",
+      "{c3}",
+      "{c4}",
+      "{c5}",
+      "torre.canario.solo.cleared",
+      "{aproximacion}"
     ]
   }
 }

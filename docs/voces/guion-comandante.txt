@@ -592,3 +592,10 @@ Fuerteventura
 La Palma
 El Hierro
 La Gomera
+cleared
+ILS
+RNP
+approach
+runway
+left
+right

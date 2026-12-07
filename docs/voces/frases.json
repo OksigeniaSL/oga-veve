@@ -25739,5 +25739,110 @@
     "idioma": "es",
     "texto": "La Gomera",
     "para": "quien vuela colaciona la autorización: el destino"
+  },
+  {
+    "id": "torre.solo.cleared",
+    "voz": "torre",
+    "idioma": "en",
+    "texto": "cleared",
+    "para": "la autorización de aproximación, antes del tipo"
+  },
+  {
+    "id": "torre.canario.solo.cleared",
+    "voz": "torre-canarias",
+    "idioma": "en",
+    "texto": "cleared",
+    "para": "la autorización de aproximación en Canarias, antes del tipo"
+  },
+  {
+    "id": "piloto.solo.cleared",
+    "voz": "comandante",
+    "idioma": "en",
+    "texto": "cleared",
+    "para": "quien vuela colaciona la autorización de aproximación"
+  },
+  {
+    "id": "aproximacion.ils",
+    "voz": "torre",
+    "idioma": "en",
+    "texto": "ILS",
+    "para": "el tipo de aproximación: «cleared ILS Zulu approach»"
+  },
+  {
+    "id": "aproximacion.rnp",
+    "voz": "torre",
+    "idioma": "en",
+    "texto": "RNP",
+    "para": "el tipo de aproximación: «cleared RNP approach runway zero one»"
+  },
+  {
+    "id": "aproximacion.approach",
+    "voz": "torre",
+    "idioma": "en",
+    "texto": "approach",
+    "para": "detrás del tipo de aproximación y de su letra"
+  },
+  {
+    "id": "aproximacion.ils",
+    "voz": "torre-canarias",
+    "idioma": "en",
+    "texto": "ILS",
+    "para": "el tipo de aproximación: «cleared ILS Zulu approach»"
+  },
+  {
+    "id": "aproximacion.rnp",
+    "voz": "torre-canarias",
+    "idioma": "en",
+    "texto": "RNP",
+    "para": "el tipo de aproximación: «cleared RNP approach runway zero one»"
+  },
+  {
+    "id": "aproximacion.approach",
+    "voz": "torre-canarias",
+    "idioma": "en",
+    "texto": "approach",
+    "para": "detrás del tipo de aproximación y de su letra"
+  },
+  {
+    "id": "aproximacion.ils",
+    "voz": "comandante",
+    "idioma": "en",
+    "texto": "ILS",
+    "para": "el tipo de aproximación: «cleared ILS Zulu approach»"
+  },
+  {
+    "id": "aproximacion.rnp",
+    "voz": "comandante",
+    "idioma": "en",
+    "texto": "RNP",
+    "para": "el tipo de aproximación: «cleared RNP approach runway zero one»"
+  },
+  {
+    "id": "aproximacion.approach",
+    "voz": "comandante",
+    "idioma": "en",
+    "texto": "approach",
+    "para": "detrás del tipo de aproximación y de su letra"
+  },
+  {
+    "id": "piloto.solo.runway",
+    "voz": "comandante",
+    "idioma": "en",
+    "texto": "runway",
+    "para": "quien vuela colaciona la aproximación: antes del número de pista"
+  },
+  {
+    "id": "lado.left",
+    "voz": "comandante",
+    "idioma": "en",
+    "texto": "left",
+    "para": "quien vuela colaciona la pista izquierda, donde hay dos paralelas"
+  },
+  {
+    "id": "lado.right",
+    "voz": "comandante",
+    "idioma": "en",
+    "texto": "right",
+    "para": "quien vuela colaciona la pista derecha"
   }
 ]
