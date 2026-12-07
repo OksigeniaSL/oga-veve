@@ -212,3 +212,7 @@ niner hundred
 feet
 QNH
 squawk
+cleared
+ILS
+RNP
+approach

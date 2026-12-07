@@ -79,6 +79,18 @@
       "ms": 1011,
       "h": "40b9182fc6"
     },
+    "aproximacion.approach": {
+      "ms": 667,
+      "h": "a8071b7f18"
+    },
+    "aproximacion.ils": {
+      "ms": 469,
+      "h": "bd70b9b56f"
+    },
+    "aproximacion.rnp": {
+      "ms": 732,
+      "h": "16ae1cf767"
+    },
     "cifra.0": {
       "ms": 665,
       "h": "4ffaf6780b"
@@ -2111,6 +2123,18 @@
       "ms": 9207,
       "h": "2f3cac151f"
     },
+    "lado.left": {
+      "ms": 670,
+      "h": "f1230ab453"
+    },
+    "lado.right": {
+      "ms": 439,
+      "h": "bcd00d7298"
+    },
+    "piloto.solo.cleared": {
+      "ms": 808,
+      "h": "547bd2a184"
+    },
     "piloto.solo.clearedTo": {
       "ms": 951,
       "h": "cda9a87e60"
@@ -2122,6 +2146,10 @@
     "piloto.solo.descendToAltitude": {
       "ms": 1117,
       "h": "3f312f7f5f"
+    },
+    "piloto.solo.runway": {
+      "ms": 644,
+      "h": "0e198a1c36"
     },
     "reglaje.qnh": {
       "ms": 549,
@@ -4222,6 +4250,36 @@
       "piloto.solo.clearedTo",
       "{destino}",
       "{squawk}",
+      "{c1}",
+      "{c2}",
+      "{c3}",
+      "{c4}",
+      "{c5}"
+    ],
+    "piloto.solo.cleared": [
+      "piloto.solo.cleared"
+    ],
+    "piloto.solo.runway": [
+      "piloto.solo.runway"
+    ],
+    "lado.left": [
+      "lado.left"
+    ],
+    "lado.right": [
+      "lado.right"
+    ],
+    "aproximacion.ils": [
+      "aproximacion.ils"
+    ],
+    "aproximacion.rnp": [
+      "aproximacion.rnp"
+    ],
+    "aproximacion.approach": [
+      "aproximacion.approach"
+    ],
+    "piloto.colacionAproximacion": [
+      "piloto.solo.cleared",
+      "{aproximacion}",
       "{c1}",
       "{c2}",
       "{c3}",

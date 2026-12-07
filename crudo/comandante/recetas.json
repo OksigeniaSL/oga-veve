@@ -1845,5 +1845,35 @@
     "{c3}",
     "{c4}",
     "{c5}"
+  ],
+  "piloto.solo.cleared": [
+    "piloto.solo.cleared"
+  ],
+  "piloto.solo.runway": [
+    "piloto.solo.runway"
+  ],
+  "lado.left": [
+    "lado.left"
+  ],
+  "lado.right": [
+    "lado.right"
+  ],
+  "aproximacion.ils": [
+    "aproximacion.ils"
+  ],
+  "aproximacion.rnp": [
+    "aproximacion.rnp"
+  ],
+  "aproximacion.approach": [
+    "aproximacion.approach"
+  ],
+  "piloto.colacionAproximacion": [
+    "piloto.solo.cleared",
+    "{aproximacion}",
+    "{c1}",
+    "{c2}",
+    "{c3}",
+    "{c4}",
+    "{c5}"
   ]
 }

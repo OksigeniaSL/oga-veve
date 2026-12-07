@@ -104,6 +104,8 @@ describe("lo que dice la torre", () => {
     "torre.relevo",
     // Y la autorización de bajada con su altitud y su QNH (H184): ver `autorizacion-de-bajada.ts`.
     "torre.descendTo",
+    // Y la autorización de aproximación (H188), antes de grabarse: ver `autorizacion-de-aproximacion.ts`.
+    "torre.clearedApproach",
     /*
      * Y la salida desde la intersección —la oferta y la pista que queda—,
      * con la pista, la calle y los metros en sus huecos: las pide

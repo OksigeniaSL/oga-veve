@@ -1719,5 +1719,26 @@
   ],
   "transpondedor.squawk": [
     "transpondedor.squawk"
+  ],
+  "torre.solo.cleared": [
+    "torre.solo.cleared"
+  ],
+  "aproximacion.ils": [
+    "aproximacion.ils"
+  ],
+  "aproximacion.rnp": [
+    "aproximacion.rnp"
+  ],
+  "aproximacion.approach": [
+    "aproximacion.approach"
+  ],
+  "torre.clearedApproach": [
+    "{c1}",
+    "{c2}",
+    "{c3}",
+    "{c4}",
+    "{c5}",
+    "torre.solo.cleared",
+    "{aproximacion}"
   ]
 }

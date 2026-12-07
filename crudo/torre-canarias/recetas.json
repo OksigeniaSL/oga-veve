@@ -1731,5 +1731,26 @@
   ],
   "transpondedor.squawk": [
     "transpondedor.squawk"
+  ],
+  "torre.canario.solo.cleared": [
+    "torre.canario.solo.cleared"
+  ],
+  "aproximacion.ils": [
+    "aproximacion.ils"
+  ],
+  "aproximacion.rnp": [
+    "aproximacion.rnp"
+  ],
+  "aproximacion.approach": [
+    "aproximacion.approach"
+  ],
+  "torre.canario.clearedApproach": [
+    "{c1}",
+    "{c2}",
+    "{c3}",
+    "{c4}",
+    "{c5}",
+    "torre.canario.solo.cleared",
+    "{aproximacion}"
   ]
 }
