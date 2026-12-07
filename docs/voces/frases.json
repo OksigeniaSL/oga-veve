@@ -654,6 +654,13 @@
     "para": "lo que toca hacer ahora, en vuelo y en tierra"
   },
   {
+    "id": "vuelo.radio.enOtra",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "No oímos al controlador porque la radio está en otra frecuencia. La de antes quedó al lado: tocá el botón del medio y volvemos a ella.",
+    "para": "lo que toca hacer ahora, en vuelo y en tierra"
+  },
+  {
     "id": "vuelo.radio.bajadaConQnh",
     "voz": "instructor",
     "idioma": "es-PY",

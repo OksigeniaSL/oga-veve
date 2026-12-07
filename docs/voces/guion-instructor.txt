@@ -75,6 +75,7 @@ Ya estamos cerca: volvemos a oír a la torre, y a los aviones de este aeropuerto
 Ya salimos de la zona del aeropuerto: ahora nos habla un controlador, y la radio del aeropuerto ya no la oímos.
 Ya estamos cerca: oímos la radio de este aeropuerto, y a sus aviones. Acá no hay torre que dé permiso: la radio nos cuenta quién vuela, y decidimos nosotros.
 Mirá la radio, abajo a la derecha: la frecuencia nueva pasó a la verde, que es la que oímos. La de antes quedó al lado, por si hay que volver.
+No oímos al controlador porque la radio está en otra frecuencia. La de antes quedó al lado: tocá el botón del medio y volvemos a ella.
 El control nos deja bajar hasta la raya de la altura, y nos dio el QNH: la presión del aeropuerto al que vamos, escrita en la tira de la radio. Ponelo en la ventanilla del altímetro, con su rueda.
 Pasamos la altitud de transición: desde acá para abajo, la altura se cuenta con la presión del aeropuerto. Mirá que la ventanilla del altímetro tenga el QNH que nos dio el control.
 Ese rombo del mapa es otro avión. Va más alto que nosotros: no nos molesta

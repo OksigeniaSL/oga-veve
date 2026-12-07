@@ -3591,6 +3591,10 @@
       "ms": 6907,
       "h": "175cfad984"
     },
+    "vuelo.radio.enOtra": {
+      "ms": 7407,
+      "h": "77c46034d0"
+    },
     "vuelo.radio.otraFrecuencia": {
       "ms": 5407,
       "h": "9e5f0f4041"
@@ -7034,6 +7038,9 @@
     ],
     "vuelo.porque.nudos": [
       "vuelo.porque.nudos"
+    ],
+    "vuelo.radio.enOtra": [
+      "vuelo.radio.enOtra"
     ]
   }
 }
