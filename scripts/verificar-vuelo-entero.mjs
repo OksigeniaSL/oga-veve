@@ -91,6 +91,7 @@ import {
   recuperaLaVelocidad,
 } from "./el-circuito-de-su-manual.mjs";
 import { laTomaQueSeDejaVolando } from "./la-toma-que-se-deja-volando.mjs";
+import { libroDePermisos } from "./la-pista-de-cada-permiso.mjs";
 
 const ESCENARIO = process.argv[2] ?? "tenerife-norte";
 const TRAMO = process.argv[3] ?? "guyrami";
@@ -977,6 +978,13 @@ await page.addScriptTag({
  */
 await page.addScriptTag({
   content: `globalThis.__elEjeDeLaCarrera = ${elEjeDeLaCarrera.toString()};`,
+});
+/*
+ * **Y la pista de cada permiso, campo a campo, desde su módulo** (H190), que lo
+ * prueba `la-pista-de-cada-permiso.test.mjs`.
+ */
+await page.addScriptTag({
+  content: `globalThis.__libroDePermisos = ${libroDePermisos.toString()};`,
 });
 /*
  * **Y la palanca de la frustrada, desde su módulo** (H34e), que la prueba
@@ -5140,8 +5148,15 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
    * mandaba al aire pasaba callada. Se lleva la cuenta de lo oído —a quién
    * se le dio la pista y a quién se le quitó— y al sonar lo tuyo no puede
    * quedar nadie con ella.
+   *
+   * **Campo a campo y pista a pista** (H190): con `OGA_RUTA`, de Lanzarote a
+   * Fuerteventura, el «cleared to land» a otro en Lanzarote seguía apuntado
+   * al sonar el tuyo en Fuerteventura veintidós minutos después. Ver
+   * `scripts/la-pista-de-cada-permiso.mjs`.
    */
-  const conPermisoOido = new Map();
+  const permisosOidos = globalThis.__libroDePermisos();
+  /** La pista de tu último permiso, para mirar lo que se le da a otro detrás. */
+  let tuPista = null;
   const sinAnularAlDartela = [];
   /**
    * Cuántas frases se habían dicho en la muestra anterior. La lista de
@@ -7174,6 +7189,9 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
           vueltaPedida.push(`${t.toFixed(0)}s ${dando ? "empieza" : "acaba"} · ${fase} · ${Math.round(alto(s))} m${s.onGround ? " · en tierra" : ""}`);
         }
       }
+      // El campo cuya frecuencia se oye ahora: el de la pista más cercana. Ver `libroDePermisos`.
+      const campoAhora = o.campoDeAhora?.() ?? null;
+      permisosOidos.campo(campoAhora);
       for (const x of nuevas) {
         {
           const clave = x.replace(/^[\d.]+s /, "").replace(/@.*$/, "").split("~")[0];
@@ -7260,24 +7278,13 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
             // Y cuánto hacía que la pista era de otro, s: `null` si no lo fue.
             conOtroHace: Number.isFinite(ultimaConOtroEnLaPista) ? Math.round(t - ultimaConOtroEnLaPista) : null,
           });
-        // A quién va, por sus letras: las cinco del alfabeto, sin la pista.
-        const quien = m[3]
-          .split("-")
-          .filter((l) => l.startsWith("fonetico."))
-          .join("-");
         /*
-         * En un AFIS, lo mismo con lo que dice él: «runway free» a otro es
-         * la pista que tiene, y se le acaba al despegar o al estar ocupada.
+         * A quién se le da la pista y a quién se le quita, con su campo y su
+         * pista. En un AFIS, lo mismo con lo que dice él: «runway free» a
+         * otro es la pista que tiene, y se le acaba al despegar o al estar
+         * ocupada. Ver `libroDePermisos`.
          */
-        if (!mia && m[1] === "torre" && /^(lineUpWait|clearedLand|afisFree)$/.test(m[2]))
-          conPermisoOido.set(quien, x);
-        if (
-          !mia &&
-          ((m[1] === "torre" &&
-            /^(clearedTakeoff|goAround|afisFreeTakeoff|afisOccupied)$/.test(m[2])) ||
-            (m[1] === "otro" && m[2] === "pistaLibre"))
-        )
-          conPermisoOido.delete(quien);
+        permisosOidos.oir(x, campoAhora, mia);
         if (!tuya) continue;
         if (
           mia &&
@@ -7285,15 +7292,18 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
           /^(verde|aterrizar|clearedTakeoff|clearedLand|afisLibre|afisLibreEnFinal|afisFree|afisFreeTakeoff)$/.test(m[2])
         ) {
           yaTeLaDieron = true;
-          if (conPermisoOido.size)
+          tuPista = permisosOidos.pistaDe(x, campoAhora);
+          const conElla = permisosOidos.conLaTuya(x, campoAhora);
+          if (conElla.length)
             sinAnularAlDartela.push(
-              `${t.toFixed(0)} s en «${fase}», ${x.replace(/@.*$/, "")}, con: ${[...conPermisoOido.values()].map((v) => v.replace(/@.*$/, "")).join(" · ")}`,
+              `${t.toFixed(0)} s en «${fase}», ${x.replace(/@.*$/, "")}${campoAhora ? ` en ${campoAhora}` : ""}, con: ${conElla.map((v) => v.replace(/@.*$/, "")).join(" · ")}`,
             );
         } else if (
           !mia &&
           m[1] === "torre" &&
           yaTeLaDieron &&
-          /^(lineUpWait|clearedTakeoff|clearedLand|afisFree|afisFreeTakeoff)$/.test(m[2])
+          /^(lineUpWait|clearedTakeoff|clearedLand|afisFree|afisFreeTakeoff)$/.test(m[2]) &&
+          permisosOidos.mismaPista(tuPista, permisosOidos.pistaDe(x, campoAhora))
         )
           dadaAOtroTrasLaTuya.push(`${t.toFixed(0)} s en «${fase}»: ${x}`);
       }
@@ -8919,8 +8929,12 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
       enElDestino = o.campoDeAhora();
       vocesAlCruzar = o.habladasTotal?.() ?? null;
       cantadosAlCruzar = (o.cantados?.() ?? []).length;
-      // La frecuencia de allí empieza de cero: lo que se dio aquí, aquí se queda.
-      conPermisoOido.clear();
+      /*
+       * La frecuencia de allí empieza de cero: lo que se dio aquí, aquí se
+       * queda. No se vacía nada: cada permiso va con su campo (H190). Con
+       * `OGA_RUTA` esto llega con la torre de allí ya hablando, y vaciar aquí
+       * tiraba lo que les había dado a los de allí antes del tuyo.
+       */
       retencionAlCruzar = o.retencionMasLarga?.() ?? 0;
       if (filaPedida) filaAlLlegar = o.sacarARodar?.() ?? null;
       pista = pistaAhora();
@@ -11811,6 +11825,10 @@ else comprobar(
  * durante tu toma, ni autorizado a aterrizar a la vez que vos, ni oído
  * recibiéndola después de tu autorización. Antes de dártela, la torre se la
  * quita a quien la tenga. Ver `despejarLaPista` en `flight/radio.ts`.
+ *
+ * Lo oído se mira en la misma pista del mismo campo (H190): un permiso que se
+ * le dio a otro en el campo de salida no es de la pista de llegada. Ver
+ * `scripts/la-pista-de-cada-permiso.mjs`.
  */
 comprobar(
   "la pista que es tuya no la tiene nadie más",
@@ -11826,7 +11844,7 @@ comprobar(
       : "ni se oyó dársela a otro después de la tuya",
     (vuelo.sinAnularAlDartela ?? []).length
       ? `y sonó la tuya sin anular la de otro: ${vuelo.sinAnularAlDartela.slice(0, 2).join(" · ")}`
-      : "ni sonó la tuya con la de otro sin anular",
+      : "ni sonó la tuya con la de otro sin anular en su pista",
   ].join(" · "),
   "«cleared to land» a vos y seis segundos después «line up and wait» a otro, en Pettirossi; y «cleared to land» a otro, oído y nunca anulado, y después el tuyo",
 );
