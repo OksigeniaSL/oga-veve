@@ -10635,7 +10635,7 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
     lineaDeRuta,
     // Y lo que contó la comandante en el crucero, con su hora. Ver `OGA_MOMENTOS`.
     momentosDeCrucero: o.momentosDeCrucero?.() ?? [],
-    // Y cuándo tocó y cuándo se contó cada porqué: la cabina estéril y los nudos (H191).
+    // Y cuándo tocó y cuándo se contó cada porqué: la cabina estéril y los nudos (H191), y los platos (H193).
     porques: o.porques?.() ?? [],
     // Y la lista de después del aterrizaje, punto por punto con su hora.
     listaTrasLaToma: o.listaTrasLaToma?.() ?? [],
@@ -14182,7 +14182,7 @@ if ((vuelo.momentosDeCrucero ?? []).length) {
 }
 // Y los porqués de la instructora: cuándo tocó y cuándo se contó cada uno (H191).
 if ((vuelo.porques ?? []).length) {
-  console.log("\n  los porqués de la instructora (cabina estéril y nudos):\n");
+  console.log("\n  los porqués de la instructora (cabina estéril, nudos y platos):\n");
   for (const p of vuelo.porques)
     console.log(`      ${p.t.toFixed(1)} s · ${p.altura} m · ${p.porque} · ${p.que}`);
 }

@@ -1256,6 +1256,8 @@ export const EN: Dictionary = {
     "Did you notice? Now that we are going down, the captain has stopped telling us things. It is the sterile cockpit rule: below ten thousand feet, about three thousand metres, climbing or descending, the cockpit only talks about the flight. It exists because chatting distracts you right when there is most work.",
   "vuelo.porque.nudos":
     "See the NM? They are nautical miles. Split the way round the Earth from pole to pole into degrees, and each degree into sixty minutes, and each minute is one mile: one thousand eight hundred and fifty-two metres. That is why on navigation charts one degree is sixty miles. And a knot is one mile per hour.",
+  "vuelo.porque.platos":
+    "Did you know the two pilots never eat the same thing? When the meals come to the cockpit, each of them gets a different dish, so if some food is bad, it can't make both of them ill. On a plane everything is planned so that it never all fails at once.",
   "vuelo.cabinaSinPresion":
     "The cabin has lost pressure. Calmly: mask first, and we go down quickly to where we can breathe. Throttle to idle, speed brakes out and nose down.",
   "vuelo.cabinaSinPresionConTren":

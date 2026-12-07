@@ -170,6 +170,70 @@ nudos esperen a estar fuera de la cabina estéril (`enFaseDeTrabajo`), como
 lo que se ve por la ventanilla; ese cambio está comprobado en las pruebas y
 no se volvió a volar.
 
+## Enmienda H193 (07-12-2026): por qué los dos pilotos no comen lo mismo
+
+### El caso
+
+En los aviones con tripulación de cabina hay servicio a bordo, y la
+comandante cuenta cosas en crucero. Faltaba una de las normas que mejor
+explican la seguridad aérea entera, la de los platos distintos: quienes
+llevan el avión no comen lo mismo, para que una comida en mal estado no deje
+a los dos fuera a la vez. Lo pedía el #95.
+
+### Lo real
+
+| Qué | Dónde | Lo que dice |
+| --- | --- | --- |
+| La autoridad remite a la compañía | CAA británica, guía contra la gastroenteritis de las tripulaciones, v2.0, agosto de 2023, pág. 1 | «Follow company policy on eating crew meals.» La gastroenteritis es la causa más común de merma en vuelo de una tripulación. |
+| La práctica y la hora | SKYbrary, «Food Poisoning» y «Pilot Incapacitation» | Platos distintos antes y durante el vuelo, y comer a horas distintas, con media hora como mínimo entre los dos pilotos a los mandos. Lo llama «common practice». |
+| Una norma escrita, militar | Ministerio de Defensa británico, JSP 456, parte 2, vol. 2, cap. 17, párrafo 1709, pág. 2 | Comidas distintas para piloto y copiloto, en tierra y en el aire. |
+| El caso | Japan Air Lines, 3-02-1975, de Anchorage a Copenhague; Eisenberg y otros, The Lancet, 1975 | Un desayuno contaminado enfermó a 196 de 344 pasajeros. Los pilotos habían comido otra cosa y aterrizaron. El informe propuso comidas distintas hechas por cocineros distintos, y muchas compañías lo adoptaron. |
+
+No se ha encontrado una regla de la FAA ni de EASA que obligue a comer
+distinto: lo que hay es la política de cada compañía en su manual de
+operaciones. Por eso la frase no lo presenta como una ley. Las fuentes, con
+sus extractos, se bajaron fuera del repositorio.
+
+### Lo puesto
+
+Lo cuenta la instructora y no la comandante. Pasa en la cabina de mando, que
+es donde están ella y quien vuela, y la comandante le habla al pasaje: un
+piloto que anuncia por megafonía lo que comen los pilotos no es lo que se oye
+en un vuelo de verdad. Va como un tercer porqué de
+`src/flight/porques-de-cabina.ts`, con las mismas reglas que los dos de la
+H191, y nada de lo que cuenta la comandante en crucero cambia.
+
+| Porqué | Cuándo toca | Peldaños | Clave |
+| --- | --- | --- | --- |
+| Platos distintos | Con tripulación de cabina, un minuto y medio después de anunciarse el servicio (`CON_EL_SERVICIO_EN_MARCHA`), en crucero, sin haber empezado a bajar y fuera de la cabina estéril. | Los tres donde explica la instructora | `vuelo.porque.platos`, con dos platos de perfil en la tarjeta, uno con fruta y otro con pescado |
+
+El juego no tiene una puerta de cabina que se abra, y lo más parecido a «el
+servicio llega a la cabina de mando» es el servicio ya en el pasillo. Un
+minuto y medio deja atrás el anuncio de la tripulación, y en un salto entre
+islas todavía cae antes de la bajada. Sin servicio no hay nada que contar, y
+eso incluye todo avión sin tripulación de cabina.
+
+Una vez por sesión, en su hueco (`Huecos`) y solo con su grabación. La
+frase dice lo que hay, que a cada piloto le toca un plato distinto, y el
+porqué en una línea: que nunca falle todo a la vez. La hora distinta no se
+cuenta, para quedarse en corto.
+
+### Las pruebas
+
+`src/flight/platos-distintos.test.ts`: se cuenta una vez, en un vuelo con
+servicio y no sin él, con el servicio ya en marcha y en crucero; no vuelve en
+el vuelo siguiente; con el crucero entero en fase de trabajo no se cuenta, ni
+con la bajada ya empezada; va en los tres peldaños de abajo, y el juego lo
+pide con el servicio de su vuelo y con su dibujo. Contra el árbol de antes
+del cambio, falla.
+
+### En el banco
+
+No se ha volado el vuelo con servicio en el navegador: el JAZ 90 de Tenerife
+Norte a Gran Canaria con `OGA_CRUCERO=420` y `OGA_MOMENTOS=1` no encontró
+sitio en la máquina en dos intentos. Queda por ver a qué hora del vuelo cae
+y con quién se cruza en el hueco.
+
 ## Referencias
 
 - ADR 0007 — volar a otro aeropuerto: de dónde salen los vuelos largos.

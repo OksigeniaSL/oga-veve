@@ -660,6 +660,15 @@ export class Megafonia {
   }
 
   /**
+   * Segundos de juego desde que se dijo ese anuncio en este vuelo, o `null`
+   * si no se ha dicho. Para lo que va detrás del servicio fuera de la
+   * megafonía: ver `CON_EL_SERVICIO_EN_MARCHA` en `flight/porques-de-cabina.ts`.
+   */
+  desdeQueSeDijo(anuncio: Anuncio): number | null {
+    return this.haceQue.get(anuncio) ?? null;
+  }
+
+  /**
    * **Si se llegó arriba**, al crucero del plan o nivelado un rato, y todavía
    * no se baja: lo que pide el anuncio del cartel apagado, sin el cartel. Para
    * lo que se cuenta en crucero cuando el cartel no se apaga. Ver

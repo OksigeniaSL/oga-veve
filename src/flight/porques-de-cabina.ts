@@ -1,6 +1,6 @@
 /**
- * **Dos porqués que el juego ya hace y no contaba**: la cabina estéril y los
- * nudos (#95).
+ * **Tres porqués que el juego ya hace y no contaba**: la cabina estéril, los
+ * nudos y los platos distintos de los pilotos (#95).
  *
  * El juego cumple la cabina estéril —la comandante solo cuenta cosas en
  * crucero, y al empezar la bajada se calla, ver `momentos-de-crucero.ts`—, y
@@ -22,6 +22,16 @@
  *   cuenta curiosidades. Una milla náutica es un minuto de arco de meridiano, 1.852 m por
  *   definición, y un nudo es una milla por hora: con ella la carta y el reloj
  *   cuadran, porque los grados de la carta ya son millas.
+ * - **`platos`**: en un vuelo con tripulación de cabina, cuando el servicio
+ *   ya va por el pasillo, en crucero y fuera de la cabina estéril. Los dos
+ *   pilotos no comen lo mismo, para que una comida en mal estado no deje a
+ *   los dos fuera a la vez. Es política de cada compañía y no una regla de la
+ *   autoridad: la CAA británica, en su guía de 2023 contra la gastroenteritis
+ *   de las tripulaciones, remite a ella. Se extendió tras la intoxicación de
+ *   un 747 de Japan Air Lines en 1975, en la que los pilotos no habían comido
+ *   lo del pasaje (Eisenberg y otros, The Lancet, 1975).
+ *   Es la idea de toda la seguridad aérea dicha con un plato: que nunca falle
+ *   todo a la vez.
  *
  * Cada porqué, **una vez por sesión**, como lo que el aire enseña por el
  * camino —ver `lecciones-del-aire.ts`—: la segunda vez ya se sabe, y repetirlo
@@ -35,8 +45,8 @@
 import { canalesDe, laInstructoraLoExplica, type Peldano } from "./escalera";
 import { DIEZ_MIL_PIES } from "./lo-que-se-ve";
 
-/** Los dos porqués. */
-export type Porque = "esteril" | "nudos";
+/** Los tres porqués. */
+export type Porque = "esteril" | "nudos" | "platos";
 
 /** Lo que hace falta saber del vuelo en cada paso. */
 export interface LecturaDelPorque {
@@ -53,6 +63,12 @@ export interface LecturaDelPorque {
   readonly unidadesDelAire: boolean;
   /** La cabina estéril de ahora. Ver `enFaseDeTrabajo` en `lo-que-se-ve.ts`. */
   readonly enFaseDeTrabajo: boolean;
+  /**
+   * Segundos desde que la tripulación anunció el servicio en este vuelo; `null`
+   * o ausente si no lo anunció, que es también todo vuelo sin tripulación de
+   * cabina. Ver `CON_EL_SERVICIO_EN_MARCHA`.
+   */
+  readonly desdeElServicio?: number | null;
 }
 
 /**
@@ -65,6 +81,17 @@ export interface LecturaDelPorque {
 export const YA_EN_LA_FINAL = 300;
 
 /**
+ * **Cuándo llega el servicio a la cabina de mando**, s desde que se anuncia.
+ *
+ * El juego no tiene una puerta de cabina que se abra, y lo más cerca es el
+ * servicio en marcha. Un minuto y medio: el anuncio dice «en unos minutos
+ * pasamos por el pasillo», y lo de los pilotos sale del mismo carrito. Más
+ * tarde, en un salto entre islas de veinte minutos, ya caería encima de la
+ * bajada.
+ */
+export const CON_EL_SERVICIO_EN_MARCHA = 90;
+
+/**
  * **En qué peldaños se cuenta cada porqué.**
  *
  * La cabina estéril, en los tres de abajo, que es donde la instructora
@@ -75,10 +102,13 @@ export const YA_EN_LA_FINAL = 300;
  * Los nudos, solo en el que da cifras y todavía explica: Taguato. Abajo no
  * hay millas ni nudos en pantalla, y en el de cabina los hay desde el primer
  * fotograma pero ya no explica nadie. Ver `laInstructoraLoExplica`.
+ *
+ * Los platos, como la cabina estéril: en los tres de abajo, que se entiende
+ * sin un número, y en el de cabina no, que ahí ya no explica nadie.
  */
 export function seCuentaEn(p: Porque, peldano: Peldano): boolean {
   if (!laInstructoraLoExplica(peldano)) return false;
-  return p === "esteril" || canalesDe(peldano).cifra;
+  return p !== "nudos" || canalesDe(peldano).cifra;
 }
 
 /**
@@ -88,8 +118,13 @@ export function seCuentaEn(p: Porque, peldano: Peldano): boolean {
 export function claveDelPorque(
   p: Porque,
   peldano: Peldano,
-): "vuelo.porque.esteril" | "vuelo.porque.esterilConCifras" | "vuelo.porque.nudos" {
+):
+  | "vuelo.porque.esteril"
+  | "vuelo.porque.esterilConCifras"
+  | "vuelo.porque.nudos"
+  | "vuelo.porque.platos" {
   if (p === "nudos") return "vuelo.porque.nudos";
+  if (p === "platos") return "vuelo.porque.platos";
   return canalesDe(peldano).cifra ? "vuelo.porque.esterilConCifras" : "vuelo.porque.esteril";
 }
 
@@ -106,6 +141,16 @@ export function sigueValiendo(p: Porque, l: LecturaDelPorque): boolean {
       return l.conPasaje && l.bajandoAlDestino && l.altitud < DIEZ_MIL_PIES;
     case "nudos":
       return l.unidadesDelAire && !l.enFaseDeTrabajo;
+    /*
+     * Con el servicio en marcha y antes de bajar, fuera de la cabina estéril:
+     * una curiosidad de crucero, como las de la comandante.
+     */
+    case "platos":
+      return (
+        (l.desdeElServicio ?? -1) >= CON_EL_SERVICIO_EN_MARCHA &&
+        !l.bajandoAlDestino &&
+        !l.enFaseDeTrabajo
+      );
   }
 }
 
@@ -139,6 +184,7 @@ export class PorquesDeCabina {
   paso(l: LecturaDelPorque): Porque | null {
     if (sigueValiendo("esteril", l) && !this.dichos.has("esteril")) return this.decir("esteril");
     if (sigueValiendo("nudos", l) && !this.dichos.has("nudos")) return this.decir("nudos");
+    if (sigueValiendo("platos", l) && !this.dichos.has("platos")) return this.decir("platos");
     return null;
   }
 
