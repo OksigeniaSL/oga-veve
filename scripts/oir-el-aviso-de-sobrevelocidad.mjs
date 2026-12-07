@@ -29,7 +29,13 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { baseDe } from "./servidor.mjs";
 
 const SALIDA = process.argv[2] ?? "capturas-sobrevelocidad";
-const TRAMO = process.argv[3] ?? "guyrami";
+/*
+ * En Taguató por defecto: en Guyrami la ayuda no deja bajar el morro ni pasar
+ * la Vmo (el 747 se quedaba en 345 kt con el morro pedido a once grados), así
+ * que allí el aviso no tiene cuándo sonar. La explicación detrás va en los tres
+ * peldaños de abajo, y Taguató es uno (06-12-2026, la ronda de la tanda 82).
+ */
+const TRAMO = process.argv[3] ?? "taguato";
 const AVION = process.argv[4] ?? "jaz-120";
 /** La Vmo de cada ficha, nudos indicados. Ver `vmoKt` en `flight/aircraft.ts`. */
 const VMO = { "jaz-20": 163, "jaz-25": 130, "jaz-40": 230, "jaz-50": 166, "jaz-60": 248, "jaz-90": 320, "jaz-110": 350, "jaz-120": 365 };
@@ -188,7 +194,8 @@ try {
   const suena = linea(/^sobrevelocidad: claxon/);
   const calla = linea(/^sobrevelocidad: se calla/);
   const explica = linea(/^sobrevelocidad→su caja, mientras dura: lo explica vuelo\.\w+\.suena/);
-  const sola = linea(/^sobrevelocidad→su caja, mientras dura$/);
+  // El registro lleva detrás el estado del avión entre corchetes: «… mientras dura [365 kt IAS · …]».
+  const sola = linea(/^sobrevelocidad→su caja, mientras dura(?: \[|$)/);
   const instructora = linea(/^sobrevelocidad→vuelo\.\w+ \(lo dice la instructora\)/);
   const tooFast = cantados.filter((c) => /too fast|cabina\.tooFast/.test(c));
   comprobar("pasa de su Vmo", !!cruce, cruce ? `${cruce.kt} kt a los ${cruce.t} s` : `lo más: ${Math.max(...muestras.map((m) => m.kt))} kt`);

@@ -1424,12 +1424,13 @@ import {
   COLACION,
   DECIMAL,
   colacionDelRelevo,
+  comoSeDiceElRelevo,
   frecuenciaDelRelevo,
   frecuenciaEnRadio,
   loQueDiceElRelevo,
-  piezaDelRelevo,
   relevoEnFraseologia,
-  type PiezaDelRelevo,
+  relevoQueSobra,
+  type Sintonia,
 } from "./flight/relevo-de-frecuencia";
 import {
   alLevantarLaOrden,
@@ -6090,6 +6091,8 @@ export class Game {
   private relevoContado = { fuera: false, dentro: false };
   /** La dependencia de este vuelo en el paso anterior. Ver `relevoDeFrecuencia`. */
   private dependenciaDelRelevo: Dependencia | null = null;
+  /** Con quién se habla desde el último relevo, fuera de la torre. Ver `relevoConSuCifra`. */
+  private sintonizado: Sintonia | null = null;
 
   /**
    * **El relevo de frecuencia**: al cambiar de dependencia en el aire, quien
@@ -6100,11 +6103,12 @@ export class Game {
    * existieran. Lo real es que el relevo se dice:
    *
    * - **De Taguató para arriba, en fraseología**, con tu indicativo delante
-   *   como toda frase de la torre: «…, contact departure» al dejar su zona,
+   *   como toda frase de la torre y el distintivo que publica su AIP (H180):
+   *   «…, contact Tenerife Norte approach» al dejar la zona de Los Rodeos,
    *   en ruta la dependencia que diga su AIP —«contact Canarias approach»
    *   entre islas, que van dentro del TMA de Canarias, y «contact Asunción
-   *   control» al salir del de Asunción (H179)—, «contact approach» cerca del
-   *   de llegada y «contact tower» al entrar en su zona. Escrito en la tira
+   *   control» al salir del de Asunción (H179)—, la aproximación del de
+   *   llegada cerca de él y su torre al entrar en su zona. Escrito en la tira
    *   de la radio siempre; con voz, **solo con su grabación**, que la del
    *   navegador en el Brave de Linux es silencio. Lo
    *   dice la voz de la torre del sitio, que hace de todas las dependencias:
@@ -6126,9 +6130,8 @@ export class Game {
     const campo = this.elCampoMontado().escenario.aerodrome;
     if (!this.hayTorreQueHable() || esAfis(campo)) return;
     const habla = hablaDe(campo?.id);
-    const pieza = piezaDelRelevo(ahora);
     if (relevoEnFraseologia(this.tier.instruments)) {
-      this.relevoConSuCifra(antes, ahora, pieza, habla);
+      this.relevoConSuCifra(antes, ahora, habla);
       return;
     }
     this.apuntarCanto(`relevo: ${antes}→${ahora}`);
@@ -6164,16 +6167,15 @@ export class Game {
    * El juego no enseña la radio de hablar —la de la torre no se sintoniza, ver
    * `ui/carta/tocar-la-carta.ts`—, así que la frecuencia nueva queda a la
    * vista en la tira, en la colación.
+   *
+   * Lo que dice cada relevo y su distintivo salen de su AIP: ver
+   * `distintivoDelRelevo` (H180) y `flight/dependencia.ts` (H179). Y un relevo
+   * a la misma dependencia sin frecuencia nueva no se da, que no dice nada:
+   * ver `relevoQueSobra`.
    */
-  private relevoConSuCifra(
-    antes: Dependencia,
-    ahora: Dependencia,
-    pieza: PiezaDelRelevo,
-    habla: Habla,
-  ): void {
+  private relevoConSuCifra(antes: Dependencia, ahora: Dependencia, habla: Habla): void {
     const yo = this.miIndicativo;
     const letras = rellenoDe(yo);
-    const clave = comoSeDiceAqui(`torre.${pieza}`, habla);
     const aqui = oaciDe(this.elCampoMontado().escenario);
     const deSalida = this.campoPorId(this.salidaId)?.escenario;
     const f = frecuenciaDelRelevo(ahora, {
@@ -6182,21 +6184,32 @@ export class Game {
     });
     const decimal = habla === "canario" ? DECIMAL["torre-canarias"] : DECIMAL.torre;
     const enRadio = f ? frecuenciaEnRadio(f, decimal) : null;
-    // El ACC de los campos de la península es Madrid; la pieza de casa dice Asunción.
-    const madrid = /^LE/i.test(aqui ?? "");
-    // Quién lleva la ruta y su distintivo lo dicen su AIP y `flight/dependencia.ts` (H179).
-    const sinCifra = `${yo.dicho}, ${loQueDiceElRelevo(ahora, aqui)}`;
+    const dice = loQueDiceElRelevo(ahora, aqui);
+    // Al dejar la frecuencia del campo se estaba con su torre, que es otra.
+    if (seOyeElCampo(antes)) this.sintonizado = null;
+    const nueva: Sintonia = { dice, cifra: enRadio ? f!.cifra : null };
+    if (relevoQueSobra(this.sintonizado, nueva)) {
+      this.apuntarCanto(`relevo: ${antes}→${ahora}: sigue con «${dice}», sin relevo`);
+      return;
+    }
+    this.sintonizado = nueva;
+    const sinCifra = `${yo.dicho}, ${dice}`;
     const texto = f && enRadio ? `${sinCifra} ${f.cifra}` : sinCifra;
     const colacion = colacionDelRelevo(enRadio ? f : null, yo.dicho, letras);
     this.apuntarCanto(`relevo: ${antes}→${ahora}: «${texto}» «${colacion.texto}»`);
     this.hud.radio(texto, undefined, true);
-    if (!(madrid && pieza === "contactControl")) {
-      const conCifra = enRadio ? { ...letras, frecuencia: enRadio.piezas } : null;
-      // Con la cifra solo si la receta la monta: sin su hueco, sonaría sin ella.
-      if (conCifra && this.instructor.nombresDeLasPiezas(clave, conCifra)?.includes(decimal))
+    // La primera forma que tenga su grabación; con la cifra solo si la receta
+    // la monta, que sin su hueco sonaría sin ella.
+    for (const { clave, relleno } of comoSeDiceElRelevo(ahora, aqui, habla, letras)) {
+      const conCifra = enRadio ? { ...relleno, frecuencia: enRadio.piezas } : null;
+      if (conCifra && this.instructor.nombresDeLasPiezas(clave, conCifra)?.includes(decimal)) {
         this.torre.decir(`${sinCifra} ${enRadio!.dicho}`, clave, "mando", conCifra);
-      else if (this.instructor.vozDe(clave, letras))
-        this.torre.decir(sinCifra, clave, "mando", letras);
+        break;
+      }
+      if (this.instructor.vozDe(clave, relleno)) {
+        this.torre.decir(sinCifra, clave, "mando", relleno);
+        break;
+      }
     }
     this.hud.radio(colacion.texto, undefined, true);
     if (this.instructor.vozDe(COLACION, colacion.relleno))
@@ -15683,6 +15696,7 @@ export class Game {
     this.tarjetaDelRa = null;
     this.relevoContado = { fuera: false, dentro: false };
     this.dependenciaDelRelevo = null;
+    this.sintonizado = null;
     this.informacionDeTrafico.reiniciar();
     // Otro vuelo, otra final: las aves de la de antes se fueron.
     this.avesEnLaFinal.reiniciar();
