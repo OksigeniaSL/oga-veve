@@ -38021,12 +38021,14 @@ export class Game {
     this.hud.radio(a.colacion.texto, undefined, true);
     if (this.instructor.vozDe(COLACION_DE_BAJADA, a.colacion.relleno))
       this.quienVuela.decir(a.colacion.dicho, COLACION_DE_BAJADA, "mando", a.colacion.relleno);
-    // En Taguató, una vez por vuelo; en el de cabina ya no se explica.
+    /*
+     * En Taguató, una vez por vuelo; en el de cabina ya no se explica. Nombra
+     * la raya y el altímetro, así que solo con ellos a la vista: ver
+     * `decirLoGrabado`.
+     */
     const contar: TranslationKey = "vuelo.radio.bajadaConQnh";
-    if (!this.bajadaContada && !calcosDe(this.tier.avisos).radio && this.instructor.vozDe(contar)) {
+    if (!this.bajadaContada && !calcosDe(this.tier.avisos).radio && this.decirLoGrabado(contar))
       this.bajadaContada = true;
-      this.instructor.decir(t(contar), contar);
-    }
   }
 
   /**
@@ -38046,8 +38048,7 @@ export class Game {
     if (toca !== "transicion") return;
     this.apuntarCanto("bajada: altitud de transición");
     if (!canalesDe(this.tier.avisos).cifra || !laInstructoraLoExplica(this.tier.avisos)) return;
-    const clave: TranslationKey = "vuelo.altitudDeTransicion";
-    if (this.instructor.vozDe(clave)) this.instructor.decir(t(clave), clave);
+    this.decirLoGrabado("vuelo.altitudDeTransicion");
   }
 
   /**

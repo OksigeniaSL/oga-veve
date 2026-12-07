@@ -174,12 +174,12 @@ describe("y en el juego", () => {
     expect(a).toMatch(/relevoEnFraseologia\(this\.tier\.instruments\)/);
     const torre = a.indexOf("this.torre.decir(");
     const colacion = a.indexOf("this.quienVuela.decir(");
-    const instructora = a.indexOf("this.instructor.decir(");
+    const instructora = a.indexOf("this.decirLoGrabado(");
     expect(torre).toBeGreaterThan(0);
     expect(colacion).toBeGreaterThan(torre);
     expect(instructora).toBeGreaterThan(colacion);
-    // Las tres, solo con su grabación.
-    expect(a.match(/this\.instructor\.vozDe\(/g)?.length).toBe(3);
+    // Las tres, solo con su grabación: las dos de la radio, y la de la instructora con lo que nombra a la vista.
+    expect(a.match(/this\.instructor\.vozDe\(/g)?.length).toBe(2);
   });
 
   it("la transición la vigila cada paso de la ventanilla, y la cuenta la instructora en el peldaño de las cifras", () => {
@@ -187,6 +187,7 @@ describe("y en el juego", () => {
     const t = cuerpoDe(/private vigilarLaTransicion\(pies: number\): void /);
     expect(t).toMatch(/canalesDe\(this\.tier\.avisos\)\.cifra/);
     expect(t).toMatch(/laInstructoraLoExplica\(this\.tier\.avisos\)/);
+    expect(t).toContain('this.decirLoGrabado("vuelo.altitudDeTransicion")');
   });
 
   it("lo de la instructora tiene su texto en castellano y en inglés, y las piezas nuevas están en la lista de grabar", () => {
