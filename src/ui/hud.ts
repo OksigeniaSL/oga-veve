@@ -2938,6 +2938,7 @@ export class Hud {
         (this.escalera === "cifra" || this.escalera === "cabina")
           ? punto
           : null;
+      this.millasEnLaFlecha = conNombre !== null;
       escribir(this.homeDistance, conNombre
         ? `${conNombre} ${(metres / MILLA_HUD).toFixed(metres < 10 * MILLA_HUD ? 1 : 0)} NM`
         : metres >= 1000
@@ -2972,6 +2973,7 @@ export class Hud {
        * el borde, lo mide `verificar-carteles`. El destino sigue dicho en su
        * placa, arriba.
        */
+      this.millasEnLaCuenta = modo === "destino" && this.cuentaDelTrayecto !== null;
       escribir(this.homeGloss,
         modo === "destino" && this.cuentaDelTrayecto
           ? this.cuentaDelTrayecto
@@ -3130,6 +3132,24 @@ export class Hud {
   setUnits(name: UnitSystemName): void {
     this.units = UNIT_SYSTEMS[name];
     this.render();
+  }
+
+  /** Si la flecha del destino escribe millas, y si su línea de abajo lleva la cuenta en millas. */
+  private millasEnLaFlecha = false;
+  private millasEnLaCuenta = false;
+
+  /**
+   * **Si hay millas o nudos a la vista**: la velocidad en nudos con las
+   * unidades de piloto, o las millas del destino y del trayecto, que salen
+   * desde el peldaño de las cifras aunque la velocidad vaya en km/h. Es lo
+   * que mira el porqué de los nudos: ver `flight/porques-de-cabina.ts`.
+   */
+  get unidadesDelAire(): boolean {
+    return (
+      this.millasEnLaFlecha ||
+      this.millasEnLaCuenta ||
+      (this.units === AERONAUTICAL && this.instruments !== "none")
+    );
   }
 
   /** En qué peldaño de la escalera de comunicación avisa este tramo. */

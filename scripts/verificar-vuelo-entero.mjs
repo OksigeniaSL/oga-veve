@@ -772,6 +772,7 @@ const fotos = (async () => {
   let ultimoTractorT = -Infinity;
   const fotografiadas = new Set();
   let relevosVistos = 0;
+  let porquesVistos = 0;
   while (fotografiando) {
     await new Promise((r) => setTimeout(r, 700));
     const dato = await page
@@ -790,6 +791,8 @@ const fotos = (async () => {
           ultimoRelevo: (o.cantados?.() ?? []).filter((c) => c.startsWith("relevo:")).at(-1)?.split(" [")[0] ?? null,
           // Y la radio de hablar, con su activa y su reserva (H181).
           com: o.radioDeHablar?.() ?? null,
+          // Y los porqués de la instructora que ya tocaron su hueco (H191).
+          porques: (o.porques?.() ?? []).filter((p) => p.que !== "toca"),
           delBanco: globalThis.__delBanco?.estado ?? null,
           tractor: (() => {
             const r = o.inicio?.()?.remolque;
@@ -817,6 +820,20 @@ const fotos = (async () => {
       await page.screenshot({ path: `${base}-torre.png` }).catch(() => {});
       await new Promise((r) => setTimeout(r, 3200));
       await page.screenshot({ path: `${base}-colacion.png` }).catch(() => {});
+      continue;
+    }
+    /*
+     * Y una foto de cada porqué de la instructora al contarse, con su tarjeta
+     * a la vista (H191). Ver `contarLosPorques` en `src/game.ts`.
+     */
+    if (dato.porques.length > porquesVistos) {
+      const p = dato.porques[porquesVistos];
+      porquesVistos = dato.porques.length;
+      console.log(`  ${dato.t.toFixed(0)} s, ${dato.fase}: porqué ${p.porque} (${p.que}) a ${p.altura} m`);
+      await new Promise((r) => setTimeout(r, 1500));
+      await page
+        .screenshot({ path: `${FOTOS}/${String(n++).padStart(2, "0")}-${dato.t.toFixed(0)}s-porque-${p.porque}.png` })
+        .catch(() => {});
       continue;
     }
     const sello = dato.tarjeta.startsWith("sello-") && !fotografiadas.has(dato.tarjeta);
@@ -10618,6 +10635,8 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
     lineaDeRuta,
     // Y lo que contó la comandante en el crucero, con su hora. Ver `OGA_MOMENTOS`.
     momentosDeCrucero: o.momentosDeCrucero?.() ?? [],
+    // Y cuándo tocó y cuándo se contó cada porqué: la cabina estéril y los nudos (H191).
+    porques: o.porques?.() ?? [],
     // Y la lista de después del aterrizaje, punto por punto con su hora.
     listaTrasLaToma: o.listaTrasLaToma?.() ?? [],
     // Y los motivos y tonos que sonaron, con su hora: los de cabina y el de cambio.
@@ -11000,6 +11019,7 @@ if (process.env.OGA_VOCES) {
         cuenta: vuelo.cuentaOida,
         megafonia: vuelo.megafonia,
         momentosDeCrucero: vuelo.momentosDeCrucero,
+        porques: vuelo.porques,
         // La final del destino, en voces: ver `vocesAlCruzar`.
         ordenesDeIrse: vuelo.ordenesDeIrse,
         laFinalDeAlli: vuelo.laFinalDeAlli,
@@ -14159,6 +14179,12 @@ if ((vuelo.momentosDeCrucero ?? []).length) {
   console.log("\n  lo que contó la comandante en el crucero:\n");
   for (const m of vuelo.momentosDeCrucero)
     console.log(`      ${m.t.toFixed(1)} s · ${m.altura} m · ${m.momento} · ${m.clave}`);
+}
+// Y los porqués de la instructora: cuándo tocó y cuándo se contó cada uno (H191).
+if ((vuelo.porques ?? []).length) {
+  console.log("\n  los porqués de la instructora (cabina estéril y nudos):\n");
+  for (const p of vuelo.porques)
+    console.log(`      ${p.t.toFixed(1)} s · ${p.altura} m · ${p.porque} · ${p.que}`);
 }
 
 // Y las fases de la llegada, en orden. Ver `cambiosDeFase`.
