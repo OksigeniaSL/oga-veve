@@ -3280,6 +3280,8 @@ export class Hud {
       readonly resaltes?: DatosDelTablero["resaltes"];
       /** La radio de navegación. Ver `DatosDelTablero.radio`. */
       readonly radio?: DatosDelTablero["radio"];
+      /** Y la radio de hablar. Ver `DatosDelTablero.com`. */
+      readonly com?: DatosDelTablero["com"];
       /**
        * **Si el pitot lleva la funda puesta.** Entonces el anemómetro marca
        * cero corra lo que corra, en todos los relojes que lo enseñan, y sin
@@ -3889,6 +3891,7 @@ export class Hud {
         rodaje: mandos?.rodaje ?? null,
         resaltes: mandos?.resaltes ?? null,
         radio: mandos?.radio ?? null,
+        com: mandos?.com ?? null,
       };
       /*
        * En el teléfono el cuadro plano solo se ve puesto en grande: lo de

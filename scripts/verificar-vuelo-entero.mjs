@@ -787,6 +787,8 @@ const fotos = (async () => {
           // Cuántos relevos de frecuencia van: una foto de la tira en cada uno (H174).
           relevos: (o.cantados?.() ?? []).filter((c) => c.startsWith("relevo:")).length,
           ultimoRelevo: (o.cantados?.() ?? []).filter((c) => c.startsWith("relevo:")).at(-1)?.split(" [")[0] ?? null,
+          // Y la radio de hablar, con su activa y su reserva (H181).
+          com: o.radioDeHablar?.() ?? null,
           delBanco: globalThis.__delBanco?.estado ?? null,
           tractor: (() => {
             const r = o.inicio?.()?.remolque;
@@ -809,6 +811,7 @@ const fotos = (async () => {
       relevosVistos = dato.relevos;
       // Y lo que dijo, en cuanto se dice: si el banco se corta, la traza ya está fuera.
       console.log(`  ${dato.t.toFixed(0)} s, ${dato.fase}: ${dato.ultimoRelevo}`);
+      if (dato.com) console.log(`    COM ${dato.com.activa ?? "—"}  STBY ${dato.com.reserva ?? "—"}`);
       const base = `${FOTOS}/${String(n++).padStart(2, "0")}-${dato.t.toFixed(0)}s-relevo-${relevosVistos}`;
       await page.screenshot({ path: `${base}-torre.png` }).catch(() => {});
       await new Promise((r) => setTimeout(r, 3200));

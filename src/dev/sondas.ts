@@ -903,6 +903,26 @@ export function abrirLaVentanaDePruebas(juego: Game): void {
     v1: () => juego.hud.sondaDeV1,
     /** Por dónde salió cada canto de cabina. Ver `cantados` en `game.ts`. */
     cantados: () => [...juego.cantados],
+    /** Lo que enseña la radio de hablar: activa y reserva. Ver `laRadioDeHablar` en `game.ts`. */
+    radioDeHablar: () => juego.laRadioDeHablar(),
+    /**
+     * **Dónde está en la página lo tocable del plano** de ese tipo, con ese
+     * rótulo si se da, para tocarlo con el dedo desde el banco. Ver
+     * `tocablesDelPlano` en `ui/mapa.ts`.
+     */
+    dondeTocarEnElPlano: (tipo: string, rotulo?: string) => {
+      const m = juego.hud.mapa as unknown as {
+        tocablesDelPlano(): { tipo: string; cx: number; cy: number; rotulo: string | null }[];
+        encima: HTMLCanvasElement | null;
+        enPantalla: number;
+      };
+      const t = m.tocablesDelPlano().find((x) => x.tipo === tipo && (!rotulo || x.rotulo === rotulo));
+      const lienzo = m.encima;
+      if (!t || !lienzo) return null;
+      const r = lienzo.getBoundingClientRect();
+      const aPlano = m.enPantalla / r.width;
+      return { rotulo: t.rotulo, x: r.left + t.cx / aPlano, y: r.top + t.cy / aPlano };
+    },
     /**
      * Lo que se pidió en cada recogida —la nariz, el gas o los dos—, que es lo
      * que obedece el piloto obediente. Ver `pedidosDeLaRecogida` en `game.ts`.

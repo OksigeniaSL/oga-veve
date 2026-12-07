@@ -3071,3 +3071,95 @@ saltadas.
   mejor planeo. No se han volado aquí.
 - Qué inclinó la carrera del JAZ 40 entre `3166ce1d` y `3cff2357`, con los
   pies quietos: no se ha partido. Con los pies ya no decide nada.
+
+## Enmienda H181 (06-12-2026): la radio de hablar, con su frecuencia puesta
+
+Desde la enmienda H174 del ADR 0021 cada relevo se dice con la frecuencia de
+su AIP y quien vuela la colaciona, pero ninguna radio del avión enseñaba qué
+frecuencia estaba puesta: la nueva solo se leía en la tira. Y tocar la de la
+torre en la carta no hacía nada, porque este ADR dejó fuera la de hablar
+(«Cómo se sintoniza», arriba). Son #72 y #93.
+
+**Cómo es de verdad.** En todos los tipos que se han podido mirar, la radio
+de hablar tiene dos ventanillas, la activa, que es la que se oye y por la que
+se habla, y la de reserva, donde se prepara la siguiente, y un mando que las
+cambia. Cambian el sitio y el nombre:
+
+| Clase en la flota | Equipo | Lo que dice | Fuente |
+|---|---|---|---|
+| JAZ 20, avioneta de relojes | Bendix/King KX 155 | «USE» y «STBY», y el botón *flip-flop* que las intercambia | KX 155 Pilot's Guide, p. 3, «COMM Channeling» |
+| Las de cristal con G1000 | barra de radios de la PFD | COM1 y COM2 arriba a la derecha, cada una con dos frecuencias | FAA-H-8083-15B, figura 1-6, p. 1-11 |
+| JAZ 50, clase Twin Otter 400 | Honeywell KTR 2280, del Primus Apex | la reserva a la derecha de la activa y una tecla que las cambia | manual de instalación del KTR 2280, p. 3-3 |
+| JAZ 60, clase Beech 1900D | Collins CTL-22 (en el C-12R, de la misma familia) | la activa arriba y la preseleccionada abajo, y XFR la sube | TM 1-1510-225-10, p. 3-4, figura 3-2 |
+| JAZ 110, clase 787 | tres *tuning and control panels* | ventanilla activa y de reserva | FAA, propuesta de AD, Federal Register vol. 90, pp. 10703-10705 (26-02-2025) |
+| JAZ 25, biplano agrícola | Garmin GTR 225 en los Air Tractor de fábrica | COM con *standby frequency monitoring* | Air Tractor, «Ag Aircraft Avionics», p. 4 |
+
+Del bimotor de pistón, el de la clase E-170/190 y el cuatrimotor no se
+encontró una cita propia del tipo; no se les pone nada que no lleven los
+demás.
+
+**La radio, en un modelo puro.** `flight/radio-de-hablar.ts`, sin DOM: dos
+cifras, la activa y la de reserva, escritas como las imprime su AIP.
+
+| Momento | Activa | Reserva |
+|---|---|---|
+| En tierra, al empezar el vuelo | la torre o el AFIS que rotula la carta junto al campo | la aproximación de salida de su AD 2.18, si la publica |
+| Relevo con cifra | la nueva | la de antes |
+| Relevo sin cifra | no cambia | no cambia |
+| Tocar una frecuencia de hablar en la carta | no cambia | la tocada |
+
+Lo cambia `Game` en el mismo sitio que `sintonizado`, dentro de
+`relevoConSuCifra`, y lo lee `laRadioDeHablar` una vez por imagen para las dos
+superficies, así que no pueden decir cosas distintas:
+
+- **El cuadro plano**: una ventanilla oscura abajo a la derecha, en la franja
+  de la placa de la matrícula, con «COM» y la activa en verde, y «STBY» y la
+  reserva en blanco, que son los colores de la barra de radios de un G1000.
+  Los dos rótulos no se traducen.
+- **La cabina en 3D**: la misma ventanilla, atornillada debajo de los
+  instrumentos a la derecha con el mismo rayo que busca el sitio de la placa
+  (`atornillarRadioDeHablar` en `world/placa-de-cabina.ts`). Se alumbra sola,
+  como una pantalla, y solo se repinta cuando cambia una cifra.
+
+Desde Taguató, que es el peldaño que da cifras y el primero en el que el
+relevo lleva la frecuencia. En los dos de abajo la instructora cuenta el
+relevo en casa y no hay cifra que enseñar. Lo que se simplifica es el sitio:
+una ventanilla en el panel para todos, y no la caja de la consola, la barra de
+la PFD o el panel del pedestal de cada tipo.
+
+**El relevo, sin pedir nada.** Quien vuela pone la nueva en la reserva y
+aprieta el cambio, y la de antes se queda en la reserva, que es por donde se
+vuelve si nadie contesta. Aquí pasa sola con el relevo: hacerlo a mano pide
+leer la cifra, y el relevo tiene que poder jugarse sin leer. En Taguató la
+instructora lo cuenta la primera vez de cada vuelo, detrás de la colación.
+
+**Tocar la torre en la carta, a la reserva.** Una frecuencia de hablar tocada
+en la carta (la torre, la aproximación, el ATIS, la rodadura o el AFIS) va a
+la reserva, con el clic de la carta y la franja «Puesta en la radio». Es donde
+se prepara una frecuencia en cualquier cabina. La activa no cambia, así que
+se sigue oyendo a la dependencia con la que se habla, que es lo que pasa de
+verdad con una frecuencia preparada y sin pasar: tocar una que no es la de
+ahora no deja a nadie sin torre ni castiga nada. Si es la del relevo que
+viene, el relevo la encuentra puesta y la pasa a la activa. Las frecuencias
+solo salen en la carta en el peldaño de la radio, y ahí la instructora ya
+dice qué es lo tocado (H24c del ADR 0021): una segunda frase para el mismo
+toque serían dos voces para un suceso, así que no lleva frase propia.
+
+**Lo que se graba.** Una frase, al final de la lista:
+
+| Voz | Clave | Texto |
+|---|---|---|
+| instructor | `vuelo.radio.comCambiada` | Mirá la radio, abajo a la derecha: la frecuencia nueva pasó a la verde, que es la que oímos. La de antes quedó al lado, por si hay que volver. |
+
+Hasta que esté grabada no suena, y la ventanilla se ve igual.
+
+**Lo que no.**
+
+- El mando de cambio no se toca desde el cuadro. Con la activa en una
+  frecuencia que no es la de la dependencia, lo de verdad es no oír a la
+  torre, y el turno de pista y las autorizaciones dependen de oírla. Hacerlo
+  bien pide callar a la torre en esa frecuencia sin romper el turno, y es una
+  pieza aparte.
+- Un AFIS no da relevo (H174): al llegar a La Gomera la activa se queda con
+  la última aproximación.
+- La NAV y el ADF no cambian: siguen en el peldaño de cabina.

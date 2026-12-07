@@ -633,6 +633,13 @@
     "para": "lo que toca hacer ahora, en vuelo y en tierra"
   },
   {
+    "id": "vuelo.radio.comCambiada",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "Mirá la radio, abajo a la derecha: la frecuencia nueva pasó a la verde, que es la que oímos. La de antes quedó al lado, por si hay que volver.",
+    "para": "lo que toca hacer ahora, en vuelo y en tierra"
+  },
+  {
     "id": "vuelo.traficoArriba",
     "voz": "instructor",
     "idioma": "es-PY",

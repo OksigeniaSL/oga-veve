@@ -33,6 +33,7 @@ import {
   CanvasTexture,
   LinearFilter,
   Mesh,
+  MeshBasicMaterial,
   MeshStandardMaterial,
   Object3D,
   PlaneGeometry,
@@ -41,6 +42,7 @@ import {
   Vector3,
   type Material,
 } from "three";
+import type { RadioDeHablar } from "../flight/radio-de-hablar";
 
 /** El lienzo de la placa: cuatro de ancho por uno de alto, como la del cuadro. */
 const ANCHO = 512;
@@ -92,23 +94,25 @@ export interface PlacaDeCabina {
   dispose(): void;
 }
 
+/** Dónde va una chapa en el panel: el punto, hacia dónde mira y lo que mide. */
+interface SitioEnElPanel {
+  readonly donde: Vector3;
+  readonly normal: Vector3;
+  readonly largo: number;
+  readonly alto: number;
+}
+
 /**
- * Atornilla la placa al panel de un modelo ya colocado.
- *
- * `grupo` es el de la aeronave, donde +X es la derecha del piloto, +Y arriba y
- * el morro va hacia −Z —ver `encenderPantallas`—; `ojo`, dónde tiene los ojos
- * el piloto en ese mismo grupo. La placa se cuelga de `raiz`, que es lo que
- * recorre la luz de la cabina.
- *
- * Devuelve `null` si el modelo no tiene instrumentos o no hay ojos que mirar:
- * el avión de cajas no tiene panel.
+ * **Dónde atornillar una chapa** de ancho `proporcion` veces su alto: debajo
+ * de los instrumentos, por `lado`, o donde no la tape nada. Ver la cabecera.
  */
-export function atornillarPlaca(
+function sitioEnElPanel(
   raiz: Object3D,
   grupo: Object3D,
   ojo: { readonly x: number; readonly y: number; readonly z: number } | undefined,
-  matricula: string,
-): PlacaDeCabina | null {
+  proporcion: number,
+  lado: "izquierda" | "derecha",
+): SitioEnElPanel | null {
   if (!ojo || typeof document === "undefined") return null;
   grupo.updateWorldMatrix(true, true);
   const caja = new Box3();
@@ -126,10 +130,10 @@ export function atornillarPlaca(
   if (caja.isEmpty()) return null;
 
   const largo = Math.min(
-    LARGO_MAXIMO,
-    Math.max(LARGO_MINIMO, (caja.max.x - caja.min.x) * 0.16),
+    LARGO_MAXIMO * (proporcion / 4),
+    Math.max(LARGO_MINIMO, (caja.max.x - caja.min.x) * 0.16 * (proporcion / 4)),
   );
-  const alto = largo / 4;
+  const alto = largo / proporcion;
   const ojos = grupo.localToWorld(new Vector3(ojo.x, ojo.y, ojo.z));
   const rayo = new Raycaster();
 
@@ -140,11 +144,22 @@ export function atornillarPlaca(
    * volante, una palanca—, ese sitio está tapado y se prueba el siguiente.
    */
   const medio = (caja.min.z + caja.max.z) / 2;
-  const sitios = [
-    new Vector3(caja.min.x + largo / 2 + 0.01, caja.min.y - alto, medio),
-    new Vector3(caja.max.x - largo / 2 - 0.01, caja.min.y - alto, medio),
-    new Vector3(caja.min.x + largo / 2 + 0.01, caja.max.y + alto, medio),
-  ];
+  const izquierda = caja.min.x + largo / 2 + 0.01;
+  const derecha = caja.max.x - largo / 2 - 0.01;
+  const debajo = caja.min.y - alto;
+  const encima = caja.max.y + alto;
+  const sitios =
+    lado === "izquierda"
+      ? [
+          new Vector3(izquierda, debajo, medio),
+          new Vector3(derecha, debajo, medio),
+          new Vector3(izquierda, encima, medio),
+        ]
+      : [
+          new Vector3(derecha, debajo, medio),
+          new Vector3(derecha, encima, medio),
+          new Vector3((izquierda + derecha) / 2, debajo, medio),
+        ];
   let donde: Vector3 | null = null;
   let normal: Vector3 | null = null;
   for (const sitio of sitios) {
@@ -168,7 +183,55 @@ export function atornillarPlaca(
     donde = grupo.localToWorld(sitios[0]!.clone());
     normal = ojos.clone().sub(donde).normalize();
   }
+  return { donde, normal, largo, alto };
+}
 
+/**
+ * **Cuelga una chapa** de `raiz` en su sitio del panel, mirando a los ojos.
+ * Puesta en el mundo y pasada a las coordenadas de `raiz`, que puede llevar
+ * escala y media vuelta: `applyMatrix4` las deshace las dos.
+ */
+function colgar(
+  raiz: Object3D,
+  grupo: Object3D,
+  sitio: SitioEnElPanel,
+  material: Material,
+  nombre: string,
+): Mesh {
+  const malla = new Mesh(new PlaneGeometry(sitio.largo, sitio.alto), material);
+  malla.name = nombre;
+  const colocada = new Object3D();
+  colocada.position.copy(sitio.donde.clone().addScaledVector(sitio.normal, DESPEGUE));
+  colocada.up.copy(new Vector3(0, 1, 0).transformDirection(grupo.matrixWorld));
+  colocada.lookAt(colocada.position.clone().add(sitio.normal));
+  colocada.updateMatrixWorld(true);
+  raiz.updateWorldMatrix(true, false);
+  malla.applyMatrix4(
+    raiz.matrixWorld.clone().invert().multiply(colocada.matrixWorld),
+  );
+  raiz.add(malla);
+  return malla;
+}
+
+/**
+ * Atornilla la placa al panel de un modelo ya colocado.
+ *
+ * `grupo` es el de la aeronave, donde +X es la derecha del piloto, +Y arriba y
+ * el morro va hacia −Z —ver `encenderPantallas`—; `ojo`, dónde tiene los ojos
+ * el piloto en ese mismo grupo. La placa se cuelga de `raiz`, que es lo que
+ * recorre la luz de la cabina.
+ *
+ * Devuelve `null` si el modelo no tiene instrumentos o no hay ojos que mirar:
+ * el avión de cajas no tiene panel.
+ */
+export function atornillarPlaca(
+  raiz: Object3D,
+  grupo: Object3D,
+  ojo: { readonly x: number; readonly y: number; readonly z: number } | undefined,
+  matricula: string,
+): PlacaDeCabina | null {
+  const sitio = sitioEnElPanel(raiz, grupo, ojo, 4, "izquierda");
+  if (!sitio) return null;
   const lienzo = document.createElement("canvas");
   lienzo.width = ANCHO;
   lienzo.height = ALTO;
@@ -189,23 +252,108 @@ export function atornillarPlaca(
     roughness: 0.55,
     metalness: 0.2,
   });
-  const malla = new Mesh(new PlaneGeometry(largo, alto), material);
-  malla.name = "placa-matricula";
-
-  // Puesta en el mundo y pasada a las coordenadas de `raiz`, que puede
-  // llevar escala y media vuelta: `applyMatrix4` las deshace las dos.
-  const colocada = new Object3D();
-  colocada.position.copy(donde.addScaledVector(normal, DESPEGUE));
-  colocada.up.copy(new Vector3(0, 1, 0).transformDirection(grupo.matrixWorld));
-  colocada.lookAt(colocada.position.clone().add(normal));
-  colocada.updateMatrixWorld(true);
-  raiz.updateWorldMatrix(true, false);
-  malla.applyMatrix4(
-    raiz.matrixWorld.clone().invert().multiply(colocada.matrixWorld),
-  );
-  raiz.add(malla);
+  const malla = colgar(raiz, grupo, sitio, material, "placa-matricula");
   return {
     malla,
+    dispose() {
+      textura.dispose();
+      material.dispose();
+      malla.geometry.dispose();
+    },
+  };
+}
+
+// ── La radio de hablar, al lado ─────────────────────────────────────────
+
+/** El lienzo de la ventanilla de la radio de hablar: tres de ancho por uno de alto. */
+const ANCHO_COM = 480;
+const ALTO_COM = 160;
+
+/**
+ * **Pinta la ventanilla de la radio de hablar**: «COM», la activa en verde y
+ * grande, que es la que se oye, y la de reserva en blanco con su «STBY» y la
+ * flecha doble del cambio en medio. Los colores son los de la barra de radios
+ * de un G1000, la activa en verde y la reserva en blanco. Aparte, para poder
+ * comprobarla sin three. Ver `flight/radio-de-hablar.ts`.
+ */
+export function pintarRadioDeHablar(g: CanvasRenderingContext2D, r: RadioDeHablar): void {
+  g.fillStyle = "#14181b";
+  g.fillRect(0, 0, ANCHO_COM, ALTO_COM);
+  g.strokeStyle = "#4a5056";
+  g.lineWidth = 8;
+  g.strokeRect(4, 4, ANCHO_COM - 8, ALTO_COM - 8);
+  g.textBaseline = "middle";
+  g.font = `700 34px ui-monospace, "SFMono-Regular", Menlo, monospace`;
+  g.textAlign = "left";
+  g.fillStyle = "#c8ccc6";
+  g.fillText("COM", 22, 42);
+  g.fillText("STBY", 300, 42);
+  g.font = `700 64px ui-monospace, "SFMono-Regular", Menlo, monospace`;
+  g.fillStyle = "#3ee07a";
+  g.fillText(r.activa ?? "", 22, 108);
+  g.font = `700 46px ui-monospace, "SFMono-Regular", Menlo, monospace`;
+  g.fillStyle = "#f1f3ee";
+  g.fillText(r.reserva ?? "", 300, 108);
+  // La flecha doble del botón de cambio, entre las dos.
+  g.strokeStyle = "#c8ccc6";
+  g.lineWidth = 5;
+  g.beginPath();
+  g.moveTo(258, 92);
+  g.lineTo(290, 92);
+  g.lineTo(282, 84);
+  g.moveTo(290, 124);
+  g.lineTo(258, 124);
+  g.lineTo(266, 132);
+  g.stroke();
+}
+
+export interface RadioDeHablarEnCabina {
+  readonly malla: Mesh;
+  /** La pone como esté la radio; sin cambios, no repinta. `null` la esconde. */
+  poner(r: RadioDeHablar | null): void;
+  dispose(): void;
+}
+
+/**
+ * **La radio de hablar en el panel de la cabina en 3D**, debajo de los
+ * instrumentos a la derecha: la placa va a la izquierda. Es la misma
+ * ventanilla que la del cuadro plano —ver `radioDeHablar` en `ui/tablero.ts`—
+ * con la misma activa y la misma reserva, que salen de un solo sitio en
+ * `Game.laRadioDeHablar`. Se alumbra sola, como una pantalla: no pasa por
+ * `luz-de-cabina`. Devuelve `null` donde no hay panel.
+ */
+export function atornillarRadioDeHablar(
+  raiz: Object3D,
+  grupo: Object3D,
+  ojo: { readonly x: number; readonly y: number; readonly z: number } | undefined,
+): RadioDeHablarEnCabina | null {
+  const sitio = sitioEnElPanel(raiz, grupo, ojo, ANCHO_COM / ALTO_COM, "derecha");
+  if (!sitio) return null;
+  const lienzo = document.createElement("canvas");
+  lienzo.width = ANCHO_COM;
+  lienzo.height = ALTO_COM;
+  const g = lienzo.getContext("2d");
+  if (!g) return null;
+  const textura = new CanvasTexture(lienzo);
+  // Color de lienzo: sin esto el negro sale gris.
+  textura.colorSpace = SRGBColorSpace;
+  textura.minFilter = LinearFilter;
+  textura.anisotropy = 4;
+  const material = new MeshBasicMaterial({ name: "radio-de-hablar", map: textura, toneMapped: false });
+  const malla = colgar(raiz, grupo, sitio, material, "radio-de-hablar");
+  let puesta = "";
+  malla.visible = false;
+  return {
+    malla,
+    poner(r) {
+      const clave = r ? `${r.activa}|${r.reserva}` : "";
+      if (clave === puesta) return;
+      puesta = clave;
+      malla.visible = r !== null;
+      if (!r) return;
+      pintarRadioDeHablar(g, r);
+      textura.needsUpdate = true;
+    },
     dispose() {
       textura.dispose();
       material.dispose();

@@ -5734,6 +5734,46 @@ button.motor__tecla::after {
 }
 
 /*
+ * La radio de hablar en el cuadro: ventanilla oscura, la activa en verde y la
+ * reserva en blanco, como la barra de radios de un G1000. Ver `radioDeHablar`.
+ */
+.tablero__com-caja {
+  fill: #14181b;
+  stroke: #4a5056;
+  stroke-width: 1.5;
+}
+
+.tablero__com-rotulo {
+  fill: #c8ccc6;
+  font-family:
+    ui-monospace, "SFMono-Regular", "Cascadia Mono", Menlo, monospace;
+  font-size: 8px;
+  font-weight: 700;
+}
+
+.tablero__com-activa {
+  fill: #3ee07a;
+  font-family:
+    ui-monospace, "SFMono-Regular", "Cascadia Mono", Menlo, monospace;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.tablero__com-reserva {
+  fill: #f1f3ee;
+  font-family:
+    ui-monospace, "SFMono-Regular", "Cascadia Mono", Menlo, monospace;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.tablero__com-cambio {
+  fill: none;
+  stroke: #c8ccc6;
+  stroke-width: 1.4;
+}
+
+/*
  * El MCP de la visera: las tres ventanillas donde un avión de línea guarda lo
  * que le has pedido. Es la firma visual de una cabina grande, y aquí además es
  * coherente con el resto: lo que se quiere va en magenta, en los seis aviones.

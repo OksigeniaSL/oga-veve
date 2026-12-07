@@ -73,6 +73,7 @@ instructor	instructor/vuelo.ra.ahoraBaja.ogg	es-PY	La caja cambió la orden: aho
 instructor	instructor/vuelo.ra.libre.ogg	es-PY	Ya pasó: el otro avión se aleja. Volvemos con calma a la altura que teníamos.	lo que toca hacer ahora, en vuelo y en tierra
 instructor	instructor/vuelo.radio.otraFrecuencia.ogg	es-PY	Ya salimos de la zona del aeropuerto: ahora nos habla otro controlador, y a la torre ya no la oímos.	lo que toca hacer ahora, en vuelo y en tierra
 instructor	instructor/vuelo.radio.otraVezLaTorre.ogg	es-PY	Ya estamos cerca: volvemos a oír a la torre, y a los aviones de este aeropuerto.	lo que toca hacer ahora, en vuelo y en tierra
+instructor	instructor/vuelo.radio.comCambiada.ogg	es-PY	Mirá la radio, abajo a la derecha: la frecuencia nueva pasó a la verde, que es la que oímos. La de antes quedó al lado, por si hay que volver.	lo que toca hacer ahora, en vuelo y en tierra
 instructor	instructor/vuelo.traficoArriba.ogg	es-PY	Ese rombo del mapa es otro avión. Va más alto que nosotros: no nos molesta	lo que toca hacer ahora, en vuelo y en tierra
 instructor	instructor/vuelo.traficoAbajo.ogg	es-PY	Ese rombo del mapa es otro avión. Va más bajo que nosotros: no nos molesta	lo que toca hacer ahora, en vuelo y en tierra
 instructor	instructor/vuelo.traficoNivel.ogg	es-PY	Ese rombo del mapa es otro avión. Va a nuestra altura, pero lejos: lo vamos mirando	lo que toca hacer ahora, en vuelo y en tierra

@@ -112,6 +112,7 @@ import {
 import { dibujoEn, type DibujoDeSenal } from "./senal";
 import { ANCHO_DEL_CRS, crsEnLaViseraSvg, pintarLaRadio, type RadioEnElCuadro } from "./radio-en-la-rosa";
 import type { Alerta } from "../flight/altitud-seleccionada";
+import type { RadioDeHablar } from "../flight/radio-de-hablar";
 import {
   QUIETA_LA_ALTITUD,
   QUIETA_LA_VELOCIDAD,
@@ -286,6 +287,11 @@ export interface DatosDelTablero {
    */
   readonly radio?: RadioEnElCuadro | null;
   /**
+   * **La radio de hablar**: la frecuencia activa y la de reserva, desde el
+   * peldaño que da cifras. `null` abajo. Ver `flight/radio-de-hablar.ts`.
+   */
+  readonly com?: RadioDeHablar | null;
+  /**
    * **Los mínimos puestos**: la altitud de decisión, en pies con el QNH —la
    * cota del umbral de la pista a la que se va más doscientos—, y si ya se ha
    * llegado a ella. `null` sin pista a la que ir. Ver `minimos` en
@@ -457,6 +463,34 @@ export function placaDeMatricula(matricula: string): string {
         <circle cx="${ancho - 6}" cy="13.5" r="2" class="tablero__matricula-tornillo" />
         <text x="${ancho / 2}" y="20.5" text-anchor="middle"
               class="tablero__matricula-letras">${matricula}</text>
+      </g>`;
+}
+
+/**
+ * **La radio de hablar (COM), con su frecuencia puesta**: abajo a la derecha,
+ * en la misma franja que la placa de la matrícula, que va a la izquierda.
+ *
+ * Dos ventanillas, como en cualquier cabina: la activa en verde, que es la
+ * que se oye y por la que se habla, y la de reserva en blanco con su «STBY»,
+ * donde se prepara la siguiente, con la flecha doble del cambio en medio. Son
+ * los colores de la barra de radios de un G1000. «COM» y «STBY» no se
+ * traducen, como los demás rótulos de instrumento.
+ *
+ * **Desde Taguató**, el peldaño que da cifras y el primero en el que el
+ * relevo se dice con la frecuencia de su AIP; abajo no hay cifra que enseñar.
+ * La ventanilla de la cabina en 3D es la misma: ver `atornillarRadioDeHablar`.
+ */
+export function radioDeHablar(): string {
+  const ancho = 214;
+  return `
+      <g class="tablero__com" data-hud="radio-de-hablar" data-desde="3"
+         transform="translate(${ANCHO_DEL_CUADRO - 14 - ancho} ${ALTO_DEL_CUADRO - 32})">
+        <rect width="${ancho}" height="27" rx="3" class="tablero__com-caja" />
+        <text x="7" y="11" class="tablero__com-rotulo">COM</text>
+        <text x="7" y="23.5" class="tablero__com-activa" data-com="activa"></text>
+        <path d="M 108 9 h 12 l -3 -3 M 120 19 h -12 l 3 3" class="tablero__com-cambio" />
+        <text x="127" y="11" class="tablero__com-rotulo">STBY</text>
+        <text x="127" y="23.5" class="tablero__com-reserva" data-com="reserva"></text>
       </g>`;
 }
 
@@ -678,6 +712,7 @@ export class Tablero {
             ${MARCA_ROTULO} class="tablero__placa" text-anchor="middle">${a.name.toUpperCase()}</text>`
       }
       ${placaDeMatricula(matriculaDe(a.id).matricula)}
+      ${radioDeHablar()}
     `;
   }
 
@@ -1957,6 +1992,7 @@ export class Tablero {
      */
     this.laCarta(d, cifras);
     this.laRadio(d, cifras);
+    this.laRadioDeHablar(d);
     this.elGps();
     /*
      * **Y cada rueda con su pata**: con la de morro en su pozo, dos verdes y
@@ -2145,6 +2181,15 @@ export class Tablero {
     escribir(this.pieza('[data-radio="mcp-crs"]'), p.textos.crsCifra);
     escribir(this.pieza('[data-radio="nav-ident"]'), p.textos.navIdent);
     escribir(this.pieza('[data-radio="adf-ident"]'), p.textos.adfIdent);
+  }
+
+  /** **La radio de hablar**, con lo que diga el juego. Ver `radioDeHablar`. */
+  private laRadioDeHablar(d: DatosDelTablero): void {
+    const com = d.com ?? null;
+    poner(this.pieza('[data-hud="radio-de-hablar"]'), "visibility", com ? "visible" : "hidden");
+    if (!com) return;
+    escribir(this.pieza('[data-com="activa"]'), com.activa ?? "");
+    escribir(this.pieza('[data-com="reserva"]'), com.reserva ?? "");
   }
 
   private laCarta(d: DatosDelTablero, cifras: boolean): void {

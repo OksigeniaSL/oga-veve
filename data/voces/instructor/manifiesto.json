@@ -3567,6 +3567,10 @@
       "ms": 4607,
       "h": "bf6661c4da"
     },
+    "vuelo.radio.comCambiada": {
+      "ms": 6907,
+      "h": "175cfad984"
+    },
     "vuelo.radio.otraFrecuencia": {
       "ms": 5407,
       "h": "9e5f0f4041"
@@ -6964,6 +6968,9 @@
     ],
     "vuelo.tocasteDuroPesado": [
       "vuelo.tocasteDuroPesado"
+    ],
+    "vuelo.radio.comCambiada": [
+      "vuelo.radio.comCambiada"
     ]
   }
 }

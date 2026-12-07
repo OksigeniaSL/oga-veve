@@ -87,6 +87,8 @@ export interface AircraftMesh {
   pasaje?: import("./asiento-de-pasaje").Pasaje | null;
   /** Y la placa con la matrícula en el panel. Ver `placa-de-cabina.ts`. */
   placa?: import("./placa-de-cabina").PlacaDeCabina | null;
+  /** Y la radio de hablar, con su frecuencia puesta. Ver `atornillarRadioDeHablar`. */
+  radioDeHablar?: import("./placa-de-cabina").RadioDeHablarEnCabina | null;
   /**
    * Y la luz de dentro: la que rebota de día y la roja del panel de noche.
    * Ver `luz-de-cabina.ts`.
