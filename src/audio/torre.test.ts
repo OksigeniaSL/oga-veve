@@ -102,6 +102,8 @@ describe("lo que dice la torre", () => {
     "torre.contactTower",
     // Y el relevo con su distintivo en el hueco (H180): ver `comoSeDiceElRelevo`.
     "torre.relevo",
+    // Y la autorización de bajada con su altitud y su QNH (H184): ver `autorizacion-de-bajada.ts`.
+    "torre.descendTo",
     /*
      * Y la salida desde la intersección —la oferta y la pista que queda—,
      * con la pista, la calle y los metros en sus huecos: las pide

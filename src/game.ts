@@ -1436,6 +1436,13 @@ import {
 } from "./flight/relevo-de-frecuencia";
 import { radioAlEmpezar } from "./flight/radio-al-empezar";
 import {
+  AUTORIZACION_DE_BAJADA,
+  BajadaHablada,
+  COLACION_DE_BAJADA,
+  autorizacionDeBajada,
+  piesAutorizados,
+} from "./flight/autorizacion-de-bajada";
+import {
   SIN_SINTONIZAR,
   alRelevo,
   alTocarLaCarta,
@@ -13089,6 +13096,7 @@ export class Game {
        */
       this.megafonia.empezarElDescenso();
       this.ponerLaVentanillaParaBajar();
+      this.autorizarLaBajada();
       this.avisar("attention");
       /*
        * **La tarjeta y la voz las pone la cadena del «¿y ahora qué?»**: el
@@ -15812,6 +15820,8 @@ export class Game {
     this.radioDeCero();
     this.relevoContado = { fuera: false, dentro: false };
     this.radioDeHablarContada = false;
+    this.bajadaHablada.reiniciar();
+    this.bajadaContada = false;
     this.informacionDeTrafico.reiniciar();
     // Otro vuelo, otra final: las aves de la de antes se fueron.
     this.avesEnLaFinal.reiniciar();
@@ -37613,6 +37623,10 @@ export class Game {
   /** Lo que enseña el avisador ahora. Ver `atenderALaVentanilla`. */
   private alertaDeAltitud: Alerta = "nada";
   private readonly autorizacionDeSubida = new AutorizacionDeSubida();
+  /** Lo que se dice de la bajada por la radio. Ver `flight/autorizacion-de-bajada.ts`. */
+  private readonly bajadaHablada = new BajadaHablada();
+  /** Si la instructora ya contó en este vuelo la autorización de bajar con su QNH. */
+  private bajadaContada = false;
   /** El plan para el que ya se preparó la subida. Ver `prepararLaSubida`. */
   private subidaPreparada: Ruta | null = null;
   /**
@@ -37828,6 +37842,7 @@ export class Game {
         })
       : null;
     if (escalon !== null) this.autorizarAltura(escalon);
+    this.vigilarLaTransicion(pies);
     /*
      * **Y callado con el tren fuera o en final**, como el de un avión de línea:
      * ahí se baja a propósito por debajo de la ventanilla —la del punto de
@@ -37972,13 +37987,79 @@ export class Game {
   }
 
   /**
+   * **La autorización de descenso con su QNH, y la colación de quien vuela**
+   * (H184), en el punto de descenso y de Taguató para arriba.
+   *
+   * La ventanilla ya bajaba sola a la altura del punto de final, y nadie
+   * decía por qué: la bajada pasaba cuatro minutos y medio sin una voz. Lo
+   * real es que la da el control, con la altitud y el QNH del destino, y
+   * quien vuela la colaciona. La dice la voz de la torre del destino, que
+   * hace de todas las dependencias como en el relevo, y las dos voces solo
+   * con su grabación; la tira la escribe siempre. En Taguató, la instructora
+   * cuenta una vez qué es ese QNH y dónde se pone. Ver
+   * `flight/autorizacion-de-bajada.ts`.
+   */
+  private autorizarLaBajada(): void {
+    const plan = this.navegacion.plan;
+    if (!this.bajadaHablada.alPuntoDeDescenso(plan)) return;
+    if (!relevoEnFraseologia(this.tier.instruments)) return;
+    if (!this.llevaVentanillaAlt || !conPasaje(this.aircraft.mass) || !this.hayTorreQueHable()) return;
+    const destino = this.elDestino();
+    const alli = this.navegacion.alturaDelFinal;
+    if (!destino || alli === null) return;
+    const yo = this.miIndicativo;
+    const letras = rellenoDe(yo);
+    const qnh = (destino.escenario.meteo ?? TIEMPO_DE_CASA).qnh;
+    const a = autorizacionDeBajada(piesAutorizados(alli, PIE_EN_METROS), qnh, yo.dicho, letras);
+    if (!a) return;
+    this.bajadaHablada.autorizar();
+    const habla = hablaDe(destino.escenario.aerodrome?.id);
+    const clave = comoSeDiceAqui(AUTORIZACION_DE_BAJADA, habla);
+    this.apuntarCanto(`bajada: autorización: «${a.texto}» «${a.colacion.texto}»`);
+    this.hud.radio(a.texto, undefined, true);
+    if (this.instructor.vozDe(clave, a.relleno)) this.torre.decir(a.dicho, clave, "mando", a.relleno);
+    this.hud.radio(a.colacion.texto, undefined, true);
+    if (this.instructor.vozDe(COLACION_DE_BAJADA, a.colacion.relleno))
+      this.quienVuela.decir(a.colacion.dicho, COLACION_DE_BAJADA, "mando", a.colacion.relleno);
+    /*
+     * En Taguató, una vez por vuelo; en el de cabina ya no se explica. Nombra
+     * la raya y el altímetro, así que solo con ellos a la vista: ver
+     * `decirLoGrabado`.
+     */
+    const contar: TranslationKey = "vuelo.radio.bajadaConQnh";
+    if (!this.bajadaContada && !calcosDe(this.tier.avisos).radio && this.decirLoGrabado(contar))
+      this.bajadaContada = true;
+  }
+
+  /**
+   * **El paso de la altitud de transición, bajando** (H184): desde ahí la
+   * altura se cuenta con la presión del sitio, la del QNH que dio el control.
+   * Lo cuenta la instructora en Taguató, que es donde la rueda del altímetro
+   * es de quien vuela y todavía se explica; solo con su grabación. Ver
+   * `BajadaHablada`.
+   */
+  private vigilarLaTransicion(pies: number): void {
+    const destino = this.elDestino();
+    const toca = this.bajadaHablada.paso({
+      pies,
+      transicion: altitudDeTransicion(destino?.oaci ?? (destino ? oaciDe(destino.escenario) : null)),
+      bajando: this.navegacion.bajando && !this.flight.state.onGround,
+    });
+    if (toca !== "transicion") return;
+    this.apuntarCanto("bajada: altitud de transición");
+    if (!canalesDe(this.tier.avisos).cifra || !laInstructoraLoExplica(this.tier.avisos)) return;
+    this.decirLoGrabado("vuelo.altitudDeTransicion");
+  }
+
+  /**
    * **Al empezar a bajar, la ventanilla a la altura del punto de final.**
    *
    * Es lo que se hace en una cabina antes de dejar que el ordenador baje:
    * poner abajo la altura hasta la que se autoriza bajar. Sin ella, el
    * automático se quedaría arriba —la ventanilla es un suelo que el plan no
-   * cruza— y el avisador pitaría al irse. Se pone en los cuatro peldaños: la
-   * autorización para bajar todavía no la dice nadie por radio.
+   * cruza— y el avisador pitaría al irse. Se pone en los cuatro peldaños; la
+   * autorización que la explica la dice el control desde H184, de Taguató
+   * para arriba: ver `autorizarLaBajada`.
    */
   private ponerLaVentanillaParaBajar(): void {
     if (!this.llevaVentanillaAlt) return;

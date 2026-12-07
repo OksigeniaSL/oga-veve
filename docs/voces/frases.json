@@ -654,6 +654,20 @@
     "para": "lo que toca hacer ahora, en vuelo y en tierra"
   },
   {
+    "id": "vuelo.radio.bajadaConQnh",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "El control nos deja bajar hasta la raya de la altura, y nos dio el QNH: la presión del aeropuerto al que vamos, escrita en la tira de la radio. Ponelo en la ventanilla del altímetro, con su rueda.",
+    "para": "lo que toca hacer ahora, en vuelo y en tierra"
+  },
+  {
+    "id": "vuelo.altitudDeTransicion",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "Pasamos la altitud de transición: desde acá para abajo, la altura se cuenta con la presión del aeropuerto. Mirá que la ventanilla del altímetro tenga el QNH que nos dio el control.",
+    "para": "lo que toca hacer ahora, en vuelo y en tierra"
+  },
+  {
     "id": "vuelo.traficoArriba",
     "voz": "instructor",
     "idioma": "es-PY",
@@ -25137,5 +25151,446 @@
     "idioma": "en",
     "texto": "contact Pilar information",
     "para": "llegando a Pilar: su AFIS"
+  },
+  {
+    "id": "torre.solo.descendToAltitude",
+    "voz": "torre",
+    "idioma": "en",
+    "texto": "descend to altitude",
+    "para": "la autorización de descenso, antes de la altitud"
+  },
+  {
+    "id": "torre.canario.solo.descendToAltitude",
+    "voz": "torre-canarias",
+    "idioma": "en",
+    "texto": "descend to altitude",
+    "para": "la autorización de descenso en Canarias, antes de la altitud"
+  },
+  {
+    "id": "piloto.solo.descendToAltitude",
+    "voz": "comandante",
+    "idioma": "en",
+    "texto": "descend to altitude",
+    "para": "quien vuela colaciona la autorización de descenso"
+  },
+  {
+    "id": "altura.miles.1",
+    "voz": "torre",
+    "idioma": "en",
+    "texto": "one thousand",
+    "para": "la autorización de descenso: los millares de la altitud"
+  },
+  {
+    "id": "altura.miles.2",
+    "voz": "torre",
+    "idioma": "en",
+    "texto": "two thousand",
+    "para": "la autorización de descenso: los millares de la altitud"
+  },
+  {
+    "id": "altura.miles.3",
+    "voz": "torre",
+    "idioma": "en",
+    "texto": "three thousand",
+    "para": "la autorización de descenso: los millares de la altitud"
+  },
+  {
+    "id": "altura.miles.4",
+    "voz": "torre",
+    "idioma": "en",
+    "texto": "four thousand",
+    "para": "la autorización de descenso: los millares de la altitud"
+  },
+  {
+    "id": "altura.miles.5",
+    "voz": "torre",
+    "idioma": "en",
+    "texto": "five thousand",
+    "para": "la autorización de descenso: los millares de la altitud"
+  },
+  {
+    "id": "altura.miles.6",
+    "voz": "torre",
+    "idioma": "en",
+    "texto": "six thousand",
+    "para": "la autorización de descenso: los millares de la altitud"
+  },
+  {
+    "id": "altura.miles.7",
+    "voz": "torre",
+    "idioma": "en",
+    "texto": "seven thousand",
+    "para": "la autorización de descenso: los millares de la altitud"
+  },
+  {
+    "id": "altura.miles.8",
+    "voz": "torre",
+    "idioma": "en",
+    "texto": "eight thousand",
+    "para": "la autorización de descenso: los millares de la altitud"
+  },
+  {
+    "id": "altura.miles.9",
+    "voz": "torre",
+    "idioma": "en",
+    "texto": "niner thousand",
+    "para": "la autorización de descenso: los millares de la altitud"
+  },
+  {
+    "id": "altura.cientos.1",
+    "voz": "torre",
+    "idioma": "en",
+    "texto": "one hundred",
+    "para": "la autorización de descenso: las centenas de la altitud"
+  },
+  {
+    "id": "altura.cientos.2",
+    "voz": "torre",
+    "idioma": "en",
+    "texto": "two hundred",
+    "para": "la autorización de descenso: las centenas de la altitud"
+  },
+  {
+    "id": "altura.cientos.3",
+    "voz": "torre",
+    "idioma": "en",
+    "texto": "three hundred",
+    "para": "la autorización de descenso: las centenas de la altitud"
+  },
+  {
+    "id": "altura.cientos.4",
+    "voz": "torre",
+    "idioma": "en",
+    "texto": "four hundred",
+    "para": "la autorización de descenso: las centenas de la altitud"
+  },
+  {
+    "id": "altura.cientos.5",
+    "voz": "torre",
+    "idioma": "en",
+    "texto": "five hundred",
+    "para": "la autorización de descenso: las centenas de la altitud"
+  },
+  {
+    "id": "altura.cientos.6",
+    "voz": "torre",
+    "idioma": "en",
+    "texto": "six hundred",
+    "para": "la autorización de descenso: las centenas de la altitud"
+  },
+  {
+    "id": "altura.cientos.7",
+    "voz": "torre",
+    "idioma": "en",
+    "texto": "seven hundred",
+    "para": "la autorización de descenso: las centenas de la altitud"
+  },
+  {
+    "id": "altura.cientos.8",
+    "voz": "torre",
+    "idioma": "en",
+    "texto": "eight hundred",
+    "para": "la autorización de descenso: las centenas de la altitud"
+  },
+  {
+    "id": "altura.cientos.9",
+    "voz": "torre",
+    "idioma": "en",
+    "texto": "niner hundred",
+    "para": "la autorización de descenso: las centenas de la altitud"
+  },
+  {
+    "id": "altura.feet",
+    "voz": "torre",
+    "idioma": "en",
+    "texto": "feet",
+    "para": "la autorización de descenso: detrás de la altitud"
+  },
+  {
+    "id": "reglaje.qnh",
+    "voz": "torre",
+    "idioma": "en",
+    "texto": "QNH",
+    "para": "la autorización de descenso: delante de las cuatro cifras del reglaje"
+  },
+  {
+    "id": "altura.miles.1",
+    "voz": "torre-canarias",
+    "idioma": "en",
+    "texto": "one thousand",
+    "para": "la autorización de descenso: los millares de la altitud"
+  },
+  {
+    "id": "altura.miles.2",
+    "voz": "torre-canarias",
+    "idioma": "en",
+    "texto": "two thousand",
+    "para": "la autorización de descenso: los millares de la altitud"
+  },
+  {
+    "id": "altura.miles.3",
+    "voz": "torre-canarias",
+    "idioma": "en",
+    "texto": "three thousand",
+    "para": "la autorización de descenso: los millares de la altitud"
+  },
+  {
+    "id": "altura.miles.4",
+    "voz": "torre-canarias",
+    "idioma": "en",
+    "texto": "four thousand",
+    "para": "la autorización de descenso: los millares de la altitud"
+  },
+  {
+    "id": "altura.miles.5",
+    "voz": "torre-canarias",
+    "idioma": "en",
+    "texto": "five thousand",
+    "para": "la autorización de descenso: los millares de la altitud"
+  },
+  {
+    "id": "altura.miles.6",
+    "voz": "torre-canarias",
+    "idioma": "en",
+    "texto": "six thousand",
+    "para": "la autorización de descenso: los millares de la altitud"
+  },
+  {
+    "id": "altura.miles.7",
+    "voz": "torre-canarias",
+    "idioma": "en",
+    "texto": "seven thousand",
+    "para": "la autorización de descenso: los millares de la altitud"
+  },
+  {
+    "id": "altura.miles.8",
+    "voz": "torre-canarias",
+    "idioma": "en",
+    "texto": "eight thousand",
+    "para": "la autorización de descenso: los millares de la altitud"
+  },
+  {
+    "id": "altura.miles.9",
+    "voz": "torre-canarias",
+    "idioma": "en",
+    "texto": "niner thousand",
+    "para": "la autorización de descenso: los millares de la altitud"
+  },
+  {
+    "id": "altura.cientos.1",
+    "voz": "torre-canarias",
+    "idioma": "en",
+    "texto": "one hundred",
+    "para": "la autorización de descenso: las centenas de la altitud"
+  },
+  {
+    "id": "altura.cientos.2",
+    "voz": "torre-canarias",
+    "idioma": "en",
+    "texto": "two hundred",
+    "para": "la autorización de descenso: las centenas de la altitud"
+  },
+  {
+    "id": "altura.cientos.3",
+    "voz": "torre-canarias",
+    "idioma": "en",
+    "texto": "three hundred",
+    "para": "la autorización de descenso: las centenas de la altitud"
+  },
+  {
+    "id": "altura.cientos.4",
+    "voz": "torre-canarias",
+    "idioma": "en",
+    "texto": "four hundred",
+    "para": "la autorización de descenso: las centenas de la altitud"
+  },
+  {
+    "id": "altura.cientos.5",
+    "voz": "torre-canarias",
+    "idioma": "en",
+    "texto": "five hundred",
+    "para": "la autorización de descenso: las centenas de la altitud"
+  },
+  {
+    "id": "altura.cientos.6",
+    "voz": "torre-canarias",
+    "idioma": "en",
+    "texto": "six hundred",
+    "para": "la autorización de descenso: las centenas de la altitud"
+  },
+  {
+    "id": "altura.cientos.7",
+    "voz": "torre-canarias",
+    "idioma": "en",
+    "texto": "seven hundred",
+    "para": "la autorización de descenso: las centenas de la altitud"
+  },
+  {
+    "id": "altura.cientos.8",
+    "voz": "torre-canarias",
+    "idioma": "en",
+    "texto": "eight hundred",
+    "para": "la autorización de descenso: las centenas de la altitud"
+  },
+  {
+    "id": "altura.cientos.9",
+    "voz": "torre-canarias",
+    "idioma": "en",
+    "texto": "niner hundred",
+    "para": "la autorización de descenso: las centenas de la altitud"
+  },
+  {
+    "id": "altura.feet",
+    "voz": "torre-canarias",
+    "idioma": "en",
+    "texto": "feet",
+    "para": "la autorización de descenso: detrás de la altitud"
+  },
+  {
+    "id": "reglaje.qnh",
+    "voz": "torre-canarias",
+    "idioma": "en",
+    "texto": "QNH",
+    "para": "la autorización de descenso: delante de las cuatro cifras del reglaje"
+  },
+  {
+    "id": "altura.miles.1",
+    "voz": "comandante",
+    "idioma": "en",
+    "texto": "one thousand",
+    "para": "quien vuela colaciona la autorización de descenso: los millares de la altitud"
+  },
+  {
+    "id": "altura.miles.2",
+    "voz": "comandante",
+    "idioma": "en",
+    "texto": "two thousand",
+    "para": "quien vuela colaciona la autorización de descenso: los millares de la altitud"
+  },
+  {
+    "id": "altura.miles.3",
+    "voz": "comandante",
+    "idioma": "en",
+    "texto": "three thousand",
+    "para": "quien vuela colaciona la autorización de descenso: los millares de la altitud"
+  },
+  {
+    "id": "altura.miles.4",
+    "voz": "comandante",
+    "idioma": "en",
+    "texto": "four thousand",
+    "para": "quien vuela colaciona la autorización de descenso: los millares de la altitud"
+  },
+  {
+    "id": "altura.miles.5",
+    "voz": "comandante",
+    "idioma": "en",
+    "texto": "five thousand",
+    "para": "quien vuela colaciona la autorización de descenso: los millares de la altitud"
+  },
+  {
+    "id": "altura.miles.6",
+    "voz": "comandante",
+    "idioma": "en",
+    "texto": "six thousand",
+    "para": "quien vuela colaciona la autorización de descenso: los millares de la altitud"
+  },
+  {
+    "id": "altura.miles.7",
+    "voz": "comandante",
+    "idioma": "en",
+    "texto": "seven thousand",
+    "para": "quien vuela colaciona la autorización de descenso: los millares de la altitud"
+  },
+  {
+    "id": "altura.miles.8",
+    "voz": "comandante",
+    "idioma": "en",
+    "texto": "eight thousand",
+    "para": "quien vuela colaciona la autorización de descenso: los millares de la altitud"
+  },
+  {
+    "id": "altura.miles.9",
+    "voz": "comandante",
+    "idioma": "en",
+    "texto": "niner thousand",
+    "para": "quien vuela colaciona la autorización de descenso: los millares de la altitud"
+  },
+  {
+    "id": "altura.cientos.1",
+    "voz": "comandante",
+    "idioma": "en",
+    "texto": "one hundred",
+    "para": "quien vuela colaciona la autorización de descenso: las centenas de la altitud"
+  },
+  {
+    "id": "altura.cientos.2",
+    "voz": "comandante",
+    "idioma": "en",
+    "texto": "two hundred",
+    "para": "quien vuela colaciona la autorización de descenso: las centenas de la altitud"
+  },
+  {
+    "id": "altura.cientos.3",
+    "voz": "comandante",
+    "idioma": "en",
+    "texto": "three hundred",
+    "para": "quien vuela colaciona la autorización de descenso: las centenas de la altitud"
+  },
+  {
+    "id": "altura.cientos.4",
+    "voz": "comandante",
+    "idioma": "en",
+    "texto": "four hundred",
+    "para": "quien vuela colaciona la autorización de descenso: las centenas de la altitud"
+  },
+  {
+    "id": "altura.cientos.5",
+    "voz": "comandante",
+    "idioma": "en",
+    "texto": "five hundred",
+    "para": "quien vuela colaciona la autorización de descenso: las centenas de la altitud"
+  },
+  {
+    "id": "altura.cientos.6",
+    "voz": "comandante",
+    "idioma": "en",
+    "texto": "six hundred",
+    "para": "quien vuela colaciona la autorización de descenso: las centenas de la altitud"
+  },
+  {
+    "id": "altura.cientos.7",
+    "voz": "comandante",
+    "idioma": "en",
+    "texto": "seven hundred",
+    "para": "quien vuela colaciona la autorización de descenso: las centenas de la altitud"
+  },
+  {
+    "id": "altura.cientos.8",
+    "voz": "comandante",
+    "idioma": "en",
+    "texto": "eight hundred",
+    "para": "quien vuela colaciona la autorización de descenso: las centenas de la altitud"
+  },
+  {
+    "id": "altura.cientos.9",
+    "voz": "comandante",
+    "idioma": "en",
+    "texto": "niner hundred",
+    "para": "quien vuela colaciona la autorización de descenso: las centenas de la altitud"
+  },
+  {
+    "id": "altura.feet",
+    "voz": "comandante",
+    "idioma": "en",
+    "texto": "feet",
+    "para": "quien vuela colaciona la autorización de descenso: detrás de la altitud"
+  },
+  {
+    "id": "reglaje.qnh",
+    "voz": "comandante",
+    "idioma": "en",
+    "texto": "QNH",
+    "para": "quien vuela colaciona la autorización de descenso: delante de las cuatro cifras del reglaje"
   }
 ]

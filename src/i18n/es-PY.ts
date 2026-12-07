@@ -2235,6 +2235,18 @@ export const ES_PY = {
   "vuelo.radio.comCambiada":
     "Mirá la radio, abajo a la derecha: la frecuencia nueva pasó a la verde, que es la que oímos. La de antes quedó al lado, por si hay que volver.",
   /*
+   * **Y la bajada con su QNH** (H184), en Taguató: el control autoriza bajar
+   * hasta la altura de la raya y da la presión del aeropuerto, que se escribe
+   * en la tira; la rueda del altímetro es de quien vuela. Una vez por vuelo,
+   * detrás de la colación. Y al pasar la altitud de transición bajando, que
+   * desde ahí la altura se cuenta con esa presión. Ver `autorizarLaBajada` y
+   * `vigilarLaTransicion` en `game.ts`.
+   */
+  "vuelo.radio.bajadaConQnh":
+    "El control nos deja bajar hasta la raya de la altura, y nos dio el QNH: la presión del aeropuerto al que vamos, escrita en la tira de la radio. Ponelo en la ventanilla del altímetro, con su rueda.",
+  "vuelo.altitudDeTransicion":
+    "Pasamos la altitud de transición: desde acá para abajo, la altura se cuenta con la presión del aeropuerto. Mirá que la ventanilla del altímetro tenga el QNH que nos dio el control.",
+  /*
    * **Y qué es un rombo, la primera vez que sale uno.** No es un aviso —un
    * TCAS no avisa de quien no se acerca— sino la explicación de un dibujo
    * que aparece en la pantalla sin que nadie lo nombre: se preguntó jugando

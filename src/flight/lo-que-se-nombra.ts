@@ -174,6 +174,9 @@ export const NOMBRA: Readonly<Record<string, readonly Pieza[]>> = {
   "vuelo.paso.cotaAlMar": ["altimetro"],
   "vuelo.paso.cotaEnAlto": ["altimetro", "cota"],
   "vuelo.cotaDeLaPista": ["altimetro", "carta"],
+  // La autorización de bajar y el paso de la transición (H184): la raya y el QNH, debajo de la cinta.
+  "vuelo.radio.bajadaConQnh": ["raya", "altimetro"],
+  "vuelo.altitudDeTransicion": ["altimetro"],
   // ── La marca del motor ─────────────────────────────────────────────
   "vuelo.paso.crucero.sinVer": ["motor"],
   "vuelo.paso.cruceroConAutomatico": ["motor"],
