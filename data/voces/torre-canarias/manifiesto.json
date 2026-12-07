@@ -375,6 +375,10 @@
       "ms": 1159,
       "h": "95a1942be9"
     },
+    "torre.canario.solo.contact.laGomeraInformation": {
+      "ms": 1559,
+      "h": "71614fbe6a"
+    },
     "torre.canario.solo.contact.laPalmaTower": {
       "ms": 1204,
       "h": "f66a91c730"
@@ -2421,6 +2425,9 @@
       "{c5}",
       "{dependencia}",
       "{frecuencia?}"
+    ],
+    "torre.canario.solo.contact.laGomeraInformation": [
+      "torre.canario.solo.contact.laGomeraInformation"
     ]
   }
 }

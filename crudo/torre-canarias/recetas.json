@@ -1651,5 +1651,8 @@
     "{c5}",
     "{dependencia}",
     "{frecuencia?}"
+  ],
+  "torre.canario.solo.contact.laGomeraInformation": [
+    "torre.canario.solo.contact.laGomeraInformation"
   ]
 }

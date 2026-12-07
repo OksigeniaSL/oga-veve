@@ -375,6 +375,10 @@
       "ms": 1471,
       "h": "d2bd696101"
     },
+    "torre.solo.contact.concepcionInformation": {
+      "ms": 2128,
+      "h": "b98231b852"
+    },
     "torre.solo.contact.cuatroVientosTower": {
       "ms": 2066,
       "h": "297ce65fc6"
@@ -398,6 +402,18 @@
     "torre.solo.contact.madridControl": {
       "ms": 1568,
       "h": "11c102a612"
+    },
+    "torre.solo.contact.mariscalInformation": {
+      "ms": 1776,
+      "h": "618b45238c"
+    },
+    "torre.solo.contact.pedroJuanInformation": {
+      "ms": 2214,
+      "h": "95674b6fce"
+    },
+    "torre.solo.contact.pilarInformation": {
+      "ms": 1639,
+      "h": "fb510e0b50"
     },
     "torre.solo.contactApproach": {
       "ms": 1018,
@@ -2384,6 +2400,18 @@
       "{c5}",
       "{dependencia}",
       "{frecuencia?}"
+    ],
+    "torre.solo.contact.mariscalInformation": [
+      "torre.solo.contact.mariscalInformation"
+    ],
+    "torre.solo.contact.pedroJuanInformation": [
+      "torre.solo.contact.pedroJuanInformation"
+    ],
+    "torre.solo.contact.concepcionInformation": [
+      "torre.solo.contact.concepcionInformation"
+    ],
+    "torre.solo.contact.pilarInformation": [
+      "torre.solo.contact.pilarInformation"
     ]
   }
 }
