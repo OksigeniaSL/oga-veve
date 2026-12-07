@@ -454,7 +454,17 @@ try {
       const moderada = zonas.find((z) => z.intensidad === "moderada");
       const ligera = zonas.find((z) => z.intensidad === "ligera");
       const pedidas = muestras.at(-1).vt.pedidas;
-      const enLa = (z) => pedidas.filter((p) => p.volado >= z.desde && p.volado <= z.hasta);
+      /*
+       * Con su borde: una zona empieza a sacudir kilómetro y medio antes de su
+       * `desde` y acaba otro tanto después de su `hasta` —`BORDE` en
+       * `flight/turbulencia-del-vuelo.ts`, que no se exporta—, y la petición
+       * sale en cuanto sacude lo que la enciende. De Tenerife Norte a La Palma
+       * se pidió a los 69,1 km con la moderada en 70: dentro de su borde, y el
+       * banco lo contaba fuera.
+       */
+      const BORDE_DE_LA_ZONA = 1500;
+      const enLa = (z) =>
+        pedidas.filter((p) => p.volado >= z.desde - BORDE_DE_LA_ZONA && p.volado <= z.hasta + BORDE_DE_LA_ZONA);
       const conAlgoQueBajar = enZona(moderada).filter(
         (m) =>
           m.fase === "en-vuelo" &&
