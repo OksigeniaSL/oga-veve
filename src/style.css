@@ -10321,10 +10321,10 @@ button.motor__tecla::after {
   grid-template-columns: var(--carta-cenida) repeat(auto-fill, minmax(150px, 1fr));
 }
 
+/* Sin `align-self`: donde la caja no lleva alto propio (la tablet), lo saca de estirarse. */
 .hangar .hangar__rejilla--destinos[data-carta-cenida] > .pais {
   grid-column: 1;
   grid-row: span var(--filas-de-la-carta, 2);
-  align-self: start;
 }
 
 /*
@@ -14282,6 +14282,11 @@ button.motor__tecla::after {
 
 /* La que queda debajo de las cifras de la ruta trazada: dice lo mismo, y vuelve con la goma. */
 .pais__cifra-ruta--tapada {
+  visibility: hidden;
+}
+
+/* Y la letra que la goma taparía en una carta sin hueco: medio tapada no se lee. Vuelve con la goma. */
+.pais__letra--bajo-la-goma {
   visibility: hidden;
 }
 

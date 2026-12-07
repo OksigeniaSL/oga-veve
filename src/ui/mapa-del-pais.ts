@@ -1117,17 +1117,18 @@ function huecoQueCine(pais: HTMLElement): HTMLElement | null {
 }
 
 /**
- * Lo que mide la caja sin ceñir. Ceñida se mide quitándole un momento el
- * ceñido, sin que llegue a pintarse: así vale también donde la caja no va de
- * lado a lado —la tablet con el Paraguay, en dos columnas— y al girar la
- * pantalla con la caja ceñida.
+ * Lo que mide la caja sin ceñir, a lo ancho y a lo alto. Ceñida se mide
+ * quitándole un momento el ceñido, sin que llegue a pintarse: así vale también
+ * donde la caja no va de lado a lado —la tablet con el Paraguay, en dos
+ * columnas—, donde su alto sale de la rejilla, y al girar la pantalla con la
+ * caja ceñida.
  */
-function anchoSinCenir(pais: HTMLElement, hueco: HTMLElement | null): number {
-  if (!hueco?.hasAttribute("data-carta-cenida")) return pais.clientWidth;
+function medidaSinCenir(pais: HTMLElement, hueco: HTMLElement | null): { ancho: number; alto: number } {
+  if (!hueco?.hasAttribute("data-carta-cenida")) return { ancho: pais.clientWidth, alto: pais.clientHeight };
   hueco.removeAttribute("data-carta-cenida");
-  const ancho = pais.clientWidth;
+  const medida = { ancho: pais.clientWidth, alto: pais.clientHeight };
   hueco.setAttribute("data-carta-cenida", "");
-  return ancho;
+  return medida;
 }
 
 const proporcionDe = (pais: HTMLElement): number => parseFloat(pais.style.getPropertyValue("--proporcion")) || 1;
@@ -1155,7 +1156,8 @@ const proporcionDe = (pais: HTMLElement): number => parseFloat(pais.style.getPro
  */
 function ponerElMargen(pais: HTMLElement): void {
   const hueco = huecoQueCine(pais);
-  const r = repartoDeLaCarta(anchoSinCenir(pais, hueco), pais.clientHeight, proporcionDe(pais), !!hueco);
+  const { ancho, alto } = medidaSinCenir(pais, hueco);
+  const r = repartoDeLaCarta(ancho, alto, proporcionDe(pais), !!hueco);
   const con = r.margen;
   const tenia = pais.dataset.margen === "1";
   pais.classList.toggle("pais--margen", con && !r.cenida);

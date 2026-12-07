@@ -207,6 +207,7 @@ export interface AlTrazar {
 export function borrarLaTraza(pais: ParentNode): void {
   for (const el of pais.querySelectorAll(".pais__traza, .pais__cifra-traza, .pais__goma")) el.remove();
   for (const el of pais.querySelectorAll(".pais__cifra-ruta--tapada")) el.classList.remove("pais__cifra-ruta--tapada");
+  for (const el of pais.querySelectorAll(".pais__letra--bajo-la-goma")) el.classList.remove("pais__letra--bajo-la-goma");
 }
 
 /** Del punto de la página a la fracción del lienzo. */
@@ -321,8 +322,8 @@ function pintar(traza: Traza, medida: Medida | null): void {
    * sitios de entonces —debajo, encima, pasado el final y antes del principio—
    * en la carta pequeña del Paraguay los cuatro pisaban algo, y ganaba el que
    * pisaba menos cosas aunque tapara la elevación de Concepción. Ahora se
-   * prueba además a un cuarto y a tres cuartos de la línea, por los dos lados,
-   * y más lejos; y cuenta cuánto tapa cada sitio, en píxeles. Primero lo que se
+   * prueba en cinco puntos a lo largo de la línea, por los dos lados y a
+   * cuatro distancias; y cuenta cuánto tapa cada sitio, en píxeles. Primero lo que se
    * lee —rótulos, nombres, cotas, cifras de las rutas y de la retícula, la
    * leyenda y el descargo—, que una letra medio tapada no se lee; y solo
    * después los símbolos y la rosa, que se reconocen aunque asome la goma.
@@ -366,6 +367,24 @@ function pintar(traza: Traza, medida: Medida | null): void {
     if (n < menos) {
       mejor = sitio;
       menos = n;
+    }
+  }
+  /*
+   * **Y si no hay sitio sin letra**, la letra que quedaría debajo se aparta
+   * mientras está la goma, como las cifras impresas debajo de las de la línea:
+   * medio tapada no se lee, y sigue en la ficha del campo. En el teléfono
+   * tumbado la carta del Paraguay mide 231 × 244 y junto a la línea de
+   * Pettirossi a Encarnación no queda un hueco de 44 px sin un rótulo; la goma
+   * tapaba la mitad del de Pilar. Vuelve con la goma.
+   */
+  if (menos >= LETRA) {
+    const cx = r.left + mejor[0];
+    const cy = r.top + mejor[1];
+    for (const el of lienzo.querySelectorAll<HTMLElement>(".pais__letra:not(.pais__letra--fuera):not(.pais__cifra-traza)")) {
+      const c = el.getBoundingClientRect();
+      // La goma es redonda: lo que roza la esquina de su caja no queda debajo.
+      const lejos = Math.hypot(Math.max(c.left - cx, 0, cx - c.right), Math.max(c.top - cy, 0, cy - c.bottom));
+      if (c.width > 0 && lejos < 22) el.classList.add("pais__letra--bajo-la-goma");
     }
   }
   goma.setAttribute(
