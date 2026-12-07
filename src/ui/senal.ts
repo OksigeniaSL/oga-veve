@@ -2129,6 +2129,26 @@ const FRIO = icono(`
 `);
 
 /**
+ * **La milla náutica**: la Tierra de perfil, con su eje y tres paralelos, y
+ * un minuto de meridiano marcado en el borde entre dos radios.
+ *
+ * Es el porqué de la milla dicho sin leer: un trocito de la vuelta a la
+ * Tierra de norte a sur. El trozo va exagerado —un minuto de verdad no se
+ * vería—, que es lo que hace cualquier lámina de libro. Ver
+ * `flight/porques-de-cabina.ts`.
+ */
+const MILLA = icono(`
+  <circle cx="11" cy="13" r="8.6" fill="none" stroke="currentColor" stroke-width="1.4" />
+  <path d="M2.4 13 H19.6 M3.7 8.5 H18.3 M3.7 17.5 H18.3" fill="none" stroke="currentColor"
+        stroke-width="0.8" />
+  <path d="M11 2 V24" fill="none" stroke="currentColor" stroke-width="0.9" stroke-dasharray="1.3 1.1" />
+  <path d="M11 13 L18.1 8.1 M11 13 L19.4 11.1" fill="none" stroke="currentColor"
+        stroke-width="1.1" stroke-linecap="round" />
+  <path d="M18.1 8.1 A8.6 8.6 0 0 1 19.4 11.1" fill="none" stroke="currentColor"
+        stroke-width="3.4" stroke-linecap="round" />
+`);
+
+/**
  * **Los aerofrenos**: el ala con el panel levantado encima.
  *
  * Es lo que se ve por la ventanilla de un reactor al abrirlos: una tabla que
@@ -2466,6 +2486,7 @@ export const DIBUJOS = {
   sobrevelocidad: SOBREVELOCIDAD,
   calor: CALOR,
   frio: FRIO,
+  milla: MILLA,
   mascara: MASCARA,
   aerofrenos: AEROFRENOS,
   "aerofrenos-recogidos": AEROFRENOS_RECOGIDOS,

@@ -2997,6 +2997,7 @@ const CON_CHISPA = (id) =>
   (id.startsWith("inicio.") && !id.startsWith("inicio.tripulacion.pasaje.cerca.") && !id.startsWith("inicio.tripulacion.pasaje.derlis.")) ||
   id.startsWith("ventanilla.") ||
   id.startsWith("vuelo.aire.") ||
+  id.startsWith("vuelo.porque.") ||
   id.startsWith("explica.") ||
   id === "vuelo.pirep";
 for (const f of filas) {
