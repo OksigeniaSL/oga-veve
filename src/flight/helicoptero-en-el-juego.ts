@@ -44,6 +44,8 @@ export const SUPER_PUMA_EN_EL_JUEGO: AircraftConfig = {
   // El de la flota, «JAZ 70 Kirikiri'i»: el Super Puma es su clase. Ver `flota.ts`.
   name: nombreEnteroDe(ID_DEL_HELICOPTERO),
   descriptionKey: "aircraft.superPuma.description",
+  // Sin velocidad de turbulencia: la del 1900D no es suya, y la suya no se ha leído.
+  enTurbulencia: null,
   // 8.600 kg al despegue (TCDS R.002, III.12). El depósito de serie, unos
   // 2.000 litros: 1.600 kg, que es lo que separa los dos pesos.
   mass: SUPER_PUMA.masaMaxima,

@@ -2133,6 +2133,11 @@ import {
   type VientoDeLaFinal,
 } from "./flight/escalera-de-velocidades";
 import {
+  marcaEnTurbulencia,
+  velocidadEnTurbulencia,
+  type VelocidadDeTurbulencia,
+} from "./flight/velocidad-en-turbulencia";
+import {
   CadenaDelVuelo,
   CASI_EL_MAR,
   CERCA_DEL_CRUCERO,
@@ -39066,6 +39071,28 @@ export class Game {
        */
       v = { kt: Math.round(maniobraLimpiaKt(this.avionDeLaVref())), mach: null, tramo: "terminal", peldano: "terminal" };
     }
+    /*
+     * **Con turbulencia de verdad, la de turbulencia de su tipo** (#95): la
+     * que la tripulación pone en la ventanilla —«they set the aircraft speed
+     * to the turbulence penetration speed», TSIB, 787-8 9V-OFI, p. 3—, y la
+     * marca y los gases la siguen. Sin cambiar de peldaño: no es una regla
+     * nueva de la escalera que tenga que contar la cadena del «¿y ahora qué?»;
+     * la pide la instructora, una vez por episodio. Ver
+     * `flight/velocidad-en-turbulencia.ts` y `pedirLaVelocidadEnTurbulencia`.
+     */
+    const zona = s.onGround ? null : this.turbulenciaDelVuelo.zonaDeAhora;
+    const turbulencia = marcaEnTurbulencia(
+      velocidadEnTurbulencia(this.avionDeLaVref(), altitud, aire),
+      {
+        intensidad: zona?.intensidad ?? null,
+        sacude: !!zona && this.turbulenciaDelVuelo.sacude(s.position.y, s.heightAboveGround) > 0,
+        enElAire: !s.onGround && this.yaDespego,
+        tramo: v.tramo,
+        marcaKt: v.kt,
+      },
+    );
+    this.laDeTurbulencia = turbulencia;
+    if (turbulencia) v = { ...v, kt: Math.round(turbulencia.kt), mach: turbulencia.mach };
     if (this.tier.model === "simple") {
       /*
        * Con lo que se lleva sacado: con tren y flaps, el gas a fondo da menos.
@@ -39090,6 +39117,11 @@ export class Game {
 
   /** Cuándo se contó `velocidadDeAhora`, en el reloj del juego. */
   private velocidadDeAhoraEn = -1;
+  /**
+   * La velocidad de turbulencia que puso la marca en el último paso, o `null`
+   * si la marca es la de la escalera. Ver `laVelocidadQueToca`.
+   */
+  private laDeTurbulencia: VelocidadDeTurbulencia | null = null;
 
   /**
    * **El viento del parte en la pista a la que se va a aterrizar**: la del
@@ -43581,6 +43613,8 @@ export class Game {
     this.cartelPorLaTurbulencia = false;
     this.episodioConVoz = false;
     this.bachesContadosEn = null;
+    this.velocidadPedidaEn = null;
+    this.pedidasEnTurbulencia.length = 0;
     // Y lo que se dice una vez por vuelo, para el vuelo nuevo.
     this.servicioParado = false;
     this.cinturonPorqueDicho = false;
@@ -44074,9 +44108,18 @@ export class Game {
       if (suceso) this.anunciarLaTurbulencia(suceso);
       else this.aconsejarElCinturon();
       this.contarLosBachesDeLaLigera(movimiento);
+      this.pedirLaVelocidadEnTurbulencia(movimiento);
       return;
     }
     if (movimiento < YA_NO_SACUDE) this.bachesDichos = false;
+    /*
+     * **Un suceso, una voz**: con turbulencia de verdad, lo que dice de los
+     * baches es lo que pide la velocidad, que ya cuenta que es el aire.
+     */
+    if (this.pedirLaVelocidadEnTurbulencia(movimiento)) {
+      this.bachesDichos = true;
+      return;
+    }
     if (
       this.bachesDichos ||
       movimiento < SACUDE ||
@@ -44121,6 +44164,91 @@ export class Game {
     this.bachesContadosEn = zona;
     const forma = unaForma("vuelo.baches");
     this.instructor.decir(forma.texto, forma.id);
+  }
+
+  /** El episodio en el que ya se pidió la velocidad de turbulencia. */
+  private velocidadPedidaEn: Zona | null = null;
+  /** Lo que se pidió en este vuelo con turbulencia, para los bancos. */
+  private readonly pedidasEnTurbulencia: {
+    volado: number;
+    kt: number;
+    mach: number | null;
+    intensidad: string;
+    dice: string;
+  }[] = [];
+
+  /** Lo pedido con turbulencia en este vuelo, para los bancos. */
+  get velocidadEnTurbulenciaParaBanco(): {
+    pedidas: readonly { volado: number; kt: number; mach: number | null; intensidad: string; dice: string }[];
+    marca: number;
+    enTurbulencia: boolean;
+  } {
+    return {
+      pedidas: [...this.pedidasEnTurbulencia],
+      marca: this.laVelocidadQueToca().kt,
+      enTurbulencia: this.laDeTurbulencia !== null,
+    };
+  }
+
+  /**
+   * **La velocidad de turbulencia, pedida y con su porqué** (#95).
+   *
+   * Con turbulencia de verdad la marca baja sola a la de su tipo —ver
+   * `laVelocidadQueToca`—, y la ventanilla y la marca de la cinta parpadean,
+   * que es el canal que está siempre. La instructora lo cuenta cuando se
+   * nota, una vez por episodio, y lo rearma el episodio siguiente, no un
+   * reloj: con el aire movido se va más despacio, porque así cada golpe de
+   * aire le pega menos fuerte al ala. Con palabras en los dos peldaños de
+   * abajo y con su número desde Taguato. En el de cabina no se explica: la
+   * tarjeta lleva lo que se pone en la ventanilla, «SPD 270».
+   *
+   * Devuelve si la pidió, para que lo que se dice de los baches no se diga
+   * además. Ver `hablarDeLosBaches`.
+   */
+  private pedirLaVelocidadEnTurbulencia(movimiento: number): boolean {
+    const s = this.flight.state;
+    const zona = this.turbulenciaDelVuelo.zonaDeAhora;
+    if (!zona || zona === this.velocidadPedidaEn || this.dePasaje) return false;
+    if (movimiento < SACUDE || s.onGround || this.faseDeAhora !== "en-vuelo") return false;
+    if (s.heightAboveGround < 300) return false;
+    // La marca de ahora, que con turbulencia es ya la suya.
+    this.laVelocidadQueToca();
+    const turbulencia = this.laDeTurbulencia;
+    if (!turbulencia) return false;
+    this.velocidadPedidaEn = zona;
+    const kt = Math.round(turbulencia.kt);
+    const canales = canalesDe(this.tier.avisos);
+    const conGases = this.gasesPuestos;
+    let dice: string;
+    let rotulo: string;
+    if (!laInstructoraLoExplica(this.tier.avisos)) {
+      dice = "cabina";
+      rotulo =
+        turbulencia.mach !== null ? `SPD M.${Math.round(turbulencia.mach * 100)}` : `SPD ${kt}`;
+    } else {
+      const clave: TranslationKey = conGases
+        ? "vuelo.turbulencia.despacioConGases"
+        : "vuelo.turbulencia.despacio";
+      const cifra = this.cifraDeLaVelocidad(kt);
+      const larga = cifra ? `${t(clave)} ${cifra.texto}` : t(clave);
+      this.instructor.decir(larga, clave, "normal", cifra?.relleno);
+      dice = clave;
+      rotulo = !canales.texto ? "" : canales.corto ? t("palabra.despacio") : larga;
+    }
+    this.hud.senal.mostrar(comoDibujo(conGases ? "velocidad" : "gas-menos"), rotulo, null, {
+      segundos: SE_QUEDA_EL_PASO,
+      prioridad: IMPORTANTE,
+      tecla: null,
+    });
+    this.pedidasEnTurbulencia.push({
+      volado: this.turbulenciaDelVuelo.loVolado,
+      kt,
+      mach: turbulencia.mach,
+      intensidad: zona.intensidad,
+      dice,
+    });
+    this.apuntarCanto(`turbulencia ${zona.intensidad}: ${kt} kt → ${dice}`);
+    return true;
   }
 
   private atenderAlCinturon(
