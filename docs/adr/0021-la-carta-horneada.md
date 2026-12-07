@@ -1299,3 +1299,60 @@ ficha.
   aeródromo.
 - La ruta no se guarda como plan de vuelo ni el avión la sigue, y no lleva
   viento, deriva ni tiempo. Quedan fuera de este encargo.
+
+## Enmienda H195 (07-12-2026): la carta del país en el teléfono tumbado
+
+En el teléfono tumbado (915 × 412) la caja de la carta medía 873 × 260 y el
+Paraguay, que es alto y estrecho, llenaba el alto con 231 de ancho. Sobraban
+618 px al lado, más que los 300 de `MARGEN_PARA_LA_FICHA`, y `ponerElMargen`
+los guardaba para la ficha del aeródromo, que se abre sola con el destino
+elegido. Al cerrarla, el hueco seguía guardado y quedaba en blanco: 642 de
+873 px de papel, con las fichas de destino debajo, fuera de la vista. Con
+Canarias pasaba lo mismo con 332 px.
+
+La región no podía crecer. Ya llenaba el alto, y más grande se deformaba o se
+cortaba. Lo que sobraba era la caja. Ahora, en la rejilla de destinos del
+hangar, la caja se ciñe a la región y las fichas de destino van a su lado, en
+tantas filas como hagan falta para que ninguna caiga debajo de la carta. La
+ficha del aeródromo sale de la caja por la derecha y se pone encima de las
+fichas de destino, como una hoja. Abrirla y cerrarla no mueve ni la región ni
+las fichas, que es lo que pide `DESIGN.md` para la ficha de la carta.
+
+| Pantalla | Carta    | Caja antes | Caja ahora | Región    | Papel en blanco con la ficha cerrada, antes | Ahora |
+|----------|----------|------------|------------|-----------|---------------------------------------------|-------|
+| 915×412  | Paraguay | 873 × 260  | 247 × 260  | 231 × 244 | 642 px                                      | 16 px |
+| 915×412  | Canarias | 873 × 260  | 558 × 260  | 541 × 244 | 332 px                                      | 17 px |
+
+Con la ficha abierta, la del Paraguay mide 614 × 260 y la de Canarias
+303 × 260, al lado de la carta como antes (618 y 308).
+
+De pie y en la tablet no sobra papel al lado y nada cambia. La letra de la
+carta depende del alto de la caja y no del ancho, así que ceñirla no la
+encoge.
+
+Solo se ciñe donde lo de alrededor puede ocupar lo que la caja deja: la
+rejilla de destinos, que lo dice con `data-cine-la-carta`. La carta del
+final del vuelo sigue como estaba. El margen se decide con lo que mide la
+caja sin ceñir, porque con lo que mide ceñida dejaría de sobrar papel, se
+ensancharía y volvería a sobrar, sin parar. Y se mide quitando un momento el
+ceñido, a lo ancho y a lo alto: en la tablet la caja saca el alto de la
+rejilla, y medida ceñida se quedaba en cero (lo vio el banco).
+
+**La goma.** En la carta pequeña del Paraguay los cuatro sitios de la goma
+pisaban algo, y ganaba el que pisaba menos cosas aunque tapara la elevación
+de Concepción. Ahora prueba cinco puntos a lo largo de la línea, por los dos
+lados y a cuatro distancias, y cuenta cuánto tapa en píxeles de
+todo lo que se lee: rótulos, nombres, cotas, cifras de rutas y de la
+retícula, la leyenda y el descargo. Pesa primero lo que tapa de letra y
+después lo que tapa de símbolos. Si ningún sitio queda libre de letra, como
+en el teléfono con la línea de Pettirossi a Encarnación, el rótulo que
+quedaría debajo se aparta mientras está la goma y vuelve con ella, igual que
+las cifras impresas debajo de las de la línea.
+
+**Pruebas.** `mapa-del-pais.test.ts` comprueba con `repartoDeLaCarta` que en
+915 × 412 la región llena la caja y no deja más de 24 px de papel, con el
+Paraguay y con Canarias; que la ficha tiene al lado sus 300 px y la región
+mide lo mismo que en la caja entera; y que de pie y en la tablet nada cambia.
+Con el reparto de antes, sin ceñir, falla con 642 y 332 px, lo mismo que
+midió el navegador. `verificar-carteles` cierra la ficha en cada pantalla y
+comprueba que no queda papel guardado al lado para nada.
