@@ -3116,7 +3116,7 @@ export const ES_PY = {
   "vuelo.porque.esterilConCifras":
     "¿Te diste cuenta? Ahora que bajamos, la comandante ya no cuenta cosas. Es la regla de la cabina estéril: por debajo de diez mil pies, unos tres mil metros, subiendo o bajando, en la cabina se habla solo del vuelo. Nació porque conversar distrae justo cuando hay más trabajo.",
   "vuelo.porque.nudos":
-    "¿Viste las NM? Son millas náuticas. Si partís la vuelta a la Tierra de polo a polo en grados, y cada grado en sesenta minutos, cada minuto mide una milla: mil ochocientos cincuenta y dos metros. Así la carta cuadra: un grado, sesenta millas. Y un nudo es una milla por hora.",
+    "¿Viste las NM? Son millas náuticas. Si partís la vuelta a la Tierra de polo a polo en grados, y cada grado en sesenta minutos, cada minuto mide una milla: mil ochocientos cincuenta y dos metros. Por eso en las cartas de navegación un grado son sesenta millas. Y un nudo es una milla por hora.",
   /*
    * **La cabina sin aire, y el descenso de emergencia**, como procedimiento y
    * sin drama: qué pasó, qué se hace y por qué la máscara primero, con el

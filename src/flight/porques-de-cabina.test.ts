@@ -54,6 +54,8 @@ function volar(
       bajandoAlDestino: fase === "baja",
       // Las millas del destino salen en cuanto hay plan: también en el suelo.
       unidadesDelAire: o.unidadesDelAire,
+      // Subiendo y bajando, cabina estéril; en crucero, no.
+      enFaseDeTrabajo: fase !== "cruza",
     };
     const toca = porques.paso(l);
     if (toca) oidos.push({ que: toca, altitud: h, bajando: fase === "baja" });
@@ -112,21 +114,27 @@ describe("la cabina estéril, contada una vez", () => {
       conPasaje: true,
       bajandoAlDestino: true,
       unidadesDelAire: true,
+      enFaseDeTrabajo: false,
     };
     expect(sigueValiendo("esteril", l)).toBe(false);
     expect(sigueValiendo("nudos", l)).toBe(false);
     expect(sigueValiendo("esteril", { ...l, altitud: 1000, sobreElCampo: 1000 })).toBe(true);
+    // Y los nudos, fuera de la cabina estéril: la que manda es ella.
+    expect(sigueValiendo("nudos", { ...l, altitud: 1000, sobreElCampo: 1000 })).toBe(true);
+    expect(
+      sigueValiendo("nudos", { ...l, altitud: 1000, sobreElCampo: 1000, enFaseDeTrabajo: true }),
+    ).toBe(false);
   });
 });
 
 describe("el porqué de los nudos, contado una vez", () => {
-  it("la primera vez que hay millas a la vista, en el aire y no en el suelo", () => {
+  it("la primera vez que hay millas a la vista, ya en crucero y no subiendo", () => {
     const p = new PorquesDeCabina();
     const oidos = volar(p, { crucero: 4000 * PIE, conPasaje: false, unidadesDelAire: true });
     const nudos = oidos.filter((o) => o.que === "nudos");
     expect(nudos).toHaveLength(1);
-    // Recién despegado no: por encima de la altura de la final, subiendo.
-    expect(nudos[0]!.altitud).toBeGreaterThanOrEqual(YA_EN_LA_FINAL);
+    // Recién despegado no: es la cabina estéril, y ahí no se explican millas.
+    expect(nudos[0]!.altitud).toBe(4000 * PIE);
     expect(nudos[0]!.bajando).toBe(false);
     expect(volar(p, { crucero: 4000 * PIE, conPasaje: false, unidadesDelAire: true })).toEqual([]);
   });
@@ -184,6 +192,7 @@ describe("y el juego los cuenta", () => {
     expect(fuenteDelJuego).toMatch(/this\.porquesDeCabina\.paso\(/);
     expect(fuenteDelJuego).toMatch(/seCuentaEn\(toca, peldano\)/);
     expect(fuenteDelJuego).toMatch(/this\.hud\.unidadesDelAire/);
+    expect(fuenteDelJuego).toMatch(/enFaseDeTrabajo: enFaseDeTrabajo\(this\.momentoDeMirar\(\)\),\n {4}\};/);
     expect(fuenteDelJuego).toMatch(/bajandoAlDestino: this\.megafonia\.bajandoAlDestino/);
   });
 });

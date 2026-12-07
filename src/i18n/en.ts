@@ -1253,7 +1253,7 @@ export const EN: Dictionary = {
   "vuelo.porque.esterilConCifras":
     "Did you notice? Now that we are going down, the captain has stopped telling us things. It is the sterile cockpit rule: below ten thousand feet, about three thousand metres, climbing or descending, the cockpit only talks about the flight. It exists because chatting distracts you right when there is most work.",
   "vuelo.porque.nudos":
-    "See the NM? They are nautical miles. Split the way round the Earth from pole to pole into degrees, and each degree into sixty minutes, and each minute is one mile: one thousand eight hundred and fifty-two metres. That is why the chart adds up: one degree, sixty miles. And a knot is one mile per hour.",
+    "See the NM? They are nautical miles. Split the way round the Earth from pole to pole into degrees, and each degree into sixty minutes, and each minute is one mile: one thousand eight hundred and fifty-two metres. That is why on navigation charts one degree is sixty miles. And a knot is one mile per hour.",
   "vuelo.cabinaSinPresion":
     "The cabin has lost pressure. Calmly: mask first, and we go down quickly to where we can breathe. Throttle to idle, speed brakes out and nose down.",
   "vuelo.cabinaSinPresionConTren":

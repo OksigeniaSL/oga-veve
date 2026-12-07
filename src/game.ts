@@ -26527,6 +26527,7 @@ export class Game {
       bajandoAlDestino: this.megafonia.bajandoAlDestino,
       // El panel de cabina va en nudos siempre: la esfera no negocia las unidades.
       unidadesDelAire: this.hud.unidadesDelAire || this.cameraMode === "cockpit",
+      enFaseDeTrabajo: enFaseDeTrabajo(this.momentoDeMirar()),
     };
     /*
      * Ni con un ejercicio en el aire que calla las explicaciones o la

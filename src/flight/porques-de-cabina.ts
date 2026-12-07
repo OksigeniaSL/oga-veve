@@ -15,8 +15,11 @@
  *   las «fases críticas de vuelo» de la DINAC R 91). En un salto que cruza
  *   por debajo de esa altura toca al empezar a bajar, y en un reactor, al
  *   pasarla. Se cuenta como una regla que cuida, sin regañar a nadie.
- * - **`nudos`**: la primera vez que hay millas o nudos a la vista en el aire.
- *   Una milla náutica es un minuto de arco de meridiano, 1.852 m por
+ * - **`nudos`**: la primera vez que hay millas o nudos a la vista en el aire
+ *   y fuera de la cabina estéril. Medido de Los Rodeos a La Palma, se contaba
+ *   a trescientos metros recién despegado, que es justo la fase de trabajo
+ *   del otro porqué: la instructora no explica millas donde la comandante no
+ *   cuenta curiosidades. Una milla náutica es un minuto de arco de meridiano, 1.852 m por
  *   definición, y un nudo es una milla por hora: con ella la carta y el reloj
  *   cuadran, porque los grados de la carta ya son millas.
  *
@@ -48,6 +51,8 @@ export interface LecturaDelPorque {
   readonly bajandoAlDestino: boolean;
   /** Si hay millas o nudos a la vista: en el panel, en la flecha del destino o en la carta. */
   readonly unidadesDelAire: boolean;
+  /** La cabina estéril de ahora. Ver `enFaseDeTrabajo` en `lo-que-se-ve.ts`. */
+  readonly enFaseDeTrabajo: boolean;
 }
 
 /**
@@ -100,7 +105,7 @@ export function sigueValiendo(p: Porque, l: LecturaDelPorque): boolean {
     case "esteril":
       return l.conPasaje && l.bajandoAlDestino && l.altitud < DIEZ_MIL_PIES;
     case "nudos":
-      return l.unidadesDelAire;
+      return l.unidadesDelAire && !l.enFaseDeTrabajo;
   }
 }
 
