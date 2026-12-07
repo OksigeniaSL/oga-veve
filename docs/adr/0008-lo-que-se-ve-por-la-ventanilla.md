@@ -227,6 +227,13 @@ con la bajada ya empezada; va en los tres peldaños de abajo, y el juego lo
 pide con el servicio de su vuelo y con su dibujo. Contra el árbol de antes
 del cambio, falla.
 
+### En el banco
+
+No se ha volado el vuelo con servicio en el navegador: el JAZ 90 de Tenerife
+Norte a Gran Canaria con `OGA_CRUCERO=420` y `OGA_MOMENTOS=1` no encontró
+sitio en la máquina en dos intentos. Queda por ver a qué hora del vuelo cae
+y con quién se cruza en el hueco.
+
 ## Referencias
 
 - ADR 0007 — volar a otro aeropuerto: de dónde salen los vuelos largos.
