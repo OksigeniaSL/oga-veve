@@ -13342,10 +13342,66 @@ El SOPM de Embraer no se ha podido leer esta vez: del JAZ 90 no se sabe si su ma
   tu primer oficial lo dijo. Responder por el avión también es escuchar a quien vuela a tu lado.» La voz es la de siempre,
   «going around, good decision».
 - **Si sigue.** Nada nuevo: lo que ya pasa con una aproximación sin estabilizar, que pone la física.
+- **Lo dicho es de esa aproximación.** Se olvida al tocar tierra, al pasar el final de la pista sin tocarla y al volver
+  a subir por encima de la puerta con margen. El que flotó la pista entera y subió un minuto después no le escuchó.
 
 ### Las voces
 
 Ninguna toma nueva. Los rótulos nuevos, en `es-PY.ts` y en `en.ts`, no se graban porque en el peldaño de cabina no explica
 nadie: `primerOficial.alAire`, `primerOficial.otraVez` y `primerOficial.escuchado`. El guaraní no se toca. Sin instructora
 suena igual, que `cabina.goAroundOrder` ya estaba entre los cantos que siguen.
+
+### Tres cosas que salieron volando
+
+El banco las vio y se arreglaron en la misma tanda.
+
+- **La frustrada de la puerta no se felicitaba en Los Rodeos.** La final de la 12 pasa sobre un valle unos setenta metros
+  más bajo que el campo, y el detector de frustradas se arma por debajo de doscientos metros **sobre el suelo de debajo**:
+  a los quinientos pies sobre la pista el JAZ 90 iba a más de doscientos sobre el valle, y quien se iba al aire justo ahí
+  no tenía felicitación, ni con el primer oficial ni con la propuesta de la instructora. Ahora el detector mira lo menor
+  de las dos alturas, la del suelo y la de la pista (`game.ts`, donde se llama a `frustrada.paso`). Sus umbrales no cambian.
+- **La boca se comía la segunda llamada.** La misma frase a los veinte segundos se cae por repetida (`NO_REPETIR`, 25 s).
+  La segunda va urgente, que no se cae por repetida ni espera; la máquina ya ha acabado, porque el primer oficial la
+  espera siempre.
+- **La tarjeta duraba tres décimas.** Con la misma prioridad, la del PAPI la tapaba al cambiar de luces. Va urgente.
+
+### Pruebas
+
+`el-primer-oficial.test.ts`, quince. Vuela la final de la 12 de Los Rodeos con `LaAproximacion` y el mismo cableado que
+`game.ts`: en el JAZ 90, rápido, la primera a la puerta (entre 450 y 500 ft) y la segunda a los mínimos, y no más; lo
+mismo en los dos de Boeing; estabilizada, nada; con la máquina cantando, espera; si se va tras la primera, no hay
+segunda y la frustrada sale escuchada; tocar tierra o pasar la pista lo olvidan; una frustrada sin su aviso es la de
+siempre; en la avioneta, nadie; en los tres peldaños de abajo, la instructora y no él; lo de los mínimos sin pista y lo
+de la torre no son suyos. Y mira en la fuente del juego el cableado, la segunda urgente y la tarjeta de después, y los
+rótulos en los dos idiomas sin «mandar». En una copia del árbol de antes (`0e9bc9d9`), con la prueba y sin el cambio,
+falla entera: no existe el módulo.
+
+### Visto
+
+El banco es `scripts/ver-el-primer-oficial.mjs`. Pone un reactor de dos pilotos en el peldaño de cabina a seis
+kilómetros de la 12 de Los Rodeos, en la senda y cuarenta nudos por encima de su velocidad de aproximación, y lo vuela a
+tiempo real con el automático del juego en la senda y en esa velocidad. Con `OGA_QUE=sigue` sigue hasta tocar; con
+`OGA_QUE=se-va`, al oír la primera llamada mete gas a fondo y diez grados de morro. Apunta cada canto con su altura, la
+tarjeta, lo que dijo la boca y lo que dijo la máquina.
+
+Con la Intel (ANGLE, Mesa Intel Iris Xe), en el puerto 5693, el JAZ 90, después de los dos arreglos:
+
+| Momento | Altura | Lo que suena | La tarjeta |
+|---|---|---|---|
+| La puerta, a 155 kt con la Vref en 116 | 487 ft sobre la pista | «go around», con la voz de cabina | «Too fast. Your first officer calls "go around"» |
+| El radioaltímetro, sobre el valle | 405 ft | «five hundred», cinco segundos después, sin pisarse | La misma |
+| Los mínimos | 185 ft | «minimums», de la máquina | «Look at the runway: can you see it?» |
+| Detrás de «minimums» | 171 ft | «go around», la segunda, ocho décimas después | «Your first officer calls it again: "go around"», seis segundos |
+| Siguiendo | Toca a los 80,9 s, larga y rápida | Lo de siempre | Lo de siempre |
+| Yéndose tras la primera | 610 ft, subiendo | «going around, good decision» | «Well done! You went around when your first officer called it…» |
+
+Cinco de cinco en cada uno. La instructora no propone nada en el peldaño de cabina. Las trazas y las fotos, fuera del
+repositorio, con el informe de la tanda.
+
+### Lo que no
+
+- **El SOPM de Embraer**, por si pone otra frase en la puerta.
+- **Los de hélice**, el 1900D y el Twin Otter, que también vuelan con dos pilotos en compañía: hasta leer un procedimiento
+  de su tripulación no tienen primer oficial que hable.
+- **La bitácora**: el reconocimiento va en la tarjeta de la frustrada; en la hoja del vuelo no queda nada distinto.
 
