@@ -19,6 +19,7 @@ import {
   type AhoraConTurbulencia,
 } from "./velocidad-en-turbulencia";
 import fuenteDeLasFichas from "./aircraft.ts?raw";
+import fuenteDelJuego from "../game.ts?raw";
 
 const LIBRA = 0.45359237;
 const PIE = 0.3048;
@@ -124,6 +125,25 @@ describe("la marca pasa a la de turbulencia con turbulencia de verdad, y no sin 
     expect(marcaEnTurbulencia(va, { ...crucero, intensidad: "ligera" })).toBeNull();
     expect(marcaEnTurbulencia(va, { ...crucero, sacude: false })).toBeNull();
     expect(marcaEnTurbulencia(va, { ...crucero, enElAire: false })).toBeNull();
+  });
+
+  it("en el juego: la marca sale de aquí, y la instructora la pide en lugar de los baches", () => {
+    const cuerpo = (nombre: string): string => {
+      const i = fuenteDelJuego.indexOf(`  private ${nombre}(`);
+      expect(i, nombre).toBeGreaterThan(0);
+      return fuenteDelJuego.slice(i, fuenteDelJuego.indexOf("\n  }\n", i));
+    };
+    expect(cuerpo("laVelocidadQueToca")).toMatch(/marcaEnTurbulencia\(\s*velocidadEnTurbulencia\(/);
+    const baches = cuerpo("hablarDeLosBaches");
+    // Con pasaje y sin él; y sin él, antes de la frase de siempre.
+    expect(baches.match(/pedirLaVelocidadEnTurbulencia\(movimiento\)/g)?.length).toBe(2);
+    expect(baches.indexOf("if (this.pedirLaVelocidadEnTurbulencia(movimiento))")).toBeLessThan(
+      baches.indexOf('unaForma("vuelo.baches")'),
+    );
+    const pide = cuerpo("pedirLaVelocidadEnTurbulencia");
+    expect(pide).toMatch(/zona === this\.velocidadPedidaEn/);
+    expect(pide).toMatch(/"vuelo\.turbulencia\.despacio"/);
+    expect(pide).toMatch(/cifraDeLaVelocidad\(kt\)/);
   });
 
   it("llegando no, ni si ya se va más despacio, ni en el avión que no la tiene", () => {
