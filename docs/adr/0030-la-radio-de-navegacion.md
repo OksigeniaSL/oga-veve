@@ -3108,6 +3108,10 @@ cifras, la activa y la de reserva, escritas como las imprime su AIP.
 | Relevo sin cifra | no cambia | no cambia |
 | Tocar una frecuencia de hablar en la carta | no cambia | la tocada |
 
+**Desde H183** (ADR 0021), un vuelo que empieza en el aire sale con la radio
+que habrían dejado los relevos hasta donde está, y el salto del banco o del
+vuelo largo no da relevo.
+
 Lo cambia `Game` en el mismo sitio que `sintonizado`, dentro de
 `relevoConSuCifra`, y lo lee `laRadioDeHablar` una vez por imagen para las dos
 superficies, así que no pueden decir cosas distintas:

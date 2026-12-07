@@ -1429,20 +1429,20 @@ import {
   frecuenciaDelRelevo,
   frecuenciaEnRadio,
   loQueDiceElRelevo,
+  relevoEnCasa,
   relevoEnFraseologia,
   relevoQueSobra,
   type Sintonia,
 } from "./flight/relevo-de-frecuencia";
+import { radioAlEmpezar } from "./flight/radio-al-empezar";
 import {
   SIN_SINTONIZAR,
   alRelevo,
   alTocarLaCarta,
   cifraDelRotulo,
-  radioAlSalir,
   seVeLaRadioDeHablar,
   type RadioDeHablar,
 } from "./flight/radio-de-hablar";
-import { frecuenciasDeLaCarta } from "./world/frecuencias-publicadas";
 import {
   alLevantarLaOrden,
   EXPLICA_LA_ESPERA,
@@ -6143,8 +6143,9 @@ export class Game {
    * Donde no hay torre que hable no hay relevo que dar. **Donde contesta un
    * AFIS, sí** (H182): el control pasa al avión a su frecuencia al llegar,
    * «contact La Gomera information», y el AFIS, al salir, a la que le da el
-   * control. En los dos de abajo la instructora habla de «la torre», y un
-   * AFIS no lo es: ahí no lo cuenta. Ver `flight/dependencia.ts`.
+   * control. En los dos de abajo la instructora lo cuenta con sus frases, que
+   * no hablan de una torre que no hay (H183). Ver `flight/dependencia.ts` y
+   * `relevoEnCasa`.
    */
   private relevoDeFrecuencia(antes: Dependencia, ahora: Dependencia): void {
     if (this.flight.state.onGround) return;
@@ -6157,15 +6158,12 @@ export class Game {
       this.relevoConSuCifra(antes, ahora, habla);
       return;
     }
-    if (esAfis(campo)) return;
-    this.apuntarCanto(`relevo: ${antes}→${ahora}`);
-    const vuelve = ahora === "torre";
-    // Al salir, solo al dejar la torre: de salida a control ya no hay nada nuevo.
-    if (!vuelve && !seOyeElCampo(antes)) return;
+    // Al salir, solo al dejar el campo: de salida a control ya no hay nada nuevo.
+    const enCasa = relevoEnCasa(antes, ahora, esAfis(campo));
+    this.apuntarCanto(`relevo: ${antes}→${ahora}${enCasa ? `: ${enCasa.clave}` : ""}`);
+    if (!enCasa) return;
+    const { vuelve, clave } = enCasa;
     if (vuelve ? this.relevoContado.dentro : this.relevoContado.fuera) return;
-    const clave: TranslationKey = vuelve
-      ? "vuelo.radio.otraVezLaTorre"
-      : "vuelo.radio.otraFrecuencia";
     if (!this.instructor.vozDe(clave)) return;
     if (vuelve) this.relevoContado.dentro = true;
     else this.relevoContado.fuera = true;
@@ -6201,12 +6199,9 @@ export class Game {
   private relevoConSuCifra(antes: Dependencia, ahora: Dependencia, habla: Habla): void {
     const yo = this.miIndicativo;
     const letras = rellenoDe(yo);
-    const aqui = oaciDe(this.elCampoMontado().escenario);
-    const deSalida = this.campoPorId(this.salidaId)?.escenario;
-    const f = frecuenciaDelRelevo(ahora, {
-      salida: deSalida ? oaciDe(deSalida) : null,
-      aqui,
-    });
+    const campos = this.camposDelRelevo();
+    const aqui = campos.aqui;
+    const f = frecuenciaDelRelevo(ahora, campos);
     const decimal = habla === "canario" ? DECIMAL["torre-canarias"] : DECIMAL.torre;
     const enRadio = f ? frecuenciaEnRadio(f, decimal) : null;
     const dice = loQueDiceElRelevo(ahora, aqui);
@@ -6262,20 +6257,53 @@ export class Game {
   }
 
   /**
-   * **La radio de hablar al día**: si todavía no tiene nada puesto en este
-   * vuelo, la del campo montado, con la torre o el AFIS que rotula su carta en
-   * la activa y la aproximación de salida en la reserva. Desde ahí la cambia
-   * el relevo, al mismo tiempo que `sintonizado`, y la prepara la carta: no
-   * hay otro sitio que la toque. Ver `flight/radio-de-hablar.ts`.
+   * **La radio de hablar al día**: si la radio de este vuelo todavía no ha
+   * empezado, la de donde está el avión (`empezarLaRadio`). Desde ahí la
+   * cambia el relevo, al mismo tiempo que `sintonizado`, y la prepara la
+   * carta: no hay otro sitio que la toque. Ver `flight/radio-de-hablar.ts`.
    */
   private radioDeHablarAlDia(): RadioDeHablar {
-    if (this.radioDeHablar.activa === null && this.radioDeHablar.reserva === null) {
-      const oaci = oaciDe(this.elCampoMontado().escenario);
-      const torre = frecuenciasDeLaCarta(oaci)?.torre?.f.cifra ?? null;
-      const salida = frecuenciaDelRelevo("salida", { salida: oaci, aqui: oaci })?.cifra ?? null;
-      this.radioDeHablar = radioAlSalir(torre, salida);
-    }
+    if (this.dependenciaDelRelevo === null) this.empezarLaRadio(this.dependencia ?? this.laDependenciaDeAhora());
     return this.radioDeHablar;
+  }
+
+  /** Los dos campos que miran el relevo y la radio: el de salida del tramo y el montado. */
+  private camposDelRelevo(): { salida: string | null; aqui: string | null } {
+    const deSalida = this.campoPorId(this.salidaId)?.escenario;
+    return { salida: deSalida ? oaciDe(deSalida) : null, aqui: oaciDe(this.elCampoMontado().escenario) };
+  }
+
+  /**
+   * **La radio, de cero** (H183): sin dependencia, sin sintonía y sin nada
+   * puesto en la radio de hablar, hasta que el primer paso la ponga donde
+   * esté el avión (`empezarLaRadio`). La llaman los dos sitios donde empieza
+   * otra situación: `empezarUnVueloNuevo`, por los tres caminos que empiezan
+   * un vuelo, y `colocadoParaBanco`, por el salto del banco y el del vuelo
+   * largo.
+   *
+   * Sin esto, la dependencia del vuelo de antes seguía puesta y la del paso
+   * anterior al salto también: el banco apagaba en La Gomera, arrancaba la
+   * vuelta, ponía el avión en el aire camino de Los Rodeos y sonaba «contact
+   * Tenerife Sur approach» con su colación, un relevo de «tierra» a
+   * «aproximación» que nadie había volado. Lo contado por la instructora no
+   * va aquí: en el salto se recuerda, y lo olvida solo un vuelo nuevo.
+   */
+  private radioDeCero(): void {
+    this.dependencia = null;
+    this.dependenciaDelRelevo = null;
+    this.sintonizado = null;
+    this.radioDeHablar = SIN_SINTONIZAR;
+  }
+
+  /**
+   * **La radio puesta donde empieza el avión**, sin relevo: en tierra o en la
+   * zona de la torre, la del campo; fuera, la que habrían dejado los relevos
+   * hasta ahí. Ver `flight/radio-al-empezar.ts`.
+   */
+  private empezarLaRadio(donde: Dependencia): void {
+    const r = radioAlEmpezar(donde, this.camposDelRelevo());
+    this.sintonizado = r.sintonizado;
+    this.radioDeHablar = r.radio;
   }
 
   /**
@@ -6669,6 +6697,11 @@ export class Game {
      * `mirarLosModos3y5`.
      */
     this.modos3y5?.caja.reiniciar();
+    /*
+     * Y la radio: la dependencia de antes del salto leída contra la de
+     * después era un relevo que nadie voló. Ver `radioDeCero`.
+     */
+    this.radioDeCero();
   }
   /**
    * Cuántas veces el juego ha decidido decir «ya podés tocar».
@@ -15774,12 +15807,10 @@ export class Game {
     this.estelas.vaciar();
     this.tcas.reiniciar();
     this.bandaDelTcas = "NORM";
-    // Y la maniobra y el relevo, de cero: otro vuelo.
+    // Y la maniobra y la radio, de cero: otro vuelo. Ver `radioDeCero`.
     this.tarjetaDelRa = null;
+    this.radioDeCero();
     this.relevoContado = { fuera: false, dentro: false };
-    this.dependenciaDelRelevo = null;
-    this.sintonizado = null;
-    this.radioDeHablar = SIN_SINTONIZAR;
     this.radioDeHablarContada = false;
     this.informacionDeTrafico.reiniciar();
     // Otro vuelo, otra final: las aves de la de antes se fueron.
@@ -16919,14 +16950,15 @@ export class Game {
       if (this.permisoDeAterrizar === "oido") this.permisoDeAterrizar = null;
     }
     /*
-     * Y al cambiar de dependencia, el relevo, que se dice. Con la de este
-     * vuelo y no con `antes`, que viene del anterior: un vuelo que empieza en
-     * el aire no ha dejado ninguna frecuencia. Ver `relevoDeFrecuencia`.
+     * Y al cambiar de dependencia, el relevo, que se dice. En el primer paso
+     * de un vuelo, o después de un salto, no hay frecuencia de antes que
+     * dejar: la radio se pone donde está el avión, sin relevo. Ver
+     * `radioDeCero` y `relevoDeFrecuencia`.
      */
     const previa = this.dependenciaDelRelevo;
     this.dependenciaDelRelevo = this.dependencia;
-    if (previa !== null && previa !== this.dependencia)
-      this.relevoDeFrecuencia(previa, this.dependencia);
+    if (previa === null) this.empezarLaRadio(this.dependencia);
+    else if (previa !== this.dependencia) this.relevoDeFrecuencia(previa, this.dependencia);
     // Llegando a la zona de la torre de allí, la cota de su pista. Ver
     // `contarLaCotaDeLaPista`.
     if (

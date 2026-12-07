@@ -2219,6 +2219,15 @@ export const ES_PY = {
   "vuelo.radio.otraVezLaTorre":
     "Ya estamos cerca: volvemos a oír a la torre, y a los aviones de este aeropuerto.",
   /*
+   * Y donde contesta un AFIS, que no es una torre: quien lo atiende cuenta el
+   * viento, la pista y quién vuela, y no da permisos. Ver `relevoEnCasa` en
+   * `flight/relevo-de-frecuencia.ts`.
+   */
+  "vuelo.radio.otraFrecuenciaAfis":
+    "Ya salimos de la zona del aeropuerto: ahora nos habla un controlador, y la radio del aeropuerto ya no la oímos.",
+  "vuelo.radio.otraVezAfis":
+    "Ya estamos cerca: oímos la radio de este aeropuerto, y a sus aviones. Acá no hay torre que dé permiso: la radio nos cuenta quién vuela, y decidimos nosotros.",
+  /*
    * **Y la radio de hablar, la primera vez que la cambia un relevo**, en
    * Taguató: la nueva pasa a la activa, en verde, y la de antes queda en la
    * reserva. Ver `relevoConSuCifra` en `game.ts` y `flight/radio-de-hablar.ts`.
