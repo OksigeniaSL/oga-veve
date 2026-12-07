@@ -74,8 +74,9 @@
  * redondo hacia DEMEX. El banco oyó ahí, a 49 km y recién autorizada la
  * aproximación, «nos alejamos mucho del campo; tocá la flecha de casa». Era
  * enseñar lo contrario de lo que pasaba: el avión iba justo por donde la carta
- * manda ir. Lo mismo al acabar la subida recta de una salida que vira hacia
- * atrás, o en una llegada que pasa un punto por fuera.
+ * manda ir. Y saliendo de Los Rodeos hacia La Palma o La Gomera lo oía siempre
+ * en el mismo sitio, subiendo a 13,8 km del campo con la aguja pasando de lado,
+ * a −91°; y llegando a La Gomera, a 18 km.
  *
  * Así que **quien va por la ruta del plan no está perdido**: a menos de lo
  * ancho de una vuelta suya de los tramos que rodean el punto al que va, que es
