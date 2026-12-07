@@ -1258,6 +1258,11 @@ Se hizo sin modo:
   quita la anterior. La goma borra al levantar el dedo y no al clic: en
   Guyrami, en la tablet, le llegaban el `pointerdown` y el `pointerup` y el
   navegador no daba el clic (lo vio el banco, tres tiradas de cuatro).
+- La goma se pone en uno de cuatro sitios: debajo de la línea, encima,
+  pasado el final o antes del principio. Gana el que cabe en la carta y pisa
+  menos de lo impreso, y nunca el que tapa las cifras de la propia línea.
+  Debajo y por el medio, que era el único sitio al principio, tapaba en el
+  teléfono el «243°» de la ruta a La Gomera y el símbolo de Pilar.
 - La línea no se guarda. Desaparece cuando se repinta el hangar.
 
 **Por peldaños** (`loQueSeVeDeLaTraza`):
@@ -1292,7 +1297,5 @@ ficha.
   toque, y la línea tendría que seguir al encuadre cuando se mueve.
 - No hay rutas de varios tramos ni trazos desde un punto que no sea un
   aeródromo.
-- En el teléfono tumbado la goma, de 44 px, tapa a veces una cifra impresa
-  de otra ruta: de Los Rodeos a La Palma tapa el «243°» de la de La Gomera.
 - La ruta no se guarda como plan de vuelo ni el avión la sigue, y no lleva
   viento, deriva ni tiempo. Quedan fuera de este encargo.

@@ -315,7 +315,49 @@ function pintar(traza: Traza, medida: Medida | null): void {
   goma.tabIndex = -1;
   goma.className = "pais__goma";
   goma.setAttribute("data-borrar-traza", "");
-  goma.setAttribute("style", donde(-30));
+  /*
+   * **La goma, donde menos tape.** Debajo de la línea por el medio tapaba en
+   * el teléfono el símbolo de Pilar y la cifra de otra ruta. Se prueba en
+   * cuatro sitios —debajo, encima, pasado el final y antes del principio— y
+   * gana el que pisa menos de lo impreso y cabe en la carta; a igualdad, el
+   * primero.
+   */
+  const ux = dxPx / largoPx;
+  const uy = dyPx / largoPx;
+  const sitios: [number, number][] = [
+    [mx - nx * 30, my - ny * 30],
+    [mx + nx * (loQueSeVeDeLaTraza(peldano).cifras ? 54 : 30), my + ny * (loQueSeVeDeLaTraza(peldano).cifras ? 54 : 30)],
+    [hasta.fx * anchoPx + ux * 36, hasta.fy * altoPx + uy * 36],
+    [desde.fx * anchoPx - ux * 36, desde.fy * altoPx - uy * 36],
+  ];
+  const impreso = [
+    ...lienzo.querySelectorAll<HTMLElement>(
+      ".pais__campo, .pais__rotulo, .pais__nombre, .pais__cifra-ruta:not(.pais__cifra-ruta--tapada)",
+    ),
+  ].map((el) => el.getBoundingClientRect());
+  // Las cifras de la propia línea no las tapa nunca: son lo que se ha pedido.
+  const propias = lienzo.querySelector(".pais__cifra-traza")?.getBoundingClientRect() ?? null;
+  const pisa = ([x, y]: [number, number]): number => {
+    if (x < 22 || y < 22 || x > anchoPx - 22 || y > altoPx - 22) return Infinity;
+    const l = r.left + x - 22;
+    const t = r.top + y - 22;
+    const encima = (c: DOMRect): boolean => !(c.right < l || l + 44 < c.left || c.bottom < t || t + 44 < c.top);
+    if (propias && encima(propias)) return Infinity;
+    return impreso.filter((c) => c.width > 0 && encima(c)).length;
+  };
+  let mejor = sitios[0]!;
+  let menos = pisa(mejor);
+  for (const sitio of sitios.slice(1)) {
+    const n = pisa(sitio);
+    if (n < menos) {
+      mejor = sitio;
+      menos = n;
+    }
+  }
+  goma.setAttribute(
+    "style",
+    `left: ${((mejor[0] / anchoPx) * 100).toFixed(2)}%; top: ${((mejor[1] / altoPx) * 100).toFixed(2)}%`,
+  );
   goma.title = t("carta.traza.borrar");
   goma.innerHTML = GOMA;
   lienzo.appendChild(goma);
