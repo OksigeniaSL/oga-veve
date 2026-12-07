@@ -573,3 +573,22 @@ eight hundred
 niner hundred
 feet
 QNH
+squawk
+cleared to
+Asunción
+Guaraní
+Encarnación
+Yvytu Rape
+Concepción
+Pedro Juan Caballero
+Mariscal Estigarribia
+Ayolas
+Pilar
+Tenerife Norte
+Tenerife Sur
+Gran Canaria
+Lanzarote
+Fuerteventura
+La Palma
+El Hierro
+La Gomera

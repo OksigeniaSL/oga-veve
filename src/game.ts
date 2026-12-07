@@ -147,9 +147,13 @@ import {
   type LuzSinRadio,
 } from "./flight/fallo-de-radio";
 import {
+  autorizacionConCodigo,
   CODIGO_DE_EMERGENCIA,
+  codigoAsignado,
   codigoDelVuelo,
+  COLACION_DE_LA_AUTORIZACION,
   elTranspondedor as transpondedorDe,
+  PIEZA_SQUAWK,
   modoDelTranspondedor,
   seVeElTranspondedor,
   type CodigoPuesto,
@@ -4655,6 +4659,11 @@ export class Game {
    * encima del del vuelo; `null` con el del vuelo. Ver `elTranspondedor`.
    */
   private codigoPuesto: CodigoPuesto | null = null;
+  /**
+   * **El código que el control asignó a este tramo** en la autorización, o
+   * `null` si no dio ninguno. Ver `autorizarConSuCodigo` (H186).
+   */
+  private codigoDelControl: string | null = null;
   /** Si este vuelo ya ha despegado: desde ahí el transpondedor va en «ALT». */
   private transpondedorDespegado = false;
   /** Si la lista de después del aterrizaje ya lo puso en espera. Ver `decirElPuntoDeLaLista`. */
@@ -6344,23 +6353,34 @@ export class Game {
   }
 
   /**
-   * **El código del vuelo**, si nadie asigna otro: el del país del campo de
-   * salida y de si tiene control, que es tener torre. Ver
-   * `flight/transpondedor.ts`.
+   * **El código del vuelo**: el que asignó el control en la autorización, y
+   * si no dio ninguno, el del país del campo de salida y de si tiene control,
+   * que es tener torre. Ver `flight/transpondedor.ts`.
    */
   private elCodigoDelVuelo(): string {
     const campo = this.campoPorId(this.salidaId)?.escenario ?? this.elCampoMontado().escenario;
-    return codigoDelVuelo(campo.pais, hayLampara(campo.aerodrome));
+    return codigoDelVuelo(campo.pais, hayLampara(campo.aerodrome), this.codigoDelControl);
   }
 
   /**
-   * **Pone un código especial**, el 7600 o el 7700, que se marca rueda a
-   * rueda desde el que se llevaba. El mismo otra vez no se vuelve a marcar.
+   * **Pone un código**, el 7600, el 7700 o el que asigna el control, que se
+   * marca rueda a rueda desde el que se llevaba. El mismo otra vez no se
+   * vuelve a marcar.
    */
   private ponerElCodigo(codigo: string): void {
     if (this.codigoPuesto?.codigo === codigo) return;
     const antes = this.elTranspondedor()?.codigo ?? this.elCodigoDelVuelo();
     this.codigoPuesto = { codigo, desde: this.relojDelJuego, antes };
+  }
+
+  /**
+   * **Quita un código especial** cuando acaba lo que lo pedía: vuelve el del
+   * vuelo, rueda a rueda. Con código asignado, el asignado, que es el que el
+   * control tiene en su pantalla para este avión; no el de conspicuidad (H186).
+   */
+  private quitarElCodigo(codigo: string): void {
+    if (this.codigoPuesto?.codigo !== codigo) return;
+    this.ponerElCodigo(this.elCodigoDelVuelo());
   }
 
   /**
@@ -14527,6 +14547,8 @@ export class Game {
    *   aviones de línea. «Cleared to» es la autorización de un plan
    *   instrumental, y una avioneta que va de isla en isla con la vista no la
    *   recibe así: ponérsela sería enseñar un procedimiento que no le toca.
+   *   Lleva su código, quien vuela la colaciona y lo marca: ver
+   *   `autorizarConSuCodigo` (H186).
    *
    * En una vuelta al campo no se dice nada, que es lo que hace una torre con
    * un vuelo local: no hay límite que nombrar. Ni en un campo sin torre.
@@ -14558,9 +14580,48 @@ export class Game {
     });
     const conCifras =
       this.tier.instruments === "numeric" || this.tier.instruments === "full";
-    if (conCifras && conPasaje(this.aircraft.mass))
-      this.porRadio("cleared to", "mando", destino);
+    if (conCifras && conPasaje(this.aircraft.mass)) this.autorizarConSuCodigo(destino);
     else if (this.tier.instruments !== "none") this.hud.radio(texto, undefined, true);
+  }
+
+  /**
+   * **La autorización en fraseología, con su código** (H186): «Zulu Papa…,
+   * cleared to La Palma, squawk four five two one»; detrás, la colación de
+   * quien vuela, «cleared to La Palma, squawk four five two one, Zulu
+   * Papa…», y el código marcado rueda a rueda en el transpondedor.
+   *
+   * El código va detrás del límite, que es el orden del SERA.8015 d), y la
+   * autorización y el código se colacionan siempre (SERA.8015 e) 1) i) y
+   * iii)). Sale de la serie del país, el mismo para el mismo vuelo: ver
+   * `codigoAsignado`. La tira lo escribe siempre; la torre dice el código solo
+   * si su receta lo monta, que sin su hueco sonaría sin él, y la colación
+   * suena solo con su grabación, como la del relevo.
+   */
+  private autorizarConSuCodigo(destino: DestinoEnRadio): void {
+    const yo = this.miIndicativo;
+    const montada = this.deTorre("torre.clearedTo", yo, destino);
+    if (!montada) return;
+    const salida = this.campoPorId(this.salidaId)?.escenario;
+    const llegada = this.campoPorId(this.destinoId)?.escenario;
+    const pais = salida?.pais ?? "inventado";
+    const codigo = codigoAsignado(
+      pais,
+      !!llegada && llegada.pais !== pais,
+      `${yo.matricula}|${this.salidaId}>${this.destinoId}`,
+    );
+    const a = autorizacionConCodigo(montada.texto, destino, codigo, yo.dicho, rellenoDe(yo));
+    if (!a) return;
+    this.codigoDelControl = codigo;
+    this.apuntarCanto(`autorización: «${a.texto}» «${a.colacion.texto}»`);
+    this.hud.radio(a.texto, undefined, true);
+    const conCodigo = { ...montada.relleno, squawk: a.squawk };
+    if (this.instructor.nombresDeLasPiezas(montada.clave, conCodigo)?.includes(PIEZA_SQUAWK))
+      this.torre.decir(a.dicho, montada.clave, "mando", conCodigo);
+    else this.torre.decir(montada.texto, montada.clave, "mando", montada.relleno);
+    this.hud.radio(a.colacion.texto, undefined, true);
+    if (this.instructor.vozDe(COLACION_DE_LA_AUTORIZACION, a.colacion.relleno))
+      this.quienVuela.decir(a.colacion.dicho, COLACION_DE_LA_AUTORIZACION, "mando", a.colacion.relleno);
+    this.ponerElCodigo(codigo);
   }
 
   /** Qué tramo ya tiene su autorización dicha. Ver `autorizarLaRuta`. */
@@ -15809,6 +15870,8 @@ export class Game {
     this.emergenciaDeclarada = false;
     // Y el transpondedor, con el código del vuelo y en espera. Ver `elTranspondedor`.
     this.codigoPuesto = null;
+    // Sin el que asignó el control al de antes: el tramo nuevo trae su autorización.
+    this.codigoDelControl = null;
     this.transpondedorDespegado = false;
     this.transpondedorEnEspera = false;
     this.mensajesDeMotor = [];
@@ -27427,7 +27490,7 @@ export class Game {
     this.farosDesde = null;
     this.lamparaQueNoSeApaga.reiniciar();
     this.codigoDesde = null;
-    if (this.codigoPuesto?.codigo === CODIGO_SIN_RADIO) this.codigoPuesto = null;
+    this.quitarElCodigo(CODIGO_SIN_RADIO);
     this.lamparaSinRadio = null;
     this.torre.callaSalvo = null;
     this.otroAvion.callaSalvo = null;

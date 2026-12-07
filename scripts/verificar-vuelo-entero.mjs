@@ -10928,8 +10928,8 @@ await fotos;
 /** Lo que de verdad sonó en el vuelo. Ver `scripts/oido.mjs`. */
 const oido = await loOido(page);
 const frasesDelVuelo = frasesOidas(oido.sonidos);
-// Y los relevos de frecuencia, con lo que dijo la torre y la colación (H174).
-for (const c of (vuelo.cantados ?? []).filter((x) => x.startsWith("relevo:")))
+// Y los relevos de frecuencia, con lo que dijo la torre y la colación (H174), y la autorización con su código (H186).
+for (const c of (vuelo.cantados ?? []).filter((x) => x.startsWith("relevo:") || x.startsWith("autorización:")))
   console.log(`  ${c.split(" [")[0]}`);
 /*
  * **Y la tarjeta del tractor de la GA 2, con su voz** (H163): «nos lleva hasta la calle» al salir de ella y «nos mete de

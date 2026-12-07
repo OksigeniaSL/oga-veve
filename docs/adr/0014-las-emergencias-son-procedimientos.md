@@ -2821,5 +2821,111 @@ ventanilla serían dos voces para un suceso.
   20.1.1.1), y el SERA.8015 e) 1) iii) manda colacionarlo. Pide la
   autorización de salida con su «squawk» y la colación de quien vuela, como el
   relevo, con frases nuevas que grabar. Con un código asignado, el 7700 de la
-  emergencia pasa a ser una decisión y no lo de siempre.
+  emergencia pasa a ser una decisión y no lo de siempre. **Hecho en H186**,
+  menos la grabación, que espera a juntar.
 - El 7500 no entra.
+
+## Enmienda H186 (07-12-2026): el código que asigna el control, con su colación
+
+### El caso
+
+Con la H185 el transpondedor ya enseñaba su código, pero ningún vuelo recibía
+uno: todos llevaban el 2000 o el 7000. A un vuelo de línea con plan el control
+le da el código en la autorización, antes de rodar, y quien vuela lo colaciona
+y lo marca. Es #83, y #93 en lo que tiene de radio.
+
+### Lo real
+
+| Qué | Cómo | Fuente |
+|---|---|---|
+| La frase | «SQUAWK (code)», y «FOR DEPARTURE SQUAWK (code)» | RD 1180/2018, anexo V, 2.3.3, que copia el Doc 4444, 12.4.3 |
+| El orden | indicativo, límite, ruta, nivel y lo demás; el código va en lo demás, detrás del límite | SERA.8015 d); DINAC R 11, 3.7.1.1 |
+| En Los Rodeos | el CLD trae el destino y, detrás, el «Código SSR modo A (SQUAWK)» | AIP de España, AD 2-GCXO-11, 20.1.1.1 |
+| La colación | la autorización de ruta y el código se colacionan siempre | SERA.8015 e) 1) i) y iii); DINAC R 11, 3.7.3.1 a) y c) |
+
+Así que se dice «Zulu Papa…, cleared to La Palma, squawk four five two one», y
+quien vuela contesta «cleared to La Palma, squawk four five two one, Zulu
+Papa…», con el distintivo al final como en el relevo de la H174. Las cifras van
+una a una. «Squawking» es la respuesta a «confirm squawk» (RD 1180/2018,
+anexo V, 2.3.6), no la colación de un código nuevo.
+
+### Qué código
+
+| País | Serie | Fuente |
+|---|---|---|
+| Paraguay, vuelo doméstico | 1400/1477 y 1600/1677 | AIP de Paraguay, ENR 1.6-2, 2.1 |
+| Paraguay, vuelo internacional | 5400/5477 y 7100/7177 | la misma tabla |
+| España | no publica serie: el plan europeo y la lista de Network Manager | AIP de España, ENR 1.6-6, 2.2 |
+
+En España, y en un campo inventado, va uno con la primera cifra del 3 al 6:
+los reservados están todos en los bloques 0, 1, 2 y 7. En ningún país se da
+uno que acabe en «00», que no es discreto, ni uno de los reservados: 7500,
+7600, 7700 y 2000 (R 10, vol. IV, 2.1.4.2 y 2.1.4.4), 0000 (su nota), 7000
+(SERA.13005 b) 3)) y 1200. Sale siempre el mismo para el mismo indicativo y el
+mismo tramo.
+
+### Lo que se hace
+
+`flight/transpondedor.ts` da el código (`codigoAsignado`), cómo se dice
+(`squawkEnRadio`) y la autorización con su colación (`autorizacionConCodigo`).
+En `game.ts`, `autorizarConSuCodigo` va donde antes iba el «cleared to» de los
+aviones de línea, de Taguató para arriba, y en ningún otro sitio:
+
+1. La tira escribe la autorización con el código y, debajo, la colación.
+2. La torre del campo de salida la dice con el código si su receta lo monta;
+   si no, sin él, que es lo que tiene grabado.
+3. Quien vuela, con la voz de la comandante, la colaciona solo con su
+   grabación.
+4. El transpondedor marca el código rueda a rueda, como el 7600, y desde ahí
+   es el código del vuelo hasta el tramo siguiente.
+
+**El 7600 y el 7700 siguen encima.** El SERA.13005 a) 1) deja poner el 7700
+aunque haya código asignado si se cree que es lo mejor, y los FCTM de Boeing
+lo ponen en el procedimiento; el 7600 no tiene excepción. Al acabar,
+`quitarElCodigo` marca otra vez el del vuelo, que es el asignado y no el de
+conspicuidad. En el juego la emergencia declarada dura hasta el vuelo
+siguiente, así que hoy solo vuelve así el 7600; el 7700, cuando algo la cierre,
+irá por el mismo sitio.
+
+En los peldaños de abajo no cambia nada: ni la autorización en fraseología ni
+el transpondedor se ven allí.
+
+La autorización sigue sin ruta ni salida instrumental, que el juego no vuela.
+La altitud la dan aparte los escalones de `flight/autorizacion-de-altitud.ts`
+al subir y la bajada de la H184 al llegar.
+
+### Lo que hay que grabar
+
+| Voz | Pieza | Texto |
+|---|---|---|
+| torre | `transpondedor.squawk` | squawk |
+| torre-canarias | `transpondedor.squawk` | squawk |
+| comandante | `transpondedor.squawk` | squawk |
+| comandante | `piloto.solo.clearedTo` | cleared to |
+| comandante | `destino.*`, los diecisiete de `lugar.*` | el nombre de cada destino |
+
+Y las recetas, al grabarlas: `"{squawk?}"` al final de `torre.clearedTo` y de
+`torre.canario.clearedTo`, y en la comandante `piloto.colacionAutorizacion`,
+`["piloto.solo.clearedTo", "{destino}", "{squawk}", "{c1}", "{c2}", "{c3}",
+"{c4}", "{c5}"]`. Mientras no estén, la torre dice la autorización sin código
+y la colación se lee en la tira.
+
+### Comprobado
+
+- `flight/codigo-asignado.test.ts`, nueva: la serie de cada país, ninguno
+  reservado ni acabado en «00», el mismo para el mismo vuelo, cómo se dice, la
+  colación con el distintivo al final, el cableado en `game.ts` y en el guion,
+  y que el 7600 y el 7700 vuelven al asignado. Contra el código de antes fallan
+  doce de sus trece; pasa la del marcado rueda a rueda, que ya existía.
+- El vitest entero: 661 ficheros y 12.844 pruebas en verde, con 31 saltadas y
+  una pendiente.
+- En el navegador, con la GPU y a tiempo real, Los Rodeos a La Palma con el
+  JAZ 60 en Taguató: a los 5 s la tira escribe «Zulu Papa Alfa Romeo Sierra,
+  cleared to La Palma, squawk 4166» y la colación, «Cleared to La Palma,
+  squawk 4166, Zulu Papa Alfa Romeo Sierra». La torre canaria dice la
+  autorización sin el código, que es lo grabado. 79 de 79 comprobaciones. Y el de siempre, el circuito de Guyrami con
+  el JAZ 20, que no recibe «cleared to»: 67 de 67.
+
+### Lo que queda
+
+- Grabar las piezas y poner las recetas, al juntar.

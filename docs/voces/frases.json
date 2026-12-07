@@ -25592,5 +25592,152 @@
     "idioma": "en",
     "texto": "QNH",
     "para": "quien vuela colaciona la autorización de descenso: delante de las cuatro cifras del reglaje"
+  },
+  {
+    "id": "transpondedor.squawk",
+    "voz": "torre",
+    "idioma": "en",
+    "texto": "squawk",
+    "para": "la autorización con su código: «cleared to Encarnación, squawk one four two five»"
+  },
+  {
+    "id": "transpondedor.squawk",
+    "voz": "torre-canarias",
+    "idioma": "en",
+    "texto": "squawk",
+    "para": "la autorización con su código, en Canarias: «cleared to La Palma, squawk four five two one»"
+  },
+  {
+    "id": "transpondedor.squawk",
+    "voz": "comandante",
+    "idioma": "en",
+    "texto": "squawk",
+    "para": "quien vuela colaciona el código de la autorización"
+  },
+  {
+    "id": "piloto.solo.clearedTo",
+    "voz": "comandante",
+    "idioma": "en",
+    "texto": "cleared to",
+    "para": "quien vuela colaciona la autorización, antes del destino"
+  },
+  {
+    "id": "destino.pettirossi",
+    "voz": "comandante",
+    "idioma": "es",
+    "texto": "Asunción",
+    "para": "quien vuela colaciona la autorización: el destino"
+  },
+  {
+    "id": "destino.guarani",
+    "voz": "comandante",
+    "idioma": "es",
+    "texto": "Guaraní",
+    "para": "quien vuela colaciona la autorización: el destino"
+  },
+  {
+    "id": "destino.encarnacion",
+    "voz": "comandante",
+    "idioma": "es",
+    "texto": "Encarnación",
+    "para": "quien vuela colaciona la autorización: el destino"
+  },
+  {
+    "id": "destino.yvytu-rape",
+    "voz": "comandante",
+    "idioma": "es",
+    "texto": "Yvytu Rape",
+    "para": "quien vuela colaciona la autorización: el destino"
+  },
+  {
+    "id": "destino.concepcion",
+    "voz": "comandante",
+    "idioma": "es",
+    "texto": "Concepción",
+    "para": "quien vuela colaciona la autorización: el destino"
+  },
+  {
+    "id": "destino.pedro-juan",
+    "voz": "comandante",
+    "idioma": "es",
+    "texto": "Pedro Juan Caballero",
+    "para": "quien vuela colaciona la autorización: el destino"
+  },
+  {
+    "id": "destino.estigarribia",
+    "voz": "comandante",
+    "idioma": "es",
+    "texto": "Mariscal Estigarribia",
+    "para": "quien vuela colaciona la autorización: el destino"
+  },
+  {
+    "id": "destino.ayolas",
+    "voz": "comandante",
+    "idioma": "es",
+    "texto": "Ayolas",
+    "para": "quien vuela colaciona la autorización: el destino"
+  },
+  {
+    "id": "destino.pilar",
+    "voz": "comandante",
+    "idioma": "es",
+    "texto": "Pilar",
+    "para": "quien vuela colaciona la autorización: el destino"
+  },
+  {
+    "id": "destino.tenerife-norte",
+    "voz": "comandante",
+    "idioma": "es",
+    "texto": "Tenerife Norte",
+    "para": "quien vuela colaciona la autorización: el destino"
+  },
+  {
+    "id": "destino.tenerife-sur",
+    "voz": "comandante",
+    "idioma": "es",
+    "texto": "Tenerife Sur",
+    "para": "quien vuela colaciona la autorización: el destino"
+  },
+  {
+    "id": "destino.gran-canaria",
+    "voz": "comandante",
+    "idioma": "es",
+    "texto": "Gran Canaria",
+    "para": "quien vuela colaciona la autorización: el destino"
+  },
+  {
+    "id": "destino.lanzarote",
+    "voz": "comandante",
+    "idioma": "es",
+    "texto": "Lanzarote",
+    "para": "quien vuela colaciona la autorización: el destino"
+  },
+  {
+    "id": "destino.fuerteventura",
+    "voz": "comandante",
+    "idioma": "es",
+    "texto": "Fuerteventura",
+    "para": "quien vuela colaciona la autorización: el destino"
+  },
+  {
+    "id": "destino.la-palma",
+    "voz": "comandante",
+    "idioma": "es",
+    "texto": "La Palma",
+    "para": "quien vuela colaciona la autorización: el destino"
+  },
+  {
+    "id": "destino.el-hierro",
+    "voz": "comandante",
+    "idioma": "es",
+    "texto": "El Hierro",
+    "para": "quien vuela colaciona la autorización: el destino"
+  },
+  {
+    "id": "destino.la-gomera",
+    "voz": "comandante",
+    "idioma": "es",
+    "texto": "La Gomera",
+    "para": "quien vuela colaciona la autorización: el destino"
   }
 ]
