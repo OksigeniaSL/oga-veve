@@ -192,3 +192,12 @@ el cartel, la comandante y el paso de las dos zonas, como antes (8 de 10). La ve
 entera cae a menos de treinta millas de La Gomera, la marca iba en la terminal del turbohélice, 140 y 155 kt, por debajo de
 su VA de 173, y no había nada que bajar. El piloto del banco llevaba el gas fijo y cruzó la moderada a 214 kt. Falta volarlo
 en una ruta con crucero de verdad.
+
+**Con crucero (H190).** El banco vuela ahora de Tenerife Norte a La Palma con el JAZ 60, en Taguato, con la GPU y a
+tiempo real. La torre lo sube a FL160 y nivela a los 62 km; el crucero dura hasta el punto de descenso, a los 104, con la
+marca en 215 kt. La moderada, puesta entre los 70 y los 75 km: la instructora pidió la velocidad una vez, a los 69,1 km,
+en el borde de la zona y en cuanto el aire sacudió («vuelo.turbulencia.despacio», 170 kt); la marca estuvo en 170 kt en
+las 271 muestras de dentro y volvió a 215 al salir. En la ligera, ni petición ni marca. Con el gas siguiendo la marca, la
+indicada bajó de 197 a 166 kt cruzándola. Las dos comprobaciones solo exigen la petición donde había algo que bajar: con
+la moderada puesta en la subida, a ×16, la marca iba en 140 kt contra 171 y salieron como no medidas. El guion del juego,
+con la fecha y la hora del banco, mete una moderada en ese crucero en 8 de cada 300 vuelos.
