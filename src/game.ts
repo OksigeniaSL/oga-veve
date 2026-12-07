@@ -1457,6 +1457,14 @@ import {
   piesAutorizados,
 } from "./flight/autorizacion-de-bajada";
 import {
+  AUTORIZACION_DE_APROXIMACION,
+  COLACION_DE_APROXIMACION,
+  aproximacionQueSeAutoriza,
+  autorizacionDeAproximacion,
+  cabeceraDelPlan,
+  tocaAutorizarLaAproximacion,
+} from "./flight/autorizacion-de-aproximacion";
+import {
   SIN_SINTONIZAR,
   alRelevo,
   alTocarLaCarta,
@@ -15946,6 +15954,7 @@ export class Game {
     this.radioDeHablarContada = false;
     this.bajadaHablada.reiniciar();
     this.bajadaContada = false;
+    this.aproximacionAutorizadaDe = null;
     this.informacionDeTrafico.reiniciar();
     // Otro vuelo, otra final: las aves de la de antes se fueron.
     this.avesEnLaFinal.reiniciar();
@@ -37762,6 +37771,8 @@ export class Game {
   private readonly bajadaHablada = new BajadaHablada();
   /** Si la instructora ya contó en este vuelo la autorización de bajar con su QNH. */
   private bajadaContada = false;
+  /** El plan cuya aproximación ya se autorizó. Ver `autorizarLaAproximacion`. */
+  private aproximacionAutorizadaDe: Ruta | null = null;
   /** El plan para el que ya se preparó la subida. Ver `prepararLaSubida`. */
   private subidaPreparada: Ruta | null = null;
   /**
@@ -37978,6 +37989,7 @@ export class Game {
       : null;
     if (escalon !== null) this.autorizarAltura(escalon);
     this.vigilarLaTransicion(pies);
+    this.autorizarLaAproximacion();
     /*
      * **Y callado con el tren fuera o en final**, como el de un avión de línea:
      * ahí se baja a propósito por debajo de la ventanilla —la del punto de
@@ -38164,6 +38176,52 @@ export class Game {
     const contar: TranslationKey = "vuelo.radio.bajadaConQnh";
     if (!this.bajadaContada && !calcosDe(this.tier.avisos).radio && this.decirLoGrabado(contar))
       this.bajadaContada = true;
+  }
+
+  /**
+   * **La autorización de aproximación, y la colación de quien vuela** (H188),
+   * entre la bajada y el relevo a la torre.
+   *
+   * Desde la H184 el control daba la bajada en el punto de descenso, y de ahí
+   * a la torre no hablaba nadie: 251 s bajando a Fuerteventura en el banco.
+   * Lo real es que antes del primer punto del procedimiento el control lo
+   * autoriza, «…, cleared ILS Zulu approach runway three zero», y quien vuela
+   * lo colaciona. Una vez por plan, solo si hubo autorización de bajada —que
+   * ya pide el peldaño, el avión y la torre que hable— y nunca ya en la torre.
+   * La dice la voz de la torre del destino, como la bajada, y las dos voces
+   * solo con su grabación; la tira la escribe siempre. Ver
+   * `flight/autorizacion-de-aproximacion.ts`.
+   */
+  private autorizarLaAproximacion(): void {
+    const plan = this.navegacion.plan;
+    const p = this.navegacion.progreso;
+    if (!plan || !p || plan === this.aproximacionAutorizadaDe) return;
+    if (!this.bajadaHablada.conAutorizacion || this.flight.state.onGround) return;
+    if (this.dependencia === "torre" || !relevoEnFraseologia(this.tier.instruments)) return;
+    const toca = tocaAutorizarLaAproximacion({
+      fijos: plan.fijos,
+      acumulado: plan.acumulado,
+      total: plan.total,
+      indice: this.navegacion.indice,
+      restante: p.restante,
+    });
+    if (!toca) return;
+    this.aproximacionAutorizadaDe = plan;
+    const destino = this.elDestino();
+    if (!destino) return;
+    const ap = aproximacionQueSeAutoriza(destino.oaci ?? oaciDe(destino.escenario), cabeceraDelPlan(plan.fijos));
+    if (!ap) return;
+    const yo = this.miIndicativo;
+    const habla = hablaDe(destino.escenario.aerodrome?.id);
+    const a = autorizacionDeAproximacion(ap, yo.dicho, rellenoDe(yo), habla === "canario" ? "torre-canarias" : "torre");
+    const clave = comoSeDiceAqui(AUTORIZACION_DE_APROXIMACION, habla);
+    this.apuntarCanto(`aproximación: autorización: «${a.texto}» «${a.colacion.texto}»`);
+    this.hud.radio(a.texto, undefined, true);
+    if (a.relleno && this.instructor.vozDe(clave, a.relleno)) this.torre.decir(a.dicho, clave, "mando", a.relleno);
+    this.hud.radio(a.colacion.texto, undefined, true);
+    const colacion = a.colacion.relleno;
+    if (colacion && this.instructor.vozDe(COLACION_DE_APROXIMACION, colacion))
+      this.quienVuela.decir(a.colacion.dicho, COLACION_DE_APROXIMACION, "mando", colacion);
   }
 
   /**
