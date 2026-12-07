@@ -14611,9 +14611,10 @@ button.motor__tecla::after {
   z-index: 1;
 }
 
+/* Cuatro píxeles más por cada lado: el filo ocre de la ficha elegida asomaba por debajo. */
 .pais--cenida .ficha-carta {
-  inset: 0 auto 0 calc(100% + 12px);
-  width: var(--ficha-al-lado, 300px);
+  inset: -4px auto -4px calc(100% + 8px);
+  width: calc(var(--ficha-al-lado, 300px) + 8px);
 }
 
 /*
