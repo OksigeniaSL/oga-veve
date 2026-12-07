@@ -2064,21 +2064,22 @@ const SERVICIO = icono(`
 `);
 
 /**
- * **Los platos distintos de los pilotos**: dos platos vistos desde arriba, uno
- * con algo redondo y el otro con algo en punta.
+ * **Los platos distintos de los pilotos**: dos platos de perfil, uno con una
+ * fruta y el otro con un pescado.
  *
  * Es el porqué de la instructora dicho sin leer: en la cabina cada piloto come
- * otra cosa. Lo que importa es que se vea a la primera que lo de un plato no
- * es lo del otro; qué comida es no lo dice, que la del juego cambia de un
- * vuelo a otro. Ver `flight/porques-de-cabina.ts`.
+ * otra cosa. De perfil, como en un libro: vistos desde arriba, dos aros con
+ * algo dentro parecían dos dianas. La fruta y el pescado porque se reconocen
+ * a los cuatro años y no se parecen en nada. Ver `flight/porques-de-cabina.ts`.
  */
 const PLATOS = icono(`
-  <circle cx="6.6" cy="12" r="5.3" />
-  <circle class="senal__hueco" cx="6.6" cy="12" r="3.9" />
-  <circle cx="6.6" cy="12" r="2.1" />
-  <circle cx="17.4" cy="12" r="5.3" />
-  <circle class="senal__hueco" cx="17.4" cy="12" r="3.9" />
-  <path d="M15.2 13.7 L17.4 9.6 L19.6 13.7 Z" />
+  <path d="M0.8 15.6 h10.4 q-0.6 2.2 -2.4 2.2 h-5.6 q-1.8 0 -2.4 -2.2 Z" />
+  <circle cx="6" cy="11.6" r="3.3" />
+  <path d="M6.3 8.5 q1.4 -2.2 3.2 -1.6 q-1.1 2 -3.2 1.6 Z" />
+  <path d="M12.8 15.6 h10.4 q-0.6 2.2 -2.4 2.2 h-5.6 q-1.8 0 -2.4 -2.2 Z" />
+  <ellipse cx="16.9" cy="12.9" rx="3.3" ry="2" />
+  <path d="M19.7 12.9 L22.4 10.9 V14.9 Z" />
+  <circle class="senal__hueco" cx="15.2" cy="12.5" r="0.55" />
 `);
 
 /**
