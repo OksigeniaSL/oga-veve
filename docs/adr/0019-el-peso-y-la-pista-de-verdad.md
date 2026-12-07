@@ -3176,3 +3176,22 @@ el piloto del banco, que con el peso de la ficha aterriza (`ave`, `reventon`), y
 - **El peso máximo de aterrizaje del Ag Cat**: la hoja 1A16 no se ha podido bajar.
 - **Lo que el FCTM pide además**: la pista más larga, la reversa a fondo y no salir pronto de la pista.
 - **La categoría de aproximación del E170** con el peso del LR (arriba).
+
+### La toma, volada (H187, 07-12-2026)
+
+No era el peso: era que el piloto del banco llegaba limpio. Con los dos motores, al pasar de la subida al circuito el E170
+llega a la Vref del día y cincuenta, el juego pide recoger los flaps de despegue y la instructora los sube; en los demás
+ejercicios no se llega a esa velocidad y los flaps siguen fuera todo el circuito. Limpio, entraba en la final a 177 kt y
+frenaba hacia 1,1 Vref, por debajo de su pérdida sin flaps. En la mesa de la final (`mesa-de-la-final.mjs`) se rompe igual
+con las 30 t de la ficha si llega sin flaps.
+
+En `pesado` el piloto del banco vuela ahora lo de un avión pesado: los primeros flaps otra vez en cuanto se han recogido,
+el tren y los flaps de en medio en la base a la Vref del día y veinte, y los de aterrizaje al entrar en la final, por
+debajo de su placa. La senda y la velocidad de la final son las de siempre, y los demás modos vuelan igual que antes. La
+mesa lleva un caso más, el JAZ 90 con 37,1 t llegando limpio a 1,35 Vref: toca en el eje, y con la final de antes se
+rompía en las tres tiradas probadas.
+
+Con la GPU y a tiempo real, 11 de 11: en la final a 144 kt y estable desde los nueve kilómetros, sin avisador de pérdida
+ni de terreno, toca a unos 400 m del umbral y en el eje con 36.906 kg, y el juez de ese peso, dura desde 6,3 ft/s, la da
+por firme. La frase de cómo se toca llega en la final y el cierre es `ejercicio.pesado.bien`. El avisador de pérdida suena
+una vez, al rotar: es la rotación del piloto del banco con ese peso, y no se ha tocado.

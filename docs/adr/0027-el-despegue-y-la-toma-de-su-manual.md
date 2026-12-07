@@ -13288,3 +13288,14 @@ llegó el turno dentro de la tanda.
 - **Los flaps y el tren** no los mira ninguna caja puesta; el juego sigue diciéndolo con la instructora.
 - **El margen**: la caja suena al pasar la Vmo justa. La norma deja hasta seis nudos por encima, y dónde salta la del 747
   no se ha leído.
+
+### El JAZ 20, pasado de su VNE (H187, 07-12-2026)
+
+Con `OGA_CON_AVISO=0` el 172 no pasaba de 153 kt y salían dos fallos: no pasaba de su VNE y la instructora no tenía nada
+que decir. El mando del banco es solo proporcional, y con el morro pedido a once grados y medio la avioneta se quedaba en
+ocho; a gas a fondo y con esa cuesta se estabiliza por debajo de los 163 kt, 159 al minuto en la mesa con el modelo del
+juego. Los de pistón piden ahora veinte grados (`PICADO` en el banco): el 172 pasa la VNE a los 12,7 s y llega a 175 kt,
+sin máquina que suene, y la instructora lo dice, 5 de 5. Los que tienen aviso siguen con once y medio: el claxon del 747
+en Taguató, 6 de 6, suena en la misma décima en que pasa los 365 kt y la explicación va dos segundos detrás. En la mesa,
+el Ag Cat y el Seneca, que tampoco llevan aviso, la pasan con veinte; con once y medio el Seneca no llegaba. Volados en el
+navegador, solo el 172 y el 747.

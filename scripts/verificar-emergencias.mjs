@@ -105,7 +105,8 @@
  *   máximo al despegue, o lo que deje la pista—; subiendo, a seiscientos pies,
  *   un pasajero se pone malo: la instructora lo cuenta, se avisa con PAN PAN y
  *   la torre contesta, se cuenta por qué se toca suave y, en la final, cómo. El
- *   piloto del banco da el circuito y toma como siempre. Mira el aviso con su
+ *   piloto del banco da el circuito configurándose antes, como con un avión
+ *   pesado —ver `enLaBase`—, y toma. Mira el aviso con su
  *   tarjeta, la llamada y su respuesta, las frases en su orden, los bomberos,
  *   que se toca por encima del peso máximo al aterrizar con el juez más
  *   estricto —el de la 25.473 a ese peso— y el cierre que va con la toma.
@@ -454,7 +455,7 @@ try {
       let paso = 0;
       let tocoEn = null;
       /** El regreso pesado: lo que pesa al fallar y cuándo se pide la toma (H178). */
-      const pes = { alFallar: null, alSalir: null, fotoDeLaToma: false };
+      const pes = { alFallar: null, alSalir: null, fotoDeLaToma: false, recogidos: false };
       let bajo = Infinity;
       let mandoAlAire = false;
       let pedalMaximo = 0;
@@ -1054,6 +1055,9 @@ try {
               ? meteTren && rev.sacadoEn === null && tramo !== "final"
             : modo === "ave"
               ? tramo !== "final"
+            // Y en el regreso pesado, fuera desde la base: ver `enLaBase`.
+            : modo === "pesado"
+              ? ej?.fase !== "armada" && tramo !== "final" && !(tramo === "circuito" && paso >= puntos.length - 1)
             : ej?.fase !== "armada" || (modo === "tren" && !sinTren);
         if (!s.onGround && meteElTren) {
           /*
@@ -1173,8 +1177,33 @@ try {
               }
             }
           }
+          /*
+           * **Y con el avión pesado, configurado antes de la final** (H187).
+           * Con los dos motores, al pasar de la subida al circuito llega a la
+           * Vref del día y cincuenta, el juego pide recoger los flaps de
+           * despegue y la instructora los sube. Limpio, con 37 t, el avisador
+           * de pérdida del JAZ 90 salta hacia los 160 kt, y la final de siempre
+           * —entrar a 1,35 Vref sin flaps y frenar a 1,1 Vref en la senda,
+           * sacándolos a cuatro kilómetros— lo llevaba a la pérdida a seis y
+           * medio. La mesa lo hace igual con 30 t y sin flaps: no es el peso,
+           * es llegar limpio, y solo en este ejercicio se llega así.
+           *
+           * Lo que hace quien vuela un avión pesado es lo de siempre, antes: los
+           * primeros flaps otra vez en cuanto se han recogido, el tren y los de
+           * en medio en la base, a la Vref y veinte —la escalera del juego,
+           * `escalera-de-velocidades.ts`—, y los de aterrizaje al entrar en la
+           * final. Sin bajar más rápido de lo normal: la senda es la misma.
+           */
+          const enLaBase = modo === "pesado" && paso >= puntos.length - 1;
+          if (modo === "pesado") {
+            if ((o.controles().flaps ?? 1) < 0.01) pes.recogidos = true;
+            if (enLaBase) {
+              o.pedirTren(true);
+              o.pedirFlaps(2 / 3);
+            } else if (pes.recogidos) o.pedirFlaps(1 / 3);
+          }
           c.elevator = porSubida(s, acota((alto - sobre) * 0.12, -4, 3), dt);
-          c.throttle = gasPara(s, vref * 1.35, dt);
+          c.throttle = gasPara(s, enLaBase ? vref + 20 * 0.514444 : vref * 1.35, dt);
           if (Math.hypot(s.position.x - w.x, s.position.z - w.z) < 700) paso++;
           if (paso >= puntos.length) tramo = "final";
           return;
@@ -1375,8 +1404,18 @@ try {
               }
             }
           }
-          if (u < 5000) o.pedirTren(true);
-          if (u < 4000 && s.airspeed < vfe * 1.05) o.pedirFlaps(u < 1800 ? 1 : 2 / 3);
+          /*
+           * En el regreso pesado, el tren ya viene de la base y los flaps de
+           * aterrizaje van al entrar en la final, por debajo de su placa: ver
+           * `enLaBase` (H187).
+           */
+          if (modo === "pesado") {
+            o.pedirTren(true);
+            if (s.airspeed < vfe) o.pedirFlaps(1);
+          } else {
+            if (u < 5000) o.pedirTren(true);
+            if (u < 4000 && s.airspeed < vfe * 1.05) o.pedirFlaps(u < 1800 ? 1 : 2 / 3);
+          }
           const senda = (u + 350) * Math.tan((3 * Math.PI) / 180);
           let quiereVs = acota(
             -s.airspeed * Math.sin((3 * Math.PI) / 180) + (senda - sobre) * 0.1,
