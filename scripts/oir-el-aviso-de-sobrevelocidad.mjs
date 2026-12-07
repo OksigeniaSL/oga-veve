@@ -7,8 +7,9 @@
  * Despega unos segundos —para que el avión esté volando de verdad—, recoge
  * el tren y los flaps, y se pone a dos mil metros sobre el mar con la
  * indicada quince nudos por debajo de su Vmo. Dos segundos así, a gas de
- * crucero; luego gas a fondo y el morro once grados abajo hasta pasarla; unos
- * segundos pasado; y gas al mínimo y el morro arriba hasta volver por debajo.
+ * crucero; luego gas a fondo y el morro once grados abajo —veinte en los de
+ * pistón, ver `PICADO`— hasta pasarla; unos segundos pasado; y gas al mínimo
+ * y el morro arriba hasta volver por debajo.
  * Mira, cada décima de segundo, si suena el aviso (`sonido().sobrevelocidad`)
  * y lo que se apunta en el registro de cantos:
  *
@@ -39,6 +40,21 @@ const TRAMO = process.argv[3] ?? "taguato";
 const AVION = process.argv[4] ?? "jaz-120";
 /** La Vmo de cada ficha, nudos indicados. Ver `vmoKt` en `flight/aircraft.ts`. */
 const VMO = { "jaz-20": 163, "jaz-25": 130, "jaz-40": 230, "jaz-50": 166, "jaz-60": 248, "jaz-90": 320, "jaz-110": 350, "jaz-120": 365 };
+/*
+ * **El morro que se pide, rad: once grados y medio, y veinte en los de
+ * pistón** (H187). El mando de abajo es solo proporcional, y a esa velocidad
+ * el morro se queda unos tres grados y medio más arriba de lo pedido. Con
+ * once y medio el 172 se queda en ocho de verdad, a gas a fondo se
+ * estabiliza por debajo de su VNE —153 kt a los cuarenta segundos en la ronda
+ * del 07-12-2026, 159 al minuto en la mesa— y nunca la pasa: la hélice ya no
+ * empuja a esa velocidad, y lo que la lleva es la cuesta. Con veinte la pasa
+ * a los doce segundos y lleva los seis por encima a los diecinueve, la mitad
+ * del tope de abajo; el Ag Cat y el Seneca, a los quince y a los veintinueve.
+ * Los de aviso, como estaban: el 747 la pasa a los nueve. Medido con el
+ * modelo del juego y este mismo mando; ver el ADR 0027, enmienda H176.
+ */
+const DE_PISTON = ["jaz-20", "jaz-25", "jaz-40"];
+const PICADO = DE_PISTON.includes(AVION) ? (-20 * Math.PI) / 180 : -0.2;
 const CON_AVISO = process.env.OGA_CON_AVISO !== "0";
 const PUERTO = Number(process.env.OGA_PUERTO ?? 5693);
 const CON_GPU = process.env.OGA_GPU === "1";
@@ -180,7 +196,7 @@ try {
       await espera(100);
     }
     return { muestras, cantados: o.cantados().slice(desde) };
-  }, { vmo: VMO[AVION], retractil: !["jaz-20", "jaz-25"].includes(AVION), picado: -0.2 });
+  }, { vmo: VMO[AVION], retractil: !["jaz-20", "jaz-25"].includes(AVION), picado: PICADO });
   const { muestras, cantados } = traza;
   writeFileSync(`${SALIDA}/traza-${AVION}-${TRAMO}.json`, JSON.stringify(traza, null, 1));
   console.log(`    traza: ${SALIDA}/traza-${AVION}-${TRAMO}.json`);

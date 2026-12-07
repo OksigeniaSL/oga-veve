@@ -62,6 +62,13 @@ describe("la final del piloto de las emergencias", () => {
     ["jaz-90", { viento: 12, vientoDe: 60 }],
     ["jaz-110", {}],
     ["jaz-120", {}],
+    /*
+     * Y el regreso pesado (H187), llegando como llegaba al banco: con 37,1 t,
+     * a 1,35 veces la Vref del día, sin flaps ni tren. Con la final de siempre
+     * se iba a la pérdida y no llegaba a la pista; con la suya, tren y flaps de
+     * aterrizaje al entrar, por debajo de su placa.
+     */
+    ["jaz-90", { motor: null, modo: "pesado", masa: 37100, vref: 117.7 * 0.514444 * Math.sqrt(37100 / 30000), flaps0: 0, trenFuera: false }],
   ])("%s %o, en el eje", (avion, mas) => {
     const r = alTocar({ avion, piloto: ahora, ...mas }, 8);
     expect(Math.max(...r), r.map((x) => x.toFixed(1)).join(" ")).toBeLessThan(7);
