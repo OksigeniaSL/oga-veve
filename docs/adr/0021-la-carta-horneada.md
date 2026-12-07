@@ -1055,3 +1055,51 @@ entonces no suenan:
   del «¿y ahora qué?», como en un tramo corto.
 - La radio de hablar al empezar en el aire no se prepara con la frecuencia
   siguiente: lleva la de antes en la reserva, como la deja un relevo.
+
+## Enmienda H184 (07-12-2026): la bajada con su autorización y su QNH
+
+En un trayecto entre campos la bajada pasaba más de cuatro minutos sin que
+hablara nadie, salvo que tocara turbulencia: 276 s bajando a La Palma
+(H180), 273 s a La Gomera (H183) y 251 s a Fuerteventura (la ronda de la
+tanda 85). El hueco empieza al pasar diez mil pies y acaba con los flaps o el
+relevo a la torre. Es #93.
+
+**Lo que ya existía y no sonaba.** Al empezar a bajar, el juego ponía la
+ventanilla de altitud en la altura del punto de final, y su comentario lo
+decía: «la autorización para bajar todavía no la dice nadie por radio». El
+QNH del destino solo salía escrito en el ATIS de la tira.
+
+**Lo real.** La primera altitud que se autoriza por debajo del nivel de
+transición va con el QNH (SERA.8015(eb)(3); AIP España, ENR 1.7-1), redondeado
+al hectopascal de abajo (ENR 1.7-1; DINAC R11, apéndice 9, 6.3 f) 2)). Los
+reglajes y las instrucciones de nivel se colacionan siempre
+(SERA.8015(e)(1)(iii); DINAC R11, 3.7.3.1 c)). La altitud se dice en millares
+y centenas, «tres mil cuatro cientos» (DINAC R10, vol. II, 5.2.1.4.1.1). La
+altitud de transición es de 6000 ft en Canarias (ENR 1.7-1 y el AD 2.17 de
+cada campo) y de 3000 ft en Paraguay (SGAS AD 2.1-17). El nivel de
+transición no lo publica ninguno de los dos: lo da el ATS con el QNH del día.
+
+**Ahora.** `flight/autorizacion-de-bajada.ts` decide lo que se dice de la
+bajada por la radio, en su orden:
+
+| Cuándo                                 | Quién                      | Qué                                                                 | Peldaño |
+|----------------------------------------|----------------------------|---------------------------------------------------------------------|---------|
+| En el punto de descenso                | la torre del destino       | «…, descend to altitude two thousand one hundred feet, QNH one zero one eight» | Taguató y Taguató Ruvicha |
+| Detrás                                 | quien vuela                | la colación, con el distintivo al final                             | Taguató y Taguató Ruvicha |
+| Detrás, una vez por vuelo              | la instructora             | qué es el QNH y dónde se pone                                       | Taguató |
+| Al pasar la altitud de transición      | la instructora             | desde ahí la altura se cuenta con la presión del aeropuerto        | Taguató |
+
+La altitud es la de la ventanilla, la del punto de final subida al centenar,
+y el QNH es el del parte del destino. La tira lo escribe siempre con cifras;
+las voces suenan solo con su grabación. Una altitud que no se puede montar con
+millares y centenas no se dice. En los dos peldaños de abajo la rueda del
+altímetro la gira la instructora y no hay número que dar.
+
+**Lo que no.**
+
+- El nivel de transición no se nombra: sin su cifra publicada, se usa la
+  altitud de transición, que sí lo está.
+- La autorización es de un solo escalón, hasta el punto de final. La
+  aproximación de llegada no da otra más abajo ni autoriza el procedimiento.
+- Las piezas nuevas esperan su grabación (recetas en `frases-para-grabar.mjs`),
+  y hasta entonces la bajada del banco sigue igual de callada.
