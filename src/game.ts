@@ -104,6 +104,7 @@ import {
 import { conV1, segunElRadar, seOfrece, sinRadarPublicado, type Ejercicio } from "./flight/ejercicios";
 import { SE_DICE_HASTA, seSigueEnV1, yaSeSigue } from "./flight/lo-que-se-dice-al-despegar";
 import { LosOchentaNudos } from "./flight/los-ochenta-nudos";
+import { ElPrimerOficial, quienProponeIrse } from "./flight/el-primer-oficial";
 import { faseQueVeLaTorre, loQueCallaElEjercicio, type LoQueCalla } from "./flight/lo-que-calla-el-ejercicio";
 import { LaFinalTrasIrse } from "./flight/la-final-tras-irse";
 import { CircuitoDeLaTorre } from "./flight/circuito-de-la-torre";
@@ -6943,6 +6944,7 @@ export class Game {
    */
   colocadoParaBanco(): void {
     this.frustrada.reiniciar();
+    this.primerOficial.olvidar();
     // Y con ella el permiso, que era de la aproximación de antes. Ver `otraFinalDeLaTorre`.
     this.otraFinalDeLaTorre();
     this.retirarElPermiso("otraPista");
@@ -12096,6 +12098,45 @@ export class Game {
   /** Quien lleva la cuenta de los ochenta nudos. Ver `cantarLosOchentaNudos`. */
   private readonly losOchentaNudos = new LosOchentaNudos();
 
+  /**
+   * **El «go around» del primer oficial**, cuando le toca y la máquina ha
+   * acabado: a la puerta de los quinientos pies sin estabilizar y, si no hubo
+   * respuesta, a los mínimos. Solo en el peldaño de cabina y en el avión de
+   * dos pilotos; abajo lo propone la instructora. Ver
+   * `flight/el-primer-oficial.ts`.
+   *
+   * La voz es la de la orden, la que ya canta lo de quien vigila, y la
+   * tarjeta es el otro canal: ningún canto es el único. Sin tono: es una
+   * persona que habla, no una caja.
+   */
+  private dejarHablarAlPrimerOficial(): void {
+    const s = this.flight.state;
+    const llamada = this.primerOficial.paso({
+      altoSobreLaPista: s.position.y - this.campoParaLaAproximacion().cota,
+      enElSuelo: s.onGround,
+      vertical: s.verticalSpeed,
+      suenaLaMaquina: this.maquina.ocupada || this.audio.suenaUnAviso,
+    });
+    if (!llamada) return;
+    const motivo = this.laAproximacion.porQueSePropuso?.motivo;
+    const dice = t(llamada === "primera" ? "primerOficial.alAire" : "primerOficial.otraVez");
+    this.hud.senal.mostrar(
+      "frustrada",
+      canalesDe(this.tier.avisos).texto
+        ? llamada === "primera" && typeof motivo === "string"
+          ? `${t(`motivo.${motivo}` as TranslationKey)}. ${dice}`
+          : dice
+        : "",
+      null,
+      { segundos: SE_QUEDA_EL_PERMISO, prioridad: IMPORTANTE },
+    );
+    const dicho = this.cantarLoGrabado("go around", undefined, "mando");
+    this.apuntarCanto(`primer oficial, ${llamada}: go around${dicho ? "" : " (sin voz)"}`);
+  }
+
+  /** El que vigila. Ver `dejarHablarAlPrimerOficial`. */
+  private readonly primerOficial = new ElPrimerOficial();
+
   /** La carrera de aterrizaje de ahora, si se está en una. Ver `contarLaCarrera`. */
   private carrera: {
     t: number;
@@ -13292,7 +13333,15 @@ export class Game {
      */
     let laFrustrada = this.avisoCon("vuelo.frustrada", "palabra.bien");
     this.hechos.on("frustrada", () => {
-      laFrustrada = this.avisoCon("vuelo.frustrada", "palabra.bien");
+      /*
+       * **Y si se fue después del «go around» del primer oficial, se dice
+       * que se le escuchó**, en la misma tarjeta y en corto: los galones no
+       * son mando, son responsabilidad, y escuchar al segundo es parte de
+       * responder del avión. Ver `flight/el-primer-oficial.ts`.
+       */
+      laFrustrada = this.primerOficial.seFue()
+        ? this.avisoCon("primerOficial.escuchado", "palabra.bien")
+        : this.avisoCon("vuelo.frustrada", "palabra.bien");
       this.hud.senal.mostrar("frustrada", laFrustrada.rotulo, null, {
         segundos: SE_QUEDA_LA_FRUSTRADA,
         prioridad: URGENTE,
@@ -13377,6 +13426,8 @@ export class Game {
      * no es la maniobra, es que hay un momento en el que se decide.
      */
     this.hechos.on("minimos", () => {
+      // La segunda llamada del primer oficial, si a la puerta no hubo respuesta.
+      this.primerOficial.aLosMinimos(this.tier.avisos === "cabina");
       /*
        * **En «Aterrizar con las agujas» los mínimos los cuenta el ejercicio**,
        * con lo que se decide en ellos: la pista o la frustrada. Con los dos,
@@ -13788,7 +13839,17 @@ export class Game {
      */
     this.hechos.on("proponenIrseAlAire", ({ motivo }) => {
       this.apuntarCanto(`propone irse: ${motivo}`);
-      if (this.tier.avisos === "cabina") return;
+      /*
+       * **Y en el de cabina, en el avión de dos pilotos, lo dice el primer
+       * oficial**, con las palabras de quien vigila: «go around». Espera a que
+       * acabe la máquina, que a la puerta canta «five hundred». Ver
+       * `dejarHablarAlPrimerOficial`.
+       */
+      const quien = quienProponeIrse(this.tier.avisos, this.aircraft, motivo);
+      if (quien !== "instructora") {
+        this.primerOficial.alaPuerta(quien);
+        return;
+      }
       const clave: TranslationKey =
         motivo === "sinPista"
           ? "vuelo.proponeIrseSinPista"
@@ -16179,6 +16240,7 @@ export class Game {
     this.runwayGuide.reset(guiaDesde);
     this.landing.reset();
     this.frustrada.reiniciar();
+    this.primerOficial.olvidar();
     this.tomaLarga.reiniciar();
     this.reiniciarGalones();
   }
@@ -22454,6 +22516,7 @@ export class Game {
     }
     this.contarLaCarrera(dt);
     this.cantarLosOchentaNudos();
+    this.dejarHablarAlPrimerOficial();
     this.celebrarLasGafasSiToca();
     this.mirarLosSellos(dt);
     this.celebrarLosSellosSiToca(dt);
