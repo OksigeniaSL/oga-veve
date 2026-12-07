@@ -141,10 +141,20 @@ import {
   farosEnElAcuse,
   GOLPE_DE_FAROS,
   GOLPES_DE_FAROS,
+  hayLampara,
   LamparaSinRadio,
   MARCADO_EN,
   type LuzSinRadio,
 } from "./flight/fallo-de-radio";
+import {
+  CODIGO_DE_EMERGENCIA,
+  codigoDelVuelo,
+  elTranspondedor as transpondedorDe,
+  modoDelTranspondedor,
+  seVeElTranspondedor,
+  type CodigoPuesto,
+  type Transpondedor,
+} from "./flight/transpondedor";
 import {
   conUnMotor,
   minimaConFlaps,
@@ -4640,6 +4650,15 @@ export class Game {
   private radioCallada = false;
   /** En el reloj del juego: cuándo se empezó a marcar el 7600. */
   private codigoDesde: number | null = null;
+  /**
+   * **El código especial puesto en el transpondedor**, el 7600 o el 7700,
+   * encima del del vuelo; `null` con el del vuelo. Ver `elTranspondedor`.
+   */
+  private codigoPuesto: CodigoPuesto | null = null;
+  /** Si este vuelo ya ha despegado: desde ahí el transpondedor va en «ALT». */
+  private transpondedorDespegado = false;
+  /** Si la lista de después del aterrizaje ya lo puso en espera. Ver `decirElPuntoDeLaLista`. */
+  private transpondedorEnEspera = false;
   /** Lo que enseña la lámpara con la radio callada, para la práctica y el banco. */
   private lamparaSinRadio: LuzSinRadio = null;
   /** Cada luz que encendió la lámpara con la radio callada, en orden, para el banco. */
@@ -6322,6 +6341,44 @@ export class Game {
     if (!seVeLaRadioDeHablar(this.tier.instruments)) return null;
     const r = this.radioDeHablarAlDia();
     return r.activa === null && r.reserva === null ? null : r;
+  }
+
+  /**
+   * **El código del vuelo**, si nadie asigna otro: el del país del campo de
+   * salida y de si tiene control, que es tener torre. Ver
+   * `flight/transpondedor.ts`.
+   */
+  private elCodigoDelVuelo(): string {
+    const campo = this.campoPorId(this.salidaId)?.escenario ?? this.elCampoMontado().escenario;
+    return codigoDelVuelo(campo.pais, hayLampara(campo.aerodrome));
+  }
+
+  /**
+   * **Pone un código especial**, el 7600 o el 7700, que se marca rueda a
+   * rueda desde el que se llevaba. El mismo otra vez no se vuelve a marcar.
+   */
+  private ponerElCodigo(codigo: string): void {
+    if (this.codigoPuesto?.codigo === codigo) return;
+    const antes = this.elTranspondedor()?.codigo ?? this.elCodigoDelVuelo();
+    this.codigoPuesto = { codigo, desde: this.relojDelJuego, antes };
+  }
+
+  /**
+   * **Lo que enseñan el cuadro y la cabina del transpondedor**, de un solo
+   * sitio y desde el peldaño que da cifras: el código del vuelo, o el 7600 o
+   * el 7700 puestos, y el modo. Ver `transpondedor` en `ui/tablero.ts` y
+   * `atornillarRadioDeHablar`.
+   */
+  elTranspondedor(): Transpondedor | null {
+    if (!seVeElTranspondedor(this.tier.instruments)) return null;
+    const enElAire = !this.flight.state.onGround;
+    if (enElAire) this.transpondedorDespegado = true;
+    return transpondedorDe(
+      this.elCodigoDelVuelo(),
+      this.codigoPuesto,
+      this.relojDelJuego,
+      modoDelTranspondedor(enElAire, this.transpondedorDespegado, this.transpondedorEnEspera),
+    );
   }
   /**
    * **Y lo que cuenta la radio del tráfico que se acerca**, lleve el avión
@@ -15750,6 +15807,10 @@ export class Game {
      * ejercicio en sí —repetirlo o no— es de cada camino.
      */
     this.emergenciaDeclarada = false;
+    // Y el transpondedor, con el código del vuelo y en espera. Ver `elTranspondedor`.
+    this.codigoPuesto = null;
+    this.transpondedorDespegado = false;
+    this.transpondedorEnEspera = false;
     this.mensajesDeMotor = [];
     this.bomberos.quitar();
     this.bomberosPor = null;
@@ -23571,6 +23632,9 @@ export class Game {
     // Y la de hablar, la misma para la ventanilla de la cabina y la del cuadro.
     const com = this.laRadioDeHablar();
     this.aircraftMesh.radioDeHablar?.poner(com);
+    // Y el transpondedor, al lado, en las dos superficies. Ver `elTranspondedor`.
+    const xpdr = this.elTranspondedor();
+    this.aircraftMesh.radioDeHablar?.ponerTranspondedor(xpdr);
     const declinacionDelCampo = this.elCampoMontado().escenario.magneticVariation ?? 0;
     // Pintada una vez, para la pantalla de la cabina y para los relojes del panel.
     const radioPintada = radio ? pintarLaRadio(radio, declinacionDelCampo) : null;
@@ -24047,6 +24111,8 @@ export class Game {
         radio,
         // Y la de hablar, desde el que da cifras. Ver `laRadioDeHablar`.
         com,
+        // Y el transpondedor, a su lado. Ver `elTranspondedor`.
+        xpdr,
         // Y la funda del pitot, si se quedó puesta. Ver `vigilarLaFunda`.
         pitotTapado: this.pitotTapado,
         // Y el pitot helado, si lo está: lo que marca el aire encerrado. Ver `practicarElPitot`.
@@ -26274,6 +26340,8 @@ export class Game {
       9,
       true,
     );
+    // Lo dicho en la llamada, puesto en la caja. Ver `ponerElCodigo`.
+    this.ponerElCodigo(CODIGO_DE_EMERGENCIA);
     /*
      * **Una respuesta, no dos**: la del combustible y la del motor que se para
      * pueden pedirse en el mismo medio minuto, y con la primera sin sonar eran
@@ -27309,6 +27377,8 @@ export class Game {
     this.enLaFinalDeLaTorre = false;
     this.apuntarCanto("radio callada: ni la torre ni la frecuencia");
     this.codigoDesde = this.relojDelJuego;
+    // Y en la ventanilla del transpondedor, rueda a rueda. Ver `ponerElCodigo`.
+    this.ponerElCodigo(CODIGO_SIN_RADIO);
     for (let i = 0; i < CODIGO_SIN_RADIO.length; i++)
       this.agenda.luego(i * CADA_CIFRA, () => {
         if (!this.radioCallada) return;
@@ -27357,6 +27427,7 @@ export class Game {
     this.farosDesde = null;
     this.lamparaQueNoSeApaga.reiniciar();
     this.codigoDesde = null;
+    if (this.codigoPuesto?.codigo === CODIGO_SIN_RADIO) this.codigoPuesto = null;
     this.lamparaSinRadio = null;
     this.torre.callaSalvo = null;
     this.otroAvion.callaSalvo = null;
@@ -28130,6 +28201,7 @@ export class Game {
       9,
       true,
     );
+    this.ponerElCodigo(CODIGO_DE_EMERGENCIA);
     if (montada) this.torre.decir(montada.texto, montada.clave, "mando", montada.relleno);
   }
 
@@ -41280,6 +41352,8 @@ export class Game {
       },
     };
     const q = QUE[p.punto];
+    // Lo hace la instructora al decirlo: desde aquí, en espera. Ver `elTranspondedor`.
+    if (p.punto === "transpondedor") this.transpondedorEnEspera = true;
     const rotulo = !canales.texto
       ? ""
       : canales.cabina

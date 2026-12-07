@@ -2725,3 +2725,101 @@ OGA_PUERTO=5686 node scripts/verificar-emergencias.mjs radio encarnacion jaz-20 
   las dos avionetas más pequeñas, que no caben.
 - **El R 4444 vigente**: el que cuelga la DINAC es el de 2018, y no está en su lista de
   reglamentos; no se ha visto una edición posterior.
+
+## Enmienda H185 (07-12-2026): el transpondedor a la vista, con su código
+
+### El caso
+
+El 7600 del fallo de radio se veía cifra a cifra en una tarjeta, y el 7700
+del MAYDAY y del PAN PAN se leía en la tira de la radio, «squawking 7700».
+Ninguna caja del avión enseñaba qué código llevaba, que es lo que pide #83:
+que el número que lo dice por ti se vea puesto.
+
+### El código de un vuelo al que nadie asigna otro
+
+Leído en el texto de cada norma:
+
+| País | Con control | Sin control | Fuente |
+|---|---|---|---|
+| España | 2000 | 7000 | SERA.13005 b) (Reglamento 2016/1185; p. 69 del consolidado); AIP de España, ENR 1.6-6, 2.1 a) y b), AIRAC AMDT 02/26 |
+| Paraguay | 2000 | 2000 | AIP de Paraguay, ENR 1.6-2, 2 («accionará el código 2000 Modo A hasta que le sean asignadas otros códigos»); DINAC R 10, vol. IV, 2.1.4.4 |
+
+En España el AIP separa los vuelos controlados de los que no lo son. En el
+juego un campo con torre da vuelo controlado, porque en su zona de control
+el visual vuela con autorización, y un campo con AFIS o sin servicio, no:
+La Gomera sale con el 7000 y Los Rodeos con el 2000. En Paraguay todo avión
+que despega lleva el 2000, con torre o sin ella. Un campo inventado lleva el
+2000 del Anexo 10, que es el de la OACI.
+
+### Los de emergencia
+
+| Código | Cuándo | Fuente |
+|---|---|---|
+| 7600 | la radio se calla | SERA.13005 a) 2) y SERA.14083 c) 2); AIP de España, ENR 1.6-16, 4.3; AIP de Paraguay, ENR 1.6-3, 2.4 |
+| 7700 | con el MAYDAY y con el PAN PAN | SERA.13005 a) 1); AIP de España, ENR 1.6-16, 4.1; AIP de Paraguay, ENR 1.6-3, 2.5 |
+
+Las dos normas dicen que quien ya tiene un código asignado lo conserva en la
+emergencia, y que puede poner el 7700 si cree que es lo mejor. Aquí nadie
+asigna códigos todavía, así que con la llamada va el 7700.
+
+### Dónde va en cada avión
+
+En todos los que se han podido mirar va con las radios y enseña cuatro
+cifras y un modo. Cambia el sitio.
+
+| Clase en la flota | Dónde | Fuente |
+|---|---|---|
+| JAZ 20, avioneta de relojes | una caja en el panel, con el selector en ALT para mandar la altitud | FAA-H-8083-15B, p. 2-3 |
+| Las de cristal con G1000 | la PFD, abajo a la derecha, «XPDR 5537» | FAA-H-8083-6, figura 2-5, p. 2-5 |
+| JAZ 40, clase Seneca III | Bendix TR-2060 o Collins TDR-950, en la lista de equipo de su manual | Piper PA-34-220T, *Pilot's Operating Handbook*, lista de equipo |
+| JAZ 25, biplano agrícola | Garmin GTX 335 o GTX 345 junto a la COM | Air Tractor, «Ag Aircraft Avionics», p. 4 |
+| JAZ 120, clase 747-400 | panel del transpondedor en el pedestal, con el selector del TCAS | 747-400 *Differences Training* (2011), «Transponder Panel» |
+
+Del JAZ 50, el JAZ 60, el JAZ 90 y el JAZ 110 no se encontró una cita propia
+del tipo; no se les pone nada que no lleven los demás.
+
+### Lo que se hace
+
+`flight/transpondedor.ts`, sin DOM, da el código del vuelo, marca uno
+especial rueda a rueda desde el que había (del 2000 al 7600 pasa por el 7000)
+y dice el modo: STBY en tierra antes de despegar, ALT en el aire, y STBY otra
+vez cuando la lista de después del aterrizaje pone el TCAS en espera. Lo lee
+`Game.elTranspondedor` una vez por imagen para las dos superficies:
+
+- **El cuadro plano**: una ventanilla «XPDR» a la izquierda de la COM, con el
+  modo arriba y las cuatro cifras en blanco.
+- **La cabina en 3D**: en la misma chapa que la COM, que crece hacia la
+  izquierda y deja la COM del mismo tamaño. Sin frecuencias publicadas la COM
+  queda oscura y el transpondedor sigue, porque es del avión y no del campo.
+
+Con el 7600 o el 7700 puestos, la caja y las cifras pasan a ámbar. Se nota sin
+leer, por el número que cambia y por el color, y es ámbar y no rojo porque es
+un procedimiento y no una alarma. Desde Taguató, como la COM: es el peldaño
+que da cifras. «XPDR», «ALT» y «STBY» no se traducen.
+
+No hay frases nuevas. El 7600 ya lo cuenta la instructora al callarse la
+radio y el 7700 va en su frase de declarar, así que otra voz para la misma
+ventanilla serían dos voces para un suceso.
+
+### Comprobado
+
+- `flight/transpondedor.test.ts`: el código por país y por campo, el marcado
+  rueda a rueda, el ámbar, el modo y el cableado en `game.ts`. Sin el cambio
+  no carga.
+- `scripts/verificar-emergencias.mjs`: en `radio`, en Los Rodeos con el JAZ
+  20 y la GPU, la ventanilla pasa del 2000 al 7600 en ámbar a los 0,8 s, y el
+  ejercicio pasa entero. En cualquier ejercicio cuya tira diga «squawking
+  7700» mira que la caja lo enseñe; esa no se ha volado todavía (el banco
+  esperaba el navegador). Con `OGA_FOTOS`, la foto de cada uno.
+- `scripts/ver-transpondedor.mjs`: el cuadro y la cabina con la GPU, en Los
+  Rodeos, La Gomera y Asunción.
+
+### Lo que queda
+
+- **Que el control asigne un código.** En Los Rodeos la autorización de
+  salida por enlace de datos lleva el código SSR (AIP de España, AD 2-GCXO-11,
+  20.1.1.1), y el SERA.8015 e) 1) iii) manda colacionarlo. Pide la
+  autorización de salida con su «squawk» y la colación de quien vuela, como el
+  relevo, con frases nuevas que grabar. Con un código asignado, el 7700 de la
+  emergencia pasa a ser una decisión y no lo de siempre.
+- El 7500 no entra.

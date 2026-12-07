@@ -5774,6 +5774,35 @@ button.motor__tecla::after {
 }
 
 /*
+ * El transpondedor, al lado de la COM: el código en blanco y, con el 7600 o el
+ * 7700 puestos, la caja y las cifras en ámbar. Ver `transpondedor` en el tablero.
+ */
+.tablero__xpdr-caja {
+  fill: #14181b;
+  stroke: #4a5056;
+  stroke-width: 1.5;
+}
+
+.tablero__xpdr-codigo {
+  fill: #f1f3ee;
+  font-family:
+    ui-monospace, "SFMono-Regular", "Cascadia Mono", Menlo, monospace;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+}
+
+.tablero__xpdr[data-especial] .tablero__xpdr-caja {
+  fill: #2a2110;
+  stroke: #f2a516;
+  stroke-width: 2.5;
+}
+
+.tablero__xpdr[data-especial] .tablero__xpdr-codigo {
+  fill: #ffb627;
+}
+
+/*
  * El MCP de la visera: las tres ventanillas donde un avión de línea guarda lo
  * que le has pedido. Es la firma visual de una cabina grande, y aquí además es
  * coherente con el resto: lo que se quiere va en magenta, en los seis aviones.
