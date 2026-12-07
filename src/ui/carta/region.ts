@@ -44,6 +44,8 @@ export interface Proyeccion {
   readonly alto: number;
   /** De longitud y latitud al papel de la región. */
   readonly xy: (lonLat: readonly [number, number]) => [number, number];
+  /** Y del papel a longitud y latitud: dónde cae en el mundo lo que se traza. */
+  readonly lonLat: (xy: readonly [number, number]) => [number, number];
 }
 
 export function proyeccionDe(id: IdRegion): Proyeccion {
@@ -54,5 +56,6 @@ export function proyeccionDe(id: IdRegion): Proyeccion {
     ancho: (region.este - region.oeste) * k,
     alto: region.norte - region.sur,
     xy: ([lon, lat]) => [(lon - region.oeste) * k, region.norte - lat],
+    lonLat: ([x, y]) => [region.oeste + x / k, region.norte - y],
   };
 }

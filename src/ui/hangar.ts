@@ -104,6 +104,7 @@ import {
   mapaDelPais,
   type RutaEnElMapa,
 } from "./mapa-del-pais";
+import { engancharElLapiz, fraseDeLaTraza } from "./carta/trazar-la-ruta";
 import { LOCALES, LOCALE_NAMES, getLocale, setLocale, t } from "../i18n";
 import { cielo, marca, pie } from "./marca";
 import { elegirMundo, mundoElegido } from "./mundo";
@@ -3244,6 +3245,20 @@ export function abrirHangar(
       if (!deslizador?.matches("[data-hoja-gente]")) return;
       ponerHoja(conGente(avion, hojaDeAhora(), Number(deslizador.value)));
       repintarLaHoja();
+    });
+    /*
+     * **Y en la carta del país se traza la ruta con el dedo** (#72): desde un
+     * aeródromo hasta otro, y el rumbo y la distancia salen solos. Al soltar
+     * suena el clic de la carta, y la instructora lo cuenta **una vez** por
+     * frase: la de las rayitas o la de las cifras. Ver `carta/trazar-la-ruta.ts`.
+     */
+    const trazasContadas = new Set<string>();
+    engancharElLapiz(root, (_medida, peldano) => {
+      voz.ruido("clic");
+      const clave = fraseDeLaTraza(peldano);
+      if (!clave || trazasContadas.has(clave)) return;
+      trazasContadas.add(clave);
+      voz.decir(clave, t(clave));
     });
     root.addEventListener("change", (event) => {
       const llave = event.target as HTMLInputElement | null;

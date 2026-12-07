@@ -4030,6 +4030,27 @@ for (const [k, v] of es) {
 }
 
 /*
+ * **Y la ruta trazada con el dedo en la carta** (07-12-2026, H194, #72): lo
+ * que cuenta la instructora, una vez, al soltar la primera línea: la de las
+ * rayitas en los peldaños sin cifras y la del rumbo y las millas en Taguato.
+ * Detrás de todo, para no renumerar. La de la goma es un rótulo y no se dice.
+ * Ver `fraseDeLaTraza` en `src/ui/carta/trazar-la-ruta.ts`.
+ */
+for (const id of ["carta.traza.dibujo", "carta.traza.cifras"]) {
+  const texto = es.get(id);
+  if (!texto || filas.some((f) => f.id === id)) continue;
+  filas.push({
+    id,
+    voz: "instructor",
+    idioma: "es-PY",
+    texto,
+    para: "al soltar la primera línea trazada con el dedo en la carta del país: qué ha salido",
+    ajustes: AJUSTES_CON_CHISPA,
+  });
+  total += texto.length;
+}
+
+/*
  * Y un fichero por voz con **solo el texto**, una frase por línea y en el
  * orden de la tabla: es lo que se pega de una vez en el estudio, y lo que
  * vuelve son los audios en ese mismo orden.
