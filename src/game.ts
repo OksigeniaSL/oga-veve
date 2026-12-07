@@ -13832,7 +13832,8 @@ export class Game {
      * decide quien vuela. Así que en los peldaños de abajo la instructora lo
      * dice una vez, con el tono de atención y una tarjeta que se va sola, y si
      * se va, se felicita como cualquier frustrada. En el de cabina la decisión
-     * es de quien vuela y no se dice nada: lo que suena es lo del avión.
+     * es de quien vuela, y en el avión de dos pilotos lo dice quien vigila,
+     * como en uno de verdad: ver `flight/el-primer-oficial.ts`.
      *
      * Y la voz, solo con su grabación: sin ella se ve, con su dibujo y su
      * porqué, que una frase sin grabar es muda en el navegador de quien
