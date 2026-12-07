@@ -987,3 +987,5 @@ Tocá el tractor: nos mete de espaldas en nuestro lugar
 ¿Te diste cuenta? Ahora que bajamos, la comandante ya no cuenta cosas. Es la regla de la cabina estéril: por debajo de diez mil pies, unos tres mil metros, subiendo o bajando, en la cabina se habla solo del vuelo. Nació porque conversar distrae justo cuando hay más trabajo.
 ¿Viste las NM? Son millas náuticas. Si partís la vuelta a la Tierra de polo a polo en grados, y cada grado en sesenta minutos, cada minuto mide una milla: mil ochocientos cincuenta y dos metros. Por eso en las cartas de navegación un grado son sesenta millas. Y un nudo es una milla por hora.
 ¿Sabías que los dos pilotos no suelen comer lo mismo? Cuando les traen la comida a la cabina, cada uno come un plato distinto: así, si una comida cae mal, no les cae mal a los dos. En un avión todo se piensa para que nunca falle todo a la vez.
+Esa es tu ruta, como hecha con lápiz sobre la carta. Cada rayita es un pedazo del camino: cuantas más rayitas, más lejos queda.
+Salieron solos el rumbo y la distancia. El rumbo es el magnético, el que marca la brújula, y la distancia va en millas náuticas.

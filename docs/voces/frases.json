@@ -25922,5 +25922,33 @@
       "use_speaker_boost": true,
       "speed": 1
     }
+  },
+  {
+    "id": "carta.traza.dibujo",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "Esa es tu ruta, como hecha con lápiz sobre la carta. Cada rayita es un pedazo del camino: cuantas más rayitas, más lejos queda.",
+    "para": "al soltar la primera línea trazada con el dedo en la carta del país: qué ha salido",
+    "ajustes": {
+      "stability": 0.35,
+      "similarity_boost": 0.8,
+      "style": 0.45,
+      "use_speaker_boost": true,
+      "speed": 1
+    }
+  },
+  {
+    "id": "carta.traza.cifras",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "Salieron solos el rumbo y la distancia. El rumbo es el magnético, el que marca la brújula, y la distancia va en millas náuticas.",
+    "para": "al soltar la primera línea trazada con el dedo en la carta del país: qué ha salido",
+    "ajustes": {
+      "stability": 0.35,
+      "similarity_boost": 0.8,
+      "style": 0.45,
+      "use_speaker_boost": true,
+      "speed": 1
+    }
   }
 ]
