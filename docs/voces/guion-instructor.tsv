@@ -40,7 +40,7 @@
 040	vuelo.tomaLarga	Así no: nos vamos al aire y lo volvemos a intentar
 041	vuelo.tocasteDuroPesado	Aterrizaje duro para este peso: con el avión tan pesado, el tren aguanta menos golpe, y ahora hay que revisarlo. La próxima, bajá más despacio al final
 042	vuelo.tomaLargaSinPista	No nos da la pista para parar: nos vamos al aire y lo volvemos a intentar
-043	vuelo.aterrizasteContraLaOrden	La torre nos había mandado al aire. Cuando la torre manda irse, uno se va: ella ve lo que nosotros desde acá no vemos
+043	vuelo.aterrizasteContraLaOrden	La torre nos dijo que nos fuéramos al aire. Cuando la torre lo dice, uno se va: ella ve lo que nosotros desde acá no vemos
 044	vuelo.rotar	Tirá para arriba
 045	vuelo.comprometido	Ya despegamos: seguí
 046	vuelo.despegando	Motor a fondo
@@ -407,7 +407,7 @@
 407	ejercicio.aguja.alVientoIzquierda	Para ir derecho, apuntá un poco al viento: girá unos grados a la izquierda, de donde viene, y dejá la aguja quieta un poco a la derecha
 408	ejercicio.aguja.asiVa	¡Así! La aguja quieta a un lado y la raya derecha: estás corrigiendo el viento, como los pilotos de verdad
 409	ejercicio.aguja.bien	¡Pasamos por encima de la radio! ¿Viste? La aguja dio la vuelta y ahora apunta atrás. Llegaste guiándote solo con la aguja
-410	ejercicio.radial.antes	Hoy vamos a saber dónde estamos con la radio. Allá hay un VOR, una radio que manda un radial para cada lado, como los rayos de una rueda. La NAV te dice en cuál de esos rayos estás, apunte adonde apunte el morro
+410	ejercicio.radial.antes	Hoy vamos a saber dónde estamos con la radio. Allá hay un VOR, una radio que envía un radial para cada lado, como los rayos de una rueda. La NAV te dice en cuál de esos rayos estás, apunte adonde apunte el morro
 411	ejercicio.radial.sintonizar	Primero, poné el VOR del campo en la NAV: tocalo en el plano, o apretá el siete
 412	ejercicio.radial.identificada	¿Oíste los pitidos? Es su nombre en morse, el mismo que trae el plano: es el VOR que querés. Ahora girá el OBS, con el nueve y el cero, hasta que la barra quede en el centro con FROM
 413	ejercicio.radial.centrada	¡Ahí está! Con la barra en el centro y FROM, el número del OBS es tu radial: estás en ese rayo de la rueda. Ahora girá el avión un cuarto de vuelta, para cualquier lado, y mirá la barra
@@ -908,7 +908,7 @@
 908	carta.toca.aerodromo	Esto es un aeródromo: un lugar con pista, donde los aviones pueden despegar y aterrizar.
 909	carta.toca.avion	Este es tu avión, y lo llevás vos.
 910	carta.toca.norte	Esto marca el norte. En una carta el norte va siempre arriba: a la derecha queda el este y a la izquierda, el oeste.
-911	carta.toca.vor	Esto es un VOR: una antena en el suelo que manda su señal de radio para todos lados. Con ella el avión sabe de qué lado del VOR está. Si tiene un cuadrado alrededor, lleva también un DME.
+911	carta.toca.vor	Esto es un VOR: una antena en el suelo que envía su señal de radio para todos lados. Con ella el avión sabe de qué lado del VOR está. Si tiene un cuadrado alrededor, lleva también un DME.
 912	carta.toca.dme	Esto es un DME: una radio en el suelo que le contesta al avión y le dice a cuántas millas está de ella.
 913	carta.toca.ndb	Esto es un NDB: una radio en el suelo que suena igual para todos lados. En el avión, una aguja apunta hacia ella, y así se sabe dónde queda.
 914	carta.toca.ils	Esto es un ILS: dos señales de radio que salen de la pista. Una dice si vas a la izquierda o a la derecha, y la otra si vas alto o bajo. Así se puede bajar hasta la pista aunque haya nubes.

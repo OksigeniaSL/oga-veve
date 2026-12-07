@@ -2097,11 +2097,11 @@ export const ES_PY = {
     "No nos da la pista para parar: nos vamos al aire y lo volvemos a intentar",
   /*
    * **Y después de aterrizar contra la orden de la torre**, una vez y detrás
-   * de la torre: por qué, cuando la torre manda irse, uno se va. Sin grabar:
+   * de la torre: por qué, cuando la torre dice que te vayas, uno se va. Sin grabar:
    * ver `aterrizoContraLaOrden` en `game.ts`.
    */
   "vuelo.aterrizasteContraLaOrden":
-    "La torre nos había mandado al aire. Cuando la torre manda irse, uno se va: ella ve lo que nosotros desde acá no vemos",
+    "La torre nos dijo que nos fuéramos al aire. Cuando la torre lo dice, uno se va: ella ve lo que nosotros desde acá no vemos",
   "vuelo.rotar": "Tirá para arriba",
   /*
    * **V1, dicho como lo dice una instructora y no como una alarma.**
@@ -3453,7 +3453,7 @@ export const ES_PY = {
     "Esto marca el norte. En una carta el norte va siempre arriba: a la derecha queda el este y a la izquierda, el oeste.",
   "carta.toca.vor.corta": "Radiofaro",
   "carta.toca.vor":
-    "Esto es un VOR: una antena en el suelo que manda su señal de radio para todos lados. Con ella el avión sabe de qué lado del VOR está. Si tiene un cuadrado alrededor, lleva también un DME.",
+    "Esto es un VOR: una antena en el suelo que envía su señal de radio para todos lados. Con ella el avión sabe de qué lado del VOR está. Si tiene un cuadrado alrededor, lleva también un DME.",
   "carta.toca.dme.corta": "Distancia",
   "carta.toca.dme":
     "Esto es un DME: una radio en el suelo que le contesta al avión y le dice a cuántas millas está de ella.",
@@ -3808,7 +3808,7 @@ export const ES_PY = {
    * dice su morse, y el número se lee en el OBS. Grabadas en calma.
    */
   "ejercicio.radial.antes":
-    "Hoy vamos a saber dónde estamos con la radio. Allá hay un VOR, una radio que manda un radial para cada lado, como los rayos de una rueda. La NAV te dice en cuál de esos rayos estás, apunte adonde apunte el morro",
+    "Hoy vamos a saber dónde estamos con la radio. Allá hay un VOR, una radio que envía un radial para cada lado, como los rayos de una rueda. La NAV te dice en cuál de esos rayos estás, apunte adonde apunte el morro",
   "ejercicio.radial.sintonizar": "Primero, poné el VOR del campo en la NAV: tocalo en el plano, o apretá el siete",
   "ejercicio.radial.identificada":
     "¿Oíste los pitidos? Es su nombre en morse, el mismo que trae el plano: es el VOR que querés. Ahora girá el OBS, con el nueve y el cero, hasta que la barra quede en el centro con FROM",
