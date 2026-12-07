@@ -292,6 +292,12 @@ export function pintarRadioDeHablar(g: CanvasRenderingContext2D, r: RadioDeHabla
   g.strokeStyle = "#4a5056";
   g.lineWidth = 8;
   g.strokeRect(4, 4, ANCHO_COM - 8, ALTO_COM - 8);
+  // El botón de cambio, en relieve entre las dos (H192): debajo de las cifras, que no tape ninguna.
+  g.fillStyle = "#2c3237";
+  g.fillRect(246, 72, 56, 72);
+  g.strokeStyle = "#7a828a";
+  g.lineWidth = 3;
+  g.strokeRect(246, 72, 56, 72);
   g.textBaseline = "middle";
   g.font = `700 34px ui-monospace, "SFMono-Regular", Menlo, monospace`;
   g.textAlign = "left";
@@ -304,12 +310,7 @@ export function pintarRadioDeHablar(g: CanvasRenderingContext2D, r: RadioDeHabla
   g.font = `700 46px ui-monospace, "SFMono-Regular", Menlo, monospace`;
   g.fillStyle = "#f1f3ee";
   g.fillText(r.reserva ?? "", 300, 108);
-  // El botón de cambio, en relieve entre las dos, y su flecha doble: se toca (H192).
-  g.fillStyle = "#2c3237";
-  g.fillRect(246, 72, 56, 72);
-  g.strokeStyle = "#7a828a";
-  g.lineWidth = 3;
-  g.strokeRect(246, 72, 56, 72);
+  // Y la flecha doble del botón.
   g.strokeStyle = "#c8ccc6";
   g.lineWidth = 5;
   g.beginPath();
