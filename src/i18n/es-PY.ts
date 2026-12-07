@@ -2235,6 +2235,13 @@ export const ES_PY = {
   "vuelo.radio.comCambiada":
     "Mirá la radio, abajo a la derecha: la frecuencia nueva pasó a la verde, que es la que oímos. La de antes quedó al lado, por si hay que volver.",
   /*
+   * **Y con la activa en otra** (H192), en Taguató, la primera vez de cada
+   * vuelo que el controlador dice algo y no se oye: por qué, y cómo se vuelve.
+   * Ver `retenerEnLaQueNoEs` en `game.ts` y `flight/radio-de-hablar.ts`.
+   */
+  "vuelo.radio.enOtra":
+    "No oímos al controlador porque la radio quedó en otra frecuencia. La de antes quedó al lado: tocá el botón del medio y volvemos a ella.",
+  /*
    * **Y la bajada con su QNH** (H184), en Taguató: el control autoriza bajar
    * hasta la altura de la raya y da la presión del aeropuerto, que se escribe
    * en la tira; la rueda del altímetro es de quien vuela. Una vez por vuelo,

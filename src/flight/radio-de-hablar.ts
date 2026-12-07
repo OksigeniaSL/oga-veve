@@ -27,8 +27,16 @@
  * que pasa de verdad con una frecuencia preparada y sin cambiar. Si es la del
  * relevo que viene, el relevo la encuentra puesta. Ver `alTocarLaCarta`.
  *
+ * ## Lo que hace el botón de cambio
+ *
+ * Intercambia las dos, de un toque, como el *flip-flop* de la KX 155 o la
+ * FLIP/FLOP de la GTR 225 (H192). Si la que queda activa no es la de quien
+ * te lleva, no se le oye: ver `LoQueNoSeOye`.
+ *
  * Sin three.js ni DOM: se comprueba sin volar.
  */
+
+import { LA_TORRE_SE_DA_CUENTA } from "./fallo-de-radio";
 
 /** Las dos ventanillas de la radio de hablar. */
 export interface RadioDeHablar {
@@ -89,4 +97,76 @@ export function cifraDelRotulo(rotulo: string): string | null {
  */
 export function seVeLaRadioDeHablar(instrumentos: string): boolean {
   return instrumentos === "numeric" || instrumentos === "full";
+}
+
+/**
+ * **Si la activa está en otra** que la de la dependencia que te lleva (H192):
+ * la que dejó el último relevo, o la del campo al empezar. Con el botón de
+ * cambio apretado de más, la activa es la de antes, que quedó en la reserva
+ * para volver por ella, y en esa no se oye a quien te habla ahora. Sin
+ * dependencia con cifra no hay con qué comparar: nunca está en otra.
+ */
+export function enOtra(r: RadioDeHablar, deQuienTeLleva: string | null): boolean {
+  return deQuienTeLleva !== null && r.activa !== deQuienTeLleva;
+}
+
+/**
+ * **Lo que no se oye con la activa en otra** (H192), y lo que hace el control
+ * cuando no contestás.
+ *
+ * Con la activa en otra frecuencia, lo que dice la dependencia que te lleva
+ * no llega: ni su voz, ni tu colación, ni lo escrito en la tira. No se
+ * castiga ni se rompe nada: el turno de pista y las autorizaciones siguen
+ * como iban, y lo que tenía para vos espera aquí, en orden. **Al volver** con
+ * el botón, se dice. Es lo que se enseña a quien vuela: si nadie contesta en
+ * la nueva, se vuelve a la de antes (DINAC R10, vol. II, 5.2.2.7.1.1; SERA.14085
+ * a)), que por eso quedó en la reserva.
+ *
+ * **Y con tope**, que es lo que hace el control de verdad: llama por las
+ * frecuencias en que cree que escuchás y, si no contestás, pide a la
+ * dependencia de la frecuencia que tenés puesta que te llame y te pase
+ * (SERA.14087 a) 1); DINAC R10, vol. II, 5.2.2.7.2.1 a)). Cuánto espera lo
+ * fija cada autoridad y no está publicado (5.2.2.7.2.2): es
+ * `LA_TORRE_SE_DA_CUENTA`, el mismo que espera la torre sin radar para darse
+ * cuenta de que no contestás en el fallo de radio, contado desde lo primero
+ * que no oíste. Los permisos no se transmiten a ciegas (RD 1180/2018,
+ * 10.5.2.2.7.2.2): se dicen al volver.
+ *
+ * Aquí solo la cola y el reloj, sin audio: quién se calla y quién llama lo
+ * decide `Game`.
+ */
+export class LoQueNoSeOye {
+  private readonly cola: (() => void)[] = [];
+  /** El reloj de lo primero que no se oyó, o `null` sin nada guardado. */
+  private desde: number | null = null;
+
+  /** Se queda con algo que no se oyó, a la hora `reloj`, para decirlo al volver. */
+  guardar(reloj: number, otraVez: () => void): void {
+    if (this.desde === null) this.desde = reloj;
+    this.cola.push(otraVez);
+  }
+
+  /** Cuántas cosas esperan. */
+  get cuantas(): number {
+    return this.cola.length;
+  }
+
+  /**
+   * **Si el control ya te llama por la que tenés puesta**: con algo esperando
+   * desde hace `LA_TORRE_SE_DA_CUENTA` segundos o más.
+   */
+  teLlamanPorLaPuesta(reloj: number): boolean {
+    return this.desde !== null && reloj - this.desde >= LA_TORRE_SE_DA_CUENTA;
+  }
+
+  /** Lo guardado, en el orden en que no se oyó, y la cola vacía. */
+  soltar(): (() => void)[] {
+    this.desde = null;
+    return this.cola.splice(0);
+  }
+
+  /** Otro vuelo: lo de antes ya no es de nadie. */
+  vaciar(): void {
+    this.soltar();
+  }
 }

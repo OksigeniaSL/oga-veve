@@ -39,7 +39,9 @@ import {
   PlaneGeometry,
   Raycaster,
   SRGBColorSpace,
+  Vector2,
   Vector3,
+  type Camera,
   type Material,
 } from "three";
 import type { RadioDeHablar } from "../flight/radio-de-hablar";
@@ -290,6 +292,12 @@ export function pintarRadioDeHablar(g: CanvasRenderingContext2D, r: RadioDeHabla
   g.strokeStyle = "#4a5056";
   g.lineWidth = 8;
   g.strokeRect(4, 4, ANCHO_COM - 8, ALTO_COM - 8);
+  // El botón de cambio, en relieve entre las dos (H192): debajo de las cifras, que no tape ninguna.
+  g.fillStyle = "#2c3237";
+  g.fillRect(246, 72, 56, 72);
+  g.strokeStyle = "#7a828a";
+  g.lineWidth = 3;
+  g.strokeRect(246, 72, 56, 72);
   g.textBaseline = "middle";
   g.font = `700 34px ui-monospace, "SFMono-Regular", Menlo, monospace`;
   g.textAlign = "left";
@@ -302,7 +310,7 @@ export function pintarRadioDeHablar(g: CanvasRenderingContext2D, r: RadioDeHabla
   g.font = `700 46px ui-monospace, "SFMono-Regular", Menlo, monospace`;
   g.fillStyle = "#f1f3ee";
   g.fillText(r.reserva ?? "", 300, 108);
-  // La flecha doble del botón de cambio, entre las dos.
+  // Y la flecha doble del botón.
   g.strokeStyle = "#c8ccc6";
   g.lineWidth = 5;
   g.beginPath();
@@ -348,6 +356,13 @@ export interface RadioDeHablarEnCabina {
   poner(r: RadioDeHablar | null): void;
   /** Y el transpondedor, en la misma chapa; sin cambios, no repinta. */
   ponerTranspondedor(x: Transpondedor | null): void;
+  /**
+   * **Si este punto de la pantalla cae en la COM**, que es el botón de cambio
+   * (H192): la ventanilla entera, que con el dedo el botón solo no se acierta.
+   * El transpondedor, a su izquierda, no. `x` e `y` de −1 a 1, como los quiere
+   * el trazador de rayos. Ver `pulsarElMando` en `game.ts`.
+   */
+  tocada(x: number, y: number, camara: Camera): boolean;
   dispose(): void;
 }
 
@@ -404,6 +419,8 @@ export function atornillarRadioDeHablar(
     g.restore();
     textura.needsUpdate = true;
   };
+  const rayo = new Raycaster();
+  const punto = new Vector2();
   return {
     malla,
     poner(r) {
@@ -413,6 +430,14 @@ export function atornillarRadioDeHablar(
     ponerTranspondedor(x) {
       xpdr = x;
       pintar();
+    },
+    tocada(x, y, camara) {
+      if (!malla.visible || !com) return false;
+      punto.set(x, y);
+      rayo.setFromCamera(punto, camara);
+      const uv = rayo.intersectObject(malla, false)[0]?.uv;
+      // La COM es lo de la derecha del transpondedor, en el mismo lienzo.
+      return !!uv && uv.x >= ANCHO_XPDR / ANCHO_CHAPA;
     },
     dispose() {
       textura.dispose();

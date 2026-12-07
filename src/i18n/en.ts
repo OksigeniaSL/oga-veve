@@ -612,6 +612,8 @@ export const EN: Dictionary = {
     "We're close now: we hear this airport's radio, and its planes. There's no tower here to give permission: the radio tells us who's flying, and we decide.",
   "vuelo.radio.comCambiada":
     "Look at the radio, bottom right: the new frequency moved to the green one, the one we hear. The old one stayed next to it, in case we need to go back.",
+  "vuelo.radio.enOtra":
+    "We can't hear the controller because the radio is on another frequency. The old one is right next to it: tap the button in the middle and we're back on it.",
   "vuelo.radio.bajadaConQnh":
     "The controller lets us descend to the altitude line, and gave us the QNH: the pressure at the airport we're going to, written on the radio strip. Set it in the altimeter window, with its knob.",
   "vuelo.altitudDeTransicion":
