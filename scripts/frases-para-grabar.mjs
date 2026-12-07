@@ -4002,12 +4002,13 @@ for (const [voz, id, texto, para] of DE_LA_APROXIMACION) {
 }
 
 /*
- * **Y los dos porqués de la instructora** (07-12-2026, H191): por qué se calla
+ * **Y los porqués de la instructora** (07-12-2026, H191): por qué se calla
  * la comandante al bajar —la cabina estéril— y qué es una milla náutica. Se
  * cuentan como las lecciones del aire, con ganas, y van detrás de todo para
  * no renumerar. Se piden con la clave montada —ver `claveDelPorque` en
  * `src/flight/porques-de-cabina.ts` y `contarLosPorques` en `src/game.ts`—, y
- * su receta, al grabarlas, es la propia pieza.
+ * su receta, al grabarlas, es la propia pieza. El de los platos distintos de
+ * los pilotos (H193) va detrás de los dos, por lo mismo.
  */
 const DE_LOS_PORQUES = /^vuelo\.porque\./;
 for (const [k, v] of es) {
@@ -4017,7 +4018,10 @@ for (const [k, v] of es) {
     voz: "instructor",
     idioma: "es-PY",
     texto: v,
-    para: "por qué se calla la comandante al bajar, y qué es una milla náutica",
+    para:
+      k === "vuelo.porque.platos"
+        ? "con el servicio en el pasillo: por qué los dos pilotos no comen lo mismo"
+        : "por qué se calla la comandante al bajar, y qué es una milla náutica",
     ajustes: AJUSTES_CON_CHISPA,
     // NM no se traduce, y una voz castellana lo deletrearía «ene eme»: se dice en inglés.
     ...(/\bNM\b/.test(v) ? { dicho: v.replace(/\bNM\b/g, "en-em") } : {}),

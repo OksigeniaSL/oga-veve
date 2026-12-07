@@ -2064,6 +2064,24 @@ const SERVICIO = icono(`
 `);
 
 /**
+ * **Los platos distintos de los pilotos**: dos platos vistos desde arriba, uno
+ * con algo redondo y el otro con algo en punta.
+ *
+ * Es el porqué de la instructora dicho sin leer: en la cabina cada piloto come
+ * otra cosa. Lo que importa es que se vea a la primera que lo de un plato no
+ * es lo del otro; qué comida es no lo dice, que la del juego cambia de un
+ * vuelo a otro. Ver `flight/porques-de-cabina.ts`.
+ */
+const PLATOS = icono(`
+  <circle cx="6.6" cy="12" r="5.3" />
+  <circle class="senal__hueco" cx="6.6" cy="12" r="3.9" />
+  <circle cx="6.6" cy="12" r="2.1" />
+  <circle cx="17.4" cy="12" r="5.3" />
+  <circle class="senal__hueco" cx="17.4" cy="12" r="3.9" />
+  <path d="M15.2 13.7 L17.4 9.6 L19.6 13.7 Z" />
+`);
+
+/**
  * Mirar antes de entrar en una pista sin torre: **la manga**.
  *
  * En la pista de hierba de casa no hay lámpara que esperar. Lo que se hace es
@@ -2497,6 +2515,7 @@ export const DIBUJOS = {
   freno: FRENO,
   combustible: COMBUSTIBLE,
   servicio: SERVICIO,
+  platos: PLATOS,
   salida: SALIDA,
   sinVoz: SIN_VOZ,
   toma: TOMA,

@@ -4858,7 +4858,7 @@ export class Game {
   private readonly huecos = new Huecos();
   /** Las lecciones del aire que ya tocan y esperan su hueco, con su hora. */
   private leccionesPorContar: { leccion: LeccionDelAire; desde: number }[] = [];
-  /** La cabina estéril y los nudos, contados una vez. Ver `flight/porques-de-cabina.ts`. */
+  /** La cabina estéril, los nudos y los platos, contados una vez. Ver `flight/porques-de-cabina.ts`. */
   private readonly porquesDeCabina = new PorquesDeCabina();
   /** Los porqués que ya tocan y esperan su hueco, con su hora. */
   private porquesPorContar: { porque: Porque; desde: number }[] = [];
@@ -26665,13 +26665,18 @@ export class Game {
   }
 
   /**
-   * **La cabina estéril y los nudos, contados una vez.** Ver
+   * **La cabina estéril, los nudos y los platos, contados una vez.** Ver
    * `flight/porques-de-cabina.ts`.
    *
    * Lo cuenta la instructora, con el peso de las lecciones del aire —«baja»,
    * que no pisa a nadie— y en su hueco: la cabina estéril, detrás de «empezamos
-   * a bajar» y de los cinturones, no encima. Nunca en mitad de una emergencia
+   * a bajar» y de los cinturones, no encima; los platos, con el servicio ya
+   * en el pasillo y no encima de su anuncio. Nunca en mitad de una emergencia
    * ni sin motor, y de pasaje no, que ahí habla la escena.
+   *
+   * **Los platos los cuenta ella y no la comandante**: pasan en la cabina de
+   * mando, que es donde están la instructora y quien vuela, y la comandante le
+   * habla al pasaje. Lo que la comandante cuenta en crucero no se toca.
    *
    * **Y solo con su grabación**, como lo que cuenta la comandante en crucero:
    * sin ella lo diría la voz del navegador, y donde no la hay es silencio. Lo
@@ -26688,6 +26693,8 @@ export class Game {
       bajandoAlDestino: this.megafonia.bajandoAlDestino,
       // El panel de cabina va en nudos siempre: la esfera no negocia las unidades.
       unidadesDelAire: this.hud.unidadesDelAire || this.cameraMode === "cockpit",
+      // Sin tripulación de cabina no se anuncia servicio, y esto queda en null.
+      desdeElServicio: this.megafonia.desdeQueSeDijo("tripulacion.servicio"),
       enFaseDeTrabajo: enFaseDeTrabajo(this.momentoDeMirar()),
     };
     /*
@@ -26757,6 +26764,12 @@ export class Game {
        * meridiano marcado, y lo que mide. NM no se traduce.
        */
       this.hud.senal.mostrar("milla", "1 NM = 1852 m", null, { segundos: 10 });
+    } else if (siguiente.porque === "platos") {
+      /*
+       * Y lo que se ve: dos platos con comida distinta, para quien no lo oye.
+       * Sin palabra: el dibujo ya lo dice. Prioridad cero, como el servicio.
+       */
+      this.hud.senal.mostrar("platos", "", null, { segundos: 10, prioridad: 0 });
     }
     this.instructor.decir(t(clave), clave, "baja");
   }
