@@ -17,7 +17,11 @@ import {
   anchoDeUnaVuelta,
   vueltaDe,
   type LoQueVeLaVuelta,
+  aLaRuta,
+  margenDeLaRuta,
+  vaPorLaRuta,
 } from "./perdido";
+import { CANARIAS } from "../world/procedimientos-canarias";
 import { mandosPara, memoriaNueva, porElLadoCorto } from "./piloto-automatico";
 import { aircraftById } from "./aircraft";
 import { alcanceDelCircuito, escalaDelCircuitoDe, verticesDelCircuito } from "../world/circuito";
@@ -327,5 +331,123 @@ describe("un toque y el avión vira hacia el campo", () => {
     for (let i = 0; i < 61; i++)
       mandos = mandosPara(estado, { rumbo: izquierda, altitud: null, velocidad: null }, 1 / 60, otra);
     expect(mandos.aileron).toBeLessThan(0);
+  });
+});
+
+describe("la ruta del plan no es perderse (H197)", () => {
+  /*
+   * La RNP de la 01 de Fuerteventura, con sus puntos del AIP (AD 2-GCFV IAC 8):
+   * SOTAD, el de inicio, a cincuenta y tres kilómetros al sur del campo, y de
+   * ahí al norte por DEMEX y LIRBU. Se llega desde el norte, bajando, como el
+   * banco de Lanzarote a Fuerteventura, y en SOTAD se vira casi en redondo.
+   */
+  const RNP01 = CANARIAS.GCFV!.aproximaciones["01"]!.ramas[0]!;
+  const campo = scenarioById("fuerteventura")!.aerodrome!.origin;
+  const R = 6371008;
+  const local = (lat: number, lon: number) => ({
+    x: (lon - campo.lon) * GRADO * R * Math.cos(campo.lat * GRADO),
+    z: -(lat - campo.lat) * GRADO * R,
+  });
+  const sotad = RNP01[0]!;
+  const fijos = [
+    // Treinta kilómetros al norte de SOTAD: por donde baja el plan desde Lanzarote.
+    local(sotad.lat + 30_000 / (R * GRADO), sotad.lon),
+    ...RNP01.map((f) => local(f.lat, f.lon)),
+  ];
+  // m/s: los 268 nudos verdaderos con que el banco viraba en SOTAD.
+  const JAZ_60 = 138;
+
+  /**
+   * El avión volando la ruta con el automático en rumbo, como el banco: al
+   * punto activo, virando a su ritmo, y pasando al siguiente dos millas antes
+   * si el giro es grande (`avanzar` en `ruta.ts`). Devuelve las veces que se
+   * diría «nos alejamos mucho» y lo más que se apartó de la ruta.
+   */
+  const volar = (conLaRuta: boolean) => {
+    const p = new Perdido();
+    let pos = { x: fijos[0]!.x, z: fijos[0]!.z + 8_000 };
+    let rumbo = Math.PI;
+    let activo = 1;
+    let dichas = 0;
+    let lejosDeLaRuta = 0;
+    let masLejosDelCampo = 0;
+    let agujaMasAtras = 0;
+    const ritmo = Math.min((3 * Math.PI) / 180, (9.81 * Math.tan(25 * GRADO)) / JAZ_60);
+    for (let t = 0; t < 1500 && activo < 4; t++) {
+      const f = fijos[activo]!;
+      if (Math.hypot(f.x - pos.x, f.z - pos.z) < (activo === 1 ? 2 * 1852 : 1000)) activo++;
+      const g = fijos[activo]!;
+      const hacia = Math.atan2(g.x - pos.x, -(g.z - pos.z));
+      const relativo = porElLadoCorto(rumbo, hacia);
+      agujaMasAtras = Math.max(agujaMasAtras, Math.abs(relativo));
+      const alCampo = Math.hypot(pos.x, pos.z);
+      masLejosDelCampo = Math.max(masLejosDelCampo, alCampo);
+      lejosDeLaRuta = Math.max(lejosDeLaRuta, aLaRuta(pos, fijos, activo));
+      const e = p.paso({
+        enElAire: true,
+        atiende: true,
+        alCampoMasCercano: alCampo,
+        suCircuito: 6_200,
+        relativo,
+        haciaUnCampo: apuntaAUnCampo({ ...pos, rumbo }, [{ x: 0, z: 0 }]),
+        sobreElMar: true,
+        velocidad: JAZ_60,
+        ...(conLaRuta ? { porLaRuta: vaPorLaRuta(pos, fijos, activo, JAZ_60) } : {}),
+      });
+      if (e.decirlo) dichas++;
+      rumbo += Math.sign(relativo) * Math.min(Math.abs(relativo), ritmo);
+      pos = { x: pos.x + Math.sin(rumbo) * JAZ_60, z: pos.z - Math.cos(rumbo) * JAZ_60 };
+    }
+    return { dichas, lejosDeLaRuta, masLejosDelCampo, agujaMasAtras, llego: activo >= 4 };
+  };
+
+  it("virando en SOTAD por la aproximación autorizada, a cincuenta km del campo, no se dice", () => {
+    const v = volar(true);
+    expect(v.llego).toBe(true);
+    // Es el caso del banco: lejos, mar adentro y con la aguja detrás al pasar SOTAD.
+    expect(v.masLejosDelCampo).toBeGreaterThan(49_000);
+    expect(v.agujaMasAtras).toBeGreaterThan(150 * GRADO);
+    expect(v.dichas).toBe(0);
+    // Y el viraje cabe en el margen de la ruta.
+    expect(v.lejosDeLaRuta).toBeLessThan(margenDeLaRuta(JAZ_60));
+  });
+
+  it("y sin mirar la ruta se decía, que es lo que oyó el banco", () => {
+    expect(volar(false).dichas).toBeGreaterThanOrEqual(1);
+  });
+
+  it("fuera de lo autorizado sí: a veinticinco km de la ruta, de espaldas al punto siguiente", () => {
+    const fuera = { x: fijos[1]!.x + 25_000, z: fijos[1]!.z };
+    expect(vaPorLaRuta(fuera, fijos, 2, JAZ_60)).toBe(false);
+    expect(
+      new Perdido().paso(
+        lejosYDeEspaldas({
+          alCampoMasCercano: Math.hypot(fuera.x, fuera.z),
+          sobreElMar: true,
+          suCircuito: 6_200,
+          velocidad: JAZ_60,
+          porLaRuta: vaPorLaRuta(fuera, fijos, 2, JAZ_60),
+        }),
+      ),
+    ).toEqual({ perdido: true, decirlo: true });
+  });
+
+  it("y lejos sin plan, como hoy: se dice", () => {
+    expect(
+      new Perdido().paso(lejosYDeEspaldas({ alCampoMasCercano: 49_000, sobreElMar: true, suCircuito: 6_200 })),
+    ).toEqual({ perdido: true, decirlo: true });
+  });
+
+  it("ya perdido, volver a la ruta lo apaga", () => {
+    const p = new Perdido();
+    expect(p.paso(lejosYDeEspaldas({ alCampoMasCercano: 49_000, sobreElMar: true })).perdido).toBe(true);
+    expect(
+      p.paso(lejosYDeEspaldas({ alCampoMasCercano: 49_000, sobreElMar: true, porLaRuta: true })).perdido,
+    ).toBe(false);
+  });
+
+  it("el margen es una vuelta suya, y una milla como poco", () => {
+    expect(margenDeLaRuta(0)).toBe(1852);
+    expect(margenDeLaRuta(JAZ_60)).toBeCloseTo(anchoDeUnaVuelta(JAZ_60));
   });
 });
