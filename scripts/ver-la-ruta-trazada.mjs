@@ -24,10 +24,12 @@ const PANTALLAS = [
   { nombre: "telefono", viewport: { width: 915, height: 412 }, deviceScaleFactor: 2.6, isMobile: true, hasTouch: true },
 ];
 /** De dónde a dónde se traza, por sitio, y en qué peldaños. */
-const TRAZOS = [
+const SOLO = process.env.OGA_SOLO ?? "";
+const TODOS = [
   { sitio: "tenerife-norte", de: "tenerife-norte", a: "la-palma", tramos: ["taguato", "guyrami", "taguato-ruvicha"] },
   { sitio: "pettirossi", de: "pettirossi", a: "encarnacion", tramos: ["taguato", "tuka"] },
 ];
+const TRAZOS = SOLO ? TODOS.filter((x) => x.sitio === SOLO) : TODOS;
 
 mkdirSync(SALIDA, { recursive: true });
 
@@ -143,8 +145,9 @@ try {
         const nombre = `${SALIDA}/${sitio}-${tramo}-${pantalla.nombre}`;
         const antes = (await page.evaluate(() => window.__dichas.length));
 
-        // 1. Con el dedo, de un campo al otro.
+        // 1. Con el dedo, de un campo al otro. Con papel de sobra, la ficha del elegido ya está abierta sola.
         const rodadaAntes = await page.evaluate(() => Math.round(document.scrollingElement?.scrollTop ?? 0));
+        const fichaAntes = (await loQueHay(page)).ficha;
         await arrastrarConElDedo(cdp, await centro(page, de), await centro(page, a));
         await page.waitForTimeout(250);
         await carta.screenshot({ path: `${nombre}-dedo.png` });
@@ -152,7 +155,7 @@ try {
         const dichas = await page.evaluate((n) => window.__dichas.slice(n), antes);
         console.log(`  ${nombre}-dedo.png: ${JSON.stringify(conDedo)} voz=${JSON.stringify(dichas)}`);
         if (conDedo.traza !== `${de}>${a}`) mal(`con el dedo no quedó la línea de ${de} a ${a}`);
-        if (conDedo.ficha) mal(`el arrastre abrió la ficha de ${conDedo.ficha}`);
+        if (conDedo.ficha !== fichaAntes) mal(`el arrastre abrió la ficha de ${conDedo.ficha}`);
         if (conDedo.rodada !== rodadaAntes) mal(`el arrastre rodó la página ${rodadaAntes} → ${conDedo.rodada}`);
         const conCifras = tramo === "taguato" || tramo === "taguato-ruvicha";
         if (conCifras !== !!conDedo.cifras) mal(`cifras ${conDedo.cifras} en ${tramo}`);
@@ -163,11 +166,25 @@ try {
         const goma = await page.$(".pais__goma");
         if (goma) {
           const g = await goma.boundingBox();
+          // Lo que hay de verdad bajo el centro de la goma: si no es ella, el toque no le llega.
+          const debajo = await page.evaluate(
+            ({ x, y }) => {
+              const el = document.elementFromPoint(x, y);
+              return el ? `${el.tagName.toLowerCase()}.${String(el.getAttribute("class") ?? "").replace(/ /g, ".")}` : "nada";
+            },
+            { x: g.x + g.width / 2, y: g.y + g.height / 2 },
+          );
+          await page.evaluate(() => {
+            window.__sucesos = [];
+            for (const tipo of ["pointerdown", "pointerup", "pointercancel", "click"])
+              document.addEventListener(tipo, (e) => window.__sucesos.push(`${tipo}:${e.pointerType ?? ""}:${e.target?.closest?.("button")?.className ?? e.target?.tagName}`), true);
+          });
           await page.touchscreen.tap(g.x + g.width / 2, g.y + g.height / 2);
           await page.waitForTimeout(150);
           const borrada = await loQueHay(page);
-          if (borrada.linea || borrada.traza) mal("la goma no borró la línea");
-          if (borrada.ficha) mal(`la goma abrió la ficha de ${borrada.ficha}`);
+          const sucesos = await page.evaluate(() => window.__sucesos.join(" | "));
+          if (borrada.linea || borrada.traza) mal(`la goma no borró la línea (bajo su centro: ${debajo}; sucesos: ${sucesos})`);
+          if (borrada.ficha !== fichaAntes) mal(`la goma abrió la ficha de ${borrada.ficha}`);
         } else mal("sin goma");
 
         // 3. Un toque en el campo sigue abriendo su ficha, y no traza.
@@ -193,7 +210,7 @@ try {
           const conRaton = await loQueHay(page);
           console.log(`  ${nombre}-raton.png: ${JSON.stringify(conRaton)}`);
           if (conRaton.traza !== `${a}>${de}`) mal(`con el ratón no quedó la línea de ${a} a ${de}`);
-          if (conRaton.ficha) mal(`el ratón abrió la ficha de ${conRaton.ficha}`);
+          if (conRaton.ficha && conRaton.ficha !== fichaAntes) mal(`el ratón abrió la ficha de ${conRaton.ficha}`);
         }
         await page.screenshot({ path: `${nombre}-pantalla.png` });
         await page.click('[data-pantalla="inicio"]');

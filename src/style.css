@@ -14247,6 +14247,11 @@ button.motor__tecla::after {
   opacity: 0.75;
 }
 
+/* La que queda debajo de las cifras de la ruta trazada: dice lo mismo, y vuelve con la goma. */
+.pais__cifra-ruta--tapada {
+  visibility: hidden;
+}
+
 /*
  * **La ruta trazada con el dedo** (`carta/trazar-la-ruta.ts`): el magenta de
  * la ruta sobre su orla de papel, con una rayita cada diez millas como la

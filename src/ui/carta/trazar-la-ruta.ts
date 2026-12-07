@@ -203,9 +203,10 @@ export interface AlTrazar {
   (medida: Medida, peldano: Peldano, de: string, a: string | null): void;
 }
 
-/** Quita la línea de una carta, con sus cifras y su goma. */
+/** Quita la línea de una carta, con sus cifras y su goma, y vuelve a enseñar las cifras impresas que tapaba. */
 export function borrarLaTraza(pais: ParentNode): void {
   for (const el of pais.querySelectorAll(".pais__traza, .pais__cifra-traza, .pais__goma")) el.remove();
+  for (const el of pais.querySelectorAll(".pais__cifra-ruta--tapada")) el.classList.remove("pais__cifra-ruta--tapada");
 }
 
 /** Del punto de la página a la fracción del lienzo. */
@@ -289,6 +290,18 @@ function pintar(traza: Traza, medida: Medida | null): void {
     cifras.setAttribute("style", donde(18));
     cifras.innerHTML = `<span>${rumboEscrito(medida.magnetico)}</span> <span>${medida.millas} NM</span>`;
     lienzo.appendChild(cifras);
+    /*
+     * **Y las cifras impresas que quedarían debajo, fuera mientras tanto.**
+     * Trazada encima de una ruta impresa, la línea dice lo mismo que ella
+     * —la misma cuenta, ver `rumboYMillas` en `mapa-del-pais.ts`—, y las dos
+     * etiquetas una encima de otra no se leían. Vuelven con la goma.
+     */
+    const suya = cifras.getBoundingClientRect();
+    for (const impresa of lienzo.querySelectorAll<HTMLElement>(".pais__cifra-ruta")) {
+      const r = impresa.getBoundingClientRect();
+      const pisa = !(r.right < suya.left || suya.right < r.left || r.bottom < suya.top || suya.bottom < r.top);
+      if (pisa && r.width > 0) impresa.classList.add("pais__cifra-ruta--tapada");
+    }
   }
   const goma = doc.createElement("button");
   goma.type = "button";
@@ -308,11 +321,17 @@ function pintar(traza: Traza, medida: Medida | null): void {
  */
 export function engancharElLapiz(raiz: HTMLElement, alTrazar: AlTrazar): void {
   let traza: Traza | null = null;
-  let tragarHasta = 0;
+  /*
+   * **El clic que llega con un trazo no abre nada.** Con el ratón llega al
+   * soltar; con el dedo, en el teléfono, llega también, y no siempre después
+   * del `pointerup` ni enseguida. Así que se traga cualquier clic en la carta
+   * mientras se traza y el primero después, hasta que empieza otro gesto.
+   */
+  let tragar = false;
 
   raiz.addEventListener("pointerdown", (e) => {
     // Un gesto nuevo: el clic que se iba a tragar era del de antes, y este no se lo traga.
-    tragarHasta = 0;
+    tragar = false;
     if (e.pointerType === "mouse" && e.button !== 0) return;
     const campo = (e.target as Element | null)?.closest?.(".pais__campo");
     const pais = campo?.closest<HTMLElement>(".pais");
@@ -363,7 +382,7 @@ export function engancharElLapiz(raiz: HTMLElement, alTrazar: AlTrazar): void {
     traza = null;
     if (!tr.trazando) return;
     // El clic que da el ratón al soltar no abre la ficha del campo donde acaba la línea.
-    tragarHasta = performance.now() + 400;
+    tragar = true;
     const r = tr.lienzo.getBoundingClientRect();
     const largo = Math.hypot((tr.hasta.fx - tr.desde.fx) * r.width, (tr.hasta.fy - tr.desde.fy) * r.height);
     if (!vale || tr.hasta.campo === tr.desde.id || largo < UMBRAL_DEL_TRAZO) {
@@ -396,8 +415,8 @@ export function engancharElLapiz(raiz: HTMLElement, alTrazar: AlTrazar): void {
         }
         return;
       }
-      if (performance.now() < tragarHasta && (e.target as Element | null)?.closest?.(".pais")) {
-        tragarHasta = 0;
+      if ((tragar || traza?.trazando) && (e.target as Element | null)?.closest?.(".pais")) {
+        tragar = false;
         e.stopPropagation();
         e.preventDefault();
       }

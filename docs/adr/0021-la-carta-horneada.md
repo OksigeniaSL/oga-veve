@@ -1237,6 +1237,11 @@ la de Asunción 15,7° W. Una carta no puede dar dos rumbos para la misma
 línea, así que la ruta impresa, la ficha (CRS y DIST) y la línea trazada usan
 ahora `medirLaRuta`.
 
+Trazada encima de una ruta impresa, la línea dice lo mismo que ella: de Los
+Rodeos a La Palma, 280° y 75 NM las dos. Las dos etiquetas una encima de otra
+no se leían, así que la impresa que queda debajo de las cifras trazadas se
+esconde mientras está la línea y vuelve con la goma.
+
 **El gesto.** La propuesta de la H24c era un lápiz que se coge con un botón.
 Se hizo sin modo:
 
@@ -1245,8 +1250,10 @@ Se hizo sin modo:
   Por debajo es un toque que tiembla.
 - Solo los aeródromos llevan `touch-action: none`. Un dedo que empieza en el
   papel sigue rodando la página.
-- Con el ratón, el clic que llega al soltar se descarta y no abre la ficha
-  del campo donde acaba la línea.
+- El clic que llega con un trazo no abre ninguna ficha. Con el ratón llega
+  al soltar. En el teléfono también llega uno, y abría la ficha del campo de
+  salida (lo vio el banco). Se descarta cualquier clic en la carta durante el
+  trazo y el primero después, hasta que empieza otro gesto.
 - Se borra con la goma, un botón de 44 px junto a la línea. Una línea nueva
   quita la anterior.
 - La línea no se guarda. Desaparece cuando se repinta el hangar.
