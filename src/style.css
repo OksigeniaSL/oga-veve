@@ -14611,9 +14611,13 @@ button.motor__tecla::after {
   z-index: 1;
 }
 
-/* Cuatro píxeles más por cada lado: el filo ocre de la ficha elegida asomaba por debajo. */
+/*
+ * Cuatro píxeles más por los lados y por arriba: el filo ocre de la ficha
+ * elegida asomaba por debajo. Por abajo no, que en una rejilla de alto justo
+ * —la tablet con Canarias— lo que sale por abajo hace rodar la lista.
+ */
 .pais--cenida .ficha-carta {
-  inset: -4px auto -4px calc(100% + 8px);
+  inset: -4px auto 0 calc(100% + 8px);
   width: calc(var(--ficha-al-lado, 300px) + 8px);
 }
 
