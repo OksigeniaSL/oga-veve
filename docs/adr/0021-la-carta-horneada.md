@@ -1101,5 +1101,101 @@ altímetro la gira la instructora y no hay número que dar.
   altitud de transición, que sí lo está.
 - La autorización es de un solo escalón, hasta el punto de final. La
   aproximación de llegada no da otra más abajo ni autoriza el procedimiento.
+  **Hecho en H188**: antes del primer punto del procedimiento el control lo
+  autoriza, y con eso se baja por sus altitudes publicadas, sin otro escalón
+  (RCA 4.6.9.4.2).
 - Las piezas nuevas esperan su grabación (recetas en `frases-para-grabar.mjs`),
   y hasta entonces la bajada del banco sigue igual de callada.
+
+## Enmienda H188 (07-12-2026): la autorización de aproximación, con su colación
+
+Entre la autorización de bajada y el relevo a la torre no hablaba nadie: 251 s
+bajando a Fuerteventura y 201 s a La Gomera en la última ronda, con un
+tope de 200 en el banco. En ese tramo, en un vuelo de verdad, el control
+autoriza la aproximación y quien vuela la colaciona. Es #93.
+
+**Lo real.** La frase es «CLEARED (type of approach) APPROACH [RUNWAY
+(number)]» (RD 1180/2018, anexo V, 1.3.2 f), con el distintivo de la aeronave
+delante (anexo V, 0 c). Va después de la de bajada (RCA 4.3.12.1, en la
+redacción del RD 1180/2018) y con margen para cumplirla (SERA.8015(a)(3)).
+Autorizada, se baja por las altitudes del procedimiento (RCA 4.6.9.4.2). La
+pista se colaciona siempre (SERA.8015(e)(1)(ii) y (iii); DINAC R 11, 3.7.3.1
+c)), con el distintivo al final. «Report established» se le pide a quien
+llega guiado por vectores a interceptar la final (RCA 4.6.9.4.1); el juego
+vuela el procedimiento por sus puntos, sin vectores, así que no se pide.
+
+**Cuál.** La que vuela el juego, si está en servicio. Las RNP «LPV ONLY» de
+Canarias no lo están (SUP 155/26 a 159/26, hasta septiembre de 2027), y ahí
+el control da la ILS de esa pista o, sin ILS, la RNP que sí lo está. Las
+cartas, del índice del AD 2 de ENAIRE de 26-NOV-26 (AIRAC 11/26 y AMDT 413/26):
+
+| Campo | Pista | La del juego             | La que se autoriza | Carta            |
+|-------|-------|--------------------------|--------------------|------------------|
+| GCXO  | 12    | RNP Z RWY 12 (LPV ONLY)  | ILS Z RWY 12       | AD 2-GCXO IAC 3  |
+| GCXO  | 30    | RNP Z RWY 30 (LPV ONLY)  | ILS Z RWY 30       | AD 2-GCXO IAC 8  |
+| GCTS  | 07    | RNP Z RWY 07 (LPV ONLY)  | ILS Z RWY 07       | AD 2-GCTS IAC 3  |
+| GCTS  | 25    | RNP Z RWY 25 (LPV ONLY)  | ILS Z RWY 25       | AD 2-GCTS IAC 9  |
+| GCLP  | 03L   | RNP RWY 03L (LPV ONLY)   | ILS Z RWY 03L      | AD 2-GCLP IAC 2  |
+| GCLP  | 21R   | RNP Z RWY 21R (LPV ONLY) | ILS Z RWY 21R      | AD 2-GCLP IAC 15 |
+| GCRR  | 03    | RNP Z RWY 03 (LPV ONLY)  | RWY 03 ILS         | AD 2-GCRR IAC 3  |
+| GCRR  | 21    | RNP RWY 21 y VPT 1       | la misma           | AD 2-GCRR IAC 7  |
+| GCFV  | 01    | RNP RWY 01               | la misma           | AD 2-GCFV IAC 8  |
+| GCFV  | 19    | RNP RWY 19               | la misma           | AD 2-GCFV IAC 16 |
+| GCLA  | 18    | RNP A                    | la misma           | AD 2-GCLA IAC 4  |
+| GCLA  | 36    | RNP Z RWY 36 (LPV ONLY)  | RNP Y RWY 36       | AD 2-GCLA IAC 2  |
+
+En Paraguay, Asunción, Guaraní, Encarnación, Mariscal y Pedro Juan: su RNP Z,
+la misma del juego, en servicio (su AD 2.24). La Gomera, El Hierro, Concepción,
+Pilar, Ayolas y Yvytu Rape no tienen aproximación publicada en el juego, que
+hace ahí una final calculada: no hay nada que autorizar.
+
+**Cuándo.** Con la bajada ya autorizada, a diez millas por la ruta del primer
+punto del procedimiento, o en cuanto se pase si se llegó antes; nunca ya en la
+torre. Una vez por plan.
+
+**En el código.** `flight/autorizacion-de-aproximacion.ts` decide cuál, cuándo
+y cómo se dice; `Game.autorizarLaAproximacion` la da en cada paso de la
+ventanilla, detrás de la transición. La dice la voz de la torre del destino,
+como la bajada, y quien vuela la colaciona. La tira la escribe siempre, «…,
+cleared ILS Z approach runway 30»; las voces, solo con su grabación. En los
+dos peldaños de abajo no cambia nada.
+
+**Lo que se graba.** Al final de la lista:
+
+| Voz                               | Pieza                        | Texto       |
+|-----------------------------------|------------------------------|-------------|
+| torre                             | `torre.solo.cleared`         | cleared     |
+| torre-canarias                    | `torre.canario.solo.cleared` | cleared     |
+| comandante                        | `piloto.solo.cleared`        | cleared     |
+| torre, torre-canarias, comandante | `aproximacion.ils`           | ILS         |
+| torre, torre-canarias, comandante | `aproximacion.rnp`           | RNP         |
+| torre, torre-canarias, comandante | `aproximacion.approach`      | approach    |
+| comandante                        | `piloto.solo.runway`         | runway      |
+| comandante                        | `lado.left`, `lado.right`    | left, right |
+
+Y las recetas, con el hueco `{aproximacion}` que llena `aproximacionEnRadio`:
+
+| Receta                          | Fichero                             | Piezas                                                          |
+|---------------------------------|-------------------------------------|-----------------------------------------------------------------|
+| `torre.clearedApproach`         | `crudo/torre/recetas.json`          | `{c1}` a `{c5}`, `torre.solo.cleared`, `{aproximacion}`         |
+| `torre.canario.clearedApproach` | `crudo/torre-canarias/recetas.json` | `{c1}` a `{c5}`, `torre.canario.solo.cleared`, `{aproximacion}` |
+| `piloto.colacionAproximacion`   | `crudo/comandante/recetas.json`     | `piloto.solo.cleared`, `{aproximacion}`, `{c1}` a `{c5}`        |
+
+Hasta que estén, la autorización y su colación se leen en la tira y la bajada
+del banco suena igual de callada.
+
+**Lo que no.**
+
+- La Gomera no tiene carta de aproximación por instrumentos, así que no admite
+  la visual a un IFR (RCA 4.4.9.1). Su ARR/DEP 1 manda cancelar el plan IFR
+  sobre YEQAI y pedir proceder a E2, y el control contesta «IFR FLIGHT
+  CANCELLED AT (time)» (RCA 4.2.9.1). El juego no vuela por E2 y la hora no se
+  monta con lo grabado. La bajada a La Gomera sigue en sus 201 s.
+- La aproximación visual, que pide decir que se ve el campo (RCA 4.4.9.2 y
+  4.6.9.5.2).
+- Las cartas de Fuerteventura del juego son las del índice de 29-OCT-26. En el
+  de 26-NOV-26 ya no hay «RNP RWY 01» ni «RNP RWY 19», sino una RNP Z (LPV
+  ONLY) y una RNP Y de cada pista, con otros números de página. Se autoriza la
+  que nombra la carta del juego; ponerla al día es de las cartas.
+- El juego vuela el trazado de la RNP Z donde se autoriza la ILS Z. La final
+  de las dos va por el eje de la misma pista; lo de antes, no siempre.

@@ -3957,6 +3957,51 @@ for (const [k, v] of es) {
 }
 
 /*
+ * **Y la autorización de aproximación, y su colación** (07-12-2026, H188).
+ * Entre la bajada y el relevo a la torre, el control autoriza el procedimiento
+ * de la pista de llegada: «Echo Charlie…, cleared ILS Zulu approach runway
+ * three zero» (RD 1180/2018, anexo V, 1.3.2 f), «CLEARED (type of approach)
+ * APPROACH [RUNWAY (number)]»), y quien vuela la colaciona con su distintivo
+ * al final (SERA.8015(e)(1)(ii) y (iii); DINAC R 11, 3.7.3.1 c)). La letra del
+ * procedimiento es la del alfabeto (`fonetico.*`) y la pista va cifra a cifra
+ * (`cifra.*`, `lado.*`), que cada voz ya tiene o espera desde la H174; faltan
+ * «cleared», los tipos, «approach», y en quien vuela, «runway» y el lado.
+ * Detrás de todo, para no renumerar.
+ *
+ * Las recetas, al grabarlas:
+ * - `crudo/torre/recetas.json`: `"torre.clearedApproach": ["{c1}", "{c2}",
+ *   "{c3}", "{c4}", "{c5}", "torre.solo.cleared", "{aproximacion}"]`;
+ * - `crudo/torre-canarias/recetas.json`: `"torre.canario.clearedApproach"`,
+ *   la misma con `torre.canario.solo.cleared`;
+ * - `crudo/comandante/recetas.json`: `"piloto.colacionAproximacion":
+ *   ["piloto.solo.cleared", "{aproximacion}", "{c1}", "{c2}", "{c3}", "{c4}",
+ *   "{c5}"]`.
+ *
+ * El hueco `{aproximacion}` lo llena `aproximacionEnRadio`, con el «runway» de
+ * cada voz (`torre.solo.runway`, `torre.canario.solo.runway`, que ya están, y
+ * `piloto.solo.runway`). Ver `src/flight/autorizacion-de-aproximacion.ts` y
+ * `autorizarLaAproximacion` en `src/game.ts`.
+ */
+const DE_LA_APROXIMACION = [
+  ["torre", "torre.solo.cleared", "cleared", "la autorización de aproximación, antes del tipo"],
+  ["torre-canarias", "torre.canario.solo.cleared", "cleared", "la autorización de aproximación en Canarias, antes del tipo"],
+  ["comandante", "piloto.solo.cleared", "cleared", "quien vuela colaciona la autorización de aproximación"],
+  ...["torre", "torre-canarias", "comandante"].flatMap((voz) => [
+    [voz, "aproximacion.ils", "ILS", "el tipo de aproximación: «cleared ILS Zulu approach»"],
+    [voz, "aproximacion.rnp", "RNP", "el tipo de aproximación: «cleared RNP approach runway zero one»"],
+    [voz, "aproximacion.approach", "approach", "detrás del tipo de aproximación y de su letra"],
+  ]),
+  ["comandante", "piloto.solo.runway", "runway", "quien vuela colaciona la aproximación: antes del número de pista"],
+  ["comandante", "lado.left", "left", "quien vuela colaciona la pista izquierda, donde hay dos paralelas"],
+  ["comandante", "lado.right", "right", "quien vuela colaciona la pista derecha"],
+];
+for (const [voz, id, texto, para] of DE_LA_APROXIMACION) {
+  if (filas.some((f) => f.id === id && f.voz === voz)) continue;
+  filas.push({ id, voz, idioma: "en", texto, para });
+  total += texto.length;
+}
+
+/*
  * Y un fichero por voz con **solo el texto**, una frase por línea y en el
  * orden de la tabla: es lo que se pega de una vez en el estudio, y lo que
  * vuelve son los audios en ese mismo orden.
