@@ -2806,9 +2806,11 @@ ventanilla serían dos voces para un suceso.
 - `flight/transpondedor.test.ts`: el código por país y por campo, el marcado
   rueda a rueda, el ámbar, el modo y el cableado en `game.ts`. Sin el cambio
   no carga.
-- `scripts/verificar-emergencias.mjs`: en `radio`, la ventanilla pasa del
-  código del vuelo al 7600 en ámbar; en cualquier ejercicio cuya tira diga
-  «squawking 7700», la caja lo enseña. Con `OGA_FOTOS`, la foto de cada uno.
+- `scripts/verificar-emergencias.mjs`: en `radio`, en Los Rodeos con el JAZ
+  20 y la GPU, la ventanilla pasa del 2000 al 7600 en ámbar a los 0,8 s, y el
+  ejercicio pasa entero. En cualquier ejercicio cuya tira diga «squawking
+  7700» mira que la caja lo enseñe; esa no se ha volado todavía (el banco
+  esperaba el navegador). Con `OGA_FOTOS`, la foto de cada uno.
 - `scripts/ver-transpondedor.mjs`: el cuadro y la cabina con la GPU, en Los
   Rodeos, La Gomera y Asunción.
 
