@@ -60,6 +60,7 @@ import { LINEAS, SIMBOLOS, variablesDeLaCarta, type IdRegion } from "./carta/est
 import { imagenDe, PAPEL_URL, proyeccionDe, regionDe } from "./carta/region";
 import { rosa, simboloDeAerodromo, PUNTO_DE_COTA } from "./carta/simbolos";
 import { anoDecimal, declinacion, varEscrita } from "./carta/declinacion";
+import { medirLaRuta, rumboEscrito } from "./carta/trazar-la-ruta";
 import { frecuenciasDeLaCarta, RADIO } from "../world/frecuencias-publicadas";
 import { estacionesDe, RADIOAYUDAS, type Estacion } from "../world/radioayudas-publicadas";
 import { dondeCae } from "../world/entre-aerodromos";
@@ -102,9 +103,6 @@ const r3 = (n: number): string => (Math.round(n * 1000) / 1000).toString();
 
 /** Un pie, en metros: las cotas de la carta van en pies, como en aviación. */
 const PIE = 0.3048;
-/** Una milla náutica, en metros. */
-const MILLA = 1852;
-const R = 6371008;
 
 /**
  * Los nombres que se escriben en el agua y en las tierras de alrededor, por
@@ -489,19 +487,20 @@ const conEtiqueta = (e: Etiqueta): string => `data-e='${JSON.stringify(e)}'`;
  */
 const FORMAS_DE_ROTULO = 5;
 
-/** El rumbo magnético y las millas de una ruta, como se escriben en una carta: «247°» y «38 NM», cada cifra en su elemento. */
+/**
+ * El rumbo magnético y las millas de una ruta, como se escriben en una carta:
+ * «247°» y «38 NM», cada cifra en su elemento. Con la misma cuenta que la
+ * línea que se traza con el dedo —el meridiano y la declinación del punto
+ * medio, la milla del círculo máximo—, para que la ruta impresa y la trazada
+ * encima no digan dos números distintos. Ver `carta/trazar-la-ruta.ts`.
+ */
 function rumboYMillas(
   desde: readonly [number, number],
   hasta: readonly [number, number],
-  dec: number,
+  ano: number,
 ): { rumbo: string; millas: number } {
-  const k = Math.cos((((desde[1] + hasta[1]) / 2) * Math.PI) / 180);
-  const este = (hasta[0] - desde[0]) * k;
-  const norte = hasta[1] - desde[1];
-  const millas = Math.round((Math.hypot(este, norte) * Math.PI * R) / 180 / MILLA);
-  const verdadero = (Math.atan2(este, norte) * 180) / Math.PI;
-  const magnetico = Math.round((((verdadero - dec) % 360) + 360) % 360) || 360;
-  return { rumbo: `${String(magnetico).padStart(3, "0")}°`, millas };
+  const m = medirLaRuta({ lon: desde[0], lat: desde[1] }, { lon: hasta[0], lat: hasta[1] }, ano);
+  return { rumbo: rumboEscrito(m.magnetico), millas: m.millas };
 }
 
 /** El avión del botón de ir, con el morro hacia donde se va. */
@@ -616,7 +615,6 @@ export function mapaDelPais(
     region.pais === "py" ? `<path class="pais__rio" d="${RIOS.py.map((l) => camino(l, false)).join("")}" />` : "";
 
   const [sx, sy] = xy(aqui);
-  const decAqui = declinacion(aqui[1], aqui[0], hoy);
   const cifrasDeRuta: string[] = [];
   let rayasPuestas = 0;
   const rayas = rutas
@@ -634,10 +632,10 @@ export function mapaDelPais(
       /*
        * Y desde el calco de las cifras, **el rumbo y las millas**, como se
        * escriben en una carta: «247°» y «38 NM», cada cifra en su elemento. Rumbo magnético —el que se
-       * vuela con la brújula—, con la declinación de hoy en la salida.
+       * vuela con la brújula—, con la declinación de hoy en el punto medio de la ruta.
        */
       if (calcos.cifras) {
-        const { rumbo, millas } = rumboYMillas(aqui, p, decAqui);
+        const { rumbo, millas } = rumboYMillas(aqui, p, hoy);
         const [ax, ay] = enFraccion(aqui);
         const [bx, by] = enFraccion(p);
         cifrasDeRuta.push(
@@ -746,7 +744,7 @@ export function mapaDelPais(
         { tipo: "campo", x: fx, y: fy, r: suTamano / 2, orden: 10 + importa(e) },
       )} style="${enPorcentaje(p)}; --r: ${suTamano / 2}px">${renglones}</span>`,
     );
-    fichas.push(fichaDelCampo(e, p, { esSalida, ruta, oaci, nombre, elevFt, calcos, peldano, aqui, decAqui, hoy, avion }));
+    fichas.push(fichaDelCampo(e, p, { esSalida, ruta, oaci, nombre, elevFt, calcos, peldano, aqui, hoy, avion }));
   }
 
   const zona = id === "paraguay" ? "paraguay" : id === "canarias" ? "canarias" : null;
@@ -810,7 +808,6 @@ interface DeLaCarta {
   readonly calcos: ReturnType<typeof calcosDe>;
   readonly peldano: Peldano;
   readonly aqui: readonly [number, number];
-  readonly decAqui: number;
   readonly hoy: number;
   readonly avion: string | null;
 }
@@ -863,7 +860,7 @@ function fichaDelCampo(e: Scenario, p: readonly [number, number], d: DeLaCarta):
     .map((pista) => `<li ${atributosDe("pista", `RWY ${numerosDe(pista)}`)}><span>RWY ${numerosDe(pista)}</span> <span>${Math.round(largoDe(pista)).toLocaleString("en-US").replace(/,/g, " ")} m</span></li>`)
     .join("");
   const rumbo = esSalida ? "" : (() => {
-    const { rumbo: r, millas } = rumboYMillas(d.aqui, p, d.decAqui);
+    const { rumbo: r, millas } = rumboYMillas(d.aqui, p, d.hoy);
     return `<li>CRS ${r}</li><li>DIST ${millas} NM</li>`;
   })();
   const publicada = RADIO[oaci];

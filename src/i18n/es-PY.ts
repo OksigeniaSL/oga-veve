@@ -3514,6 +3514,12 @@ export const ES_PY = {
     "Esta es la frustrada: el camino para subir otra vez si la llegada no sale bien. Está siempre preparada, y usarla es de buenos pilotos.",
   // Lo que se lee al tocar una frecuencia que el avión pone en su radio, cuando haya una que la reciba.
   "carta.toca.puesta": "Puesta en la radio",
+  // La ruta trazada con el dedo en la carta del país: la instructora lo cuenta una vez (#72, H194).
+  "carta.traza.dibujo":
+    "Esa es tu ruta, como hecha con lápiz sobre la carta. Cada rayita es un pedazo del camino: cuantas más rayitas, más lejos queda.",
+  "carta.traza.cifras":
+    "Salieron solos el rumbo y la distancia. El rumbo es el magnético, el que marca la brújula, y la distancia va en millas náuticas.",
+  "carta.traza.borrar": "Borrar la línea",
   "tiempo.title": "El tiempo",
   "tiempo.hora": "La hora del día",
   "tiempo.viento": "De dónde viene el viento y cuánto sopla",

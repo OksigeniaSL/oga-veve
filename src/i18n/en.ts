@@ -1524,6 +1524,11 @@ export const EN: Dictionary = {
   "carta.toca.frustrada":
     "This is the missed approach: the way to climb back up if the landing is not working out. It is always ready, and using it is what good pilots do.",
   "carta.toca.puesta": "Set on the radio",
+  "carta.traza.dibujo":
+    "That's your route, like a pencil line on the chart. Each little mark is a piece of the way: the more marks, the farther it is.",
+  "carta.traza.cifras":
+    "The course and the distance came out on their own. The course is magnetic, the one the compass shows, and the distance is in nautical miles.",
+  "carta.traza.borrar": "Erase the line",
   "tiempo.title": "Weather",
   "tiempo.hora": "Time of day",
   "tiempo.viento": "Where the wind comes from and how hard",
