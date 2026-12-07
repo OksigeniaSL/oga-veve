@@ -3053,5 +3053,11 @@
   ],
   "vuelo.altitudDeTransicion": [
     "vuelo.altitudDeTransicion"
+  ],
+  "vuelo.turbulencia.despacio": [
+    "vuelo.turbulencia.despacio"
+  ],
+  "vuelo.turbulencia.despacioConGases": [
+    "vuelo.turbulencia.despacioConGases"
   ]
 }

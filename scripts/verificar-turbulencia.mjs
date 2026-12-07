@@ -28,6 +28,12 @@
  * dos. `OGA_PUERTO` para el puerto, como los demás bancos. Con
  * `OGA_DETALLE=1`, el perfil del vuelo lleva además lo que mira la megafonía
  * para soltar el cinturón y la cola de voces, cada `OGA_CADA` metros.
+ *
+ * **Y la velocidad de turbulencia** (#95): en el vuelo se mira que la marca
+ * baje a la de su tipo en la moderada y la instructora la pida una vez, y en
+ * la ligera ninguna. `OGA_TRAMO` para el peldaño (Tukã sin nada), `OGA_GPU=1`
+ * con la tarjeta de verdad, `OGA_TIEMPO_REAL=1` sin acelerar nunca y
+ * `OGA_FOTOS=carpeta` para una foto cuando se pide, con el suelo de la web.
  */
 import { chromium } from "playwright";
 import { createServer } from "vite";
@@ -60,10 +66,17 @@ const server = await createServer({
 });
 await server.listen();
 const BASE = baseDe(server, PUERTO);
+const CON_GPU = process.env.OGA_GPU === "1";
 const navegador = await chromium.launch({
   executablePath: "/usr/bin/google-chrome",
-  args: ["--use-gl=angle", "--use-angle=gl", "--enable-unsafe-swiftshader"],
+  args: CON_GPU
+    ? ["--headless=new", "--enable-gpu", "--ignore-gpu-blocklist", "--use-angle=gl"]
+    : ["--use-gl=angle", "--use-angle=gl", "--enable-unsafe-swiftshader"],
 });
+/** El peldaño del vuelo, a tiempo real o no, y dónde van las fotos. */
+const TRAMO_DEL_VUELO = process.env.OGA_TRAMO ?? "tuka";
+const TIEMPO_REAL = process.env.OGA_TIEMPO_REAL === "1";
+const FOTOS = process.env.OGA_FOTOS ?? null;
 
 const resultados = [];
 const comprobar = (nombre, ok, detalle) => {
@@ -79,7 +92,7 @@ async function abrir(escenario, destino, tramo, avion = "jaz-60") {
   await page.addInitScript(() => localStorage.setItem("oga-veve:teclas-vistas", "1"));
   await page.goto(
     `${BASE}/?escenario=${escenario}&destino=${destino}&avion=${avion}&tramo=${tramo}` +
-      `&hora=${HORA}&fecha=${FECHA}&teselas=0&meteo=&leccion=despegue`,
+      `&hora=${HORA}&fecha=${FECHA}${FOTOS ? "" : "&teselas=0"}&meteo=&leccion=despegue`,
   );
   await page.waitForFunction(() => !!globalThis.__oga?.guionDeTurbulencia, null, { timeout: 120000 });
   // Que el plan esté hecho: el guion lo necesita.
@@ -169,7 +182,7 @@ try {
 
   if (PARTE === "todo" || PARTE === "vuelo") {
     console.log("\n── El vuelo: El Hierro a La Gomera con el JAZ 60, con una moderada y una ligera ──");
-    const { page, errores } = await abrir("el-hierro", "la-gomera", "tuka");
+    const { page, errores } = await abrir("el-hierro", "la-gomera", TRAMO_DEL_VUELO);
     try {
       await ponerEnMarcha(page);
       await vigilarElMotor(page);
@@ -183,7 +196,7 @@ try {
         { desde: 19000, hasta: 24000, intensidad: "moderada", como: "prevista", capa: null },
         { desde: 33000, hasta: 36000, intensidad: "ligera", como: "sin-avisar", capa: null },
       ];
-      await page.evaluate(async (zonas) => {
+      await page.evaluate(async ({ zonas, tiempoReal }) => {
         const o = globalThis.__oga;
         const j = o.juegoParaTrazas();
         const { SACUDE, YA_NO_SACUDE } = await import("/src/flight/cinturon.ts");
@@ -238,16 +251,17 @@ try {
            * cosa de veinte segundos y todo cae donde cae jugando.
            */
           const b = o.bocaAhora();
-          const quiere = b.ocupada || b.espera.length ? 1 : 16;
+          const quiere = globalThis.__tiempoReal || b.ocupada || b.espera.length ? 1 : 16;
           if (quiere !== globalThis.__reloj) {
             globalThis.__reloj = quiere;
             o.acelerar(quiere);
           }
         });
         globalThis.__t0 = o.reloj();
-        globalThis.__reloj = 16;
-        o.acelerar(16);
-      }, zonas);
+        globalThis.__reloj = tiempoReal ? 1 : 16;
+        globalThis.__tiempoReal = tiempoReal;
+        o.acelerar(globalThis.__reloj);
+      }, { zonas, tiempoReal: TIEMPO_REAL });
       const muestras = [];
       const pared = Date.now();
       for (;;) {
@@ -277,9 +291,26 @@ try {
             boca: `${o.bocaAhora().ultima}|${o.bocaAhora().espera.join(",")}|${j.comandante.hablando ? "C" : ""}${j.tripulacion.hablando ? "T" : ""}${j.llamadas.length}`,
             n: s.loadFactor - 1,
             suelo: s.onGround,
+            // La velocidad de turbulencia: la marca, si la pone ella y lo pedido.
+            ias: o.velocidadDeCabina(),
+            vt: o.velocidadEnTurbulencia(),
           };
         });
         muestras.push(m);
+        const antes = muestras.at(-2)?.vt.pedidas.length ?? 0;
+        if (m.vt.pedidas.length > antes) {
+          const p = m.vt.pedidas.at(-1);
+          console.log(
+            `  (pedida a los ${(p.volado / 1000).toFixed(1)} km, ${m.t.toFixed(0)} s de juego: ${p.kt} kt` +
+              `${p.mach !== null ? ` / M${p.mach}` : ""} en la ${p.intensidad} → ${p.dice})`,
+          );
+          if (FOTOS) {
+            await page.waitForTimeout(1500);
+            const ruta = `${FOTOS}/pedida-${muestras.length}.png`;
+            await page.screenshot({ path: ruta });
+            console.log(`  (foto: ${ruta})`);
+          }
+        }
         if (m.suelo || m.fase === "final" || m.volado > 42000 || Date.now() - pared > 20 * 60000) break;
       }
       const fin = await page.evaluate(() => {
@@ -320,6 +351,29 @@ try {
         anuncios.length === 1,
         `megafonía: ${fin.megafonia.filter((h) => h.includes("turbulencia")).join(" · ") || "nada"}`,
       );
+      /*
+       * **La velocidad de turbulencia** (#95): la marca baja a la de su tipo
+       * dentro de la moderada, y la instructora la pide una vez; en la
+       * ligera, ni lo uno ni lo otro.
+       */
+      const moderada = zonas.find((z) => z.intensidad === "moderada");
+      const ligera = zonas.find((z) => z.intensidad === "ligera");
+      const pedidas = muestras.at(-1).vt.pedidas;
+      const enLa = (z) => pedidas.filter((p) => p.volado >= z.desde && p.volado <= z.hasta);
+      comprobar(
+        "en la moderada, la velocidad de turbulencia pedida una vez; en la ligera, ninguna",
+        enLa(moderada).length === 1 && enLa(ligera).length === 0 && pedidas.length === 1,
+        pedidas.length
+          ? pedidas.map((p) => `${(p.volado / 1000).toFixed(1)} km ${p.kt} kt ${p.intensidad} → ${p.dice}`).join(" · ")
+          : "no se pidió",
+      );
+      const conMarca = enZona(moderada).filter((m) => m.vt.enTurbulencia);
+      const marcas = [...new Set(conMarca.map((m) => m.vt.marca))];
+      comprobar(
+        "y la marca, en la de turbulencia dentro de la moderada y fuera de ella no",
+        conMarca.length > 0 && !enZona(ligera).some((m) => m.vt.enTurbulencia),
+        `${conMarca.length} de ${enZona(moderada).length} muestras con la marca en ${marcas.join("/") || "—"} kt`,
+      );
       const crucero = fin.megafonia.find((h) => h.includes("comandante.crucero"));
       comprobar("la comandante soltó el cinturón, y fuera de los baches", !!crucero, crucero ?? "no lo dijo");
       // Al pasar cada una, el cartel se apaga en seguida, o sigue porque ya se baja.
@@ -340,7 +394,7 @@ try {
         if (m.volado >= siguiente) {
           siguiente += Number(process.env.OGA_CADA ?? 3000);
           perfil.push(
-            `${(m.volado / 1000).toFixed(0)} km ${m.y.toFixed(0)} m ${m.vs >= 0 ? "+" : ""}${m.vs.toFixed(1)} σ${m.sigma.toFixed(2)} ${m.cartel ? "■" : "□"}${m.suelto ? "s" : ""}` +
+            `${(m.volado / 1000).toFixed(0)} km ${m.y.toFixed(0)} m ${m.vs >= 0 ? "+" : ""}${m.vs.toFixed(1)} σ${m.sigma.toFixed(2)} ${m.cartel ? "■" : "□"}${m.suelto ? "s" : ""} ${m.ias}/${m.vt.marca}${m.vt.enTurbulencia ? "T" : ""} kt` +
               (process.env.OGA_DETALLE ? ` [listo ${m.listo.toFixed(0)}${m.descenso ? " baja" : ""}${m.porPasar ? " porPasar" : ""}${m.movido ? " movido" : ""} ${m.boca}]` : ""),
           );
         }

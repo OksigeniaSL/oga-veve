@@ -258,6 +258,8 @@ instructor	instructor/vuelo.quitaLaReversa.ogg	es-PY	Ya vamos despacio: quitá l
 instructor	instructor/vuelo.autofrenoSuelto.ogg	es-PY	Pisaste el freno: el autofreno se soltó y ahora frenás vos	lo que toca hacer ahora, en vuelo y en tierra
 instructor	instructor/vuelo.tormenta.ogg	es-PY	Hay una tormenta delante: rodeála, no la cruces	lo que toca hacer ahora, en vuelo y en tierra
 instructor	instructor/vuelo.baches.ogg	es-PY	Se mueve un poco: son baches del aire, como las olas en el agua. El avión está hecho para esto. Seguí volando con calma.	lo que toca hacer ahora, en vuelo y en tierra
+instructor	instructor/vuelo.turbulencia.despacio.ogg	es-PY	Ahora se mueve bastante: es el aire. Con el aire movido se vuela más despacio, porque así cada golpe de aire le pega menos fuerte al ala. Un poco menos de gas.	lo que toca hacer ahora, en vuelo y en tierra
+instructor	instructor/vuelo.turbulencia.despacioConGases.ogg	es-PY	Ahora se mueve bastante: es el aire. Con el aire movido se vuela más despacio, porque así cada golpe de aire le pega menos fuerte al ala. El automático ya baja la velocidad: mirá cómo se mueve la palanca.	lo que toca hacer ahora, en vuelo y en tierra
 instructor	instructor/vuelo.pirep.ogg	es-PY	¿Escuchaste la radio? Otro avión avisó que más adelante se mueve. Los aviones se ayudan entre ellos: así la comandante puede avisar antes.	lo que toca hacer ahora, en vuelo y en tierra
 instructor	instructor/vuelo.reserva.ogg	es-PY	Entraste en la reserva. Con calma: vamos al aeropuerto más cercano, seguí la flecha	lo que toca hacer ahora, en vuelo y en tierra
 instructor	instructor/vuelo.reservaAqui.ogg	es-PY	Entramos en la reserva, pero tenemos de sobra para llegar: aterrizamos acá.	lo que toca hacer ahora, en vuelo y en tierra

@@ -3024,6 +3024,19 @@ export const ES_PY = {
   "vuelo.baches":
     "Se mueve un poco: son baches del aire, como las olas en el agua. El avión está hecho para esto. Seguí volando con calma.",
   /*
+   * **Y con turbulencia de verdad, la velocidad de turbulencia**, con su
+   * porqué: más despacio, cada golpe de aire le pega menos fuerte al ala. Lo
+   * dice la instructora una vez por episodio, y es lo que se dice de los
+   * baches en ese episodio. A mano, «menos gas»; con los gases automáticos,
+   * que la palanca baja sola. En el peldaño de las cifras va detrás su número.
+   * Ver `pedirLaVelocidadEnTurbulencia` en `game.ts`.
+   */
+  "vuelo.turbulencia.despacio":
+    "Ahora se mueve bastante: es el aire. Con el aire movido se vuela más despacio, porque así cada golpe de aire le pega menos fuerte al ala. Un poco menos de gas.",
+  "vuelo.turbulencia.despacioConGases":
+    "Ahora se mueve bastante: es el aire. Con el aire movido se vuela más despacio, porque así cada golpe de aire le pega menos fuerte al ala. El automático ya baja la velocidad: mirá cómo se mueve la palanca.",
+  "palabra.despacio": "Más despacio",
+  /*
    * Y el aviso de otro avión por radio, contado en los dos peldaños de abajo
    * detrás de la radio, que va en inglés: lo que se oyó y para qué sirve.
    * Solo con su grabación. Ver `contarElPirep` en `game.ts`.

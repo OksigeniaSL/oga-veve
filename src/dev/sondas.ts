@@ -1014,6 +1014,11 @@ export function abrirLaVentanaDePruebas(juego: Game): void {
      */
     turbulencia: () => juego.turbulenciaParaBanco,
     /**
+     * **La velocidad de turbulencia**: lo que se pidió en este vuelo, la marca
+     * de ahora y si la pone la turbulencia. Ver `pedirLaVelocidadEnTurbulencia`.
+     */
+    velocidadEnTurbulencia: () => juego.velocidadEnTurbulenciaParaBanco,
+    /**
      * **El guion de turbulencia que saldría con otra semilla**, con los datos
      * de este vuelo. Ver `flight/guion-de-turbulencia.ts`.
      */

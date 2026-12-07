@@ -152,3 +152,43 @@ suelo a la velocidad de su tipo y la carrera pasa por V1.
   pide timón de verdad: el banco de prestaciones sigue dentro de sus listones.
 - Ningún avión puede volver a tener resistencia parásita cero o negativa: lo
   comprueba `tren.test.ts` con todas las posiciones de tren y flaps.
+
+## Enmienda H189 (07-12-2026): con turbulencia, a la velocidad de su tipo (#95)
+
+El juego tenía baches, una tormenta y un cartel que se enciende, pero no pedía bajar la velocidad, que es lo que hace
+cualquier tripulación con el aire movido. Una ráfaga cambia de golpe el ángulo con que le llega el aire al ala, y la carga
+que eso añade crece con la velocidad. Por debajo de la de maniobra el ala entra en pérdida antes de que la ráfaga pueda
+pasarse de lo que aguanta la estructura: es la VA, `VS√n`, la VO de las fichas desde 1993 («not greater than VS√n», 14 CFR
+23.1507, Amdt. 23-45). En los de transporte es la de penetración de turbulencia, VRA y su Mach, MRA, «sufficiently less than
+VMO/MMO» para que la ráfaga no dispare el aviso de sobrevelocidad, y arriba el Mach con el mejor margen entre las dos
+sacudidas (14 CFR 25.1517). La VA baja con la raíz del peso, porque la pérdida también.
+
+| Avión | Velocidad | Con el peso | Fuente | Se puso |
+|---|---|---|---|---|
+| JAZ 20 (172R) | VA 99 KIAS a 2.450 lb, 92 a 2.000, 82 a 1.600; la misma es su «Maximum Recommended Turbulent Air Penetration Speed» | Por la tabla, en línea recta | POH 172R, rev. 7, pp. 2-4, 2-14 (placa junto al anemómetro) y 4-5; EASA IM.A.051, p. 6 | Sí |
+| JAZ 25 (Ag Cat) | No leída | | La ficha FAA 1A16 no se pudo bajar | No |
+| JAZ 40 (Seneca II) | VA 122 kt | Una cifra a 4.570 lb; por debajo, con la raíz del peso | FAA A7SO, rev. 21, p. 4 | Sí |
+| JAZ 50 (Twin Otter -400) | VA 132 KIAS; a la VMO por encima de 18.000 ft | Una cifra a 12.500 lb; por debajo, raíz del peso | EASA IM.A.575, A.III.9, p. 9 | Sí |
+| JAZ 60 (1900D) | VA 178 kt | Una cifra a 17.120 lb; por debajo, raíz del peso | FAA A24CE, rev. 121, p. 42 | Sí |
+| JAZ 90 (E170) | VRA 250 kt bajo FL100; 270 kt o M 0,76 arriba | No | C. Regli, *Embraer EMB190 – Summary*, 2025, p. 1-2 (del 190, misma ficha de tipo) | Sí |
+| JAZ 110 (787-9) | MRA 0,84 | No | TSIB Singapur, TIB/AAI/CAS.249 (787-8 9V-OFI), p. 3 | Solo el Mach, donde manda el Mach |
+| JAZ 120 (747-100) | No leída | | Ni la A20WE ni las láminas de Boeing; lo que circula es de foros | No |
+
+**Lo puesto.** La ficha de cada avión lleva `enTurbulencia`, con su fuente al lado o su `null` y su porqué, y
+`flight/velocidad-en-turbulencia.ts` la cuenta con la masa de ahora y la altitud. Con turbulencia de más de la ligera,
+dentro del episodio y a la altura en la que sacude, la marca de la velocidad que toca baja a esa en la subida y el crucero,
+sin cambiar de peldaño, y los gases automáticos la siguen: es lo que hace la tripulación, «they set the aircraft speed to the
+turbulence penetration speed» (TSIB, p. 3). La ventanilla y la marca parpadean al moverse, que es el canal de los cuatro
+peldaños. La instructora la pide una vez por episodio, con su porqué: con palabras en Guyrami y Tukã y con su número desde
+Taguato; en el de cabina la tarjeta lleva el SPD y ella calla. Sin pasaje, lo que decía de los baches en ese episodio pasa a
+ser esto. Con la ligera no cambia nada: se sirve y se anda por la cabina (AIM 7-1-21).
+
+**Lo que no.** La placa del 172R no se dibuja: el cuadro del juego no pinta placas, y en la esfera de verdad no está. La
+indicada de turbulencia del 787 por debajo del cruce no sale en ninguna fuente que se pueda citar, y ahí no se pide. Bajando
+tampoco se pide: la llegada tiene su escalera y sus flaps, y la marca ya va más despacio.
+
+**Lo medido.** `verificar-turbulencia.mjs vuelo`, con la GPU y a tiempo real, JAZ 60 de El Hierro a La Gomera en Taguato:
+el cartel, la comandante y el paso de las dos zonas, como antes (8 de 10). La velocidad no se pidió, y está bien que no: la ruta
+entera cae a menos de treinta millas de La Gomera, la marca iba en la terminal del turbohélice, 140 y 155 kt, por debajo de
+su VA de 173, y no había nada que bajar. El piloto del banco llevaba el gas fijo y cruzó la moderada a 214 kt. Falta volarlo
+en una ruta con crucero de verdad.

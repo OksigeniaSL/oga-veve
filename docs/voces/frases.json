@@ -2027,6 +2027,20 @@
     "para": "lo que toca hacer ahora, en vuelo y en tierra"
   },
   {
+    "id": "vuelo.turbulencia.despacio",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "Ahora se mueve bastante: es el aire. Con el aire movido se vuela más despacio, porque así cada golpe de aire le pega menos fuerte al ala. Un poco menos de gas.",
+    "para": "lo que toca hacer ahora, en vuelo y en tierra"
+  },
+  {
+    "id": "vuelo.turbulencia.despacioConGases",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "Ahora se mueve bastante: es el aire. Con el aire movido se vuela más despacio, porque así cada golpe de aire le pega menos fuerte al ala. El automático ya baja la velocidad: mirá cómo se mueve la palanca.",
+    "para": "lo que toca hacer ahora, en vuelo y en tierra"
+  },
+  {
     "id": "vuelo.pirep",
     "voz": "instructor",
     "idioma": "es-PY",

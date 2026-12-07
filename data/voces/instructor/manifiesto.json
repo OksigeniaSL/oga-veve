@@ -3871,6 +3871,14 @@
       "ms": 4407,
       "h": "3b53c8d967"
     },
+    "vuelo.turbulencia.despacio": {
+      "ms": 9407,
+      "h": "2e6ab896e5"
+    },
+    "vuelo.turbulencia.despacioConGases": {
+      "ms": 11107,
+      "h": "05bb4bd2a0"
+    },
     "vuelo.ventanillaFrustrada": {
       "ms": 6907,
       "h": "9c3075734c"
@@ -6999,6 +7007,12 @@
     ],
     "vuelo.altitudDeTransicion": [
       "vuelo.altitudDeTransicion"
+    ],
+    "vuelo.turbulencia.despacio": [
+      "vuelo.turbulencia.despacio"
+    ],
+    "vuelo.turbulencia.despacioConGases": [
+      "vuelo.turbulencia.despacioConGases"
     ]
   }
 }

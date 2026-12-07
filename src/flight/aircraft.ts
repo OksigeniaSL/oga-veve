@@ -4,6 +4,7 @@ import type { EquipoTcas } from "./tcas";
 import type { FrenosDelTipo } from "./frenada";
 import type { BocinaDelTren, TardaElTren } from "./tren";
 import type { AvisoDeSobrevelocidad } from "./aviso-de-sobrevelocidad";
+import type { VelocidadEnTurbulencia } from "./velocidad-en-turbulencia";
 import type { PiesDeLaCuenta } from "./avisos-de-altura";
 import type { FichaDeHelicoptero } from "./helicoptero";
 import { MK_VI, type TerrInhibit } from "./inhibir-terreno";
@@ -680,6 +681,8 @@ export interface Presurizacion {
 
 /** Un psi, en pascales: los manuales de presurización van en psi. */
 export const PSI = 6894.757;
+/** Una libra, en kilos. */
+const LIBRA = 0.45359237;
 
 /**
  * La regla de los aviones de transporte para la cabina, m. Estaba en dos mil
@@ -1514,6 +1517,16 @@ export interface AircraftConfig {
    */
   mmo: number;
   /**
+   * **A qué velocidad se vuela con turbulencia**: la de maniobra en los
+   * pequeños y la de penetración de turbulencia en los de línea, con la masa
+   * si su manual la da por pesos. Ver `flight/velocidad-en-turbulencia.ts`.
+   *
+   * **`null` es «no se ha leído en una fuente»**, y entonces no se pide: el
+   * juego no enseña una cifra que alguien tenga que desaprender. Cada ficha
+   * dice al lado de dónde sale la suya, o por qué no la lleva.
+   */
+  enTurbulencia: VelocidadEnTurbulencia | null;
+  /**
    * Velocidad de aproximación, m/s. **Vref.**
    *
    * A la que hay que cruzar el umbral. Es el número que más veces estropea un
@@ -2031,6 +2044,26 @@ export const PYKASU: AircraftConfig = {
   vfePorMuesca: [110, 85, 85],
   alivioDeFlaps: false,
   mmo: 0.3,
+  /*
+   * **La VA de su manual, por pesos**: 99 nudos indicados a 2.450 lb, 92 a
+   * 2.000 y 82 a 1.600 (POH del 172R, 172RIM, rev. 7, figura 2-1, p. 2-4; y la
+   * ficha EASA IM.A.051, número 11, p. 6: «Maneuvering 99 Knots IAS»). Y es la
+   * de turbulencia: «Maximum Recommended Turbulent Air Penetration Speed», las
+   * mismas tres cifras (p. 4-5). La lleva en una placa junto al anemómetro,
+   * «MANEUVERING SPEED - 99 KIAS» (p. 2-14), no en la esfera.
+   */
+  enTurbulencia: {
+    cual: "maniobra",
+    porPeso: [
+      { masa: 2450 * LIBRA, kt: 99 },
+      { masa: 2000 * LIBRA, kt: 92 },
+      { masa: 1600 * LIBRA, kt: 82 },
+    ],
+    kt: null,
+    bajoEl100: null,
+    mach: null,
+    enLaPlaca: true,
+  },
   // 33 m/s son 119 km/h, que es la corta final de un 172 de verdad.
   approachSpeed: 33,
   // 80 nudos: el viento en cola de un 172 de escuela, justo por debajo de su
@@ -2228,6 +2261,11 @@ export const MAINUMBY: AircraftConfig = {
   vfePorMuesca: [],
   alivioDeFlaps: false,
   mmo: 0.28,
+  /*
+   * **Sin velocidad de turbulencia**: la ficha FAA del Ag Cat, la 1A16, no se
+   * ha podido leer, ni su manual. Sin fuente no se pide ninguna.
+   */
+  enTurbulencia: null,
   approachSpeed: 29,
   // 70 nudos: un cuarto por encima de su Vref, como la avioneta de escuela.
   // No lleva flaps, así que el único tope es el de su categoría.
@@ -2551,6 +2589,21 @@ export const PANAMBI: AircraftConfig = {
   vfePorMuesca: [138, 121, 107],
   alivioDeFlaps: false,
   mmo: 0.48,
+  /*
+   * **La VA del Seneca II, 122 nudos**: «VA (Maneuvering) 140 m.p.h. (122
+   * knots)» (FAA A7SO, rev. 21, sección II, p. 4), una sola cifra, la de su
+   * máximo de 4.570 lb; por debajo, con la raíz del peso. Su manual no se ha
+   * leído; el del Seneca III pide no pasarla «while operating in rough air»
+   * (VB-1110, 2.3). Sin placa leída.
+   */
+  enTurbulencia: {
+    cual: "maniobra",
+    porPeso: [{ masa: 4570 * LIBRA, kt: 122 }],
+    kt: null,
+    bajoEl100: null,
+    mach: null,
+    enLaPlaca: false,
+  },
   // 44 m/s son 1,3 veces la pérdida, que es como se cruza el umbral.
   approachSpeed: 44,
   // 100 nudos: cruza el umbral a 86, así que es categoría A, y cien es su
@@ -3040,6 +3093,21 @@ export const JAZ_50: AircraftConfig = {
   vfePorMuesca: [103, 93, 93],
   alivioDeFlaps: false,
   mmo: 0.35,
+  /*
+   * **La VA de su hoja de tipo, 132 nudos indicados** (136 calibrados), «VA
+   * Design Maneuvering», a su máximo de 12.500 lb (EASA.IM.A.575, número 6,
+   * A.III.9, p. 9); por debajo, con la raíz del peso. La misma hoja la baja a
+   * la VMO por encima de 18.000 ft, que es donde la VMO cae por debajo; el
+   * juego lleva una sola VMO, la de abajo. Sin placa leída.
+   */
+  enTurbulencia: {
+    cual: "maniobra",
+    porPeso: [{ masa: 5670, kt: 132 }],
+    kt: null,
+    bajoEl100: null,
+    mach: null,
+    enLaPlaca: false,
+  },
   approachSpeed: VELOCIDADES_DEL_JAZ_50.vref,
   /*
    * **90 nudos, sin fuente**: por debajo de su placa de 93 con más de diez
@@ -3546,6 +3614,20 @@ export const ARASUNU: AircraftConfig = {
   vfePorMuesca: [188, 154],
   alivioDeFlaps: false,
   mmo: 0.48,
+  /*
+   * **La VA del 1900D, 178 nudos**: «Maneuvering airspeed 205 mph (178
+   * knots)» (FAA A24CE, rev. 121, modelo 1900D, p. 42), a su máximo de 17.120
+   * lb; por debajo, con la raíz del peso. La de turbulencia de su manual no se
+   * ha leído: los 170 nudos que circulan son del 1900C. Sin placa leída.
+   */
+  enTurbulencia: {
+    cual: "maniobra",
+    porPeso: [{ masa: 17120 * LIBRA, kt: 178 }],
+    kt: null,
+    bajoEl100: null,
+    mach: null,
+    enLaPlaca: false,
+  },
   /*
    * **Vref, 1,3 veces la pérdida con los flaps de aterrizaje** a la masa de la
    * ficha (14 CFR 23.73). Eran 93 nudos, con el ala del Twin Otter. Ver
@@ -4063,6 +4145,22 @@ export const ARAI: AircraftConfig = {
   alivioDeFlaps: true,
   mmo: 0.82,
   /*
+   * **La de penetración de turbulencia de los E-Jets**: 250 nudos por debajo de
+   * FL100, y por encima 270 o Mach 0,76, la menor: «vRA / MRA 250kts < FL100,
+   * 270kts / M 0.76 > FL100 (turbulent air penetration)» (C. Regli, *Embraer
+   * EMB190 – Summary*, 2025, p. 1-2). Es del 190, de la misma hoja de tipo
+   * que el 170 y con su misma VMO y su Mmo (EASA IM.A.001); el manual del 170
+   * no se ha leído. No va con el peso, y la cinta no la marca.
+   */
+  enTurbulencia: {
+    cual: "penetracion",
+    porPeso: null,
+    kt: 270,
+    bajoEl100: 250,
+    mach: 0.76,
+    enLaPlaca: false,
+  },
+  /*
    * **La Vref del E170, la de la FAA: 124 nudos a su máximo al aterrizar**,
    * 73.413 lb, que a la masa de la ficha, con la raíz de la masa, son 117,7.
    * Es la base de datos de características de aeronaves de la FAA
@@ -4567,6 +4665,12 @@ export const YVAGA: AircraftConfig = {
   alivioDeFlaps: true,
   mmo: 0.92,
   /*
+   * **Sin velocidad de turbulencia**: ni la ficha A20WE ni las láminas de
+   * Boeing la dan para el 100, y lo que circula de su manual sale de foros.
+   * Sin fuente no se pide ninguna.
+   */
+  enTurbulencia: null,
+  /*
    * **Ciento cuarenta y dos nudos, la de un 747 clásico a esta masa**, 1,3
    * veces su pérdida con los flaps de aterrizar. La tabla de Boeing
    * *Aerodrome Reference Code and Approach Speeds* (rev. A, agosto de 2026) da
@@ -5021,6 +5125,22 @@ export const TIJERETA: AircraftConfig = {
   vfePorMuesca: [235, 195, 170],
   alivioDeFlaps: true,
   mmo: 0.9,
+  /*
+   * **Mach 0,84, y solo el Mach**: un 787-8 en crucero a FL390 «set the aircraft
+   * speed to the turbulence penetration speed (Mach 0.84)», «the optimum speed
+   * for flying through turbulence» (TSIB de Singapur, informe final
+   * TIB/AAI/CAS.249, 24-6-2026, p. 3 y nota 8). La indicada de más abajo no se
+   * ha leído en ninguna fuente que se pueda citar: vale donde la VMO la limita
+   * el Mach, que es donde 25.1517 (c) pone el MRA, y más abajo no se pide.
+   */
+  enTurbulencia: {
+    cual: "penetracion",
+    porPeso: null,
+    kt: null,
+    bajoEl100: null,
+    mach: 0.84,
+    enLaPlaca: false,
+  },
   /*
    * **Ciento cuarenta y cuatro nudos, categoría D**: la fila B789 de la *Aircraft
    * Characteristics Database* de la FAA (2025). El D6-58333 no la da.
