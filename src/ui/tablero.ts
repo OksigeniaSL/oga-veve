@@ -113,6 +113,7 @@ import { dibujoEn, type DibujoDeSenal } from "./senal";
 import { ANCHO_DEL_CRS, crsEnLaViseraSvg, pintarLaRadio, type RadioEnElCuadro } from "./radio-en-la-rosa";
 import type { Alerta } from "../flight/altitud-seleccionada";
 import type { RadioDeHablar } from "../flight/radio-de-hablar";
+import type { Transpondedor } from "../flight/transpondedor";
 import {
   QUIETA_LA_ALTITUD,
   QUIETA_LA_VELOCIDAD,
@@ -291,6 +292,11 @@ export interface DatosDelTablero {
    * peldaño que da cifras. `null` abajo. Ver `flight/radio-de-hablar.ts`.
    */
   readonly com?: RadioDeHablar | null;
+  /**
+   * **El transpondedor**: el código y el modo, desde el peldaño que da
+   * cifras. `null` abajo. Ver `flight/transpondedor.ts`.
+   */
+  readonly xpdr?: Transpondedor | null;
   /**
    * **Los mínimos puestos**: la altitud de decisión, en pies con el QNH —la
    * cota del umbral de la pista a la que se va más doscientos—, y si ya se ha
@@ -491,6 +497,33 @@ export function radioDeHablar(): string {
         <path d="M 108 9 h 12 l -3 -3 M 120 19 h -12 l 3 3" class="tablero__com-cambio" />
         <text x="127" y="11" class="tablero__com-rotulo">STBY</text>
         <text x="127" y="23.5" class="tablero__com-reserva" data-com="reserva"></text>
+      </g>`;
+}
+
+/** Lo ancho de la ventanilla del transpondedor, y lo que la separa de la COM. */
+const ANCHO_XPDR = 96;
+const ENTRE_XPDR_Y_COM = 6;
+
+/**
+ * **El transpondedor, con su código**: a la izquierda de la COM, en la misma
+ * franja. «XPDR» y el modo arriba, y las cuatro cifras grandes. Con un código
+ * de emergencia puesto, el 7600 o el 7700, la caja y las cifras pasan a ámbar
+ * (`data-especial`): se nota sin leer que el número ya no es el de siempre, y
+ * es ámbar y no rojo porque es un procedimiento, no una alarma. «XPDR», «ALT»
+ * y «STBY» no se traducen, como los demás rótulos de instrumento.
+ *
+ * Desde Taguató, como la COM. La de la cabina en 3D va en la misma chapa que
+ * la COM: ver `pintarTranspondedor` en `world/placa-de-cabina.ts`.
+ */
+export function transpondedor(): string {
+  const x = ANCHO_DEL_CUADRO - 14 - 214 - ENTRE_XPDR_Y_COM - ANCHO_XPDR;
+  return `
+      <g class="tablero__xpdr" data-hud="transpondedor" data-desde="3"
+         transform="translate(${x} ${ALTO_DEL_CUADRO - 32})">
+        <rect width="${ANCHO_XPDR}" height="27" rx="3" class="tablero__xpdr-caja" />
+        <text x="7" y="11" class="tablero__com-rotulo">XPDR</text>
+        <text x="${ANCHO_XPDR - 7}" y="11" text-anchor="end" class="tablero__com-rotulo" data-xpdr="modo"></text>
+        <text x="7" y="23.5" class="tablero__xpdr-codigo" data-xpdr="codigo"></text>
       </g>`;
 }
 
@@ -713,6 +746,7 @@ export class Tablero {
       }
       ${placaDeMatricula(matriculaDe(a.id).matricula)}
       ${radioDeHablar()}
+      ${transpondedor()}
     `;
   }
 
@@ -1993,6 +2027,7 @@ export class Tablero {
     this.laCarta(d, cifras);
     this.laRadio(d, cifras);
     this.laRadioDeHablar(d);
+    this.elTranspondedor(d);
     this.elGps();
     /*
      * **Y cada rueda con su pata**: con la de morro en su pozo, dos verdes y
@@ -2190,6 +2225,17 @@ export class Tablero {
     if (!com) return;
     escribir(this.pieza('[data-com="activa"]'), com.activa ?? "");
     escribir(this.pieza('[data-com="reserva"]'), com.reserva ?? "");
+  }
+
+  /** **El transpondedor**, con lo que diga el juego. Ver `transpondedor`. */
+  private elTranspondedor(d: DatosDelTablero): void {
+    const x = d.xpdr ?? null;
+    const caja = this.pieza('[data-hud="transpondedor"]');
+    poner(caja, "visibility", x ? "visible" : "hidden");
+    if (!x) return;
+    escribir(this.pieza('[data-xpdr="codigo"]'), x.codigo);
+    escribir(this.pieza('[data-xpdr="modo"]'), x.modo);
+    if (caja && caja.hasAttribute("data-especial") !== x.especial) caja.toggleAttribute("data-especial", x.especial);
   }
 
   private laCarta(d: DatosDelTablero, cifras: boolean): void {

@@ -487,6 +487,16 @@ try {
       let rojaConAlguienEnLaPista = null;
       let lamparaVista = null;
       let tiraConLaRadioCallada = null;
+      /*
+       * **El transpondedor** (H185): lo que enseñaba la ventanilla antes de
+       * callarse la radio, y la primera vez que la caja dice el 7600 entero,
+       * con su ámbar.
+       */
+      let xpdrAntes = null;
+      let xpdrCon7600 = null;
+      // Y con una emergencia declarada: si la tira dijo «squawking 7700», lo que enseña la caja.
+      let llamadaCon7700 = false;
+      let xpdrCon7700 = null;
       // De noche: los golpes de los faros que contestan, cada uno con su segundo.
       const faros = [];
       // Y en el suelo: lo que se aparta del eje, y dónde se para.
@@ -650,6 +660,15 @@ try {
         const ej = o.ejercicio();
         const p = enPista(s.position.x, s.position.z);
         const sobre = s.position.y - cota;
+        if (!llamadaCon7700 && /squawking 7700/.test(document.querySelector('[data-hud="radio"]')?.textContent ?? ""))
+          llamadaCon7700 = true;
+        if (llamadaCon7700 && xpdrCon7700 === null) {
+          const caja = document.querySelector('[data-hud="transpondedor"]');
+          if (caja?.querySelector('[data-xpdr="codigo"]')?.textContent === "7700") {
+            xpdrCon7700 = { especial: caja.hasAttribute("data-especial"), visible: getComputedStyle(caja).visibility !== "hidden" };
+            globalThis.setTimeout(() => globalThis.__foto?.("xpdr-7700"), 400);
+          }
+        }
         if (ej?.fase !== "armada" && desdeElFallo === null) {
           desdeElFallo = ahora;
           /*
@@ -731,6 +750,20 @@ try {
             }
           }
           const callada = !!ej?.radio?.callada;
+          if (!callada && calladaEn === null) xpdrAntes = o.transpondedor?.() ?? null;
+          if (callada && xpdrCon7600 === null) {
+            const caja = document.querySelector('[data-hud="transpondedor"]');
+            const codigo = caja?.querySelector('[data-xpdr="codigo"]')?.textContent ?? "";
+            if (codigo === "7600") {
+              xpdrCon7600 = {
+                codigo,
+                especial: caja.hasAttribute("data-especial"),
+                visible: getComputedStyle(caja).visibility !== "hidden",
+                s: +(ahora - (calladaEn ?? ahora)).toFixed(1),
+              };
+              globalThis.setTimeout(() => globalThis.__foto?.("xpdr-7600"), 400);
+            }
+          }
           if (callada && calladaEn === null) {
             calladaEn = ahora;
             const d = o.dichoTodo();
@@ -1535,6 +1568,10 @@ try {
         rojaConAlguienEnLaPista,
         lamparaVista,
         tiraConLaRadioCallada,
+        xpdrAntes,
+        xpdrCon7600,
+        llamadaCon7700,
+        xpdrCon7700,
         faros,
         ladoDelCircuito,
         radioDesvio,
@@ -1854,6 +1891,12 @@ try {
       tiradas.join(" · ") || "nada tirado",
     );
   }
+  if (r.llamadaCon7700)
+    comprobar(
+      "la emergencia declarada pone el 7700 en la ventanilla del transpondedor, en ámbar (H185)",
+      r.xpdrCon7700?.especial && r.xpdrCon7700.visible,
+      r.xpdrCon7700 ? `7700${r.xpdrCon7700.especial ? " ámbar" : ""}` : "la tira lo dijo y la caja no",
+    );
   if (MODO === "radio") {
     const luces = (ej?.radio?.luces ?? []).filter((l) => l.luz !== null).map((l) => l.luz);
     comprobar(
@@ -1881,6 +1924,14 @@ try {
       "el 7600, marcado cifra a cifra",
       cifras.join(" ") === "7 76 760 7600",
       cifras.join(" → ") || "no se marcó",
+    );
+    comprobar(
+      "y en la ventanilla del transpondedor: del código del vuelo al 7600, en ámbar (H185)",
+      r.xpdrAntes && !["7500", "7600", "7700"].includes(r.xpdrAntes.codigo) &&
+        r.xpdrCon7600?.especial && r.xpdrCon7600.visible,
+      `${r.xpdrAntes ? `${r.xpdrAntes.codigo} ${r.xpdrAntes.modo}` : "sin ventanilla"} → ${
+        r.xpdrCon7600 ? `${r.xpdrCon7600.codigo}${r.xpdrCon7600.especial ? " ámbar" : ""} a los ${r.xpdrCon7600.s} s` : "no se vio el 7600"
+      }`,
     );
     const habla = r.dichoAlVolver ? [...r.dichoAlVolver.torre, ...r.dichoAlVolver.otro] : null;
     comprobar(
