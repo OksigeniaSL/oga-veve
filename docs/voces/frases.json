@@ -633,6 +633,20 @@
     "para": "lo que toca hacer ahora, en vuelo y en tierra"
   },
   {
+    "id": "vuelo.radio.otraFrecuenciaAfis",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "Ya salimos de la zona del aeropuerto: ahora nos habla un controlador, y la radio del aeropuerto ya no la oímos.",
+    "para": "lo que toca hacer ahora, en vuelo y en tierra"
+  },
+  {
+    "id": "vuelo.radio.otraVezAfis",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "Ya estamos cerca: oímos la radio de este aeropuerto, y a sus aviones. Acá no hay torre que dé permiso: la radio nos cuenta quién vuela, y decidimos nosotros.",
+    "para": "lo que toca hacer ahora, en vuelo y en tierra"
+  },
+  {
     "id": "vuelo.radio.comCambiada",
     "voz": "instructor",
     "idioma": "es-PY",

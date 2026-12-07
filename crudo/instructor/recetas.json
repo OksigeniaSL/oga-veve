@@ -3041,5 +3041,11 @@
   ],
   "vuelo.radio.comCambiada": [
     "vuelo.radio.comCambiada"
+  ],
+  "vuelo.radio.otraFrecuenciaAfis": [
+    "vuelo.radio.otraFrecuenciaAfis"
+  ],
+  "vuelo.radio.otraVezAfis": [
+    "vuelo.radio.otraVezAfis"
   ]
 }
