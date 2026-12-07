@@ -25858,5 +25858,48 @@
     "idioma": "en",
     "texto": "right",
     "para": "quien vuela colaciona la pista derecha"
+  },
+  {
+    "id": "vuelo.porque.esteril",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "¿Te diste cuenta? Ahora que bajamos, la comandante ya no cuenta cosas. Es una regla de los pilotos: cerca del suelo, en la cabina se habla solo del vuelo, para que nadie se distraiga.",
+    "para": "por qué se calla la comandante al bajar, y qué es una milla náutica",
+    "ajustes": {
+      "stability": 0.35,
+      "similarity_boost": 0.8,
+      "style": 0.45,
+      "use_speaker_boost": true,
+      "speed": 1
+    }
+  },
+  {
+    "id": "vuelo.porque.esterilConCifras",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "¿Te diste cuenta? Ahora que bajamos, la comandante ya no cuenta cosas. Es la regla de la cabina estéril: por debajo de diez mil pies, unos tres mil metros, subiendo o bajando, en la cabina se habla solo del vuelo. Nació porque conversar distrae justo cuando hay más trabajo.",
+    "para": "por qué se calla la comandante al bajar, y qué es una milla náutica",
+    "ajustes": {
+      "stability": 0.35,
+      "similarity_boost": 0.8,
+      "style": 0.45,
+      "use_speaker_boost": true,
+      "speed": 1
+    }
+  },
+  {
+    "id": "vuelo.porque.nudos",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "¿Viste las NM? Son millas náuticas. Si partís la vuelta a la Tierra de polo a polo en grados, y cada grado en sesenta minutos, cada minuto mide una milla: mil ochocientos cincuenta y dos metros. Por eso en las cartas de navegación un grado son sesenta millas. Y un nudo es una milla por hora.",
+    "para": "por qué se calla la comandante al bajar, y qué es una milla náutica",
+    "ajustes": {
+      "stability": 0.35,
+      "similarity_boost": 0.8,
+      "style": 0.45,
+      "use_speaker_boost": true,
+      "speed": 1
+    },
+    "dicho": "¿Viste las en-em? Son millas náuticas. Si partís la vuelta a la Tierra de polo a polo en grados, y cada grado en sesenta minutos, cada minuto mide una milla: mil ochocientos cincuenta y dos metros. Por eso en las cartas de navegación un grado son sesenta millas. Y un nudo es una milla por hora."
   }
 ]

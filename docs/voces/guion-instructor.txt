@@ -982,3 +982,6 @@ Llegaste. Apagá los motores
 Te hace la seña de cortar: apagá los motores
 Tocá el tractor: nos lleva hasta la calle, y arrancamos cuando se va
 Tocá el tractor: nos mete de espaldas en nuestro lugar
+¿Te diste cuenta? Ahora que bajamos, la comandante ya no cuenta cosas. Es una regla de los pilotos: cerca del suelo, en la cabina se habla solo del vuelo, para que nadie se distraiga.
+¿Te diste cuenta? Ahora que bajamos, la comandante ya no cuenta cosas. Es la regla de la cabina estéril: por debajo de diez mil pies, unos tres mil metros, subiendo o bajando, en la cabina se habla solo del vuelo. Nació porque conversar distrae justo cuando hay más trabajo.
+¿Viste las NM? Son millas náuticas. Si partís la vuelta a la Tierra de polo a polo en grados, y cada grado en sesenta minutos, cada minuto mide una milla: mil ochocientos cincuenta y dos metros. Por eso en las cartas de navegación un grado son sesenta millas. Y un nudo es una milla por hora.

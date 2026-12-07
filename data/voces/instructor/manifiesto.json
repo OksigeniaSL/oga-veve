@@ -3463,6 +3463,18 @@
       "ms": 5507,
       "h": "3edc763220"
     },
+    "vuelo.porque.esteril": {
+      "ms": 9407,
+      "h": "872ce211b1"
+    },
+    "vuelo.porque.esterilConCifras": {
+      "ms": 15107,
+      "h": "7900b61184"
+    },
+    "vuelo.porque.nudos": {
+      "ms": 17207,
+      "h": "5350d952da"
+    },
     "vuelo.primeroLaTuya.minuto": {
       "ms": 9807,
       "h": "92ea3803f1"
@@ -7013,6 +7025,15 @@
     ],
     "vuelo.turbulencia.despacioConGases": [
       "vuelo.turbulencia.despacioConGases"
+    ],
+    "vuelo.porque.esteril": [
+      "vuelo.porque.esteril"
+    ],
+    "vuelo.porque.esterilConCifras": [
+      "vuelo.porque.esterilConCifras"
+    ],
+    "vuelo.porque.nudos": [
+      "vuelo.porque.nudos"
     ]
   }
 }

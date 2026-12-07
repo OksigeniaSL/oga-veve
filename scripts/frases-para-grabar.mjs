@@ -4019,6 +4019,8 @@ for (const [k, v] of es) {
     texto: v,
     para: "por qué se calla la comandante al bajar, y qué es una milla náutica",
     ajustes: AJUSTES_CON_CHISPA,
+    // NM no se traduce, y una voz castellana lo deletrearía «ene eme»: se dice en inglés.
+    ...(/\bNM\b/.test(v) ? { dicho: v.replace(/\bNM\b/g, "en-em") } : {}),
   });
   total += v.length;
 }

@@ -3059,5 +3059,14 @@
   ],
   "vuelo.turbulencia.despacioConGases": [
     "vuelo.turbulencia.despacioConGases"
+  ],
+  "vuelo.porque.esteril": [
+    "vuelo.porque.esteril"
+  ],
+  "vuelo.porque.esterilConCifras": [
+    "vuelo.porque.esterilConCifras"
+  ],
+  "vuelo.porque.nudos": [
+    "vuelo.porque.nudos"
   ]
 }
