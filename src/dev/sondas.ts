@@ -998,8 +998,8 @@ export function abrirLaVentanaDePruebas(juego: Game): void {
       juego.momentosSinGrabarParaBanco = si;
     },
     /**
-     * **Cuándo tocó y cuándo se contó cada porqué**: la cabina estéril y los
-     * nudos. Ver `contarLosPorques` en `game.ts`.
+     * **Cuándo tocó y cuándo se contó cada porqué**: la cabina estéril, los
+     * nudos y los platos. Ver `contarLosPorques` en `game.ts`.
      */
     porques: () => juego.porquesContados.map((p) => ({ ...p })),
     megafonia: () => {

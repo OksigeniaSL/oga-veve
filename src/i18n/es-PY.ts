@@ -3114,9 +3114,10 @@ export const ES_PY = {
   "vuelo.aire.oidos":
     "Empezamos a bajar, y la cabina también baja. Si se te tapan los oídos, tragá saliva o bostezá, que se destapan. Y una botella cerrada allá arriba, abajo llega aplastada.",
   /*
-   * **Dos porqués que el juego ya hace y no contaba** (#95), una vez por
-   * sesión: por qué la comandante se calla al bajar, y qué es una milla
-   * náutica. Ver `flight/porques-de-cabina.ts`.
+   * **Tres porqués que el juego ya hace y no contaba** (#95), una vez por
+   * sesión: por qué la comandante se calla al bajar, qué es una milla
+   * náutica y por qué los dos pilotos no comen lo mismo. Ver
+   * `flight/porques-de-cabina.ts`.
    */
   "vuelo.porque.esteril":
     "¿Te diste cuenta? Ahora que bajamos, la comandante ya no cuenta cosas. Es una regla de los pilotos: cerca del suelo, en la cabina se habla solo del vuelo, para que nadie se distraiga.",
@@ -3124,6 +3125,8 @@ export const ES_PY = {
     "¿Te diste cuenta? Ahora que bajamos, la comandante ya no cuenta cosas. Es la regla de la cabina estéril: por debajo de diez mil pies, unos tres mil metros, subiendo o bajando, en la cabina se habla solo del vuelo. Nació porque conversar distrae justo cuando hay más trabajo.",
   "vuelo.porque.nudos":
     "¿Viste las NM? Son millas náuticas. Si partís la vuelta a la Tierra de polo a polo en grados, y cada grado en sesenta minutos, cada minuto mide una milla: mil ochocientos cincuenta y dos metros. Por eso en las cartas de navegación un grado son sesenta millas. Y un nudo es una milla por hora.",
+  "vuelo.porque.platos":
+    "¿Sabías que los dos pilotos no suelen comer lo mismo? Cuando les traen la comida a la cabina, cada uno come un plato distinto: así, si una comida cae mal, no les cae mal a los dos. En un avión todo se piensa para que nunca falle todo a la vez.",
   /*
    * **La cabina sin aire, y el descenso de emergencia**, como procedimiento y
    * sin drama: qué pasó, qué se hace y por qué la máscara primero, con el
