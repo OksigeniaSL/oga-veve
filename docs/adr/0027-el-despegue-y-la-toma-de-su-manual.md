@@ -13299,3 +13299,120 @@ sin máquina que suene, y la instructora lo dice, 5 de 5. Los que tienen aviso s
 en Taguató, 6 de 6, suena en la misma décima en que pasa los 365 kt y la explicación va dos segundos detrás. En la mesa,
 el Ag Cat y el Seneca, que tampoco llevan aviso, la pasan con veinte; con once y medio el Seneca no llegaba. Volados en el
 navegador, solo el 172 y el 747.
+
+## Enmienda H196 (07-12-2026): el primer oficial que dice «go around» (#95)
+
+A los quinientos pies sin estabilizar, en los tres peldaños de abajo, la instructora propone irse al aire. En el de cabina
+no lo decía nadie, y es justo donde en un avión de dos pilotos lo diría el que no vuela. El issue lo cuenta así: «el
+copiloto tiene la obligación de discrepar, y el comandante la de escuchar». Es la lección del United 173 (Portland, 1978):
+el mecánico de a bordo avisó del combustible y no consiguió que el comandante lo entendiera, y el NTSB pidió
+«assertiveness training for other cockpit crewmembers» (AAR-79-07, recomendación A-79-47). De ahí salió el CRM.
+
+### Lo leído
+
+| Qué | Fuente | Es norma o no |
+|---|---|---|
+| La puerta, a 1.000 ft en instrumentos y 500 en visual, y por debajo, irse ya | Boeing, FCTM del 737 NG (2021), p. 5.4, «consistent with criteria developed by the Flight Safety Foundation» | Del fabricante |
+| Qué dice quien vigila en la puerta | El mismo FCTM, p. 1.19: «The PM calls out significant deviations», sin frase fija; los cantos recomendados «may be modified by the operator» | Boeing no la escribe |
+| «Go around» lo puede decir cualquiera de los dos, y la respuesta es irse ya | FAA, SAFO 10005 (2010); la EASA la hace suya en el SIB 2010-18, «not mandatory», para «aeroplanes and helicopters with a flight crew of 2 pilots»; NTSB, recomendación A-08-18 | Recomendación de la autoridad |
+| De dónde sale lo anterior | El ERJ-170 de Shuttle America en Cleveland (2007): quien vigilaba dijo «let's go», que «did not comply with any standard terminology» y sonó a duda, y el que volaba siguió (NTSB, AAR-08/01, p. 54) | Informe de accidente |
+| Dos llamadas sin respuesta, y quien vigila toma los mandos con «I have control, going around» | FAA, AC 120-71B (2017), 6.6.2.1 y 6.6.2.3, p. 6-3 y 6-4 | Lo que la FAA pide a los manuales de compañía |
+| «STABILIZED», «UNSTABLE» o «GO-AROUND» en la puerta | IATA, IFALPA, IFATCA y CANSO, *Unstable Approaches*, 2.ª ed. (2016), 3.3, p. 12-13: «may improve decision making» | Opción de compañía |
+
+El SOPM de Embraer no se ha podido leer esta vez: del JAZ 90 no se sabe si su manual pone otra frase.
+
+### Lo puesto
+
+- **Quién lo dice.** En el peldaño de cabina y en los aviones cuyo procedimiento de tripulación se ha leído, el JAZ 90 y los
+  dos de Boeing (`cantosDeLaCarrera`), el primer oficial. En los demás del peldaño de cabina, nadie, como hasta ahora: la
+  avioneta no lleva a nadie al lado que vigile, y de los de hélice no se ha leído procedimiento. Abajo, la instructora, sin
+  cambios. Lo decide `quienProponeIrse` en `flight/el-primer-oficial.ts`.
+- **Qué dice.** «Go around», la frase de la SAFO 10005, con la toma que ya estaba grabada para la orden
+  (`cabina.goAroundOrder`, voz «cabina»). «Unstable» es de compañía y no se enseña.
+- **Cuándo.** La primera, al cruzar la puerta sin estabilizar, solo por lo de la puerta: lo de los mínimos sin ver la pista
+  lo canta quien vuela (FCTM, p. 1.21) y lo del que tapa la salida es de la torre. Habla **detrás de la máquina**, que en la
+  puerta canta «five hundred» y en los mínimos «minimums»: espera a que acabe. Si mientras espera se deja de bajar o se
+  toca tierra, ya no lo dice.
+- **La segunda, y no más.** La AC 120-71B escribe dos llamadas antes de tomar los mandos, y tomarlos aquí no entra. La
+  segunda no la rearma un reloj: la rearma llegar a los mínimos bajando todavía, en la misma aproximación y sin haberse ido.
+- **Con la tarjeta.** Ningún canto es el único canal: sale en la tarjeta de la frustrada, con el motivo delante en la
+  primera, «Vas muy rápido. Tu primer oficial dice "go around"», y «lo dice otra vez» en la segunda. Sin tono de atención:
+  habla una persona, no una caja.
+- **Si se va.** La frustrada se felicita como siempre, y su tarjeta dice además que se le escuchó: «Te fuiste al aire cuando
+  tu primer oficial lo dijo. Responder por el avión también es escuchar a quien vuela a tu lado.» La voz es la de siempre,
+  «going around, good decision».
+- **Si sigue.** Nada nuevo: lo que ya pasa con una aproximación sin estabilizar, que pone la física.
+- **Lo dicho es de esa aproximación.** Se olvida al tocar tierra, al pasar el final de la pista sin tocarla y al volver
+  a subir por encima de la puerta con margen. El que flotó la pista entera y subió un minuto después no le escuchó.
+
+### Las voces
+
+Ninguna toma nueva. Los rótulos nuevos, en `es-PY.ts` y en `en.ts`, no se graban porque en el peldaño de cabina no explica
+nadie: `primerOficial.alAire`, `primerOficial.otraVez` y `primerOficial.escuchado`. El guaraní no se toca. Sin instructora
+suena igual, que `cabina.goAroundOrder` ya estaba entre los cantos que siguen.
+
+### Tres cosas que salieron volando
+
+El banco las vio y se arreglaron en la misma tanda.
+
+- **La frustrada de la puerta no se felicitaba en Los Rodeos.** La final de la 12 pasa sobre un valle unos setenta metros
+  más bajo que el campo, y el detector de frustradas se arma por debajo de doscientos metros **sobre el suelo de debajo**:
+  a los quinientos pies sobre la pista el JAZ 90 iba a más de doscientos sobre el valle, y quien se iba al aire justo ahí
+  no tenía felicitación, ni con el primer oficial ni con la propuesta de la instructora. Ahora el detector mira lo menor
+  de las dos alturas, la del suelo y la de la pista (`game.ts`, donde se llama a `frustrada.paso`). Sus umbrales no cambian.
+- **La boca se comía la segunda llamada.** La misma frase a los veinte segundos se cae por repetida (`NO_REPETIR`, 25 s).
+  La segunda va urgente, que no se cae por repetida ni espera; la máquina ya ha acabado, porque el primer oficial la
+  espera siempre.
+- **La tarjeta duraba tres décimas.** Con la misma prioridad, la del PAPI la tapaba al cambiar de luces. Va urgente.
+
+### Pruebas
+
+`el-primer-oficial.test.ts`, quince. Vuela la final de la 12 de Los Rodeos con `LaAproximacion` y el mismo cableado que
+`game.ts`: en el JAZ 90, rápido, la primera a la puerta (entre 450 y 500 ft) y la segunda a los mínimos, y no más; lo
+mismo en los dos de Boeing; estabilizada, nada; con la máquina cantando, espera; si se va tras la primera, no hay
+segunda y la frustrada sale escuchada; tocar tierra o pasar la pista lo olvidan; una frustrada sin su aviso es la de
+siempre; en la avioneta, nadie; en los tres peldaños de abajo, la instructora y no él; lo de los mínimos sin pista y lo
+de la torre no son suyos. Y mira en la fuente del juego el cableado, la segunda urgente y la tarjeta de después, y los
+rótulos en los dos idiomas sin «mandar». En una copia del árbol de antes (`0e9bc9d9`), con la prueba y sin el cambio,
+falla entera: «Cannot find module './el-primer-oficial'».
+
+Con las de la aproximación, la frustrada, los mínimos, la final de persona, la toma larga, la escalera, la cabina, los
+avisos de cabina y de altura, `sin-instructora`, la boca, la máquina, la instructora grabada, `por-grabar`, las voces y el
+diccionario, sin tocar sus umbrales: 31 ficheros y 552 en verde, después de los arreglos. `salida-tapada.test.ts`, que
+también propone irse, va aparte por lo que tarda (casos de dos y tres minutos): 23 en verde y ninguno en rojo hasta que
+lo cortó su tope de quince minutos.
+
+### Visto
+
+El banco es `scripts/ver-el-primer-oficial.mjs`. Pone un reactor de dos pilotos en el peldaño de cabina a seis
+kilómetros de la 12 de Los Rodeos, en la senda y cuarenta nudos por encima de su velocidad de aproximación, y lo vuela a
+tiempo real con el automático del juego en la senda y en esa velocidad. Con `OGA_QUE=sigue` sigue hasta tocar; con
+`OGA_QUE=se-va`, al oír la primera llamada mete gas a fondo y diez grados de morro. Apunta cada canto con su altura, la
+tarjeta, lo que dijo la boca y lo que dijo la máquina.
+
+Con la Intel (ANGLE, Mesa Intel Iris Xe), en el puerto 5693, el JAZ 90, después de los dos arreglos:
+
+| Momento | Altura | Lo que suena | La tarjeta |
+|---|---|---|---|
+| La puerta, a 155 kt con la Vref en 116 | 487 ft sobre la pista | «go around», con la voz de cabina | «Too fast. Your first officer calls "go around"» |
+| El radioaltímetro, sobre el valle | 405 ft | «five hundred», cinco segundos después, sin pisarse | La misma |
+| Los mínimos | 185 ft | «minimums», de la máquina | «Look at the runway: can you see it?» |
+| Detrás de «minimums» | 171 ft | «go around», la segunda, ocho décimas después | «Your first officer calls it again: "go around"», seis segundos |
+| Siguiendo | Toca a los 80,9 s, larga y rápida | Lo de siempre | Lo de siempre |
+| Yéndose tras la primera | 610 ft, subiendo | «going around, good decision» | «Well done! You went around when your first officer called it…» |
+
+Cinco de cinco en cada uno. La instructora no propone nada en el peldaño de cabina. Las trazas y las fotos, fuera del
+repositorio, con el informe de la tanda.
+
+Y el de siempre, `verificar-vuelo-entero.mjs tenerife-norte guyrami 3 jaz-20`, con la Intel y las teselas: 67 de 67, con
+4 sin medir.
+
+### Lo que no
+
+- **El SOPM de Embraer**, por si pone otra frase en la puerta.
+- **Los de hélice**, el 1900D y el Twin Otter, que también vuelan con dos pilotos en compañía: hasta leer un procedimiento
+  de su tripulación no tienen primer oficial que hable.
+- **La bitácora**: el reconocimiento va en la tarjeta de la frustrada; en la hoja del vuelo no queda nada distinto.
+- **El vitest entero**: el candado lo tuvo la ronda de la tanda 98 hasta el final de la tanda. Tampoco acabó
+  `salida-tapada` entera.
+

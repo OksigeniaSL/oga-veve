@@ -2050,6 +2050,19 @@ export const ES_PY = {
   "vuelo.proponeIrseSalidaTapada":
     "Hay un avión esperando para salir justo por donde vamos a dejar la pista. Si querés, nos vamos al aire, lo dejamos salir y volvemos con calma",
   /*
+   * **El primer oficial que dice que no** (#95): en el peldaño de cabina y en el
+   * avión de dos pilotos, a la puerta de los quinientos pies sin estabilizar,
+   * quien vigila dice «go around» —en inglés, con la toma de la orden— y la
+   * tarjeta lo escribe. La segunda, a los mínimos, si no hubo respuesta. Y si
+   * quien vuela se va, la tarjeta de la frustrada lo reconoce. Son rótulos y
+   * no se graban: en ese peldaño ya no explica nadie. Ver
+   * `flight/el-primer-oficial.ts`.
+   */
+  "primerOficial.alAire": "Tu primer oficial dice «go around»",
+  "primerOficial.otraVez": "Tu primer oficial lo dice otra vez: «go around»",
+  "primerOficial.escuchado":
+    "¡Bien hecho! Te fuiste al aire cuando tu primer oficial lo dijo. Responder por el avión también es escuchar a quien vuela a tu lado",
+  /*
    * **La toma larga**: flotando o tocando pasada la zona de toma, o sin
    * pista para parar, mientras todavía se puede subir. La instructora lo
    * propone, a tiempo y en calma. Ver `flight/toma-larga.ts`.
