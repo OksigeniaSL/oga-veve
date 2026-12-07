@@ -523,6 +523,40 @@ export class InstructorGrabado implements Instructor {
   callaSalvo: ((clave: string | undefined) => boolean) | null = null;
 
   /**
+   * **La puerta de la radio en otra frecuencia** (H192): si devuelve verdad,
+   * la frase no suena y se la queda quien pregunta, con `otraVez` para pedirla
+   * entera cuando se vuelva a la frecuencia buena. Se mira cuando le toca
+   * sonar, no al pedirla, que entre lo uno y lo otro puede apretarse el botón
+   * de cambio. Va en la puerta de la boca por lo mismo que `callaSalvo`.
+   *
+   * `null`, que es lo de siempre: todo suena.
+   */
+  retenSi: ((otraVez: () => void) => boolean) | null = null;
+
+  /** Cómo pedir otra vez lo que está sonando ahora. Ver `guardarLoQueSuena`. */
+  private loQueSuena: (() => void) | null = null;
+  /** Si lo que se calla ahora se calla para decirlo más tarde. */
+  private guardando = false;
+
+  /**
+   * **Corta lo que suena para decirlo entero más tarde** (H192): el botón de
+   * cambio apretado en mitad de una frase de la torre la deja de oír en el
+   * acto. Devuelve cómo pedirla otra vez, o `null` si no sonaba nada grabado.
+   * Quien la pidió no se entera del corte: se entera cuando suene entera.
+   */
+  guardarLoQueSuena(): (() => void) | null {
+    const otraVez = this.loQueSuena;
+    if (!otraVez || !this.cortar) return null;
+    this.guardando = true;
+    try {
+      this.callarLoGrabado();
+    } finally {
+      this.guardando = false;
+    }
+    return otraVez;
+  }
+
+  /**
    * Lo que el modo sin instructora no dejó decir, en orden. Para los bancos:
    * es la mitad de la cuenta de «qué se dice con ella y sin ella».
    */
@@ -686,6 +720,20 @@ export class InstructorGrabado implements Instructor {
     soloGrabada = false,
   ): (() => void) | void {
     /*
+     * Con la radio en otra frecuencia, no llega: se guarda entera. Ver
+     * `retenSi`. Y al pedirla otra vez no cuenta como ya dicha, que lo cortado
+     * a medias la boca lo apunta como oído y la regla de no repetirse la tiraría.
+     */
+    const otraVez = (): void => {
+      const turno = turnoDe(clave, relleno);
+      if (turno) this.boca.olvidarQueSeDijo(turno);
+      this.decir(texto, clave, urgencia, relleno, alSonar, soloGrabada);
+    };
+    if (this.retenSi?.(otraVez)) {
+      listo(true);
+      return;
+    }
+    /*
      * **Y si se fue de la vista esperando turno, se dice lo mismo sin
      * nombrarlo** (H29l). Quien la pidió eligió la que nombraba lo que se veía
      * entonces, y entre pedir y hablar puede pasar la frase de delante: en la
@@ -728,12 +776,14 @@ export class InstructorGrabado implements Instructor {
       this.callarLoGrabado();
       this.vocesUsadas.add(suena.voz);
       this.sonando = true;
+      this.loQueSuena = otraVez;
       this.cortar = this.altavoz.encadenarVoz(
         cadena,
         () => {
           this.sonando = false;
           this.cortar = null;
-          alSonar?.(this.cortando ? "cortada" : "acaba");
+          if (this.loQueSuena === otraVez) this.loQueSuena = null;
+          if (!this.guardando) alSonar?.(this.cortando ? "cortada" : "acaba");
           listo();
         },
         this.porRadio,

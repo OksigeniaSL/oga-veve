@@ -5773,6 +5773,13 @@ button.motor__tecla::after {
   stroke-width: 1.4;
 }
 
+/* El botón de cambio, en relieve entre las dos ventanillas: se toca (H192). */
+.tablero__com-boton {
+  fill: #2c3237;
+  stroke: #7a828a;
+  stroke-width: 1;
+}
+
 /*
  * El transpondedor, al lado de la COM: el código en blanco y, con el 7600 o el
  * 7700 puestos, la caja y las cifras en ámbar. Ver `transpondedor` en el tablero.

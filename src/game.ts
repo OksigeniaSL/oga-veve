@@ -1465,10 +1465,13 @@ import {
   tocaAutorizarLaAproximacion,
 } from "./flight/autorizacion-de-aproximacion";
 import {
+  LoQueNoSeOye,
   SIN_SINTONIZAR,
   alRelevo,
   alTocarLaCarta,
+  cambiar,
   cifraDelRotulo,
+  enOtra,
   seVeLaRadioDeHablar,
   type RadioDeHablar,
 } from "./flight/radio-de-hablar";
@@ -6178,6 +6181,19 @@ export class Game {
   private radioDeHablar: RadioDeHablar = SIN_SINTONIZAR;
   /** Si la instructora ya contó en este vuelo que el relevo cambió la radio. */
   private radioDeHablarContada = false;
+  /**
+   * **La frecuencia de la dependencia que te lleva** (H192): la activa que
+   * dejaron el último relevo o el campo al empezar. El botón de cambio no la
+   * toca, así que con la activa en otra se sabe cuál era la buena. Ver
+   * `enLaQueNoEs`.
+   */
+  private laDeQuienTeLleva: string | null = null;
+  /** Lo que dijo la dependencia con la activa en otra, para decirlo al volver. */
+  private readonly loQueNoSeOye = new LoQueNoSeOye();
+  /** Si la instructora ya contó en este vuelo que no se oye por estar en otra. */
+  private laQueNoEsContada = false;
+  /** Mientras llama por la puesta la dependencia de esa frecuencia: eso sí se oye. */
+  private porLaPuesta = false;
 
   /**
    * **El relevo de frecuencia**: al cambiar de dependencia en el aire, quien
@@ -6282,6 +6298,8 @@ export class Game {
     const antesDelRelevo = this.radioDeHablarAlDia();
     this.radioDeHablar = alRelevo(antesDelRelevo, enRadio ? f!.cifra : null);
     const radioCambiada = this.radioDeHablar !== antesDelRelevo;
+    // Y la nueva es la de quien te lleva. Ver `enLaQueNoEs`.
+    if (enRadio) this.laDeQuienTeLleva = f!.cifra;
     const sinCifra = `${yo.dicho}, ${dice}`;
     const texto = f && enRadio ? `${sinCifra} ${f.cifra}` : sinCifra;
     const colacion = colacionDelRelevo(enRadio ? f : null, yo.dicho, letras);
@@ -6358,6 +6376,8 @@ export class Game {
     this.dependenciaDelRelevo = null;
     this.sintonizado = null;
     this.radioDeHablar = SIN_SINTONIZAR;
+    this.laDeQuienTeLleva = null;
+    this.loQueNoSeOye.vaciar();
   }
 
   /**
@@ -6369,6 +6389,130 @@ export class Game {
     const r = radioAlEmpezar(donde, this.camposDelRelevo());
     this.sintonizado = r.sintonizado;
     this.radioDeHablar = r.radio;
+    this.laDeQuienTeLleva = r.radio.activa;
+  }
+
+  /**
+   * **El botón de cambio de la radio de hablar** (H192): la activa a la
+   * reserva y la reserva a la activa, con el clic de los mandos. Desde el
+   * cuadro plano y desde la ventanilla de la cabina en 3D, en los peldaños que
+   * la enseñan. Si la que queda activa es la buena otra vez, lo que se dijo
+   * mientras tanto se dice ahora; si es otra, lo que esté sonando por la buena
+   * deja de oírse en el acto y se guarda entero. Ver `LoQueNoSeOye` en
+   * `flight/radio-de-hablar.ts`.
+   */
+  cambiarLaRadioDeHablar(): void {
+    if (!this.laRadioDeHablar()) return;
+    this.radioDeHablar = cambiar(this.radioDeHablar);
+    if (!this.dePasaje) this.audio.ruidoDeLaCarta("clic");
+    this.apuntarCanto(`radio de hablar: ${this.radioDeHablar.activa ?? "—"} | ${this.radioDeHablar.reserva ?? "—"}`);
+    if (!this.enLaQueNoEs()) return this.volverALaBuena();
+    for (const voz of [this.torre, this.quienVuela, this.otroAvion]) {
+      const otraVez = voz.guardarLoQueSuena();
+      if (otraVez) this.retenerEnLaQueNoEs(otraVez);
+    }
+  }
+
+  /**
+   * **Si la activa está en otra** que la de quien te lleva, en el peldaño que
+   * enseña la radio. Ver `enOtra`.
+   */
+  private enLaQueNoEs(): boolean {
+    return seVeLaRadioDeHablar(this.tier.instruments) && enOtra(this.radioDeHablar, this.laDeQuienTeLleva);
+  }
+
+  /**
+   * **La puerta de la frecuencia** (H192), en las tres voces de la radio y en
+   * su tira: con la activa en otra, lo que dicen no llega y se guarda. El
+   * turno de pista y los permisos siguen a lo suyo, que no dependen de lo que
+   * suena: nada se rompe ni se castiga. La primera vez de cada vuelo, en
+   * Taguató, la instructora cuenta por qué no se oye y cómo se vuelve; ella no
+   * va por la radio, así que se oye. Solo con su grabación.
+   */
+  private retenerEnLaQueNoEs(otraVez: () => void): boolean {
+    if (this.porLaPuesta || !this.enLaQueNoEs()) return false;
+    const primera = this.loQueNoSeOye.cuantas === 0;
+    this.loQueNoSeOye.guardar(this.relojDelJuego, otraVez);
+    if (primera) this.apuntarCanto(`en otra: no se oye a la ${this.dependencia ?? "torre"}`);
+    const clave: TranslationKey = "vuelo.radio.enOtra";
+    if (
+      !this.laQueNoEsContada &&
+      !calcosDe(this.tier.avisos).radio &&
+      this.instructor.vozDe(clave)
+    ) {
+      this.laQueNoEsContada = true;
+      this.instructor.decir(t(clave), clave);
+    }
+    return true;
+  }
+
+  /** **De vuelta en la buena**: lo que se dijo mientras tanto, en su orden. */
+  private volverALaBuena(): void {
+    const guardado = this.loQueNoSeOye.soltar();
+    if (guardado.length) this.apuntarCanto(`de vuelta en la buena: ${guardado.length} que esperaban`);
+    for (const otraVez of guardado) otraVez();
+  }
+
+  /**
+   * **El tope de la radio en otra**, cada paso: de vuelta en la buena, lo
+   * guardado se dice; y si pasa `LA_TORRE_SE_DA_CUENTA` sin volver, el control
+   * hace lo de verdad, que es pedirle a la dependencia de la que tenés puesta
+   * que te llame y te pase a la buena (SERA.14087 a) 1)). Se oye, porque es
+   * la que tenés puesta, y la radio vuelve con ese relevo como con todos
+   * (H181). Ver `LoQueNoSeOye`.
+   */
+  private vigilarLaQueNoEs(): void {
+    if (!this.loQueNoSeOye.cuantas) return;
+    if (!this.enLaQueNoEs()) return this.volverALaBuena();
+    if (!this.loQueNoSeOye.teLlamanPorLaPuesta(this.relojDelJuego)) return;
+    this.llamarPorLaPuesta();
+    this.volverALaBuena();
+  }
+
+  /**
+   * **«…, contact Tenerife Norte tower 118.700», por la que tenés puesta**:
+   * el relevo a la dependencia que te lleva, dicho en la frecuencia que sí se
+   * oye, con su colación; y la radio vuelve a la buena. Las mismas frases y
+   * piezas que el relevo de siempre (`relevoConSuCifra`), que ya están
+   * grabadas. En tierra la dependencia es la torre, que allí es la misma
+   * frecuencia.
+   */
+  private llamarPorLaPuesta(): void {
+    const buena = this.laDeQuienTeLleva;
+    if (buena === null) return;
+    const dep: Dependencia = this.dependencia === null || this.dependencia === "tierra" ? "torre" : this.dependencia;
+    const yo = this.miIndicativo;
+    const letras = rellenoDe(yo);
+    const campos = this.camposDelRelevo();
+    const habla = hablaDe(this.elCampoMontado().escenario.aerodrome?.id);
+    const decimal = habla === "canario" ? DECIMAL["torre-canarias"] : DECIMAL.torre;
+    const f = frecuenciaDelRelevo(dep, campos);
+    const enRadio = f && f.cifra === buena ? frecuenciaEnRadio(f, decimal) : null;
+    const sinCifra = `${yo.dicho}, ${loQueDiceElRelevo(dep, campos.aqui)}`;
+    const texto = `${sinCifra} ${buena}`;
+    const colacion = colacionDelRelevo(enRadio ? f : null, yo.dicho, letras);
+    this.apuntarCanto(`por la puesta: «${texto}» «${colacion.texto}»`);
+    this.porLaPuesta = true;
+    try {
+      this.hud.radio(texto, undefined, true);
+      for (const { clave, relleno } of comoSeDiceElRelevo(dep, campos.aqui, habla, letras)) {
+        const conCifra = enRadio ? { ...relleno, frecuencia: enRadio.piezas } : null;
+        if (conCifra && this.instructor.nombresDeLasPiezas(clave, conCifra)?.includes(decimal)) {
+          this.torre.decir(`${sinCifra} ${enRadio!.dicho}`, clave, "mando", conCifra);
+          break;
+        }
+        if (this.instructor.vozDe(clave, relleno)) {
+          this.torre.decir(sinCifra, clave, "mando", relleno);
+          break;
+        }
+      }
+      this.hud.radio(colacion.texto, undefined, true);
+      if (this.instructor.vozDe(COLACION, colacion.relleno))
+        this.quienVuela.decir(colacion.dicho, COLACION, "mando", colacion.relleno);
+    } finally {
+      this.porLaPuesta = false;
+    }
+    this.radioDeHablar = alRelevo(this.radioDeHablar, buena);
   }
 
   /**
@@ -9054,8 +9198,22 @@ export class Game {
         ? this.girarElObs(paso)
         : mando === "dg"
         ? this.girarElDireccional(paso)
+        : mando === "com"
+        ? this.cambiarLaRadioDeHablar()
         : this.siguienteEstacion(mando),
     );
+    /*
+     * **Y la puerta de la frecuencia** (H192): con la activa en otra, lo que
+     * dicen la torre, tu colación y el otro avión, y lo que escribe la tira,
+     * no llega y se guarda para cuando se vuelva. En la puerta de cada boca y
+     * de la tira, como `callaSalvo`, para que ninguna frase de las de la
+     * frecuencia se cuele. Ver `retenerEnLaQueNoEs`.
+     */
+    const retener = (otraVez: () => void): boolean => this.retenerEnLaQueNoEs(otraVez);
+    this.torre.retenSi = retener;
+    this.quienVuela.retenSi = retener;
+    this.otroAvion.retenSi = retener;
+    this.hud.retenSi = retener;
     /*
      * **Y la carta enchufada a la radio** (el gancho de H24c): tocar una
      * radioayuda o su frecuencia la pone en la caja que toca, si el avión la
@@ -15974,6 +16132,7 @@ export class Game {
     this.radioDeCero();
     this.relevoContado = { fuera: false, dentro: false };
     this.radioDeHablarContada = false;
+    this.laQueNoEsContada = false;
     this.bajadaHablada.reiniciar();
     this.bajadaContada = false;
     this.aproximacionAutorizadaDe = null;
@@ -17068,6 +17227,8 @@ export class Game {
      */
     if (!sinTorre(this.elCampoMontado().escenario.aerodrome) && !this.conInicio)
       this.oirElCampo(dt);
+    // Y la radio de hablar en otra frecuencia, con su tope. Ver `vigilarLaQueNoEs`.
+    this.vigilarLaQueNoEs();
     /*
      * **Y el TCAS, con todos ya en su sitio**, también en un campo sin torre:
      * un transpondedor no deja de contestar porque no haya quien hable.
@@ -37630,6 +37791,8 @@ export class Game {
     // Y la perilla del direccional, igual: mitad izquierda, mitad derecha. Ver `perillaDelDireccional`.
     const perilla = this.aircraftMesh.relojes?.perillaDelDireccional(x, y, this.camera) ?? 0;
     if (perilla) return this.girarElDireccional(perilla);
+    // Y el botón de cambio de la radio de hablar, en su ventanilla. Ver `cambiarLaRadioDeHablar`.
+    if (this.aircraftMesh.radioDeHablar?.tocada(x, y, this.camera)) return this.cambiarLaRadioDeHablar();
     const botones = this.aircraftMesh.botones;
     if (!botones) return;
     const cual = botones.cualEsta(x, y, this.camera);

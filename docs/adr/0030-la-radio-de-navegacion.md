@@ -3163,8 +3163,97 @@ Hasta que esté grabada no suena, y la ventanilla se ve igual.
   frecuencia que no es la de la dependencia, lo de verdad es no oír a la
   torre, y el turno de pista y las autorizaciones dependen de oírla. Hacerlo
   bien pide callar a la torre en esa frecuencia sin romper el turno, y es una
-  pieza aparte.
+  pieza aparte. **Hecho en H192**, abajo: el botón se toca en el cuadro y en
+  la cabina, y con la activa en otra la torre se calla y el turno sigue.
 - Un AFIS no da relevo (H174): al llegar a La Gomera la activa se queda con
   la última aproximación. **Hecho en H182** (ADR 0021): el relevo al AFIS
   lleva su frecuencia y la radio la pasa a la activa, como en los demás.
 - La NAV y el ADF no cambian: siguen en el peldaño de cabina.
+
+## Enmienda H192 (07-12-2026): el botón de cambio, y lo que pasa si se pone la que no es
+
+Desde H181 la radio de hablar enseña su activa y su reserva, y el relevo la
+cambia solo, pero el botón de cambio no se podía tocar. Lo que se aprende con
+él en un vuelo de verdad es lo que pasa cuando se aprieta mal: si la activa no
+es la de quien te lleva, no se le oye, y se vuelve a la de antes, que quedó en
+la reserva. Son #93 y #72.
+
+**El botón, en cada radio de la flota.** En todas intercambia las dos de un
+toque; cambian el nombre y el sitio.
+
+| Clase en la flota | Equipo | El botón | Fuente |
+|---|---|---|---|
+| JAZ 20 | Bendix/King KX 155 | *flip-flop* entre «USE» y «STBY» | KX 155 Pilot's Guide, p. 3 |
+| JAZ 25 | Garmin GTR 225 | FLIP/FLOP, pulsar y soltar | Garmin 190-01182-10 Rev. A, pp. 1-2 (guía, p. 2-1) |
+| Las de G1000 | barra de radios de la PFD | tecla de transferencia | FAA-H-8083-15B, fig. 1-6, p. 1-11 |
+| JAZ 50 | Honeywell KTR 2280 | tecla que cambia activa y reserva | manual de instalación, p. 3-3 |
+| JAZ 60 | Collins CTL-22 | interruptor XFR, sube la preseleccionada | TM 1-1510-225-10, p. 3-4 |
+| JAZ 110 | *tuning and control panel* | transferencia entre las dos ventanillas | Federal Register vol. 90, pp. 10703-10705 |
+
+Del E-170/190 y del 747 no se encontró cita primaria del tipo, y no se les
+pone nada que no lleven los demás.
+
+**Lo que hace el control con quien no contesta, y lo que se enseña.**
+
+| Quién | Lo que hace | Fuente |
+|---|---|---|
+| Quien vuela | si no hay contacto en la designada, prueba en la usada antes | DINAC R10, vol. II, 5.2.2.7.1.1, cap. 5, p. 23; SERA.14085 a) |
+| El control | llama por las frecuencias en que cree que escucha; si no, pide a otra dependencia que lo llame y le pase el tráfico | SERA.14087 a); DINAC R10, vol. II, 5.2.2.7.2.1, p. 23 |
+| El control | lo mismo cuando no llega una comunicación esperada, pasado un tiempo que fija cada autoridad | SERA.14087 b) 2); R10, 5.2.2.7.2.2, p. 24 |
+| El control | no transmite a ciegas permisos ni instrucciones | RD 1180/2018, 10.5.2.2.7.2.2; R10, 5.2.2.7.2.4 |
+| Lo que se enseña | atento al silencio del receptor, y comprobar la frecuencia | FAA AIM, 4-2-2 b |
+
+La 121,5 queda para cuando nada de eso funciona. Aquí el avión escucha una
+frecuencia conocida, la de antes, así que no hace falta.
+
+**El botón.** En la ventanilla COM del cuadro, entre las dos, en relieve; en
+la cabina en 3D, el mismo pintado en la chapa. La diana es la ventanilla
+entera y un poco más, que con el dedo en un teléfono el botón solo es una uña.
+En el cuadro va con `data-radio-mando`, como los mandos de la NAV, así que ni
+se explica ni pone grande la losa. Un toque, con el clic de los mandos. En los
+peldaños que enseñan la radio, desde Taguató; en los dos de abajo no hay
+ventanilla y nada cambia.
+
+**La activa en otra.** `Game` guarda la frecuencia de quien te lleva, la que
+dejaron el relevo o el campo al empezar, y que el botón no toca. Con la activa
+en otra:
+
+| Qué | Lo que pasa |
+|---|---|
+| La torre, tu colación y el otro avión | no suenan: se guardan enteros, en orden |
+| La tira de la radio | lo de la frecuencia no se escribe; la megafonía sí |
+| Lo que sonaba al apretar | se corta y se guarda entero |
+| El turno de pista y los permisos | siguen igual: no dependen de lo que suena |
+| La instructora, en Taguató | lo cuenta una vez por vuelo, con su grabación |
+| Al volver con el botón | se dice lo guardado, en su orden |
+| Si no se vuelve | pasado `LA_TORRE_SE_DA_CUENTA`, la de la frecuencia puesta dice «…, contact (la buena) (cifra)», con tu colación, y la radio vuelve con ese relevo |
+
+La puerta está en las bocas (`retenSi` en `audio/instructor-grabado.ts`) y en
+la tira (`retenSi` en `ui/hud.ts`), como `callaSalvo`: son treinta y cinco
+sitios en `game.ts` que hacen hablar a la torre, y una frase nueva no puede
+colarse por el que se olvidó. Se mira cuando a la frase le toca sonar, no al
+pedirla. La cola y el tope son `LoQueNoSeOye` en `flight/radio-de-hablar.ts`.
+
+El tope es el de la torre sin radar en el fallo de radio, veinte segundos
+desde lo primero que no se oyó: el reglamento deja el tiempo a cada autoridad
+y no está publicado, y así lo que hace el control con quien no contesta sale
+de un solo sitio. Lo que dice la dependencia de la puesta es el relevo de
+siempre, con sus piezas ya grabadas: la voz de la torre hace de todas las
+dependencias (H174).
+
+**Lo que se graba.** Una frase de la instructora, al final de las suyas:
+
+| Voz | Clave | Texto |
+|---|---|---|
+| instructor | `vuelo.radio.enOtra` | No oímos al controlador porque la radio quedó en otra frecuencia. La de antes quedó al lado: tocá el botón del medio y volvemos a ella. |
+
+Hasta que esté grabada no suena. Piezas nuevas de la torre, ninguna.
+
+**Lo que no.**
+
+- Lo que se oiría en la otra frecuencia no suena: el juego no tiene el
+  tráfico de cada dependencia, solo el de la torre del campo.
+- Si la de la reserva es un ATIS tocado en la carta, quien llama al tope es
+  igual la voz de la torre. Un ATIS no retransmite; es la misma
+  simplificación de quién habla.
+- La NAV y el ADF siguen en el peldaño de cabina.

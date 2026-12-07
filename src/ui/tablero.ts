@@ -478,9 +478,15 @@ export function placaDeMatricula(matricula: string): string {
  *
  * Dos ventanillas, como en cualquier cabina: la activa en verde, que es la
  * que se oye y por la que se habla, y la de reserva en blanco con su «STBY»,
- * donde se prepara la siguiente, con la flecha doble del cambio en medio. Son
- * los colores de la barra de radios de un G1000. «COM» y «STBY» no se
- * traducen, como los demás rótulos de instrumento.
+ * donde se prepara la siguiente, con el botón de cambio en medio. Son los
+ * colores de la barra de radios de un G1000. «COM» y «STBY» no se traducen,
+ * como los demás rótulos de instrumento.
+ *
+ * **El botón de cambio se toca** (H192): un toque intercambia las dos, como el
+ * *flip-flop* de una KX 155. La diana es la ventanilla entera y un poco más,
+ * que con el dedo en un teléfono el botón solo es una uña; va con
+ * `data-radio-mando`, como los mandos de la radio de navegación, así que ni se
+ * explica ni pone grande la losa. Ver `cambiarLaRadioDeHablar` en `game.ts`.
  *
  * **Desde Taguató**, el peldaño que da cifras y el primero en el que el
  * relevo se dice con la frecuencia de su AIP; abajo no hay cifra que enseñar.
@@ -494,9 +500,11 @@ export function radioDeHablar(): string {
         <rect width="${ancho}" height="27" rx="3" class="tablero__com-caja" />
         <text x="7" y="11" class="tablero__com-rotulo">COM</text>
         <text x="7" y="23.5" class="tablero__com-activa" data-com="activa"></text>
+        <rect x="103" y="3.5" width="22" height="20" rx="3" class="tablero__com-boton" />
         <path d="M 108 9 h 12 l -3 -3 M 120 19 h -12 l 3 3" class="tablero__com-cambio" />
         <text x="127" y="11" class="tablero__com-rotulo">STBY</text>
         <text x="127" y="23.5" class="tablero__com-reserva" data-com="reserva"></text>
+        <rect data-radio-mando="com" class="cr__radio-dedo" x="-3" y="-5" width="${ancho + 13}" height="37" />
       </g>`;
 }
 
