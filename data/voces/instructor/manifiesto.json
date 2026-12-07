@@ -111,6 +111,14 @@
       "ms": 10807,
       "h": "22e8db36a3"
     },
+    "carta.traza.cifras": {
+      "ms": 7107,
+      "h": "7685c59107"
+    },
+    "carta.traza.dibujo": {
+      "ms": 7207,
+      "h": "68ea22dd9e"
+    },
     "circuito.base": {
       "ms": 2873,
       "h": "013c255422"
@@ -7048,6 +7056,12 @@
     ],
     "vuelo.porque.platos": [
       "vuelo.porque.platos"
+    ],
+    "carta.traza.dibujo": [
+      "carta.traza.dibujo"
+    ],
+    "carta.traza.cifras": [
+      "carta.traza.cifras"
     ]
   }
 }
