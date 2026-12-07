@@ -3126,7 +3126,7 @@ export const ES_PY = {
   "vuelo.porque.nudos":
     "¿Viste las NM? Son millas náuticas. Si partís la vuelta a la Tierra de polo a polo en grados, y cada grado en sesenta minutos, cada minuto mide una milla: mil ochocientos cincuenta y dos metros. Por eso en las cartas de navegación un grado son sesenta millas. Y un nudo es una milla por hora.",
   "vuelo.porque.platos":
-    "¿Sabías que los dos pilotos nunca comen lo mismo? Cuando les traen la comida a la cabina, cada uno come un plato distinto: así, si una comida cae mal, no les cae mal a los dos. En un avión todo se piensa para que nunca falle todo a la vez.",
+    "¿Sabías que los dos pilotos no suelen comer lo mismo? Cuando les traen la comida a la cabina, cada uno come un plato distinto: así, si una comida cae mal, no les cae mal a los dos. En un avión todo se piensa para que nunca falle todo a la vez.",
   /*
    * **La cabina sin aire, y el descenso de emergencia**, como procedimiento y
    * sin drama: qué pasó, qué se hace y por qué la máscara primero, con el
