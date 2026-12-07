@@ -1255,7 +1255,9 @@ Se hizo sin modo:
   salida (lo vio el banco). Se descarta cualquier clic en la carta durante el
   trazo y el primero después, hasta que empieza otro gesto.
 - Se borra con la goma, un botón de 44 px junto a la línea. Una línea nueva
-  quita la anterior.
+  quita la anterior. La goma borra al levantar el dedo y no al clic: en
+  Guyrami, en la tablet, le llegaban el `pointerdown` y el `pointerup` y el
+  navegador no daba el clic (lo vio el banco, tres tiradas de cuatro).
 - La línea no se guarda. Desaparece cuando se repinta el hangar.
 
 **Por peldaños** (`loQueSeVeDeLaTraza`):
@@ -1268,7 +1270,9 @@ Se hizo sin modo:
 | Taguató Ruvichá | sí                         | «280°» y «75 NM»   | no explica           |
 
 Las rayitas son la escala de la regla. Más rayitas es más lejos, y eso se ve
-sin leer. La instructora habla al soltar la primera línea, una vez por frase
+sin leer. Van siempre cada 10 NM. Si caen a menos de 14 px, como en una ruta
+de 150 NM en la carta pequeña del teléfono, van más cortas y finas, porque
+juntas y gruesas formaban una cremallera. La instructora habla al soltar la primera línea, una vez por frase
 y por visita al hangar. Al soltar suena el clic de la carta. Las cifras se
 escriben pero no se dicen, porque cada rumbo y cada distancia necesitaría su
 propia grabación. Las dos frases van al final de la lista de grabar.
@@ -1288,5 +1292,7 @@ ficha.
   toque, y la línea tendría que seguir al encuadre cuando se mueve.
 - No hay rutas de varios tramos ni trazos desde un punto que no sea un
   aeródromo.
+- En el teléfono tumbado la goma, de 44 px, tapa a veces una cifra impresa
+  de otra ruta: de Los Rodeos a La Palma tapa el «243°» de la de La Gomera.
 - La ruta no se guarda como plan de vuelo ni el avión la sigue, y no lleva
   viento, deriva ni tiempo. Quedan fuera de este encargo.

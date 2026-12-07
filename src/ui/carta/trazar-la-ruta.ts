@@ -260,8 +260,15 @@ function pintar(traza: Traza, medida: Medida | null): void {
     ny = -ny;
   }
   let rayitas = "";
+  /*
+   * Una cada diez millas siempre, que es lo que se cuenta; pero si caen a
+   * menos de 14 px —una ruta larga en la carta pequeña del teléfono— van más
+   * cortas y finas, que juntas y gruesas eran una cremallera.
+   */
+  const apretadas = !!medida && (largoPx * MILLAS_POR_RAYITA) / medida.millasExactas < 14;
+  const grosorRayita = apretadas ? 1.6 : 3;
   if (medida) {
-    const media = pequenos ? 8 : 6;
+    const media = apretadas ? 4 : pequenos ? 8 : 6;
     rayitas = rayitasDe(medida.millasExactas)
       .map((f) => {
         const cx = (desde.fx + (hasta.fx - desde.fx) * f) * anchoPx;
@@ -274,9 +281,9 @@ function pintar(traza: Traza, medida: Medida | null): void {
   }
   svg.innerHTML =
     `<line class="pais__traza-orla" ${linea} style="stroke-width: ${grosor + 2 * LINEAS.rutaOrla + 1}px" />` +
-    (rayitas ? `<path class="pais__traza-orla" d="${rayitas}" style="stroke-width: ${3 + 2 * LINEAS.rutaOrla}px" />` : "") +
+    (rayitas ? `<path class="pais__traza-orla" d="${rayitas}" style="stroke-width: ${grosorRayita + 2 * LINEAS.rutaOrla}px" />` : "") +
     `<line class="pais__traza-linea" ${linea} style="stroke-width: ${grosor + 1}px" />` +
-    (rayitas ? `<path class="pais__traza-linea" d="${rayitas}" style="stroke-width: 3px" />` : "");
+    (rayitas ? `<path class="pais__traza-linea" d="${rayitas}" style="stroke-width: ${grosorRayita}px" />` : "");
   lienzo.appendChild(svg);
   if (!medida) return;
   const mx = ((desde.fx + hasta.fx) / 2) * anchoPx;
@@ -328,10 +335,24 @@ export function engancharElLapiz(raiz: HTMLElement, alTrazar: AlTrazar): void {
    * mientras se traza y el primero después, hasta que empieza otro gesto.
    */
   let tragar = false;
+  /*
+   * **La goma borra al levantar el dedo, no al clic.** El banco lo vio en
+   * Guyrami: a la goma le llegaban el `pointerdown` y el `pointerup` del dedo
+   * y el navegador no daba el clic. El clic queda para quien la pulse sin
+   * puntero.
+   */
+  let gomaPulsada: number | null = null;
+  const borrarDesde = (goma: Element): void => {
+    const pais = goma.closest<HTMLElement>(".pais");
+    if (!pais) return;
+    borrarLaTraza(pais);
+    delete pais.dataset.traza;
+  };
 
   raiz.addEventListener("pointerdown", (e) => {
     // Un gesto nuevo: el clic que se iba a tragar era del de antes, y este no se lo traga.
     tragar = false;
+    gomaPulsada = (e.target as Element | null)?.closest?.("[data-borrar-traza]") ? e.pointerId : null;
     if (e.pointerType === "mouse" && e.button !== 0) return;
     const campo = (e.target as Element | null)?.closest?.(".pais__campo");
     const pais = campo?.closest<HTMLElement>(".pais");
@@ -398,7 +419,17 @@ export function engancharElLapiz(raiz: HTMLElement, alTrazar: AlTrazar): void {
     tr.pais.dataset.traza = `${tr.desde.id}>${tr.hasta.campo ?? ""}`;
     alTrazar(medida, tr.peldano, tr.desde.id, tr.hasta.campo);
   };
-  raiz.addEventListener("pointerup", (e) => soltar(e, true));
+  raiz.addEventListener("pointerup", (e) => {
+    const goma = (e.target as Element | null)?.closest?.("[data-borrar-traza]");
+    if (goma && gomaPulsada === e.pointerId) {
+      gomaPulsada = null;
+      // Y el clic que llegue detrás, si llega, ya no encuentra nada que abrir.
+      tragar = true;
+      borrarDesde(goma);
+      return;
+    }
+    soltar(e, true);
+  });
   raiz.addEventListener("pointercancel", (e) => soltar(e, false));
 
   raiz.addEventListener(
@@ -408,11 +439,7 @@ export function engancharElLapiz(raiz: HTMLElement, alTrazar: AlTrazar): void {
       if (goma) {
         e.stopPropagation();
         e.preventDefault();
-        const pais = goma.closest<HTMLElement>(".pais");
-        if (pais) {
-          borrarLaTraza(pais);
-          delete pais.dataset.traza;
-        }
+        borrarDesde(goma);
         return;
       }
       if ((tragar || traza?.trazando) && (e.target as Element | null)?.closest?.(".pais")) {
