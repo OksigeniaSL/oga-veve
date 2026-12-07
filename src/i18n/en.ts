@@ -606,6 +606,10 @@ export const EN: Dictionary = {
   "vuelo.radio.otraFrecuencia":
     "We've left the airport's zone: another controller talks to us now, and we no longer hear the tower.",
   "vuelo.radio.otraVezLaTorre": "We're close now: we hear the tower again, and this airport's planes.",
+  "vuelo.radio.otraFrecuenciaAfis":
+    "We've left the airport's zone: a controller talks to us now, and we no longer hear the airport's radio.",
+  "vuelo.radio.otraVezAfis":
+    "We're close now: we hear this airport's radio, and its planes. There's no tower here to give permission: the radio tells us who's flying, and we decide.",
   "vuelo.radio.comCambiada":
     "Look at the radio, bottom right: the new frequency moved to the green one, the one we hear. The old one stayed next to it, in case we need to go back.",
   "vuelo.traficoArriba":

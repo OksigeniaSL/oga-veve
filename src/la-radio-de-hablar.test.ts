@@ -42,8 +42,9 @@ describe("la radio de hablar en el juego", () => {
     expect(juego).toMatch(/\n\s+com,\n/);
   });
 
-  it("cada vuelo nuevo la vuelve a poner con su campo", () => {
+  it("cada vuelo nuevo la vuelve a poner con su sitio, desde `radioDeCero` (H183)", () => {
     const nuevo = cuerpoDe(/private empezarUnVueloNuevo\(\): void /);
-    expect(nuevo).toContain("this.radioDeHablar = SIN_SINTONIZAR;");
+    expect(nuevo).toContain("this.radioDeCero();");
+    expect(cuerpoDe(/private radioDeCero\(\): void /)).toContain("this.radioDeHablar = SIN_SINTONIZAR;");
   });
 });
