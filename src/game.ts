@@ -12141,7 +12141,14 @@ export class Game {
        */
       { segundos: SE_QUEDA_EL_PERMISO, prioridad: URGENTE },
     );
-    const dicho = this.cantarLoGrabado("go around", undefined, "mando");
+    /*
+     * **La segunda, urgente.** Es la repetición que escribe la FAA, dos
+     * llamadas (AC 120-71B, 6.6.2), y con el peso de una orden la boca la
+     * tiraba por repetida: la misma frase a los veinte segundos. Medido en el
+     * banco del JAZ 90: se pedía a 159 ft y no sonaba. Lo urgente no espera ni
+     * se cae por repetido, y la máquina ya ha acabado: ver `paso`.
+     */
+    const dicho = this.cantarLoGrabado("go around", undefined, llamada === "segunda" ? "urgente" : "mando");
     this.apuntarCanto(`primer oficial, ${llamada}: go around${dicho ? "" : " (sin voz)"}`);
   }
 

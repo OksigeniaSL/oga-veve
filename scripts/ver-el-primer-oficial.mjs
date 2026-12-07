@@ -273,6 +273,13 @@ try {
     comprobar("la frustrada de después dice que se le escuchó", fotoDeLaFrustrada && /escuch|listen/i.test(traza.join("\n")));
   }
   comprobar("con su voz grabada", delPrimero.every((c) => !/sin voz/.test(c)), delPrimero.join(" | "));
+  // Y que suena de verdad: lo pedido puede caerse en la boca, por repetido o por la cola.
+  const oidas = habladas.filter((h) => /cabina\.goAroundOrder/.test(h)).length;
+  comprobar(
+    "y la boca dice cada llamada",
+    oidas === llamadas.length,
+    `${oidas} «go around» en la boca para ${llamadas.length} llamadas`,
+  );
   comprobar("la instructora no propone nada en el peldaño de cabina", !habladas.some((h) => /vuelo\.proponeIrse/.test(h)));
   comprobar("sin errores en la página", errores.length === 0, errores.join(" | "));
   await contexto.close();

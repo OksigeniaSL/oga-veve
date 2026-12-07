@@ -232,7 +232,10 @@ describe("el cableado en el juego", () => {
     expect(fuenteDelJuego).toContain("quienProponeIrse(this.tier.avisos, this.aircraft, motivo)");
     expect(fuenteDelJuego).toContain("this.primerOficial.alaPuerta(quien)");
     expect(fuenteDelJuego).toContain('this.primerOficial.aLosMinimos(this.tier.avisos === "cabina")');
-    expect(fuenteDelJuego).toContain('this.cantarLoGrabado("go around", undefined, "mando")');
+    // La segunda, urgente: con el peso de una orden, la boca la tiraba por repetida.
+    expect(fuenteDelJuego).toContain(
+      'this.cantarLoGrabado("go around", undefined, llamada === "segunda" ? "urgente" : "mando")',
+    );
     expect(fuenteDelJuego).not.toContain('if (this.tier.avisos === "cabina") return;\n      const clave: TranslationKey');
   });
 
