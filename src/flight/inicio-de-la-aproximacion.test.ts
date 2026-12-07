@@ -45,8 +45,10 @@ describe("el inicio de la aproximación que hace dar la vuelta (H197)", () => {
     for (let i = 2; i < ruta.length; i++) expect(daLaVueltaEnElInicio(ruta, i)).toBe(false);
   });
 
-  it("el juego lo cuenta con la voz de la instructora, una vez por plan", () => {
+  it("el juego lo cuenta con la voz de la instructora, una vez por sesión y solo si sonó", () => {
     expect(fuenteDelJuego).toMatch(/decirLoGrabado\("vuelo\.inicioDeLaAproximacion"\)/);
-    expect(fuenteDelJuego).toMatch(/this\.inicioDeLaAproximacionContado = true;/);
+    expect(fuenteDelJuego).toMatch(/if \(dicha\) this\.inicioDeLaAproximacionContado = true;/);
+    // Nada lo rearma al cambiar de plan: no se repite en cada vuelo.
+    expect(fuenteDelJuego.match(/inicioDeLaAproximacionContado = false/g) ?? []).toHaveLength(1);
   });
 });

@@ -34856,7 +34856,6 @@ export class Game {
     const clave = `${salida.id}:${cabSalida}>${llegada.id}:${cabLlegada}`;
     if (clave !== this.claveDeLaRuta) {
       this.claveDeLaRuta = clave;
-      this.inicioDeLaAproximacionContado = false;
       const ruta = this.trazarLaRuta(salida, llegada);
       this.navegacion.poner(
         ruta,
@@ -34899,9 +34898,11 @@ export class Game {
   /**
    * **Al pasar el punto de inicio de la aproximación y darse la vuelta, la
    * instructora cuenta por qué** (H197): la carta empieza lejos del campo, y
-   * alejarse hasta allí es seguirla. Una vez por plan, en los tres peldaños de
-   * abajo como toda explicación; en el de cabina lo dice la carta. Ver
-   * `flight/inicio-de-la-aproximacion.ts`.
+   * alejarse hasta allí es seguirla. En los tres peldaños de abajo como toda
+   * explicación; en el de cabina lo dice la carta. Y una vez por sesión, como
+   * los porqués: se cuenta para que se entienda, no en cada vuelo. Sin su
+   * grabación no se da por contado, y vuelve a poder tocar en el vuelo
+   * siguiente. Ver `flight/inicio-de-la-aproximacion.ts`.
    */
   private contarElInicioDeLaAproximacion(indiceAntes: number): void {
     const plan = this.navegacion.plan;
@@ -34911,15 +34912,15 @@ export class Game {
     let i = indiceAntes;
     while (i < ahora && !daLaVueltaEnElInicio(plan.fijos, i)) i++;
     if (i >= ahora) return;
-    this.inicioDeLaAproximacionContado = true;
     const explica = laInstructoraLoExplica(this.tier.avisos);
     const dicha = explica && this.decirLoGrabado("vuelo.inicioDeLaAproximacion");
+    if (dicha) this.inicioDeLaAproximacionContado = true;
     this.apuntarCanto(
       `inicio de la aproximación: ${plan.fijos[i]?.nombre ?? "?"}, da la vuelta → ${dicha ? "dicha" : explica ? "sin voz" : "sin explicar"}`,
     );
   }
 
-  /** Si ya se contó en este plan por qué se da la vuelta en el inicio. */
+  /** Si ya se contó en esta sesión por qué se da la vuelta en el inicio. */
   private inicioDeLaAproximacionContado = false;
 
   /** El plan de vuelo de ahora, y la clave con la que se hizo. */
