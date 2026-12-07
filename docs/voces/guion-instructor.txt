@@ -257,6 +257,8 @@ Ya vamos despacio: quitá la reversa
 Pisaste el freno: el autofreno se soltó y ahora frenás vos
 Hay una tormenta delante: rodeála, no la cruces
 Se mueve un poco: son baches del aire, como las olas en el agua. El avión está hecho para esto. Seguí volando con calma.
+Ahora se mueve bastante: es el aire. Con el aire movido se vuela más despacio, porque así cada golpe de aire le pega menos fuerte al ala. Un poco menos de gas.
+Ahora se mueve bastante: es el aire. Con el aire movido se vuela más despacio, porque así cada golpe de aire le pega menos fuerte al ala. El automático ya baja la velocidad: mirá cómo se mueve la palanca.
 ¿Escuchaste la radio? Otro avión avisó que más adelante se mueve. Los aviones se ayudan entre ellos: así la comandante puede avisar antes.
 Entraste en la reserva. Con calma: vamos al aeropuerto más cercano, seguí la flecha
 Entramos en la reserva, pero tenemos de sobra para llegar: aterrizamos acá.
