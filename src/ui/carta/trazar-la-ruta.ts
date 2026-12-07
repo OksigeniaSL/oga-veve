@@ -157,7 +157,7 @@ function camposDe(pais: Element): CampoEnLaCarta[] {
 
 /**
  * **El aeródromo al que se engancha un extremo**, o `null`: el más cercano a
- * menos de una diana, 22 px. La línea del PHAK acaba en el centro del campo, y
+ * menos de media diana, 22 px. La línea del PHAK acaba en el centro del campo, y
  * un dedo no acierta en el centro de un símbolo de dieciocho píxeles.
  */
 export function campoCercano<C extends { readonly fx: number; readonly fy: number }>(
@@ -311,6 +311,8 @@ export function engancharElLapiz(raiz: HTMLElement, alTrazar: AlTrazar): void {
   let tragarHasta = 0;
 
   raiz.addEventListener("pointerdown", (e) => {
+    // Un gesto nuevo: el clic que se iba a tragar era del de antes, y este no se lo traga.
+    tragarHasta = 0;
     if (e.pointerType === "mouse" && e.button !== 0) return;
     const campo = (e.target as Element | null)?.closest?.(".pais__campo");
     const pais = campo?.closest<HTMLElement>(".pais");

@@ -1208,3 +1208,78 @@ nada que autorizar.
   que nombra la carta del juego; ponerla al día es de las cartas.
 - El juego vuela el trazado de la RNP Z donde se autoriza la ILS Z. La final
   de las dos va por el eje de la misma pista; lo de antes, no siempre.
+
+## Enmienda H194 (07-12-2026): la ruta trazada con el dedo en la carta del país
+
+Lo último del cuerpo de #72: se dibuja la ruta con el dedo y el rumbo y la
+distancia salen solos. Es lo primero que se aprende de navegación, con regla
+y transportador sobre la carta antes de salir. Está en la carta del país del
+hangar, que es donde se prepara el vuelo (`ui/carta/trazar-la-ruta.ts`).
+
+**Cómo se mide, según el PHAK** (FAA-H-8083-25B, cap. 16):
+
+- La línea va del centro del aeródromo de salida al centro del de llegada
+  (p. 16-18). Un extremo que se suelta a menos de 22 px, media diana, de un
+  campo se pega a su centro.
+- El rumbo verdadero se mide contra el meridiano del punto medio, porque los
+  meridianos se juntan hacia el polo (p. 16-5 y 16-16).
+- El magnético resta la declinación este y suma la oeste (p. 16-7 y 16-8), y
+  la declinación es la de la isógona más cercana a la ruta (p. 16-20): la del
+  WMM2025 de `carta/declinacion.ts` en el punto medio, con el año de hoy.
+- La distancia va por el círculo máximo en millas de 1852 m (BIPM, SI 8.ª ed.,
+  p. 127), redondeada a la milla. Un grado de latitud da 60 NM.
+- El rumbo se escribe en tres cifras con su grado, «005°». El norte es 360°.
+
+**El rumbo impreso de las rutas usa la misma cuenta.** `rumboYMillas` tomaba
+la declinación del campo de salida. De Pettirossi a Encarnación eso daba 158°
+y la línea trazada encima daba 159°, porque la del punto medio es 15,9° W y
+la de Asunción 15,7° W. Una carta no puede dar dos rumbos para la misma
+línea, así que la ruta impresa, la ficha (CRS y DIST) y la línea trazada usan
+ahora `medirLaRuta`.
+
+**El gesto.** La propuesta de la H24c era un lápiz que se coge con un botón.
+Se hizo sin modo:
+
+- Arrastrar desde un aeródromo traza. Un toque sigue abriendo su ficha.
+- Un trazo empieza cuando el dedo se ha movido 14 px (`UMBRAL_DEL_TRAZO`).
+  Por debajo es un toque que tiembla.
+- Solo los aeródromos llevan `touch-action: none`. Un dedo que empieza en el
+  papel sigue rodando la página.
+- Con el ratón, el clic que llega al soltar se descarta y no abre la ficha
+  del campo donde acaba la línea.
+- Se borra con la goma, un botón de 44 px junto a la línea. Una línea nueva
+  quita la anterior.
+- La línea no se guarda. Desaparece cuando se repinta el hangar.
+
+**Por peldaños** (`loQueSeVeDeLaTraza`):
+
+| Peldaño         | Línea y rayitas cada 10 NM | Rumbo y millas     | La instructora       |
+|-----------------|----------------------------|--------------------|----------------------|
+| Guyrami         | sí                         | no                 | `carta.traza.dibujo` |
+| Tukã            | sí                         | no                 | `carta.traza.dibujo` |
+| Taguató         | sí                         | «280°» y «75 NM»   | `carta.traza.cifras` |
+| Taguató Ruvichá | sí                         | «280°» y «75 NM»   | no explica           |
+
+Las rayitas son la escala de la regla. Más rayitas es más lejos, y eso se ve
+sin leer. La instructora habla al soltar la primera línea, una vez por frase
+y por visita al hangar. Al soltar suena el clic de la carta. Las cifras se
+escriben pero no se dicen, porque cada rumbo y cada distancia necesitaría su
+propia grabación. Las dos frases van al final de la lista de grabar.
+
+**Pruebas.** `trazar-la-ruta.test.ts` compara la medida con la cuenta a mano
+de Los Rodeos a La Palma (276,6° verdaderos, 3,7° W, 280° y 75 NM) y de
+Pettirossi a Encarnación (142,8°, 15,9° W, 159° y 150 NM). También comprueba
+la recíproca de Fuerteventura a Lanzarote, los 60 NM de un grado, que un
+toque no traza y que las cifras salen solo desde Taguató.
+`scripts/ver-la-ruta-trazada.mjs` arrastra con toques de verdad en tablet y
+en teléfono tumbado, y prueba también el ratón, la goma y el toque que abre la
+ficha.
+
+**Lo que no.**
+
+- El plano en vuelo (`ui/mapa.ts`) no traza. Es un lienzo con su propio
+  toque, y la línea tendría que seguir al encuadre cuando se mueve.
+- No hay rutas de varios tramos ni trazos desde un punto que no sea un
+  aeródromo.
+- La ruta no se guarda como plan de vuelo ni el avión la sigue, y no lleva
+  viento, deriva ni tiempo. Quedan fuera de este encargo.

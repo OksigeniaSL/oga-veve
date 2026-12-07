@@ -116,11 +116,11 @@ describe("el trazo no se confunde con el toque", () => {
     expect(esTrazo(0, UMBRAL_DEL_TRAZO - 1)).toBe(false);
     expect(esTrazo(0, UMBRAL_DEL_TRAZO)).toBe(true);
     expect(esTrazo(-40, 25)).toBe(true);
-    // Y el umbral no es tan grande que una línea corta no se pueda trazar: menos que media diana.
+    // Y el umbral no es tan grande que una línea corta no se pueda trazar: menos que los 22 px de media diana.
     expect(UMBRAL_DEL_TRAZO).toBeLessThan(DIANA);
   });
 
-  it("el extremo se engancha al centro del campo a menos de una diana, y no más lejos", () => {
+  it("el extremo se engancha al centro del campo a menos de media diana, y no más lejos", () => {
     const campos = [
       { id: "a", fx: 0.5, fy: 0.5 },
       { id: "b", fx: 0.8, fy: 0.2 },
