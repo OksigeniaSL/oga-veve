@@ -3865,6 +3865,56 @@ for (const [voz, id, texto, para] of DEL_RELEVO_A_UN_AFIS) {
 }
 
 /*
+ * **Y la autorización de descenso con su QNH, y su colación** (07-12-2026,
+ * H184). Al empezar a bajar, el control: «Zulu Papa…, descend to altitude two
+ * thousand one hundred feet, QNH one zero one eight»; y quien vuela la
+ * colaciona con su distintivo al final. La primera altitud por debajo del
+ * nivel de transición va con el QNH (SERA.8015(eb)(3)), y los reglajes y las
+ * instrucciones de nivel se colacionan siempre (SERA.8015(e)(1)(iii); DINAC
+ * R11, 3.7.3.1 c)). La altitud va en millares y centenas, «tres mil cuatro
+ * cientos» (DINAC R10, vol. II, 5.2.1.4.1.1), así que hacen falta los nueve
+ * millares, las nueve centenas y «feet» en las dos torres y en quien vuela;
+ * las cifras del QNH ya las tiene cada una. Detrás de todo, para no renumerar.
+ *
+ * Las recetas, al grabarlas:
+ * - `crudo/torre/recetas.json`: `"torre.descendTo": ["{c1}", "{c2}", "{c3}",
+ *   "{c4}", "{c5}", "torre.solo.descendToAltitude", "{altura}", "{qnh}"]`;
+ * - `crudo/torre-canarias/recetas.json`: `"torre.canario.descendTo"`, la misma
+ *   con `torre.canario.solo.descendToAltitude`;
+ * - `crudo/comandante/recetas.json`: `"piloto.colacionBajada":
+ *   ["piloto.solo.descendToAltitude", "{altura}", "{qnh}", "{c1}", "{c2}",
+ *   "{c3}", "{c4}", "{c5}"]`.
+ *
+ * Los huecos los llenan `altitudEnPies` y `qnhEnRadio`. Ver
+ * `src/flight/autorizacion-de-bajada.ts` y `autorizarLaBajada` en `src/game.ts`.
+ */
+const MILLARES_Y_CENTENAS = (para) => [
+  ...MILES_EN_INGLES.slice(1).map((palabra, i) => [`altura.miles.${i + 1}`, `${palabra} thousand`, `${para}: los millares de la altitud`]),
+  ...MILES_EN_INGLES.slice(1).map((palabra, i) => [`altura.cientos.${i + 1}`, `${palabra} hundred`, `${para}: las centenas de la altitud`]),
+  ["altura.feet", "feet", `${para}: detrás de la altitud`],
+  ["reglaje.qnh", "QNH", `${para}: delante de las cuatro cifras del reglaje`],
+];
+const DE_LA_BAJADA = [
+  ["torre", "torre.solo.descendToAltitude", "descend to altitude", "la autorización de descenso, antes de la altitud"],
+  ["torre-canarias", "torre.canario.solo.descendToAltitude", "descend to altitude", "la autorización de descenso en Canarias, antes de la altitud"],
+  ["comandante", "piloto.solo.descendToAltitude", "descend to altitude", "quien vuela colaciona la autorización de descenso"],
+  ...["torre", "torre-canarias"].flatMap((voz) =>
+    MILLARES_Y_CENTENAS("la autorización de descenso").map(([id, texto, para]) => [voz, id, texto, para]),
+  ),
+  ...MILLARES_Y_CENTENAS("quien vuela colaciona la autorización de descenso").map(([id, texto, para]) => [
+    "comandante",
+    id,
+    texto,
+    para,
+  ]),
+];
+for (const [voz, id, texto, para] of DE_LA_BAJADA) {
+  if (filas.some((f) => f.id === id && f.voz === voz)) continue;
+  filas.push({ id, voz, idioma: "en", texto, para });
+  total += texto.length;
+}
+
+/*
  * Y un fichero por voz con **solo el texto**, una frase por línea y en el
  * orden de la tabla: es lo que se pega de una vez en el estudio, y lo que
  * vuelve son los audios en ese mismo orden.

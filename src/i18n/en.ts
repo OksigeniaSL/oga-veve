@@ -612,6 +612,10 @@ export const EN: Dictionary = {
     "We're close now: we hear this airport's radio, and its planes. There's no tower here to give permission: the radio tells us who's flying, and we decide.",
   "vuelo.radio.comCambiada":
     "Look at the radio, bottom right: the new frequency moved to the green one, the one we hear. The old one stayed next to it, in case we need to go back.",
+  "vuelo.radio.bajadaConQnh":
+    "The controller lets us descend to the altitude line, and gave us the QNH: the pressure at the airport we're going to, written on the radio strip. Set it in the altimeter window, with its knob.",
+  "vuelo.altitudDeTransicion":
+    "We've passed the transition altitude: from here down, altitude is measured with the airport's pressure. Check that the altimeter window shows the QNH the controller gave us.",
   "vuelo.traficoArriba":
     "That diamond on the map is another plane. It's higher than us: it's no bother",
   "vuelo.traficoAbajo":
