@@ -521,7 +521,8 @@
     "{c4}",
     "{c5}",
     "torre.canario.solo.clearedTo",
-    "{destino}"
+    "{destino}",
+    "{squawk?}"
   ],
   "destino.el-hierro": [
     "destino.el-hierro"
@@ -1727,5 +1728,8 @@
     "torre.canario.solo.descendToAltitude",
     "{altura}",
     "{qnh}"
+  ],
+  "transpondedor.squawk": [
+    "transpondedor.squawk"
   ]
 }

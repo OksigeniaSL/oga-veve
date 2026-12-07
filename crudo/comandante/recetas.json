@@ -1778,5 +1778,72 @@
     "{c3}",
     "{c4}",
     "{c5}"
+  ],
+  "transpondedor.squawk": [
+    "transpondedor.squawk"
+  ],
+  "piloto.solo.clearedTo": [
+    "piloto.solo.clearedTo"
+  ],
+  "destino.pettirossi": [
+    "destino.pettirossi"
+  ],
+  "destino.guarani": [
+    "destino.guarani"
+  ],
+  "destino.encarnacion": [
+    "destino.encarnacion"
+  ],
+  "destino.yvytu-rape": [
+    "destino.yvytu-rape"
+  ],
+  "destino.concepcion": [
+    "destino.concepcion"
+  ],
+  "destino.pedro-juan": [
+    "destino.pedro-juan"
+  ],
+  "destino.estigarribia": [
+    "destino.estigarribia"
+  ],
+  "destino.ayolas": [
+    "destino.ayolas"
+  ],
+  "destino.pilar": [
+    "destino.pilar"
+  ],
+  "destino.tenerife-norte": [
+    "destino.tenerife-norte"
+  ],
+  "destino.tenerife-sur": [
+    "destino.tenerife-sur"
+  ],
+  "destino.gran-canaria": [
+    "destino.gran-canaria"
+  ],
+  "destino.lanzarote": [
+    "destino.lanzarote"
+  ],
+  "destino.fuerteventura": [
+    "destino.fuerteventura"
+  ],
+  "destino.la-palma": [
+    "destino.la-palma"
+  ],
+  "destino.el-hierro": [
+    "destino.el-hierro"
+  ],
+  "destino.la-gomera": [
+    "destino.la-gomera"
+  ],
+  "piloto.colacionAutorizacion": [
+    "piloto.solo.clearedTo",
+    "{destino}",
+    "{squawk}",
+    "{c1}",
+    "{c2}",
+    "{c3}",
+    "{c4}",
+    "{c5}"
   ]
 }

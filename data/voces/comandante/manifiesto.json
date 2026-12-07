@@ -1675,6 +1675,74 @@
       "ms": 9507,
       "h": "8ec74176a0"
     },
+    "destino.ayolas": {
+      "ms": 569,
+      "h": "f410381de4"
+    },
+    "destino.concepcion": {
+      "ms": 781,
+      "h": "6972e713ca"
+    },
+    "destino.el-hierro": {
+      "ms": 760,
+      "h": "595edb1b54"
+    },
+    "destino.encarnacion": {
+      "ms": 819,
+      "h": "7f090d171c"
+    },
+    "destino.estigarribia": {
+      "ms": 1047,
+      "h": "0383a56f69"
+    },
+    "destino.fuerteventura": {
+      "ms": 889,
+      "h": "5bf135260e"
+    },
+    "destino.gran-canaria": {
+      "ms": 815,
+      "h": "e32c720d5a"
+    },
+    "destino.guarani": {
+      "ms": 651,
+      "h": "ed80155e34"
+    },
+    "destino.la-gomera": {
+      "ms": 753,
+      "h": "551f9e4cec"
+    },
+    "destino.la-palma": {
+      "ms": 694,
+      "h": "17dee91e27"
+    },
+    "destino.lanzarote": {
+      "ms": 860,
+      "h": "7586bd93c2"
+    },
+    "destino.pedro-juan": {
+      "ms": 941,
+      "h": "7f803b763f"
+    },
+    "destino.pettirossi": {
+      "ms": 775,
+      "h": "6a268b4dbf"
+    },
+    "destino.pilar": {
+      "ms": 913,
+      "h": "48aced403e"
+    },
+    "destino.tenerife-norte": {
+      "ms": 969,
+      "h": "4aa10ff527"
+    },
+    "destino.tenerife-sur": {
+      "ms": 803,
+      "h": "2f8e29ed4f"
+    },
+    "destino.yvytu-rape": {
+      "ms": 966,
+      "h": "19d69c590b"
+    },
     "fonetico.alfa": {
       "ms": 574,
       "h": "b6e58951b8"
@@ -2043,6 +2111,10 @@
       "ms": 9207,
       "h": "2f3cac151f"
     },
+    "piloto.solo.clearedTo": {
+      "ms": 951,
+      "h": "cda9a87e60"
+    },
     "piloto.solo.decimal": {
       "ms": 716,
       "h": "948721fc5b"
@@ -2054,6 +2126,10 @@
     "reglaje.qnh": {
       "ms": 549,
       "h": "6fd4b2d308"
+    },
+    "transpondedor.squawk": {
+      "ms": 734,
+      "h": "a99039d29f"
     },
     "ventanilla.anaga": {
       "ms": 9907,
@@ -4079,6 +4155,73 @@
       "piloto.solo.descendToAltitude",
       "{altura}",
       "{qnh}",
+      "{c1}",
+      "{c2}",
+      "{c3}",
+      "{c4}",
+      "{c5}"
+    ],
+    "transpondedor.squawk": [
+      "transpondedor.squawk"
+    ],
+    "piloto.solo.clearedTo": [
+      "piloto.solo.clearedTo"
+    ],
+    "destino.pettirossi": [
+      "destino.pettirossi"
+    ],
+    "destino.guarani": [
+      "destino.guarani"
+    ],
+    "destino.encarnacion": [
+      "destino.encarnacion"
+    ],
+    "destino.yvytu-rape": [
+      "destino.yvytu-rape"
+    ],
+    "destino.concepcion": [
+      "destino.concepcion"
+    ],
+    "destino.pedro-juan": [
+      "destino.pedro-juan"
+    ],
+    "destino.estigarribia": [
+      "destino.estigarribia"
+    ],
+    "destino.ayolas": [
+      "destino.ayolas"
+    ],
+    "destino.pilar": [
+      "destino.pilar"
+    ],
+    "destino.tenerife-norte": [
+      "destino.tenerife-norte"
+    ],
+    "destino.tenerife-sur": [
+      "destino.tenerife-sur"
+    ],
+    "destino.gran-canaria": [
+      "destino.gran-canaria"
+    ],
+    "destino.lanzarote": [
+      "destino.lanzarote"
+    ],
+    "destino.fuerteventura": [
+      "destino.fuerteventura"
+    ],
+    "destino.la-palma": [
+      "destino.la-palma"
+    ],
+    "destino.el-hierro": [
+      "destino.el-hierro"
+    ],
+    "destino.la-gomera": [
+      "destino.la-gomera"
+    ],
+    "piloto.colacionAutorizacion": [
+      "piloto.solo.clearedTo",
+      "{destino}",
+      "{squawk}",
       "{c1}",
       "{c2}",
       "{c3}",

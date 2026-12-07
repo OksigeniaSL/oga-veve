@@ -835,6 +835,10 @@
       "ms": 958,
       "h": "857aeea783"
     },
+    "transpondedor.squawk": {
+      "ms": 889,
+      "h": "b13a520d37"
+    },
     "viento.calm": {
       "ms": 666,
       "h": "b474a74883"
@@ -1379,7 +1383,8 @@
       "{c4}",
       "{c5}",
       "torre.canario.solo.clearedTo",
-      "{destino}"
+      "{destino}",
+      "{squawk?}"
     ],
     "destino.el-hierro": [
       "destino.el-hierro"
@@ -2585,6 +2590,9 @@
       "torre.canario.solo.descendToAltitude",
       "{altura}",
       "{qnh}"
+    ],
+    "transpondedor.squawk": [
+      "transpondedor.squawk"
     ]
   }
 }
