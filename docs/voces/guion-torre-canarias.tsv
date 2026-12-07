@@ -190,3 +190,24 @@
 190	torre.canario.solo.contact.laPalmaTower	contact La Palma tower
 191	torre.canario.solo.contact.hierroTower	contact Hierro tower
 192	torre.canario.solo.contact.laGomeraInformation	contact La Gomera information
+193	torre.canario.solo.descendToAltitude	descend to altitude
+194	altura.miles.1	one thousand
+195	altura.miles.2	two thousand
+196	altura.miles.3	three thousand
+197	altura.miles.4	four thousand
+198	altura.miles.5	five thousand
+199	altura.miles.6	six thousand
+200	altura.miles.7	seven thousand
+201	altura.miles.8	eight thousand
+202	altura.miles.9	niner thousand
+203	altura.cientos.1	one hundred
+204	altura.cientos.2	two hundred
+205	altura.cientos.3	three hundred
+206	altura.cientos.4	four hundred
+207	altura.cientos.5	five hundred
+208	altura.cientos.6	six hundred
+209	altura.cientos.7	seven hundred
+210	altura.cientos.8	eight hundred
+211	altura.cientos.9	niner hundred
+212	altura.feet	feet
+213	reglaje.qnh	QNH

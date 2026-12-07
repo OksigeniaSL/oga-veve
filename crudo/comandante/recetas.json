@@ -1705,5 +1705,78 @@
     "{c3}",
     "{c4}",
     "{c5}"
+  ],
+  "altura.miles.1": [
+    "altura.miles.1"
+  ],
+  "altura.cientos.1": [
+    "altura.cientos.1"
+  ],
+  "altura.miles.2": [
+    "altura.miles.2"
+  ],
+  "altura.cientos.2": [
+    "altura.cientos.2"
+  ],
+  "altura.miles.3": [
+    "altura.miles.3"
+  ],
+  "altura.cientos.3": [
+    "altura.cientos.3"
+  ],
+  "altura.miles.4": [
+    "altura.miles.4"
+  ],
+  "altura.cientos.4": [
+    "altura.cientos.4"
+  ],
+  "altura.miles.5": [
+    "altura.miles.5"
+  ],
+  "altura.cientos.5": [
+    "altura.cientos.5"
+  ],
+  "altura.miles.6": [
+    "altura.miles.6"
+  ],
+  "altura.cientos.6": [
+    "altura.cientos.6"
+  ],
+  "altura.miles.7": [
+    "altura.miles.7"
+  ],
+  "altura.cientos.7": [
+    "altura.cientos.7"
+  ],
+  "altura.miles.8": [
+    "altura.miles.8"
+  ],
+  "altura.cientos.8": [
+    "altura.cientos.8"
+  ],
+  "altura.miles.9": [
+    "altura.miles.9"
+  ],
+  "altura.cientos.9": [
+    "altura.cientos.9"
+  ],
+  "altura.feet": [
+    "altura.feet"
+  ],
+  "reglaje.qnh": [
+    "reglaje.qnh"
+  ],
+  "piloto.solo.descendToAltitude": [
+    "piloto.solo.descendToAltitude"
+  ],
+  "piloto.colacionBajada": [
+    "piloto.solo.descendToAltitude",
+    "{altura}",
+    "{qnh}",
+    "{c1}",
+    "{c2}",
+    "{c3}",
+    "{c4}",
+    "{c5}"
   ]
 }

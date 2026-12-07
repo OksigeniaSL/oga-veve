@@ -552,3 +552,24 @@ Whiskey
 X-ray
 Yankee
 Zulu
+descend to altitude
+one thousand
+two thousand
+three thousand
+four thousand
+five thousand
+six thousand
+seven thousand
+eight thousand
+niner thousand
+one hundred
+two hundred
+three hundred
+four hundred
+five hundred
+six hundred
+seven hundred
+eight hundred
+niner hundred
+feet
+QNH

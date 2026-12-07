@@ -3047,5 +3047,11 @@
   ],
   "vuelo.radio.otraVezAfis": [
     "vuelo.radio.otraVezAfis"
+  ],
+  "vuelo.radio.bajadaConQnh": [
+    "vuelo.radio.bajadaConQnh"
+  ],
+  "vuelo.altitudDeTransicion": [
+    "vuelo.altitudDeTransicion"
   ]
 }

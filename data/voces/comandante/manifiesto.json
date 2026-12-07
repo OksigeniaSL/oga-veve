@@ -3,6 +3,82 @@
   "voz": "comandante",
   "idioma": "es-PY",
   "piezas": {
+    "altura.cientos.1": {
+      "ms": 668,
+      "h": "7b2eafa206"
+    },
+    "altura.cientos.2": {
+      "ms": 915,
+      "h": "148c37944e"
+    },
+    "altura.cientos.3": {
+      "ms": 731,
+      "h": "6faad452f5"
+    },
+    "altura.cientos.4": {
+      "ms": 856,
+      "h": "577e00ccb8"
+    },
+    "altura.cientos.5": {
+      "ms": 784,
+      "h": "bf47d45629"
+    },
+    "altura.cientos.6": {
+      "ms": 733,
+      "h": "5c15f520cb"
+    },
+    "altura.cientos.7": {
+      "ms": 656,
+      "h": "6d978fef91"
+    },
+    "altura.cientos.8": {
+      "ms": 714,
+      "h": "22704b0ddc"
+    },
+    "altura.cientos.9": {
+      "ms": 889,
+      "h": "c9f3bd84ff"
+    },
+    "altura.feet": {
+      "ms": 691,
+      "h": "cf2f89902e"
+    },
+    "altura.miles.1": {
+      "ms": 763,
+      "h": "c250a7c38b"
+    },
+    "altura.miles.2": {
+      "ms": 868,
+      "h": "e38dabecb2"
+    },
+    "altura.miles.3": {
+      "ms": 901,
+      "h": "2d81c447cc"
+    },
+    "altura.miles.4": {
+      "ms": 710,
+      "h": "4325c91afe"
+    },
+    "altura.miles.5": {
+      "ms": 763,
+      "h": "fa7270a25a"
+    },
+    "altura.miles.6": {
+      "ms": 966,
+      "h": "1007ac17f7"
+    },
+    "altura.miles.7": {
+      "ms": 1208,
+      "h": "f514b81b85"
+    },
+    "altura.miles.8": {
+      "ms": 907,
+      "h": "d3e2d93083"
+    },
+    "altura.miles.9": {
+      "ms": 1011,
+      "h": "40b9182fc6"
+    },
     "cifra.0": {
       "ms": 665,
       "h": "4ffaf6780b"
@@ -1971,6 +2047,14 @@
       "ms": 716,
       "h": "948721fc5b"
     },
+    "piloto.solo.descendToAltitude": {
+      "ms": 1117,
+      "h": "3f312f7f5f"
+    },
+    "reglaje.qnh": {
+      "ms": 549,
+      "h": "6fd4b2d308"
+    },
     "ventanilla.anaga": {
       "ms": 9907,
       "h": "e799e61c7b"
@@ -3922,6 +4006,79 @@
     ],
     "piloto.colacion": [
       "{frecuencia?}",
+      "{c1}",
+      "{c2}",
+      "{c3}",
+      "{c4}",
+      "{c5}"
+    ],
+    "altura.miles.1": [
+      "altura.miles.1"
+    ],
+    "altura.cientos.1": [
+      "altura.cientos.1"
+    ],
+    "altura.miles.2": [
+      "altura.miles.2"
+    ],
+    "altura.cientos.2": [
+      "altura.cientos.2"
+    ],
+    "altura.miles.3": [
+      "altura.miles.3"
+    ],
+    "altura.cientos.3": [
+      "altura.cientos.3"
+    ],
+    "altura.miles.4": [
+      "altura.miles.4"
+    ],
+    "altura.cientos.4": [
+      "altura.cientos.4"
+    ],
+    "altura.miles.5": [
+      "altura.miles.5"
+    ],
+    "altura.cientos.5": [
+      "altura.cientos.5"
+    ],
+    "altura.miles.6": [
+      "altura.miles.6"
+    ],
+    "altura.cientos.6": [
+      "altura.cientos.6"
+    ],
+    "altura.miles.7": [
+      "altura.miles.7"
+    ],
+    "altura.cientos.7": [
+      "altura.cientos.7"
+    ],
+    "altura.miles.8": [
+      "altura.miles.8"
+    ],
+    "altura.cientos.8": [
+      "altura.cientos.8"
+    ],
+    "altura.miles.9": [
+      "altura.miles.9"
+    ],
+    "altura.cientos.9": [
+      "altura.cientos.9"
+    ],
+    "altura.feet": [
+      "altura.feet"
+    ],
+    "reglaje.qnh": [
+      "reglaje.qnh"
+    ],
+    "piloto.solo.descendToAltitude": [
+      "piloto.solo.descendToAltitude"
+    ],
+    "piloto.colacionBajada": [
+      "piloto.solo.descendToAltitude",
+      "{altura}",
+      "{qnh}",
       "{c1}",
       "{c2}",
       "{c3}",

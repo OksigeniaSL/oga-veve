@@ -190,3 +190,24 @@ contact Fuerteventura tower
 contact La Palma tower
 contact Hierro tower
 contact La Gomera information
+descend to altitude
+one thousand
+two thousand
+three thousand
+four thousand
+five thousand
+six thousand
+seven thousand
+eight thousand
+niner thousand
+one hundred
+two hundred
+three hundred
+four hundred
+five hundred
+six hundred
+seven hundred
+eight hundred
+niner hundred
+feet
+QNH

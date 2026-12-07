@@ -3,6 +3,82 @@
   "voz": "torre-canarias",
   "idioma": "es-PY",
   "piezas": {
+    "altura.cientos.1": {
+      "ms": 1632,
+      "h": "12ffb8f091"
+    },
+    "altura.cientos.2": {
+      "ms": 665,
+      "h": "b314e67f0f"
+    },
+    "altura.cientos.3": {
+      "ms": 709,
+      "h": "5619f7edea"
+    },
+    "altura.cientos.4": {
+      "ms": 622,
+      "h": "57151b0a90"
+    },
+    "altura.cientos.5": {
+      "ms": 889,
+      "h": "56cf01380b"
+    },
+    "altura.cientos.6": {
+      "ms": 809,
+      "h": "87f6e61c71"
+    },
+    "altura.cientos.7": {
+      "ms": 1310,
+      "h": "17b5b37f7f"
+    },
+    "altura.cientos.8": {
+      "ms": 663,
+      "h": "f3ef373606"
+    },
+    "altura.cientos.9": {
+      "ms": 894,
+      "h": "9e53462db7"
+    },
+    "altura.feet": {
+      "ms": 855,
+      "h": "9bf2791a87"
+    },
+    "altura.miles.1": {
+      "ms": 1188,
+      "h": "eb39dcea33"
+    },
+    "altura.miles.2": {
+      "ms": 752,
+      "h": "c846fc5d50"
+    },
+    "altura.miles.3": {
+      "ms": 829,
+      "h": "2787e5a04e"
+    },
+    "altura.miles.4": {
+      "ms": 876,
+      "h": "21f7824189"
+    },
+    "altura.miles.5": {
+      "ms": 1057,
+      "h": "7f9371982c"
+    },
+    "altura.miles.6": {
+      "ms": 884,
+      "h": "af616ec400"
+    },
+    "altura.miles.7": {
+      "ms": 874,
+      "h": "490bca8c9d"
+    },
+    "altura.miles.8": {
+      "ms": 783,
+      "h": "9566c2e61a"
+    },
+    "altura.miles.9": {
+      "ms": 969,
+      "h": "d1f7c97f12"
+    },
     "altura.nivel": {
       "ms": 771,
       "h": "211a5b2e46"
@@ -275,6 +351,10 @@
       "ms": 522,
       "h": "e1b66a2ccc"
     },
+    "reglaje.qnh": {
+      "ms": 796,
+      "h": "d2c5f4e720"
+    },
     "torre.canario.numeroDos": {
       "ms": 1298,
       "h": "89133b154a"
@@ -438,6 +518,10 @@
     "torre.canario.solo.departingTraffic": {
       "ms": 992,
       "h": "5a3cad9c43"
+    },
+    "torre.canario.solo.descendToAltitude": {
+      "ms": 1240,
+      "h": "4494d546c3"
     },
     "torre.canario.solo.desvioDerecha": {
       "ms": 3107,
@@ -2428,6 +2512,79 @@
     ],
     "torre.canario.solo.contact.laGomeraInformation": [
       "torre.canario.solo.contact.laGomeraInformation"
+    ],
+    "altura.miles.1": [
+      "altura.miles.1"
+    ],
+    "altura.cientos.1": [
+      "altura.cientos.1"
+    ],
+    "altura.miles.2": [
+      "altura.miles.2"
+    ],
+    "altura.cientos.2": [
+      "altura.cientos.2"
+    ],
+    "altura.miles.3": [
+      "altura.miles.3"
+    ],
+    "altura.cientos.3": [
+      "altura.cientos.3"
+    ],
+    "altura.miles.4": [
+      "altura.miles.4"
+    ],
+    "altura.cientos.4": [
+      "altura.cientos.4"
+    ],
+    "altura.miles.5": [
+      "altura.miles.5"
+    ],
+    "altura.cientos.5": [
+      "altura.cientos.5"
+    ],
+    "altura.miles.6": [
+      "altura.miles.6"
+    ],
+    "altura.cientos.6": [
+      "altura.cientos.6"
+    ],
+    "altura.miles.7": [
+      "altura.miles.7"
+    ],
+    "altura.cientos.7": [
+      "altura.cientos.7"
+    ],
+    "altura.miles.8": [
+      "altura.miles.8"
+    ],
+    "altura.cientos.8": [
+      "altura.cientos.8"
+    ],
+    "altura.miles.9": [
+      "altura.miles.9"
+    ],
+    "altura.cientos.9": [
+      "altura.cientos.9"
+    ],
+    "altura.feet": [
+      "altura.feet"
+    ],
+    "reglaje.qnh": [
+      "reglaje.qnh"
+    ],
+    "torre.canario.solo.descendToAltitude": [
+      "torre.canario.solo.descendToAltitude"
+    ],
+    "torre.canario.descendTo": [
+      "{c1}",
+      "{c2}",
+      "{c3}",
+      "{c4}",
+      "{c5}",
+      "torre.canario.solo.descendToAltitude",
+      "{altura}",
+      "{qnh}"
     ]
   }
 }

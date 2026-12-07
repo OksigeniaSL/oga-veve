@@ -2431,6 +2431,10 @@
       "ms": 5707,
       "h": "e0f24ea6b4"
     },
+    "vuelo.altitudDeTransicion": {
+      "ms": 9107,
+      "h": "fc491fddde"
+    },
     "vuelo.altitudMaxima": {
       "ms": 7607,
       "h": "e2bfb5db13"
@@ -3566,6 +3570,10 @@
     "vuelo.ra.vigila": {
       "ms": 4607,
       "h": "bf6661c4da"
+    },
+    "vuelo.radio.bajadaConQnh": {
+      "ms": 11007,
+      "h": "fc859060ca"
     },
     "vuelo.radio.comCambiada": {
       "ms": 6907,
@@ -6985,6 +6993,12 @@
     ],
     "vuelo.radio.otraVezAfis": [
       "vuelo.radio.otraVezAfis"
+    ],
+    "vuelo.radio.bajadaConQnh": [
+      "vuelo.radio.bajadaConQnh"
+    ],
+    "vuelo.altitudDeTransicion": [
+      "vuelo.altitudDeTransicion"
     ]
   }
 }
