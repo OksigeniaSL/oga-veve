@@ -13374,7 +13374,13 @@ segunda y la frustrada sale escuchada; tocar tierra o pasar la pista lo olvidan;
 siempre; en la avioneta, nadie; en los tres peldaños de abajo, la instructora y no él; lo de los mínimos sin pista y lo
 de la torre no son suyos. Y mira en la fuente del juego el cableado, la segunda urgente y la tarjeta de después, y los
 rótulos en los dos idiomas sin «mandar». En una copia del árbol de antes (`0e9bc9d9`), con la prueba y sin el cambio,
-falla entera: no existe el módulo.
+falla entera: «Cannot find module './el-primer-oficial'».
+
+Con las de la aproximación, la frustrada, los mínimos, la final de persona, la toma larga, la escalera, la cabina, los
+avisos de cabina y de altura, `sin-instructora`, la boca, la máquina, la instructora grabada, `por-grabar`, las voces y el
+diccionario, sin tocar sus umbrales: 31 ficheros y 552 en verde, después de los arreglos. `salida-tapada.test.ts`, que
+también propone irse, va aparte por lo que tarda (casos de dos y tres minutos): 23 en verde y ninguno en rojo hasta que
+lo cortó su tope de quince minutos.
 
 ### Visto
 
@@ -13398,10 +13404,15 @@ Con la Intel (ANGLE, Mesa Intel Iris Xe), en el puerto 5693, el JAZ 90, después
 Cinco de cinco en cada uno. La instructora no propone nada en el peldaño de cabina. Las trazas y las fotos, fuera del
 repositorio, con el informe de la tanda.
 
+Y el de siempre, `verificar-vuelo-entero.mjs tenerife-norte guyrami 3 jaz-20`, con la Intel y las teselas: 67 de 67, con
+4 sin medir.
+
 ### Lo que no
 
 - **El SOPM de Embraer**, por si pone otra frase en la puerta.
 - **Los de hélice**, el 1900D y el Twin Otter, que también vuelan con dos pilotos en compañía: hasta leer un procedimiento
   de su tripulación no tienen primer oficial que hable.
 - **La bitácora**: el reconocimiento va en la tarjeta de la frustrada; en la hoja del vuelo no queda nada distinto.
+- **El vitest entero**: el candado lo tuvo la ronda de la tanda 98 hasta el final de la tanda. Tampoco acabó
+  `salida-tapada` entera.
 
