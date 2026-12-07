@@ -10306,6 +10306,39 @@ button.motor__tecla::after {
 }
 
 /*
+ * **La carta ceñida a su región, y las fichas de destino a su lado.**
+ *
+ * Con papel de sobra al lado de la región, ese papel era de la ficha del
+ * aeródromo; cerrada la ficha, papel en blanco. En el teléfono tumbado, con
+ * el Paraguay, tres cuartos de la caja, y las fichas de destino debajo, fuera
+ * de la vista. Así que la caja mide lo que la región —la primera columna,
+ * `--carta-cenida`— y las fichas de destino van a su lado, en tantas filas
+ * como hagan falta para que ninguna caiga debajo de la carta. La ficha del
+ * aeródromo se abre encima de ellas (ver `.pais--cenida .ficha-carta`). Lo
+ * decide `ponerElMargen`, en `mapa-del-pais.ts`, que escribe las variables.
+ */
+.hangar .hangar__rejilla--destinos[data-carta-cenida] {
+  grid-template-columns: var(--carta-cenida) repeat(auto-fill, minmax(150px, 1fr));
+}
+
+.hangar .hangar__rejilla--destinos[data-carta-cenida] > .pais {
+  grid-column: 1;
+  grid-row: span var(--filas-de-la-carta, 2);
+  align-self: start;
+}
+
+/*
+ * Y una ficha no se estira al alto de la carta: va con el suyo, arriba. Y lo
+ * suyo —el galón de la elegida, el surtidor— queda dentro de ella: sin
+ * aislarla, se pintaba encima de la ficha del aeródromo abierta sobre ella, y
+ * la tapaba también al tocar.
+ */
+.hangar .hangar__rejilla--destinos[data-carta-cenida] > :not(.pais) {
+  align-self: start;
+  isolation: isolate;
+}
+
+/*
  * **«¿A dónde vas?», entera y sin desplazar, en una pantalla apaisada.**
  *
  * La carta medía todo el alto de la lista y las fichas de destino quedaban
@@ -14563,17 +14596,33 @@ button.motor__tecla::after {
 }
 
 /*
+ * **Ceñida a la región** (el hangar, ver `ponerElMargen`), la ficha sale de
+ * la caja por la derecha y se pone encima de las fichas de destino, como una
+ * hoja: abrirla y cerrarla no mueve ni la carta ni las fichas. Por eso la
+ * caja deja ver lo que sale de ella y va por delante de las fichas.
+ */
+.pais--cenida {
+  overflow: visible;
+  z-index: 1;
+}
+
+.pais--cenida .ficha-carta {
+  inset: 0 auto 0 calc(100% + 12px);
+  width: var(--ficha-al-lado, 300px);
+}
+
+/*
  * Sin margen, la ficha se abre encima, como una hoja puesta sobre la carta:
  * a un lado y no entera, para que se siga viendo dónde está lo demás. Del
  * lado contrario al campo que se tocó, que si no se tapaba a sí mismo. Ver
  * `abrirFichaDeLaCarta`.
  */
-.pais:not(.pais--margen) .ficha-carta {
+.pais:not(.pais--margen, .pais--cenida) .ficha-carta {
   inset: 8px 8px 8px auto;
   width: min(620px, 100% - 16px);
 }
 
-.pais:not(.pais--margen) .ficha-carta[data-lado="izquierda"] {
+.pais:not(.pais--margen, .pais--cenida) .ficha-carta[data-lado="izquierda"] {
   inset: 8px auto 8px 8px;
 }
 

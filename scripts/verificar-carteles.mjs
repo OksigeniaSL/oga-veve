@@ -2910,7 +2910,7 @@ function medirLaCarta() {
     letras: cajas.filter((c) => c.letra).length,
     escondidos: campos.filter((el) => !visible(el)).map((el) => el.dataset.de),
     alto: Math.round(lienzo.height),
-    margen: pais.classList.contains("pais--margen"),
+    margen: pais.matches(".pais--margen, .pais--cenida"),
   };
 }
 
@@ -3006,6 +3006,27 @@ for (const [ancho, alto, dedo] of PANTALLAS) {
                 : `botón de ir ${f.ir}`
             : "no se abrió",
           "la ficha es donde quien no lee ve adónde va",
+        );
+        /*
+         * Y cerrada la ficha, el papel que se le guardaba al lado no se queda en
+         * blanco: en el teléfono tumbado, con el Paraguay, eran 642 de 873 px.
+         * Los 300 son `MARGEN_PARA_LA_FICHA`: con menos al lado no hay margen.
+         */
+        const cruz = await page.$(".ficha-carta:not([hidden]) .ficha-carta__cerrar");
+        if (cruz) await cruz.click();
+        await page.waitForTimeout(150);
+        const v = await page.evaluate(() => {
+          const p = document.querySelector(".pais")?.getBoundingClientRect();
+          const l = document.querySelector(".pais__lienzo")?.getBoundingClientRect();
+          return p && l
+            ? { vacio: Math.round(p.width - l.width - 16), region: Math.round(l.width), abierta: !!document.querySelector(".ficha-carta:not([hidden])") }
+            : null;
+        });
+        comprobar(
+          `${donde}: cerrada la ficha, la carta no guarda papel en blanco al lado`,
+          v && !v.abierta && v.vacio < 300,
+          v ? `${v.vacio} px de papel al lado de ${v.region} de región${v.abierta ? ", y la ficha sigue abierta" : ""}` : "no hay carta",
+          "el papel que no sirve achica la carta: cerrada la ficha, ese sitio es de las fichas de destino",
         );
         await page.click('[data-pantalla="inicio"]');
       }

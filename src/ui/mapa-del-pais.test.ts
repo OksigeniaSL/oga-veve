@@ -13,7 +13,15 @@ import { describe, expect, it } from "vitest";
 import { DEL_HANGAR, SCENARIOS, scenarioById, destinosDe } from "../world/scenarios";
 import { AIRCRAFT } from "../flight/aircraft";
 import { SILUETAS, type Anillo } from "./siluetas";
-import { anchoDeNumeroDePista, CAJA_DEL_NORTE, mapaDelPais, numerosDePista } from "./mapa-del-pais";
+import {
+  anchoDeNumeroDePista,
+  CAJA_DEL_NORTE,
+  MARGEN_PARA_LA_FICHA,
+  mapaDelPais,
+  numerosDePista,
+  repartoDeLaCarta,
+} from "./mapa-del-pais";
+import { proyeccionDe } from "./carta/region";
 import { rutasDelMapa, destinosPosibles, destinosQueNoCaben } from "./hangar";
 
 /** Si un punto cae dentro de un anillo: el rayo de toda la vida. */
@@ -246,5 +254,77 @@ describe("los números de pista de la ficha", () => {
     expect(x("03L")).toBeLessThan(x("03R"));
     // Y desde el norte, quien aterriza por el 21 mira al sur: su izquierda es el este.
     expect(x("21L")).toBeGreaterThan(x("21R"));
+  });
+});
+
+/*
+ * **La carta usa su sitio** (#72, el teléfono). En el teléfono tumbado, con el
+ * Paraguay, la caja de la carta medía 873 × 260 (en el navegador, a 915 × 412)
+ * y la región, que llena el alto, 231 de ancho: el resto se guardaba para la
+ * ficha del aeródromo, y con la ficha cerrada eran 642 píxeles de papel en
+ * blanco. En el hangar la caja se ciñe a la región, y la ficha va a su lado.
+ */
+describe("la caja de la carta del país, en su hueco", () => {
+  /** Las cajas de la carta sin ceñir, medidas en el navegador, en píxeles de pantalla. */
+  const TELEFONO_TUMBADO = { ancho: 873, alto: 260 };
+  const TELEFONO_DE_PIE = { ancho: 374, alto: 230 };
+  const TABLET_PARAGUAY = { ancho: 405, alto: 640 };
+  const TABLET_CANARIAS = { ancho: 1238, alto: 464 };
+  const proporcion = (id: "paraguay" | "canarias"): number => {
+    const { ancho, alto } = proyeccionDe(id);
+    return ancho / alto;
+  };
+  /** La región encajada sin deformar en una caja, con su borde de ocho por lado. */
+  const region = (ancho: number, alto: number, p: number): { ancho: number; alto: number } => {
+    const a = Math.min(alto - 16, (ancho - 16) / p);
+    return { ancho: a * p, alto: a };
+  };
+
+  for (const id of ["paraguay", "canarias"] as const)
+    it(`${id} en 915 × 412: la región llena la caja y no queda papel en blanco`, () => {
+      const p = proporcion(id);
+      const r = repartoDeLaCarta(TELEFONO_TUMBADO.ancho, TELEFONO_TUMBADO.alto, p, true);
+      const dentro = region(r.caja, TELEFONO_TUMBADO.alto, p);
+      // La región llena el alto o el ancho de la caja, sin deformarse.
+      expect(Math.max(dentro.ancho / (r.caja - 16), dentro.alto / (TELEFONO_TUMBADO.alto - 16))).toBeGreaterThan(0.99);
+      // Y con la ficha cerrada no queda más que el borde: antes, 642 px con el Paraguay y 332 con Canarias.
+      expect(r.caja - dentro.ancho).toBeLessThanOrEqual(24);
+      expect(TELEFONO_TUMBADO.alto - dentro.alto).toBeLessThanOrEqual(24);
+    });
+
+  for (const id of ["paraguay", "canarias"] as const)
+    it(`${id} en 915 × 412: la ficha va al lado, con su sitio, y la región es la de antes`, () => {
+      const p = proporcion(id);
+      const r = repartoDeLaCarta(TELEFONO_TUMBADO.ancho, TELEFONO_TUMBADO.alto, p, true);
+      expect(r.margen).toBe(true);
+      expect(r.cenida).toBe(true);
+      // La ficha cabe en lo que la caja deja, con el sello, la pista y el avión.
+      expect(r.ficha).toBeGreaterThanOrEqual(MARGEN_PARA_LA_FICHA);
+      expect(r.caja + 12 + r.ficha).toBeLessThanOrEqual(TELEFONO_TUMBADO.ancho);
+      // Ceñir no achica la región: mide lo mismo que en la caja entera.
+      const cenida = region(r.caja, TELEFONO_TUMBADO.alto, p);
+      const entera = region(TELEFONO_TUMBADO.ancho, TELEFONO_TUMBADO.alto, p);
+      expect(Math.abs(cenida.ancho - entera.ancho)).toBeLessThan(1);
+    });
+
+  it("donde no sobra papel al lado —de pie, la tablet— nada cambia: ni margen ni ceñida", () => {
+    for (const [caja, id] of [
+      [TELEFONO_DE_PIE, "paraguay"],
+      [TELEFONO_DE_PIE, "canarias"],
+      [TABLET_PARAGUAY, "paraguay"],
+      [TABLET_CANARIAS, "canarias"],
+    ] as const) {
+      const r = repartoDeLaCarta(caja.ancho, caja.alto, proporcion(id), true);
+      expect(r.margen, `${id} en ${caja.ancho} × ${caja.alto}`).toBe(false);
+      expect(r.cenida, `${id} en ${caja.ancho} × ${caja.alto}`).toBe(false);
+      expect(r.caja).toBe(caja.ancho);
+    }
+  });
+
+  it("y fuera del hangar, donde nada ocupa lo que la caja deja, no se ciñe: la ficha va dentro", () => {
+    const r = repartoDeLaCarta(TELEFONO_TUMBADO.ancho, TELEFONO_TUMBADO.alto, proporcion("paraguay"), false);
+    expect(r.cenida).toBe(false);
+    expect(r.caja).toBe(TELEFONO_TUMBADO.ancho);
+    expect(r.ficha).toBeGreaterThanOrEqual(MARGEN_PARA_LA_FICHA);
   });
 });

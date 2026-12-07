@@ -2782,7 +2782,7 @@ export function abrirHangar(
           <h2 class="hangar__pregunta" id="hangar-destino">${t("hangar.adonde")}</h2>
           <div class="hangar__rejilla hangar__rejilla--destinos${
             cartaDePie(sitio) ? " hangar__rejilla--carta-de-pie" : ""
-          }" role="radiogroup" aria-labelledby="hangar-destino"
+          }" role="radiogroup" aria-labelledby="hangar-destino" data-cine-la-carta
                style="--destinos: ${
                  // Cuántas fichas van: con la carta tumbada, todas en una fila.
                  1 + destinosPosibles(sitio, avion).length + destinosQueNoCaben(sitio, avion).length
