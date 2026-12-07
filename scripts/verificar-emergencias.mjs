@@ -317,7 +317,22 @@ try {
   if (FOTOS)
     await page.exposeFunction("__foto", async (nombre) => {
       const ruta = `${FOTOS}/${MODO}-${AVION}-${TRAMO}-${nombre}.png`;
+      /*
+       * **La del transpondedor, con el cuadro a la vista** (H185): a 900 por
+       * 600 el juego se pone como un teléfono apaisado y el cuadro plano no
+       * se dibuja, así que para esta foto la ventana crece un momento y
+       * vuelve. Y se apunta en cuanto se hace, por si el banco no acaba.
+       */
+      const grande = nombre.startsWith("xpdr-");
+      if (grande) {
+        await page.setViewportSize({ width: 1280, height: 800 });
+        await page.waitForTimeout(900);
+      }
       await page.screenshot({ path: ruta }).catch(() => undefined);
+      if (grande) {
+        await page.setViewportSize({ width: 900, height: 600 });
+        console.log(`  foto del transpondedor: ${ruta}`);
+      }
       fotosHechas.push(ruta);
     });
   await page.goto(
@@ -663,9 +678,9 @@ try {
         if (!llamadaCon7700 && /squawking 7700/.test(document.querySelector('[data-hud="radio"]')?.textContent ?? ""))
           llamadaCon7700 = true;
         if (llamadaCon7700 && xpdrCon7700 === null) {
-          const caja = document.querySelector('[data-hud="transpondedor"]');
-          if (caja?.querySelector('[data-xpdr="codigo"]')?.textContent === "7700") {
-            xpdrCon7700 = { especial: caja.hasAttribute("data-especial"), visible: getComputedStyle(caja).visibility !== "hidden" };
+          const x = o.transpondedor?.() ?? null;
+          if (x?.codigo === "7700") {
+            xpdrCon7700 = { especial: x.especial };
             globalThis.setTimeout(() => globalThis.__foto?.("xpdr-7700"), 400);
           }
         }
@@ -752,15 +767,10 @@ try {
           const callada = !!ej?.radio?.callada;
           if (!callada && calladaEn === null) xpdrAntes = o.transpondedor?.() ?? null;
           if (callada && xpdrCon7600 === null) {
-            const caja = document.querySelector('[data-hud="transpondedor"]');
-            const codigo = caja?.querySelector('[data-xpdr="codigo"]')?.textContent ?? "";
-            if (codigo === "7600") {
-              xpdrCon7600 = {
-                codigo,
-                especial: caja.hasAttribute("data-especial"),
-                visible: getComputedStyle(caja).visibility !== "hidden",
-                s: +(ahora - (calladaEn ?? ahora)).toFixed(1),
-              };
+            // Del juego, que es de donde leen las dos ventanillas: aquí el cuadro no se dibuja.
+            const x = o.transpondedor?.() ?? null;
+            if (x?.codigo === "7600") {
+              xpdrCon7600 = { codigo: x.codigo, especial: x.especial, s: +(ahora - (calladaEn ?? ahora)).toFixed(1) };
               globalThis.setTimeout(() => globalThis.__foto?.("xpdr-7600"), 400);
             }
           }
@@ -1894,7 +1904,7 @@ try {
   if (r.llamadaCon7700)
     comprobar(
       "la emergencia declarada pone el 7700 en la ventanilla del transpondedor, en ámbar (H185)",
-      r.xpdrCon7700?.especial && r.xpdrCon7700.visible,
+      r.xpdrCon7700?.especial,
       r.xpdrCon7700 ? `7700${r.xpdrCon7700.especial ? " ámbar" : ""}` : "la tira lo dijo y la caja no",
     );
   if (MODO === "radio") {
@@ -1928,7 +1938,7 @@ try {
     comprobar(
       "y en la ventanilla del transpondedor: del código del vuelo al 7600, en ámbar (H185)",
       r.xpdrAntes && !["7500", "7600", "7700"].includes(r.xpdrAntes.codigo) &&
-        r.xpdrCon7600?.especial && r.xpdrCon7600.visible,
+        r.xpdrCon7600?.especial,
       `${r.xpdrAntes ? `${r.xpdrAntes.codigo} ${r.xpdrAntes.modo}` : "sin ventanilla"} → ${
         r.xpdrCon7600 ? `${r.xpdrCon7600.codigo}${r.xpdrCon7600.especial ? " ámbar" : ""} a los ${r.xpdrCon7600.s} s` : "no se vio el 7600"
       }`,
