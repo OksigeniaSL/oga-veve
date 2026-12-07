@@ -13299,3 +13299,53 @@ sin máquina que suene, y la instructora lo dice, 5 de 5. Los que tienen aviso s
 en Taguató, 6 de 6, suena en la misma décima en que pasa los 365 kt y la explicación va dos segundos detrás. En la mesa,
 el Ag Cat y el Seneca, que tampoco llevan aviso, la pasan con veinte; con once y medio el Seneca no llegaba. Volados en el
 navegador, solo el 172 y el 747.
+
+## Enmienda H196 (07-12-2026): el primer oficial que dice «go around» (#95)
+
+A los quinientos pies sin estabilizar, en los tres peldaños de abajo, la instructora propone irse al aire. En el de cabina
+no lo decía nadie, y es justo donde en un avión de dos pilotos lo diría el que no vuela. El issue lo cuenta así: «el
+copiloto tiene la obligación de discrepar, y el comandante la de escuchar». Es la lección del United 173 (Portland, 1978):
+el mecánico de a bordo avisó del combustible y no consiguió que el comandante lo entendiera, y el NTSB pidió
+«assertiveness training for other cockpit crewmembers» (AAR-79-07, recomendación A-79-47). De ahí salió el CRM.
+
+### Lo leído
+
+| Qué | Fuente | Es norma o no |
+|---|---|---|
+| La puerta, a 1.000 ft en instrumentos y 500 en visual, y por debajo, irse ya | Boeing, FCTM del 737 NG (2021), p. 5.4, «consistent with criteria developed by the Flight Safety Foundation» | Del fabricante |
+| Qué dice quien vigila en la puerta | El mismo FCTM, p. 1.19: «The PM calls out significant deviations», sin frase fija; los cantos recomendados «may be modified by the operator» | Boeing no la escribe |
+| «Go around» lo puede decir cualquiera de los dos, y la respuesta es irse ya | FAA, SAFO 10005 (2010); la EASA la hace suya en el SIB 2010-18, «not mandatory», para «aeroplanes and helicopters with a flight crew of 2 pilots»; NTSB, recomendación A-08-18 | Recomendación de la autoridad |
+| De dónde sale lo anterior | El ERJ-170 de Shuttle America en Cleveland (2007): quien vigilaba dijo «let's go», que «did not comply with any standard terminology» y sonó a duda, y el que volaba siguió (NTSB, AAR-08/01, p. 54) | Informe de accidente |
+| Dos llamadas sin respuesta, y quien vigila toma los mandos con «I have control, going around» | FAA, AC 120-71B (2017), 6.6.2.1 y 6.6.2.3, p. 6-3 y 6-4 | Lo que la FAA pide a los manuales de compañía |
+| «STABILIZED», «UNSTABLE» o «GO-AROUND» en la puerta | IATA, IFALPA, IFATCA y CANSO, *Unstable Approaches*, 2.ª ed. (2016), 3.3, p. 12-13: «may improve decision making» | Opción de compañía |
+
+El SOPM de Embraer no se ha podido leer esta vez: del JAZ 90 no se sabe si su manual pone otra frase.
+
+### Lo puesto
+
+- **Quién lo dice.** En el peldaño de cabina y en los aviones cuyo procedimiento de tripulación se ha leído, el JAZ 90 y los
+  dos de Boeing (`cantosDeLaCarrera`), el primer oficial. En los demás del peldaño de cabina, nadie, como hasta ahora: la
+  avioneta no lleva a nadie al lado que vigile, y de los de hélice no se ha leído procedimiento. Abajo, la instructora, sin
+  cambios. Lo decide `quienProponeIrse` en `flight/el-primer-oficial.ts`.
+- **Qué dice.** «Go around», la frase de la SAFO 10005, con la toma que ya estaba grabada para la orden
+  (`cabina.goAroundOrder`, voz «cabina»). «Unstable» es de compañía y no se enseña.
+- **Cuándo.** La primera, al cruzar la puerta sin estabilizar, solo por lo de la puerta: lo de los mínimos sin ver la pista
+  lo canta quien vuela (FCTM, p. 1.21) y lo del que tapa la salida es de la torre. Habla **detrás de la máquina**, que en la
+  puerta canta «five hundred» y en los mínimos «minimums»: espera a que acabe. Si mientras espera se deja de bajar o se
+  toca tierra, ya no lo dice.
+- **La segunda, y no más.** La AC 120-71B escribe dos llamadas antes de tomar los mandos, y tomarlos aquí no entra. La
+  segunda no la rearma un reloj: la rearma llegar a los mínimos bajando todavía, en la misma aproximación y sin haberse ido.
+- **Con la tarjeta.** Ningún canto es el único canal: sale en la tarjeta de la frustrada, con el motivo delante en la
+  primera, «Vas muy rápido. Tu primer oficial dice "go around"», y «lo dice otra vez» en la segunda. Sin tono de atención:
+  habla una persona, no una caja.
+- **Si se va.** La frustrada se felicita como siempre, y su tarjeta dice además que se le escuchó: «Te fuiste al aire cuando
+  tu primer oficial lo dijo. Responder por el avión también es escuchar a quien vuela a tu lado.» La voz es la de siempre,
+  «going around, good decision».
+- **Si sigue.** Nada nuevo: lo que ya pasa con una aproximación sin estabilizar, que pone la física.
+
+### Las voces
+
+Ninguna toma nueva. Los rótulos nuevos, en `es-PY.ts` y en `en.ts`, no se graban porque en el peldaño de cabina no explica
+nadie: `primerOficial.alAire`, `primerOficial.otraVez` y `primerOficial.escuchado`. El guaraní no se toca. Sin instructora
+suena igual, que `cabina.goAroundOrder` ya estaba entre los cantos que siguen.
+
