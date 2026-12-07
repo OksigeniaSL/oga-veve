@@ -1248,6 +1248,12 @@ export const EN: Dictionary = {
     "The cabin climbs too, but slowly: it is now at about one thousand five hundred metres, even though the plane is much higher. That is why a bag of chips sealed on the ground puffs up here.",
   "vuelo.aire.oidos":
     "We are starting down, and the cabin comes down too. If your ears feel blocked, swallow or yawn and they will pop. And a bottle closed up high arrives squashed on the ground.",
+  "vuelo.porque.esteril":
+    "Did you notice? Now that we are going down, the captain has stopped telling us things. It is a pilots' rule: near the ground, the cockpit only talks about the flight, so nobody gets distracted.",
+  "vuelo.porque.esterilConCifras":
+    "Did you notice? Now that we are going down, the captain has stopped telling us things. It is the sterile cockpit rule: below ten thousand feet, about three thousand metres, climbing or descending, the cockpit only talks about the flight. It exists because chatting distracts you right when there is most work.",
+  "vuelo.porque.nudos":
+    "See the NM? They are nautical miles. Split the way round the Earth from pole to pole into degrees, and each degree into sixty minutes, and each minute is one mile: one thousand eight hundred and fifty-two metres. That is why on navigation charts one degree is sixty miles. And a knot is one mile per hour.",
   "vuelo.cabinaSinPresion":
     "The cabin has lost pressure. Calmly: mask first, and we go down quickly to where we can breathe. Throttle to idle, speed brakes out and nose down.",
   "vuelo.cabinaSinPresionConTren":

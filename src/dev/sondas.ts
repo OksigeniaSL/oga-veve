@@ -997,6 +997,11 @@ export function abrirLaVentanaDePruebas(juego: Game): void {
     momentosSinGrabar: (si: boolean) => {
       juego.momentosSinGrabarParaBanco = si;
     },
+    /**
+     * **Cuándo tocó y cuándo se contó cada porqué**: la cabina estéril y los
+     * nudos. Ver `contarLosPorques` en `game.ts`.
+     */
+    porques: () => juego.porquesContados.map((p) => ({ ...p })),
     megafonia: () => {
       /*
        * Ahora va en el mismo turno que la radio —ver `MEGAFONIA` en

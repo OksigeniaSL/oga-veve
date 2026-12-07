@@ -1855,6 +1855,15 @@ import {
   type LeccionDelAire,
 } from "./flight/lecciones-del-aire";
 import {
+  claveDelPorque,
+  ESPERA_SU_HUECO as ESPERA_DEL_PORQUE,
+  PorquesDeCabina,
+  seCuentaEn,
+  sigueValiendo as sigueValiendoElPorque,
+  type LecturaDelPorque,
+  type Porque,
+} from "./flight/porques-de-cabina";
+import {
   CADUCA_LA_MEGAFONIA,
   Huecos,
   caducaAlApagar,
@@ -4846,6 +4855,14 @@ export class Game {
   private readonly huecos = new Huecos();
   /** Las lecciones del aire que ya tocan y esperan su hueco, con su hora. */
   private leccionesPorContar: { leccion: LeccionDelAire; desde: number }[] = [];
+  /** La cabina estéril y los nudos, contados una vez. Ver `flight/porques-de-cabina.ts`. */
+  private readonly porquesDeCabina = new PorquesDeCabina();
+  /** Los porqués que ya tocan y esperan su hueco, con su hora. */
+  private porquesPorContar: { porque: Porque; desde: number }[] = [];
+  /** Los que tocaron sin grabación: vuelven a poder tocar en el vuelo siguiente. */
+  private porquesSinGrabar: Porque[] = [];
+  /** Cuándo tocó y cuándo se contó cada porqué, para los bancos. */
+  readonly porquesContados: { porque: Porque; que: "toca" | "dicho" | "sinGrabar"; t: number; altura: number }[] = [];
   /**
    * **El descenso de emergencia en curso**, o `null`. Lo empieza
    * `despresurizar` y se acaba al pararse en el suelo o al empezar otro
@@ -26470,6 +26487,10 @@ export class Game {
       this.leccionesDelAire.olvidarElVuelo();
       for (const p of this.leccionesPorContar) this.leccionesDelAire.noSeConto(p.leccion);
       this.leccionesPorContar = [];
+      for (const p of this.porquesPorContar) this.porquesDeCabina.noSeConto(p.porque);
+      for (const p of this.porquesSinGrabar) this.porquesDeCabina.noSeConto(p);
+      this.porquesPorContar = [];
+      this.porquesSinGrabar = [];
       this.cabinaDelAvion.reiniciar(s.position.y, s.onGround, this.aircraft);
     }
     this.cabinaDelAvion.paso(dt, {
@@ -26478,7 +26499,105 @@ export class Game {
       campo: this.cotaDelCampo(this.elCampo()),
     });
     this.contarElAire(dt);
+    this.contarLosPorques();
     this.seguirElDescenso();
+  }
+
+  /**
+   * **La cabina estéril y los nudos, contados una vez.** Ver
+   * `flight/porques-de-cabina.ts`.
+   *
+   * Lo cuenta la instructora, con el peso de las lecciones del aire —«baja»,
+   * que no pisa a nadie— y en su hueco: la cabina estéril, detrás de «empezamos
+   * a bajar» y de los cinturones, no encima. Nunca en mitad de una emergencia
+   * ni sin motor, y de pasaje no, que ahí habla la escena.
+   *
+   * **Y solo con su grabación**, como lo que cuenta la comandante en crucero:
+   * sin ella lo diría la voz del navegador, y donde no la hay es silencio. Lo
+   * que no suena no se da por contado, y se cuenta el día que esté grabado.
+   */
+  private contarLosPorques(): void {
+    const s = this.flight.state;
+    const peldano = this.tier.avisos;
+    const lectura: LecturaDelPorque = {
+      enTierra: s.onGround,
+      altitud: s.position.y,
+      sobreElCampo: s.position.y - this.cotaDeLaPistaAqui(),
+      conPasaje: conPasaje(this.aircraft.mass),
+      bajandoAlDestino: this.megafonia.bajandoAlDestino,
+      // El panel de cabina va en nudos siempre: la esfera no negocia las unidades.
+      unidadesDelAire: this.hud.unidadesDelAire || this.cameraMode === "cockpit",
+      enFaseDeTrabajo: enFaseDeTrabajo(this.momentoDeMirar()),
+    };
+    /*
+     * Ni con un ejercicio en el aire que calla las explicaciones o la
+     * megafonía: lo que se oye es él, y queda para otro vuelo. Ver `loQueCalla`.
+     */
+    const callar =
+      this.dePasaje ||
+      this.descensoDeEmergencia !== null ||
+      this.sinMotor ||
+      this.loQueCalla.lasExplicaciones ||
+      this.loQueCalla.laMegafonia;
+    const toca = this.porquesDeCabina.paso(lectura);
+    if (toca && (callar || !seCuentaEn(toca, peldano))) {
+      /*
+       * Fuera de su peldaño no se cuenta, y se queda por contar: si se cambia
+       * de tramo a mitad de sesión, toca en el que sí.
+       */
+      this.porquesDeCabina.noSeConto(toca);
+    } else if (toca) {
+      this.porquesPorContar.push({ porque: toca, desde: this.relojDeCabina });
+      this.porquesContados.push({
+        porque: toca,
+        que: "toca",
+        t: +this.relojDelJuego.toFixed(1),
+        altura: Math.round(s.position.y),
+      });
+    }
+    // Lo que deja de ser verdad mientras espera, o espera demasiado, vuelve a poder tocar.
+    this.porquesPorContar = this.porquesPorContar.filter((p) => {
+      const vale =
+        !callar &&
+        sigueValiendoElPorque(p.porque, lectura) &&
+        this.relojDeCabina - p.desde <= ESPERA_DEL_PORQUE;
+      if (!vale) this.porquesDeCabina.noSeConto(p.porque);
+      return vale;
+    });
+    const siguiente = this.porquesPorContar[0];
+    if (!siguiente || !this.huecos.hayHueco) return;
+    this.porquesPorContar.shift();
+    const clave = claveDelPorque(siguiente.porque, peldano);
+    const grabada =
+      this.instructor.vozDe(clave) !== null || (this.momentosSinGrabarParaBanco && hayTexto(clave));
+    this.porquesContados.push({
+      porque: siguiente.porque,
+      que: grabada ? "dicho" : "sinGrabar",
+      t: +this.relojDelJuego.toFixed(1),
+      altura: Math.round(s.position.y),
+    });
+    if (!grabada) {
+      /*
+       * Sin grabar no se cuenta, y no se da por contado: queda para el vuelo
+       * siguiente, no para el fotograma siguiente, que lo volvería a pedir
+       * sesenta veces por segundo.
+       */
+      this.porquesSinGrabar.push(siguiente.porque);
+      if (!this.calladasSinGrabar.has(clave)) {
+        this.calladasSinGrabar.add(clave);
+        this.apuntarCanto(`${clave}: sin grabar, no se pide`);
+      }
+      return;
+    }
+    this.huecos.usar();
+    if (siguiente.porque === "nudos") {
+      /*
+       * Y lo que se ve, con su cifra: la Tierra de perfil con un minuto de
+       * meridiano marcado, y lo que mide. NM no se traduce.
+       */
+      this.hud.senal.mostrar("milla", "1 NM = 1852 m", null, { segundos: 10 });
+    }
+    this.instructor.decir(t(clave), clave, "baja");
   }
 
   /** Vuelo nuevo: la cabina con su aire, y sin ejercicio a medias. */

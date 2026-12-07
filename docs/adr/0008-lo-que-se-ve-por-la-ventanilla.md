@@ -103,6 +103,73 @@ la regla 1 dentro del mismo juego y no se mezclan.
 - Un escenario sin hitos extraídos no falla: la comandante calla, que es
   exactamente lo que hacía antes.
 
+## Enmienda H191 (07-12-2026): por qué se calla la comandante al bajar, y qué es una milla
+
+### El caso
+
+El juego cumple la cabina estéril desde septiembre: la comandante solo cuenta
+cosas en crucero, y al empezar la bajada se calla (`flight/lo-que-se-ve.ts`,
+`audio/momentos-de-crucero.ts`). Y desde el peldaño de las cifras la ruta se
+mide en millas. Las dos cosas son de verdad, y nadie le decía a quien juega
+por qué. Lo pedía el #95.
+
+### Lo real
+
+| Qué | Dónde | Lo que dice |
+| --- | --- | --- |
+| Fases críticas, FAA | 14 CFR 121.542 (c) y 135.100 (c) | Rodaje, despegue, aterrizaje y todo lo que se vuela por debajo de 10.000 ft, salvo el crucero. Ahí, nada de conversación que no sea del vuelo (b). |
+| De dónde sale | 46 FR 5500-5502, 19-01-1981 | La norma nace de accidentes en los que se perdió la disciplina de cabina; cita el Eastern 212 de Charlotte (1974) y la colisión de PSA en San Diego (1978). Pone como ejemplo de conversación no esencial «the passing scenery». |
+| El Eastern 212 | NTSB-AAR-75-9, págs. 15 y 20 | Bajando, la tripulación habló de cosas ajenas al vuelo, y esas conversaciones distrajeron y contribuyeron al accidente. |
+| Paraguay | DINAC R 91, Enm. 5, cap. A, pág. 8/28 | «Fases críticas de vuelo»: la misma definición que la FAA, con los 10 000 pies. |
+| Europa | Reg. (UE) 965/2012, anexo I (30) y (109a), ORO.GEN.110(f), CAT.GEN.MPA.105(a)(9) | Fases críticas sin cifra de altura (carrera, salida, final, frustrada y toma) y procedimientos de cabina estéril. |
+| La milla | BIPM, Folleto del SI, 8.ª ed., tabla 8 y nota (d), pág. 127 | 1 M = 1852 m, fijada en Mónaco en 1929; se eligió porque es, aproximadamente, un minuto de arco en la superficie de la Tierra. El nudo es una milla por hora (nota (f)). |
+| En la aviación | Anexo 5 de la OACI, 3.2.2 y tabla 3-3, por su trasposición CAAN CAR-5; AIP España GEN 2.1 | La milla náutica y el nudo, unidades fuera del SI admitidas para la distancia de navegación y la velocidad. |
+
+Las fuentes, con sus extractos, se bajaron fuera del repositorio.
+
+### Lo puesto
+
+`src/flight/porques-de-cabina.ts` decide cuándo; el diccionario, qué se dice.
+
+| Porqué | Cuándo toca | Peldaños | Clave |
+| --- | --- | --- | --- |
+| Cabina estéril | Con pasaje, bajando hacia el destino y por debajo de diez mil pies. En un salto a cuatro mil pies es al empezar a bajar; en un reactor, al pasar los diez mil. Vale hasta 300 m sobre el campo. | Los tres donde explica la instructora | `vuelo.porque.esteril`; con cifras, `vuelo.porque.esterilConCifras` |
+| Nudos | La primera vez que hay millas o nudos a la vista en el aire y fuera de la cabina estéril: la flecha del destino, la cuenta del trayecto, la velocidad con unidades de piloto o el panel de cabina. | Solo Taguato: abajo no hay millas, y en el de cabina ya no explica nadie | `vuelo.porque.nudos`, con la tarjeta de la Tierra de perfil y «1 NM = 1852 m» |
+
+Cada porqué se cuenta una vez por sesión, como lo que el aire enseña por el
+camino, y en su hueco (`Huecos`): la cabina estéril queda detrás de la bajada
+y de los cinturones, no encima. Sin grabación no se pide y no se da por
+contado; vuelve a poder tocar en el vuelo siguiente. Callan con una
+emergencia, sin motor, de pasaje y con un ejercicio que calla las
+explicaciones o la megafonía.
+
+Se cuenta sin regañar: la comandante no se calla porque alguien hizo algo
+mal, sino porque cerca del suelo se habla solo del vuelo.
+
+### Las pruebas
+
+`src/flight/porques-de-cabina.test.ts`: cada porqué toca una vez, en su
+momento y en su peldaño, y no vuelve en el vuelo siguiente; sin pasaje no hay
+cabina estéril que contar, y en la final ya no vale.
+
+### En el banco
+
+De Los Rodeos a La Palma con el JAZ 60 en Taguato, con la GPU y a tiempo
+real, con los porqués pedidos sin grabar (`OGA_MOMENTOS=1`): 79 de 79
+comprobaciones, y ninguna voz de persona encima de otra.
+
+| Porqué | Toca | Se cuenta | Dónde |
+| --- | --- | --- | --- |
+| Nudos | 216,6 s | 217,5 s | Subiendo, a 920 m, unos 300 m sobre el campo |
+| Cabina estéril | 1327,9 s | 1327,9 s | Bajando, al pasar los 3048 m; la comandante dijo la bajada a 1097,5 s y los cinturones a 1663,6 s |
+
+La cabina estéril cayó donde tenía que caer. Los nudos no: a trescientos
+metros recién despegado es justo la fase de trabajo de la que habla el otro
+porqué, y la instructora explicaba millas en ella. Se cambió para que los
+nudos esperen a estar fuera de la cabina estéril (`enFaseDeTrabajo`), como
+lo que se ve por la ventanilla; ese cambio está comprobado en las pruebas y
+no se volvió a volar.
+
 ## Referencias
 
 - ADR 0007 — volar a otro aeropuerto: de dónde salen los vuelos largos.
