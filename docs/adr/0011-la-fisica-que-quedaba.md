@@ -186,3 +186,9 @@ ser esto. Con la ligera no cambia nada: se sirve y se anda por la cabina (AIM 7-
 **Lo que no.** La placa del 172R no se dibuja: el cuadro del juego no pinta placas, y en la esfera de verdad no está. La
 indicada de turbulencia del 787 por debajo del cruce no sale en ninguna fuente que se pueda citar, y ahí no se pide. Bajando
 tampoco se pide: la llegada tiene su escalera y sus flaps, y la marca ya va más despacio.
+
+**Lo medido.** `verificar-turbulencia.mjs vuelo`, con la GPU y a tiempo real, JAZ 60 de El Hierro a La Gomera en Taguato:
+el cartel, la comandante y el paso de las dos zonas, como antes (8 de 10). La velocidad no se pidió, y está bien que no: la ruta
+entera cae a menos de treinta millas de La Gomera, la marca iba en la terminal del turbohélice, 140 y 155 kt, por debajo de
+su VA de 173, y no había nada que bajar. El piloto del banco llevaba el gas fijo y cruzó la moderada a 214 kt. Falta volarlo
+en una ruta con crucero de verdad.

@@ -41,8 +41,12 @@ describe("la velocidad de turbulencia de cada avión, con su fuente", () => {
       .filter((i) => i >= 0);
     expect(donde.length).toBe(AIRCRAFT.length);
     for (const i of donde) {
-      const antes = lineas.slice(Math.max(0, i - 10), i).join("\n");
-      if (lineas[i]!.includes("null")) expect(antes, lineas[i]).toMatch(/no se ha (podido )?le|no la dan/);
+      // El comentario seguido, sin sus asteriscos: una frase puede partirse entre dos líneas.
+      const antes = lineas
+        .slice(Math.max(0, i - 10), i)
+        .map((l) => l.replace(/^\s*(\/\*+|\*\/|\*|\/\/)\s?/, ""))
+        .join(" ");
+      if (lineas[i]!.includes("null")) expect(antes, lineas[i]).toMatch(/Sin fuente no se pide/);
       else expect(antes, lineas[i]).toMatch(/p\. \d/);
     }
   });
