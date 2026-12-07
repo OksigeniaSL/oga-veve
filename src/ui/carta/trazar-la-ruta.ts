@@ -207,6 +207,7 @@ export interface AlTrazar {
 export function borrarLaTraza(pais: ParentNode): void {
   for (const el of pais.querySelectorAll(".pais__traza, .pais__cifra-traza, .pais__goma")) el.remove();
   for (const el of pais.querySelectorAll(".pais__cifra-ruta--tapada")) el.classList.remove("pais__cifra-ruta--tapada");
+  for (const el of pais.querySelectorAll(".pais__letra--bajo-la-goma")) el.classList.remove("pais__letra--bajo-la-goma");
 }
 
 /** Del punto de la página a la fracción del lienzo. */
@@ -317,41 +318,73 @@ function pintar(traza: Traza, medida: Medida | null): void {
   goma.setAttribute("data-borrar-traza", "");
   /*
    * **La goma, donde menos tape.** Debajo de la línea por el medio tapaba en
-   * el teléfono el símbolo de Pilar y la cifra de otra ruta. Se prueba en
-   * cuatro sitios —debajo, encima, pasado el final y antes del principio— y
-   * gana el que pisa menos de lo impreso y cabe en la carta; a igualdad, el
-   * primero.
+   * el teléfono el símbolo de Pilar y la cifra de otra ruta; y con los cuatro
+   * sitios de entonces —debajo, encima, pasado el final y antes del principio—
+   * en la carta pequeña del Paraguay los cuatro pisaban algo, y ganaba el que
+   * pisaba menos cosas aunque tapara la elevación de Concepción. Ahora se
+   * prueba en cinco puntos a lo largo de la línea, por los dos lados y a
+   * cuatro distancias; y cuenta cuánto tapa cada sitio, en píxeles. Primero lo que se
+   * lee —rótulos, nombres, cotas, cifras de las rutas y de la retícula, la
+   * leyenda y el descargo—, que una letra medio tapada no se lee; y solo
+   * después los símbolos y la rosa, que se reconocen aunque asome la goma.
+   * Gana el que menos tapa y cabe en la carta; a igualdad, el primero.
    */
   const ux = dxPx / largoPx;
   const uy = dyPx / largoPx;
-  const sitios: [number, number][] = [
-    [mx - nx * 30, my - ny * 30],
-    [mx + nx * (loQueSeVeDeLaTraza(peldano).cifras ? 54 : 30), my + ny * (loQueSeVeDeLaTraza(peldano).cifras ? 54 : 30)],
-    [hasta.fx * anchoPx + ux * 36, hasta.fy * altoPx + uy * 36],
-    [desde.fx * anchoPx - ux * 36, desde.fy * altoPx - uy * 36],
-  ];
-  const impreso = [
-    ...lienzo.querySelectorAll<HTMLElement>(
-      ".pais__campo, .pais__rotulo, .pais__nombre, .pais__cifra-ruta:not(.pais__cifra-ruta--tapada)",
-    ),
-  ].map((el) => el.getBoundingClientRect());
+  const conCifras = loQueSeVeDeLaTraza(peldano).cifras;
+  const debajo = 30;
+  const encima = conCifras ? 54 : 30;
+  const sitios: [number, number][] = [];
+  for (const lejos of [0, 16, 32, 48])
+    for (const f of [0.5, 0.3, 0.7, 0.15, 0.85]) {
+      const cx = (desde.fx + (hasta.fx - desde.fx) * f) * anchoPx;
+      const cy = (desde.fy + (hasta.fy - desde.fy) * f) * altoPx;
+      sitios.push([cx - nx * (debajo + lejos), cy - ny * (debajo + lejos)]);
+      sitios.push([cx + nx * (encima + lejos), cy + ny * (encima + lejos)]);
+    }
+  sitios.splice(2, 0, [hasta.fx * anchoPx + ux * 36, hasta.fy * altoPx + uy * 36], [desde.fx * anchoPx - ux * 36, desde.fy * altoPx - uy * 36]);
+  const cajas = (sel: string): DOMRect[] => [...lienzo.querySelectorAll<HTMLElement>(sel)].map((el) => el.getBoundingClientRect());
+  const letras = cajas(".pais__letra:not(.pais__letra--fuera):not(.pais__cifra-ruta--tapada):not(.pais__cifra-traza)");
+  const simbolos = cajas(".pais__campo, .pais__rosa");
   // Las cifras de la propia línea no las tapa nunca: son lo que se ha pedido.
   const propias = lienzo.querySelector(".pais__cifra-traza")?.getBoundingClientRect() ?? null;
+  /** Lo que una letra tapada pesa más que un símbolo: más que todo lo que cabe debajo de la goma. */
+  const LETRA = 44 * 44;
   const pisa = ([x, y]: [number, number]): number => {
     if (x < 22 || y < 22 || x > anchoPx - 22 || y > altoPx - 22) return Infinity;
     const l = r.left + x - 22;
     const t = r.top + y - 22;
-    const encima = (c: DOMRect): boolean => !(c.right < l || l + 44 < c.left || c.bottom < t || t + 44 < c.top);
-    if (propias && encima(propias)) return Infinity;
-    return impreso.filter((c) => c.width > 0 && encima(c)).length;
+    const tapa = (c: DOMRect): number =>
+      Math.max(0, Math.min(c.right, l + 44) - Math.max(c.left, l)) * Math.max(0, Math.min(c.bottom, t + 44) - Math.max(c.top, t));
+    if (propias && tapa(propias) > 0) return Infinity;
+    return letras.reduce((suma, c) => suma + tapa(c) * LETRA, 0) + simbolos.reduce((suma, c) => suma + tapa(c), 0);
   };
   let mejor = sitios[0]!;
   let menos = pisa(mejor);
   for (const sitio of sitios.slice(1)) {
+    if (menos === 0) break;
     const n = pisa(sitio);
     if (n < menos) {
       mejor = sitio;
       menos = n;
+    }
+  }
+  /*
+   * **Y si no hay sitio sin letra**, la letra que quedaría debajo se aparta
+   * mientras está la goma, como las cifras impresas debajo de las de la línea:
+   * medio tapada no se lee, y sigue en la ficha del campo. En el teléfono
+   * tumbado la carta del Paraguay mide 231 × 244 y junto a la línea de
+   * Pettirossi a Encarnación no queda un hueco de 44 px sin un rótulo; la goma
+   * tapaba la mitad del de Pilar. Vuelve con la goma.
+   */
+  if (menos >= LETRA) {
+    const cx = r.left + mejor[0];
+    const cy = r.top + mejor[1];
+    for (const el of lienzo.querySelectorAll<HTMLElement>(".pais__letra:not(.pais__letra--fuera):not(.pais__cifra-traza)")) {
+      const c = el.getBoundingClientRect();
+      // La goma es redonda: lo que roza la esquina de su caja no queda debajo.
+      const lejos = Math.hypot(Math.max(c.left - cx, 0, cx - c.right), Math.max(c.top - cy, 0, cy - c.bottom));
+      if (c.width > 0 && lejos < 22) el.classList.add("pais__letra--bajo-la-goma");
     }
   }
   goma.setAttribute(

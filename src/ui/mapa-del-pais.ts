@@ -947,7 +947,48 @@ function fichaDelCampo(e: Scenario, p: readonly [number, number], d: DeLaCarta):
  * El papel que tiene que sobrar a un lado de la región para que la ficha vaya
  * ahí, en píxeles: menos y no caben su sello, su pista y su avión.
  */
-const MARGEN_PARA_LA_FICHA = 300;
+export const MARGEN_PARA_LA_FICHA = 300;
+
+/** Lo que va de la caja de la carta a la región, en píxeles: ocho por cada lado. */
+const BORDE_DE_LA_CARTA = 16;
+
+/** El ancho de la ficha al lado de la carta, como mucho. */
+const FICHA_AL_LADO = 620;
+
+/** Lo que separa la carta ceñida de lo que va a su lado: la separación de la rejilla del hangar. */
+const HUECO_AL_LADO = 12;
+
+/** Cómo se reparte la caja de la carta entre la región y la ficha. */
+export interface RepartoDeLaCarta {
+  /** Si sobra papel al lado de la región para la ficha: entonces va ahí y no encima. */
+  readonly margen: boolean;
+  /**
+   * Si la caja se ciñe a la región: con papel de sobra, y solo donde lo de
+   * alrededor puede ocupar lo que la caja deja.
+   */
+  readonly cenida: boolean;
+  /** La caja, en píxeles: ceñida, la región y su borde. */
+  readonly caja: number;
+  /** La ficha al lado, si hay margen: dentro de la caja, o fuera de ella si va ceñida. */
+  readonly ficha: number;
+}
+
+/**
+ * **El reparto de la caja de la carta**, sin la página, para que la prueba lo
+ * mida igual que `ponerElMargen`.
+ *
+ * `ancho` es lo que mide la caja sin ceñir, y no lo que mide ceñida: ceñida
+ * mide lo que la región, y si se decidiera con eso, al ceñirse dejaría de
+ * sobrar papel, se ensancharía, volvería a sobrar, y así sin parar.
+ */
+export function repartoDeLaCarta(ancho: number, alto: number, proporcion: number, sePuedeCenir: boolean): RepartoDeLaCarta {
+  const region = Math.max(0, alto - BORDE_DE_LA_CARTA) * proporcion;
+  const margen = ancho - 24 - region >= MARGEN_PARA_LA_FICHA;
+  const cenida = margen && sePuedeCenir;
+  const caja = cenida ? Math.ceil(region + BORDE_DE_LA_CARTA) : ancho;
+  const ficha = !margen ? 0 : Math.min(FICHA_AL_LADO, cenida ? ancho - caja - HUECO_AL_LADO : ancho - 24 - region);
+  return { margen, cenida, caja, ficha };
+}
 
 /** La caja de un elemento, en los píxeles del lienzo. */
 function cajaEn(el: Element, origen: DOMRect, agranda = 0): Caja {
@@ -1066,19 +1107,75 @@ export function colocarLaCarta(raiz: ParentNode): void {
 }
 
 /**
+ * El hueco de la carta, si deja que se ciña: el que lleva `data-cine-la-carta`
+ * —la rejilla de destinos del hangar—, donde lo que la caja deja libre lo
+ * ocupan las fichas de destino. En otro sitio, `null`, y la caja no se ciñe.
+ */
+function huecoQueCine(pais: HTMLElement): HTMLElement | null {
+  const padre = pais.parentElement;
+  return padre?.hasAttribute("data-cine-la-carta") ? padre : null;
+}
+
+/**
+ * Lo que mide la caja sin ceñir, a lo ancho y a lo alto. Ceñida se mide
+ * quitándole un momento el ceñido, sin que llegue a pintarse: así vale también
+ * donde la caja no va de lado a lado —la tablet con el Paraguay, en dos
+ * columnas—, donde su alto sale de la rejilla, y al girar la pantalla con la
+ * caja ceñida.
+ */
+function medidaSinCenir(pais: HTMLElement, hueco: HTMLElement | null): { ancho: number; alto: number } {
+  if (!hueco?.hasAttribute("data-carta-cenida")) return { ancho: pais.clientWidth, alto: pais.clientHeight };
+  hueco.removeAttribute("data-carta-cenida");
+  const medida = { ancho: pais.clientWidth, alto: pais.clientHeight };
+  hueco.setAttribute("data-carta-cenida", "");
+  return medida;
+}
+
+const proporcionDe = (pais: HTMLElement): number => parseFloat(pais.style.getPropertyValue("--proporcion")) || 1;
+
+/**
  * **El sitio de la ficha.** Si a un lado de la región sobra papel —el
  * Paraguay en una tablet tumbada deja dos tercios vacíos—, la región se
  * arrima y la ficha va a su lado, sin tapar la carta; y entonces se abre sola
  * la del destino elegido, que es lo que se va a volar. Si no sobra, la ficha
  * se abre encima, al tocar un campo, como siempre.
+ *
+ * **Y en el hangar, la caja se ciñe a la región.** El papel de al lado se
+ * guardaba para la ficha, y cerrada era papel en blanco: en el teléfono
+ * tumbado, con el Paraguay, 642 de 873 píxeles, y las fichas de destino
+ * debajo, fuera de la vista. La región no podía crecer —ya llena el alto, y
+ * más grande se deforma o se corta—: lo que sobraba era la caja. Así que en la
+ * rejilla de destinos la caja mide lo que la región, las fichas de destino van
+ * a su lado, y la ficha del aeródromo se abre encima de ellas, a la derecha de
+ * la carta: abrirla y cerrarla no mueve nada, ni la región ni las fichas.
+ *
+ * El hueco dice en `--carta-cenida` cuánto mide la caja y en
+ * `--filas-de-la-carta` cuántas filas de fichas caben a su lado: todas, para
+ * que debajo de la carta no quede una ficha más ancha que las otras. Y la caja,
+ * en `--ficha-al-lado`, cuánto mide la ficha.
  */
 function ponerElMargen(pais: HTMLElement): void {
-  const proporcion = parseFloat(pais.style.getPropertyValue("--proporcion")) || 1;
-  const sobra = pais.clientWidth - 24 - (pais.clientHeight - 16) * proporcion;
-  const con = sobra >= MARGEN_PARA_LA_FICHA;
-  const tenia = pais.classList.contains("pais--margen");
+  const hueco = huecoQueCine(pais);
+  const { ancho, alto } = medidaSinCenir(pais, hueco);
+  const r = repartoDeLaCarta(ancho, alto, proporcionDe(pais), !!hueco);
+  const con = r.margen;
+  const tenia = pais.dataset.margen === "1";
+  pais.classList.toggle("pais--margen", con && !r.cenida);
+  pais.classList.toggle("pais--cenida", r.cenida);
+  if (hueco) {
+    if (r.cenida) {
+      hueco.style.setProperty("--carta-cenida", `${r.caja}px`);
+      pais.style.setProperty("--ficha-al-lado", `${Math.floor(r.ficha)}px`);
+      hueco.setAttribute("data-carta-cenida", "");
+      // Las columnas que quedan al lado, ya repartidas por la rejilla.
+      const columnas = Math.max(1, getComputedStyle(hueco).gridTemplateColumns.trim().split(/\s+/).length - 1);
+      const fichas = hueco.childElementCount - 1;
+      hueco.style.setProperty("--filas-de-la-carta", String(Math.max(1, Math.ceil(fichas / columnas))));
+    } else hueco.removeAttribute("data-carta-cenida");
+  }
   if (con === tenia) return;
-  pais.classList.toggle("pais--margen", con);
+  if (con) pais.dataset.margen = "1";
+  else delete pais.dataset.margen;
   const abierta = pais.querySelector<HTMLElement>(".ficha-carta:not([hidden])");
   if (con && !abierta) {
     const elegido = pais.dataset.elegido ?? "";
