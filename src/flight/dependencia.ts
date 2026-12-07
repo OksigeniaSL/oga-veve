@@ -203,6 +203,14 @@ export interface DondeEscucha {
    * dato, sí, como antes.
    */
   readonly esElDeLlegada?: boolean;
+  /**
+   * Si ese campo no tiene aproximación que dé relevo: un AFIS sin APP en su
+   * AD 2.18 ni carta que diga cuál lo sirve, como Pilar o Mariscal (H182).
+   * Cerca de él no hay salida ni aproximación: se sigue con la de ruta hasta
+   * la frecuencia del AFIS. Ver `afisSinAproximacion` en
+   * `flight/relevo-de-frecuencia.ts`.
+   */
+  readonly sinAproximacion?: boolean;
 }
 
 /** El TMA en el que se está, si se está en alguno. Ver la cabecera. */
@@ -239,7 +247,7 @@ export function dependenciaDe(
   // De Los Rodeos a La Palma se pasa a menos de treinta millas de La Gomera,
   // que un rato es el campo más cercano: eso no es llegar a ella.
   const deEsteVuelo = d.esElDeSalida || d.esElDeLlegada !== false;
-  if (cerca && deEsteVuelo) return d.esElDeSalida ? "salida" : "aproximacion";
+  if (cerca && deEsteVuelo && !d.sinAproximacion) return d.esElDeSalida ? "salida" : "aproximacion";
   return tma ? "tma" : "control";
 }
 

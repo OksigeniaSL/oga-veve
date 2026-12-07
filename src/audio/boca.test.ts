@@ -964,6 +964,31 @@ describe("qué se cae cuando la cola se llena", () => {
 });
 
 /*
+ * El regreso pesado con las frases grabadas: la presentación sonaba todavía al
+ * despegar, «en vuelo» y los flaps llenaban la cola, y el aviso del pasajero
+ * —lo que hace volver— llegaba el último con el mismo peso y se caía. Lo que
+ * cuenta un paso de un ejercicio no lo echa de la cola un comentario.
+ */
+describe("lo que cuenta un paso de un ejercicio", () => {
+  it("no se cae de una cola llena de comentarios: se dice detrás", () => {
+    const b = boca();
+    const { dicho, acabar, frase } = coro();
+    // La cola llena de comentarios del mismo peso, y el aviso llega el último.
+    b.pedir("normal", frase("presentación"), "ejercicio.regreso-pesado.antes");
+    b.pedir("normal", frase("uno"), "uno");
+    b.pedir("normal", frase("dos"), "dos");
+    b.pedir("normal", frase("tres"), "tres");
+    b.pedir("normal", frase("cuatro"), "cuatro");
+    b.pedir("normal", frase("pasajero"), "ejercicio.pesado.malestar");
+    // Lo que sobra es el último comentario, no el paso del ejercicio.
+    expect(sinHora(b.descartadas.at(-1))).toBe("cuatro: no cabía en la cola");
+    expect(b.descartadas.some((d) => sinHora(d).startsWith("ejercicio.pesado.malestar"))).toBe(false);
+    while (!dicho.includes("pasajero") && b.ocupada) acabar[dicho.at(-1)!]!();
+    expect(dicho).toContain("pasajero");
+  });
+});
+
+/*
  * ── El escalón de la torre ────────────────────────────────────────────────
  *
  * En una frecuencia de verdad una instrucción de control manda sobre

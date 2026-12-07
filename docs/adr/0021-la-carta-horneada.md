@@ -686,7 +686,8 @@ de rodadura ni de autorización; si todas lo son, la primera. Las de cada campo:
 
 La Gomera, Mariscal Estigarribia, Pedro Juan Caballero, Concepción y Pilar
 contestan como AFIS, y un AFIS no da relevo. Ayolas y Yvytu Rape no publican
-frecuencias.
+frecuencias. **Hecho en H182**: el control pasa al avión al AFIS con su
+distintivo y su frecuencia, y al salir el AFIS lo pasa a quien toque.
 
 **El control de Canarias va sin cifra.** El ENR 2.1 de España (2.1-62 y
 2.1-63, AIRAC AMDT 11/26) da trece frecuencias a «Canarias Control» sin decir
@@ -900,3 +901,96 @@ tenía el control en la península, cuya pieza decía Asunción.
   «DEP W» y «DEP E» en observaciones. Se sigue el AD 2.18, que es la ficha del
   campo; Barajas no tiene rutas en el juego.
 - La colación de quien vuela no cambia.
+
+## Enmienda H182 (07-12-2026): el relevo a un campo con AFIS, y desde él
+
+Volando hacia La Gomera, Mariscal Estigarribia, Pedro Juan Caballero,
+Concepción o Pilar no se oía ningún relevo, y la radio de hablar se quedaba con
+la última aproximación. La H174 lo dejó así porque un AFIS no controla. Pero
+tiene distintivo y frecuencia, y el relevo a él lo da el control que lleva el
+vuelo. Es #93.
+
+**Lo que dice el AIP.** El distintivo y la frecuencia salen de la columna
+«Call sign» del AD 2.18 de cada campo:
+
+| Campo | AD 2.18               | Frecuencia | Se dice                | Fuente                                  |
+|-------|-----------------------|------------|------------------------|-----------------------------------------|
+| GCGM  | La Gomera Información | 118.375    | La Gomera information  | AD 2-GCGM-7, 09-JUL-26, AMDT 408/26     |
+| SGME  | MARISCAL AFIS         | 118.8      | Mariscal information   | SGME AD 2.3-18, página AD 2.3-7         |
+| SGPJ  | PEDRO JUAN AFIS       | 120.5      | Pedro Juan information | SGPJ AD 2.4-18, página AD 2.4-7         |
+| SGCO  | CONCEPCIÓN AFIS       | 118.4      | Concepción information | SGCO AD 2.6-18, página AD 2.6-7         |
+| SGPI  | PILAR AFIS            | 122.0      | Pilar information      | SGPI AD 2.8-18, página AD 2.8-7         |
+
+El servicio de información de vuelo se llama «information» en inglés (DINAC
+R10, vol. II, 5.2.1.7.1.2, el cuadro de sufijos del distintivo, que copia el
+del Anexo 10). El sitio va como lo imprime su AIP, la regla de la H180: ENAIRE
+escribe «La Gomera Información» y la DINAC, con la sigla, «PILAR AFIS».
+
+**Quién da el relevo.** Al llegar, el control: la dependencia ATS avisa al AFIS
+de cada llegada con la «indicación de que la aeronave ha sido instruida para
+ponerse en comunicación» con él (DINAC R11, apéndice 9, 8.3.1 a) 5)). Al salir,
+el AFIS retransmite lo que le da el control: para cada salida, «la frecuencia y
+la dependencia con la que la aeronave deberá comunicarse posterior al
+despegue» (8.3.1 b) 2)). En España, igual: el tráfico que va a entrar en
+espacio controlado lleva la autorización del ATC, «which will be
+re-transmitted by the AFIS» (AD 1.1, 5.6.1 E). La frase es la de siempre,
+«CONTACT (unit call sign) (frequency)» (Doc 4444, 12.3.1.4 a), y quien vuela
+colaciona como en los demás relevos.
+
+**Cerca del campo.** La Gomera no tiene APP en su AD 2.18, pero su carta de
+área, AD 2-GCGM ARR/DEP 1.1 (WEF 11-JUN-26), pone en su caja de comunicaciones
+«TENERIFE SUR APP 127.700 MHz» y manda todas sus llegadas y salidas por «la ruta
+autorizada por TENERIFE SUR APP». Los AFIS de Paraguay no tienen aproximación:
+fuera del TMA de Asunción se sigue con Asunción Control hasta su frecuencia.
+
+| Tramo                            | Quién lo da                 | Relevo                                |
+|----------------------------------|-----------------------------|---------------------------------------|
+| Llegando a La Gomera             | la de salida o la de ruta   | contact Tenerife Sur approach 127.700 |
+| Entrando en la zona de La Gomera | Tenerife Sur APP            | contact La Gomera information 118.375 |
+| Saliendo de La Gomera            | La Gomera AFIS              | contact Tenerife Sur approach 127.700 |
+| Entrando en la zona de Pilar     | Asunción Control            | contact Pilar information 122.0       |
+| Saliendo de Pilar                | Pilar AFIS                  | contact Asunción control 128.4        |
+
+Mariscal, Pedro Juan y Concepción, como Pilar, cada uno con lo suyo.
+
+**En el código.** `frecuenciaDelRelevo` y `distintivoDelRelevo`, en
+`flight/relevo-de-frecuencia.ts`, leen el AFIS de la misma casilla que la
+carta, `frecuenciasDeLaCarta`, que ahora devuelve también su distintivo. La
+aproximación de un campo sin APP sale de `APROXIMACION_QUE_LO_SIRVE`, con su
+fuente; hoy solo lleva La Gomera. Un AFIS sin ninguna, como los de Paraguay,
+no tiene salida ni aproximación en la cadena de `flight/dependencia.ts`
+(`sinAproximacion`): cerca de él se sigue con la de ruta. `Game.relevoDeFrecuencia`
+ya no calla el relevo en un AFIS, y la radio de hablar pone la frecuencia nueva
+en la activa en el mismo sitio que en los demás relevos (H181). Al empezar en
+La Gomera, la reserva lleva la 127.700. En los dos peldaños de abajo la
+instructora habla de «la torre», y en un AFIS sigue sin contarlo.
+
+Donde el AIP no publica nada, Ayolas y Yvytu Rape, no hay torre que hable y no
+hay relevo, como antes.
+
+**Lo que se graba.** Cinco piezas, al final de la lista, una por distintivo
+como las de la H180, con la receta del relevo que ya está:
+
+| Voz            | Pieza                                            | Texto                          |
+|----------------|--------------------------------------------------|--------------------------------|
+| torre-canarias | `torre.canario.solo.contact.laGomeraInformation` | contact La Gomera information  |
+| torre          | `torre.solo.contact.mariscalInformation`         | contact Mariscal information   |
+| torre          | `torre.solo.contact.pedroJuanInformation`        | contact Pedro Juan information |
+| torre          | `torre.solo.contact.concepcionInformation`       | contact Concepción information |
+| torre          | `torre.solo.contact.pilarInformation`            | contact Pilar information      |
+
+Hasta que estén, el relevo al AFIS se lee en la tira, la colación suena y la
+radio cambia igual. «Contact Tenerife Sur approach» y «contact Asunción
+control» ya están grabadas y suenan.
+
+**Lo que no.**
+
+- Los AFIS de Paraguay publican el español como único idioma (AD 2.17). El
+  relevo del juego va en fraseología inglesa desde la H174, y el AFIS ya hablaba
+  en inglés; no cambia aquí.
+- El AD 2.17 de Mariscal da «MARISCAL RADIO» y su AD 2.18, «MARISCAL AFIS». Se
+  sigue el 2.18, que es la tabla de radio, como en la H180.
+- Pilar abre solo de día (HJ) y El Hierro es AFIS fuera del horario de su torre.
+  El juego no lleva horarios de servicio.
+- Los campos con torre y sin APP, Encarnación y Cuatro Vientos, siguen con
+  «contact departure» sin cifra, como en la H180.

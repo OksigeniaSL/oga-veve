@@ -1630,5 +1630,17 @@
     "{c5}",
     "{dependencia}",
     "{frecuencia?}"
+  ],
+  "torre.solo.contact.mariscalInformation": [
+    "torre.solo.contact.mariscalInformation"
+  ],
+  "torre.solo.contact.pedroJuanInformation": [
+    "torre.solo.contact.pedroJuanInformation"
+  ],
+  "torre.solo.contact.concepcionInformation": [
+    "torre.solo.contact.concepcionInformation"
+  ],
+  "torre.solo.contact.pilarInformation": [
+    "torre.solo.contact.pilarInformation"
   ]
 }

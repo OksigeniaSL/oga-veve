@@ -1156,6 +1156,18 @@ export class Boca {
        * instructora, lo que explica un mando. Ver `turnos.ts`.
        */
       if (cierraElVuelo(a.clave)) continue;
+      /*
+       * **Ni lo que cuenta un paso de un ejercicio**: ya no caduca esperando
+       * —ver `valeHastaElPasoSiguiente`—, y tampoco lo echa de la cola un
+       * comentario del vuelo. En el regreso pesado, con las frases grabadas, la
+       * presentación aún sonaba al despegar y «en vuelo» y los flaps llenaban
+       * la cola: el aviso del pasajero, que llegaba el último con el mismo peso,
+       * se caía tres veces seguidas —«ejercicio.pesado.malestar: no cabía en la
+       * cola»— y el ejercicio se quedaba sin su porqué (06-12-2026, el banco de
+       * la ronda de las tandas 78 a 82). Cada ejercicio dice sus pasos de uno en
+       * uno —ver `FrasesEnFila`—, así que la cola crece como mucho en uno.
+       */
+      if (valeHastaElPasoSiguiente(a.clave)) continue;
       if (peor < 0) {
         peor = i;
         continue;
