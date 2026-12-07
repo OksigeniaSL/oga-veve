@@ -3842,6 +3842,29 @@ for (const [voz, id, texto, para] of DEL_RELEVO_CON_SU_DISTINTIVO) {
 }
 
 /*
+ * **Y el relevo a un AFIS** (07-12-2026, H182). Un AFIS no controla, pero el
+ * control que lleva el vuelo lo pasa a su frecuencia al llegar (DINAC R11,
+ * apéndice 9, 8.3.1 a) 5)), y el servicio de información de vuelo se llama
+ * «information» en inglés (DINAC R10, vol. II, 5.2.1.7.1.2). Un distintivo
+ * por pieza, como las de H180, con su sitio como lo imprime su AD 2.18: «La
+ * Gomera Información», «PILAR AFIS». La frase la monta la receta del relevo
+ * que ya está, `torre.relevo` y `torre.canario.relevo`, con `{dependencia}` y
+ * `{frecuencia?}`. Detrás de todo, para no renumerar.
+ */
+const DEL_RELEVO_A_UN_AFIS = [
+  ["torre-canarias", "torre.canario.solo.contact.laGomeraInformation", "contact La Gomera information", "llegando a La Gomera: su AFIS"],
+  ["torre", "torre.solo.contact.mariscalInformation", "contact Mariscal information", "llegando a Mariscal Estigarribia: su AFIS"],
+  ["torre", "torre.solo.contact.pedroJuanInformation", "contact Pedro Juan information", "llegando a Pedro Juan Caballero: su AFIS"],
+  ["torre", "torre.solo.contact.concepcionInformation", "contact Concepción information", "llegando a Concepción: su AFIS"],
+  ["torre", "torre.solo.contact.pilarInformation", "contact Pilar information", "llegando a Pilar: su AFIS"],
+];
+for (const [voz, id, texto, para] of DEL_RELEVO_A_UN_AFIS) {
+  if (filas.some((f) => f.id === id && f.voz === voz)) continue;
+  filas.push({ id, voz, idioma: "en", texto, para });
+  total += texto.length;
+}
+
+/*
  * Y un fichero por voz con **solo el texto**, una frase por línea y en el
  * orden de la tabla: es lo que se pega de una vez en el estudio, y lo que
  * vuelve son los audios en ese mismo orden.

@@ -47,9 +47,9 @@ describe("la frecuencia de cada relevo, la de su AIP", () => {
   });
 
   it("sin frecuencia publicada, sin cifra", () => {
-    // Encarnación no publica APP; Concepción contesta como AFIS; Ayolas no publica nada.
+    // Encarnación no publica APP; Ayolas no publica nada. El AFIS, desde H182,
+    // sí da la suya: ver `relevo-a-un-afis.test.ts`.
     expect(frecuenciaDelRelevo("aproximacion", { salida: "SGAS", aqui: "SGEN" })).toBeNull();
-    expect(frecuenciaDelRelevo("torre", { salida: "SGAS", aqui: "SGCO" })).toBeNull();
     expect(frecuenciaDelRelevo("torre", { salida: "SGAS", aqui: "SGAY" })).toBeNull();
     expect(frecuenciaDelRelevo("salida", { salida: null, aqui: null })).toBeNull();
     expect(frecuenciaDelRelevo("tierra", { salida: "GCXO", aqui: "GCXO" })).toBeNull();

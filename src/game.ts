@@ -1423,6 +1423,7 @@ import {
 import {
   COLACION,
   DECIMAL,
+  afisSinAproximacion,
   colacionDelRelevo,
   comoSeDiceElRelevo,
   frecuenciaDelRelevo,
@@ -6075,6 +6076,8 @@ export class Game {
           this.destinoId === this.salidaId || campo.id === (this.desvioId ?? this.destinoId),
         // Y con qué TMA: el del sitio, por su OACI y su techo (H179).
         oaci: oaciDe(campo.escenario),
+        // Un AFIS sin aproximación que lo sirva, cerca, sigue con la de ruta (H182).
+        sinAproximacion: afisSinAproximacion(oaciDe(campo.escenario)),
         altitud: s.position.y / PIE_EN_METROS,
         millasA: (oaci) => {
           const otro =
@@ -6137,20 +6140,24 @@ export class Game {
    *   cuenta en casa una vez por vuelo al salir de la zona y otra al volver a
    *   oír a la torre; también solo con su grabación.
    *
-   * Donde no hay torre que hable, o contesta un AFIS, no hay relevo que dar.
-   * Ver `flight/dependencia.ts`.
+   * Donde no hay torre que hable no hay relevo que dar. **Donde contesta un
+   * AFIS, sí** (H182): el control pasa al avión a su frecuencia al llegar,
+   * «contact La Gomera information», y el AFIS, al salir, a la que le da el
+   * control. En los dos de abajo la instructora habla de «la torre», y un
+   * AFIS no lo es: ahí no lo cuenta. Ver `flight/dependencia.ts`.
    */
   private relevoDeFrecuencia(antes: Dependencia, ahora: Dependencia): void {
     if (this.flight.state.onGround) return;
     // A la torre se vuelve desde fuera; tierra y torre son aquí una frecuencia.
     if (seOyeElCampo(ahora) && (ahora !== "torre" || seOyeElCampo(antes))) return;
     const campo = this.elCampoMontado().escenario.aerodrome;
-    if (!this.hayTorreQueHable() || esAfis(campo)) return;
+    if (!this.hayTorreQueHable()) return;
     const habla = hablaDe(campo?.id);
     if (relevoEnFraseologia(this.tier.instruments)) {
       this.relevoConSuCifra(antes, ahora, habla);
       return;
     }
+    if (esAfis(campo)) return;
     this.apuntarCanto(`relevo: ${antes}→${ahora}`);
     const vuelve = ahora === "torre";
     // Al salir, solo al dejar la torre: de salida a control ya no hay nada nuevo.
