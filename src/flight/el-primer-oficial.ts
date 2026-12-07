@@ -124,6 +124,11 @@ export class ElPrimerOficial {
   /** La que espera a que la máquina acabe. */
   private porDecir: LlamadaDelPrimerOficial | null = null;
 
+  /** Si tiene algo dicho o por decir en esta aproximación: si no, no hay nada que mirar. */
+  get atento(): boolean {
+    return this.dichas > 0 || this.porDecir !== null;
+  }
+
   /** A la puerta, sin estabilizar: la primera, si no se dijo ya. */
   alaPuerta(quien: QuienProponeIrse): void {
     if (quien !== "primerOficial" || this.dichas > 0 || this.porDecir) return;

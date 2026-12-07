@@ -12110,9 +12110,10 @@ export class Game {
    * persona que habla, no una caja.
    */
   private dejarHablarAlPrimerOficial(): void {
+    if (!this.primerOficial.atento) return;
     const s = this.flight.state;
     const llamada = this.primerOficial.paso({
-      altoSobreLaPista: s.position.y - this.campoParaLaAproximacion().cota,
+      altoSobreLaPista: s.position.y - this.cotaDePistaEn(this.elCampo(), s.position.x, s.position.z),
       enElSuelo: s.onGround,
       vertical: s.verticalSpeed,
       suenaLaMaquina: this.maquina.ocupada || this.audio.suenaUnAviso,
@@ -13847,7 +13848,8 @@ export class Game {
        */
       const quien = quienProponeIrse(this.tier.avisos, this.aircraft, motivo);
       if (quien !== "instructora") {
-        this.primerOficial.alaPuerta(quien);
+        // Desde el asiento de pasaje no se oye la cabina de mando. Ver `cantar`.
+        if (!this.dePasaje) this.primerOficial.alaPuerta(quien);
         return;
       }
       const clave: TranslationKey =
