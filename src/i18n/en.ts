@@ -1213,6 +1213,11 @@ export const EN: Dictionary = {
   "palabra.tormenta": "Storm",
   "vuelo.baches":
     "It's getting bumpy: that's the air, like waves on water. The plane is built for this. Keep flying, calmly.",
+  "vuelo.turbulencia.despacio":
+    "It's quite bumpy now: that's the air. In bumpy air we fly slower, because then each gust hits the wing less hard. A little less power.",
+  "vuelo.turbulencia.despacioConGases":
+    "It's quite bumpy now: that's the air. In bumpy air we fly slower, because then each gust hits the wing less hard. The autothrottle is already slowing us down: watch the lever move.",
+  "palabra.despacio": "Slower",
   "vuelo.pirep":
     "Did you hear the radio? Another plane reported bumpy air ahead. Planes help each other out: that way the captain can warn everyone in advance.",
   "vuelo.reserva":
