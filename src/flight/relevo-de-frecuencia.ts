@@ -12,7 +12,7 @@
  * - **Salida**: el APP del AD 2.18 del campo de salida.
  * - **Aproximación**: el APP del AD 2.18 del campo al que se llega.
  * - **Torre**: el TWR del campo al que se llega, la misma que rotula la carta
- *   (`frecuenciasDeLaCarta`). Un AFIS no da relevo: ver `Game.relevoDeFrecuencia`.
+ *   (`frecuenciasDeLaCarta`), o su AFIS si no tiene torre (H182).
  * - **Control**: el ACC donde el AIP le publica una. En Paraguay, la del ACC
  *   Asunción en el AD 2.18 de Silvio Pettirossi, «128.4 MHZ ER» (AD 2.1-7).
  *   En Canarias y en Madrid, ninguna: el ENR 2.1 de España (2.1-62 y 2.1-63,
@@ -35,6 +35,27 @@
  * aproximación, y cada una tiene el suyo en la columna «Call sign» de su
  * AD 2.18, «Tenerife Norte APP», «Canarias APP». Cada relevo dice el de su
  * AIP, leído del mismo sitio que su frecuencia. Ver `distintivoDelRelevo`.
+ *
+ * ## El relevo a un AFIS y desde él (H182)
+ *
+ * Un AFIS no controla, pero sí tiene distintivo y frecuencia, y el relevo a él
+ * lo da el control que lleva el vuelo: la dependencia ATS avisa al AFIS de
+ * cada llegada con la «indicación de que la aeronave ha sido instruida para
+ * ponerse en comunicación» con él, y para cada salida le pasa «la frecuencia y
+ * la dependencia con la que la aeronave deberá comunicarse posterior al
+ * despegue», que el AFIS retransmite (DINAC R11, apéndice 9, 8.3.1 a) 5) y b)
+ * 2); AIP España, AD 1.1, 5.6.1 E). Así que llegando a La Gomera se oye
+ * «contact La Gomera information one one eight decimal three seven five», y
+ * al dejar su zona, el AFIS pasa a quien toque.
+ *
+ * El servicio de información de vuelo se llama «information» en inglés (DINAC
+ * R10, vol. II, 5.2.1.7.1.2). La DINAC escribe «PILAR AFIS» y ENAIRE «La
+ * Gomera Información»: con el sitio tal cual, «Pilar information» y «La Gomera
+ * information». Ver `distintivoDelRelevo`.
+ *
+ * La Gomera no tiene APP en su AD 2.18, pero su carta de área dice cuál la
+ * sirve: Tenerife Sur. Los AFIS de Paraguay no tienen ninguna, y cerca de
+ * ellos se sigue con la de ruta. Ver `APROXIMACION_QUE_LO_SIRVE`.
  *
  * ## Cómo se dice
  *
@@ -108,6 +129,43 @@ function conSuFuente(
   return { cifra: f.cifra, seisCifras: f.canal833 === true || conOchoTresTres(oaci), fuente };
 }
 
+/**
+ * **La aproximación que sirve a un campo cuyo AD 2.18 no la publica**, con la
+ * carta que lo dice (H182). La Gomera es un AFIS sin APP, y su carta de área
+ * pone en la caja de comunicaciones «TENERIFE SUR APP 127.700 MHz» y manda sus
+ * llegadas y salidas por «la ruta autorizada por TENERIFE SUR APP». Los AFIS
+ * de Paraguay no tienen ninguna: fuera del TMA de Asunción se habla con
+ * Asunción Control hasta su frecuencia.
+ */
+export const APROXIMACION_QUE_LO_SIRVE: Readonly<
+  Record<string, { readonly oaci: string; readonly fuente: readonly string[] }>
+> = {
+  GCGM: { oaci: "GCTS", fuente: ["AIP España, ENAIRE", "AD 2-GCGM ARR/DEP 1.1", "WEF 11-JUN-26"] },
+};
+
+/**
+ * **El campo cuya aproximación sirve a este**: él mismo si su AD 2.18 la
+ * publica, el de `APROXIMACION_QUE_LO_SIRVE` si no, y `null` si no hay
+ * ninguna.
+ */
+export function campoDeSuAproximacion(oaci: string | null): string | null {
+  if (!oaci) return null;
+  const o = oaci.toUpperCase();
+  if (RADIO[o]?.servicios.some((s) => s.servicio === "APP")) return o;
+  return APROXIMACION_QUE_LO_SIRVE[o]?.oaci ?? null;
+}
+
+/**
+ * **Si cerca de este campo no hay aproximación que dé relevo**: un AFIS sin
+ * APP en su AD 2.18 ni carta que diga cuál lo sirve, como los de Paraguay.
+ * Ahí se sigue con la dependencia de ruta hasta la frecuencia del AFIS. Los
+ * campos con torre y sin APP, Encarnación y Cuatro Vientos, siguen como en la
+ * H180. Ver `sinAproximacion` en `flight/dependencia.ts`.
+ */
+export function afisSinAproximacion(oaci: string | null): boolean {
+  return frecuenciasDeLaCarta(oaci?.toUpperCase() ?? null)?.torre?.servicio === "AFIS" && !campoDeSuAproximacion(oaci);
+}
+
 /** El ACC de Asunción: lo publica el AD 2.18 de Silvio Pettirossi. Ver la cabecera. */
 const ACC_ASUNCION = "SGAS";
 
@@ -123,13 +181,14 @@ export function frecuenciaDelRelevo(
 ): FrecuenciaDelRelevo | null {
   switch (ahora) {
     case "salida":
-      return deUnServicio(campos.salida, "APP");
+      return deUnServicio(campoDeSuAproximacion(campos.salida), "APP");
     case "aproximacion":
-      return deUnServicio(campos.aqui, "APP");
+      return deUnServicio(campoDeSuAproximacion(campos.aqui), "APP");
     case "torre": {
+      // La torre del campo, o su AFIS si no la tiene (H182).
       const oaci = campos.aqui;
       const torre = frecuenciasDeLaCarta(oaci)?.torre;
-      if (!oaci || !torre || torre.servicio !== "TWR") return null;
+      if (!oaci || !torre) return null;
       return conSuFuente(torre.f, oaci, RADIO[oaci.toUpperCase()]!.fuente);
     }
     case "control": {
@@ -181,7 +240,9 @@ export function piezaDelRelevo(ahora: Dependencia): PiezaDelRelevo {
  * los demás.
  */
 export function sitioDelDistintivo(indicativo: string): string {
-  const sitio = indicativo.replace(/\s+(?:APP|TWR|ACC|Aproximación|Torre|Control)$/iu, "").trim();
+  const sitio = indicativo
+    .replace(/\s+(?:APP|TWR|ACC|AFIS|Aproximación|Torre|Control|Información|Information)$/iu, "")
+    .trim();
   if (sitio !== sitio.toUpperCase()) return sitio;
   return sitio.toLowerCase().replace(/(^|\s)(\p{L})/gu, (_, antes: string, l: string) => antes + l.toUpperCase());
 }
@@ -202,8 +263,11 @@ function delAd218(oaci: string | null, servicio: string, enIngles: string): stri
  * - **Salida y aproximación**: el APP del AD 2.18 del campo montado, que es el
  *   de salida al salir y el de llegada al llegar. En Canarias no hay ninguna
  *   dependencia «Departure»: la salida de Los Rodeos es «Tenerife Norte APP»,
- *   y la de La Palma, «Canarias APP».
- * - **Torre**: el TWR del campo de llegada, el mismo que da su frecuencia.
+ *   y la de La Palma, «Canarias APP». La de La Gomera, que no tiene, es la de
+ *   Tenerife Sur, la de su carta (`APROXIMACION_QUE_LO_SIRVE`).
+ * - **Torre**: el TWR del campo de llegada, el mismo que da su frecuencia. Y
+ *   donde no hay torre, su AFIS, que es «information» (H182): «La Gomera
+ *   information», «Pilar information».
  * - **En ruta**, el de `TMAS` y `ACC` (H179). Sin TMA ni ACC que lo diga —los
  *   campos inventados—, el control es el de casa, Asunción.
  *
@@ -214,12 +278,15 @@ export function distintivoDelRelevo(ahora: Dependencia, aqui: string | null): st
   switch (ahora) {
     case "salida":
     case "aproximacion":
-      return delAd218(aqui, "APP", "approach");
+      return delAd218(campoDeSuAproximacion(aqui), "APP", "approach");
     case "torre":
-    case "tierra":
-      // Un AFIS publicado en la casilla de la torre no es una torre.
-      if (frecuenciasDeLaCarta(aqui?.toUpperCase() ?? null)?.torre?.servicio !== "TWR") return null;
-      return delAd218(aqui, "TWR", "tower");
+    case "tierra": {
+      // Un AFIS publicado en la casilla de la torre no es una torre: «information».
+      const torre = frecuenciasDeLaCarta(aqui?.toUpperCase() ?? null)?.torre;
+      if (!torre?.indicativo) return null;
+      const servicio = torre.servicio === "AFIS" ? "information" : "tower";
+      return `${sitioDelDistintivo(torre.indicativo)} ${servicio}`;
+    }
     case "tma":
       return `${tmaDeRutaDe(aqui)?.distintivo ?? accDe(aqui) ?? "Asunción"} approach`;
     case "control":

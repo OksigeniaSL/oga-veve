@@ -189,3 +189,4 @@ contact Lanzarote tower
 contact Fuerteventura tower
 contact La Palma tower
 contact Hierro tower
+contact La Gomera information

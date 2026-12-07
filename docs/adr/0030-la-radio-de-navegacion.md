@@ -3161,5 +3161,6 @@ Hasta que esté grabada no suena, y la ventanilla se ve igual.
   bien pide callar a la torre en esa frecuencia sin romper el turno, y es una
   pieza aparte.
 - Un AFIS no da relevo (H174): al llegar a La Gomera la activa se queda con
-  la última aproximación.
+  la última aproximación. **Hecho en H182** (ADR 0021): el relevo al AFIS
+  lleva su frecuencia y la radio la pasa a la activa, como en los demás.
 - La NAV y el ADF no cambian: siguen en el peldaño de cabina.

@@ -82,11 +82,14 @@ export interface RadioPublicada {
  */
 export function frecuenciasDeLaCarta(
   oaci: string | null,
-): { readonly torre: { servicio: string; f: FrecuenciaPublicada } | null; readonly atis: FrecuenciaPublicada | null } | null {
+): {
+  readonly torre: { servicio: string; f: FrecuenciaPublicada; indicativo: string | null } | null;
+  readonly atis: FrecuenciaPublicada | null;
+} | null {
   const radio = oaci ? RADIO[oaci] : undefined;
   if (!radio || radio.servicios.length === 0) return null;
   const aparte = /GMC|CLR|Clearance|EMERG|Emergencia|BACK|Secondary|Secundaria/i;
-  let torre: { servicio: string; f: FrecuenciaPublicada } | null = null;
+  let torre: { servicio: string; f: FrecuenciaPublicada; indicativo: string | null } | null = null;
   for (const tipo of ["TWR", "AFIS"]) {
     const s = radio.servicios.find((x) => x.servicio === tipo);
     if (!s) continue;
@@ -94,7 +97,8 @@ export function frecuenciasDeLaCarta(
     if (f) {
       // «CONCEPCIÓN AFIS» se publica en la casilla de TWR: manda el indicativo.
       const servicio = /AFIS/.test(s.indicativo ?? "") ? "AFIS" : tipo;
-      torre = { servicio, f };
+      // Y su distintivo, que es el que dice el relevo a ella (H180 y H182).
+      torre = { servicio, f, indicativo: s.indicativo };
       break;
     }
   }

@@ -25088,5 +25088,40 @@
     "idioma": "en",
     "texto": "contact Cuatro Vientos tower",
     "para": "llegando a Cuatro Vientos: su torre"
+  },
+  {
+    "id": "torre.canario.solo.contact.laGomeraInformation",
+    "voz": "torre-canarias",
+    "idioma": "en",
+    "texto": "contact La Gomera information",
+    "para": "llegando a La Gomera: su AFIS"
+  },
+  {
+    "id": "torre.solo.contact.mariscalInformation",
+    "voz": "torre",
+    "idioma": "en",
+    "texto": "contact Mariscal information",
+    "para": "llegando a Mariscal Estigarribia: su AFIS"
+  },
+  {
+    "id": "torre.solo.contact.pedroJuanInformation",
+    "voz": "torre",
+    "idioma": "en",
+    "texto": "contact Pedro Juan information",
+    "para": "llegando a Pedro Juan Caballero: su AFIS"
+  },
+  {
+    "id": "torre.solo.contact.concepcionInformation",
+    "voz": "torre",
+    "idioma": "en",
+    "texto": "contact Concepción information",
+    "para": "llegando a Concepción: su AFIS"
+  },
+  {
+    "id": "torre.solo.contact.pilarInformation",
+    "voz": "torre",
+    "idioma": "en",
+    "texto": "contact Pilar information",
+    "para": "llegando a Pilar: su AFIS"
   }
 ]
