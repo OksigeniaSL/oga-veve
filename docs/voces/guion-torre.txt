@@ -210,3 +210,4 @@ eight hundred
 niner hundred
 feet
 QNH
+squawk
