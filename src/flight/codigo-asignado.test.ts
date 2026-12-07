@@ -12,6 +12,7 @@ import guion from "../../scripts/frases-para-grabar.mjs?raw";
 import { CODIGO_SIN_RADIO } from "./fallo-de-radio";
 import {
   autorizacionConCodigo,
+  CADA_RUEDA,
   CODIGO_DE_EMERGENCIA,
   codigoAsignado,
   codigoDelVuelo,
@@ -127,7 +128,8 @@ describe("dicho en la autorización y colacionado", () => {
     const tramo = guion.slice(desde);
     for (const voz of ["torre", "torre-canarias", "comandante"]) expect(tramo).toContain(`["${voz}", PIEZA_SQUAWK`);
     expect(tramo).toContain('"piloto.solo.clearedTo"');
-    expect(tramo).toContain(COLACION_DE_LA_AUTORIZACION);
+    // Y la receta que las monta, escrita en su cabecera para ponerla al grabar.
+    expect(guion).toContain(`"${COLACION_DE_LA_AUTORIZACION}":`);
   });
 });
 
@@ -139,9 +141,9 @@ describe("el transpondedor lo pone, y vuelve a él", () => {
 
   it("se marca rueda a rueda desde el 2000, como el 7600", () => {
     expect(codigoMarcando("2000", "4521", 0)).toBe("4000");
-    expect(codigoMarcando("2000", "4521", 0.8)).toBe("4500");
-    expect(codigoMarcando("2000", "4521", 1.6)).toBe("4520");
-    expect(codigoMarcando("2000", "4521", 2.4)).toBe("4521");
+    expect(codigoMarcando("2000", "4521", CADA_RUEDA)).toBe("4500");
+    expect(codigoMarcando("2000", "4521", 2 * CADA_RUEDA)).toBe("4520");
+    expect(codigoMarcando("2000", "4521", 3 * CADA_RUEDA)).toBe("4521");
     const puesto = { codigo: "4521", desde: 10, antes: "2000" };
     expect(elTranspondedor("4521", puesto, 20, "STBY")).toEqual({ codigo: "4521", modo: "STBY", especial: false });
   });
