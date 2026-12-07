@@ -142,13 +142,14 @@ describe("y en el juego", () => {
     return "";
   }
 
-  it("un AFIS ya no calla el relevo en fraseología: solo en los dos de abajo, que hablan de la torre", () => {
+  it("un AFIS ya no calla el relevo en fraseología, y en los dos de abajo tiene sus frases (H183)", () => {
     const relevo = cuerpoDe(/private relevoDeFrecuencia\(/);
     const fraseologia = relevo.indexOf("this.relevoConSuCifra(");
     expect(fraseologia).toBeGreaterThan(0);
     const antes = relevo.slice(0, fraseologia);
     expect(antes).not.toMatch(/esAfis\(/);
-    expect(relevo.slice(fraseologia)).toMatch(/if \(esAfis\(campo\)\) return;/);
+    expect(relevo.slice(fraseologia)).not.toMatch(/if \(esAfis\(campo\)\) return;/);
+    expect(relevo.slice(fraseologia)).toContain("relevoEnCasa(antes, ahora, esAfis(campo))");
   });
 
   it("la dependencia sabe si el campo montado es un AFIS sin aproximación", () => {

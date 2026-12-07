@@ -963,7 +963,8 @@ no tiene salida ni aproximación en la cadena de `flight/dependencia.ts`
 ya no calla el relevo en un AFIS, y la radio de hablar pone la frecuencia nueva
 en la activa en el mismo sitio que en los demás relevos (H181). Al empezar en
 La Gomera, la reserva lleva la 127.700. En los dos peldaños de abajo la
-instructora habla de «la torre», y en un AFIS sigue sin contarlo.
+instructora habla de «la torre», y en un AFIS sigue sin contarlo. **Hecho en
+H183**: ahí lo cuenta con dos frases suyas, que no nombran la torre.
 
 Donde el AIP no publica nada, Ayolas y Yvytu Rape, no hay torre que hable y no
 hay relevo, como antes.
@@ -994,3 +995,63 @@ control» ya están grabadas y suenan.
   El juego no lleva horarios de servicio.
 - Los campos con torre y sin APP, Encarnación y Cuatro Vientos, siguen con
   «contact departure» sin cifra, como en la H180.
+
+## Enmienda H183 (07-12-2026): cada vuelo empieza con la radio de cero, y el AFIS contado en casa
+
+En los bancos de la H180 a la H182, unos segundos después de apagar en La
+Gomera, el banco arranca la vuelta, pone el avión en el aire camino de Los
+Rodeos y sonaba «contact Tenerife Sur approach one two seven decimal seven»
+con su colación. Era un relevo de «tierra» a «aproximación» que nadie había
+volado. Y en los dos peldaños de abajo el relevo a un AFIS seguía callado
+desde la H182, porque las frases de la instructora hablan de «la torre». Es
+#93.
+
+**Lo que no se ponía a cero.** El vuelo nuevo (`empezarUnVueloNuevo`) ya
+olvidaba la sintonía, la radio de hablar y lo contado, pero no la dependencia
+del paso anterior, que lleva la holgura de la zona de la torre (11 NM y
+4500 ft para salir, frente a 10 NM y 4000 ft para entrar). El salto, el de la
+sonda `colocar` del banco y el del vuelo largo (`colocadoParaBanco`), no
+olvidaba nada: la dependencia de antes del salto, leída contra la de después,
+daba el relevo. Y un vuelo que empezaba en el aire salía siempre con la torre
+del campo montado en la activa, aunque estuviera a cuarenta millas hablando
+con la aproximación.
+
+**Ahora.** `Game.radioDeCero` deja sin empezar la dependencia, la sintonía y
+la radio de hablar, y la llaman los dos sitios donde empieza otra situación,
+el vuelo nuevo y el salto. Lo contado por la instructora solo lo olvida el
+vuelo nuevo: en el salto se recuerda. El primer paso sin empezar no da relevo
+y pone la radio donde está el avión, con `radioAlEmpezar`, en
+`flight/radio-al-empezar.ts`:
+
+| Dónde empieza           | Dependencia             | Activa                     | Reserva          |
+|-------------------------|-------------------------|----------------------------|------------------|
+| En tierra o en la zona  | tierra o torre          | la torre o el AFIS del campo | su aproximación |
+| Fuera de la zona        | la de donde está        | la que dejarían los relevos | la de antes     |
+
+Fuera de la zona, la radio es la que habrían dejado los relevos de salida,
+ruta y aproximación desde el campo de salida, con `alRelevo` y
+`relevoQueSobra`, que son los pasos del relevo de verdad. A veinte millas de
+La Gomera viniendo de Los Rodeos, la 127.700 en la activa y la 124.800 en la
+reserva, como en el vuelo entero. En ruta entre islas, donde Canarias
+Approach no tiene cifra publicada, se queda la última que la tenía, como en el
+vuelo.
+
+**El AFIS, en casa.** En los dos de abajo, `relevoEnCasa` elige la frase, una
+vez por vuelo al salir y otra al llegar, como las de la torre. Un AFIS
+informa y no da permisos (DINAC R11, apéndice 9, 5.1), así que sus frases no
+dicen que se oye o se deja de oír una torre. Esperan su grabación, y hasta
+entonces no suenan:
+
+| Voz        | Clave                            | Texto |
+|------------|----------------------------------|-------|
+| instructor | `vuelo.radio.otraFrecuenciaAfis` | Ya salimos de la zona del aeropuerto: ahora nos habla un controlador, y la radio del aeropuerto ya no la oímos. |
+| instructor | `vuelo.radio.otraVezAfis`        | Ya estamos cerca: oímos la radio de este aeropuerto, y a sus aviones. Acá no hay torre que dé permiso: la radio nos cuenta quién vuela, y decidimos nosotros. |
+
+**Lo que no.**
+
+- Después de un salto que deja el avión en la zona de la torre de llegada, la
+  instructora de Taguató ya no cuenta la cota de la pista al entrar en ella
+  (`contarLaCotaDeLaPista` mira la dependencia de antes). La cuenta la cadena
+  del «¿y ahora qué?», como en un tramo corto.
+- La radio de hablar al empezar en el aire no se prepara con la frecuencia
+  siguiente: lleva la de antes en la reserva, como la deja un relevo.

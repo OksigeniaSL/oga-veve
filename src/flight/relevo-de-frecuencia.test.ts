@@ -171,7 +171,7 @@ describe("quien vuela colaciona", () => {
     const cuerpo = relevo.slice(0, relevo.indexOf("\n  }\n"));
     // De Taguató para arriba, el relevo con su cifra; abajo, la instructora en casa.
     expect(cuerpo).toMatch(/if \(relevoEnFraseologia\(this\.tier\.instruments\)\) \{\s*this\.relevoConSuCifra\(/);
-    expect(cuerpo).toContain('"vuelo.radio.otraFrecuencia"');
+    expect(cuerpo).toContain("relevoEnCasa(antes, ahora, esAfis(campo))");
     const conCifra = fuenteDelJuego.slice(fuenteDelJuego.indexOf("private relevoConSuCifra("));
     const suyo = conCifra.slice(0, conCifra.indexOf("\n  }\n"));
     expect(suyo).toContain("frecuenciaDelRelevo(ahora");

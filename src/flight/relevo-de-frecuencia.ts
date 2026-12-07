@@ -88,7 +88,7 @@
  * Sin three.js ni DOM: se comprueba sin volar.
  */
 
-import { accDe, tmaDeRutaDe, type Dependencia } from "./dependencia";
+import { accDe, seOyeElCampo, tmaDeRutaDe, type Dependencia } from "./dependencia";
 import { comoSeDiceAqui, type Habla } from "../i18n/habla";
 import {
   RADIO,
@@ -459,6 +459,36 @@ export const COLACION = "piloto.colacion";
  */
 export function relevoEnFraseologia(instrumentos: string): boolean {
   return instrumentos === "numeric" || instrumentos === "full";
+}
+
+/** Lo que cuenta la instructora de un relevo en los dos de abajo, y si es al volver. */
+export interface RelevoEnCasa {
+  /** Si se vuelve a oír un campo; si no, se deja el de salida. */
+  readonly vuelve: boolean;
+  readonly clave:
+    | "vuelo.radio.otraFrecuencia"
+    | "vuelo.radio.otraFrecuenciaAfis"
+    | "vuelo.radio.otraVezLaTorre"
+    | "vuelo.radio.otraVezAfis";
+}
+
+/**
+ * **El relevo contado en casa**, en los dos peldaños que no leen fraseología:
+ * al dejar la frecuencia del campo y al volver a oír la de otro. `afis`, si el
+ * campo montado contesta con un AFIS. `null` si en ese paso no hay nada que
+ * contar: de la salida a la ruta, o de la ruta a la aproximación, la
+ * instructora no dice nada nuevo.
+ *
+ * Las dos frases de una torre hablan de ella, y un AFIS no lo es: quien lo
+ * atiende cuenta el viento, la pista y quién vuela, y no da permisos (DINAC
+ * R11, apéndice 9, 5.1). Callaba en los AFIS por eso (H182); desde H183 lleva
+ * las suyas, que no nombran la torre.
+ */
+export function relevoEnCasa(antes: Dependencia, ahora: Dependencia, afis: boolean): RelevoEnCasa | null {
+  const vuelve = ahora === "torre";
+  if (!vuelve && !seOyeElCampo(antes)) return null;
+  if (vuelve) return { vuelve, clave: afis ? "vuelo.radio.otraVezAfis" : "vuelo.radio.otraVezLaTorre" };
+  return { vuelve, clave: afis ? "vuelo.radio.otraFrecuenciaAfis" : "vuelo.radio.otraFrecuencia" };
 }
 
 /** Lo que dice quien vuela al oír su relevo, escrito y por piezas. */

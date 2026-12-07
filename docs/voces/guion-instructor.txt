@@ -72,6 +72,8 @@ La caja cambió la orden: ahora hay que bajar. Bajá ya, con calma, hasta la fra
 Ya pasó: el otro avión se aleja. Volvemos con calma a la altura que teníamos.
 Ya salimos de la zona del aeropuerto: ahora nos habla otro controlador, y a la torre ya no la oímos.
 Ya estamos cerca: volvemos a oír a la torre, y a los aviones de este aeropuerto.
+Ya salimos de la zona del aeropuerto: ahora nos habla un controlador, y la radio del aeropuerto ya no la oímos.
+Ya estamos cerca: oímos la radio de este aeropuerto, y a sus aviones. Acá no hay torre que dé permiso: la radio nos cuenta quién vuela, y decidimos nosotros.
 Mirá la radio, abajo a la derecha: la frecuencia nueva pasó a la verde, que es la que oímos. La de antes quedó al lado, por si hay que volver.
 Ese rombo del mapa es otro avión. Va más alto que nosotros: no nos molesta
 Ese rombo del mapa es otro avión. Va más bajo que nosotros: no nos molesta

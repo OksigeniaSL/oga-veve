@@ -3575,6 +3575,14 @@
       "ms": 5407,
       "h": "9e5f0f4041"
     },
+    "vuelo.radio.otraFrecuenciaAfis": {
+      "ms": 5507,
+      "h": "4630897d48"
+    },
+    "vuelo.radio.otraVezAfis": {
+      "ms": 9507,
+      "h": "4d5872b5e2"
+    },
     "vuelo.radio.otraVezLaTorre": {
       "ms": 4207,
       "h": "1f2be401d8"
@@ -6971,6 +6979,12 @@
     ],
     "vuelo.radio.comCambiada": [
       "vuelo.radio.comCambiada"
+    ],
+    "vuelo.radio.otraFrecuenciaAfis": [
+      "vuelo.radio.otraFrecuenciaAfis"
+    ],
+    "vuelo.radio.otraVezAfis": [
+      "vuelo.radio.otraVezAfis"
     ]
   }
 }
