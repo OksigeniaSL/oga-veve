@@ -198,6 +198,6 @@ tiempo real. La torre lo sube a FL160 y nivela a los 62 km; el crucero dura hast
 marca en 215 kt. La moderada, puesta entre los 70 y los 75 km: la instructora pidió la velocidad una vez, a los 69,1 km,
 en el borde de la zona y en cuanto el aire sacudió («vuelo.turbulencia.despacio», 170 kt); la marca estuvo en 170 kt en
 las 271 muestras de dentro y volvió a 215 al salir. En la ligera, ni petición ni marca. Con el gas siguiendo la marca, la
-indicada bajó de 197 a 166 kt cruzándola. Las dos comprobaciones solo exigen la petición donde había algo que bajar: en
-El Hierro a La Gomera, o en una moderada puesta en la subida, salen como no medidas. El guion del juego, con la fecha y
-la hora del banco, mete una moderada en ese crucero en 8 de cada 300 vuelos.
+indicada bajó de 197 a 166 kt cruzándola. Las dos comprobaciones solo exigen la petición donde había algo que bajar: con
+la moderada puesta en la subida, a ×16, la marca iba en 140 kt contra 171 y salieron como no medidas. El guion del juego,
+con la fecha y la hora del banco, mete una moderada en ese crucero en 8 de cada 300 vuelos.
