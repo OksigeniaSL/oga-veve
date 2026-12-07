@@ -831,6 +831,10 @@
       "ms": 685,
       "h": "5e443d60f9"
     },
+    "transpondedor.squawk": {
+      "ms": 682,
+      "h": "0673043f89"
+    },
     "viento.calm": {
       "ms": 636,
       "h": "def175c619"
@@ -1375,7 +1379,8 @@
       "{c4}",
       "{c5}",
       "torre.solo.clearedTo",
-      "{destino}"
+      "{destino}",
+      "{squawk?}"
     ],
     "destino.concepcion": [
       "destino.concepcion"
@@ -2569,6 +2574,9 @@
       "torre.solo.descendToAltitude",
       "{altura}",
       "{qnh}"
+    ],
+    "transpondedor.squawk": [
+      "transpondedor.squawk"
     ]
   }
 }

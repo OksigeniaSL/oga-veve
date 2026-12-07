@@ -521,7 +521,8 @@
     "{c4}",
     "{c5}",
     "torre.solo.clearedTo",
-    "{destino}"
+    "{destino}",
+    "{squawk?}"
   ],
   "destino.concepcion": [
     "destino.concepcion"
@@ -1715,5 +1716,8 @@
     "torre.solo.descendToAltitude",
     "{altura}",
     "{qnh}"
+  ],
+  "transpondedor.squawk": [
+    "transpondedor.squawk"
   ]
 }

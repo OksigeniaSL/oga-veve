@@ -96,7 +96,8 @@ describe("los de emergencia, marcados rueda a rueda", () => {
 describe("cableado en el juego", () => {
   it("el 7600 se pone al callarse la radio, y se quita al volver", () => {
     expect(cuerpoDe(/private seCallaLaRadio\(\): void /)).toContain("this.ponerElCodigo(CODIGO_SIN_RADIO);");
-    expect(cuerpoDe(/private devolverLaRadio\(\): void /)).toContain("this.codigoPuesto = null");
+    // Y al volver, el del vuelo otra vez: el asignado si lo hay (H186). Ver `codigo-asignado.test.ts`.
+    expect(cuerpoDe(/private devolverLaRadio\(\): void /)).toContain("this.quitarElCodigo(CODIGO_SIN_RADIO);");
   });
 
   it("el 7700 se pone con la llamada del MAYDAY y del PAN PAN, que lo dicen en la tira", () => {

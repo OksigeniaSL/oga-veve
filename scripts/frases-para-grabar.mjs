@@ -3915,6 +3915,48 @@ for (const [voz, id, texto, para] of DE_LA_BAJADA) {
 }
 
 /*
+ * **Y la autorización con su código, y su colación** (07-12-2026, H186). A un
+ * vuelo de línea el control le da el código en la autorización, detrás del
+ * límite: «Zulu Papa…, cleared to La Palma, squawk four five two one» (SERA.8015
+ * d); RD 1180/2018, anexo V, 2.3.3, «SQUAWK (code)»). Quien vuela colaciona la
+ * autorización y el código, que se colacionan siempre (SERA.8015 e) 1) i) y
+ * iii); DINAC R 11, 3.7.3.1 a) y c)), con su distintivo al final. Las cifras ya
+ * las tiene cada voz; faltan «squawk» en las dos torres y en quien vuela, y en
+ * quien vuela, «cleared to» y el nombre de cada destino, que hasta ahora solo
+ * decía la torre. Detrás de todo, para no renumerar.
+ *
+ * Las recetas, al grabarlas:
+ * - `crudo/torre/recetas.json`: a `torre.clearedTo`, `"{squawk?}"` al final;
+ *   y lo mismo a `torre.canario.clearedTo` de `crudo/torre-canarias/recetas.json`;
+ * - `crudo/comandante/recetas.json`: `"piloto.colacionAutorizacion":
+ *   ["piloto.solo.clearedTo", "{destino}", "{squawk}", "{c1}", "{c2}", "{c3}",
+ *   "{c4}", "{c5}"]`.
+ *
+ * El hueco `{squawk}` lo llena `squawkEnRadio`. Ver `src/flight/transpondedor.ts`
+ * y `autorizarConSuCodigo` en `src/game.ts`.
+ */
+const PIEZA_SQUAWK = "transpondedor.squawk";
+const DE_LA_AUTORIZACION_CON_SU_CODIGO = [
+  ["torre", PIEZA_SQUAWK, "squawk", "la autorización con su código: «cleared to Encarnación, squawk one four two five»"],
+  ["torre-canarias", PIEZA_SQUAWK, "squawk", "la autorización con su código, en Canarias: «cleared to La Palma, squawk four five two one»"],
+  ["comandante", PIEZA_SQUAWK, "squawk", "quien vuela colaciona el código de la autorización"],
+  ["comandante", "piloto.solo.clearedTo", "cleared to", "quien vuela colaciona la autorización, antes del destino"],
+];
+for (const [voz, id, texto, para] of DE_LA_AUTORIZACION_CON_SU_CODIGO) {
+  if (filas.some((f) => f.id === id && f.voz === voz)) continue;
+  filas.push({ id, voz, idioma: "en", texto, para });
+  total += texto.length;
+}
+// Y cada destino con la voz de quien vuela, como lo nombra la torre (`lugar.*`).
+for (const [k, v] of es) {
+  if (!k.startsWith("lugar.")) continue;
+  const id = `destino.${k.slice("lugar.".length)}`;
+  if (filas.some((f) => f.id === id && f.voz === "comandante")) continue;
+  filas.push({ id, voz: "comandante", idioma: "es", texto: v, para: "quien vuela colaciona la autorización: el destino" });
+  total += v.length;
+}
+
+/*
  * Y un fichero por voz con **solo el texto**, una frase por línea y en el
  * orden de la tabla: es lo que se pega de una vez en el estudio, y lo que
  * vuelve son los audios en ese mismo orden.
