@@ -2319,7 +2319,8 @@ import {
   RECETA_DEL_FINAL,
   type PantallaQueSeExplica,
 } from "./flight/explicacion-al-abrir";
-import { apuntaAUnCampo, MAR_ADENTRO, Perdido, rumboDeVuelta } from "./flight/perdido";
+import { aLaRuta, apuntaAUnCampo, MAR_ADENTRO, margenDeLaRuta, Perdido, rumboDeVuelta } from "./flight/perdido";
+import { daLaVueltaEnElInicio } from "./flight/inicio-de-la-aproximacion";
 
 /** Un punto por el que se mira un sitio del paisaje, y si es el suelo mismo. Ver `casiTodo`. */
 type PuntoDeUnSitio = PuntoDelMundo & { readonly deSuelo?: boolean };
@@ -5388,6 +5389,15 @@ export class Game {
     const pista = elCercano && !this.aircraft.helicoptero ? this.pistaDelCircuito(this.elCampo(elCercano.id)) : null;
     const suCircuito = pista ? alcanceDelCircuito(pista, escalaDelCircuitoDe(this.aircraft, pista)) : undefined;
     const sobreElMar = mira && cercano > MAR_ADENTRO && this.terrain.sampleSurface(p.x, p.z) < 5;
+    /*
+     * **Y si va por la ruta del plan, no se ha perdido** (H197): con la aguja
+     * en el punto siguiente, virar en él la deja detrás un momento. En SOTAD,
+     * recién autorizada la RNP de la 01 de Fuerteventura, salía «nos alejamos
+     * mucho del campo» a 49 km, con el avión justo por la carta. Ver
+     * `vaPorLaRuta` en `flight/perdido.ts`.
+     */
+    const plan = mira && aguja?.por === "plan" ? this.navegacion.plan : null;
+    const deLaRuta = plan ? aLaRuta({ x: p.x, z: p.z }, plan.fijos, this.navegacion.indice) : Infinity;
     const e = this.perdido.paso({
       enElAire: !s.onGround,
       atiende,
@@ -5398,6 +5408,7 @@ export class Game {
       // Solo se mira el mar cuando puede importar: es una muestra del relieve.
       sobreElMar,
       velocidad: s.airspeed,
+      porLaRuta: deLaRuta < margenDeLaRuta(s.airspeed),
     });
     /*
      * Con lo que lo hizo saltar, para que el banco diga cuál de las tres cosas
@@ -5406,7 +5417,7 @@ export class Game {
      */
     if (e.decirlo)
       this.avisarDeQueSePerdio(
-        `${elCercano?.id ?? "?"} a ${(cercano / 1000).toFixed(1)} km · su circuito ${((suCircuito ?? 0) / 1000).toFixed(1)} km · ${sobreElMar ? "mar" : "tierra"} · aguja ${Math.round(((aguja?.relativo ?? 0) * 180) / Math.PI)}°`,
+        `${elCercano?.id ?? "?"} a ${(cercano / 1000).toFixed(1)} km · su circuito ${((suCircuito ?? 0) / 1000).toFixed(1)} km · ${sobreElMar ? "mar" : "tierra"} · aguja ${Math.round(((aguja?.relativo ?? 0) * 180) / Math.PI)}°${plan ? ` · ruta a ${(deLaRuta / 1000).toFixed(1)} km` : ""}`,
       );
     /*
      * Late mientras está perdido y nadie lo ha arreglado: tocada, el
@@ -34845,6 +34856,7 @@ export class Game {
     const clave = `${salida.id}:${cabSalida}>${llegada.id}:${cabLlegada}`;
     if (clave !== this.claveDeLaRuta) {
       this.claveDeLaRuta = clave;
+      this.inicioDeLaAproximacionContado = false;
       const ruta = this.trazarLaRuta(salida, llegada);
       this.navegacion.poner(
         ruta,
@@ -34855,7 +34867,9 @@ export class Game {
       this.navegacion.ponerSendaDeLaFinal(this.sendaDe(llegada));
     }
     const lectura = this.lecturaDeRuta();
+    const indiceAntes = this.navegacion.indice;
     const paso = this.navegacion.paso(lectura);
+    this.contarElInicioDeLaAproximacion(indiceAntes);
     if (paso.descenso)
       this.hechos.emit("puntoDeDescenso", {
         destino: llegada.id,
@@ -34881,6 +34895,32 @@ export class Game {
       cotaDelUmbral: plan.cotaDelUmbral,
     });
   }
+
+  /**
+   * **Al pasar el punto de inicio de la aproximación y darse la vuelta, la
+   * instructora cuenta por qué** (H197): la carta empieza lejos del campo, y
+   * alejarse hasta allí es seguirla. Una vez por plan, en los tres peldaños de
+   * abajo como toda explicación; en el de cabina lo dice la carta. Ver
+   * `flight/inicio-de-la-aproximacion.ts`.
+   */
+  private contarElInicioDeLaAproximacion(indiceAntes: number): void {
+    const plan = this.navegacion.plan;
+    const ahora = this.navegacion.indice;
+    if (!plan || this.inicioDeLaAproximacionContado || ahora <= indiceAntes) return;
+    if (this.flight.state.onGround) return;
+    let i = indiceAntes;
+    while (i < ahora && !daLaVueltaEnElInicio(plan.fijos, i)) i++;
+    if (i >= ahora) return;
+    this.inicioDeLaAproximacionContado = true;
+    const explica = laInstructoraLoExplica(this.tier.avisos);
+    const dicha = explica && this.decirLoGrabado("vuelo.inicioDeLaAproximacion");
+    this.apuntarCanto(
+      `inicio de la aproximación: ${plan.fijos[i]?.nombre ?? "?"}, da la vuelta → ${dicha ? "dicha" : explica ? "sin voz" : "sin explicar"}`,
+    );
+  }
+
+  /** Si ya se contó en este plan por qué se da la vuelta en el inicio. */
+  private inicioDeLaAproximacionContado = false;
 
   /** El plan de vuelo de ahora, y la clave con la que se hizo. */
   private readonly navegacion = new Seguimiento();

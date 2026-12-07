@@ -1262,6 +1262,8 @@ export const EN: Dictionary = {
     "See the NM? They are nautical miles. Split the way round the Earth from pole to pole into degrees, and each degree into sixty minutes, and each minute is one mile: one thousand eight hundred and fifty-two metres. That is why on navigation charts one degree is sixty miles. And a knot is one mile per hour.",
   "vuelo.porque.platos":
     "Did you know the two pilots usually don't eat the same thing? When the meals come to the cockpit, each of them gets a different dish, so if some food is bad, it can't make both of them ill. On a plane everything is planned so that it never all fails at once.",
+  "vuelo.inicioDeLaAproximacion":
+    "This is where the approach begins. We flew away from the airport on purpose: the chart starts far out so that we reach the runway lined up and coming down gently. Now we turn back towards it.",
   "vuelo.cabinaSinPresion":
     "The cabin has lost pressure. Calmly: mask first, and we go down quickly to where we can breathe. Throttle to idle, speed brakes out and nose down.",
   "vuelo.cabinaSinPresionConTren":
