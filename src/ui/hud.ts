@@ -327,6 +327,13 @@ export const UNIT_SYSTEMS = {
 export type UnitSystemName = keyof typeof UNIT_SYSTEMS;
 
 /**
+ * Los mandos que se tocan con `data-radio-mando`: las cajas NAV y ADF, el
+ * OBS, la rueda del altímetro, la perilla del direccional y, desde H192, el
+ * botón de cambio de la radio de hablar, `com`. Ver `onMandoDeRadio`.
+ */
+export type MandoDeLaRadio = "nav" | "adf" | "obs" | "qnh" | "dg" | "com";
+
+/**
  * **El altavoz del sonido, con sus ondas.** Dos ondas es fuerte, una es bajo y
  * un aspa es callado: se lee contando, sin saber leer.
  *
@@ -986,7 +993,7 @@ export class Hud {
       const mando = (e.target as Element | null)?.closest?.("[data-radio-mando]");
       if (!(mando instanceof SVGElement || mando instanceof HTMLElement)) return;
       const que = mando.dataset.radioMando;
-      if (que !== "nav" && que !== "adf" && que !== "obs" && que !== "qnh" && que !== "dg") return;
+      if (que !== "nav" && que !== "adf" && que !== "obs" && que !== "qnh" && que !== "dg" && que !== "com") return;
       e.preventDefault();
       e.stopPropagation();
       const paso = Number(mando.dataset.paso) || 0;
@@ -5609,14 +5616,14 @@ export class Hud {
    * `obs` con su paso, o la caja cuya estación se cambia. Ver
    * `ui/radio-en-la-rosa.ts`.
    */
-  private radioHandler: ((mando: "nav" | "adf" | "obs" | "qnh" | "dg", paso: number) => void) | null = null;
+  private radioHandler: ((mando: MandoDeLaRadio, paso: number) => void) | null = null;
   /**
    * Y `qnh`, la rueda de la ventanilla del altímetro de esferas: no es de la
    * radio, pero se toca igual —un toque, un paso; con el dedo puesto, sigue—
    * y por el mismo atributo, que es el que ya saben no explicar ni poner
    * grande (`tocar-para-explicar.ts`, `reparto.ts`). Ver `ui/six-pack.ts`.
    */
-  onMandoDeRadio(fn: (mando: "nav" | "adf" | "obs" | "qnh" | "dg", paso: number) => void): void {
+  onMandoDeRadio(fn: (mando: MandoDeLaRadio, paso: number) => void): void {
     this.radioHandler = fn;
   }
 
@@ -5815,6 +5822,15 @@ export class Hud {
     caja.hidden = firmas.length === 0;
   }
 
+  /**
+   * **La tira, con la radio en otra frecuencia** (H192): lo que es de la
+   * frecuencia —para vos o para otros— no se escribe y se lo queda quien
+   * pregunta, con `otraVez` para escribirlo al volver; lo que es de nadie, la
+   * megafonía o la bienvenida, pasa. Es la misma puerta que la de las voces:
+   * ver `retenSi` en `audio/instructor-grabado.ts`. `null`, todo pasa.
+   */
+  retenSi: ((otraVez: () => void) => boolean) | null = null;
+
   radio(
     /*
      * Una frase, o los grupos de un parte escrito («SGAS ATIS», «RWY 02»,
@@ -5833,6 +5849,8 @@ export class Hud {
      */
     paraTi: boolean | null = null,
   ): void {
+    // Lo de la frecuencia, con la activa en otra, no llega: se guarda. Ver `retenSi`.
+    if (paraTi !== null && this.retenSi?.(() => this.radio(texto, segundos, paraTi))) return;
     const caja = this.radioCaja;
     if (!caja) return;
     // Sin radio no hay nada que escribir en su tira: ver `ponerSinRadio`.

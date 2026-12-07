@@ -297,7 +297,7 @@
     "id": "vuelo.aterrizasteContraLaOrden",
     "voz": "instructor",
     "idioma": "es-PY",
-    "texto": "La torre nos había mandado al aire. Cuando la torre manda irse, uno se va: ella ve lo que nosotros desde acá no vemos",
+    "texto": "La torre nos dijo que nos fuéramos al aire. Cuando la torre lo dice, uno se va: ella ve lo que nosotros desde acá no vemos",
     "para": "lo que toca hacer ahora, en vuelo y en tierra"
   },
   {
@@ -651,6 +651,13 @@
     "voz": "instructor",
     "idioma": "es-PY",
     "texto": "Mirá la radio, abajo a la derecha: la frecuencia nueva pasó a la verde, que es la que oímos. La de antes quedó al lado, por si hay que volver.",
+    "para": "lo que toca hacer ahora, en vuelo y en tierra"
+  },
+  {
+    "id": "vuelo.radio.enOtra",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "No oímos al controlador porque la radio está en otra frecuencia. La de antes quedó al lado: tocá el botón del medio y volvemos a ella.",
     "para": "lo que toca hacer ahora, en vuelo y en tierra"
   },
   {
@@ -3528,9 +3535,9 @@
     "id": "ejercicio.radial.antes",
     "voz": "instructor",
     "idioma": "es-PY",
-    "texto": "Hoy vamos a saber dónde estamos con la radio. Allá hay un VOR, una radio que manda un radial para cada lado, como los rayos de una rueda. La NAV te dice en cuál de esos rayos estás, apunte adonde apunte el morro",
+    "texto": "Hoy vamos a saber dónde estamos con la radio. Allá hay un VOR, una radio que envía un radial para cada lado, como los rayos de una rueda. La NAV te dice en cuál de esos rayos estás, apunte adonde apunte el morro",
     "para": "los ejercicios de emergencia: antes, durante y después",
-    "dicho": "Hoy vamos a saber dónde estamos con la radio. Allá hay un VOR, una radio que manda un radial para cada lado, como los rayos de una rueda. La NAV te dice en cuál de esos rayos estás, apunte adonde apunte el morro.",
+    "dicho": "Hoy vamos a saber dónde estamos con la radio. Allá hay un VOR, una radio que envía un radial para cada lado, como los rayos de una rueda. La NAV te dice en cuál de esos rayos estás, apunte adonde apunte el morro.",
     "ajustes": {
       "stability": 0.85,
       "similarity_boost": 0.75,
@@ -23595,9 +23602,9 @@
     "id": "carta.toca.vor",
     "voz": "instructor",
     "idioma": "es-PY",
-    "texto": "Esto es un VOR: una antena en el suelo que manda su señal de radio para todos lados. Con ella el avión sabe de qué lado del VOR está. Si tiene un cuadrado alrededor, lleva también un DME.",
+    "texto": "Esto es un VOR: una antena en el suelo que envía su señal de radio para todos lados. Con ella el avión sabe de qué lado del VOR está. Si tiene un cuadrado alrededor, lleva también un DME.",
     "para": "lo que dice la instructora al tocar ese elemento en la carta: la ficha del campo, el plano en vuelo o la carta de aproximación",
-    "dicho": "Esto es un vor: una antena en el suelo que manda su señal de radio para todos lados. Con ella el avión sabe de qué lado del vor está. Si tiene un cuadrado alrededor, lleva también un di-em-i.",
+    "dicho": "Esto es un vor: una antena en el suelo que envía su señal de radio para todos lados. Con ella el avión sabe de qué lado del vor está. Si tiene un cuadrado alrededor, lleva también un di-em-i.",
     "ajustes": {
       "stability": 0.35,
       "similarity_boost": 0.8,

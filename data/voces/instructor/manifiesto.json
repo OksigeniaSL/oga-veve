@@ -108,8 +108,8 @@
       "h": "cdd678a649"
     },
     "carta.toca.vor": {
-      "ms": 10607,
-      "h": "9c9e5ee6f0"
+      "ms": 10807,
+      "h": "22e8db36a3"
     },
     "circuito.base": {
       "ms": 2873,
@@ -868,8 +868,8 @@
       "h": "be30a83078"
     },
     "ejercicio.radial.antes": {
-      "ms": 11707,
-      "h": "68b79916ff"
+      "ms": 11407,
+      "h": "fcd6fdaad4"
     },
     "ejercicio.radial.centrada": {
       "ms": 11907,
@@ -2516,8 +2516,8 @@
       "h": "4f08f7302e"
     },
     "vuelo.aterrizasteContraLaOrden": {
-      "ms": 7107,
-      "h": "6d0bae9353"
+      "ms": 6707,
+      "h": "c7c47c8f73"
     },
     "vuelo.autofrenoSuelto": {
       "ms": 3707,
@@ -3590,6 +3590,10 @@
     "vuelo.radio.comCambiada": {
       "ms": 6907,
       "h": "175cfad984"
+    },
+    "vuelo.radio.enOtra": {
+      "ms": 7407,
+      "h": "77c46034d0"
     },
     "vuelo.radio.otraFrecuencia": {
       "ms": 5407,
@@ -7034,6 +7038,9 @@
     ],
     "vuelo.porque.nudos": [
       "vuelo.porque.nudos"
+    ],
+    "vuelo.radio.enOtra": [
+      "vuelo.radio.enOtra"
     ]
   }
 }

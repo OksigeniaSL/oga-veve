@@ -40,7 +40,7 @@ Hay un avión esperando para salir justo por donde vamos a dejar la pista. Si qu
 Así no: nos vamos al aire y lo volvemos a intentar
 Aterrizaje duro para este peso: con el avión tan pesado, el tren aguanta menos golpe, y ahora hay que revisarlo. La próxima, bajá más despacio al final
 No nos da la pista para parar: nos vamos al aire y lo volvemos a intentar
-La torre nos había mandado al aire. Cuando la torre manda irse, uno se va: ella ve lo que nosotros desde acá no vemos
+La torre nos dijo que nos fuéramos al aire. Cuando la torre lo dice, uno se va: ella ve lo que nosotros desde acá no vemos
 Tirá para arriba
 Ya despegamos: seguí
 Motor a fondo
@@ -75,6 +75,7 @@ Ya estamos cerca: volvemos a oír a la torre, y a los aviones de este aeropuerto
 Ya salimos de la zona del aeropuerto: ahora nos habla un controlador, y la radio del aeropuerto ya no la oímos.
 Ya estamos cerca: oímos la radio de este aeropuerto, y a sus aviones. Acá no hay torre que dé permiso: la radio nos cuenta quién vuela, y decidimos nosotros.
 Mirá la radio, abajo a la derecha: la frecuencia nueva pasó a la verde, que es la que oímos. La de antes quedó al lado, por si hay que volver.
+No oímos al controlador porque la radio está en otra frecuencia. La de antes quedó al lado: tocá el botón del medio y volvemos a ella.
 El control nos deja bajar hasta la raya de la altura, y nos dio el QNH: la presión del aeropuerto al que vamos, escrita en la tira de la radio. Ponelo en la ventanilla del altímetro, con su rueda.
 Pasamos la altitud de transición: desde acá para abajo, la altura se cuenta con la presión del aeropuerto. Mirá que la ventanilla del altímetro tenga el QNH que nos dio el control.
 Ese rombo del mapa es otro avión. Va más alto que nosotros: no nos molesta
@@ -407,7 +408,7 @@ Para ir derecho, apuntá un poco al viento: girá unos grados a la derecha, de d
 Para ir derecho, apuntá un poco al viento: girá unos grados a la izquierda, de donde viene, y dejá la aguja quieta un poco a la derecha
 ¡Así! La aguja quieta a un lado y la raya derecha: estás corrigiendo el viento, como los pilotos de verdad
 ¡Pasamos por encima de la radio! ¿Viste? La aguja dio la vuelta y ahora apunta atrás. Llegaste guiándote solo con la aguja
-Hoy vamos a saber dónde estamos con la radio. Allá hay un VOR, una radio que manda un radial para cada lado, como los rayos de una rueda. La NAV te dice en cuál de esos rayos estás, apunte adonde apunte el morro
+Hoy vamos a saber dónde estamos con la radio. Allá hay un VOR, una radio que envía un radial para cada lado, como los rayos de una rueda. La NAV te dice en cuál de esos rayos estás, apunte adonde apunte el morro
 Primero, poné el VOR del campo en la NAV: tocalo en el plano, o apretá el siete
 ¿Oíste los pitidos? Es su nombre en morse, el mismo que trae el plano: es el VOR que querés. Ahora girá el OBS, con el nueve y el cero, hasta que la barra quede en el centro con FROM
 ¡Ahí está! Con la barra en el centro y FROM, el número del OBS es tu radial: estás en ese rayo de la rueda. Ahora girá el avión un cuarto de vuelta, para cualquier lado, y mirá la barra
@@ -908,7 +909,7 @@ Esta es la plataforma: donde los aviones esperan quietos mientras sube la gente 
 Esto es un aeródromo: un lugar con pista, donde los aviones pueden despegar y aterrizar.
 Este es tu avión, y lo llevás vos.
 Esto marca el norte. En una carta el norte va siempre arriba: a la derecha queda el este y a la izquierda, el oeste.
-Esto es un VOR: una antena en el suelo que manda su señal de radio para todos lados. Con ella el avión sabe de qué lado del VOR está. Si tiene un cuadrado alrededor, lleva también un DME.
+Esto es un VOR: una antena en el suelo que envía su señal de radio para todos lados. Con ella el avión sabe de qué lado del VOR está. Si tiene un cuadrado alrededor, lleva también un DME.
 Esto es un DME: una radio en el suelo que le contesta al avión y le dice a cuántas millas está de ella.
 Esto es un NDB: una radio en el suelo que suena igual para todos lados. En el avión, una aguja apunta hacia ella, y así se sabe dónde queda.
 Esto es un ILS: dos señales de radio que salen de la pista. Una dice si vas a la izquierda o a la derecha, y la otra si vas alto o bajo. Así se puede bajar hasta la pista aunque haya nubes.
