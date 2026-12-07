@@ -72,9 +72,13 @@ describe("el rumbo y la distancia de una línea, contra la cuenta a mano", () =>
      * 142,8 + 15,9 = 158,7 → 159°. Con la de la salida, 15,7° W, saldría 158°:
      * el PHAK pide la isógona más cercana a la ruta (p. 16-20), no la del campo.
      */
-    const m = medirLaRuta(origen("sgas"), origen("sgen"), ANO);
+    const sgas = origen("sgas");
+    const sgen = origen("sgen");
+    const m = medirLaRuta(sgas, sgen, ANO);
     expect(m.verdadero).toBeCloseTo(142.8, 1);
-    expect(m.declinacion).toBeCloseTo(declinacion(-26.2338, -56.6784, ANO), 6);
+    // La del punto medio exacto, no la de la salida.
+    expect(m.declinacion).toBeCloseTo(declinacion((sgas.lat + sgen.lat) / 2, (sgas.lon + sgen.lon) / 2, ANO), 9);
+    expect(Math.abs(m.declinacion - declinacion(sgas.lat, sgas.lon, ANO))).toBeGreaterThan(0.1);
     expect(m.declinacion).toBeCloseTo(-15.9, 1);
     expect(m.magnetico).toBe(159);
     expect(m.millas).toBe(150);
