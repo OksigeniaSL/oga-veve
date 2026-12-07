@@ -2219,6 +2219,13 @@ export const ES_PY = {
   "vuelo.radio.otraVezLaTorre":
     "Ya estamos cerca: volvemos a oír a la torre, y a los aviones de este aeropuerto.",
   /*
+   * **Y la radio de hablar, la primera vez que la cambia un relevo**, en
+   * Taguató: la nueva pasa a la activa, en verde, y la de antes queda en la
+   * reserva. Ver `relevoConSuCifra` en `game.ts` y `flight/radio-de-hablar.ts`.
+   */
+  "vuelo.radio.comCambiada":
+    "Mirá la radio, abajo a la derecha: la frecuencia nueva pasó a la verde, que es la que oímos. La de antes quedó al lado, por si hay que volver.",
+  /*
    * **Y qué es un rombo, la primera vez que sale uno.** No es un aviso —un
    * TCAS no avisa de quien no se acerca— sino la explicación de un dibujo
    * que aparece en la pantalla sin que nadie lo nombre: se preguntó jugando

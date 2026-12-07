@@ -1433,6 +1433,16 @@ import {
   type Sintonia,
 } from "./flight/relevo-de-frecuencia";
 import {
+  SIN_SINTONIZAR,
+  alRelevo,
+  alTocarLaCarta,
+  cifraDelRotulo,
+  radioAlSalir,
+  seVeLaRadioDeHablar,
+  type RadioDeHablar,
+} from "./flight/radio-de-hablar";
+import { frecuenciasDeLaCarta } from "./world/frecuencias-publicadas";
+import {
   alLevantarLaOrden,
   EXPLICA_LA_ESPERA,
   HOLD_SHORT_POR,
@@ -6093,6 +6103,13 @@ export class Game {
   private dependenciaDelRelevo: Dependencia | null = null;
   /** Con quién se habla desde el último relevo, fuera de la torre. Ver `relevoConSuCifra`. */
   private sintonizado: Sintonia | null = null;
+  /**
+   * **La radio de hablar**: la activa y la de reserva. La cambia el relevo y
+   * la prepara la carta. Ver `laRadioDeHablar` y `flight/radio-de-hablar.ts`.
+   */
+  private radioDeHablar: RadioDeHablar = SIN_SINTONIZAR;
+  /** Si la instructora ya contó en este vuelo que el relevo cambió la radio. */
+  private radioDeHablarContada = false;
 
   /**
    * **El relevo de frecuencia**: al cambiar de dependencia en el aire, quien
@@ -6164,9 +6181,10 @@ export class Game {
    * el relevo sin cifra, que es lo que ya tiene grabado. Ver
    * `flight/relevo-de-frecuencia.ts`.
    *
-   * El juego no enseña la radio de hablar —la de la torre no se sintoniza, ver
-   * `ui/carta/tocar-la-carta.ts`—, así que la frecuencia nueva queda a la
-   * vista en la tira, en la colación.
+   * Y la frecuencia nueva pasa a la radio de hablar (H181): a la reserva y el
+   * cambio, como hace quien vuela, así que la ventanilla COM del cuadro y la
+   * de la cabina la enseñan en verde y la de antes queda en la reserva. Ver
+   * `flight/radio-de-hablar.ts`.
    *
    * Lo que dice cada relevo y su distintivo salen de su AIP: ver
    * `distintivoDelRelevo` (H180) y `flight/dependencia.ts` (H179). Y un relevo
@@ -6193,6 +6211,10 @@ export class Game {
       return;
     }
     this.sintonizado = nueva;
+    // Y la radio de hablar: la nueva a la reserva y el cambio. Ver `flight/radio-de-hablar.ts`.
+    const antesDelRelevo = this.radioDeHablarAlDia();
+    this.radioDeHablar = alRelevo(antesDelRelevo, enRadio ? f!.cifra : null);
+    const radioCambiada = this.radioDeHablar !== antesDelRelevo;
     const sinCifra = `${yo.dicho}, ${dice}`;
     const texto = f && enRadio ? `${sinCifra} ${f.cifra}` : sinCifra;
     const colacion = colacionDelRelevo(enRadio ? f : null, yo.dicho, letras);
@@ -6214,6 +6236,50 @@ export class Game {
     this.hud.radio(colacion.texto, undefined, true);
     if (this.instructor.vozDe(COLACION, colacion.relleno))
       this.quienVuela.decir(colacion.dicho, COLACION, "mando", colacion.relleno);
+    /*
+     * **Y en Taguató, la instructora lo cuenta una vez**, detrás de la
+     * colación: la frecuencia nueva pasó a la activa y la de antes se quedó en
+     * la reserva. En el peldaño de cabina no, que es el de la voz de cabina.
+     * Solo con su grabación.
+     */
+    const clave: TranslationKey = "vuelo.radio.comCambiada";
+    if (
+      radioCambiada &&
+      !this.radioDeHablarContada &&
+      !calcosDe(this.tier.avisos).radio &&
+      this.instructor.vozDe(clave)
+    ) {
+      this.radioDeHablarContada = true;
+      this.instructor.decir(t(clave), clave);
+    }
+  }
+
+  /**
+   * **La radio de hablar al día**: si todavía no tiene nada puesto en este
+   * vuelo, la del campo montado, con la torre o el AFIS que rotula su carta en
+   * la activa y la aproximación de salida en la reserva. Desde ahí la cambia
+   * el relevo, al mismo tiempo que `sintonizado`, y la prepara la carta: no
+   * hay otro sitio que la toque. Ver `flight/radio-de-hablar.ts`.
+   */
+  private radioDeHablarAlDia(): RadioDeHablar {
+    if (this.radioDeHablar.activa === null && this.radioDeHablar.reserva === null) {
+      const oaci = oaciDe(this.elCampoMontado().escenario);
+      const torre = frecuenciasDeLaCarta(oaci)?.torre?.f.cifra ?? null;
+      const salida = frecuenciaDelRelevo("salida", { salida: oaci, aqui: oaci })?.cifra ?? null;
+      this.radioDeHablar = radioAlSalir(torre, salida);
+    }
+    return this.radioDeHablar;
+  }
+
+  /**
+   * **Lo que enseñan el cuadro y la cabina de la radio de hablar**, desde el
+   * peldaño que da cifras; abajo, o en un campo que no publica frecuencias,
+   * nada. Ver `radioDeHablar` en `ui/tablero.ts` y `atornillarRadioDeHablar`.
+   */
+  laRadioDeHablar(): RadioDeHablar | null {
+    if (!seVeLaRadioDeHablar(this.tier.instruments)) return null;
+    const r = this.radioDeHablarAlDia();
+    return r.activa === null && r.reserva === null ? null : r;
   }
   /**
    * **Y lo que cuenta la radio del tráfico que se acerca**, lleve el avión
@@ -8839,17 +8905,26 @@ export class Game {
     /*
      * **Y la carta enchufada a la radio** (el gancho de H24c): tocar una
      * radioayuda o su frecuencia la pone en la caja que toca, si el avión la
-     * lleva. La de hablar (COM) no: la torre que se oye es la del campo, y la
-     * dependencia cambia sola (ver `flight/dependencia.ts`).
+     * lleva. Y una de hablar, la torre, la aproximación o el ATIS, va a la
+     * reserva de la radio de hablar, que todos llevan (H181): la activa sigue
+     * con la dependencia con la que se habla, que es lo que pasa con una
+     * frecuencia preparada. Ver `flight/radio-de-hablar.ts`.
      */
     ponerRadioDeLaCarta({
-      lleva: (f) => f.radio !== "com" && radiosDe(this.aircraft)[f.radio],
+      lleva: (f) =>
+        f.radio === "com" ? cifraDelRotulo(f.rotulo) !== null : radiosDe(this.aircraft)[f.radio],
       /*
        * Y al ponerla, su morse: tocar otra vez la que ya está puesta la vuelve
        * a identificar, que es lo que se hace cuando se duda. Ver `identificar`.
        */
       poner: (f) => {
-        if (f.radio === "com" || !this.radioAlDia().poner(f.radio, f.mhz)) return false;
+        if (f.radio === "com") {
+          const cifra = cifraDelRotulo(f.rotulo);
+          if (!cifra) return false;
+          this.radioDeHablar = alTocarLaCarta(this.radioDeHablarAlDia(), cifra);
+          return true;
+        }
+        if (!this.radioAlDia().poner(f.radio, f.mhz)) return false;
         this.identificar(f.radio);
         return true;
       },
@@ -15697,6 +15772,8 @@ export class Game {
     this.relevoContado = { fuera: false, dentro: false };
     this.dependenciaDelRelevo = null;
     this.sintonizado = null;
+    this.radioDeHablar = SIN_SINTONIZAR;
+    this.radioDeHablarContada = false;
     this.informacionDeTrafico.reiniciar();
     // Otro vuelo, otra final: las aves de la de antes se fueron.
     this.avesEnLaFinal.reiniciar();
@@ -23442,6 +23519,9 @@ export class Game {
      * la cabina y el cuadro plano. Ver `laRadioParaElCuadro`.
      */
     const radio = this.laRadioParaElCuadro();
+    // Y la de hablar, la misma para la ventanilla de la cabina y la del cuadro.
+    const com = this.laRadioDeHablar();
+    this.aircraftMesh.radioDeHablar?.poner(com);
     const declinacionDelCampo = this.elCampoMontado().escenario.magneticVariation ?? 0;
     // Pintada una vez, para la pantalla de la cabina y para los relojes del panel.
     const radioPintada = radio ? pintarLaRadio(radio, declinacionDelCampo) : null;
@@ -23916,6 +23996,8 @@ export class Game {
         resaltes: this.loQueCambia.resaltes,
         // La radio de navegación, en el peldaño que la tiene. Ver `laRadioParaElCuadro`.
         radio,
+        // Y la de hablar, desde el que da cifras. Ver `laRadioDeHablar`.
+        com,
         // Y la funda del pitot, si se quedó puesta. Ver `vigilarLaFunda`.
         pitotTapado: this.pitotTapado,
         // Y el pitot helado, si lo está: lo que marca el aire encerrado. Ver `practicarElPitot`.

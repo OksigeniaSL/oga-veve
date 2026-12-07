@@ -68,7 +68,7 @@ import { prepararMandosDeCabina } from "./mandos-de-cabina";
 import { encenderRelojes } from "./relojes-cabina";
 import { encenderBotones } from "./botones-cabina";
 import { luzDeCabina } from "./luz-de-cabina";
-import { atornillarPlaca } from "./placa-de-cabina";
+import { atornillarPlaca, atornillarRadioDeHablar } from "./placa-de-cabina";
 import { matriculaDe } from "../flight/matricula";
 import { vestirLaLibrea } from "./librea";
 import { conPlazo, PLAZO_DE_IMAGEN } from "../datos/con-plazo";
@@ -977,6 +977,8 @@ export async function cargarModelo(
     ojo,
     matriculaDe(aircraft.id).matricula,
   );
+  // Y la radio de hablar, a la derecha, por lo mismo: antes de encender nada.
+  const radioDeHablar = atornillarRadioDeHablar(raiz, group, ojo);
   return {
     group,
     vista,
@@ -1023,6 +1025,7 @@ export async function cargarModelo(
      */
     // Y la placa con la matrícula, puesta arriba. Ver `placa-de-cabina.ts`.
     placa,
+    radioDeHablar,
     /*
      * Y el ala que se dobla, en el avión que la dobla; antes de la luz, que
      * tiene que encontrar también los materiales que se le ponen al ala. Ver
