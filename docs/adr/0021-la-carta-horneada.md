@@ -1184,6 +1184,15 @@ Y las recetas, con el hueco `{aproximacion}` que llena `aproximacionEnRadio`:
 Hasta que estén, la autorización y su colación se leen en la tira y la bajada
 del banco suena igual de callada.
 
+**Lo que dio el banco.** De Lanzarote a Fuerteventura en Taguató, con el JAZ
+60 a la 01: la de bajada hacia los 1035 s y, a diez millas de SOTAD, que es el
+IAF, «…, cleared RNP approach runway 01» con su colación hacia los 1150 s,
+antes de la transición (1568 s) y del relevo a la torre (1727 s). Sin grabar,
+la bajada sigue con 311 s callados, de 1257 s a 1568 s. Grabada, la
+autorización parte el hueco de 165 s de antes en dos de menos de cien. El de
+311 s es el tramo inicial de la carta, de SOTAD a LIRBU, en el que ya no queda
+nada que autorizar.
+
 **Lo que no.**
 
 - La Gomera no tiene carta de aproximación por instrumentos, así que no admite
