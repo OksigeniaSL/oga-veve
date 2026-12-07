@@ -43,6 +43,7 @@ import {
   type Material,
 } from "three";
 import type { RadioDeHablar } from "../flight/radio-de-hablar";
+import type { Transpondedor } from "../flight/transpondedor";
 
 /** El lienzo de la placa: cuatro de ancho por uno de alto, como la del cuadro. */
 const ANCHO = 512;
@@ -268,6 +269,13 @@ export function atornillarPlaca(
 /** El lienzo de la ventanilla de la radio de hablar: tres de ancho por uno de alto. */
 const ANCHO_COM = 480;
 const ALTO_COM = 160;
+/**
+ * **Y el del transpondedor, a su izquierda en la misma chapa**: uno y medio
+ * de ancho. La chapa entera es la suma, así que la COM sale del mismo tamaño
+ * que antes y la chapa crece hacia la izquierda.
+ */
+const ANCHO_XPDR = 240;
+const ANCHO_CHAPA = ANCHO_XPDR + ANCHO_COM;
 
 /**
  * **Pinta la ventanilla de la radio de hablar**: «COM», la activa en verde y
@@ -307,10 +315,39 @@ export function pintarRadioDeHablar(g: CanvasRenderingContext2D, r: RadioDeHabla
   g.stroke();
 }
 
+/**
+ * **Pinta la ventanilla del transpondedor**: «XPDR» y el modo arriba, y las
+ * cuatro cifras grandes en blanco; con el 7600 o el 7700 puestos, la caja y
+ * las cifras en ámbar, como en el cuadro plano (ver `transpondedor` en
+ * `ui/tablero.ts`). Sin transpondedor que enseñar, la caja oscura y vacía.
+ */
+export function pintarTranspondedor(g: CanvasRenderingContext2D, x: Transpondedor | null): void {
+  const ambar = x?.especial === true;
+  g.fillStyle = ambar ? "#2a2110" : "#14181b";
+  g.fillRect(0, 0, ANCHO_XPDR, ALTO_COM);
+  g.strokeStyle = ambar ? "#f2a516" : "#4a5056";
+  g.lineWidth = ambar ? 12 : 8;
+  g.strokeRect(6, 6, ANCHO_XPDR - 12, ALTO_COM - 12);
+  if (!x) return;
+  g.textBaseline = "middle";
+  g.font = `700 34px ui-monospace, "SFMono-Regular", Menlo, monospace`;
+  g.fillStyle = "#c8ccc6";
+  g.textAlign = "left";
+  g.fillText("XPDR", 22, 42);
+  g.textAlign = "right";
+  g.fillText(x.modo, ANCHO_XPDR - 22, 42);
+  g.textAlign = "left";
+  g.font = `700 64px ui-monospace, "SFMono-Regular", Menlo, monospace`;
+  g.fillStyle = ambar ? "#ffb627" : "#f1f3ee";
+  g.fillText(x.codigo, 22, 108);
+}
+
 export interface RadioDeHablarEnCabina {
   readonly malla: Mesh;
   /** La pone como esté la radio; sin cambios, no repinta. `null` la esconde. */
   poner(r: RadioDeHablar | null): void;
+  /** Y el transpondedor, en la misma chapa; sin cambios, no repinta. */
+  ponerTranspondedor(x: Transpondedor | null): void;
   dispose(): void;
 }
 
@@ -327,10 +364,10 @@ export function atornillarRadioDeHablar(
   grupo: Object3D,
   ojo: { readonly x: number; readonly y: number; readonly z: number } | undefined,
 ): RadioDeHablarEnCabina | null {
-  const sitio = sitioEnElPanel(raiz, grupo, ojo, ANCHO_COM / ALTO_COM, "derecha");
+  const sitio = sitioEnElPanel(raiz, grupo, ojo, ANCHO_CHAPA / ALTO_COM, "derecha");
   if (!sitio) return null;
   const lienzo = document.createElement("canvas");
-  lienzo.width = ANCHO_COM;
+  lienzo.width = ANCHO_CHAPA;
   lienzo.height = ALTO_COM;
   const g = lienzo.getContext("2d");
   if (!g) return null;
@@ -342,17 +379,40 @@ export function atornillarRadioDeHablar(
   const material = new MeshBasicMaterial({ name: "radio-de-hablar", map: textura, toneMapped: false });
   const malla = colgar(raiz, grupo, sitio, material, "radio-de-hablar");
   let puesta = "";
+  let com: RadioDeHablar | null = null;
+  let xpdr: Transpondedor | null = null;
   malla.visible = false;
+  /*
+   * Las dos en un lienzo: se repinta cuando cambia cualquiera, y se ve si hay
+   * alguna. Sin frecuencias publicadas, la COM queda oscura y el transpondedor
+   * sigue, que es del avión y no del campo.
+   */
+  const pintar = (): void => {
+    const clave = `${com ? `${com.activa}|${com.reserva}` : ""}#${xpdr ? `${xpdr.codigo}|${xpdr.modo}` : ""}`;
+    if (clave === puesta) return;
+    puesta = clave;
+    malla.visible = com !== null || xpdr !== null;
+    if (!malla.visible) return;
+    pintarTranspondedor(g, xpdr);
+    g.save();
+    g.translate(ANCHO_XPDR, 0);
+    if (com) pintarRadioDeHablar(g, com);
+    else {
+      g.fillStyle = "#14181b";
+      g.fillRect(0, 0, ANCHO_COM, ALTO_COM);
+    }
+    g.restore();
+    textura.needsUpdate = true;
+  };
   return {
     malla,
     poner(r) {
-      const clave = r ? `${r.activa}|${r.reserva}` : "";
-      if (clave === puesta) return;
-      puesta = clave;
-      malla.visible = r !== null;
-      if (!r) return;
-      pintarRadioDeHablar(g, r);
-      textura.needsUpdate = true;
+      com = r;
+      pintar();
+    },
+    ponerTranspondedor(x) {
+      xpdr = x;
+      pintar();
     },
     dispose() {
       textura.dispose();

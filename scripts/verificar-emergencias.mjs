@@ -317,7 +317,22 @@ try {
   if (FOTOS)
     await page.exposeFunction("__foto", async (nombre) => {
       const ruta = `${FOTOS}/${MODO}-${AVION}-${TRAMO}-${nombre}.png`;
+      /*
+       * **La del transpondedor, con el cuadro a la vista** (H185): a 900 por
+       * 600 el juego se pone como un teléfono apaisado y el cuadro plano no
+       * se dibuja, así que para esta foto la ventana crece un momento y
+       * vuelve. Y se apunta en cuanto se hace, por si el banco no acaba.
+       */
+      const grande = nombre.startsWith("xpdr-");
+      if (grande) {
+        await page.setViewportSize({ width: 1280, height: 800 });
+        await page.waitForTimeout(900);
+      }
       await page.screenshot({ path: ruta }).catch(() => undefined);
+      if (grande) {
+        await page.setViewportSize({ width: 900, height: 600 });
+        console.log(`  foto del transpondedor: ${ruta}`);
+      }
       fotosHechas.push(ruta);
     });
   await page.goto(
@@ -487,6 +502,16 @@ try {
       let rojaConAlguienEnLaPista = null;
       let lamparaVista = null;
       let tiraConLaRadioCallada = null;
+      /*
+       * **El transpondedor** (H185): lo que enseñaba la ventanilla antes de
+       * callarse la radio, y la primera vez que la caja dice el 7600 entero,
+       * con su ámbar.
+       */
+      let xpdrAntes = null;
+      let xpdrCon7600 = null;
+      // Y con una emergencia declarada: si la tira dijo «squawking 7700», lo que enseña la caja.
+      let llamadaCon7700 = false;
+      let xpdrCon7700 = null;
       // De noche: los golpes de los faros que contestan, cada uno con su segundo.
       const faros = [];
       // Y en el suelo: lo que se aparta del eje, y dónde se para.
@@ -650,6 +675,15 @@ try {
         const ej = o.ejercicio();
         const p = enPista(s.position.x, s.position.z);
         const sobre = s.position.y - cota;
+        if (!llamadaCon7700 && /squawking 7700/.test(document.querySelector('[data-hud="radio"]')?.textContent ?? ""))
+          llamadaCon7700 = true;
+        if (llamadaCon7700 && xpdrCon7700 === null) {
+          const x = o.transpondedor?.() ?? null;
+          if (x?.codigo === "7700") {
+            xpdrCon7700 = { especial: x.especial };
+            globalThis.setTimeout(() => globalThis.__foto?.("xpdr-7700"), 400);
+          }
+        }
         if (ej?.fase !== "armada" && desdeElFallo === null) {
           desdeElFallo = ahora;
           /*
@@ -731,6 +765,15 @@ try {
             }
           }
           const callada = !!ej?.radio?.callada;
+          if (!callada && calladaEn === null) xpdrAntes = o.transpondedor?.() ?? null;
+          if (callada && xpdrCon7600 === null) {
+            // Del juego, que es de donde leen las dos ventanillas: aquí el cuadro no se dibuja.
+            const x = o.transpondedor?.() ?? null;
+            if (x?.codigo === "7600") {
+              xpdrCon7600 = { codigo: x.codigo, especial: x.especial, s: +(ahora - (calladaEn ?? ahora)).toFixed(1) };
+              globalThis.setTimeout(() => globalThis.__foto?.("xpdr-7600"), 400);
+            }
+          }
           if (callada && calladaEn === null) {
             calladaEn = ahora;
             const d = o.dichoTodo();
@@ -1535,6 +1578,10 @@ try {
         rojaConAlguienEnLaPista,
         lamparaVista,
         tiraConLaRadioCallada,
+        xpdrAntes,
+        xpdrCon7600,
+        llamadaCon7700,
+        xpdrCon7700,
         faros,
         ladoDelCircuito,
         radioDesvio,
@@ -1854,6 +1901,12 @@ try {
       tiradas.join(" · ") || "nada tirado",
     );
   }
+  if (r.llamadaCon7700)
+    comprobar(
+      "la emergencia declarada pone el 7700 en la ventanilla del transpondedor, en ámbar (H185)",
+      r.xpdrCon7700?.especial,
+      r.xpdrCon7700 ? `7700${r.xpdrCon7700.especial ? " ámbar" : ""}` : "la tira lo dijo y la caja no",
+    );
   if (MODO === "radio") {
     const luces = (ej?.radio?.luces ?? []).filter((l) => l.luz !== null).map((l) => l.luz);
     comprobar(
@@ -1881,6 +1934,14 @@ try {
       "el 7600, marcado cifra a cifra",
       cifras.join(" ") === "7 76 760 7600",
       cifras.join(" → ") || "no se marcó",
+    );
+    comprobar(
+      "y en la ventanilla del transpondedor: del código del vuelo al 7600, en ámbar (H185)",
+      r.xpdrAntes && !["7500", "7600", "7700"].includes(r.xpdrAntes.codigo) &&
+        r.xpdrCon7600?.especial,
+      `${r.xpdrAntes ? `${r.xpdrAntes.codigo} ${r.xpdrAntes.modo}` : "sin ventanilla"} → ${
+        r.xpdrCon7600 ? `${r.xpdrCon7600.codigo}${r.xpdrCon7600.especial ? " ámbar" : ""} a los ${r.xpdrCon7600.s} s` : "no se vio el 7600"
+      }`,
     );
     const habla = r.dichoAlVolver ? [...r.dichoAlVolver.torre, ...r.dichoAlVolver.otro] : null;
     comprobar(

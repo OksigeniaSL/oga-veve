@@ -905,6 +905,8 @@ export function abrirLaVentanaDePruebas(juego: Game): void {
     cantados: () => [...juego.cantados],
     /** Lo que enseña la radio de hablar: activa y reserva. Ver `laRadioDeHablar` en `game.ts`. */
     radioDeHablar: () => juego.laRadioDeHablar(),
+    /** Lo que enseña el transpondedor: código, modo y si es de emergencia. Ver `elTranspondedor` en `game.ts`. */
+    transpondedor: () => juego.elTranspondedor(),
     /**
      * **Dónde está en la página lo tocable del plano** de ese tipo, con ese
      * rótulo si se da, para tocarlo con el dedo desde el banco. Ver
