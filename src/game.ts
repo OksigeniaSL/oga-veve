@@ -104,6 +104,7 @@ import {
 import { conV1, segunElRadar, seOfrece, sinRadarPublicado, type Ejercicio } from "./flight/ejercicios";
 import { SE_DICE_HASTA, seSigueEnV1, yaSeSigue } from "./flight/lo-que-se-dice-al-despegar";
 import { LosOchentaNudos } from "./flight/los-ochenta-nudos";
+import { ElPrimerOficial, quienProponeIrse } from "./flight/el-primer-oficial";
 import { faseQueVeLaTorre, loQueCallaElEjercicio, type LoQueCalla } from "./flight/lo-que-calla-el-ejercicio";
 import { LaFinalTrasIrse } from "./flight/la-final-tras-irse";
 import { CircuitoDeLaTorre } from "./flight/circuito-de-la-torre";
@@ -6943,6 +6944,7 @@ export class Game {
    */
   colocadoParaBanco(): void {
     this.frustrada.reiniciar();
+    this.primerOficial.olvidar();
     // Y con ella el permiso, que era de la aproximación de antes. Ver `otraFinalDeLaTorre`.
     this.otraFinalDeLaTorre();
     this.retirarElPermiso("otraPista");
@@ -12096,6 +12098,63 @@ export class Game {
   /** Quien lleva la cuenta de los ochenta nudos. Ver `cantarLosOchentaNudos`. */
   private readonly losOchentaNudos = new LosOchentaNudos();
 
+  /**
+   * **El «go around» del primer oficial**, cuando le toca y la máquina ha
+   * acabado: a la puerta de los quinientos pies sin estabilizar y, si no hubo
+   * respuesta, a los mínimos. Solo en el peldaño de cabina y en el avión de
+   * dos pilotos; abajo lo propone la instructora. Ver
+   * `flight/el-primer-oficial.ts`.
+   *
+   * La voz es la de la orden, la que ya canta lo de quien vigila, y la
+   * tarjeta es el otro canal: ningún canto es el único. Sin tono: es una
+   * persona que habla, no una caja.
+   */
+  private dejarHablarAlPrimerOficial(): void {
+    if (!this.primerOficial.atento) return;
+    const s = this.flight.state;
+    const campo = this.elCampo();
+    const pista = campo.pista;
+    const llamada = this.primerOficial.paso({
+      altoSobreLaPista: s.position.y - this.cotaDePistaEn(campo, s.position.x, s.position.z),
+      enElSuelo: s.onGround,
+      vertical: s.verticalSpeed,
+      suenaLaMaquina: this.maquina.ocupada || this.audio.suenaUnAviso,
+      pasadaLaPista:
+        enEjesDePista(s.position.x, s.position.z, pista.x, pista.z, pista.heading).along >
+        pista.length / 2,
+    });
+    if (!llamada) return;
+    const motivo = this.laAproximacion.porQueSePropuso?.motivo;
+    const dice = t(llamada === "primera" ? "primerOficial.alAire" : "primerOficial.otraVez");
+    this.hud.senal.mostrar(
+      "frustrada",
+      canalesDe(this.tier.avisos).texto
+        ? llamada === "primera" && typeof motivo === "string"
+          ? `${t(`motivo.${motivo}` as TranslationKey)}. ${dice}`
+          : dice
+        : "",
+      null,
+      /*
+       * **Urgente, y no importante**: con la misma prioridad, la tarjeta del
+       * PAPI la tapaba en tres décimas al cambiar de luces, y la de los mínimos
+       * llega a la vez que la segunda. Visto en el banco del JAZ 90.
+       */
+      { segundos: SE_QUEDA_EL_PERMISO, prioridad: URGENTE },
+    );
+    /*
+     * **La segunda, urgente.** Es la repetición que escribe la FAA, dos
+     * llamadas (AC 120-71B, 6.6.2), y con el peso de una orden la boca la
+     * tiraba por repetida: la misma frase a los veinte segundos. Medido en el
+     * banco del JAZ 90: se pedía a 159 ft y no sonaba. Lo urgente no espera ni
+     * se cae por repetido, y la máquina ya ha acabado: ver `paso`.
+     */
+    const dicho = this.cantarLoGrabado("go around", undefined, llamada === "segunda" ? "urgente" : "mando");
+    this.apuntarCanto(`primer oficial, ${llamada}: go around${dicho ? "" : " (sin voz)"}`);
+  }
+
+  /** El que vigila. Ver `dejarHablarAlPrimerOficial`. */
+  private readonly primerOficial = new ElPrimerOficial();
+
   /** La carrera de aterrizaje de ahora, si se está en una. Ver `contarLaCarrera`. */
   private carrera: {
     t: number;
@@ -13292,7 +13351,15 @@ export class Game {
      */
     let laFrustrada = this.avisoCon("vuelo.frustrada", "palabra.bien");
     this.hechos.on("frustrada", () => {
-      laFrustrada = this.avisoCon("vuelo.frustrada", "palabra.bien");
+      /*
+       * **Y si se fue después del «go around» del primer oficial, se dice
+       * que se le escuchó**, en la misma tarjeta y en corto: los galones no
+       * son mando, son responsabilidad, y escuchar al segundo es parte de
+       * responder del avión. Ver `flight/el-primer-oficial.ts`.
+       */
+      laFrustrada = this.primerOficial.seFue()
+        ? this.avisoCon("primerOficial.escuchado", "palabra.bien")
+        : this.avisoCon("vuelo.frustrada", "palabra.bien");
       this.hud.senal.mostrar("frustrada", laFrustrada.rotulo, null, {
         segundos: SE_QUEDA_LA_FRUSTRADA,
         prioridad: URGENTE,
@@ -13377,6 +13444,8 @@ export class Game {
      * no es la maniobra, es que hay un momento en el que se decide.
      */
     this.hechos.on("minimos", () => {
+      // La segunda llamada del primer oficial, si a la puerta no hubo respuesta.
+      this.primerOficial.aLosMinimos(this.tier.avisos === "cabina");
       /*
        * **En «Aterrizar con las agujas» los mínimos los cuenta el ejercicio**,
        * con lo que se decide en ellos: la pista o la frustrada. Con los dos,
@@ -13780,7 +13849,8 @@ export class Game {
      * decide quien vuela. Así que en los peldaños de abajo la instructora lo
      * dice una vez, con el tono de atención y una tarjeta que se va sola, y si
      * se va, se felicita como cualquier frustrada. En el de cabina la decisión
-     * es de quien vuela y no se dice nada: lo que suena es lo del avión.
+     * es de quien vuela, y en el avión de dos pilotos lo dice quien vigila,
+     * como en uno de verdad: ver `flight/el-primer-oficial.ts`.
      *
      * Y la voz, solo con su grabación: sin ella se ve, con su dibujo y su
      * porqué, que una frase sin grabar es muda en el navegador de quien
@@ -13788,7 +13858,18 @@ export class Game {
      */
     this.hechos.on("proponenIrseAlAire", ({ motivo }) => {
       this.apuntarCanto(`propone irse: ${motivo}`);
-      if (this.tier.avisos === "cabina") return;
+      /*
+       * **Y en el de cabina, en el avión de dos pilotos, lo dice el primer
+       * oficial**, con las palabras de quien vigila: «go around». Espera a que
+       * acabe la máquina, que a la puerta canta «five hundred». Ver
+       * `dejarHablarAlPrimerOficial`.
+       */
+      const quien = quienProponeIrse(this.tier.avisos, this.aircraft, motivo);
+      if (quien !== "instructora") {
+        // Desde el asiento de pasaje no se oye la cabina de mando. Ver `cantar`.
+        if (!this.dePasaje) this.primerOficial.alaPuerta(quien);
+        return;
+      }
       const clave: TranslationKey =
         motivo === "sinPista"
           ? "vuelo.proponeIrseSinPista"
@@ -16179,6 +16260,7 @@ export class Game {
     this.runwayGuide.reset(guiaDesde);
     this.landing.reset();
     this.frustrada.reiniciar();
+    this.primerOficial.olvidar();
     this.tomaLarga.reiniciar();
     this.reiniciarGalones();
   }
@@ -22454,6 +22536,7 @@ export class Game {
     }
     this.contarLaCarrera(dt);
     this.cantarLosOchentaNudos();
+    this.dejarHablarAlPrimerOficial();
     this.celebrarLasGafasSiToca();
     this.mirarLosSellos(dt);
     this.celebrarLosSellosSiToca(dt);
@@ -23183,7 +23266,19 @@ export class Game {
     }
 
     // Ni frustradas en la escena de aterrizar: ver `manoDeJazlyn`.
-    const renuncio = !this.manoDeJazlyn && this.frustrada.paso(cerca);
+    /*
+     * **Y la altura que arma la frustrada es la de la pista, si es menor que la
+     * del suelo de debajo.** La final de la 12 de Los Rodeos pasa sobre un
+     * valle unos setenta metros más bajo que el campo, así que a los quinientos
+     * pies de la puerta el avión iba a más de doscientos metros del suelo y el
+     * detector no se armaba: quien se iba al aire justo ahí, al «go around» del
+     * primer oficial o a la propuesta de la instructora, no tenía felicitación.
+     * Medido en el banco del primer oficial con el JAZ 90 (H196).
+     */
+    const sobreLaPista = this.flight.state.position.y - this.campoParaLaAproximacion().cota;
+    const renuncio =
+      !this.manoDeJazlyn &&
+      this.frustrada.paso({ ...cerca, sobreElSuelo: Math.min(cerca.sobreElSuelo, sobreLaPista) });
     if (renuncio) {
       // Y si te lo habían mandado, la orden se levanta: la pista vuelve a ser
       // tuya y la vaca se va, que para eso se hace la pasada.

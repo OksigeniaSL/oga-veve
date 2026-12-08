@@ -533,6 +533,10 @@ export const EN: Dictionary = {
   "vuelo.proponeIrseSinPista": "The safe thing is to go around and try again",
   "vuelo.proponeIrseSalidaTapada":
     "There's a plane waiting to take off right where we'd leave the runway. If you like, we go around, let it go, and come back calmly",
+  "primerOficial.alAire": "Your first officer calls “go around”",
+  "primerOficial.otraVez": "Your first officer calls it again: “go around”",
+  "primerOficial.escuchado":
+    "Well done! You went around when your first officer called it. Answering for the aircraft also means listening to the pilot beside you",
   "vuelo.tomaLarga": "Not like this: we go around and try again",
   "vuelo.tocasteLargo":
     "You touched down long, far from the markings: that eats up the runway. Firm and on the spot beats smooth and far",
