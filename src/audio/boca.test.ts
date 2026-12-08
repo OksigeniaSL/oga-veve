@@ -15,6 +15,8 @@ import {
   CADUCA,
   CADUCA_LA_ORDEN,
   cuantoAguanta,
+  esLaCotaDeLaPista,
+  esUnPasoDeLaCadena,
   valeHastaElPasoSiguiente,
   cuentaElPirep,
   cuentaPorDondeSeSale,
@@ -1581,6 +1583,80 @@ describe("la fase se cuenta aunque la torre hable antes", () => {
     b.retirar((c) => anunciaElPuntoDeDescenso(c));
     acabar["teide"]!();
     expect(dicho).toEqual(["teide"]);
+  });
+
+  /*
+   * Y los demás pasos de la cadena, igual (H200). De Lanzarote a
+   * Fuerteventura con el JAZ 60: la cota se pedía con el «empezamos a bajar»
+   * sonando, y el frenar del área terminal en el mismo instante que el inicio
+   * de la aproximación, al pasar SOTAD. Las dos caducaban esperando y la
+   * cadena las daba por dichas.
+   */
+  it("lo que pide un paso de la cadena espera detrás de lo que suena, y se oye", () => {
+    const b = boca();
+    const { dicho, acabar, frase } = coro();
+    b.pedir("normal", frase("bajar"), "vuelo.paso.bajarConAutomatico");
+    b.pedir("normal", frase("cota"), "vuelo.paso.cotaAlMar");
+    // El «empezamos a bajar» dura más que lo que aguanta un aviso.
+    reloj += 2 * CADUCA;
+    acabar["bajar"]!();
+    expect(dicho).toEqual(["bajar", "cota"]);
+    acabar["cota"]!();
+
+    reloj += 60_000;
+    b.pedir("normal", frase("inicio"), "vuelo.inicioDeLaAproximacion");
+    // Con su cifra, como en el peldaño de los números.
+    b.pedir("normal", frase("frenar"), "vuelo.paso.frenarGas@vuelo.paso.velocidad.150");
+    reloj += 3 * CADUCA;
+    acabar["inicio"]!();
+    expect(dicho).toEqual(["bajar", "cota", "inicio", "frenar"]);
+  });
+
+  /*
+   * Y un comentario no los echa de la cola. Medido a ×4 en la misma bajada:
+   * «vuelo.paso.bajarConAutomatico: no cabía en la cola» y detrás la cota.
+   */
+  it("y no los echa de la cola un comentario", () => {
+    const b = boca();
+    const { dicho, acabar, frase } = coro();
+    b.pedir("normal", frase("adsb"), "vuelo.porque.adsbConCifras");
+    b.pedir("normal", frase("uno"), "uno");
+    b.pedir("normal", frase("dos"), "dos");
+    b.pedir("normal", frase("bajar"), "vuelo.paso.bajarConAutomatico");
+    b.pedir("normal", frase("tres"), "tres");
+    b.pedir("normal", frase("cota"), "vuelo.paso.cotaAlMar");
+    b.pedir("normal", frase("empezamos"), "vuelo.empezamosABajar");
+    expect(b.descartadas.some((d) => /vuelo\.(paso|empezamos)/.test(d))).toBe(false);
+    while (b.ocupada) acabar[dicho.at(-1)!]!();
+    expect(dicho).toEqual(expect.arrayContaining(["bajar", "cota", "empezamos"]));
+  });
+
+  it("y lo retira el paso siguiente, menos la cota, que es un dato", () => {
+    const b = boca();
+    const { dicho, acabar, frase } = coro();
+    b.pedir("normal", frase("inicio"), "vuelo.inicioDeLaAproximacion");
+    b.pedir("normal", frase("cota"), "vuelo.paso.cotaAlMar");
+    b.pedir("normal", frase("frenar"), "vuelo.paso.frenarGas");
+    // Lo que hace `decirElPaso` al pasar a los flaps.
+    b.retirar((c) => !esLaCotaDeLaPista(c) && esUnPasoDeLaCadena(c));
+    acabar["inicio"]!();
+    expect(dicho).toEqual(["inicio", "cota"]);
+    expect(b.descartadas.some((d) => d.endsWith("vuelo.paso.frenarGas: ya no es verdad"))).toBe(true);
+  });
+
+  it("y de la cadena son los pasos; el gas que se suelta en la final no", () => {
+    for (const clave of [
+      "vuelo.paso.cotaAlMar",
+      "vuelo.paso.frenarGas",
+      "vuelo.paso.senda.sinVer",
+      "vuelo.paso.flaps1~2",
+    ])
+      expect(cuantoAguanta(clave), clave).toBe(Infinity);
+    expect(esUnPasoDeLaCadena("vuelo.paso.gasTuyo")).toBe(false);
+    expect(cuantoAguanta("vuelo.paso.gasTuyo")).toBe(CADUCA);
+    expect(cuantoAguanta("tutor.slow")).toBe(CADUCA);
+    expect(esLaCotaDeLaPista("vuelo.paso.cotaEnAlto")).toBe(true);
+    expect(esLaCotaDeLaPista("vuelo.paso.crucero")).toBe(false);
   });
 
   it("y las de los tres guiones son de fase; un aviso suelto no", () => {

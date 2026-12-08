@@ -1682,6 +1682,8 @@ import {
   BOCA,
   MEGAFONIA,
   anunciaElPuntoDeDescenso,
+  esLaCotaDeLaPista,
+  esUnPasoDeLaCadena,
   anunciaLaFase,
   cuantoAguanta,
   esDeLaListaDeDespegue,
@@ -13393,6 +13395,13 @@ export class Game {
     this.hechos.on("frustrada", () => {
       this.cadena.otraAproximacion();
       this.soltarElGasDeLaFinal(false);
+      /*
+       * Y lo que esperase turno de la aproximación que se deja, fuera: un
+       * «seguí la senda» o un punto de flaps con el avión subiendo ya no es
+       * verdad, y desde la H200 no caduca solo. La cota sigue valiendo, que
+       * la pista es la misma.
+       */
+      BOCA.retirar((c) => esUnPasoDeLaCadena(c) && !esLaCotaDeLaPista(c));
     });
     // Al cuaderno: renunciar es ganar, y el grado más alto lo pide.
     this.hechos.on("frustrada", () =>
@@ -17182,6 +17191,14 @@ export class Game {
     BOCA.retirar((c) => seLePasoElMomento(c, this.faseDeAhora as Fase));
     // Ni la ruta ni el empuje, que son del puesto, con el avión ya volando.
     if (!this.flight.state.onGround) BOCA.retirar((c) => esDeAntesDeRodar(c));
+    /*
+     * **Y en tierra, ningún paso de la cadena que esperase turno** (H200): ya
+     * no caducan a los cuatro segundos, y el último de la llegada —«seguí la
+     * senda»— no tiene paso siguiente que lo retire. La cadena no habla en
+     * tierra —ver `paso` en `flight/siguiente-paso.ts`—, así que lo que espere
+     * al tocar es de un vuelo que ya acabó.
+     */
+    else BOCA.retirar((c) => esUnPasoDeLaCadena(c));
     // Las llamadas de cabina que esperan su anuncio, y el «arrancá el motor»
     // que espera a los toboganes. Ver `atenderALasLlamadas`.
     this.atenderALasLlamadas();
@@ -42589,8 +42606,21 @@ export class Game {
      * por delante el «empezamos a bajar» que esperaba turno (banco de
      * escalones, Tenerife Norte → La Palma, 11-10-2026).
      */
-    if (habla && forma && p.que !== "bajar" && p.que !== "cota")
-      BOCA.retirar((c) => anunciaElPuntoDeDescenso(c));
+    /*
+     * **Y lo mismo con lo que pidiera cualquier paso de antes** (H200): ya no
+     * caduca a los cuatro segundos —lo que pide un paso es verdad hasta el
+     * siguiente, ver `esUnPasoDeLaCadena`—, así que lo retira este, que es
+     * quien sabe que se ha pasado. La cota no retira ni la retiran: es un
+     * dato. Y un paso de bajar no se lleva el «empezamos a bajar» que espere,
+     * que dice lo mismo que él.
+     */
+    if (habla && forma && p.que !== "cota")
+      BOCA.retirar(
+        (c) =>
+          !esLaCotaDeLaPista(c) &&
+          (esUnPasoDeLaCadena(c) || anunciaElPuntoDeDescenso(c)) &&
+          !(p.que === "bajar" && anunciaElPuntoDeDescenso(c)),
+      );
     const dice = habla
       ? (forma?.id ?? "sin voz")
       : yaExplicada
@@ -42624,13 +42654,70 @@ export class Game {
       else if (canales.cabina) this.cantar("gear down");
     } else if (habla && forma) {
       const cifra = forma.id === como.nueva ? this.velocidadEnVoz(p) : null;
+      const alSonar = this.seguirLaVozDelPaso(p.escalon, forma.id);
       if (cifra)
-        this.instructor.decir(`${forma.texto} ${cifra.texto}`, forma.id, "normal", cifra.relleno);
-      else this.instructor.decir(forma.texto, forma.id);
+        this.instructor.decir(`${forma.texto} ${cifra.texto}`, forma.id, "normal", cifra.relleno, alSonar);
+      else this.instructor.decir(forma.texto, forma.id, "normal", undefined, alSonar);
     }
     const consejo = consejoDelPaso(p, como.mando);
     if (consejo && this.lecturaDelConsejo?.activo)
       this.consejero.anotar(consejo, this.lecturaDelConsejo);
+  }
+
+  /**
+   * **Lo que pasó con la voz de cada paso que la cadena da por hablado**, con
+   * su hora de juego y su altura (H200): pedido, sonó, o se cayó y por qué.
+   *
+   * La traza decía «paso cota: cota (215 kt) → vuelo.paso.cotaAlMar», el
+   * vuelo no la oía, y no había forma de saber qué le había pasado: la lista
+   * de descartes de la boca guarda las doscientas últimas y en un vuelo de
+   * dos mil segundos lo de la bajada ya se había caído por arriba. Aquí van
+   * solo los pasos, una docena por vuelo, sin tope que los empuje fuera. Lo
+   * lee el banco del vuelo entero: un paso dado por hablado que no suena y no
+   * tiene motivo es un fallo. Ver `pasosHablados` en `dev/sondas.ts`.
+   */
+  readonly pasosHablados: {
+    readonly escalon: string;
+    readonly clave: string;
+    readonly que: "pide" | "suena" | "cortada" | "no-suena" | "se-cae";
+    readonly porque?: string;
+    readonly t: number;
+    readonly altura: number;
+    /** Al pedirlo, quién hablaba y cuántas esperaban turno. */
+    readonly detrasDe?: string;
+    readonly esperaban?: number;
+    /** Lo que esperó en la cola, s de reloj de pared: la voz no va al reloj del juego. */
+    readonly espera?: number;
+  }[] = [];
+
+  /** Apunta lo que le pasa a la voz de un paso. Ver `pasosHablados`. */
+  private seguirLaVozDelPaso(escalon: string, clave: string): AlSonar | undefined {
+    if (!import.meta.env.DEV) return undefined;
+    const pedido = Date.now();
+    const apuntar = (
+      que: (typeof this.pasosHablados)[number]["que"],
+      mas: { porque?: string; detrasDe?: string; esperaban?: number; espera?: number },
+    ): void => {
+      this.pasosHablados.push({
+        escalon,
+        clave,
+        que,
+        ...mas,
+        t: +this.relojDelJuego.toFixed(1),
+        altura: Math.round(this.flight.state.position.y),
+      });
+    };
+    apuntar("pide", {
+      ...(BOCA.ocupada ? { detrasDe: BOCA.habladas.at(-1)?.clave ?? "?" } : {}),
+      esperaban: BOCA.cuantasEsperan,
+    });
+    return (que, porque) => {
+      if (que === "acaba") return;
+      apuntar(que === "empieza" ? "suena" : que, {
+        ...(porque ? { porque } : {}),
+        espera: +((Date.now() - pedido) / 1000).toFixed(1),
+      });
+    };
   }
 
   /**

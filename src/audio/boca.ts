@@ -171,6 +171,7 @@ export function cuantoAguanta(
     cierraElVuelo(clave) ||
     anunciaLaFase(clave) ||
     anunciaElPuntoDeDescenso(clave) ||
+    esUnPasoDeLaCadena(clave) ||
     esElAvisoDeAves(clave) ||
     esDeLaListaDeDespegue(clave) ||
     esLaInformacionDeTrafico(clave) ||
@@ -370,6 +371,41 @@ export function anunciaElPuntoDeDescenso(clave: string | undefined): boolean {
 }
 
 const DEL_PUNTO_DE_DESCENSO = /^vuelo\.(?:empezamosABajar|paso\.bajar(?:ConAutomatico)?)(?:~\d+)?$/;
+
+/**
+ * **Lo que dice un paso de la cadena del «¿y ahora qué?»**: «bajá el motor»,
+ * «la pista está casi al nivel del mar», «sacá un punto de flaps», «seguí la
+ * senda». Aguanta lo que dura su paso, no un reloj, como el punto de
+ * descenso, que fue el primero (H200).
+ *
+ * Tenían los cuatro segundos de un aviso, y cada paso llega justo cuando pasa
+ * algo más: de Lanzarote a Fuerteventura con el JAZ 60, la cota se pedía
+ * segundos después del «empezamos a bajar» y esperaba detrás de él, y el
+ * frenar del área terminal se pedía al pasar SOTAD, en el mismo instante que
+ * el inicio de la aproximación. Las dos caducaban esperando, la cadena las
+ * daba por dichas y la lista de descartes, con tope de doscientas, ya no las
+ * tenía al acabar el vuelo: tres rondas buscando la causa en otro sitio. Lo
+ * que pide un paso sigue siendo verdad hasta el paso siguiente, así que espera
+ * lo que haga falta, sin pisar a nadie, y lo retira la cadena cuando pasa al
+ * siguiente y lo dice. Ver `decirElPaso` en `game.ts`.
+ *
+ * Menos «el gas ahora es tuyo», que se llama como un paso y no lo es: lo dice
+ * el gas de la final al soltarse.
+ */
+export function esUnPasoDeLaCadena(clave: string | undefined): boolean {
+  return !!clave && DE_LA_CADENA.test(clave);
+}
+
+const DE_LA_CADENA = /^vuelo\.paso\.(?!gasTuyo\b)[a-zA-Z]/;
+
+/**
+ * **La cota de la pista**, que la cadena cuenta detrás del punto de descenso:
+ * es un dato, no un paso que deje atrás a otro, así que ni retira ni la
+ * retiran. Sigue siendo verdad hasta tocar. Ver `decirElPaso` en `game.ts`.
+ */
+export function esLaCotaDeLaPista(clave: string | undefined): boolean {
+  return !!clave && /^vuelo\.paso\.cota(?:AlMar|EnAlto)\b/.test(clave);
+}
 
 /**
  * **La instructora contando la fase en la que se entra**: «estás en final,
@@ -1168,6 +1204,13 @@ export class Boca {
        * uno —ver `FrasesEnFila`—, así que la cola crece como mucho en uno.
        */
       if (valeHastaElPasoSiguiente(a.clave)) continue;
+      /*
+       * Ni lo de un paso de la cadena, por lo mismo: ver `esUnPasoDeLaCadena`.
+       * Y el «empezamos a bajar» que dice el paso de bajar cuando la marca no
+       * se ve, que tampoco caduca desde el 154 y un comentario lo echaba: a
+       * ×4, «vuelo.paso.bajarConAutomatico: no cabía en la cola» (H200).
+       */
+      if (esUnPasoDeLaCadena(a.clave) || anunciaElPuntoDeDescenso(a.clave)) continue;
       if (peor < 0) {
         peor = i;
         continue;
