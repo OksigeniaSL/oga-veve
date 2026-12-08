@@ -3994,10 +3994,10 @@ export const EN: Dictionary = {
   "inicio.tripulacion.pasaje.derlis.desfase":
     "Your body has a clock too, and it's still on Madrid time. Today go out in the morning sun, eat and sleep on local time, and in a few days it will catch up.",
   "inicio.ara.pasaje.largo.relevoPregunta": "Did Mum sleep?",
-  "inicio.tripulacion.pasaje.cerca.largo.relevoVolvio": "Yes, up there. She's back in her seat for the landing.",
+  "inicio.tripulacion.pasaje.cerca.largo.relevoVolvio": "Yes, up there. Your mum is back at the controls for the landing.",
   "inicio.tripulacion.pasaje.cerca.largo.relevoRepaso":
-    "The other pilot told her the altitude, the heading, the fuel and the weather in Asunción.",
-  "inicio.tripulacion.pasaje.cerca.largo.relevoMandos": "He handed over: “You have control.” And she said: “I have control.”",
+    "The other pilot briefed your mum: the altitude, the heading, the fuel and the weather in Asunción.",
+  "inicio.tripulacion.pasaje.cerca.largo.relevoMandos": "Then the handover: “You have control.” And the answer: “I have control.”",
   "inicio.tripulacion.pasaje.cerca.largo.relevoPorque":
     "They take turns because when you're sleepy you think more slowly. And a law requires it.",
   "inicio.ara.pasaje.largo.deDia": "It's daytime already! Look at all that light out there.",
