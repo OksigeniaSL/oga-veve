@@ -14274,3 +14274,73 @@ acercarse lo tapa más de los doce segundos del banco.
 
 - **El porqué que tapa la información de tráfico**, arriba: medido, no arreglado.
 - **El banco a ×1** no cupo en el turno del navegador. En la ronda, el mismo vuelo a ×1 no perdió nada.
+
+## Enmienda H214 (08-12-2026): la voz de la tarjeta del tractor vale mientras sea esa la tarjeta (#93)
+
+### El caso
+
+En la ronda de la tanda 106, Tenerife Norte con el JAZ 20 en Guyrami a ×3 dio roja «al llegar a la GA 2, la tarjeta del
+tractor suena con la voz de la instructora — no sonó». En la traza, «vuelo.remolqueDeEspaldas · hablaba
+torre.canario.clearedTakeoff · esperó 4 s · aguantaba 4 s»: se pidió al engancharse el tractor, con la torre dando el
+despegue a otro avión de la frecuencia, y se cayó por reloj. En la tanda 104 sonó porque ese despegue no coincidió.
+
+### Lo medido
+
+Era la tercera vez. La primera tirada de la H163 la dio por caducada detrás de lo que se dice al apagar, y se arregló
+pidiéndola al engancharse en vez de al apagar (ADR 0025): eso quitó lo de delante, pero dejó el reloj. El 06-12, ya con
+ese arreglo, la H173 dio la misma roja.
+
+Las cinco tarjetas del tractor (la baliza, pedirlo, «nos lleva para atrás, arrancá los motores», y en la GA 2 hacia
+delante y de espaldas) van en vez de la de la fase y su voz se pide en el mismo sitio y de la misma forma. Pero la de la
+fase no tiene reloj porque su clave sale de las tablas del guion (`anunciaLaFase`), y las del tractor no salen de ahí:
+caían en los cuatro segundos de un aviso. Y no las retiraba nadie al cambiar de tarjeta, solo el reloj. En las trazas
+de la semana se cayeron también en la salida, sin que el banco lo viera:
+
+| Tarjeta | Trazas | Detrás de quién | Esperó |
+| --- | --- | --- | --- |
+| `vuelo.remolqueDeEspaldas` | La ronda de la tanda 106, JAZ 20, Guyrami ×3 | El despegue de otro avión | 4 s |
+| `vuelo.remolqueDeEspaldas` | H173, el mismo vuelo | Sin apuntar: la boca aún no guardaba detrás de quién | |
+| `vuelo.remolque` | H170, H175 y la ronda de la tanda 106, JAZ 90, Guyrami ×3, a los 18 s | Su grabación, y después el destino de la torre | 6,5 s |
+| `vuelo.remolqueArranca` | H209 y la ronda de la tanda 104, JAZ 90, Taguató ×1, a los 26,4 s | El destino de la torre y la ruta | 11,5 s |
+
+### El cambio
+
+La voz de la tarjeta del tractor espera sin reloj, como la de la fase (`esLaTarjetaDelTractor` en `audio/boca.ts`, dentro
+de `anunciaLaFase`). La retira el anuncio de otra tarjeta, como a la de la fase, y además `game.ts` mira en cada
+fotograma si `tarjetaDelRemolque` sigue dando su clave (`retirarLaVozDelTractorQueYaNoSeVe`, con la regla
+`yaNoVaLaTarjetaDelTractor` en la boca): con los motores en marcha la fase va callada y no se anuncia nada, y sin esto
+«arrancá los motores» se oiría con los motores ya arrancados. Lo mismo con la que espera al crosscheck. Pedido el
+tractor, la clave sigue, como la tarjeta, que se queda sin la llave: lo que cuenta es lo que el tractor está haciendo.
+
+Lo que cuenta el pasador al soltarse (`vuelo.remolqueSuelta`) es de un instante y sigue con su reloj. No hay frases
+nuevas ni se ha tocado ningún umbral.
+
+La comprobación del banco «lo que explica la instructora mientras es verdad no caduca esperando turno» cuenta ahora las
+cinco tarjetas del tractor, que daba por de un instante (`scripts/explicaciones-caducadas.mjs`).
+
+### Las pruebas
+
+| Fichero | Qué mira |
+| --- | --- |
+| `audio/boca.test.ts` | La medida de la GA 2: «nos mete de espaldas» pedida con el despegue de otro sonando más de cuatro segundos, y con el tractor ya tocado, suena detrás y no caduca. Saliendo, prender la baliza retira «prendé la baliza» y suena «pedí el tractor» detrás del destino; con los motores en marcha, «arrancá los motores» se retira con «ya no es verdad». Las cinco no tienen reloj; lo del pasador sí. |
+| `world/tractor-que-viene-a-la-w.test.ts` | Que `game.ts` mira en cada fotograma, con la clave de `tarjetaDelRemolque`, y retira también la que espera al crosscheck. |
+| `scripts/explicaciones-caducadas.test.mjs` | Las tres caducadas de las trazas son un fallo del banco; la del pasador, no. |
+
+Sin el cambio (la boca sin las tarjetas del tractor en `anunciaLaFase`, y `game.ts` y el banco de la base) fallan las
+cinco nuevas; la de la GA 2, con «expected [ 'otro' ] to deeply equal [ 'otro', 'espaldas' ]». Con él, los 73 ficheros
+de lo tocado (la boca, la instructora, la megafonía, la lámpara, el remolque, la baliza, el power-back, la fase y su
+tarjeta, los puestos de Los Rodeos y las tres comprobaciones del banco que leen la boca) dan 1320 pasadas y una saltada.
+
+### En el banco
+
+Tenerife Norte, Guyrami, JAZ 20, ×3, con la GPU y una copia de las fuentes: 71 de 71, y «nos mete de espaldas» sonó
+entera, detrás del «buenos días» de otro avión. No caducó nada de nadie. «Prendé la baliza» de la llegada se retiró con
+«ya no es verdad»: el banco prende la baliza en cuanto la ve, con el señalero todavía hablando.
+
+En esta tirada el despegue del otro avión cayó antes (367,6 s de la boca). La tarjeta se pidió al engancharse, 25,6 s
+de juego después de apagar, que a los ×2,48 de verdad del vuelo son hacia los 390 s, con el «buenos días» sonando de los
+385,5 a los 391,3 s; sonó a los 392,1 s. Unos dos segundos de espera, contados así y no medidos: la espera de más de
+cuatro que dio la roja no se repitió, y eso lo mira la prueba de la boca. Las tarjetas de la salida no
+se han volado: este vuelo sale de un puesto sin tractor.
+
+El vitest entero no ha tenido turno: el candado estuvo ocupado hasta el tope de tiempo, y se cortó al empezar.
