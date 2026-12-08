@@ -1406,7 +1406,8 @@ describe("tu autorización no se pierde esperando turno", () => {
     );
     expect(cuantoAguanta("torre.clearedLand@yo", "mando")).toBe(Infinity);
     expect(cuantoAguanta("torre.aterrizar@yo", "mando")).toBe(Infinity);
-    expect(cuantoAguanta("torre.relevo@yo", "mando")).toBe(CADUCA_LA_ORDEN);
+    // Y lo que te da en vuelo, desde la H205: ver `teLoDaEnVuelo` en `audio/torre.ts`.
+    expect(cuantoAguanta("torre.relevo@yo", "mando")).toBe(Infinity);
     // La altura que da la torre espera mientras valga: ver `valeMientrasSeaVerdad`.
     expect(cuantoAguanta("torre.climbTo@yo", "mando")).toBe(Infinity);
   });
@@ -2100,8 +2101,8 @@ describe("la colación de quien vuela va detrás de lo que colaciona (H203)", ()
     expect(yaNoEsVerdad(CLIMB, { ...aire, suceso: "otraAltura" })).toBe(true);
     expect(yaNoEsVerdad(CLIMB, { ...aire, suceso: "bajar" })).toBe(true);
     expect(yaNoEsVerdad(CLIMB, { ...aire, fase: "final" })).toBe(true);
-    // Lo demás de la torre sigue con su reloj de orden.
-    expect(cuantoAguanta("torre.canario.relevo@x", "mando")).toBe(CADUCA_LA_ORDEN);
+    // Y el relevo, desde la H205: ver `teLoDaEnVuelo` en `audio/torre.ts`.
+    expect(cuantoAguanta("torre.canario.relevo@x", "mando")).toBe(Infinity);
   });
 
   /*
@@ -2210,7 +2211,12 @@ describe("la colación de quien vuela va detrás de lo que colaciona (H203)", ()
     expect(dicho).toEqual(["habla"]);
   });
 
-  it("y un aviso urgente no la barre: si barre a la torre, se cae con ella", () => {
+  /*
+   * Desde la H205 un urgente tampoco barre la bajada de la torre, que es un
+   * permiso como la lámpara (`teLoDaEnVuelo` en `audio/torre.ts`): las dos
+   * esperan y suenan, cada colación detrás de lo suyo.
+   */
+  it("y un aviso urgente no la barre, ni a la torre que colaciona", () => {
     const b = boca();
     const { dicho, acabar, frase } = coro();
     b.pedir("mando", frase("relevo"), RELEVO);
@@ -2218,12 +2224,11 @@ describe("la colación de quien vuela va detrás de lo que colaciona (H203)", ()
     b.pedir("mando", frase("descend"), DESCEND);
     b.pedir("mando", frase("colacionBajada"), COLACION_DE_BAJADA);
     b.pedir("urgente", frase("terrain"), "tutor.terrain");
-    expect(b.descartadas.map(sinHora)).toEqual([
-      `${DESCEND}: la barrió un urgente`,
-      `${COLACION_DE_BAJADA}: no sonó lo que colaciona (la barrió un urgente)`,
-    ]);
+    expect(b.descartadas).toEqual([]);
     acabar["terrain"]!();
-    expect(dicho).toEqual(["relevo", "terrain", "colacion"]);
+    acabar["colacion"]!();
+    acabar["descend"]!();
+    expect(dicho).toEqual(["relevo", "terrain", "colacion", "descend", "colacionBajada"]);
   });
 
   it("y deja de esperar cuando deja de ser verdad, con su motivo", () => {
@@ -2267,11 +2272,14 @@ describe("la colación de quien vuela va detrás de lo que colaciona (H203)", ()
     const otra = "torre.canario.clearedApproach@zp-ils-runway";
     b.pedir("mando", frase("otra"), otra);
     b.pedir("mando", frase("colacionOtra"), "piloto.colacionAproximacion@ils-runway-zp");
-    expect(b.descartadas.map(sinHora)).toEqual([`${COLACION_DE_APROXIMACION}: ya no es verdad`]);
+    // Y desde la H205 la vieja tampoco suena: ver `claseEnVuelo` en `audio/torre.ts`.
+    expect(b.descartadas.map(sinHora)).toEqual([
+      `${APPROACH}: ya no es verdad`,
+      `${COLACION_DE_APROXIMACION}: no sonó lo que colaciona (ya no es verdad)`,
+    ]);
     acabar["habla"]!();
-    acabar["approach"]!();
     acabar["otra"]!();
-    expect(dicho).toEqual(["habla", "approach", "otra", "colacionOtra"]);
+    expect(dicho).toEqual(["habla", "otra", "colacionOtra"]);
   });
 
   it("cada colación contesta a lo suyo, en todas las formas de decir el relevo", () => {
@@ -2298,5 +2306,151 @@ describe("la colación de quien vuela va detrás de lo que colaciona (H203)", ()
     expect([...formas].some((k) => /\.contactTma$/.test(k))).toBe(true);
     expect(esUnaColacion(COLACION)).toBe(true);
     expect(esUnaColacion("piloto.solo.decimal")).toBe(false);
+  });
+});
+
+describe("lo que la torre te da en vuelo no se pierde esperando turno (H205)", () => {
+  /*
+   * Las claves como las pide el juego, con su habla y su relleno. Ver `turnoDe`
+   * en `audio/instructor-grabado.ts`.
+   */
+  const DESCEND = "torre.canario.descendTo@zp-altura.miles.2 altura.cientos.5-reglaje.qnh";
+  const COLACION_DE_BAJADA = "piloto.colacionBajada@altura.miles.2 altura.cientos.5-reglaje.qnh-zp";
+  const QNH = "vuelo.radio.bajadaConQnh";
+  const APPROACH = "torre.canario.clearedApproach@zp-rnp-runway";
+  const RELEVO = "torre.canario.relevo@zp-torre.canario.solo.contactTma-cifra.1 cifra.2 cifra.9";
+  const CONTACT = "torre.contactTower@zp";
+  const CLIMB = "torre.canario.climbTo@zp-altura.nivel cifra.1 cifra.5 cifra.0";
+  const sinH = (d: string | undefined) => String(d).replace(/^[\d.]+s /, "").replace(/@[^:]*/, "");
+
+  const enElAire: LoQuePasa = {
+    enTierra: false,
+    automatico: true,
+    gasDelAvion: true,
+    fase: "en-vuelo",
+    consejoPendiente: false,
+  };
+
+  /*
+   * Lo de la H201 a ×4, de Lanzarote a Fuerteventura con el JAZ 60, a los
+   * 459,1 s: hablaba el porqué del ADS-B, y en el mismo fotograma se pidieron
+   * la bajada de la torre con su colación, el QNH, el paso de bajar, la cota y
+   * el anuncio de la bajada. Todo eso ya no se echaba de la cola menos la
+   * torre: «torre.canario.descendTo: no cabía en la cola», con su colación, y
+   * el QNH sonó a los siete segundos contando una bajada que no se oyó.
+   */
+  it("la bajada, con la cola llena de lo que ya no se echa, no se cae y suena delante de su explicación", () => {
+    const b = boca();
+    const { dicho, acabar, frase } = coro();
+    b.pedir("normal", frase("adsb"), "vuelo.porque.adsbConCifras");
+    b.pedir("mando", frase("descend"), DESCEND);
+    b.pedir("mando", frase("colacion"), COLACION_DE_BAJADA);
+    b.pedir("normal", frase("qnh"), QNH);
+    b.pedir("normal", frase("bajar"), "vuelo.paso.bajarConAutomatico");
+    b.pedir("normal", frase("cota"), "vuelo.paso.cotaAlMar");
+    b.pedir("baja", frase("anuncio"), "comandante.descenso@comandante.descenso.hacia.fuerteventura");
+    // Y que espere más que los doce segundos de una orden.
+    reloj += 20000;
+    acabar["adsb"]!();
+    expect(dicho).toEqual(["adsb", "descend"]);
+    reloj += 10400;
+    acabar["descend"]!();
+    reloj += SILENCIO;
+    expect(dicho.at(-1)).toBe("colacion");
+    reloj += 8000;
+    acabar["colacion"]!();
+    reloj += SILENCIO;
+    expect(dicho.at(-1)).toBe("qnh");
+    expect(b.descartadas.filter((d) => /descendTo|colacionBajada/.test(d))).toEqual([]);
+    expect(b.caducadas).toEqual([]);
+  });
+
+  it("y la aproximación, el relevo y la altura esperan sin reloj, como la lámpara", () => {
+    for (const k of [DESCEND, APPROACH, RELEVO, CONTACT, CLIMB, "torre.subir@zp"])
+      expect(cuantoAguanta(k, "mando"), k).toBe(Infinity);
+    // Lo informativo sigue con el reloj de una orden.
+    expect(cuantoAguanta("torre.canario.pirep.ligera@zp", "mando")).toBe(CADUCA_LA_ORDEN);
+  });
+
+  it("lo que explica la instructora no suena mientras su autorización espera su voz", () => {
+    const b = boca();
+    const { dicho, frase } = coro();
+    b.pedir("mando", frase("descend"), DESCEND, { lista: () => false });
+    b.pedir("normal", frase("qnh"), QNH);
+    expect(dicho).toEqual([]);
+  });
+
+  it("y si la autorización se retira, su explicación y su colación se caen con ella, con su motivo", () => {
+    const b = boca();
+    const { dicho, frase } = coro();
+    b.pedir("normal", frase("otra"), "vuelo.porque.adsbConCifras");
+    b.pedir("mando", frase("descend"), DESCEND);
+    b.pedir("mando", frase("colacion"), COLACION_DE_BAJADA);
+    b.pedir("normal", frase("qnh"), QNH);
+    b.retirar((c) => yaNoEsVerdad(c, { ...enElAire, fase: "final" }));
+    expect(dicho).toEqual(["otra"]);
+    expect(b.descartadas.map(sinH)).toEqual([
+      "torre.canario.descendTo: ya no es verdad",
+      "piloto.colacionBajada: no sonó lo que colaciona (ya no es verdad)",
+      "vuelo.radio.bajadaConQnh: no sonó lo que explica (ya no es verdad)",
+    ]);
+  });
+
+  it("y la explicación de la altura y del relevo, detrás de su torre", () => {
+    const b = boca();
+    const { dicho, acabar, frase } = coro();
+    b.pedir("normal", frase("antes"), "vuelo.aire.bolsa");
+    b.pedir("mando", frase("relevo"), RELEVO);
+    b.pedir("normal", frase("com"), "vuelo.radio.comCambiada");
+    b.pedir("mando", frase("suba"), "torre.canario.subir@zp");
+    b.pedir("mando", frase("climb"), CLIMB);
+    b.pedir("normal", frase("altura"), "vuelo.otraAlturaDeLaTorre");
+    for (const k of ["antes", "relevo", "suba", "climb", "com"]) {
+      reloj += 7000;
+      acabar[k]!();
+      reloj += SILENCIO;
+    }
+    expect(dicho).toEqual(["antes", "relevo", "suba", "climb", "com", "altura"]);
+    expect(b.caducadas).toEqual([]);
+  });
+
+  it("un aviso urgente no barre la bajada; y una bajada nueva deja atrás la que esperaba", () => {
+    const b = boca();
+    const { dicho, acabar, frase } = coro();
+    b.pedir("normal", frase("antes"), "vuelo.aire.bolsa");
+    b.pedir("mando", frase("descend"), DESCEND);
+    b.pedir("urgente", frase("terrain"), "maquina.terrain");
+    acabar["terrain"]!();
+    reloj += SILENCIO;
+    expect(dicho).toEqual(["antes", "terrain", "descend"]);
+
+    const c = boca();
+    const otro = coro();
+    c.pedir("normal", otro.frase("antes"), "vuelo.aire.bolsa");
+    c.pedir("mando", otro.frase("vieja"), DESCEND);
+    c.pedir("mando", otro.frase("colacion"), COLACION_DE_BAJADA);
+    c.pedir("mando", otro.frase("nueva"), "torre.canario.descendTo@zp-altura.miles.3-reglaje.qnh");
+    otro.acabar["antes"]!();
+    reloj += SILENCIO;
+    expect(otro.dicho).toEqual(["antes", "nueva"]);
+    expect(c.descartadas.map(sinH)).toEqual([
+      "torre.canario.descendTo: ya no es verdad",
+      "piloto.colacionBajada: no sonó lo que colaciona (ya no es verdad)",
+    ]);
+  });
+
+  it("lo que retira cada una: el relevo siguiente; la bajada y la aproximación, la final, la frustrada o tocar", () => {
+    for (const k of [RELEVO, CONTACT]) {
+      expect(yaNoEsVerdad(k, enElAire), k).toBe(false);
+      expect(yaNoEsVerdad(k, { ...enElAire, enTierra: true }), k).toBe(false);
+      expect(yaNoEsVerdad(k, { ...enElAire, suceso: "relevo" }), k).toBe(true);
+    }
+    for (const k of [DESCEND, APPROACH]) {
+      expect(yaNoEsVerdad(k, enElAire), k).toBe(false);
+      expect(yaNoEsVerdad(k, { ...enElAire, suceso: "bajar" }), k).toBe(false);
+      expect(yaNoEsVerdad(k, { ...enElAire, fase: "final" }), k).toBe(true);
+      expect(yaNoEsVerdad(k, { ...enElAire, suceso: "frustrada" }), k).toBe(true);
+      expect(yaNoEsVerdad(k, { ...enElAire, enTierra: true }), k).toBe(true);
+    }
   });
 });

@@ -77,7 +77,7 @@
  * existe `SpeechSynthesisUtterance`.
  */
 
-import { esElAvisoDeAves, esLaInformacionDeTrafico, noSePierde } from "./torre";
+import { claseEnVuelo, esElAvisoDeAves, esLaInformacionDeTrafico, noSePierde } from "./torre";
 import {
   CADUCA_LA_MEGAFONIA,
   cierraElVuelo,
@@ -492,8 +492,60 @@ export function colacionaA(colacion: string | undefined, torre: string | null | 
 /** Por qué se cae una colación que no tiene a quién contestar. Ver `esUnaColacion`. */
 export const SIN_LO_QUE_COLACIONA = "no sonó lo que colaciona";
 
+/**
+ * **Lo que explica la instructora de una autorización de la torre** (H205):
+ * el QNH de la bajada, la radio de hablar después del relevo y la altura que
+ * da la torre. Va detrás de lo que explica, como la colación: no suena
+ * mientras su frase de la torre espera turno, y si esa frase se cae, se cae
+ * con ella, con el motivo «no sonó lo que explica» y el de la torre entre
+ * paréntesis.
+ *
+ * De Lanzarote a Fuerteventura con el JAZ 60 a ×4, la bajada de la torre se
+ * echó de una cola llena y la instructora contó a los siete segundos el QNH
+ * de esa bajada, que nadie había oído. Contar algo que no sonó es explicarle
+ * a quien juega una cosa que no le ha pasado.
+ *
+ * A diferencia de la colación, sí se pide sin su frase de la torre: si la
+ * torre no tiene voz, la autorización está escrita en la tira y en los
+ * instrumentos, y eso es lo que se explica. Ver `explicaA`.
+ */
+export function explicaUnaAutorizacion(clave: string | undefined): boolean {
+  return !!clave && frase(clave) in LO_QUE_EXPLICA;
+}
+
+const LA_ALTURA = /^torre\.(?:[a-z]+\.)?(?:subir|climbTo)(?:[~@]|$)/;
+
+/** Qué frase de la torre explica cada explicación. Ver `explicaUnaAutorizacion`. */
+const LO_QUE_EXPLICA: Readonly<Record<string, RegExp>> = {
+  "vuelo.radio.bajadaConQnh": /^torre\.(?:[a-z]+\.)?descendTo(?:[~@]|$)/,
+  "vuelo.radio.comCambiada": /^torre\.(?:[a-z]+\.)?(?:relevo|contact[A-Z][a-zA-Z]*)(?:[~@]|$)/,
+  "vuelo.alturaDeLaTorre": LA_ALTURA,
+  "vuelo.alturaDeLaTorreRaya": LA_ALTURA,
+  "vuelo.alturaDeLaTorreYMarca": LA_ALTURA,
+  "vuelo.alturaDeLaTorreRayaYMarca": LA_ALTURA,
+  "vuelo.otraAlturaDeLaTorre": LA_ALTURA,
+};
+
+/** Si `torre` es la frase de la torre que explica `explicacion`. Ver `explicaUnaAutorizacion`. */
+export function explicaA(explicacion: string | undefined, torre: string | null | undefined): boolean {
+  if (!explicacion || !torre) return false;
+  return LO_QUE_EXPLICA[frase(explicacion)]?.test(torre) ?? false;
+}
+
+/** Por qué se cae una explicación cuya autorización no sonó. Ver `explicaUnaAutorizacion`. */
+export const SIN_LO_QUE_EXPLICA = "no sonó lo que explica";
+
+/**
+ * Si `clave` va detrás de la frase de la torre `torre`: la colación de lo que
+ * colaciona y la explicación de lo que explica. Ver `esUnaColacion` y
+ * `explicaUnaAutorizacion`.
+ */
+export function vaDetrasDe(clave: string | undefined, torre: string | null | undefined): boolean {
+  return colacionaA(clave, torre) || explicaA(clave, torre);
+}
+
 const MIENTRAS_SEA_VERDAD =
-  /^(?:torre\.(?:canario\.)?(?:subir|climbTo)|vuelo\.(?:pilotoSuelto|automaticoParaAterrizar|alturaDeLaTorre(?:Raya)?(?:YMarca)?|otraAlturaDeLaTorre|radio\.(?:comCambiada|bajadaConQnh)|altitudDeTransicion|inicioDeLaAproximacion|paso\.gasTuyo(?:\.sinVer)?|consejo\.\w+)|tutor\.pedales)(?:[~@]|$)/;
+  /^(?:torre\.(?:[a-z]+\.)?(?:subir|climbTo|descendTo|clearedApproach|relevo|contact[A-Z][a-zA-Z]*)|vuelo\.(?:pilotoSuelto|automaticoParaAterrizar|alturaDeLaTorre(?:Raya)?(?:YMarca)?|otraAlturaDeLaTorre|radio\.(?:comCambiada|bajadaConQnh)|altitudDeTransicion|inicioDeLaAproximacion|paso\.gasTuyo(?:\.sinVer)?|consejo\.\w+)|tutor\.pedales)(?:[~@]|$)/;
 
 /** Lo de antes de la arroba y la variante: la frase, sin sus piezas. */
 function frase(clave: string): string {
@@ -546,6 +598,11 @@ export interface LoQuePasa {
  *   siguiente; la de la ruta, hasta irse al aire; la de la bajada y la de la
  *   aproximación, hasta tocar o la frustrada. Y además se cae con su frase de
  *   la torre: ver `esUnaColacion`.
+ * - **Lo que la torre te da en vuelo** (H205): el relevo, hasta el relevo
+ *   siguiente; la bajada y la aproximación, hasta la final, la frustrada o
+ *   tocar; la altura, como lo que explica de ella la instructora. Ver
+ *   `teLoDaEnVuelo` en `audio/torre.ts`. Y lo que explica la instructora de
+ *   una de ellas se cae con ella: ver `explicaUnaAutorizacion`.
  */
 export function yaNoEsVerdad(clave: string | undefined, s: LoQuePasa): boolean {
   if (!clave || !valeMientrasSeaVerdad(clave)) return false;
@@ -558,6 +615,17 @@ export function yaNoEsVerdad(clave: string | undefined, s: LoQuePasa): boolean {
    * irse al aire. Y cualquiera, hasta que la torre dé otra de su clase: ver
    * `pedir`.
    */
+  /*
+   * **Lo que la torre te da en vuelo** (H205). El relevo, hasta el relevo
+   * siguiente, que también pasa en tierra; la bajada y la aproximación, hasta
+   * la final, la frustrada o tocar; la altura, con lo que explica la
+   * instructora, abajo. Y cualquiera, hasta que la torre dé otra de su clase:
+   * ver `pedir`.
+   */
+  const clase = claseEnVuelo(f);
+  if (clase === "relevo") return s.suceso === "relevo";
+  if (clase === "descendTo" || clase === "clearedApproach")
+    return s.enTierra || s.suceso === "frustrada" || s.fase === "final";
   if (f === "piloto.colacion") return s.suceso === "relevo";
   if (f === "piloto.colacionAutorizacion") return !s.enTierra;
   if (esUnaColacion(f)) return s.enTierra || s.suceso === "frustrada";
@@ -1145,6 +1213,14 @@ export class Boca {
       const suya = frase(clave);
       this.retirar((c) => !!c && esUnaColacion(c) && frase(c) === suya);
     }
+    /*
+     * **Y lo que la torre te da en vuelo deja atrás lo de su clase que
+     * esperaba** (H205): ya no caduca, así que una bajada nueva no puede
+     * sonar detrás de la vieja. Con ella se caen su colación y su
+     * explicación. Ver `teLoDaEnVuelo` en `audio/torre.ts`.
+     */
+    const clase = urgencia === "baja" ? null : claseEnVuelo(clave);
+    if (clase) this.retirar((c, u) => u !== "baja" && claseEnVuelo(c) === clase);
     const ahora = this.reloj.ahora();
     const urgente = urgencia === "urgente";
     /*
@@ -1319,27 +1395,38 @@ export class Boca {
      * pide sin ella—, así que quien recorre la cola hacia atrás no pierde el
      * sitio. Ver `esUnaColacion`.
      */
+    /*
+     * Y lo mismo lo que explica de ella la instructora (H205): ver
+     * `explicaUnaAutorizacion`.
+     */
     if (!c.clave?.startsWith("torre.")) return;
     const huerfanas = this.cola.filter(
-      (d) => colacionaA(d.clave, c.clave) && !this.estaLoQueColaciona(d.clave!),
+      (d) => vaDetrasDe(d.clave, c.clave) && !this.estaLoQueColaciona(d.clave!),
     );
     for (const d of huerfanas) {
       const j = this.cola.indexOf(d);
-      if (j >= 0) this.tirar(j, `${SIN_LO_QUE_COLACIONA} (${porque})`);
+      const sin = esUnaColacion(d.clave) ? SIN_LO_QUE_COLACIONA : SIN_LO_QUE_EXPLICA;
+      if (j >= 0) this.tirar(j, `${sin} (${porque})`);
     }
   }
 
-  /** Si la frase de la torre que colaciona `colacion` suena ahora o espera turno. */
-  private estaLoQueColaciona(colacion: string): boolean {
+  /**
+   * Si la frase de la torre que va delante de `detras` —lo que colaciona o lo
+   * que explica— suena ahora o espera turno.
+   */
+  private estaLoQueColaciona(detras: string): boolean {
     return (
-      colacionaA(colacion, this.claveHablando) ||
-      this.cola.some((c) => colacionaA(colacion, c.clave))
+      vaDetrasDe(detras, this.claveHablando) ||
+      this.cola.some((c) => vaDetrasDe(detras, c.clave))
     );
   }
 
-  /** Si es una colación cuya frase de la torre todavía espera turno. Ver `esUnaColacion`. */
+  /**
+   * Si es una colación, o una explicación de una autorización, cuya frase de
+   * la torre todavía espera turno. Ver `esUnaColacion` y `explicaUnaAutorizacion`.
+   */
   private esperaALoQueColaciona(a: (typeof this.cola)[number]): boolean {
-    return esUnaColacion(a.clave) && this.cola.some((c) => c !== a && colacionaA(a.clave, c.clave));
+    return this.cola.some((c) => c !== a && vaDetrasDe(a.clave, c.clave));
   }
 
   /** Si hay programada una mirada a lo que espera a su voz. */
