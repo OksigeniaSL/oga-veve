@@ -102,7 +102,7 @@ const HABLADOS = [
      * una frase muda. Ni el rótulo de la tarjeta del interfono, que se lee
      * y no se dice: lo que suena es la tripulación (H206).
      */
-    /^vuelo\.sinPermisoEnLosMinimos$|^vuelo\.tocaste(?:Largo|Duro)(?:Facil)?$|^vuelo\.(?:alturaDeLaTorre(?:Raya)?YMarca|paso\.cruceroSolo(?:\.sinVer|ConAutomatico)?|comoSeAterriza\.\w+)$|^vuelo\.(?:apapiBien|consejo\.\w+Apapi)$|^vuelo\.perdido(?:SinAutomatico|\.volvemos)?$|^vuelo\.tractorALaRaya(?:\.tarjeta)?$|^vuelo\.(?:flapsParaDespegar|flapsDeDespeguePuestos|recogeLosFlaps|losFlapsLosSubiYo|avisoDeConfiguracion)$|^vuelo\.(?:compensadorParaDespegar|compensadorDeDespeguePuesto|avisoDeConfiguracionCompensador)$|^vuelo\.terrInhibit\.\w+$|^vuelo\.anillo$|^vuelo\.rotorBajo(?:\.toma)?$|^vuelo\.altitudMaxima$|^vuelo\.sinRemontar(?:NoAlcanza)?$|^vuelo\.sinAutorizacion$|^vuelo\.(?:estacionado|enPuesto|cortaMotores)\.varios$|^vuelo\.remolque(?:HaciaDelante|DeEspaldas)$|^vuelo\.porque\.|^vuelo\.inicioDeLaAproximacion$|^vuelo\.llamaLaTripulacion$/,
+    /^vuelo\.sinPermisoEnLosMinimos$|^vuelo\.tocaste(?:Largo|Duro)(?:Facil)?$|^vuelo\.(?:alturaDeLaTorre(?:Raya)?YMarca|paso\.cruceroSolo(?:\.sinVer|ConAutomatico)?|comoSeAterriza\.\w+)$|^vuelo\.(?:apapiBien|consejo\.\w+Apapi)$|^vuelo\.perdido(?:SinAutomatico|\.volvemos)?$|^vuelo\.tractorALaRaya(?:\.tarjeta)?$|^vuelo\.(?:flapsParaDespegar|flapsDeDespeguePuestos|recogeLosFlaps|losFlapsLosSubiYo|avisoDeConfiguracion)$|^vuelo\.(?:compensadorParaDespegar|compensadorDeDespeguePuesto|avisoDeConfiguracionCompensador)$|^vuelo\.terrInhibit\.\w+$|^vuelo\.anillo$|^vuelo\.rotorBajo(?:\.toma)?$|^vuelo\.altitudMaxima$|^vuelo\.sinRemontar(?:NoAlcanza)?$|^vuelo\.sinAutorizacion$|^vuelo\.(?:estacionado|enPuesto|cortaMotores)\.varios$|^vuelo\.remolque(?:HaciaDelante|DeEspaldas)$|^vuelo\.porque\.|^vuelo\.inicioDeLaAproximacion$|^vuelo\.llamaLaTripulacion$|^vuelo\.listaRetomada$|^vuelo\.modo\./,
   ],
   ["circuito", "instructor", "los cuatro tramos del circuito de tráfico"],
   /*
@@ -4138,6 +4138,28 @@ for (const [id, voz, para] of DEL_RELEVO) {
   const texto = es.get(id);
   if (!texto || filas.some((f) => f.id === id)) continue;
   filas.push({ id, voz, idioma: "es-PY", texto, para });
+  total += texto.length;
+}
+
+/*
+ * **Y dos descuidos de #95** (08-12-2026): la lista de antes de despegar
+ * interrumpida a mitad (H206) y la velocidad que pasa del motor al morro al
+ * cambiar de modo el automático (H207). Detrás de todo, para no renumerar: la
+ * primera entró en medio de las de «vuelo» y movió setecientas cincuenta ya
+ * grabadas. Ver `flight/lista-interrumpida.ts` y
+ * `flight/quien-lleva-la-velocidad.ts`.
+ */
+const DE_LOS_DESCUIDOS = [
+  ["vuelo.listaRetomada", "en el punto de espera, la primera vez que una llamada deja la lista de antes de despegar a medias"],
+  ["vuelo.modo.flchSube", "el automático pasa a FLCH SPD para subir: la velocidad la lleva el morro, y el FMA lo dice"],
+  ["vuelo.modo.flchSube.sinVer", "lo mismo, con el FMA fuera de la vista: se señala la palanca"],
+  ["vuelo.modo.flchBaja", "el automático pasa a FLCH SPD para bajar: la velocidad la lleva el morro, y el FMA lo dice"],
+  ["vuelo.modo.flchBaja.sinVer", "lo mismo, con el FMA fuera de la vista: se señala la palanca"],
+];
+for (const [id, para] of DE_LOS_DESCUIDOS) {
+  const texto = es.get(id);
+  if (!texto || filas.some((f) => f.id === id)) continue;
+  filas.push({ id, voz: "instructor", idioma: "es-PY", texto, para });
   total += texto.length;
 }
 

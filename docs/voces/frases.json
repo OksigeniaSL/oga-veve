@@ -1941,13 +1941,6 @@
     "para": "lo que toca hacer ahora, en vuelo y en tierra"
   },
   {
-    "id": "vuelo.listaRetomada",
-    "voz": "instructor",
-    "idioma": "es-PY",
-    "texto": "Nos interrumpieron en medio de la lista: así se salta un paso sin querer. Por eso la lista empieza otra vez desde arriba, y lo que falta queda marcado. Y por eso, al despegar, se habla solo del vuelo.",
-    "para": "lo que toca hacer ahora, en vuelo y en tierra"
-  },
-  {
     "id": "vuelo.despues.aerofrenos",
     "voz": "instructor",
     "idioma": "es-PY",
@@ -26104,5 +26097,40 @@
     "idioma": "es-PY",
     "texto": "Se turnan porque con sueño se piensa más despacio. Y una ley lo pide.",
     "para": "la mañana del vuelo largo: Idaira, se turnan porque con sueño se piensa más despacio, y una ley lo pide"
+  },
+  {
+    "id": "vuelo.listaRetomada",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "Nos interrumpieron en medio de la lista: así se salta un paso sin querer. Por eso la lista empieza otra vez desde arriba, y lo que falta queda marcado. Y por eso, al despegar, se habla solo del vuelo.",
+    "para": "en el punto de espera, la primera vez que una llamada deja la lista de antes de despegar a medias"
+  },
+  {
+    "id": "vuelo.modo.flchSube",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "Cambió el modo: arriba dice FLCH. Subimos a la altura de la ventanilla con el motor fijo, y la velocidad la lleva la nariz.",
+    "para": "el automático pasa a FLCH SPD para subir: la velocidad la lleva el morro, y el FMA lo dice"
+  },
+  {
+    "id": "vuelo.modo.flchSube.sinVer",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "El automático sube con el motor fijo: mirá la palanca, que se fue sola. La velocidad ahora la lleva la nariz.",
+    "para": "lo mismo, con el FMA fuera de la vista: se señala la palanca"
+  },
+  {
+    "id": "vuelo.modo.flchBaja",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "Cambió el modo: arriba dice FLCH. Bajamos a la altura de la ventanilla con el motor al mínimo, y la velocidad la lleva la nariz.",
+    "para": "el automático pasa a FLCH SPD para bajar: la velocidad la lleva el morro, y el FMA lo dice"
+  },
+  {
+    "id": "vuelo.modo.flchBaja.sinVer",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "El automático baja con el motor al mínimo: mirá la palanca, que se fue sola. La velocidad ahora la lleva la nariz.",
+    "para": "lo mismo, con el FMA fuera de la vista: se señala la palanca"
   }
 ]
