@@ -6326,23 +6326,26 @@ export class Game {
     const texto = f && enRadio ? `${sinCifra} ${f.cifra}` : sinCifra;
     const colacion = colacionDelRelevo(enRadio ? f : null, yo.dicho, letras);
     this.apuntarCanto(`relevo: ${antes}→${ahora}: «${texto}» «${colacion.texto}»`);
-    this.hud.radio(texto, undefined, true);
     // La primera forma que tenga su grabación; con la cifra solo si la receta
     // la monta, que sin su hueco sonaría sin ella.
+    let suena = false;
     for (const { clave, relleno } of comoSeDiceElRelevo(ahora, aqui, habla, letras)) {
       const conCifra = enRadio ? { ...relleno, frecuencia: enRadio.piezas } : null;
       if (conCifra && this.instructor.nombresDeLasPiezas(clave, conCifra)?.includes(decimal)) {
-        this.torre.decir(`${sinCifra} ${enRadio!.dicho}`, clave, "mando", conCifra);
+        this.torre.decir(`${sinCifra} ${enRadio!.dicho}`, clave, "mando", conCifra, this.alSonarEnLaTira(texto));
+        suena = true;
         break;
       }
       if (this.instructor.vozDe(clave, relleno)) {
-        this.torre.decir(sinCifra, clave, "mando", relleno);
+        this.torre.decir(sinCifra, clave, "mando", relleno, this.alSonarEnLaTira(texto));
+        suena = true;
         break;
       }
     }
-    this.hud.radio(colacion.texto, undefined, true);
+    if (!suena) this.hud.radio(texto, undefined, true);
     if (this.instructor.vozDe(COLACION, colacion.relleno))
-      this.quienVuela.decir(colacion.dicho, COLACION, "mando", colacion.relleno);
+      this.quienVuela.decir(colacion.dicho, COLACION, "mando", colacion.relleno, this.alSonarEnLaTira(colacion.texto));
+    else this.hud.radio(colacion.texto, undefined, true);
     /*
      * **Y en Taguató, la instructora lo cuenta una vez**, detrás de la
      * colación: la frecuencia nueva pasó a la activa y la de antes se quedó en
@@ -38630,22 +38633,29 @@ export class Game {
         ? (enRadio?.dicho ?? `${pies} feet`)
         : (enCastellano?.dicho ?? `${pies} pies`);
     const texto = t(clave, { indicativo: yo.dicho, altura });
-    this.torre.decir(texto, clave, "mando", {
-      ...rellenoDe(yo),
-      ...(enCastellano ? { subir: enCastellano.piezas } : {}),
-    });
     const conCifras =
       this.tier.instruments === "numeric" || this.tier.instruments === "full";
-    if (conCifras && enRadio) {
-      const textoEn = `${yo.dicho}, climb to ${enRadio.dicho}`;
-      this.torre.decir(textoEn, comoSeDiceAqui("torre.climbTo", habla), "mando", {
+    const enIngles = conCifras && enRadio ? `${yo.dicho}, climb to ${enRadio.dicho}` : null;
+    // La tira escribe la capa que lleva: la inglesa si la hay. Ver `alSonarEnLaTira`.
+    const enLaTira = enIngles ?? (this.tier.instruments !== "none" ? texto : null);
+    this.torre.decir(
+      texto,
+      clave,
+      "mando",
+      {
         ...rellenoDe(yo),
-        altura: enRadio.piezas,
-      });
-      this.hud.radio(textoEn, undefined, true);
-    } else if (this.tier.instruments !== "none") {
-      this.hud.radio(texto, undefined, true);
-    }
+        ...(enCastellano ? { subir: enCastellano.piezas } : {}),
+      },
+      enLaTira !== null && !enIngles ? this.alSonarEnLaTira(enLaTira) : undefined,
+    );
+    if (enIngles && enRadio)
+      this.torre.decir(
+        enIngles,
+        comoSeDiceAqui("torre.climbTo", habla),
+        "mando",
+        { ...rellenoDe(yo), altura: enRadio.piezas },
+        this.alSonarEnLaTira(enIngles),
+      );
     if (!laInstructoraLoExplica(this.tier.avisos)) return;
     if (this.llevaVentanillaAlt)
       this.ventanillaAlt = Math.min(pies, topeDeLaVentanilla(this.aircraft));
@@ -38720,6 +38730,29 @@ export class Game {
   }
 
   /**
+   * **La tira de la radio escribe lo que sonó** (H205), no lo que se pidió.
+   *
+   * Escribía la autorización y su colación en el fotograma en que se pedían,
+   * y si después se caían esperando turno quedaban escritas sin haberse oído:
+   * de Lanzarote a Fuerteventura con el JAZ 60 a ×4, la bajada de la torre se
+   * echó de la cola, y la tira la tenía, con la colación debajo. Así que se
+   * escribe cuando empieza a sonar. Si no puede sonar —sin voz en el
+   * navegador, sin la instructora, sin su grabación—, en el acto, que la tira
+   * es entonces el único canal; y lo que no tiene voz que pedir se escribe al
+   * pedirlo, como antes. Lo que se cae esperando turno no se escribe.
+   */
+  private alSonarEnLaTira(texto: string): AlSonar {
+    let escrita = false;
+    return (que, porque) => {
+      if (escrita) return;
+      const sinVoz = que === "se-cae" && (porque === "sin-instructora" || porque === "sin-grabar");
+      if (que !== "empieza" && que !== "no-suena" && !sinVoz) return;
+      escrita = true;
+      this.hud.radio(texto, undefined, true);
+    };
+  }
+
+  /**
    * **La autorización de descenso con su QNH, y la colación de quien vuela**
    * (H184), en el punto de descenso y de Taguató para arriba.
    *
@@ -38749,11 +38782,18 @@ export class Game {
     const habla = hablaDe(destino.escenario.aerodrome?.id);
     const clave = comoSeDiceAqui(AUTORIZACION_DE_BAJADA, habla);
     this.apuntarCanto(`bajada: autorización: «${a.texto}» «${a.colacion.texto}»`);
-    this.hud.radio(a.texto, undefined, true);
-    if (this.instructor.vozDe(clave, a.relleno)) this.torre.decir(a.dicho, clave, "mando", a.relleno);
-    this.hud.radio(a.colacion.texto, undefined, true);
+    if (this.instructor.vozDe(clave, a.relleno))
+      this.torre.decir(a.dicho, clave, "mando", a.relleno, this.alSonarEnLaTira(a.texto));
+    else this.hud.radio(a.texto, undefined, true);
     if (this.instructor.vozDe(COLACION_DE_BAJADA, a.colacion.relleno))
-      this.quienVuela.decir(a.colacion.dicho, COLACION_DE_BAJADA, "mando", a.colacion.relleno);
+      this.quienVuela.decir(
+        a.colacion.dicho,
+        COLACION_DE_BAJADA,
+        "mando",
+        a.colacion.relleno,
+        this.alSonarEnLaTira(a.colacion.texto),
+      );
+    else this.hud.radio(a.colacion.texto, undefined, true);
     /*
      * En Taguató, una vez por vuelo; en el de cabina ya no se explica. Nombra
      * la raya y el altímetro, así que solo con ellos a la vista: ver
@@ -38802,12 +38842,19 @@ export class Game {
     const a = autorizacionDeAproximacion(ap, yo.dicho, rellenoDe(yo), habla === "canario" ? "torre-canarias" : "torre");
     const clave = comoSeDiceAqui(AUTORIZACION_DE_APROXIMACION, habla);
     this.apuntarCanto(`aproximación: autorización: «${a.texto}» «${a.colacion.texto}»`);
-    this.hud.radio(a.texto, undefined, true);
-    if (a.relleno && this.instructor.vozDe(clave, a.relleno)) this.torre.decir(a.dicho, clave, "mando", a.relleno);
-    this.hud.radio(a.colacion.texto, undefined, true);
+    if (a.relleno && this.instructor.vozDe(clave, a.relleno))
+      this.torre.decir(a.dicho, clave, "mando", a.relleno, this.alSonarEnLaTira(a.texto));
+    else this.hud.radio(a.texto, undefined, true);
     const colacion = a.colacion.relleno;
     if (colacion && this.instructor.vozDe(COLACION_DE_APROXIMACION, colacion))
-      this.quienVuela.decir(a.colacion.dicho, COLACION_DE_APROXIMACION, "mando", colacion);
+      this.quienVuela.decir(
+        a.colacion.dicho,
+        COLACION_DE_APROXIMACION,
+        "mando",
+        colacion,
+        this.alSonarEnLaTira(a.colacion.texto),
+      );
+    else this.hud.radio(a.colacion.texto, undefined, true);
   }
 
   /**

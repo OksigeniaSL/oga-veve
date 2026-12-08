@@ -599,7 +599,8 @@ const DA_LA_PISTA =
 
 /**
  * **Lo que no se pierde esperando turno en la boca**: lo que la torre te da
- * o te manda a ti —la lámpara, sus permisos y su fraseología, la ruta— y lo
+ * o te manda a ti —la lámpara, sus permisos y su fraseología, la ruta, y en
+ * vuelo la altura, la bajada, la aproximación y el relevo (`teLoDaEnVuelo`)— y lo
  * que le quita la pista a otro para dártela. Ni caduca, ni se cae de la cola,
  * ni lo barre un aviso urgente. Ver `cuantoAguanta` en `audio/boca.ts`.
  *
@@ -620,8 +621,56 @@ export function noSePierde(
   urgencia: string,
 ): boolean {
   if (!clave || urgencia === "baja") return false;
-  return DE_LA_LAMPARA.test(clave) || LA_RUTA.test(clave) || LA_EMERGENCIA.test(clave);
+  return (
+    DE_LA_LAMPARA.test(clave) ||
+    LA_RUTA.test(clave) ||
+    LA_EMERGENCIA.test(clave) ||
+    EN_VUELO.test(clave)
+  );
 }
+
+/**
+ * **Lo que la torre te da en vuelo** (H205): la altura —«suba a…» y «climb
+ * to»—, la bajada con su QNH, la aproximación y el relevo de frecuencia.
+ *
+ * Tenían los doce segundos de una orden, y una cola llena los podía echar:
+ * de Lanzarote a Fuerteventura con el JAZ 60 a ×4, la bajada se pidió con el
+ * porqué del ADS-B sonando y con los pasos de la cadena, la explicación del
+ * QNH y el anuncio de la comandante en la misma cola. Todo eso ya no se podía
+ * echar; la autorización de la torre sí, y fue la que se cayó, con su
+ * colación detrás. La instructora contó el QNH de una bajada que no se oyó y
+ * la tira la tenía escrita. El «climb to» caducó en tres bancos más, detrás
+ * del relevo y su explicación.
+ *
+ * Son permisos, como la lámpara: siguen siendo verdad mientras nadie los
+ * retire. Esperan lo que haga falta, no se echan de la cola, no los barre un
+ * aviso urgente, y los retira quien sabe que dejaron de valer —otra de su
+ * clase, el relevo siguiente, la final, la frustrada, tocar tierra—: ver
+ * `yaNoEsVerdad` en `audio/boca.ts`.
+ */
+export function teLoDaEnVuelo(clave: string | undefined, urgencia: string): boolean {
+  return !!clave && urgencia !== "baja" && EN_VUELO.test(clave);
+}
+
+/**
+ * **De qué clase es lo que la torre te da en vuelo**, o `null` si no es eso:
+ * una nueva de la misma clase deja atrás la que esperaba. Las dos capas de la
+ * altura son dos clases, que se piden juntas; las formas del relevo, una.
+ * Ver `teLoDaEnVuelo`.
+ */
+export function claseEnVuelo(clave: string | undefined): string | null {
+  const m = clave ? EN_VUELO.exec(clave) : null;
+  if (!m) return null;
+  return m[1]!.startsWith("contact") ? "relevo" : m[1]!;
+}
+
+/*
+ * El relevo se dice con el distintivo de su AIP (`torre.relevo`) o con la
+ * pieza de siempre (`torre.contactTma`, `torre.contactTower`…): ver
+ * `comoSeDiceElRelevo` en `flight/relevo-de-frecuencia.ts`.
+ */
+const EN_VUELO =
+  /^torre\.(?:[a-z]+\.)?(subir|climbTo|descendTo|clearedApproach|relevo|contact[A-Z][a-zA-Z]*)(?:[~@]|$)/;
 
 /**
  * **Y la respuesta a una emergencia**, «roger MAYDAY» o «roger PAN PAN»: es
