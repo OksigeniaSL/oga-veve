@@ -281,12 +281,12 @@ pegados a la última voz: tocan cuando el vuelo lleva cien segundos sin que
 hable nadie, ni la máquina (`RATO_CALLADO`, que se lee de `Huecos`). Son la
 mitad del tope del banco: un silencio que iba a pasar de él se parte antes, y
 lo que tiene su momento (un paso, la torre, la máquina) nunca encuentra el
-sitio ocupado por esto. La cabina estéril va primero si tocan a la vez. Lo
-que deja de ser verdad mientras espera no se cuenta y vuelve a poder tocar,
-como los otros porqués. La de los satélites nombra el mapa, así que está en
-la tabla de lo nombrado (`flight/lo-que-se-nombra.ts`): espera a tener la
-carta a la vista y, al sonar, la carta se señala. La comandante sigue callada: esto lo dice la
-instructora, y es del vuelo mismo.
+sitio ocupado por esto. La cabina estéril va primero si tocan a la vez. Lo que
+deja de ser verdad mientras espera no se cuenta y vuelve a poder tocar, como
+los otros porqués. La de los satélites nombra el mapa, así que está en la
+tabla de lo nombrado (`flight/lo-que-se-nombra.ts`): espera a tener la carta a
+la vista y, al sonar, la carta se señala. La comandante sigue callada: esto lo
+dice la instructora, y es del vuelo mismo.
 
 Las cuatro frases van al final de la lista de grabar, detrás del inicio de la
 aproximación, sin renumerar nada.
@@ -295,14 +295,15 @@ aproximación, sin renumerar nada.
 
 `src/flight/porques-de-la-bajada.test.ts`: cada uno se cuenta una vez, en la
 bajada y con el vuelo callado cien segundos; la cabina estéril va primero; si
-nunca se calla tanto, no se cuentan; subiendo o en crucero, tampoco; sin plan o
-sin GPS no vale lo de los satélites, y cerca de la pista no vale lo de la
+nunca se calla tanto, no se cuentan; subiendo o en crucero, tampoco; sin plan
+o sin GPS no vale lo de los satélites, y cerca de la pista no vale lo de la
 rampa; van en los tres peldaños de abajo, con su cifra en Taguato; y el juego
 los pide con el callado de los huecos, con la ruta del plan y el GPS, con la
-voz de la instructora y, la de los satélites, con la carta a la vista. Con las voces de la bajada que midieron los bancos de
-la H197 y de la H183, los dos parten el silencio: de Fuerteventura queda en
-100 s como mucho y de La Gomera en 162 s. Contra el árbol de antes del cambio
-fallan 12 de las 16 que tenía entonces.
+voz de la instructora y, la de los satélites, con la carta a la vista. Con las
+voces de la bajada que midieron los bancos de la H197 y de la H183, los dos
+parten el silencio: de Fuerteventura queda en 100 s como mucho y de La Gomera
+en 162 s. Contra el árbol de antes del cambio fallan 12 de las 16 que tenía
+entonces.
 
 ### En el banco
 
@@ -319,9 +320,9 @@ comprobaciones; la que falla es la toma del piloto del banco, a 2,13 m/s.
 | Altitud de transición | 1489 s | 1827 m |
 
 El silencio más largo de la bajada fue de 189 s, desde los 1187 s, y el banco
-lo da por bueno. Pero ojo con lo que mide: la frase de los satélites todavía no
-está grabada, y en el navegador del banco no suena, así que el banco no la oye
-y ese tramo le parece callado hasta los 1376 s, cuando hablaron otro avión y la
+lo da por bueno, pero no oye todo: la frase de los satélites todavía no está
+grabada, y en el navegador del banco no suena, así que el banco no la oye y
+ese tramo le parece callado hasta los 1376 s, cuando hablaron otro avión y la
 torre. Con su toma, de unos doce segundos, la bajada habría quedado en 105 s y
 72 s. La Gomera no se ha volado en esta tanda.
 
