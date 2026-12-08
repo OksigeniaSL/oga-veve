@@ -6,7 +6,8 @@
  * la 30. El avión se pone en el aire a treinta kilómetros de Los Rodeos,
  * dentro del punto del ATIS y fuera de los diez de la otra cabecera, y se
  * mira lo que pasa: la tarjeta con el dibujo de la pista de hoy, lo que se
- * apunta y quién habla. En tres peldaños: el de abajo y el segundo, que se
+ * apunta y quién habla; y después, yendo igual a la 12, que pasa lo que ya
+ * pasaba con la otra cabecera. En tres peldaños: el de abajo y el segundo, que se
  * cuentan con la instructora —aquí sin grabar, así que se apunta y no se
  * pide—, y el de cabina, donde no habla nadie más.
  *
@@ -113,9 +114,70 @@ async function volar({ tramo, vista, foto }) {
     o.pilotar(null);
     return { cantados: o.cantados(), instructor: o.dichoTodo().instructor };
   });
+  /*
+   * **Y si se va igual a la de siempre**: a seis kilómetros y medio de la 12,
+   * en su final, bajando por la senda. Lo que tiene que pasar es lo que ya
+   * pasaba: la pista en uso y, si se sigue, la orden de irse al aire.
+   */
+  const ala = await page.evaluate(async () => {
+    const o = globalThis.__oga;
+    const espera = (ms) => new Promise((r) => setTimeout(r, ms));
+    o.aterrizarPorLaOtraPunta("tenerife-norte");
+    const umbral = o.puntoDeFinalDe(0, "tenerife-norte");
+    const p = o.puntoDeFinalDe(6500, "tenerife-norte");
+    const cota = o.cotaDePistaDeAhora(umbral.x, umbral.z);
+    const planeo = o.planeo();
+    const v = planeo.vref * 1.3;
+    const todo0 = o.dichoTodo();
+    const antes = { torre: todo0.torre.length, instructor: todo0.instructor.length };
+    // A ×3, como el banco de la otra cabecera: seis kilómetros y medio son tres minutos de final.
+    o.acelerar?.(3);
+    o.colocar(p.x, cota + 360, p.z, v, p.h);
+    o.controles().engineOn = true;
+    o.pedirFlaps(1);
+    const error = (a, b) => {
+      let e = a - b;
+      while (e > Math.PI) e -= 2 * Math.PI;
+      while (e < -Math.PI) e += 2 * Math.PI;
+      return e;
+    };
+    o.pilotar((c) => {
+      const s = o.estado();
+      const deseado = Math.atan2(umbral.x - s.position.x, -(umbral.z - s.position.z));
+      const quiere = Math.max(-0.35, Math.min(0.35, error(deseado, s.heading) * 1.5));
+      c.aileron = Math.max(-0.35, Math.min(0.35, (quiere - o.actitud().alabeo) * 1.6));
+      c.rudder = 0;
+      const sobre = s.position.y - cota;
+      const u = Math.hypot(s.position.x - umbral.x, s.position.z - umbral.z);
+      const quiereVs = Math.max(-8, Math.min(2, (u * Math.tan((3 * Math.PI) / 180) - sobre) * 0.1 - 4));
+      c.elevator = Math.max(-0.3, Math.min(0.3, (quiereVs - s.verticalSpeed) * 0.08));
+      c.throttle = Math.max(0, Math.min(1, 0.35 + (v - s.airspeed) * 0.05));
+    });
+    let mandado = false;
+    const t0 = performance.now();
+    while (performance.now() - t0 < 60000) {
+      await espera(200);
+      const s = o.estado();
+      if (o.aproximacionManda()) mandado = true;
+      if (mandado || s.position.y - cota < 40 || o.percance()) break;
+    }
+    // Lo que la orden dispara, que la boca va por turnos.
+    await espera(9000);
+    o.pilotar(null);
+    o.acelerar?.(1);
+    o.aterrizarPorLaOtraPunta(null);
+    const todo = o.dichoTodo();
+    return {
+      // El rumbo de la final que se vuela: el de la 12 son 111° verdaderos.
+      rumbo: Math.round(((p.h * 180) / Math.PI + 360) % 360),
+      mandado,
+      torre: todo.torre.slice(antes.torre),
+      instructor: todo.instructor.slice(antes.instructor),
+    };
+  });
   await page.close();
-  traza.push({ tramo, vista, renderer, ...v, errores });
-  return { ...v, renderer, errores, cantadosTodos: despues.cantados, instructorTodo: despues.instructor };
+  traza.push({ tramo, vista, renderer, ...v, alaDeSiempre: ala, errores });
+  return { ...v, renderer, errores, ala, cantadosTodos: despues.cantados, instructorTodo: despues.instructor };
 }
 
 try {
@@ -143,6 +205,12 @@ try {
         pedida.length === 1 || dicha.length === 1,
         pedida.join(" | ") || JSON.stringify(dicha) || "nada",
       );
+    const aLaDeSiempre = JSON.stringify([...v.ala.torre, ...v.ala.instructor]);
+    comprobar(
+      `${nombre}: yendo igual a la 12, la de siempre, pasa lo que ya pasaba: la pista en uso y la orden de irse al aire`,
+      Math.abs(v.ala.rumbo - 111) < 10 && v.ala.mandado && /laOtraPunta|pistaEnUso|otra punta/i.test(aLaDeSiempre),
+      `final con rumbo ${v.ala.rumbo}° · orden ${v.ala.mandado} · ${aLaDeSiempre.slice(0, 400)}`,
+    );
     comprobar(`${nombre}: sin errores en la página`, v.errores.length === 0, v.errores.join(" | ") || "ninguno");
     comprobar(`${nombre}: con la tarjeta de verdad`, !CON_GPU || !/swiftshader/i.test(v.renderer), v.renderer);
   }
