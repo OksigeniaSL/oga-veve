@@ -13416,3 +13416,113 @@ Y el de siempre, `verificar-vuelo-entero.mjs tenerife-norte guyrami 3 jaz-20`, c
 - **El vitest entero**: el candado lo tuvo la ronda de la tanda 98 hasta el final de la tanda. Tampoco acabó
   `salida-tapada` entera.
 
+
+## Enmienda H197 (07-12-2026): seguir la ruta del plan no es perderse, y lo que se oye bajando a Fuerteventura (#93)
+
+### El caso
+
+De Lanzarote a Fuerteventura con el JAZ 60 en Taguato y el trayecto entero (`OGA_RUTA=1`), a los 1175 s, a 2945 m
+y recién oído «cleared RNP approach runway 01», la instructora decía `vuelo.perdido`, «nos alejamos mucho del campo,
+tocá la flecha de casa». El avión iba justo por la carta. Y en esa bajada había 201 s sin una voz desde los 1181 s.
+
+### Por qué saltaba
+
+Con plan, la aguja señala el punto siguiente del plan (`flight/aguja.ts`). La RNP de la 01 empieza en SOTAD, 53 km al
+sur del campo, y sigue al norte por DEMEX, LIRBU y FV07S (AIP España, AD 2-GCFV IAC 8). El plan llega a SOTAD
+bajando hacia el sur y allí vira casi en redondo. `avanzar` en `flight/ruta.ts` pasa a DEMEX dos millas antes, y la
+aguja queda a la espalda, a 169°. La regla de `flight/perdido.ts` vio las tres cosas que pide:
+
+| Condición | Umbral | En el banco |
+| --- | --- | --- |
+| Lejos, sobre el mar | 5 km más lo que su circuito pasa de 4 km: 7,2 km | 49,0 km |
+| De espaldas a la aguja | Más de 90° | 169° |
+| Sin apuntar a ningún campo | El morro a más de 30° de todos | Sí |
+
+Lo mismo, con la aguja pasando de lado a −91°, en todas las salidas de Los Rodeos hacia La Palma y La Gomera, a
+13,8 km y subiendo, y llegando a La Gomera a 18 km, en todos los bancos con `OGA_RUTA` de esta semana.
+
+### El cambio
+
+Quien va por la ruta del plan no está perdido. `vaPorLaRuta` mide a cuánto va el avión de los tramos que rodean el
+punto al que va (el anterior, el que llega a él y el que sale de él), y cuenta como ruta hasta lo ancho de una vuelta
+suya, con una milla como poco: es lo que se aparta de la raya un avión que vira en redondo en un punto, y la milla es
+la tolerancia RNP 1. Solo vale con la aguja en el plan. Sin plan, o lejos de la ruta y de espaldas al punto
+siguiente, el aviso sigue como estaba. El banco apunta además a cuánto iba de la ruta cuando salta.
+
+Y donde estaba el aviso falso se cuenta lo verdadero: al pasar el punto de inicio de la aproximación (IAF) cuando la
+ruta vira en él más de 90°, la instructora dice que el camino para aterrizar empieza lejos a propósito y que ahora se da
+la vuelta (`vuelo.inicioDeLaAproximacion`, `flight/inicio-de-la-aproximacion.ts`). En los tres peldaños de abajo y una
+vez por sesión, como los porqués. Es la frase nueva; va al final de la lista de grabar y espera su toma.
+
+Quitado el aviso falso, salió lo que tapaba: el paso de frenar (`vuelo.paso.frenarGas`, «hasta la marca rosa de la
+velocidad») se pedía al pasar SOTAD, esperaba turno y, al tocarle, la marca ya no se veía, así que la puerta de lo
+nombrado lo tiraba entero. Ahora su gemela es la grabada que ya usa el paso cuando la marca no se ve, «Bajá el motor»
+(`SIN_VER` en `flight/lo-que-se-nombra.ts`).
+
+### El silencio de la bajada
+
+Lo que pasa de verdad entre los 10.000 ft y la altitud de transición:
+
+| Qué | Fuente | Lo que dice |
+| --- | --- | --- |
+| Cabina estéril | 14 CFR 121.542 (b) y (c); DINAC R 91, Enm. 5, cap. A, pág. 8/28 (enmienda H191 del ADR 0008) | Por debajo de 10.000 ft solo se habla del vuelo. |
+| El cartel de cinturones | NTSB/AAR-07/06, transcripción del CVR, pág. 148 del informe | Se enciende al empezar la bajada: «startin' our very gradual descent … seatbelt signs comin' back on … for the duration». |
+| La cabina, sentada | IATA, SIRM Insights, «Preventing turbulence injuries to cabin crews», 10-07-2025 | «Revising SOPs so that cabin crew is seated by FL 100 (10,000 feet)». |
+| La aproximación | Boeing 737 FCTM, 31-10-2008, pág. 4.21 | «The Descent Procedure … should be completed by 10,000 feet MSL. The Approach Procedure is normally started at transition level.» |
+
+O sea, en ese tramo la cabina va callada a propósito y la tripulación vuela el tramo inicial. Lo que cae en él y es
+verdad ya está: la instructora frenando al pasar SOTAD, el porqué del viraje y la altitud de transición a 6000 ft. No
+se ha puesto ninguna frase más: lo que queda de hueco es el tramo inicial de una carta larga, de SOTAD hacia DEMEX, y
+en un avión de verdad ahí no habla nadie con el pasaje. El banco se queda en rojo en ese tramo, con esta razón, y el
+tope de 200 s no se toca.
+
+La pista de que el cartel se enciende tarde, a 3200 ft, no era el cartel: se enciende con el anuncio de la bajada
+(`flight/cinturon.ts`). Lo que suena a 3200 ft es el «prepárense para aterrizar» del JAZ 60, que no lleva auxiliares
+(`comandante.cinturones`), y en los de tripulación «Tripulación, prepararse para el aterrizaje», los dos a mil metros
+sobre el campo (`EN_APROXIMACION`). Con la fuente de IATA eso va antes de los 10.000 ft, no dentro del hueco, así que
+no llena este silencio. No se ha cambiado aquí: es la regla que fija `megafonia.test.ts`, y este encargo pedía no tocar
+sus umbrales.
+
+### Las pruebas
+
+| Fichero | Qué mira |
+| --- | --- |
+| `flight/perdido.test.ts` | El JAZ 60 volando la RNP 01 desde el norte con el automático en rumbo: pasa de 49 km del campo con la aguja a más de 150° y no se dice nada, y el viraje cabe en el margen. Sin mirar la ruta, se dice, que es lo del banco. A 25 km de la ruta y de espaldas, se dice; lejos y sin plan, también; ya perdido, volver a la ruta lo apaga. |
+| `flight/inicio-de-la-aproximacion.test.ts` | SOTAD es el IAF; llegando del norte se da la vuelta y llegando del sur no; ningún otro punto de la carta cuenta; el juego lo dice con la voz de la instructora, una vez por sesión. |
+| `flight/lo-que-se-nombra.test.ts` | La gemela de frenar con el gas es «Bajá el motor», que no nombra nada. |
+
+La nueva de perdido, contra la regla sin el cambio (las dos condiciones sin `porLaRuta`), falla en dos: «virando en
+SOTAD… no se dice» (1 aviso en vez de 0) y «volver a la ruta lo apaga». Con el cambio pasan las 17 de lo tocado, 427
+pruebas: perdido, inicio, lo nombrado, el siguiente paso, la boca de la instructora, la lista de grabar, los idiomas,
+la megafonía, la aguja, los porqués y las dos autorizaciones.
+
+### En el banco
+
+`OGA_PUERTO=5693 OGA_GPU=1 OGA_RUTA=1 verificar-vuelo-entero.mjs lanzarote taguato 1 jaz-60 fuerteventura`, antes del
+arreglo de frenar: 73 de 75, con 5 sin medir. Ningún `vuelo.perdido` en todo el vuelo. Al pasar SOTAD, a 2945 m y 230 kt,
+el registro dice «inicio de la aproximación: SOTAD, da la vuelta», sin voz porque la frase no está grabada.
+
+| Momento | Altura | Quién habla |
+| --- | --- | --- |
+| 971 s | 4546 m | Instructora, bajar con el automático |
+| 980 s | 4464 m | Comandante, empezamos a bajar, y el cartel se enciende |
+| 1006 s | 4270 m | Instructora, los oídos |
+| 1080 s | 3704 m | Control, la aproximación autorizada |
+| 1167 s | 3047 m | Instructora, la cabina estéril |
+| 1496 s | 1828 m | Instructora, la altitud de transición |
+| 1598 s | 1234 m | Instructora, primeros flaps |
+| 1647 s | 982 m | Comandante, prepárense para aterrizar |
+
+Las dos que no pasan: el silencio de 314 s desde los 1183 s, el tramo inicial de SOTAD a DEMEX, y «la instructora no
+nombra lo que no se ve», por el paso de frenar que se caía, que es el arreglo de arriba.
+
+### Lo que no
+
+- **El banco con el arreglo de frenar y la frase nueva**: no se ha vuelto a volar. «Bajá el motor» debería sonar hacia
+  los 1183 s, y el hueco seguiría pasando de 200 s.
+- **De Los Rodeos a La Gomera**, con `OGA_RUTA`, y **el de siempre en Guyrami**: no les tocó el navegador, que tenía la
+  ronda de la tanda 99.
+- **La salida de Los Rodeos con la aguja a −91°**: es el mismo dibujo, pero el punto exacto donde pasa de lado no se ha
+  medido.
+- **El vitest entero**: se cortó a los 33 minutos; hasta ahí solo había fallado lo de la carta en la frase nueva, ya
+  arreglado.

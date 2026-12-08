@@ -63,6 +63,27 @@
  * `alcanceDelCircuito`—, y lo que pasa de `CERCA` se suma también a
  * `MAR_ADENTRO` y a `LEJOS`. Con la avioneta casi no cambia nada; con el
  * reactor, perderse sigue siendo salirse de su circuito y alejarse de casa.
+ *
+ * ## Ni seguir la ruta del plan (H197)
+ *
+ * Con plan, la aguja señala el punto siguiente, no el campo. Y donde la ruta
+ * vira más de noventa grados, al pasar el punto la aguja se queda detrás
+ * mientras el avión da la vuelta. De Lanzarote a Fuerteventura la RNP de la 01
+ * empieza en SOTAD, cincuenta y tres kilómetros al sur del campo (AIP España,
+ * AD 2-GCFV IAC 8): se llega bajando hacia el sur y en SOTAD se vira casi en
+ * redondo hacia DEMEX. El banco oyó ahí, a 49 km y recién autorizada la
+ * aproximación, «nos alejamos mucho del campo; tocá la flecha de casa». Era
+ * enseñar lo contrario de lo que pasaba: el avión iba justo por donde la carta
+ * manda ir. Y saliendo de Los Rodeos hacia La Palma o La Gomera lo oía siempre
+ * en el mismo sitio, subiendo a 13,8 km del campo con la aguja pasando de lado,
+ * a −91°; y llegando a La Gomera, a 18 km.
+ *
+ * Así que **quien va por la ruta del plan no está perdido**: a menos de lo
+ * ancho de una vuelta suya de los tramos que rodean el punto al que va, que es
+ * lo que se aparta de la raya un avión que vira en ese punto. Ver
+ * `vaPorLaRuta`. Fuera de eso, con plan o sin él, todo sigue como estaba:
+ * quien deja la ruta y se aleja de espaldas al punto siguiente sí se ha
+ * perdido.
  */
 
 /** A partir de cuánto se está lejos, sobre tierra, m: diez kilómetros. */
@@ -165,6 +186,11 @@ export interface LoQueVeLaVuelta {
   readonly sobreElMar: boolean;
   /** La velocidad respecto al aire, m/s: la que dice lo ancho que vira. Ver `vueltaDe`. */
   readonly velocidad?: number;
+  /**
+   * **Si va por la ruta del plan** que señala la aguja. Ver `vaPorLaRuta`. Sin
+   * plan, o con la aguja en otra cosa, no.
+   */
+  readonly porLaRuta?: boolean;
 }
 
 /** Lo que sale de cada paso. */
@@ -193,6 +219,59 @@ export function apuntaAUnCampo(
     if (Math.abs(d) <= HACIA_UN_CAMPO) return true;
   }
   return false;
+}
+
+/** Una milla náutica, m: lo menos que se aparta de la ruta quien la sigue. */
+const MILLA = 1852;
+
+/**
+ * **A cuánto está el avión de la ruta del plan**, m: del más cercano de los
+ * tramos que rodean el punto al que va —el anterior, el que llega a él y el
+ * que sale de él—. `Infinity` sin ruta.
+ *
+ * @param activo el índice del punto al que se va, el de `Seguimiento.indice`
+ */
+export function aLaRuta(
+  avion: { readonly x: number; readonly z: number },
+  fijos: readonly { readonly x: number; readonly z: number }[],
+  activo: number,
+): number {
+  let menor = Infinity;
+  for (let i = Math.max(1, activo - 1); i <= Math.min(fijos.length - 1, activo + 1); i++) {
+    const a = fijos[i - 1]!;
+    const b = fijos[i]!;
+    const lx = b.x - a.x;
+    const lz = b.z - a.z;
+    const l2 = lx * lx + lz * lz;
+    const t = l2 > 0 ? Math.max(0, Math.min(1, ((avion.x - a.x) * lx + (avion.z - a.z) * lz) / l2)) : 0;
+    menor = Math.min(menor, Math.hypot(a.x + lx * t - avion.x, a.z + lz * t - avion.z));
+  }
+  return menor;
+}
+
+/**
+ * **Hasta dónde se puede apartar de la ruta quien la sigue**, m: lo ancho de
+ * una vuelta suya a esa velocidad, y una milla como poco. Es lo que se sale de
+ * la raya un avión que vira en redondo en un punto, como en SOTAD; y la milla
+ * es la tolerancia de una RNP 1, la de las llegadas y las aproximaciones
+ * iniciales.
+ * @param velocidad respecto al aire, m/s
+ */
+export function margenDeLaRuta(velocidad = 0): number {
+  return Math.max(MILLA, anchoDeUnaVuelta(velocidad));
+}
+
+/**
+ * **Si va por la ruta del plan**: a menos de `margenDeLaRuta` de ella. Ver la
+ * cabecera, «Ni seguir la ruta del plan».
+ */
+export function vaPorLaRuta(
+  avion: { readonly x: number; readonly z: number },
+  fijos: readonly { readonly x: number; readonly z: number }[],
+  activo: number,
+  velocidad = 0,
+): boolean {
+  return aLaRuta(avion, fijos, activo) < margenDeLaRuta(velocidad);
 }
 
 /**
@@ -250,11 +329,11 @@ export class Perdido {
     }
     const giro = Math.abs(v.relativo);
     if (this.perdidoAhora) {
-      if (giro < DELANTE || v.haciaUnCampo) this.perdidoAhora = false;
+      if (giro < DELANTE || v.haciaUnCampo || v.porLaRuta) this.perdidoAhora = false;
       return { perdido: this.perdidoAhora, decirlo: false };
     }
     const umbral = (v.sobreElMar ? MAR_ADENTRO : LEJOS) + cerca - CERCA;
-    if (lejos <= umbral || giro <= DETRAS || v.haciaUnCampo)
+    if (lejos <= umbral || giro <= DETRAS || v.haciaUnCampo || v.porLaRuta)
       return { perdido: false, decirlo: false };
     this.perdidoAhora = true;
     const decirlo = this.armado;
