@@ -4,17 +4,22 @@
  *
  * La lista de antes de despegar se lee en el punto de espera, y ahí no se está
  * solo: la torre habla —contigo o con otro avión de la frecuencia—, y en el
- * avión con tripulación de cabina, la jefa de cabina llama a la cabina de mando
+ * avión con tripulación de cabina, la tripulación llama a la cabina de mando
  * para decir que la cabina está asegurada. Es lo que pasa de verdad, y es
  * también el descuido de manual: alguien habla a mitad de la lista, al acabar
- * se sigue por la línea de después, y la que estaba a medias se queda sin
- * hacer. El MD-82 de Spanair salió así de Barajas en 2008 con los flaps
- * recogidos (CIAIAC, informe A-032/2008), y el de Northwest en Detroit en 1987
- * (NTSB AAR-88/05). Las fuentes y sus páginas, en el ADR 0027, enmienda H206.
+ * se da por hecha o se sigue por la línea de después, y la que estaba a
+ * medias se queda sin hacer. Así salió el MD-82 de Spanair de Barajas en 2008
+ * con los flaps recogidos (CIAIAC, informe A-032/2008), y así cuenta un piloto
+ * en un parte del ASRS que la llamada de la tripulación le cortó la lista de
+ * antes de despegar y salió sin flaps (Loukopoulos, Dismukes y Barshi,
+ * *AeroSafety World*, agosto de 2009, p. 18). Las fuentes y sus páginas, en el
+ * ADR 0027, enmienda H206.
  *
- * Lo que se enseña es **cómo se retoma**: al acabar la interrupción, la lista
- * vuelve a la línea que se estaba leyendo —la última sin confirmar—, y esa
- * línea sale otra vez, marcada. No se regaña y no se castiga.
+ * Lo que se enseña es **cómo se retoma**, y lo dice la FAA: «If interrupted,
+ * restart from the beginning» (AC 120-71B, 5.6.4). Al acabar la
+ * interrupción la lista empieza otra vez desde arriba: lo hecho ya está —la
+ * palanca está donde va—, y se para en la primera línea sin hacer, que sale
+ * otra vez, marcada. No se regaña y no se castiga.
  *
  * - **Qué interrumpe**: otra voz que no es la de la lista —la torre, otro
  *   avión, la comandante por la megafonía, la tripulación— mientras una línea
@@ -22,9 +27,10 @@
  *   tripulación de cabina, además, su llamada con la cabina asegurada, que en
  *   un avión de línea llega en cada salida y a la hora que llega, no a la que
  *   le viene bien a la lista. Ver `LLAMA_TRAS_PEDIRLA`.
- * - **Cómo se retoma**: cuando todo calla un respiro (`RESPIRO`), si la línea
- *   sigue sin hacer, la lista vuelve a ella: `retoma`. Si se hizo mientras
- *   tanto, no hay nada que retomar.
+ * - **Cómo se retoma**: cuando todo calla un respiro (`RESPIRO`), la lista
+ *   vuelve a empezar y se para en lo primero que falte de lo ya pedido:
+ *   `retoma`. Si no falta nada, no hay nada que retomar, y la lista sigue por
+ *   donde le toque.
  * - **Se explica una vez por sesión**, en los peldaños donde la instructora
  *   explica; luego la lista se retoma sola, sin explicarlo. En el de cabina la
  *   lista es de quien vuela y no lo explica nadie.
@@ -87,7 +93,8 @@ export interface LecturaDeLaInterrupcion {
 
 /**
  * Lo que toca: `llama`, la tripulación llama a la cabina de mando; `retoma`,
- * la lista vuelve a `linea`, y la instructora lo explica si `explica`.
+ * la lista empieza otra vez y se para en `linea`, y la instructora lo explica
+ * si `explica`.
  */
 export type LoDeLaInterrupcion =
   | { readonly que: "llama" }
@@ -161,10 +168,14 @@ export class ListaInterrumpida {
       this.durante += l.dt;
       this.callado = l.hablando ? 0 : this.callado + l.dt;
       if (this.durante < this.minimo || this.callado < RESPIRO) return null;
-      const linea = this.interrumpida;
       this.interrumpida = null;
-      // Hecha mientras tanto, o ya fuera de la espera: no hay nada que retomar.
-      if (l.pendiente !== linea) {
+      /*
+       * **Desde arriba**: lo primero que falte de lo ya pedido, que puede no
+       * ser la línea que se estaba leyendo. Hecho todo mientras tanto, o ya
+       * fuera de la espera, no hay nada que retomar.
+       */
+      const linea = l.pendiente;
+      if (!linea) {
         this.hechos.push("sinNadaQueRetomar");
         return null;
       }

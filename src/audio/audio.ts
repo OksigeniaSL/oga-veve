@@ -349,7 +349,12 @@ export const MOTIVOS: Record<Cue, Motivo> = {
   cinturon: { notas: [GRAVE], paso: 0.5, dura: 1.1 },
   llamadaPasajero: { notas: [AGUDA], paso: 0.5, dura: 1.1 },
   llamadaTripulacion: { notas: [AGUDA, GRAVE], paso: 0.55, dura: 1 },
-  llamadaACabina: { notas: [AGUDA], paso: 0.5, dura: 1.1 },
+  /*
+   * Y la de la tripulación a la cabina de mando, la misma nota aguda por otro
+   * altavoz, el de la cabina de mando: más seca que la del techo del pasaje,
+   * que ninguna se confunda con otra (H206).
+   */
+  llamadaACabina: { notas: [AGUDA], paso: 0.5, dura: 0.8 },
   llamadaEmergencia: {
     notas: [AGUDA, GRAVE, AGUDA, GRAVE, AGUDA, GRAVE],
     paso: 0.45,

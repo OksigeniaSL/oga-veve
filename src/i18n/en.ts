@@ -1190,7 +1190,7 @@ export const EN: Dictionary = {
   "vuelo.compensadorDeDespeguePuesto":
     "I set the trim in the green band: so when you let go, the plane keeps climbing on its own.",
   "vuelo.listaRetomada":
-    "We got interrupted in the middle of the checklist: that's how a step gets skipped without meaning to. We go back to the line left undone, the marked one. That's why, on takeoff, the cockpit only talks about the flight.",
+    "We got interrupted in the middle of the checklist: that's how a step gets skipped without meaning to. That's why the checklist starts again from the top, and what's missing gets marked. And that's why, on takeoff, the cockpit only talks about the flight.",
   "vuelo.llamaLaTripulacion": "The cabin crew is calling: the cabin is secure.",
   "vuelo.avisoDeConfiguracionCompensador":
     "That sound is the airplane: it's telling us the trim isn't in the green band. Throttle back and set it for takeoff.",

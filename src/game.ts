@@ -42387,8 +42387,9 @@ export class Game {
   }
 
   /**
-   * **La lista vuelve a la línea que quedó a medias** (H206), y la línea sale
-   * otra vez marcada, con su paciencia entera. La primera vez en la sesión, en
+   * **La lista empieza otra vez y se para en lo que falta** (H206): esa línea
+   * sale otra vez marcada, con su paciencia entera. «If interrupted, restart
+   * from the beginning» (FAA, AC 120-71B, 5.6.4). La primera vez en la sesión, en
    * los peldaños donde ella explica, la instructora cuenta qué pasó en vez de
    * volver a pedir la línea: un suceso, una voz. Luego se retoma sola.
    */
@@ -42444,13 +42445,13 @@ export class Game {
       pendiente: retomada !== undefined,
     });
     if (retomada?.explica) {
-      this.apuntarCanto("flaps de despegue: la lista vuelve a ellos, y lo explica");
+      this.apuntarCanto("flaps de despegue: la lista empieza otra vez y faltan ellos, y lo explica");
       if (this.decirLoGrabado("vuelo.listaRetomada")) return;
       // Sin su grabación no se da por explicada: la línea se pide como siempre.
       this.listaInterrumpida.noSeExplico();
     }
     this.apuntarCanto(
-      retomada ? "flaps de despegue: la lista vuelve a ellos" : "flaps de despegue: los pide la lista",
+      retomada ? "flaps de despegue: la lista empieza otra vez y faltan ellos" : "flaps de despegue: los pide la lista",
     );
     this.decirLoGrabado("vuelo.flapsParaDespegar");
   }
@@ -42496,13 +42497,13 @@ export class Game {
       pendiente: retomada !== undefined,
     });
     if (retomada?.explica) {
-      this.apuntarCanto("compensador de despegue: la lista vuelve a él, y lo explica");
+      this.apuntarCanto("compensador de despegue: la lista empieza otra vez y falta él, y lo explica");
       if (this.decirLoGrabado("vuelo.listaRetomada")) return;
       this.listaInterrumpida.noSeExplico();
     }
     this.apuntarCanto(
       retomada
-        ? "compensador de despegue: la lista vuelve a él"
+        ? "compensador de despegue: la lista empieza otra vez y falta él"
         : "compensador de despegue: lo pide la lista",
     );
     this.decirLoGrabado("vuelo.compensadorParaDespegar");

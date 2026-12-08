@@ -2981,7 +2981,7 @@ export const ES_PY = {
    * llamada deja la lista a medias; la tarjeta del interfono, sin voz.
    */
   "vuelo.listaRetomada":
-    "Nos interrumpieron en medio de la lista: así se salta un paso sin querer. Volvemos a la línea que quedó sin hacer, la marcada. Por eso, al despegar, se habla solo del vuelo.",
+    "Nos interrumpieron en medio de la lista: así se salta un paso sin querer. Por eso la lista empieza otra vez desde arriba, y lo que falta queda marcado. Y por eso, al despegar, se habla solo del vuelo.",
   "vuelo.llamaLaTripulacion": "Llama la tripulación: la cabina está asegurada.",
   "vuelo.avisoDeConfiguracionCompensador":
     "Eso que sonó es el avión: avisa que el compensador no está en la franja verde. Bajá el motor y ponelo para despegar.",

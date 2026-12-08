@@ -169,7 +169,7 @@ describe("la tripulación llama a mitad de la lista", () => {
     expect(llama).toBeLessThan(pide + DURA["flaps:pide"]! + LLAMA_TRAS_PEDIRLA + 0.2);
   });
 
-  it("mientras dura, la lista no pide ni pone nada; al acabar vuelve a la línea a medias", () => {
+  it("mientras dura, la lista no pide ni pone nada; al acabar empieza otra vez y se para en lo que falta", () => {
     const { sucesos, flapsA } = enLaEspera({ peldano: "palabra", conTripulacion: true });
     const llama = cuando(sucesos, "llama la tripulación");
     const retoma = cuando(sucesos, "retoma flaps y lo explica");
@@ -201,6 +201,37 @@ describe("la tripulación llama a mitad de la lista", () => {
     const { sucesos } = enLaEspera({ peldano: "palabra", conTripulacion: true, ponLosFlapsA: 1 });
     expect(ques(sucesos)).toContain("llama la tripulación");
     expect(ques(sucesos)).toContain("retoma compensador y lo explica");
+  });
+});
+
+describe("se retoma desde arriba: «If interrupted, restart from the beginning» (AC 120-71B)", () => {
+  const paso = (
+    i: ListaInterrumpida,
+    pendiente: LineaDeLaLista | null,
+    otraVoz: boolean,
+    segundos: number,
+  ) => {
+    let r = null;
+    for (let t = 0; t < segundos; t += 0.05)
+      r =
+        i.paso({
+          enTierra: true,
+          pendiente,
+          otraVoz,
+          hablando: otraVoz,
+          conTripulacion: false,
+          peldano: "cabina",
+          dt: 0.05,
+        }) ?? r;
+    return r;
+  };
+
+  it("se para en lo primero que falte, aunque no sea la línea que se leía", () => {
+    const i = new ListaInterrumpida();
+    // Interrumpida en la del compensador; mientras tanto, la palanca de flaps se movió.
+    expect(paso(i, "compensador", true, 2)).toBeNull();
+    expect(i.enCurso).toBe(true);
+    expect(paso(i, "flaps", false, RESPIRO + 0.2)).toEqual({ que: "retoma", linea: "flaps", explica: false });
   });
 });
 

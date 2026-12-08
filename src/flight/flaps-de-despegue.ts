@@ -215,9 +215,9 @@ export class ListaDeAntesDeDespegar {
   }
 
   /**
-   * **La lista vuelve a esta línea** después de una interrupción (H206): sigue
-   * pedida y su paciencia empieza otra vez, que quien la lee acaba de volver a
-   * ella. Ver `flight/lista-interrumpida.ts`.
+   * **La lista vuelve a esta línea** después de una interrupción (H206), que
+   * es la primera que falta al leerla otra vez desde arriba: sigue pedida y su
+   * paciencia empieza otra vez. Ver `flight/lista-interrumpida.ts`.
    */
   retomar(): void {
     if (this.pedida) this.desde = 0;

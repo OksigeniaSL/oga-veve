@@ -26053,8 +26053,8 @@
     "id": "vuelo.listaRetomada",
     "voz": "instructor",
     "idioma": "es-PY",
-    "texto": "Nos interrumpieron en medio de la lista: así se salta un paso sin querer. Volvemos a la línea que quedó sin hacer, la marcada. Por eso, al despegar, se habla solo del vuelo.",
-    "para": "en el punto de espera, la primera vez en la sesión que una llamada interrumpe la lista de antes de despegar: la lista vuelve a la línea que quedó a medias",
+    "texto": "Nos interrumpieron en medio de la lista: así se salta un paso sin querer. Por eso la lista empieza otra vez desde arriba, y lo que falta queda marcado. Y por eso, al despegar, se habla solo del vuelo.",
+    "para": "en el punto de espera, la primera vez en la sesión que una llamada interrumpe la lista de antes de despegar: la lista empieza otra vez desde arriba y se para en lo que falta, marcado",
     "ajustes": {
       "stability": 0.35,
       "similarity_boost": 0.8,
