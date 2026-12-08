@@ -139,6 +139,10 @@ describe("en el juego", () => {
     expect(unaVez).toContain("laInstructoraLoExplica(this.tier.avisos)");
   });
 
+  it("ni de pasaje ni con la mano de Jazlyn, donde la llegada no es de quien juega", () => {
+    expect(cuerpo).toMatch(/if \(this\.dePasaje \|\| this\.manoDeJazlyn\) return;/);
+  });
+
   it("y otro vuelo la vuelve a mirar", () => {
     expect(fuenteDelJuego).toMatch(/this\.laOtraCabecera\.reiniciar\(\);\s*this\.laPistaDeHoy\.reiniciar\(\);/);
   });

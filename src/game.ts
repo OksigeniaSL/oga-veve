@@ -19768,6 +19768,8 @@ export class Game {
    * la colación (H188). Ver `flight/la-pista-de-hoy.ts`.
    */
   private contarLaPistaDeHoy(): void {
+    // Ni de pasaje ni con la mano de Jazlyn: ahí la llegada la preparan ellas.
+    if (this.dePasaje || this.manoDeJazlyn) return;
     const destino = this.elDestino();
     if (!destino) return;
     const s = this.flight.state;
