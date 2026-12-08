@@ -14128,3 +14128,20 @@ Lanzarote a Fuerteventura, sí; La Gomera con el JAZ 120 no cabe y se dice; y el
 Las cinco pasan; con el banco de antes, la última falla (el banco no pregunta nada). Con las otras 22 de `scripts/` y las
 nueve de `src/` que leen o vuelan el banco o miran las sondas: 32 ficheros, 266 pruebas en verde y las 2 que ya se
 saltaban.
+
+### En el banco
+
+Con la GPU y `OGA_RUTA=1`:
+
+- `tenerife-norte taguato 1 jaz-90 lanzarote`: sale con código 2 sin volar, diciendo que Lanzarote no es destino de
+  Tenerife Norte, que desde allí el JAZ 90 va a Tenerife Sur, La Gomera, Gran Canaria, La Palma y El Hierro, y que el
+  juego volaría a Tenerife Sur.
+- `tenerife-norte taguato 1 jaz-90 tenerife-sur`: 84 de 85 comprobaciones, 3 sin medir, 2237 s de vuelo a ×1. Cruza a
+  Tenerife Sur y aparca allí. La final llega estabilizada a los 1000 ft (123 kt con la Vref en 117, flaps de aterrizar,
+  1,4 m de la senda y 1,8 del eje). Toca a 0,9 m del eje, 357 m pasado el umbral y a 1,44 m/s. El avisador de pérdida
+  no suena ni una vez.
+- La roja es «ningún tramo se queda más de 200 s sin una voz»: 314 s desde los 1032 s, y otros 297 desde los 1363 s, en
+  el crucero a unos 760 m sobre el campo. Entre «porque.platos» (1018 s) y el aviso de la aproximación (1346 s), y de
+  ahí a la torre (1659 s), no habla nadie. Ya salía antes de este cambio (324 y 299 s en la traza del caso), así que no
+  es de esta enmienda. No se ha averiguado si ese crucero tan largo y tan bajo es del banco (la altura y el camino con
+  los que vuela la ruta) o del juego, que no tiene nada que contar en él.
