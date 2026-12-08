@@ -14261,3 +14261,5 @@ de juego después de apagar, que a los ×2,48 de verdad del vuelo son hacia los 
 385,5 a los 391,3 s; sonó a los 392,1 s. Unos dos segundos de espera, contados así y no medidos: la espera de más de
 cuatro que dio la roja no se repitió, y eso lo mira la prueba de la boca. Las tarjetas de la salida no
 se han volado: este vuelo sale de un puesto sin tractor.
+
+El vitest entero no ha tenido turno: el candado estuvo ocupado hasta el tope de tiempo, y se cortó al empezar.
