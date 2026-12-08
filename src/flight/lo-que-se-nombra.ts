@@ -210,6 +210,15 @@ export const SIN_VER: Readonly<Record<string, string>> = {
   "vuelo.paso.subir": "vuelo.paso.subir.sinVer",
   "vuelo.paso.acelerarGas": "vuelo.paso.acelerarGas.sinVer",
   "vuelo.paso.acelerarNariz": "vuelo.paso.acelerarNariz.sinVer",
+  /*
+   * **Y frenar con el gas, con la suya grabada** (H197): «Bajá el motor», la
+   * que ya dice el paso cuando la marca no se ve al pedirlo. Bajando a
+   * Fuerteventura se pedía al pasar SOTAD, esperaba detrás del porqué de la
+   * cabina estéril y, al tocarle, la marca ya no se veía: se caía entera y
+   * nadie decía que había que frenar. En los bancos de antes no salía porque
+   * pedía turno a la vez que el «nos perdimos» falso y no llegaba a sonar.
+   */
+  "vuelo.paso.frenarGas": "tutor.slow",
   "vuelo.paso.frenarAerofrenos": "vuelo.paso.frenarAerofrenos.sinVer",
   "vuelo.paso.frenarNariz": "vuelo.paso.frenarNariz.sinVer",
   "vuelo.paso.marcaDelAutomatico": "vuelo.paso.marcaDelAutomatico.sinVer",

@@ -3141,6 +3141,13 @@ export const ES_PY = {
   "vuelo.porque.platos":
     "¿Sabías que los dos pilotos no suelen comer lo mismo? Cuando les traen la comida a la cabina, cada uno come un plato distinto: así, si una comida cae mal, no les cae mal a los dos. En un avión todo se piensa para que nunca falle todo a la vez.",
   /*
+   * **Y por qué nos alejamos del aeropuerto antes de llegar** (H197): la carta
+   * de aproximación empieza lejos, y en su punto de inicio se da la vuelta. Ver
+   * `flight/inicio-de-la-aproximacion.ts`.
+   */
+  "vuelo.inicioDeLaAproximacion":
+    "Acá empieza la aproximación. Nos alejamos del aeropuerto a propósito: el camino para aterrizar empieza lejos, así llegamos a la pista derechitos y bajando de a poco. Ahora damos la vuelta hacia ella.",
+  /*
    * **La cabina sin aire, y el descenso de emergencia**, como procedimiento y
    * sin drama: qué pasó, qué se hace y por qué la máscara primero, con el
    * número de la tabla. Ver `flight/despresurizacion.ts`.
