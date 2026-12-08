@@ -135,6 +135,12 @@ describe("en el juego", () => {
     );
   });
 
+  it("la cifra de los mínimos es la de la carta, 200 ft o 60 m, y no 197", () => {
+    expect(cuerpo).toContain("Math.round(u.altitude(ALTURA_DE_DECISION) / 10) * 10");
+    expect(Math.round((ALTURA_DE_DECISION * 3.28084) / 10) * 10).toBe(200);
+    expect(Math.round(ALTURA_DE_DECISION / 10) * 10).toBe(60);
+  });
+
   it("con la misma capa que mira la aproximación a los mínimos", () => {
     expect(cuerpo).toContain("techo: this.techoSobre(this.elCampo(destino.id))");
     expect(cuerpo).toContain("alterno: alterno?.id ?? null");

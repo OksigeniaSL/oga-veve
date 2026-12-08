@@ -237,20 +237,29 @@ async function volar({ tramo, vista, foto }) {
   let fotoDeLaFrustrada = false;
   let tarjetaDeLaFrustrada = null;
   let subioTrasIrse = 0;
+  /*
+   * La tarjeta de la frustrada que se mira es la de **después** de irse: la de
+   * la propuesta a los mínimos lleva el mismo dibujo, y la primera versión del
+   * banco se quedaba con esa.
+   */
+  let cumplidoEn = null;
   while (Date.now() - t0 < 150000) {
     await page.waitForTimeout(150);
     r = await leer();
     const seg = ((Date.now() - t0) / 1000).toFixed(1);
     if (r.cantados > vistos) {
       const nuevos = await page.evaluate((n) => globalThis.__oga.juegoParaTrazas().cantados.slice(n), vistos);
-      for (const c of nuevos) final.push(`${seg} s ${r.metros} m ${r.kt} kt canto: ${c.slice(0, 160)}`);
+      for (const c of nuevos) {
+        final.push(`${seg} s ${r.metros} m ${r.kt} kt canto: ${c.slice(0, 160)}`);
+        if (c.startsWith("decidido antes, cumplido") && cumplidoEn === null) cumplidoEn = Date.now();
+      }
       vistos = r.cantados;
     }
     if (r.texto !== textoAntes) {
       textoAntes = r.texto;
       if (r.texto) final.push(`${seg} s ${r.metros} m tarjeta: «${r.texto.slice(0, 180)}» ${r.tarjeta.slice(0, 120)}`);
     }
-    if (r.seFue && r.tarjeta.includes("frustrada") && !tarjetaDeLaFrustrada) {
+    if (cumplidoEn !== null && r.tarjeta.includes("frustrada") && !tarjetaDeLaFrustrada) {
       tarjetaDeLaFrustrada = { texto: r.texto, tarjeta: r.tarjeta };
       if (foto && FOTOS && !fotoDeLaFrustrada) {
         fotoDeLaFrustrada = true;
@@ -259,7 +268,8 @@ async function volar({ tramo, vista, foto }) {
     }
     if (r.seFue) subioTrasIrse = Math.max(subioTrasIrse, r.metros);
     if (r.enElSuelo || r.percance) break;
-    if (r.seFue && r.metros > 250) break;
+    if (tarjetaDeLaFrustrada) break;
+    if (r.seFue && r.metros > 250 && (cumplidoEn === null ? true : Date.now() - cumplidoEn > 3000)) break;
   }
   // Lo que la frustrada dispara, que la boca va por turnos.
   await page.waitForTimeout(4000);
@@ -338,12 +348,16 @@ try {
       cumplido?.includes("a tenerife-sur") && v.rutaDespues?.desvio === "tenerife-sur" && v.rutaDespues?.flecha === "tenerife-sur",
       `${cumplido ?? "nada"} · ruta ${JSON.stringify(v.rutaDespues)}`,
     );
+    // Sin letras en el de abajo, «¡Bien!» en el segundo y la frase entera del tercero en adelante.
+    const seEspera = { guyrami: /^$/, tuka: /^¡Bien!$/, "taguato-ruvicha": /decidimos antes/ }[caso.tramo];
     comprobar(
-      `${nombre}: la tarjeta de la frustrada felicita lo decidido`,
-      v.tarjetaDeLaFrustrada &&
-        (caso.tramo === "guyrami" ? true : /decidimos antes|¡Bien!/.test(v.tarjetaDeLaFrustrada.texto)),
+      `${nombre}: la tarjeta de la frustrada, ya ido, felicita lo decidido`,
+      v.tarjetaDeLaFrustrada && seEspera.test(v.tarjetaDeLaFrustrada.texto),
       JSON.stringify(v.tarjetaDeLaFrustrada),
     );
+    const mins = v.plan.textos.find((x) => x.includes("Mínimos"));
+    if (caso.tramo === "taguato-ruvicha")
+      comprobar(`${nombre}: los mínimos con la cifra de la carta, 200 ft`, mins?.includes("Mínimos 200 ft"), mins ?? "nada");
     comprobar(`${nombre}: sin errores en la página`, v.errores.length === 0, v.errores.join(" | ") || "ninguno");
     comprobar(`${nombre}: con la tarjeta de verdad`, !CON_GPU || !/swiftshader/i.test(v.renderer), v.renderer);
   }

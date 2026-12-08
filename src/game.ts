@@ -19857,12 +19857,17 @@ export class Game {
     this.apuntarCanto(`decidido antes: ${plan.campo} bajo mínimos, si no se ve la pista, a ${plan.alterno}`);
     const canales = canalesDe(this.tier.avisos);
     const u = UNIT_SYSTEMS[this.tier.units];
+    /*
+     * La cifra de la carta, redondeada a la decena: 200 ft y 60 m. Los sesenta
+     * metros pasados a pies son 197, y en ninguna carta pone 197.
+     */
+    const minimos = Math.round(u.altitude(ALTURA_DE_DECISION) / 10) * 10;
     const rotulo = !canales.texto
       ? ""
       : canales.corto
         ? t("palabra.decididoAntes")
         : t("vuelo.decididoAntesConCifras", {
-            minimos: `${Math.round(u.altitude(ALTURA_DE_DECISION))} ${u.altitudeLabel()}`,
+            minimos: `${minimos} ${u.altitudeLabel()}`,
             alterno: nombreCorto(t(alterno.escenario.nameKey as never)) || alterno.id,
           });
     this.hud.senal.mostrar("decidido-antes", rotulo, null, {
