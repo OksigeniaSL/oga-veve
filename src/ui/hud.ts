@@ -39,7 +39,7 @@ import { cuantaLuz } from "../world/hora";
 import { Tutor } from "./tutor";
 import { bankAngleOf, pitchAngleOf } from "./actitud";
 import type { Accion } from "../flight/keymap";
-import { BANDA, cajaDe, familiaDe, peldanoDe } from "./familia";
+import { BANDA, cajaDe, familiaDe, LETRAS_DESDE, peldanoDe } from "./familia";
 import { CuadroDelTelefono, type Grande } from "./cuadro-telefono";
 import type { Mapa as MapaDeLaCarta } from "./carta";
 import { Tablero, type DatosDelTablero } from "./tablero";
@@ -5006,6 +5006,41 @@ export class Hud {
 
   /** Se recuerda: `render()` rehace el marcado. Ver `ponerQuienLlevaElGas`. */
   private quienLlevaElGas: "avion" | "ayuda" | null = null;
+
+  /**
+   * **El avión de la palanca late tres veces** (H207): los gases acaban de
+   * cambiar de modo y la palanca se va sola al ralentí o al empuje de subida.
+   * Es lo que se ve sin leer, en todos los peldaños; el FMA lo dice con su
+   * recuadro desde el de las letras. Ver `Game.leerElCambioDeModo`.
+   */
+  latirQuienLlevaElGas(): void {
+    /*
+     * Las dos palancas: la de la tarjeta del motor y, en el teléfono, la de
+     * la pantalla, que es la que se ve allí. Su punto late con un aro.
+     */
+    const latir = (el: HTMLElement | null, clase: string): void => {
+      if (!el || el.hidden) return;
+      el.classList.remove(clase);
+      // Sin un reflujo en medio, quitar y poner la clase no rearranca el latido.
+      void el.offsetWidth;
+      el.classList.add(clase);
+      el.addEventListener("animationend", () => el.classList.remove(clase), { once: true });
+    };
+    latir(this.root.querySelector<HTMLElement>('[data-hud="gas-quien"]'), "motor__quien--late");
+    latir(document.querySelector<HTMLElement>('#tactil [data-touch="throttle"]'), "pad--late");
+  }
+
+  /**
+   * **Si el FMA se puede leer ahora**: el peldaño de las letras, el cuadro a
+   * la vista y, en el teléfono, con la pantalla de vuelo en grande, que es la
+   * única manera de que salga allí. Para que la instructora no diga «arriba
+   * dice FLCH» de algo que no se ve. Ver `Game.leerElCambioDeModo`.
+   */
+  get seLeeElFma(): boolean {
+    if (peldanoDe(this.instruments) < LETRAS_DESDE) return false;
+    if (this.cuadroBajado || this.enCabina()) return false;
+    return !ahoraEsTelefonoApaisado() || this.grande === "actitud";
+  }
 
   /** Si la radio está callada. Ver `ponerSinRadio`. */
   private sinRadio = false;

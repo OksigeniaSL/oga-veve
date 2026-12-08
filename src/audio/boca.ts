@@ -548,7 +548,7 @@ export function vaDetrasDe(clave: string | undefined, torre: string | null | und
 }
 
 const MIENTRAS_SEA_VERDAD =
-  /^(?:torre\.(?:[a-z]+\.)?(?:subir|climbTo|descendTo|clearedApproach|relevo|contact[A-Z][a-zA-Z]*)|vuelo\.(?:pilotoSuelto|automaticoParaAterrizar|alturaDeLaTorre(?:Raya)?(?:YMarca)?|otraAlturaDeLaTorre|radio\.(?:comCambiada|bajadaConQnh)|altitudDeTransicion|inicioDeLaAproximacion|paso\.gasTuyo(?:\.sinVer)?|consejo\.\w+)|tutor\.pedales)(?:[~@]|$)/;
+  /^(?:torre\.(?:[a-z]+\.)?(?:subir|climbTo|descendTo|clearedApproach|relevo|contact[A-Z][a-zA-Z]*)|vuelo\.(?:pilotoSuelto|automaticoParaAterrizar|alturaDeLaTorre(?:Raya)?(?:YMarca)?|otraAlturaDeLaTorre|radio\.(?:comCambiada|bajadaConQnh)|altitudDeTransicion|inicioDeLaAproximacion|paso\.gasTuyo(?:\.sinVer)?|consejo\.\w+|modo\.flch(?:Sube|Baja)(?:\.sinVer)?)|tutor\.pedales)(?:[~@]|$)/;
 
 /** Lo de antes de la arroba y la variante: la frase, sin sus piezas. */
 function frase(clave: string): string {
@@ -575,6 +575,12 @@ export interface LoQuePasa {
    * `flight/consejo-de-la-bajada.ts`.
    */
   readonly consejoPendiente: boolean;
+  /**
+   * Si la velocidad la lleva el morro con el empuje fijo, y hacia dónde va:
+   * `FLCH SPD` con `THR` o con `IDLE`. `null` si no. Ver
+   * `flight/quien-lleva-la-velocidad.ts`.
+   */
+  readonly velocidadConElMorro?: "sube" | "baja" | null;
   /** Y lo que acaba de pasar, si es un suceso. */
   readonly suceso?: "frustrada" | "otraAltura" | "bajar" | "relevo";
 }
@@ -593,6 +599,8 @@ export interface LoQuePasa {
  * - **Los pedales**: «en tierra, con ellos se dobla»; en el aire, ya no.
  * - **El gas que ahora es tuyo**: hasta que vuelva a llevarlo el avión, la
  *   frustrada o tocar.
+ * - **La velocidad que pasa al morro** (H207): mientras el automático siga
+ *   cambiando de nivel con el empuje fijo, hacia el mismo lado.
  * - **Un consejo de la bajada**: mientras el consejero siga esperando lo que
  *   pidió, en el aire y sin irse al aire. Si se arregló, o el avión ya lo
  *   está corrigiendo, o el consejero pasó a otro, decirlo es contar el
@@ -652,6 +660,18 @@ export function yaNoEsVerdad(clave: string | undefined, s: LoQuePasa): boolean {
     case "vuelo.paso.gasTuyo":
     case "vuelo.paso.gasTuyo.sinVer":
       return s.gasDelAvion || s.suceso === "frustrada";
+    /*
+     * **El cambio de modo** (H207): «la velocidad la lleva la nariz» vale
+     * mientras el automático siga cambiando de nivel con el empuje fijo, y
+     * hacia el mismo lado. Al capturar la altura, o dándose la vuelta, ya
+     * cuenta otra cosa.
+     */
+    case "vuelo.modo.flchSube":
+    case "vuelo.modo.flchSube.sinVer":
+      return s.velocidadConElMorro !== "sube";
+    case "vuelo.modo.flchBaja":
+    case "vuelo.modo.flchBaja.sinVer":
+      return s.velocidadConElMorro !== "baja";
   }
   if (f.startsWith("vuelo.consejo."))
     return !s.consejoPendiente || s.suceso === "frustrada";

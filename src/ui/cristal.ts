@@ -145,7 +145,7 @@ export function pantallaDeActitud(
     ${opciones.mach ? `<text data-cristal="mach" x="${ANCHO_CINTA / 2}" y="${alto - 8}" data-desde="4" class="cr__aux" text-anchor="middle"></text>` : ""}
     <text data-cristal="gs" x="${xAlt + ANCHO_CINTA / 2}" y="${alto - 8}" ${MARCA_ROTULO} class="cr__aux" text-anchor="middle"></text>
     ${radioaltimetro(act.x + act.ancho / 2, altoAct - 30, !!opciones.helicoptero)}
-    ${minimos(act.x + act.ancho - 8, opciones.fma ? 52 : 20)}
+    ${minimos(act.x + act.ancho - 8, opciones.fma ? 64 : 20)}
     ${escalaDeLaSenda(act.x + act.ancho - 13, altoAct * ANCLA_DE_ACTITUD, altoAct * 0.085)}
     ${opciones.fma ? fma(act.x, act.ancho) : ""}
   `;
@@ -223,19 +223,35 @@ function escalaDeLaSenda(x: number, cy: number, paso: number): string {
  * peldaño: abajo no hace falta entenderlas para volar, y el botón del
  * automático ya dice si está puesto. Las escribe el tablero; ver
  * `Tablero.fma`.
+ *
+ * **Y cada una con su glosa debajo** (H207), en pequeño y traducida —«nariz
+ * a la marca» bajo `FLCH SPD`, «motor al mínimo» bajo `IDLE`—, que es la
+ * regla 3: el rótulo no se traduce, la glosa sí. A diez píxeles, como la
+ * unidad bajo las cintas, y en dos renglones si no cabe en uno: un tercio del
+ * hueco de actitud son sesenta y cinco, y a ocho y medio no se leía a tamaño
+ * real. Solo en el peldaño de las letras: en el de cabina el FMA es el de un
+ * avión de verdad, y la franja se encoge a su alto de siempre. Ver
+ * `ui/glosas-del-fma.ts` y `partirLaGlosa`.
  */
 function fma(x: number, ancho: number): string {
   const tercio = ancho / 3;
   const col = (i: number) => x + tercio * i + tercio / 2;
   return `
     <g data-cristal="fma" ${MARCA_ROTULO}>
-      <rect x="${x}" y="0" width="${ancho}" height="34" class="cr__fma-fondo" />
+      <rect x="${x}" y="0" width="${ancho}" height="53" class="cr__fma-fondo" />
       <line x1="${x + tercio}" y1="3" x2="${x + tercio}" y2="19" class="cr__fma-raya" />
       <line x1="${x + 2 * tercio}" y1="3" x2="${x + 2 * tercio}" y2="19" class="cr__fma-raya" />
       <text data-fma="gases" x="${col(0)}" y="15" class="cr__fma" text-anchor="middle"></text>
       <text data-fma="lateral" x="${col(1)}" y="15" class="cr__fma" text-anchor="middle"></text>
       <text data-fma="vertical" x="${col(2)}" y="15" class="cr__fma" text-anchor="middle"></text>
-      <text data-fma="piloto" x="${x + ancho / 2}" y="30" class="cr__fma cr__fma--piloto"
+      ${COLUMNAS_DEL_FMA.map(
+        (c, i) =>
+          `<text data-fma-glosa="${c}" x="${col(i)}" y="27" data-hasta="3"
+                 class="cr__fma-glosa" text-anchor="middle"></text>
+           <text data-fma-glosa2="${c}" x="${col(i)}" y="37" data-hasta="3"
+                 class="cr__fma-glosa" text-anchor="middle"></text>`,
+      ).join("")}
+      <text data-fma="piloto" x="${x + ancho / 2}" y="49" class="cr__fma cr__fma--piloto"
             text-anchor="middle"></text>
       <!--
         Y el recuadro del modo nuevo, sus diez segundos, como el FMA de Boeing

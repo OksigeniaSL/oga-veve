@@ -930,6 +930,8 @@ export function abrirLaVentanaDePruebas(juego: Game): void {
      * que obedece el piloto obediente. Ver `pedidosDeLaRecogida` en `game.ts`.
      */
     pedidosDeLaRecogida: () => [...juego.pedidosDeLaRecogida],
+    /** Lo que el cuadro resalta ahora y su edad. Ver `flight/lo-que-cambia.ts`. */
+    resaltes: () => juego.resaltesParaBanco,
     /** Lo que la boca tiró y por qué. Ver `descartadas` en `boca.ts`. */
     descartadas: () => [...BOCA.descartadas],
     /**

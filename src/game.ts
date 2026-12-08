@@ -1846,7 +1846,14 @@ import {
   sinLaLlamada,
   type TonoDeCabina,
 } from "./audio/tonos-de-cabina";
-import { LoQueCambia } from "./flight/lo-que-cambia";
+import { LoQueCambia, type Resaltes } from "./flight/lo-que-cambia";
+import { glosaDeLosGases, glosaDelModo } from "./ui/glosas-del-fma";
+import {
+  cambioDeMano,
+  claveDelCambioDeMano,
+  type CambioDeMano,
+  type LosModos,
+} from "./flight/quien-lleva-la-velocidad";
 import { destinoEnRadio, type DestinoEnRadio } from "./audio/destino-dicho";
 import { CabinaPresurizada } from "./flight/cabina-presurizada";
 import {
@@ -11949,6 +11956,14 @@ export class Game {
         !!this.lecturaDelConsejo?.activo &&
         this.consejoDicho !== null &&
         this.consejero.pendiente === this.consejoDicho,
+      velocidadConElMorro:
+        this.pilotoPuesto && this.modosLeidos
+          ? this.modosLeidos.gases === "THR"
+            ? "sube"
+            : this.modosLeidos.gases === "IDLE"
+              ? "baja"
+              : null
+          : null,
       ...(suceso ? { suceso } : {}),
     };
     BOCA.retirar((c) => yaNoEsVerdad(c, lo));
@@ -38311,6 +38326,12 @@ export class Game {
   private modoVertical: ModoVertical = "ALT";
   /** Y qué lleva de lado. Ver `ModoLateral`. */
   private modoLateral: ModoLateral = "HDG HOLD";
+  /**
+   * Lo que escribía el FMA de la energía en el paso anterior, `null` sin
+   * automático o sin gases: para ver cuándo la velocidad pasa al morro. Ver
+   * `leerElCambioDeModo`.
+   */
+  private modosLeidos: LosModos | null = null;
   /** La altura pedida del paso anterior, para saber si es nueva. */
   private alturaPedidaAntes: number | null = null;
   /**
@@ -39126,6 +39147,8 @@ export class Game {
       this.modoVertical = "ALT";
       this.modoLateral = "HDG HOLD";
       this.alturaPedidaAntes = null;
+      // Recién puesto no es un cambio de modo: lo cuenta quien lo pone.
+      this.modosLeidos = null;
       // La nivelada de los peldaños de abajo se aparta: manda el automático.
       this.nivelada = null;
       this.hud.proponerPilotoAutomatico(false);
@@ -39151,8 +39174,21 @@ export class Game {
       (!puesto && this.gasDeLaFinal === "gases");
     this.pintarQuienLlevaElGas();
     // Con un ejercicio en el aire, no: no es suyo, y se cuenta en el vuelo siguiente (H26u).
+    const gasesContadosAntes = this.explicadoEnEsteVuelo.has("vuelo.gasesAutomaticos");
     if (puesto && llevaGasesAutomaticos(this.aircraft) && !this.loQueCalla.lasExplicaciones)
       this.explicarUnaVez("vuelo.gasesAutomaticos");
+    /*
+     * **Y puesto sobre un cambio de nivel** (H207), la velocidad pasa al morro
+     * en el primer paso: se lee como cualquier cambio de mano, desde los gases
+     * en `SPD` de quien acaba de ponerlo. Salvo si ahora mismo se cuenta la
+     * palanca que se mueve sola: eso es lo que se oye al ponerlo, y dos
+     * frases por un botón serían dos voces para un suceso.
+     */
+    if (puesto && this.gasesPuestos)
+      this.modosLeidos =
+        !gasesContadosAntes && this.explicadoEnEsteVuelo.has("vuelo.gasesAutomaticos")
+          ? null
+          : { vertical: "ALT", gases: "SPD" };
     /*
      * **Y con ventanilla ALT, a la altura de la ventanilla.**
      *
@@ -39473,6 +39509,14 @@ export class Game {
           ? "THR"
           : "IDLE"
         : "SPD";
+    /*
+     * **Y si la velocidad acaba de pasar al morro**, se lee: ver
+     * `leerElCambioDeModo`. Sin gases no hay cambio de mano que leer.
+     */
+    const modos: LosModos | null = gases === null ? null : { vertical: this.modoVertical, gases };
+    const cambio = cambioDeMano(this.modosLeidos, modos);
+    this.modosLeidos = modos;
+    if (cambio) this.leerElCambioDeModo(cambio);
     const toca = this.laVelocidadQueToca();
     if (this.gasesPuestos) this.objetivos = { ...this.objetivos, velocidad: toca.kt * NUDO };
     const minima = this.velocidadMinimaDelAutomatico();
@@ -39608,6 +39652,37 @@ export class Game {
       this.mandosConAutomatico.throttle = m.throttle;
     }
     return this.mandosConAutomatico;
+  }
+
+  /**
+   * **El cambio de modo que hay que saber leer** (H207, issue #95): la
+   * velocidad deja el motor y pasa al morro. Ver
+   * `flight/quien-lleva-la-velocidad.ts`, con sus fuentes.
+   *
+   * En el FMA ya se ve como en uno de verdad: el modo nuevo recuadrado sus
+   * diez segundos, en la columna de los gases y en la del vertical —ver
+   * `flight/lo-que-cambia.ts`—, con su glosa debajo. Aquí se le suma lo que
+   * no pide leer: el avión de la palanca late, porque la palanca se va sola
+   * al ralentí o al empuje de subida. Y en los peldaños de abajo, la primera
+   * vez en el vuelo, la instructora cuenta con calma qué hace ahora el
+   * automático y dónde se comprueba: en el FMA si se lee, en la palanca si
+   * no. En el de cabina, nada más que el cambio, como en una de verdad.
+   *
+   * Sin regañina: si no se mira, pasa lo que ya pasa, que el avión va a la
+   * ventanilla con el motor fijo y la velocidad la lleva el morro.
+   */
+  private leerElCambioDeModo(cambio: CambioDeMano): void {
+    this.hud.latirQuienLlevaElGas();
+    const clave = claveDelCambioDeMano(cambio, this.hud.seLeeElFma);
+    this.apuntarCanto(`modo: la velocidad al morro (${cambio === "sube" ? "THR" : "IDLE"}) · ${clave}`);
+    if (this.loQueCalla.lasExplicaciones) return;
+    /*
+     * Una vez por vuelo cada sentido, se diga con el FMA o con la palanca:
+     * las dos cuentan lo mismo.
+     */
+    const hermana = claveDelCambioDeMano(cambio, !this.hud.seLeeElFma);
+    if (this.explicadoEnEsteVuelo.has(hermana)) return;
+    if (this.explicarUnaVez(clave)) this.explicadoEnEsteVuelo.add(hermana);
   }
 
   /**
@@ -40152,28 +40227,37 @@ export class Game {
     const clase = claseDeRecogida(this.aircraft);
     if (!this.pilotoPuesto && this.gasesPuestos) {
       const retard = !this.flight.state.onGround && this.enRetard;
+      const que = retard ? "recogida" : "velocidad";
       return {
-        gases: rotuloDeLosGases(clase, retard ? "recogida" : "velocidad"),
+        gases: rotuloDeLosGases(clase, que),
         lateral: "",
         vertical: "",
         piloto: false,
+        glosas: { gases: t(glosaDeLosGases(que)), lateral: "", vertical: "" },
       };
     }
     if (!this.pilotoPuesto) return null;
-    const gases = !this.gasesPuestos
-      ? ""
+    const que = !this.gasesPuestos
+      ? null
       : this.modoVertical === "FLCH SPD"
-        ? rotuloDeLosGases(
-            clase,
-            (this.objetivos.altitud ?? 0) > this.flight.state.position.y ? "empuje" : "ralenti",
-          )
-        : rotuloDeLosGases(clase, "velocidad");
+        ? (this.objetivos.altitud ?? 0) > this.flight.state.position.y
+          ? "empuje"
+          : "ralenti"
+        : "velocidad";
+    const lateral = this.objetivos.rumbo !== null;
+    const vertical = this.objetivos.altitud !== null;
     // Y los otros dos, también con los de su cabina: `HDG` y `FLCH` en un E-Jet. Ver `rotuloDelModo`.
     return {
-      gases,
-      lateral: this.objetivos.rumbo !== null ? rotuloDelModo(clase, this.modoLateral) : "",
-      vertical: this.objetivos.altitud !== null ? rotuloDelModo(clase, this.modoVertical) : "",
+      gases: que ? rotuloDeLosGases(clase, que) : "",
+      lateral: lateral ? rotuloDelModo(clase, this.modoLateral) : "",
+      vertical: vertical ? rotuloDelModo(clase, this.modoVertical) : "",
       piloto: true,
+      // Y debajo de cada una, su glosa (H207). Ver `ui/glosas-del-fma.ts`.
+      glosas: {
+        gases: que ? t(glosaDeLosGases(que)) : "",
+        lateral: lateral ? t(glosaDelModo(this.modoLateral)) : "",
+        vertical: vertical ? t(glosaDelModo(this.modoVertical)) : "",
+      },
     };
   }
 
@@ -41570,6 +41654,10 @@ export class Game {
    * `flight/lo-que-cambia.ts`.
    */
   private readonly loQueCambia = new LoQueCambia();
+  /** Lo resaltado ahora, para el banco. Ver `scripts/ver-cambio-de-modo.mjs`. */
+  get resaltesParaBanco(): Resaltes {
+    return this.loQueCambia.resaltes;
+  }
   /** Cuándo tocó la mano el automático o su ventanilla, s del juego. */
   private manoEnElAutomatico = -Infinity;
   /**
