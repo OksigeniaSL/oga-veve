@@ -83,6 +83,7 @@ import {
   cierraElVuelo,
   esDeLaMegafonia,
   esperaComoLaMegafonia,
+  explicaUnMando,
   pesoDe,
 } from "./turnos";
 import { esUnaLlamada } from "./tonos-de-cabina";
@@ -172,6 +173,7 @@ export function cuantoAguanta(
     anunciaLaFase(clave) ||
     anunciaElPuntoDeDescenso(clave) ||
     esUnPasoDeLaCadena(clave) ||
+    valeMientrasSeaVerdad(clave) ||
     esElAvisoDeAves(clave) ||
     esDeLaListaDeDespegue(clave) ||
     esLaInformacionDeTrafico(clave) ||
@@ -405,6 +407,114 @@ const DE_LA_CADENA = /^vuelo\.paso\.(?!gasTuyo\b)[a-zA-Z]/;
  */
 export function esLaCotaDeLaPista(clave: string | undefined): boolean {
   return !!clave && /^vuelo\.paso\.cota(?:AlMar|EnAlto)\b/.test(clave);
+}
+
+/**
+ * **Lo que explica la instructora y sigue siendo verdad un rato** (H201): lo
+ * que acaba de sonar —el «autopilot disconnect» de la máquina, el «climb to»
+ * o el relevo de la torre—, un consejo de la bajada mientras dure lo que
+ * corrige, y un dato que dura su situación —los pedales en tierra, el gas que
+ * ahora es tuyo, el inicio de la aproximación—. Espera lo que haga falta, sin
+ * pisar a nadie, y lo retira quien sabe que dejó de ser verdad: ver
+ * `yaNoEsVerdad`, que lo dice para cada una.
+ *
+ * Tenían los cuatro segundos de un aviso, y cada una se pide justo cuando
+ * habla otro, porque explica lo que otro acaba de decir: la explicación del
+ * «autopilot disconnect» se pide al acabar la máquina, en la final, con la
+ * torre dando la pista y su viento; la de la subida, con el «climb to»; los
+ * pedales, con la matrícula sonando al empezar a rodar. Caducaban esperando
+ * en casi todas las trazas de la semana —«vuelo.pilotoSuelto», en cinco
+ * vuelos; «tutor.pedales», en seis del JAZ 20 en Tenerife Norte, a los
+ * 6,2 s—, y lo que se pide una vez por vuelo se daba por explicado sin
+ * sonar. Es lo que la H200 arregló en los pasos de la cadena, en las demás.
+ *
+ * No todo: lo que es de un instante sigue con su reloj. «¡Eso es!» dicho diez
+ * segundos tarde ya no felicita nada, y «bajá los flaps» de la banda de
+ * velocidad no lleva cuenta de si sigue haciendo falta.
+ */
+export function valeMientrasSeaVerdad(clave: string | undefined): boolean {
+  return !!clave && MIENTRAS_SEA_VERDAD.test(clave);
+}
+
+const MIENTRAS_SEA_VERDAD =
+  /^(?:vuelo\.(?:pilotoSuelto|automaticoParaAterrizar|alturaDeLaTorre(?:Raya)?(?:YMarca)?|otraAlturaDeLaTorre|radio\.(?:comCambiada|bajadaConQnh)|altitudDeTransicion|inicioDeLaAproximacion|paso\.gasTuyo(?:\.sinVer)?|consejo\.\w+)|tutor\.pedales)(?:[~@]|$)/;
+
+/** Lo de antes de la arroba y la variante: la frase, sin sus piezas. */
+function frase(clave: string): string {
+  return clave.replace(/[~@].*$/, "");
+}
+
+/**
+ * **Lo que pasa ahora**, lo justo para saber si una de `valeMientrasSeaVerdad`
+ * sigue siéndolo. Lo pone `game.ts` en cada fotograma; los sucesos —una
+ * altura nueva de la torre, el paso de bajar, el relevo, la frustrada— se
+ * pasan cuando ocurren.
+ */
+export interface LoQuePasa {
+  readonly enTierra: boolean;
+  /** El piloto automático puesto. */
+  readonly automatico: boolean;
+  /** El gas de la final lo lleva el avión. Ver `gasDeLaFinal` en `game.ts`. */
+  readonly gasDelAvion: boolean;
+  /** La fase del vuelo. */
+  readonly fase: string;
+  /**
+   * El consejo de la bajada que se dijo sigue esperando lo que pidió: ni
+   * arreglado ni el avión ya corrigiéndolo. Ver `pendiente` en
+   * `flight/consejo-de-la-bajada.ts`.
+   */
+  readonly consejoPendiente: boolean;
+  /** Y lo que acaba de pasar, si es un suceso. */
+  readonly suceso?: "frustrada" | "otraAltura" | "bajar" | "relevo";
+}
+
+/**
+ * **Si una de las que valen mientras sean verdad ya no lo es** (H201). Una
+ * regla por frase, escrita con su porqué, en un solo sitio:
+ *
+ * - **El automático que se soltó**: hasta volver a ponerlo o tocar. El de
+ *   «para aterrizar a mano», también al irse al aire.
+ * - **La altura que dio la torre**: hasta que da otra, hasta empezar a bajar
+ *   o hasta tocar. Dice «subimos hasta ahí».
+ * - **El relevo**: hasta el relevo siguiente, también en tierra. **El QNH de
+ *   la bajada y la altitud de transición**: hasta tocar.
+ * - **El inicio de la aproximación**: hasta la final, la frustrada o tocar.
+ * - **Los pedales**: «en tierra, con ellos se dobla»; en el aire, ya no.
+ * - **El gas que ahora es tuyo**: hasta que vuelva a llevarlo el avión, la
+ *   frustrada o tocar.
+ * - **Un consejo de la bajada**: mientras el consejero siga esperando lo que
+ *   pidió, en el aire y sin irse al aire. Si se arregló, o el avión ya lo
+ *   está corrigiendo, o el consejero pasó a otro, decirlo es contar el
+ *   pasado. Lo sabe el consejero, no un reloj.
+ */
+export function yaNoEsVerdad(clave: string | undefined, s: LoQuePasa): boolean {
+  if (!clave || !valeMientrasSeaVerdad(clave)) return false;
+  const f = frase(clave);
+  if (f === "tutor.pedales") return !s.enTierra;
+  /*
+   * El relevo puede pasar en tierra —de rodadura a torre, antes de entrar—,
+   * así que tocar no lo retira: lo deja atrás el relevo siguiente.
+   */
+  if (f === "vuelo.radio.comCambiada") return s.suceso === "relevo";
+  if (s.enTierra) return true;
+  switch (f) {
+    case "vuelo.pilotoSuelto":
+      return s.automatico;
+    case "vuelo.automaticoParaAterrizar":
+      return s.automatico || s.suceso === "frustrada";
+    case "vuelo.radio.bajadaConQnh":
+    case "vuelo.altitudDeTransicion":
+      return false;
+    case "vuelo.inicioDeLaAproximacion":
+      return s.fase === "final" || s.suceso === "frustrada";
+    case "vuelo.paso.gasTuyo":
+    case "vuelo.paso.gasTuyo.sinVer":
+      return s.gasDelAvion || s.suceso === "frustrada";
+  }
+  if (f.startsWith("vuelo.consejo."))
+    return !s.consejoPendiente || s.suceso === "frustrada";
+  // La altura que dio la torre, en sus cinco frases.
+  return s.suceso === "otraAltura" || s.suceso === "bajar" || s.fase === "final";
 }
 
 /**
@@ -855,6 +965,8 @@ export class Boca {
      */
     pedida?: number;
     alCaer?: (porque: string) => void;
+    /** Quién hablaba al pedirla, para leer en la traza por qué esperó. Ver `caducadas`. */
+    detras?: string;
   }[] = [];
   /** Cuándo se dijo cada cosa por última vez. Ver `NO_REPETIR` y `RIÑEN`. */
   private readonly dichas = new Map<string, number>();
@@ -988,6 +1100,7 @@ export class Boca {
         lista: al.lista,
         hasta: ahora + (al.tope ?? Infinity),
         alCaer: al.alCaer,
+        detras: this.claveHablando ?? undefined,
       });
       this.mirarSiEstanListas();
       return;
@@ -1153,6 +1266,7 @@ export class Boca {
    */
   private encolar(esta: (typeof this.cola)[number]): void {
     esta.pedida ??= esta.desde;
+    esta.detras ??= this.claveHablando ?? undefined;
     this.cola.push(esta);
     // Lo que espera a su voz no ocupa plaza: todavía no compite por hablar.
     /*
@@ -1211,6 +1325,14 @@ export class Boca {
        * ×4, «vuelo.paso.bajarConAutomatico: no cabía en la cola» (H200).
        */
       if (esUnPasoDeLaCadena(a.clave) || anunciaElPuntoDeDescenso(a.clave)) continue;
+      /*
+       * Ni lo que vale mientras sea verdad, por lo mismo (H201). Cada una
+       * espera de una en una —un consejo nuevo retira el anterior, una altura
+       * nueva la de antes—, así que la cola crece poco. Menos los pedales,
+       * que son una lección y no lo que pasa ahora: en una cola llena es lo
+       * primero suyo que se cae, a propósito. Ver `explicaUnMando`.
+       */
+      if (valeMientrasSeaVerdad(a.clave) && !explicaUnMando(a.clave)) continue;
       if (peor < 0) {
         peor = i;
         continue;
@@ -1267,7 +1389,9 @@ export class Boca {
     );
     for (const c of caducadas) {
       const i = this.cola.indexOf(c);
-      if (i >= 0) this.tirar(i, "caducó esperando");
+      if (i < 0) continue;
+      this.apuntarLaCaducada(c, ahora);
+      this.tirar(i, "caducó esperando");
     }
     let mejor = -1;
     for (let i = 0; i < this.cola.length; i++) {
@@ -1351,6 +1475,43 @@ export class Boca {
   readonly habladas: { t: number; clave: string }[] = [];
 
   /**
+   * **Lo que se cayó por reloj, sin tope** (H201): qué, quién hablaba al
+   * pedirla, qué sonó mientras esperaba, cuánto esperó y cuánto aguantaba,
+   * con la hora de `descartadas`. Los descartes guardan los doscientos
+   * últimos y no dicen detrás de quién: la explicación del «autopilot
+   * disconnect» caducaba en la final de cinco vuelos y solo se sabía la hora
+   * a la que se cayó. Lo lee el banco del vuelo entero: lo que vale mientras
+   * sea verdad no se puede caer por reloj. Son pocas por vuelo.
+   */
+  readonly caducadas: {
+    readonly t: number;
+    readonly clave: string;
+    readonly hablaba: string;
+    readonly sonaron: readonly string[];
+    readonly espero: number;
+    readonly aguantaba: number;
+  }[] = [];
+
+  /** La hora de la primera frase, que no se mueve aunque `habladas` tenga tope. */
+  private primera: number | null = null;
+
+  /** Quién habla ahora, para `caducadas`. */
+  private claveHablando: string | null = null;
+
+  private apuntarLaCaducada(c: (typeof this.cola)[number], ahora: number): void {
+    const cero = this.primera ?? ahora;
+    const pedida = c.pedida ?? c.desde;
+    this.caducadas.push({
+      t: +((ahora - cero) / 1000).toFixed(1),
+      clave: c.clave ?? "sin clave",
+      hablaba: c.detras ?? "nadie",
+      sonaron: this.habladas.filter((h) => h.t >= pedida).map((h) => h.clave),
+      espero: +((ahora - pedida) / 1000).toFixed(1),
+      aguantaba: cuantoAguanta(c.clave, c.urgencia),
+    });
+  }
+
+  /**
    * Cuántas se han dicho en total, también las que ya se cayeron de
    * `habladas` por arriba.
    *
@@ -1406,6 +1567,7 @@ export class Boca {
   callar(): void {
     this.cola.length = 0;
     this.hablandoAhora = null;
+    this.claveHablando = null;
     this.cual++;
     this.reloj.cancelar();
   }
@@ -1573,7 +1735,9 @@ export class Boca {
      */
     this.callarAlQueHabla();
     this.hablandoAhora = urgencia;
+    this.claveHablando = clave ?? "sin clave";
     const cuando = this.reloj.ahora();
+    this.primera ??= cuando;
     if (clave) this.dichas.set(clave, cuando);
     this.habladas.push({ t: cuando, clave: clave ?? "sin clave" });
     this.cuantasHabladas++;
@@ -1603,6 +1767,7 @@ export class Boca {
     this.habladas.pop();
     this.cuantasHabladas--;
     this.hablandoAhora = null;
+    this.claveHablando = null;
     this.callaAhora = null;
     if (!this.cola.length) return;
     if (this.reloj.esperar) {
@@ -1623,6 +1788,7 @@ export class Boca {
 
   private acabo(): void {
     this.hablandoAhora = null;
+    this.claveHablando = null;
     this.callaAhora = null;
     this.calladaHasta = this.reloj.ahora() + SILENCIO;
     if (!this.cola.length) return;

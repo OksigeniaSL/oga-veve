@@ -235,6 +235,14 @@ export const SIN_VER: Readonly<Record<string, string>> = {
   "vuelo.paso.sendaConAyuda": "vuelo.paso.sendaConAyuda.sinVer",
   "vuelo.paso.gasTuyo": "vuelo.paso.gasTuyo.sinVer",
   /*
+   * Y la subida que da la torre sin la marca rosa (H201): ya no caduca
+   * esperando turno, y en Fuerteventura a ×4 le tocó con la marca fuera de la
+   * vista. Es la misma lección sin la velocidad: la que se elige cuando la
+   * marca no se ve. Ver `queSeDiceDeLaSubida` en `game.ts`.
+   */
+  "vuelo.alturaDeLaTorreYMarca": "vuelo.alturaDeLaTorre",
+  "vuelo.alturaDeLaTorreRayaYMarca": "vuelo.alturaDeLaTorreRaya",
+  /*
    * Y el porqué de la tormenta con el radar, sin el radar: la misma lección
    * —qué hay dentro, por qué no se entra, por el lado del viento— sin los
    * colores de la pantalla. Ya grabada: es la de los peldaños de abajo.

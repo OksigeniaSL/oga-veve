@@ -18,6 +18,9 @@ import {
   esLaCotaDeLaPista,
   esUnPasoDeLaCadena,
   valeHastaElPasoSiguiente,
+  valeMientrasSeaVerdad,
+  yaNoEsVerdad,
+  type LoQuePasa,
   cuentaElPirep,
   cuentaPorDondeSeSale,
   explicaLaOtraPunta,
@@ -1653,7 +1656,8 @@ describe("la fase se cuenta aunque la torre hable antes", () => {
     ])
       expect(cuantoAguanta(clave), clave).toBe(Infinity);
     expect(esUnPasoDeLaCadena("vuelo.paso.gasTuyo")).toBe(false);
-    expect(cuantoAguanta("vuelo.paso.gasTuyo")).toBe(CADUCA);
+    // El gas que se suelta tampoco caduca desde la H201, pero no lo retira la cadena: ver `yaNoEsVerdad`.
+    expect(valeMientrasSeaVerdad("vuelo.paso.gasTuyo")).toBe(true);
     expect(cuantoAguanta("tutor.slow")).toBe(CADUCA);
     expect(esLaCotaDeLaPista("vuelo.paso.cotaEnAlto")).toBe(true);
     expect(esLaCotaDeLaPista("vuelo.paso.crucero")).toBe(false);
@@ -1866,5 +1870,125 @@ describe("el PIREP aguanta lo que una orden", () => {
     expect(cuentaElPirep("vuelo.pirepX")).toBe(false);
     // Y un aviso de paso sigue con su reloj corto.
     expect(cuantoAguanta("otro.final@c-a")).toBe(CADUCA);
+  });
+});
+
+/*
+ * **Lo que explica la instructora vale mientras sea verdad** (H201). La
+ * explicación del «autopilot disconnect» se pide al acabar la máquina, en la
+ * final, con la torre dando la pista y su viento: en cinco vuelos de la semana
+ * «vuelo.pilotoSuelto: caducó esperando». Y los pedales, a los 6,2 s en todos
+ * los del JAZ 20 de Tenerife Norte, detrás de la matrícula.
+ */
+describe("lo que explica la instructora espera mientras sea verdad", () => {
+  /** En el aire, con el automático suelto y el consejo pendiente. */
+  const enElAire: LoQuePasa = {
+    enTierra: false,
+    automatico: false,
+    gasDelAvion: false,
+    fase: "final",
+    consejoPendiente: true,
+  };
+
+  it("la explicación del automático espera detrás de la torre, y se oye", () => {
+    const b = boca();
+    const { dicho, acabar, frase } = coro();
+    b.pedir("mando", frase("cleared"), "torre.canario.clearedLand@yo");
+    b.pedir("mando", frase("suelto"), "vuelo.pilotoSuelto");
+    b.pedir("mando", frase("consejo"), "vuelo.consejo.narizAbajoMarca");
+    // El «cleared to land» con su viento dura más que lo que aguantaba un aviso.
+    reloj += 2.5 * CADUCA;
+    acabar["cleared"]!();
+    expect(dicho).toEqual(["cleared", "suelto"]);
+    acabar["suelto"]!();
+    expect(dicho).toEqual(["cleared", "suelto", "consejo"]);
+    expect(b.caducadas).toEqual([]);
+  });
+
+  it("y los pedales, detrás de la matrícula", () => {
+    const b = boca();
+    const { dicho, acabar, frase } = coro();
+    b.pedir("normal", frase("matricula"), "vuelo.nuestroAvion@zp");
+    b.pedir("normal", frase("pedales"), "tutor.pedales");
+    reloj += 6200;
+    acabar["matricula"]!();
+    expect(dicho).toEqual(["matricula", "pedales"]);
+  });
+
+  it("y deja de esperar cuando deja de ser verdad, con su motivo", () => {
+    const b = boca();
+    const { dicho, acabar, frase } = coro();
+    b.pedir("mando", frase("cleared"), "torre.canario.clearedLand@yo");
+    b.pedir("mando", frase("suelto"), "vuelo.pilotoSuelto");
+    b.pedir("normal", frase("gas"), "vuelo.paso.gasTuyo");
+    b.pedir("mando", frase("consejo"), "vuelo.consejo.narizAbajoMarca");
+    // Se vuelve a poner el automático y el consejo ya se arregló.
+    b.retirar((c) => yaNoEsVerdad(c, { ...enElAire, automatico: true, consejoPendiente: false }));
+    expect(b.descartadas.map(sinHora)).toEqual([
+      "vuelo.consejo.narizAbajoMarca: ya no es verdad",
+      "vuelo.pilotoSuelto: ya no es verdad",
+    ]);
+    // Y al tocar tierra, el gas que era tuyo.
+    b.retirar((c) => yaNoEsVerdad(c, { ...enElAire, enTierra: true }));
+    reloj += 3 * CADUCA;
+    acabar["cleared"]!();
+    expect(dicho).toEqual(["cleared"]);
+    expect(b.caducadas).toEqual([]);
+  });
+
+  it("y lo que es de un instante sigue con su reloj, y queda apuntado detrás de quién", () => {
+    const b = boca();
+    const { dicho, acabar, frase } = coro();
+    b.pedir("mando", frase("cleared"), "torre.canario.clearedLand@yo");
+    b.pedir("baja", frase("eso es"), "vuelo.corregido");
+    reloj += 2 * CADUCA;
+    acabar["cleared"]!();
+    expect(dicho).toEqual(["cleared"]);
+    expect(b.caducadas).toHaveLength(1);
+    expect(b.caducadas[0]).toMatchObject({
+      clave: "vuelo.corregido",
+      hablaba: "torre.canario.clearedLand@yo",
+      espero: 8,
+      aguantaba: CADUCA,
+    });
+  });
+
+  it("cada una con quién la retira", () => {
+    const aire = (s: Partial<LoQuePasa>) => ({ ...enElAire, ...s });
+    // Los pedales son de tierra.
+    expect(yaNoEsVerdad("tutor.pedales", aire({ enTierra: true }))).toBe(false);
+    expect(yaNoEsVerdad("tutor.pedales", aire({}))).toBe(true);
+    // El relevo, solo el siguiente, también en tierra.
+    expect(yaNoEsVerdad("vuelo.radio.comCambiada", aire({ enTierra: true }))).toBe(false);
+    expect(yaNoEsVerdad("vuelo.radio.comCambiada", aire({ suceso: "relevo" }))).toBe(true);
+    // La subida: una altura nueva, el paso de bajar, la final o tocar.
+    const subida = aire({ fase: "en-vuelo" });
+    expect(yaNoEsVerdad("vuelo.alturaDeLaTorreYMarca@vuelo.paso.velocidad.260", subida)).toBe(false);
+    expect(yaNoEsVerdad("vuelo.alturaDeLaTorreYMarca", { ...subida, suceso: "otraAltura" })).toBe(true);
+    expect(yaNoEsVerdad("vuelo.otraAlturaDeLaTorre", { ...subida, suceso: "bajar" })).toBe(true);
+    expect(yaNoEsVerdad("vuelo.alturaDeLaTorreRaya", aire({}))).toBe(true);
+    // El gas que es tuyo, hasta que vuelve al avión o la frustrada.
+    expect(yaNoEsVerdad("vuelo.paso.gasTuyo", aire({}))).toBe(false);
+    expect(yaNoEsVerdad("vuelo.paso.gasTuyo.sinVer", aire({ gasDelAvion: true }))).toBe(true);
+    expect(yaNoEsVerdad("vuelo.paso.gasTuyo", aire({ suceso: "frustrada" }))).toBe(true);
+    // El inicio de la aproximación, hasta la final.
+    expect(yaNoEsVerdad("vuelo.inicioDeLaAproximacion", subida)).toBe(false);
+    expect(yaNoEsVerdad("vuelo.inicioDeLaAproximacion", aire({}))).toBe(true);
+    // El automático para aterrizar, también al irse al aire; el que se soltó, no.
+    expect(yaNoEsVerdad("vuelo.automaticoParaAterrizar", aire({ suceso: "frustrada" }))).toBe(true);
+    expect(yaNoEsVerdad("vuelo.pilotoSuelto", aire({ suceso: "frustrada" }))).toBe(false);
+    // Lo demás, ni las retira esto ni dejan de tener su reloj.
+    expect(yaNoEsVerdad("vuelo.corregido", aire({ enTierra: true }))).toBe(false);
+    for (const clave of ["vuelo.corregido", "vuelo.pediFlaps", "tutor.slow", "vuelo.rapido"])
+      expect(cuantoAguanta(clave), clave).toBe(CADUCA);
+    for (const clave of [
+      "vuelo.pilotoSuelto",
+      "vuelo.automaticoParaAterrizar",
+      "tutor.pedales",
+      "vuelo.consejo.narizAbajoPapi",
+      "vuelo.radio.bajadaConQnh",
+      "vuelo.altitudDeTransicion",
+    ])
+      expect(cuantoAguanta(clave), clave).toBe(Infinity);
   });
 });

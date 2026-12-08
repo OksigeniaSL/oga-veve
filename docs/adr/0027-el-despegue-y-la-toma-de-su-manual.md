@@ -13636,3 +13636,105 @@ tirada a otra, y arreglarla pide volarla varias veces.
 - **El aterrizaje del JAZ 60 en Fuerteventura**: medido, no arreglado.
 - **La explicación de la subida que da la torre**, `vuelo.alturaDeLaTorreYMarca`, también caducó esperando en la medida
   (258 s). No es un paso de la cadena y no entra aquí.
+
+## Enmienda H201 (08-12-2026): lo que explica la instructora vale mientras sea verdad, no cuatro segundos (#93)
+
+### El caso
+
+La H200 arregló los pasos de la cadena, que caducaban esperando turno. La misma causa tiraba otras explicaciones de la
+instructora: se piden justo cuando habla otro, porque explican lo que otro acaba de decir, y con el reloj de un aviso
+(`CADUCA`, cuatro segundos) se caían sin sonar. Lo que se pide una vez por vuelo, como los pedales, se daba además por
+explicado.
+
+### Lo medido
+
+En las trazas de la semana (las rondas de las tandas 102 y 103 y los ayudantes de H190 a H200):
+
+| Frase | Vuelos | Detrás de quién |
+| --- | --- | --- |
+| `vuelo.pilotoSuelto`, lo que explica el «autopilot disconnect» | 5 | La torre dando la pista con su viento, en la final; una vez, el porqué de la cabina estéril |
+| `tutor.pedales` | 6 del JAZ 20 en Tenerife Norte, a los 6,2 s | La matrícula, al empezar a rodar |
+| `vuelo.consejo.narizAbajoMarca` y `narizAbajoPapi`, lo que explica el «airspeed low» | 5 | La torre en la final, en el mismo hueco que el automático |
+| `vuelo.paso.gasTuyo` | 3 | La senda de la cadena y la torre, en la final |
+| `vuelo.alturaDeLaTorreYMarca`, `vuelo.radio.comCambiada`, `vuelo.radio.bajadaConQnh`, `vuelo.inicioDeLaAproximacion` y `vuelo.altitudDeTransicion` | 1, la medida a ×4 de la H200 | La torre y su colación, y los porqués de la instructora |
+| `vuelo.corregido` y `vuelo.pediFlaps` | 2 cada una | La torre en la final |
+
+Solo el volcado de la H200 decía detrás de quién: las demás trazas guardan la hora a la que se cayó cada frase, en una
+lista con tope de doscientas.
+
+### El cambio
+
+Lo que sigue siendo verdad un rato espera lo que haga falta, sin pisar a nadie y sin que un comentario lo eche de la cola
+(`valeMientrasSeaVerdad` en `audio/boca.ts`). Lo retira lo que sabe que dejó de ser verdad, con la regla de cada una en
+un solo sitio (`yaNoEsVerdad`):
+
+| Frase | Es verdad hasta |
+| --- | --- |
+| El automático que se soltó | Volver a ponerlo o tocar tierra |
+| El automático que se suelta para aterrizar a mano | Volver a ponerlo, la frustrada o tocar tierra |
+| La altura que da la torre, en sus cinco frases | Otra altura de la torre, el paso de bajar de la cadena, la final o tocar tierra |
+| El relevo | El relevo siguiente, también en tierra |
+| El QNH de la bajada y la altitud de transición | Tocar tierra |
+| El inicio de la aproximación | La final, la frustrada o tocar tierra |
+| Los pedales | Despegar |
+| El gas que ahora es tuyo | Que el gas de la final vuelva al avión, la frustrada o tocar tierra |
+| Un consejo de la bajada | Que se arregle, que el avión ya lo esté corrigiendo, que el consejero dé otro, la frustrada o tocar tierra |
+
+`game.ts` le cuenta a esa regla lo que pasa en cada fotograma (`retirarLoQueYaNoEsVerdad`) y los sucesos cuando ocurren.
+Del consejo lo sabe el consejero (`pendiente` en `flight/consejo-de-la-bajada.ts`), y un consejo nuevo retira el que
+esperaba, así que de los consejos espera uno como mucho.
+
+Lo que es de un instante sigue con su reloj: «¡Eso es!» dicho diez segundos tarde ya no felicita nada, y el «bajá los
+flaps» de la banda de velocidad no lleva cuenta de si sigue haciendo falta. Un aviso urgente las barre como al resto.
+
+No hay frases nuevas.
+
+### El banco
+
+La boca apunta sin tope cada frase que caduca, con quién hablaba al pedirla, qué sonó mientras esperaba, cuánto esperó
+y cuánto aguantaba (`caducadas` en `audio/boca.ts`, y en `dev/sondas.ts`). El banco del vuelo entero las imprime todas, y
+«y lo que explica la instructora mientras es verdad no caduca esperando turno» falla si se cae por reloj una de las de la
+tabla de arriba o un paso de la cadena (`scripts/explicaciones-caducadas.mjs`). La lista del banco va escrita aparte de
+la del juego a propósito: si alguien estrecha la del juego, el banco lo ve.
+
+Los pedales no se echan de la cola por reloj, pero con la cola llena siguen siendo lo primero de la instructora que se
+cae: son una lección y no lo que pasa ahora (`explicaUnMando` en `audio/turnos.ts`). La primera versión de este cambio
+los protegía también de eso y la prueba que lo pide lo cazó.
+
+### Las pruebas
+
+| Fichero | Qué mira |
+| --- | --- |
+| `audio/boca.test.ts` | La explicación del automático y el consejo, pedidos con el «cleared to land» sonando diez segundos, esperan y suenan los dos. Los pedales, pedidos con la matrícula sonando 6,2 s, suenan detrás. El automático puesto otra vez, el consejo arreglado y tocar tierra las retiran con «ya no es verdad». «¡Eso es!» sigue caducando a los cuatro segundos, y queda apuntado detrás de quién, cuánto esperó y cuánto aguantaba. Y la regla de cada frase, una por una. |
+| `scripts/explicaciones-caducadas.test.mjs` | Con lo que caducó en la medida de la H200, la comprobación del banco da por fallo la subida, el automático, el consejo y la senda, y no la colación del piloto ni el «bajá los flaps». «¡Eso es!» es de un instante. |
+
+Sin el cambio de `cuantoAguanta`, la nueva de la boca falla en tres: el automático no suena («expected [ 'cleared' ] to
+deeply equal [ 'cleared', 'suelto' ]»), los pedales tampoco, y `vuelo.pilotoSuelto` aguanta 4000 ms en vez de sin tope.
+Con el cambio, las 33 de lo tocado (la boca, la instructora, los turnos, la torre, la lámpara, la máquina, la cabina, la
+cadena de pasos, el consejero, los porqués, la subida y la bajada que da la torre, el inicio de la aproximación, la
+escalera y los idiomas) dan 653 de 653.
+
+### En el banco
+
+Con la GPU, y una copia de las fuentes para que el banco no volara sobre lo que se tocaba:
+
+| Vuelo | Resultado | Lo de esta enmienda |
+| --- | --- | --- |
+| Tenerife Norte, Guyrami, JAZ 20, ×3 | 69 de 69 | Los pedales suenan a los 14 s, detrás de la matrícula y del destino de la torre; antes caducaban a los 6,2 s. Ninguna frase de nadie caducó. |
+| Lanzarote a Fuerteventura, Taguató, JAZ 60, con la ruta y a ×4 | 76 de 77 | Suenan la explicación del «autopilot disconnect» (veinte segundos de juego detrás de la torre), el relevo, el QNH, el inicio de la aproximación, la altitud de transición y la senda. El consejo de la final se retiró al arreglarse, con «ya no es verdad». De la instructora solo caducó el «bajá los flaps», que es de un instante. |
+
+La roja de Fuerteventura es de este cambio: la subida que da la torre ya no caducaba, le tocó con la marca rosa fuera de
+la vista y la puerta de lo nombrado la paró. Tiene ahora su gemela sin la marca, `vuelo.alturaDeLaTorre`, la misma que se
+elige cuando la marca no se ve (`SIN_VER` en `flight/lo-que-se-nombra.ts`); el banco no ha vuelto a volar con ella.
+
+A ×1 no cabía en el turno del navegador; ×4 es además la medida de la H200, con la misma ruta, y tiene más cola que ×1.
+
+### Lo que no
+
+- **El anuncio de la bajada de la comandante** caducó en Fuerteventura a ×4 después de 35 s esperando detrás del QNH, el
+  paso de bajar y la cota, que ahora suenan los tres. La megafonía va detrás de la instructora a propósito; a ×1 hay
+  menos cola. No se ha tocado aquí.
+- **Las colaciones del piloto** caducan detrás de la torre a la que contestan (cinco en Fuerteventura a ×4). Son otra voz.
+- **Los pedales con la cola llena** siguen cayéndose («no cabía en la cola» a los 10,7 s en Fuerteventura, detrás de la
+  ruta y su colación), y `explicarUnaVez` los da por explicados al pedirlos.
+- **El banco de Fuerteventura a ×1, y con la gemela de la subida.**
