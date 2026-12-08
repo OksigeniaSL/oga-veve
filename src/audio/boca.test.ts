@@ -1516,7 +1516,65 @@ describe("la información de tráfico espera su turno", () => {
     expect(b.espera(INFO)).toBe(false);
     expect(sinHora(b.descartadas.at(-1))).toBe(`${INFO}: ya no es verdad`);
   });
+
+  /*
+   * H213: de Lanzarote a Fuerteventura con el JAZ 60 a ×4, en la ronda de la
+   * tanda 106, la información de tráfico esperaba turno en la final y llegó una
+   * más a una cola en la que todo lo demás ya no se echa: era la única que se
+   * podía echar, y se echó. El juego la vuelve a pedir en el paso siguiente si
+   * se cae (`seCayo` en `flight/informacion-de-trafico.ts`), y se echó en cada
+   * fotograma durante tres segundos con el rombo lleno.
+   *
+   * La cola es la que apuntó `echadas` en el mismo vuelo, al darse la bajada:
+   * hablaba el crucero con cifras y esperaban la bajada de la torre, su
+   * colación, el QNH, el paso de bajar y el comentario del rombo; llegaron el
+   * anuncio de la bajada, que echó al comentario, y la cota, que ya no tenía a
+   * quién echar. Aquí, en el sitio del comentario, la información de tráfico.
+   */
+  it("y con la cola llena de lo que ya no se echa, no se echa: espera su turno y suena (H213)", () => {
+    const b = boca();
+    const { dicho, acabar, frase } = coro();
+    const caidas: string[] = [];
+    let pedidas = 0;
+    // Como la pide el juego: si se cae, otra vez en el fotograma siguiente.
+    const pedirLaInformacion = () => {
+      pedidas++;
+      b.pedir("mando", frase("tráfico"), INFO, {
+        alCaer: (porque) => {
+          caidas.push(porque);
+          if (caidas.length < 180) pedirLaInformacion();
+        },
+      });
+    };
+    b.pedir("normal", frase("crucero"), "vuelo.aire.cruceroConCifras");
+    b.pedir("mando", frase("descend"), DESCEND_MEDIDA);
+    b.pedir("mando", frase("colacion"), COLACION_MEDIDA);
+    b.pedir("normal", frase("qnh"), "vuelo.radio.bajadaConQnh");
+    b.pedir("normal", frase("bajar"), "vuelo.paso.bajarConAutomatico");
+    pedirLaInformacion();
+    b.pedir("baja", frase("anuncio"), "comandante.descenso@comandante.descenso.hacia.fuerteventura");
+    b.pedir("normal", frase("cota"), "vuelo.paso.cotaAlMar");
+    expect(caidas).toEqual([]);
+    expect(pedidas).toBe(1);
+    // Sin nadie a quien echar, la cola crece, y queda apuntado con lo que había y por qué se quedaba.
+    expect(b.echadas.map((e) => e.clave)).toEqual(["nadie: la cola crece", "nadie: la cola crece"]);
+    expect(b.echadas.at(-1)!.cola.find((c) => c.startsWith(INFO))).toBe(`${INFO} [mando, información de tráfico]`);
+    // Y suena en su turno: detrás de la bajada y su colación, delante de lo de la instructora.
+    for (let i = 0; i < 3; i++) {
+      reloj += 10000;
+      acabar[dicho.at(-1)!]!();
+      reloj += SILENCIO;
+    }
+    expect(dicho).toEqual(["crucero", "descend", "colacion", "tráfico"]);
+    expect(b.descartadas).toEqual([]);
+  });
 });
+
+/** La bajada y su colación como las apuntó `echadas` en la medida de la H213, con su relleno. */
+const DESCEND_MEDIDA =
+  "torre.canario.descendTo@fonetico.zulu-fonetico.papa-fonetico.alfa-fonetico.romeo-fonetico.sierra-altura.miles.2 altura.cientos.5 altura.feet-reglaje.qnh cifra.1 cifra.0 cifra.1 cifra.3";
+const COLACION_MEDIDA =
+  "piloto.colacionBajada@altura.miles.2 altura.cientos.5 altura.feet-reglaje.qnh cifra.1 cifra.0 cifra.1 cifra.3-fonetico.zulu-fonetico.papa-fonetico.alfa-fonetico.romeo-fonetico.sierra";
 
 /**
  * **El canal libre**: nadie hablando, nadie esperando y el silencio cumplido.
