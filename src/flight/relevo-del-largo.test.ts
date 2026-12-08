@@ -161,7 +161,7 @@ describe("el relevo de antes de bajar, en el capítulo 3", () => {
       // Ni «mandar» por enviar, ni nada que asuste.
       expect(t).not.toMatch(/\bmand(?:ar|ó|a)\b|peligro|danger|¡cuidado/i);
     }
-    expect(ES_PY["inicio.tripulacion.pasaje.cerca.largo.relevoPorque"]).toMatch(/sueño.*más despacio.*ley/);
+    expect(ES_PY["inicio.tripulacion.pasaje.cerca.largo.relevoPorque"]).toMatch(/turnan.*sueño.*más despacio.*ley/);
   });
 });
 

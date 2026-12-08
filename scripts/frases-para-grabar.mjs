@@ -2121,11 +2121,11 @@ const DEL_VUELO_LARGO = [
  * Idaira. Va detrás de todo. Ver `src/flight/guion-llegada-a-asuncion.ts`.
  */
 const DEL_RELEVO = [
-  ["inicio.ara.pasaje.largo.relevoPregunta", "ara", "la mañana del vuelo largo, con la lámina de la litera: Ara pregunta si mamá pudo dormir"],
-  ["inicio.tripulacion.pasaje.cerca.largo.relevoVolvio", "tripulacion-canarias", "la mañana del vuelo largo: Idaira, la comandante durmió en la cama de encima de la cabina y ya volvió a su asiento"],
+  ["inicio.ara.pasaje.largo.relevoPregunta", "ara", "la mañana del vuelo largo, con la lámina de la litera: Ara pregunta si mamá durmió"],
+  ["inicio.tripulacion.pasaje.cerca.largo.relevoVolvio", "tripulacion-canarias", "la mañana del vuelo largo: Idaira, la comandante durmió arriba, en la litera, y ya volvió a su asiento para aterrizar"],
   ["inicio.tripulacion.pasaje.cerca.largo.relevoRepaso", "tripulacion-canarias", "la mañana del vuelo largo: Idaira, el otro piloto le contó la altura, el rumbo, el combustible y el tiempo en Asunción"],
   ["inicio.tripulacion.pasaje.cerca.largo.relevoMandos", "tripulacion-canarias", "la mañana del vuelo largo: Idaira, el traspaso de los mandos; «You have control» y «I have control», en inglés y con calma"],
-  ["inicio.tripulacion.pasaje.cerca.largo.relevoPorque", "tripulacion-canarias", "la mañana del vuelo largo: Idaira, se turnan porque con sueño se piensa más despacio, y por eso hay una ley"],
+  ["inicio.tripulacion.pasaje.cerca.largo.relevoPorque", "tripulacion-canarias", "la mañana del vuelo largo: Idaira, se turnan porque con sueño se piensa más despacio, y una ley lo pide"],
 ];
 const LO_QUE_SE_VE = new Set(
   [...DEL_VUELO_LARGO, ...DEL_RELEVO, ...DE_LO_QUE_SE_VE, ...DE_LA_SIESTA, ...DE_LO_QUE_SE_OYE, ...DE_LA_LLEGADA, ...DEL_BANO, ...DE_LA_DEMOSTRACION, ...DE_LA_LUZ_VERDE, ...DE_LO_QUE_SE_RECONOCE, ...DE_ARMA_TU_AVION, ...DE_LA_VENTANILLA_VIVA, ...DE_LA_GRACIA_Y_EL_SILBO, ...DEL_TOQUE, ...DE_LOS_CAMINOS, ...DE_LO_QUE_TOCA, ...DE_LOS_INSTRUMENTOS, ...DEL_TUJUJU].map(

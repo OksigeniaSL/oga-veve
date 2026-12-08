@@ -3993,13 +3993,13 @@ export const EN: Dictionary = {
     "And after so many hours, move your feet and legs without getting up: toes up, toes down, and a few circles with your ankle.",
   "inicio.tripulacion.pasaje.derlis.desfase":
     "Your body has a clock too, and it's still on Madrid time. Today go out in the morning sun, eat and sleep on local time, and in a few days it will catch up.",
-  "inicio.ara.pasaje.largo.relevoPregunta": "What about Mum? Did she get some sleep?",
-  "inicio.tripulacion.pasaje.cerca.largo.relevoVolvio": "Yes, in the bunk above the flight deck. She's back in her seat for the arrival.",
+  "inicio.ara.pasaje.largo.relevoPregunta": "Did Mum sleep?",
+  "inicio.tripulacion.pasaje.cerca.largo.relevoVolvio": "Yes, up there. She's back in her seat for the landing.",
   "inicio.tripulacion.pasaje.cerca.largo.relevoRepaso":
-    "The other pilot told her how we're doing: the altitude, the heading, the fuel and the weather in Asunción.",
-  "inicio.tripulacion.pasaje.cerca.largo.relevoMandos": "Then he handed over: “You have control.” And she answered: “I have control.”",
+    "The other pilot told her the altitude, the heading, the fuel and the weather in Asunción.",
+  "inicio.tripulacion.pasaje.cerca.largo.relevoMandos": "He handed over: “You have control.” And she said: “I have control.”",
   "inicio.tripulacion.pasaje.cerca.largo.relevoPorque":
-    "They take turns because when you're very sleepy you think more slowly. That's why a law says how many hours you can fly.",
+    "They take turns because when you're sleepy you think more slowly. And a law requires it.",
   "inicio.ara.pasaje.largo.deDia": "It's daytime already! Look at all that light out there.",
   "inicio.ara.pasaje.largo.amanece": "Look out of the window: the sun's coming up!",
   "inicio.ara.pasaje.largo.deNoche": "It's still night outside, and I've already had breakfast.",

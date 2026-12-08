@@ -663,10 +663,14 @@ Lo que se decidió:
   control», «I have control» (FAA, *Airplane Flying Handbook*, FAA-H-8083-3C, p. 1-16). Antes, el
   repaso: la altura, el rumbo, el combustible y el tiempo en Asunción, que es lo que pide la EASA
   (GM3 ORO.GEN.110(f), ED Decision 2025/002/R).
-- **El porqué, dicho y no fingido.** «Con mucho sueño se piensa más despacio. Por eso una ley dice
-  cuántas horas se puede volar.» Nadie se duerme a los mandos ni se equivoca para enseñarlo, y las
+- **El porqué, dicho y no fingido.** «Se turnan porque con sueño se piensa más despacio. Y una ley lo
+  pide.» Nadie se duerme a los mandos ni se equivoca para enseñarlo, y las
   cifras de Dawson y Reid no se dicen a quien tiene cuatro años.
 
-Las frases son nuevas y esperan su toma: van al final de la lista de grabar (`DEL_RELEVO` en
+Las frases son cortas porque la escena cabe en el vuelo: el capítulo entra ocho minutos antes de
+empezar a bajar (484 s de crucero en verano de Europa y 492 en invierno), y la apertura con el anuncio
+de la comandante tiene que caber tres veces en ese crucero, que es la cuenta de
+`guion-llegada-a-asuncion.test.ts`. Con la primera redacción, de 385 letras, no cabía; con la de
+ahora, de 283, sí. Son nuevas y esperan su toma: van al final de la lista de grabar (`DEL_RELEVO` en
 `scripts/frases-para-grabar.mjs`) para no renumerar lo ya grabado de Ara y de Idaira. La prueba,
 `src/flight/relevo-del-largo.test.ts`.

@@ -26074,35 +26074,35 @@
     "id": "inicio.ara.pasaje.largo.relevoPregunta",
     "voz": "ara",
     "idioma": "es-PY",
-    "texto": "¿Y mamá? ¿Pudo dormir un poco?",
-    "para": "la mañana del vuelo largo, con la lámina de la litera: Ara pregunta si mamá pudo dormir"
+    "texto": "¿Y mamá durmió?",
+    "para": "la mañana del vuelo largo, con la lámina de la litera: Ara pregunta si mamá durmió"
   },
   {
     "id": "inicio.tripulacion.pasaje.cerca.largo.relevoVolvio",
     "voz": "tripulacion-canarias",
     "idioma": "es-PY",
-    "texto": "Sí, en la cama de encima de la cabina. Ya volvió a su asiento para la llegada.",
-    "para": "la mañana del vuelo largo: Idaira, la comandante durmió en la cama de encima de la cabina y ya volvió a su asiento"
+    "texto": "Sí, arriba. Ya volvió a su asiento para aterrizar.",
+    "para": "la mañana del vuelo largo: Idaira, la comandante durmió arriba, en la litera, y ya volvió a su asiento para aterrizar"
   },
   {
     "id": "inicio.tripulacion.pasaje.cerca.largo.relevoRepaso",
     "voz": "tripulacion-canarias",
     "idioma": "es-PY",
-    "texto": "El otro piloto le contó cómo vamos: la altura, el rumbo, el combustible y el tiempo en Asunción.",
+    "texto": "El otro piloto le contó la altura, el rumbo, el combustible y el tiempo en Asunción.",
     "para": "la mañana del vuelo largo: Idaira, el otro piloto le contó la altura, el rumbo, el combustible y el tiempo en Asunción"
   },
   {
     "id": "inicio.tripulacion.pasaje.cerca.largo.relevoMandos",
     "voz": "tripulacion-canarias",
     "idioma": "es-PY",
-    "texto": "Y le pasó los mandos: «You have control». Ella contestó: «I have control».",
+    "texto": "Le pasó los mandos: «You have control». Y ella: «I have control».",
     "para": "la mañana del vuelo largo: Idaira, el traspaso de los mandos; «You have control» y «I have control», en inglés y con calma"
   },
   {
     "id": "inicio.tripulacion.pasaje.cerca.largo.relevoPorque",
     "voz": "tripulacion-canarias",
     "idioma": "es-PY",
-    "texto": "Se turnan porque con mucho sueño se piensa más despacio. Por eso una ley dice cuántas horas se puede volar.",
-    "para": "la mañana del vuelo largo: Idaira, se turnan porque con sueño se piensa más despacio, y por eso hay una ley"
+    "texto": "Se turnan porque con sueño se piensa más despacio. Y una ley lo pide.",
+    "para": "la mañana del vuelo largo: Idaira, se turnan porque con sueño se piensa más despacio, y una ley lo pide"
   }
 ]

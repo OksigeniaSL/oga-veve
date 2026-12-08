@@ -6238,14 +6238,13 @@ export const ES_PY = {
    * ORO.GEN.110(f)) y el traspaso, las palabras de cualquier cabina, en inglés como los
    * rótulos. Lo del sueño, contado y sin nadie que se equivoque: es el porqué de la ley.
    */
-  "inicio.ara.pasaje.largo.relevoPregunta": "¿Y mamá? ¿Pudo dormir un poco?",
-  "inicio.tripulacion.pasaje.cerca.largo.relevoVolvio":
-    "Sí, en la cama de encima de la cabina. Ya volvió a su asiento para la llegada.",
+  "inicio.ara.pasaje.largo.relevoPregunta": "¿Y mamá durmió?",
+  "inicio.tripulacion.pasaje.cerca.largo.relevoVolvio": "Sí, arriba. Ya volvió a su asiento para aterrizar.",
   "inicio.tripulacion.pasaje.cerca.largo.relevoRepaso":
-    "El otro piloto le contó cómo vamos: la altura, el rumbo, el combustible y el tiempo en Asunción.",
-  "inicio.tripulacion.pasaje.cerca.largo.relevoMandos": "Y le pasó los mandos: «You have control». Ella contestó: «I have control».",
+    "El otro piloto le contó la altura, el rumbo, el combustible y el tiempo en Asunción.",
+  "inicio.tripulacion.pasaje.cerca.largo.relevoMandos": "Le pasó los mandos: «You have control». Y ella: «I have control».",
   "inicio.tripulacion.pasaje.cerca.largo.relevoPorque":
-    "Se turnan porque con mucho sueño se piensa más despacio. Por eso una ley dice cuántas horas se puede volar.",
+    "Se turnan porque con sueño se piensa más despacio. Y una ley lo pide.",
   "inicio.ara.pasaje.largo.deDia": "¡Ya es de día! Mirá toda esa luz allá afuera.",
   "inicio.ara.pasaje.largo.amanece": "¡Mirá por la ventanilla: está saliendo el sol!",
   "inicio.ara.pasaje.largo.deNoche": "Afuera todavía es de noche, y yo ya desayuné.",
