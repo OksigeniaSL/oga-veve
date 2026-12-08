@@ -1686,6 +1686,7 @@ import {
   esLaCotaDeLaPista,
   esUnPasoDeLaCadena,
   anunciaLaFase,
+  esLaTarjetaDelTractor,
   cuantoAguanta,
   esDeLaListaDeDespegue,
   cuentaPorDondeSeSale,
@@ -25672,6 +25673,29 @@ export class Game {
   }
 
   /**
+   * **La voz de la tarjeta del tractor, fuera si esa tarjeta ya no es la que va** (H214). Espera sin reloj, como la de
+   * la fase (`esLaTarjetaDelTractor` en `audio/boca.ts`), y vale mientras `tarjetaDelRemolque` siga dando su clave.
+   * Al anunciar otra tarjeta la retira el anuncio, como a la de la fase; pero el tractor cambia de tarjeta también sin
+   * anunciar nada —con los motores en marcha la fase se calla, `elRemolqueLlevaLaSalida`; suelto, la de la fase vuelve
+   * más tarde—, y entonces «prendé la baliza» o «arrancá los motores» se oirían con la baliza ya puesta o los motores
+   * en marcha. Así que se mira aquí, en cada fotograma, con la misma regla que dice qué tarjeta va. Pedido el tractor
+   * la clave sigue: la tarjeta se queda, sin la llave, y lo que cuenta es lo que el tractor está haciendo.
+   *
+   * Y lo mismo con la que espera al crosscheck para decirse (`faseTrasElCrosscheck`).
+   */
+  private retirarLaVozDelTractorQueYaNoSeVe(vista: Vista): void {
+    const trasElCrosscheck = this.faseTrasElCrosscheck;
+    const delTractorTrasElCrosscheck = !!trasElCrosscheck && esLaTarjetaDelTractor(trasElCrosscheck.clave);
+    if (!delTractorTrasElCrosscheck && !BOCA.esperaAlguna((c) => esLaTarjetaDelTractor(c))) return;
+    const tarjeta = this.tarjetaDelRemolque(vista);
+    const laQueVa = tarjeta ? conSusMotores(tarjeta.clave, this.aircraft.motoresA.length) : null;
+    const yaNoVa = (c: string | undefined): boolean =>
+      esLaTarjetaDelTractor(c) && c!.replace(/~\d+$/, "") !== laQueVa;
+    BOCA.retirar((c) => yaNoVa(c));
+    if (delTractorTrasElCrosscheck && yaNoVa(trasElCrosscheck!.clave)) this.faseTrasElCrosscheck = null;
+  }
+
+  /**
    * **Si el remolque lleva la salida**, y entonces la fase no se anuncia: con los motores
    * ya en marcha y el tractor todavía enganchado, la fase dice «soltá el freno y andá»,
    * y eso no se hace hasta que la persona de tierra enseña el pasador y saluda. La fase
@@ -34283,6 +34307,7 @@ export class Game {
       this.soloLaTarjeta = cambiaAlArrancar === "parado";
     }
 
+    this.retirarLaVozDelTractorQueYaNoSeVe(vista);
     if (vista.fase === "apagado" && this.faseAnunciada !== "apagado") this.engancharALaLlegada();
     const sigueEnLaFinal =
       vista.fase === "en-vuelo" &&

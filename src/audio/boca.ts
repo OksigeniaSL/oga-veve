@@ -694,10 +694,34 @@ export function yaNoEsVerdad(clave: string | undefined, s: LoQuePasa): boolean {
  * haga falta y se dice cuando la torre acaba; y al cambiar de fase la retira
  * quien la pidió, que es quien sabe que ya no vale. Ver `anunciarLaFase` en
  * `game.ts`.
+ *
+ * Y la tarjeta del tractor, que va en vez de la de la fase: ver
+ * `esLaTarjetaDelTractor`.
  */
 export function anunciaLaFase(clave: string | undefined): boolean {
-  return !!clave && DE_LA_FASE.has(clave.replace(/~\d+$/, ""));
+  return !!clave && (DE_LA_FASE.has(clave.replace(/~\d+$/, "")) || esLaTarjetaDelTractor(clave));
 }
+
+/**
+ * **La tarjeta del tractor** (H214): la baliza, pedirlo, «nos lleva para
+ * atrás, arrancá los motores», y en la GA 2 de Los Rodeos, hacia delante a la
+ * calle y de espaldas a su puesto. Va en vez de la de la fase con el tractor
+ * enganchado y su voz se pide igual (`tarjetaDelRemolque` en `game.ts`), así
+ * que vale lo mismo: mientras sea esa la tarjeta, sin reloj. La retira el
+ * juego cuando la tarjeta cambia (`retirarLaVozDelTractorQueYaNoSeVe`).
+ *
+ * Tenían los cuatro segundos de un aviso, porque sus claves no salen de las
+ * tablas del guion, y se caían detrás de la torre: llegando a la GA 2 con el
+ * JAZ 20, «vuelo.remolqueDeEspaldas» detrás del «cleared for take-off» de otro
+ * avión (dos veces, el 06-12 y el 08-12); saliendo de Los Rodeos con el
+ * JAZ 90, «vuelo.remolque» detrás del destino de la torre, y
+ * «vuelo.remolqueArranca» detrás del destino y la ruta, 11,5 s esperando.
+ */
+export function esLaTarjetaDelTractor(clave: string | undefined): boolean {
+  return !!clave && DEL_TRACTOR.test(clave);
+}
+
+const DEL_TRACTOR = /^vuelo\.remolque(?:Baliza|Arranca|HaciaDelante|DeEspaldas)?(?:~\d+)?$/;
 
 /**
  * Las claves con que se cuenta cada fase, en los tres guiones —torre, AFIS y
