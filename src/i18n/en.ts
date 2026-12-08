@@ -1189,9 +1189,13 @@ export const EN: Dictionary = {
     "For takeoff, set the trim in the green band on the TRIM: then, when you let go, the plane keeps climbing.",
   "vuelo.compensadorDeDespeguePuesto":
     "I set the trim in the green band: so when you let go, the plane keeps climbing on its own.",
+  "vuelo.listaRetomada":
+    "We got interrupted in the middle of the checklist: that's how a step gets skipped without meaning to. We go back to the line left undone, the marked one. That's why, on takeoff, the cockpit only talks about the flight.",
+  "vuelo.llamaLaTripulacion": "The cabin crew is calling: the cabin is secure.",
   "vuelo.avisoDeConfiguracionCompensador":
     "That sound is the airplane: it's telling us the trim isn't in the green band. Throttle back and set it for takeoff.",
   "palabra.compensador": "Trim",
+  "palabra.llamada": "Call",
   "vuelo.despues.aerofrenos": "Speed brakes in: lever down.",
   "vuelo.despues.luces": "I'll do the lights: landing lights off, taxi light on.",
   "vuelo.despues.transpondedor": "And the transponder: TCAS to standby.",
@@ -2570,6 +2574,8 @@ export const EN: Dictionary = {
     "Ladies and gentlemen, due to the turbulence we're pausing the service for a little while, and the cabin crew will take their seats. We'll carry on as soon as it settles.",
   "tripulacion.canario.servicio.seguimos":
     "It's settled down: we're resuming the service. Thank you very much for your patience.",
+  "tripulacion.cabinaAsegurada": "Cabin secure for takeoff.",
+  "tripulacion.canario.cabinaAsegurada": "Cabin secure for takeoff.",
   /*
    * Off the runway and taxiing in, what any cabin crew says. See
    * `audio/anuncio-tras-la-toma.ts`.

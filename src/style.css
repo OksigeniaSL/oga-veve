@@ -11534,6 +11534,16 @@ button.motor__tecla::after {
   cursor: pointer;
 }
 
+/*
+ * **La línea de la lista que quedó a medias** (H206): una raya ámbar ancha
+ * del lado, como la línea marcada de una lista de papel. Va en el borde y no
+ * encima, que el rincón mide la tarjeta y su texto desde donde están. Ver
+ * `Senal.mostrar`, opción `pendiente`.
+ */
+.senal--pendiente {
+  border-left: 10px solid var(--ocre);
+}
+
 @media (hover: hover) {
   .senal--pulsable:hover {
     filter: brightness(1.08);

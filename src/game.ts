@@ -2017,6 +2017,8 @@ import {
   EN_LA_ESPERA,
   EN_LA_PISTA,
   ListaDeAntesDeDespegar,
+  PACIENCIA_EN_LA_ESPERA,
+  PARADO_EN_LA_ESPERA,
   RecogidaDeLosFlaps,
   comoSeRecogen,
   despegaConFlaps,
@@ -2028,6 +2030,11 @@ import {
   type AntesDeDespegar,
   type TrasDespegar,
 } from "./flight/flaps-de-despegue";
+import {
+  DURA_LA_LLAMADA,
+  ListaInterrumpida,
+  type LineaDeLaLista,
+} from "./flight/lista-interrumpida";
 import {
   ROTULO_DE_CABINA as COMPENSADOR_EN_CABINA,
   compensadorDeDespegue,
@@ -16307,6 +16314,8 @@ export class Game {
     this.yaDespego = false;
     this.antesDeDespegar.reiniciar();
     this.compensadorAntesDeDespegar.reiniciar();
+    // La explicación de la lista interrumpida se queda: es de la sesión.
+    this.listaInterrumpida.reiniciar();
     this.avisoDeConfiguracion.reiniciar();
     this.recogidaDeLosFlaps.reiniciar();
     this.flapsPorRecoger = false;
@@ -42144,6 +42153,8 @@ export class Game {
    * el resto del vuelo. La lee el cuadro: ver `setTrim` en `ui/hud.ts`.
    */
   private franjaDeDespegue: CompensadorDeDespegue | null = null;
+  /** La lista interrumpida y retomada. Ver `flight/lista-interrumpida.ts`. */
+  private readonly listaInterrumpida = new ListaInterrumpida();
   /** El aviso de configuración de despegue, en el avión que lo lleva. */
   private readonly avisoDeConfiguracion = new AvisoDeConfiguracion();
   /** Y la recogida, después de despegar. */
@@ -42160,11 +42171,13 @@ export class Game {
     readonly antes: readonly AntesDeDespegar[];
     readonly despues: readonly TrasDespegar[];
     readonly compensador: readonly AntesDeDespegar[];
+    readonly interrumpida: readonly string[];
   } {
     return {
       antes: this.antesDeDespegar.hechos,
       despues: this.recogidaDeLosFlaps.hechos,
       compensador: this.compensadorAntesDeDespegar.hechos,
+      interrumpida: this.listaInterrumpida.hechos,
     };
   }
 
@@ -42240,13 +42253,51 @@ export class Game {
     if (!s.onGround || s.groundSpeed >= ENTRANDO)
       BOCA.retirar((c) => esDeLaListaDeDespegue(c));
     else if (flapsPuestos) BOCA.retirar((c) => c === "vuelo.flapsParaDespegar");
-    if (conFlaps) {
-      const antes = this.antesDeDespegar.paso({ ...lectura, puestos: flapsPuestos });
-      if (antes) this.decirLosFlapsDeDespegue(antes);
-    }
 
     const franja = conCompensador ? compensadorDeDespegue(this.avionConPeso()) : null;
     const trim = this.input.controls.trim;
+    /*
+     * **La lista interrumpida** (H206): si alguien habla con una línea pedida
+     * y sin hacer —la torre, otro avión, la comandante, o la tripulación que
+     * llama con la cabina asegurada—, la lista espera, y al acabar vuelve a
+     * esa línea, marcada. Mientras tanto no pide ni pone nada: es lo que hace
+     * quien la lee. Ver `flight/lista-interrumpida.ts`.
+     */
+    const parado = s.onGround && EN_LA_ESPERA.has(fase) && s.groundSpeed < PARADO_EN_LA_ESPERA;
+    const pendiente: LineaDeLaLista | null = !parado
+      ? null
+      : conFlaps && this.antesDeDespegar.yaPedida && !flapsPuestos
+        ? "flaps"
+        : franja && this.compensadorAntesDeDespegar.yaPedida && !enLaFranja(franja, trim)
+          ? "compensador"
+          : null;
+    const interrupcion = this.listaInterrumpida.paso({
+      enTierra: s.onGround,
+      pendiente,
+      otraVoz:
+        this.torre.hablando ||
+        this.otroAvion.hablando ||
+        this.comandante.hablando ||
+        this.tripulacion.hablando,
+      hablando: lectura.hablando,
+      conTripulacion: conTripulacion(a.mass),
+      peldano: this.tier.avisos,
+      dt,
+    });
+    if (interrupcion?.que === "llama") this.llamaLaTripulacion();
+    else if (interrupcion?.que === "retoma")
+      this.retomarLaLista(interrupcion.linea, interrupcion.explica, franja);
+    const enPausa = this.listaInterrumpida.enCurso;
+
+    if (conFlaps) {
+      const antes = this.antesDeDespegar.paso({
+        ...lectura,
+        hablando: lectura.hablando || enPausa,
+        puestos: flapsPuestos,
+      });
+      if (antes) this.decirLosFlapsDeDespegue(antes);
+    }
+
     if (franja && s.onGround && enLaFranja(franja, trim))
       BOCA.retirar((c) => c === "vuelo.compensadorParaDespegar");
     if (franja && s.onGround && (EN_LA_ESPERA.has(fase) || EN_LA_PISTA.has(fase)))
@@ -42256,7 +42307,7 @@ export class Game {
       const antes = this.compensadorAntesDeDespegar.paso({
         ...lectura,
         // Lo que acaba de decir la línea de los flaps, también: una voz cada vez.
-        hablando: lectura.hablando || this.instructor.hablando,
+        hablando: lectura.hablando || this.instructor.hablando || enPausa,
         puestos: enLaFranja(franja, trim),
       });
       if (antes) this.decirElCompensadorDeDespegue(antes, franja);
@@ -42312,8 +42363,55 @@ export class Game {
     if (tras) this.decirLaRecogida(tras);
   }
 
+  /**
+   * **La tripulación llama a la cabina de mando: la cabina está asegurada**
+   * (H206). Es lo que pasa en cada salida de un avión con tripulación de
+   * cabina, y llega cuando la cabina está lista, no cuando le viene bien a la
+   * lista. Se oye la nota aguda de su llamada y su voz por el interfono, y se
+   * ve el interfono en la tarjeta, que tapa la línea que se estaba leyendo:
+   * así se ve, sin leer, que la lista se quedó a medias. Sin grabación, la
+   * voz no suena y lo demás sí. Ver `flight/lista-interrumpida.ts`.
+   */
+  private llamaLaTripulacion(): void {
+    this.hud.senal.mostrar(
+      "interfono",
+      this.rotulo("vuelo.llamaLaTripulacion", "palabra.llamada"),
+      null,
+      { segundos: DURA_LA_LLAMADA, prioridad: IMPORTANTE },
+    );
+    this.avisar("llamadaACabina");
+    const dicha = this.decirLaTripulacion("tripulacion.cabinaAsegurada");
+    this.apuntarCanto(
+      `lista interrumpida: llama la tripulación${dicha ? "" : " (sin grabar: se ve y no se oye)"}`,
+    );
+  }
+
+  /**
+   * **La lista vuelve a la línea que quedó a medias** (H206), y la línea sale
+   * otra vez marcada, con su paciencia entera. La primera vez en la sesión, en
+   * los peldaños donde ella explica, la instructora cuenta qué pasó en vez de
+   * volver a pedir la línea: un suceso, una voz. Luego se retoma sola.
+   */
+  private retomarLaLista(
+    linea: LineaDeLaLista,
+    explica: boolean,
+    franja: CompensadorDeDespegue | null,
+  ): void {
+    if (linea === "flaps") {
+      this.antesDeDespegar.retomar();
+      this.decirLosFlapsDeDespegue("pide", { explica });
+    } else if (franja) {
+      this.compensadorAntesDeDespegar.retomar();
+      this.decirElCompensadorDeDespegue("pide", franja, { explica });
+    }
+  }
+
   /** La lista de antes de despegar: pedirlos, o ponerlos ella. */
-  private decirLosFlapsDeDespegue(que: AntesDeDespegar): void {
+  private decirLosFlapsDeDespegue(
+    que: AntesDeDespegar,
+    /** Si la lista vuelve a esta línea tras una interrupción. Ver `retomarLaLista`. */
+    retomada?: { readonly explica: boolean },
+  ): void {
     const a = this.aircraft;
     const deDespegue = flapsDeDespegue(a);
     if (que === "losPone") {
@@ -42337,13 +42435,23 @@ export class Game {
         : this.rotulo("vuelo.flapsParaDespegar", "palabra.flaps");
     this.hud.senal.mostrar("flaps", rotulo, null, {
       // Los de una línea de la lista: tiempo de encontrar el botón o la tecla.
-      segundos: SE_QUEDA_EL_ARO * 2,
+      // Retomada, lo que le queda de paciencia: está marcada hasta entonces.
+      segundos: retomada ? PACIENCIA_EN_LA_ESPERA : SE_QUEDA_EL_ARO * 2,
       prioridad: IMPORTANTE,
       tecla: nombreDeTecla(this.input.preferredKey("flaps")),
       // Y se puede tocar, que es como los pone quien no sabe dónde está la tecla.
       accion: () => this.input.ponerPalancaDeFlaps(deDespegue),
+      pendiente: retomada !== undefined,
     });
-    this.apuntarCanto("flaps de despegue: los pide la lista");
+    if (retomada?.explica) {
+      this.apuntarCanto("flaps de despegue: la lista vuelve a ellos, y lo explica");
+      if (this.decirLoGrabado("vuelo.listaRetomada")) return;
+      // Sin su grabación no se da por explicada: la línea se pide como siempre.
+      this.listaInterrumpida.noSeExplico();
+    }
+    this.apuntarCanto(
+      retomada ? "flaps de despegue: la lista vuelve a ellos" : "flaps de despegue: los pide la lista",
+    );
     this.decirLoGrabado("vuelo.flapsParaDespegar");
   }
 
@@ -42352,7 +42460,12 @@ export class Game {
    * flaps, con su dibujo —el indicador con su franja— y su tecla, y la tarjeta
    * se puede tocar. En el de cabina, la línea de la lista: «TRIM — SET».
    */
-  private decirElCompensadorDeDespegue(que: AntesDeDespegar, franja: CompensadorDeDespegue): void {
+  private decirElCompensadorDeDespegue(
+    que: AntesDeDespegar,
+    franja: CompensadorDeDespegue,
+    /** Si la lista vuelve a esta línea tras una interrupción. Ver `retomarLaLista`. */
+    retomada?: { readonly explica: boolean },
+  ): void {
     const ponerlo = (): void => {
       this.input.controls.trim = franja.marca;
     };
@@ -42375,13 +42488,23 @@ export class Game {
         ? COMPENSADOR_EN_CABINA
         : this.rotulo("vuelo.compensadorParaDespegar", "palabra.compensador");
     this.hud.senal.mostrar("compensador", rotulo, null, {
-      segundos: SE_QUEDA_EL_ARO * 2,
+      segundos: retomada ? PACIENCIA_EN_LA_ESPERA : SE_QUEDA_EL_ARO * 2,
       prioridad: IMPORTANTE,
       tecla: nombreDeTecla(this.input.preferredKey(this.haciaLaFranja(franja))),
       // Y se puede tocar, como la de los flaps: la aguja va a su marca.
       accion: ponerlo,
+      pendiente: retomada !== undefined,
     });
-    this.apuntarCanto("compensador de despegue: lo pide la lista");
+    if (retomada?.explica) {
+      this.apuntarCanto("compensador de despegue: la lista vuelve a él, y lo explica");
+      if (this.decirLoGrabado("vuelo.listaRetomada")) return;
+      this.listaInterrumpida.noSeExplico();
+    }
+    this.apuntarCanto(
+      retomada
+        ? "compensador de despegue: la lista vuelve a él"
+        : "compensador de despegue: lo pide la lista",
+    );
     this.decirLoGrabado("vuelo.compensadorParaDespegar");
   }
 
