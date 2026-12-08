@@ -213,8 +213,8 @@ Lo que se hace con él, sin modos nuevos y sin tocar ninguna ley:
 | Canal | Peldaño | Qué |
 |---|---|---|
 | Recuadro del FMA, diez segundos | desde el de las letras | ya estaba, en las dos columnas que cambian |
-| Glosa bajo cada rótulo | solo el de las letras | «motor a la marca» bajo `SPD`, «nariz a la marca» bajo `FLCH SPD` |
-| El avión de la palanca late tres veces | los cuatro | lo que se ve sin leer: la palanca se va sola |
+| Glosa bajo cada rótulo | solo el de las letras | «motor a la marca» bajo `SPD`, «nariz a la marca» bajo `FLCH SPD`; a diez píxeles, como la unidad bajo las cintas, y en dos renglones si no cabe |
+| La palanca late tres veces | los cuatro | lo que se ve sin leer: el avión de la tarjeta del motor y, en el teléfono, el punto de la palanca de la pantalla |
 | Tono de cambio | los cuatro | ya estaba |
 | La instructora | los tres de abajo, una vez por vuelo y sentido | lee el FMA si se ve, señala la palanca si no |
 
