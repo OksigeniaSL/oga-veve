@@ -490,7 +490,9 @@ Lo que dejó el extractor el 08-12-2026, en el mapa fino de cada uno:
 | Cuatro Vientos | 26 | 42 ha | 5,4 KB |
 | Gran Canaria | 22 | 25 ha | 3,1 KB |
 | Tenerife Norte | 9 | 19 ha | 1,9 KB |
+| Tenerife Sur | 15 | 16 ha | 2,6 KB |
 | La Gomera | 4 | 3,5 ha | 0,9 KB |
+| La Palma | 0 | 0 | 0,2 KB |
 | Yvytu Rape | 0 | 0 | 0,2 KB |
 
 En Guaraní, 376 de las 535 hectáreas son el embalse del Acaray. Los
@@ -524,3 +526,8 @@ veinte metros fuera de la orilla es tierra, y posarse viniendo del aire es
 el percance del agua, tocando a uno o dos metros del centro. Las fotos desde
 el aire, en tablet y en teléfono tumbado, enseñan las dos láminas con su
 contorno sobre la foto.
+
+Y lo de siempre, con las lagunas de Tenerife Norte puestas:
+`verificar-vuelo-entero.mjs tenerife-norte guyrami 3 jaz-20`, dos veces: 68
+de 69 la primera, con la salida recortada sin la línea del fallo, y 69 de 69
+la segunda.
