@@ -1518,18 +1518,16 @@ describe("la información de tráfico espera su turno", () => {
   });
 
   /*
-   * H213: de Lanzarote a Fuerteventura con el JAZ 60 a ×4, en la ronda de la
-   * tanda 106, la información de tráfico esperaba turno en la final y llegó una
-   * más a una cola en la que todo lo demás ya no se echa: era la única que se
-   * podía echar, y se echó. El juego la vuelve a pedir en el paso siguiente si
-   * se cae (`seCayo` en `flight/informacion-de-trafico.ts`), y se echó en cada
-   * fotograma durante tres segundos con el rombo lleno.
-   *
-   * La cola es la que apuntó `echadas` en el mismo vuelo, al darse la bajada:
-   * hablaba el crucero con cifras y esperaban la bajada de la torre, su
-   * colación, el QNH, el paso de bajar y el comentario del rombo; llegaron el
-   * anuncio de la bajada, que echó al comentario, y la cota, que ya no tenía a
-   * quién echar. Aquí, en el sitio del comentario, la información de tráfico.
+   * H213: de Lanzarote a Fuerteventura con el JAZ 60 a ×4, en la final. La cola
+   * es la que apuntó `echadas` en el banco con el arreglo, a los 854,7 s, la
+   * misma de la ronda de la tanda 106 a los 857,8 s: hablaba el primer
+   * «cleared to land»; esperaban la información de tráfico, el «autorizado a
+   * aterrizar» y el «cleared to land» otra vez, y la explicación del «autopilot
+   * disconnect»; y llegó el consejo de la nariz. Todo lo demás ya no se echa, y
+   * la información era la única que se podía echar. El juego la vuelve a pedir
+   * en el paso siguiente si se cae (`seCayo` en
+   * `flight/informacion-de-trafico.ts`): en la ronda se echó en cada fotograma
+   * durante tres segundos, y cuando entró, entró la última.
    */
   it("y con la cola llena de lo que ya no se echa, no se echa: espera su turno y suena (H213)", () => {
     const b = boca();
@@ -1546,35 +1544,31 @@ describe("la información de tráfico espera su turno", () => {
         },
       });
     };
-    b.pedir("normal", frase("crucero"), "vuelo.aire.cruceroConCifras");
-    b.pedir("mando", frase("descend"), DESCEND_MEDIDA);
-    b.pedir("mando", frase("colacion"), COLACION_MEDIDA);
-    b.pedir("normal", frase("qnh"), "vuelo.radio.bajadaConQnh");
-    b.pedir("normal", frase("bajar"), "vuelo.paso.bajarConAutomatico");
+    b.pedir("mando", frase("cleared"), `${CLEARED_LAND_MEDIDA}-primera`);
     pedirLaInformacion();
-    b.pedir("baja", frase("anuncio"), "comandante.descenso@comandante.descenso.hacia.fuerteventura");
-    b.pedir("normal", frase("cota"), "vuelo.paso.cotaAlMar");
+    b.pedir("mando", frase("aterrizar"), "torre.canario.aterrizar@zp-cifra.es.0-cifra.es.1");
+    b.pedir("mando", frase("cleared otra vez"), CLEARED_LAND_MEDIDA);
+    b.pedir("mando", frase("suelto"), "vuelo.pilotoSuelto");
+    b.pedir("normal", frase("nariz"), "vuelo.consejo.narizAbajoMarca");
     expect(caidas).toEqual([]);
     expect(pedidas).toBe(1);
     // Sin nadie a quien echar, la cola crece, y queda apuntado con lo que había y por qué se quedaba.
-    expect(b.echadas.map((e) => e.clave)).toEqual(["nadie: la cola crece", "nadie: la cola crece"]);
-    expect(b.echadas.at(-1)!.cola.find((c) => c.startsWith(INFO))).toBe(`${INFO} [mando, información de tráfico]`);
-    // Y suena en su turno: detrás de la bajada y su colación, delante de lo de la instructora.
-    for (let i = 0; i < 3; i++) {
-      reloj += 10000;
+    expect(b.echadas.map((e) => e.clave)).toEqual(["nadie: la cola crece"]);
+    expect(b.echadas[0]!.cola.find((c) => c.startsWith(INFO))).toBe(`${INFO} [mando, información de tráfico]`);
+    // Y suena en su turno, que es el suyo y no el del último que llegó.
+    for (let i = 0; i < 5; i++) {
+      reloj += 8000;
       acabar[dicho.at(-1)!]!();
       reloj += SILENCIO;
     }
-    expect(dicho).toEqual(["crucero", "descend", "colacion", "tráfico"]);
+    expect(dicho).toEqual(["cleared", "tráfico", "aterrizar", "cleared otra vez", "suelto", "nariz"]);
     expect(b.descartadas).toEqual([]);
   });
 });
 
-/** La bajada y su colación como las apuntó `echadas` en la medida de la H213, con su relleno. */
-const DESCEND_MEDIDA =
-  "torre.canario.descendTo@fonetico.zulu-fonetico.papa-fonetico.alfa-fonetico.romeo-fonetico.sierra-altura.miles.2 altura.cientos.5 altura.feet-reglaje.qnh cifra.1 cifra.0 cifra.1 cifra.3";
-const COLACION_MEDIDA =
-  "piloto.colacionBajada@altura.miles.2 altura.cientos.5 altura.feet-reglaje.qnh cifra.1 cifra.0 cifra.1 cifra.3-fonetico.zulu-fonetico.papa-fonetico.alfa-fonetico.romeo-fonetico.sierra";
+/** El «cleared to land» con su viento, como lo apuntó `echadas` en la medida de la H213. */
+const CLEARED_LAND_MEDIDA =
+  "torre.canario.clearedLand@zp-viento.wind cifra.0 cifra.4 cifra.0 viento.degrees cifra.2 cifra.0 viento.knots-cifra.0-cifra.1";
 
 /**
  * **El canal libre**: nadie hablando, nadie esperando y el silencio cumplido.
