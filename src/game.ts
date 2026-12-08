@@ -95,6 +95,7 @@ import {
   queSeDiceSinMotor,
 } from "./flight/sin-motor";
 import { alReves, LaOtraCabecera, porQueCabecera } from "./flight/la-otra-cabecera";
+import { hoyNoEsLaDeSiempre, LaPistaDeHoy } from "./flight/la-pista-de-hoy";
 import { parteDeLaReversa, parteDeLasPiezas, Reversa } from "./flight/reversa";
 import {
   acercarLosMandos,
@@ -4930,6 +4931,12 @@ export class Game {
    * `flight/la-otra-cabecera.ts`.
    */
   private readonly laOtraCabecera = new LaOtraCabecera();
+
+  /**
+   * Llegando a un campo que hoy opera por la otra punta: a cuál se le contó
+   * ya. Ver `flight/la-pista-de-hoy.ts`.
+   */
+  private readonly laPistaDeHoy = new LaPistaDeHoy();
 
   /**
    * Por qué cabecera se viene en final ahora mismo, metros a su umbral. Se
@@ -16279,6 +16286,7 @@ export class Game {
     this.frasesSinRadio.olvidar();
     this.lucesSinRadio.length = 0;
     this.laOtraCabecera.reiniciar();
+    this.laPistaDeHoy.reiniciar();
     // Todo lo de venir a aterrizar se reinicia de una vez, que es lo que gana
     // tenerlo junto: antes eran cinco líneas repartidas por el reinicio.
     this.laAproximacion.reiniciar();
@@ -19645,6 +19653,7 @@ export class Game {
     if (this.tier.instruments === "none" || this.tier.instruments === "pictorial")
       this.qnhPuesta = Math.round(aqui.qnh);
     this.darElAtis();
+    this.contarLaPistaDeHoy();
   }
 
   /**
@@ -19746,6 +19755,47 @@ export class Game {
 
   /** De qué tramo se dio ya el ATIS. Ver `darElAtis`. */
   private atisDado = "";
+
+  /**
+   * **Ver lo que esperabas ver: hoy la pista del destino es la otra** (H216).
+   *
+   * En el punto del ATIS, si el campo al que se va opera hoy por la otra
+   * punta, sale la pista de hoy dibujada —la flecha llena por la punta de
+   * hoy, la de siempre apagada— en los cuatro peldaños, con la palabra en el
+   * segundo y las dos cifras del tercero en adelante. Y en los tres de abajo
+   * la instructora lo cuenta una vez, con calma. En el de cabina no habla
+   * nadie más: lo dicen el ATIS de la tira, la autorización de aproximación y
+   * la colación (H188). Ver `flight/la-pista-de-hoy.ts`.
+   */
+  private contarLaPistaDeHoy(): void {
+    // Ni de pasaje ni con la mano de Jazlyn: ahí la llegada la preparan ellas.
+    if (this.dePasaje || this.manoDeJazlyn) return;
+    const destino = this.elDestino();
+    if (!destino) return;
+    const s = this.flight.state;
+    const salida = this.campoPorId(this.salidaId);
+    const toca = this.laPistaDeHoy.paso({
+      campo: destino.id,
+      salida: this.salidaId,
+      pista: hoyNoEsLaDeSiempre(destino.escenario),
+      falta: Math.hypot(destino.x - s.position.x, destino.z - s.position.z),
+      camino: salida ? Math.hypot(destino.x - salida.x, destino.z - salida.z) : Infinity,
+      enTierra: s.onGround,
+    });
+    if (!toca) return;
+    this.apuntarCanto(`pista de hoy: ${destino.id} por la ${toca.hoy}, no por la ${toca.deSiempre}`);
+    const canales = canalesDe(this.tier.avisos);
+    const rotulo = !canales.texto
+      ? ""
+      : canales.corto
+        ? t("palabra.pistaDeHoy")
+        : t("vuelo.pistaDeHoyConCifras", { hoy: toca.hoy, deSiempre: toca.deSiempre });
+    this.hud.senal.mostrar("pista-de-hoy", rotulo, null, {
+      segundos: SE_QUEDA_LA_EXPLICACION,
+      prioridad: IMPORTANTE,
+    });
+    this.explicarUnaVez("vuelo.pistaDeHoy");
+  }
 
   /**
    * **«Vacate next available»**: te pasaste la salida y la raya ya va por la

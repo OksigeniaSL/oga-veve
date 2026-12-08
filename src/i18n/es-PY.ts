@@ -3243,6 +3243,16 @@ export const ES_PY = {
     "Esa no es la pista en uso: hoy el viento manda entrar por la otra punta",
   "palabra.otraPunta": "La otra punta",
   /*
+   * Llegando a un campo que hoy opera por la otra punta, antes de alinearse
+   * (H216): ver lo que esperabas ver. La voz, en los tres peldaños de abajo y
+   * una vez; la palabra y la frase con cifras, en la tarjeta. Ver
+   * `flight/la-pista-de-hoy.ts`.
+   */
+  "vuelo.pistaDeHoy":
+    "Hoy el viento viene del otro lado: aterrizamos por la otra punta, no por la de siempre. Mirá la pista que te marcan, no la que esperás ver. Así se equivocan hasta los pilotos que saben.",
+  "palabra.pistaDeHoy": "Pista de hoy",
+  "vuelo.pistaDeHoyConCifras": "Hoy se aterriza por la {hoy}, no por la {deSiempre} de siempre",
+  /*
    * Pasarse la salida y seguir hasta la próxima: lo que dice la torre como
    * «vacate next available», contado en casa. Ver `decirSalPorLaSiguiente`.
    */

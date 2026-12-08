@@ -14431,3 +14431,91 @@ ninguna charla cortada, que a tiempo real la radio no coincidió con ella.
 
 - **La explicación del tono** no se ha volado: llegó después de la copia del banco. La mira la prueba de la boca.
 - **El vitest entero** no ha tenido turno: lo tocado ocupó el candado veintitrés minutos y la ronda esperaba detrás.
+
+## Enmienda H216 (08-12-2026): la pista de hoy, que no es la de siempre (#95)
+
+### El caso
+
+El #95 pide, entre los descuidos con nombre, «ver lo que esperabas ver»: «se lee el instrumento que se creía que iba a
+marcar eso. Es el más común de todos». En el juego la situación ya existía: cada campo mantiene su cabecera preferente
+con poco viento de cola (`conViento`) y, con más, opera por la otra. La consecuencia también: quien se alinea con la
+otra punta oye la pista en uso y, si sigue, la torre lo envía al aire (`flight/la-otra-cabecera.ts`). Lo que faltaba
+era lo de antes del error. De Taguató para arriba estaban el ATIS escrito y la autorización de aproximación con su
+colación (H188); abajo no había nada, y lo primero que se oía era ya la corrección, alineado con la equivocada.
+
+### Lo que dicen las fuentes
+
+| Fuente | Qué dice | Dónde |
+| --- | --- | --- |
+| NTSB AIR-18/01 (Air Canada 759, A320, San Francisco, 2017) | El sesgo de expectativa contribuye: se alinearon con una calle creyendo que era la 28R. Lo define como acomodar lo percibido a lo esperado, de modo que la creencia aguanta aunque haya pruebas en contra, y sin darse cuenta | PDF p. 15 (causa), 65 (2.3.2) |
+| NTSB AIR-18/01 | Lo evitan preguntarse activamente lo que se ve y reconocer las señales que no cuadran | PDF p. 70 (2.3.4) |
+| FAA, ATPB 2025-1 | El sesgo de expectativa es «a major causal factor in pilot deviations» en las incursiones en pista; también para pilotos, en cualquier fase | PDF p. 4 |
+| NASA ASRS, CALLBACK 406 (noviembre de 2013) | «a mindset that we had landed on Runway 35 and therefore we would expect to depart on Runway 35», y «I heard what I had been expecting to hear and not what was said» | página web |
+| NTSB AAR-07/05 (Comair 5191, Lexington, 2006) | Causa probable: no comprobar que se estaba en la pista correcta antes de despegar; la AC 120-74A pide verificar el rumbo contra el de la pista, y la recomendación A-06-83, confirmarlo antes de cruzar el punto de espera | PDF p. 12, 55 y 58 |
+| DINAC R 11 (noviembre de 2026), 3.7.3.1 c) | La pista en uso se colaciona siempre, también la del ATIS; el controlador escucha la colación y corrige | PDF p. 61 |
+
+Las citas, con su traducción, están en `lo1.txt` de la carpeta de trabajo del encargo; los documentos no van al
+repositorio.
+
+### El cambio
+
+`flight/la-pista-de-hoy.ts`, puro, y su parte en `Game.contarLaPistaDeHoy`, que se mira cada vez que el ATIS:
+
+- **Cuál es la de siempre**: `conViento` la apunta en `cabeceraDeSiempre` cuando cambia `runway`, porque después ya no
+  se sabe cuál era la escrita. Vale para cualquier campo: la preferente es la escrita del escenario.
+- **Cuándo**: llegando a otro campo que hoy opera por la otra punta, en el punto del ATIS (sesenta kilómetros, o un poco
+  pasada la mitad de una ruta corta), una vez por campo y vuelo. No al volver al de salida, donde ya se despegó por la
+  de hoy. Y no dentro de los diez kilómetros en que la otra cabecera dice la pista en uso: un suceso, una voz.
+- **Lo que se ve**, en los cuatro peldaños: la tarjeta con la pista dibujada, la flecha llena entrando por la punta de
+  hoy y la de siempre apagada y a trazos. En el segundo peldaño, «Pista de hoy»; del tercero en adelante, «Hoy se
+  aterriza por la 30, no por la 12 de siempre».
+- **Lo que se oye**: en los tres de abajo, la instructora una vez por sesión (`explicarUnaVez`). En el de cabina, nadie
+  más: lo dicen el ATIS, la autorización de aproximación y la colación, que ya estaban.
+- Sin regañina: si se va igual a la de siempre, pasa lo de `la-otra-cabecera.ts`.
+
+### Frase nueva
+
+| Clave | Voz | Texto |
+| --- | --- | --- |
+| `vuelo.pistaDeHoy` | La instructora | «Hoy el viento viene del otro lado: aterrizamos por la otra punta, no por la de siempre. Mirá la pista que te marcan, no la que esperás ver. Así se equivocan hasta los pilotos que saben.» |
+| `palabra.pistaDeHoy` y `vuelo.pistaDeHoyConCifras` | Ninguna: texto de la tarjeta | «Pista de hoy» y «Hoy se aterriza por la {hoy}, no por la {deSiempre} de siempre» |
+
+Al final de la lista de grabar, sin renumerar (`DE_LOS_DESCUIDOS`), y en `ESPERAN_SU_TOMA` de
+`audio/por-grabar.test.ts`. Mientras no se grabe, la tarjeta sale y la voz no se pide. El guaraní no se toca.
+
+### Las pruebas
+
+| Fichero | Qué mira |
+| --- | --- |
+| `flight/la-pista-de-hoy.test.ts` | Con Los Rodeos de verdad: con 290/3 opera por su preferente, la 12, y no hay nada que contar; con 290/12 opera por la 30 y la de siempre sigue siendo la 12, también si le llega otro parte; y lo mismo en Gran Canaria. La máquina: en el punto del ATIS y una vez por campo, pasada la mitad en una ruta corta, nunca al volver al de salida ni en tierra, nunca dentro de los diez kilómetros, y otra vez en otro vuelo o en otro campo. En el código del juego: se mira con el ATIS, el dibujo existe, la voz es solo `explicarUnaVez` (que calla en el de cabina) y nadie más habla, ni de pasaje ni con la mano de Jazlyn, y otro vuelo la rearma. |
+| `audio/por-grabar.test.ts` | La explicación espera su toma. |
+
+Sin el cambio, el fichero nuevo no tiene qué importar y falla entero (medido contra `d4f28474`). Con él, la prueba
+nueva y sus vecinas (`por-grabar`, `dibujos`, `back-taxi`, `aterrizar-por-la-otra` y `autorizacion-de-aproximacion`):
+549 de 549. Y la tanda entera, 684 ficheros: 13 307 pasan, 31 saltadas y una pendiente, como estaban.
+
+### En el banco
+
+`scripts/ver-la-pista-de-hoy.mjs`, con la GPU (Intel Iris Xe por ANGLE): un vuelo del JAZ 20 de La Palma a Los Rodeos
+con 290/12, puesto a treinta kilómetros de Los Rodeos. La Palma no cambia; Los Rodeos pasa de la 12 a la 30.
+
+- En Guyrami (tablet de 1180×820), en Tukã (teléfono tumbado de 915×412) y en Taguato Ruvichá (tablet): se apunta
+  «pista de hoy: tenerife-norte por la 30, no por la 12» y sale la tarjeta con el dibujo diez segundos. En el de cabina
+  la tarjeta dice «Hoy se aterriza por la 30, no por la 12 de siempre», con el ATIS escrito encima, «GCXO ATIS RWY 30».
+  En el teléfono, con la radio hablando, la palabra cede y queda el dibujo, como cualquier tarjeta del rincón.
+- En los dos de abajo la explicación se pide una vez y, sin grabar todavía, se apunta y calla; en el de cabina no se
+  pide. Ninguna voz de la torre ni de nadie más sale por esto.
+- Yendo igual a la 12, ya dentro de los diez kilómetros, suena lo que ya sonaba: la instructora con «esa no es la pista
+  en uso» en los dos de abajo, y la torre con «runway in use» en el de cabina.
+- Sin errores en la página.
+
+Y el de siempre, `verificar-vuelo-entero.mjs tenerife-norte guyrami 3 jaz-20` con la GPU: 71 de 71, cuatro sin medir,
+como antes; en ese vuelo no hay otro campo y no sale nada de esto.
+
+### Lo que no
+
+- **La voz de la instructora no se ha oído**: espera su toma, y hasta entonces se apunta y calla.
+- **La orden de irse al aire en el destino** no llegó en el banco: la final por la 12 se voló a ×1 con un tope de un
+  minuto, y en ese minuto solo da tiempo a la pista en uso. El banco ya vuela esa final a ×3, como el de la otra
+  cabecera, pero esa versión no ha tenido turno de navegador. La orden es la de siempre, de `la-otra-cabecera.ts`.
+- **La salida**: si el campo de salida opera hoy por la otra punta, la raya ya lleva a la de hoy, y no se cuenta nada.

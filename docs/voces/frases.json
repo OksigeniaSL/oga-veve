@@ -26132,5 +26132,12 @@
     "idioma": "es-PY",
     "texto": "El automático baja con el motor al mínimo: mirá la palanca, que se fue sola. La velocidad ahora la lleva la nariz.",
     "para": "lo mismo, con el FMA fuera de la vista: se señala la palanca"
+  },
+  {
+    "id": "vuelo.pistaDeHoy",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "Hoy el viento viene del otro lado: aterrizamos por la otra punta, no por la de siempre. Mirá la pista que te marcan, no la que esperás ver. Así se equivocan hasta los pilotos que saben.",
+    "para": "llegando a otro campo que hoy opera por la otra punta, en el punto del ATIS y una vez: la pista de hoy, no la de siempre (H216)"
   }
 ]

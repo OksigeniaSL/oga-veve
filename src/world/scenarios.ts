@@ -381,6 +381,13 @@ export interface Scenario {
    */
   colaPreferente?: number;
   /**
+   * **La cabecera de siempre**, la preferente, cuando el viento ha movido la
+   * operación a la otra. La pone `conViento`, que es quien sabe cuál era la
+   * escrita antes de cambiar `runway`; sin ella, la de siempre es la que hay.
+   * Ver `flight/la-pista-de-hoy.ts`.
+   */
+  cabeceraDeSiempre?: string;
+  /**
    * **Un mundo que no sale en el hangar**, porque es el de un cuento y no el de
    * un vuelo suelto: Barajas, donde empieza el viaje largo de Ara. Está en la
    * lista como los demás —con su relieve, su ciudad y sus pruebas— y lo abre
@@ -639,6 +646,14 @@ export function conViento(esc: Scenario, meteo: Meteo): Scenario {
     ...esc,
     runway: pistaDe(aero as unknown as Aerodrome, mejor),
     meteo,
+    /*
+     * Y cuál era la de siempre, que al cambiar `runway` se pierde: es lo que
+     * espera ver quien ya ha volado aquí. La primera que se apuntó vale, por
+     * si a un escenario ya pasado por aquí le llega otro parte.
+     */
+    ...((esc.cabeceraDeSiempre ?? escrita)
+      ? { cabeceraDeSiempre: esc.cabeceraDeSiempre ?? escrita }
+      : {}),
   };
 }
 
