@@ -77,7 +77,13 @@
  * existe `SpeechSynthesisUtterance`.
  */
 
-import { claseEnVuelo, esElAvisoDeAves, esLaInformacionDeTrafico, noSePierde } from "./torre";
+import {
+  claseEnVuelo,
+  esElAvisoDeAves,
+  esLaInformacionDeTrafico,
+  esTuFraseologiaDeAterrizar,
+  noSePierde,
+} from "./torre";
 import {
   CADUCA_LA_MEGAFONIA,
   cierraElVuelo,
@@ -1659,6 +1665,35 @@ export class Boca {
     return this.cola.some((c) => c !== a && vaDetrasDe(a.clave, c.clave));
   }
 
+  /**
+   * **Si es la fraseología de tu permiso de aterrizar y espera turno una
+   * información de tráfico para ti, ya con su voz** (H218): el «cleared to
+   * land» va detrás de ella.
+   *
+   * La lámpara y su castellano son el permiso; el «cleared to land» que va
+   * detrás repite lo mismo en el idioma de la radio, y es la lección. Se
+   * pedían juntos, así que una información de tráfico que llegaba mientras
+   * sonaba la lámpara esperaba a que acabaran los dos: de Lanzarote a
+   * Fuerteventura con el JAZ 60, el del circuito entró en el radio con el
+   * «autorizado para aterrizar» empezando y se nombró dieciocho segundos
+   * después, detrás del viento. El tráfico de la final no espera a una
+   * repetición: «information on essential local traffic known to the
+   * controller shall be transmitted without delay to departing and arriving
+   * aircraft concerned» (OACI, Doc 4444, 16.ª ed., 6.2.1, y su nota 1 cuenta
+   * el del área de la aproximación final).
+   *
+   * Lo que suena no se corta, y la lámpara sigue delante por su turno: esto
+   * solo deja pasar la información antes del inglés que todavía espera. Y
+   * la información que espera su grabación no lo detiene, que mientras baja
+   * no ocupa la frecuencia. Ver `esTuFraseologiaDeAterrizar` en `torre.ts`.
+   */
+  private esperaALaInformacion(a: (typeof this.cola)[number]): boolean {
+    if (!esTuFraseologiaDeAterrizar(a.clave, a.urgencia)) return false;
+    return this.cola.some(
+      (c) => c !== a && !c.lista && c.urgencia !== "baja" && esLaInformacionDeTrafico(c.clave),
+    );
+  }
+
   /** Si hay programada una mirada a lo que espera a su voz. */
   private mirando = false;
 
@@ -1862,6 +1897,8 @@ export class Boca {
       if (this.esperaALoDeAntes(a)) continue;
       // Ni la colación con su frase de la torre todavía esperando: ver `esUnaColacion`.
       if (this.esperaALoQueColaciona(a)) continue;
+      // Ni el «cleared to land» con la información de tráfico para ti esperando: ver `esperaALaInformacion`.
+      if (this.esperaALaInformacion(a)) continue;
       if (mejor < 0) {
         mejor = i;
         continue;

@@ -1568,6 +1568,57 @@ describe("la información de tráfico espera su turno", () => {
     expect(dicho).toEqual(["cleared", "tráfico", "aterrizar", "cleared otra vez", "suelto", "nariz"]);
     expect(b.descartadas).toEqual([]);
   });
+
+  /*
+   * H218: de Lanzarote a Fuerteventura con el JAZ 60 a ×1, en la final. La
+   * lámpara y su «cleared to land» se pidieron juntos a los 1795 s; EC-AZS, del
+   * circuito, entró en el radio con la lámpara sonando, y su información sonó
+   * a los 1813 s, detrás del viento: dieciocho segundos con el banco pidiendo
+   * doce.
+   */
+  it("y pasa delante del «cleared to land» que espera, no de la lámpara ni de lo que suena (H218)", () => {
+    const b = boca();
+    const { dicho, acabar, frase } = coro();
+    b.pedir("mando", frase("aterrizar"), "torre.canario.aterrizar@zp-cifra.es.0-cifra.es.1");
+    b.pedir("mando", frase("cleared"), CLEARED_LAND_MEDIDA);
+    reloj += 2000;
+    b.pedir("mando", frase("tráfico"), INFO);
+    reloj += 4000;
+    acabar["aterrizar"]!();
+    reloj += SILENCIO;
+    expect(dicho).toEqual(["aterrizar", "tráfico"]);
+    reloj += 8000;
+    acabar["tráfico"]!();
+    reloj += SILENCIO;
+    expect(dicho).toEqual(["aterrizar", "tráfico", "cleared"]);
+    expect(b.descartadas).toEqual([]);
+
+    // Con la lámpara esperando también, la lámpara va primero: es el permiso.
+    const otra = boca();
+    const oido = coro();
+    otra.pedir("normal", oido.frase("hablando"), "hablando");
+    otra.pedir("mando", oido.frase("aterrizar"), "torre.canario.aterrizar@zp-cifra.es.0-cifra.es.1");
+    otra.pedir("mando", oido.frase("cleared"), CLEARED_LAND_MEDIDA);
+    reloj += 1000;
+    otra.pedir("mando", oido.frase("tráfico"), INFO);
+    for (let i = 0; i < 3; i++) {
+      reloj += 6000;
+      oido.acabar[oido.dicho.at(-1)!]!();
+      reloj += SILENCIO;
+    }
+    expect(oido.dicho).toEqual(["hablando", "aterrizar", "tráfico", "cleared"]);
+
+    // Y lo que ya suena no se corta: el «cleared to land» hablando, la información espera.
+    const una = boca();
+    const tres = coro();
+    una.pedir("mando", tres.frase("cleared"), CLEARED_LAND_MEDIDA);
+    una.pedir("mando", tres.frase("tráfico"), INFO);
+    expect(tres.dicho).toEqual(["cleared"]);
+    reloj += 10000;
+    tres.acabar["cleared"]!();
+    reloj += SILENCIO;
+    expect(tres.dicho).toEqual(["cleared", "tráfico"]);
+  });
 });
 
 /** El «cleared to land» con su viento, como lo apuntó `echadas` en la medida de la H213. */
