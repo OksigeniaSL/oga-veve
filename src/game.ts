@@ -13395,6 +13395,13 @@ export class Game {
     this.hechos.on("frustrada", () => {
       this.cadena.otraAproximacion();
       this.soltarElGasDeLaFinal(false);
+      /*
+       * Y lo que esperase turno de la aproximación que se deja, fuera: un
+       * «seguí la senda» o un punto de flaps con el avión subiendo ya no es
+       * verdad, y desde la H200 no caduca solo. La cota sigue valiendo, que
+       * la pista es la misma.
+       */
+      BOCA.retirar((c) => esUnPasoDeLaCadena(c) && !esLaCotaDeLaPista(c));
     });
     // Al cuaderno: renunciar es ganar, y el grado más alto lo pide.
     this.hechos.on("frustrada", () =>
@@ -17184,6 +17191,14 @@ export class Game {
     BOCA.retirar((c) => seLePasoElMomento(c, this.faseDeAhora as Fase));
     // Ni la ruta ni el empuje, que son del puesto, con el avión ya volando.
     if (!this.flight.state.onGround) BOCA.retirar((c) => esDeAntesDeRodar(c));
+    /*
+     * **Y en tierra, ningún paso de la cadena que esperase turno** (H200): ya
+     * no caducan a los cuatro segundos, y el último de la llegada —«seguí la
+     * senda»— no tiene paso siguiente que lo retire. La cadena no habla en
+     * tierra —ver `paso` en `flight/siguiente-paso.ts`—, así que lo que espere
+     * al tocar es de un vuelo que ya acabó.
+     */
+    else BOCA.retirar((c) => esUnPasoDeLaCadena(c));
     // Las llamadas de cabina que esperan su anuncio, y el «arrancá el motor»
     // que espera a los toboganes. Ver `atenderALasLlamadas`.
     this.atenderALasLlamadas();
