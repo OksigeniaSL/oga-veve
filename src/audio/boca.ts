@@ -1204,8 +1204,13 @@ export class Boca {
        * uno —ver `FrasesEnFila`—, así que la cola crece como mucho en uno.
        */
       if (valeHastaElPasoSiguiente(a.clave)) continue;
-      // Ni lo de un paso de la cadena, por lo mismo: ver `esUnPasoDeLaCadena`.
-      if (esUnPasoDeLaCadena(a.clave)) continue;
+      /*
+       * Ni lo de un paso de la cadena, por lo mismo: ver `esUnPasoDeLaCadena`.
+       * Y el «empezamos a bajar» que dice el paso de bajar cuando la marca no
+       * se ve, que tampoco caduca desde el 154 y un comentario lo echaba: a
+       * ×4, «vuelo.paso.bajarConAutomatico: no cabía en la cola» (H200).
+       */
+      if (esUnPasoDeLaCadena(a.clave) || anunciaElPuntoDeDescenso(a.clave)) continue;
       if (peor < 0) {
         peor = i;
         continue;

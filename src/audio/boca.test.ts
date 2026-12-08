@@ -1612,6 +1612,25 @@ describe("la fase se cuenta aunque la torre hable antes", () => {
     expect(dicho).toEqual(["bajar", "cota", "inicio", "frenar"]);
   });
 
+  /*
+   * Y un comentario no los echa de la cola. Medido a ×4 en la misma bajada:
+   * «vuelo.paso.bajarConAutomatico: no cabía en la cola» y detrás la cota.
+   */
+  it("y no los echa de la cola un comentario", () => {
+    const b = boca();
+    const { dicho, acabar, frase } = coro();
+    b.pedir("normal", frase("adsb"), "vuelo.porque.adsbConCifras");
+    b.pedir("normal", frase("uno"), "uno");
+    b.pedir("normal", frase("dos"), "dos");
+    b.pedir("normal", frase("bajar"), "vuelo.paso.bajarConAutomatico");
+    b.pedir("normal", frase("tres"), "tres");
+    b.pedir("normal", frase("cota"), "vuelo.paso.cotaAlMar");
+    b.pedir("normal", frase("empezamos"), "vuelo.empezamosABajar");
+    expect(b.descartadas.some((d) => /vuelo\.(paso|empezamos)/.test(d))).toBe(false);
+    while (b.ocupada) acabar[dicho.at(-1)!]!();
+    expect(dicho).toEqual(expect.arrayContaining(["bajar", "cota", "empezamos"]));
+  });
+
   it("y lo retira el paso siguiente, menos la cota, que es un dato", () => {
     const b = boca();
     const { dicho, acabar, frase } = coro();
