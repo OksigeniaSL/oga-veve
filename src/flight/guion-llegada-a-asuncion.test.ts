@@ -187,7 +187,7 @@ describe("el guion", () => {
 
   it("cuenta lo de la mañana en su orden y bajo sus láminas, y la ventanilla se abre después", () => {
     const { dichas, tapas, e } = laApertura(con({}));
-    expect(dichas.map((c) => c.replace(/^inicio\.(tripulacion|ara)\.pasaje\./, "")).slice(0, 18)).toEqual([
+    expect(dichas.map((c) => c.replace(/^inicio\.(tripulacion|ara)\.pasaje\./, "")).slice(0, 23)).toEqual([
       "cerca.despertar",
       "largo.meDormi",
       "cerca.largo.mapa",
@@ -204,10 +204,15 @@ describe("el guion", () => {
       "cerca.largo.ecuador2",
       "derlis.piernas",
       "derlis.desfase",
+      "largo.relevoPregunta",
+      "cerca.largo.relevoVolvio",
+      "cerca.largo.relevoRepaso",
+      "cerca.largo.relevoMandos",
+      "cerca.largo.relevoPorque",
       "largo.deDia",
       "comandante.largo.anuncio",
     ]);
-    expect(tapas).toEqual(["desayuno", null, "desayuno", "huso-invierno", "ecuador", "desayuno", "huso-invierno", null]);
+    expect(tapas).toEqual(["desayuno", null, "desayuno", "huso-invierno", "ecuador", "desayuno", "huso-invierno", "litera", null]);
     expect(e.enLaApertura).toBe(false);
     expect(e.estado.planos.map((p) => p.plano)).toEqual(["ventanilla", "respaldo", "ventanilla"]);
   });

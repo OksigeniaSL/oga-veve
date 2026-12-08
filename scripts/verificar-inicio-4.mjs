@@ -138,6 +138,16 @@ const SOLO_APERTURA = !!process.env.OGA_APERTURA;
 const CAPITULO = process.env.OGA_CAPITULO ?? "3";
 /** El que vuela `elCapitulo` si no se le da otro: en el viaje seguido, el segundo. */
 const CAPITULO_PEDIDO = CAPITULO === "seguido" ? "2" : CAPITULO;
+/**
+ * **La pantalla del capítulo**, `OGA_PANTALLA=<ancho>x<alto>`: la de la tablet (1024x600) o la del
+ * teléfono tumbado (915x412), las de `npm run carteles`, y con el dedo. Sin ella, el portátil de siempre.
+ */
+const PANTALLA = (() => {
+  const m = /^(\d+)x(\d+)$/.exec(process.env.OGA_PANTALLA ?? "");
+  return m
+    ? { viewport: { width: Number(m[1]), height: Number(m[2]) }, hasTouch: true, isMobile: true }
+    : { viewport: { width: 1280, height: 720 } };
+})();
 const SOLO_NOCHE = !!process.env.OGA_SOLO_NOCHE;
 const METAR = process.env.OGA_METAR ?? null;
 const CONSOLA = process.env.OGA_CONSOLA ?? null;
@@ -163,6 +173,11 @@ const DE_LA_APERTURA = (temporada, sol) => [
   "inicio.tripulacion.pasaje.cerca.largo.ecuador2",
   "inicio.tripulacion.pasaje.derlis.piernas",
   "inicio.tripulacion.pasaje.derlis.desfase",
+  "inicio.ara.pasaje.largo.relevoPregunta",
+  "inicio.tripulacion.pasaje.cerca.largo.relevoVolvio",
+  "inicio.tripulacion.pasaje.cerca.largo.relevoRepaso",
+  "inicio.tripulacion.pasaje.cerca.largo.relevoMandos",
+  "inicio.tripulacion.pasaje.cerca.largo.relevoPorque",
   ...(sol),
 ];
 /** Las frases de la noche, por trozos: Tenerife y El Hierro, solo si hoy tocan. Ver `laNoche`. */
@@ -1527,7 +1542,7 @@ const dejaContarElHierro = (l) => l.dichos.includes("hierro");
 async function elCapitulo(dada = null) {
   // En el viaje seguido, la página que dejó el botón del primero, ya en el segundo.
   const CAPITULO = dada?.capitulo ?? CAPITULO_PEDIDO;
-  const ctx = dada ? null : await navegador.newContext({ viewport: { width: 1280, height: 720 }, locale: "es-PY" });
+  const ctx = dada ? null : await navegador.newContext({ ...PANTALLA, locale: "es-PY" });
   const page = dada?.page ?? (await ctx.newPage());
   const errores = [];
   const avisos = [];
@@ -1637,7 +1652,7 @@ async function elCapitulo(dada = null) {
       const conSol = ruta.solEnElVuelo(perfil, ruta.entradaDeLaLlegada(perfil)).asoma;
       const desayuno = conSol ? "desayuno" : "desayuno-noche";
       const huso = temporada === "verano" ? "huso-verano" : "huso-invierno";
-      const esperadas = [desayuno, huso, "ecuador"];
+      const esperadas = [desayuno, huso, "ecuador", "litera"];
       comprobar(
         "cada lámina se ve, con su fichero, y es la de hoy",
         esperadas.every((c) => a.lamina.vistas.includes(c)) && a.lamina.sinFichero.length === 0 && !a.lamina.vistas.includes(conSol ? "desayuno-noche" : "desayuno"),
@@ -1645,7 +1660,7 @@ async function elCapitulo(dada = null) {
       );
       comprobar(
         "en su orden, con la pantalla del asiento entre medias",
-        tapasVistas.filter((t) => t).join() === ["a-oscuras", desayuno, desayuno, huso, "ecuador", desayuno, huso].filter((t, i) => t !== "a-oscuras" || tapasVistas[0] === "a-oscuras").join() &&
+        tapasVistas.filter((t) => t).join() === ["a-oscuras", desayuno, desayuno, huso, "ecuador", desayuno, huso, "litera"].filter((t, i) => t !== "a-oscuras" || tapasVistas[0] === "a-oscuras").join() &&
           planosVistos.includes("respaldo"),
         `${tapasVistas.join(" → ")} · planos ${planosVistos.join(" → ")}`,
       );
