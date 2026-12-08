@@ -9,6 +9,7 @@ import {
   SOL_EN_EL_HORIZONTE,
   TROZOS_DE_NIEBLA,
 } from "./niebla";
+import { nieblaConDensidadPropia } from "./cumulonimbo";
 import { GLSL_DEL_CIELO } from "./sky";
 
 const trozos = ShaderChunk as unknown as Record<string, string>;
@@ -69,6 +70,20 @@ describe("la bruma por distancia y por dirección", () => {
     // Y con el sol en el cenit, sin lado: mitad y mitad del lóbulo, sin NaN.
     ponerNieblaDelSol(lejos, hacia, { x: 0, z: 0 });
     for (const v of colorDeLaNieblaHacia({ x: 1, z: 1 }, [0, 0, 0])) expect(Number.isFinite(v)).toBe(true);
+  });
+
+  it("y el cumulonimbo usa la misma, con su densidad", () => {
+    // Con la nueva y con la de serie: solo cambia la densidad.
+    const nueva = nieblaConDensidadPropia(TROZOS_DE_NIEBLA.fog_fragment);
+    expect(nueva).toContain(
+      "(fogDensity * nieblaPropia) * (fogDensity * nieblaPropia) * nieblaLejos * nieblaLejos",
+    );
+    expect(nueva).toContain("smoothstep( fogNear / nieblaPropia, fogFar / nieblaPropia, nieblaLejos )");
+    expect(nueva).toContain("colorDeLaNiebla = mix( nieblaLejosDelSol.rgb");
+    const deSerie = nieblaConDensidadPropia(
+      "float fogFactor = 1.0 - exp( - fogDensity * fogDensity * vFogDepth * vFogDepth );",
+    );
+    expect(deSerie).toContain("(fogDensity * nieblaPropia) * (fogDensity * nieblaPropia) * vFogDepth");
   });
 
   it("con el mismo lóbulo con el que la cúpula pinta el horizonte", () => {
