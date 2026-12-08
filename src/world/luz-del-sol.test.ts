@@ -7,7 +7,7 @@ import {
   SOL_DE_REFERENCIA,
   transmitancia,
 } from "./luz-del-sol";
-import { momentoDe } from "./sky";
+import { momentoDe, SOL_RASANTE, solDeLaCupula } from "./sky";
 
 /** Un color hexadecimal sRGB, en lineal, como lo lee `Color.setHex`. */
 const lineal = (hex: number): [number, number, number] => {
@@ -87,6 +87,22 @@ describe("el color del sol, de lo que deja pasar el aire", () => {
       const delAire = colorDelSol(altura);
       for (let k = 0; k < 3; k++) expect(delJuego[k]).toBeCloseTo(delAire[k]!, 2);
     }
+  });
+
+  it("y la cúpula no cruza dos veces el aire rasante", () => {
+    /*
+     * El disco y su halo se enrojecen en la cúpula con `aireRasante` en los
+     * últimos tres grados sobre el horizonte que se ve. El color que recibe
+     * es el del aire contado hasta el borde de esa franja: por encima, el de
+     * la luz; por debajo, quieto en el del borde.
+     */
+    const borde = (SOL_RASANTE.ancho * 180) / Math.PI;
+    for (const altura of [5, 12, 34, 60]) expect(solDeLaCupula(altura)).toBe(momentoDe(altura).sol);
+    for (const altura of [0, 1, 2]) expect(solDeLaCupula(altura)).toBe(hexDelSol(borde));
+    // Y al asomar tampoco salta.
+    const debajo = lineal(solDeLaCupula(-0.01));
+    const encima = lineal(solDeLaCupula(0));
+    for (let k = 0; k < 3; k++) expect(debajo[k]).toBeCloseTo(encima[k]!, 2);
   });
 
   it("y al asomar no salta: del crepúsculo al sol sin escalón", () => {

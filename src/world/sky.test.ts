@@ -48,6 +48,7 @@ import {
   radioDeLasNubes,
   rasanteEn,
   SOL_RASANTE,
+  solDeLaCupula,
   updateSky,
   type SkyRig,
 } from "./sky";
@@ -212,7 +213,8 @@ describe("el sol", () => {
       horizonte: lineal(m.horizonte),
       horizonteSol: lineal(m.horizonteSol),
       cenit: lineal(m.cenit),
-      sol: lineal(m.sol),
+      // El que recibe la cúpula, con el aire rasante aparte: ver `solDeLaCupula`.
+      sol: lineal(solDeLaCupula(altura)),
     };
     const halo = haloALaAltura(altura);
     const grado = Math.PI / 180;

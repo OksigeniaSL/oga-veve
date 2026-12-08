@@ -1254,8 +1254,11 @@ export function horizonteDesde(
   return { pendiente, seno: pendiente / Math.sqrt(1 + pendiente * pendiente) };
 }
 
-/** Interpola entre dos momentos y devuelve el resultado ya mezclado. */
-function entre(a: Paleta, b: Paleta, t: number): Momento {
+/**
+ * Interpola entre dos momentos y devuelve el resultado ya mezclado. El color
+ * del sol de una paleta que no lo lleva lo da `solDe`.
+ */
+function entre(a: Paleta, b: Paleta, t: number, solDe: (p: Paleta) => number): Momento {
   const mezcla = (x: number, y: number): number =>
     new Color(x).lerp(new Color(y), t).getHex();
   return {
@@ -1263,7 +1266,7 @@ function entre(a: Paleta, b: Paleta, t: number): Momento {
     horizonte: mezcla(a.horizonte, b.horizonte),
     horizonteSol: mezcla(a.horizonteSol, b.horizonteSol),
     cenit: mezcla(a.cenit, b.cenit),
-    sol: mezcla(a.sol ?? hexDelSol(a.altura), b.sol ?? hexDelSol(b.altura)),
+    sol: mezcla(a.sol ?? solDe(a), b.sol ?? solDe(b)),
     fuerza: a.fuerza + (b.fuerza - a.fuerza) * t,
     relleno: a.relleno + (b.relleno - a.relleno) * t,
     estrellas: a.estrellas + (b.estrellas - a.estrellas) * t,
@@ -1291,17 +1294,44 @@ export function haloALaAltura(altura: number): number {
  * sol, y llega al horizonte con el de la cuenta: sin salto al asomar.
  */
 export function momentoDe(altura: number): Momento {
+  return conElAireDesde(altura, 0);
+}
+
+/**
+ * **Hasta dónde llega el aire rasante de la cúpula**, en grados: los
+ * `SOL_RASANTE.ancho` radianes, casi tres grados.
+ */
+const GRADOS_RASANTES = (SOL_RASANTE.ancho * 180) / Math.PI;
+
+/**
+ * **El color del sol que recibe la cúpula**: el disco, su halo y su camino
+ * en el agua. Es el del aire, pero **contado solo hasta el borde de la franja
+ * rasante**: los últimos tres grados los enrojece la propia cúpula con
+ * `aireRasante`, según lo pegado al horizonte que se ve que esté cada trozo
+ * del disco —el borde de abajo, más—. Con el color del aire contado hasta el
+ * horizonte, el disco cruzaba ese aire dos veces: llegaba ya casi solo rojo,
+ * el aire rasante no tenía verde que quitarle, y lo que lo pintaba era el
+ * suelo de `conElSol`, igual de amarillo a un grado que a seis. Por encima
+ * de esos tres grados es el mismo color que la luz.
+ */
+export function solDeLaCupula(altura: number): number {
+  return conElAireDesde(altura, GRADOS_RASANTES).sol;
+}
+
+/** El momento, con el color del sol del aire contado desde `desde` grados. */
+function conElAireDesde(altura: number, desde: number): Momento {
+  const solDe = (p: Paleta): number => hexDelSol(Math.max(p.altura, desde));
   const primera = MOMENTOS[0]!;
-  if (altura <= primera.altura) return entre(primera, primera, 0);
+  if (altura <= primera.altura) return entre(primera, primera, 0, solDe);
   let m: Momento | null = null;
   for (let i = 1; i < MOMENTOS.length && !m; i++) {
     const a = MOMENTOS[i - 1]!;
     const b = MOMENTOS[i]!;
-    if (altura <= b.altura) m = entre(a, b, (altura - a.altura) / (b.altura - a.altura));
+    if (altura <= b.altura) m = entre(a, b, (altura - a.altura) / (b.altura - a.altura), solDe);
   }
   const ultima = MOMENTOS[MOMENTOS.length - 1]!;
-  m ??= entre(ultima, ultima, 0);
-  return altura >= 0 ? { ...m, sol: hexDelSol(altura) } : m;
+  m ??= entre(ultima, ultima, 0, solDe);
+  return altura >= 0 ? { ...m, sol: hexDelSol(Math.max(altura, desde)) } : m;
 }
 
 /**
@@ -1835,7 +1865,8 @@ export function createSky(scenario: Scenario): SkyRig {
       (material.uniforms.horizonColour!.value as Color).setHex(m.horizonte);
       (material.uniforms.horizonSolColour!.value as Color).setHex(m.horizonteSol);
       (material.uniforms.zenithColour!.value as Color).setHex(m.cenit);
-      (material.uniforms.sunColour!.value as Color).setHex(m.sol);
+      // El del disco, con el aire rasante aparte: ver `solDeLaCupula`.
+      (material.uniforms.sunColour!.value as Color).setHex(solDeLaCupula(altura));
       // El cinturón, con el sol entre ocho grados por debajo y seis por
       // encima del horizonte, y en su punto un poco antes de tocarlo.
       material.uniforms.cinturon!.value = Math.max(
