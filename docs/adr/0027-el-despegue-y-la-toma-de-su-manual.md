@@ -13922,8 +13922,11 @@ repositorio.
   (`senal--pendiente`), la línea marcada de una lista de papel, y con su paciencia entera (`retomar`). Si no falta nada,
   no hay nada que retomar.
 - **Una vez por sesión, y en los tres peldaños de abajo**, la instructora cuenta qué pasó en vez de volver a pedir la
-  línea: un suceso, una voz. Luego la lista se retoma sola, con la voz de la línea de siempre. En el de cabina no lo
-  explica nadie. Si la explicación no tiene su grabación, no se da por explicada.
+  línea: un suceso, una voz. Luego la lista se retoma sola. En el de cabina no lo explica nadie. Si la explicación no
+  tiene su grabación, no se da por explicada.
+- **La voz de la línea retomada se pide, pero la boca no repite una frase antes de 25 s** (`NO_REPETIR` en
+  `audio/boca.ts`), y la vuelta llega unos diez segundos después de pedirla. Así que, sin explicación, la vuelta es la
+  tarjeta marcada sin voz, que es lo que hace una lista de papel con la línea señalada. No se ha tocado esa regla.
 - **Una interrupción por salida**. Retomar detrás de cada llamada de la frecuencia repetiría la misma línea en cada
   hueco.
 - Ni de pasaje ni con la mano de Jazlyn, donde la lista es de la tripulación.
