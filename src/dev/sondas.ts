@@ -942,6 +942,11 @@ export function abrirLaVentanaDePruebas(juego: Game): void {
      */
     caducadas: () => BOCA.caducadas.map((c) => ({ ...c, sonaron: [...c.sonaron] })),
     /**
+     * Lo que se echó de una cola llena, sin tope, con lo que había dentro y por
+     * qué no se echaba cada una (H213). Ver `echadas` en `boca.ts`.
+     */
+    echadas: () => BOCA.echadas.map((e) => ({ ...e, cola: [...e.cola] })),
+    /**
      * **Sin instructora**, aunque el cuaderno no tenga el grado y sin tocar
      * el perfil: un banco no puede pedir antes diez aterrizajes. Ver
      * `flight/sin-instructora.ts`.

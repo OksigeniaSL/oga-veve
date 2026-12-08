@@ -1516,7 +1516,59 @@ describe("la información de tráfico espera su turno", () => {
     expect(b.espera(INFO)).toBe(false);
     expect(sinHora(b.descartadas.at(-1))).toBe(`${INFO}: ya no es verdad`);
   });
+
+  /*
+   * H213: de Lanzarote a Fuerteventura con el JAZ 60 a ×4, en la final. La cola
+   * es la que apuntó `echadas` en el banco con el arreglo, a los 854,7 s, la
+   * misma de la ronda de la tanda 106 a los 857,8 s: hablaba el primer
+   * «cleared to land»; esperaban la información de tráfico, el «autorizado a
+   * aterrizar» y el «cleared to land» otra vez, y la explicación del «autopilot
+   * disconnect»; y llegó el consejo de la nariz. Todo lo demás ya no se echa, y
+   * la información era la única que se podía echar. El juego la vuelve a pedir
+   * en el paso siguiente si se cae (`seCayo` en
+   * `flight/informacion-de-trafico.ts`): en la ronda se echó en cada fotograma
+   * durante tres segundos, y cuando entró, entró la última.
+   */
+  it("y con la cola llena de lo que ya no se echa, no se echa: espera su turno y suena (H213)", () => {
+    const b = boca();
+    const { dicho, acabar, frase } = coro();
+    const caidas: string[] = [];
+    let pedidas = 0;
+    // Como la pide el juego: si se cae, otra vez en el fotograma siguiente.
+    const pedirLaInformacion = () => {
+      pedidas++;
+      b.pedir("mando", frase("tráfico"), INFO, {
+        alCaer: (porque) => {
+          caidas.push(porque);
+          if (caidas.length < 180) pedirLaInformacion();
+        },
+      });
+    };
+    b.pedir("mando", frase("cleared"), `${CLEARED_LAND_MEDIDA}-primera`);
+    pedirLaInformacion();
+    b.pedir("mando", frase("aterrizar"), "torre.canario.aterrizar@zp-cifra.es.0-cifra.es.1");
+    b.pedir("mando", frase("cleared otra vez"), CLEARED_LAND_MEDIDA);
+    b.pedir("mando", frase("suelto"), "vuelo.pilotoSuelto");
+    b.pedir("normal", frase("nariz"), "vuelo.consejo.narizAbajoMarca");
+    expect(caidas).toEqual([]);
+    expect(pedidas).toBe(1);
+    // Sin nadie a quien echar, la cola crece, y queda apuntado con lo que había y por qué se quedaba.
+    expect(b.echadas.map((e) => e.clave)).toEqual(["nadie: la cola crece"]);
+    expect(b.echadas[0]!.cola.find((c) => c.startsWith(INFO))).toBe(`${INFO} [mando, información de tráfico]`);
+    // Y suena en su turno, que es el suyo y no el del último que llegó.
+    for (let i = 0; i < 5; i++) {
+      reloj += 8000;
+      acabar[dicho.at(-1)!]!();
+      reloj += SILENCIO;
+    }
+    expect(dicho).toEqual(["cleared", "tráfico", "aterrizar", "cleared otra vez", "suelto", "nariz"]);
+    expect(b.descartadas).toEqual([]);
+  });
 });
+
+/** El «cleared to land» con su viento, como lo apuntó `echadas` en la medida de la H213. */
+const CLEARED_LAND_MEDIDA =
+  "torre.canario.clearedLand@zp-viento.wind cifra.0 cifra.4 cifra.0 viento.degrees cifra.2 cifra.0 viento.knots-cifra.0-cifra.1";
 
 /**
  * **El canal libre**: nadie hablando, nadie esperando y el silencio cumplido.

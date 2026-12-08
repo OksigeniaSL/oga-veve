@@ -4001,7 +4001,7 @@ export class Game {
     const motivo = this.informacionDeTrafico.porQueCalla;
     if (motivo === "callado") return "callado: el terreno";
     if (motivo !== "esperando turno") return motivo;
-    return `esperando turno: la boca (${BOCA.ocupada ? "hablando" : "en silencio"}, ${BOCA.cuantasEsperan} en cola)`;
+    return `esperando turno: la boca (${BOCA.ocupada ? "hablando" : "en silencio"}, ${BOCA.cuantasEsperan} en cola: ${BOCA.comoEsta})`;
   }
 
   /** Si ya se contó qué es un rombo. Una vez por partida, no por vuelo. */

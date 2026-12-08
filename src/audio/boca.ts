@@ -878,6 +878,101 @@ export function explicaLaEspera(clave: string | undefined): boolean {
  */
 const PLAZAS_DE_ESPERA = 4;
 
+/** Lo que espera en la cola, lo justo para saber si se puede echar. */
+interface QuienEspera {
+  readonly clave?: string;
+  readonly urgencia: Urgencia;
+  readonly lista?: () => boolean;
+}
+
+/**
+ * **Si ocupa una de las `PLAZAS_DE_ESPERA`.** Lo que espera a su voz no ocupa
+ * plaza: todavía no compite por hablar.
+ *
+ * Ni la llamada de cabina (H29j): es el principio de un anuncio que ya ocupa
+ * la suya al pedir la voz, y un tono de segundo y medio. Contándola, en la
+ * verde echaba de la cola lo de la instructora. Ver `pedirLaLlamada`.
+ *
+ * Ni la colación (H203): es el final del intercambio que ya ocupa la plaza de
+ * su frase de la torre, y pidiéndose detrás echaba de la cola a quien
+ * esperaba. Ver `esUnaColacion`.
+ */
+function ocupaPlaza(c: QuienEspera): boolean {
+  return !c.lista && !esUnaLlamada(c.clave) && !esUnaColacion(c.clave);
+}
+
+/**
+ * **Por qué no se echa esta de una cola llena**, o `null` si se puede echar.
+ * Las razones en un solo sitio: con ellas elige `encolar` a quién echa, y
+ * `echadas` apunta lo que había en la cola (H213).
+ */
+function porQueNoSeEcha(a: QuienEspera): string | null {
+  if (a.lista) return "espera su voz";
+  // Y lo que suelta la pista: si no queda otra, la cola crece una plaza. Ver `sueltaLaPista`.
+  if (sueltaLaPista(a.clave, a.urgencia)) return "suelta la pista";
+  // Ni lo que la torre te da o te manda: ver `noSePierde`.
+  if (noSePierde(a.clave, a.urgencia)) return "no se pierde";
+  /*
+   * **Ni un anuncio de la megafonía**, por lo mismo que no lo barre un
+   * urgente: no describe un instante, y lo tira su propio reloj si espera
+   * demasiado. Con el peso más bajo de lo que se dice, era siempre el que
+   * sobraba: aterrizando en Los Rodeos con el JAZ 90, la fase de aterrizado,
+   * la de salir de la pista y los flaps llenaban la cola y «comandante.llegada:
+   * no cabía en la cola» — Jazlyn sin despedida. Va de uno en uno —ver
+   * `megafoniaHablando` en `game.ts`—, así que la cola crece como mucho en uno.
+   */
+  if (esperaComoLaMegafonia(a.clave)) return "megafonía";
+  /*
+   * **Ni lo que cierra el vuelo**: el señalero, apagar el motor, «¡vuelo
+   * terminado!», la lista de después del aterrizaje, el «bien hecho» de un
+   * ejercicio. Pasan pegados al final, y con la cola llena se caía el último
+   * que llegaba —«vuelo.apagado: no cabía en la cola»—. Lo que se cae es lo que
+   * menos importa: lo de los demás, y de lo de la instructora, lo que explica
+   * un mando. Ver `turnos.ts`.
+   */
+  if (cierraElVuelo(a.clave)) return "cierra el vuelo";
+  /*
+   * **Ni lo que cuenta un paso de un ejercicio**: ya no caduca esperando —ver
+   * `valeHastaElPasoSiguiente`—, y tampoco lo echa de la cola un comentario del
+   * vuelo. En el regreso pesado, con las frases grabadas, la presentación aún
+   * sonaba al despegar y «en vuelo» y los flaps llenaban la cola: el aviso del
+   * pasajero, que llegaba el último con el mismo peso, se caía tres veces
+   * seguidas —«ejercicio.pesado.malestar: no cabía en la cola»— y el ejercicio
+   * se quedaba sin su porqué (06-12-2026, el banco de la ronda de las tandas 78
+   * a 82). Cada ejercicio dice sus pasos de uno en uno —ver `FrasesEnFila`—,
+   * así que la cola crece como mucho en uno.
+   */
+  if (valeHastaElPasoSiguiente(a.clave)) return "paso de un ejercicio";
+  /*
+   * Ni lo de un paso de la cadena, por lo mismo: ver `esUnPasoDeLaCadena`. Y el
+   * «empezamos a bajar» que dice el paso de bajar cuando la marca no se ve, que
+   * tampoco caduca desde el 154 y un comentario lo echaba: a ×4,
+   * «vuelo.paso.bajarConAutomatico: no cabía en la cola» (H200).
+   */
+  if (esUnPasoDeLaCadena(a.clave) || anunciaElPuntoDeDescenso(a.clave)) return "paso de la cadena";
+  /*
+   * Ni lo que vale mientras sea verdad, por lo mismo (H201). Cada una espera de
+   * una en una —un consejo nuevo retira el anterior, una altura nueva la de
+   * antes—, así que la cola crece poco. Menos los pedales, que son una lección
+   * y no lo que pasa ahora: en una cola llena es lo primero suyo que se cae, a
+   * propósito. Ver `explicaUnMando`.
+   */
+  if (valeMientrasSeaVerdad(a.clave) && !explicaUnMando(a.clave)) return "vale mientras sea verdad";
+  /*
+   * **Ni la información de tráfico que te dan a ti** (H213): es seguridad, y
+   * vale mientras el otro siga ahí. Desde que dejó de caducar era lo único
+   * que se podía echar de una cola llena de lo que ya no se echa, y quien la
+   * pide la vuelve a pedir en el paso siguiente si se cae: en la final de
+   * Fuerteventura con el JAZ 60 a ×4 se echó en cada fotograma durante tres
+   * segundos —ciento ochenta descartes, que llenaron la lista— y el rombo
+   * lleno se quedó sin una palabra. Va de una en una —ver `pendiente` en
+   * `flight/informacion-de-trafico.ts`—, así que la cola crece como mucho en
+   * una. Lo que la retira es que deje de ser verdad: ver `revisar`.
+   */
+  if (esLaInformacionDeTrafico(a.clave) && a.urgencia !== "baja") return "información de tráfico";
+  return null;
+}
+
 /*
  * **Aquí vivía la cuenta de la toma, y ya no.** Había una regla para que sus
  * números se sustituyeran en la cola en vez de esperar, y no bastaba: aun
@@ -1156,6 +1251,15 @@ export class Boca {
 
   get ocupada(): boolean {
     return this.hablandoAhora !== null;
+  }
+
+  /**
+   * Quién habla y qué espera turno, sin el relleno, para leer en un banco
+   * detrás de quién calla algo (H213).
+   */
+  get comoEsta(): string {
+    const sin = (c: string | null | undefined): string => (c ?? "sin clave").split("@")[0]!;
+    return `habla ${this.claveHablando ? sin(this.claveHablando) : "nadie"}; esperan: ${this.cola.map((c) => sin(c.clave)).join(", ") || "nadie"}`;
   }
 
   /**
@@ -1500,80 +1604,13 @@ export class Boca {
     esta.pedida ??= esta.desde;
     esta.detras ??= this.claveHablando ?? undefined;
     this.cola.push(esta);
-    // Lo que espera a su voz no ocupa plaza: todavía no compite por hablar.
-    /*
-     * Ni la llamada de cabina (H29j): es el principio de un anuncio que ya
-     * ocupa la suya al pedir la voz, y un tono de segundo y medio. Contándola,
-     * en la verde echaba de la cola lo de la instructora. Ver `pedirLaLlamada`.
-     */
-    /*
-     * Ni la colación (H203): es el final del intercambio que ya ocupa la plaza
-     * de su frase de la torre, y pidiéndose detrás echaba de la cola a quien
-     * esperaba. Ver `esUnaColacion`.
-     */
-    if (
-      this.cola.filter((c) => !c.lista && !esUnaLlamada(c.clave) && !esUnaColacion(c.clave)).length <=
-      PLAZAS_DE_ESPERA
-    )
-      return;
-    /*
-     * Y lo que suelta la pista no se echa: si no queda otra, la cola crece
-     * una plaza. Ver `sueltaLaPista`. Ni lo que la torre te da o te manda:
-     * ver `noSePierde`.
-     */
+    // Ver `ocupaPlaza`.
+    if (this.cola.filter(ocupaPlaza).length <= PLAZAS_DE_ESPERA) return;
+    // Se echa la que menos importa de las que se pueden echar; si no hay ninguna, la cola crece. Ver `porQueNoSeEcha`.
     let peor = -1;
     for (let i = 0; i < this.cola.length; i++) {
       const a = this.cola[i]!;
-      if (a.lista) continue;
-      if (sueltaLaPista(a.clave, a.urgencia)) continue;
-      if (noSePierde(a.clave, a.urgencia)) continue;
-      /*
-       * **Ni un anuncio de la megafonía**, por lo mismo que no lo barre un
-       * urgente: no describe un instante, y lo tira su propio reloj si espera
-       * demasiado. Con el peso más bajo de lo que se dice, era siempre el que
-       * sobraba: aterrizando en Los Rodeos con el JAZ 90, la fase de
-       * aterrizado, la de salir de la pista y los flaps llenaban la cola y
-       * «comandante.llegada: no cabía en la cola» — Jazlyn sin despedida. Va
-       * de uno en uno —ver `megafoniaHablando` en `game.ts`—, así que la cola
-       * crece como mucho en uno.
-       */
-      if (esperaComoLaMegafonia(a.clave)) continue;
-      /*
-       * **Ni lo que cierra el vuelo**: el señalero, apagar el motor, «¡vuelo
-       * terminado!», la lista de después del aterrizaje, el «bien hecho» de
-       * un ejercicio. Pasan pegados al final, y con la cola llena se caía el
-       * último que llegaba —«vuelo.apagado: no cabía en la cola»—. Lo que se
-       * cae es lo que menos importa: lo de los demás, y de lo de la
-       * instructora, lo que explica un mando. Ver `turnos.ts`.
-       */
-      if (cierraElVuelo(a.clave)) continue;
-      /*
-       * **Ni lo que cuenta un paso de un ejercicio**: ya no caduca esperando
-       * —ver `valeHastaElPasoSiguiente`—, y tampoco lo echa de la cola un
-       * comentario del vuelo. En el regreso pesado, con las frases grabadas, la
-       * presentación aún sonaba al despegar y «en vuelo» y los flaps llenaban
-       * la cola: el aviso del pasajero, que llegaba el último con el mismo peso,
-       * se caía tres veces seguidas —«ejercicio.pesado.malestar: no cabía en la
-       * cola»— y el ejercicio se quedaba sin su porqué (06-12-2026, el banco de
-       * la ronda de las tandas 78 a 82). Cada ejercicio dice sus pasos de uno en
-       * uno —ver `FrasesEnFila`—, así que la cola crece como mucho en uno.
-       */
-      if (valeHastaElPasoSiguiente(a.clave)) continue;
-      /*
-       * Ni lo de un paso de la cadena, por lo mismo: ver `esUnPasoDeLaCadena`.
-       * Y el «empezamos a bajar» que dice el paso de bajar cuando la marca no
-       * se ve, que tampoco caduca desde el 154 y un comentario lo echaba: a
-       * ×4, «vuelo.paso.bajarConAutomatico: no cabía en la cola» (H200).
-       */
-      if (esUnPasoDeLaCadena(a.clave) || anunciaElPuntoDeDescenso(a.clave)) continue;
-      /*
-       * Ni lo que vale mientras sea verdad, por lo mismo (H201). Cada una
-       * espera de una en una —un consejo nuevo retira el anterior, una altura
-       * nueva la de antes—, así que la cola crece poco. Menos los pedales,
-       * que son una lección y no lo que pasa ahora: en una cola llena es lo
-       * primero suyo que se cae, a propósito. Ver `explicaUnMando`.
-       */
-      if (valeMientrasSeaVerdad(a.clave) && !explicaUnMando(a.clave)) continue;
+      if (porQueNoSeEcha(a)) continue;
       if (peor < 0) {
         peor = i;
         continue;
@@ -1593,8 +1630,59 @@ export class Boca {
       )
         peor = i;
     }
+    this.apuntarLaEchada(peor < 0 ? null : this.cola[peor]!, esta);
     if (peor < 0) return;
     this.tirar(peor, "no cabía en la cola");
+  }
+
+  /**
+   * **Lo que se echó de una cola llena, con lo que había dentro** (H213), sin
+   * tope: qué se echó, quién hablaba y cada una de las que esperaban con por
+   * qué no se echaba. Los descartes dicen qué se cayó y no qué lo empujó: la
+   * información de tráfico de la torre se echó de la cola en la final de
+   * Fuerteventura a ×4 y la traza no decía qué la llenaba. Y cuando no hay a
+   * quién echar y la cola crece, también, con «nadie»: es lo que dice si la
+   * cola llena todavía tiene a quién echar. Seguidas iguales —lo mismo echado
+   * con la misma cola, que es lo que pasa cuando quien la pidió la vuelve a
+   * pedir en el fotograma siguiente— van en una con su cuenta.
+   */
+  readonly echadas: {
+    readonly t: number;
+    readonly clave: string;
+    readonly hablaba: string;
+    readonly cola: readonly string[];
+    veces: number;
+  }[] = [];
+
+  private apuntarLaEchada(
+    c: (typeof this.cola)[number] | null,
+    llega: (typeof this.cola)[number],
+  ): void {
+    const ahora = this.reloj.ahora();
+    const cero = this.primera ?? ahora;
+    const cola = this.cola.map(
+      (a) =>
+        `${a === c ? "→ " : a === llega ? "+ " : ""}${a.clave ?? "sin clave"} [${a.urgencia}, ${porQueNoSeEcha(a) ?? (ocupaPlaza(a) ? "se puede echar" : "no ocupa plaza")}]`,
+    );
+    const hablaba = this.claveHablando ?? "nadie";
+    const clave = c ? (c.clave ?? "sin clave") : "nadie: la cola crece";
+    const ultima = this.echadas[this.echadas.length - 1];
+    if (
+      ultima &&
+      ultima.clave === clave &&
+      ultima.hablaba === hablaba &&
+      ultima.cola.join("|") === cola.join("|")
+    ) {
+      ultima.veces++;
+      return;
+    }
+    this.echadas.push({
+      t: +((ahora - cero) / 1000).toFixed(1),
+      clave,
+      hablaba,
+      cola,
+      veces: 1,
+    });
   }
 
   /** La siguiente que toca decir, o `undefined` si no queda ninguna viva. */

@@ -10779,6 +10779,8 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
     pasosHablados: o.pasosHablados?.() ?? [],
     // Y lo que la boca tiró por reloj, sin tope, con detrás de quién (H201). Ver `caducadas` en `boca.ts`.
     caducadas: o.caducadas?.() ?? [],
+    // Y lo que se echó de una cola llena, con lo que había dentro (H213). Ver `echadas` en `boca.ts`.
+    echadas: o.echadas?.() ?? [],
     // Y la lista de después del aterrizaje, punto por punto con su hora.
     listaTrasLaToma: o.listaTrasLaToma?.() ?? [],
     // Y los motivos y tonos que sonaron, con su hora: los de cabina y el de cambio.
@@ -11166,6 +11168,7 @@ if (process.env.OGA_VOCES) {
         porques: vuelo.porques,
         pasosHablados: vuelo.pasosHablados,
         caducadas: vuelo.caducadas,
+        echadas: vuelo.echadas,
         // La final del destino, en voces: ver `vocesAlCruzar`.
         ordenesDeIrse: vuelo.ordenesDeIrse,
         laFinalDeAlli: vuelo.laFinalDeAlli,
@@ -11753,6 +11756,14 @@ for (const c of vuelo.consejos ?? []) console.log(`      ${c}`);
   if ((vuelo.caducadas ?? []).length) {
     console.log("      lo que caducó esperando turno, de todas las voces:");
     for (const c of vuelo.caducadas) console.log(`        ${lineaDeCaducada(c)}`);
+  }
+  // Y lo que se echó de una cola llena, con lo que había dentro (H213).
+  if ((vuelo.echadas ?? []).length) {
+    console.log("      lo que se echó de una cola llena, con lo que había dentro (→ la echada, + la que llega):");
+    for (const e of vuelo.echadas) {
+      console.log(`        ${e.t} s ${e.clave}${e.veces > 1 ? ` ×${e.veces}` : ""} · hablaba ${e.hablaba}`);
+      for (const c of e.cola) console.log(`            ${c}`);
+    }
   }
 }
 
