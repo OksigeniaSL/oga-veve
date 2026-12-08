@@ -10,6 +10,7 @@ import {
   TROZOS_DE_NIEBLA,
 } from "./niebla";
 import { nieblaConDensidadPropia } from "./cumulonimbo";
+import { GLSL_DE_LUCES } from "./material-de-luces";
 import { GLSL_DEL_CIELO } from "./sky";
 
 const trozos = ShaderChunk as unknown as Record<string, string>;
@@ -84,6 +85,14 @@ describe("la bruma por distancia y por dirección", () => {
       "float fogFactor = 1.0 - exp( - fogDensity * fogDensity * vFogDepth * vFogDepth );",
     );
     expect(deSerie).toContain("(fogDensity * nieblaPropia) * (fogDensity * nieblaPropia) * vFogDepth");
+  });
+
+  it("y las luces, que se apagan con su cuenta propia, por distancia cuando la hay", () => {
+    expect(TROZOS_DE_NIEBLA.fog_pars_fragment).toContain("#define NIEBLA_POR_DISTANCIA");
+    expect(GLSL_DE_LUCES.cuerpo).toMatch(
+      /#ifdef NIEBLA_POR_DISTANCIA\s+float lejosDeLaLuz = length\(vNieblaRayo\);\s+#else\s+float lejosDeLaLuz = vFogDepth;/,
+    );
+    expect(GLSL_DE_LUCES.cuerpo).not.toContain("* vFogDepth");
   });
 
   it("con el mismo lóbulo con el que la cúpula pinta el horizonte", () => {

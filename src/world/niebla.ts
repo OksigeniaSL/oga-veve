@@ -102,8 +102,13 @@ export const TROZOS_DE_NIEBLA = {
   vNieblaRayo = mvPosition.xyz * mat3( viewMatrix );
 #endif
 `,
+  /*
+   * `NIEBLA_POR_DISTANCIA` avisa a quien se cuenta su niebla a mano —las
+   * luces, que apagan y no mezclan— de que el rayo está declarado.
+   */
   fog_pars_fragment: /* glsl */ `
 #ifdef USE_FOG
+  #define NIEBLA_POR_DISTANCIA
   uniform vec3 fogColor;
   varying float vFogDepth;
   varying vec3 vNieblaRayo;
