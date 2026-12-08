@@ -50,9 +50,9 @@ export function glosaDelModo(modo: ModoLateral | ModoVertical): TranslationKey {
 }
 
 /**
- * **Cuántas letras caben en un renglón de glosa**: un tercio del hueco de
- * actitud, unos sesenta y cinco píxeles, a diez píxeles de la condensada de
- * cabina.
+ * **Cuántas letras caben en un renglón de glosa**: unos sesenta y cinco
+ * píxeles a once de la condensada de cabina, que es lo que mide como poco
+ * cada celda de la fila de las glosas (H212). Ver `.fma-glosas` en la hoja.
  */
 export const CABEN_EN_UN_RENGLON = 13;
 

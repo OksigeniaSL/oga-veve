@@ -6537,22 +6537,52 @@ button.motor__tecla::after {
 }
 
 /*
- * La glosa de cada modo, en pequeño debajo del rótulo (H207). En el peldaño
- * de cabina no sale, y la franja vuelve a su alto con el A/P en su sitio.
+ * **La glosa de cada modo, debajo de la pantalla de vuelo** (H207, H212).
+ *
+ * Iba dentro del FMA, a diez unidades del dibujo, y salía de seis píxeles de
+ * pantalla en la tablet y de cinco en el teléfono. Ahora es una fila de HTML
+ * al pie del cuadro, con la fascia de fondo, y la letra va en píxeles de
+ * pantalla: once, como el «TCAS STBY» de la carta, divididos por la escala del
+ * HUD, que en las pantallas bajas va con zoom. Dos renglones de alto siempre,
+ * para que el cuadro no salte cuando una glosa se parte o se apaga.
+ *
+ * Las tres celdas, debajo de la pantalla de vuelo y en el orden del FMA, con
+ * su raya en medio. Cada una mide un tercio de la pantalla, y nunca menos de
+ * lo que ocupa el renglón más largo (`CABEN_EN_UN_RENGLON` letras, unos
+ * sesenta y cinco píxeles): si la pantalla sale más estrecha, la fila crece
+ * hacia la derecha por la fascia, donde no hay nada, antes que partir la
+ * glosa en tres. Ver `glosasDelFma` en `ui/tablero.ts`.
  */
-.cr__fma-glosa {
-  fill: var(--cabina-apagado);
+.fma-glosas {
+  --glosa-letra: calc(11px / var(--escala, 1));
+  --glosa-celda: max(calc(var(--glosas-ancho) / 3), calc(68px / var(--escala, 1)));
+  --fila-de-glosas: calc(2 * 1.15 * var(--glosa-letra) + 6px / var(--escala, 1));
+  display: grid;
+  grid-template-columns: var(--glosas-x) repeat(3, var(--glosa-celda)) minmax(0, 1fr);
+  box-sizing: border-box;
+  height: var(--fila-de-glosas);
+  padding: calc(2px / var(--escala, 1)) 0 calc(4px / var(--escala, 1));
+  background: var(--cabina-fascia);
+  color: color-mix(in srgb, var(--cabina-valor) 72%, var(--cabina-apagado));
   font-family: var(--cabina-fuente);
-  font-size: 10px;
+  font-size: var(--glosa-letra);
   font-weight: 500;
+  line-height: 1.15;
+  pointer-events: none;
 }
 
-.tablero[data-peldano="4"] .cr__fma-fondo {
-  height: 34px;
+.fma-glosas__una {
+  grid-row: 1;
+  align-self: start;
+  min-width: 0;
+  white-space: pre-line;
+  text-align: center;
+  border-left: 1px solid var(--cabina-filo);
 }
 
-.tablero[data-peldano="4"] .cr__fma--piloto {
-  transform: translateY(-19px);
+.fma-glosas__una:first-child {
+  grid-column: 2;
+  border-left: 0;
 }
 
 /*
@@ -18016,6 +18046,46 @@ oksigenia-access-panel::part(trigger):focus-visible {
     height: var(--alto-del-grande);
     pointer-events: auto;
     cursor: zoom-out;
+  }
+
+  /*
+   * **Y las glosas del FMA, debajo de la pantalla de vuelo en grande** (H212).
+   * Con las losas no salen —la pantalla de vuelo no está—, ni con otra
+   * pantalla en grande. Con la de vuelo, la pantalla se queda una fila de
+   * glosa más baja y la fila va en el hueco que deja, por debajo del asa: el
+   * cuadro mide lo mismo y lo de encima no se mueve. Centrada en la pantalla,
+   * y si la pantalla es más estrecha que las tres celdas, la fila sobresale
+   * por los dos lados, que ahí no hay nada que tapar.
+   */
+  .hud .cuadro > .fma-glosas {
+    display: none;
+  }
+
+  .hud .cuadro.cuadro--grande.cuadro--glosas {
+    --asa-del-grande: calc(44px / var(--escala, 1) + var(--tel-hueco));
+    padding-bottom: calc(2 * 1.15 * 11px / var(--escala, 1) + 6px / var(--escala, 1));
+    /* El recorte del cuadro, que es el de bajarlo, sin cortar la fila por los lados. */
+    clip-path: inset(-60px calc(-120px / var(--escala, 1)) 0);
+  }
+
+  .hud .cuadro.cuadro--grande.cuadro--glosas > .tablero {
+    height: calc(
+      var(--alto-del-grande) - 2 * 1.15 * 11px / var(--escala, 1) - 6px / var(--escala, 1)
+    );
+  }
+
+  .hud .cuadro.cuadro--grande.cuadro--glosas > .fma-glosas {
+    display: grid;
+    position: absolute;
+    bottom: 0;
+    left: calc((100% - var(--asa-del-grande)) / 2);
+    width: max(calc(100% - var(--asa-del-grande)), calc(3 * 68px / var(--escala, 1)));
+    transform: translateX(-50%);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .hud .cuadro.cuadro--grande.cuadro--glosas > .fma-glosas > :first-child {
+    grid-column: auto;
   }
 
   /*

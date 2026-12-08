@@ -22,6 +22,10 @@
  * los de abajo (sin grabar todavía, se apunta como «sin grabar, no se pide»:
  * eso cuenta como pedido).
  *
+ * **Y la glosa, que se lea** (H212): por encima de nueve píxeles de pantalla
+ * de alto de letra en la tablet y en el teléfono tumbado, debajo de la pantalla
+ * de vuelo y sin pisarla, con su foto a tamaño real (`…-fma-y-glosa.png`).
+ *
  * Uso: `OGA_PUERTO=5693 OGA_GPU=1 node scripts/ver-cambio-de-modo.mjs carpeta`.
  */
 import { chromium } from "playwright";
@@ -65,11 +69,29 @@ const loQueSeVe = () => {
       seLeeElFma: vis(document.querySelector('[data-cristal="fma"]')),
       /*
        * Y a qué tamaño sale en la pantalla, en píxeles de verdad: el alto de
-       * la caja del rótulo y el de la glosa. El SVG del cuadro escala, y los
-       * diez píxeles de la glosa son del dibujo, no de la pantalla.
+       * la caja del rótulo y el de un renglón de la glosa. El SVG del cuadro
+       * escala, y los diez píxeles de lo que va dentro son del dibujo, no de
+       * la pantalla. La glosa va fuera del dibujo desde la H212, y puede ir en
+       * dos renglones: se mide el primero, que es el alto de la letra.
        */
       altoDelRotulo: +(document.querySelector('[data-fma="vertical"]')?.getBoundingClientRect().height ?? 0).toFixed(1),
-      altoDeLaGlosa: +(document.querySelector('[data-fma-glosa="vertical"]')?.getBoundingClientRect().height ?? 0).toFixed(1),
+      altoDeLaGlosa: (() => {
+        const el = document.querySelector('[data-fma-glosa="vertical"]');
+        if (!el?.firstChild) return 0;
+        const r = document.createRange();
+        r.selectNodeContents(el);
+        return +(r.getClientRects()[0]?.height ?? 0).toFixed(1);
+      })(),
+      /*
+       * Y que no tape la pantalla de vuelo: la fila de las glosas, entera por
+       * debajo de su borde de abajo.
+       */
+      glosaPisaLaPantalla: (() => {
+        const fila = document.querySelector('[data-hud="fma-glosas"]')?.getBoundingClientRect();
+        const pfd = document.querySelector('[data-caja="pfd"]')?.getBoundingClientRect();
+        return !!fila && !!pfd && fila.height > 0 && pfd.height > 0 && fila.top < pfd.bottom - 0.5 &&
+          fila.left < pfd.right && fila.right > pfd.left;
+      })(),
     },
     recuadros: [...document.querySelectorAll("[data-fma-caja]")]
       .filter((r) => r.getAttribute("visibility") === "visible")
@@ -229,6 +251,28 @@ const vuelo = async (tramo, viewport, telefono) => {
         clip: { x: Math.max(0, caja.x - 6), y: Math.max(0, caja.y - 6), width: caja.width + 12, height: caja.height + 12 },
       });
     /*
+     * Y la pantalla de vuelo con su FMA arriba y la fila de las glosas debajo,
+     * también a tamaño real (H212): lo que se lee de cada columna y dónde.
+     */
+    const conGlosa = await page.evaluate(() => {
+      const pfd = document.querySelector('[data-caja="pfd"]')?.getBoundingClientRect();
+      const fila = document.querySelector('[data-hud="fma-glosas"]')?.getBoundingClientRect();
+      if (!pfd || !fila || !(pfd.width > 0) || !(fila.height > 0)) return null;
+      const x = Math.max(0, Math.min(pfd.left, fila.left) - 6);
+      const y = Math.max(0, pfd.top - 6);
+      return {
+        x,
+        y,
+        width: Math.min(innerWidth - x, Math.max(pfd.right, fila.right) + 6 - x),
+        height: Math.min(innerHeight - y, fila.bottom + 6 - y),
+      };
+    });
+    if (conGlosa)
+      await page.screenshot({
+        path: `${FOTOS}/${tramo}${telefono ? "-telefono" : ""}-${que}-fma-y-glosa.png`,
+        clip: conGlosa,
+      });
+    /*
      * **Y lo que se dice, hasta 25 s.** Eran doce, y en el teléfono la de
      * subir no llegaba a apuntarse: si la instructora habla de otra cosa o el
      * pack de voz aún no dice qué trae, la frase espera en la cola y su suerte
@@ -291,6 +335,22 @@ const vuelo = async (tramo, viewport, telefono) => {
     if (telefono && !primera.fma.seLeeElFma) fallos.push(`${tramo} ${que}: en el teléfono no se ve el FMA`);
     if (primera.fma.seLeeElFma && !(primera.recuadros.includes("gases") && primera.recuadros.includes("vertical")))
       fallos.push(`${tramo} ${que}: el FMA no recuadra las dos columnas`);
+    /*
+     * **La glosa, que se lea** (H212): en el peldaño de las letras, a la vista
+     * y por encima de nueve píxeles de pantalla de alto de letra, sin tapar la
+     * pantalla de vuelo; en el de cabina, ninguna.
+     */
+    const conLetra = muestras.filter((m) => m.fma.glosaVertical);
+    if (tramo === "taguato") {
+      if (!conLetra.some((m) => m.fma.seLeeLaGlosa)) fallos.push(`${tramo} ${que}: la glosa no se ve`);
+      for (const m of conLetra)
+        if (m.fma.seLeeLaGlosa && !(m.fma.altoDeLaGlosa > 9))
+          fallos.push(`${tramo} ${que}: la glosa sale de ${m.fma.altoDeLaGlosa} px de alto`);
+      if (muestras.some((m) => m.fma.glosaPisaLaPantalla))
+        fallos.push(`${tramo} ${que}: la glosa pisa la pantalla de vuelo`);
+    }
+    if (tramo === "taguato-ruvicha" && muestras.some((m) => m.fma.glosaVertical !== null))
+      fallos.push(`${tramo} ${que}: el peldaño de cabina lleva glosas`);
     if (!delModo.some((c) => c.startsWith("modo: la velocidad al morro")))
       fallos.push(`${tramo} ${que}: el juego no vio el cambio`);
     // Lo que se dice: en los de abajo se pide; en el de cabina, no.
