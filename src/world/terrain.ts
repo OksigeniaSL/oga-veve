@@ -66,6 +66,7 @@ import {
   crearLago,
   materialDelLago,
 } from "./lagos";
+import { AguaDeLasLagunas, crearLagunas } from "./lagunas";
 import { vecesLejosDe, type Scenario } from "./scenarios";
 import { cabeceraEnUso } from "./cabecera-en-uso";
 import { cotaEnElPerfil, nudosDelPerfil, type NudoDelPerfil } from "./perfil-de-la-pista";
@@ -408,6 +409,7 @@ export class Terrain {
     this.step = scenario.size / scenario.segments;
     this.half = scenario.size / 2;
     this.lagos = scenario.lagos?.length ? new AguaDeLosLagos(scenario.lagos) : null;
+    this.lagunas = scenario.lagunas?.length ? new AguaDeLasLagunas(scenario.lagunas) : null;
 
     this.heights = buildHeightfield(scenario);
 
@@ -470,6 +472,8 @@ export class Terrain {
     if (scenario.aerodrome)
       for (const lago of scenario.lagos ?? [])
         this.group.add(crearLago(lago, (lat, lon) => this.aMetros(lat, lon), scenario.water));
+    // Y las lagunas del mapa fino, todas en una malla. Ver `world/lagunas.ts`.
+    if (scenario.lagunas?.length) this.group.add(crearLagunas(scenario.lagunas, scenario.water));
     // Con aeródromo real no se dibuja la pista de juguete: la pone él.
     if (scenario.aerodrome) {
       this.group.add(
@@ -765,6 +769,9 @@ export class Terrain {
 
   /** Dónde hay agua de lago, y a qué cota. Ver `world/lagos.ts`. */
   private readonly lagos: AguaDeLosLagos | null;
+
+  /** Y de laguna, en el mapa fino. Ver `world/lagunas.ts`. */
+  private readonly lagunas: AguaDeLasLagunas | null;
 
   /**
    * **De metros de este mundo a grados, y de vuelta**, con la proyección con
@@ -1287,7 +1294,10 @@ export class Terrain {
         : suelo;
     // Y el agua que se dibuja aparte, a su cota: ver `ponerAguaDibujada`.
     const dibujada = fuera ? null : (this.aguaDibujada?.(x, z) ?? null);
-    return dibujada === null ? conLamina : Math.max(conLamina, dibujada);
+    const conDibujada = dibujada === null ? conLamina : Math.max(conLamina, dibujada);
+    // Y la de las lagunas, con la lámina que se ve: ver `world/lagunas.ts`.
+    const laguna = fuera ? null : (this.lagunas?.cotaEn(x, z) ?? null);
+    return laguna === null ? conDibujada : Math.max(conDibujada, laguna);
   }
 
   /**
@@ -1311,6 +1321,8 @@ export class Terrain {
    * - **En el mundo de un vecino**, lo que diga él, con su lámina.
    * - **El agua que se dibuja aparte**, como el tajamar de Yvytu Rape: la
    *   pone quien la dibuja, con su mismo borde. Ver `ponerAguaDibujada`.
+   * - **Las lagunas, balsas y embalses del mapa fino**, con el contorno del
+   *   que sale su lámina. Ver `world/lagunas.ts`.
    */
   esAgua(x: number, z: number): boolean {
     const fuera = Math.abs(x) > this.half || Math.abs(z) > this.half;
@@ -1323,6 +1335,7 @@ export class Terrain {
     if ((!fuera || esAguaDeCasa(h, nivel)) && h + this.resalteEn(x, z) < nivel)
       return true;
     if (!fuera && (this.aguaDibujada?.(x, z) ?? null) !== null) return true;
+    if (!fuera && (this.lagunas?.cotaEn(x, z) ?? null) !== null) return true;
     if (!this.lagos) return false;
     const { lat, lon } = this.aGrados(x, z);
     return this.lagos.cotaParaPisar(lat, lon) !== null;
@@ -1652,13 +1665,22 @@ export class Terrain {
     (agua.material as Material).dispose();
     agua.material = material;
     this.alcanceDelAgua = alcance;
-    // Y los lagos, con el mismo agua. Ver `materialDelLago`.
+    this.ponerMaterialDeLosLagos(material);
+    this.vestirElAgua();
+  }
+
+  /**
+   * **Los lagos y las lagunas, con el agua del juego**, y nada más: es lo que
+   * hace falta en el mundo de un vecino, cuyo mar no se toca —va oculto o
+   * con el suyo, ver `MundoVecino`— y cuyas lagunas salían con el material
+   * provisional. Ver `materialDelLago`.
+   */
+  ponerMaterialDeLosLagos(delMar: Material): void {
     for (const o of this.group.children)
       if (o.name.startsWith("lago:") && o instanceof Mesh) {
         (o.material as Material).dispose();
-        o.material = materialDelLago(material);
+        o.material = materialDelLago(delMar);
       }
-    this.vestirElAgua();
   }
 
   /** Hasta dónde se dibuja el agua. Ver `ponerMaterialDelAgua`. */

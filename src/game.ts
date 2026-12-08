@@ -8550,6 +8550,8 @@ export class Game {
     // El agua con el mar del cielo: refleja el atardecer y casa con el que
     // la cúpula pinta más allá de su borde. Ver `materialDelAgua`.
     this.terrain.ponerMaterialDelAgua(this.sky.materialDelAgua, this.camera.far);
+    // Y las lagunas de cada vecino, con la misma: ver `Terrain.ponerMaterialDeLosLagos`.
+    for (const v of this.vecinos) v.mundo.terreno.ponerMaterialDeLosLagos(this.sky.materialDelAgua);
 
     // La ciudad antes que la vegetación: la vegetación pregunta por ella para
     // no plantar un bosque donde hay un barrio.
