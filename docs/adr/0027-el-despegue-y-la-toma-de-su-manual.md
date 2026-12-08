@@ -13818,13 +13818,11 @@ allí aparte de la del juego.
 | `audio/boca.test.ts` | El relevo de 7,8 s, y la matrícula, el destino y la ruta con su código delante: la colación suena detrás, sin caducar. La bienvenida espera más de 30 s detrás de todo eso y suena, y al despegar ya no toca. La colación no se adelanta a la torre que espera su grabación, ni echa a nadie de una cola llena. Se cae con la frase de la torre retirada, y sin ella no se pide. Un urgente no la barre y, si barre a la torre, se cae con ella. Lo que retira cada una, y que ninguna tiene reloj. La autorización nueva deja atrás la que esperaba. Y todas las formas de decir el relevo, en las dos hablas, le tocan a la colación del relevo. |
 | `scripts/colaciones-perdidas.test.mjs` | Con lo que apuntó la boca en la medida de la H201, las cinco son un fallo. Con el arreglo, lo oído y lo que se cayó con su motivo no lo son. |
 
-Sin el cambio de la boca fallan las nueve nuevas de la colación; la del relevo, con «expected [ 'relevo' ] to deeply
-equal [ 'relevo', 'colacion' ]». Con él, las 31 de lo tocado (la boca, la torre, la lámpara, los turnos, la instructora,
-la megafonía, la cabina, la máquina, el relevo, las autorizaciones, el código y el transpondedor, la radio en otra, lo
-nombrado, la cadena de pasos, la escalera y los idiomas) dieron 762 de 763: la roja era la propia prueba nueva, con una
-charla que caducaba por su reloj antes de tiempo, y se arregló. El vitest entero, con la colación y antes de la
-bienvenida, 13199 pasadas en 676 ficheros y ninguna roja. La prueba de la bienvenida se pasó en una mesa con la boca;
-en vitest no ha tenido turno.
+Sin el cambio de la boca fallan las diez nuevas; la del relevo, con «expected [ 'relevo' ] to deeply equal [ 'relevo',
+'colacion' ]». Con él, las 31 de lo tocado (la boca, la torre, la lámpara, los turnos, la instructora, la megafonía, la
+cabina, la máquina, el relevo, las autorizaciones, el código y el transpondedor, la radio en otra, lo nombrado, la
+cadena de pasos, la escalera y los idiomas) dan 764 de 764. El vitest entero, con la colación y antes de la bienvenida,
+13199 pasadas en 676 ficheros y ninguna roja.
 
 ### En el banco
 
