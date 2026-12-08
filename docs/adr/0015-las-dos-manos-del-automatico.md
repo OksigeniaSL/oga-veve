@@ -222,3 +222,14 @@ En el de cabina, el cambio anunciado y nada más, como en un avión de verdad.
 Las hélices llevan automático sin gases ni FMA: allí la velocidad es siempre de
 quien lleva la palanca y no hay cambio de mano que leer. La regla está en
 `flight/quien-lleva-la-velocidad.ts`, y las glosas en `ui/glosas-del-fma.ts`.
+
+**Nota H210: el recuadro que el banco no veía.** `ver-cambio-de-modo.mjs`
+no vio nunca el recuadro, ya en 8cd0e2e7. No era el juego: la lección deja en
+la ventanilla el nivel del plan, el automático se enganchaba ya cambiando de
+nivel en `FLCH`, y el banco le daba la vuelta dentro de `FLCH`. En un E-Jet
+eso no cambia ninguna letra del FMA —`SPDE` y `FLCH` subiendo y bajando, que
+es como lo escribe el de verdad—, así que no había modo nuevo que recuadrar;
+la palanca sí latía, porque el empuje pasa de un tope al otro. El banco
+nivela ahora en `ALT` antes de cada cambio y prueba el que deja `ALT`
+(`SPDT | ALT` a `SPDE | FLCH`). Darse la vuelta en `FLCH` sigue sin
+recuadrarse en el JAZ 90, y está escrito en `quien-lleva-la-velocidad.test.ts`.

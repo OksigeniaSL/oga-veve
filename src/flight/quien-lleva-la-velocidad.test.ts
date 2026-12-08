@@ -27,6 +27,7 @@ import {
   partirLaGlosa,
 } from "../ui/glosas-del-fma";
 import { Tablero } from "../ui/tablero";
+import { claseDeRecogida, rotuloDeLosGases, rotuloDelModo } from "./recogida";
 
 const en = (vertical: LosModos["vertical"], gases: LosModos["gases"]): LosModos => ({
   vertical,
@@ -149,6 +150,41 @@ describe("el cambio se ve en el FMA", () => {
     const c = l.paso({ ...lectura, fma: fma("IDLE", "FLCH SPD") });
     expect([...c.nuevos].sort()).toEqual(["fma-gases", "fma-vertical"]);
     expect(c.suena).toBe(true);
+  });
+
+  /*
+   * **Con las letras del JAZ 90, que son las de un E-Jet** (H210). El banco
+   * del navegador no veía nunca el recuadro, y era esto: cambiaba la
+   * ventanilla con el avión ya en FLCH, y darse la vuelta dentro de FLCH no
+   * cambia ni una letra del FMA de un E-Jet —`SPDE` subiendo y bajando, el
+   * «speed on elevator»—. La palanca sí late, porque el empuje se va de un
+   * tope al otro; recuadro no hay, porque no hay modo nuevo. El cambio que sí
+   * se recuadra es el que deja ALT.
+   */
+  it("en el E-Jet, dejar ALT recuadra las dos columnas; darse la vuelta en FLCH, ninguna", () => {
+    const clase = claseDeRecogida(aeronavePorId("jaz-90")!);
+    const fma = (gases: "velocidad" | "empuje" | "ralenti", vertical: "ALT" | "FLCH SPD") => ({
+      gases: rotuloDeLosGases(clase, gases),
+      lateral: rotuloDelModo(clase, "HDG HOLD"),
+      vertical: rotuloDelModo(clase, vertical),
+    });
+    const lectura = { spd: null, alt: 9000, altPorLaMano: false, fmaPorLaMano: false, dt: 0.1 };
+
+    const nivelado = new LoQueCambia();
+    nivelado.paso({ ...lectura, fma: fma("velocidad", "ALT") });
+    nivelado.paso({ ...lectura, fma: fma("velocidad", "ALT") });
+    const deja = nivelado.paso({ ...lectura, alt: 6000, fma: fma("ralenti", "FLCH SPD") });
+    expect([...deja.nuevos].sort()).toEqual(["alt", "fma-gases", "fma-vertical"]);
+    expect(fma("velocidad", "ALT")).toEqual({ gases: "SPDT", lateral: "HDG", vertical: "ALT" });
+
+    const subiendo = new LoQueCambia();
+    subiendo.paso({ ...lectura, fma: fma("empuje", "FLCH SPD") });
+    subiendo.paso({ ...lectura, fma: fma("empuje", "FLCH SPD") });
+    const vuelta = subiendo.paso({ ...lectura, alt: 6000, fma: fma("ralenti", "FLCH SPD") });
+    expect(fma("empuje", "FLCH SPD")).toEqual(fma("ralenti", "FLCH SPD"));
+    expect(vuelta.nuevos).toEqual(["alt"]);
+    // Y la mano de la velocidad no cambia, pero el empuje sí: eso es lo que late.
+    expect(cambioDeMano(en("FLCH SPD", "THR"), en("FLCH SPD", "IDLE"))).toBe("baja");
   });
 
   it("cada modo lleva su glosa, corta, en los dos idiomas", () => {

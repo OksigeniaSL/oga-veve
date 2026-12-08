@@ -41884,8 +41884,32 @@ export class Game {
         (this.faseDeAhora === "final" && this.flight.state.heightAboveGround < 1000 * PIE_EN_METROS),
       dt,
     });
+    if (import.meta.env.DEV) {
+      const lista = this.lecturasDelCambioParaBanco;
+      lista.push({
+        t: +this.relojDelJuego.toFixed(3),
+        dt: +dt.toFixed(4),
+        fma: fma ? `${fma.gases}|${fma.lateral}|${fma.vertical}` : null,
+        alt: conCintas ? this.ventanillaEnPies() : null,
+        mano,
+        nuevos: [...r.nuevos],
+        vivos: Object.keys(this.loQueCambia.resaltes),
+      });
+      if (lista.length > 600) lista.splice(0, lista.length - 600);
+    }
     if (r.suena) this.avisar("cambio");
   }
+
+  /** Lo que leyó `LoQueCambia` en cada paso, los últimos 600. Para el banco. */
+  readonly lecturasDelCambioParaBanco: {
+    t: number;
+    dt: number;
+    fma: string | null;
+    alt: number | null;
+    mano: boolean;
+    nuevos: string[];
+    vivos: string[];
+  }[] = [];
 
   /**
    * **Un anuncio de la megafonía con su llamada delante**, si la lleva: el
