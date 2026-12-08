@@ -5014,15 +5014,20 @@ export class Hud {
    * recuadro desde el de las letras. Ver `Game.leerElCambioDeModo`.
    */
   latirQuienLlevaElGas(): void {
-    const m = this.root.querySelector<HTMLElement>('[data-hud="gas-quien"]');
-    if (!m || m.hidden) return;
-    m.classList.remove("motor__quien--late");
-    // Sin un reflujo en medio, quitar y poner la clase no rearranca el latido.
-    void m.offsetWidth;
-    m.classList.add("motor__quien--late");
-    m.addEventListener("animationend", () => m.classList.remove("motor__quien--late"), {
-      once: true,
-    });
+    /*
+     * Las dos palancas: la de la tarjeta del motor y, en el teléfono, la de
+     * la pantalla, que es la que se ve allí. Su punto late con un aro.
+     */
+    const latir = (el: HTMLElement | null, clase: string): void => {
+      if (!el || el.hidden) return;
+      el.classList.remove(clase);
+      // Sin un reflujo en medio, quitar y poner la clase no rearranca el latido.
+      void el.offsetWidth;
+      el.classList.add(clase);
+      el.addEventListener("animationend", () => el.classList.remove(clase), { once: true });
+    };
+    latir(this.root.querySelector<HTMLElement>('[data-hud="gas-quien"]'), "motor__quien--late");
+    latir(document.querySelector<HTMLElement>('#tactil [data-touch="throttle"]'), "pad--late");
   }
 
   /**

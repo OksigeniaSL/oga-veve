@@ -72,6 +72,7 @@ import { anguloDelDial, pantallaVms } from "./vms";
 import { bandasDelRotor, FLI, NR_MAXIMO, type LecturaDeLaVms } from "../flight/vms";
 import { llevaVentanillaDeAltitud } from "../flight/altitud-seleccionada";
 import { decima as n1, escribir, poner } from "./si-cambia";
+import { partirLaGlosa } from "./glosas-del-fma";
 import { apareceEnPantalla, pasaElTiempoDelCuadro, seVeEnPantalla } from "./explicaciones";
 import type { Pieza } from "../flight/lo-que-se-nombra";
 import type { AnuncioDelGps } from "../flight/gps-con-apagones";
@@ -1814,8 +1815,11 @@ export class Tablero {
     escribir(this.pieza('[data-fma="lateral"]'), f?.lateral ?? "");
     escribir(this.pieza('[data-fma="vertical"]'), f?.vertical ?? "");
     escribir(this.pieza('[data-fma="piloto"]'), f?.piloto ? "A/P" : "");
-    for (const col of COLUMNAS_DEL_FMA)
-      escribir(this.pieza(`[data-fma-glosa="${col}"]`), f?.glosas?.[col] ?? "");
+    for (const col of COLUMNAS_DEL_FMA) {
+      const [uno, dos] = partirLaGlosa(f?.glosas?.[col] ?? "");
+      escribir(this.pieza(`[data-fma-glosa="${col}"]`), uno);
+      escribir(this.pieza(`[data-fma-glosa2="${col}"]`), dos);
+    }
   }
 
   /** Dónde va el bug de la ventanilla ALT en la cinta, viajando. */

@@ -20,7 +20,12 @@ import { LoQueCambia } from "./lo-que-cambia";
 import { valeMientrasSeaVerdad, yaNoEsVerdad, type LoQuePasa } from "../audio/boca";
 import { ES_PY } from "../i18n/es-PY";
 import { EN } from "../i18n/en";
-import { glosaDeLosGases, glosaDelModo } from "../ui/glosas-del-fma";
+import {
+  CABEN_EN_UN_RENGLON,
+  glosaDeLosGases,
+  glosaDelModo,
+  partirLaGlosa,
+} from "../ui/glosas-del-fma";
 import { Tablero } from "../ui/tablero";
 
 const en = (vertical: LosModos["vertical"], gases: LosModos["gases"]): LosModos => ({
@@ -160,6 +165,14 @@ describe("el cambio se ve en el FMA", () => {
       expect(ES_PY[k].length, k).toBeLessThanOrEqual(20);
       expect(EN[k]!.length, k).toBeLessThanOrEqual(20);
     }
+    // Y en uno o dos renglones, sin pisar la columna de al lado.
+    for (const k of claves)
+      for (const texto of [ES_PY[k], EN[k]!]) {
+        const [uno, dos] = partirLaGlosa(texto);
+        expect(uno.length, texto).toBeLessThanOrEqual(CABEN_EN_UN_RENGLON);
+        expect(dos.length, texto).toBeLessThanOrEqual(CABEN_EN_UN_RENGLON);
+        expect([uno, dos].filter(Boolean).join(" "), texto).toBe(texto);
+      }
     // La pareja que hay que saber leer: el motor o la nariz a la marca.
     expect(ES_PY[glosaDeLosGases("velocidad")]).toMatch(/motor/);
     expect(ES_PY[glosaDelModo("FLCH SPD")]).toMatch(/nariz/);

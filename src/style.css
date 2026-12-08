@@ -3575,7 +3575,27 @@ button.motor__tecla::after {
   }
 }
 
+/* Y en el teléfono, el punto de la palanca de la pantalla, con un aro. */
+.pad--throttle.pad--late .pad__punto {
+  animation: punto-late 1s ease-in-out 3;
+}
+
+@keyframes punto-late {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 var(--ok);
+  }
+
+  50% {
+    box-shadow: 0 0 0 9px var(--ok);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .pad--throttle.pad--late .pad__punto {
+    animation: quien-late-quieto 1s step-end 3;
+  }
+
   .motor__quien--late {
     animation: quien-late-quieto 1s step-end 3;
   }
@@ -6517,7 +6537,8 @@ button.motor__tecla::after {
 .cr__fma-glosa {
   fill: var(--cabina-apagado);
   font-family: var(--cabina-fuente);
-  font-size: 8.5px;
+  font-size: 10px;
+  font-weight: 500;
 }
 
 .tablero[data-peldano="4"] .cr__fma-fondo {
@@ -6525,7 +6546,7 @@ button.motor__tecla::after {
 }
 
 .tablero[data-peldano="4"] .cr__fma--piloto {
-  transform: translateY(-11px);
+  transform: translateY(-19px);
 }
 
 /*

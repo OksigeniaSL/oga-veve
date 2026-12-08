@@ -48,3 +48,25 @@ export function glosaDelModo(modo: ModoLateral | ModoVertical): TranslationKey {
       return "hud.fma.sendaDeLaPista";
   }
 }
+
+/**
+ * **Cuántas letras caben en un renglón de glosa**: un tercio del hueco de
+ * actitud, unos sesenta y cinco píxeles, a diez píxeles de la condensada de
+ * cabina.
+ */
+export const CABEN_EN_UN_RENGLON = 13;
+
+/**
+ * **La glosa en uno o dos renglones**: entera si cabe, y si no, partida por el
+ * espacio más cercano a la mitad. Una glosa que pisa la columna de al lado se
+ * lee como si fuera de otro modo.
+ */
+export function partirLaGlosa(texto: string, caben = CABEN_EN_UN_RENGLON): [string, string] {
+  if (texto.length <= caben) return [texto, ""];
+  const mitad = texto.length / 2;
+  let corte = -1;
+  for (let i = 0; i < texto.length; i++)
+    if (texto[i] === " " && (corte < 0 || Math.abs(i - mitad) < Math.abs(corte - mitad))) corte = i;
+  if (corte < 0) return [texto, ""];
+  return [texto.slice(0, corte), texto.slice(corte + 1)];
+}

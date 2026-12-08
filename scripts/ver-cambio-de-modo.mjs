@@ -61,6 +61,9 @@ const loQueSeVe = () => {
       .filter((r) => r.getAttribute("visibility") === "visible")
       .map((r) => r.dataset.fmaCaja),
     lateLaPalanca: !!quien?.classList.contains("motor__quien--late"),
+    lateLaDelTelefono: !!document
+      .querySelector('#tactil [data-touch="throttle"]')
+      ?.classList.contains("pad--late"),
     renderer: o.renderer?.() ?? null,
   };
 };
@@ -92,9 +95,27 @@ const vuelo = async (tramo, viewport, telefono) => {
   await page.evaluate(() => globalThis.__oga.pilotoAutomatico(true));
   // Que pase el recuadro de ponerlo, y lo que cuente la instructora de los gases.
   await page.waitForTimeout(13000);
+  /*
+   * En el teléfono, como lo haría quien juega: se abre el cuadro por su
+   * tirador y se toca la losa de la actitud, que pone en grande la pantalla de
+   * vuelo. Es la única manera de que allí salga el FMA. Ver
+   * `scripts/medir-cuadro-telefono.mjs`.
+   */
   if (telefono) {
-    await page.locator('[data-tel-grande="actitud"]').first().click({ timeout: 5000 }).catch(() => {});
+    await page.evaluate(() => {
+      const cuadro = document.querySelector('[data-hud="cuadro"]');
+      if (cuadro?.classList.contains("cuadro--bajado"))
+        document
+          .querySelector('[data-hud="cuadro-tirador"]')
+          ?.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, cancelable: true }));
+    });
     await page.waitForTimeout(800);
+    await page.evaluate(() =>
+      document
+        .querySelector('[data-tel-grande="actitud"]')
+        ?.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true })),
+    );
+    await page.waitForTimeout(1200);
   }
   const pies = await page.evaluate(() => Math.round(globalThis.__oga.estado().position.y / 0.3048));
   const resultado = {};
@@ -103,18 +124,70 @@ const vuelo = async (tramo, viewport, telefono) => {
     ["sube", Math.round((pies + 3000) / 100) * 100],
   ]) {
     const desde = await page.evaluate(() => globalThis.__oga.cantados().length);
+    /*
+     * Y fotograma a fotograma el primer segundo: lo que resalta el juego y lo
+     * que pinta el cuadro, para saber cuál de los dos falla si el recuadro no
+     * sale.
+     */
+    const fotogramas = page.evaluate(
+      () =>
+        new Promise((listo) => {
+          const o = globalThis.__oga;
+          const lista = [];
+          const t0 = performance.now();
+          const mirar = () => {
+            const r = o.resaltes?.() ?? null;
+            lista.push({
+              ms: Math.round(performance.now() - t0),
+              resaltes: r ? Object.fromEntries(Object.entries(r).map(([k, v]) => [k, +v.edad.toFixed(2)])) : null,
+              cajas: [...document.querySelectorAll("[data-fma-caja]")].map(
+                (c) => `${c.dataset.fmaCaja}:${c.getAttribute("visibility")}`,
+              ),
+            });
+            if (performance.now() - t0 < 1200) requestAnimationFrame(mirar);
+            else listo(lista);
+          };
+          requestAnimationFrame(mirar);
+        }),
+    );
     await page.evaluate((v) => globalThis.__oga.ponerVentanillaAlt(v), ventanilla);
+    const porFotograma = await fotogramas;
     const muestras = [];
     for (const espera of [300, 700, 2000]) {
       await page.waitForTimeout(espera);
       muestras.push(await page.evaluate(loQueSeVe));
     }
     await page.screenshot({ path: `${FOTOS}/${tramo}${telefono ? "-telefono" : ""}-${que}.png` });
-    await page.waitForTimeout(12000);
-    const cantados = await page.evaluate((d) => globalThis.__oga.cantados().slice(d), desde);
+    /*
+     * **Y lo que se dice, hasta 25 s.** Eran doce, y en el teléfono la de
+     * subir no llegaba a apuntarse: si la instructora habla de otra cosa o el
+     * pack de voz aún no dice qué trae, la frase espera en la cola y su suerte
+     * —dicha, sin grabar o caída— se sabe después. Se mira hasta que se sepa.
+     */
+    let cantados = [];
+    let boca = null;
+    for (let i = 0; i < 25; i++) {
+      cantados = await page.evaluate((d) => globalThis.__oga.cantados().slice(d), desde);
+      boca = await page.evaluate(() => {
+        const o = globalThis.__oga;
+        const es = (x) => /vuelo\.modo\./.test(JSON.stringify(x));
+        return {
+          descartadas: (o.descartadas?.() ?? []).filter(es),
+          caducadas: (o.caducadas?.() ?? []).filter(es),
+          pack: o.voz?.().pack ?? null,
+        };
+      });
+      const sabida =
+        cantados.some((c) => /^vuelo\.modo\.flch\w+(\.sinVer)?: /.test(c)) ||
+        boca.descartadas.length + boca.caducadas.length > 0;
+      if (tramo === "taguato-ruvicha" ? i >= 12 : sabida) break;
+      await page.waitForTimeout(1000);
+    }
     const delModo = cantados.filter((c) => /modo: la velocidad al morro|vuelo\.modo\./.test(c));
     resultado[que] = { ventanilla, muestras, delModo };
-    traza.push({ tramo, telefono, que, ventanilla, muestras, delModo });
+    traza.push({ tramo, telefono, que, ventanilla, porFotograma, muestras, delModo, boca });
+    console.log(`    por fotograma: ${JSON.stringify(porFotograma.filter((_, i) => i % 6 === 0))}`);
+    console.log(`    boca: ${JSON.stringify(boca)}`);
     console.log(`  ${tramo}${telefono ? " (teléfono)" : ""} ${que} a ${ventanilla} ft:`);
     for (const m of muestras) console.log(`    ${JSON.stringify(m)}`);
     for (const c of delModo) console.log(`    · ${c}`);
@@ -130,12 +203,17 @@ const vuelo = async (tramo, viewport, telefono) => {
     // Lo que se ve.
     const primera = muestras[0];
     if (!muestras.some((m) => m.lateLaPalanca)) fallos.push(`${tramo} ${que}: la palanca no late`);
+    if (telefono && !muestras.some((m) => m.lateLaDelTelefono))
+      fallos.push(`${tramo} ${que}: la palanca del teléfono no late`);
+    if (telefono && !primera.fma.seLeeElFma) fallos.push(`${tramo} ${que}: en el teléfono no se ve el FMA`);
     if (primera.fma.seLeeElFma && !(primera.recuadros.includes("gases") && primera.recuadros.includes("vertical")))
       fallos.push(`${tramo} ${que}: el FMA no recuadra las dos columnas`);
     if (!delModo.some((c) => c.startsWith("modo: la velocidad al morro")))
       fallos.push(`${tramo} ${que}: el juego no vio el cambio`);
     // Lo que se dice: en los de abajo se pide; en el de cabina, no.
-    const pedido = delModo.some((c) => /vuelo\.modo\.flch\w+(\.sinVer)?(:| )/.test(c) && !c.startsWith("modo:"));
+    const pedido =
+      delModo.some((c) => /vuelo\.modo\.flch\w+(\.sinVer)?(:| )/.test(c) && !c.startsWith("modo:")) ||
+      boca.descartadas.length + boca.caducadas.length > 0;
     if (tramo === "taguato-ruvicha" && pedido) fallos.push(`${tramo} ${que}: la instructora lo explica en cabina`);
     if (tramo !== "taguato-ruvicha" && !pedido)
       fallos.push(`${tramo} ${que}: la instructora no lo pide`);
@@ -144,10 +222,12 @@ const vuelo = async (tramo, viewport, telefono) => {
   return resultado;
 };
 
+// `OGA_SOLO=taguato` vuela solo ese, en la tablet: para comparar con otra copia.
+const SOLO = process.env.OGA_SOLO ?? null;
 try {
-  for (const tramo of ["taguato", "tuka", "taguato-ruvicha", "guyrami"])
+  for (const tramo of SOLO ? [SOLO] : ["taguato", "tuka", "taguato-ruvicha", "guyrami"])
     await vuelo(tramo, { width: 1280, height: 800 }, false);
-  await vuelo("taguato", { width: 844, height: 390 }, true);
+  if (!SOLO) await vuelo("taguato", { width: 844, height: 390 }, true);
 } finally {
   await navegador.close();
   await server.close();

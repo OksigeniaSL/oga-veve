@@ -226,16 +226,19 @@ function escalaDeLaSenda(x: number, cy: number, paso: number): string {
  *
  * **Y cada una con su glosa debajo** (H207), en pequeño y traducida —«nariz
  * a la marca» bajo `FLCH SPD`, «motor al mínimo» bajo `IDLE`—, que es la
- * regla 3: el rótulo no se traduce, la glosa sí. Solo en el peldaño de las
- * letras: en el de cabina el FMA es el de un avión de verdad, y la franja
- * se encoge a su alto de siempre. Ver `ui/glosas-del-fma.ts`.
+ * regla 3: el rótulo no se traduce, la glosa sí. A diez píxeles, como la
+ * unidad bajo las cintas, y en dos renglones si no cabe en uno: un tercio del
+ * hueco de actitud son sesenta y cinco, y a ocho y medio no se leía a tamaño
+ * real. Solo en el peldaño de las letras: en el de cabina el FMA es el de un
+ * avión de verdad, y la franja se encoge a su alto de siempre. Ver
+ * `ui/glosas-del-fma.ts` y `partirLaGlosa`.
  */
 function fma(x: number, ancho: number): string {
   const tercio = ancho / 3;
   const col = (i: number) => x + tercio * i + tercio / 2;
   return `
     <g data-cristal="fma" ${MARCA_ROTULO}>
-      <rect x="${x}" y="0" width="${ancho}" height="46" class="cr__fma-fondo" />
+      <rect x="${x}" y="0" width="${ancho}" height="53" class="cr__fma-fondo" />
       <line x1="${x + tercio}" y1="3" x2="${x + tercio}" y2="19" class="cr__fma-raya" />
       <line x1="${x + 2 * tercio}" y1="3" x2="${x + 2 * tercio}" y2="19" class="cr__fma-raya" />
       <text data-fma="gases" x="${col(0)}" y="15" class="cr__fma" text-anchor="middle"></text>
@@ -243,10 +246,12 @@ function fma(x: number, ancho: number): string {
       <text data-fma="vertical" x="${col(2)}" y="15" class="cr__fma" text-anchor="middle"></text>
       ${COLUMNAS_DEL_FMA.map(
         (c, i) =>
-          `<text data-fma-glosa="${c}" x="${col(i)}" y="28" data-hasta="3"
+          `<text data-fma-glosa="${c}" x="${col(i)}" y="27" data-hasta="3"
+                 class="cr__fma-glosa" text-anchor="middle"></text>
+           <text data-fma-glosa2="${c}" x="${col(i)}" y="37" data-hasta="3"
                  class="cr__fma-glosa" text-anchor="middle"></text>`,
       ).join("")}
-      <text data-fma="piloto" x="${x + ancho / 2}" y="41" class="cr__fma cr__fma--piloto"
+      <text data-fma="piloto" x="${x + ancho / 2}" y="49" class="cr__fma cr__fma--piloto"
             text-anchor="middle"></text>
       <!--
         Y el recuadro del modo nuevo, sus diez segundos, como el FMA de Boeing

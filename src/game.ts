@@ -1846,7 +1846,7 @@ import {
   sinLaLlamada,
   type TonoDeCabina,
 } from "./audio/tonos-de-cabina";
-import { LoQueCambia } from "./flight/lo-que-cambia";
+import { LoQueCambia, type Resaltes } from "./flight/lo-que-cambia";
 import { glosaDeLosGases, glosaDelModo } from "./ui/glosas-del-fma";
 import {
   cambioDeMano,
@@ -41654,6 +41654,10 @@ export class Game {
    * `flight/lo-que-cambia.ts`.
    */
   private readonly loQueCambia = new LoQueCambia();
+  /** Lo resaltado ahora, para el banco. Ver `scripts/ver-cambio-de-modo.mjs`. */
+  get resaltesParaBanco(): Resaltes {
+    return this.loQueCambia.resaltes;
+  }
   /** Cuándo tocó la mano el automático o su ventanilla, s del juego. */
   private manoEnElAutomatico = -Infinity;
   /**
