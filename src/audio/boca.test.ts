@@ -1905,6 +1905,25 @@ describe("lo que explica la instructora espera mientras sea verdad", () => {
     expect(b.caducadas).toEqual([]);
   });
 
+  it("y el anuncio de la bajada, detrás de lo que se cuenta al empezar a bajar", () => {
+    const b = boca();
+    const { dicho, acabar, frase } = coro();
+    b.pedir("mando", frase("qnh"), "vuelo.radio.bajadaConQnh");
+    b.pedir(
+      "baja",
+      frase("bajada"),
+      "comandante.descenso@comandante.descenso.hacia.fuerteventura-comandante.minutos.15",
+    );
+    // Lo que esperó en Fuerteventura a ×4 detrás del QNH, el paso de bajar y la cota.
+    reloj += 35000;
+    acabar["qnh"]!();
+    expect(dicho).toEqual(["qnh", "bajada"]);
+    expect(b.caducadas).toEqual([]);
+    expect(cuantoAguanta("comandante.descenso~2")).toBe(Infinity);
+    // Los demás anuncios siguen con su reloj.
+    expect(cuantoAguanta("comandante.crucero")).toBe(CADUCA_LA_MEGAFONIA);
+  });
+
   it("y los pedales, detrás de la matrícula", () => {
     const b = boca();
     const { dicho, acabar, frase } = coro();

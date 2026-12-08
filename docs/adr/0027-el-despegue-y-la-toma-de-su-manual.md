@@ -13729,11 +13729,17 @@ elige cuando la marca no se ve (`SIN_VER` en `flight/lo-que-se-nombra.ts`); el b
 
 A ×1 no cabía en el turno del navegador; ×4 es además la medida de la H200, con la misma ruta, y tiene más cola que ×1.
 
+### El anuncio de la bajada
+
+En la misma medida caducó el anuncio de la bajada de la comandante: 35 s esperando detrás del QNH, el paso de bajar y la
+cota, que ahora suenan los tres, contra los 30 s que aguanta un anuncio. El cartel del cinturón se encendía sin que nadie
+dijera por qué. «Empezamos a bajar hacia…» sigue siendo verdad hasta la aproximación, así que espera sin reloj como lo
+demás de esta enmienda, y lo retira que se le pase: fuera de `en-vuelo`, por debajo de `EN_APROXIMACION` sobre el campo o
+con un descenso de emergencia por medio (`anunciaLaBajada` y `seLePasoLaBajada` en `audio/megafonia.ts`). Los demás
+anuncios siguen con sus 30 s.
+
 ### Lo que no
 
-- **El anuncio de la bajada de la comandante** caducó en Fuerteventura a ×4 después de 35 s esperando detrás del QNH, el
-  paso de bajar y la cota, que ahora suenan los tres. La megafonía va detrás de la instructora a propósito; a ×1 hay
-  menos cola. No se ha tocado aquí.
 - **Las colaciones del piloto** caducan detrás de la torre a la que contestan (cinco en Fuerteventura a ×4). Son otra voz.
 - **Los pedales con la cola llena** siguen cayéndose («no cabía en la cola» a los 10,7 s en Fuerteventura, detrás de la
   ruta y su colación), y `explicarUnaVez` los da por explicados al pedirlos.

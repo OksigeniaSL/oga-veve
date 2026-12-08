@@ -1812,6 +1812,8 @@ import {
   conPasaje,
   conTripulacion,
   seLePasoElMomento,
+  anunciaLaBajada,
+  seLePasoLaBajada,
   tieneSuMomento,
   type Anuncio,
 } from "./audio/megafonia";
@@ -17226,6 +17228,20 @@ export class Game {
      * `seLePasoElMomento`.
      */
     BOCA.retirar((c) => seLePasoElMomento(c, this.faseDeAhora as Fase));
+    /*
+     * Y el anuncio de la bajada, que espera sin reloj mientras se baja: fuera
+     * en la aproximación, con el vuelo acabado o con un descenso de
+     * emergencia por medio, que lo calla. Ver `anunciaLaBajada`.
+     */
+    if (
+      BOCA.esperaAlguna((c) => anunciaLaBajada(c)) &&
+      (seLePasoLaBajada(
+        this.faseDeAhora as Fase,
+        this.flight.state.position.y - this.cotaDeLaPistaAqui(),
+      ) ||
+        (this.descensoDeEmergencia !== null && !this.descensoDeEmergencia.terminado))
+    )
+      BOCA.retirar((c) => anunciaLaBajada(c));
     // Ni la ruta ni el empuje, que son del puesto, con el avión ya volando.
     if (!this.flight.state.onGround) BOCA.retirar((c) => esDeAntesDeRodar(c));
     /*
