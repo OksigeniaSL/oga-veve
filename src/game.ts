@@ -39174,8 +39174,21 @@ export class Game {
       (!puesto && this.gasDeLaFinal === "gases");
     this.pintarQuienLlevaElGas();
     // Con un ejercicio en el aire, no: no es suyo, y se cuenta en el vuelo siguiente (H26u).
+    const gasesContadosAntes = this.explicadoEnEsteVuelo.has("vuelo.gasesAutomaticos");
     if (puesto && llevaGasesAutomaticos(this.aircraft) && !this.loQueCalla.lasExplicaciones)
       this.explicarUnaVez("vuelo.gasesAutomaticos");
+    /*
+     * **Y puesto sobre un cambio de nivel** (H207), la velocidad pasa al morro
+     * en el primer paso: se lee como cualquier cambio de mano, desde los gases
+     * en `SPD` de quien acaba de ponerlo. Salvo si ahora mismo se cuenta la
+     * palanca que se mueve sola: eso es lo que se oye al ponerlo, y dos
+     * frases por un botón serían dos voces para un suceso.
+     */
+    if (puesto && this.gasesPuestos)
+      this.modosLeidos =
+        !gasesContadosAntes && this.explicadoEnEsteVuelo.has("vuelo.gasesAutomaticos")
+          ? null
+          : { vertical: "ALT", gases: "SPD" };
     /*
      * **Y con ventanilla ALT, a la altura de la ventanilla.**
      *

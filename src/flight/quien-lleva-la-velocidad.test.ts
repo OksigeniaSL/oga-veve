@@ -108,6 +108,13 @@ describe("se explica una vez, en sus peldaños, y solo en los aviones que lo tie
     expect(calla).toBeLessThan(cuerpo.indexOf("explicarUnaVez"));
   });
 
+  it("puesto sobre un cambio de nivel se lee, salvo si al ponerlo se cuenta la palanca", () => {
+    const poner = juego.slice(juego.indexOf("const gasesContadosAntes"));
+    expect(poner.slice(0, 900)).toMatch(
+      /if \(puesto && this\.gasesPuestos\)\s*this\.modosLeidos =\s*!gasesContadosAntes && this\.explicadoEnEsteVuelo\.has\("vuelo\.gasesAutomaticos"\)\s*\? null\s*: \{ vertical: "ALT", gases: "SPD" \};/,
+    );
+  });
+
   it("se lee el cambio solo con gases automáticos puestos", () => {
     expect(juego).toMatch(
       /const modos: LosModos \| null = gases === null \? null : \{ vertical: this\.modoVertical, gases \};/,
