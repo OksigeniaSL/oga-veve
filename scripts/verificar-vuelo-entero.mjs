@@ -2598,6 +2598,7 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
   o.pilotar((mandos) => {
     const gasDelJuego = mandos.throttle;
     Object.assign(mandos, c);
+    if (gasDeLosGasesEnLaRuta && etapa === "ruta") mandos.throttle = gasDelJuego;
     if (obedienteEnElBanco) obedecer(mandos, gasDelJuego);
     volarLaSenda(mandos);
     recoger(mandos);
@@ -4945,6 +4946,17 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
   let cruceroDesde = null;
   /** Si el automático no quiso engancharse en la ruta: se vuela a mano. */
   let rutaSinAutomatico = false;
+  /**
+   * Si el gas lo llevan los gases del juego: el automático puesto en un avión
+   * que los lleva. Ver la etapa `ruta` (H211).
+   */
+  const losGasesLlevanElGas = (j) => o.pilotoAutomatico?.() === true && j.gasesPuestos === true;
+  /**
+   * Y si en este paso de la ruta lo llevan: entonces `pilotar` deja en el
+   * avión el gas del juego, que es el que ha puesto el servo de los gases, y
+   * no el último que escribió el banco. Ver la etapa `ruta` (H211).
+   */
+  let gasDeLosGasesEnLaRuta = false;
 
   /*
    * **Las fases en las que el juego promete una raya que seguir.**
@@ -8854,7 +8866,22 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
           : DE_CIRCUITO * 1.2
         : VELOCIDAD_DE_CRUCERO;
       const aSuVelocidad = Math.min(1, (bajandoYa ? 0.35 : 0.55) + (quiere - s.airspeed) * 0.04);
-      c.throttle = subiendo ? gasSubiendo : Math.max(bajandoYa ? 0.1 : 0.3, aSuVelocidad);
+      /*
+       * **Y con los gases del juego puestos, el gas no se toca** (H211), como
+       * no lo toca quien juega con el automático enganchado. Se escribía a cada
+       * vuelta, y `pilotar` lo copia en el avión en cada fotograma: los gases
+       * corrigen desde donde está la palanca, un servo de 0,12 por segundo
+       * (`gasDeLosAutomaticos`), así que arrancaban siempre del gas del banco
+       * y se quedaban en él. Con los gases puestos, el banco no lo escribe y
+       * `pilotar` deja el del juego (`gasDeLosGasesEnLaRuta`). El de
+       * subir del banco es el del circuito —`gasParaSubir`, que corta por
+       * encima de la velocidad de subir del circuito—, y de Los Rodeos a
+       * Tenerife Sur el JAZ 90 iba en `FLCH SPD` con 0,08 a 0,19 de gas a 178
+       * nudos, pidiendo 250: sin empuje para acelerar, el morro no le dejaba
+       * subir, y voló todo el trayecto a 2700 ft con el plan a 9000.
+       */
+      gasDeLosGasesEnLaRuta = losGasesLlevanElGas(j);
+      if (!gasDeLosGasesEnLaRuta) c.throttle = subiendo ? gasSubiendo : Math.max(bajandoYa ? 0.1 : 0.3, aSuVelocidad);
       configurar(s, c, 1);
       const fijo = plan?.fijos?.[plan.activo] ?? null;
       /*
