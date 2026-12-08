@@ -918,6 +918,52 @@ const fotos = (async () => {
   }
 })();
 
+/*
+ * **La lista de antes de despegar, interrumpida y retomada** (H206): lo que le
+ * pasa, en cuanto pasa, con su hora de juego y su fase, y lo que dice cada
+ * línea. Con `OGA_FOTOS`, una foto de cada cosa: la del interfono al llamar la
+ * tripulación y la de la línea marcada al retomarla. Ver
+ * `src/flight/lista-interrumpida.ts`.
+ */
+let mirandoLaLista = true;
+const laLista = (async () => {
+  let hechos = 0;
+  let n = 0;
+  const vistos = new Set();
+  while (mirandoLaLista) {
+    await new Promise((r) => setTimeout(r, 250));
+    const d = await page
+      .evaluate(() => {
+        const o = globalThis.__oga;
+        return {
+          t: o.reloj(),
+          fase: o.fase() || "—",
+          hechos: [...(o.listaDelDespegue?.()?.interrumpida ?? [])],
+          cantos: (o.cantados?.() ?? []).filter((c) => /^lista interrumpida|de despegue: /.test(c)),
+          tarjeta: o.tarjeta?.()?.dibujo ?? "",
+        };
+      })
+      .catch(() => null);
+    if (!d) continue;
+    for (const c of d.cantos)
+      if (!vistos.has(c)) {
+        vistos.add(c);
+        console.log(`  lista, ${d.t.toFixed(1)} s, ${d.fase}: ${c.split(" [")[0]}`);
+      }
+    // Una salida nueva vacía lo de la anterior.
+    if (d.hechos.length < hechos) hechos = 0;
+    for (const h of d.hechos.slice(hechos)) {
+      console.log(`  lista, ${d.t.toFixed(1)} s, ${d.fase}: ${h} (tarjeta: ${d.tarjeta || "—"})`);
+      if (!FOTOS) continue;
+      await new Promise((r) => setTimeout(r, 700));
+      await page
+        .screenshot({ path: `${FOTOS}/lista-${String(n++).padStart(2, "0")}-${d.t.toFixed(0)}s-${h}.png` })
+        .catch(() => {});
+    }
+    hechos = d.hechos.length;
+  }
+})();
+
 // Ver `apuntarElAla`: la traza del ala se enciende antes de volar.
 if (process.env.OGA_TRAZA_ALA)
   await page.evaluate(() => {
@@ -10984,6 +11030,8 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
 }, [VECES, DESTINO, TRAMO, CRUCERO_PEDIDO, !!process.env.OGA_TRAZA_COCHE, A_TIEMPO_REAL, process.env.OGA_PISTA_OCUPADA === "1", BAMBOLEO, OBEDIENTE, process.env.OGA_FILA_DE_SALIDA === "1", RUTA_PEDIDA, TOMA_LARGA, LLEGA_AL_ESPERAR, TRAFICO_PEDIDO]);
 fotografiando = false;
 await fotos;
+mirandoLaLista = false;
+await laLista;
 /** Lo que de verdad sonó en el vuelo. Ver `scripts/oido.mjs`. */
 const oido = await loOido(page);
 const frasesDelVuelo = frasesOidas(oido.sonidos);
