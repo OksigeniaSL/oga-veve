@@ -1,14 +1,21 @@
 /**
  * **El cambio de modo que se lee, en el navegador** (H207, issue #95).
  *
- * En el JAZ 90 en el aire, con el automático puesto, se baja la ventanilla
- * ALT —el vertical pasa a FLCH, los gases al ralentí y la velocidad al
- * morro— y luego se sube por encima —la vuelta: sube aunque se viniera
- * bajando, lo del Asiana 214—. En Tukã, Taguató y Taguató Ruvicha; y en
+ * En el JAZ 90 en el aire, con el automático puesto y nivelado en ALT, se
+ * baja la ventanilla —el vertical pasa a FLCH, los gases al ralentí y la
+ * velocidad al morro—; y otra vez nivelado, se sube por encima, que es el
+ * mismo cambio hacia arriba. En Tukã, Taguató y Taguató Ruvicha; y en
  * Guyrami, donde el modelo sencillo cambia de nivel en V/S con los gases en
  * SPD, que no se lea nada. Apunta cuándo se ve —el recuadro del FMA, la glosa,
  * el avión de la palanca que late— y cuándo se dice, y saca fotos del cuadro
  * en la tablet y en el teléfono tumbado, con la pantalla de vuelo en grande.
+ *
+ * **Nivelado antes de cada cambio** (H210): la lección deja en la ventanilla
+ * el nivel del plan, y el automático se enganchaba ya cambiando de nivel en
+ * FLCH. Lo que se probaba entonces era darse la vuelta dentro de FLCH, y en
+ * un E-Jet eso no cambia ni una letra del FMA —`SPDE` y `FLCH` subiendo y
+ * bajando—, así que no había modo nuevo que recuadrar. Ver la enmienda H207
+ * del ADR 0015.
  *
  * Falla si el cambio no se recuadra donde se lee el FMA, si la palanca no
  * late, si la instructora lo pide en el peldaño de cabina, o si no lo pide en
@@ -56,6 +63,13 @@ const loQueSeVe = () => {
       glosaVertical: texto('[data-fma-glosa="vertical"]'),
       seLeeLaGlosa: vis(document.querySelector('[data-fma-glosa="vertical"]')),
       seLeeElFma: vis(document.querySelector('[data-cristal="fma"]')),
+      /*
+       * Y a qué tamaño sale en la pantalla, en píxeles de verdad: el alto de
+       * la caja del rótulo y el de la glosa. El SVG del cuadro escala, y los
+       * diez píxeles de la glosa son del dibujo, no de la pantalla.
+       */
+      altoDelRotulo: +(document.querySelector('[data-fma="vertical"]')?.getBoundingClientRect().height ?? 0).toFixed(1),
+      altoDeLaGlosa: +(document.querySelector('[data-fma-glosa="vertical"]')?.getBoundingClientRect().height ?? 0).toFixed(1),
     },
     recuadros: [...document.querySelectorAll("[data-fma-caja]")]
       .filter((r) => r.getAttribute("visibility") === "visible")
@@ -92,7 +106,12 @@ const vuelo = async (tramo, viewport, telefono) => {
     o.colocar(x, o.suelo(x, z) + 1500, z, (a.aproximacion ?? 70) * 1.7);
   });
   await page.waitForTimeout(2500);
-  await page.evaluate(() => globalThis.__oga.pilotoAutomatico(true));
+  // La ventanilla a la altura que lleva, para engancharse sosteniéndola.
+  await page.evaluate(() => {
+    const o = globalThis.__oga;
+    o.ponerVentanillaAlt(Math.round(o.estado().position.y / 0.3048 / 100) * 100);
+    o.pilotoAutomatico(true);
+  });
   // Que pase el recuadro de ponerlo, y lo que cuente la instructora de los gases.
   await page.waitForTimeout(13000);
   /*
@@ -117,12 +136,41 @@ const vuelo = async (tramo, viewport, telefono) => {
     );
     await page.waitForTimeout(1200);
   }
-  const pies = await page.evaluate(() => Math.round(globalThis.__oga.estado().position.y / 0.3048));
+  /*
+   * **Nivelado en ALT y sin recuadro vivo**, antes de cada cambio: si no lo
+   * está, la ventanilla a la altura que lleva, y se espera a que el FMA diga
+   * ALT y a que se apague el recuadro de esa captura, que si no el del
+   * cambio se confunde con él. Lo que escribe el FMA se lee del juego —ver
+   * `lecturasDelCambio`—, que en el teléfono no se pinta hasta abrir el cuadro.
+   */
+  const fmaDelJuego = () => page.evaluate(() => globalThis.__oga.lecturasDelCambio().at(-1)?.fma ?? null);
+  const nivelar = async () => {
+    if (!(await fmaDelJuego())?.endsWith("|ALT"))
+      await page.evaluate(() => {
+        const o = globalThis.__oga;
+        o.ponerVentanillaAlt(Math.round(o.estado().position.y / 0.3048 / 100) * 100);
+      });
+    for (let i = 0; i < 40; i++) {
+      const listo = await page.evaluate(() => {
+        const o = globalThis.__oga;
+        const fma = o.lecturasDelCambio().at(-1)?.fma ?? "";
+        return fma.endsWith("|ALT") && !Object.keys(o.resaltes()).some((k) => k.startsWith("fma-"));
+      });
+      if (listo) return true;
+      await page.waitForTimeout(1000);
+    }
+    return false;
+  };
   const resultado = {};
-  for (const [que, ventanilla] of [
-    ["baja", Math.round((pies - 3000) / 100) * 100],
-    ["sube", Math.round((pies + 3000) / 100) * 100],
-  ]) {
+  for (const que of ["baja", "sube"]) {
+    if (!(await nivelar())) {
+      fallos.push(`${tramo} ${que}: no se niveló en ALT antes del cambio (${await fmaDelJuego()})`);
+      continue;
+    }
+    const pies = await page.evaluate(() => Math.round(globalThis.__oga.estado().position.y / 0.3048));
+    const ventanilla = Math.round((pies + (que === "sube" ? 3000 : -3000)) / 100) * 100;
+    const antes = await page.evaluate(loQueSeVe);
+    console.log(`    antes: ${JSON.stringify(antes)}`);
     const desde = await page.evaluate(() => globalThis.__oga.cantados().length);
     /*
      * Y fotograma a fotograma el primer segundo: lo que resalta el juego y lo
@@ -152,12 +200,33 @@ const vuelo = async (tramo, viewport, telefono) => {
     );
     await page.evaluate((v) => globalThis.__oga.ponerVentanillaAlt(v), ventanilla);
     const porFotograma = await fotogramas;
+    /*
+     * Y lo que leyó `LoQueCambia` en cada paso del último segundo y medio: lo
+     * que escribe el FMA, la ventanilla y lo que vio cambiar. Solo los pasos
+     * donde algo se movió, y el de antes de cada uno.
+     */
+    const lecturas = await page.evaluate(() => globalThis.__oga.lecturasDelCambio?.() ?? []);
+    const recientes = lecturas.slice(-120);
+    const movidas = recientes.filter(
+      (l, i) => i === 0 || l.nuevos.length || l.fma !== recientes[i - 1].fma || l.alt !== recientes[i - 1].alt,
+    );
+    console.log(`    lo que leyó LoQueCambia: ${JSON.stringify(movidas)}`);
     const muestras = [];
     for (const espera of [300, 700, 2000]) {
       await page.waitForTimeout(espera);
       muestras.push(await page.evaluate(loQueSeVe));
     }
     await page.screenshot({ path: `${FOTOS}/${tramo}${telefono ? "-telefono" : ""}-${que}.png` });
+    // Y el FMA recortado, a tamaño real: sin escalar, píxel a píxel de la pantalla.
+    const caja = await page.evaluate(() => {
+      const r = document.querySelector('[data-cristal="fma"]')?.getBoundingClientRect();
+      return r && r.width > 0 ? { x: r.left, y: r.top, width: r.width, height: r.height } : null;
+    });
+    if (caja)
+      await page.screenshot({
+        path: `${FOTOS}/${tramo}${telefono ? "-telefono" : ""}-${que}-fma.png`,
+        clip: { x: Math.max(0, caja.x - 6), y: Math.max(0, caja.y - 6), width: caja.width + 12, height: caja.height + 12 },
+      });
     /*
      * **Y lo que se dice, hasta 25 s.** Eran doce, y en el teléfono la de
      * subir no llegaba a apuntarse: si la instructora habla de otra cosa o el
@@ -185,7 +254,7 @@ const vuelo = async (tramo, viewport, telefono) => {
     }
     const delModo = cantados.filter((c) => /modo: la velocidad al morro|vuelo\.modo\./.test(c));
     resultado[que] = { ventanilla, muestras, delModo };
-    traza.push({ tramo, telefono, que, ventanilla, porFotograma, muestras, delModo, boca });
+    traza.push({ tramo, telefono, que, ventanilla, porFotograma, lecturas: recientes, muestras, delModo, boca });
     console.log(`    por fotograma: ${JSON.stringify(porFotograma.filter((_, i) => i % 6 === 0))}`);
     console.log(`    boca: ${JSON.stringify(boca)}`);
     console.log(`  ${tramo}${telefono ? " (teléfono)" : ""} ${que} a ${ventanilla} ft:`);
