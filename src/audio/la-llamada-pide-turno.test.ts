@@ -79,13 +79,16 @@ describe("la llamada de cabina pide turno en la boca (H29j)", () => {
 
   /*
    * Lo que tiene su momento espera lo que dure: «sentados para el despegue»
-   * hasta el V1, detrás de la autorización entera. Lo que no, su reloj.
+   * hasta el V1, detrás de la autorización entera; y desde la H203, «prepararse
+   * para el aterrizaje» mientras se vuela hacia el campo. Lo que no, su reloj.
    */
   it("aguanta lo que su momento, si lo tiene", () => {
     expect(tieneSuMomento("comandante.despegue~4")).toBe(true);
     expect(tieneSuMomento("comandante.crosscheck")).toBe(true);
     expect(tieneSuMomento("tripulacion.canario.llegada@tripulacion.canario.bienvenidos.tenerife-norte")).toBe(true);
-    expect(tieneSuMomento("comandante.aproximacion")).toBe(false);
+    expect(tieneSuMomento("comandante.aproximacion")).toBe(true);
+    expect(tieneSuMomento("comandante.crucero")).toBe(false);
+    expect(tieneSuMomento("comandante.turbulencia")).toBe(false);
   });
 
   /*
