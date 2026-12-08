@@ -3475,6 +3475,14 @@
       "ms": 5507,
       "h": "3edc763220"
     },
+    "vuelo.porque.adsb": {
+      "ms": 10307,
+      "h": "667b81fe41"
+    },
+    "vuelo.porque.adsbConCifras": {
+      "ms": 12307,
+      "h": "d11a12aee0"
+    },
     "vuelo.porque.esteril": {
       "ms": 9407,
       "h": "872ce211b1"
@@ -7097,6 +7105,12 @@
     ],
     "vuelo.porque.rampaConCifras": [
       "vuelo.porque.rampaConCifras"
+    ],
+    "vuelo.porque.adsb": [
+      "vuelo.porque.adsb"
+    ],
+    "vuelo.porque.adsbConCifras": [
+      "vuelo.porque.adsbConCifras"
     ]
   }
 }
