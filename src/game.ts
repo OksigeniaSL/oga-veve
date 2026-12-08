@@ -17258,7 +17258,9 @@ export class Game {
      * **Y lo que explica la instructora y ya no es verdad** (H201): ya no
      * caduca a los cuatro segundos —ver `valeMientrasSeaVerdad`—, así que lo
      * retira lo que pasa: el automático puesto otra vez, el gas que vuelve al
-     * avión, el consejo que ya se arregló, tocar tierra o despegar.
+     * avión, el consejo que ya se arregló, tocar tierra o despegar. Y la
+     * colación de quien vuela, que tampoco caduca desde la H203: la de la
+     * ruta, al despegar; la de la bajada y la aproximación, al tocar.
      */
     this.retirarLoQueYaNoEsVerdad();
     // Las llamadas de cabina que esperan su anuncio, y el «arrancá el motor»

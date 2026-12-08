@@ -13744,3 +13744,118 @@ anuncios siguen con sus 30 s.
 - **Los pedales con la cola llena** siguen cayéndose («no cabía en la cola» a los 10,7 s en Fuerteventura, detrás de la
   ruta y su colación), y `explicarUnaVez` los da por explicados al pedirlos.
 - **El banco de Fuerteventura a ×1, y con la gemela de la subida.**
+
+## Enmienda H203 (08-12-2026): la colación de quien vuela va detrás de lo que colaciona, no cuatro segundos (#93)
+
+### El caso
+
+La H201 dejó escrito que las colaciones del piloto caducaban detrás de la torre a la que contestan. La colación es la
+respuesta obligatoria a lo que da la torre: si no suena, la torre habla sola y no se aprende que se contesta.
+
+### Lo medido
+
+En las dos medidas de Lanzarote a Fuerteventura con el JAZ 60 y la ruta, a ×4, con todas las voces volcadas (H200 y
+H201), se pidieron cinco colaciones y no sonó ninguna. Las caducadas de la H201, que dicen detrás de quién:
+
+| Colación | Hablaba al pedirla | Esperó | Aguantaba |
+| --- | --- | --- | --- |
+| La ruta y su código | La matrícula, con el destino y la ruta de la torre detrás | 8,7 s | 4 s |
+| El primer relevo | Nadie: la torre esperaba el silencio entre frases | 8,5 s | 4 s |
+| La aproximación | La propia autorización de aproximación | 8,1 s | 4 s |
+| El segundo relevo | Cómo se aterriza con hélice, con el relevo esperando detrás | 5,3 s | 4 s |
+
+La quinta, la de la bajada, se cayó por no caber en la cola, con la frase de la torre que colacionaba. A tiempo real
+pasa igual: en la H198 a ×1 caducó un relevo, y en la H199 a ×1 la bajada de La Palma. Los bancos de texto solo
+imprimen los seis últimos descartes, así que de los demás vuelos no se sabe.
+
+La causa es una sola. `game.ts` pide la colación en el mismo fotograma que la frase de la torre, y su reloj, el de un
+aviso, cuenta desde ahí. Lo que dura la torre ya pasa de cuatro segundos (de su inicio a la frase siguiente, la ruta
+8,1 s, un relevo de 7,8 a 9, la bajada 10,4, la aproximación 9,1), así que la colación no podía sonar ni con la boca
+vacía: caducaba al acabar la torre, o antes de que empezara si la torre esperaba detrás de otra. La voz de la torre dura
+lo mismo en segundos de pared a ×1 que a ×4. Mientras tanto el código ya estaba en el transpondedor, la frecuencia en la
+radio y la colación escrita en la tira: el juego seguía como si se hubiera contestado.
+
+### El cambio
+
+La colación vale mientras sea verdad, como lo de la H201 (`esUnaColacion` en `audio/boca.ts`), con una regla más: va
+detrás de lo que colaciona (`LO_QUE_COLACIONA`).
+
+- No suena mientras su frase de la torre espera turno, también si espera a su grabación.
+- Se cae con ella, con el motivo «no sonó lo que colaciona» y el de la torre entre paréntesis.
+- No se pide si la torre ni suena ni espera: no tenía voz, se repetía o ya se había caído. Contestar a algo que no se
+  oyó es contestarle a nadie.
+- No ocupa plaza en la cola, que es el final del intercambio que ya ocupa la de la torre, así que no echa a nadie.
+- Un aviso urgente no la barre; si barre a la torre, se cae con ella.
+
+Lo que la retira, en `yaNoEsVerdad`:
+
+| Colación | Es verdad hasta |
+| --- | --- |
+| La ruta y su código | Irse al aire, como lo que colaciona (`esDeAntesDeRodar`) |
+| El relevo | El relevo siguiente, también en tierra |
+| La bajada y la aproximación | Tocar tierra o la frustrada |
+| Cualquiera | Que la torre dé otra de su clase |
+
+Y la bienvenida de la comandante, que el primer banco con el cambio dio por caducada: con la colación de la ruta sonando
+(8,9 s) y los pedales ya sin caerse de la cola, esperó 34,6 s detrás de la matrícula, la ruta, su colación, el rodaje y
+los pedales, contra los 30 s de un anuncio. Vale hasta despegar y ya la retiraba que se le pasara el momento
+(`seLePasoElMomento`), así que espera sin ese reloj, como el anuncio de la bajada desde la H201 (`daLaBienvenida` en
+`audio/megafonia.ts`). Los demás anuncios siguen con sus 30 s.
+
+No hay frases nuevas.
+
+### El banco
+
+«Y la colación de quien vuela suena detrás de lo que colaciona, o se sabe por qué no» falla si una se pierde por reloj
+(de `caducadas`, sin tope) o por no caber en la cola, y las lista todas. Las que se cayeron con un motivo de los que
+dicen que ya no tocaba se cuentan (`scripts/colaciones-perdidas.mjs`). La lista de las cuatro colaciones va escrita
+allí aparte de la del juego.
+
+### Las pruebas
+
+| Fichero | Qué mira |
+| --- | --- |
+| `audio/boca.test.ts` | El relevo de 7,8 s, y la matrícula, el destino y la ruta con su código delante: la colación suena detrás, sin caducar. La bienvenida espera más de 30 s detrás de todo eso y suena, y al despegar ya no toca. La colación no se adelanta a la torre que espera su grabación, ni echa a nadie de una cola llena. Se cae con la frase de la torre retirada, y sin ella no se pide. Un urgente no la barre y, si barre a la torre, se cae con ella. Lo que retira cada una, y que ninguna tiene reloj. La autorización nueva deja atrás la que esperaba. Y todas las formas de decir el relevo, en las dos hablas, le tocan a la colación del relevo. |
+| `scripts/colaciones-perdidas.test.mjs` | Con lo que apuntó la boca en la medida de la H201, las cinco son un fallo. Con el arreglo, lo oído y lo que se cayó con su motivo no lo son. |
+
+Sin el cambio de la boca fallan las diez nuevas; la del relevo, con «expected [ 'relevo' ] to deeply equal [ 'relevo',
+'colacion' ]». Con él, las 31 de lo tocado (la boca, la torre, la lámpara, los turnos, la instructora, la megafonía, la
+cabina, la máquina, el relevo, las autorizaciones, el código y el transpondedor, la radio en otra, lo nombrado, la
+cadena de pasos, la escalera y los idiomas) dan 764 de 764. El vitest entero, con la colación y antes de la bienvenida,
+13199 pasadas en 676 ficheros y ninguna roja.
+
+### En el banco
+
+Lanzarote a Fuerteventura con el JAZ 60, Taguató y la ruta, a ×4, con la GPU y una copia de las fuentes:
+
+| Colación | La torre empieza | La colación suena | Detrás, la instructora |
+| --- | --- | --- | --- |
+| La ruta y su código | 11,8 s | 19,8 s | |
+| El primer relevo | 295,5 s | 303,4 s | La radio de hablar, a los 310,5 s |
+| La bajada | 460,0 s | 470,4 s | El QNH, a los 481,0 s |
+| La aproximación | 534,1 s | 542,2 s | |
+| El segundo relevo | 704,3 s | 713,2 s | |
+
+Cinco de cinco, cada una en el primer hueco detrás de su torre, y 78 de 78 comprobaciones. Los pedales, que la H201
+dejó cayéndose de la cola llena, suenan a los 30,6 s. Lo que se perdió por el tiempo que ocupan ahora las colaciones:
+la bienvenida (arreglada arriba), el «climb to» de la torre detrás del relevo, que caducó a los 14,1 s de sus 12, y dos
+comentarios de un instante de la instructora.
+
+Y con la bienvenida, el mismo vuelo otra vez: 79 de 79, las cinco colaciones detrás de su torre (19,8 s, 315,2 s,
+484,6 s, 556,4 s y 727,5 s) y la bienvenida a los 37,2 s, detrás de los pedales.
+
+A ×1 y en Guyrami no ha habido turno de navegador.
+
+### Lo que no
+
+- **El «climb to» de la torre** caducó en el banco detrás del relevo, su colación y la radio de hablar: 14,1 s de los
+  12 que aguanta una orden que no es la lámpara ni la ruta. Es de lo que dice la torre, y con la colación detrás de
+  cada autorización esas órdenes tienen menos hueco.
+- **La autorización de bajada de la torre** se puede caer de una cola llena (459,1 s en la medida de la H201), y entonces
+  la instructora cuenta el QNH de una bajada que no se oyó. Es de lo que dice la torre.
+- **La tira de la radio** escribe la colación al pedirla, también cuando después se cae con su torre.
+- **El anuncio de los cinturones de la comandante** caducó en el segundo banco por 0,2 s (30,2 de 30) detrás de cómo se
+  aterriza con hélice, el segundo relevo y su colación; en el primero sonó. Tiene su ventana en `audio/megafonia.ts` y
+  no una regla de hasta cuándo vale, así que no se ha tocado sin poder volarlo.
+- **Los demás anuncios con su momento** (el crosscheck, sentarse para el despegue, los del crucero, la llegada) siguen
+  con los 30 s además de su momento.

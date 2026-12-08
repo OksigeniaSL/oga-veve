@@ -275,6 +275,22 @@ export function anunciaLaBajada(clave: string | undefined): boolean {
 }
 
 /**
+ * **Y la bienvenida, hasta despegar** (H203): vale lo que dice
+ * `VALE_MIENTRAS`, y cada fotograma la retira de la cola que se le pase el
+ * momento (`seLePasoElMomento`), así que espera su hueco sin el reloj de los
+ * treinta segundos, como la llamada que va delante (`tieneSuMomento`).
+ *
+ * Desde que la colación de la ruta suena —ocho segundos y medio detrás de la
+ * autorización, al empezar el vuelo— y los pedales ya no se caen de la cola,
+ * la bienvenida esperaba 34,6 s detrás de la matrícula, la ruta, su colación,
+ * el rodaje y los pedales, y caducaba: de Lanzarote a Fuerteventura con el
+ * JAZ 60, Jazlyn sin bienvenida.
+ */
+export function daLaBienvenida(clave: string | undefined): boolean {
+  return !!clave && /^comandante\.bienvenida(?:ConPlan)?(?:[@~]|$)/.test(clave);
+}
+
+/**
  * Y cuándo deja de ser verdad: fuera del vuelo —en tierra, o ya en la
  * carrera— o en la aproximación, por debajo de `EN_APROXIMACION` sobre el
  * campo, que es donde toca el anuncio siguiente.

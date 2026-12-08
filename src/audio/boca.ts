@@ -87,7 +87,7 @@ import {
   pesoDe,
 } from "./turnos";
 import { esUnaLlamada } from "./tonos-de-cabina";
-import { anunciaLaBajada } from "./megafonia";
+import { anunciaLaBajada, daLaBienvenida } from "./megafonia";
 import { GUION, guionAfis, guionSinTorre, type Fase } from "../flight/vuelo";
 
 /**
@@ -177,6 +177,8 @@ export function cuantoAguanta(
     valeMientrasSeaVerdad(clave) ||
     // Y el anuncio de la bajada, hasta la aproximación: ver `anunciaLaBajada`.
     anunciaLaBajada(clave) ||
+    // Y la bienvenida, hasta despegar: ver `daLaBienvenida`.
+    daLaBienvenida(clave) ||
     esElAvisoDeAves(clave) ||
     esDeLaListaDeDespegue(clave) ||
     esLaInformacionDeTrafico(clave) ||
@@ -436,8 +438,59 @@ export function esLaCotaDeLaPista(clave: string | undefined): boolean {
  * velocidad no lleva cuenta de si sigue haciendo falta.
  */
 export function valeMientrasSeaVerdad(clave: string | undefined): boolean {
-  return !!clave && MIENTRAS_SEA_VERDAD.test(clave);
+  return !!clave && (MIENTRAS_SEA_VERDAD.test(clave) || esUnaColacion(clave));
 }
+
+/**
+ * **La colación de quien vuela** (H203): lo que contesta a la torre cuando le
+ * da la ruta y el código, un relevo, la bajada o la aproximación. Es la
+ * respuesta obligatoria a lo que da la torre, y si no suena la torre habla
+ * sola y no se aprende que se contesta.
+ *
+ * No sonaba nunca. Se pide en el mismo fotograma que la frase de la torre que
+ * colaciona, y tenía el reloj de un aviso, cuatro segundos contados desde ahí;
+ * y lo que dura la torre ya pasa de cuatro: de Lanzarote a Fuerteventura con el
+ * JAZ 60, la ruta y su código 8,1 s, un relevo de 7,8 a 9, la bajada 10,4 y la
+ * aproximación 9,1. En las dos medidas de ese vuelo con todas las voces
+ * volcadas, cero de cinco: caducaban al acabar la torre, o antes de que
+ * empezara si la torre esperaba detrás de otra. A tiempo real igual, que la voz
+ * de la torre dura lo mismo.
+ *
+ * Así que es de las que valen mientras sean verdad, con una regla más: va
+ * **detrás de lo que colaciona** (`LO_QUE_COLACIONA`). No suena mientras su
+ * frase de la torre espera turno, se cae con ella si ella se cae, y no se pide
+ * si la torre no la ha dicho ni la va a decir: una colación de algo que no se
+ * oyó es contestarle a nadie. No ocupa plaza en la cola —es el final del
+ * intercambio que ya ocupa la de la torre—, así que no echa a nadie. Lo que
+ * la retira está en `yaNoEsVerdad`.
+ */
+export function esUnaColacion(clave: string | undefined): boolean {
+  return !!clave && frase(clave) in LO_QUE_COLACIONA;
+}
+
+/**
+ * **Qué frase de la torre colaciona cada colación.** Las claves de la torre
+ * van con su habla delante (`torre.canario.clearedTo`), y el relevo se dice de
+ * dos formas: con el distintivo de su AIP (`torre.relevo`) o con la pieza de
+ * siempre (`torre.contactTma`, `torre.contactTower`…). Ver
+ * `comoSeDiceElRelevo` en `flight/relevo-de-frecuencia.ts`; la prueba de la
+ * boca las pasa todas por aquí.
+ */
+const LO_QUE_COLACIONA: Readonly<Record<string, RegExp>> = {
+  "piloto.colacionAutorizacion": /^torre\.(?:[a-z]+\.)?clearedTo(?:[~@]|$)/,
+  "piloto.colacion": /^torre\.(?:[a-z]+\.)?(?:relevo|contact[A-Z][a-zA-Z]*)(?:[~@]|$)/,
+  "piloto.colacionBajada": /^torre\.(?:[a-z]+\.)?descendTo(?:[~@]|$)/,
+  "piloto.colacionAproximacion": /^torre\.(?:[a-z]+\.)?clearedApproach(?:[~@]|$)/,
+};
+
+/** Si `torre` es la frase que colaciona `colacion`. Ver `esUnaColacion`. */
+export function colacionaA(colacion: string | undefined, torre: string | null | undefined): boolean {
+  if (!colacion || !torre) return false;
+  return LO_QUE_COLACIONA[frase(colacion)]?.test(torre) ?? false;
+}
+
+/** Por qué se cae una colación que no tiene a quién contestar. Ver `esUnaColacion`. */
+export const SIN_LO_QUE_COLACIONA = "no sonó lo que colaciona";
 
 const MIENTRAS_SEA_VERDAD =
   /^(?:vuelo\.(?:pilotoSuelto|automaticoParaAterrizar|alturaDeLaTorre(?:Raya)?(?:YMarca)?|otraAlturaDeLaTorre|radio\.(?:comCambiada|bajadaConQnh)|altitudDeTransicion|inicioDeLaAproximacion|paso\.gasTuyo(?:\.sinVer)?|consejo\.\w+)|tutor\.pedales)(?:[~@]|$)/;
@@ -489,10 +542,25 @@ export interface LoQuePasa {
  *   pidió, en el aire y sin irse al aire. Si se arregló, o el avión ya lo
  *   está corrigiendo, o el consejero pasó a otro, decirlo es contar el
  *   pasado. Lo sabe el consejero, no un reloj.
+ * - **La colación de quien vuela** (H203): la del relevo, hasta el relevo
+ *   siguiente; la de la ruta, hasta irse al aire; la de la bajada y la de la
+ *   aproximación, hasta tocar o la frustrada. Y además se cae con su frase de
+ *   la torre: ver `esUnaColacion`.
  */
 export function yaNoEsVerdad(clave: string | undefined, s: LoQuePasa): boolean {
   if (!clave || !valeMientrasSeaVerdad(clave)) return false;
   const f = frase(clave);
+  /*
+   * **La colación** (H203). La del relevo, hasta el relevo siguiente, que
+   * también pasa en tierra; la de la ruta y su código, hasta irse al aire, que
+   * es de antes de rodar como lo que colaciona (`esDeAntesDeRodar` en
+   * `audio/torre.ts`); la de la bajada y la de la aproximación, hasta tocar o
+   * irse al aire. Y cualquiera, hasta que la torre dé otra de su clase: ver
+   * `pedir`.
+   */
+  if (f === "piloto.colacion") return s.suceso === "relevo";
+  if (f === "piloto.colacionAutorizacion") return !s.enTierra;
+  if (esUnaColacion(f)) return s.enTierra || s.suceso === "frustrada";
   if (f === "tutor.pedales") return !s.enTierra;
   /*
    * El relevo puede pasar en tierra —de rodadura a torre, antes de entrar—,
@@ -1059,6 +1127,21 @@ export class Boca {
       al.alCaer?.(RESERVADA);
       return;
     }
+    /*
+     * **Y la colación, detrás de lo que colaciona** (H203): si su frase de la
+     * torre ni suena ni espera turno —no tenía voz, se repetía, se cayó—, no
+     * hay a quién contestar. Y una nueva deja atrás la que esperaba de su
+     * clase, que la torre dio otra. Ver `esUnaColacion`.
+     */
+    if (clave && esUnaColacion(clave)) {
+      if (!this.estaLoQueColaciona(clave)) {
+        this.apuntarDescarte(clave, SIN_LO_QUE_COLACIONA);
+        al.alCaer?.(SIN_LO_QUE_COLACIONA);
+        return;
+      }
+      const suya = frase(clave);
+      this.retirar((c) => !!c && esUnaColacion(c) && frase(c) === suya);
+    }
     const ahora = this.reloj.ahora();
     const urgente = urgencia === "urgente";
     /*
@@ -1193,6 +1276,12 @@ export class Boca {
         if (esperaComoLaMegafonia(c.clave)) continue;
         // Ni lo que cierra el vuelo: ver `cierraElVuelo` en `turnos.ts`.
         if (cierraElVuelo(c.clave)) continue;
+        /*
+         * Ni la colación (H203): lo que colaciona ya se dio, y contestarlo
+         * sigue tocando después del aviso. Si lo barrido es su frase de la
+         * torre, se cae con ella: ver `tirar`.
+         */
+        if (esUnaColacion(c.clave)) continue;
         this.tirar(i, "la barrió un urgente");
       }
       this.reloj.cancelar();
@@ -1221,6 +1310,33 @@ export class Boca {
     if (!c) return;
     this.apuntarDescarte(c.clave, porque);
     c.alCaer?.(porque);
+    /*
+     * **Y con la frase de la torre se cae su colación**, si no le queda otra
+     * igual a la que contestar (H203). Va siempre detrás en la cola —no se
+     * pide sin ella—, así que quien recorre la cola hacia atrás no pierde el
+     * sitio. Ver `esUnaColacion`.
+     */
+    if (!c.clave?.startsWith("torre.")) return;
+    const huerfanas = this.cola.filter(
+      (d) => colacionaA(d.clave, c.clave) && !this.estaLoQueColaciona(d.clave!),
+    );
+    for (const d of huerfanas) {
+      const j = this.cola.indexOf(d);
+      if (j >= 0) this.tirar(j, `${SIN_LO_QUE_COLACIONA} (${porque})`);
+    }
+  }
+
+  /** Si la frase de la torre que colaciona `colacion` suena ahora o espera turno. */
+  private estaLoQueColaciona(colacion: string): boolean {
+    return (
+      colacionaA(colacion, this.claveHablando) ||
+      this.cola.some((c) => colacionaA(colacion, c.clave))
+    );
+  }
+
+  /** Si es una colación cuya frase de la torre todavía espera turno. Ver `esUnaColacion`. */
+  private esperaALoQueColaciona(a: (typeof this.cola)[number]): boolean {
+    return esUnaColacion(a.clave) && this.cola.some((c) => c !== a && colacionaA(a.clave, c.clave));
   }
 
   /** Si hay programada una mirada a lo que espera a su voz. */
@@ -1277,7 +1393,16 @@ export class Boca {
      * ocupa la suya al pedir la voz, y un tono de segundo y medio. Contándola,
      * en la verde echaba de la cola lo de la instructora. Ver `pedirLaLlamada`.
      */
-    if (this.cola.filter((c) => !c.lista && !esUnaLlamada(c.clave)).length <= PLAZAS_DE_ESPERA) return;
+    /*
+     * Ni la colación (H203): es el final del intercambio que ya ocupa la plaza
+     * de su frase de la torre, y pidiéndose detrás echaba de la cola a quien
+     * esperaba. Ver `esUnaColacion`.
+     */
+    if (
+      this.cola.filter((c) => !c.lista && !esUnaLlamada(c.clave) && !esUnaColacion(c.clave)).length <=
+      PLAZAS_DE_ESPERA
+    )
+      return;
     /*
      * Y lo que suelta la pista no se echa: si no queda otra, la cola crece
      * una plaza. Ver `sueltaLaPista`. Ni lo que la torre te da o te manda:
@@ -1402,6 +1527,8 @@ export class Boca {
       if (a.lista) continue;
       // Ni la llamada de cabina con algo de antes por decir: ver `esperaALoDeAntes`.
       if (this.esperaALoDeAntes(a)) continue;
+      // Ni la colación con su frase de la torre todavía esperando: ver `esUnaColacion`.
+      if (this.esperaALoQueColaciona(a)) continue;
       if (mejor < 0) {
         mejor = i;
         continue;
