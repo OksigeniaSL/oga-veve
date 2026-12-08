@@ -92,6 +92,7 @@ import {
 } from "./el-circuito-de-su-manual.mjs";
 import { laTomaQueSeDejaVolando } from "./la-toma-que-se-deja-volando.mjs";
 import { libroDePermisos } from "./la-pista-de-cada-permiso.mjs";
+import { pasosSinOir } from "./pasos-hablados.mjs";
 
 const ESCENARIO = process.argv[2] ?? "tenerife-norte";
 const TRAMO = process.argv[3] ?? "guyrami";
@@ -10637,6 +10638,8 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
     momentosDeCrucero: o.momentosDeCrucero?.() ?? [],
     // Y cuándo tocó y cuándo se contó cada porqué: la cabina estéril y los nudos (H191), y los platos (H193).
     porques: o.porques?.() ?? [],
+    // Y lo que pasó con la voz de cada paso de la cadena, sin tope (H200). Ver `pasosHablados` en `game.ts`.
+    pasosHablados: o.pasosHablados?.() ?? [],
     // Y la lista de después del aterrizaje, punto por punto con su hora.
     listaTrasLaToma: o.listaTrasLaToma?.() ?? [],
     // Y los motivos y tonos que sonaron, con su hora: los de cabina y el de cambio.
@@ -11020,6 +11023,7 @@ if (process.env.OGA_VOCES) {
         megafonia: vuelo.megafonia,
         momentosDeCrucero: vuelo.momentosDeCrucero,
         porques: vuelo.porques,
+        pasosHablados: vuelo.pasosHablados,
         // La final del destino, en voces: ver `vocesAlCruzar`.
         ordenesDeIrse: vuelo.ordenesDeIrse,
         laFinalDeAlli: vuelo.laFinalDeAlli,
@@ -11540,6 +11544,45 @@ comprobar(
   "nombrar el PAPI sin la pista en la pantalla es lo del 273",
 );
 for (const c of vuelo.consejos ?? []) console.log(`      ${c}`);
+
+/*
+ * **Y cada paso que la cadena da por hablado, se oye** (H200). La traza decía
+ * «paso cota: … → vuelo.paso.cotaAlMar» y «paso velocidad:terminal:llegada:
+ * … → vuelo.paso.frenarGas», no sonó ninguna de las dos, y nada lo decía: ni
+ * lo oído, ni los descartes —con tope de doscientos—, ni lo nombrado. Se cruza
+ * la línea del paso con lo que le pasó a su voz y con lo que se oyó: o suena,
+ * o tiene un motivo de los que dicen que ya no tocaba. Ver
+ * `scripts/pasos-hablados.mjs`.
+ */
+{
+  const pasos = pasosSinOir({
+    consejos: vuelo.consejos ?? [],
+    oidas: vuelo.todoLoDicho?.instructor ?? [],
+    pasosHablados: vuelo.pasosHablados ?? [],
+  });
+  const perdidos = pasos.filter((p) => p.estado === "perdido");
+  const linea = (p) =>
+    `${p.t !== undefined ? `${p.t} s ` : ""}${p.altura !== undefined ? `a ${p.altura} m ` : ""}${p.escalon} → ${p.clave}` +
+    `${p.estado === "oido" ? "" : ` (${p.porque ?? p.estado})`}`;
+  comprobar(
+    "y cada paso que la cadena da por hablado se oye, o se sabe por qué no",
+    perdidos.length === 0,
+    perdidos.length
+      ? `sin oírse: ${perdidos.map(linea).join(" · ")}`
+      : `${pasos.filter((p) => p.estado === "oido").length} oídos` +
+          (pasos.some((p) => p.estado === "motivo")
+            ? ` · con su motivo: ${pasos.filter((p) => p.estado === "motivo").map(linea).join(" · ")}`
+            : ""),
+    "la cadena decía que la instructora hablaba y no se oía nada: la cota y el frenar de Fuerteventura",
+  );
+  if ((vuelo.pasosHablados ?? []).length) {
+    console.log("      la voz de cada paso, con su hora de juego:");
+    for (const p of vuelo.pasosHablados)
+      console.log(
+        `        ${String(p.t).padStart(7)} s  ${String(p.altura).padStart(5)} m  ${p.escalon} → ${p.clave}: ${p.que}${p.porque ? ` (${p.porque})` : ""}`,
+      );
+  }
+}
 
 comprobar(
   "y sube de verdad después de rotar",

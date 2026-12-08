@@ -1002,6 +1002,12 @@ export function abrirLaVentanaDePruebas(juego: Game): void {
      * nudos y los platos. Ver `contarLosPorques` en `game.ts`.
      */
     porques: () => juego.porquesContados.map((p) => ({ ...p })),
+    /**
+     * **Lo que pasó con la voz de cada paso de la cadena** que se dio por
+     * hablado: pedido, sonó o se cayó y por qué, con su hora. Ver
+     * `pasosHablados` en `game.ts`.
+     */
+    pasosHablados: () => juego.pasosHablados.map((p) => ({ ...p })),
     megafonia: () => {
       /*
        * Ahora va en el mismo turno que la radio —ver `MEGAFONIA` en
