@@ -423,7 +423,7 @@ export function esLaCotaDeLaPista(clave: string | undefined): boolean {
  * torre dando la pista y su viento; la de la subida, con el «climb to»; los
  * pedales, con la matrícula sonando al empezar a rodar. Caducaban esperando
  * en casi todas las trazas de la semana —«vuelo.pilotoSuelto», en cinco
- * vuelos; «tutor.pedales», en todos los del JAZ 20 de Tenerife Norte, a los
+ * vuelos; «tutor.pedales», en seis del JAZ 20 en Tenerife Norte, a los
  * 6,2 s—, y lo que se pide una vez por vuelo se daba por explicado sin
  * sonar. Es lo que la H200 arregló en los pasos de la cadena, en las demás.
  *

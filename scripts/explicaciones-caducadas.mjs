@@ -4,7 +4,7 @@
  * La H200 arregló los pasos de la cadena, que caducaban esperando turno
  * detrás de la torre; y la misma causa tiraba otras explicaciones suyas: la
  * del «autopilot disconnect» en la final de cinco vuelos, los pedales a los
- * 6,2 s en todos los del JAZ 20 de Tenerife Norte, el gas que ahora es tuyo,
+ * 6,2 s en seis vuelos del JAZ 20 en Tenerife Norte, el gas que ahora es tuyo,
  * la subida que da la torre, los consejos de la bajada. Lo único que había en
  * la traza era la hora a la que se caían, en una lista de descartes con tope
  * de doscientos y sin decir detrás de quién.

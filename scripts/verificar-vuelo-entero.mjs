@@ -11595,7 +11595,7 @@ for (const c of vuelo.consejos ?? []) console.log(`      ${c}`);
  * **Y lo que la instructora explica y sigue siendo verdad no se cae por
  * reloj** (H201). La explicación del «autopilot disconnect» caducaba en la
  * final de cinco vuelos, detrás de la torre dando la pista, y los pedales a
- * los 6,2 s en todos los del JAZ 20 de Tenerife Norte; y lo único que quedaba
+ * los 6,2 s en seis vuelos del JAZ 20 en Tenerife Norte; y lo único que quedaba
  * era la hora a la que se cayeron, en una lista con tope. Se cuentan todas las
  * suyas que caducan, sin tope y con detrás de quién, y falla si se cae una de
  * las que valen mientras sean verdad. Ver `scripts/explicaciones-caducadas.mjs`.

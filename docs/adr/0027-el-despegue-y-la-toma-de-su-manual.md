@@ -13636,3 +13636,63 @@ tirada a otra, y arreglarla pide volarla varias veces.
 - **El aterrizaje del JAZ 60 en Fuerteventura**: medido, no arreglado.
 - **La explicación de la subida que da la torre**, `vuelo.alturaDeLaTorreYMarca`, también caducó esperando en la medida
   (258 s). No es un paso de la cadena y no entra aquí.
+
+## Enmienda H201 (08-12-2026): lo que explica la instructora vale mientras sea verdad, no cuatro segundos (#93)
+
+### El caso
+
+La H200 arregló los pasos de la cadena, que caducaban esperando turno. La misma causa tiraba otras explicaciones de la
+instructora: se piden justo cuando habla otro, porque explican lo que otro acaba de decir, y con el reloj de un aviso
+(`CADUCA`, cuatro segundos) se caían sin sonar. Lo que se pide una vez por vuelo, como los pedales, se daba además por
+explicado.
+
+### Lo medido
+
+En las trazas de la semana (las rondas de las tandas 102 y 103 y los ayudantes de H190 a H200):
+
+| Frase | Vuelos | Detrás de quién |
+| --- | --- | --- |
+| `vuelo.pilotoSuelto`, lo que explica el «autopilot disconnect» | 5 | La torre dando la pista con su viento, en la final; una vez, el porqué de la cabina estéril |
+| `tutor.pedales` | 6 del JAZ 20 en Tenerife Norte, a los 6,2 s | La matrícula, al empezar a rodar |
+| `vuelo.consejo.narizAbajoMarca` y `narizAbajoPapi`, lo que explica el «airspeed low» | 5 | La torre en la final, en el mismo hueco que el automático |
+| `vuelo.paso.gasTuyo` | 3 | La senda de la cadena y la torre, en la final |
+| `vuelo.alturaDeLaTorreYMarca`, `vuelo.radio.comCambiada`, `vuelo.radio.bajadaConQnh`, `vuelo.inicioDeLaAproximacion` y `vuelo.altitudDeTransicion` | 1, la medida a ×4 de la H200 | La torre y su colación, y los porqués de la instructora |
+| `vuelo.corregido` y `vuelo.pediFlaps` | 2 cada una | La torre en la final |
+
+Solo el volcado de la H200 decía detrás de quién: las demás trazas guardan la hora a la que se cayó cada frase, en una
+lista con tope de doscientas.
+
+### El cambio
+
+Lo que sigue siendo verdad un rato espera lo que haga falta, sin pisar a nadie y sin que un comentario lo eche de la cola
+(`valeMientrasSeaVerdad` en `audio/boca.ts`). Lo retira lo que sabe que dejó de ser verdad, con la regla de cada una en
+un solo sitio (`yaNoEsVerdad`):
+
+| Frase | Es verdad hasta |
+| --- | --- |
+| El automático que se soltó | Volver a ponerlo o tocar tierra |
+| El automático que se suelta para aterrizar a mano | Volver a ponerlo, la frustrada o tocar tierra |
+| La altura que da la torre, en sus cinco frases | Otra altura de la torre, el paso de bajar de la cadena, la final o tocar tierra |
+| El relevo | El relevo siguiente, también en tierra |
+| El QNH de la bajada y la altitud de transición | Tocar tierra |
+| El inicio de la aproximación | La final, la frustrada o tocar tierra |
+| Los pedales | Despegar |
+| El gas que ahora es tuyo | Que el gas de la final vuelva al avión, la frustrada o tocar tierra |
+| Un consejo de la bajada | Que se arregle, que el avión ya lo esté corrigiendo, que el consejero dé otro, la frustrada o tocar tierra |
+
+`game.ts` le cuenta a esa regla lo que pasa en cada fotograma (`retirarLoQueYaNoEsVerdad`) y los sucesos cuando ocurren.
+Del consejo lo sabe el consejero (`pendiente` en `flight/consejo-de-la-bajada.ts`), y un consejo nuevo retira el que
+esperaba, así que de los consejos espera uno como mucho.
+
+Lo que es de un instante sigue con su reloj: «¡Eso es!» dicho diez segundos tarde ya no felicita nada, y el «bajá los
+flaps» de la banda de velocidad no lleva cuenta de si sigue haciendo falta. Un aviso urgente las barre como al resto.
+
+No hay frases nuevas.
+
+### El banco
+
+La boca apunta sin tope cada frase que caduca, con quién hablaba al pedirla, qué sonó mientras esperaba, cuánto esperó
+y cuánto aguantaba (`caducadas` en `audio/boca.ts`, y en `dev/sondas.ts`). El banco del vuelo entero las imprime todas, y
+«y lo que explica la instructora mientras es verdad no caduca esperando turno» falla si se cae por reloj una de las de la
+tabla de arriba o un paso de la cadena (`scripts/explicaciones-caducadas.mjs`). La lista del banco va escrita aparte de
+la del juego a propósito: si alguien estrecha la del juego, el banco lo ve.
