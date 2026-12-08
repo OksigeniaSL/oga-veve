@@ -6,7 +6,15 @@
  * pasa por «rodando», no suena a vuelo: suena a máquina.
  */
 import { describe, expect, it } from "vitest";
-import { Megafonia, conPasaje, conTripulacion, seLePasoElMomento } from "./megafonia";
+import {
+  EN_APROXIMACION,
+  Megafonia,
+  anunciaLaBajada,
+  conPasaje,
+  conTripulacion,
+  seLePasoElMomento,
+  seLePasoLaBajada,
+} from "./megafonia";
 import type { Fase } from "../flight/vuelo";
 
 /*
@@ -670,6 +678,24 @@ describe("y con la frecuencia llena o la turbulencia por delante", () => {
 });
 
 describe("a lo que se le pasó el momento", () => {
+  /*
+   * El anuncio de la bajada espera sin reloj y vale mientras se baja: en
+   * Fuerteventura a ×4 caducó detrás del QNH, el paso de bajar y la cota
+   * (H201). Ver `anunciaLaBajada`.
+   */
+  it("el de la bajada, hasta la aproximación", () => {
+    const clave =
+      "comandante.descenso@comandante.descenso.hacia.fuerteventura-comandante.minutos.15";
+    expect(anunciaLaBajada(clave)).toBe(true);
+    expect(anunciaLaBajada("comandante.descenso~2")).toBe(true);
+    expect(anunciaLaBajada("comandante.descensoDeEmergencia")).toBe(false);
+    expect(anunciaLaBajada("comandante.crucero")).toBe(false);
+    expect(seLePasoLaBajada("en-vuelo", EN_APROXIMACION + 500)).toBe(false);
+    expect(seLePasoLaBajada("en-vuelo", EN_APROXIMACION - 1)).toBe(true);
+    expect(seLePasoLaBajada("final", EN_APROXIMACION + 500)).toBe(true);
+    expect(seLePasoLaBajada("rodando", 0)).toBe(true);
+  });
+
   /*
    * «Tripulación, armar rampas y verificación cruzada», después de arrancar
    * motores, está mal: se dice antes, con las puertas cerradas, antes del

@@ -93,6 +93,7 @@ import {
 import { laTomaQueSeDejaVolando } from "./la-toma-que-se-deja-volando.mjs";
 import { libroDePermisos } from "./la-pista-de-cada-permiso.mjs";
 import { pasosSinOir } from "./pasos-hablados.mjs";
+import { explicacionesCaducadas, lineaDeCaducada } from "./explicaciones-caducadas.mjs";
 
 const ESCENARIO = process.argv[2] ?? "tenerife-norte";
 const TRAMO = process.argv[3] ?? "guyrami";
@@ -1386,6 +1387,9 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
             wh: deCara(fdm?.vientoDelParte),
             rl: deLado(fdm?.racha),
             rh: deCara(fdm?.racha),
+            // Y la que sube o baja, m/s (H202): sin ella no se ve si la toma dura
+            // fue una racha que hundía o una recogida que llegó tarde.
+            ry: typeof fdm?.racha?.y === "number" ? +fdm.racha.y.toFixed(2) : null,
             // Y la racha de alabeo, °/s: el aire que sube por un ala y baja
             // por la otra, que el ala nota como si el avión rodara al revés.
             // Ver `ponerRacha` en `fdm.ts`.
@@ -1792,8 +1796,24 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
      * al suelo al tocar es eso menos lo que baja ella. La de Guaraní cae medio
      * metro por segundo bajo el JAZ 90, y con el final del perfil a 1,2
      * contra la pista se tocaba a 1,9 de variómetro.
+     *
+     * **Y en una pista que sube, `ritmoAlTocar` contra la pista: ni el
+     * variómetro ni la pista pasan de ahí** (H202). Lo de arriba se escribió
+     * cuando el juego apuntaba la toma con el variómetro, y el final del
+     * perfil era tocar a 1,2 **de variómetro**. Desde H63 el juego la mide
+     * contra el suelo (`caidaContraElSuelo`), y la comprobación del banco lee
+     * esa. En una pista que baja no cambia nada —la pista se aparta, y 1,2 de
+     * variómetro es menos contra ella—, pero en una que sube es más: en la 01
+     * de Fuerteventura, que sube un 0,72 % desde el umbral, el perfil acababa
+     * a 1,5 contra la pista, a medio metro por segundo del listón, y con el
+     * viento de 18 nudos y sus rachas, de cada cinco vuelos del JAZ 60, dos
+     * pasaban de dos. En la mesa de la recogida, con el JAZ 60 en aire quieto,
+     * 1,61 m/s en esa pista y 1,29 en la misma llana; con esto, 1,29 en las
+     * dos. Acabar también en las que bajan a 1,2 contra la pista se probó y se
+     * descartó: el JAZ 20 en Los Rodeos, con σ_w 1,05, pasaba de 4 duras de
+     * cien a 13.
      */
-    const alSuelo = Math.max(0.3, ritmoAlTocar + pistaBaja);
+    const alSuelo = Math.max(0.3, ritmoAlTocar + Math.min(0, pistaBaja));
     const delPerfil = -(alSuelo + (recogida.caida - alSuelo) * queda);
     /*
      * **Y un reactor, a la pista en su punto, sin aguantarlo en el aire**
@@ -10640,6 +10660,8 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
     porques: o.porques?.() ?? [],
     // Y lo que pasó con la voz de cada paso de la cadena, sin tope (H200). Ver `pasosHablados` en `game.ts`.
     pasosHablados: o.pasosHablados?.() ?? [],
+    // Y lo que la boca tiró por reloj, sin tope, con detrás de quién (H201). Ver `caducadas` en `boca.ts`.
+    caducadas: o.caducadas?.() ?? [],
     // Y la lista de después del aterrizaje, punto por punto con su hora.
     listaTrasLaToma: o.listaTrasLaToma?.() ?? [],
     // Y los motivos y tonos que sonaron, con su hora: los de cabina y el de cambio.
@@ -11024,6 +11046,7 @@ if (process.env.OGA_VOCES) {
         momentosDeCrucero: vuelo.momentosDeCrucero,
         porques: vuelo.porques,
         pasosHablados: vuelo.pasosHablados,
+        caducadas: vuelo.caducadas,
         // La final del destino, en voces: ver `vocesAlCruzar`.
         ordenesDeIrse: vuelo.ordenesDeIrse,
         laFinalDeAlli: vuelo.laFinalDeAlli,
@@ -11584,6 +11607,33 @@ for (const c of vuelo.consejos ?? []) console.log(`      ${c}`);
           `${p.detrasDe ? ` · hablaba ${p.detrasDe}` : ""}${p.esperaban ? ` · esperaban ${p.esperaban}` : ""}` +
           `${p.espera !== undefined ? ` · esperó ${p.espera} s de pared` : ""}`,
       );
+  }
+}
+
+/*
+ * **Y lo que la instructora explica y sigue siendo verdad no se cae por
+ * reloj** (H201). La explicación del «autopilot disconnect» caducaba en la
+ * final de cinco vuelos, detrás de la torre dando la pista, y los pedales a
+ * los 6,2 s en seis vuelos del JAZ 20 en Tenerife Norte; y lo único que quedaba
+ * era la hora a la que se cayeron, en una lista con tope. Se cuentan todas las
+ * suyas que caducan, sin tope y con detrás de quién, y falla si se cae una de
+ * las que valen mientras sean verdad. Ver `scripts/explicaciones-caducadas.mjs`.
+ */
+{
+  const suyas = explicacionesCaducadas(vuelo.caducadas ?? []);
+  const perdidas = suyas.filter((c) => c.monton === "vale");
+  comprobar(
+    "y lo que explica la instructora mientras es verdad no caduca esperando turno",
+    perdidas.length === 0,
+    perdidas.length
+      ? `por reloj: ${perdidas.map(lineaDeCaducada).join(" | ")}`
+      : `${suyas.length} suyas caducaron, todas de un instante` +
+          (suyas.length ? `: ${suyas.map((c) => c.clave).join(", ")}` : ""),
+    "«vuelo.pilotoSuelto: caducó esperando» detrás de la torre en la final, y «tutor.pedales» a los 6,2 s",
+  );
+  if ((vuelo.caducadas ?? []).length) {
+    console.log("      lo que caducó esperando turno, de todas las voces:");
+    for (const c of vuelo.caducadas) console.log(`        ${lineaDeCaducada(c)}`);
   }
 }
 

@@ -258,6 +258,32 @@ export function seLePasoElMomento(clave: string | undefined, fase: Fase): boolea
 }
 
 /**
+ * **El anuncio de la bajada, mientras se baje hacia el campo** (H201):
+ * «empezamos a bajar hacia…, faltan quince minutos, allí hace…» sigue siendo
+ * verdad hasta la aproximación, así que espera su hueco sin reloj y lo retira
+ * que se le pase, ver `seLePasoLaBajada`.
+ *
+ * Con los treinta segundos de un anuncio se caía. Desde que lo que explica la
+ * instructora espera mientras sea verdad —ver `valeMientrasSeaVerdad` en
+ * `audio/boca.ts`—, al empezar a bajar suenan seguidos el QNH de la torre, el
+ * paso de bajar y la cota de la pista. En Fuerteventura a ×4 el anuncio esperó
+ * 35 s detrás de los tres y caducó: el cartel del cinturón se encendió sin
+ * que nadie dijera por qué.
+ */
+export function anunciaLaBajada(clave: string | undefined): boolean {
+  return !!clave && /^comandante\.descenso(?:[@~]|$)/.test(clave);
+}
+
+/**
+ * Y cuándo deja de ser verdad: fuera del vuelo —en tierra, o ya en la
+ * carrera— o en la aproximación, por debajo de `EN_APROXIMACION` sobre el
+ * campo, que es donde toca el anuncio siguiente.
+ */
+export function seLePasoLaBajada(fase: Fase, sobreElCampo: number): boolean {
+  return fase !== "en-vuelo" || sobreElCampo < EN_APROXIMACION;
+}
+
+/**
  * **Si este anuncio tiene su momento**, el de `VALE_MIENTRAS`: lo que lo
  * retira es que se le pase, no un reloj. Lo mira la llamada que va delante,
  * que pide turno y puede esperar detrás de una autorización entera. Ver
