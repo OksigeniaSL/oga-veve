@@ -440,6 +440,17 @@ export class ConsejoDeLaBajada {
     return this.dado ? { ...this.dado.consejo, respondio: this.dado.respondio } : null;
   }
 
+  /**
+   * **El último consejo, si todavía hace falta decirlo** (H201): ni arreglado
+   * ni el avión ya corrigiéndolo. Es hasta cuándo vale su voz si espera turno:
+   * lo que se arregló o ya se está corrigiendo no se dice. Ver
+   * `yaNoEsVerdad` en `audio/boca.ts`.
+   */
+  get pendiente(): Consejo | null {
+    const d = this.dado;
+    return d && !d.resuelto && !d.respondio ? d.consejo : null;
+  }
+
   /** Vuelo nuevo, o la bajada acabada: se olvida todo. */
   reiniciar(): void {
     this.dado = null;

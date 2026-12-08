@@ -1691,6 +1691,9 @@ import {
   esLaPresentacion,
   valeHastaElPasoSiguiente,
   esDelDescenso,
+  valeMientrasSeaVerdad,
+  yaNoEsVerdad,
+  type LoQuePasa,
 } from "./audio/boca";
 import {
   claveDeCabina,
@@ -6309,6 +6312,8 @@ export class Game {
       return;
     }
     this.sintonizado = nueva;
+    // Un relevo nuevo deja atrás lo que se contaba del anterior (H201). Ver `yaNoEsVerdad`.
+    this.retirarLoQueYaNoEsVerdad("relevo");
     // Y la radio de hablar: la nueva a la reserva y el cambio. Ver `flight/radio-de-hablar.ts`.
     const antesDelRelevo = this.radioDeHablarAlDia();
     this.radioDeHablar = alRelevo(antesDelRelevo, enRadio ? f!.cifra : null);
@@ -11912,6 +11917,36 @@ export class Game {
   }
 
   /**
+   * **Lo que explica la instructora y espera turno, fuera si ya no es verdad**
+   * (H201). Esperan sin reloj —ver `valeMientrasSeaVerdad` en `audio/boca.ts`—
+   * y la regla de cada una está allí, en `yaNoEsVerdad`; aquí solo se le
+   * cuenta lo que pasa: en cada fotograma, y con el suceso cuando lo hay —la
+   * frustrada, una altura nueva de la torre, el paso de bajar, un relevo—.
+   */
+  private retirarLoQueYaNoEsVerdad(suceso?: LoQuePasa["suceso"]): void {
+    if (!BOCA.esperaAlguna((c) => valeMientrasSeaVerdad(c))) return;
+    const s = this.flight.state;
+    const lo: LoQuePasa = {
+      enTierra: s.onGround,
+      automatico: this.pilotoPuesto,
+      gasDelAvion: this.gasDeLaFinal !== null,
+      fase: this.faseDeAhora,
+      consejoPendiente:
+        !!this.lecturaDelConsejo?.activo &&
+        this.consejoDicho !== null &&
+        this.consejero.pendiente === this.consejoDicho,
+      ...(suceso ? { suceso } : {}),
+    };
+    BOCA.retirar((c) => yaNoEsVerdad(c, lo));
+  }
+
+  /**
+   * El último consejo de la bajada que se pidió decir, para saber si su voz,
+   * si espera turno, sigue haciendo falta. Ver `retirarLoQueYaNoEsVerdad`.
+   */
+  private consejoDicho: Consejo | null = null;
+
+  /**
    * **Una explicación, una vez por vuelo**, en los tres peldaños de abajo y
    * con su grabación. En el de cabina ya no explica nadie: ver
    * `laInstructoraLoExplica`. Se da por dicha cuando se dice, no cuando se
@@ -13402,6 +13437,8 @@ export class Game {
        * la pista es la misma.
        */
       BOCA.retirar((c) => esUnPasoDeLaCadena(c) && !esLaCotaDeLaPista(c));
+      // Y lo que explicaba la aproximación que se deja (H201): ver `yaNoEsVerdad`.
+      this.retirarLoQueYaNoEsVerdad("frustrada");
     });
     // Al cuaderno: renunciar es ganar, y el grado más alto lo pide.
     this.hechos.on("frustrada", () =>
@@ -17199,6 +17236,13 @@ export class Game {
      * al tocar es de un vuelo que ya acabó.
      */
     else BOCA.retirar((c) => esUnPasoDeLaCadena(c));
+    /*
+     * **Y lo que explica la instructora y ya no es verdad** (H201): ya no
+     * caduca a los cuatro segundos —ver `valeMientrasSeaVerdad`—, así que lo
+     * retira lo que pasa: el automático puesto otra vez, el gas que vuelve al
+     * avión, el consejo que ya se arregló, tocar tierra o despegar.
+     */
+    this.retirarLoQueYaNoEsVerdad();
     // Las llamadas de cabina que esperan su anuncio, y el «arrancá el motor»
     // que espera a los toboganes. Ver `atenderALasLlamadas`.
     this.atenderALasLlamadas();
@@ -38587,6 +38631,8 @@ export class Game {
      * siempre. Y en el peldaño de las cifras, la cifra detrás, como en los
      * pasos de velocidad.
      */
+    // Una altura nueva deja atrás lo que se contaba de la de antes (H201). Ver `yaNoEsVerdad`.
+    this.retirarLoQueYaNoEsVerdad("otraAltura");
     const dice = this.queSeDiceDeLaSubida();
     this.explicado.altura = true;
     const cifra = dice.conMarca ? this.cifraDeLaVelocidad(this.laVelocidadQueToca().kt) : null;
@@ -41255,6 +41301,14 @@ export class Game {
    * cantar y a la que esto explica. Ver `cantoDe` y `cantar`.
    */
   private decirElConsejo(c: Consejo, ingles: string | null, objetivo?: Objetivo): void {
+    /*
+     * **El consejo nuevo deja atrás al que esperaba turno** (H201): el
+     * consejero solo da otro si el avión respondió, se arregló o cambió lo que
+     * pasa, y en los tres casos el de antes ya no hace falta. Y su voz vale
+     * mientras este siga pendiente: ver `retirarLoQueYaNoEsVerdad`.
+     */
+    BOCA.retirar((k) => !!k?.startsWith("vuelo.consejo."));
+    this.consejoDicho = c;
     // El gas o los aerofrenos que se piden por la senda apuntan a la senda.
     const porLaSenda = c.motivo === "alto" || c.motivo === "bajo";
     /*
@@ -42621,6 +42675,8 @@ export class Game {
           (esUnPasoDeLaCadena(c) || anunciaElPuntoDeDescenso(c)) &&
           !(p.que === "bajar" && anunciaElPuntoDeDescenso(c)),
       );
+    // Y empezar a bajar deja atrás lo que contaba la subida (H201). Ver `yaNoEsVerdad`.
+    if (p.que === "bajar") this.retirarLoQueYaNoEsVerdad("bajar");
     const dice = habla
       ? (forma?.id ?? "sin voz")
       : yaExplicada
