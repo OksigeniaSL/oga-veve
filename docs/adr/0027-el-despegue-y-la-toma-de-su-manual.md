@@ -14089,3 +14089,42 @@ Están en `docs/voces/frases.json` y se graban al juntar; `vuelo.listaRetomada` 
 | `audio/motivos.test.ts` | La nota de la llamada a la cabina no suena igual que la del pasajero. |
 
 Sin el cambio, el fichero nuevo no tiene qué importar y falla entero.
+
+## Enmienda H209 (08-12-2026): el banco no vuela un destino que no es del vuelo
+
+### El caso
+
+Al banco del vuelo entero se le pidió `tenerife-norte taguato 1 jaz-90 lanzarote` con `OGA_RUTA=1`. Lanzarote no es
+destino de Los Rodeos, y con un destino que no es de los suyos el juego toma el vecino más cercano sin decir nada
+(`destinoDeSalida`, que es lo que hace un enlace directo): voló a Tenerife Sur. El parte acabó con veinticinco rojas,
+entre ellas «se aterriza y se aparca en el otro campo» (`pedido lanzarote · se cruzó a ninguno`) y treinta y cuatro
+«stall, stall» en la final de Tenerife Sur, con los flaps a un tercio, a unos 130 kt y sin llegar a tocar.
+
+### Lo medido
+
+No era la final del piloto del banco: no llegó a volarla. La etapa `ruta` pasa a cruzar a la final de allí con dos
+distancias que pide a `puntoDeFinalDe(…, destino)`, y con `destino = "lanzarote"` la sonda no da punto en un vuelo que
+no lleva ese campo. Las dos distancias salían infinitas y el banco siguió en `ruta` hasta el final: `configurar` con el
+tramo 1 del circuito (la primera muesca) y el gas de la ruta, con su suelo de 0,1 bajando. En la traza, «ruta/final» a
+106-110 m/s desde 1849 s a 5,1 km del umbral, el automático fuera a 1868 s, la frustrada a 1928 s a 179 m, y después
+virajes de 25° a 130-137 kt con el gas a 0,1-0,2 hasta α 12° (n 1,11) y el terreno. Ni los flaps de aterrizar no
+pedidos, ni el tramo corto, ni el plan de esa ruta: la final de aterrizar no empezó. No hay fallo del juego en esto.
+
+### El cambio
+
+El juego dice a qué campos va el vuelo (`Game.destinosParaBanco`, sonda `destinosDelVuelo`): los montados, los de la
+ruta de la salida y los que no caben con ese avión. El banco lo pregunta nada más arrancar y, si el destino pedido no
+es uno de los montados, lo dice con los que sí, dice a dónde volaría el juego en su lugar y sale con código 2 sin volar
+(`destino-del-banco.mjs`). La lista no se copia en el banco. Y si la etapa `ruta` se queda sin final allí, acaba en
+«sin destino» como el cruce, en vez de seguir hasta la final de otro campo.
+
+No se tocó el aviso de pérdida, la recogida de la H202 ni el juego, salvo la sonda.
+
+### Las pruebas
+
+`destino-del-banco.test.mjs` arma lo que contestaría la sonda con las mismas piezas que el arranque (la ruta, lo que
+cabe y los vecinos que se montan): de Los Rodeos a Lanzarote no se vuela y se dice a dónde sí; a Tenerife Sur y de
+Lanzarote a Fuerteventura, sí; La Gomera con el JAZ 120 no cabe y se dice; y el banco pregunta antes de volar.
+Las cinco pasan; con el banco de antes, la última falla (el banco no pregunta nada). Con las otras 22 de `scripts/` y las
+nueve de `src/` que leen o vuelan el banco o miran las sondas: 32 ficheros, 266 pruebas en verde y las 2 que ya se
+saltaban.
