@@ -2999,3 +2999,40 @@ La ventanilla XPDR no cambia: el ADS-B sale de la misma caja.
 | instructor | `vuelo.porque.adsbConCifras` | ¿Alguna vez miraste aviones en el celular? Este avión dice solito, una vez por segundo, quién es, dónde está, a qué altura va y a qué velocidad. Unas antenas en el suelo lo escuchan. Eso que mirás en el celular, ahora lo llevás vos. |
 
 Van al final de la lista de grabar, la 997 y la 998, sin renumerar nada.
+
+### Comprobado
+
+- `src/flight/ads-b.test.ts`, nueva: se cuenta una vez, en crucero y fuera de
+  la cabina estéril; no vuelve en el vuelo siguiente; nunca en un avión sin
+  ADS-B, ni con el crucero entero en la cabina estéril, ni sin GPS; con la
+  comandante y la torre ocupando el crucero espera al hueco y no pisa a
+  nadie; qué avión lo lleva; sus peldaños y sus claves; las frases; la
+  tarjeta, y la altitud en pasos de 25 ft. Contra el árbol de antes del cambio
+  fallan 10 de sus 14; pasan las cuatro que dicen que no se cuenta.
+- Las de los porqués, el transpondedor, la escalera, los dibujos, la
+  instructora y las voces, sin tocar sus umbrales: 24 ficheros y 694 pruebas
+  en verde. El vitest entero: 672 ficheros y 13.167 pruebas en verde, con 31
+  saltadas y una pendiente.
+- En el navegador, con la GPU y a tiempo real, el trayecto entero de El Hierro
+  a La Gomera con el JAZ 60 en Taguato y las frases sin grabar pedidas
+  (`OGA_RUTA=1`, `OGA_MOMENTOS=1`), en una tablet de 1000 por 620: 79 de 79
+  comprobaciones, y ningún tramo pasó de 200 s callado.
+
+| Qué | Cuándo | Dónde |
+|---|---|---|
+| Nivelado a 6.000 ft: tocan los nudos y el ADS-B | 397,4 s | 1830 m |
+| Se cuentan los nudos | 407,0 s | 1829 m |
+| Se cuenta el ADS-B, con cifras | 432,0 s | 1829 m |
+| Toca la cabina estéril | 559,7 s | 1829 m |
+| Se cuenta la cabina estéril | 598,0 s | 1578 m |
+
+La tarjeta escribió «ZPARS 6000 ft». El banco no oye la frase, que no está
+grabada; la voz siguiente que oyó fue la comandante, unos 25 s después, y la
+toma calculada a catorce letras por segundo dura unos 17. De Tenerife Norte a
+La Gomera sin el trayecto entero el avión no llega a nivelar, y el ADS-B no
+tocó, que es lo que tiene que pasar.
+
+En un teléfono apaisado de 915 por 412, con la GPU, el JAZ 60 puesto en
+crucero a 12.000 ft lejos de Tenerife Norte: los nudos a los 28 s y el ADS-B a
+los 81 s, con su hueco, y la tarjeta arriba a la izquierda con «ZPARS 13000 ft»
+en una línea.
