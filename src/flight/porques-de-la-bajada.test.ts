@@ -318,7 +318,10 @@ describe("y el juego los cuenta", () => {
       /rutaPorSatelite: this\.navegacion\.plan !== null && this\.hud\.mapa\.dondeSeQuedo === null,/,
     );
     // Lo dice la instructora, no la comandante: ella sigue en la cabina estéril.
-    expect(fuenteDelJuego).toMatch(/this\.instructor\.decir\(t\(clave\), clave, "baja"\);\n {2}\}/);
+    // Y si la corta la radio, lo vuelve a contar ella (H215): ver `seCorto`.
+    expect(fuenteDelJuego).toMatch(
+      /this\.instructor\.decir\(t\(clave\), clave, "baja", undefined, \(que\) => \{\n\s+if \(que !== "cortada" \|\| !this\.porquesDeCabina\.seCorto\(porque\)\) return;/,
+    );
     // Y la rampa, con su dibujo: el del punto de descenso.
     expect(fuenteDelJuego).toMatch(/this\.hud\.senal\.mostrar\("descenso", cuenta, null/);
   });

@@ -320,6 +320,21 @@ export class PorquesDeCabina {
     this.dichos.delete(p);
   }
 
+  private readonly cortados = new Set<Porque>();
+
+  /**
+   * **Un porqué que cortó la radio** (H215): si se vuelve a contar. La
+   * radio para ti calla la charla —ver `mandaSobreLaCharla` en
+   * `audio/boca.ts`—, y lo cortado se cuenta entero más tarde, cuando haya
+   * hueco y si sigue siendo verdad. **Una vez**: si lo vuelve a cortar la
+   * radio, se queda así, que contarlo una tercera vez ya es un sermón.
+   */
+  seCorto(p: Porque): boolean {
+    if (this.cortados.has(p)) return false;
+    this.cortados.add(p);
+    return true;
+  }
+
   paso(l: LecturaDelPorque): Porque | null {
     if (sigueValiendo("esteril", l) && !this.dichos.has("esteril")) return this.decir("esteril");
     if (sigueValiendo("nudos", l) && !this.dichos.has("nudos")) return this.decir("nudos");

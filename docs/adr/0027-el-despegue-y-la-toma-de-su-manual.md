@@ -14344,3 +14344,90 @@ cuatro que dio la roja no se repitió, y eso lo mira la prueba de la boca. Las t
 se han volado: este vuelo sale de un puesto sin tractor.
 
 El vitest entero no ha tenido turno: el candado estuvo ocupado hasta el tope de tiempo, y se cortó al empezar.
+
+## Enmienda H215 (08-12-2026): la radio para ti calla la charla de la instructora (#93)
+
+### El caso
+
+Lo que quedó de la H213: de Lanzarote a Fuerteventura con el JAZ 60, Taguató y la ruta, a ×4, «del tráfico cercano se
+informa» dio rojo a los 714 s. La información de tráfico esperaba sola detrás del porqué de los nudos, que dura 17,2 s
+grabado y había empezado justo antes de que el otro avión entrara en el radio. El banco pide que se informe en doce.
+
+### Lo medido
+
+En las 25 trazas de vuelo entero de la semana, las dos rojas de «del tráfico cercano se informa» son esta, a los 714 y a
+los 715 s, y las dos detrás del porqué de los nudos. Pero no es solo el tráfico. Con la hora de petición que ya apunta el
+banco, el relevo de la torre caducó detrás del mismo porqué a ×1, de Tenerife Norte a Lanzarote («esperó 12.1 s»,
+antes de la H205), y la bajada esperó unos seis segundos detrás del porqué del ADS-B. Y en el trayecto de las 16 trazas
+de ruta, de 350 frases de la radio para ti, 15 empiezan justo al acabar un porqué o una lección del aire, cuatro de ellas
+a ×1:
+
+| Detrás de | Duración | Qué esperaba |
+| --- | --- | --- |
+| `vuelo.porque.nudos` | 17,2 s | La información de tráfico (dos, ×4), el relevo (×1) |
+| `vuelo.porque.adsbConCifras` | 12,3 s | La bajada (dos, ×4) |
+| `vuelo.porque.esterilConCifras` | 15,1 s | El relevo (×1) |
+| `vuelo.aire.frio` | 7,3 s | La información de tráfico (dos a ×1, dos a ×4) |
+| `vuelo.aire.oidos` | 10,5 s | La aproximación (cuatro, ×4) |
+| `vuelo.aire.cruceroConCifras` | 10,7 s | La bajada (×4) |
+
+Otras doce van detrás de una presentación de lo que aparece en pantalla, de tres a seis segundos.
+
+Así que no empezar un porqué con un tráfico a punto de acercarse solo arreglaba el tráfico, y había que adivinarlo. Lo
+que lo cubre todo es lo que se hace en una cabina: cuando la radio llama, se deja de hablar y se escucha.
+
+### El cambio
+
+Lo que la torre te dice a ti y la información de tráfico, la de la torre y la de la instructora (`mandaSobreLaCharla`
+en `audio/boca.ts`), callan la charla de la instructora: los porqués y las lecciones del aire (`esLaCharla`), que se
+piden en `baja` y siguen valiendo un rato después. No es un urgente: no vacía la cola ni barre nada; calla a la
+instructora, entra en la cola y habla quien toque, que con su peso es la radio. No corta la máquina, la megafonía, lo
+que enseña la instructora en su momento ni lo urgente, y lo que la torre dice a los demás va en `baja` y no corta nada.
+Y lo que esperaba su grabación, al tenerla, igual. La boca apunta cada corte en `cortadas`.
+
+Lo cortado no se da por dicho: la boca olvida que lo dijo y el juego, al saberlo cortado por su `alSonar`, lo vuelve a
+poner a esperar su hueco (`contarLosPorques` y `contarLaLeccion` en `game.ts`). Se cuenta entero, desde el principio, si
+sigue siendo verdad cuando llega el hueco; si no, se queda para otro vuelo, como cualquiera de los que esperan. Una vez
+(`seCorto` en `PorquesDeCabina` y en `LeccionesDelAire`): si la radio lo vuelve a cortar, se queda así.
+
+Y la explicación del tono del avisador de altitud, que va justo detrás de la máquina con el reloj de un aviso, también
+calla la charla: en el banco del arreglo, el tono sonó con el porqué de los nudos contándose otra vez y su explicación
+caducó esperando. Quien enseña para la lección para decir qué ha sonado.
+
+Ni frases nuevas ni umbrales del banco.
+
+### Las pruebas
+
+| Fichero | Qué mira |
+| --- | --- |
+| `audio/boca.test.ts` | La medida: con el porqué de los nudos sonando, la información de tráfico lo calla en el acto, la boca apunta el corte, y el porqué pedido otra vez suena entero y no por repetido. Lo mismo la bajada, la aproximación, la información de la instructora y la explicación del tono, y la radio que esperaba su grabación al tenerla. No calla la máquina, lo urgente, la megafonía, una presentación, un paso ni la torre; y a la charla no la calla la frecuencia de los demás ni la instructora. |
+| `flight/porques-de-cabina.test.ts` | Que el cortado se cuenta otra vez una sola, y que `game.ts` lo vuelve a poner a esperar su hueco. |
+| `flight/lecciones-del-aire.test.ts` | Lo mismo con las lecciones del aire. |
+
+Sin el cambio (la boca, los porqués, las lecciones y `game.ts` de antes, con las pruebas nuevas) fallan seis de
+las ocho nuevas —las dos que pasan son las que miran lo que no se corta—; la de la medida, con «expected [ 'nudos' ] to deeply equal [ 'nudos', 'tráfico' ]»: la información espera a que
+acabe el porqué. Con él, los 103 ficheros de lo tocado (la boca, la torre, el tráfico, la instructora, la megafonía, los
+turnos, los porqués, las lecciones, las que leen `game.ts` y las comprobaciones del banco que leen la boca) dan 2403
+pasadas, siete saltadas y una roja, la de los porqués de la bajada, que leía en `game.ts` cómo se pide el porqué sin
+el corte; leída con él, pasa.
+
+### En el banco
+
+Lanzarote a Fuerteventura con el JAZ 60, Taguató y la ruta, a ×4, con la GPU y una copia fija de las fuentes (sin la
+explicación del tono, que llegó después): 80 de 80, y «del tráfico cercano se informa» en verde. El porqué de los nudos
+empezó a los 706 s, la información de tráfico lo calló a los 708 s y se contó entero a los 833 s. Las lecciones del
+frío y de los oídos suenan dos veces: las callaron la segunda información de tráfico y la aproximación, y se contaron
+detrás. Ninguna voz encima de otra en 110 frases oídas, y la instructora no se repite.
+
+Dos cosas que movió el corte en ese vuelo. El porqué del ADS-B tocó a los 944 s y no encontró hueco antes de la bajada:
+las lecciones de la bolsa y del crucero, que pasan delante en el mismo hueco, iban más tarde por las dos contadas otra
+vez. Queda para otro vuelo, como cualquiera que se queda sin hueco. Y la explicación del
+tono del avisador caducó detrás de los nudos contados otra vez, que es lo que arregla el último párrafo del cambio.
+
+El mismo vuelo a ×1, con la radio que espera su grabación ya puesta: 80 de 80, los cinco porqués del vuelo contados, y
+ninguna charla cortada, que a tiempo real la radio no coincidió con ella.
+
+### Lo que no
+
+- **La explicación del tono** no se ha volado: llegó después de la copia del banco. La mira la prueba de la boca.
+- **El vitest entero** no ha tenido turno: lo tocado ocupó el candado veintitrés minutos y la ronda esperaba detrás.

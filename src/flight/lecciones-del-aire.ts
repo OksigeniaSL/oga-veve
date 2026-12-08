@@ -132,6 +132,19 @@ export class LeccionesDelAire {
     this.dichas.delete(l);
   }
 
+  private readonly cortadas = new Set<LeccionDelAire>();
+
+  /**
+   * **Una lección que cortó la radio** (H215): si se vuelve a contar, entera
+   * y más tarde, si sigue siendo verdad. Una vez, como los porqués: ver
+   * `seCorto` en `porques-de-cabina.ts`.
+   */
+  seCorto(l: LeccionDelAire): boolean {
+    if (this.cortadas.has(l)) return false;
+    this.cortadas.add(l);
+    return true;
+  }
+
   /**
    * Vuelo nuevo: se olvida lo que se estaba mirando, no lo que ya se contó.
    */

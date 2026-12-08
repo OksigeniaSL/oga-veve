@@ -4892,7 +4892,12 @@ export class Game {
   /** Los que tocaron sin grabación: vuelven a poder tocar en el vuelo siguiente. */
   private porquesSinGrabar: Porque[] = [];
   /** Cuándo tocó y cuándo se contó cada porqué, para los bancos. */
-  readonly porquesContados: { porque: Porque; que: "toca" | "dicho" | "sinGrabar"; t: number; altura: number }[] = [];
+  readonly porquesContados: {
+    porque: Porque;
+    que: "toca" | "dicho" | "sinGrabar" | "cortado";
+    t: number;
+    altura: number;
+  }[] = [];
   /**
    * **El descenso de emergencia en curso**, o `null`. Lo empieza
    * `despresurizar` y se acaba al pararse en el suelo o al empezar otro
@@ -27084,7 +27089,24 @@ export class Game {
         : "";
       this.hud.senal.mostrar("adsb", dice, null, { segundos: 10, prioridad: 0 });
     }
-    this.instructor.decir(t(clave), clave, "baja");
+    /*
+     * **Y si lo corta la radio, se cuenta entero más tarde** (H215): vuelve a
+     * esperar su hueco desde ahora, y si deja de ser verdad mientras espera
+     * se queda para otro vuelo, como cualquiera de los que esperan. Una vez:
+     * ver `seCorto`. La radio para ti calla la charla, ver
+     * `mandaSobreLaCharla` en `audio/boca.ts`.
+     */
+    const porque = siguiente.porque;
+    this.instructor.decir(t(clave), clave, "baja", undefined, (que) => {
+      if (que !== "cortada" || !this.porquesDeCabina.seCorto(porque)) return;
+      this.porquesPorContar.push({ porque, desde: this.relojDeCabina });
+      this.porquesContados.push({
+        porque,
+        que: "cortado",
+        t: +this.relojDelJuego.toFixed(1),
+        altura: Math.round(this.flight.state.position.y),
+      });
+    });
   }
 
   /** Vuelo nuevo: la cabina con su aire, y sin ejercicio a medias. */
@@ -27245,7 +27267,11 @@ export class Game {
         clave = "vuelo.aire.oidos";
         break;
     }
-    this.instructor.decir(t(clave), clave, "baja");
+    // Y si lo corta la radio, entero más tarde, como un porqué (H215): ver `contarLosPorques`.
+    this.instructor.decir(t(clave), clave, "baja", undefined, (que) => {
+      if (que !== "cortada" || !this.leccionesDelAire.seCorto(leccion)) return;
+      this.leccionesPorContar.push({ leccion, desde: this.relojDeCabina });
+    });
   }
 
   /**
