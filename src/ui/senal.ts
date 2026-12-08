@@ -2083,6 +2083,40 @@ const PLATOS = icono(`
 `);
 
 /**
+ * El avión de línea en planta, con el morro arriba: el fuselaje, las alas en
+ * flecha y el plano de cola. Pequeño y girado, el del remolque se leía como
+ * una equis; la flecha de las alas y la cola son lo que lo hace avión.
+ */
+const AVION_EN_PLANTA = `<path d="M12 2.5 q1.3 0 1.3 2 V17.5 l-1.3 3.5 l-1.3 -3.5 V4.5 q0 -2 1.3 -2 Z
+    M10.8 9 L2.5 13.5 V15.2 L10.8 12.8 Z M13.2 9 L21.5 13.5 V15.2 L13.2 12.8 Z
+    M10.9 17.2 L7.6 19.6 V20.8 L11 19.6 Z M13.1 17.2 L16.4 19.6 V20.8 L13 19.6 Z" />`;
+
+/**
+ * **El ADS-B**: el avión arriba, con dos ondas que bajan; la antena en tierra
+ * que las oye, y el teléfono con el mismo avión en su pantalla.
+ *
+ * Es el porqué de la instructora dicho sin leer: lo que se ve en el teléfono
+ * al mirar aviones lo dice el avión él solo. La antena va en medio porque es
+ * la verdad: el teléfono no oye al avión, lo oye una antena en el suelo y lo
+ * sube a internet (la raya de puntos). El avión en planta en los dos sitios,
+ * como lo pintan las aplicaciones, para que se lea que es el mismo. Ver
+ * `flight/porques-de-cabina.ts`.
+ */
+const ADS_B = icono(`
+  <g transform="translate(5.2 5.2) scale(0.46) rotate(45) translate(-12 -12)">${AVION_EN_PLANTA}</g>
+  <path d="M9.6 8.3 A5.4 5.4 0 0 1 5.2 10.6 M11.6 9.7 A7.8 7.8 0 0 1 5.2 13" fill="none"
+        stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+  <circle cx="9.4" cy="15.2" r="1.3" />
+  <path d="M9.4 16.4 V22.6 M6.6 22.6 L9.4 16.8 L12.2 22.6" fill="none" stroke="currentColor"
+        stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" />
+  <path d="M11.2 14.2 Q13.2 12.2 14.6 13.4" fill="none" stroke="currentColor"
+        stroke-width="1.1" stroke-linecap="round" stroke-dasharray="0.4 1.6" />
+  <rect x="15" y="8.2" width="7.6" height="14.4" rx="1.6" />
+  <rect class="senal__hueco" x="16.2" y="10" width="5.2" height="10.4" rx="0.5" />
+  <g transform="translate(18.8 15.2) scale(0.27) rotate(45) translate(-12 -12)">${AVION_EN_PLANTA}</g>
+`);
+
+/**
  * Mirar antes de entrar en una pista sin torre: **la manga**.
  *
  * En la pista de hierba de casa no hay lámpara que esperar. Lo que se hace es
@@ -2517,6 +2551,7 @@ export const DIBUJOS = {
   combustible: COMBUSTIBLE,
   servicio: SERVICIO,
   platos: PLATOS,
+  adsb: ADS_B,
   salida: SALIDA,
   sinVoz: SIN_VOZ,
   toma: TOMA,

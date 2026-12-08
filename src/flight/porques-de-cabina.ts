@@ -50,6 +50,15 @@
  *   (Boeing, 737 FCTM, pág. 4.20). Es la misma cuenta con la que el plan pone
  *   el punto de descenso: ver `MILLAS_POR_MIL_PIES` en `ruta.ts`.
  *
+ * - **`adsb`**: en crucero, fuera de la cabina estéril y solo en el avión que
+ *   lo lleva (`AircraftConfig.adsB`). Lo que más gente conoce sin saberlo: el
+ *   avión dice él solo, una vez por segundo como poco, quién es, dónde está
+ *   (de su GPS), a qué altura y a qué velocidad, y unas antenas en tierra lo
+ *   recogen; es lo que se ve en el teléfono al mirar aviones (FAA, AIM 4-5-7;
+ *   14 CFR 91.227 (d) y (e)). El #83 lo dice así: «eso que miras en el móvil,
+ *   ahora lo llevas tú». Sin GPS ya no dice bien dónde está, y no se cuenta.
+ *   Ver el ADR 0014, enmienda H199.
+ *
  * Los dos de la bajada no tienen un instante propio, como el frío a cero
  * grados, y no van pegados a otra voz: esperan a que el vuelo lleve un rato
  * largo callado (`RATO_CALLADO`). Es el tramo en que la comandante calla por
@@ -72,7 +81,7 @@ import { canalesDe, laInstructoraLoExplica, type Peldano } from "./escalera";
 import { DIEZ_MIL_PIES } from "./lo-que-se-ve";
 
 /** Los porqués. */
-export type Porque = "esteril" | "nudos" | "platos" | "satelites" | "rampa";
+export type Porque = "esteril" | "nudos" | "platos" | "adsb" | "satelites" | "rampa";
 
 /** Lo que hace falta saber del vuelo en cada paso. */
 export interface LecturaDelPorque {
@@ -105,6 +114,18 @@ export interface LecturaDelPorque {
    * Ver `Huecos.callado` en `audio/turnos.ts`. Ausente, cero.
    */
   readonly callado?: number;
+  /**
+   * Si se va en crucero de verdad: nivelado un rato y sin haber empezado a
+   * bajar. Ver `MomentoDeMirar.enCrucero` en `lo-que-se-ve.ts`. Ausente, no.
+   */
+  readonly enCrucero?: boolean;
+  /** Si el transpondedor de este avión emite el ADS-B. Ver `AircraftConfig.adsB`. Ausente, no. */
+  readonly llevaAdsB?: boolean;
+  /**
+   * Si el GPS da la posición: de él la saca el ADS-B. Ver
+   * `flight/gps-con-apagones.ts`. Ausente, sí.
+   */
+  readonly conGps?: boolean;
 }
 
 /**
@@ -166,6 +187,10 @@ export const LEJOS_DE_LA_PISTA = 1000;
  *
  * Los dos de la bajada, igual: en los tres de abajo, con su cifra en el que
  * lee números y sin ella en los otros dos, que se quedan con lo que se ve.
+ *
+ * El del ADS-B, también en los tres de abajo: el avión y el teléfono se
+ * entienden sin leer. Desde el que lee números, la tarjeta dice además lo que
+ * el avión emite con sus palabras, la matrícula y la altitud.
  */
 export function seCuentaEn(p: Porque, peldano: Peldano): boolean {
   if (!laInstructoraLoExplica(peldano)) return false;
@@ -176,7 +201,9 @@ export function seCuentaEn(p: Porque, peldano: Peldano): boolean {
  * **La clave de cada porqué en su peldaño.** La cabina estéril, con su cifra
  * —diez mil pies— desde el peldaño que lee números; abajo, sin ella. Los de
  * la bajada, igual: los cuatro satélites y las tres millas por cada mil pies
- * desde ese peldaño, y abajo el mapa y la rampa larga.
+ * desde ese peldaño, y abajo el mapa y la rampa larga. El del ADS-B, desde
+ * ese peldaño con la altura y la velocidad y una vez por segundo; abajo,
+ * quién es y dónde está.
  */
 export function claveDelPorque(
   p: Porque,
@@ -186,6 +213,8 @@ export function claveDelPorque(
   | "vuelo.porque.esterilConCifras"
   | "vuelo.porque.nudos"
   | "vuelo.porque.platos"
+  | "vuelo.porque.adsb"
+  | "vuelo.porque.adsbConCifras"
   | "vuelo.porque.satelites"
   | "vuelo.porque.satelitesConCifras"
   | "vuelo.porque.rampa"
@@ -193,6 +222,7 @@ export function claveDelPorque(
   if (p === "nudos") return "vuelo.porque.nudos";
   if (p === "platos") return "vuelo.porque.platos";
   const cifra = canalesDe(peldano).cifra;
+  if (p === "adsb") return cifra ? "vuelo.porque.adsbConCifras" : "vuelo.porque.adsb";
   if (p === "satelites") return cifra ? "vuelo.porque.satelitesConCifras" : "vuelo.porque.satelites";
   if (p === "rampa") return cifra ? "vuelo.porque.rampaConCifras" : "vuelo.porque.rampa";
   return cifra ? "vuelo.porque.esterilConCifras" : "vuelo.porque.esteril";
@@ -221,6 +251,19 @@ export function sigueValiendo(p: Porque, l: LecturaDelPorque): boolean {
         !l.bajandoAlDestino &&
         !l.enFaseDeTrabajo
       );
+    /*
+     * «Dice todo el tiempo quién es y dónde está»: en el avión que lo emite,
+     * con el GPS dándole dónde está, y en crucero, que es donde la
+     * instructora cuenta curiosidades, no subiendo ni bajando.
+     */
+    case "adsb":
+      return (
+        l.llevaAdsB === true &&
+        l.enCrucero === true &&
+        l.conGps !== false &&
+        !l.bajandoAlDestino &&
+        !l.enFaseDeTrabajo
+      );
     // «El avión sabe dónde está por los satélites»: sin plan o sin GPS, no.
     case "satelites":
       return l.bajandoAlDestino && l.rutaPorSatelite === true;
@@ -228,6 +271,26 @@ export function sigueValiendo(p: Porque, l: LecturaDelPorque): boolean {
     case "rampa":
       return l.bajandoAlDestino && l.sobreElCampo >= LEJOS_DE_LA_PISTA;
   }
+}
+
+/** Un pie, m. */
+const PIE = 0.3048;
+
+/**
+ * **El paso de la altitud que emite el ADS-B**, ft. Con el bit Q puesto, el
+ * modo S da la altitud de presión de veinticinco en veinticinco pies (Anexo
+ * 10, vol. IV, 3.1.2.6.5.4, según el decodificador libre rs1090; no leído en
+ * el texto de la OACI), y así sale en el teléfono.
+ */
+export const PASO_DEL_ADS_B = 25;
+
+/**
+ * **La altitud que dice el ADS-B**, ft: la de presión —la del altímetro con
+ * 1013, `presion` en m—, en su paso. La que se ve en las aplicaciones de
+ * seguir aviones, que no la corrigen con la presión del sitio.
+ */
+export function piesDelAdsB(presion: number): number {
+  return Math.round(presion / PIE / PASO_DEL_ADS_B) * PASO_DEL_ADS_B;
 }
 
 /**
@@ -261,6 +324,7 @@ export class PorquesDeCabina {
     if (sigueValiendo("esteril", l) && !this.dichos.has("esteril")) return this.decir("esteril");
     if (sigueValiendo("nudos", l) && !this.dichos.has("nudos")) return this.decir("nudos");
     if (sigueValiendo("platos", l) && !this.dichos.has("platos")) return this.decir("platos");
+    if (sigueValiendo("adsb", l) && !this.dichos.has("adsb")) return this.decir("adsb");
     // Los de la bajada, con el vuelo callado un rato largo: ver `RATO_CALLADO`.
     if ((l.callado ?? 0) < RATO_CALLADO) return null;
     if (sigueValiendo("satelites", l) && !this.dichos.has("satelites"))

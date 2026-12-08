@@ -994,3 +994,5 @@ Acá empieza la aproximación. Nos alejamos del aeropuerto a propósito: el cami
 ¿Ves los puntos de la ruta en la carta? El avión lleva guardado dónde queda cada uno, y sabe dónde está él escuchando por lo menos cuatro satélites. Así sigue el camino aunque afuera no se vea nada.
 ¿Viste qué lejos de la pista empezamos a bajar? Es que bajamos por una rampa muy larga y muy suave, y para llegar abajo hace falta mucho camino.
 ¿Cuándo se empieza a bajar? Con una cuenta: tres millas por cada mil pies que hay que bajar. Por eso, a treinta millas de la pista, se va a unos diez mil pies sobre ella.
+¿Alguna vez miraste aviones en el celular? Este avión dice solito, todo el tiempo, quién es y dónde está, y unas antenas en el suelo lo escuchan. Eso que mirás en el celular, ahora lo llevás vos.
+¿Alguna vez miraste aviones en el celular? Este avión dice solito, una vez por segundo, quién es, dónde está, a qué altura va y a qué velocidad. Unas antenas en el suelo lo escuchan. Eso que mirás en el celular, ahora lo llevás vos.

@@ -3095,5 +3095,11 @@
   ],
   "vuelo.porque.rampaConCifras": [
     "vuelo.porque.rampaConCifras"
+  ],
+  "vuelo.porque.adsb": [
+    "vuelo.porque.adsb"
+  ],
+  "vuelo.porque.adsbConCifras": [
+    "vuelo.porque.adsbConCifras"
   ]
 }

@@ -1296,6 +1296,30 @@ export interface AircraftConfig {
    */
   tcas: EquipoTcas | null;
   /**
+   * **Si su transpondedor emite el ADS-B**: dice él solo, una vez por segundo
+   * como poco, quién es, dónde está (de su GPS), a qué altura y a qué
+   * velocidad, y eso es lo que recogen las antenas en tierra de las
+   * aplicaciones de seguir aviones (FAA, AIM 4-5-7; 14 CFR 91.227 (d) y (e)).
+   *
+   * Lo lleva quien la norma obliga y quien se sabe que sale así de fábrica:
+   *
+   * - **Sí**, en los de más de 5.700 kg: en Europa lo exige desde junio de 2020
+   *   el Reglamento de Ejecución 1207/2011, art. 5.5, con la redacción del
+   *   2017/386, a los aviones de ala fija de más de 5.700 kg o más de 250 kt
+   *   que vuelan IFR. Son el JAZ 60 y los tres reactores.
+   * - **Sí**, en el fumigador: los tres paquetes de aviónica de fábrica de Air
+   *   Tractor marcan «ADS-B Out» (hoja «Ag Aircraft Avionics», pág. 4), el
+   *   mismo papel que da su transpondedor.
+   * - **No** en la avioneta, el bimotor de pistón ni el Twin Otter: ninguna
+   *   norma de España ni de Paraguay se lo pide (la DINAC pide el transpondedor
+   *   con altitud, R 91, 91.845, y no el ADS-B), y no se ha encontrado que lo
+   *   lleven de serie. El Seneca III lleva un transpondedor de modo C sin él.
+   *
+   * Ver el ADR 0014, enmienda H199, y el porqué `adsb` en
+   * `flight/porques-de-cabina.ts`.
+   */
+  adsB: boolean;
+  /**
    * **Si lleva avisos que hablan**: el radioaltímetro que canta la altura en
    * la toma y el avisador de terreno (GPWS o TAWS).
    *
@@ -2027,6 +2051,7 @@ export const PYKASU: AircraftConfig = {
   autofreno: false,
   cantosDeLaCarrera: null,
   tcas: null,
+  adsB: false,
   avisosHablados: false,
   cuentaDeLaToma: null,
   cuentaSoloSinIls: false,
@@ -2249,6 +2274,7 @@ export const MAINUMBY: AircraftConfig = {
   autofreno: false,
   cantosDeLaCarrera: null,
   tcas: null,
+  adsB: true,
   avisosHablados: false,
   cuentaDeLaToma: null,
   cuentaSoloSinIls: false,
@@ -2542,6 +2568,7 @@ export const PANAMBI: AircraftConfig = {
   autofreno: false,
   cantosDeLaCarrera: null,
   tcas: null,
+  adsB: false,
   avisosHablados: false,
   /*
    * **Los de una avioneta, y la bocina del tren.** El manual del Seneca II no
@@ -2989,6 +3016,7 @@ export const JAZ_50: AircraftConfig = {
    * ACAS II: 5.670 kg y diecinueve plazas. Ver `tcas`.
    */
   tcas: "TCAS I",
+  adsB: false,
   /*
    * **Con avisador de terreno, el de clase A**: «Honeywell MK VI Class A TAWS
    * (EGPWS)» en el equipo de serie del -400 (Viking, 2018), y «Class A TAWS» en
@@ -3501,6 +3529,7 @@ export const ARASUNU: AircraftConfig = {
   // norma (TAR 98/07, sobre la regla 125.381 de Nueva Zelanda). Con el peso
   // del Twin Otter se quedaba debajo, con el TCAS I. Ver `tcas`.
   tcas: "TCAS II",
+  adsB: true,
   avisosHablados: true,
   /*
    * **Sin los modos 3 y 5, porque no se sabe con qué números avisa.** La
@@ -3995,6 +4024,7 @@ export const ARAI: AircraftConfig = {
   // Los de los E-Jets, que en la carrera no cantan nada. Ver `cantosDeLaCarrera`.
   cantosDeLaCarrera: "embraer",
   tcas: "TCAS II",
+  adsB: true,
   avisosHablados: true,
   /*
    * **Los dos, con su voz**: su EGPWS lleva el «Mode 3 ALT loss after T/O or
@@ -4540,6 +4570,7 @@ export const YVAGA: AircraftConfig = {
   // Los del Landing Roll de Boeing, como un 747. Ver `cantosDeLaCarrera`.
   cantosDeLaCarrera: "boeing",
   tcas: "TCAS II",
+  adsB: true,
   avisosHablados: true,
   /*
    * **Los dos, con los de su MK V.** El -400 lleva EGPWS —su formación de
@@ -5040,6 +5071,7 @@ export const TIJERETA: AircraftConfig = {
   // Los del Landing Roll de Boeing. Ver `cantosDeLaCarrera`.
   cantosDeLaCarrera: "boeing",
   tcas: "TCAS II",
+  adsB: true,
   avisosHablados: true,
   /*
    * **Sin los modos 3 y 5, porque no se ha leído cómo avisan en él.** Qué

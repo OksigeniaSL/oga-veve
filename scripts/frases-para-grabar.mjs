@@ -4013,8 +4013,16 @@ for (const [voz, id, texto, para] of DE_LA_APROXIMACION) {
 const DE_LOS_PORQUES = /^vuelo\.porque\./;
 /** Los de la bajada (H198) van al final de todo, más abajo: lo grabado no se renumera. */
 const PORQUES_DE_LA_BAJADA = /^vuelo\.porque\.(?:satelites|rampa)(?:ConCifras)?$/;
+/** Y el del ADS-B (H199), detrás de los de la bajada: lo mismo. */
+const PORQUE_DEL_ADS_B = /^vuelo\.porque\.adsb(?:ConCifras)?$/;
 for (const [k, v] of es) {
-  if (!DE_LOS_PORQUES.test(k) || PORQUES_DE_LA_BAJADA.test(k) || filas.some((f) => f.id === k)) continue;
+  if (
+    !DE_LOS_PORQUES.test(k) ||
+    PORQUES_DE_LA_BAJADA.test(k) ||
+    PORQUE_DEL_ADS_B.test(k) ||
+    filas.some((f) => f.id === k)
+  )
+    continue;
   filas.push({
     id: k,
     voz: "instructor",
@@ -4090,6 +4098,24 @@ for (const [k, v] of es) {
     para: k.startsWith("vuelo.porque.satelites")
       ? "bajando por la ruta del plan, con el vuelo callado un rato: cómo sabe el avión dónde están los puntos"
       : "bajando y todavía lejos, con el vuelo callado un rato: por qué se empieza a bajar tan lejos",
+    ajustes: AJUSTES_CON_CHISPA,
+  });
+  total += v.length;
+}
+
+/*
+ * **Y el del ADS-B** (08-12-2026, H199, #83): lo que se ve en el celular al
+ * mirar aviones lo dice el avión solo. En crucero, solo en el avión que lo
+ * lleva. Detrás de todo, para no renumerar. Ver `src/flight/porques-de-cabina.ts`.
+ */
+for (const [k, v] of es) {
+  if (!PORQUE_DEL_ADS_B.test(k) || filas.some((f) => f.id === k)) continue;
+  filas.push({
+    id: k,
+    voz: "instructor",
+    idioma: "es-PY",
+    texto: v,
+    para: "en crucero, en un avión con ADS-B: lo que se ve en el celular al mirar aviones lo dice el avión solo",
     ajustes: AJUSTES_CON_CHISPA,
   });
   total += v.length;
