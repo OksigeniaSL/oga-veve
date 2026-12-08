@@ -95,6 +95,7 @@ import { libroDePermisos } from "./la-pista-de-cada-permiso.mjs";
 import { pasosSinOir } from "./pasos-hablados.mjs";
 import { explicacionesCaducadas, lineaDeCaducada } from "./explicaciones-caducadas.mjs";
 import { colacionesDelVuelo, sinRelleno } from "./colaciones-perdidas.mjs";
+import { laTorreDelVuelo } from "./torre-perdida.mjs";
 
 const ESCENARIO = process.argv[2] ?? "tenerife-norte";
 const TRAMO = process.argv[3] ?? "guyrami";
@@ -11666,6 +11667,44 @@ for (const c of vuelo.consejos ?? []) console.log(`      ${c}`);
             ? ` · con su motivo: ${col.conMotivo.map((d) => `${sinRelleno(d.clave)} (${d.porque})`).join(", ")}`
             : ""),
     "«piloto.colacion…: caducó esperando» detrás de la torre que colacionaba: cero de cinco en Fuerteventura a ×4",
+  );
+}
+
+/*
+ * **Y lo que la torre te da se oye, y la instructora no explica lo que no
+ * sonó** (H205). La bajada de la torre se echó de una cola llena en
+ * Fuerteventura a ×4 y la instructora contó su QNH siete segundos después; la
+ * comprobación de la fraseología lo enseñaba y lo daba por bueno. Falla si una
+ * frase de la torre para ti se pierde por reloj —de `caducadas`, sin tope— o
+ * por no caber en la cola, o si la instructora explica una autorización que se
+ * cayó sin sonar; y las lista todas. Ver `scripts/torre-perdida.mjs`.
+ */
+{
+  const torre = laTorreDelVuelo({
+    caducadas: vuelo.caducadas ?? [],
+    descartes: vuelo.descartes ?? [],
+    habladas: vuelo.habladas ?? [],
+  });
+  const perdidas = [
+    ...torre.porReloj.map(lineaDeCaducada),
+    ...torre.sinSitio.map((d) => `${d.t} s ${d.clave}: ${d.porque}`),
+  ];
+  const sinSonar = torre.sinLoQueExplica.map((e) => `${e.t} s ${e.clave}, de ${sinRelleno(e.torre)}`);
+  comprobar(
+    "y lo que la torre te da se oye, y la instructora no explica lo que no sonó",
+    perdidas.length === 0 && sinSonar.length === 0,
+    [
+      perdidas.length ? `sin oírse: ${perdidas.join(" | ")}` : "",
+      sinSonar.length ? `explicado sin sonar: ${sinSonar.join(" | ")}` : "",
+    ]
+      .filter(Boolean)
+      .join(" · ") ||
+      `nada perdido` +
+        (torre.conMotivo.length
+          ? ` · con su motivo: ${torre.conMotivo.map((d) => `${d.t} s ${sinRelleno(d.clave)} (${d.porque})`).join(", ")}`
+          : "") +
+        (torre.yo ? "" : " · sin la matrícula: solo lo de en vuelo"),
+    "«torre.canario.descendTo: no cabía en la cola» y su QNH contado igual, en Fuerteventura a ×4",
   );
 }
 
