@@ -34,6 +34,7 @@ import {
 import { CADUCA_LA_MEGAFONIA, caducaAlApagar, cierraElVuelo, cuentaLaSena } from "./turnos";
 import { esDeAntesDeRodar, esLaInformacionDeTrafico } from "./torre";
 import { turnoDe } from "./instructor-grabado";
+import { seLePasoElMomento } from "./megafonia";
 import { comoSeDiceElRelevo } from "../flight/relevo-de-frecuencia";
 import type { Dependencia } from "../flight/dependencia";
 
@@ -2068,6 +2069,38 @@ describe("la colación de quien vuela va detrás de lo que colaciona (H203)", ()
     acabar["clearedTo"]!();
     expect(dicho).toEqual(["matricula", "destino", "clearedTo", "colacion"]);
     expect(b.caducadas).toEqual([]);
+  });
+
+  it("y la bienvenida, detrás de la ruta y su colación, espera hasta despegar y se dice", () => {
+    const b = boca();
+    const { dicho, acabar, frase } = coro();
+    const BIENVENIDA = "comandante.bienvenidaConPlan@comandante.bienvenida.detalle.fuerteventura";
+    b.pedir("normal", frase("matricula"), "vuelo.nuestroAvion@zp");
+    b.pedir("baja", frase("bienvenida"), BIENVENIDA);
+    b.pedir("mando", frase("destino"), DESTINO);
+    b.pedir("mando", frase("clearedTo"), CLEARED_TO);
+    b.pedir("mando", frase("colacion"), COLACION_DE_LA_RUTA);
+    // Lo que esperó en Fuerteventura a ×4, más que los treinta segundos de un anuncio.
+    reloj += 3600;
+    acabar["matricula"]!();
+    reloj += 5600;
+    acabar["destino"]!();
+    reloj += 8000;
+    acabar["clearedTo"]!();
+    // Con la colación sonando se empieza a rodar.
+    b.pedir("normal", frase("rodando"), "vuelo.rodando");
+    reloj += 8900;
+    acabar["colacion"]!();
+    reloj += 8500;
+    acabar["rodando"]!();
+    expect(dicho).toEqual(["matricula", "destino", "clearedTo", "colacion", "rodando", "bienvenida"]);
+    expect(b.caducadas).toEqual([]);
+    expect(cuantoAguanta(BIENVENIDA, "baja")).toBe(Infinity);
+    // Y la retira que se le pase el momento, no un reloj: al despegar ya no se dice.
+    expect(seLePasoElMomento(BIENVENIDA, "rodando")).toBe(false);
+    expect(seLePasoElMomento(BIENVENIDA, "despegando")).toBe(true);
+    // Los demás anuncios siguen con su reloj.
+    expect(cuantoAguanta("comandante.crucero", "baja")).toBe(CADUCA_LA_MEGAFONIA);
   });
 
   it("y no se adelanta a la torre que espera su grabación", () => {

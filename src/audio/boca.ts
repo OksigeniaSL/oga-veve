@@ -87,7 +87,7 @@ import {
   pesoDe,
 } from "./turnos";
 import { esUnaLlamada } from "./tonos-de-cabina";
-import { anunciaLaBajada } from "./megafonia";
+import { anunciaLaBajada, daLaBienvenida } from "./megafonia";
 import { GUION, guionAfis, guionSinTorre, type Fase } from "../flight/vuelo";
 
 /**
@@ -177,6 +177,8 @@ export function cuantoAguanta(
     valeMientrasSeaVerdad(clave) ||
     // Y el anuncio de la bajada, hasta la aproximación: ver `anunciaLaBajada`.
     anunciaLaBajada(clave) ||
+    // Y la bienvenida, hasta despegar: ver `daLaBienvenida`.
+    daLaBienvenida(clave) ||
     esElAvisoDeAves(clave) ||
     esDeLaListaDeDespegue(clave) ||
     esLaInformacionDeTrafico(clave) ||
