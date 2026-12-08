@@ -3036,4 +3036,7 @@ tocó, que es lo que tiene que pasar.
 En un teléfono apaisado de 915 por 412, con la GPU, el JAZ 60 puesto en
 crucero a 12.000 ft lejos de Tenerife Norte: los nudos a los 28 s y el ADS-B a
 los 81 s, con su hueco, y la tarjeta arriba a la izquierda con «ZPARS 13000 ft»
-en una línea.
+en una línea. En la tablet, igual, ya con «13000 ft» junto.
+
+Y el de siempre, tres circuitos de Guyrami en Tenerife Norte con el JAZ 20, que
+no lleva ADS-B: 67 de 67 comprobaciones, sin ningún porqué del ADS-B.
