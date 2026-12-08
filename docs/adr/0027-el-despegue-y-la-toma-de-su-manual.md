@@ -14251,8 +14251,11 @@ Ni frases nuevas, ni umbrales de la boca o del banco, ni el tope de 200 s.
 
 `audio/boca.test.ts`, con la cola de la final medida: la información de tráfico se pide una vez, no se cae, la cola
 crece con «nadie» apuntado y la información marcada como tal, y suena detrás del «cleared to land» que hablaba y delante
-del segundo par de la torre. Sin el cambio, se echa ciento ochenta veces —las que la prueba la vuelve a pedir— y no
-suena. Lo mismo, pasado con node sobre las fuentes con y sin el cambio, da eso mismo.
+del segundo par de la torre. Sin el cambio (las fuentes de antes con la prueba nueva) falla con «expected [ 'no cabía en
+la cola', …(179) ] to deeply equal []»: se echa ciento ochenta veces, las que la prueba la vuelve a pedir, y no suena.
+Con él, las 47 de lo tocado (la boca, la torre, el tráfico, las colaciones, la instructora, la megafonía, los turnos, la
+cabina, la máquina, la lámpara, lo que espera a su voz, la pista compartida, el turno de pista, las comprobaciones del
+banco y las que leen `game.ts` o el banco) dan 754 pasadas y 2 saltadas. El vitest entero no acabó dentro del turno.
 
 ### En el banco
 
