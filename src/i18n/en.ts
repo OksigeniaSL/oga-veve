@@ -1270,6 +1270,10 @@ export const EN: Dictionary = {
     "See how far from the runway we started coming down? We go down a very long, very gentle ramp, and reaching the bottom takes a lot of distance.",
   "vuelo.porque.rampaConCifras":
     "When do you start coming down? With a rule: three miles for every thousand feet you have to lose. So thirty miles from the runway, you're at about ten thousand feet above it.",
+  "vuelo.porque.adsb":
+    "Have you ever watched planes on a phone? This plane says all by itself, all the time, who it is and where it is, and antennas on the ground hear it. That thing you watch on the phone? Now it's you.",
+  "vuelo.porque.adsbConCifras":
+    "Have you ever watched planes on a phone? This plane says all by itself, once a second, who it is, where it is, how high and how fast it's going. Antennas on the ground hear it. That thing you watch on the phone? Now it's you.",
   "vuelo.inicioDeLaAproximacion":
     "This is where the approach begins. We flew away from the airport on purpose: the way in to land starts far out, so we reach the runway lined up and coming down gently. Now we turn back towards it.",
   "vuelo.cabinaSinPresion":

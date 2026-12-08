@@ -2929,3 +2929,114 @@ y la colación se lee en la tira.
 ### Lo que queda
 
 - Grabar las piezas y poner las recetas, al juntar.
+
+## Enmienda H199 (08-12-2026): lo que el avión dice a todos, el ADS-B
+
+### El caso
+
+Con la H185 y la H186 el juego enseña el transpondedor y sus códigos, que es
+lo que contesta al radar. Le faltaba lo que más gente conoce sin saberlo: que
+el avión dice él solo, todo el tiempo, quién es y dónde está, y que eso es lo
+que sale en las aplicaciones de seguir aviones. El #83 lo pide así: «eso que
+miras en el móvil, ahora lo llevas tú».
+
+### Lo real
+
+| Qué | Fuente | Lo que dice |
+|---|---|---|
+| Qué es | DINAC R 91, enmienda 5, definiciones; DINAC R 11 (nov. 2026), definiciones | Las aeronaves transmiten en forma automática identificación, posición y datos adicionales, en modo de radiodifusión |
+| De dónde saca la posición, y cada cuánto | FAA, AIM 4-5-7 a. | La posición sale del GNSS y se transmite «approximately once per second» |
+| El mínimo | 14 CFR 91.227 (e)(3) y (e)(4) | Una vez por segundo como poco en el aire; cada 5 s parado en la plataforma |
+| Por dónde | AIM 4-5-7 a.; Reglamento de Ejecución (UE) 1207/2011, anexo II, parte B, punto 3 | En 1090 MHz, la frecuencia del transpondedor, como «extended squitter»; el UAT de 978 MHz es solo de EE. UU. |
+| Qué dice | 14 CFR 91.227 (d); 1207/2011, anexo II, B.3 | La identificación del plan, la dirección de 24 bits, la posición WGS84, la altitud de presión, la velocidad sobre el suelo, el código y la emergencia |
+| La identificación | AIM 4-5-7 c. | La del plan: el número de vuelo en uno de línea, la matrícula si no lo hay |
+| Cómo llega al teléfono | Flightradar24, «How does Flightradar24 work?» (página de la aplicación, no una norma) | Un receptor en tierra lo oye y lo sube; al avión con transpondedor Modo S y sin ADS-B lo sitúan entre cuatro receptores o más (multilateración), y solo por encima de 3.000 a 10.000 ft |
+
+### Quién lo lleva
+
+| País | Lo que se exige | Fuente |
+|---|---|---|
+| España | ADS-B a los aviones de ala fija de más de 5.700 kg o de más de 250 kt que vuelan IFR, desde el 7-6-2020 | 1207/2011, art. 5.5, en la redacción del Reglamento 2017/386 |
+| Paraguay | El transpondedor con altitud, Modo C o S; el ADS-B, no | DINAC R 91, 91.845 y 91.2275; la R 11 lo usa para dar servicio (3.9), sin obligar a nadie |
+| La región | Brasil lo despliega en ruta por encima de FL 245 | OACI, SAM/IG/30, NI/3.3 (23-10-2023), págs. 1 y 2 |
+
+| Clase en la flota | ADS-B | Por qué |
+|---|---|---|
+| JAZ 20, avioneta de relojes | no | Ninguna de las dos normas se lo pide |
+| JAZ 25, biplano agrícola | sí | Los tres paquetes de fábrica de Air Tractor marcan «ADS-B Out» («Ag Aircraft Avionics», pág. 4), con el GTX 335 o el GTX 345 de la H185 |
+| JAZ 40, clase Seneca III | no | Su transpondedor de la lista de equipo es de modo C |
+| JAZ 50, clase Twin Otter | no | 5.600 kg; del equipo de serie de la Series 400 no se encontró nada |
+| JAZ 60, JAZ 90, JAZ 110 y JAZ 120 | sí | Pasan los 5.700 kg |
+| JAZ 70, helicóptero | no | La norma es de ala fija |
+
+Va en la ficha de cada avión, `AircraftConfig.adsB`.
+
+### Lo puesto
+
+Un porqué más de `flight/porques-de-cabina.ts`, `adsb`, con las reglas de los
+otros: lo cuenta la instructora una vez por sesión, en su hueco (`Huecos`) y
+solo con su grabación, en los tres peldaños donde explica. Vale en crucero
+(nivelado un rato y sin haber empezado a bajar), fuera de la cabina estéril,
+en un avión que lo lleva y con el GPS dando la posición, que es de donde la
+saca: en el ejercicio del GPS que se apaga ya no dice bien dónde está.
+
+Con la voz sale una tarjeta con el avión que emite, la antena en tierra que lo
+oye y el teléfono con el mismo avión en la pantalla. La antena va en medio
+porque el teléfono no oye al avión. Desde Taguato la tarjeta escribe lo que el
+avión dice con sus palabras: la matrícula sin guion, que es la identificación
+del plan, y la altitud de presión en pies, la del altímetro con 1013, que es
+la que emite y la que enseña el teléfono. Va en pasos de 25 ft, el del modo S
+con el bit Q (Anexo 10, vol. IV, 3.1.2.6.5.4, visto citado y no leído). «ft» no
+se traduce.
+
+La ventanilla XPDR no cambia: el ADS-B sale de la misma caja.
+
+### Lo que hay que grabar
+
+| Voz | Clave | Texto |
+|---|---|---|
+| instructor | `vuelo.porque.adsb` | ¿Alguna vez miraste aviones en el celular? Este avión dice solito, todo el tiempo, quién es y dónde está, y unas antenas en el suelo lo escuchan. Eso que mirás en el celular, ahora lo llevás vos. |
+| instructor | `vuelo.porque.adsbConCifras` | ¿Alguna vez miraste aviones en el celular? Este avión dice solito, una vez por segundo, quién es, dónde está, a qué altura va y a qué velocidad. Unas antenas en el suelo lo escuchan. Eso que mirás en el celular, ahora lo llevás vos. |
+
+Van al final de la lista de grabar, la 997 y la 998, sin renumerar nada.
+
+### Comprobado
+
+- `src/flight/ads-b.test.ts`, nueva: se cuenta una vez, en crucero y fuera de
+  la cabina estéril; no vuelve en el vuelo siguiente; nunca en un avión sin
+  ADS-B, ni con el crucero entero en la cabina estéril, ni sin GPS; con la
+  comandante y la torre ocupando el crucero espera al hueco y no pisa a
+  nadie; qué avión lo lleva; sus peldaños y sus claves; las frases; la
+  tarjeta, y la altitud en pasos de 25 ft. Contra el árbol de antes del cambio
+  fallan 10 de sus 14; pasan las cuatro que dicen que no se cuenta.
+- Las de los porqués, el transpondedor, la escalera, los dibujos, la
+  instructora y las voces, sin tocar sus umbrales: 24 ficheros y 694 pruebas
+  en verde. El vitest entero: 672 ficheros y 13.167 pruebas en verde, con 31
+  saltadas y una pendiente.
+- En el navegador, con la GPU y a tiempo real, el trayecto entero de El Hierro
+  a La Gomera con el JAZ 60 en Taguato y las frases sin grabar pedidas
+  (`OGA_RUTA=1`, `OGA_MOMENTOS=1`), en una tablet de 1000 por 620: 79 de 79
+  comprobaciones, y ningún tramo pasó de 200 s callado.
+
+| Qué | Cuándo | Dónde |
+|---|---|---|
+| Nivelado a 6.000 ft: tocan los nudos y el ADS-B | 397,4 s | 1830 m |
+| Se cuentan los nudos | 407,0 s | 1829 m |
+| Se cuenta el ADS-B, con cifras | 432,0 s | 1829 m |
+| Toca la cabina estéril | 559,7 s | 1829 m |
+| Se cuenta la cabina estéril | 598,0 s | 1578 m |
+
+La tarjeta escribió «ZPARS 6000 ft», con «ft» partido a la línea de abajo; ahora
+va pegado a su cifra con un espacio fijo. El banco no oye la frase, que no está
+grabada; la voz siguiente que oyó fue la comandante, unos 25 s después, y la
+toma calculada a catorce letras por segundo dura unos 17. De Tenerife Norte a
+La Gomera sin el trayecto entero el avión no llega a nivelar, y el ADS-B no
+tocó, que es lo que tiene que pasar.
+
+En un teléfono apaisado de 915 por 412, con la GPU, el JAZ 60 puesto en
+crucero a 12.000 ft lejos de Tenerife Norte: los nudos a los 28 s y el ADS-B a
+los 81 s, con su hueco, y la tarjeta arriba a la izquierda con «ZPARS 13000 ft»
+en una línea. En la tablet, igual, ya con «13000 ft» junto.
+
+Y el de siempre, tres circuitos de Guyrami en Tenerife Norte con el JAZ 20, que
+no lleva ADS-B: 67 de 67 comprobaciones, sin ningún porqué del ADS-B.

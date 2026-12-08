@@ -26020,5 +26020,33 @@
       "use_speaker_boost": true,
       "speed": 1
     }
+  },
+  {
+    "id": "vuelo.porque.adsb",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "¿Alguna vez miraste aviones en el celular? Este avión dice solito, todo el tiempo, quién es y dónde está, y unas antenas en el suelo lo escuchan. Eso que mirás en el celular, ahora lo llevás vos.",
+    "para": "en crucero, en un avión con ADS-B: lo que se ve en el celular al mirar aviones lo dice el avión solo",
+    "ajustes": {
+      "stability": 0.35,
+      "similarity_boost": 0.8,
+      "style": 0.45,
+      "use_speaker_boost": true,
+      "speed": 1
+    }
+  },
+  {
+    "id": "vuelo.porque.adsbConCifras",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "¿Alguna vez miraste aviones en el celular? Este avión dice solito, una vez por segundo, quién es, dónde está, a qué altura va y a qué velocidad. Unas antenas en el suelo lo escuchan. Eso que mirás en el celular, ahora lo llevás vos.",
+    "para": "en crucero, en un avión con ADS-B: lo que se ve en el celular al mirar aviones lo dice el avión solo",
+    "ajustes": {
+      "stability": 0.35,
+      "similarity_boost": 0.8,
+      "style": 0.45,
+      "use_speaker_boost": true,
+      "speed": 1
+    }
   }
 ]
