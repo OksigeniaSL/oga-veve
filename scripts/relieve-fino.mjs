@@ -47,6 +47,7 @@
 import { inflateRawSync, inflateSync } from "node:zlib";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { anillosDe, dentroDelAnillo, simplificarAnillo } from "./osm-comun.mjs";
 
 const CACHE = "datos/relieve-fino";
 const SALIDA = "data/terrain/parches";
@@ -745,90 +746,6 @@ async function hacerParche(p) {
 
 // ── Los lagos ─────────────────────────────────────────────────────────────
 
-/** Une las vías de un multipolígono en anillos cerrados. */
-function anillosDe(vias) {
-  const sueltas = vias.map((v) => v.slice());
-  const anillos = [];
-  while (sueltas.length) {
-    let anillo = sueltas.shift();
-    let cerrado = () => {
-      const a = anillo[0];
-      const b = anillo[anillo.length - 1];
-      return a[0] === b[0] && a[1] === b[1];
-    };
-    while (!cerrado()) {
-      const fin = anillo[anillo.length - 1];
-      const i = sueltas.findIndex((v) => {
-        const a = v[0];
-        const b = v[v.length - 1];
-        return (a[0] === fin[0] && a[1] === fin[1]) || (b[0] === fin[0] && b[1] === fin[1]);
-      });
-      if (i < 0) break;
-      let v = sueltas.splice(i, 1)[0];
-      if (v[0][0] !== fin[0] || v[0][1] !== fin[1]) v = v.reverse();
-      anillo = anillo.concat(v.slice(1));
-    }
-    if (cerrado() && anillo.length >= 4) anillos.push(anillo);
-  }
-  return anillos;
-}
-
-/** Douglas–Peucker en metros, sobre un anillo cerrado de [lat, lon]. */
-function simplificar(anillo, tolerancia) {
-  const lat0 = anillo[0][0];
-  const k = Math.cos(lat0 * RAD);
-  const xy = anillo.map(([la, lo]) => [lo * RAD * R * k, la * RAD * R]);
-  const guardar = new Uint8Array(anillo.length);
-  guardar[0] = 1;
-  guardar[anillo.length - 1] = 1;
-  // El punto más lejano del primero, para partir el anillo en dos tramos.
-  let lejos = 0;
-  let dLejos = -1;
-  for (let i = 1; i < xy.length - 1; i++) {
-    const d = Math.hypot(xy[i][0] - xy[0][0], xy[i][1] - xy[0][1]);
-    if (d > dLejos) {
-      dLejos = d;
-      lejos = i;
-    }
-  }
-  guardar[lejos] = 1;
-  const pila = [[0, lejos], [lejos, anillo.length - 1]];
-  while (pila.length) {
-    const [a, b] = pila.pop();
-    let peor = -1;
-    let cual = -1;
-    const [ax, ay] = xy[a];
-    const [bx, by] = xy[b];
-    const dx = bx - ax;
-    const dy = by - ay;
-    const l2 = dx * dx + dy * dy || 1;
-    for (let i = a + 1; i < b; i++) {
-      const t = Math.max(0, Math.min(1, ((xy[i][0] - ax) * dx + (xy[i][1] - ay) * dy) / l2));
-      const d = Math.hypot(xy[i][0] - ax - t * dx, xy[i][1] - ay - t * dy);
-      if (d > peor) {
-        peor = d;
-        cual = i;
-      }
-    }
-    if (peor > tolerancia) {
-      guardar[cual] = 1;
-      pila.push([a, cual], [cual, b]);
-    }
-  }
-  return anillo.filter((_, i) => guardar[i]).map(([la, lo]) => [+la.toFixed(6), +lo.toFixed(6)]);
-}
-
-/** Si un punto cae dentro de un anillo, por paridad. */
-function dentro(anillo, la, lo) {
-  let si = false;
-  for (let i = 0, j = anillo.length - 1; i < anillo.length; j = i++) {
-    const [ya, xa] = anillo[i];
-    const [yb, xb] = anillo[j];
-    if (ya > la !== yb > la && lo < ((xb - xa) * (la - ya)) / (yb - ya) + xa) si = !si;
-  }
-  return si;
-}
-
 async function hacerLagos() {
   const copernicus = await abrirCopernicus();
   const salida = [];
@@ -855,9 +772,9 @@ async function hacerLagos() {
       rel.members
         .filter((m) => m.type === "way" && m.role === papel && lineas.has(m.ref))
         .map((m) => lineas.get(m.ref).map((id) => nudos.get(id)).filter(Boolean));
-    const exteriores = anillosDe(vias("outer")).map((a) => simplificar(a, l.tolerancia));
+    const exteriores = anillosDe(vias("outer")).map((a) => simplificarAnillo(a, l.tolerancia));
     const interiores = anillosDe(vias("inner"))
-      .map((a) => simplificar(a, l.tolerancia))
+      .map((a) => simplificarAnillo(a, l.tolerancia))
       // Las islas de menos de cuatro puntos tras simplificar no se ven.
       .filter((a) => a.length >= 4);
     const puntos = [...exteriores, ...interiores].reduce((t, a) => t + a.length, 0);
@@ -873,7 +790,7 @@ async function hacerLagos() {
       for (let j = 0; j < 40; j++) {
         const la = s2 + ((i + 0.5) * (n2 - s2)) / 40;
         const lo = o2 + ((j + 0.5) * (e2 - o2)) / 40;
-        if (exteriores.some((a) => dentro(a, la, lo)) && !interiores.some((a) => dentro(a, la, lo))) {
+        if (exteriores.some((a) => dentroDelAnillo(a, la, lo)) && !interiores.some((a) => dentroDelAnillo(a, la, lo))) {
           const h = await copernicus(la, lo);
           if (Number.isFinite(h)) cotas.push(h);
         }
