@@ -3253,6 +3253,19 @@ export const ES_PY = {
   "palabra.pistaDeHoy": "Pista de hoy",
   "vuelo.pistaDeHoyConCifras": "Hoy se aterriza por la {hoy}, no por la {deSiempre} de siempre",
   /*
+   * Llegando a un destino que hoy está por debajo de los mínimos (H219):
+   * empeñarse en llegar, y lo que lo cura, decidirlo antes. La voz, en los
+   * tres peldaños de abajo y una vez; la palabra y la frase con cifras, en la
+   * tarjeta. Y la frustrada que cumple lo decidido, que se dice como las
+   * otras. Ver `flight/decidido-antes.ts`.
+   */
+  "vuelo.decididoAntes":
+    "Allá las nubes están hoy muy bajas. Lo decidimos ahora, con calma: si a los mínimos no ves la pista, nos vamos al aire y al otro aeropuerto. Para eso cargamos combustible.",
+  "palabra.decididoAntes": "Sin pista, al aire",
+  "vuelo.decididoAntesConCifras": "Mínimos {minimos}: sin pista, al aire y a {alterno}",
+  "vuelo.decididoCumplido":
+    "¡Bien hecho! Hiciste lo que decidimos antes: sin pista, al aire. Ahora vamos al otro aeropuerto: seguí la flecha",
+  /*
    * Pasarse la salida y seguir hasta la próxima: lo que dice la torre como
    * «vacate next available», contado en casa. Ver `decirSalPorLaSiguiente`.
    */

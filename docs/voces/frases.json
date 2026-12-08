@@ -26139,5 +26139,19 @@
     "idioma": "es-PY",
     "texto": "Hoy el viento viene del otro lado: aterrizamos por la otra punta, no por la de siempre. Mirá la pista que te marcan, no la que esperás ver. Así se equivocan hasta los pilotos que saben.",
     "para": "llegando a otro campo que hoy opera por la otra punta, en el punto del ATIS y una vez: la pista de hoy, no la de siempre (H216)"
+  },
+  {
+    "id": "vuelo.decididoAntes",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "Allá las nubes están hoy muy bajas. Lo decidimos ahora, con calma: si a los mínimos no ves la pista, nos vamos al aire y al otro aeropuerto. Para eso cargamos combustible.",
+    "para": "llegando a un destino que hoy está por debajo de los mínimos, en el punto del ATIS y una vez: el plan se decide antes de bajar (H219)"
+  },
+  {
+    "id": "vuelo.decididoCumplido",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "¡Bien hecho! Hiciste lo que decidimos antes: sin pista, al aire. Ahora vamos al otro aeropuerto: seguí la flecha",
+    "para": "la frustrada en ese destino, sin pista a los mínimos: se cumplió lo decidido y la flecha pasa al alternativo (H219)"
   }
 ]

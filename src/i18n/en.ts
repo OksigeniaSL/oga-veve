@@ -1322,6 +1322,12 @@ export const EN: Dictionary = {
     "Today the wind comes from the other side: we land from the other end, not the usual one. Look at the runway you are given, not the one you expect to see. That is how even pilots who know make mistakes.",
   "palabra.pistaDeHoy": "Today's runway",
   "vuelo.pistaDeHoyConCifras": "Today we land on {hoy}, not on the usual {deSiempre}",
+  "vuelo.decididoAntes":
+    "The clouds are very low there today. We decide now, calmly: if you can't see the runway at minimums, we go around and fly to the other airport. That's what the extra fuel is for.",
+  "palabra.decididoAntes": "No runway, go around",
+  "vuelo.decididoAntesConCifras": "Minimums {minimos}: no runway, go around and go to {alterno}",
+  "vuelo.decididoCumplido":
+    "Well done! You did what we decided before: no runway, go around. Now we fly to the other airport: follow the arrow",
   "vuelo.calor": "It's hot: we'll need more runway to take off",
   "calor.tarjeta": "It's hot, {grados} °C: taking off needs {mas} % more runway",
   "calor.tarjetaCabina":
