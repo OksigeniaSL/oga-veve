@@ -3141,6 +3141,20 @@ export const ES_PY = {
   "vuelo.porque.platos":
     "¿Sabías que los dos pilotos no suelen comer lo mismo? Cuando les traen la comida a la cabina, cada uno come un plato distinto: así, si una comida cae mal, no les cae mal a los dos. En un avión todo se piensa para que nunca falle todo a la vez.",
   /*
+   * **Y dos de la bajada** (#93): cómo sabe el avión dónde están los puntos
+   * de la ruta, y por qué se empieza a bajar tan lejos. Con el vuelo callado
+   * un rato largo, una vez por sesión; con su cifra en Taguato y con lo que se
+   * ve en los de abajo. Ver `flight/porques-de-cabina.ts`.
+   */
+  "vuelo.porque.satelites":
+    "¿Ves los puntos del camino en el mapa? El avión los lleva guardados, y sabe dónde está él por los satélites. Así sigue el camino aunque afuera no se vea nada.",
+  "vuelo.porque.satelitesConCifras":
+    "¿Ves los puntos de la ruta en la carta? El avión lleva guardado dónde queda cada uno, y sabe dónde está él escuchando por lo menos cuatro satélites. Así sigue el camino aunque afuera no se vea nada.",
+  "vuelo.porque.rampa":
+    "¿Viste qué lejos de la pista empezamos a bajar? Es que bajamos por una rampa muy larga y muy suave, y para llegar abajo hace falta mucho camino.",
+  "vuelo.porque.rampaConCifras":
+    "¿Cuándo se empieza a bajar? Con una cuenta: tres millas por cada mil pies que hay que bajar. Por eso, a treinta millas de la pista, se va a unos diez mil pies sobre ella.",
+  /*
    * **Y por qué nos alejamos del aeropuerto antes de llegar** (H197): la carta
    * de aproximación empieza lejos, y en su punto de inicio se da la vuelta. Ver
    * `flight/inicio-de-la-aproximacion.ts`.
