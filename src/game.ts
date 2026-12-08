@@ -42668,25 +42668,40 @@ export class Game {
     readonly porque?: string;
     readonly t: number;
     readonly altura: number;
+    /** Al pedirlo, quién hablaba y cuántas esperaban turno. */
+    readonly detrasDe?: string;
+    readonly esperaban?: number;
+    /** Lo que esperó en la cola, s de reloj de pared: la voz no va al reloj del juego. */
+    readonly espera?: number;
   }[] = [];
 
   /** Apunta lo que le pasa a la voz de un paso. Ver `pasosHablados`. */
   private seguirLaVozDelPaso(escalon: string, clave: string): AlSonar | undefined {
     if (!import.meta.env.DEV) return undefined;
-    const apuntar = (que: (typeof this.pasosHablados)[number]["que"], porque?: string): void => {
+    const pedido = Date.now();
+    const apuntar = (
+      que: (typeof this.pasosHablados)[number]["que"],
+      mas: { porque?: string; detrasDe?: string; esperaban?: number; espera?: number },
+    ): void => {
       this.pasosHablados.push({
         escalon,
         clave,
         que,
-        ...(porque ? { porque } : {}),
+        ...mas,
         t: +this.relojDelJuego.toFixed(1),
         altura: Math.round(this.flight.state.position.y),
       });
     };
-    apuntar("pide");
+    apuntar("pide", {
+      ...(BOCA.ocupada ? { detrasDe: BOCA.habladas.at(-1)?.clave ?? "?" } : {}),
+      esperaban: BOCA.cuantasEsperan,
+    });
     return (que, porque) => {
       if (que === "acaba") return;
-      apuntar(que === "empieza" ? "suena" : que, porque);
+      apuntar(que === "empieza" ? "suena" : que, {
+        ...(porque ? { porque } : {}),
+        espera: +((Date.now() - pedido) / 1000).toFixed(1),
+      });
     };
   }
 

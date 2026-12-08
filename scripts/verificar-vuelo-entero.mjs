@@ -11579,7 +11579,10 @@ for (const c of vuelo.consejos ?? []) console.log(`      ${c}`);
     console.log("      la voz de cada paso, con su hora de juego:");
     for (const p of vuelo.pasosHablados)
       console.log(
-        `        ${String(p.t).padStart(7)} s  ${String(p.altura).padStart(5)} m  ${p.escalon} → ${p.clave}: ${p.que}${p.porque ? ` (${p.porque})` : ""}`,
+        `        ${String(p.t).padStart(7)} s  ${String(p.altura).padStart(5)} m  ${p.escalon} → ${p.clave}: ${p.que}` +
+          `${p.porque ? ` (${p.porque})` : ""}` +
+          `${p.detrasDe ? ` · hablaba ${p.detrasDe}` : ""}${p.esperaban ? ` · esperaban ${p.esperaban}` : ""}` +
+          `${p.espera !== undefined ? ` · esperó ${p.espera} s de pared` : ""}`,
       );
   }
 }
