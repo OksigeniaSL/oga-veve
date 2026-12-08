@@ -65,6 +65,16 @@ tarde seguía dando la luz de las cinco y media, porque el sol de verdad
 blanquea deprisa en cuanto pasa de los veinte grados, y pegado al horizonte se
 quedaba en naranja claro donde llega casi solo rojo.
 
+**El disco no cruza dos veces el aire rasante.** La cúpula ya enrojecía el
+disco y su halo en los últimos tres grados sobre el horizonte que se ve
+(`aireRasante`), trozo a trozo, más el borde de abajo. Si además recibe el color
+del aire contado hasta el horizonte, llega casi solo rojo, a la franja rasante
+no le queda verde que quitar y lo que pinta el disco es el suelo de `conElSol`,
+el mismo amarillo a un grado que a seis: lo cazó la prueba del ocaso de
+`sky.test.ts`. Así que la cúpula recibe el color del aire contado hasta el borde
+de su franja (`solDeLaCupula`) y la luz, el de la altura del sol. Por encima de
+los tres grados son el mismo.
+
 **La fuerza de la luz se queda a mano.** La de verdad, con el sol en el
 horizonte, es un cuatro por ciento de la de mediodía; el ojo y cualquier cámara
 lo compensan abriendo, y el juego no tiene esa adaptación. La `fuerza` de cada
@@ -199,7 +209,9 @@ de compilación. Lo que se ve:
   veces); el sol de referencia sale tal cual; al bajar se pierde antes el azul
   que el verde y el verde antes que el rojo; **el color del sol de cada hora
   del juego es el de la transmitancia** —la que fallaba con las paletas: a
-  treinta y cuatro grados daban `#ffe7c3`—; y sin escalón al asomar.
+  treinta y cuatro grados daban `#ffe7c3`; probada contra el árbol de antes,
+  falla—; la cúpula no cruza dos veces el aire rasante; y sin escalón al
+  asomar.
 - `niebla.test.ts`: distancia y no profundidad, en el terreno, el agua y el mar
   de la cúpula; sin uniforms, la niebla de siempre; hacia el sol el color de
   debajo del sol y de espaldas el de enfrente; el mismo lóbulo que la cúpula;
