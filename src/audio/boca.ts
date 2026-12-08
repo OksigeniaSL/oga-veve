@@ -119,7 +119,9 @@ import { GUION, guionAfis, guionSinTorre, type Fase } from "../flight/vuelo";
  *
  * `mando` **no corta**: cortar sigue siendo cosa de `urgente` y de nadie más,
  * que para eso se quitó esa potestad al resto. Lo único que hace es no
- * dejarse echar de la cola por un comentario.
+ * dejarse echar de la cola por un comentario. Con una salvedad, la de una
+ * cabina de verdad: la radio para ti calla la charla de la instructora, que
+ * se cuenta más tarde (H215, ver `mandaSobreLaCharla`).
  *
  * **Y lo que pesa cada una en la cola está en `audio/turnos.ts`**, con la
  * megafonía en su sitio: la regla de turnos de todas las voces, en un solo
@@ -197,6 +199,40 @@ export function cuantoAguanta(
       esDeLaMegafonia(clave)
       ? CADUCA_LA_MEGAFONIA
       : CADUCA;
+}
+
+/**
+ * **La charla de la instructora** (H215): los porqués de cabina —la cabina
+ * estéril, los nudos, los platos, el ADS-B y los dos de la bajada, ver
+ * `flight/porques-de-cabina.ts`— y lo que el aire enseña por el camino —ver
+ * `flight/lecciones-del-aire.ts`—. Son lecciones de crucero: duran de siete a
+ * diecisiete segundos, se piden en `baja` y siguen valiendo un rato después,
+ * así que se pueden contar más tarde.
+ *
+ * Las presentaciones de lo que aparece en pantalla (`explica.*`) no: duran
+ * de tres a seis segundos y hablan de lo que se ve en ese momento.
+ */
+export function esLaCharla(clave: string | null | undefined): boolean {
+  return !!clave && /^vuelo\.(?:porque|aire)\./.test(clave);
+}
+
+/**
+ * **Lo que manda sobre la charla** (H215): la radio para ti —lo que la torre
+ * te dice a ti, que nunca va en `baja`— y la información de tráfico, la de la
+ * torre y la de la instructora en los peldaños de abajo. En una cabina,
+ * cuando la radio llama, se deja de hablar y se escucha; y quien enseña corta
+ * la lección para señalar al otro avión.
+ *
+ * Medido en las trazas de la semana: la información de tráfico esperó detrás
+ * del porqué de los nudos, de diecisiete segundos, y el banco del vuelo entero
+ * la dio por no dicha a los doce; el relevo caducó detrás del mismo porqué a
+ * ×1; la bajada esperó detrás del del ADS-B y la aproximación detrás de la
+ * lección de los oídos. Lo que la torre dice a los demás va en `baja` y no
+ * corta nada.
+ */
+export function mandaSobreLaCharla(clave: string | undefined, urgencia: Urgencia): boolean {
+  if (!clave || urgencia === "baja") return false;
+  return clave.startsWith("torre.") || esLaInformacionDeTrafico(clave);
 }
 
 /**
@@ -1529,6 +1565,35 @@ export class Boca {
       return;
     }
     /*
+     * **Y la radio para ti manda sobre la charla** (H215). Un porqué o una
+     * lección del aire es algo que puede contarse más tarde; la información
+     * de tráfico, la bajada o el relevo son ahora. Detrás de un porqué de
+     * diecisiete segundos, la información de un avión que acababa de
+     * acercarse esperaba entera, y el banco la daba por no dicha a los doce.
+     *
+     * No es un urgente: no vacía la cola ni barre nada. Calla a la
+     * instructora, entra en la cola con los demás y habla quien toque, que
+     * con su peso es la radio. Lo cortado no se da por dicho —se vuelve a
+     * pedir entero cuando haya hueco, ver `contarLosPorques` en `game.ts`—, y
+     * a la máquina, a la megafonía y a lo urgente no los corta: solo a la
+     * charla. Ver `esLaCharla` y `mandaSobreLaCharla`.
+     */
+    if (
+      this.hablandoAhora === "baja" &&
+      esLaCharla(this.claveHablando) &&
+      mandaSobreLaCharla(clave, urgencia)
+    ) {
+      const cortada = this.claveHablando!;
+      this.encolar({ hacer, urgencia, desde, clave, alCaer: al.alCaer });
+      const siguiente = this.siguienteViva();
+      if (!siguiente) return;
+      this.cortadas.push({ t: ahora, clave: cortada, por: clave! });
+      this.reloj.cancelar();
+      this.arrancar(siguiente.urgencia, siguiente.hacer, siguiente.clave);
+      this.dichas.delete(cortada);
+      return;
+    }
+    /*
      * Y si no, a esperar. **Una plaza, y la gana la más importante**; entre dos
      * iguales, la última, que es lo que está pasando ahora.
      *
@@ -1687,6 +1752,12 @@ export class Boca {
     readonly cola: readonly string[];
     veces: number;
   }[] = [];
+
+  /**
+   * **La charla que cortó la radio** (H215), sin tope: qué se cortó, cuándo
+   * (ms del reloj de la boca) y lo que entró. Ver `mandaSobreLaCharla`.
+   */
+  readonly cortadas: { readonly t: number; readonly clave: string; readonly por: string }[] = [];
 
   private apuntarLaEchada(
     c: (typeof this.cola)[number] | null,

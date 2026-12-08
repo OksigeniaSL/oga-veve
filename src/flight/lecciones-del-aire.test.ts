@@ -136,4 +136,11 @@ describe("una lección que espera su hueco", () => {
     l.noSeConto("frio");
     expect(l.yaDicha("frio")).toBe(false);
   });
+
+  it("y la que corta la radio se cuenta otra vez, una sola (H215)", () => {
+    const l = new LeccionesDelAire();
+    expect(l.seCorto("oidos")).toBe(true);
+    expect(l.seCorto("oidos")).toBe(false);
+    expect(l.seCorto("frio")).toBe(true);
+  });
 });

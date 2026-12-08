@@ -17,6 +17,8 @@ import {
   colacionaA,
   cuantoAguanta,
   esUnaColacion,
+  esLaCharla,
+  mandaSobreLaCharla,
   esLaCotaDeLaPista,
   esLaTarjetaDelTractor,
   esUnPasoDeLaCadena,
@@ -2579,5 +2581,118 @@ describe("lo que la torre te da en vuelo no se pierde esperando turno (H205)", (
       expect(yaNoEsVerdad(k, { ...enElAire, suceso: "frustrada" }), k).toBe(true);
       expect(yaNoEsVerdad(k, { ...enElAire, enTierra: true }), k).toBe(true);
     }
+  });
+});
+
+/**
+ * **La radio para ti manda sobre la charla** (H215). Ver `mandaSobreLaCharla`.
+ *
+ * La medida: de Lanzarote a Fuerteventura con el JAZ 60 y la ruta, a ×4, a los
+ * 714 s, «habla vuelo.porque.nudos; esperan: torre.canario.trafico». El porqué
+ * dura 17,2 s grabado y había empezado un instante antes de que el otro avión
+ * entrara en el radio; el banco pide que se informe en doce.
+ */
+describe("la radio para ti manda sobre la charla (H215)", () => {
+  const NUDOS = "vuelo.porque.nudos";
+  const TRAFICO =
+    "torre.canario.trafico@fonetico.zulu-fonetico.papa-fonetico.alfa-fonetico.romeo-fonetico.sierra-trafico.hora.12-trafico.millas.6-trafico.pies.11 trafico.below";
+
+  /** Como el coro, y además se puede cortar: callarla avisa de que acabó, como la voz grabada. */
+  function conCorte() {
+    const dicho: string[] = [];
+    const cortadas: string[] = [];
+    const acabar: Record<string, () => void> = {};
+    const frase = (texto: string) => (listo: () => void) => {
+      dicho.push(texto);
+      acabar[texto] = listo;
+      return () => {
+        cortadas.push(texto);
+        listo();
+      };
+    };
+    return { dicho, cortadas, acabar, frase };
+  }
+
+  it("la información de tráfico calla el porqué en el acto, y el porqué se puede contar entero después", () => {
+    const b = boca();
+    const { dicho, cortadas, acabar, frase } = conCorte();
+    b.pedir("baja", frase("nudos"), NUDOS);
+    reloj += 1000;
+    b.pedir("mando", frase("tráfico"), TRAFICO);
+    // Sin esperar los dieciséis segundos que le quedaban al porqué.
+    expect(dicho).toEqual(["nudos", "tráfico"]);
+    expect(cortadas).toEqual(["nudos"]);
+    expect(b.comoEsta).toBe("habla torre.canario.trafico; esperan: nadie");
+    expect(b.cortadas).toEqual([{ t: 1000, clave: NUDOS, por: TRAFICO }]);
+    // Lo cortado no se dio por dicho: pedido otra vez, suena entero, y no por repetido.
+    reloj += 9000;
+    acabar["tráfico"]!();
+    reloj += SILENCIO + 4000;
+    b.pedir("baja", frase("nudos otra vez"), NUDOS);
+    expect(dicho).toEqual(["nudos", "tráfico", "nudos otra vez"]);
+    expect(b.descartadas).toEqual([]);
+  });
+
+  it("y lo mismo la bajada o la aproximación que te da la torre, y la información de la instructora", () => {
+    for (const [charla, radio, urgencia] of [
+      ["vuelo.porque.adsbConCifras", "torre.canario.descendTo@zp-altura.miles.2", "mando"],
+      ["vuelo.aire.oidos", "torre.canario.clearedApproach@zp-aproximacion.rnp", "mando"],
+      ["vuelo.aire.frio", "vuelo.otroAvion.arriba.derecha", "normal"],
+    ] as const) {
+      const b = boca();
+      const { dicho, cortadas, frase } = conCorte();
+      b.pedir("baja", frase("charla"), charla);
+      b.pedir(urgencia, frase("radio"), radio);
+      expect(dicho, charla).toEqual(["charla", "radio"]);
+      expect(cortadas, charla).toEqual(["charla"]);
+    }
+  });
+
+  it("y no corta nada más: ni la máquina, ni la megafonía, ni lo que enseña, ni lo urgente", () => {
+    for (const [hablando, urgencia] of [
+      ["cabina.sinkRate", "normal"],
+      ["cabina.terrain", "urgente"],
+      ["comandante.crucero", "baja"],
+      ["explica.senda.presenta", "normal"],
+      ["vuelo.paso.crucero", "normal"],
+      ["torre.canario.clearedLand@zp-cifra.0", "mando"],
+    ] as const) {
+      const b = boca();
+      const { dicho, cortadas, frase } = conCorte();
+      b.pedir(urgencia, frase("hablando"), hablando);
+      b.pedir("mando", frase("tráfico"), TRAFICO);
+      expect(cortadas, hablando).toEqual([]);
+      expect(dicho, hablando).toEqual(["hablando"]);
+      expect(b.espera(TRAFICO), hablando).toBe(true);
+    }
+  });
+
+  it("y a la charla no la corta lo que no es la radio para ti: la frecuencia de los demás ni la instructora", () => {
+    for (const [clave, urgencia] of [
+      ["torre.canario.clearedLand@ec-viento.wind", "baja"],
+      ["otro.final@ec", "baja"],
+      ["vuelo.paso.crucero", "normal"],
+      ["vuelo.pilotoSuelto", "mando"],
+    ] as const) {
+      const b = boca();
+      const { dicho, cortadas, frase } = conCorte();
+      b.pedir("baja", frase("nudos"), NUDOS);
+      b.pedir(urgencia, frase("otra"), clave);
+      expect(cortadas, clave).toEqual([]);
+      expect(dicho, clave).toEqual(["nudos"]);
+    }
+  });
+
+  it("la charla es el porqué y la lección del aire; manda sobre ella lo que la torre te dice a ti y el tráfico", () => {
+    expect(esLaCharla(NUDOS)).toBe(true);
+    expect(esLaCharla("vuelo.aire.cruceroConCifras")).toBe(true);
+    expect(esLaCharla("explica.td.presenta")).toBe(false);
+    expect(esLaCharla("vuelo.comoSeAterriza.helice")).toBe(false);
+    expect(mandaSobreLaCharla(TRAFICO, "mando")).toBe(true);
+    expect(mandaSobreLaCharla("torre.canario.relevo@zp", "mando")).toBe(true);
+    expect(mandaSobreLaCharla("vuelo.otroAvion.arriba.derecha", "normal")).toBe(true);
+    expect(mandaSobreLaCharla("torre.canario.clearedLand@ec", "baja")).toBe(false);
+    expect(mandaSobreLaCharla("piloto.colacion@zp", "mando")).toBe(false);
+    expect(mandaSobreLaCharla("vuelo.paso.senda", "normal")).toBe(false);
   });
 });
