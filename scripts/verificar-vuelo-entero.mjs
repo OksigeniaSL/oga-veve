@@ -11759,7 +11759,7 @@ for (const c of vuelo.consejos ?? []) console.log(`      ${c}`);
   }
   // Y lo que se echó de una cola llena, con lo que había dentro (H213).
   if ((vuelo.echadas ?? []).length) {
-    console.log("      lo que se echó de una cola llena, con lo que había dentro:");
+    console.log("      lo que se echó de una cola llena, con lo que había dentro (→ la echada, + la que llega):");
     for (const e of vuelo.echadas) {
       console.log(`        ${e.t} s ${e.clave}${e.veces > 1 ? ` ×${e.veces}` : ""} · hablaba ${e.hablaba}`);
       for (const c of e.cola) console.log(`            ${c}`);

@@ -1618,8 +1618,8 @@ export class Boca {
       )
         peor = i;
     }
+    this.apuntarLaEchada(peor < 0 ? null : this.cola[peor]!, esta);
     if (peor < 0) return;
-    this.apuntarLaEchada(this.cola[peor]!);
     this.tirar(peor, "no cabía en la cola");
   }
 
@@ -1628,10 +1628,11 @@ export class Boca {
    * tope: qué se echó, quién hablaba y cada una de las que esperaban con por
    * qué no se echaba. Los descartes dicen qué se cayó y no qué lo empujó: la
    * información de tráfico de la torre se echó de la cola en la final de
-   * Fuerteventura a ×4 y la traza no decía qué la llenaba. Seguidas iguales
-   * —lo mismo echado con la misma cola, que es lo que pasa cuando quien la
-   * pidió la vuelve a pedir en el fotograma siguiente— van en una con su
-   * cuenta.
+   * Fuerteventura a ×4 y la traza no decía qué la llenaba. Y cuando no hay a
+   * quién echar y la cola crece, también, con «nadie»: es lo que dice si la
+   * cola llena todavía tiene a quién echar. Seguidas iguales —lo mismo echado
+   * con la misma cola, que es lo que pasa cuando quien la pidió la vuelve a
+   * pedir en el fotograma siguiente— van en una con su cuenta.
    */
   readonly echadas: {
     readonly t: number;
@@ -1641,18 +1642,22 @@ export class Boca {
     veces: number;
   }[] = [];
 
-  private apuntarLaEchada(c: (typeof this.cola)[number]): void {
+  private apuntarLaEchada(
+    c: (typeof this.cola)[number] | null,
+    llega: (typeof this.cola)[number],
+  ): void {
     const ahora = this.reloj.ahora();
     const cero = this.primera ?? ahora;
     const cola = this.cola.map(
       (a) =>
-        `${a === c ? "→ " : ""}${a.clave ?? "sin clave"} [${a.urgencia}, ${porQueNoSeEcha(a) ?? (ocupaPlaza(a) ? "se puede echar" : "no ocupa plaza")}]`,
+        `${a === c ? "→ " : a === llega ? "+ " : ""}${a.clave ?? "sin clave"} [${a.urgencia}, ${porQueNoSeEcha(a) ?? (ocupaPlaza(a) ? "se puede echar" : "no ocupa plaza")}]`,
     );
     const hablaba = this.claveHablando ?? "nadie";
+    const clave = c ? (c.clave ?? "sin clave") : "nadie: la cola crece";
     const ultima = this.echadas[this.echadas.length - 1];
     if (
       ultima &&
-      ultima.clave === (c.clave ?? "sin clave") &&
+      ultima.clave === clave &&
       ultima.hablaba === hablaba &&
       ultima.cola.join("|") === cola.join("|")
     ) {
@@ -1661,7 +1666,7 @@ export class Boca {
     }
     this.echadas.push({
       t: +((ahora - cero) / 1000).toFixed(1),
-      clave: c.clave ?? "sin clave",
+      clave,
       hablaba,
       cola,
       veces: 1,
