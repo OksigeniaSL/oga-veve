@@ -6,14 +6,17 @@
  * un crucero callado de 314 s. Medido en el navegador: el automático en
  * `FLCH SPD`, la ventanilla en 6000 y luego 9000, y el gas entre 0,08 y 0,19
  * a 178 nudos con 250 pedidos. La etapa `ruta` escribía el gas a cada vuelta
- * —el de subir del circuito, `gasParaSubir`—, y los gases del juego no lo
- * pisan: corrigen desde donde está la palanca, con su servo. Sin empuje para
+ * —el de subir del circuito, `gasParaSubir`—, `pilotar` lo copiaba en el
+ * avión en cada fotograma, y los gases del juego corrigen desde donde está la
+ * palanca, con su servo: no salían del gas del banco. Sin empuje para
  * acelerar, el morro de `FLCH SPD` no deja subir.
  *
  * La primera mitad lo mide con los gases del juego (`gasDeLosAutomaticos`, sin
  * copiarlo): con la palanca reescrita a cada paso no salen de ella, y sueltos
  * llegan al gas de subida en unos segundos. La segunda mira que la etapa
- * `ruta` del banco no escribe el gas cuando lo llevan ellos.
+ * `ruta` del banco no escribe el gas cuando lo llevan ellos, y que `pilotar`,
+ * que copia los mandos del banco en el avión a cada fotograma, deja entonces
+ * el que ha puesto el servo.
  */
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
@@ -78,10 +81,21 @@ describe("en la ruta, con los gases del juego puestos, el banco no toca el gas (
     const ruta = trozo(banco, '} else if (etapa === "ruta") {', "const u = o.puntoDeFinalDe(0, destino);");
     const escrituras = [...ruta.matchAll(/^(.*)c\.throttle = /gm)].map((m) => m[1]);
     expect(escrituras.length).toBeGreaterThan(0);
-    for (const antes of escrituras) expect(antes).toMatch(/if \(!losGasesLlevanElGas\(j\)\) $/);
+    for (const antes of escrituras) expect(antes).toMatch(/if \(!gasDeLosGasesEnLaRuta\) $/);
     const regla = trozo(banco, "  const losGasesLlevanElGas = (j) =>", ";\n");
     expect(regla).toMatch(/o\.pilotoAutomatico\?\.\(\) === true/);
     expect(regla).toMatch(/j\.gasesPuestos === true/);
+  });
+
+  it("y pilotar, que copia los mandos del banco en el avión a cada fotograma, deja el gas del juego", () => {
+    const gancho = trozo(banco, "  o.pilotar((mandos) => {", "volarLaSenda(mandos);");
+    const copia = gancho.indexOf("Object.assign(mandos, c);");
+    const deja = gancho.indexOf('if (gasDeLosGasesEnLaRuta && etapa === "ruta") mandos.throttle = gasDelJuego;');
+    expect(copia).toBeGreaterThan(0);
+    expect(deja).toBeGreaterThan(copia);
+    expect(gancho.slice(0, copia)).toMatch(/const gasDelJuego = mandos\.throttle;/);
+    const ruta = trozo(banco, '} else if (etapa === "ruta") {', "const u = o.puntoDeFinalDe(0, destino);");
+    expect(ruta).toMatch(/gasDeLosGasesEnLaRuta = losGasesLlevanElGas\(j\);/);
   });
 
   it("y gasesPuestos es el nombre que tiene en el juego", () => {
