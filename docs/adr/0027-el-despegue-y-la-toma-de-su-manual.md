@@ -13713,3 +13713,28 @@ deeply equal [ 'cleared', 'suelto' ]»), los pedales tampoco, y `vuelo.pilotoSue
 Con el cambio, las 33 de lo tocado (la boca, la instructora, los turnos, la torre, la lámpara, la máquina, la cabina, la
 cadena de pasos, el consejero, los porqués, la subida y la bajada que da la torre, el inicio de la aproximación, la
 escalera y los idiomas) dan 653 de 653.
+
+### En el banco
+
+Con la GPU, y una copia de las fuentes para que el banco no volara sobre lo que se tocaba:
+
+| Vuelo | Resultado | Lo de esta enmienda |
+| --- | --- | --- |
+| Tenerife Norte, Guyrami, JAZ 20, ×3 | 69 de 69 | Los pedales suenan a los 14 s, detrás de la matrícula y del destino de la torre; antes caducaban a los 6,2 s. Ninguna frase de nadie caducó. |
+| Lanzarote a Fuerteventura, Taguató, JAZ 60, con la ruta y a ×4 | 76 de 77 | Suenan la explicación del «autopilot disconnect» (veinte segundos de juego detrás de la torre), el relevo, el QNH, el inicio de la aproximación, la altitud de transición y la senda. El consejo de la final se retiró al arreglarse, con «ya no es verdad». De la instructora solo caducó el «bajá los flaps», que es de un instante. |
+
+La roja de Fuerteventura es de este cambio: la subida que da la torre ya no caducaba, le tocó con la marca rosa fuera de
+la vista y la puerta de lo nombrado la paró. Tiene ahora su gemela sin la marca, `vuelo.alturaDeLaTorre`, la misma que se
+elige cuando la marca no se ve (`SIN_VER` en `flight/lo-que-se-nombra.ts`); el banco no ha vuelto a volar con ella.
+
+A ×1 no cabía en el turno del navegador; ×4 es además la medida de la H200, con la misma ruta, y tiene más cola que ×1.
+
+### Lo que no
+
+- **El anuncio de la bajada de la comandante** caducó en Fuerteventura a ×4 después de 35 s esperando detrás del QNH, el
+  paso de bajar y la cota, que ahora suenan los tres. La megafonía va detrás de la instructora a propósito; a ×1 hay
+  menos cola. No se ha tocado aquí.
+- **Las colaciones del piloto** caducan detrás de la torre a la que contestan (cinco en Fuerteventura a ×4). Son otra voz.
+- **Los pedales con la cola llena** siguen cayéndose («no cabía en la cola» a los 10,7 s en Fuerteventura, detrás de la
+  ruta y su colación), y `explicarUnaVez` los da por explicados al pedirlos.
+- **El banco de Fuerteventura a ×1, y con la gemela de la subida.**
