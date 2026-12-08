@@ -14404,6 +14404,13 @@ Ni frases nuevas ni umbrales del banco.
 | `flight/porques-de-cabina.test.ts` | Que el cortado se cuenta otra vez una sola, y que `game.ts` lo vuelve a poner a esperar su hueco. |
 | `flight/lecciones-del-aire.test.ts` | Lo mismo con las lecciones del aire. |
 
+Sin el cambio (la boca, los porqués, las lecciones y `game.ts` de antes, con las pruebas nuevas) fallan seis de
+las ocho nuevas —las dos que pasan son las que miran lo que no se corta—; la de la medida, con «expected [ 'nudos' ] to deeply equal [ 'nudos', 'tráfico' ]»: la información espera a que
+acabe el porqué. Con él, los 103 ficheros de lo tocado (la boca, la torre, el tráfico, la instructora, la megafonía, los
+turnos, los porqués, las lecciones, las que leen `game.ts` y las comprobaciones del banco que leen la boca) dan 2403
+pasadas, siete saltadas y una roja, la de los porqués de la bajada, que leía en `game.ts` cómo se pide el porqué sin
+el corte; leída con él, pasa.
+
 ### En el banco
 
 Lanzarote a Fuerteventura con el JAZ 60, Taguató y la ruta, a ×4, con la GPU y una copia fija de las fuentes (sin la
@@ -14417,6 +14424,10 @@ las lecciones de la bolsa y del crucero, que pasan delante en el mismo hueco, ib
 vez. Queda para otro vuelo, como cualquiera que se queda sin hueco. Y la explicación del
 tono del avisador caducó detrás de los nudos contados otra vez, que es lo que arregla el último párrafo del cambio.
 
+El mismo vuelo a ×1, con la radio que espera su grabación ya puesta: 80 de 80, los cinco porqués del vuelo contados, y
+ninguna charla cortada, que a tiempo real la radio no coincidió con ella.
+
 ### Lo que no
 
 - **La explicación del tono** no se ha volado: llegó después de la copia del banco. La mira la prueba de la boca.
+- **El vitest entero** no ha tenido turno: lo tocado ocupó el candado veintitrés minutos y la ronda esperaba detrás.
