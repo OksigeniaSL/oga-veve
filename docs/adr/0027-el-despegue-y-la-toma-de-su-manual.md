@@ -14166,19 +14166,30 @@ transición de Canarias, 6000 ft (AIP España, ENR 1.7), y no baja de las mínim
 Con trazas en la etapa `ruta`, en el navegador: el plan se leía (crucero de 2743 m), la ventanilla estaba en 9000 y
 después en el 6000 de la torre, y el automático iba en `FLCH SPD` con los gases del juego en `THR`, a 177-182 kt
 pidiendo 250, con el gas entre 0,08 y 0,19. Era el gas del banco. La etapa `ruta` lo escribía a cada vuelta con
-`gasParaSubir`, que es el de subir del circuito y se corta por encima de su velocidad, y los gases del juego no lo
-pisan: corrigen desde donde está la palanca, con su servo de 0,12 por segundo (`gasDeLosAutomaticos`), así que cada
-fotograma salían del gas del banco y se quedaban en él. En `FLCH SPD`, por debajo de la velocidad pedida el morro
+`gasParaSubir`, que es el de subir del circuito y se corta por encima de su velocidad, y `pilotar` copia los mandos
+del banco en el avión a cada fotograma, gas incluido. Los gases del juego corrigen desde donde está la palanca, con
+su servo de 0,12 por segundo (`gasDeLosAutomaticos`), así que cada fotograma salían del gas del banco y se quedaban
+en él. En `FLCH SPD`, por debajo de la velocidad pedida el morro
 da toda la energía a acelerar, y sin empuje no acelera ni sube. Quien juega con el automático y los gases puestos no
 toca las palancas, así que en el juego esto no pasa.
 
 ### El cambio
 
-Con el automático puesto en un avión con gases (`losGasesLlevanElGas`), la etapa `ruta` no escribe el gas. Sin
-ellos, como estaba. El juego no se ha tocado, ni el tope de 200 s, ni ninguna voz.
+Con el automático puesto en un avión con gases (`losGasesLlevanElGas`), la etapa `ruta` no escribe el gas, y
+`pilotar` deja en el avión el que ha puesto el servo (`gasDeLosGasesEnLaRuta`, solo en esa etapa). Sin gases, y en
+las demás etapas, como estaba. Lo primero solo no bastaba: volado en el navegador, el gas se quedó en 0,14 fijo de los
+404 s a los 584 s, el último que había escrito el banco, y la velocidad cayendo de 187 a 147 kt. El juego no se ha
+tocado, ni el tope de 200 s, ni ninguna voz.
 
 ### Las pruebas
 
 `scripts/gas-de-la-ruta.test.mjs`: con los gases del juego, la palanca reescrita a cada paso no sale de 0,19 en veinte
 segundos de `THR`, y suelta llega al gas de subida; la etapa `ruta` del banco solo escribe el gas detrás de
-`!losGasesLlevanElGas(j)`, y `gasesPuestos` se llama así en el juego. Con el banco de antes falla la segunda.
+`!gasDeLosGasesEnLaRuta`; `pilotar` deja el gas del juego después de copiar los mandos del banco; y `gasesPuestos` se
+llama así en el juego. Con el banco de antes fallan las dos del banco.
+
+### En el banco
+
+No se ha volado con el cambio entero: el navegador estuvo ocupado por la ronda. Queda por ver, de Los Rodeos a
+Tenerife Sur a ×1 con la ruta, que sube a 6000 y a 9000, cuánto dura el crucero de verdad y si alguno de sus tramos
+pasa todavía de 200 s callado. Si pasa, lo que falte se busca entonces en lo que de verdad ocurre en ese tramo.
