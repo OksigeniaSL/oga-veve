@@ -444,12 +444,37 @@ matriz galáctica de la IAU—, escritas en `src/world/cielo-de-noche.ts`.
 | [Vitest](https://vitest.dev)                   | Tests                            | MIT        |
 | [@oksigenia/access-panel](https://github.com/OksigeniaSL/oksigenia-web-libs/tree/main/packages/access-panel) 0.12.0, de Oksigenia SL | El panel de accesibilidad `<oksigenia-access-panel>` de la pantalla de pilotos y del hangar, que llevan todas las webs de Oksigenia. Vendorizado tal cual en `public/vendor/oksigenia-access-panel.js` (su `dist/web-component.js` sin el mapa de fuentes), con su licencia al lado; sin dependencias y sin ninguna petición a terceros. Ver `src/ui/panel-de-acceso.ts` | MIT        |
 | [Anatomy](https://github.com/wheresryan22/anatomy), de Ryan | La hoja de estilo isométrica (`iso.css`) que va dentro del CSS de la figura del PAPI (`src/ui/figuras/papi.css`, bajo `.fig-papi`), y la fórmula de su proyección isométrica (`isometrica` en `src/ui/figuras/figura.ts`). Con su generador isométrico se dibujaron el PAPI, el velocímetro, el altímetro y los mandos | MIT        |
+| [Three.js Cinematic Skill](https://github.com/michaelheina/threejs-cinematic-skill-for-agents) (`036ee2a`), de Michael Heina | Dos piezas adaptadas, no copiadas tal cual. El color del sol sacado de su altura: la integración de la transmitancia por una atmósfera esférica y el color relativo al sol de referencia, de `sunTransmittance` y `setSun` en su `example/last-autumn-on-earth/src/core.js`, en `src/world/luz-del-sol.ts`, con las constantes de la atmósfera de referencia de Bruneton (2017). Y la bruma por distancia y del color de su dirección, sustituyendo los trozos de niebla de three.js para todos los materiales, de «Atmosphere chunk» en su `references/sky-clouds-atmosphere.md`, en `src/world/niebla.ts`. Ver el ADR 0035 | MIT        |
 
 El aviso de Anatomy, como pide su licencia:
 
 > MIT License
 >
 > Copyright (c) 2026 Ryan
+>
+> Permission is hereby granted, free of charge, to any person obtaining a copy
+> of this software and associated documentation files (the "Software"), to deal
+> in the Software without restriction, including without limitation the rights
+> to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+> copies of the Software, and to permit persons to whom the Software is
+> furnished to do so, subject to the following conditions:
+>
+> The above copyright notice and this permission notice shall be included in all
+> copies or substantial portions of the Software.
+>
+> THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+> IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+> FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+> AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+> LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+> OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+> SOFTWARE.
+
+Y el de la Three.js Cinematic Skill, igual:
+
+> MIT License
+>
+> Copyright (c) 2026 Michael Heina
 >
 > Permission is hereby granted, free of charge, to any person obtaining a copy
 > of this software and associated documentation files (the "Software"), to deal

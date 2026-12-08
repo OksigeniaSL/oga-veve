@@ -37,6 +37,12 @@
  * hora del día que se reconoce, que es de lo que se trata. La diferencia entre
  * esto y lo de antes no es la física: es que antes no había ninguna decisión
  * tomada.
+ *
+ * **Menos el color del sol**, que sí se calcula desde el ADR 0035: es lo que
+ * deja pasar el aire a esa altura, una cuenta de la CPU al poner la hora que
+ * no le cuesta nada a la tarjeta. Ver `luz-del-sol.ts`. Y la bruma toma el
+ * color del horizonte **en la dirección en que se mira**, como ya lo tomaban
+ * el agua y el mar de la cúpula. Ver `niebla.ts`.
  */
 
 import {
@@ -56,6 +62,7 @@ import {
   PlaneGeometry,
   ShaderMaterial,
   SphereGeometry,
+  SRGBColorSpace,
   type Texture,
   UniformsLib,
   UniformsUtils,
@@ -81,6 +88,8 @@ import {
   sitioDelCielo,
 } from "./cielo-de-noche";
 import { factorDeCurvatura } from "./curvatura";
+import { hexDelSol } from "./luz-del-sol";
+import { ponerNieblaDelSol } from "./niebla";
 import { ponerLaNoche } from "./de-noche-sin-color";
 import { cargarEstrellas, crearCieloEstrellado } from "./estrellas";
 import type { Scenario } from "./scenarios";
@@ -114,14 +123,9 @@ import type { Scenario } from "./scenarios";
  */
 const VERTEX_SHADER = /* glsl */ `
   varying vec3 vDireccion;
-  varying vec3 vVista;
   void main() {
     vDireccion = position;
-    // Lo mismo, visto desde la cámara: hace falta para medir la niebla del
-    // mar que se pinta por debajo del horizonte igual que la mide three.js
-    // en el agua de verdad, que es por la profundidad y no por la distancia.
     vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
-    vVista = mvPosition.xyz;
     gl_Position = projectionMatrix * mvPosition;
     /*
      * **Y en el fondo de todo**, a la profundidad del plano lejano. La cúpula
@@ -624,7 +628,6 @@ const FRAGMENT_SHADER = /* glsl */ `
   uniform mat3 alGalactico;
   uniform float viaLactea;
   varying vec3 vDireccion;
-  varying vec3 vVista;
   ${GLSL_COMUN}
   ${GLSL_DEL_SOL}
 
@@ -687,8 +690,9 @@ const FRAGMENT_SHADER = /* glsl */ `
        * toca el agua —la curva, la misma parábola que baja los vértices:
        * \`curvatura·d² − baja·d + alto = 0\`, la raíz cercana escrita de
        * forma que con curvatura cero quede \`alto / baja\`, la del mar
-       * plano— y con la niebla que le toca, contada como la cuenta three.js
-       * en el plano de agua: por la profundidad en la vista.
+       * plano— y con la niebla que le toca, contada como la cuenta el
+       * plano de agua: **por la distancia**, que es el largo del rayo hasta
+       * el agua, y no por la profundidad en la vista. Ver \`niebla.ts\`.
        */
       float alto = max(cameraPosition.y - nivelDelMar, 1.0);
       float d = 2.0 * alto / (baja + sqrt(max(baja * baja - 4.0 * curvatura * alto, 0.0)));
@@ -713,8 +717,7 @@ const FRAGMENT_SHADER = /* glsl */ `
         sky = horizonColour;
       } else {
         vec3 mar = sRGBTransferOETF(vec4(marEn(dir, dir.xz / llano * d), 1.0)).rgb;
-        float prof = lejos * (-vVista.z / length(vVista));
-        float velo = 1.0 - exp(-fogDensity * fogDensity * prof * prof);
+        float velo = 1.0 - exp(-fogDensity * fogDensity * lejos * lejos);
         sky = velo > ${NIEBLA_QUE_NO_SE_VE} ? mix(mar, nieblaEn(dir), velo) : mar;
       }
     } else {
@@ -930,10 +933,11 @@ const FRAGMENTO_DEL_AGUA = /* glsl */ `
     );
     #include <colorspace_fragment>
     #ifdef USE_FOG
+      // Por la distancia, como el terreno y el mar de la cúpula: ver \`niebla.ts\`.
       #ifdef FOG_EXP2
-        float velo = 1.0 - exp(-fogDensity * fogDensity * vFogDepth * vFogDepth);
+        float velo = 1.0 - exp(-fogDensity * fogDensity * alOjo * alOjo);
       #else
-        float velo = smoothstep(fogNear, fogFar, vFogDepth);
+        float velo = smoothstep(fogNear, fogFar, alOjo);
       #endif
       // La bruma, solo donde se nota: debajo del avión no mueve el color y
       // costaba calcular otra vez el cielo del horizonte en cada píxel.
@@ -994,7 +998,11 @@ export interface Momento {
    */
   readonly horizonteSol: number;
   readonly cenit: number;
-  /** El color del propio sol y de la luz que manda. */
+  /**
+   * El color del propio sol y de la luz que manda. Con el sol por encima del
+   * horizonte no se elige: sale de lo que deja pasar el aire a esa altura —ver
+   * `luz-del-sol.ts`—, y por eso las paletas de arriba no lo llevan.
+   */
   readonly sol: number;
   /** Intensidad de la luz direccional. */
   readonly fuerza: number;
@@ -1014,7 +1022,13 @@ export interface Momento {
   readonly ambiente: number;
 }
 
-const MOMENTOS: readonly Momento[] = [
+/**
+ * Una paleta del cielo: un momento sin el color del sol, que por encima del
+ * horizonte lo pone el aire. Ver `momentoDe`.
+ */
+type Paleta = Omit<Momento, "sol"> & { readonly sol?: number };
+
+const MOMENTOS: readonly Paleta[] = [
   // Noche cerrada.
   {
     altura: -18,
@@ -1063,7 +1077,6 @@ const MOMENTOS: readonly Momento[] = [
     horizonte: 0x9a92b8,
     horizonteSol: 0xffa94c,
     cenit: 0x3c68a8,
-    sol: 0xff8c3a,
     fuerza: 0.9,
     relleno: 1.0,
     estrellas: 0.12,
@@ -1075,7 +1088,6 @@ const MOMENTOS: readonly Momento[] = [
     horizonte: 0xcfd9e2,
     horizonteSol: 0xf2d2a6,
     cenit: 0x2f68b6,
-    sol: 0xffd9a0,
     fuerza: 2.4,
     relleno: 0.42,
     estrellas: 0,
@@ -1087,7 +1099,6 @@ const MOMENTOS: readonly Momento[] = [
     horizonte: 0xcdd9df,
     horizonteSol: 0xcdd9df,
     cenit: 0x2a5eb0,
-    sol: 0xfff4e2,
     fuerza: 3.1,
     relleno: 0.5,
     estrellas: 0,
@@ -1244,7 +1255,7 @@ export function horizonteDesde(
 }
 
 /** Interpola entre dos momentos y devuelve el resultado ya mezclado. */
-function entre(a: Momento, b: Momento, t: number): Momento {
+function entre(a: Paleta, b: Paleta, t: number): Momento {
   const mezcla = (x: number, y: number): number =>
     new Color(x).lerp(new Color(y), t).getHex();
   return {
@@ -1252,7 +1263,7 @@ function entre(a: Momento, b: Momento, t: number): Momento {
     horizonte: mezcla(a.horizonte, b.horizonte),
     horizonteSol: mezcla(a.horizonteSol, b.horizonteSol),
     cenit: mezcla(a.cenit, b.cenit),
-    sol: mezcla(a.sol, b.sol),
+    sol: mezcla(a.sol ?? hexDelSol(a.altura), b.sol ?? hexDelSol(b.altura)),
     fuerza: a.fuerza + (b.fuerza - a.fuerza) * t,
     relleno: a.relleno + (b.relleno - a.relleno) * t,
     estrellas: a.estrellas + (b.estrellas - a.estrellas) * t,
@@ -1269,17 +1280,28 @@ export function haloALaAltura(altura: number): number {
   return Math.max(0, 1 - Math.abs(altura) / (altura < 0 ? 12 : 22));
 }
 
-/** El momento que toca para una altura del sol. */
+/**
+ * El momento que toca para una altura del sol.
+ *
+ * **Y el color del sol, del aire.** Con el sol por encima del horizonte es el
+ * que deja pasar el aire a esa altura —ver `hexDelSol`—, no una recta entre
+ * dos paletas: a media tarde la recta entre los doce grados y los sesenta
+ * daba todavía la luz de las cinco y media. Entre los seis grados por debajo
+ * y el horizonte se funde con el del crepúsculo, que es luz del cielo y no del
+ * sol, y llega al horizonte con el de la cuenta: sin salto al asomar.
+ */
 export function momentoDe(altura: number): Momento {
-  if (altura <= MOMENTOS[0]!.altura) return MOMENTOS[0]!;
-  for (let i = 1; i < MOMENTOS.length; i++) {
+  const primera = MOMENTOS[0]!;
+  if (altura <= primera.altura) return entre(primera, primera, 0);
+  let m: Momento | null = null;
+  for (let i = 1; i < MOMENTOS.length && !m; i++) {
     const a = MOMENTOS[i - 1]!;
     const b = MOMENTOS[i]!;
-    if (altura <= b.altura) {
-      return entre(a, b, (altura - a.altura) / (b.altura - a.altura));
-    }
+    if (altura <= b.altura) m = entre(a, b, (altura - a.altura) / (b.altura - a.altura));
   }
-  return MOMENTOS[MOMENTOS.length - 1]!;
+  const ultima = MOMENTOS[MOMENTOS.length - 1]!;
+  m ??= entre(ultima, ultima, 0);
+  return altura >= 0 ? { ...m, sol: hexDelSol(altura) } : m;
 }
 
 /**
@@ -1704,8 +1726,19 @@ export function createSky(scenario: Scenario): SkyRig {
     relleno: 1,
     ambiente: new Color(),
     bruma: new Color(),
+    /**
+     * La bruma por dirección: la del horizonte lejos del sol y la de debajo
+     * de él. `bruma` es la de antes, una para todo, y se queda para lo que no
+     * pasa por los trozos de `niebla.ts`. Ver `alPaso`.
+     */
+    brumaLejos: new Color(),
+    brumaSol: new Color(),
     nubes: new Color(1, 1, 1),
   };
+  const nieblaLejos = new Color();
+  const nieblaSol = new Color();
+  const rgbLejos = { r: 0, g: 0, b: 0 };
+  const rgbSol = { r: 0, g: 0, b: 0 };
   const relleno = new Color();
   const nieblaDelSol = new Color();
   /**
@@ -1876,6 +1909,13 @@ export function createSky(scenario: Scenario): SkyRig {
         .setHex(m.horizonte)
         .lerp(nieblaDelSol.setHex(m.horizonteSol), 0.3);
       fog.color.copy(deLaHora.bruma);
+      /*
+       * **Y desde el ADR 0035, cada dirección con su horizonte**: los dos
+       * colores, y la mezcla la hace el trozo de niebla según se mire hacia
+       * el sol o no. Ver `niebla.ts`.
+       */
+      deLaHora.brumaLejos.setHex(m.horizonte);
+      deLaHora.brumaSol.setHex(m.horizonteSol);
     },
     ponerNiebla(bruma: number, minimo: number) {
       niebla.bruma = bruma;
@@ -1995,6 +2035,21 @@ export function createSky(scenario: Scenario): SkyRig {
       .lerp(colorDeLaNube, Math.min(1, enLaNube * 1.5))
       // Y la bruma, que en una tormenta es casi todo lo que se ve.
       .lerp(COLOR_DEL_RAYO, relampago * 0.4);
+    // La bruma por dirección, con la misma nube y el mismo rayo encima. En
+    // sRGB, como `fogColor`: la niebla se mezcla después del paso a pantalla.
+    nieblaLejos
+      .copy(deLaHora.brumaLejos)
+      .lerp(colorDeLaNube, Math.min(1, enLaNube * 1.5))
+      .lerp(COLOR_DEL_RAYO, relampago * 0.4);
+    nieblaSol
+      .copy(deLaHora.brumaSol)
+      .lerp(colorDeLaNube, Math.min(1, enLaNube * 1.5))
+      .lerp(COLOR_DEL_RAYO, relampago * 0.4);
+    ponerNieblaDelSol(
+      nieblaLejos.getRGB(rgbLejos, SRGBColorSpace),
+      nieblaSol.getRGB(rgbSol, SRGBColorSpace),
+      sunDirection,
+    );
     compartidos.luzDelSol.value = sun.intensity;
     compartidos.luzDeRelleno.value
       .copy(relleno.copy(ambient.color))
