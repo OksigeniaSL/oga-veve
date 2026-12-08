@@ -124,7 +124,8 @@ dibuja aparte quien lo dibuja**, no por un contorno del mar ni de los ríos:
   (`data/terrain/lagos.json`); cualquier otra laguna, estero, balsa, presa o
   gravera es tierra. Se ve en la fotografía y no tiene contorno: los de
   OpenStreetMap que hay en `data/cities/` no se dibujan ni se pisan (enmienda
-  H177);
+  H177). Desde la enmienda H204, las del mapa fino tienen contorno, en
+  `data/terrain/lagunas/`, y se dibujan y se pisan con él;
 - el tajamar de Yvytu Rape se dibuja (`world/granja.ts`) y, desde la enmienda
   H177, la física lo sabe con el mismo borde con el que se dibuja;
 - con la fotografía 3D puesta fuera del escenario, lo que se pisa allí es ella
@@ -383,3 +384,96 @@ barro, y la del percance, el avión metido en ella detrás del dibujo.
 
 Y lo de siempre no va a peor: `verificar-vuelo-entero.mjs tenerife-norte
 guyrami 3 jaz-20`, 67 de 67.
+
+## Enmienda H204 (08-12-2026): las lagunas, balsas y embalses son agua
+
+### Lo que pasaba
+
+Lo que dejó escrito la enmienda H177: las lagunas, balsas, presas y esteros
+se veían en la fotografía y la física no los sabía, y posarse en uno era
+aterrizar en un potrero. Los polígonos de agua de `data/cities/` estaban
+rotos (las vías de cada relación por separado, sin anillos ni islas) y no se
+dibujaban.
+
+### Lo cambiado
+
+**Un extractor hermano del de los lagos.** `scripts/lagunas-de-osm.mjs` pide
+a Overpass, en la caja del mapa fino de cada escenario, `natural=water`,
+`waterway=riverbank`, `landuse=reservoir` y `landuse=basin`, vías y
+relaciones con `out geom`. Cose los `outer` de cada relación en anillos y
+resta los `inner` con lo mismo que usan los lagos, que pasa de
+`relieve-fino.mjs` a `osm-comun.mjs` (comprobado: las mismas salidas sobre
+los anillos de `lagos.json`). Simplifica a quince metros, recorta al mapa
+fino y se queda con lo que pasa de media hectárea de agua, islas restadas.
+Lo deja en `data/terrain/lagunas/<escenario>.json` en metros del mundo de
+su escenario, que pesa la mitad que en grados; lo que baja de Overpass va a
+`datos/lagunas/`, fuera de git.
+
+**Lo que no entra:**
+
+- lo que ya es agua para la física: más de la mitad por debajo de la lámina
+  del mundo (el mar, los ríos de casa), o dentro del Ypacaraí o de Itaipú;
+- las relaciones de más de tres veces el mapa fino, que son el río Paraguay
+  y sus iguales, sin pedirlas enteras;
+- las hoyas de tormenta (`basin=detention` e `infiltration`), que están
+  secas casi todo el año;
+- **un río que baja**: lo que corre (`water=river`, `stream`, `canal`,
+  `ditch`, `waterway=riverbank`…) entra solo si su relieve cae menos de tres
+  metros del diez al noventa por ciento. Una lámina plana sobre un río con
+  cuesta enseñaría un río que no corre, así que los ríos que el relieve no
+  talla siguen siendo el pendiente del #44;
+- la misma laguna con dos etiquetas: se queda la de fuera.
+
+**La cota de cada lámina** es la del relieve fino del escenario, el mismo
+`.bin` que pisa el juego: la mediana de las muestras de dentro más medio
+metro, porque las cotas del mapa son metros enteros y una lámina a la cota
+exacta de un llano parpadearía con él.
+
+**Del mismo contorno, la lámina y el agua.** `world/lagunas.ts` lee el
+fichero de su escenario, y de cada contorno salen a la vez la lámina, con
+el material del agua del juego (el de los lagos, `materialDelLago`), y la
+respuesta del terreno: `esAgua` dice agua dentro y `sampleSurface` pone el
+suelo a la cota de la lámina, o al del relieve donde asome por encima, como
+con el tajamar. Las láminas de un escenario van en una sola malla, que son
+decenas y cada una aparte sería una llamada de dibujo más. La pregunta va
+por un índice de cuadros de doscientos metros y el contorno exacto, sin el
+redondeo de cincuenta y cinco metros de los lagos, que en una balsa de
+setenta es la balsa entera. Un vecino carga las suyas, que es en su mapa
+fino donde se posa quien vuela hasta él.
+
+**El suelo no se hunde debajo.** El fondo de los lagos se hunde porque está
+en el horizonte, a muestras de kilómetro; una laguna ocupa una o dos
+muestras del mapa fino, y hundir un nudo abriría un hoyo de sesenta metros
+alrededor de la orilla, fuera del agua. Donde el suelo asoma por encima de
+la lámina se ve la fotografía de la laguna.
+
+**Posarse en una sin flotadores** es `percanceEnElAgua`, con el dibujo y la
+frase de siempre. No hay nada nuevo que grabar.
+
+**Y Overpass.** `osm-comun.mjs` preguntaba de reserva a `overpass.osm.ch`,
+que solo tiene Suiza: a Guaraní y a Encarnación les contestó cero vías con
+un 200, y eso se habría guardado como «aquí no hay lagunas». Fuera, como ya
+se quitó del extractor del aeródromo, y un 200 sin la fecha de su copia de
+la base de datos, o que no es JSON, cuenta como fallo.
+
+### Lo que enseña la foto
+
+Mirado sobre la ortofoto del juego (Sentinel-2 en Paraguay, PNOA en
+Canarias), con el contorno de OpenStreetMap dibujado encima:
+
+- **La laguna Pytã**, la más grande junto a Silvio Pettirossi (34 ha):
+  casan. Agua oscura con camalotes, y la orilla de OpenStreetMap va por
+  donde acaba.
+- **Una laguna de 11 ha en un meandro abandonado** (vía 862167755): el brazo
+  del norte es agua en la foto; el del sureste se ve de tierra y pasto.
+- **Unas balsas de 24 ha al este del aeropuerto** (`landuse=basin`, vía
+  164887374): rectángulos de color barro, sin el oscuro del agua.
+- **La balsa de riego más grande del mapa fino de Gran Canaria** (4 ha, vía
+  47250692): casan, con el contorno por dentro del muro de tierra.
+
+Donde no casan, **lo real es el agua de OpenStreetMap**: la foto es de una
+estación, y una laguna que en ella sale seca o barrosa se llena con las
+lluvias. Así que la lámina se dibuja encima y tapa la tierra de la foto, y
+quien se posa ahí se moja, que es lo que pasaría el día que la vea llena.
+Lo que no se hace es al revés: dar por agua lo que la foto enseña mojado y
+OpenStreetMap no tiene.
