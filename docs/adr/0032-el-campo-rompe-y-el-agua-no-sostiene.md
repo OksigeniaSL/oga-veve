@@ -493,6 +493,8 @@ Lo que dejó el extractor el 08-12-2026, en el mapa fino de cada uno:
 | Tenerife Sur | 15 | 16 ha | 2,6 KB |
 | La Gomera | 4 | 3,5 ha | 0,9 KB |
 | El Hierro | 3 | 6,6 ha | 0,8 KB |
+| Fuerteventura | 2 | 2 ha | 0,6 KB |
+| Lanzarote | 0 | 0 | 0,2 KB |
 | La Palma | 0 | 0 | 0,2 KB |
 | Yvytu Rape | 0 | 0 | 0,2 KB |
 
