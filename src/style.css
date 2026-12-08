@@ -6563,12 +6563,24 @@ button.motor__tecla::after {
   height: var(--fila-de-glosas);
   padding: calc(2px / var(--escala, 1)) 0 calc(4px / var(--escala, 1));
   background: var(--cabina-fascia);
-  color: color-mix(in srgb, var(--cabina-valor) 72%, var(--cabina-apagado));
+  /* El color de las cifras, y algo apagado donde se sabe mezclar: ver abajo. */
+  color: var(--cabina-valor);
   font-family: var(--cabina-fuente);
   font-size: var(--glosa-letra);
   font-weight: 500;
   line-height: 1.15;
   pointer-events: none;
+}
+
+/*
+ * La glosa, un poco más apagada que el rótulo que traduce, donde el navegador
+ * sabe mezclar colores. En uno viejo, con el color de las cifras, que se lee
+ * igual: ver `navegador-viejo.test.ts`.
+ */
+@supports (color: color-mix(in srgb, red 50%, blue)) {
+  .fma-glosas {
+    color: color-mix(in srgb, var(--cabina-valor) 72%, var(--cabina-apagado));
+  }
 }
 
 .fma-glosas__una {
