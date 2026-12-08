@@ -477,3 +477,50 @@ lluvias. Así que la lámina se dibuja encima y tapa la tierra de la foto, y
 quien se posa ahí se moja, que es lo que pasaría el día que la vea llena.
 Lo que no se hace es al revés: dar por agua lo que la foto enseña mojado y
 OpenStreetMap no tiene.
+
+### Lo que hay en cada escenario
+
+Lo que dejó el extractor el 08-12-2026, en el mapa fino de cada uno:
+
+| Escenario | Lagunas | Superficie | Peso del fichero |
+|---|---:|---:|---:|
+| Silvio Pettirossi | 102 | 321 ha | 26,5 KB |
+| Guaraní | 45 | 535 ha | 16,6 KB |
+| Barajas | 74 | 131 ha | 17,2 KB |
+| Cuatro Vientos | 26 | 42 ha | 5,4 KB |
+| Gran Canaria | 22 | 25 ha | 3,1 KB |
+| Tenerife Norte | 9 | 19 ha | 1,9 KB |
+| La Gomera | 4 | 3,5 ha | 0,9 KB |
+| Yvytu Rape | 0 | 0 | 0,2 KB |
+
+En Guaraní, 376 de las 535 hectáreas son el embalse del Acaray. Los
+escenarios que faltan en la tabla se sacan con el mismo script
+(`npx tsx scripts/lagunas-de-osm.mjs --todos`); el día de la extracción,
+Overpass tenía el servidor principal con 502 y los dos espejos con el
+despachador caído a ratos, y esos no habían salido aún. Sin su fichero, un
+escenario vuela como antes.
+
+### Lo que cuesta
+
+`verificar-rendimiento.mjs pettirossi`, el escenario con más lagunas, con la
+Intel y dos veces seguidas: con el fichero y sin él. Una llamada de dibujo
+más y mil triángulos más; el tiempo de cuadro y el de la tarjeta, dentro del
+ruido de una medida a otra:
+
+| Sitio | Con lagunas | Sin lagunas |
+|---|---|---|
+| En el puesto, ×1 | 3,8 ms, GPU 3,05 ms, 159 dibujos | 3,9 ms, GPU 3,05 ms, 158 dibujos |
+| En el puesto, ×4 | 13,7 ms, GPU 5,60 ms | 13,9 ms, GPU 5,53 ms |
+| En el aire, ×1 | 2,8 ms, GPU 3,26 ms | 3,9 ms, GPU 3,51 ms |
+| En el aire, ×4 | 12,5 ms, GPU 4,28 ms | 13,0 ms, GPU 5,23 ms |
+| En crucero, ×1 | 2,9 ms, GPU 4,07 ms | 2,9 ms, GPU 3,86 ms |
+
+### Volado
+
+`scripts/verificar-las-lagunas.mjs`, con la Intel, **8 de 8**: en la laguna
+Pytã y en las lagunas de Ambroz, junto a Barajas, la lámina está dibujada
+con el agua del juego, su centro es agua y se pisa a la cota de la lámina,
+veinte metros fuera de la orilla es tierra, y posarse viniendo del aire es
+el percance del agua, tocando a uno o dos metros del centro. Las fotos desde
+el aire, en tablet y en teléfono tumbado, enseñan las dos láminas con su
+contorno sobre la foto.
