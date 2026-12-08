@@ -1124,6 +1124,7 @@ import { missionsFor } from "./content/missions";
 import {
   conViento,
   DEL_HANGAR,
+  destinosDe,
   oaciDe,
   SCENARIOS,
   SALIDA_DE_BARAJAS,
@@ -5790,6 +5791,27 @@ export class Game {
       desvio: this.desvioId,
       alterno: this.elAlternoDeAhora()?.id ?? null,
       flecha: this.elDestino()?.id ?? null,
+    };
+  }
+
+  /**
+   * **A dónde puede ir este vuelo**, para los bancos (H209): los campos que
+   * se montaron —los únicos a los que se puede ir—, los destinos de la ruta
+   * de la salida y los que este avión no puede hacer. Con un destino que no
+   * está entre los montados, `destinoDeSalida` toma el vecino más cercano sin
+   * decir nada, y el banco de vuelo entero volaba media hora a otro campo.
+   */
+  get destinosParaBanco(): {
+    salida: string;
+    campos: string[];
+    deLaRuta: string[];
+    noCaben: string[];
+  } {
+    return {
+      salida: this.scenario.id,
+      campos: this.vecinos.map((v) => v.campo.id),
+      deLaRuta: [...destinosDe(this.scenario)],
+      noCaben: this.noCaben.map((e) => e.id),
     };
   }
 
