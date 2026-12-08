@@ -1387,6 +1387,9 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
             wh: deCara(fdm?.vientoDelParte),
             rl: deLado(fdm?.racha),
             rh: deCara(fdm?.racha),
+            // Y la que sube o baja, m/s (H202): sin ella no se ve si la toma dura
+            // fue una racha que hundía o una recogida que llegó tarde.
+            ry: typeof fdm?.racha?.y === "number" ? +fdm.racha.y.toFixed(2) : null,
             // Y la racha de alabeo, °/s: el aire que sube por un ala y baja
             // por la otra, que el ala nota como si el avión rodara al revés.
             // Ver `ponerRacha` en `fdm.ts`.
@@ -1793,8 +1796,24 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
      * al suelo al tocar es eso menos lo que baja ella. La de Guaraní cae medio
      * metro por segundo bajo el JAZ 90, y con el final del perfil a 1,2
      * contra la pista se tocaba a 1,9 de variómetro.
+     *
+     * **Y en una pista que sube, `ritmoAlTocar` contra la pista: ni el
+     * variómetro ni la pista pasan de ahí** (H202). Lo de arriba se escribió
+     * cuando el juego apuntaba la toma con el variómetro, y el final del
+     * perfil era tocar a 1,2 **de variómetro**. Desde H63 el juego la mide
+     * contra el suelo (`caidaContraElSuelo`), y la comprobación del banco lee
+     * esa. En una pista que baja no cambia nada —la pista se aparta, y 1,2 de
+     * variómetro es menos contra ella—, pero en una que sube es más: en la 01
+     * de Fuerteventura, que sube un 0,72 % desde el umbral, el perfil acababa
+     * a 1,5 contra la pista, a medio metro por segundo del listón, y con el
+     * viento de 18 nudos y sus rachas, de cada cinco vuelos del JAZ 60, dos
+     * pasaban de dos. En la mesa de la recogida, con el JAZ 60 en aire quieto,
+     * 1,61 m/s en esa pista y 1,29 en la misma llana; con esto, 1,29 en las
+     * dos. Acabar también en las que bajan a 1,2 contra la pista se probó y se
+     * descartó: el JAZ 20 en Los Rodeos, con σ_w 1,05, pasaba de 4 duras de
+     * cien a 13.
      */
-    const alSuelo = Math.max(0.3, ritmoAlTocar + pistaBaja);
+    const alSuelo = Math.max(0.3, ritmoAlTocar + Math.min(0, pistaBaja));
     const delPerfil = -(alSuelo + (recogida.caida - alSuelo) * queda);
     /*
      * **Y un reactor, a la pista en su punto, sin aguantarlo en el aire**
