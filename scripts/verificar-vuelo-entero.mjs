@@ -956,9 +956,18 @@ const laLista = (async () => {
       console.log(`  lista, ${d.t.toFixed(1)} s, ${d.fase}: ${h} (tarjeta: ${d.tarjeta || "—"})`);
       if (!FOTOS) continue;
       await new Promise((r) => setTimeout(r, 700));
-      await page
-        .screenshot({ path: `${FOTOS}/lista-${String(n++).padStart(2, "0")}-${d.t.toFixed(0)}s-${h}.png` })
-        .catch(() => {});
+      const nombre = `${FOTOS}/lista-${String(n++).padStart(2, "0")}-${d.t.toFixed(0)}s-${h}`;
+      await page.screenshot({ path: `${nombre}.png` }).catch(() => {});
+      /*
+       * Con `OGA_FOTOS_TELEFONO=1`, la misma tarjeta en un teléfono tumbado,
+       * en el mismo instante: la pantalla cambia un segundo y vuelve.
+       */
+      if (process.env.OGA_FOTOS_TELEFONO !== "1") continue;
+      const antes = page.viewportSize();
+      await page.setViewportSize({ width: 915, height: 412 }).catch(() => {});
+      await new Promise((r) => setTimeout(r, 600));
+      await page.screenshot({ path: `${nombre}-telefono.png` }).catch(() => {});
+      if (antes) await page.setViewportSize(antes).catch(() => {});
     }
     hechos = d.hechos.length;
   }
