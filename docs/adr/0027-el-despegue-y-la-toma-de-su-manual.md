@@ -14490,4 +14490,32 @@ Al final de la lista de grabar, sin renumerar (`DE_LOS_DESCUIDOS`), y en `ESPERA
 | `flight/la-pista-de-hoy.test.ts` | Con Los Rodeos de verdad: con 290/3 opera por su preferente, la 12, y no hay nada que contar; con 290/12 opera por la 30 y la de siempre sigue siendo la 12, también si le llega otro parte; y lo mismo en Gran Canaria. La máquina: en el punto del ATIS y una vez por campo, pasada la mitad en una ruta corta, nunca al volver al de salida ni en tierra, nunca dentro de los diez kilómetros, y otra vez en otro vuelo o en otro campo. En el código del juego: se mira con el ATIS, el dibujo existe, la voz es solo `explicarUnaVez` (que calla en el de cabina) y nadie más habla, ni de pasaje ni con la mano de Jazlyn, y otro vuelo la rearma. |
 | `audio/por-grabar.test.ts` | La explicación espera su toma. |
 
-Sin el cambio, el fichero nuevo no tiene qué importar y falla entero (medido contra `d4f28474`).
+Sin el cambio, el fichero nuevo no tiene qué importar y falla entero (medido contra `d4f28474`). Con él, la prueba
+nueva y sus vecinas (`por-grabar`, `dibujos`, `back-taxi`, `aterrizar-por-la-otra` y `autorizacion-de-aproximacion`):
+549 de 549. Y la tanda entera, 684 ficheros: 13 307 pasan, 31 saltadas y una pendiente, como estaban.
+
+### En el banco
+
+`scripts/ver-la-pista-de-hoy.mjs`, con la GPU (Intel Iris Xe por ANGLE): un vuelo del JAZ 20 de La Palma a Los Rodeos
+con 290/12, puesto a treinta kilómetros de Los Rodeos. La Palma no cambia; Los Rodeos pasa de la 12 a la 30.
+
+- En Guyrami (tablet de 1180×820), en Tukã (teléfono tumbado de 915×412) y en Taguato Ruvichá (tablet): se apunta
+  «pista de hoy: tenerife-norte por la 30, no por la 12» y sale la tarjeta con el dibujo diez segundos. En el de cabina
+  la tarjeta dice «Hoy se aterriza por la 30, no por la 12 de siempre», con el ATIS escrito encima, «GCXO ATIS RWY 30».
+  En el teléfono, con la radio hablando, la palabra cede y queda el dibujo, como cualquier tarjeta del rincón.
+- En los dos de abajo la explicación se pide una vez y, sin grabar todavía, se apunta y calla; en el de cabina no se
+  pide. Ninguna voz de la torre ni de nadie más sale por esto.
+- Yendo igual a la 12, ya dentro de los diez kilómetros, suena lo que ya sonaba: la instructora con «esa no es la pista
+  en uso» en los dos de abajo, y la torre con «runway in use» en el de cabina.
+- Sin errores en la página.
+
+Y el de siempre, `verificar-vuelo-entero.mjs tenerife-norte guyrami 3 jaz-20` con la GPU: 71 de 71, cuatro sin medir,
+como antes; en ese vuelo no hay otro campo y no sale nada de esto.
+
+### Lo que no
+
+- **La voz de la instructora no se ha oído**: espera su toma, y hasta entonces se apunta y calla.
+- **La orden de irse al aire en el destino** no llegó en el banco: la final por la 12 se voló a ×1 con un tope de un
+  minuto, y en ese minuto solo da tiempo a la pista en uso. El banco ya vuela esa final a ×3, como el de la otra
+  cabecera, pero esa versión no ha tenido turno de navegador. La orden es la de siempre, de `la-otra-cabecera.ts`.
+- **La salida**: si el campo de salida opera hoy por la otra punta, la raya ya lleva a la de hoy, y no se cuenta nada.
