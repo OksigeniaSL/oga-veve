@@ -1,4 +1,8 @@
 import { describe, expect, it } from "vitest";
+import fuenteDelJuego from "../game.ts?raw";
+import { DIBUJOS } from "../ui/senal";
+import { hayTexto } from "../i18n";
+import { laInstructoraLoExplica, PELDANOS } from "./escalera";
 import { DecididoAntes, YA_NO_SE_CUENTA, type LlegandoConTecho } from "./decidido-antes";
 import { ALTURA_DE_DECISION } from "./minimos";
 import { SE_CUENTA_DESDE } from "./la-pista-de-hoy";
@@ -110,5 +114,67 @@ describe("al irse al aire donde se decidió", () => {
     d.reiniciar();
     expect(d.alIrseAlAire("GCXO", 40)).toBeNull();
     expect(d.paso(llegando())).not.toBeNull();
+  });
+});
+
+describe("en el juego", () => {
+  const cuerpo = (() => {
+    const i = fuenteDelJuego.indexOf("private decidirAntesDeBajar(): void {");
+    expect(i).toBeGreaterThan(0);
+    return fuenteDelJuego.slice(i, fuenteDelJuego.indexOf("\n  }\n", i));
+  })();
+  const frustrada = (() => {
+    const i = fuenteDelJuego.indexOf('this.hechos.on("frustrada", () => {');
+    expect(i).toBeGreaterThan(0);
+    return fuenteDelJuego.slice(i, fuenteDelJuego.indexOf("\n    });\n", i));
+  })();
+
+  it("se mira cada vez que se mira el ATIS, detrás de la pista de hoy", () => {
+    expect(fuenteDelJuego).toMatch(
+      /this\.darElAtis\(\);\s*this\.contarLaPistaDeHoy\(\);\s*this\.decidirAntesDeBajar\(\);/,
+    );
+  });
+
+  it("con la misma capa que mira la aproximación a los mínimos", () => {
+    expect(cuerpo).toContain("techo: this.techoSobre(this.elCampo(destino.id))");
+    expect(cuerpo).toContain("alterno: alterno?.id ?? null");
+  });
+
+  it("el dibujo, en los cuatro peldaños; la palabra y la frase con cifras, según la escalera", () => {
+    expect(DIBUJOS["decidido-antes"]).toContain("<path");
+    expect(cuerpo).toContain('this.hud.senal.mostrar("decidido-antes"');
+    expect(cuerpo).toContain('t("palabra.decididoAntes")');
+    expect(cuerpo).toContain('t("vuelo.decididoAntesConCifras"');
+    for (const clave of [
+      "vuelo.decididoAntes",
+      "palabra.decididoAntes",
+      "vuelo.decididoAntesConCifras",
+      "vuelo.decididoCumplido",
+    ])
+      expect(hayTexto(clave), clave).toBe(true);
+  });
+
+  it("la voz es la de la instructora, una vez y solo en los tres de abajo; en el de cabina no habla nadie más", () => {
+    expect(cuerpo).toContain('this.explicarUnaVez("vuelo.decididoAntes")');
+    expect(cuerpo).not.toMatch(/this\.(?:torre|quienVuela|porRadio|instructor|cantar)\b/);
+    expect(PELDANOS.filter((p) => laInstructoraLoExplica(p))).toEqual(["dibujo", "palabra", "cifra"]);
+  });
+
+  it("ni de pasaje ni con la mano de Jazlyn, donde la llegada no es de quien juega", () => {
+    expect(cuerpo).toMatch(/if \(this\.dePasaje \|\| this\.manoDeJazlyn\) return;/);
+  });
+
+  it("la frustrada que cumple lo decidido se felicita diciéndolo y pasa la flecha al alternativo", () => {
+    expect(frustrada).toContain("this.decididoAntes.alIrseAlAire(campo.id, this.techoSobre(campo))");
+    expect(frustrada).toMatch(/this\.desvioId = alAlterno === this\.destinoId \? null : alAlterno;/);
+    expect(frustrada).toContain('this.avisoCon("vuelo.decididoCumplido", "palabra.bien")');
+    // La del primer oficial va antes: si se fue porque él lo dijo, eso es lo que se reconoce.
+    expect(frustrada.indexOf("primerOficial.escuchado")).toBeLessThan(
+      frustrada.indexOf("vuelo.decididoCumplido"),
+    );
+  });
+
+  it("y otro vuelo lo vuelve a mirar", () => {
+    expect(fuenteDelJuego).toMatch(/this\.laPistaDeHoy\.reiniciar\(\);\s*this\.decididoAntes\.reiniciar\(\);/);
   });
 });
