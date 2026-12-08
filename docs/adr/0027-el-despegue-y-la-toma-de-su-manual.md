@@ -13526,3 +13526,113 @@ nombra lo que no se ve», por el paso de frenar que se caía, que es el arreglo 
   medido.
 - **El vitest entero**: se cortó a los 33 minutos; hasta ahí solo había fallado lo de la carta en la frase nueva, ya
   arreglado.
+
+## Enmienda H200 (08-12-2026): lo que pide un paso de la cadena vale hasta el paso siguiente, y el banco lo comprueba (#93)
+
+### El caso
+
+De Lanzarote a Fuerteventura con el JAZ 60 en Taguató y el trayecto entero, con las grabaciones de la ronda, el registro
+decía al empezar a bajar «paso cota: cota (215 kt) → vuelo.paso.cotaAlMar» y, al pasar SOTAD, «paso
+velocidad:terminal:llegada: frenar (155 kt) → vuelo.paso.frenarGas». No sonó ninguna de las dos. No salían en lo que se
+oyó, ni en los descartes de la boca, y «la instructora no nombra lo que no se ve» decía «nada parado». La enmienda H197
+le había puesto al frenar su gemela grabada por si lo paraba la puerta de lo nombrado; la ronda con las grabaciones
+dijo que seguía sin sonar, así que esa no era la causa.
+
+### Lo medido
+
+Con el juego de antes y solo lo que apunta la voz de cada paso (abajo), el mismo vuelo a ×4 en el aire —a ×1 no cabía
+en el turno del navegador—, con las tierras a tiempo real:
+
+| Hora de juego | Paso | Hablaba al pedirlo | Esperaban | Lo que le pasó |
+| --- | --- | --- | --- | --- |
+| 841,9 s | `vuelo.paso.crucero` | `vuelo.aire.bolsa` | 1 | Caducó esperando, a los 6,9 s |
+| 966,5 s | `vuelo.paso.bajarConAutomatico` | `vuelo.porque.adsbConCifras` | 3 | No cabía en la cola |
+| 970,5 s | `vuelo.paso.cotaAlMar` | `vuelo.porque.adsbConCifras` | 4 | No cabía en la cola |
+| 1187 s | `vuelo.paso.frenarGas` | `vuelo.porque.esterilConCifras` | 1 | Caducó esperando, a los 12,5 s |
+| 1603,9 s | `vuelo.paso.flaps1` | Nadie | 0 | Sonó |
+| 1741,5 s | `vuelo.paso.senda` | `torre.canario.aterrizar` | 1 | Caducó esperando, a los 14,6 s |
+
+Los pasos tenían el reloj de un aviso, `CADUCA`, cuatro segundos, y un comentario los podía echar de la cola. Cada paso
+llega cuando pasa algo más, así que espera, y se cae. A ×4 hay más cola que a ×1 (más sucesos por segundo de pared, y la
+voz dura lo mismo), por eso aquí se caen también el crucero y el bajar, que en la ronda a ×1 sí sonaron. En la ronda, la
+cota se pidió con el «empezamos a bajar» sonando (965 s) y el frenar en el mismo fotograma que el inicio de la
+aproximación (1178 s), y los dos duran más de cuatro segundos.
+
+### Por qué ningún instrumento lo veía
+
+| Instrumento | Por qué no lo veía |
+| --- | --- |
+| Lo que se oyó | Cuenta lo que sonó, y lo que no sonó no está. |
+| Los descartes de la boca | Guardan las 200 últimas, y en un vuelo de 2000 s lo de la bajada se cae por arriba antes de que el banco lo lea. |
+| Lo nombrado | Solo cuenta lo que para la puerta de lo nombrado, y a estas no las paraba ella. |
+
+### El cambio
+
+Lo que pide un paso de la cadena (`vuelo.paso.*`) aguanta en la cola lo que dura su paso, como ya hacía el punto de
+descenso desde el 154 de la lista (`esUnPasoDeLaCadena` en `audio/boca.ts`): espera lo que haga falta, sin pisar a
+nadie, y no lo echa de la cola un comentario. Lo retira la cadena cuando pasa al paso siguiente y ese habla
+(`decirElPaso` en `game.ts`), con el motivo «ya no es verdad». La cota no retira ni la retiran: es un dato y sigue siendo
+verdad hasta tocar. Un aviso urgente la barre, como al resto. Y el «empezamos a bajar» que dice el paso de bajar
+cuando la marca no se ve (`vuelo.empezamosABajar`), que aguantaba sin reloj desde el 154 pero un comentario lo podía echar
+de la cola, tampoco se echa ya. «El gas ahora es tuyo» (`vuelo.paso.gasTuyo`) se llama
+como un paso y no lo es, y se queda con los cuatro segundos de un aviso.
+
+Y el juego apunta, sin tope, qué le pasa a la voz de cada paso que la cadena da por hablado: cuándo se pidió, quién
+hablaba entonces, si sonó o se cayó y por qué, y cuánto esperó (`pasosHablados` en `game.ts`, `pasosHablados` en
+`dev/sondas.ts`). El banco del vuelo entero lo cruza con la línea del paso y con lo oído
+(`scripts/pasos-hablados.mjs`): «y cada paso que la cadena da por hablado se oye, o se sabe por qué no» falla si uno no
+suena y no tiene un motivo de los que dicen que ya no tocaba (ya no es verdad, repetida, riñe con lo dicho, no se ve lo
+que nombra, lo barrió un urgente). Caducar esperando o no caber en la cola no cuentan como motivo.
+
+No hay frases nuevas.
+
+### Lo que dicen las trazas de antes
+
+Cruzadas con lo oído (`scripts/pasos-hablados.mjs`), las trazas del banco de esta semana repiten lo mismo: la cota se
+pierde en casi todos los vuelos con bajada (La Palma, La Gomera, Fuerteventura), la senda en la final (Fuerteventura y
+Tenerife Norte con el JAZ 20), el frenar al pasar SOTAD y una vez los primeros flaps (La Gomera).
+
+### Las pruebas
+
+| Fichero | Qué mira |
+| --- | --- |
+| `audio/boca.test.ts` | La cota pedida con el «empezamos a bajar» sonando espera dos `CADUCA` y suena detrás; el frenar con su cifra, pedido con el inicio de la aproximación, espera tres y suena. El paso siguiente retira el frenar que espera y deja la cota. Con la cola llena de comentarios no se echa ni el bajar, ni la cota, ni el «empezamos a bajar». Los `vuelo.paso.*` aguantan sin reloj; «el gas ahora es tuyo» y «Bajá el motor» siguen con el de un aviso. |
+| `scripts/pasos-hablados.test.mjs` | Con lo oído en la ronda de Fuerteventura, la comprobación da sin oírse la cota, el frenar y la senda. Con lo que apunta el juego, caducar esperando no es un motivo y «ya no es verdad» sí. Un paso pedido sin rastro de lo que le pasó, perdido. |
+
+Sin el cambio de `cuantoAguanta`, las nuevas de la boca fallan en dos: la cota no suena («expected [ 'bajar' ] to deeply
+equal [ 'bajar', 'cota' ]») y `vuelo.paso.cotaAlMar` aguanta 4000 ms en vez de sin tope. Sin el de la cola llena, falla
+la de los comentarios. Con los dos, las 25 de lo tocado (la cadena de pasos, la boca, la instructora, lo nombrado, los
+turnos, la megafonía, la cabina, la máquina, lo que espera a su voz, los porqués, el inicio de la aproximación, la
+escalera y los idiomas) dan 556 de 556. El vitest entero, antes de lo de la cola llena, 13173 pasadas en 673 ficheros y
+ninguna roja.
+
+### En el banco
+
+El banco con el arreglo, Lanzarote a Fuerteventura, no se ha podido volar al cerrar esta enmienda: el navegador lo tenía
+la ronda.
+
+### El aterrizaje en Fuerteventura
+
+En la ronda, el piloto del banco llegaba a 172 kt a 775 m con los flaps sin sacar y tocaba a 2,56 m/s. No es el frenar
+que no suena: el piloto del banco no oye, vuela la marca de velocidad del juego (`marcaDeVelocidad`), que cambia igual
+con voz o sin ella. Y esos 172 kt son de antes de cruzar a la final de allí. En las cinco trazas de este vuelo con el
+mismo tiempo (030/18 kt), la final llega estabilizada a la puerta igual, a 110 u 111 kt con flaps 1, y la recogida empieza
+parecida; lo que cambia es la recogida misma:
+
+| Traza | Empieza la recogida | Toca |
+| --- | --- | --- |
+| H188 | 10 m, 2,0 m/s | 1,24 m/s |
+| H197 | 11,5 m, 3,7 m/s | 0,88 m/s |
+| H198 | 13,6 m, 4,3 m/s | 2,13 m/s |
+| Ronda de la tanda 102 | 11,2 m, 3,6 m/s | 2,56 m/s |
+| La medida de esta enmienda, sin el frenar y a ×4 | 9,7 m, 3,1 m/s | 1,26 m/s |
+
+Es del piloto del banco, en la recogida del JAZ 60, y no se ha tocado aquí: con lo que hay no se ve qué la cambia de una
+tirada a otra, y arreglarla pide volarla varias veces.
+
+### Lo que no
+
+- **El banco con el arreglo**, a tiempo real y a ×4, y el de siempre en Guyrami: ver arriba.
+- **El aterrizaje del JAZ 60 en Fuerteventura**: medido, no arreglado.
+- **La explicación de la subida que da la torre**, `vuelo.alturaDeLaTorreYMarca`, también caducó esperando en la medida
+  (258 s). No es un paso de la cadena y no entra aquí.
