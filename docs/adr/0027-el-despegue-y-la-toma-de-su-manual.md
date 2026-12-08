@@ -13696,3 +13696,20 @@ y cuánto aguantaba (`caducadas` en `audio/boca.ts`, y en `dev/sondas.ts`). El b
 «y lo que explica la instructora mientras es verdad no caduca esperando turno» falla si se cae por reloj una de las de la
 tabla de arriba o un paso de la cadena (`scripts/explicaciones-caducadas.mjs`). La lista del banco va escrita aparte de
 la del juego a propósito: si alguien estrecha la del juego, el banco lo ve.
+
+Los pedales no se echan de la cola por reloj, pero con la cola llena siguen siendo lo primero de la instructora que se
+cae: son una lección y no lo que pasa ahora (`explicaUnMando` en `audio/turnos.ts`). La primera versión de este cambio
+los protegía también de eso y la prueba que lo pide lo cazó.
+
+### Las pruebas
+
+| Fichero | Qué mira |
+| --- | --- |
+| `audio/boca.test.ts` | La explicación del automático y el consejo, pedidos con el «cleared to land» sonando diez segundos, esperan y suenan los dos. Los pedales, pedidos con la matrícula sonando 6,2 s, suenan detrás. El automático puesto otra vez, el consejo arreglado y tocar tierra las retiran con «ya no es verdad». «¡Eso es!» sigue caducando a los cuatro segundos, y queda apuntado detrás de quién, cuánto esperó y cuánto aguantaba. Y la regla de cada frase, una por una. |
+| `scripts/explicaciones-caducadas.test.mjs` | Con lo que caducó en la medida de la H200, la comprobación del banco da por fallo la subida, el automático, el consejo y la senda, y no la colación del piloto ni el «bajá los flaps». «¡Eso es!» es de un instante. |
+
+Sin el cambio de `cuantoAguanta`, la nueva de la boca falla en tres: el automático no suena («expected [ 'cleared' ] to
+deeply equal [ 'cleared', 'suelto' ]»), los pedales tampoco, y `vuelo.pilotoSuelto` aguanta 4000 ms en vez de sin tope.
+Con el cambio, las 33 de lo tocado (la boca, la instructora, los turnos, la torre, la lámpara, la máquina, la cabina, la
+cadena de pasos, el consejero, los porqués, la subida y la bajada que da la torre, el inicio de la aproximación, la
+escalera y los idiomas) dan 653 de 653.
