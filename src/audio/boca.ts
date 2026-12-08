@@ -965,9 +965,9 @@ function porQueNoSeEcha(a: QuienEspera): string | null {
    * pide la vuelve a pedir en el paso siguiente si se cae: en la final de
    * Fuerteventura con el JAZ 60 a ×4 se echó en cada fotograma durante tres
    * segundos —ciento ochenta descartes, que llenaron la lista— y el rombo
-   * lleno se quedó sin una palabra. Va de una en una —ver `pendiente` en `flight/informacion-de-trafico.ts`—, así
-   * que la cola crece como mucho en una. Lo que la retira es que deje de ser
-   * verdad: ver `revisar`.
+   * lleno se quedó sin una palabra. Va de una en una —ver `pendiente` en
+   * `flight/informacion-de-trafico.ts`—, así que la cola crece como mucho en
+   * una. Lo que la retira es que deje de ser verdad: ver `revisar`.
    */
   if (esLaInformacionDeTrafico(a.clave) && a.urgencia !== "baja") return "información de tráfico";
   return null;
@@ -1606,7 +1606,7 @@ export class Boca {
     this.cola.push(esta);
     // Ver `ocupaPlaza`.
     if (this.cola.filter(ocupaPlaza).length <= PLAZAS_DE_ESPERA) return;
-    // Y lo que no se echa no se echa: si no queda otra, la cola crece. Ver `porQueNoSeEcha`.
+    // Se echa la que menos importa de las que se pueden echar; si no hay ninguna, la cola crece. Ver `porQueNoSeEcha`.
     let peor = -1;
     for (let i = 0; i < this.cola.length; i++) {
       const a = this.cola[i]!;
