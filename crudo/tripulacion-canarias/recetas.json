@@ -324,5 +324,17 @@
   ],
   "tripulacion.canario.cabinaAsegurada": [
     "tripulacion.canario.cabinaAsegurada"
+  ],
+  "inicio.tripulacion.pasaje.cerca.largo.relevoVolvio": [
+    "inicio.tripulacion.pasaje.cerca.largo.relevoVolvio"
+  ],
+  "inicio.tripulacion.pasaje.cerca.largo.relevoRepaso": [
+    "inicio.tripulacion.pasaje.cerca.largo.relevoRepaso"
+  ],
+  "inicio.tripulacion.pasaje.cerca.largo.relevoMandos": [
+    "inicio.tripulacion.pasaje.cerca.largo.relevoMandos"
+  ],
+  "inicio.tripulacion.pasaje.cerca.largo.relevoPorque": [
+    "inicio.tripulacion.pasaje.cerca.largo.relevoPorque"
   ]
 }
