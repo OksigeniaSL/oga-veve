@@ -172,6 +172,7 @@ const vuelo = async (tramo, viewport, telefono) => {
     const antes = await page.evaluate(loQueSeVe);
     console.log(`    antes: ${JSON.stringify(antes)}`);
     const desde = await page.evaluate(() => globalThis.__oga.cantados().length);
+    const habladasDesde = await page.evaluate(() => globalThis.__oga.habladasTotal());
     /*
      * Y fotograma a fotograma el primer segundo: lo que resalta el juego y lo
      * que pinta el cuadro, para saber cuál de los dos falla si el recuadro no
@@ -237,18 +238,31 @@ const vuelo = async (tramo, viewport, telefono) => {
     let boca = null;
     for (let i = 0; i < 25; i++) {
       cantados = await page.evaluate((d) => globalThis.__oga.cantados().slice(d), desde);
-      boca = await page.evaluate(() => {
+      /*
+       * **Y lo que sonó y lo que espera turno** (H210): una frase grabada que
+       * se pide no deja rastro en los cantos —solo lo dejan la que no está
+       * grabada y la que se cae—, así que se mira en la boca: las habladas
+       * desde el cambio y la cola de ahora.
+       */
+      boca = await page.evaluate((n) => {
         const o = globalThis.__oga;
         const es = (x) => /vuelo\.modo\./.test(JSON.stringify(x));
+        const h = o.habladas();
+        const nuevas = o.habladasTotal() - n;
         return {
           descartadas: (o.descartadas?.() ?? []).filter(es),
           caducadas: (o.caducadas?.() ?? []).filter(es),
+          habladas: nuevas > 0 ? h.slice(-nuevas) : [],
+          ahora: o.bocaAhora(),
           pack: o.voz?.().pack ?? null,
         };
-      });
+      }, habladasDesde);
+      const dicha = (b) =>
+        b.habladas.some((h) => /vuelo\.modo\.flch/.test(h)) || b.ahora.espera.some((c) => /vuelo\.modo\.flch/.test(c));
       const sabida =
         cantados.some((c) => /^vuelo\.modo\.flch\w+(\.sinVer)?: /.test(c)) ||
-        boca.descartadas.length + boca.caducadas.length > 0;
+        boca.descartadas.length + boca.caducadas.length > 0 ||
+        dicha(boca);
       if (tramo === "taguato-ruvicha" ? i >= 12 : sabida) break;
       await page.waitForTimeout(1000);
     }
@@ -282,7 +296,9 @@ const vuelo = async (tramo, viewport, telefono) => {
     // Lo que se dice: en los de abajo se pide; en el de cabina, no.
     const pedido =
       delModo.some((c) => /vuelo\.modo\.flch\w+(\.sinVer)?(:| )/.test(c) && !c.startsWith("modo:")) ||
-      boca.descartadas.length + boca.caducadas.length > 0;
+      boca.descartadas.length + boca.caducadas.length > 0 ||
+      boca.habladas.some((h) => /vuelo\.modo\.flch/.test(h)) ||
+      boca.ahora.espera.some((c) => /vuelo\.modo\.flch/.test(c));
     if (tramo === "taguato-ruvicha" && pedido) fallos.push(`${tramo} ${que}: la instructora lo explica en cabina`);
     if (tramo !== "taguato-ruvicha" && !pedido)
       fallos.push(`${tramo} ${que}: la instructora no lo pide`);
