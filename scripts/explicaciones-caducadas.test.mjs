@@ -47,6 +47,21 @@ describe("lo que la instructora pierde por reloj", () => {
     expect(explicacionesCaducadas([{ clave: "vuelo.paso.gasTuyo" }])[0]?.monton).toBe("vale");
   });
 
+  /*
+   * La tarjeta del tractor (H214), como la apuntó la boca: llegando a la GA 2
+   * con el JAZ 20, y saliendo de Los Rodeos con el JAZ 90 en Guyrami y en
+   * Taguató. Lo del pasador es de un instante.
+   */
+  it("y la tarjeta del tractor tampoco puede caerse por reloj", () => {
+    const suyas = explicacionesCaducadas([
+      { t: 386.2, clave: "vuelo.remolqueDeEspaldas", hablaba: "torre.canario.clearedTakeoff@ec", sonaron: [], espero: 4, aguantaba: 4000 },
+      { t: 18, clave: "vuelo.remolque", hablaba: "nadie", sonaron: ["torre.canario.destino@ec"], espero: 6.5, aguantaba: 4000 },
+      { t: 26.4, clave: "vuelo.remolqueArranca", hablaba: "torre.canario.destino@ec", sonaron: ["torre.canario.clearedTo@ec"], espero: 11.5, aguantaba: 4000 },
+      { t: 30, clave: "vuelo.remolqueSuelta", hablaba: "nadie", sonaron: [], espero: 4.1, aguantaba: 4000 },
+    ]);
+    expect(suyas.map((c) => c.monton)).toEqual(["vale", "vale", "vale", "instante"]);
+  });
+
   it("la línea dice detrás de quién, qué sonó y cuánto esperó", () => {
     expect(lineaDeCaducada(DE_FUERTEVENTURA[3])).toBe(
       "647.6 s vuelo.pilotoSuelto · hablaba torre.canario.clearedLand · esperó 9.5 s · aguantaba 4 s",

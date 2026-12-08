@@ -1687,6 +1687,7 @@ import {
   esUnPasoDeLaCadena,
   anunciaLaFase,
   esLaTarjetaDelTractor,
+  yaNoVaLaTarjetaDelTractor,
   cuantoAguanta,
   esDeLaListaDeDespegue,
   cuentaPorDondeSeSale,
@@ -25689,10 +25690,9 @@ export class Game {
     if (!delTractorTrasElCrosscheck && !BOCA.esperaAlguna((c) => esLaTarjetaDelTractor(c))) return;
     const tarjeta = this.tarjetaDelRemolque(vista);
     const laQueVa = tarjeta ? conSusMotores(tarjeta.clave, this.aircraft.motoresA.length) : null;
-    const yaNoVa = (c: string | undefined): boolean =>
-      esLaTarjetaDelTractor(c) && c!.replace(/~\d+$/, "") !== laQueVa;
-    BOCA.retirar((c) => yaNoVa(c));
-    if (delTractorTrasElCrosscheck && yaNoVa(trasElCrosscheck!.clave)) this.faseTrasElCrosscheck = null;
+    BOCA.retirar((c) => yaNoVaLaTarjetaDelTractor(c, laQueVa));
+    if (delTractorTrasElCrosscheck && yaNoVaLaTarjetaDelTractor(trasElCrosscheck!.clave, laQueVa))
+      this.faseTrasElCrosscheck = null;
   }
 
   /**

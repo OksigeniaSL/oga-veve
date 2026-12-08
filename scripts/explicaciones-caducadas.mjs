@@ -32,6 +32,15 @@ export const MIENTRAS_SEA_VERDAD =
 const DE_LA_CADENA =
   /^vuelo\.(?:paso\.(?!gasTuyo\b)[a-zA-Z]|empezamosABajar(?:[~@]|$))/;
 
+/**
+ * Y la tarjeta del tractor (H214), que va en vez de la de la fase y vale
+ * mientras sea esa la tarjeta. Ver `esLaTarjetaDelTractor`. El banco la daba
+ * por «de un instante» llegando a la GA 2, y saliendo de Los Rodeos con el
+ * JAZ 90 se caían «vuelo.remolque» y «vuelo.remolqueArranca» sin que ninguna
+ * comprobación lo viera.
+ */
+const DEL_TRACTOR = /^vuelo\.remolque(?:Baliza|Arranca|HaciaDelante|DeEspaldas)?(?:~\d+)?$/;
+
 /** Lo que dice la instructora: lo suyo y lo que explica. */
 const DE_LA_INSTRUCTORA = /^(?:vuelo|tutor|explica|ejercicio)\./;
 
@@ -45,7 +54,9 @@ export function explicacionesCaducadas(caducadas = []) {
     .map((c) => ({
       ...c,
       monton:
-        MIENTRAS_SEA_VERDAD.test(String(c.clave)) || DE_LA_CADENA.test(String(c.clave))
+        MIENTRAS_SEA_VERDAD.test(String(c.clave)) ||
+        DE_LA_CADENA.test(String(c.clave)) ||
+        DEL_TRACTOR.test(String(c.clave))
           ? "vale"
           : "instante",
     }));

@@ -18,7 +18,9 @@ import {
   cuantoAguanta,
   esUnaColacion,
   esLaCotaDeLaPista,
+  esLaTarjetaDelTractor,
   esUnPasoDeLaCadena,
+  yaNoVaLaTarjetaDelTractor,
   valeHastaElPasoSiguiente,
   valeMientrasSeaVerdad,
   yaNoEsVerdad,
@@ -1679,6 +1681,79 @@ describe("la fase se cuenta aunque la torre hable antes", () => {
     expect(anunciaLaFase("vuelo.enVueloDestino")).toBe(true);
     expect(anunciaLaFase("vuelo.rapido")).toBe(false);
     expect(cuantoAguanta("vuelo.rapido")).toBe(CADUCA);
+  });
+});
+
+/**
+ * **La tarjeta del tractor, como la de la fase** (H214). Va en vez de la de la
+ * fase con el tractor enganchado y su voz se pide igual, pero tenía los cuatro
+ * segundos de un aviso. Llegando a la GA 2 con el JAZ 20 (Tenerife Norte,
+ * Guyrami, ×3): «vuelo.remolqueDeEspaldas · hablaba
+ * torre.canario.clearedTakeoff · esperó 4 s · aguantaba 4 s», detrás del
+ * despegue de otro avión. Ver `esLaTarjetaDelTractor`.
+ */
+describe("la tarjeta del tractor se cuenta aunque la torre hable antes (H214)", () => {
+  it("al llegar a la GA 2, «nos mete de espaldas» espera detrás del despegue de otro y suena", () => {
+    const b = boca();
+    const { dicho, acabar, frase } = coro();
+    b.pedir("baja", frase("otro"), "torre.canario.clearedTakeoff@ec-hhn");
+    b.pedir("normal", frase("espaldas"), "vuelo.remolqueDeEspaldas");
+    // El despegue del otro dura más de lo que aguanta un aviso, y quien juega ya ha tocado el tractor: la clave sigue.
+    reloj += 2 * CADUCA;
+    b.retirar((c) => yaNoVaLaTarjetaDelTractor(c, "vuelo.remolqueDeEspaldas"));
+    reloj += CADUCA;
+    acabar["otro"]!();
+    expect(dicho).toEqual(["otro", "espaldas"]);
+    expect(b.caducadas).toEqual([]);
+  });
+
+  it("y la retira el cambio de tarjeta, no un reloj: la baliza puesta y los motores en marcha", () => {
+    const b = boca();
+    const { dicho, acabar, frase } = coro();
+    b.pedir("mando", frase("destino"), "torre.canario.destino@ec-jaz");
+    b.pedir("normal", frase("baliza"), "vuelo.remolqueBaliza");
+    reloj += 2 * CADUCA;
+    // Se prende la baliza: la tarjeta pasa a pedir el tractor. Lo que hace `retirarLaVozDelTractorQueYaNoSeVe`, y el anuncio.
+    b.retirar((c) => yaNoVaLaTarjetaDelTractor(c, "vuelo.remolque"));
+    b.retirar((c) => anunciaLaFase(c) && c !== "vuelo.remolque");
+    b.pedir("normal", frase("pedi"), "vuelo.remolque");
+    reloj += 2 * CADUCA;
+    acabar["destino"]!();
+    expect(dicho).toEqual(["destino", "pedi"]);
+    expect(b.descartadas.some((d) => d.endsWith("vuelo.remolqueBaliza: ya no es verdad"))).toBe(true);
+    acabar["pedi"]!();
+    reloj += 60_000;
+
+    // Empujando, «arrancá los motores» detrás de la ruta; y con los motores en marcha, la fase callada, ya no va ninguna.
+    b.pedir("mando", frase("ruta"), "torre.canario.clearedTo@ec-jaz");
+    b.pedir("normal", frase("arranca"), "vuelo.remolqueArranca");
+    reloj += 3 * CADUCA;
+    b.retirar((c) => yaNoVaLaTarjetaDelTractor(c, null));
+    acabar["ruta"]!();
+    expect(dicho).toEqual(["destino", "pedi", "ruta"]);
+    expect(b.descartadas.some((d) => d.endsWith("vuelo.remolqueArranca: ya no es verdad"))).toBe(true);
+    expect(b.caducadas).toEqual([]);
+  });
+
+  it("y son las cinco del tractor; lo que cuenta el pasador es de un instante", () => {
+    for (const clave of [
+      "vuelo.remolqueBaliza",
+      "vuelo.remolque",
+      "vuelo.remolqueArranca",
+      "vuelo.remolqueHaciaDelante",
+      "vuelo.remolqueDeEspaldas",
+    ]) {
+      expect(esLaTarjetaDelTractor(clave), clave).toBe(true);
+      expect(anunciaLaFase(clave), clave).toBe(true);
+      expect(cuantoAguanta(clave), clave).toBe(Infinity);
+      expect(yaNoVaLaTarjetaDelTractor(clave, clave), clave).toBe(false);
+      expect(yaNoVaLaTarjetaDelTractor(clave, null), clave).toBe(true);
+    }
+    expect(esLaTarjetaDelTractor("vuelo.remolqueSuelta")).toBe(false);
+    expect(cuantoAguanta("vuelo.remolqueSuelta")).toBe(CADUCA);
+    expect(esLaTarjetaDelTractor("vuelo.tractorALaRaya")).toBe(false);
+    // La de la fase no la retira la regla del tractor: eso lo hace el anuncio de la fase siguiente.
+    expect(yaNoVaLaTarjetaDelTractor("vuelo.estacionado", null)).toBe(false);
   });
 });
 

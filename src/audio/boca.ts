@@ -682,6 +682,9 @@ export function yaNoEsVerdad(clave: string | undefined, s: LoQuePasa): boolean {
   return s.suceso === "otraAltura" || s.suceso === "bajar" || s.fase === "final";
 }
 
+/** Las claves de la tarjeta del tractor. Ver `esLaTarjetaDelTractor`. */
+const DEL_TRACTOR = /^vuelo\.remolque(?:Baliza|Arranca|HaciaDelante|DeEspaldas)?(?:~\d+)?$/;
+
 /**
  * **La instructora contando la fase en la que se entra**: «estás en final,
  * seguí los aros». Aguanta lo que dura la fase, no un reloj.
@@ -721,7 +724,14 @@ export function esLaTarjetaDelTractor(clave: string | undefined): boolean {
   return !!clave && DEL_TRACTOR.test(clave);
 }
 
-const DEL_TRACTOR = /^vuelo\.remolque(?:Baliza|Arranca|HaciaDelante|DeEspaldas)?(?:~\d+)?$/;
+/**
+ * Si `clave` es la voz de una tarjeta del tractor que ya no va: `laQueVa` es la
+ * clave de la tarjeta del tractor de ahora, o `null` si no hay ninguna. Ver
+ * `esLaTarjetaDelTractor`.
+ */
+export function yaNoVaLaTarjetaDelTractor(clave: string | undefined, laQueVa: string | null): boolean {
+  return esLaTarjetaDelTractor(clave) && clave!.replace(/~\d+$/, "") !== laQueVa;
+}
 
 /**
  * Las claves con que se cuenta cada fase, en los tres guiones —torre, AFIS y
