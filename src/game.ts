@@ -312,6 +312,7 @@ import {
 import { estrellasQueSeSenalan } from "./world/hitos-del-cielo";
 import { createSky, DESVANECE_DESDE, ponerNubes, radioDeLasNubes, updateSky, type SkyRig } from "./world/sky";
 import { CURVAR_EL_DIBUJO, instalarCurvatura } from "./world/curvatura";
+import { instalarNiebla } from "./world/niebla";
 import { crearLluvia, type LluviaEnElMundo } from "./world/lluvia";
 import { ENTRE_RAYOS, luzDelRelampago, Relampagos } from "./world/relampago";
 import {
@@ -7858,6 +7859,8 @@ export class Game {
      * no se entera de que el trozo cambió. Ver `world/curvatura.ts`.
      */
     instalarCurvatura(options.curvatura ?? CURVAR_EL_DIBUJO);
+    // Y la bruma por distancia y por dirección, por lo mismo. Ver `world/niebla.ts`.
+    instalarNiebla();
     // El peldaño de este vuelo, antes de que nada lo mire. Ver `GameOptions.tramo`.
     if (options.tramo) this.tier = options.tramo;
     this.conInicio = options.inicio !== undefined;
