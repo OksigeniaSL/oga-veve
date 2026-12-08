@@ -156,6 +156,25 @@ tiempo de la tarjeta por cuadro, antes → después, primera vuelta:
 | nube | 3,2 → 3,2 ms | 2,53 → 2,75 ms | 11,2 → 11,7 ms | 4,71 → 4,92 ms |
 | bandada | 3,1 → 3,1 ms | 1,44 → 1,52 ms | 13,1 → 12,3 ms | 3,72 → 3,31 ms |
 
+Y una segunda vuelta, en orden cambiado —después primero, antes detrás— y con
+el código final (el cumulonimbo y las luces ya por distancia), porque en esta
+máquina corren otras cosas a la vez:
+
+| Sitio | ×1 cuadro | ×1 tarjeta | ×4 cuadro | ×4 tarjeta |
+|---|---|---|---|---|
+| puesto | 3,6 → 3,5 ms | 1,81 → 1,73 ms | 14,1 → 12,9 ms | 3,73 → 3,97 ms |
+| aire | 2,9 → 2,8 ms | 2,12 → 2,16 ms | 12,7 → 12,3 ms | 4,71 → 3,82 ms |
+| crucero | 2,9 → 3,0 ms | 2,07 → 2,15 ms | 10,3 → 10,8 ms | 3,82 → 3,76 ms |
+| nube | 3,1 → 3,0 ms | 2,56 → 2,64 ms | 11,0 → 11,2 ms | 4,35 → 4,98 ms |
+| bandada | 2,8 → 2,7 ms | 1,48 → 1,50 ms | 12,2 → 12,3 ms | 3,56 → 3,78 ms |
+
+El tiempo de la tarjeta con la CPU a uno, que es el que mide lo que cuesta un
+sombreador, sube de media 0,05 ms por cuadro en las diez parejas, con parejas
+que suben y que bajan hasta 0,15 ms: el ruido de la máquina es del triple que
+lo medido. Con la CPU a cuatro la tarjeta espera a la CPU y su número baila un
+milisegundo en los dos sentidos. Las medianas del cuadro no se mueven. **No
+cuesta fotogramas**; todo dentro del tope de 33,3 ms a ×4.
+
 Las fotos, antes y después, a mediodía (38° en diciembre), a las cuatro (11°),
 con el sol a un grado y de noche, mirando hacia el sol y de espaldas, en tablet
 (1024 × 600) y en teléfono tumbado (915 × 412), **con tres controladores**: la
