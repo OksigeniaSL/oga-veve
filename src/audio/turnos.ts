@@ -368,21 +368,30 @@ export interface Silencio {
  * espera, que es quien sabe si todavía es verdad.
  */
 export class Huecos {
-  private callado = 0;
+  private sinNadie = 0;
   private desdeLaMegafonia = Infinity;
   private desdeElUltimo = Infinity;
 
   /** Un paso de reloj, s. */
   paso(dt: number, s: Silencio): void {
-    this.callado = s.alguienHabla ? 0 : this.callado + dt;
+    this.sinNadie = s.alguienHabla ? 0 : this.sinNadie + dt;
     this.desdeLaMegafonia = s.megafoniaHabla ? 0 : this.desdeLaMegafonia + dt;
     this.desdeElUltimo += dt;
+  }
+
+  /**
+   * Cuánto lleva el vuelo sin que hable nadie, s. Para lo que no espera un
+   * hueco cualquiera sino un rato largo: ver `RATO_CALLADO` en
+   * `flight/porques-de-cabina.ts`.
+   */
+  get callado(): number {
+    return this.sinNadie;
   }
 
   /** Si ahora se puede contar algo que esperaba su hueco. */
   get hayHueco(): boolean {
     return (
-      this.callado >= CALMA &&
+      this.sinNadie >= CALMA &&
       this.desdeLaMegafonia >= TRAS_LA_MEGAFONIA &&
       this.desdeElUltimo >= ENTRE_DOS
     );
@@ -391,12 +400,12 @@ export class Huecos {
   /** Se ha usado el hueco: lo siguiente que espere, espera otro rato. */
   usar(): void {
     this.desdeElUltimo = 0;
-    this.callado = 0;
+    this.sinNadie = 0;
   }
 
   /** Vuelo nuevo. */
   reiniciar(): void {
-    this.callado = 0;
+    this.sinNadie = 0;
     this.desdeLaMegafonia = Infinity;
     this.desdeElUltimo = Infinity;
   }

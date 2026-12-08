@@ -3083,5 +3083,17 @@
   ],
   "vuelo.inicioDeLaAproximacion": [
     "vuelo.inicioDeLaAproximacion"
+  ],
+  "vuelo.porque.satelites": [
+    "vuelo.porque.satelites"
+  ],
+  "vuelo.porque.satelitesConCifras": [
+    "vuelo.porque.satelitesConCifras"
+  ],
+  "vuelo.porque.rampa": [
+    "vuelo.porque.rampa"
+  ],
+  "vuelo.porque.rampaConCifras": [
+    "vuelo.porque.rampaConCifras"
   ]
 }

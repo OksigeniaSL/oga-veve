@@ -990,3 +990,7 @@ Tocá el tractor: nos mete de espaldas en nuestro lugar
 Esa es tu ruta, como hecha con lápiz sobre la carta. Cada rayita es un pedazo del camino: cuantas más rayitas, más lejos queda.
 Salieron solos el rumbo y la distancia. El rumbo es el magnético, el que marca la brújula, y la distancia va en millas náuticas.
 Acá empieza la aproximación. Nos alejamos del aeropuerto a propósito: el camino para aterrizar empieza lejos, así llegamos a la pista derechitos y bajando de a poco. Ahora damos la vuelta hacia ella.
+¿Ves los puntos del camino en el mapa? El avión los lleva guardados, y sabe dónde está él por los satélites. Así sigue el camino aunque afuera no se vea nada.
+¿Ves los puntos de la ruta en la carta? El avión lleva guardado dónde queda cada uno, y sabe dónde está él escuchando por lo menos cuatro satélites. Así sigue el camino aunque afuera no se vea nada.
+¿Viste qué lejos de la pista empezamos a bajar? Es que bajamos por una rampa muy larga y muy suave, y para llegar abajo hace falta mucho camino.
+¿Cuándo se empieza a bajar? Con una cuenta: tres millas por cada mil pies que hay que bajar. Por eso, a treinta millas de la pista, se va a unos diez mil pies sobre ella.

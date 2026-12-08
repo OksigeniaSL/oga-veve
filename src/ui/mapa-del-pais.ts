@@ -1091,12 +1091,24 @@ export function colocarLaCarta(raiz: ParentNode): void {
   const cartas = [...raiz.querySelectorAll<HTMLElement>(".pais")];
   for (const pais of cartas) colocarUna(pais);
   if (typeof ResizeObserver !== "undefined") {
+    /*
+     * **Al cuadro siguiente, y no dentro del aviso.** Desde que la caja se
+     * ciñe a su región (H195), colocar la carta le cambia el tamaño a lo que
+     * se está mirando, y hacerlo dentro del aviso deja avisos sin entregar en
+     * esa misma vuelta: Firefox lo da como error de la página («ResizeObserver
+     * loop completed with undelivered notifications»), y el humo de Firefox 98
+     * lo vio en 1366×768. Al cuadro siguiente el cambio llega como un aviso
+     * nuevo, que ya no cambia nada: ceñida se mide sin ceñir, ver
+     * `medidaSinCenir`.
+     */
     observador ??= new ResizeObserver((vistas) => {
-      for (const v of vistas) {
-        const pais = v.target as HTMLElement;
-        if (pais.isConnected) colocarUna(pais);
-        else observador?.unobserve(pais);
-      }
+      const paises = vistas.map((v) => v.target as HTMLElement);
+      requestAnimationFrame(() => {
+        for (const pais of paises) {
+          if (pais.isConnected) colocarUna(pais);
+          else observador?.unobserve(pais);
+        }
+      });
     });
     for (const pais of cartas) observador.observe(pais);
   }
