@@ -25955,7 +25955,7 @@
     "id": "vuelo.inicioDeLaAproximacion",
     "voz": "instructor",
     "idioma": "es-PY",
-    "texto": "Acá empieza la aproximación. Nos alejamos del aeropuerto a propósito: la carta empieza lejos para que lleguemos a la pista derechitos y bajando de a poco. Ahora damos la vuelta hacia ella.",
+    "texto": "Acá empieza la aproximación. Nos alejamos del aeropuerto a propósito: el camino para aterrizar empieza lejos, así llegamos a la pista derechitos y bajando de a poco. Ahora damos la vuelta hacia ella.",
     "para": "al pasar el punto de inicio de la aproximación cuando la carta hace dar la vuelta, lejos del campo",
     "ajustes": {
       "stability": 0.35,

@@ -348,3 +348,10 @@ describe("el PAPI, solo a su distancia y en la vista", () => {
     expect(seDistingueElPapi(verDesde(0.5, "atras"), { arriba: 1, abajo: -1 })).toBe(false);
   });
 });
+
+describe("frenar con el gas, sin la marca a la vista (H197)", () => {
+  it("se dice su grabada, que no nombra nada", () => {
+    expect(SIN_VER["vuelo.paso.frenarGas"]).toBe("tutor.slow");
+    expect(nombraLoQueNoSeVe("tutor.slow", NADA_SE_VE)).toBe(false);
+  });
+});

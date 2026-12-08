@@ -3146,7 +3146,7 @@ export const ES_PY = {
    * `flight/inicio-de-la-aproximacion.ts`.
    */
   "vuelo.inicioDeLaAproximacion":
-    "Acá empieza la aproximación. Nos alejamos del aeropuerto a propósito: la carta empieza lejos para que lleguemos a la pista derechitos y bajando de a poco. Ahora damos la vuelta hacia ella.",
+    "Acá empieza la aproximación. Nos alejamos del aeropuerto a propósito: el camino para aterrizar empieza lejos, así llegamos a la pista derechitos y bajando de a poco. Ahora damos la vuelta hacia ella.",
   /*
    * **La cabina sin aire, y el descenso de emergencia**, como procedimiento y
    * sin drama: qué pasó, qué se hace y por qué la máscara primero, con el
