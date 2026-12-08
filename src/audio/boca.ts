@@ -958,6 +958,18 @@ function porQueNoSeEcha(a: QuienEspera): string | null {
    * propósito. Ver `explicaUnMando`.
    */
   if (valeMientrasSeaVerdad(a.clave) && !explicaUnMando(a.clave)) return "vale mientras sea verdad";
+  /*
+   * **Ni la información de tráfico que te dan a ti** (H213): es seguridad, y
+   * vale mientras el otro siga ahí. Desde que dejó de caducar era lo único
+   * que se podía echar de una cola llena de lo que ya no se echa, y quien la
+   * pide la vuelve a pedir en el paso siguiente si se cae: en la final de
+   * Fuerteventura con el JAZ 60 a ×4 se echó en cada fotograma durante tres
+   * segundos —ciento ochenta descartes, que llenaron la lista— y el rombo
+   * lleno se quedó sin una palabra. Va de una en una —ver `pendiente` en `flight/informacion-de-trafico.ts`—, así
+   * que la cola crece como mucho en una. Lo que la retira es que deje de ser
+   * verdad: ver `revisar`.
+   */
+  if (esLaInformacionDeTrafico(a.clave) && a.urgencia !== "baja") return "información de tráfico";
   return null;
 }
 
