@@ -2975,6 +2975,10 @@
       "ms": 1367,
       "h": "661b991207"
     },
+    "vuelo.listaRetomada": {
+      "ms": 11707,
+      "h": "026308b03f"
+    },
     "vuelo.losArmeYo": {
       "ms": 3807,
       "h": "1149244351"
@@ -7111,6 +7115,9 @@
     ],
     "vuelo.porque.adsbConCifras": [
       "vuelo.porque.adsbConCifras"
+    ],
+    "vuelo.listaRetomada": [
+      "vuelo.listaRetomada"
     ]
   }
 }

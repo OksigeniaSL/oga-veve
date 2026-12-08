@@ -22,6 +22,7 @@ import { vecesLejosDe, type Scenario } from "./scenarios";
 import { conPlazo, PLAZO_DE_DATO } from "../datos/con-plazo";
 import { cargarParches } from "./parches-de-relieve";
 import { cargarLagos } from "./lagos";
+import { cargarLagunas } from "./lagunas";
 import { descomprimirGzip } from "../navegador-viejo";
 import { enLosDosTriangulos } from "./terrain";
 
@@ -145,7 +146,7 @@ export async function conRelieve(
   deCasa = false,
 ): Promise<Scenario> {
   const dentro = deCasa ? cuadradoDelHorizonte(escenario) : null;
-  const [relieve, relieveLejano, parches, lagos] = await Promise.all([
+  const [relieve, relieveLejano, parches, lagos, lagunas] = await Promise.all([
     cargarRelieve(escenario.id),
     cargarRelieve(`${escenario.id}-lejos`),
     dentro
@@ -156,6 +157,12 @@ export async function conRelieve(
         )
       : Promise.resolve([]),
     dentro ? cargarLagos(dentro) : Promise.resolve([]),
+    /*
+     * Las lagunas, también en un vecino: van en su mapa fino, que es donde
+     * se posa quien vuela hasta él, y su terreno es el que contesta si allí
+     * hay agua. Ver `MundoVecino.agua`.
+     */
+    cargarLagunas(escenario.id, (url) => conPlazo(fetch(url), PLAZO_DE_DATO, `las lagunas de ${escenario.id}`)),
   ]);
   if (!relieve && !relieveLejano) return escenario;
   // Sin su mapa fino, el de su horizonte: ver `relieveDesdeElHorizonte`.
@@ -167,6 +174,8 @@ export async function conRelieve(
     // Sin horizonte no hay dónde ponerlos.
     ...(relieveLejano && parches.length ? { parches } : {}),
     ...(relieveLejano && lagos.length ? { lagos } : {}),
+    // Solo con el mapa fino medido: sus cotas son las de ese mapa.
+    ...(relieve && lagunas.length ? { lagunas } : {}),
   };
 }
 

@@ -247,6 +247,7 @@ instructor	instructor/vuelo.flapsEnLaCarrera.ogg	es-PY	Los flaps, mejor al salir
 instructor	instructor/vuelo.flapsArribaAlSalir.ogg	es-PY	Ya salimos de la pista: ahora sí, subí los flaps.	lo que toca hacer ahora, en vuelo y en tierra
 instructor	instructor/vuelo.despuesDelAterrizaje.ogg	es-PY	Lista de después del aterrizaje: los flaps arriba son tuyos; las luces y el transpondedor los hago yo.	lo que toca hacer ahora, en vuelo y en tierra
 instructor	instructor/vuelo.alPuestoConFlaps.ogg	es-PY	Llegamos al puesto con los flaps fuera. No pasa nada: la próxima, subílos al dejar la pista.	lo que toca hacer ahora, en vuelo y en tierra
+instructor	instructor/vuelo.listaRetomada.ogg	es-PY	Nos interrumpieron en medio de la lista: así se salta un paso sin querer. Por eso la lista empieza otra vez desde arriba, y lo que falta queda marcado. Y por eso, al despegar, se habla solo del vuelo.	lo que toca hacer ahora, en vuelo y en tierra
 instructor	instructor/vuelo.despues.aerofrenos.ogg	es-PY	Los aerofrenos, adentro: bajá la palanca.	lo que toca hacer ahora, en vuelo y en tierra
 instructor	instructor/vuelo.despues.luces.ogg	es-PY	Las luces las hago yo: apago las de aterrizaje y dejo la de rodaje.	lo que toca hacer ahora, en vuelo y en tierra
 instructor	instructor/vuelo.despues.transpondedor.ogg	es-PY	Y el transpondedor: pongo el TCAS en espera.	lo que toca hacer ahora, en vuelo y en tierra
@@ -945,6 +946,7 @@ tripulacion-canarias	tripulacion-canarias/tripulacion.canario.servicio.largo.ogg
 tripulacion-canarias	tripulacion-canarias/tripulacion.canario.cinturones.ogg	es-PY	Señoras y señores, se ha encendido la señal de cinturones. Por favor, abróchense el cinturón, pongan el respaldo recto y recojan la mesita. Muchas gracias.	la tripulación de cabina de Canarias, por megafonía
 tripulacion-canarias	tripulacion-canarias/tripulacion.canario.servicio.pausa.ogg	es-PY	Señoras y señores, debido a la turbulencia interrumpimos un momento el servicio y la tripulación va a tomar asiento. En cuanto mejore, continuamos.	la tripulación de cabina de Canarias, por megafonía
 tripulacion-canarias	tripulacion-canarias/tripulacion.canario.servicio.seguimos.ogg	es-PY	Ya se ha calmado: continuamos con el servicio. Muchas gracias por su paciencia.	la tripulación de cabina de Canarias, por megafonía
+tripulacion-canarias	tripulacion-canarias/tripulacion.canario.cabinaAsegurada.ogg	es-PY	Cabina asegurada para el despegue.	la tripulación de cabina de Canarias, por megafonía
 tripulacion-canarias	tripulacion-canarias/tripulacion.canario.mascaras.ogg	es-PY	Señoras y señores: tiren de la mascarilla hacia ustedes, colóquensela sobre la nariz y la boca y respiren con normalidad. Pónganse primero la suya y luego ayuden a quien lo necesite. Vamos a bajar a una altura donde se respira bien.	la tripulación de cabina de Canarias, por megafonía
 tripulacion-canarias	tripulacion-canarias/tripulacion.canario.bienvenidos.tenerife-norte.ogg	es-PY	Señoras y señores, bienvenidos a Tenerife Norte.	la tripulación de cabina de Canarias, por megafonía
 tripulacion-canarias	tripulacion-canarias/tripulacion.canario.bienvenidos.tenerife-sur.ogg	es-PY	Señoras y señores, bienvenidos a Tenerife Sur.	la tripulación de cabina de Canarias, por megafonía
@@ -967,6 +969,7 @@ tripulacion	tripulacion/tripulacion.servicio.largo.ogg	es-PY	Y como el viaje es 
 tripulacion	tripulacion/tripulacion.cinturones.ogg	es-PY	Señoras y señores, se encendió la señal de cinturones. Abróchense el cinturón, pongan el respaldo derechito y guarden la mesita, por favor. Muchas gracias.	la tripulación de cabina, por megafonía
 tripulacion	tripulacion/tripulacion.servicio.pausa.ogg	es-PY	Señoras y señores, por la turbulencia paramos un ratito el servicio y la tripulación se va a sentar. En cuanto se calme, seguimos.	la tripulación de cabina, por megafonía
 tripulacion	tripulacion/tripulacion.servicio.seguimos.ogg	es-PY	Ya se calmó: seguimos con el servicio. Muchas gracias por la paciencia.	la tripulación de cabina, por megafonía
+tripulacion	tripulacion/tripulacion.cabinaAsegurada.ogg	es-PY	Cabina asegurada para el despegue.	la tripulación de cabina, por megafonía
 tripulacion	tripulacion/tripulacion.mascaras.ogg	es-PY	Señoras y señores: tiren de la máscara hacia ustedes, pónganla sobre la nariz y la boca y respiren normal. Primero la suya, y después ayuden a los demás. Vamos a bajar a una altura donde se respira bien.	la tripulación de cabina, por megafonía
 tripulacion	tripulacion/tripulacion.bienvenidos.pettirossi.ogg	es-PY	Señoras y señores, bienvenidos a Asunción.	la tripulación de cabina, por megafonía
 tripulacion	tripulacion/tripulacion.bienvenidos.guarani.ogg	es-PY	Señoras y señores, bienvenidos a Ciudad del Este.	la tripulación de cabina, por megafonía

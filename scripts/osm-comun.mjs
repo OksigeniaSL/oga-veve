@@ -10,11 +10,17 @@
 
 const OVERPASS = process.env.OVERPASS ?? 'https://overpass-api.de/api/interpreter';
 
-/** Dónde preguntar, por orden. El principal se satura a diario. */
+/**
+ * Dónde preguntar, por orden. El principal se satura a diario.
+ *
+ * **Y solo espejos del mundo entero**, como en `osm-a-aerodromo.mjs`: aquí
+ * seguía `overpass.osm.ch`, que sirve Suiza y nada más, y a las lagunas de
+ * Guaraní y de Encarnación les contestó cero vías con un 200.
+ */
 const ESPEJOS = [
   OVERPASS,
   'https://overpass.kumi.systems/api/interpreter',
-  'https://overpass.osm.ch/api/interpreter',
+  'https://overpass.private.coffee/api/interpreter',
 ];
 
 export const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -68,7 +74,24 @@ export async function overpass(query) {
         continue;
       }
       if (res.ok) {
-        const datos = await res.json();
+        /*
+         * **Y un 200 que no es JSON, también.** Un espejo saturado contesta
+         * a veces con su página de error en XML y un 200; leerlo como JSON
+         * lanzaba fuera de este bucle y la extracción se paraba sin probar
+         * el siguiente.
+         */
+        let datos;
+        const texto = await res.text();
+        try {
+          datos = JSON.parse(texto);
+        } catch {
+          const nota = texto.match(/<remark>([^<]*)<\/remark>|<p><strong[^>]*>([^<]*)<\/strong>([^<]*)/);
+          ultimo = new Error(
+            `Overpass (${servidor}) contestó algo que no es JSON: ${(nota?.slice(1).filter(Boolean).join(" ") ?? texto.slice(0, 120)).trim()}`,
+          );
+          console.warn(`  ⚠ ${ultimo.message}, reintentando…`);
+          continue;
+        }
         /*
          * **Y un 200 con nota al pie es un fallo disfrazado.**
          *
@@ -83,6 +106,15 @@ export async function overpass(query) {
          * se solapa con el suyo, sí lo encontró. Un dato vacío que se versiona
          * es peor que una extracción que falla, porque la que falla se ve.
          */
+        /*
+         * Y sin la fecha de su copia de la base de datos, tampoco: es un
+         * espejo sin datos, que contesta a todo con nada.
+         */
+        if (!/^\d{4}-\d\d-\d\dT/.test(datos?.osm3s?.timestamp_osm_base ?? '')) {
+          ultimo = new Error(`Overpass (${servidor}) contestó sin base de datos al día`);
+          console.warn(`  ⚠ ${ultimo.message}, reintentando…`);
+          continue;
+        }
         if (datos?.remark) {
           ultimo = new Error(`Overpass (${servidor}) avisó: ${datos.remark}`);
           console.warn(`  ⚠ ${ultimo.message}, reintentando…`);
@@ -142,4 +174,95 @@ export function proyector(lat0, lon0) {
     ((lon - lon0) * (R_TIERRA * Math.PI * k)) / 180,
     ((lat - lat0) * (R_TIERRA * Math.PI)) / 180,
   ];
+}
+
+// ── Los anillos de un multipolígono, en grados ─────────────────────────────
+
+const RAD = Math.PI / 180;
+
+/** Une las vías de un multipolígono en anillos cerrados. */
+export function anillosDe(vias) {
+  const sueltas = vias.map((v) => v.slice());
+  const anillos = [];
+  while (sueltas.length) {
+    let anillo = sueltas.shift();
+    let cerrado = () => {
+      const a = anillo[0];
+      const b = anillo[anillo.length - 1];
+      return a[0] === b[0] && a[1] === b[1];
+    };
+    while (!cerrado()) {
+      const fin = anillo[anillo.length - 1];
+      const i = sueltas.findIndex((v) => {
+        const a = v[0];
+        const b = v[v.length - 1];
+        return (a[0] === fin[0] && a[1] === fin[1]) || (b[0] === fin[0] && b[1] === fin[1]);
+      });
+      if (i < 0) break;
+      let v = sueltas.splice(i, 1)[0];
+      if (v[0][0] !== fin[0] || v[0][1] !== fin[1]) v = v.reverse();
+      anillo = anillo.concat(v.slice(1));
+    }
+    if (cerrado() && anillo.length >= 4) anillos.push(anillo);
+  }
+  return anillos;
+}
+
+/**
+ * Douglas–Peucker en metros, sobre un anillo cerrado de [lat, lon]. Lo usan
+ * los lagos (`relieve-fino.mjs --lagos`) y las lagunas (`lagunas-de-osm.mjs`).
+ */
+export function simplificarAnillo(anillo, tolerancia) {
+  const lat0 = anillo[0][0];
+  const k = Math.cos(lat0 * RAD);
+  const xy = anillo.map(([la, lo]) => [lo * RAD * R_TIERRA * k, la * RAD * R_TIERRA]);
+  const guardar = new Uint8Array(anillo.length);
+  guardar[0] = 1;
+  guardar[anillo.length - 1] = 1;
+  // El punto más lejano del primero, para partir el anillo en dos tramos.
+  let lejos = 0;
+  let dLejos = -1;
+  for (let i = 1; i < xy.length - 1; i++) {
+    const d = Math.hypot(xy[i][0] - xy[0][0], xy[i][1] - xy[0][1]);
+    if (d > dLejos) {
+      dLejos = d;
+      lejos = i;
+    }
+  }
+  guardar[lejos] = 1;
+  const pila = [[0, lejos], [lejos, anillo.length - 1]];
+  while (pila.length) {
+    const [a, b] = pila.pop();
+    let peor = -1;
+    let cual = -1;
+    const [ax, ay] = xy[a];
+    const [bx, by] = xy[b];
+    const dx = bx - ax;
+    const dy = by - ay;
+    const l2 = dx * dx + dy * dy || 1;
+    for (let i = a + 1; i < b; i++) {
+      const t = Math.max(0, Math.min(1, ((xy[i][0] - ax) * dx + (xy[i][1] - ay) * dy) / l2));
+      const d = Math.hypot(xy[i][0] - ax - t * dx, xy[i][1] - ay - t * dy);
+      if (d > peor) {
+        peor = d;
+        cual = i;
+      }
+    }
+    if (peor > tolerancia) {
+      guardar[cual] = 1;
+      pila.push([a, cual], [cual, b]);
+    }
+  }
+  return anillo.filter((_, i) => guardar[i]).map(([la, lo]) => [+la.toFixed(6), +lo.toFixed(6)]);
+}
+
+/** Si un punto cae dentro de un anillo, por paridad. */
+export function dentroDelAnillo(anillo, la, lo) {
+  let si = false;
+  for (let i = 0, j = anillo.length - 1; i < anillo.length; j = i++) {
+    const [ya, xa] = anillo[i];
+    const [yb, xb] = anillo[j];
+    if (ya > la !== yb > la && lo < ((xb - xa) * (la - ya)) / (yb - ya) + xa) si = !si;
+  }
+  return si;
 }

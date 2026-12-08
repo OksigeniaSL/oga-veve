@@ -8,6 +8,9 @@ datos/carta/
 # de Copernicus EMS de La Palma y los contornos de los lagos. Se rehace solo;
 # lo que va al juego son los parches de `data/terrain/parches/`.
 datos/relieve-fino/
+# Lo que baja `scripts/lagunas-de-osm.mjs` de Overpass. Lo que va al juego
+# está en `data/terrain/lagunas/`.
+datos/lagunas/
 # ── Datos de terreno (pesados, se regeneran) ───────────────────────────
 # ── Dependencias ───────────────────────────────────────────────────────
 # descargan con `scripts/hgt-a-heightmap.mjs`, no se versionan.

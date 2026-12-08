@@ -94,6 +94,8 @@ import { laTomaQueSeDejaVolando } from "./la-toma-que-se-deja-volando.mjs";
 import { libroDePermisos } from "./la-pista-de-cada-permiso.mjs";
 import { pasosSinOir } from "./pasos-hablados.mjs";
 import { explicacionesCaducadas, lineaDeCaducada } from "./explicaciones-caducadas.mjs";
+import { colacionesDelVuelo, sinRelleno } from "./colaciones-perdidas.mjs";
+import { laTorreDelVuelo } from "./torre-perdida.mjs";
 
 const ESCENARIO = process.argv[2] ?? "tenerife-norte";
 const TRAMO = process.argv[3] ?? "guyrami";
@@ -914,6 +916,61 @@ const fotos = (async () => {
     ultimaT = dato.t;
     const nombre = `${String(n++).padStart(2, "0")}-${dato.t.toFixed(0)}s-${dato.fase.replace(/[^\w.-]+/g, "_")}${aves ? "-aves" : ""}.png`;
     await page.screenshot({ path: `${FOTOS}/${nombre}` }).catch(() => {});
+  }
+})();
+
+/*
+ * **La lista de antes de despegar, interrumpida y retomada** (H206): lo que le
+ * pasa, en cuanto pasa, con su hora de juego y su fase, y lo que dice cada
+ * línea. Con `OGA_FOTOS`, una foto de cada cosa: la del interfono al llamar la
+ * tripulación y la de la línea marcada al retomarla. Ver
+ * `src/flight/lista-interrumpida.ts`.
+ */
+let mirandoLaLista = true;
+const laLista = (async () => {
+  let hechos = 0;
+  let n = 0;
+  const vistos = new Set();
+  while (mirandoLaLista) {
+    await new Promise((r) => setTimeout(r, 250));
+    const d = await page
+      .evaluate(() => {
+        const o = globalThis.__oga;
+        return {
+          t: o.reloj(),
+          fase: o.fase() || "—",
+          hechos: [...(o.listaDelDespegue?.()?.interrumpida ?? [])],
+          cantos: (o.cantados?.() ?? []).filter((c) => /^lista interrumpida|de despegue: /.test(c)),
+          tarjeta: o.tarjeta?.()?.dibujo ?? "",
+        };
+      })
+      .catch(() => null);
+    if (!d) continue;
+    for (const c of d.cantos)
+      if (!vistos.has(c)) {
+        vistos.add(c);
+        console.log(`  lista, ${d.t.toFixed(1)} s, ${d.fase}: ${c.split(" [")[0]}`);
+      }
+    // Una salida nueva vacía lo de la anterior.
+    if (d.hechos.length < hechos) hechos = 0;
+    for (const h of d.hechos.slice(hechos)) {
+      console.log(`  lista, ${d.t.toFixed(1)} s, ${d.fase}: ${h} (tarjeta: ${d.tarjeta || "—"})`);
+      if (!FOTOS) continue;
+      await new Promise((r) => setTimeout(r, 700));
+      const nombre = `${FOTOS}/lista-${String(n++).padStart(2, "0")}-${d.t.toFixed(0)}s-${h}`;
+      await page.screenshot({ path: `${nombre}.png` }).catch(() => {});
+      /*
+       * Con `OGA_FOTOS_TELEFONO=1`, la misma tarjeta en un teléfono tumbado,
+       * en el mismo instante: la pantalla cambia un segundo y vuelve.
+       */
+      if (process.env.OGA_FOTOS_TELEFONO !== "1") continue;
+      const antes = page.viewportSize();
+      await page.setViewportSize({ width: 915, height: 412 }).catch(() => {});
+      await new Promise((r) => setTimeout(r, 600));
+      await page.screenshot({ path: `${nombre}-telefono.png` }).catch(() => {});
+      if (antes) await page.setViewportSize(antes).catch(() => {});
+    }
+    hechos = d.hechos.length;
   }
 })();
 
@@ -10983,6 +11040,8 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
 }, [VECES, DESTINO, TRAMO, CRUCERO_PEDIDO, !!process.env.OGA_TRAZA_COCHE, A_TIEMPO_REAL, process.env.OGA_PISTA_OCUPADA === "1", BAMBOLEO, OBEDIENTE, process.env.OGA_FILA_DE_SALIDA === "1", RUTA_PEDIDA, TOMA_LARGA, LLEGA_AL_ESPERAR, TRAFICO_PEDIDO]);
 fotografiando = false;
 await fotos;
+mirandoLaLista = false;
+await laLista;
 /** Lo que de verdad sonó en el vuelo. Ver `scripts/oido.mjs`. */
 const oido = await loOido(page);
 const frasesDelVuelo = frasesOidas(oido.sonidos);
@@ -11635,6 +11694,75 @@ for (const c of vuelo.consejos ?? []) console.log(`      ${c}`);
     console.log("      lo que caducó esperando turno, de todas las voces:");
     for (const c of vuelo.caducadas) console.log(`        ${lineaDeCaducada(c)}`);
   }
+}
+
+/*
+ * **Y la colación de quien vuela se oye** (H203). Caducaba detrás de la torre
+ * que colacionaba, que dura más de los cuatro segundos de un aviso: de
+ * Lanzarote a Fuerteventura, cero de cinco. Falla si una se pierde por reloj
+ * —de `caducadas`, sin tope— o por no caber en la cola, y las lista todas;
+ * las que se cayeron con su motivo se cuentan. Ver `scripts/colaciones-perdidas.mjs`.
+ */
+{
+  const col = colacionesDelVuelo({
+    caducadas: vuelo.caducadas ?? [],
+    descartes: vuelo.descartes ?? [],
+    habladas: vuelo.habladas ?? [],
+  });
+  const perdidas = [
+    ...col.porReloj.map(lineaDeCaducada),
+    ...col.sinSitio.map((d) => `${d.t} s ${d.clave}: ${d.porque}`),
+  ];
+  comprobar(
+    "y la colación de quien vuela suena detrás de lo que colaciona, o se sabe por qué no",
+    perdidas.length === 0,
+    perdidas.length
+      ? `sin oírse: ${perdidas.join(" | ")}`
+      : `${col.oidas.length} oídas` +
+          (col.oidas.length ? `: ${col.oidas.map((h) => sinRelleno(String(h).replace(/^[\d.]+s /, ""))).join(", ")}` : "") +
+          (col.conMotivo.length
+            ? ` · con su motivo: ${col.conMotivo.map((d) => `${sinRelleno(d.clave)} (${d.porque})`).join(", ")}`
+            : ""),
+    "«piloto.colacion…: caducó esperando» detrás de la torre que colacionaba: cero de cinco en Fuerteventura a ×4",
+  );
+}
+
+/*
+ * **Y lo que la torre te da se oye, y la instructora no explica lo que no
+ * sonó** (H205). La bajada de la torre se echó de una cola llena en
+ * Fuerteventura a ×4 y la instructora contó su QNH siete segundos después; la
+ * comprobación de la fraseología lo enseñaba y lo daba por bueno. Falla si una
+ * frase de la torre para ti se pierde por reloj —de `caducadas`, sin tope— o
+ * por no caber en la cola, o si la instructora explica una autorización que se
+ * cayó sin sonar; y las lista todas. Ver `scripts/torre-perdida.mjs`.
+ */
+{
+  const torre = laTorreDelVuelo({
+    caducadas: vuelo.caducadas ?? [],
+    descartes: vuelo.descartes ?? [],
+    habladas: vuelo.habladas ?? [],
+  });
+  const perdidas = [
+    ...torre.porReloj.map(lineaDeCaducada),
+    ...torre.sinSitio.map((d) => `${d.t} s ${d.clave}: ${d.porque}`),
+  ];
+  const sinSonar = torre.sinLoQueExplica.map((e) => `${e.t} s ${e.clave}, de ${sinRelleno(e.torre)}`);
+  comprobar(
+    "y lo que la torre te da se oye, y la instructora no explica lo que no sonó",
+    perdidas.length === 0 && sinSonar.length === 0,
+    [
+      perdidas.length ? `sin oírse: ${perdidas.join(" | ")}` : "",
+      sinSonar.length ? `explicado sin sonar: ${sinSonar.join(" | ")}` : "",
+    ]
+      .filter(Boolean)
+      .join(" · ") ||
+      `nada perdido` +
+        (torre.conMotivo.length
+          ? ` · con su motivo: ${torre.conMotivo.map((d) => `${d.t} s ${sinRelleno(d.clave)} (${d.porque})`).join(", ")}`
+          : "") +
+        (torre.yo ? "" : " · sin la matrícula: solo lo de en vuelo"),
+    "«torre.canario.descendTo: no cabía en la cola» y su QNH contado igual, en Fuerteventura a ×4",
+  );
 }
 
 comprobar(

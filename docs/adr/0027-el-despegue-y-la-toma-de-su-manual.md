@@ -13744,3 +13744,348 @@ anuncios siguen con sus 30 s.
 - **Los pedales con la cola llena** siguen cayéndose («no cabía en la cola» a los 10,7 s en Fuerteventura, detrás de la
   ruta y su colación), y `explicarUnaVez` los da por explicados al pedirlos.
 - **El banco de Fuerteventura a ×1, y con la gemela de la subida.**
+
+## Enmienda H203 (08-12-2026): la colación de quien vuela va detrás de lo que colaciona, no cuatro segundos (#93)
+
+### El caso
+
+La H201 dejó escrito que las colaciones del piloto caducaban detrás de la torre a la que contestan. La colación es la
+respuesta obligatoria a lo que da la torre: si no suena, la torre habla sola y no se aprende que se contesta.
+
+### Lo medido
+
+En las dos medidas de Lanzarote a Fuerteventura con el JAZ 60 y la ruta, a ×4, con todas las voces volcadas (H200 y
+H201), se pidieron cinco colaciones y no sonó ninguna. Las caducadas de la H201, que dicen detrás de quién:
+
+| Colación | Hablaba al pedirla | Esperó | Aguantaba |
+| --- | --- | --- | --- |
+| La ruta y su código | La matrícula, con el destino y la ruta de la torre detrás | 8,7 s | 4 s |
+| El primer relevo | Nadie: la torre esperaba el silencio entre frases | 8,5 s | 4 s |
+| La aproximación | La propia autorización de aproximación | 8,1 s | 4 s |
+| El segundo relevo | Cómo se aterriza con hélice, con el relevo esperando detrás | 5,3 s | 4 s |
+
+La quinta, la de la bajada, se cayó por no caber en la cola, con la frase de la torre que colacionaba. A tiempo real
+pasa igual: en la H198 a ×1 caducó un relevo, y en la H199 a ×1 la bajada de La Palma. Los bancos de texto solo
+imprimen los seis últimos descartes, así que de los demás vuelos no se sabe.
+
+La causa es una sola. `game.ts` pide la colación en el mismo fotograma que la frase de la torre, y su reloj, el de un
+aviso, cuenta desde ahí. Lo que dura la torre ya pasa de cuatro segundos (de su inicio a la frase siguiente, la ruta
+8,1 s, un relevo de 7,8 a 9, la bajada 10,4, la aproximación 9,1), así que la colación no podía sonar ni con la boca
+vacía: caducaba al acabar la torre, o antes de que empezara si la torre esperaba detrás de otra. La voz de la torre dura
+lo mismo en segundos de pared a ×1 que a ×4. Mientras tanto el código ya estaba en el transpondedor, la frecuencia en la
+radio y la colación escrita en la tira: el juego seguía como si se hubiera contestado.
+
+### El cambio
+
+La colación vale mientras sea verdad, como lo de la H201 (`esUnaColacion` en `audio/boca.ts`), con una regla más: va
+detrás de lo que colaciona (`LO_QUE_COLACIONA`).
+
+- No suena mientras su frase de la torre espera turno, también si espera a su grabación.
+- Se cae con ella, con el motivo «no sonó lo que colaciona» y el de la torre entre paréntesis.
+- No se pide si la torre ni suena ni espera: no tenía voz, se repetía o ya se había caído. Contestar a algo que no se
+  oyó es contestarle a nadie.
+- No ocupa plaza en la cola, que es el final del intercambio que ya ocupa la de la torre, así que no echa a nadie.
+- Un aviso urgente no la barre; si barre a la torre, se cae con ella.
+
+Lo que la retira, en `yaNoEsVerdad`:
+
+| Colación | Es verdad hasta |
+| --- | --- |
+| La ruta y su código | Irse al aire, como lo que colaciona (`esDeAntesDeRodar`) |
+| El relevo | El relevo siguiente, también en tierra |
+| La bajada y la aproximación | Tocar tierra o la frustrada |
+| Cualquiera | Que la torre dé otra de su clase |
+
+Y la bienvenida de la comandante, que el primer banco con el cambio dio por caducada: con la colación de la ruta sonando
+(8,9 s) y los pedales ya sin caerse de la cola, esperó 34,6 s detrás de la matrícula, la ruta, su colación, el rodaje y
+los pedales, contra los 30 s de un anuncio. Vale hasta despegar y ya la retiraba que se le pasara el momento
+(`seLePasoElMomento`), así que espera sin ese reloj, como el anuncio de la bajada desde la H201 (`daLaBienvenida` en
+`audio/megafonia.ts`). Los demás anuncios siguen con sus 30 s.
+
+No hay frases nuevas.
+
+### El banco
+
+«Y la colación de quien vuela suena detrás de lo que colaciona, o se sabe por qué no» falla si una se pierde por reloj
+(de `caducadas`, sin tope) o por no caber en la cola, y las lista todas. Las que se cayeron con un motivo de los que
+dicen que ya no tocaba se cuentan (`scripts/colaciones-perdidas.mjs`). La lista de las cuatro colaciones va escrita
+allí aparte de la del juego.
+
+### Las pruebas
+
+| Fichero | Qué mira |
+| --- | --- |
+| `audio/boca.test.ts` | El relevo de 7,8 s, y la matrícula, el destino y la ruta con su código delante: la colación suena detrás, sin caducar. La bienvenida espera más de 30 s detrás de todo eso y suena, y al despegar ya no toca. La colación no se adelanta a la torre que espera su grabación, ni echa a nadie de una cola llena. Se cae con la frase de la torre retirada, y sin ella no se pide. Un urgente no la barre y, si barre a la torre, se cae con ella. Lo que retira cada una, y que ninguna tiene reloj. La autorización nueva deja atrás la que esperaba. Y todas las formas de decir el relevo, en las dos hablas, le tocan a la colación del relevo. |
+| `scripts/colaciones-perdidas.test.mjs` | Con lo que apuntó la boca en la medida de la H201, las cinco son un fallo. Con el arreglo, lo oído y lo que se cayó con su motivo no lo son. |
+
+Sin el cambio de la boca fallan las diez nuevas; la del relevo, con «expected [ 'relevo' ] to deeply equal [ 'relevo',
+'colacion' ]». Con él, las 31 de lo tocado (la boca, la torre, la lámpara, los turnos, la instructora, la megafonía, la
+cabina, la máquina, el relevo, las autorizaciones, el código y el transpondedor, la radio en otra, lo nombrado, la
+cadena de pasos, la escalera y los idiomas) dan 764 de 764. El vitest entero, con la colación y antes de la bienvenida,
+13199 pasadas en 676 ficheros y ninguna roja.
+
+### En el banco
+
+Lanzarote a Fuerteventura con el JAZ 60, Taguató y la ruta, a ×4, con la GPU y una copia de las fuentes:
+
+| Colación | La torre empieza | La colación suena | Detrás, la instructora |
+| --- | --- | --- | --- |
+| La ruta y su código | 11,8 s | 19,8 s | |
+| El primer relevo | 295,5 s | 303,4 s | La radio de hablar, a los 310,5 s |
+| La bajada | 460,0 s | 470,4 s | El QNH, a los 481,0 s |
+| La aproximación | 534,1 s | 542,2 s | |
+| El segundo relevo | 704,3 s | 713,2 s | |
+
+Cinco de cinco, cada una en el primer hueco detrás de su torre, y 78 de 78 comprobaciones. Los pedales, que la H201
+dejó cayéndose de la cola llena, suenan a los 30,6 s. Lo que se perdió por el tiempo que ocupan ahora las colaciones:
+la bienvenida (arreglada arriba), el «climb to» de la torre detrás del relevo, que caducó a los 14,1 s de sus 12, y dos
+comentarios de un instante de la instructora.
+
+Y con la bienvenida, el mismo vuelo otra vez: 79 de 79, las cinco colaciones detrás de su torre (19,8 s, 315,2 s,
+484,6 s, 556,4 s y 727,5 s) y la bienvenida a los 37,2 s, detrás de los pedales.
+
+A ×1 y en Guyrami no ha habido turno de navegador.
+
+### Al juntarla
+
+Dos de lo que esta enmienda dejaba fuera se arreglan al juntarla, porque lo empeora el tiempo que ocupan ahora las
+colaciones:
+
+- **La altura que da la torre**, «suba a…» y «climb to», espera mientras valga con la misma regla que la explicación de
+  la instructora: la retiran la altura siguiente, el paso de bajar, la final o tocar tierra (`valeMientrasSeaVerdad` y
+  `yaNoEsVerdad` en `audio/boca.ts`). Una altura nueva retira la de antes antes de pedirse, no después, para no
+  retirarse a sí misma (`autorizarAltura` en `game.ts`).
+- **Los anuncios con su momento** esperan lo que dure su momento, como ya lo hacía la llamada que va delante
+  (`tieneSuMomento` en `audio/megafonia.ts`). La voz tenía el reloj de los 30 s y la llamada no. Entran en
+  `VALE_MIENTRAS` los de prepararse para aterrizar (los cinturones de la tripulación, el «prepararse para el aterrizaje»
+  y el de la comandante sin auxiliares) mientras se vuela hacia el campo; en la final se retiran. La bienvenida va ahora
+  por esa misma regla y no por una suya. Los anuncios sin momento, como el de crucero o la turbulencia, siguen con sus
+  30 s.
+
+### Lo que no
+
+- **Lo demás que la torre te da en vuelo** (la autorización de bajada, la de aproximación, el relevo) sigue con los 12 s
+  de una orden y se puede caer de una cola llena (459,1 s en la medida de la H201), y entonces la instructora cuenta el
+  QNH de una bajada que no se oyó.
+- **La tira de la radio** escribe la colación al pedirla, también cuando después se cae con su torre.
+
+## Enmienda H205 (08-12-2026): lo que la torre te da en vuelo se oye, y lo que lo explica va detrás (#93)
+
+### El caso
+
+La H203 dejó escrito que la bajada, la aproximación y el relevo seguían con los 12 s de una orden y se podían caer de
+una cola llena. En la medida de la H201 (Lanzarote a Fuerteventura con el JAZ 60 y la ruta, a ×4) se cayó la bajada a
+los 459,1 s, con su colación detrás, y la instructora contó el QNH de esa bajada siete segundos después. La tira de la
+radio tenía escritas la autorización y la colación desde que se pidieron.
+
+### Lo medido
+
+En las trazas de las H200, H201 y H203 y en las líneas «de la torre se cayeron» de los bancos de los ayudantes, las
+frases de la torre para ti que se perdieron esperando turno:
+
+| Traza | Hora | Frase | Motivo | Hablaba al pedirla | Esperó |
+| --- | --- | --- | --- | --- | --- |
+| H200, ×4 | 263,6 s | `climbTo` | Caducó esperando | No se apuntaba | Más de 12 s |
+| H201, ×4 | 459,1 s | `descendTo` | No cabía en la cola | `vuelo.porque.adsbConCifras` | Nada: se echó al pedirse |
+| H203, ×4 | 324,9 s | `climbTo` | Caducó esperando | `vuelo.radio.comCambiada` | 14,1 s |
+| H203, ×4, segunda | 336,7 s | `climbTo` | Caducó esperando | `vuelo.radio.comCambiada` | 14,1 s |
+
+La bajada se pidió en el mismo fotograma que su colación, la explicación del QNH, el paso de bajar, la cota y el
+anuncio de la bajada. Desde las H200, H201 y H203 todo eso ya no se podía echar de la cola; la autorización de la torre
+sí, y con cinco en espera y cuatro plazas fue la que se echó. Después, la instructora explicó el QNH, la tira tenía la
+bajada y su colación, y la ventanilla bajó a 2500 ft, que eso lo hace el paso de bajar en los cuatro peldaños. El banco
+lo enseñaba en «la torre dice la fraseología del vuelo» y lo daba por bueno: esa comprobación mira que la torre hable.
+
+El `climbTo` ya espera mientras valga desde que se juntó la H203. La aproximación y el relevo no se perdieron en
+ninguna traza, pero tenían el mismo reloj y la misma puerta abierta en la cola llena. El PIREP de la H200 es
+informativo y no entra.
+
+### El cambio
+
+Lo que la torre te da en vuelo es un permiso, como la lámpara: la altura (las dos capas), la bajada, la aproximación y
+el relevo, en todas sus formas (`teLoDaEnVuelo` en `audio/torre.ts`, dentro de `noSePierde`). No caduca, no se echa de
+la cola y no lo barre un aviso urgente. Lo retira quien sabe que dejó de valer, con el motivo «ya no es verdad»
+(`yaNoEsVerdad` en `audio/boca.ts`):
+
+| Frase de la torre | Es verdad hasta |
+| --- | --- |
+| La altura, «suba a…» y «climb to» | Otra altura, el paso de bajar, la final o tocar tierra (como desde la H203) |
+| La bajada y la aproximación | La final, la frustrada o tocar tierra |
+| El relevo | El relevo siguiente, también en tierra |
+| Cualquiera | Que la torre dé otra de su clase (`claseEnVuelo`) |
+
+Lo que explica la instructora de una de ellas va detrás, con la regla de la colación (`explicaUnaAutorizacion` y
+`LO_QUE_EXPLICA`): el QNH detrás de la bajada, la radio de hablar detrás del relevo, y la altura detrás de la altura.
+No suena mientras su frase de la torre espera turno, también si espera a su grabación. Si esa frase se cae, se cae con
+ella, con el motivo «no sonó lo que explica» y el de la torre entre paréntesis. A diferencia de la colación, sí se pide
+sin su frase de la torre: si la torre no tiene voz, la autorización está en la tira y en los instrumentos, y eso es lo
+que se explica.
+
+La tira de la radio escribe la autorización y la colación cuando empiezan a sonar, no al pedirlas (`alSonarEnLaTira` en
+`game.ts`). Si no pueden sonar por cómo es el juego (sin voz en el navegador, sin la instructora, sin su grabación), en
+el acto; y lo que no tiene voz que pedir, al pedirlo, como antes. Lo que se cae esperando turno no se escribe.
+
+Lo de los demás aviones va en `baja` y sigue con su reloj; lo informativo (el PIREP, el ATIS) también. Los umbrales de
+la boca y el tope de 200 s de silencio no cambian.
+
+No hay frases nuevas.
+
+### El banco
+
+«Y lo que la torre te da se oye, y la instructora no explica lo que no sonó» falla si una frase de la torre para ti se
+pierde por reloj (de `caducadas`, sin tope) o por no caber en la cola, o si suena una explicación de una autorización que
+se cayó sin sonar, y las lista todas (`scripts/torre-perdida.mjs`). Lo que es para ti se reconoce por la matrícula que
+dice la instructora al empezar, que va en el relleno de lo que te dice la torre. La lista de las explicaciones va escrita
+allí aparte de la del juego.
+
+Al pasarla por las trazas de antes no veía la bajada de la H201, y la de las colaciones de la H203 tampoco veía su
+colación: los descartes se leían con la clave hasta el primer espacio, y el relleno de la bajada lleva espacios
+(«altura.miles.2 altura.cientos.5»). Lo que no cabía en la cola con un relleno así no salía en ninguna de las dos. Ahora
+la clave va hasta el primer «: », y pasadas otra vez por las trazas, la de la torre da la bajada y su QNH en la H201 y el
+«climb to» en las dos de la H203, y la de las colaciones, la de la bajada en la H201.
+
+### Las pruebas
+
+| Fichero | Qué mira |
+| --- | --- |
+| `audio/boca.test.ts` | La bajada de la H201, pedida con el porqué del ADS-B sonando 20 s y con la cola llena de lo que ya no se echa: no se cae, suena, y detrás su colación y el QNH. La aproximación, el relevo y la altura aguantan sin reloj; el PIREP con el de una orden. El QNH no suena mientras su bajada espera su grabación. Retirada la bajada en la final, se caen con ella la colación y el QNH, cada una con su motivo. El relevo y la altura, con sus explicaciones detrás. Un urgente no barre la bajada, y una bajada nueva deja atrás la vieja. Lo que retira cada una. |
+| `scripts/torre-perdida.test.mjs` | Con lo que apuntó la boca en la medida de la H201, con el relleno y sus espacios, la bajada es un fallo y el QNH que la explicaba también. El «climb to» caducado es un fallo, y la explicación de la altura que sí sonó en castellano no. Lo de otro avión y el PIREP no cuentan. |
+| `scripts/colaciones-perdidas.test.mjs` | El descarte de la colación de la bajada, con los espacios de su relleno, se lee y sale sin sitio. |
+
+Tres pruebas de la H203 pedían lo de antes y se han puesto al día: el relevo aguantaba 12 s; un urgente barría la bajada
+y su colación se caía con ella; y una aproximación nueva dejaba sonar la vieja.
+
+Sin el cambio (las fuentes de la base con las pruebas nuevas) fallan las siete nuevas de la boca; la de la medida, con
+«expected [ 'adsb', 'qnh' ] to deeply equal [ 'adsb', 'descend' ]»: el QNH sonaba y la bajada no. Con él, las 36 de lo
+tocado (la boca, la torre, la lámpara, los turnos, la instructora, la megafonía, la cabina, la máquina, la llamada, lo
+que espera a su voz, el relevo, las autorizaciones de altura, bajada y aproximación, el código y el transpondedor, las dos
+radios, la pista compartida, lo nombrado, la cadena de pasos, la escalera, los idiomas y las cuatro comprobaciones del
+banco) dan 810 de 811. La roja es de la llamada de cabina, `tieneSuMomento("comandante.aproximacion")`, que la base ya
+cambió al juntar la H203 y su prueba no; se puso al día al juntar esta (`dce02131`). El vitest entero, antes del arreglo de la lectura de los
+descartes, 13223 pasadas en 678 ficheros y esa misma roja. Las pruebas de las dos comprobaciones con la lectura nueva no
+han tenido turno de vitest (el candado lo tenía otra sesión con su vitest entero): lo que piden se ha comprobado con node
+sobre las mismas funciones, y da lo esperado.
+
+### En el banco
+
+Lanzarote a Fuerteventura con el JAZ 60, Taguató y la ruta, a ×4, con la GPU y una copia de las fuentes: 80 de 80, y
+la comprobación nueva da «nada perdido».
+
+| Autorización | La torre empieza | La colación | Detrás, la instructora |
+| --- | --- | --- | --- |
+| La altura | 343,5 s y 348,6 s | | La altura, a los 354,1 s |
+| El primer relevo | 378,0 s | 385,8 s | La radio de hablar, a los 392,9 s |
+| La segunda altura | 400,6 s y 407,3 s | | Otra altura, a los 414,3 s |
+| La bajada | 559,2 s | 569,6 s | El QNH, a los 580,2 s |
+| La aproximación | 633,4 s | 641,4 s | |
+| El segundo relevo | 803,0 s | 811,9 s | |
+
+La bajada se pidió con «crucero con cifras» sonando y tres en la cola, en el mismo fotograma que el paso de bajar y cuatro
+segundos antes de la cota: esperó unos nueve segundos y sonó, y detrás su colación, el QNH, los dos pasos (42,2 s y
+47,2 s de espera) y el anuncio de la bajada. Ninguna frase de la torre para ti caducó ni se echó de la cola, y el «climb
+to» que caducaba en las dos de la H203 sonó las dos veces. De lo de la instructora caducaron cuatro de un instante (los
+baches, el tono del avisador, el «pedí flaps» y un «corregido»), y la información de tráfico se retiró por «ya no es
+verdad».
+
+### Lo que no
+
+- **Lo que se da por explicado al pedirlo.** El QNH, la radio de hablar y la primera altura se apuntan como contados
+  cuando se piden. Si se caen con su autorización, que ahora solo pasa cuando deja de ser verdad, no se vuelven a
+  explicar en ese vuelo.
+- **La comprobación del banco mira lo que se cayó hasta que suena la explicación.** Una explicación que sonara antes que
+  su autorización y esta se cayera después no saldría. Con la regla de la boca no puede pasar, pero el banco no lo
+  vería.
+- **La ruta y su código, en tierra**, siguen escribiendo la tira al pedirse (`autorizarConSuCodigo`). Ya no caducan
+  desde antes, y la tierra no entraba aquí.
+- **El banco a ×1 y el de Guyrami.** No cupieron en el turno del navegador: Fuerteventura a ×4 lo esperó media hora.
+- **La tira, en el navegador.** El banco no apunta lo que escribe la tira; lo de escribirla al sonar está en el código y
+  no se ha visto en pantalla.
+
+## Enmienda H206 (08-12-2026): la lista interrumpida a mitad, y cómo se retoma (#95)
+
+### El caso
+
+El #95 pide, entre los descuidos que le pasan a cualquiera, la interrupción: «Alguien pregunta algo a mitad de una lista
+y se salta un paso. Por eso existe la cabina estéril». La lista de antes de despegar del juego (flaps y compensador, la
+H21a) se leía de una tirada: esperaba a que callara la frecuencia para pedir cada línea, pero si alguien hablaba con una
+línea ya pedida y sin hacer, al acabar no volvía a ella. En el peldaño de cabina, donde nadie la hace por quien vuela, la
+tarjeta se iba a los cinco segundos y la línea se daba por leída con la paciencia: el error cómodo estaba en el juego sin
+que se viera.
+
+### Lo que dicen las fuentes
+
+| Fuente | Qué dice | Dónde |
+| --- | --- | --- |
+| FAA, AC 120-71B (2017) | «If interrupted, restart from the beginning»; si no se tiene claro por dónde se iba, la sección se repite desde el principio, y lo ordena el comandante sin dudar | 5.6.4 y 5.6.2, PDF p. 22; 5.2.3, PDF p. 20 |
+| FAA, AC 120-71B | Donde más se interrumpe es en tierra antes del vuelo, la lista de antes de despegar incluida; quien llama por el interfono espera a que la tripulación acabe su tarea | 5.6 y 5.6.1, PDF p. 22 |
+| CIAIAC, A-032/2008 (Spanair, MD-82, Barajas, 2008) | El punto de flaps y slats se saltó porque en ese instante el comandante pidió rodaje; dos campanadas de la sobrecargo para decir que la cabina estaba lista; el aviso de configuración no sonó | PDF p. 24, 25, 184, 250 y 254 |
+| NTSB AAR-88/05 (Northwest 255, MD-82, Detroit, 1987) | La lista de rodaje no se completó entre varias interrupciones, y el aviso de configuración no sonó | p. impresa 58-59 y 68 |
+| NTSB AAR-89/04 (Delta 1141, 727, Dallas, 1988) | Conversación en la cabina de vuelo con una auxiliar durante el rodaje, contra la cabina estéril, y despegue sin flaps | PDF ERAU p. 19, 79 y 98 |
+| Degani y Wiener, NASA CR-177549 (1990) | La tripulación de cabina, el control y la radio de la compañía rompen la secuencia; una compañía obliga a empezar de nuevo tras una parada, razonable con listas cortas; el pulgar marca el punto | PDF p. 34, 38 y 39 |
+| Loukopoulos, Dismukes y Barshi, *AeroSafety World* (agosto de 2009) | Parte del ASRS: la lista de antes de despegar se cortó por la llamada de la tripulación de cabina, se dio por hecha y se despegó sin flaps; y dejarse una señal visible para volver | p. 18 y 22 |
+| 14 CFR 121.542 y 135.100 | La cabina estéril: en rodaje, despegue, aterrizaje y por debajo de 10.000 ft, nada que no sea del vuelo | eCFR |
+
+Ni la OACI (Anexo 6, 4.2.6) ni la EASA (Reglamento 2015/140) ni el FCTM del 737 NG dicen cómo se retoma una lista. Para
+la avioneta y el bimotor de un piloto, el *Airplane Flying Handbook* (FAA-H-8083-3C, p. 2-21) pone la lista en el punto
+de prueba de motor y pide repartir la atención dentro y fuera, pero no trata la interrupción. Las citas, con su
+traducción, están en `lo1.txt` de la carpeta de trabajo del encargo, y los documentos en su carpeta `fuentes`; no van al
+repositorio.
+
+### Qué interrumpe en cada avión
+
+| Avión | Lo que interrumpe en el juego | De dónde sale |
+| --- | --- | --- |
+| Con tripulación de cabina (JAZ 90, JAZ 110 y JAZ 120) | Su llamada a la cabina de mando con la cabina asegurada, en cada salida, y la torre, otro avión o la comandante si hablan | Spanair y el parte del ASRS; AC 120-71B, 5.6 |
+| Sin tripulación de cabina (JAZ 20, 25, 40, 50 y 60, hasta diecinueve plazas) | La torre, otro avión de la frecuencia o la comandante si hablan con una línea a medias; nada se inventa para ellos | AC 120-71B, 5.6; Degani y Wiener |
+
+### El cambio
+
+`flight/lista-interrumpida.ts`, puro, y su parte en `Game.atenderALosFlapsDelDespegue`:
+
+- **Qué interrumpe**: parado en el punto de espera, con una línea pedida y sin hacer, otra voz que no es la de la lista,
+  o la llamada de la tripulación. La llamada llega en el primer hueco de 1,5 s con una línea a medias
+  (`LLAMA_TRAS_PEDIRLA`): la cabina se asegura cuando se asegura, no cuando le viene bien a la lista.
+- **La llamada**: la nota aguda de la tripulación a la cabina de mando (`llamadaACabina`, que no se oye desde el
+  pasaje), su voz por el interfono y la tarjeta del interfono, un teléfono que suena, que tapa la línea que se leía. Así
+  se ve sin leer que la lista se quedó a medias. Dura 3 s como poco (`DURA_LA_LLAMADA`), también sin su grabación.
+- **Mientras dura**, ninguna de las dos líneas pide ni pone nada.
+- **Cómo se retoma**: cuando todo calla 1,5 s (`RESPIRO`), la lista empieza otra vez desde arriba, como pide la AC
+  120-71B, y se para en lo primero que falte de lo ya pedido. Esa línea sale otra vez con la raya ámbar del lado
+  (`senal--pendiente`), la línea marcada de una lista de papel, y con su paciencia entera (`retomar`). Si no falta nada,
+  no hay nada que retomar.
+- **Una vez por sesión, y en los tres peldaños de abajo**, la instructora cuenta qué pasó en vez de volver a pedir la
+  línea: un suceso, una voz. Luego la lista se retoma sola. En el de cabina no lo explica nadie. Si la explicación no
+  tiene su grabación, no se da por explicada.
+- **La voz de la línea retomada se pide, pero la boca no repite una frase antes de 25 s** (`NO_REPETIR` en
+  `audio/boca.ts`), y la vuelta llega unos diez segundos después de pedirla. Así que, sin explicación, la vuelta es la
+  tarjeta marcada sin voz, que es lo que hace una lista de papel con la línea señalada. No se ha tocado esa regla.
+- **Una interrupción por salida**. Retomar detrás de cada llamada de la frecuencia repetiría la misma línea en cada
+  hueco.
+- Ni de pasaje ni con la mano de Jazlyn, donde la lista es de la tripulación.
+
+Si se despega igual, en el peldaño de cabina, pasa lo que ya pasaba: ningún avión del juego lleva hoy el aviso de
+configuración con su sonido (`configuracionDeDespegue`), y con el ala limpia el avión que tiene avisador de pérdida lo
+dice al rotar. En los tres de abajo la instructora pone la línea a su paciencia, como siempre, y no se llega a despegar
+sin ella.
+
+### Frases nuevas
+
+| Clave | Voz | Texto |
+| --- | --- | --- |
+| `vuelo.listaRetomada` | La instructora | «Nos interrumpieron en medio de la lista: así se salta un paso sin querer. Por eso la lista empieza otra vez desde arriba, y lo que falta queda marcado. Y por eso, al despegar, se habla solo del vuelo.» |
+| `tripulacion.cabinaAsegurada` | La tripulación de cabina | «Cabina asegurada para el despegue.» |
+| `tripulacion.canario.cabinaAsegurada` | La tripulación de cabina de Canarias | «Cabina asegurada para el despegue.» |
+| `vuelo.llamaLaTripulacion` y `palabra.llamada` | Ninguna: texto de la tarjeta | «Llama la tripulación: la cabina está asegurada» y «Llamada» |
+
+Están en `docs/voces/frases.json` y se graban al juntar; `vuelo.listaRetomada` espera su toma en `ESPERAN_SU_TOMA` de
+`audio/por-grabar.test.ts`. El guaraní no se toca.
+
+### Las pruebas
+
+| Fichero | Qué mira |
+| --- | --- |
+| `flight/lista-interrumpida.test.ts` | Con la boca de juguete y las dos líneas como en el juego: la llamada llega con los flaps pedidos y sin poner, detrás de su voz; mientras dura no se pide ni se pone nada; al acabar la lista se para en lo que falta, con la paciencia entera, y la línea siguiente va detrás. Si la línea se hace durante la llamada no hay nada que retomar, y si ya estaba hecha la llamada cae en la del compensador. Se retoma desde arriba aunque falte otra línea. Se explica una vez por sesión, nunca en el de cabina, y sin grabación vuelve a poder explicarse. Sin tripulación y sin nadie que hable no interrumpe nada; la torre sí. Una interrupción por salida. En el código del juego: ni de pasaje ni con la mano de Jazlyn, las dos líneas esperan, la línea retomada sale marcada y la llamada tiene su dibujo, su nota y su voz. |
+| `audio/por-grabar.test.ts` | La explicación espera su toma. |
+| `audio/motivos.test.ts` | La nota de la llamada a la cabina no suena igual que la del pasajero. |
+
+Sin el cambio, el fichero nuevo no tiene qué importar y falla entero.

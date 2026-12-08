@@ -2017,6 +2017,8 @@ import {
   EN_LA_ESPERA,
   EN_LA_PISTA,
   ListaDeAntesDeDespegar,
+  PACIENCIA_EN_LA_ESPERA,
+  PARADO_EN_LA_ESPERA,
   RecogidaDeLosFlaps,
   comoSeRecogen,
   despegaConFlaps,
@@ -2028,6 +2030,11 @@ import {
   type AntesDeDespegar,
   type TrasDespegar,
 } from "./flight/flaps-de-despegue";
+import {
+  DURA_LA_LLAMADA,
+  ListaInterrumpida,
+  type LineaDeLaLista,
+} from "./flight/lista-interrumpida";
 import {
   ROTULO_DE_CABINA as COMPENSADOR_EN_CABINA,
   compensadorDeDespegue,
@@ -6326,23 +6333,26 @@ export class Game {
     const texto = f && enRadio ? `${sinCifra} ${f.cifra}` : sinCifra;
     const colacion = colacionDelRelevo(enRadio ? f : null, yo.dicho, letras);
     this.apuntarCanto(`relevo: ${antes}→${ahora}: «${texto}» «${colacion.texto}»`);
-    this.hud.radio(texto, undefined, true);
     // La primera forma que tenga su grabación; con la cifra solo si la receta
     // la monta, que sin su hueco sonaría sin ella.
+    let suena = false;
     for (const { clave, relleno } of comoSeDiceElRelevo(ahora, aqui, habla, letras)) {
       const conCifra = enRadio ? { ...relleno, frecuencia: enRadio.piezas } : null;
       if (conCifra && this.instructor.nombresDeLasPiezas(clave, conCifra)?.includes(decimal)) {
-        this.torre.decir(`${sinCifra} ${enRadio!.dicho}`, clave, "mando", conCifra);
+        this.torre.decir(`${sinCifra} ${enRadio!.dicho}`, clave, "mando", conCifra, this.alSonarEnLaTira(texto));
+        suena = true;
         break;
       }
       if (this.instructor.vozDe(clave, relleno)) {
-        this.torre.decir(sinCifra, clave, "mando", relleno);
+        this.torre.decir(sinCifra, clave, "mando", relleno, this.alSonarEnLaTira(texto));
+        suena = true;
         break;
       }
     }
-    this.hud.radio(colacion.texto, undefined, true);
+    if (!suena) this.hud.radio(texto, undefined, true);
     if (this.instructor.vozDe(COLACION, colacion.relleno))
-      this.quienVuela.decir(colacion.dicho, COLACION, "mando", colacion.relleno);
+      this.quienVuela.decir(colacion.dicho, COLACION, "mando", colacion.relleno, this.alSonarEnLaTira(colacion.texto));
+    else this.hud.radio(colacion.texto, undefined, true);
     /*
      * **Y en Taguató, la instructora lo cuenta una vez**, detrás de la
      * colación: la frecuencia nueva pasó a la activa y la de antes se quedó en
@@ -8550,6 +8560,8 @@ export class Game {
     // El agua con el mar del cielo: refleja el atardecer y casa con el que
     // la cúpula pinta más allá de su borde. Ver `materialDelAgua`.
     this.terrain.ponerMaterialDelAgua(this.sky.materialDelAgua, this.camera.far);
+    // Y las lagunas de cada vecino, con la misma: ver `Terrain.ponerMaterialDeLosLagos`.
+    for (const v of this.vecinos) v.mundo.terreno.ponerMaterialDeLosLagos(this.sky.materialDelAgua);
 
     // La ciudad antes que la vegetación: la vegetación pregunta por ella para
     // no plantar un bosque donde hay un barrio.
@@ -16305,6 +16317,8 @@ export class Game {
     this.yaDespego = false;
     this.antesDeDespegar.reiniciar();
     this.compensadorAntesDeDespegar.reiniciar();
+    // La explicación de la lista interrumpida se queda: es de la sesión.
+    this.listaInterrumpida.reiniciar();
     this.avisoDeConfiguracion.reiniciar();
     this.recogidaDeLosFlaps.reiniciar();
     this.flapsPorRecoger = false;
@@ -17256,7 +17270,9 @@ export class Game {
      * **Y lo que explica la instructora y ya no es verdad** (H201): ya no
      * caduca a los cuatro segundos —ver `valeMientrasSeaVerdad`—, así que lo
      * retira lo que pasa: el automático puesto otra vez, el gas que vuelve al
-     * avión, el consejo que ya se arregló, tocar tierra o despegar.
+     * avión, el consejo que ya se arregló, tocar tierra o despegar. Y la
+     * colación de quien vuela, que tampoco caduca desde la H203: la de la
+     * ruta, al despegar; la de la bajada y la aproximación, al tocar.
      */
     this.retirarLoQueYaNoEsVerdad();
     // Las llamadas de cabina que esperan su anuncio, y el «arrancá el motor»
@@ -38603,6 +38619,12 @@ export class Game {
     const habla = hablaDe(campo.aerodrome?.id);
     const yo = this.miIndicativo;
     const clave = comoSeDiceAqui("torre.subir", habla) as TranslationKey;
+    /*
+     * Una altura nueva deja atrás lo que se contaba de la de antes (H201), y
+     * antes de pedir la nueva: la torre que la da también espera mientras sea
+     * verdad, y se retiraría a sí misma. Ver `yaNoEsVerdad`.
+     */
+    this.retirarLoQueYaNoEsVerdad("otraAltura");
     const transicion = altitudDeTransicion(oaciDe(campo));
     const enCastellano = alturaEnCastellano(
       pies,
@@ -38620,22 +38642,29 @@ export class Game {
         ? (enRadio?.dicho ?? `${pies} feet`)
         : (enCastellano?.dicho ?? `${pies} pies`);
     const texto = t(clave, { indicativo: yo.dicho, altura });
-    this.torre.decir(texto, clave, "mando", {
-      ...rellenoDe(yo),
-      ...(enCastellano ? { subir: enCastellano.piezas } : {}),
-    });
     const conCifras =
       this.tier.instruments === "numeric" || this.tier.instruments === "full";
-    if (conCifras && enRadio) {
-      const textoEn = `${yo.dicho}, climb to ${enRadio.dicho}`;
-      this.torre.decir(textoEn, comoSeDiceAqui("torre.climbTo", habla), "mando", {
+    const enIngles = conCifras && enRadio ? `${yo.dicho}, climb to ${enRadio.dicho}` : null;
+    // La tira escribe la capa que lleva: la inglesa si la hay. Ver `alSonarEnLaTira`.
+    const enLaTira = enIngles ?? (this.tier.instruments !== "none" ? texto : null);
+    this.torre.decir(
+      texto,
+      clave,
+      "mando",
+      {
         ...rellenoDe(yo),
-        altura: enRadio.piezas,
-      });
-      this.hud.radio(textoEn, undefined, true);
-    } else if (this.tier.instruments !== "none") {
-      this.hud.radio(texto, undefined, true);
-    }
+        ...(enCastellano ? { subir: enCastellano.piezas } : {}),
+      },
+      enLaTira !== null && !enIngles ? this.alSonarEnLaTira(enLaTira) : undefined,
+    );
+    if (enIngles && enRadio)
+      this.torre.decir(
+        enIngles,
+        comoSeDiceAqui("torre.climbTo", habla),
+        "mando",
+        { ...rellenoDe(yo), altura: enRadio.piezas },
+        this.alSonarEnLaTira(enIngles),
+      );
     if (!laInstructoraLoExplica(this.tier.avisos)) return;
     if (this.llevaVentanillaAlt)
       this.ventanillaAlt = Math.min(pies, topeDeLaVentanilla(this.aircraft));
@@ -38647,8 +38676,6 @@ export class Game {
      * siempre. Y en el peldaño de las cifras, la cifra detrás, como en los
      * pasos de velocidad.
      */
-    // Una altura nueva deja atrás lo que se contaba de la de antes (H201). Ver `yaNoEsVerdad`.
-    this.retirarLoQueYaNoEsVerdad("otraAltura");
     const dice = this.queSeDiceDeLaSubida();
     this.explicado.altura = true;
     const cifra = dice.conMarca ? this.cifraDeLaVelocidad(this.laVelocidadQueToca().kt) : null;
@@ -38712,6 +38739,29 @@ export class Game {
   }
 
   /**
+   * **La tira de la radio escribe lo que sonó** (H205), no lo que se pidió.
+   *
+   * Escribía la autorización y su colación en el fotograma en que se pedían,
+   * y si después se caían esperando turno quedaban escritas sin haberse oído:
+   * de Lanzarote a Fuerteventura con el JAZ 60 a ×4, la bajada de la torre se
+   * echó de la cola, y la tira la tenía, con la colación debajo. Así que se
+   * escribe cuando empieza a sonar. Si no puede sonar —sin voz en el
+   * navegador, sin la instructora, sin su grabación—, en el acto, que la tira
+   * es entonces el único canal; y lo que no tiene voz que pedir se escribe al
+   * pedirlo, como antes. Lo que se cae esperando turno no se escribe.
+   */
+  private alSonarEnLaTira(texto: string): AlSonar {
+    let escrita = false;
+    return (que, porque) => {
+      if (escrita) return;
+      const sinVoz = que === "se-cae" && (porque === "sin-instructora" || porque === "sin-grabar");
+      if (que !== "empieza" && que !== "no-suena" && !sinVoz) return;
+      escrita = true;
+      this.hud.radio(texto, undefined, true);
+    };
+  }
+
+  /**
    * **La autorización de descenso con su QNH, y la colación de quien vuela**
    * (H184), en el punto de descenso y de Taguató para arriba.
    *
@@ -38741,11 +38791,18 @@ export class Game {
     const habla = hablaDe(destino.escenario.aerodrome?.id);
     const clave = comoSeDiceAqui(AUTORIZACION_DE_BAJADA, habla);
     this.apuntarCanto(`bajada: autorización: «${a.texto}» «${a.colacion.texto}»`);
-    this.hud.radio(a.texto, undefined, true);
-    if (this.instructor.vozDe(clave, a.relleno)) this.torre.decir(a.dicho, clave, "mando", a.relleno);
-    this.hud.radio(a.colacion.texto, undefined, true);
+    if (this.instructor.vozDe(clave, a.relleno))
+      this.torre.decir(a.dicho, clave, "mando", a.relleno, this.alSonarEnLaTira(a.texto));
+    else this.hud.radio(a.texto, undefined, true);
     if (this.instructor.vozDe(COLACION_DE_BAJADA, a.colacion.relleno))
-      this.quienVuela.decir(a.colacion.dicho, COLACION_DE_BAJADA, "mando", a.colacion.relleno);
+      this.quienVuela.decir(
+        a.colacion.dicho,
+        COLACION_DE_BAJADA,
+        "mando",
+        a.colacion.relleno,
+        this.alSonarEnLaTira(a.colacion.texto),
+      );
+    else this.hud.radio(a.colacion.texto, undefined, true);
     /*
      * En Taguató, una vez por vuelo; en el de cabina ya no se explica. Nombra
      * la raya y el altímetro, así que solo con ellos a la vista: ver
@@ -38794,12 +38851,19 @@ export class Game {
     const a = autorizacionDeAproximacion(ap, yo.dicho, rellenoDe(yo), habla === "canario" ? "torre-canarias" : "torre");
     const clave = comoSeDiceAqui(AUTORIZACION_DE_APROXIMACION, habla);
     this.apuntarCanto(`aproximación: autorización: «${a.texto}» «${a.colacion.texto}»`);
-    this.hud.radio(a.texto, undefined, true);
-    if (a.relleno && this.instructor.vozDe(clave, a.relleno)) this.torre.decir(a.dicho, clave, "mando", a.relleno);
-    this.hud.radio(a.colacion.texto, undefined, true);
+    if (a.relleno && this.instructor.vozDe(clave, a.relleno))
+      this.torre.decir(a.dicho, clave, "mando", a.relleno, this.alSonarEnLaTira(a.texto));
+    else this.hud.radio(a.texto, undefined, true);
     const colacion = a.colacion.relleno;
     if (colacion && this.instructor.vozDe(COLACION_DE_APROXIMACION, colacion))
-      this.quienVuela.decir(a.colacion.dicho, COLACION_DE_APROXIMACION, "mando", colacion);
+      this.quienVuela.decir(
+        a.colacion.dicho,
+        COLACION_DE_APROXIMACION,
+        "mando",
+        colacion,
+        this.alSonarEnLaTira(a.colacion.texto),
+      );
+    else this.hud.radio(a.colacion.texto, undefined, true);
   }
 
   /**
@@ -42136,6 +42200,8 @@ export class Game {
    * el resto del vuelo. La lee el cuadro: ver `setTrim` en `ui/hud.ts`.
    */
   private franjaDeDespegue: CompensadorDeDespegue | null = null;
+  /** La lista interrumpida y retomada. Ver `flight/lista-interrumpida.ts`. */
+  private readonly listaInterrumpida = new ListaInterrumpida();
   /** El aviso de configuración de despegue, en el avión que lo lleva. */
   private readonly avisoDeConfiguracion = new AvisoDeConfiguracion();
   /** Y la recogida, después de despegar. */
@@ -42152,11 +42218,13 @@ export class Game {
     readonly antes: readonly AntesDeDespegar[];
     readonly despues: readonly TrasDespegar[];
     readonly compensador: readonly AntesDeDespegar[];
+    readonly interrumpida: readonly string[];
   } {
     return {
       antes: this.antesDeDespegar.hechos,
       despues: this.recogidaDeLosFlaps.hechos,
       compensador: this.compensadorAntesDeDespegar.hechos,
+      interrumpida: this.listaInterrumpida.hechos,
     };
   }
 
@@ -42232,13 +42300,51 @@ export class Game {
     if (!s.onGround || s.groundSpeed >= ENTRANDO)
       BOCA.retirar((c) => esDeLaListaDeDespegue(c));
     else if (flapsPuestos) BOCA.retirar((c) => c === "vuelo.flapsParaDespegar");
-    if (conFlaps) {
-      const antes = this.antesDeDespegar.paso({ ...lectura, puestos: flapsPuestos });
-      if (antes) this.decirLosFlapsDeDespegue(antes);
-    }
 
     const franja = conCompensador ? compensadorDeDespegue(this.avionConPeso()) : null;
     const trim = this.input.controls.trim;
+    /*
+     * **La lista interrumpida** (H206): si alguien habla con una línea pedida
+     * y sin hacer —la torre, otro avión, la comandante, o la tripulación que
+     * llama con la cabina asegurada—, la lista espera, y al acabar vuelve a
+     * esa línea, marcada. Mientras tanto no pide ni pone nada: es lo que hace
+     * quien la lee. Ver `flight/lista-interrumpida.ts`.
+     */
+    const parado = s.onGround && EN_LA_ESPERA.has(fase) && s.groundSpeed < PARADO_EN_LA_ESPERA;
+    const pendiente: LineaDeLaLista | null = !parado
+      ? null
+      : conFlaps && this.antesDeDespegar.yaPedida && !flapsPuestos
+        ? "flaps"
+        : franja && this.compensadorAntesDeDespegar.yaPedida && !enLaFranja(franja, trim)
+          ? "compensador"
+          : null;
+    const interrupcion = this.listaInterrumpida.paso({
+      enTierra: s.onGround,
+      pendiente,
+      otraVoz:
+        this.torre.hablando ||
+        this.otroAvion.hablando ||
+        this.comandante.hablando ||
+        this.tripulacion.hablando,
+      hablando: lectura.hablando,
+      conTripulacion: conTripulacion(a.mass),
+      peldano: this.tier.avisos,
+      dt,
+    });
+    if (interrupcion?.que === "llama") this.llamaLaTripulacion();
+    else if (interrupcion?.que === "retoma")
+      this.retomarLaLista(interrupcion.linea, interrupcion.explica, franja);
+    const enPausa = this.listaInterrumpida.enCurso;
+
+    if (conFlaps) {
+      const antes = this.antesDeDespegar.paso({
+        ...lectura,
+        hablando: lectura.hablando || enPausa,
+        puestos: flapsPuestos,
+      });
+      if (antes) this.decirLosFlapsDeDespegue(antes);
+    }
+
     if (franja && s.onGround && enLaFranja(franja, trim))
       BOCA.retirar((c) => c === "vuelo.compensadorParaDespegar");
     if (franja && s.onGround && (EN_LA_ESPERA.has(fase) || EN_LA_PISTA.has(fase)))
@@ -42248,7 +42354,7 @@ export class Game {
       const antes = this.compensadorAntesDeDespegar.paso({
         ...lectura,
         // Lo que acaba de decir la línea de los flaps, también: una voz cada vez.
-        hablando: lectura.hablando || this.instructor.hablando,
+        hablando: lectura.hablando || this.instructor.hablando || enPausa,
         puestos: enLaFranja(franja, trim),
       });
       if (antes) this.decirElCompensadorDeDespegue(antes, franja);
@@ -42304,8 +42410,56 @@ export class Game {
     if (tras) this.decirLaRecogida(tras);
   }
 
+  /**
+   * **La tripulación llama a la cabina de mando: la cabina está asegurada**
+   * (H206). Es lo que pasa en cada salida de un avión con tripulación de
+   * cabina, y llega cuando la cabina está lista, no cuando le viene bien a la
+   * lista. Se oye la nota aguda de su llamada y su voz por el interfono, y se
+   * ve el interfono en la tarjeta, que tapa la línea que se estaba leyendo:
+   * así se ve, sin leer, que la lista se quedó a medias. Sin grabación, la
+   * voz no suena y lo demás sí. Ver `flight/lista-interrumpida.ts`.
+   */
+  private llamaLaTripulacion(): void {
+    this.hud.senal.mostrar(
+      "interfono",
+      this.rotulo("vuelo.llamaLaTripulacion", "palabra.llamada"),
+      null,
+      { segundos: DURA_LA_LLAMADA, prioridad: IMPORTANTE },
+    );
+    this.avisar("llamadaACabina");
+    const dicha = this.decirLaTripulacion("tripulacion.cabinaAsegurada");
+    this.apuntarCanto(
+      `lista interrumpida: llama la tripulación${dicha ? "" : " (sin grabar: se ve y no se oye)"}`,
+    );
+  }
+
+  /**
+   * **La lista empieza otra vez y se para en lo que falta** (H206): esa línea
+   * sale otra vez marcada, con su paciencia entera. «If interrupted, restart
+   * from the beginning» (FAA, AC 120-71B, 5.6.4). La primera vez en la sesión, en
+   * los peldaños donde ella explica, la instructora cuenta qué pasó en vez de
+   * volver a pedir la línea: un suceso, una voz. Luego se retoma sola.
+   */
+  private retomarLaLista(
+    linea: LineaDeLaLista,
+    explica: boolean,
+    franja: CompensadorDeDespegue | null,
+  ): void {
+    if (linea === "flaps") {
+      this.antesDeDespegar.retomar();
+      this.decirLosFlapsDeDespegue("pide", { explica });
+    } else if (franja) {
+      this.compensadorAntesDeDespegar.retomar();
+      this.decirElCompensadorDeDespegue("pide", franja, { explica });
+    }
+  }
+
   /** La lista de antes de despegar: pedirlos, o ponerlos ella. */
-  private decirLosFlapsDeDespegue(que: AntesDeDespegar): void {
+  private decirLosFlapsDeDespegue(
+    que: AntesDeDespegar,
+    /** Si la lista vuelve a esta línea tras una interrupción. Ver `retomarLaLista`. */
+    retomada?: { readonly explica: boolean },
+  ): void {
     const a = this.aircraft;
     const deDespegue = flapsDeDespegue(a);
     if (que === "losPone") {
@@ -42329,13 +42483,23 @@ export class Game {
         : this.rotulo("vuelo.flapsParaDespegar", "palabra.flaps");
     this.hud.senal.mostrar("flaps", rotulo, null, {
       // Los de una línea de la lista: tiempo de encontrar el botón o la tecla.
-      segundos: SE_QUEDA_EL_ARO * 2,
+      // Retomada, lo que le queda de paciencia: está marcada hasta entonces.
+      segundos: retomada ? PACIENCIA_EN_LA_ESPERA : SE_QUEDA_EL_ARO * 2,
       prioridad: IMPORTANTE,
       tecla: nombreDeTecla(this.input.preferredKey("flaps")),
       // Y se puede tocar, que es como los pone quien no sabe dónde está la tecla.
       accion: () => this.input.ponerPalancaDeFlaps(deDespegue),
+      pendiente: retomada !== undefined,
     });
-    this.apuntarCanto("flaps de despegue: los pide la lista");
+    if (retomada?.explica) {
+      this.apuntarCanto("flaps de despegue: la lista empieza otra vez y faltan ellos, y lo explica");
+      if (this.decirLoGrabado("vuelo.listaRetomada")) return;
+      // Sin su grabación no se da por explicada: la línea se pide como siempre.
+      this.listaInterrumpida.noSeExplico();
+    }
+    this.apuntarCanto(
+      retomada ? "flaps de despegue: la lista empieza otra vez y faltan ellos" : "flaps de despegue: los pide la lista",
+    );
     this.decirLoGrabado("vuelo.flapsParaDespegar");
   }
 
@@ -42344,7 +42508,12 @@ export class Game {
    * flaps, con su dibujo —el indicador con su franja— y su tecla, y la tarjeta
    * se puede tocar. En el de cabina, la línea de la lista: «TRIM — SET».
    */
-  private decirElCompensadorDeDespegue(que: AntesDeDespegar, franja: CompensadorDeDespegue): void {
+  private decirElCompensadorDeDespegue(
+    que: AntesDeDespegar,
+    franja: CompensadorDeDespegue,
+    /** Si la lista vuelve a esta línea tras una interrupción. Ver `retomarLaLista`. */
+    retomada?: { readonly explica: boolean },
+  ): void {
     const ponerlo = (): void => {
       this.input.controls.trim = franja.marca;
     };
@@ -42367,13 +42536,23 @@ export class Game {
         ? COMPENSADOR_EN_CABINA
         : this.rotulo("vuelo.compensadorParaDespegar", "palabra.compensador");
     this.hud.senal.mostrar("compensador", rotulo, null, {
-      segundos: SE_QUEDA_EL_ARO * 2,
+      segundos: retomada ? PACIENCIA_EN_LA_ESPERA : SE_QUEDA_EL_ARO * 2,
       prioridad: IMPORTANTE,
       tecla: nombreDeTecla(this.input.preferredKey(this.haciaLaFranja(franja))),
       // Y se puede tocar, como la de los flaps: la aguja va a su marca.
       accion: ponerlo,
+      pendiente: retomada !== undefined,
     });
-    this.apuntarCanto("compensador de despegue: lo pide la lista");
+    if (retomada?.explica) {
+      this.apuntarCanto("compensador de despegue: la lista empieza otra vez y falta él, y lo explica");
+      if (this.decirLoGrabado("vuelo.listaRetomada")) return;
+      this.listaInterrumpida.noSeExplico();
+    }
+    this.apuntarCanto(
+      retomada
+        ? "compensador de despegue: la lista empieza otra vez y falta él"
+        : "compensador de despegue: lo pide la lista",
+    );
     this.decirLoGrabado("vuelo.compensadorParaDespegar");
   }
 

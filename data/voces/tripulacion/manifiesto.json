@@ -47,6 +47,10 @@
       "ms": 2096,
       "h": "cfa1f65d85"
     },
+    "tripulacion.cabinaAsegurada": {
+      "ms": 1646,
+      "h": "fcc6f34e5e"
+    },
     "tripulacion.cinturones": {
       "ms": 11007,
       "h": "7b97ca60db"
@@ -187,6 +191,9 @@
     ],
     "inicio.tripulacion.pasaje.derlis.piernasCena": [
       "inicio.tripulacion.pasaje.derlis.piernasCena"
+    ],
+    "tripulacion.cabinaAsegurada": [
+      "tripulacion.cabinaAsegurada"
     ]
   }
 }
