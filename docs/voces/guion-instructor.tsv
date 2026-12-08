@@ -1001,3 +1001,4 @@
 1001	vuelo.modo.flchSube.sinVer	El automático sube con el motor fijo: mirá la palanca, que se fue sola. La velocidad ahora la lleva la nariz.
 1002	vuelo.modo.flchBaja	Cambió el modo: arriba dice FLCH. Bajamos a la altura de la ventanilla con el motor al mínimo, y la velocidad la lleva la nariz.
 1003	vuelo.modo.flchBaja.sinVer	El automático baja con el motor al mínimo: mirá la palanca, que se fue sola. La velocidad ahora la lleva la nariz.
+1004	vuelo.pistaDeHoy	Hoy el viento viene del otro lado: aterrizamos por la otra punta, no por la de siempre. Mirá la pista que te marcan, no la que esperás ver. Así se equivocan hasta los pilotos que saben.

@@ -1,0 +1,160 @@
+/**
+ * **La pista de hoy, que no es la de siempre**, en el navegador (H216, #95).
+ *
+ * Un vuelo de La Palma a Los Rodeos con viento del oeste: en La Palma no
+ * cambia nada, y Los Rodeos, que opera por la 12 casi siempre, hoy opera por
+ * la 30. El avión se pone en el aire a treinta kilómetros de Los Rodeos,
+ * dentro del punto del ATIS y fuera de los diez de la otra cabecera, y se
+ * mira lo que pasa: la tarjeta con el dibujo de la pista de hoy, lo que se
+ * apunta y quién habla. En tres peldaños: el de abajo y el segundo, que se
+ * cuentan con la instructora —aquí sin grabar, así que se apunta y no se
+ * pide—, y el de cabina, donde no habla nadie más.
+ *
+ * Con `OGA_GPU=1`, la tarjeta de verdad; con `OGA_FOTOS=carpeta`, una foto de
+ * la tarjeta en una tablet y otra en un teléfono apaisado.
+ *
+ * Uso: `OGA_PUERTO=5693 OGA_GPU=1 OGA_FOTOS=… node scripts/ver-la-pista-de-hoy.mjs`
+ */
+import { mkdirSync, writeFileSync } from "node:fs";
+import { chromium } from "playwright";
+import { createServer } from "vite";
+import { ponerEnMarcha } from "./motor-del-banco.mjs";
+import { baseDe } from "./servidor.mjs";
+
+const PUERTO = Number(process.env.OGA_PUERTO ?? 5693);
+const CON_GPU = process.env.OGA_GPU === "1";
+const FOTOS = process.env.OGA_FOTOS ?? null;
+if (FOTOS) mkdirSync(FOTOS, { recursive: true });
+
+const server = await createServer({
+  root: process.cwd(),
+  server: { port: PUERTO, hmr: false, watch: null },
+  logLevel: "error",
+});
+await server.listen();
+const BASE = baseDe(server, PUERTO);
+const navegador = await chromium.launch({
+  executablePath: "/usr/bin/google-chrome",
+  args: CON_GPU
+    ? ["--headless=new", "--enable-gpu", "--ignore-gpu-blocklist", "--use-angle=gl"]
+    : ["--use-gl=angle", "--use-angle=gl", "--enable-unsafe-swiftshader"],
+});
+const resultados = [];
+const comprobar = (nombre, ok, detalle) => resultados.push({ nombre, ok: !!ok, detalle });
+const traza = [];
+
+/** Un vuelo en un peldaño y una pantalla. */
+async function volar({ tramo, vista, foto }) {
+  const [ancho, alto] = vista;
+  const page = await navegador.newPage({
+    viewport: { width: ancho, height: alto },
+    locale: "es-PY",
+    hasTouch: ancho < 1000,
+  });
+  const errores = [];
+  page.on("pageerror", (e) => errores.push(e.message));
+  await page.addInitScript(() => localStorage.setItem("oga-veve:teclas-vistas", "1"));
+  await page.goto(
+    `${BASE}/?escenario=la-palma&hora=12&avion=jaz-20&tramo=${tramo}` +
+      `&destino=tenerife-norte&viento=290/12`,
+  );
+  await page.waitForFunction(() => !!globalThis.__oga?.estado, null, { timeout: 120000 });
+  await page.waitForTimeout(10000);
+  await ponerEnMarcha(page);
+  await page.waitForTimeout(1500);
+  const renderer = await page.evaluate(() => {
+    const gl = document.createElement("canvas").getContext("webgl2");
+    const e = gl?.getExtension("WEBGL_debug_renderer_info");
+    return e ? gl.getParameter(e.UNMASKED_RENDERER_WEBGL) : "?";
+  });
+  const v = await page.evaluate(async () => {
+    const o = globalThis.__oga;
+    const espera = (ms) => new Promise((r) => setTimeout(r, ms));
+    const cabecera = o.cabeceraDe?.("tenerife-norte") ?? null;
+    const p = o.puntoDeFinalDe(30000, "tenerife-norte");
+    const umbral = o.puntoDeFinalDe(0, "tenerife-norte");
+    const cota = o.cotaDePistaDeAhora(umbral.x, umbral.z);
+    const antes = {
+      cantados: o.cantados().length,
+      instructor: o.dichoTodo().instructor.length,
+      torre: o.dichoTodo().torre.length,
+    };
+    o.colocar(p.x, cota + 1200, p.z, 55, p.h);
+    o.controles().engineOn = true;
+    // Nivelado y a su velocidad, mientras se mira.
+    o.pilotar((c) => {
+      const s = o.estado();
+      c.aileron = 0;
+      c.rudder = 0;
+      c.elevator = Math.max(-0.3, Math.min(0.3, -s.verticalSpeed * 0.06));
+      c.throttle = Math.max(0, Math.min(1, 0.55 + (55 - s.airspeed) * 0.05));
+    });
+    const tarjetas = [];
+    const t0 = performance.now();
+    while (performance.now() - t0 < 4000) {
+      await espera(250);
+      const t = o.tarjeta();
+      if (t) tarjetas.push(JSON.stringify(t));
+    }
+    return {
+      cabecera,
+      tarjetas: [...new Set(tarjetas)],
+      cantados: o.cantados().slice(antes.cantados),
+      instructor: o.dichoTodo().instructor.slice(antes.instructor),
+      torre: o.dichoTodo().torre.slice(antes.torre),
+      peldano: o.peldano?.() ?? null,
+    };
+  });
+  // La foto, con la tarjeta todavía puesta.
+  if (foto && FOTOS) await page.screenshot({ path: `${FOTOS}/${foto}.png` });
+  await page.waitForTimeout(6000);
+  const despues = await page.evaluate(() => {
+    const o = globalThis.__oga;
+    o.pilotar(null);
+    return { cantados: o.cantados(), instructor: o.dichoTodo().instructor };
+  });
+  await page.close();
+  traza.push({ tramo, vista, renderer, ...v, errores });
+  return { ...v, renderer, errores, cantadosTodos: despues.cantados, instructorTodo: despues.instructor };
+}
+
+try {
+  for (const caso of [
+    { tramo: "guyrami", vista: [1180, 820], foto: "guyrami-tablet" },
+    { tramo: "tuka", vista: [915, 412], foto: "tuka-telefono-tumbado" },
+    { tramo: "taguato-ruvicha", vista: [1180, 820], foto: "cabina-tablet" },
+  ]) {
+    const v = await volar(caso);
+    const nombre = `${caso.tramo} ${caso.vista.join("x")}`;
+    const apunte = v.cantadosTodos.find((c) => c.startsWith("pista de hoy:"));
+    comprobar(`${nombre}: se cuenta la pista de hoy de Los Rodeos, la 30 y no la 12`, apunte?.includes("tenerife-norte por la 30, no por la 12"), apunte ?? "nada");
+    comprobar(
+      `${nombre}: la tarjeta lleva el dibujo de la pista de hoy`,
+      v.tarjetas.some((t) => t.includes("pista-de-hoy")),
+      v.tarjetas.join(" | ") || "ninguna",
+    );
+    const pedida = v.cantadosTodos.filter((c) => c.startsWith("vuelo.pistaDeHoy"));
+    const dicha = v.instructorTodo.filter((d) => JSON.stringify(d).includes("pistaDeHoy"));
+    if (caso.tramo === "taguato-ruvicha")
+      comprobar(`${nombre}: en el de cabina la instructora no lo cuenta`, pedida.length === 0 && dicha.length === 0, pedida.join(" | ") || "nada");
+    else
+      comprobar(
+        `${nombre}: la instructora lo pide una vez (sin grabar todavía, se apunta y calla)`,
+        pedida.length === 1 || dicha.length === 1,
+        pedida.join(" | ") || JSON.stringify(dicha) || "nada",
+      );
+    comprobar(`${nombre}: sin errores en la página`, v.errores.length === 0, v.errores.join(" | ") || "ninguno");
+    comprobar(`${nombre}: con la tarjeta de verdad`, !CON_GPU || !/swiftshader/i.test(v.renderer), v.renderer);
+  }
+} finally {
+  await navegador.close();
+  await server.close();
+}
+if (FOTOS) writeFileSync(`${FOTOS}/traza.json`, JSON.stringify(traza, null, 2));
+let mal = 0;
+for (const r of resultados) {
+  if (!r.ok) mal++;
+  console.log(`  ${r.ok ? "✓" : "✗"} ${r.nombre}${r.detalle ? `\n      ${r.detalle}` : ""}`);
+}
+console.log(`\n  ${resultados.length - mal} de ${resultados.length}\n`);
+process.exit(mal ? 1 : 0);

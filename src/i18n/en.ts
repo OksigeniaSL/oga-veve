@@ -1318,6 +1318,10 @@ export const EN: Dictionary = {
   "vuelo.laOtraPunta":
     "That is not the runway in use: today the wind says land from the other end",
   "palabra.otraPunta": "Other end",
+  "vuelo.pistaDeHoy":
+    "Today the wind comes from the other side: we land from the other end, not the usual one. Look at the runway you are given, not the one you expect to see. That is how even pilots who know make mistakes.",
+  "palabra.pistaDeHoy": "Today's runway",
+  "vuelo.pistaDeHoyConCifras": "Today we land on {hoy}, not on the usual {deSiempre}",
   "vuelo.calor": "It's hot: we'll need more runway to take off",
   "calor.tarjeta": "It's hot, {grados} °C: taking off needs {mas} % more runway",
   "calor.tarjetaCabina":
