@@ -81,10 +81,14 @@ export async function overpass(query) {
          * el siguiente.
          */
         let datos;
+        const texto = await res.text();
         try {
-          datos = await res.json();
-        } catch (err) {
-          ultimo = new Error(`Overpass (${servidor}) contestó algo que no es JSON: ${err.message ?? err}`);
+          datos = JSON.parse(texto);
+        } catch {
+          const nota = texto.match(/<remark>([^<]*)<\/remark>|<p><strong[^>]*>([^<]*)<\/strong>([^<]*)/);
+          ultimo = new Error(
+            `Overpass (${servidor}) contestó algo que no es JSON: ${(nota?.slice(1).filter(Boolean).join(" ") ?? texto.slice(0, 120)).trim()}`,
+          );
           console.warn(`  ⚠ ${ultimo.message}, reintentando…`);
           continue;
         }

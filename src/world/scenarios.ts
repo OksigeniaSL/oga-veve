@@ -43,6 +43,7 @@ import SGPI from "../../data/aerodromes/sgpi.aero.json";
 import type { Ciudad } from "./ciudad";
 import type { ParcheDeRelieve } from "./parches-de-relieve";
 import type { Lago } from "./lagos";
+import type { Laguna } from "./lagunas";
 import type { Mano } from "./circuito";
 import { deFrente, type Meteo } from "./meteo";
 
@@ -301,6 +302,12 @@ export interface Scenario {
    * de OpenStreetMap. Ver `world/lagos.ts`.
    */
   lagos?: readonly Lago[];
+
+  /**
+   * **Las lagunas, balsas y embalses del mapa fino**, cada una a su cota,
+   * en metros de este mundo. Ver `world/lagunas.ts`.
+   */
+  lagunas?: readonly Laguna[];
 
   /**
    * La ciudad de alrededor, si la hay: dónde hay casas y por dónde van las

@@ -53,7 +53,7 @@
 
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { conSuAerodromo, SCENARIOS } from "../src/world/scenarios.ts";
-import { anillosDe, overpass, simplificarAnillo } from "./osm-comun.mjs";
+import { anillosDe, esperar, overpass, simplificarAnillo } from "./osm-comun.mjs";
 
 const CACHE = "datos/lagunas";
 const SALIDA = "data/terrain/lagunas";
@@ -90,10 +90,26 @@ const CUESTA_DE_RIO = 3;
 /** Las relaciones de `lagos.json`: su agua ya la sabe el juego. */
 const LAGOS = JSON.parse(readFileSync("data/terrain/lagos.json", "utf8")).lagos;
 
+/**
+ * Con caché en disco, y con paciencia: si los tres espejos fallan, otra
+ * vuelta al minuto, a los dos, a los tres… hasta seis. Medido el día que se
+ * extrajo: el principal con 502 y los otros dos con el despachador caído
+ * durante ratos de diez minutos.
+ */
 async function pedirConCache(nombre, consulta) {
   const ruta = `${CACHE}/${nombre}.json`;
   if (existsSync(ruta)) return JSON.parse(readFileSync(ruta, "utf8"));
-  const datos = await overpass(consulta);
+  let datos;
+  for (let vuelta = 1; ; vuelta++) {
+    try {
+      datos = await overpass(consulta);
+      break;
+    } catch (e) {
+      if (vuelta >= 6) throw e;
+      console.warn(`  ⚠ vuelta ${vuelta} sin respuesta; otra dentro de ${vuelta} min`);
+      await esperar(60000 * vuelta);
+    }
+  }
   mkdirSync(CACHE, { recursive: true });
   writeFileSync(ruta, JSON.stringify(datos));
   return datos;
@@ -345,7 +361,10 @@ async function hacerEscenario(base) {
 
 const args = process.argv.slice(2);
 const conRelieve = SCENARIOS.filter((s) => existsSync(`data/terrain/${s.id}.bin`));
-const elegidos = args.includes("--todos") ? conRelieve : conRelieve.filter((s) => args.includes(s.id));
+// En el orden en que se piden: así se adelanta el que corre prisa.
+const elegidos = args.includes("--todos")
+  ? conRelieve
+  : args.map((id) => conRelieve.find((s) => s.id === id)).filter(Boolean);
 if (!elegidos.length) {
   console.error(`Uso: npx tsx scripts/lagunas-de-osm.mjs <escenario…> | --todos`);
   console.error(`Escenarios: ${conRelieve.map((s) => s.id).join(", ")}`);
