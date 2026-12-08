@@ -275,22 +275,6 @@ export function anunciaLaBajada(clave: string | undefined): boolean {
 }
 
 /**
- * **Y la bienvenida, hasta despegar** (H203): vale lo que dice
- * `VALE_MIENTRAS`, y cada fotograma la retira de la cola que se le pase el
- * momento (`seLePasoElMomento`), así que espera su hueco sin el reloj de los
- * treinta segundos, como la llamada que va delante (`tieneSuMomento`).
- *
- * Desde que la colación de la ruta suena —ocho segundos y medio detrás de la
- * autorización, al empezar el vuelo— y los pedales ya no se caen de la cola,
- * la bienvenida esperaba 34,6 s detrás de la matrícula, la ruta, su colación,
- * el rodaje y los pedales, y caducaba: de Lanzarote a Fuerteventura con el
- * JAZ 60, Jazlyn sin bienvenida.
- */
-export function daLaBienvenida(clave: string | undefined): boolean {
-  return !!clave && /^comandante\.bienvenida(?:ConPlan)?(?:[@~]|$)/.test(clave);
-}
-
-/**
  * Y cuándo deja de ser verdad: fuera del vuelo —en tierra, o ya en la
  * carrera— o en la aproximación, por debajo de `EN_APROXIMACION` sobre el
  * campo, que es donde toca el anuncio siguiente.
@@ -301,9 +285,18 @@ export function seLePasoLaBajada(fase: Fase, sobreElCampo: number): boolean {
 
 /**
  * **Si este anuncio tiene su momento**, el de `VALE_MIENTRAS`: lo que lo
- * retira es que se le pase, no un reloj. Lo mira la llamada que va delante,
- * que pide turno y puede esperar detrás de una autorización entera. Ver
- * `atenderALasLlamadas` en `game.ts`.
+ * retira es que se le pase, no un reloj. Vale para la llamada que va delante,
+ * que pide turno y puede esperar detrás de una autorización entera —ver
+ * `atenderALasLlamadas` en `game.ts`—, y para la voz del anuncio, que espera
+ * en la boca sin los treinta segundos de `CADUCA_LA_MEGAFONIA`: cada
+ * fotograma la retira de la cola que se le pase el momento, ver
+ * `seLePasoElMomento`.
+ *
+ * La voz tenía el reloj y la llamada no. Desde que las colaciones suenan
+ * (H203), la bienvenida esperaba 34,6 s detrás de la matrícula, la ruta, su
+ * colación, el rodaje y los pedales, y caducaba: de Lanzarote a Fuerteventura
+ * con el JAZ 60, Jazlyn sin bienvenida. Y el «prepárense para aterrizar» de la
+ * comandante se cayó a los 30,2 s detrás del segundo relevo y su colación.
  */
 export function tieneSuMomento(clave: string): boolean {
   const base = clave.replace(/[@~].*$/, "");
@@ -359,6 +352,17 @@ const VALE_MIENTRAS: Readonly<Record<string, readonly Fase[]>> = {
    */
   "tripulacion.llegada": ["abandonando", "a-plataforma"],
   "tripulacion.canario.llegada": ["abandonando", "a-plataforma"],
+  /*
+   * **Y los de prepararse para aterrizar, mientras se vuela hacia el campo**:
+   * los cinturones de la tripulación detrás del anuncio de la bajada, y el
+   * «prepararse para el aterrizaje», a la tripulación o al pasaje. En la final
+   * ya no: allí la palabra es de la instructora, y lo que no sonó antes se
+   * retira. El de la bajada lleva además su altura, ver `anunciaLaBajada`.
+   */
+  "tripulacion.cinturones": ["en-vuelo"],
+  "tripulacion.canario.cinturones": ["en-vuelo"],
+  "comandante.aproximacion": ["en-vuelo"],
+  "comandante.cinturones": ["en-vuelo"],
 };
 
 /**

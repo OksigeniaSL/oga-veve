@@ -1406,7 +1406,9 @@ describe("tu autorización no se pierde esperando turno", () => {
     );
     expect(cuantoAguanta("torre.clearedLand@yo", "mando")).toBe(Infinity);
     expect(cuantoAguanta("torre.aterrizar@yo", "mando")).toBe(Infinity);
-    expect(cuantoAguanta("torre.climbTo@yo", "mando")).toBe(CADUCA_LA_ORDEN);
+    expect(cuantoAguanta("torre.relevo@yo", "mando")).toBe(CADUCA_LA_ORDEN);
+    // La altura que da la torre espera mientras valga: ver `valeMientrasSeaVerdad`.
+    expect(cuantoAguanta("torre.climbTo@yo", "mando")).toBe(Infinity);
   });
 
   it("y el permiso de salir empujado espera detrás de la ruta y se dice", () => {
@@ -2069,6 +2071,60 @@ describe("la colación de quien vuela va detrás de lo que colaciona (H203)", ()
     acabar["clearedTo"]!();
     expect(dicho).toEqual(["matricula", "destino", "clearedTo", "colacion"]);
     expect(b.caducadas).toEqual([]);
+  });
+
+  /*
+   * Con las colaciones sonando, el «climb to» de la torre caducó en los dos
+   * bancos de Fuerteventura a ×4: 14,1 s de los 12 de una orden, detrás de la
+   * explicación del relevo y de su «suba a…». La altura que da la torre vale
+   * hasta que da otra, se empieza a bajar o se entra en final.
+   */
+  it("y la altura que da la torre, detrás del relevo, espera mientras valga", () => {
+    const b = boca();
+    const { dicho, acabar, frase } = coro();
+    const CLIMB = "torre.canario.climbTo@fonetico.zulu-altura.nivel cifra.1 cifra.5 cifra.0";
+    b.pedir("normal", frase("relevo"), "vuelo.radio.comCambiada");
+    b.pedir("mando", frase("suba"), "torre.canario.subir@fonetico.zulu");
+    b.pedir("mando", frase("climb"), CLIMB);
+    reloj += 7000;
+    acabar["relevo"]!();
+    reloj += 7100;
+    acabar["suba"]!();
+    expect(dicho).toEqual(["relevo", "suba", "climb"]);
+    expect(b.caducadas).toEqual([]);
+    expect(cuantoAguanta(CLIMB, "mando")).toBe(Infinity);
+    expect(cuantoAguanta("torre.subir@x", "mando")).toBe(Infinity);
+    // Y la retira la altura siguiente, empezar a bajar o la final; no un reloj.
+    const aire: LoQuePasa = { ...enElAire, fase: "en-vuelo" };
+    expect(yaNoEsVerdad(CLIMB, aire)).toBe(false);
+    expect(yaNoEsVerdad(CLIMB, { ...aire, suceso: "otraAltura" })).toBe(true);
+    expect(yaNoEsVerdad(CLIMB, { ...aire, suceso: "bajar" })).toBe(true);
+    expect(yaNoEsVerdad(CLIMB, { ...aire, fase: "final" })).toBe(true);
+    // Lo demás de la torre sigue con su reloj de orden.
+    expect(cuantoAguanta("torre.canario.relevo@x", "mando")).toBe(CADUCA_LA_ORDEN);
+  });
+
+  /*
+   * Y el anuncio que tiene su momento espera lo que dure, como su llamada: el
+   * «prepárense para aterrizar» de la comandante se cayó a los 30,2 s detrás
+   * del segundo relevo y su colación (H203, Fuerteventura a ×4).
+   */
+  it("y el «prepárense para aterrizar», mientras se vuela hacia el campo", () => {
+    const b = boca();
+    const { dicho, acabar, frase } = coro();
+    b.pedir("mando", frase("relevo"), "torre.canario.relevo@x");
+    b.pedir("baja", frase("cinturones"), "comandante.cinturones");
+    reloj += CADUCA_LA_MEGAFONIA + 200;
+    acabar["relevo"]!();
+    expect(dicho).toEqual(["relevo", "cinturones"]);
+    for (const c of ["comandante.cinturones", "comandante.aproximacion", "tripulacion.canario.cinturones"]) {
+      expect(cuantoAguanta(c, "baja")).toBe(Infinity);
+      expect(seLePasoElMomento(c, "en-vuelo")).toBe(false);
+      expect(seLePasoElMomento(c, "final")).toBe(true);
+    }
+    // Lo que no tiene momento sigue con sus treinta segundos.
+    expect(cuantoAguanta("comandante.crucero", "baja")).toBe(CADUCA_LA_MEGAFONIA);
+    expect(cuantoAguanta("comandante.turbulencia", "baja")).toBe(CADUCA_LA_MEGAFONIA);
   });
 
   it("y la bienvenida, detrás de la ruta y su colación, espera hasta despegar y se dice", () => {

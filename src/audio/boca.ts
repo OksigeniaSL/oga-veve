@@ -87,7 +87,7 @@ import {
   pesoDe,
 } from "./turnos";
 import { esUnaLlamada } from "./tonos-de-cabina";
-import { anunciaLaBajada, daLaBienvenida } from "./megafonia";
+import { anunciaLaBajada, tieneSuMomento } from "./megafonia";
 import { GUION, guionAfis, guionSinTorre, type Fase } from "../flight/vuelo";
 
 /**
@@ -177,8 +177,8 @@ export function cuantoAguanta(
     valeMientrasSeaVerdad(clave) ||
     // Y el anuncio de la bajada, hasta la aproximación: ver `anunciaLaBajada`.
     anunciaLaBajada(clave) ||
-    // Y la bienvenida, hasta despegar: ver `daLaBienvenida`.
-    daLaBienvenida(clave) ||
+    // Y el anuncio que tiene su momento, lo que dure: ver `tieneSuMomento`.
+    (!!clave && esDeLaMegafonia(clave) && tieneSuMomento(clave)) ||
     esElAvisoDeAves(clave) ||
     esDeLaListaDeDespegue(clave) ||
     esLaInformacionDeTrafico(clave) ||
@@ -493,7 +493,7 @@ export function colacionaA(colacion: string | undefined, torre: string | null | 
 export const SIN_LO_QUE_COLACIONA = "no sonó lo que colaciona";
 
 const MIENTRAS_SEA_VERDAD =
-  /^(?:vuelo\.(?:pilotoSuelto|automaticoParaAterrizar|alturaDeLaTorre(?:Raya)?(?:YMarca)?|otraAlturaDeLaTorre|radio\.(?:comCambiada|bajadaConQnh)|altitudDeTransicion|inicioDeLaAproximacion|paso\.gasTuyo(?:\.sinVer)?|consejo\.\w+)|tutor\.pedales)(?:[~@]|$)/;
+  /^(?:torre\.(?:canario\.)?(?:subir|climbTo)|vuelo\.(?:pilotoSuelto|automaticoParaAterrizar|alturaDeLaTorre(?:Raya)?(?:YMarca)?|otraAlturaDeLaTorre|radio\.(?:comCambiada|bajadaConQnh)|altitudDeTransicion|inicioDeLaAproximacion|paso\.gasTuyo(?:\.sinVer)?|consejo\.\w+)|tutor\.pedales)(?:[~@]|$)/;
 
 /** Lo de antes de la arroba y la variante: la frase, sin sus piezas. */
 function frase(clave: string): string {
@@ -584,7 +584,10 @@ export function yaNoEsVerdad(clave: string | undefined, s: LoQuePasa): boolean {
   }
   if (f.startsWith("vuelo.consejo."))
     return !s.consejoPendiente || s.suceso === "frustrada";
-  // La altura que dio la torre, en sus cinco frases.
+  /*
+   * La altura que dio la torre: lo que dice la instructora, en sus cinco
+   * frases, y la torre que la da, en sus dos capas —«suba a…» y «climb to»—.
+   */
   return s.suceso === "otraAltura" || s.suceso === "bajar" || s.fase === "final";
 }
 

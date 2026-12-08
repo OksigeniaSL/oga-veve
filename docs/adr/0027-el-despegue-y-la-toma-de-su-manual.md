@@ -13846,16 +13846,25 @@ Y con la bienvenida, el mismo vuelo otra vez: 79 de 79, las cinco colaciones det
 
 A ×1 y en Guyrami no ha habido turno de navegador.
 
+### Al juntarla
+
+Dos de lo que esta enmienda dejaba fuera se arreglan al juntarla, porque lo empeora el tiempo que ocupan ahora las
+colaciones:
+
+- **La altura que da la torre**, «suba a…» y «climb to», espera mientras valga con la misma regla que la explicación de
+  la instructora: la retiran la altura siguiente, el paso de bajar, la final o tocar tierra (`valeMientrasSeaVerdad` y
+  `yaNoEsVerdad` en `audio/boca.ts`). Una altura nueva retira la de antes antes de pedirse, no después, para no
+  retirarse a sí misma (`autorizarAltura` en `game.ts`).
+- **Los anuncios con su momento** esperan lo que dure su momento, como ya lo hacía la llamada que va delante
+  (`tieneSuMomento` en `audio/megafonia.ts`). La voz tenía el reloj de los 30 s y la llamada no. Entran en
+  `VALE_MIENTRAS` los de prepararse para aterrizar (los cinturones de la tripulación, el «prepararse para el aterrizaje»
+  y el de la comandante sin auxiliares) mientras se vuela hacia el campo; en la final se retiran. La bienvenida va ahora
+  por esa misma regla y no por una suya. Los anuncios sin momento, como el de crucero o la turbulencia, siguen con sus
+  30 s.
+
 ### Lo que no
 
-- **El «climb to» de la torre** caducó en el banco detrás del relevo, su colación y la radio de hablar: 14,1 s de los
-  12 que aguanta una orden que no es la lámpara ni la ruta. Es de lo que dice la torre, y con la colación detrás de
-  cada autorización esas órdenes tienen menos hueco.
-- **La autorización de bajada de la torre** se puede caer de una cola llena (459,1 s en la medida de la H201), y entonces
-  la instructora cuenta el QNH de una bajada que no se oyó. Es de lo que dice la torre.
+- **Lo demás que la torre te da en vuelo** (la autorización de bajada, la de aproximación, el relevo) sigue con los 12 s
+  de una orden y se puede caer de una cola llena (459,1 s en la medida de la H201), y entonces la instructora cuenta el
+  QNH de una bajada que no se oyó.
 - **La tira de la radio** escribe la colación al pedirla, también cuando después se cae con su torre.
-- **El anuncio de los cinturones de la comandante** caducó en el segundo banco por 0,2 s (30,2 de 30) detrás de cómo se
-  aterriza con hélice, el segundo relevo y su colación; en el primero sonó. Tiene su ventana en `audio/megafonia.ts` y
-  no una regla de hasta cuándo vale, así que no se ha tocado sin poder volarlo.
-- **Los demás anuncios con su momento** (el crosscheck, sentarse para el despegue, los del crucero, la llegada) siguen
-  con los 30 s además de su momento.

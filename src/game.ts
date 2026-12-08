@@ -38607,6 +38607,12 @@ export class Game {
     const habla = hablaDe(campo.aerodrome?.id);
     const yo = this.miIndicativo;
     const clave = comoSeDiceAqui("torre.subir", habla) as TranslationKey;
+    /*
+     * Una altura nueva deja atrás lo que se contaba de la de antes (H201), y
+     * antes de pedir la nueva: la torre que la da también espera mientras sea
+     * verdad, y se retiraría a sí misma. Ver `yaNoEsVerdad`.
+     */
+    this.retirarLoQueYaNoEsVerdad("otraAltura");
     const transicion = altitudDeTransicion(oaciDe(campo));
     const enCastellano = alturaEnCastellano(
       pies,
@@ -38651,8 +38657,6 @@ export class Game {
      * siempre. Y en el peldaño de las cifras, la cifra detrás, como en los
      * pasos de velocidad.
      */
-    // Una altura nueva deja atrás lo que se contaba de la de antes (H201). Ver `yaNoEsVerdad`.
-    this.retirarLoQueYaNoEsVerdad("otraAltura");
     const dice = this.queSeDiceDeLaSubida();
     this.explicado.altura = true;
     const cifra = dice.conMarca ? this.cifraDeLaVelocidad(this.laVelocidadQueToca().kt) : null;
