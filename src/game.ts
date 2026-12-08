@@ -1682,6 +1682,8 @@ import {
   BOCA,
   MEGAFONIA,
   anunciaElPuntoDeDescenso,
+  esLaCotaDeLaPista,
+  esUnPasoDeLaCadena,
   anunciaLaFase,
   cuantoAguanta,
   esDeLaListaDeDespegue,
@@ -42589,8 +42591,21 @@ export class Game {
      * por delante el «empezamos a bajar» que esperaba turno (banco de
      * escalones, Tenerife Norte → La Palma, 11-10-2026).
      */
-    if (habla && forma && p.que !== "bajar" && p.que !== "cota")
-      BOCA.retirar((c) => anunciaElPuntoDeDescenso(c));
+    /*
+     * **Y lo mismo con lo que pidiera cualquier paso de antes** (H200): ya no
+     * caduca a los cuatro segundos —lo que pide un paso es verdad hasta el
+     * siguiente, ver `esUnPasoDeLaCadena`—, así que lo retira este, que es
+     * quien sabe que se ha pasado. La cota no retira ni la retiran: es un
+     * dato. Y un paso de bajar no se lleva el «empezamos a bajar» que espere,
+     * que dice lo mismo que él.
+     */
+    if (habla && forma && p.que !== "cota")
+      BOCA.retirar(
+        (c) =>
+          !esLaCotaDeLaPista(c) &&
+          (esUnPasoDeLaCadena(c) || anunciaElPuntoDeDescenso(c)) &&
+          !(p.que === "bajar" && anunciaElPuntoDeDescenso(c)),
+      );
     const dice = habla
       ? (forma?.id ?? "sin voz")
       : yaExplicada
