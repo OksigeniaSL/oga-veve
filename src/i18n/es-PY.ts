@@ -3155,6 +3155,16 @@ export const ES_PY = {
   "vuelo.porque.rampaConCifras":
     "¿Cuándo se empieza a bajar? Con una cuenta: tres millas por cada mil pies que hay que bajar. Por eso, a treinta millas de la pista, se va a unos diez mil pies sobre ella.",
   /*
+   * **Y el ADS-B** (#83, H199): lo que se ve en el celular al mirar aviones lo
+   * dice el avión solo. En crucero, una vez por sesión y solo en el avión que
+   * lo lleva; con la altura, la velocidad y el «una vez por segundo» en
+   * Taguato. Ver `flight/porques-de-cabina.ts`.
+   */
+  "vuelo.porque.adsb":
+    "¿Alguna vez miraste aviones en el celular? Este avión dice solito, todo el tiempo, quién es y dónde está, y unas antenas en el suelo lo escuchan. Eso que mirás en el celular, ahora lo llevás vos.",
+  "vuelo.porque.adsbConCifras":
+    "¿Alguna vez miraste aviones en el celular? Este avión dice solito, una vez por segundo, quién es, dónde está, a qué altura va y a qué velocidad. Unas antenas en el suelo lo escuchan. Eso que mirás en el celular, ahora lo llevás vos.",
+  /*
    * **Y por qué nos alejamos del aeropuerto antes de llegar** (H197): la carta
    * de aproximación empieza lejos, y en su punto de inicio se da la vuelta. Ver
    * `flight/inicio-de-la-aproximacion.ts`.

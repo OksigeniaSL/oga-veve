@@ -81,6 +81,8 @@ export const SUPER_PUMA_EN_EL_JUEGO: AircraftConfig = {
   autofreno: false,
   cantosDeLaCarrera: null,
   tcas: null,
+  // La norma europea lo pide a los de ala fija (1207/2011, art. 5.5), y no se ha visto que lo lleve.
+  adsB: false,
   avisosHablados: false,
   cuentaDeLaToma: null,
   cuentaSoloSinIls: false,

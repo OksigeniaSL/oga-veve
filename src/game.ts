@@ -1861,6 +1861,7 @@ import {
 import {
   claveDelPorque,
   ESPERA_SU_HUECO as ESPERA_DEL_PORQUE,
+  piesDelAdsB,
   PorquesDeCabina,
   seCuentaEn,
   sigueValiendo as sigueValiendoElPorque,
@@ -26771,8 +26772,8 @@ export class Game {
   }
 
   /**
-   * **La cabina estéril, los nudos, los platos y los dos de la bajada,
-   * contados una vez.** Ver `flight/porques-de-cabina.ts`.
+   * **La cabina estéril, los nudos, los platos, el ADS-B y los dos de la
+   * bajada, contados una vez.** Ver `flight/porques-de-cabina.ts`.
    *
    * Lo cuenta la instructora, con el peso de las lecciones del aire —«baja»,
    * que no pisa a nadie— y en su hueco: la cabina estéril, detrás de «empezamos
@@ -26814,6 +26815,10 @@ export class Game {
        */
       rutaPorSatelite: this.navegacion.plan !== null && this.hud.mapa.dondeSeQuedo === null,
       callado: this.huecos.callado,
+      // El ADS-B: en crucero, en el avión que lo emite y con el GPS dándole dónde está.
+      enCrucero: this.enCruceroDeVerdad,
+      llevaAdsB: this.aircraft.adsB,
+      conGps: this.hud.mapa.dondeSeQuedo === null,
       enFaseDeTrabajo: enFaseDeTrabajo(this.momentoDeMirar()),
     };
     /*
@@ -26907,6 +26912,21 @@ export class Game {
        */
       const cuenta = canalesDe(peldano).cifra ? "3 NM / 1000 ft" : "";
       this.hud.senal.mostrar("descenso", cuenta, null, { segundos: 10, prioridad: 0 });
+    } else if (siguiente.porque === "adsb") {
+      /*
+       * Y lo que se ve: el avión que emite, la antena en tierra que lo oye y
+       * el teléfono que lo enseña. Desde el peldaño que lee números, lo que
+       * dice con sus palabras: la identificación, que en el plan es la
+       * matrícula sin guion, y la altitud de presión, la del modo C, en pasos
+       * de 25 ft, que es como la emite y como sale en el teléfono
+       * (Reglamento 1207/2011, anexo II, B.3 b) y j)). «ft» no se traduce.
+       */
+      const dice = canalesDe(peldano).cifra
+        ? `${this.miIndicativo.matricula.replace(/[^A-Z0-9]/gi, "")} ${piesDelAdsB(
+            alturaIndicada(s.position.y, QNH_ESTANDAR, this.qnhDelSitio),
+          )} ft`
+        : "";
+      this.hud.senal.mostrar("adsb", dice, null, { segundos: 10, prioridad: 0 });
     }
     this.instructor.decir(t(clave), clave, "baja");
   }
@@ -33202,6 +33222,19 @@ export class Game {
   }
 
   /**
+   * **Si se va en crucero de verdad**: nivelado un rato y sin haber empezado a
+   * bajar. Lo leen la ventanilla (`momentoDeMirar`) y los porqués de la
+   * cabina, que cuentan el ADS-B en crucero.
+   */
+  private get enCruceroDeVerdad(): boolean {
+    return (
+      this.niveladoDesde >= RATO_EN_CRUCERO &&
+      !this.navegacion.bajando &&
+      !this.megafonia.bajandoAlDestino
+    );
+  }
+
+  /**
    * **El momento, para la ventanilla**: dónde va el avión, a qué altura, a
    * cuánto del campo y si hay hueco para hablar. Aparte porque lo preguntan
    * dos: la comandante, para saber si puede contar algo, y la cámara, para
@@ -33237,10 +33270,7 @@ export class Game {
        * estéril, y en un salto corto entre islas es todo el rato que hay
        * para contar algo. Ver `enFaseDeTrabajo`.
        */
-      enCrucero:
-        this.niveladoDesde >= RATO_EN_CRUCERO &&
-        !this.navegacion.bajando &&
-        !this.megafonia.bajandoAlDestino,
+      enCrucero: this.enCruceroDeVerdad,
       /*
        * Cualquiera de las bocas, y también la máquina. Esto es lo que menos
        * urge de todo lo que suena: una autorización no puede esperar y el
