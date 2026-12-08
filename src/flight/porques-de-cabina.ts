@@ -1,6 +1,8 @@
 /**
- * **Tres porqués que el juego ya hace y no contaba**: la cabina estéril, los
- * nudos y los platos distintos de los pilotos (#95).
+ * **Los porqués que el juego ya hace y no contaba**: la cabina estéril, los
+ * nudos, los platos distintos de los pilotos (#95), y en la bajada, cómo sabe
+ * el avión dónde están los puntos de la ruta y por qué se empieza a bajar tan
+ * lejos (#93).
  *
  * El juego cumple la cabina estéril —la comandante solo cuenta cosas en
  * crucero, y al empezar la bajada se calla, ver `momentos-de-crucero.ts`—, y
@@ -32,6 +34,30 @@
  *   lo del pasaje (Eisenberg y otros, The Lancet, 1975).
  *   Es la idea de toda la seguridad aérea dicha con un plato: que nunca falle
  *   todo a la vez.
+ * - **`satelites`**: bajando hacia el destino por la ruta del plan, con el
+ *   GPS dando posición. Los puntos del camino que se ven en el mapa no tienen
+ *   nada debajo que los marque —SOTAD, donde se da la vuelta para la RNP de
+ *   Fuerteventura, está en medio del mar—: el avión lleva guardado dónde queda
+ *   cada uno y sabe dónde está él por los satélites, cuatro como poco para
+ *   tener la altura además del sitio (FAA, *Instrument Flying Handbook*,
+ *   FAA-H-8083-15B, págs. 9-25 y 9-26). Es de lo que vive una aproximación
+ *   RNP (Boeing, 737 FCTM, págs. 5.41 y 5.42). Sin GPS ya no es verdad: es el
+ *   ejercicio de `gps-con-apagones.ts`.
+ * - **`rampa`**: bajando hacia el destino y todavía lejos, por encima de los
+ *   mil metros sobre el campo donde empieza la aproximación. La bajada se
+ *   planea con tres millas por cada mil pies que hay que perder, y la
+ *   comprobación es ir a diez mil pies sobre el campo a treinta millas
+ *   (Boeing, 737 FCTM, pág. 4.20). Es la misma cuenta con la que el plan pone
+ *   el punto de descenso: ver `MILLAS_POR_MIL_PIES` en `ruta.ts`.
+ *
+ * Los dos de la bajada no tienen un instante propio, como el frío a cero
+ * grados, y no van pegados a otra voz: esperan a que el vuelo lleve un rato
+ * largo callado (`RATO_CALLADO`). Es el tramo en que la comandante calla por
+ * la cabina estéril y el control tiene poco que decir, y medido de Lanzarote a
+ * Fuerteventura eran cinco minutos sin una voz justo cuando se ve bajar el
+ * avión hacia la isla. La regla de la cabina estéril no los impide: deja
+ * hablar del vuelo (14 CFR 121.542), y esto es el vuelo mismo; y la
+ * instructora no es de la tripulación, está para enseñar.
  *
  * Cada porqué, **una vez por sesión**, como lo que el aire enseña por el
  * camino —ver `lecciones-del-aire.ts`—: la segunda vez ya se sabe, y repetirlo
@@ -45,8 +71,8 @@
 import { canalesDe, laInstructoraLoExplica, type Peldano } from "./escalera";
 import { DIEZ_MIL_PIES } from "./lo-que-se-ve";
 
-/** Los tres porqués. */
-export type Porque = "esteril" | "nudos" | "platos";
+/** Los porqués. */
+export type Porque = "esteril" | "nudos" | "platos" | "satelites" | "rampa";
 
 /** Lo que hace falta saber del vuelo en cada paso. */
 export interface LecturaDelPorque {
@@ -69,6 +95,16 @@ export interface LecturaDelPorque {
    * cabina. Ver `CON_EL_SERVICIO_EN_MARCHA`.
    */
   readonly desdeElServicio?: number | null;
+  /**
+   * Si el avión sigue la ruta de un plan, con su camino en el mapa, y el GPS
+   * le da su posición. Ausente, no.
+   */
+  readonly rutaPorSatelite?: boolean;
+  /**
+   * Cuánto lleva el vuelo sin que hable nadie, s: ninguna boca ni la máquina.
+   * Ver `Huecos.callado` en `audio/turnos.ts`. Ausente, cero.
+   */
+  readonly callado?: number;
 }
 
 /**
@@ -92,6 +128,28 @@ export const YA_EN_LA_FINAL = 300;
 export const CON_EL_SERVICIO_EN_MARCHA = 90;
 
 /**
+ * **Lo que tiene que llevar callado el vuelo para contar los de la bajada**, s.
+ *
+ * Cien: la mitad de los doscientos que el banco del vuelo entero ya da por
+ * demasiado (`SILENCIO_MAXIMO` en `scripts/verificar-vuelo-entero.mjs`, que
+ * sale de quien voló de El Hierro a La Gomera «mucho rato volando en
+ * silencio»). Así, un silencio que iba a pasar de ese tope se parte antes, y
+ * con los dos se parten en tres los cinco minutos y pico más largos que se han
+ * medido. Y lo que tiene su momento —un paso, la torre, la máquina— nunca
+ * encuentra el sitio ocupado por esto: lo que lo ocupa lleva cien segundos
+ * esperando a que nadie lo quiera.
+ */
+export const RATO_CALLADO = 100;
+
+/**
+ * **Por debajo de esto sobre el campo ya no se está «lejos»**, m: mil, donde
+ * la megafonía prepara la cabina para aterrizar (`EN_APROXIMACION` en
+ * `audio/megafonia.ts`) y la instructora empieza con los flaps. Ahí ya no se
+ * cuenta por qué se empezó a bajar tan lejos.
+ */
+export const LEJOS_DE_LA_PISTA = 1000;
+
+/**
  * **En qué peldaños se cuenta cada porqué.**
  *
  * La cabina estéril, en los tres de abajo, que es donde la instructora
@@ -105,6 +163,9 @@ export const CON_EL_SERVICIO_EN_MARCHA = 90;
  *
  * Los platos, como la cabina estéril: en los tres de abajo, que se entiende
  * sin un número, y en el de cabina no, que ahí ya no explica nadie.
+ *
+ * Los dos de la bajada, igual: en los tres de abajo, con su cifra en el que
+ * lee números y sin ella en los otros dos, que se quedan con lo que se ve.
  */
 export function seCuentaEn(p: Porque, peldano: Peldano): boolean {
   if (!laInstructoraLoExplica(peldano)) return false;
@@ -113,7 +174,9 @@ export function seCuentaEn(p: Porque, peldano: Peldano): boolean {
 
 /**
  * **La clave de cada porqué en su peldaño.** La cabina estéril, con su cifra
- * —diez mil pies— desde el peldaño que lee números; abajo, sin ella.
+ * —diez mil pies— desde el peldaño que lee números; abajo, sin ella. Los de
+ * la bajada, igual: los cuatro satélites y las tres millas por cada mil pies
+ * desde ese peldaño, y abajo el mapa y la rampa larga.
  */
 export function claveDelPorque(
   p: Porque,
@@ -122,10 +185,17 @@ export function claveDelPorque(
   | "vuelo.porque.esteril"
   | "vuelo.porque.esterilConCifras"
   | "vuelo.porque.nudos"
-  | "vuelo.porque.platos" {
+  | "vuelo.porque.platos"
+  | "vuelo.porque.satelites"
+  | "vuelo.porque.satelitesConCifras"
+  | "vuelo.porque.rampa"
+  | "vuelo.porque.rampaConCifras" {
   if (p === "nudos") return "vuelo.porque.nudos";
   if (p === "platos") return "vuelo.porque.platos";
-  return canalesDe(peldano).cifra ? "vuelo.porque.esterilConCifras" : "vuelo.porque.esteril";
+  const cifra = canalesDe(peldano).cifra;
+  if (p === "satelites") return cifra ? "vuelo.porque.satelitesConCifras" : "vuelo.porque.satelites";
+  if (p === "rampa") return cifra ? "vuelo.porque.rampaConCifras" : "vuelo.porque.rampa";
+  return cifra ? "vuelo.porque.esterilConCifras" : "vuelo.porque.esteril";
 }
 
 /**
@@ -151,6 +221,12 @@ export function sigueValiendo(p: Porque, l: LecturaDelPorque): boolean {
         !l.bajandoAlDestino &&
         !l.enFaseDeTrabajo
       );
+    // «El avión sabe dónde está por los satélites»: sin plan o sin GPS, no.
+    case "satelites":
+      return l.bajandoAlDestino && l.rutaPorSatelite === true;
+    // «Por eso empezamos a bajar tan lejos»: cerca de la pista ya no.
+    case "rampa":
+      return l.bajandoAlDestino && l.sobreElCampo >= LEJOS_DE_LA_PISTA;
   }
 }
 
@@ -185,6 +261,11 @@ export class PorquesDeCabina {
     if (sigueValiendo("esteril", l) && !this.dichos.has("esteril")) return this.decir("esteril");
     if (sigueValiendo("nudos", l) && !this.dichos.has("nudos")) return this.decir("nudos");
     if (sigueValiendo("platos", l) && !this.dichos.has("platos")) return this.decir("platos");
+    // Los de la bajada, con el vuelo callado un rato largo: ver `RATO_CALLADO`.
+    if ((l.callado ?? 0) < RATO_CALLADO) return null;
+    if (sigueValiendo("satelites", l) && !this.dichos.has("satelites"))
+      return this.decir("satelites");
+    if (sigueValiendo("rampa", l) && !this.dichos.has("rampa")) return this.decir("rampa");
     return null;
   }
 

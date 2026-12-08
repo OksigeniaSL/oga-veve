@@ -1262,6 +1262,14 @@ export const EN: Dictionary = {
     "See the NM? They are nautical miles. Split the way round the Earth from pole to pole into degrees, and each degree into sixty minutes, and each minute is one mile: one thousand eight hundred and fifty-two metres. That is why on navigation charts one degree is sixty miles. And a knot is one mile per hour.",
   "vuelo.porque.platos":
     "Did you know the two pilots usually don't eat the same thing? When the meals come to the cockpit, each of them gets a different dish, so if some food is bad, it can't make both of them ill. On a plane everything is planned so that it never all fails at once.",
+  "vuelo.porque.satelites":
+    "See the dots along the way on the map? The plane keeps them stored, and it knows where it is from the satellites. That's how it follows the way even when you can't see anything outside.",
+  "vuelo.porque.satelitesConCifras":
+    "See the route's waypoints on the chart? The plane keeps each one stored, and it knows where it is by listening to at least four satellites. That's how it follows the route even when you can't see anything outside.",
+  "vuelo.porque.rampa":
+    "See how far from the runway we started coming down? We go down a very long, very gentle ramp, and reaching the bottom takes a lot of distance.",
+  "vuelo.porque.rampaConCifras":
+    "When do you start coming down? With a rule: three miles for every thousand feet you have to lose. So thirty miles from the runway, you're at about ten thousand feet above it.",
   "vuelo.inicioDeLaAproximacion":
     "This is where the approach begins. We flew away from the airport on purpose: the way in to land starts far out, so we reach the runway lined up and coming down gently. Now we turn back towards it.",
   "vuelo.cabinaSinPresion":

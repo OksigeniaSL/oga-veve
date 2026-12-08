@@ -234,6 +234,105 @@ Norte a Gran Canaria con `OGA_CRUCERO=420` y `OGA_MOMENTOS=1` no encontró
 sitio en la máquina en dos intentos. Queda por ver a qué hora del vuelo cae
 y con quién se cruza en el hueco.
 
+## Enmienda H198 (08-12-2026): lo que se cuenta en el tramo callado de la bajada
+
+### El caso
+
+De Lanzarote a Fuerteventura con el JAZ 60 en Taguato y el trayecto entero, la
+bajada se quedaba 314 s sin una voz, de los 1183 s (recién pasado SOTAD, con
+la cabina estéril ya contada) a la altitud de transición (1496 s). De Tenerife
+Norte a La Gomera, 201 s. El banco del vuelo entero no admite más de 200 s
+callado en un tramo (`SILENCIO_MAXIMO`), y ese tope sale de quien jugó de El
+Hierro a La Gomera: «mucho rato volando en silencio». La enmienda H197 del ADR
+0027 dejó escrito por qué la comandante calla ahí, y con razón: es la cabina
+estéril. Pero la instructora no es de la tripulación, y quien juega está
+aprendiendo justo cuando ve bajar el avión hacia la isla. Lo pedían el #93 y
+el #95.
+
+### Lo real
+
+| Qué | Dónde | Lo que dice |
+| --- | --- | --- |
+| Cuándo se empieza a bajar | Boeing, 737 FCTM, 31-10-2008, pág. 4.20 | «The distance required for the descent is approximately 3 NM/1000 feet altitude loss for no wind conditions», y la comprobación: «10,000 feet AGL, 30 miles from the airport, at 250 knots». |
+| La senda de tres grados | El mismo manual, pág. 5.66 | «300 feet per NM for a 3° path». |
+| Cómo sabe el avión dónde está | FAA, Instrument Flying Handbook, FAA-H-8083-15B, págs. 9-25 y 9-26 | El GPS da la posición en cualquier sitio del mundo y no le afecta el tiempo; hacen falta cuatro satélites como poco para tener también la altura; los puntos de la ruta están en una base de datos del receptor, y la distancia y el rumbo a cada uno salen de ahí. |
+| La aproximación RNP | Boeing, 737 FCTM, págs. 5.41 y 5.42 | Pide un GPS o un DME funcionando y una precisión de 0,3 NM en las RNAV (GNSS). |
+| Hablar en la cabina estéril | 14 CFR 121.542 (b) y (c) | Por debajo de diez mil pies solo se habla del vuelo. |
+
+El juego ya hace las dos cosas: el plan pone el punto de descenso con tres
+millas por cada mil pies (`MILLAS_POR_MIL_PIES` en `flight/ruta.ts`), y todos
+sus aviones llevan GPS, que es lo que dibuja el avión en el mapa
+(`flight/gps-con-apagones.ts`). Los nombres de cinco letras de los puntos de
+la carta (Anexo 11 de la OACI, apéndice 2) se quedan fuera: no se comprobaron
+con el texto del Anexo, solo se ven en Taguato, y FV07S o GM921 no lo son.
+
+### Lo puesto
+
+Dos porqués más en `src/flight/porques-de-cabina.ts`, contados por la
+instructora una vez por sesión y en los tres peldaños donde explica.
+
+| Porqué | Vale mientras | Abajo | En Taguato |
+| --- | --- | --- | --- |
+| Satélites | Se baja hacia el destino por la ruta de un plan y el GPS da posición (sin él, el mapa se queda quieto y no es verdad) | `vuelo.porque.satelites`: los puntos del mapa los lleva guardados y sabe dónde está por los satélites | `vuelo.porque.satelitesConCifras`: con cuatro satélites como poco |
+| Rampa | Se baja hacia el destino a más de 1000 m sobre el campo, donde empieza la aproximación (`LEJOS_DE_LA_PISTA`, igual que `EN_APROXIMACION` de la megafonía) | `vuelo.porque.rampa`: una rampa larga y suave, por eso se empieza tan lejos | `vuelo.porque.rampaConCifras`: tres millas por cada mil pies, y diez mil pies a treinta millas; en la tarjeta, el dibujo del descenso con «3 NM / 1000 ft» |
+
+No tienen un instante propio, como el frío a cero grados, así que no van
+pegados a la última voz: tocan cuando el vuelo lleva cien segundos sin que
+hable nadie, ni la máquina (`RATO_CALLADO`, que se lee de `Huecos`). Son la
+mitad del tope del banco: un silencio que iba a pasar de él se parte antes, y
+lo que tiene su momento (un paso, la torre, la máquina) nunca encuentra el
+sitio ocupado por esto. La cabina estéril va primero si tocan a la vez. Lo que
+deja de ser verdad mientras espera no se cuenta y vuelve a poder tocar, como
+los otros porqués. La de los satélites nombra el mapa, así que está en la
+tabla de lo nombrado (`flight/lo-que-se-nombra.ts`): espera a tener la carta a
+la vista y, al sonar, la carta se señala. La comandante sigue callada: esto lo
+dice la instructora, y es del vuelo mismo.
+
+Las cuatro frases van al final de la lista de grabar, detrás del inicio de la
+aproximación, sin renumerar nada.
+
+### Las pruebas
+
+`src/flight/porques-de-la-bajada.test.ts`: cada uno se cuenta una vez, en la
+bajada y con el vuelo callado cien segundos; la cabina estéril va primero; si
+nunca se calla tanto, no se cuentan; subiendo o en crucero, tampoco; sin plan
+o sin GPS no vale lo de los satélites, y cerca de la pista no vale lo de la
+rampa; van en los tres peldaños de abajo, con su cifra en Taguato; y el juego
+los pide con el callado de los huecos, con la ruta del plan y el GPS, con la
+voz de la instructora y, la de los satélites, con la carta a la vista. Con las
+voces de la bajada que midieron los bancos de la H197 y de la H183, los dos
+parten el silencio: de Fuerteventura queda en 100 s como mucho y de La Gomera
+en 162 s. Contra el árbol de antes del cambio fallan 12 de las 16 que tenía
+entonces.
+
+### En el banco
+
+De Lanzarote a Fuerteventura con el JAZ 60 en Taguato, la GPU, a tiempo real,
+el trayecto entero y las frases sin grabar pedidas (`OGA_MOMENTOS=1`): 74 de 75
+comprobaciones; la que falla es la toma del piloto del banco, a 2,13 m/s.
+
+| Qué | Cuándo | Dónde |
+| --- | --- | --- |
+| Cabina estéril | 1160 s | 3045 m |
+| Inicio de la aproximación, al pasar SOTAD | 1176 s | 2927 m |
+| Satélites, con cifras | 1292,5 s, 105 s después de la última voz | 2900 m |
+| Rampa | No tocó: después de los satélites no hubo cien segundos callados antes de los mil metros sobre el campo | |
+| Altitud de transición | 1489 s | 1827 m |
+
+El silencio más largo de la bajada fue de 189 s, desde los 1187 s, y el banco
+lo da por bueno, pero no oye todo: la frase de los satélites todavía no está
+grabada, y en el navegador del banco no suena, así que el banco no la oye y
+ese tramo le parece callado hasta los 1376 s, cuando hablaron otro avión y la
+torre. Con su toma, de unos doce segundos, la bajada habría quedado en 105 s y
+72 s. La Gomera no se ha volado en esta tanda.
+
+El banco se voló antes de pasar los satélites por la tabla de lo nombrado. En
+ese mismo vuelo el paso de la cota al mar, que nombra la cinta de la altura,
+se pidió y no sonó, y eso apunta a que la cámara del banco no tiene el cuadro a
+la vista; si es así, con la puerta puesta los satélites esperarían allí sin
+sonar y la rampa tocaría en su lugar. Con las voces de la H197, la rampa sola
+deja la bajada en 100 s y 188 s. No se ha vuelto a volar.
+
 ## Referencias
 
 - ADR 0007 — volar a otro aeropuerto: de dónde salen los vuelos largos.

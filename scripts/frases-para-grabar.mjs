@@ -4011,8 +4011,10 @@ for (const [voz, id, texto, para] of DE_LA_APROXIMACION) {
  * los pilotos (H193) va detrás de los dos, por lo mismo.
  */
 const DE_LOS_PORQUES = /^vuelo\.porque\./;
+/** Los de la bajada (H198) van al final de todo, más abajo: lo grabado no se renumera. */
+const PORQUES_DE_LA_BAJADA = /^vuelo\.porque\.(?:satelites|rampa)(?:ConCifras)?$/;
 for (const [k, v] of es) {
-  if (!DE_LOS_PORQUES.test(k) || filas.some((f) => f.id === k)) continue;
+  if (!DE_LOS_PORQUES.test(k) || PORQUES_DE_LA_BAJADA.test(k) || filas.some((f) => f.id === k)) continue;
   filas.push({
     id: k,
     voz: "instructor",
@@ -4070,6 +4072,27 @@ for (const id of ["carta.traza.dibujo", "carta.traza.cifras"]) {
     });
     total += texto.length;
   }
+}
+
+/*
+ * **Y los dos porqués de la bajada** (08-12-2026, H198, #93): cómo sabe el
+ * avión dónde están los puntos de la ruta, y por qué se empieza a bajar tan
+ * lejos, con el vuelo callado un rato largo. Detrás de todo, para no
+ * renumerar. Ver `RATO_CALLADO` en `src/flight/porques-de-cabina.ts`.
+ */
+for (const [k, v] of es) {
+  if (!PORQUES_DE_LA_BAJADA.test(k) || filas.some((f) => f.id === k)) continue;
+  filas.push({
+    id: k,
+    voz: "instructor",
+    idioma: "es-PY",
+    texto: v,
+    para: k.startsWith("vuelo.porque.satelites")
+      ? "bajando por la ruta del plan, con el vuelo callado un rato: cómo sabe el avión dónde están los puntos"
+      : "bajando y todavía lejos, con el vuelo callado un rato: por qué se empieza a bajar tan lejos",
+    ajustes: AJUSTES_CON_CHISPA,
+  });
+  total += v.length;
 }
 
 /*

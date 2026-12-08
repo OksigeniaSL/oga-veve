@@ -26771,8 +26771,8 @@ export class Game {
   }
 
   /**
-   * **La cabina estéril, los nudos y los platos, contados una vez.** Ver
-   * `flight/porques-de-cabina.ts`.
+   * **La cabina estéril, los nudos, los platos y los dos de la bajada,
+   * contados una vez.** Ver `flight/porques-de-cabina.ts`.
    *
    * Lo cuenta la instructora, con el peso de las lecciones del aire —«baja»,
    * que no pisa a nadie— y en su hueco: la cabina estéril, detrás de «empezamos
@@ -26783,6 +26783,11 @@ export class Game {
    * **Los platos los cuenta ella y no la comandante**: pasan en la cabina de
    * mando, que es donde están la instructora y quien vuela, y la comandante le
    * habla al pasaje. Lo que la comandante cuenta en crucero no se toca.
+   *
+   * **Los dos de la bajada esperan más**: no un hueco de cuatro segundos sino
+   * el vuelo callado un rato largo, `RATO_CALLADO`, que se lee aquí de los
+   * mismos huecos. Así caen en mitad del tramo sin voces y no detrás de la
+   * última que habló.
    *
    * **Y solo con su grabación**, como lo que cuenta la comandante en crucero:
    * sin ella lo diría la voz del navegador, y donde no la hay es silencio. Lo
@@ -26801,6 +26806,14 @@ export class Game {
       unidadesDelAire: this.hud.unidadesDelAire || this.cameraMode === "cockpit",
       // Sin tripulación de cabina no se anuncia servicio, y esto queda en null.
       desdeElServicio: this.megafonia.desdeQueSeDijo("tripulacion.servicio"),
+      /*
+       * El camino del plan en el mapa, y el avión dibujado encima con la
+       * posición del GPS: sin ella el plano se queda donde lo supo por última
+       * vez (`Mapa.ponerSinGps`), y «sabe dónde está por los satélites» ya no
+       * es verdad.
+       */
+      rutaPorSatelite: this.navegacion.plan !== null && this.hud.mapa.dondeSeQuedo === null,
+      callado: this.huecos.callado,
       enFaseDeTrabajo: enFaseDeTrabajo(this.momentoDeMirar()),
     };
     /*
@@ -26838,9 +26851,19 @@ export class Game {
       if (!vale) this.porquesDeCabina.noSeConto(p.porque);
       return vale;
     });
-    const siguiente = this.porquesPorContar[0];
-    if (!siguiente || !this.huecos.hayHueco) return;
-    this.porquesPorContar.shift();
+    if (!this.huecos.hayHueco) return;
+    /*
+     * Lo que nombra algo de la pantalla —los satélites, «los puntos en el
+     * mapa»— espera a tenerlo a la vista, sin cerrarle el paso al de detrás:
+     * la instructora lo tiraría sin sonar y se daría por contado. Ver
+     * `flight/lo-que-se-nombra.ts`.
+     */
+    const cual = this.porquesPorContar.findIndex(
+      (p) => !nombraLoQueNoSeVe(claveDelPorque(p.porque, peldano), this.seVe),
+    );
+    if (cual < 0) return;
+    const [siguiente] = this.porquesPorContar.splice(cual, 1);
+    if (!siguiente) return;
     const clave = claveDelPorque(siguiente.porque, peldano);
     const grabada =
       this.instructor.vozDe(clave) !== null || (this.momentosSinGrabarParaBanco && hayTexto(clave));
@@ -26876,6 +26899,14 @@ export class Game {
        * Sin palabra: el dibujo ya lo dice. Prioridad cero, como el servicio.
        */
       this.hud.senal.mostrar("platos", "", null, { segundos: 10, prioridad: 0 });
+    } else if (siguiente.porque === "rampa") {
+      /*
+       * Y lo que se ve: la bajada con su punta hasta la pista, el mismo dibujo
+       * del punto de descenso. Con la cuenta desde el peldaño que lee números;
+       * NM y ft no se traducen. Prioridad cero: no tapa ningún aviso.
+       */
+      const cuenta = canalesDe(peldano).cifra ? "3 NM / 1000 ft" : "";
+      this.hud.senal.mostrar("descenso", cuenta, null, { segundos: 10, prioridad: 0 });
     }
     this.instructor.decir(t(clave), clave, "baja");
   }

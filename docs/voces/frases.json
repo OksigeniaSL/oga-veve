@@ -25964,5 +25964,61 @@
       "use_speaker_boost": true,
       "speed": 1
     }
+  },
+  {
+    "id": "vuelo.porque.satelites",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "¿Ves los puntos del camino en el mapa? El avión los lleva guardados, y sabe dónde está él por los satélites. Así sigue el camino aunque afuera no se vea nada.",
+    "para": "bajando por la ruta del plan, con el vuelo callado un rato: cómo sabe el avión dónde están los puntos",
+    "ajustes": {
+      "stability": 0.35,
+      "similarity_boost": 0.8,
+      "style": 0.45,
+      "use_speaker_boost": true,
+      "speed": 1
+    }
+  },
+  {
+    "id": "vuelo.porque.satelitesConCifras",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "¿Ves los puntos de la ruta en la carta? El avión lleva guardado dónde queda cada uno, y sabe dónde está él escuchando por lo menos cuatro satélites. Así sigue el camino aunque afuera no se vea nada.",
+    "para": "bajando por la ruta del plan, con el vuelo callado un rato: cómo sabe el avión dónde están los puntos",
+    "ajustes": {
+      "stability": 0.35,
+      "similarity_boost": 0.8,
+      "style": 0.45,
+      "use_speaker_boost": true,
+      "speed": 1
+    }
+  },
+  {
+    "id": "vuelo.porque.rampa",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "¿Viste qué lejos de la pista empezamos a bajar? Es que bajamos por una rampa muy larga y muy suave, y para llegar abajo hace falta mucho camino.",
+    "para": "bajando y todavía lejos, con el vuelo callado un rato: por qué se empieza a bajar tan lejos",
+    "ajustes": {
+      "stability": 0.35,
+      "similarity_boost": 0.8,
+      "style": 0.45,
+      "use_speaker_boost": true,
+      "speed": 1
+    }
+  },
+  {
+    "id": "vuelo.porque.rampaConCifras",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "¿Cuándo se empieza a bajar? Con una cuenta: tres millas por cada mil pies que hay que bajar. Por eso, a treinta millas de la pista, se va a unos diez mil pies sobre ella.",
+    "para": "bajando y todavía lejos, con el vuelo callado un rato: por qué se empieza a bajar tan lejos",
+    "ajustes": {
+      "stability": 0.35,
+      "similarity_boost": 0.8,
+      "style": 0.45,
+      "use_speaker_boost": true,
+      "speed": 1
+    }
   }
 ]
