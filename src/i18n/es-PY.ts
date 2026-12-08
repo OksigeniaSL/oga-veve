@@ -917,6 +917,9 @@ export const ES_PY = {
     "Señoras y señores, debido a la turbulencia interrumpimos un momento el servicio y la tripulación va a tomar asiento. En cuanto mejore, continuamos.",
   "tripulacion.canario.servicio.seguimos":
     "Ya se ha calmado: continuamos con el servicio. Muchas gracias por su paciencia.",
+  // Por el interfono a la cabina de mando, en el punto de espera (H206).
+  "tripulacion.cabinaAsegurada": "Cabina asegurada para el despegue.",
+  "tripulacion.canario.cabinaAsegurada": "Cabina asegurada para el despegue.",
   /*
    * **Las máscaras**, que caen solas: lo que dice cualquier tripulación, con
    * «primero la suya» dentro. Al pasaje, de usted. En Canarias, «mascarilla»,
@@ -2973,9 +2976,17 @@ export const ES_PY = {
     "Para despegar, poné el compensador en la franja verde del TRIM: así, al soltar, el avión sigue subiendo solo.",
   "vuelo.compensadorDeDespeguePuesto":
     "El compensador lo puse yo en la franja verde: así, cuando soltés, el avión sigue subiendo solo.",
+  /*
+   * La lista interrumpida (H206): la instructora, la primera vez que una
+   * llamada deja la lista a medias; la tarjeta del interfono, sin voz.
+   */
+  "vuelo.listaRetomada":
+    "Nos interrumpieron en medio de la lista: así se salta un paso sin querer. Por eso la lista empieza otra vez desde arriba, y lo que falta queda marcado. Y por eso, al despegar, se habla solo del vuelo.",
+  "vuelo.llamaLaTripulacion": "Llama la tripulación: la cabina está asegurada.",
   "vuelo.avisoDeConfiguracionCompensador":
     "Eso que sonó es el avión: avisa que el compensador no está en la franja verde. Bajá el motor y ponelo para despegar.",
   "palabra.compensador": "Compensador",
+  "palabra.llamada": "Llamada",
   /*
    * **Y la lista de después del aterrizaje, punto por punto**: lo que tiene
    * tecla lo pide la instructora y lo hace quien vuela; las luces y el

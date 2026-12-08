@@ -160,6 +160,13 @@ export type Cue =
   /** Y la de emergencia: aguda y grave, tres veces. */
   | "llamadaEmergencia"
   /**
+   * **La tripulación de cabina llama a la cabina de mando**: una nota aguda,
+   * la del 737 NG y la del E-Jet en ese sentido (ver `audio/tonos-de-cabina.ts`).
+   * No es un tono del pasaje: suena en la cabina de mando, y desde el asiento
+   * de pasaje no se oye. Ver `Game.llamaLaTripulacion`.
+   */
+  | "llamadaACabina"
+  /**
    * **Algo cambió en el cuadro**: la marca de la velocidad, la ventanilla de
    * la altitud o un modo del automático. Una nota sola, suave y corta, que no
    * se parece a ningún aviso ni a ningún tono de cabina: dice «mirá, eso es
@@ -342,6 +349,12 @@ export const MOTIVOS: Record<Cue, Motivo> = {
   cinturon: { notas: [GRAVE], paso: 0.5, dura: 1.1 },
   llamadaPasajero: { notas: [AGUDA], paso: 0.5, dura: 1.1 },
   llamadaTripulacion: { notas: [AGUDA, GRAVE], paso: 0.55, dura: 1 },
+  /*
+   * Y la de la tripulación a la cabina de mando, la misma nota aguda por otro
+   * altavoz, el de la cabina de mando: más seca que la del techo del pasaje,
+   * que ninguna se confunda con otra (H206).
+   */
+  llamadaACabina: { notas: [AGUDA], paso: 0.5, dura: 0.8 },
   llamadaEmergencia: {
     notas: [AGUDA, GRAVE, AGUDA, GRAVE, AGUDA, GRAVE],
     paso: 0.45,

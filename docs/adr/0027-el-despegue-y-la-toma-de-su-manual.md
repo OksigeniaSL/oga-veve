@@ -13961,7 +13961,7 @@ tocado (la boca, la torre, la lámpara, los turnos, la instructora, la megafoní
 que espera a su voz, el relevo, las autorizaciones de altura, bajada y aproximación, el código y el transpondedor, las dos
 radios, la pista compartida, lo nombrado, la cadena de pasos, la escalera, los idiomas y las cuatro comprobaciones del
 banco) dan 810 de 811. La roja es de la llamada de cabina, `tieneSuMomento("comandante.aproximacion")`, que la base ya
-cambió al juntar la H203 y su prueba no; aquí no se ha tocado. El vitest entero, antes del arreglo de la lectura de los
+cambió al juntar la H203 y su prueba no; se puso al día al juntar esta (`dce02131`). El vitest entero, antes del arreglo de la lectura de los
 descartes, 13223 pasadas en 678 ficheros y esa misma roja. Las pruebas de las dos comprobaciones con la lectura nueva no
 han tenido turno de vitest (el candado lo tenía otra sesión con su vitest entero): lo que piden se ha comprobado con node
 sobre las mismas funciones, y da lo esperado.
@@ -13997,7 +13997,95 @@ verdad».
   vería.
 - **La ruta y su código, en tierra**, siguen escribiendo la tira al pedirse (`autorizarConSuCodigo`). Ya no caducan
   desde antes, y la tierra no entraba aquí.
-- **La prueba de la llamada de cabina** que la base dejó en rojo (arriba), sin tocar.
 - **El banco a ×1 y el de Guyrami.** No cupieron en el turno del navegador: Fuerteventura a ×4 lo esperó media hora.
 - **La tira, en el navegador.** El banco no apunta lo que escribe la tira; lo de escribirla al sonar está en el código y
   no se ha visto en pantalla.
+
+## Enmienda H206 (08-12-2026): la lista interrumpida a mitad, y cómo se retoma (#95)
+
+### El caso
+
+El #95 pide, entre los descuidos que le pasan a cualquiera, la interrupción: «Alguien pregunta algo a mitad de una lista
+y se salta un paso. Por eso existe la cabina estéril». La lista de antes de despegar del juego (flaps y compensador, la
+H21a) se leía de una tirada: esperaba a que callara la frecuencia para pedir cada línea, pero si alguien hablaba con una
+línea ya pedida y sin hacer, al acabar no volvía a ella. En el peldaño de cabina, donde nadie la hace por quien vuela, la
+tarjeta se iba a los cinco segundos y la línea se daba por leída con la paciencia: el error cómodo estaba en el juego sin
+que se viera.
+
+### Lo que dicen las fuentes
+
+| Fuente | Qué dice | Dónde |
+| --- | --- | --- |
+| FAA, AC 120-71B (2017) | «If interrupted, restart from the beginning»; si no se tiene claro por dónde se iba, la sección se repite desde el principio, y lo ordena el comandante sin dudar | 5.6.4 y 5.6.2, PDF p. 22; 5.2.3, PDF p. 20 |
+| FAA, AC 120-71B | Donde más se interrumpe es en tierra antes del vuelo, la lista de antes de despegar incluida; quien llama por el interfono espera a que la tripulación acabe su tarea | 5.6 y 5.6.1, PDF p. 22 |
+| CIAIAC, A-032/2008 (Spanair, MD-82, Barajas, 2008) | El punto de flaps y slats se saltó porque en ese instante el comandante pidió rodaje; dos campanadas de la sobrecargo para decir que la cabina estaba lista; el aviso de configuración no sonó | PDF p. 24, 25, 184, 250 y 254 |
+| NTSB AAR-88/05 (Northwest 255, MD-82, Detroit, 1987) | La lista de rodaje no se completó entre varias interrupciones, y el aviso de configuración no sonó | p. impresa 58-59 y 68 |
+| NTSB AAR-89/04 (Delta 1141, 727, Dallas, 1988) | Conversación en la cabina de vuelo con una auxiliar durante el rodaje, contra la cabina estéril, y despegue sin flaps | PDF ERAU p. 19, 79 y 98 |
+| Degani y Wiener, NASA CR-177549 (1990) | La tripulación de cabina, el control y la radio de la compañía rompen la secuencia; una compañía obliga a empezar de nuevo tras una parada, razonable con listas cortas; el pulgar marca el punto | PDF p. 34, 38 y 39 |
+| Loukopoulos, Dismukes y Barshi, *AeroSafety World* (agosto de 2009) | Parte del ASRS: la lista de antes de despegar se cortó por la llamada de la tripulación de cabina, se dio por hecha y se despegó sin flaps; y dejarse una señal visible para volver | p. 18 y 22 |
+| 14 CFR 121.542 y 135.100 | La cabina estéril: en rodaje, despegue, aterrizaje y por debajo de 10.000 ft, nada que no sea del vuelo | eCFR |
+
+Ni la OACI (Anexo 6, 4.2.6) ni la EASA (Reglamento 2015/140) ni el FCTM del 737 NG dicen cómo se retoma una lista. Para
+la avioneta y el bimotor de un piloto, el *Airplane Flying Handbook* (FAA-H-8083-3C, p. 2-21) pone la lista en el punto
+de prueba de motor y pide repartir la atención dentro y fuera, pero no trata la interrupción. Las citas, con su
+traducción, están en `lo1.txt` de la carpeta de trabajo del encargo, y los documentos en su carpeta `fuentes`; no van al
+repositorio.
+
+### Qué interrumpe en cada avión
+
+| Avión | Lo que interrumpe en el juego | De dónde sale |
+| --- | --- | --- |
+| Con tripulación de cabina (JAZ 90, JAZ 110 y JAZ 120) | Su llamada a la cabina de mando con la cabina asegurada, en cada salida, y la torre, otro avión o la comandante si hablan | Spanair y el parte del ASRS; AC 120-71B, 5.6 |
+| Sin tripulación de cabina (JAZ 20, 25, 40, 50 y 60, hasta diecinueve plazas) | La torre, otro avión de la frecuencia o la comandante si hablan con una línea a medias; nada se inventa para ellos | AC 120-71B, 5.6; Degani y Wiener |
+
+### El cambio
+
+`flight/lista-interrumpida.ts`, puro, y su parte en `Game.atenderALosFlapsDelDespegue`:
+
+- **Qué interrumpe**: parado en el punto de espera, con una línea pedida y sin hacer, otra voz que no es la de la lista,
+  o la llamada de la tripulación. La llamada llega en el primer hueco de 1,5 s con una línea a medias
+  (`LLAMA_TRAS_PEDIRLA`): la cabina se asegura cuando se asegura, no cuando le viene bien a la lista.
+- **La llamada**: la nota aguda de la tripulación a la cabina de mando (`llamadaACabina`, que no se oye desde el
+  pasaje), su voz por el interfono y la tarjeta del interfono, un teléfono que suena, que tapa la línea que se leía. Así
+  se ve sin leer que la lista se quedó a medias. Dura 3 s como poco (`DURA_LA_LLAMADA`), también sin su grabación.
+- **Mientras dura**, ninguna de las dos líneas pide ni pone nada.
+- **Cómo se retoma**: cuando todo calla 1,5 s (`RESPIRO`), la lista empieza otra vez desde arriba, como pide la AC
+  120-71B, y se para en lo primero que falte de lo ya pedido. Esa línea sale otra vez con la raya ámbar del lado
+  (`senal--pendiente`), la línea marcada de una lista de papel, y con su paciencia entera (`retomar`). Si no falta nada,
+  no hay nada que retomar.
+- **Una vez por sesión, y en los tres peldaños de abajo**, la instructora cuenta qué pasó en vez de volver a pedir la
+  línea: un suceso, una voz. Luego la lista se retoma sola. En el de cabina no lo explica nadie. Si la explicación no
+  tiene su grabación, no se da por explicada.
+- **La voz de la línea retomada se pide, pero la boca no repite una frase antes de 25 s** (`NO_REPETIR` en
+  `audio/boca.ts`), y la vuelta llega unos diez segundos después de pedirla. Así que, sin explicación, la vuelta es la
+  tarjeta marcada sin voz, que es lo que hace una lista de papel con la línea señalada. No se ha tocado esa regla.
+- **Una interrupción por salida**. Retomar detrás de cada llamada de la frecuencia repetiría la misma línea en cada
+  hueco.
+- Ni de pasaje ni con la mano de Jazlyn, donde la lista es de la tripulación.
+
+Si se despega igual, en el peldaño de cabina, pasa lo que ya pasaba: ningún avión del juego lleva hoy el aviso de
+configuración con su sonido (`configuracionDeDespegue`), y con el ala limpia el avión que tiene avisador de pérdida lo
+dice al rotar. En los tres de abajo la instructora pone la línea a su paciencia, como siempre, y no se llega a despegar
+sin ella.
+
+### Frases nuevas
+
+| Clave | Voz | Texto |
+| --- | --- | --- |
+| `vuelo.listaRetomada` | La instructora | «Nos interrumpieron en medio de la lista: así se salta un paso sin querer. Por eso la lista empieza otra vez desde arriba, y lo que falta queda marcado. Y por eso, al despegar, se habla solo del vuelo.» |
+| `tripulacion.cabinaAsegurada` | La tripulación de cabina | «Cabina asegurada para el despegue.» |
+| `tripulacion.canario.cabinaAsegurada` | La tripulación de cabina de Canarias | «Cabina asegurada para el despegue.» |
+| `vuelo.llamaLaTripulacion` y `palabra.llamada` | Ninguna: texto de la tarjeta | «Llama la tripulación: la cabina está asegurada» y «Llamada» |
+
+Están en `docs/voces/frases.json` y se graban al juntar; `vuelo.listaRetomada` espera su toma en `ESPERAN_SU_TOMA` de
+`audio/por-grabar.test.ts`. El guaraní no se toca.
+
+### Las pruebas
+
+| Fichero | Qué mira |
+| --- | --- |
+| `flight/lista-interrumpida.test.ts` | Con la boca de juguete y las dos líneas como en el juego: la llamada llega con los flaps pedidos y sin poner, detrás de su voz; mientras dura no se pide ni se pone nada; al acabar la lista se para en lo que falta, con la paciencia entera, y la línea siguiente va detrás. Si la línea se hace durante la llamada no hay nada que retomar, y si ya estaba hecha la llamada cae en la del compensador. Se retoma desde arriba aunque falte otra línea. Se explica una vez por sesión, nunca en el de cabina, y sin grabación vuelve a poder explicarse. Sin tripulación y sin nadie que hable no interrumpe nada; la torre sí. Una interrupción por salida. En el código del juego: ni de pasaje ni con la mano de Jazlyn, las dos líneas esperan, la línea retomada sale marcada y la llamada tiene su dibujo, su nota y su voz. |
+| `audio/por-grabar.test.ts` | La explicación espera su toma. |
+| `audio/motivos.test.ts` | La nota de la llamada a la cabina no suena igual que la del pasajero. |
+
+Sin el cambio, el fichero nuevo no tiene qué importar y falla entero.

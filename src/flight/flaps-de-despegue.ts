@@ -214,6 +214,15 @@ export class ListaDeAntesDeDespegar {
     return "losPone";
   }
 
+  /**
+   * **La lista vuelve a esta línea** después de una interrupción (H206), que
+   * es la primera que falta al leerla otra vez desde arriba: sigue pedida y su
+   * paciencia empieza otra vez. Ver `flight/lista-interrumpida.ts`.
+   */
+  retomar(): void {
+    if (this.pedida) this.desde = 0;
+  }
+
   /** Si ya se pidió en esta salida. Ver `leTocaAlCompensador`. */
   get yaPedida(): boolean {
     return this.pedida;

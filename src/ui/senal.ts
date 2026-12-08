@@ -2072,6 +2072,20 @@ const SERVICIO = icono(`
  * algo dentro parecían dos dianas. La fruta y el pescado porque se reconocen
  * a los cuatro años y no se parecen en nada. Ver `flight/porques-de-cabina.ts`.
  */
+/**
+ * **El interfono**: el auricular del teléfono de la cabina, con las ondas de
+ * que está sonando (H206).
+ *
+ * Es la tripulación de cabina que llama a la cabina de mando con la cabina
+ * asegurada, y tapa en la tarjeta la línea de la lista que se estaba leyendo:
+ * a los cuatro años no se lee «interrupción», pero un teléfono que suena se
+ * reconoce. Ver `Game.llamaLaTripulacion`.
+ */
+const INTERFONO = icono(`
+  <path d="M7 2.6 C8 2.6 10.2 6.4 10.2 7.3 C10.2 8.1 8.6 8.6 8.6 9.6 C8.6 11 13 15.4 14.4 15.4 C15.4 15.4 15.9 13.8 16.7 13.8 C17.6 13.8 21.4 16 21.4 17 C21.4 18.6 19.4 21.4 17.4 21.4 C10.4 21.4 2.6 13.6 2.6 6.6 C2.6 4.6 5.4 2.6 7 2.6 Z" />
+  <path d="M14.4 2.8 a6.8 6.8 0 0 1 6.8 6.8 M14.4 6.4 a3.2 3.2 0 0 1 3.2 3.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+`);
+
 const PLATOS = icono(`
   <path d="M0.8 15.6 h10.4 q-0.6 2.2 -2.4 2.2 h-5.6 q-1.8 0 -2.4 -2.2 Z" />
   <circle cx="6" cy="11.6" r="3.3" />
@@ -2551,6 +2565,7 @@ export const DIBUJOS = {
   combustible: COMBUSTIBLE,
   servicio: SERVICIO,
   platos: PLATOS,
+  interfono: INTERFONO,
   adsb: ADS_B,
   salida: SALIDA,
   sinVoz: SIN_VOZ,
@@ -3003,6 +3018,13 @@ export class Senal {
        * saber qué toca, que es un fallo que ya costó caro una vez.
        */
       readonly prioridad?: number;
+      /**
+       * **Si es la línea de la lista que quedó a medias**, a la que se vuelve
+       * tras una interrupción (H206): lleva la raya ámbar del lado, como la
+       * línea marcada de una lista de papel. Se ve sin leer. Ver
+       * `flight/lista-interrumpida.ts`.
+       */
+      readonly pendiente?: boolean;
     } = {},
   ): void {
     if (!this.caja || !this.dibujo) return;
@@ -3056,6 +3078,7 @@ export class Senal {
     const llama = opciones.llama ?? true;
     boton.classList.toggle("senal--pulsable", !!this.accion && llama);
     boton.classList.toggle("senal--explica", !!this.accion && !llama);
+    boton.classList.toggle("senal--pendiente", opciones.pendiente === true);
     this.alCambiar();
   }
 

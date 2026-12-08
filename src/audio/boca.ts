@@ -213,11 +213,14 @@ export function cuantoAguanta(
  * puestos. La torre espera a la lista —ver `laListaEstaLeida`—, pero quien
  * entra en la pista sin pararse en la espera los oye ponerse con la torre
  * hablando, y eso sigue siendo verdad hasta que se corre.
+ *
+ * Y la vuelta a la línea que quedó a medias tras una interrupción, con su
+ * explicación (H206): es una línea más. Ver `flight/lista-interrumpida.ts`.
  */
 export function esDeLaListaDeDespegue(clave: string | undefined): boolean {
   return (
     !!clave &&
-    /^vuelo\.(?:flapsParaDespegar|flapsDeDespeguePuestos|compensadorParaDespegar|compensadorDeDespeguePuesto)(?:~\d+)?$/.test(
+    /^vuelo\.(?:flapsParaDespegar|flapsDeDespeguePuestos|compensadorParaDespegar|compensadorDeDespeguePuesto|listaRetomada)(?:~\d+)?$/.test(
       clave,
     )
   );
