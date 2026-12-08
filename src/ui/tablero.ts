@@ -340,6 +340,11 @@ export interface Fma {
   readonly lateral: string;
   readonly vertical: string;
   readonly piloto: boolean;
+  /**
+   * La glosa de cada columna, ya traducida, o vacía (H207). Ver
+   * `ui/glosas-del-fma.ts`.
+   */
+  readonly glosas?: { readonly gases: string; readonly lateral: string; readonly vertical: string };
 }
 
 const GRADOS = 180 / Math.PI;
@@ -1809,6 +1814,8 @@ export class Tablero {
     escribir(this.pieza('[data-fma="lateral"]'), f?.lateral ?? "");
     escribir(this.pieza('[data-fma="vertical"]'), f?.vertical ?? "");
     escribir(this.pieza('[data-fma="piloto"]'), f?.piloto ? "A/P" : "");
+    for (const col of COLUMNAS_DEL_FMA)
+      escribir(this.pieza(`[data-fma-glosa="${col}"]`), f?.glosas?.[col] ?? "");
   }
 
   /** Dónde va el bug de la ventanilla ALT en la cinta, viajando. */

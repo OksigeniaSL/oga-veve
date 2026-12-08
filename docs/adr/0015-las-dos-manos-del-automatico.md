@@ -188,3 +188,37 @@ el morro. En el arco a final del JAZ 90, con 4,57 m/s pedidos, el pico virando
 baja de 6,05 a 4,98; un viraje de treinta grados en `ALT` se aparta de 8 a 28
 ft, dentro de los ±60 de MIL-C-18244A. Con las alas a nivel vuela igual, bit a
 bit. El porqué y las cifras, en la enmienda H29h del ADR 0027.
+
+## Enmienda H207 (8-12-2026): el cambio de modo que se lee
+
+El issue #95 pide jugar los descuidos que le pasan a cualquiera, y el primero
+es perderse en los modos: el automático hace otra cosa de la que se cree. La
+FAA lo cuenta como vulnerabilidad desde 1996 y sigue ahí: errores de selección
+de modo en el 27 % de los accidentes revisados (PARC/CAST, *Operational Use of
+Flight Path Management Systems*, 2013, 3.2.4.2, p. 39). La AC 120-71B (6.9.2,
+p. 6-7) pide mirar el FMA después de cada cambio, porque es la fuente de «who
+is doing what». Y el Asiana 214 (NTSB, AAR-14/01, p. xi y xii) es el caso de
+libro: FLCH SPD elegido para bajar, el avión que sube porque la altura
+seleccionada estaba por encima, y un piloto que no tenía claro quién llevaba la
+velocidad en ese modo.
+
+En este automático el cambio que pasa de verdad y sorprende es ese mismo, y
+solo en los reactores, que son los que llevan gases automáticos y FMA:
+cambiando de nivel fuera de la senda el vertical pasa a `FLCH SPD`, los gases
+se quedan fijos y **la velocidad deja de llevarla el motor y la lleva el
+morro**. Hacia la ventanilla, esté arriba o abajo.
+
+Lo que se hace con él, sin modos nuevos y sin tocar ninguna ley:
+
+| Canal | Peldaño | Qué |
+|---|---|---|
+| Recuadro del FMA, diez segundos | desde el de las letras | ya estaba, en las dos columnas que cambian |
+| Glosa bajo cada rótulo | solo el de las letras | «motor a la marca» bajo `SPD`, «nariz a la marca» bajo `FLCH SPD` |
+| El avión de la palanca late tres veces | los cuatro | lo que se ve sin leer: la palanca se va sola |
+| Tono de cambio | los cuatro | ya estaba |
+| La instructora | los tres de abajo, una vez por vuelo y sentido | lee el FMA si se ve, señala la palanca si no |
+
+En el de cabina, el cambio anunciado y nada más, como en un avión de verdad.
+Las hélices llevan automático sin gases ni FMA: allí la velocidad es siempre de
+quien lleva la palanca y no hay cambio de mano que leer. La regla está en
+`flight/quien-lleva-la-velocidad.ts`, y las glosas en `ui/glosas-del-fma.ts`.

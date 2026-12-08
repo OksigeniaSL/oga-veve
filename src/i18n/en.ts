@@ -667,6 +667,14 @@ export const EN: Dictionary = {
     "You moved the throttle: now the speed is yours. The autopilot still holds the height.",
   "vuelo.automaticoParaAterrizar":
     "We switch the autopilot off to land by hand. Follow the path, the way it was flying.",
+  "vuelo.modo.flchSube":
+    "Mode change: the top line says FLCH. We climb to the altitude window with the thrust fixed, and the nose holds the speed.",
+  "vuelo.modo.flchSube.sinVer":
+    "The autopilot climbs with the thrust fixed: look at the lever, it moved on its own. The nose holds the speed now.",
+  "vuelo.modo.flchBaja":
+    "Mode change: the top line says FLCH. We descend to the altitude window with the engines at idle, and the nose holds the speed.",
+  "vuelo.modo.flchBaja.sinVer":
+    "The autopilot descends with the engines at idle: look at the lever, it moved on its own. The nose holds the speed now.",
   "vuelo.ventanillaFrustrada":
     "The autopilot is on the glide path now. In the window we set the go-around altitude, in case we have to climb: the path does the descending.",
   "vuelo.pilotoEnTierra": "The autopilot engages in the air",
@@ -1032,6 +1040,17 @@ export const EN: Dictionary = {
   "hud.pulsaTerrInhibit": "This runway isn't in the TAWS database: press TERR INHIBIT",
   "hud.sueltaTerrInhibit": "More than fifteen miles from the runway: press TERR INHIBIT again",
   "hud.pilotoAutomatico": "Autopilot",
+  "hud.fma.velocidad": "thrust to the bug",
+  "hud.fma.empuje": "climb thrust",
+  "hud.fma.ralenti": "thrust at idle",
+  "hud.fma.rumboFijo": "current heading",
+  "hud.fma.rumboMarcado": "selected heading",
+  "hud.fma.eje": "runway centreline",
+  "hud.fma.alturaFija": "holds altitude",
+  "hud.fma.ritmo": "set climb rate",
+  "hud.fma.nariz": "nose to the bug",
+  "hud.fma.senda": "on the path",
+  "hud.fma.sendaDeLaPista": "runway glide path",
   "hud.trimArriba": "Trim, nose up",
   "hud.trimAbajo": "Trim, nose down",
   "version.nueva": "A new version is ready",

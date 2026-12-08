@@ -3555,6 +3555,38 @@ button.motor__tecla::after {
   height: 100%;
 }
 
+/*
+ * Y el avión late tres veces cuando los gases cambian de modo (H207): la
+ * palanca se va sola al ralentí o al empuje de subida, y el dibujo dice que
+ * es el avión quien la mueve. Ver `latirQuienLlevaElGas` en `ui/hud.ts`.
+ */
+.motor__quien--late {
+  animation: quien-late 1s ease-in-out 3;
+}
+
+@keyframes quien-late {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+
+  50% {
+    transform: scale(1.7);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .motor__quien--late {
+    animation: quien-late-quieto 1s step-end 3;
+  }
+
+  @keyframes quien-late-quieto {
+    50% {
+      opacity: 0.25;
+    }
+  }
+}
+
 /* Y la pista del gas, con un filo verde mientras se mueve sola. */
 .motor--lo-llevan .motor__pista {
   box-shadow: 0 0 0 1px var(--ok);
@@ -6476,6 +6508,24 @@ button.motor__tecla::after {
 
 .cr__fma--piloto {
   font-size: 11px;
+}
+
+/*
+ * La glosa de cada modo, en pequeño debajo del rótulo (H207). En el peldaño
+ * de cabina no sale, y la franja vuelve a su alto con el A/P en su sitio.
+ */
+.cr__fma-glosa {
+  fill: var(--cabina-apagado);
+  font-family: var(--cabina-fuente);
+  font-size: 8.5px;
+}
+
+.tablero[data-peldano="4"] .cr__fma-fondo {
+  height: 34px;
+}
+
+.tablero[data-peldano="4"] .cr__fma--piloto {
+  transform: translateY(-11px);
 }
 
 /*
