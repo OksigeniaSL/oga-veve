@@ -486,6 +486,12 @@ Lo que dejó el extractor el 08-12-2026, en el mapa fino de cada uno:
 |---|---:|---:|---:|
 | Silvio Pettirossi | 102 | 321 ha | 26,5 KB |
 | Guaraní | 45 | 535 ha | 16,6 KB |
+| Concepción | 17 | 2.185 ha | 9,9 KB |
+| Pilar | 24 | 66 ha | 3,8 KB |
+| Ayolas | 6 | 64 ha | 1,5 KB |
+| Estigarribia | 10 | 31 ha | 1,9 KB |
+| Pedro Juan | 9 | 17 ha | 2,2 KB |
+| Encarnación | 4 | 6 ha | 0,8 KB |
 | Barajas | 74 | 131 ha | 17,2 KB |
 | Cuatro Vientos | 26 | 42 ha | 5,4 KB |
 | Gran Canaria | 22 | 25 ha | 3,1 KB |
@@ -498,11 +504,17 @@ Lo que dejó el extractor el 08-12-2026, en el mapa fino de cada uno:
 | La Palma | 0 | 0 | 0,2 KB |
 | Yvytu Rape | 0 | 0 | 0,2 KB |
 
-En Guaraní, 376 de las 535 hectáreas son el embalse del Acaray. Los
-escenarios que faltan en la tabla se sacan con el mismo script
-(`npx tsx scripts/lagunas-de-osm.mjs --todos`); el día de la extracción,
-Overpass tenía el servidor principal con 502 y los dos espejos con el
-despachador caído a ratos, y esos no habían salido aún. Sin su fichero, un
+En Guaraní, 376 de las 535 hectáreas son el embalse del Acaray. En
+Concepción, 1.893 son el cauce del río Paraguay, en dos tramos que se tocan, a 67,5 m: medio metro
+sobre la lámina del mundo, que está a 67, con el relieve sin cauce a esa
+misma cota. Hasta ahora la física los daba por tierra (el 1 % de la tabla de
+la H177), y un río de llanura sin cuesta es una lámina plana. En Pilar,
+Ayolas y Encarnación quedan pocas, porque su río ya era agua.
+
+La extracción duró de las 07:56 a las 09:42 en segundo plano, con el
+servidor principal de Overpass dando 502 y los dos espejos con el
+despachador caído a ratos. Se repite con el mismo script
+(`npx tsx scripts/lagunas-de-osm.mjs --todos`); sin su fichero, un
 escenario vuela como antes.
 
 ### Lo que cuesta
