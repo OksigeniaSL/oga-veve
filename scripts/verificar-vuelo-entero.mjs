@@ -94,6 +94,7 @@ import { laTomaQueSeDejaVolando } from "./la-toma-que-se-deja-volando.mjs";
 import { libroDePermisos } from "./la-pista-de-cada-permiso.mjs";
 import { pasosSinOir } from "./pasos-hablados.mjs";
 import { explicacionesCaducadas, lineaDeCaducada } from "./explicaciones-caducadas.mjs";
+import { colacionesDelVuelo, sinRelleno } from "./colaciones-perdidas.mjs";
 
 const ESCENARIO = process.argv[2] ?? "tenerife-norte";
 const TRAMO = process.argv[3] ?? "guyrami";
@@ -11635,6 +11636,37 @@ for (const c of vuelo.consejos ?? []) console.log(`      ${c}`);
     console.log("      lo que caducó esperando turno, de todas las voces:");
     for (const c of vuelo.caducadas) console.log(`        ${lineaDeCaducada(c)}`);
   }
+}
+
+/*
+ * **Y la colación de quien vuela se oye** (H203). Caducaba detrás de la torre
+ * que colacionaba, que dura más de los cuatro segundos de un aviso: de
+ * Lanzarote a Fuerteventura, cero de cinco. Falla si una se pierde por reloj
+ * —de `caducadas`, sin tope— o por no caber en la cola, y las lista todas;
+ * las que se cayeron con su motivo se cuentan. Ver `scripts/colaciones-perdidas.mjs`.
+ */
+{
+  const col = colacionesDelVuelo({
+    caducadas: vuelo.caducadas ?? [],
+    descartes: vuelo.descartes ?? [],
+    habladas: vuelo.habladas ?? [],
+  });
+  const perdidas = [
+    ...col.porReloj.map(lineaDeCaducada),
+    ...col.sinSitio.map((d) => `${d.t} s ${d.clave}: ${d.porque}`),
+  ];
+  comprobar(
+    "y la colación de quien vuela suena detrás de lo que colaciona, o se sabe por qué no",
+    perdidas.length === 0,
+    perdidas.length
+      ? `sin oírse: ${perdidas.join(" | ")}`
+      : `${col.oidas.length} oídas` +
+          (col.oidas.length ? `: ${col.oidas.map((h) => sinRelleno(String(h).replace(/^[\d.]+s /, ""))).join(", ")}` : "") +
+          (col.conMotivo.length
+            ? ` · con su motivo: ${col.conMotivo.map((d) => `${sinRelleno(d.clave)} (${d.porque})`).join(", ")}`
+            : ""),
+    "«piloto.colacion…: caducó esperando» detrás de la torre que colacionaba: cero de cinco en Fuerteventura a ×4",
+  );
 }
 
 comprobar(

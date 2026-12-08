@@ -14,7 +14,9 @@ import {
   BOCA,
   CADUCA,
   CADUCA_LA_ORDEN,
+  colacionaA,
   cuantoAguanta,
+  esUnaColacion,
   esLaCotaDeLaPista,
   esUnPasoDeLaCadena,
   valeHastaElPasoSiguiente,
@@ -31,6 +33,9 @@ import {
 } from "./boca";
 import { CADUCA_LA_MEGAFONIA, caducaAlApagar, cierraElVuelo, cuentaLaSena } from "./turnos";
 import { esDeAntesDeRodar, esLaInformacionDeTrafico } from "./torre";
+import { turnoDe } from "./instructor-grabado";
+import { comoSeDiceElRelevo } from "../flight/relevo-de-frecuencia";
+import type { Dependencia } from "../flight/dependencia";
 
 let reloj = 0;
 let cortes = 0;
@@ -2009,5 +2014,199 @@ describe("lo que explica la instructora espera mientras sea verdad", () => {
       "vuelo.altitudDeTransicion",
     ])
       expect(cuantoAguanta(clave), clave).toBe(Infinity);
+  });
+});
+
+describe("la colación de quien vuela va detrás de lo que colaciona (H203)", () => {
+  /*
+   * Las claves como las pide el juego: la de la torre con su habla delante y
+   * las dos con su relleno, que es como llegan a la boca. Ver `turnoDe` en
+   * `audio/instructor-grabado.ts`.
+   */
+  const RELEVO = "torre.canario.relevo@zp-torre.canario.solo.contactTma-cifra.1 cifra.2 cifra.9";
+  const COLACION = "piloto.colacion@cifra.1 cifra.2 cifra.9-zp";
+  const DESTINO = "torre.canario.destino@zp-destino.fuerteventura";
+  const CLEARED_TO = "torre.canario.clearedTo@zp-destino.fuerteventura-squawk";
+  const COLACION_DE_LA_RUTA = "piloto.colacionAutorizacion@destino.fuerteventura-squawk-zp";
+  const DESCEND = "torre.canario.descendTo@zp-altura-qnh";
+  const COLACION_DE_BAJADA = "piloto.colacionBajada@altura-qnh-zp";
+  const APPROACH = "torre.canario.clearedApproach@zp-rnp-runway";
+  const COLACION_DE_APROXIMACION = "piloto.colacionAproximacion@rnp-runway-zp";
+
+  const enElAire: LoQuePasa = {
+    enTierra: false,
+    automatico: true,
+    gasDelAvion: true,
+    fase: "en-vuelo",
+    consejoPendiente: false,
+  };
+
+  it("la del relevo espera a que la torre acabe, aunque dure más que un aviso, y suena", () => {
+    const b = boca();
+    const { dicho, acabar, frase } = coro();
+    b.pedir("mando", frase("relevo"), RELEVO);
+    b.pedir("mando", frase("colacion"), COLACION);
+    // Lo que duró el relevo en Fuerteventura a ×4, de su inicio a la frase siguiente.
+    reloj += 7800;
+    acabar["relevo"]!();
+    expect(dicho).toEqual(["relevo", "colacion"]);
+    expect(b.caducadas).toEqual([]);
+  });
+
+  it("la de la ruta, detrás de la matrícula, del destino y de la ruta con su código", () => {
+    const b = boca();
+    const { dicho, acabar, frase } = coro();
+    b.pedir("normal", frase("matricula"), "vuelo.nuestroAvion@zp");
+    b.pedir("mando", frase("destino"), DESTINO);
+    b.pedir("mando", frase("clearedTo"), CLEARED_TO);
+    b.pedir("mando", frase("colacion"), COLACION_DE_LA_RUTA);
+    reloj += 3000;
+    acabar["matricula"]!();
+    reloj += 5500;
+    acabar["destino"]!();
+    reloj += 8100;
+    acabar["clearedTo"]!();
+    expect(dicho).toEqual(["matricula", "destino", "clearedTo", "colacion"]);
+    expect(b.caducadas).toEqual([]);
+  });
+
+  it("y no se adelanta a la torre que espera su grabación", () => {
+    const b = boca();
+    const { dicho, acabar, frase } = coro();
+    let grabada = false;
+    b.pedir("normal", frase("porque"), "vuelo.porque.esterilConCifras");
+    b.pedir("mando", frase("approach"), APPROACH, { lista: () => grabada });
+    b.pedir("mando", frase("colacion"), COLACION_DE_APROXIMACION);
+    b.pedir("baja", frase("charla"), "otro.buenosDias@x");
+    reloj += 5000;
+    acabar["porque"]!();
+    // La colación ya podía sonar y la torre todavía no: habla quien sigue.
+    expect(dicho).toEqual(["porque", "charla"]);
+    grabada = true;
+    reloj += 3000;
+    acabar["charla"]!();
+    expect(dicho).toEqual(["porque", "charla", "approach"]);
+    reloj += 9100;
+    acabar["approach"]!();
+    expect(dicho).toEqual(["porque", "charla", "approach", "colacion"]);
+  });
+
+  it("y no echa a nadie de la cola", () => {
+    const b = boca();
+    const { frase } = coro();
+    b.pedir("normal", frase("habla"), "vuelo.algo");
+    for (const k of ["vuelo.a", "vuelo.b", "vuelo.c"]) b.pedir("normal", frase(k), k);
+    b.pedir("mando", frase("descend"), DESCEND);
+    b.pedir("mando", frase("colacion"), COLACION_DE_BAJADA);
+    expect(b.descartadas).toEqual([]);
+    expect(b.cuantasEsperan).toBe(5);
+  });
+
+  it("se cae con lo que colaciona, y sin ello no se pide", () => {
+    const b = boca();
+    const { dicho, acabar, frase } = coro();
+    b.pedir("normal", frase("habla"), "vuelo.algo");
+    b.pedir("mando", frase("descend"), DESCEND);
+    b.pedir("mando", frase("colacion"), COLACION_DE_BAJADA);
+    b.retirar((c) => !!c?.startsWith("torre.canario.descendTo"));
+    // La torre que no tiene con qué sonar, o que se repite, no llega a la cola.
+    b.pedir("mando", frase("colacion"), COLACION);
+    expect(b.descartadas.map(sinHora)).toEqual([
+      `${DESCEND}: ya no es verdad`,
+      `${COLACION_DE_BAJADA}: no sonó lo que colaciona (ya no es verdad)`,
+      `${COLACION}: no sonó lo que colaciona`,
+    ]);
+    acabar["habla"]!();
+    expect(dicho).toEqual(["habla"]);
+  });
+
+  it("y un aviso urgente no la barre: si barre a la torre, se cae con ella", () => {
+    const b = boca();
+    const { dicho, acabar, frase } = coro();
+    b.pedir("mando", frase("relevo"), RELEVO);
+    b.pedir("mando", frase("colacion"), COLACION);
+    b.pedir("mando", frase("descend"), DESCEND);
+    b.pedir("mando", frase("colacionBajada"), COLACION_DE_BAJADA);
+    b.pedir("urgente", frase("terrain"), "tutor.terrain");
+    expect(b.descartadas.map(sinHora)).toEqual([
+      `${DESCEND}: la barrió un urgente`,
+      `${COLACION_DE_BAJADA}: no sonó lo que colaciona (la barrió un urgente)`,
+    ]);
+    acabar["terrain"]!();
+    expect(dicho).toEqual(["relevo", "terrain", "colacion"]);
+  });
+
+  it("y deja de esperar cuando deja de ser verdad, con su motivo", () => {
+    const aire = (s: Partial<LoQuePasa>) => ({ ...enElAire, ...s });
+    // La del relevo, hasta el siguiente, también en tierra.
+    expect(yaNoEsVerdad(COLACION, aire({ enTierra: true }))).toBe(false);
+    expect(yaNoEsVerdad(COLACION, aire({ fase: "final" }))).toBe(false);
+    expect(yaNoEsVerdad(COLACION, aire({ suceso: "relevo" }))).toBe(true);
+    // La de la ruta, hasta irse al aire.
+    expect(yaNoEsVerdad(COLACION_DE_LA_RUTA, aire({ enTierra: true }))).toBe(false);
+    expect(yaNoEsVerdad(COLACION_DE_LA_RUTA, aire({}))).toBe(true);
+    // La de la bajada y la de la aproximación, hasta tocar o la frustrada.
+    for (const c of [COLACION_DE_BAJADA, COLACION_DE_APROXIMACION]) {
+      expect(yaNoEsVerdad(c, aire({})), c).toBe(false);
+      expect(yaNoEsVerdad(c, aire({ suceso: "relevo" })), c).toBe(false);
+      expect(yaNoEsVerdad(c, aire({ enTierra: true })), c).toBe(true);
+      expect(yaNoEsVerdad(c, aire({ suceso: "frustrada" })), c).toBe(true);
+    }
+    // Y ninguna con reloj.
+    for (const c of [COLACION, COLACION_DE_LA_RUTA, COLACION_DE_BAJADA, COLACION_DE_APROXIMACION])
+      expect(cuantoAguanta(c, "mando"), c).toBe(Infinity);
+
+    // En la boca: al tocar, la de la bajada que esperaba detrás de un urgente.
+    const b = boca();
+    const { dicho, acabar, frase } = coro();
+    b.pedir("mando", frase("descend"), DESCEND);
+    b.pedir("mando", frase("colacion"), COLACION_DE_BAJADA);
+    b.pedir("urgente", frase("terrain"), "tutor.terrain");
+    b.retirar((c) => yaNoEsVerdad(c, aire({ enTierra: true })));
+    acabar["terrain"]!();
+    expect(dicho).toEqual(["descend", "terrain"]);
+    expect(b.descartadas.map(sinHora)).toEqual([`${COLACION_DE_BAJADA}: ya no es verdad`]);
+  });
+
+  it("y la torre que da otra de su clase deja atrás la que esperaba", () => {
+    const b = boca();
+    const { dicho, acabar, frase } = coro();
+    b.pedir("normal", frase("habla"), "vuelo.algo");
+    b.pedir("mando", frase("approach"), APPROACH);
+    b.pedir("mando", frase("colacion"), COLACION_DE_APROXIMACION);
+    const otra = "torre.canario.clearedApproach@zp-ils-runway";
+    b.pedir("mando", frase("otra"), otra);
+    b.pedir("mando", frase("colacionOtra"), "piloto.colacionAproximacion@ils-runway-zp");
+    expect(b.descartadas.map(sinHora)).toEqual([`${COLACION_DE_APROXIMACION}: ya no es verdad`]);
+    acabar["habla"]!();
+    acabar["approach"]!();
+    acabar["otra"]!();
+    expect(dicho).toEqual(["habla", "approach", "otra", "colacionOtra"]);
+  });
+
+  it("cada colación contesta a lo suyo, en todas las formas de decir el relevo", () => {
+    expect(colacionaA(COLACION_DE_LA_RUTA, CLEARED_TO)).toBe(true);
+    expect(colacionaA(COLACION_DE_LA_RUTA, "torre.clearedTo")).toBe(true);
+    expect(colacionaA(COLACION_DE_LA_RUTA, DESTINO)).toBe(false);
+    expect(colacionaA(COLACION_DE_BAJADA, DESCEND)).toBe(true);
+    expect(colacionaA(COLACION_DE_APROXIMACION, APPROACH)).toBe(true);
+    expect(colacionaA(COLACION_DE_APROXIMACION, DESCEND)).toBe(false);
+    expect(colacionaA(COLACION, "torre.canario.clearedLand@zp")).toBe(false);
+    expect(colacionaA("vuelo.radio.comCambiada", RELEVO)).toBe(false);
+    const dependencias: Dependencia[] = ["tierra", "torre", "salida", "tma", "control", "aproximacion"];
+    const formas = new Set<string>();
+    for (const ahora of dependencias)
+      for (const aqui of [null, "gcrr", "gcfv", "gcxo", "gcts", "gchi", "sgas", "sgpi"])
+        for (const habla of ["paraguayo", "canario"] as const)
+          for (const { clave, relleno } of comoSeDiceElRelevo(ahora, aqui, habla, { c1: "fonetico.zulu" })) {
+            formas.add(clave);
+            expect(colacionaA(COLACION, turnoDe(clave, relleno)), clave).toBe(true);
+          }
+    // Que la prueba mire las tres formas: con su distintivo, la pieza de siempre y la ya grabada.
+    expect([...formas].some((k) => /\.relevo$/.test(k))).toBe(true);
+    expect([...formas].some((k) => /\.contactTower$/.test(k))).toBe(true);
+    expect([...formas].some((k) => /\.contactTma$/.test(k))).toBe(true);
+    expect(esUnaColacion(COLACION)).toBe(true);
+    expect(esUnaColacion("piloto.solo.decimal")).toBe(false);
   });
 });
