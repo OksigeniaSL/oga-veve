@@ -14193,3 +14193,46 @@ llama así en el juego. Con el banco de antes fallan las dos del banco.
 No se ha volado con el cambio entero: el navegador estuvo ocupado por la ronda. Queda por ver, de Los Rodeos a
 Tenerife Sur a ×1 con la ruta, que sube a 6000 y a 9000, cuánto dura el crucero de verdad y si alguno de sus tramos
 pasa todavía de 200 s callado. Si pasa, lo que falte se busca entonces en lo que de verdad ocurre en ese tramo.
+
+## Enmienda H214 (08-12-2026): la voz de la tarjeta del tractor vale mientras sea esa la tarjeta (#93)
+
+### El caso
+
+En la ronda de la tanda 106, Tenerife Norte con el JAZ 20 en Guyrami a ×3 dio roja «al llegar a la GA 2, la tarjeta del
+tractor suena con la voz de la instructora — no sonó». En la traza, «vuelo.remolqueDeEspaldas · hablaba
+torre.canario.clearedTakeoff · esperó 4 s · aguantaba 4 s»: se pidió al engancharse el tractor, con la torre dando el
+despegue a otro avión de la frecuencia, y se cayó por reloj. En la tanda 104 sonó porque ese despegue no coincidió.
+
+### Lo medido
+
+Era la tercera vez. La primera tirada de la H163 la dio por caducada detrás de lo que se dice al apagar, y se arregló
+pidiéndola al engancharse en vez de al apagar (ADR 0025): eso quitó lo de delante, pero dejó el reloj. El 06-12, ya con
+ese arreglo, la H173 dio la misma roja.
+
+Las cinco tarjetas del tractor (la baliza, pedirlo, «nos lleva para atrás, arrancá los motores», y en la GA 2 hacia
+delante y de espaldas) van en vez de la de la fase y su voz se pide en el mismo sitio y de la misma forma. Pero la de la
+fase no tiene reloj porque su clave sale de las tablas del guion (`anunciaLaFase`), y las del tractor no salen de ahí:
+caían en los cuatro segundos de un aviso. Y no las retiraba nadie al cambiar de tarjeta, solo el reloj. En las trazas
+de la semana se cayeron también en la salida, sin que el banco lo viera:
+
+| Tarjeta | Trazas | Detrás de quién | Esperó |
+| --- | --- | --- | --- |
+| `vuelo.remolqueDeEspaldas` | La ronda de la tanda 106, JAZ 20, Guyrami ×3 | El despegue de otro avión | 4 s |
+| `vuelo.remolqueDeEspaldas` | H173, el mismo vuelo | Sin apuntar: la boca aún no guardaba detrás de quién | |
+| `vuelo.remolque` | H170, H175 y la ronda de la tanda 106, JAZ 90, Guyrami ×3, a los 18 s | Su grabación, y después el destino de la torre | 6,5 s |
+| `vuelo.remolqueArranca` | H209 y la ronda de la tanda 104, JAZ 90, Taguató ×1, a los 26,4 s | El destino de la torre y la ruta | 11,5 s |
+
+### El cambio
+
+La voz de la tarjeta del tractor espera sin reloj, como la de la fase (`esLaTarjetaDelTractor` en `audio/boca.ts`, dentro
+de `anunciaLaFase`). La retira el anuncio de otra tarjeta, como a la de la fase, y además `game.ts` mira en cada
+fotograma si `tarjetaDelRemolque` sigue dando su clave (`retirarLaVozDelTractorQueYaNoSeVe`, con la regla
+`yaNoVaLaTarjetaDelTractor` en la boca): con los motores en marcha la fase va callada y no se anuncia nada, y sin esto
+«arrancá los motores» se oiría con los motores ya arrancados. Lo mismo con la que espera al crosscheck. Pedido el
+tractor, la clave sigue, como la tarjeta, que se queda sin la llave: lo que cuenta es lo que el tractor está haciendo.
+
+Lo que cuenta el pasador al soltarse (`vuelo.remolqueSuelta`) es de un instante y sigue con su reloj. No hay frases
+nuevas ni se ha tocado ningún umbral.
+
+La comprobación del banco «lo que explica la instructora mientras es verdad no caduca esperando turno» cuenta ahora las
+cinco tarjetas del tractor, que daba por de un instante (`scripts/explicaciones-caducadas.mjs`).
