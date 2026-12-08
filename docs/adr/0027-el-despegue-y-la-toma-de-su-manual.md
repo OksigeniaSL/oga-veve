@@ -14193,3 +14193,81 @@ llama así en el juego. Con el banco de antes fallan las dos del banco.
 No se ha volado con el cambio entero: el navegador estuvo ocupado por la ronda. Queda por ver, de Los Rodeos a
 Tenerife Sur a ×1 con la ruta, que sube a 6000 y a 9000, cuánto dura el crucero de verdad y si alguno de sus tramos
 pasa todavía de 200 s callado. Si pasa, lo que falte se busca entonces en lo que de verdad ocurre en ese tramo.
+
+## Enmienda H213 (08-12-2026): la información de tráfico que te dan a ti no se echa de una cola llena (#93)
+
+### El caso
+
+En la ronda de la tanda 106, de Lanzarote a Fuerteventura con el JAZ 60, Taguató y la ruta, a ×4, «y lo que la torre te
+da se oye» dio por perdida la información de tráfico de la torre para ti, «torre.canario.trafico@…: no cabía en la cola»
+a los 857,8 s, y «del tráfico cercano se informa» contó dos cercanos sin una palabra. El mismo vuelo a ×1, en la misma
+ronda, no perdió nada.
+
+### Lo medido
+
+La traza de la ronda decía más que el fallo: la misma información se echó seis veces cada décima de segundo, de los
+857,8 s a los 860,8 s, unas ciento ochenta. Es un lazo: la boca la echa, su aviso de caída la descuenta (`seCayo` en
+`flight/informacion-de-trafico.ts`) y el paso siguiente la vuelve a dar y a pedir. Esos descartes llenaron la lista,
+que guarda los doscientos últimos, y qué llenaba la cola no lo decía nadie.
+
+Así que la boca apunta ahora, sin tope, cada vez que una cola llena echa a alguien o no tiene a quién echar y crece, con
+la cola entera y por qué no se echaba cada una (`echadas` en `audio/boca.ts`), y el banco del vuelo entero lo imprime.
+Dos tiradas del mismo vuelo a ×4 con la GPU, una con el código de la tanda 107 sin el arreglo y otra con él. En las dos
+la cola se llenó al darse la bajada, en el fotograma en que se piden la bajada de la torre, su colación, el QNH, el paso
+de bajar, la cota y el anuncio: de cinco que ocupaban plaza, la única que se podía echar era el comentario del rombo del
+mapa (`vuelo.traficoAbajo`), que se echó al llegar el anuncio; y con la cota ya no había a quién echar y la cola creció.
+En la tirada con el arreglo, además, la final repitió la cola de la ronda:
+
+| En la cola, a los 854,7 s | Por qué no se echa |
+| --- | --- |
+| Hablando, el primer «cleared to land» | |
+| El «autorizado a aterrizar» y el «cleared to land» otra vez | Lo que la torre te da (`noSePierde`) |
+| La información de tráfico | Nada, antes de esta enmienda |
+| La explicación del «autopilot disconnect» | Vale mientras sea verdad |
+| El consejo de la nariz, que llega | Vale mientras sea verdad |
+
+Las familias que dejaron de caerse en las H200, H201, H203 y H205 llenan entre todas la cola de una ráfaga, y lo que
+se echa es lo de un instante, que es lo que tiene que caer. Más plazas solo cambiarían en qué ráfaga se llena: lo que
+se echaba no era lo que sobraba, sino lo único que se podía echar. La información de tráfico había dejado de caducar
+pero se podía echar, y en esa cola era la única candidata; se volvía a pedir y a echar en cada fotograma, y cuando
+entró, entró la última: en la ronda sonó a los 1886 s de juego, detrás de las dos de la torre, la explicación, la
+senda, su presentación y las aves. Sin el arreglo, en la tirada de la medida el tráfico no coincidió con ninguna
+ráfaga y no se echó.
+
+### El cambio
+
+La información de tráfico que te dan a ti, la de la torre y la de la instructora (`esLaInformacionDeTrafico`), no se
+echa de una cola llena: es seguridad y vale mientras el otro siga ahí. Va de una en una, así que la cola crece como mucho
+en una. La retira lo que ya la retiraba, que deje de ser verdad (`revisar`).
+
+Las razones por las que algo no se echa estaban repartidas en el bucle de `encolar`; ahora están en un solo sitio,
+`porQueNoSeEcha`, que usan la cola y el registro, y lo que ocupa plaza, en `ocupaPlaza`. Lo de un instante se sigue
+cayendo con «no cabía en la cola». Y la información que espera turno le dice al banco quién habla y quién espera
+delante (`comoEsta`).
+
+Ni frases nuevas, ni umbrales de la boca o del banco, ni el tope de 200 s.
+
+### Las pruebas
+
+`audio/boca.test.ts`, con la cola de la final medida: la información de tráfico se pide una vez, no se cae, la cola
+crece con «nadie» apuntado y la información marcada como tal, y suena detrás del «cleared to land» que hablaba y delante
+del segundo par de la torre. Sin el cambio, se echa ciento ochenta veces —las que la prueba la vuelve a pedir— y no
+suena. Lo mismo, pasado con node sobre las fuentes con y sin el cambio, da eso mismo.
+
+### En el banco
+
+Lanzarote a Fuerteventura con el JAZ 60, Taguató y la ruta, a ×4, con la GPU y una copia fija de las fuentes: 79 de 80.
+En la final, la información de tráfico se pidió con la cola de la tabla, la cola creció en vez de echarla, y sonó a los
+1807 s, justo detrás del «cleared to land» que hablaba. «Y lo que la torre te da se oye» da nada perdido, y las
+colaciones, los pasos de la cadena y lo que explica la instructora, en verde.
+
+La roja es el otro cercano, que no es de la cola: a los 714 s, la información espera sola detrás del porqué de los
+nudos («esperando turno: la boca (hablando, 1 en cola: habla vuelo.porque.nudos; esperan: torre.canario.trafico)»), que
+dura unos veinte segundos y empezó un instante antes de que el otro avión entrara en el radio de la información. Pasó
+igual en la ronda, a los 715 s. Lo que no es urgente no corta, y un porqué largo que empieza con un tráfico a punto de
+acercarse lo tapa más de los doce segundos del banco.
+
+### Lo que no
+
+- **El porqué que tapa la información de tráfico**, arriba: medido, no arreglado.
+- **El banco a ×1** no cupo en el turno del navegador. En la ronda, el mismo vuelo a ×1 no perdió nada.
