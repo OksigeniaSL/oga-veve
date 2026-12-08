@@ -57,6 +57,7 @@ import {
   SRGBColorSpace,
   AdditiveBlending,
   type Material,
+  ShaderChunk,
 } from "three";
 import { mergeGeometries, mergeVertices } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { mulberry32 } from "./noise";
@@ -306,26 +307,28 @@ const NIEBLA_DE_LA_TORRE = 0.35;
 const LEVANTA_LA_SOMBRA = 0.3;
 
 /**
- * La niebla de serie de three, con la densidad multiplicada por un uniforme:
- * el de lo que le pesa a esta nube y el de cuánto se acercó para verse.
+ * La niebla de todos, con la densidad multiplicada por un uniforme: el de lo
+ * que le pesa a esta nube y el de cuánto se acercó para verse.
+ *
+ * **El trozo que esté puesto**, leído al compilar, y no una copia escrita
+ * aquí: era la niebla de serie de three copiada a mano, y desde el ADR 0035
+ * la de todos cuenta por distancia y toma el color del horizonte de su
+ * dirección —ver `niebla.ts`—. Con la copia, la torre se velaba hacia un color
+ * que no es el del cielo que tiene detrás. Solo se cambia la densidad, que se
+ * escribe igual en los dos trozos.
  */
+export function nieblaConDensidadPropia(trozo: string): string {
+  return trozo
+    .replace("fogDensity * fogDensity", "(fogDensity * nieblaPropia) * (fogDensity * nieblaPropia)")
+    .replace("smoothstep( fogNear, fogFar,", "smoothstep( fogNear / nieblaPropia, fogFar / nieblaPropia,");
+}
+
 function conSuNiebla(m: Material, factor: { value: number }, llave: string): void {
   m.onBeforeCompile = (sh) => {
     sh.uniforms.nieblaPropia = factor;
     sh.fragmentShader = sh.fragmentShader
       .replace("void main() {", "uniform float nieblaPropia;\nvoid main() {")
-      .replace(
-        "#include <fog_fragment>",
-        `#ifdef USE_FOG
-          #ifdef FOG_EXP2
-            float densidadPropia = fogDensity * nieblaPropia;
-            float fogFactor = 1.0 - exp( - densidadPropia * densidadPropia * vFogDepth * vFogDepth );
-          #else
-            float fogFactor = smoothstep( fogNear / nieblaPropia, fogFar / nieblaPropia, vFogDepth );
-          #endif
-          gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );
-        #endif`,
-      );
+      .replace("#include <fog_fragment>", nieblaConDensidadPropia(ShaderChunk.fog_fragment));
   };
   // `onBeforeCompile` no entra en la llave de la caché de programas.
   m.customProgramCacheKey = () => llave;

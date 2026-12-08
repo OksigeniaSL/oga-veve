@@ -3479,6 +3479,10 @@
       "ms": 7207,
       "h": "704ff2f774"
     },
+    "vuelo.pistaDeHoy": {
+      "ms": 9407,
+      "h": "7eb3f0e091"
+    },
     "vuelo.pistaLibre": {
       "ms": 1594,
       "h": "133caf5cd4"
@@ -7146,6 +7150,9 @@
     ],
     "vuelo.modo.flchBaja.sinVer": [
       "vuelo.modo.flchBaja.sinVer"
+    ],
+    "vuelo.pistaDeHoy": [
+      "vuelo.pistaDeHoy"
     ]
   }
 }

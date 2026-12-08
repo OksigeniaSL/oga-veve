@@ -75,11 +75,17 @@ export const GLSL_DE_LUCES = {
       float redondo = 1.0 - smoothstep(0.3, 1.0, dot(p, p));
       float apagado = 1.0;
       #ifdef USE_FOG
+        // Por la distancia, como la bruma de todo lo demás: ver \`niebla.ts\`.
+        #ifdef NIEBLA_POR_DISTANCIA
+          float lejosDeLaLuz = length(vNieblaRayo);
+        #else
+          float lejosDeLaLuz = vFogDepth;
+        #endif
         #ifdef FOG_EXP2
-          float espesor = fogDensity * 0.5 * vFogDepth;
+          float espesor = fogDensity * 0.5 * lejosDeLaLuz;
           apagado = exp(-espesor * espesor);
         #else
-          apagado = 1.0 - smoothstep(fogNear * 2.0, fogFar * 2.0, vFogDepth);
+          apagado = 1.0 - smoothstep(fogNear * 2.0, fogFar * 2.0, lejosDeLaLuz);
         #endif
       #endif
       diffuseColor.rgb *= vBrillo * redondo * apagado;

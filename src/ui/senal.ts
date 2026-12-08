@@ -1826,6 +1826,26 @@ const MEDIA_VUELTA = icono(`
 `);
 
 /**
+ * **La pista de hoy, que no es la de siempre** (H216): la pista vista desde
+ * arriba con su eje a trazos, que es lo que la hace pista y no una flecha; la
+ * flecha llena entra por la punta de hoy y, en la otra punta, apagada y a
+ * trazos, la de siempre. Se ve sin leer que hoy se entra por el otro lado.
+ * Ver `flight/la-pista-de-hoy.ts`.
+ */
+const PISTA_DE_HOY = icono(`
+  <path d="M7.6 5.6 h8.8 V18 h-8.8 Z" opacity="0.55" />
+  <path class="senal__hueco" d="M11.3 7.2 h1.4 v2.4 h-1.4 Z M11.3 10.6 h1.4 v2.4 h-1.4 Z
+           M11.3 14 h1.4 v2.4 h-1.4 Z" />
+  <path d="M12 0.6 V2.6" fill="none" stroke="currentColor" stroke-width="1.4"
+        stroke-linecap="round" stroke-dasharray="0.9 1.2" opacity="0.45" />
+  <path d="M10.2 2.4 L12 4.4 L13.8 2.4" fill="none" stroke="currentColor"
+        stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" opacity="0.45" />
+  <path d="M12 23.6 V20.4" fill="none" stroke="currentColor" stroke-width="2.6"
+        stroke-linecap="round" />
+  <path d="M8.4 21.2 L12 16.6 L15.6 21.2 Z" />
+`);
+
+/**
  * **Los flaps**: el ala, y el trozo de atrás bajado.
  *
  * Es el dibujo de lo que hace el mando, no del mando: un perfil de ala visto
@@ -2427,6 +2447,7 @@ export const DIBUJOS = {
   nopara: NO_PARAR,
   verde: VERDE,
   "media-vuelta": MEDIA_VUELTA,
+  "pista-de-hoy": PISTA_DE_HOY,
   remolque: REMOLQUE,
   "tractor-a-la-raya": TRACTOR_A_LA_RAYA,
   pasador: PASADOR,
