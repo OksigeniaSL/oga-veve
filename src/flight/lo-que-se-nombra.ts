@@ -185,6 +185,9 @@ export const NOMBRA: Readonly<Record<string, readonly Pieza[]>> = {
   "vuelo.paso.cruceroSoloConAutomatico": ["motor"],
   // ── El radar meteorológico, en la carta ────────────────────────────
   "ejercicio.tormenta.radar": ["carta"],
+  // ── Los puntos de la ruta, en la carta (H198) ──────────────────────
+  "vuelo.porque.satelites": ["carta"],
+  "vuelo.porque.satelitesConCifras": ["carta"],
   // ── Los tráficos del mapa ──────────────────────────────────────────
   "vuelo.traficoArriba": ["trafico"],
   "vuelo.traficoAbajo": ["trafico"],

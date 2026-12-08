@@ -16,6 +16,7 @@ import { Huecos } from "../audio/turnos";
 import { EN } from "../i18n/en";
 import { ES_PY } from "../i18n/es-PY";
 import { PELDANOS, type Peldano } from "./escalera";
+import { NOMBRA } from "./lo-que-se-nombra";
 import {
   claveDelPorque,
   LEJOS_DE_LA_PISTA,
@@ -320,6 +321,17 @@ describe("y el juego los cuenta", () => {
     expect(fuenteDelJuego).toMatch(/this\.instructor\.decir\(t\(clave\), clave, "baja"\);\n {2}\}/);
     // Y la rampa, con su dibujo: el del punto de descenso.
     expect(fuenteDelJuego).toMatch(/this\.hud\.senal\.mostrar\("descenso", cuenta, null/);
+  });
+
+  it("lo de los satélites nombra la carta: espera a tenerla a la vista, y se señala", () => {
+    expect(NOMBRA["vuelo.porque.satelites"]).toEqual(["carta"]);
+    expect(NOMBRA["vuelo.porque.satelitesConCifras"]).toEqual(["carta"]);
+    // La rampa no nombra nada de la pantalla: se dice siempre.
+    expect(NOMBRA["vuelo.porque.rampa"]).toBeUndefined();
+    expect(NOMBRA["vuelo.porque.rampaConCifras"]).toBeUndefined();
+    expect(fuenteDelJuego).toMatch(
+      /!nombraLoQueNoSeVe\(claveDelPorque\(p\.porque, peldano\), this\.seVe\)/,
+    );
   });
 
   it("el rato callado es la mitad del tope de silencio del banco", () => {

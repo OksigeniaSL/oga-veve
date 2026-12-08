@@ -283,7 +283,9 @@ mitad del tope del banco: un silencio que iba a pasar de él se parte antes, y
 lo que tiene su momento (un paso, la torre, la máquina) nunca encuentra el
 sitio ocupado por esto. La cabina estéril va primero si tocan a la vez. Lo
 que deja de ser verdad mientras espera no se cuenta y vuelve a poder tocar,
-como los otros porqués. La comandante sigue callada: esto lo dice la
+como los otros porqués. La de los satélites nombra el mapa, así que está en
+la tabla de lo nombrado (`flight/lo-que-se-nombra.ts`): espera a tener la
+carta a la vista y, al sonar, la carta se señala. La comandante sigue callada: esto lo dice la
 instructora, y es del vuelo mismo.
 
 Las cuatro frases van al final de la lista de grabar, detrás del inicio de la
@@ -296,11 +298,11 @@ bajada y con el vuelo callado cien segundos; la cabina estéril va primero; si
 nunca se calla tanto, no se cuentan; subiendo o en crucero, tampoco; sin plan o
 sin GPS no vale lo de los satélites, y cerca de la pista no vale lo de la
 rampa; van en los tres peldaños de abajo, con su cifra en Taguato; y el juego
-los pide con el callado de los huecos, con la ruta del plan y el GPS, y con la
-voz de la instructora. Con las voces de la bajada que midieron los bancos de
+los pide con el callado de los huecos, con la ruta del plan y el GPS, con la
+voz de la instructora y, la de los satélites, con la carta a la vista. Con las voces de la bajada que midieron los bancos de
 la H197 y de la H183, los dos parten el silencio: de Fuerteventura queda en
 100 s como mucho y de La Gomera en 162 s. Contra el árbol de antes del cambio
-fallan 12 de las 16.
+fallan 12 de las 16 que tenía entonces.
 
 ### En el banco
 

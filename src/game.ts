@@ -26851,9 +26851,19 @@ export class Game {
       if (!vale) this.porquesDeCabina.noSeConto(p.porque);
       return vale;
     });
-    const siguiente = this.porquesPorContar[0];
-    if (!siguiente || !this.huecos.hayHueco) return;
-    this.porquesPorContar.shift();
+    if (!this.huecos.hayHueco) return;
+    /*
+     * Lo que nombra algo de la pantalla —los satélites, «los puntos en el
+     * mapa»— espera a tenerlo a la vista, sin cerrarle el paso al de detrás:
+     * la instructora lo tiraría sin sonar y se daría por contado. Ver
+     * `flight/lo-que-se-nombra.ts`.
+     */
+    const cual = this.porquesPorContar.findIndex(
+      (p) => !nombraLoQueNoSeVe(claveDelPorque(p.porque, peldano), this.seVe),
+    );
+    if (cual < 0) return;
+    const [siguiente] = this.porquesPorContar.splice(cual, 1);
+    if (!siguiente) return;
     const clave = claveDelPorque(siguiente.porque, peldano);
     const grabada =
       this.instructor.vozDe(clave) !== null || (this.momentosSinGrabarParaBanco && hayTexto(clave));
