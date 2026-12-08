@@ -84,11 +84,12 @@ const loQueSeVe = () => {
       })(),
       /*
        * Y que no tape la pantalla de vuelo: la fila de las glosas, entera por
-       * debajo de su borde de abajo.
+       * debajo de su borde de abajo. El de su fondo y no el del grupo, que
+       * cuenta también las cintas enteras, recortadas o no.
        */
       glosaPisaLaPantalla: (() => {
         const fila = document.querySelector('[data-hud="fma-glosas"]')?.getBoundingClientRect();
-        const pfd = document.querySelector('[data-caja="pfd"]')?.getBoundingClientRect();
+        const pfd = document.querySelector('[data-caja="pfd"] [data-fondo="pfd"]')?.getBoundingClientRect();
         return !!fila && !!pfd && fila.height > 0 && pfd.height > 0 && fila.top < pfd.bottom - 0.5 &&
           fila.left < pfd.right && fila.right > pfd.left;
       })(),
@@ -255,7 +256,7 @@ const vuelo = async (tramo, viewport, telefono) => {
      * también a tamaño real (H212): lo que se lee de cada columna y dónde.
      */
     const conGlosa = await page.evaluate(() => {
-      const pfd = document.querySelector('[data-caja="pfd"]')?.getBoundingClientRect();
+      const pfd = document.querySelector('[data-caja="pfd"] [data-fondo="pfd"]')?.getBoundingClientRect();
       const fila = document.querySelector('[data-hud="fma-glosas"]')?.getBoundingClientRect();
       if (!pfd || !fila || !(pfd.width > 0) || !(fila.height > 0)) return null;
       const x = Math.max(0, Math.min(pfd.left, fila.left) - 6);

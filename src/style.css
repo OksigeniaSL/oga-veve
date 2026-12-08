@@ -6580,9 +6580,18 @@ button.motor__tecla::after {
   border-left: 1px solid var(--cabina-filo);
 }
 
-.fma-glosas__una:first-child {
+/* Cada una en su columna, de la segunda a la cuarta: la primera es el margen hasta la pantalla. */
+.fma-glosas__una:nth-child(1) {
   grid-column: 2;
   border-left: 0;
+}
+
+.fma-glosas__una:nth-child(2) {
+  grid-column: 3;
+}
+
+.fma-glosas__una:nth-child(3) {
+  grid-column: 4;
 }
 
 /*
@@ -18084,7 +18093,7 @@ oksigenia-access-panel::part(trigger):focus-visible {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
-  .hud .cuadro.cuadro--grande.cuadro--glosas > .fma-glosas > :first-child {
+  .hud .cuadro.cuadro--grande.cuadro--glosas > .fma-glosas > .fma-glosas__una {
     grid-column: auto;
   }
 
