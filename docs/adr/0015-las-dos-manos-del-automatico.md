@@ -213,7 +213,7 @@ Lo que se hace con él, sin modos nuevos y sin tocar ninguna ley:
 | Canal | Peldaño | Qué |
 |---|---|---|
 | Recuadro del FMA, diez segundos | desde el de las letras | ya estaba, en las dos columnas que cambian |
-| Glosa bajo cada rótulo | solo el de las letras | «motor a la marca» bajo `SPD`, «nariz a la marca» bajo `FLCH SPD`; a diez píxeles, como la unidad bajo las cintas, y en dos renglones si no cabe |
+| Glosa de cada columna | solo el de las letras | «motor a la marca» de `SPD`, «nariz a la marca» de `FLCH SPD`; debajo de la pantalla de vuelo, en letra de pantalla (nota H212) |
 | La palanca late tres veces | los cuatro | lo que se ve sin leer: el avión de la tarjeta del motor y, en el teléfono, el punto de la palanca de la pantalla |
 | Tono de cambio | los cuatro | ya estaba |
 | La instructora | los tres de abajo, una vez por vuelo y sentido | lee el FMA si se ve, señala la palanca si no |
@@ -233,3 +233,16 @@ la palanca sí latía, porque el empuje pasa de un tope al otro. El banco
 nivela ahora en `ALT` antes de cada cambio y prueba el que deja `ALT`
 (`SPDT | ALT` a `SPDE | FLCH`). Darse la vuelta en `FLCH` sigue sin
 recuadrarse en el JAZ 90, y está escrito en `quien-lleva-la-velocidad.test.ts`.
+
+**Nota H212: la glosa, fuera del dibujo.** A diez unidades dentro del FMA, la
+glosa salía de seis píxeles de pantalla en la tablet y de cinco en el teléfono
+tumbado, porque el cuadro se dibuja a poco más de la mitad y a un tercio de su
+tamaño. Dentro del FMA no cabe a un tamaño que se lea. Ahora va en una fila de
+HTML al pie del cuadro, debajo de la pantalla de vuelo, a once píxeles de
+pantalla (los del «TCAS STBY» de la carta): tres celdas en el orden de las
+columnas, con su raya en medio, de un tercio de la pantalla y nunca menos de
+lo que mide el renglón más largo. En la pantalla grande del teléfono, la de
+vuelo se queda una fila más baja para dejarle sitio. El rótulo se queda arriba,
+en el FMA, y la franja vuelve a su alto de siempre en todos los peldaños. La
+fila es `glosasDelFma` en `ui/tablero.ts`, y `ver-cambio-de-modo.mjs` mide su
+renglón en píxeles de pantalla.

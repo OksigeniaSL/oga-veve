@@ -1319,6 +1319,15 @@ export class Hud {
      * Aquí es donde cambia, y aquí se dice. Ver `ui/si-cambia.ts`.
      */
     this.root.classList.toggle("hay-cuadro-grande", cual !== null && !!cuadro);
+    /*
+     * Y con la pantalla de vuelo en grande, la fila de sus glosas debajo: la
+     * pantalla se queda una fila más baja para dejarle sitio (H212). Ver
+     * `glosasDelFma` en `ui/tablero.ts`.
+     */
+    cuadro?.classList.toggle(
+      "cuadro--glosas",
+      cual === "actitud" && !!cuadro.querySelector('[data-hud="fma-glosas"]'),
+    );
     const dibujo = this.root.querySelector('[data-hud="tablero"]');
     if (!dibujo) return;
     if (!dibujo.hasAttribute("data-entera"))
@@ -2875,8 +2884,17 @@ export class Hud {
     const altoDeLosas = losas?.getBoundingClientRect().height ?? 0;
     const panel =
       altoDeLosas > 0 ? losas : this.root.querySelector('[data-hud="tablero"]');
+    /*
+     * Y debajo del dibujo, la fila de las glosas del FMA, que es del cuadro
+     * aunque no sea del dibujo (H212). Ver `glosasDelFma` en `ui/tablero.ts`.
+     */
+    const glosas =
+      panel === losas ? null : this.root.querySelector('[data-hud="fma-glosas"]');
     const alto = panel
-      ? aPxDelHud(this.root, panel.getBoundingClientRect().height)
+      ? aPxDelHud(
+          this.root,
+          panel.getBoundingClientRect().height + (glosas?.getBoundingClientRect().height ?? 0),
+        )
       : 0;
     /*
      * **Y lo que el cuadro está despegado del borde**, que con el dedo no es

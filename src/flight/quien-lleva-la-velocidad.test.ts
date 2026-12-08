@@ -214,16 +214,22 @@ describe("el cambio se ve en el FMA", () => {
     expect(ES_PY[glosaDelModo("FLCH SPD")]).toMatch(/nariz/);
   });
 
-  it("la glosa va debajo de cada columna, en el peldaño de las letras y no en el de cabina", () => {
+  it("la glosa va debajo de la pantalla de vuelo, en el peldaño de las letras y no en el de cabina", () => {
     for (const id of ["jaz-90", "jaz-120", "jaz-110"]) {
-      const svg = new Tablero().markup(aeronavePorId(id)!);
-      for (const col of ["gases", "lateral", "vertical"])
-        expect(svg, `${id} ${col}`).toMatch(
-          new RegExp(`data-fma-glosa="${col}"[^>]*data-hasta="3"`),
-        );
+      const cuadro = new Tablero().markup(aeronavePorId(id)!, 3);
+      // Fuera del dibujo, que escala, y en el orden de las columnas (H212).
+      const fila = cuadro.slice(cuadro.indexOf("</svg>"));
+      expect(fila, id).toMatch(
+        /data-hud="fma-glosas"[\s\S]*data-fma-glosa="gases"[\s\S]*data-fma-glosa="lateral"[\s\S]*data-fma-glosa="vertical"/,
+      );
+      expect(cuadro.slice(0, cuadro.indexOf("</svg>")), id).not.toMatch(/data-fma-glosa/);
+      // El rótulo se queda en el FMA.
+      expect(cuadro, id).toMatch(/data-fma="vertical"/);
+      // En el de cabina, el FMA de un avión de verdad: sin glosas.
+      expect(new Tablero().markup(aeronavePorId(id)!, 4), id).not.toMatch(/data-fma-glosa/);
     }
     // Las hélices no llevan FMA, ni glosa.
-    expect(new Tablero().markup(aeronavePorId("jaz-60")!)).not.toMatch(/data-fma-glosa/);
+    expect(new Tablero().markup(aeronavePorId("jaz-60")!, 3)).not.toMatch(/data-fma-glosa/);
   });
 });
 

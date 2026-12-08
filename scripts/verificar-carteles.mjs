@@ -990,6 +990,8 @@ for (const [ancho, alto, dedo] of PANTALLAS) {
       ? []
       : [
           '[data-hud="tablero"]',
+          // Y la fila de las glosas del FMA, al pie del cuadro (H212).
+          '[data-hud="fma-glosas"]',
           '[data-hud="cuadro-tel"]',
           ".pad--stick",
           ".pad--rudder",
@@ -2048,6 +2050,8 @@ async function medirAvisoYLampara() {
     : [
         document.querySelector('[data-hud="cuadro-tel"]'),
         document.querySelector('[data-hud="tablero"]'),
+        // Y la fila de las glosas del FMA, que es del cuadro aunque no del dibujo (H212).
+        document.querySelector('[data-hud="fma-glosas"]'),
       ].filter(visible);
   const rincon = [
     document.querySelector('[data-hud="senal"]'),
