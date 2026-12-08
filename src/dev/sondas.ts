@@ -2661,6 +2661,12 @@ export function abrirLaVentanaDePruebas(juego: Game): void {
      */
     rutaDelVuelo: () => juego.rutaParaBanco,
     /**
+     * A qué campos puede ir este vuelo y cuáles no caben con este avión. Lo
+     * pregunta el banco de vuelo entero antes de volar (H209). Ver
+     * `Game.destinosParaBanco`.
+     */
+    destinosDelVuelo: () => juego.destinosParaBanco,
+    /**
      * El plan de vuelo con sus puntos, a cuál se va y lo que falta. Ver
      * `Game.planParaBanco` y `flight/ruta.ts`.
      */
