@@ -1583,14 +1583,8 @@ export class Boca {
       esLaCharla(this.claveHablando) &&
       mandaSobreLaCharla(clave, urgencia)
     ) {
-      const cortada = this.claveHablando!;
       this.encolar({ hacer, urgencia, desde, clave, alCaer: al.alCaer });
-      const siguiente = this.siguienteViva();
-      if (!siguiente) return;
-      this.cortadas.push({ t: ahora, clave: cortada, por: clave! });
-      this.reloj.cancelar();
-      this.arrancar(siguiente.urgencia, siguiente.hacer, siguiente.clave);
-      this.dichas.delete(cortada);
+      this.callarLaCharla();
       return;
     }
     /*
@@ -1671,8 +1665,31 @@ export class Boca {
       // Sin pisar a nadie ni saltarse el silencio de la frase anterior.
       if (!this.ocupada && this.reloj.ahora() >= this.calladaHasta)
         this.soltarLoQueEspera();
+      // Salvo a la charla, si lo que ya tiene su voz es la radio para ti (H215).
+      else this.callarLaCharla();
       if (this.cola.some((c) => c.lista)) this.mirarSiEstanListas();
     });
+  }
+
+  /**
+   * **Calla la charla para que hable la radio para ti que espera** (H215), y
+   * apunta el corte. Si no habla la charla o no espera la radio, nada. Ver
+   * `mandaSobreLaCharla`.
+   */
+  private callarLaCharla(): void {
+    if (this.hablandoAhora !== "baja" || !esLaCharla(this.claveHablando)) return;
+    const radio = this.cola.find(
+      (c) => (!c.lista || c.lista()) && mandaSobreLaCharla(c.clave, c.urgencia),
+    );
+    if (!radio) return;
+    const siguiente = this.siguienteViva();
+    if (!siguiente) return;
+    const cortada = this.claveHablando!;
+    this.cortadas.push({ t: this.reloj.ahora(), clave: cortada, por: radio.clave ?? "sin clave" });
+    this.reloj.cancelar();
+    this.arrancar(siguiente.urgencia, siguiente.hacer, siguiente.clave);
+    // Lo cortado no se dio por dicho: pedido otra vez entero, suena.
+    this.dichas.delete(cortada);
   }
 
   /**

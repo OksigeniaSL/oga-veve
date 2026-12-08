@@ -2633,11 +2633,31 @@ describe("la radio para ti manda sobre la charla (H215)", () => {
     expect(b.descartadas).toEqual([]);
   });
 
+  it("y la que esperaba su voz, al tenerla, también calla la charla", () => {
+    reloj = 0;
+    const esperas: (() => void)[] = [];
+    const b = new Boca({
+      ahora: () => reloj,
+      cancelar: () => {},
+      esperar: (_ms, hacer) => void esperas.push(hacer),
+    });
+    const { dicho, cortadas, frase } = conCorte();
+    let lista = false;
+    b.pedir("baja", frase("nudos"), NUDOS);
+    b.pedir("mando", frase("tráfico"), TRAFICO, { lista: () => lista });
+    expect(cortadas).toEqual([]);
+    lista = true;
+    reloj += 200;
+    esperas.shift()!();
+    expect(dicho).toEqual(["nudos", "tráfico"]);
+    expect(cortadas).toEqual(["nudos"]);
+  });
+
   it("y lo mismo la bajada o la aproximación que te da la torre, y la información de la instructora", () => {
     for (const [charla, radio, urgencia] of [
       ["vuelo.porque.adsbConCifras", "torre.canario.descendTo@zp-altura.miles.2", "mando"],
       ["vuelo.aire.oidos", "torre.canario.clearedApproach@zp-aproximacion.rnp", "mando"],
-      ["vuelo.aire.frio", "vuelo.otroAvion.arriba.derecha", "normal"],
+      ["vuelo.aire.frio", "vuelo.otroAvion.arriba.derecha", "mando"],
     ] as const) {
       const b = boca();
       const { dicho, cortadas, frase } = conCorte();
@@ -2690,7 +2710,7 @@ describe("la radio para ti manda sobre la charla (H215)", () => {
     expect(esLaCharla("vuelo.comoSeAterriza.helice")).toBe(false);
     expect(mandaSobreLaCharla(TRAFICO, "mando")).toBe(true);
     expect(mandaSobreLaCharla("torre.canario.relevo@zp", "mando")).toBe(true);
-    expect(mandaSobreLaCharla("vuelo.otroAvion.arriba.derecha", "normal")).toBe(true);
+    expect(mandaSobreLaCharla("vuelo.otroAvion.arriba.derecha", "mando")).toBe(true);
     expect(mandaSobreLaCharla("torre.canario.clearedLand@ec", "baja")).toBe(false);
     expect(mandaSobreLaCharla("piloto.colacion@zp", "mando")).toBe(false);
     expect(mandaSobreLaCharla("vuelo.paso.senda", "normal")).toBe(false);
