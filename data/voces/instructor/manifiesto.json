@@ -3491,6 +3491,22 @@
       "ms": 13207,
       "h": "389e3126ab"
     },
+    "vuelo.porque.rampa": {
+      "ms": 8107,
+      "h": "3bcacc44fe"
+    },
+    "vuelo.porque.rampaConCifras": {
+      "ms": 9107,
+      "h": "48c5c34c5f"
+    },
+    "vuelo.porque.satelites": {
+      "ms": 8707,
+      "h": "1a33836496"
+    },
+    "vuelo.porque.satelitesConCifras": {
+      "ms": 10707,
+      "h": "8eb09b2ab6"
+    },
     "vuelo.primeroLaTuya.minuto": {
       "ms": 9807,
       "h": "92ea3803f1"
@@ -7069,6 +7085,18 @@
     ],
     "vuelo.inicioDeLaAproximacion": [
       "vuelo.inicioDeLaAproximacion"
+    ],
+    "vuelo.porque.satelites": [
+      "vuelo.porque.satelites"
+    ],
+    "vuelo.porque.satelitesConCifras": [
+      "vuelo.porque.satelitesConCifras"
+    ],
+    "vuelo.porque.rampa": [
+      "vuelo.porque.rampa"
+    ],
+    "vuelo.porque.rampaConCifras": [
+      "vuelo.porque.rampaConCifras"
     ]
   }
 }
