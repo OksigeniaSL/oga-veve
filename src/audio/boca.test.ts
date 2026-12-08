@@ -2078,7 +2078,8 @@ describe("la colación de quien vuela va detrás de lo que colaciona (H203)", ()
     b.pedir("mando", frase("approach"), APPROACH, { lista: () => grabada });
     b.pedir("mando", frase("colacion"), COLACION_DE_APROXIMACION);
     b.pedir("baja", frase("charla"), "otro.buenosDias@x");
-    reloj += 5000;
+    // Menos de lo que aguanta la charla, que tiene el reloj de un aviso.
+    reloj += 2000;
     acabar["porque"]!();
     // La colación ya podía sonar y la torre todavía no: habla quien sigue.
     expect(dicho).toEqual(["porque", "charla"]);
