@@ -14236,3 +14236,28 @@ nuevas ni se ha tocado ningún umbral.
 
 La comprobación del banco «lo que explica la instructora mientras es verdad no caduca esperando turno» cuenta ahora las
 cinco tarjetas del tractor, que daba por de un instante (`scripts/explicaciones-caducadas.mjs`).
+
+### Las pruebas
+
+| Fichero | Qué mira |
+| --- | --- |
+| `audio/boca.test.ts` | La medida de la GA 2: «nos mete de espaldas» pedida con el despegue de otro sonando más de cuatro segundos, y con el tractor ya tocado, suena detrás y no caduca. Saliendo, prender la baliza retira «prendé la baliza» y suena «pedí el tractor» detrás del destino; con los motores en marcha, «arrancá los motores» se retira con «ya no es verdad». Las cinco no tienen reloj; lo del pasador sí. |
+| `world/tractor-que-viene-a-la-w.test.ts` | Que `game.ts` mira en cada fotograma, con la clave de `tarjetaDelRemolque`, y retira también la que espera al crosscheck. |
+| `scripts/explicaciones-caducadas.test.mjs` | Las tres caducadas de las trazas son un fallo del banco; la del pasador, no. |
+
+Sin el cambio (la boca sin las tarjetas del tractor en `anunciaLaFase`, y `game.ts` y el banco de la base) fallan las
+cinco nuevas; la de la GA 2, con «expected [ 'otro' ] to deeply equal [ 'otro', 'espaldas' ]». Con él, los 73 ficheros
+de lo tocado (la boca, la instructora, la megafonía, la lámpara, el remolque, la baliza, el power-back, la fase y su
+tarjeta, los puestos de Los Rodeos y las tres comprobaciones del banco que leen la boca) dan 1320 pasadas y una saltada.
+
+### En el banco
+
+Tenerife Norte, Guyrami, JAZ 20, ×3, con la GPU y una copia de las fuentes: 71 de 71, y «nos mete de espaldas» sonó
+entera, detrás del «buenos días» de otro avión. No caducó nada de nadie. «Prendé la baliza» de la llegada se retiró con
+«ya no es verdad»: el banco prende la baliza en cuanto la ve, con el señalero todavía hablando.
+
+En esta tirada el despegue del otro avión cayó antes (367,6 s de la boca). La tarjeta se pidió al engancharse, 25,6 s
+de juego después de apagar, que a los ×2,48 de verdad del vuelo son hacia los 390 s, con el «buenos días» sonando de los
+385,5 a los 391,3 s; sonó a los 392,1 s. Unos dos segundos de espera, contados así y no medidos: la espera de más de
+cuatro que dio la roja no se repitió, y eso lo mira la prueba de la boca. Las tarjetas de la salida no
+se han volado: este vuelo sale de un puesto sin tractor.
