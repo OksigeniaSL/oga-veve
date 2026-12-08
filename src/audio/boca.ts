@@ -229,10 +229,20 @@ export function esLaCharla(clave: string | null | undefined): boolean {
  * ×1; la bajada esperó detrás del del ADS-B y la aproximación detrás de la
  * lección de los oídos. Lo que la torre dice a los demás va en `baja` y no
  * corta nada.
+ *
+ * **Y lo que explica el tono del avisador de altitud**, que va justo detrás de
+ * la máquina y tiene los cuatro segundos de un aviso: en el banco del arreglo,
+ * el tono sonó con el porqué de los nudos contándose otra vez, la explicación
+ * caducó esperando y el tono se quedó sin contar. Quien enseña para la
+ * lección para decir qué ha sonado: así se aprende a oírlo con calma.
  */
 export function mandaSobreLaCharla(clave: string | undefined, urgencia: Urgencia): boolean {
   if (!clave || urgencia === "baja") return false;
-  return clave.startsWith("torre.") || esLaInformacionDeTrafico(clave);
+  return (
+    clave.startsWith("torre.") ||
+    esLaInformacionDeTrafico(clave) ||
+    /^vuelo\.tonoDeAltitud(?:Cerca|Fuera)$/.test(clave)
+  );
 }
 
 /**

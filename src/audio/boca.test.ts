@@ -2653,11 +2653,13 @@ describe("la radio para ti manda sobre la charla (H215)", () => {
     expect(cortadas).toEqual(["nudos"]);
   });
 
-  it("y lo mismo la bajada o la aproximación que te da la torre, y la información de la instructora", () => {
+  it("y lo mismo la bajada o la aproximación de la torre, la información de la instructora y la explicación del tono", () => {
     for (const [charla, radio, urgencia] of [
       ["vuelo.porque.adsbConCifras", "torre.canario.descendTo@zp-altura.miles.2", "mando"],
       ["vuelo.aire.oidos", "torre.canario.clearedApproach@zp-aproximacion.rnp", "mando"],
       ["vuelo.aire.frio", "vuelo.otroAvion.arriba.derecha", "mando"],
+      // El tono del avisador, contado detrás de la máquina: en el banco del arreglo caducó detrás de los nudos.
+      ["vuelo.porque.nudos", "vuelo.tonoDeAltitudCerca", "normal"],
     ] as const) {
       const b = boca();
       const { dicho, cortadas, frase } = conCorte();
