@@ -9,6 +9,8 @@ import { laTorreDelVuelo, miIndicativo } from "./torre-perdida.mjs";
 const ZP = "fonetico.zulu-fonetico.papa-fonetico.alfa-fonetico.romeo-fonetico.sierra";
 const EC = "fonetico.echo-fonetico.charlie-fonetico.oscar-fonetico.kilo-fonetico.foxtrot";
 const sin = (clave) => String(clave).replace(/@.*$/, "");
+// El relleno de la bajada, con sus espacios, como lo apunta la boca.
+const BAJADA = `torre.canario.descendTo@${ZP}-altura.miles.2 altura.cientos.5 altura.feet-reglaje.qnh cifra.1 cifra.0 cifra.1 cifra.3`;
 
 /*
  * Lo que apuntó la boca en la medida de la H201 —Lanzarote a Fuerteventura con
@@ -21,8 +23,8 @@ const DE_FUERTEVENTURA = {
   ],
   descartes: [
     `11.7s piloto.colacionAutorizacion@destino.fuerteventura-${ZP}: caducó esperando`,
-    `459.1s piloto.colacionBajada@altura-qnh-${ZP}: no cabía en la cola`,
-    `459.1s torre.canario.descendTo@${ZP}-altura-qnh: no cabía en la cola`,
+    `459.1s piloto.colacionBajada@altura.miles.2 altura.cientos.5-${ZP}: no cabía en la cola`,
+    `459.1s ${BAJADA}: no cabía en la cola`,
     `712.7s torre.canario.clearedLand@${ZP}-viento: ya no es verdad`,
   ],
   habladas: [
@@ -45,7 +47,7 @@ describe("lo que la torre te da, y si se oyó", () => {
     // El permiso de aterrizar que se retiró al dejar la final tiene su motivo.
     expect(torre.conMotivo.map((d) => sin(d.clave))).toEqual(["torre.canario.clearedLand"]);
     expect(torre.sinLoQueExplica).toEqual([
-      { t: 466.5, clave: "vuelo.radio.bajadaConQnh", torre: `torre.canario.descendTo@${ZP}-altura-qnh` },
+      { t: 466.5, clave: "vuelo.radio.bajadaConQnh", torre: BAJADA },
     ]);
   });
 
@@ -68,7 +70,7 @@ describe("lo que la torre te da, y si se oyó", () => {
     const oida = laTorreDelVuelo({
       caducadas: [],
       descartes: [],
-      habladas: [`0.0s vuelo.nuestroAvion@${ZP}`, `460.0s torre.canario.descendTo@${ZP}`, "481.0s vuelo.radio.bajadaConQnh"],
+      habladas: [`0.0s vuelo.nuestroAvion@${ZP}`, `460.0s ${BAJADA}`, "481.0s vuelo.radio.bajadaConQnh"],
     });
     expect(oida.sinSitio).toEqual([]);
     expect(oida.sinLoQueExplica).toEqual([]);

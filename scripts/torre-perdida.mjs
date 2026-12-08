@@ -50,15 +50,20 @@ export const LO_QUE_EXPLICA = [
 /** Los motivos que no dicen que ya no tocaba: se perdió esperando. */
 const PERDIDA = new Set(["caducó esperando", "no cabía en la cola"]);
 
-/** «12.3s clave: motivo», como lo apunta la boca, en sus tres piezas. */
+/**
+ * «12.3s clave: motivo», como lo apunta la boca, en sus tres piezas. La clave
+ * lleva espacios en su relleno —«altura.miles.2 altura.cientos.5»—, así que va
+ * hasta el primer «: ». Con `\S+` no se leía, y la bajada que no cabía en la
+ * cola de la H201 no salía (H205).
+ */
 function leerDescarte(d) {
-  const m = /^([\d.]+)s (\S+): (.+)$/.exec(String(d));
+  const m = /^([\d.]+)s (.+?): (.+)$/.exec(String(d));
   return m ? { t: Number(m[1]), clave: m[2], porque: m[3] } : null;
 }
 
-/** «12.3s clave», como lo apunta lo oído. */
+/** «12.3s clave», como lo apunta lo oído; la clave, con los espacios de su relleno. */
 function leerHablada(h) {
-  const m = /^([\d.]+)s (\S+)/.exec(String(h));
+  const m = /^([\d.]+)s (.+)$/.exec(String(h));
   return m ? { t: Number(m[1]), clave: m[2] } : null;
 }
 

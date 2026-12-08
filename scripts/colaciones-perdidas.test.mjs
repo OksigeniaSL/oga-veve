@@ -78,4 +78,17 @@ describe("la colación de quien vuela, y si se oyó", () => {
     });
     expect(col.oidas).toHaveLength(4);
   });
+
+  /*
+   * La clave lleva espacios en su relleno, y con ellos el descarte no se leía:
+   * la colación de la bajada que no cupo en la cola de la H201 no salía (H205).
+   */
+  it("y lee el descarte con los espacios del relleno", () => {
+    const col = colacionesDelVuelo({
+      descartes: [
+        "459.1s piloto.colacionBajada@altura.miles.2 altura.cientos.5 altura.feet-reglaje.qnh cifra.1-zp: no cabía en la cola",
+      ],
+    });
+    expect(col.sinSitio.map((d) => sinRelleno(d.clave))).toEqual(["piloto.colacionBajada"]);
+  });
 });
