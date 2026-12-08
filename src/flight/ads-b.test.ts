@@ -228,6 +228,8 @@ describe("en sus peldaños, con su dibujo y sus palabras", () => {
     expect(fuenteDelJuego).toMatch(/this\.miIndicativo\.matricula\.replace\(\/\[\^A-Z0-9\]\/gi, ""\)/);
     // Y la altitud, la de presión: con 1013, no con la del sitio.
     expect(fuenteDelJuego).toMatch(/piesDelAdsB\(\s*alturaIndicada\(s\.position\.y, QNH_ESTANDAR, this\.qnhDelSitio\),/);
+    // Y «ft» pegado a su cifra: en la tablet se partía y se quedaba solo abajo.
+    expect(fuenteDelJuego).toMatch(/\)\}\\u00a0ft`/);
   });
 
   it("la altitud del ADS-B va de veinticinco en veinticinco pies", () => {

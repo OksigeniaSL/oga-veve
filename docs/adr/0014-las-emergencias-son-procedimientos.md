@@ -3026,7 +3026,8 @@ Van al final de la lista de grabar, la 997 y la 998, sin renumerar nada.
 | Toca la cabina estéril | 559,7 s | 1829 m |
 | Se cuenta la cabina estéril | 598,0 s | 1578 m |
 
-La tarjeta escribió «ZPARS 6000 ft». El banco no oye la frase, que no está
+La tarjeta escribió «ZPARS 6000 ft», con «ft» partido a la línea de abajo; ahora
+va pegado a su cifra con un espacio fijo. El banco no oye la frase, que no está
 grabada; la voz siguiente que oyó fue la comandante, unos 25 s después, y la
 toma calculada a catorce letras por segundo dura unos 17. De Tenerife Norte a
 La Gomera sin el trayecto entero el avión no llega a nivelar, y el ADS-B no

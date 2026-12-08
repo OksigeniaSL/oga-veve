@@ -26919,12 +26919,14 @@ export class Game {
        * dice con sus palabras: la identificación, que en el plan es la
        * matrícula sin guion, y la altitud de presión, la del modo C, en pasos
        * de 25 ft, que es como la emite y como sale en el teléfono
-       * (Reglamento 1207/2011, anexo II, B.3 b) y j)). «ft» no se traduce.
+       * (Reglamento 1207/2011, anexo II, B.3 b) y j)). «ft» no se traduce, y
+       * va pegado a su cifra con un espacio fijo: en la tablet la tarjeta lo
+       * partía y «ft» se quedaba solo en la línea de abajo.
        */
       const dice = canalesDe(peldano).cifra
         ? `${this.miIndicativo.matricula.replace(/[^A-Z0-9]/gi, "")} ${piesDelAdsB(
             alturaIndicada(s.position.y, QNH_ESTANDAR, this.qnhDelSitio),
-          )} ft`
+          )}\u00a0ft`
         : "";
       this.hud.senal.mostrar("adsb", dice, null, { segundos: 10, prioridad: 0 });
     }
