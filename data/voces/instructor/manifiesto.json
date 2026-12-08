@@ -2963,6 +2963,10 @@
       "ms": 6607,
       "h": "4623d656b0"
     },
+    "vuelo.inicioDeLaAproximacion": {
+      "ms": 10607,
+      "h": "47ca12c994"
+    },
     "vuelo.laOtraPunta": {
       "ms": 4107,
       "h": "147e5229e1"
@@ -7062,6 +7066,9 @@
     ],
     "carta.traza.cifras": [
       "carta.traza.cifras"
+    ],
+    "vuelo.inicioDeLaAproximacion": [
+      "vuelo.inicioDeLaAproximacion"
     ]
   }
 }
