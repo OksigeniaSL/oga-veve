@@ -325,6 +325,13 @@ y ese tramo le parece callado hasta los 1376 s, cuando hablaron otro avión y la
 torre. Con su toma, de unos doce segundos, la bajada habría quedado en 105 s y
 72 s. La Gomera no se ha volado en esta tanda.
 
+El banco se voló antes de pasar los satélites por la tabla de lo nombrado. En
+ese mismo vuelo el paso de la cota al mar, que nombra la cinta de la altura,
+se pidió y no sonó, y eso apunta a que la cámara del banco no tiene el cuadro a
+la vista; si es así, con la puerta puesta los satélites esperarían allí sin
+sonar y la rampa tocaría en su lugar. Con las voces de la H197, la rampa sola
+deja la bajada en 100 s y 188 s. No se ha vuelto a volar.
+
 ## Referencias
 
 - ADR 0007 — volar a otro aeropuerto: de dónde salen los vuelos largos.
