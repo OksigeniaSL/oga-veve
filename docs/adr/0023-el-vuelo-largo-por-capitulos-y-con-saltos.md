@@ -654,7 +654,7 @@ Lo que se decidió:
   bajar: la FAA le da dos horas seguidas de descanso en la segunda mitad del servicio (117.17(c)(1)), y
   la EASA, dos horas seguidas a quienes van a los mandos en el aterrizaje (CS FTL.1.205(c)(1)(ii)). Cae
   en la hora de la mañana del capítulo 3, la que se cuenta con láminas, y ahí va: detrás del desfase y
-  delante de la ventanilla y del anuncio de la bajada, que lo dice ya la comandante en su asiento.
+  delante de la ventanilla y del anuncio de la bajada, que la comandante ya da desde su asiento.
 - **Con la lámina de la litera, que ya estaba.** Es la cabina como queda: uno descansa arriba, tras su
   cortina, y la comandante vuela. Una lámina del cambio de asiento sería un dibujo nuevo, y no entra.
 - **Lo cuenta Idaira, en persona, una vez.** En la escena de pasaje no hay instructora: lo que no se ve
@@ -664,8 +664,8 @@ Lo que se decidió:
   repaso: la altura, el rumbo, el combustible y el tiempo en Asunción, que es lo que pide la EASA
   (GM3 ORO.GEN.110(f), ED Decision 2025/002/R).
 - **El porqué, dicho y no fingido.** «Se turnan porque con sueño se piensa más despacio. Y una ley lo
-  pide.» Nadie se duerme a los mandos ni se equivoca para enseñarlo, y las
-  cifras de Dawson y Reid no se dicen a quien tiene cuatro años.
+  pide.» Nadie se duerme a los mandos ni se equivoca para enseñarlo, y las cifras de Dawson y Reid
+  no se le dicen a quien tiene cuatro años.
 
 Las frases son cortas porque la escena cabe en el vuelo: el capítulo entra ocho minutos antes de
 empezar a bajar (484 s de crucero en verano de Europa y 492 en invierno), y la apertura con el anuncio
