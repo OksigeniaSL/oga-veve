@@ -627,3 +627,50 @@ las del guion. No lo eran, y el juego no se ha tocado:
   nadie más» en verde con 159 sonadas, y el que falla es el del toque por el cristal de Ara, que es del banco
   y se arregla aparte. El vitest entero, 566 ficheros y 11.279 pruebas en verde, con el emparejado aún por
   la clave entera; la prueba nueva, otra vez después de cambiarlo.
+
+## Nota H208 (08-12-2026): el relevo de los pilotos (#95)
+
+El issue pide que en el vuelo largo del reactor haya un momento de relevo, y que lo de que el
+cansancio hace responder peor se enseñe sin dramatizar. Lo primero es si el relevo es de verdad en
+este vuelo. Lo es, y la ley lo exige. Se presenta a las 22:45 de Madrid y el servicio dura 13 h 10
+(13 h 15 en invierno): una hora antes de salir, 11 h 40 de calzos a calzos y media hora después.
+
+| Norma | Con dos pilotos | Con tres pilotos y litera de clase 1 |
+|---|---|---|
+| DINAC R 121, 121.1925, tablas A y C | 8 h de vuelo | 13 h de vuelo y 15 h de servicio |
+| FAA, 14 CFR 117.11(a), tablas A y C | 8 h de vuelo | 13 h de vuelo y 15 h de servicio |
+| EASA, ORO.FTL.205(b)(1) y CS FTL.1.205(c)(2) | 11 h de servicio | 16 h de servicio |
+
+Con dos pilotos no sale por ninguna, y con un asiento reclinable en vez de litera tampoco (13 h de
+servicio con clase 3, por la DINAC y por la FAA). La litera de la bienvenida del capítulo 1 es lo que
+hace legal el vuelo. La ciencia de detrás es la de Dawson y Reid (Nature 388, p. 235, 1997): un
+cansancio moderado estorba más que el alcohol permitido. La FAA lo usa para medir sus límites (77 FR 372).
+
+Lo que se decidió:
+
+- **Se cuenta el último relevo, no se enseña en directo.** Desde el asiento de Ara la cabina de mando
+  no se ve ni se oye, y el juego no tiene pilotos dibujados ahí dentro. Los relevos de la noche caen
+  bajo la siesta del capítulo 2. El último es el de quien aterriza, que vuelve de la litera antes de
+  bajar: la FAA le da dos horas seguidas de descanso en la segunda mitad del servicio (117.17(c)(1)), y
+  la EASA, dos horas seguidas a quienes van a los mandos en el aterrizaje (CS FTL.1.205(c)(1)(ii)). Cae
+  en la hora de la mañana del capítulo 3, la que se cuenta con láminas, y ahí va: detrás del desfase y
+  delante de la ventanilla y del anuncio de la bajada, que la comandante ya da desde su asiento.
+- **Con la lámina de la litera, que ya estaba.** Es la cabina como queda: uno descansa arriba, tras su
+  cortina, y la comandante vuela. Una lámina del cambio de asiento sería un dibujo nuevo, y no entra.
+- **Lo cuenta Idaira, en persona, una vez.** En la escena de pasaje no hay instructora: lo que no se ve
+  lo explica la tripulación al lado de Ara, como el viento de arriba. La comandante no lo repite.
+- **El traspaso, con las palabras de cualquier cabina** y en inglés, como los rótulos: «You have
+  control», «I have control» (FAA, *Airplane Flying Handbook*, FAA-H-8083-3C, p. 1-16). Antes, el
+  repaso: la altura, el rumbo, el combustible y el tiempo en Asunción, que es lo que pide la EASA
+  (GM3 ORO.GEN.110(f), ED Decision 2025/002/R).
+- **El porqué, dicho y no fingido.** «Se turnan porque con sueño se piensa más despacio. Y una ley lo
+  pide.» Nadie se duerme a los mandos ni se equivoca para enseñarlo, y las cifras de Dawson y Reid
+  no se le dicen a quien tiene cuatro años.
+
+Las frases son cortas porque la escena cabe en el vuelo: el capítulo entra ocho minutos antes de
+empezar a bajar (484 s de crucero en verano de Europa y 492 en invierno), y la apertura con el anuncio
+de la comandante tiene que caber tres veces en ese crucero, que es la cuenta de
+`guion-llegada-a-asuncion.test.ts`. Con la primera redacción, de 385 letras, no cabía; con la de
+ahora, de 283, sí. Son nuevas y esperan su toma: van al final de la lista de grabar (`DEL_RELEVO` en
+`scripts/frases-para-grabar.mjs`) para no renumerar lo ya grabado de Ara y de Idaira. La prueba,
+`src/flight/relevo-del-largo.test.ts`.

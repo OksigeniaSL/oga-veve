@@ -14089,3 +14089,345 @@ Están en `docs/voces/frases.json` y se graban al juntar; `vuelo.listaRetomada` 
 | `audio/motivos.test.ts` | La nota de la llamada a la cabina no suena igual que la del pasajero. |
 
 Sin el cambio, el fichero nuevo no tiene qué importar y falla entero.
+
+## Enmienda H209 (08-12-2026): el banco no vuela un destino que no es del vuelo
+
+### El caso
+
+Al banco del vuelo entero se le pidió `tenerife-norte taguato 1 jaz-90 lanzarote` con `OGA_RUTA=1`. Lanzarote no es
+destino de Los Rodeos, y con un destino que no es de los suyos el juego toma el vecino más cercano sin decir nada
+(`destinoDeSalida`, que es lo que hace un enlace directo): voló a Tenerife Sur. El parte acabó con veinticinco rojas,
+entre ellas «se aterriza y se aparca en el otro campo» (`pedido lanzarote · se cruzó a ninguno`) y treinta y cuatro
+«stall, stall» en la final de Tenerife Sur, con los flaps a un tercio, a unos 130 kt y sin llegar a tocar.
+
+### Lo medido
+
+No era la final del piloto del banco: no llegó a volarla. La etapa `ruta` pasa a cruzar a la final de allí con dos
+distancias que pide a `puntoDeFinalDe(…, destino)`, y con `destino = "lanzarote"` la sonda no da punto en un vuelo que
+no lleva ese campo. Las dos distancias salían infinitas y el banco siguió en `ruta` hasta el final: `configurar` con el
+tramo 1 del circuito (la primera muesca) y el gas de la ruta, con su suelo de 0,1 bajando. En la traza, «ruta/final» a
+106-110 m/s desde 1849 s a 5,1 km del umbral, el automático fuera a 1868 s, la frustrada a 1928 s a 179 m, y después
+virajes de 25° a 130-137 kt con el gas a 0,1-0,2 hasta α 12° (n 1,11) y el terreno. Ni los flaps de aterrizar no
+pedidos, ni el tramo corto, ni el plan de esa ruta: la final de aterrizar no empezó. No hay fallo del juego en esto.
+
+### El cambio
+
+El juego dice a qué campos va el vuelo (`Game.destinosParaBanco`, sonda `destinosDelVuelo`): los montados, los de la
+ruta de la salida y los que no caben con ese avión. El banco lo pregunta nada más arrancar y, si el destino pedido no
+es uno de los montados, lo dice con los que sí, dice a dónde volaría el juego en su lugar y sale con código 2 sin volar
+(`destino-del-banco.mjs`). La lista no se copia en el banco. Y si la etapa `ruta` se queda sin final allí, acaba en
+«sin destino» como el cruce, en vez de seguir hasta la final de otro campo.
+
+No se tocó el aviso de pérdida, la recogida de la H202 ni el juego, salvo la sonda.
+
+### Las pruebas
+
+`destino-del-banco.test.mjs` arma lo que contestaría la sonda con las mismas piezas que el arranque (la ruta, lo que
+cabe y los vecinos que se montan): de Los Rodeos a Lanzarote no se vuela y se dice a dónde sí; a Tenerife Sur y de
+Lanzarote a Fuerteventura, sí; La Gomera con el JAZ 120 no cabe y se dice; y el banco pregunta antes de volar.
+Las cinco pasan; con el banco de antes, la última falla (el banco no pregunta nada). Con las otras 22 de `scripts/` y las
+nueve de `src/` que leen o vuelan el banco o miran las sondas: 32 ficheros, 266 pruebas en verde y las 2 que ya se
+saltaban.
+
+### En el banco
+
+Con la GPU y `OGA_RUTA=1`:
+
+- `tenerife-norte taguato 1 jaz-90 lanzarote`: sale con código 2 sin volar, diciendo que Lanzarote no es destino de
+  Tenerife Norte, que desde allí el JAZ 90 va a Tenerife Sur, La Gomera, Gran Canaria, La Palma y El Hierro, y que el
+  juego volaría a Tenerife Sur.
+- `tenerife-norte taguato 1 jaz-90 tenerife-sur`: 84 de 85 comprobaciones, 3 sin medir, 2237 s de vuelo a ×1. Cruza a
+  Tenerife Sur y aparca allí. La final llega estabilizada a los 1000 ft (123 kt con la Vref en 117, flaps de aterrizar,
+  1,4 m de la senda y 1,8 del eje). Toca a 0,9 m del eje, 357 m pasado el umbral y a 1,44 m/s. El avisador de pérdida
+  no suena ni una vez.
+- La roja es «ningún tramo se queda más de 200 s sin una voz»: 314 s desde los 1032 s, y otros 297 desde los 1363 s, en
+  el crucero a unos 760 m sobre el campo. Entre «porque.platos» (1018 s) y el aviso de la aproximación (1346 s), y de
+  ahí a la torre (1659 s), no habla nadie. Ya salía antes de este cambio (324 y 299 s en la traza del caso), así que no
+  es de esta enmienda. No se ha averiguado si ese crucero tan largo y tan bajo es del banco (la altura y el camino con
+  los que vuela la ruta) o del juego, que no tiene nada que contar en él.
+
+## Enmienda H211 (08-12-2026): el banco de la ruta no toca el gas que llevan los gases del juego (#93)
+
+### El caso
+
+La roja que dejó abierta la H209: de Los Rodeos a Tenerife Sur con el JAZ 90 en Taguató, la ruta y a ×1, el crucero
+se quedaba 314 s sin una voz desde los 1032 s, y otros 297 desde los 1363 s, a unos 760 m sobre el campo. Faltaba
+saber si ese crucero tan largo y tan bajo era del vuelo o del banco.
+
+### Lo medido
+
+Del banco. El plan del juego para ese vuelo, con el viento del banco (040/12: la 12 de Los Rodeos y la 07 de Tenerife
+Sur), es RW12 XO400 KUTUR TS717 TS710 TS705 RW07: 82,5 NM, crucero a 9000 ft, punto de descenso a 38,7 NM del
+umbral, y la torre da 6000 y luego 9000. La comandante lo anuncia igual. El banco lo voló entero a 826-846 m sobre el
+mar, 2700 ft: la torre dio un solo escalón, porque el de 9000 se da al pasar 5000, y KUTUR, que pide 3000 ft en su
+carta (AD 2-GCTS IAC 1, RNP Z RWY 07), se cruzó por debajo. Un vuelo de verdad sube por encima de la altitud de
+transición de Canarias, 6000 ft (AIP España, ENR 1.7), y no baja de las mínimas de su carta.
+
+Con trazas en la etapa `ruta`, en el navegador: el plan se leía (crucero de 2743 m), la ventanilla estaba en 9000 y
+después en el 6000 de la torre, y el automático iba en `FLCH SPD` con los gases del juego en `THR`, a 177-182 kt
+pidiendo 250, con el gas entre 0,08 y 0,19. Era el gas del banco. La etapa `ruta` lo escribía a cada vuelta con
+`gasParaSubir`, que es el de subir del circuito y se corta por encima de su velocidad, y `pilotar` copia los mandos
+del banco en el avión a cada fotograma, gas incluido. Los gases del juego corrigen desde donde está la palanca, con
+su servo de 0,12 por segundo (`gasDeLosAutomaticos`), así que cada fotograma salían del gas del banco y se quedaban
+en él. En `FLCH SPD`, por debajo de la velocidad pedida el morro
+da toda la energía a acelerar, y sin empuje no acelera ni sube. Quien juega con el automático y los gases puestos no
+toca las palancas, así que en el juego esto no pasa.
+
+### El cambio
+
+Con el automático puesto en un avión con gases (`losGasesLlevanElGas`), la etapa `ruta` no escribe el gas, y
+`pilotar` deja en el avión el que ha puesto el servo (`gasDeLosGasesEnLaRuta`, solo en esa etapa). Sin gases, y en
+las demás etapas, como estaba. Lo primero solo no bastaba: volado en el navegador, el gas se quedó en 0,14 fijo de los
+404 s a los 584 s, el último que había escrito el banco, y la velocidad cayendo de 187 a 147 kt. El juego no se ha
+tocado, ni el tope de 200 s, ni ninguna voz.
+
+### Las pruebas
+
+`scripts/gas-de-la-ruta.test.mjs`: con los gases del juego, la palanca reescrita a cada paso no sale de 0,19 en veinte
+segundos de `THR`, y suelta llega al gas de subida; la etapa `ruta` del banco solo escribe el gas detrás de
+`!gasDeLosGasesEnLaRuta`; `pilotar` deja el gas del juego después de copiar los mandos del banco; y `gasesPuestos` se
+llama así en el juego. Con el banco de antes fallan las dos del banco.
+
+### En el banco
+
+No se ha volado con el cambio entero: el navegador estuvo ocupado por la ronda. Queda por ver, de Los Rodeos a
+Tenerife Sur a ×1 con la ruta, que sube a 6000 y a 9000, cuánto dura el crucero de verdad y si alguno de sus tramos
+pasa todavía de 200 s callado. Si pasa, lo que falte se busca entonces en lo que de verdad ocurre en ese tramo.
+
+## Enmienda H213 (08-12-2026): la información de tráfico que te dan a ti no se echa de una cola llena (#93)
+
+### El caso
+
+En la ronda de la tanda 106, de Lanzarote a Fuerteventura con el JAZ 60, Taguató y la ruta, a ×4, «y lo que la torre te
+da se oye» dio por perdida la información de tráfico de la torre para ti, «torre.canario.trafico@…: no cabía en la cola»
+a los 857,8 s, y «del tráfico cercano se informa» contó dos cercanos sin una palabra. El mismo vuelo a ×1, en la misma
+ronda, no perdió nada.
+
+### Lo medido
+
+La traza de la ronda decía más que el fallo: la misma información se echó seis veces cada décima de segundo, de los
+857,8 s a los 860,8 s, unas ciento ochenta. Es un lazo: la boca la echa, su aviso de caída la descuenta (`seCayo` en
+`flight/informacion-de-trafico.ts`) y el paso siguiente la vuelve a dar y a pedir. Esos descartes llenaron la lista,
+que guarda los doscientos últimos, y qué llenaba la cola no lo decía nadie.
+
+Así que la boca apunta ahora, sin tope, cada vez que una cola llena echa a alguien o no tiene a quién echar y crece, con
+la cola entera y por qué no se echaba cada una (`echadas` en `audio/boca.ts`), y el banco del vuelo entero lo imprime.
+Dos tiradas del mismo vuelo a ×4 con la GPU, una con el código de la tanda 107 sin el arreglo y otra con él. En las dos
+la cola se llenó al darse la bajada, en el fotograma en que se piden la bajada de la torre, su colación, el QNH, el paso
+de bajar, la cota y el anuncio: de cinco que ocupaban plaza, la única que se podía echar era el comentario del rombo del
+mapa (`vuelo.traficoAbajo`), que se echó al llegar el anuncio; y con la cota ya no había a quién echar y la cola creció.
+En la tirada con el arreglo, además, la final repitió la cola de la ronda:
+
+| En la cola, a los 854,7 s | Por qué no se echa |
+| --- | --- |
+| Hablando, el primer «cleared to land» | |
+| El «autorizado a aterrizar» y el «cleared to land» otra vez | Lo que la torre te da (`noSePierde`) |
+| La información de tráfico | Nada, antes de esta enmienda |
+| La explicación del «autopilot disconnect» | Vale mientras sea verdad |
+| El consejo de la nariz, que llega | Vale mientras sea verdad |
+
+Las familias que dejaron de caerse en las H200, H201, H203 y H205 llenan entre todas la cola de una ráfaga, y lo que
+se echa es lo de un instante, que es lo que tiene que caer. Más plazas solo cambiarían en qué ráfaga se llena: lo que
+se echaba no era lo que sobraba, sino lo único que se podía echar. La información de tráfico había dejado de caducar
+pero se podía echar, y en esa cola era la única candidata; se volvía a pedir y a echar en cada fotograma, y cuando
+entró, entró la última: en la ronda sonó a los 1886 s de juego, detrás de las dos de la torre, la explicación, la
+senda, su presentación y las aves. Sin el arreglo, en la tirada de la medida el tráfico no coincidió con ninguna
+ráfaga y no se echó.
+
+### El cambio
+
+La información de tráfico que te dan a ti, la de la torre y la de la instructora (`esLaInformacionDeTrafico`), no se
+echa de una cola llena: es seguridad y vale mientras el otro siga ahí. Va de una en una, así que la cola crece como mucho
+en una. La retira lo que ya la retiraba, que deje de ser verdad (`revisar`).
+
+Las razones por las que algo no se echa estaban repartidas en el bucle de `encolar`; ahora están en un solo sitio,
+`porQueNoSeEcha`, que usan la cola y el registro, y lo que ocupa plaza, en `ocupaPlaza`. Lo de un instante se sigue
+cayendo con «no cabía en la cola». Y la información que espera turno le dice al banco quién habla y quién espera
+delante (`comoEsta`).
+
+Ni frases nuevas, ni umbrales de la boca o del banco, ni el tope de 200 s.
+
+### Las pruebas
+
+`audio/boca.test.ts`, con la cola de la final medida: la información de tráfico se pide una vez, no se cae, la cola
+crece con «nadie» apuntado y la información marcada como tal, y suena detrás del «cleared to land» que hablaba y delante
+del segundo par de la torre. Sin el cambio (las fuentes de antes con la prueba nueva) falla con «expected [ 'no cabía en
+la cola', …(179) ] to deeply equal []»: se echa ciento ochenta veces, las que la prueba la vuelve a pedir, y no suena.
+Con él, las 47 de lo tocado (la boca, la torre, el tráfico, las colaciones, la instructora, la megafonía, los turnos, la
+cabina, la máquina, la lámpara, lo que espera a su voz, la pista compartida, el turno de pista, las comprobaciones del
+banco y las que leen `game.ts` o el banco) dan 754 pasadas y 2 saltadas. El vitest entero no acabó dentro del turno.
+
+### En el banco
+
+Lanzarote a Fuerteventura con el JAZ 60, Taguató y la ruta, a ×4, con la GPU y una copia fija de las fuentes: 79 de 80.
+En la final, la información de tráfico se pidió con la cola de la tabla, la cola creció en vez de echarla, y sonó a los
+1807 s, justo detrás del «cleared to land» que hablaba. «Y lo que la torre te da se oye» da nada perdido, y las
+colaciones, los pasos de la cadena y lo que explica la instructora, en verde.
+
+La roja es el otro cercano, que no es de la cola: a los 714 s, la información espera sola detrás del porqué de los
+nudos («esperando turno: la boca (hablando, 1 en cola: habla vuelo.porque.nudos; esperan: torre.canario.trafico)»), que
+dura unos veinte segundos y empezó un instante antes de que el otro avión entrara en el radio de la información. Pasó
+igual en la ronda, a los 715 s. Lo que no es urgente no corta, y un porqué largo que empieza con un tráfico a punto de
+acercarse lo tapa más de los doce segundos del banco.
+
+### Lo que no
+
+- **El porqué que tapa la información de tráfico**, arriba: medido, no arreglado.
+- **El banco a ×1** no cupo en el turno del navegador. En la ronda, el mismo vuelo a ×1 no perdió nada.
+
+## Enmienda H214 (08-12-2026): la voz de la tarjeta del tractor vale mientras sea esa la tarjeta (#93)
+
+### El caso
+
+En la ronda de la tanda 106, Tenerife Norte con el JAZ 20 en Guyrami a ×3 dio roja «al llegar a la GA 2, la tarjeta del
+tractor suena con la voz de la instructora — no sonó». En la traza, «vuelo.remolqueDeEspaldas · hablaba
+torre.canario.clearedTakeoff · esperó 4 s · aguantaba 4 s»: se pidió al engancharse el tractor, con la torre dando el
+despegue a otro avión de la frecuencia, y se cayó por reloj. En la tanda 104 sonó porque ese despegue no coincidió.
+
+### Lo medido
+
+Era la tercera vez. La primera tirada de la H163 la dio por caducada detrás de lo que se dice al apagar, y se arregló
+pidiéndola al engancharse en vez de al apagar (ADR 0025): eso quitó lo de delante, pero dejó el reloj. El 06-12, ya con
+ese arreglo, la H173 dio la misma roja.
+
+Las cinco tarjetas del tractor (la baliza, pedirlo, «nos lleva para atrás, arrancá los motores», y en la GA 2 hacia
+delante y de espaldas) van en vez de la de la fase y su voz se pide en el mismo sitio y de la misma forma. Pero la de la
+fase no tiene reloj porque su clave sale de las tablas del guion (`anunciaLaFase`), y las del tractor no salen de ahí:
+caían en los cuatro segundos de un aviso. Y no las retiraba nadie al cambiar de tarjeta, solo el reloj. En las trazas
+de la semana se cayeron también en la salida, sin que el banco lo viera:
+
+| Tarjeta | Trazas | Detrás de quién | Esperó |
+| --- | --- | --- | --- |
+| `vuelo.remolqueDeEspaldas` | La ronda de la tanda 106, JAZ 20, Guyrami ×3 | El despegue de otro avión | 4 s |
+| `vuelo.remolqueDeEspaldas` | H173, el mismo vuelo | Sin apuntar: la boca aún no guardaba detrás de quién | |
+| `vuelo.remolque` | H170, H175 y la ronda de la tanda 106, JAZ 90, Guyrami ×3, a los 18 s | Su grabación, y después el destino de la torre | 6,5 s |
+| `vuelo.remolqueArranca` | H209 y la ronda de la tanda 104, JAZ 90, Taguató ×1, a los 26,4 s | El destino de la torre y la ruta | 11,5 s |
+
+### El cambio
+
+La voz de la tarjeta del tractor espera sin reloj, como la de la fase (`esLaTarjetaDelTractor` en `audio/boca.ts`, dentro
+de `anunciaLaFase`). La retira el anuncio de otra tarjeta, como a la de la fase, y además `game.ts` mira en cada
+fotograma si `tarjetaDelRemolque` sigue dando su clave (`retirarLaVozDelTractorQueYaNoSeVe`, con la regla
+`yaNoVaLaTarjetaDelTractor` en la boca): con los motores en marcha la fase va callada y no se anuncia nada, y sin esto
+«arrancá los motores» se oiría con los motores ya arrancados. Lo mismo con la que espera al crosscheck. Pedido el
+tractor, la clave sigue, como la tarjeta, que se queda sin la llave: lo que cuenta es lo que el tractor está haciendo.
+
+Lo que cuenta el pasador al soltarse (`vuelo.remolqueSuelta`) es de un instante y sigue con su reloj. No hay frases
+nuevas ni se ha tocado ningún umbral.
+
+La comprobación del banco «lo que explica la instructora mientras es verdad no caduca esperando turno» cuenta ahora las
+cinco tarjetas del tractor, que daba por de un instante (`scripts/explicaciones-caducadas.mjs`).
+
+### Las pruebas
+
+| Fichero | Qué mira |
+| --- | --- |
+| `audio/boca.test.ts` | La medida de la GA 2: «nos mete de espaldas» pedida con el despegue de otro sonando más de cuatro segundos, y con el tractor ya tocado, suena detrás y no caduca. Saliendo, prender la baliza retira «prendé la baliza» y suena «pedí el tractor» detrás del destino; con los motores en marcha, «arrancá los motores» se retira con «ya no es verdad». Las cinco no tienen reloj; lo del pasador sí. |
+| `world/tractor-que-viene-a-la-w.test.ts` | Que `game.ts` mira en cada fotograma, con la clave de `tarjetaDelRemolque`, y retira también la que espera al crosscheck. |
+| `scripts/explicaciones-caducadas.test.mjs` | Las tres caducadas de las trazas son un fallo del banco; la del pasador, no. |
+
+Sin el cambio (la boca sin las tarjetas del tractor en `anunciaLaFase`, y `game.ts` y el banco de la base) fallan las
+cinco nuevas; la de la GA 2, con «expected [ 'otro' ] to deeply equal [ 'otro', 'espaldas' ]». Con él, los 73 ficheros
+de lo tocado (la boca, la instructora, la megafonía, la lámpara, el remolque, la baliza, el power-back, la fase y su
+tarjeta, los puestos de Los Rodeos y las tres comprobaciones del banco que leen la boca) dan 1320 pasadas y una saltada.
+
+### En el banco
+
+Tenerife Norte, Guyrami, JAZ 20, ×3, con la GPU y una copia de las fuentes: 71 de 71, y «nos mete de espaldas» sonó
+entera, detrás del «buenos días» de otro avión. No caducó nada de nadie. «Prendé la baliza» de la llegada se retiró con
+«ya no es verdad»: el banco prende la baliza en cuanto la ve, con el señalero todavía hablando.
+
+En esta tirada el despegue del otro avión cayó antes (367,6 s de la boca). La tarjeta se pidió al engancharse, 25,6 s
+de juego después de apagar, que a los ×2,48 de verdad del vuelo son hacia los 390 s, con el «buenos días» sonando de los
+385,5 a los 391,3 s; sonó a los 392,1 s. Unos dos segundos de espera, contados así y no medidos: la espera de más de
+cuatro que dio la roja no se repitió, y eso lo mira la prueba de la boca. Las tarjetas de la salida no
+se han volado: este vuelo sale de un puesto sin tractor.
+
+El vitest entero no ha tenido turno: el candado estuvo ocupado hasta el tope de tiempo, y se cortó al empezar.
+
+## Enmienda H215 (08-12-2026): la radio para ti calla la charla de la instructora (#93)
+
+### El caso
+
+Lo que quedó de la H213: de Lanzarote a Fuerteventura con el JAZ 60, Taguató y la ruta, a ×4, «del tráfico cercano se
+informa» dio rojo a los 714 s. La información de tráfico esperaba sola detrás del porqué de los nudos, que dura 17,2 s
+grabado y había empezado justo antes de que el otro avión entrara en el radio. El banco pide que se informe en doce.
+
+### Lo medido
+
+En las 25 trazas de vuelo entero de la semana, las dos rojas de «del tráfico cercano se informa» son esta, a los 714 y a
+los 715 s, y las dos detrás del porqué de los nudos. Pero no es solo el tráfico. Con la hora de petición que ya apunta el
+banco, el relevo de la torre caducó detrás del mismo porqué a ×1, de Tenerife Norte a Lanzarote («esperó 12.1 s»,
+antes de la H205), y la bajada esperó unos seis segundos detrás del porqué del ADS-B. Y en el trayecto de las 16 trazas
+de ruta, de 350 frases de la radio para ti, 15 empiezan justo al acabar un porqué o una lección del aire, cuatro de ellas
+a ×1:
+
+| Detrás de | Duración | Qué esperaba |
+| --- | --- | --- |
+| `vuelo.porque.nudos` | 17,2 s | La información de tráfico (dos, ×4), el relevo (×1) |
+| `vuelo.porque.adsbConCifras` | 12,3 s | La bajada (dos, ×4) |
+| `vuelo.porque.esterilConCifras` | 15,1 s | El relevo (×1) |
+| `vuelo.aire.frio` | 7,3 s | La información de tráfico (dos a ×1, dos a ×4) |
+| `vuelo.aire.oidos` | 10,5 s | La aproximación (cuatro, ×4) |
+| `vuelo.aire.cruceroConCifras` | 10,7 s | La bajada (×4) |
+
+Otras doce van detrás de una presentación de lo que aparece en pantalla, de tres a seis segundos.
+
+Así que no empezar un porqué con un tráfico a punto de acercarse solo arreglaba el tráfico, y había que adivinarlo. Lo
+que lo cubre todo es lo que se hace en una cabina: cuando la radio llama, se deja de hablar y se escucha.
+
+### El cambio
+
+Lo que la torre te dice a ti y la información de tráfico, la de la torre y la de la instructora (`mandaSobreLaCharla`
+en `audio/boca.ts`), callan la charla de la instructora: los porqués y las lecciones del aire (`esLaCharla`), que se
+piden en `baja` y siguen valiendo un rato después. No es un urgente: no vacía la cola ni barre nada; calla a la
+instructora, entra en la cola y habla quien toque, que con su peso es la radio. No corta la máquina, la megafonía, lo
+que enseña la instructora en su momento ni lo urgente, y lo que la torre dice a los demás va en `baja` y no corta nada.
+Y lo que esperaba su grabación, al tenerla, igual. La boca apunta cada corte en `cortadas`.
+
+Lo cortado no se da por dicho: la boca olvida que lo dijo y el juego, al saberlo cortado por su `alSonar`, lo vuelve a
+poner a esperar su hueco (`contarLosPorques` y `contarLaLeccion` en `game.ts`). Se cuenta entero, desde el principio, si
+sigue siendo verdad cuando llega el hueco; si no, se queda para otro vuelo, como cualquiera de los que esperan. Una vez
+(`seCorto` en `PorquesDeCabina` y en `LeccionesDelAire`): si la radio lo vuelve a cortar, se queda así.
+
+Y la explicación del tono del avisador de altitud, que va justo detrás de la máquina con el reloj de un aviso, también
+calla la charla: en el banco del arreglo, el tono sonó con el porqué de los nudos contándose otra vez y su explicación
+caducó esperando. Quien enseña para la lección para decir qué ha sonado.
+
+Ni frases nuevas ni umbrales del banco.
+
+### Las pruebas
+
+| Fichero | Qué mira |
+| --- | --- |
+| `audio/boca.test.ts` | La medida: con el porqué de los nudos sonando, la información de tráfico lo calla en el acto, la boca apunta el corte, y el porqué pedido otra vez suena entero y no por repetido. Lo mismo la bajada, la aproximación, la información de la instructora y la explicación del tono, y la radio que esperaba su grabación al tenerla. No calla la máquina, lo urgente, la megafonía, una presentación, un paso ni la torre; y a la charla no la calla la frecuencia de los demás ni la instructora. |
+| `flight/porques-de-cabina.test.ts` | Que el cortado se cuenta otra vez una sola, y que `game.ts` lo vuelve a poner a esperar su hueco. |
+| `flight/lecciones-del-aire.test.ts` | Lo mismo con las lecciones del aire. |
+
+Sin el cambio (la boca, los porqués, las lecciones y `game.ts` de antes, con las pruebas nuevas) fallan seis de
+las ocho nuevas —las dos que pasan son las que miran lo que no se corta—; la de la medida, con «expected [ 'nudos' ] to deeply equal [ 'nudos', 'tráfico' ]»: la información espera a que
+acabe el porqué. Con él, los 103 ficheros de lo tocado (la boca, la torre, el tráfico, la instructora, la megafonía, los
+turnos, los porqués, las lecciones, las que leen `game.ts` y las comprobaciones del banco que leen la boca) dan 2403
+pasadas, siete saltadas y una roja, la de los porqués de la bajada, que leía en `game.ts` cómo se pide el porqué sin
+el corte; leída con él, pasa.
+
+### En el banco
+
+Lanzarote a Fuerteventura con el JAZ 60, Taguató y la ruta, a ×4, con la GPU y una copia fija de las fuentes (sin la
+explicación del tono, que llegó después): 80 de 80, y «del tráfico cercano se informa» en verde. El porqué de los nudos
+empezó a los 706 s, la información de tráfico lo calló a los 708 s y se contó entero a los 833 s. Las lecciones del
+frío y de los oídos suenan dos veces: las callaron la segunda información de tráfico y la aproximación, y se contaron
+detrás. Ninguna voz encima de otra en 110 frases oídas, y la instructora no se repite.
+
+Dos cosas que movió el corte en ese vuelo. El porqué del ADS-B tocó a los 944 s y no encontró hueco antes de la bajada:
+las lecciones de la bolsa y del crucero, que pasan delante en el mismo hueco, iban más tarde por las dos contadas otra
+vez. Queda para otro vuelo, como cualquiera que se queda sin hueco. Y la explicación del
+tono del avisador caducó detrás de los nudos contados otra vez, que es lo que arregla el último párrafo del cambio.
+
+El mismo vuelo a ×1, con la radio que espera su grabación ya puesta: 80 de 80, los cinco porqués del vuelo contados, y
+ninguna charla cortada, que a tiempo real la radio no coincidió con ella.
+
+### Lo que no
+
+- **La explicación del tono** no se ha volado: llegó después de la copia del banco. La mira la prueba de la boca.
+- **El vitest entero** no ha tenido turno: lo tocado ocupó el candado veintitrés minutos y la ronda esperaba detrás.

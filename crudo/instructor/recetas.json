@@ -3104,5 +3104,17 @@
   ],
   "vuelo.listaRetomada": [
     "vuelo.listaRetomada"
+  ],
+  "vuelo.modo.flchSube": [
+    "vuelo.modo.flchSube"
+  ],
+  "vuelo.modo.flchSube.sinVer": [
+    "vuelo.modo.flchSube.sinVer"
+  ],
+  "vuelo.modo.flchBaja": [
+    "vuelo.modo.flchBaja"
+  ],
+  "vuelo.modo.flchBaja.sinVer": [
+    "vuelo.modo.flchBaja.sinVer"
   ]
 }

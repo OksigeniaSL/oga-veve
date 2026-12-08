@@ -3555,6 +3555,38 @@ button.motor__tecla::after {
   height: 100%;
 }
 
+/*
+ * Y el avión late tres veces cuando los gases cambian de modo (H207): la
+ * palanca se va sola al ralentí o al empuje de subida, y el dibujo dice que
+ * es el avión quien la mueve. Ver `latirQuienLlevaElGas` en `ui/hud.ts`.
+ */
+.motor__quien--late {
+  animation: quien-late 1s ease-in-out 3;
+}
+
+@keyframes quien-late {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+
+  50% {
+    transform: scale(1.7);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .motor__quien--late {
+    animation: quien-late-quieto 1s step-end 3;
+  }
+
+  @keyframes quien-late-quieto {
+    50% {
+      opacity: 0.25;
+    }
+  }
+}
+
 /* Y la pista del gas, con un filo verde mientras se mueve sola. */
 .motor--lo-llevan .motor__pista {
   box-shadow: 0 0 0 1px var(--ok);
@@ -4483,6 +4515,32 @@ button.motor__tecla::after {
   bottom: calc(10px + var(--gas, 0) * (100% - 54px));
   margin: 0 0 0 -17px;
   transform: none;
+}
+
+/*
+ * **Y cuando la palanca se va sola** (H207), el punto late con un aro, como
+ * el avión de la tarjeta del motor: ver `.motor__quien--late`. Va detrás de
+ * la regla del punto, que es la que dice su tamaño y su cuenta.
+ */
+.pad--throttle.pad--late .pad__punto {
+  animation: punto-late 1s ease-in-out 3;
+}
+
+@keyframes punto-late {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 var(--ok);
+  }
+
+  50% {
+    box-shadow: 0 0 0 9px var(--ok);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pad--throttle.pad--late .pad__punto {
+    animation: quien-late-quieto 1s step-end 3;
+  }
 }
 
 .gas__relleno {
@@ -6476,6 +6534,76 @@ button.motor__tecla::after {
 
 .cr__fma--piloto {
   font-size: 11px;
+}
+
+/*
+ * **La glosa de cada modo, debajo de la pantalla de vuelo** (H207, H212).
+ *
+ * Iba dentro del FMA, a diez unidades del dibujo, y salía de seis píxeles de
+ * pantalla en la tablet y de cinco en el teléfono. Ahora es una fila de HTML
+ * al pie del cuadro, con la fascia de fondo, y la letra va en píxeles de
+ * pantalla: once, como el «TCAS STBY» de la carta, divididos por la escala del
+ * HUD, que en las pantallas bajas va con zoom. Dos renglones de alto siempre,
+ * para que el cuadro no salte cuando una glosa se parte o se apaga.
+ *
+ * Las tres celdas, debajo de la pantalla de vuelo y en el orden del FMA, con
+ * su raya en medio. Cada una mide un tercio de la pantalla, y nunca menos de
+ * lo que ocupa el renglón más largo (`CABEN_EN_UN_RENGLON` letras, unos
+ * sesenta y cinco píxeles): si la pantalla sale más estrecha, la fila crece
+ * hacia la derecha por la fascia, donde no hay nada, antes que partir la
+ * glosa en tres. Ver `glosasDelFma` en `ui/tablero.ts`.
+ */
+.fma-glosas {
+  --glosa-letra: calc(11px / var(--escala, 1));
+  --glosa-celda: max(calc(var(--glosas-ancho) / 3), calc(68px / var(--escala, 1)));
+  --fila-de-glosas: calc(2 * 1.15 * var(--glosa-letra) + 6px / var(--escala, 1));
+  display: grid;
+  grid-template-columns: var(--glosas-x) repeat(3, var(--glosa-celda)) minmax(0, 1fr);
+  box-sizing: border-box;
+  height: var(--fila-de-glosas);
+  padding: calc(2px / var(--escala, 1)) 0 calc(4px / var(--escala, 1));
+  background: var(--cabina-fascia);
+  /* El color de las cifras, y algo apagado donde se sabe mezclar: ver abajo. */
+  color: var(--cabina-valor);
+  font-family: var(--cabina-fuente);
+  font-size: var(--glosa-letra);
+  font-weight: 500;
+  line-height: 1.15;
+  pointer-events: none;
+}
+
+/*
+ * La glosa, un poco más apagada que el rótulo que traduce, donde el navegador
+ * sabe mezclar colores. En uno viejo, con el color de las cifras, que se lee
+ * igual: ver `navegador-viejo.test.ts`.
+ */
+@supports (color: color-mix(in srgb, red 50%, blue)) {
+  .fma-glosas {
+    color: color-mix(in srgb, var(--cabina-valor) 72%, var(--cabina-apagado));
+  }
+}
+
+.fma-glosas__una {
+  grid-row: 1;
+  align-self: start;
+  min-width: 0;
+  white-space: pre-line;
+  text-align: center;
+  border-left: 1px solid var(--cabina-filo);
+}
+
+/* Cada una en su columna, de la segunda a la cuarta: la primera es el margen hasta la pantalla. */
+.fma-glosas__una:nth-child(1) {
+  grid-column: 2;
+  border-left: 0;
+}
+
+.fma-glosas__una:nth-child(2) {
+  grid-column: 3;
+}
+
+.fma-glosas__una:nth-child(3) {
+  grid-column: 4;
 }
 
 /*
@@ -17939,6 +18067,46 @@ oksigenia-access-panel::part(trigger):focus-visible {
     height: var(--alto-del-grande);
     pointer-events: auto;
     cursor: zoom-out;
+  }
+
+  /*
+   * **Y las glosas del FMA, debajo de la pantalla de vuelo en grande** (H212).
+   * Con las losas no salen —la pantalla de vuelo no está—, ni con otra
+   * pantalla en grande. Con la de vuelo, la pantalla se queda una fila de
+   * glosa más baja y la fila va en el hueco que deja, por debajo del asa: el
+   * cuadro mide lo mismo y lo de encima no se mueve. Centrada en la pantalla,
+   * y si la pantalla es más estrecha que las tres celdas, la fila sobresale
+   * por los dos lados, que ahí no hay nada que tapar.
+   */
+  .hud .cuadro > .fma-glosas {
+    display: none;
+  }
+
+  .hud .cuadro.cuadro--grande.cuadro--glosas {
+    --asa-del-grande: calc(44px / var(--escala, 1) + var(--tel-hueco));
+    padding-bottom: calc(2 * 1.15 * 11px / var(--escala, 1) + 6px / var(--escala, 1));
+    /* El recorte del cuadro, que es el de bajarlo, sin cortar la fila por los lados. */
+    clip-path: inset(-60px calc(-120px / var(--escala, 1)) 0);
+  }
+
+  .hud .cuadro.cuadro--grande.cuadro--glosas > .tablero {
+    height: calc(
+      var(--alto-del-grande) - 2 * 1.15 * 11px / var(--escala, 1) - 6px / var(--escala, 1)
+    );
+  }
+
+  .hud .cuadro.cuadro--grande.cuadro--glosas > .fma-glosas {
+    display: grid;
+    position: absolute;
+    bottom: 0;
+    left: calc((100% - var(--asa-del-grande)) / 2);
+    width: max(calc(100% - var(--asa-del-grande)), calc(3 * 68px / var(--escala, 1)));
+    transform: translateX(-50%);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .hud .cuadro.cuadro--grande.cuadro--glosas > .fma-glosas > .fma-glosas__una {
+    grid-column: auto;
   }
 
   /*

@@ -145,7 +145,7 @@ export function pantallaDeActitud(
     ${opciones.mach ? `<text data-cristal="mach" x="${ANCHO_CINTA / 2}" y="${alto - 8}" data-desde="4" class="cr__aux" text-anchor="middle"></text>` : ""}
     <text data-cristal="gs" x="${xAlt + ANCHO_CINTA / 2}" y="${alto - 8}" ${MARCA_ROTULO} class="cr__aux" text-anchor="middle"></text>
     ${radioaltimetro(act.x + act.ancho / 2, altoAct - 30, !!opciones.helicoptero)}
-    ${minimos(act.x + act.ancho - 8, opciones.fma ? 52 : 20)}
+    ${minimos(act.x + act.ancho - 8, opciones.fma ? 64 : 20)}
     ${escalaDeLaSenda(act.x + act.ancho - 13, altoAct * ANCLA_DE_ACTITUD, altoAct * 0.085)}
     ${opciones.fma ? fma(act.x, act.ancho) : ""}
   `;
@@ -223,6 +223,14 @@ function escalaDeLaSenda(x: number, cy: number, paso: number): string {
  * peldaño: abajo no hace falta entenderlas para volar, y el botón del
  * automático ya dice si está puesto. Las escribe el tablero; ver
  * `Tablero.fma`.
+ *
+ * **Y cada una con su glosa** (H207), traducida —«nariz a la marca» bajo
+ * `FLCH SPD`, «motor al mínimo» bajo `IDLE`—, que es la regla 3: el rótulo no
+ * se traduce, la glosa sí. Iba aquí dentro, debajo de cada rótulo, y a
+ * tamaño de dibujo salía de seis píxeles en la tablet y de cinco en el
+ * teléfono: no se leía. Ahora va fuera del dibujo, debajo de la pantalla de
+ * vuelo y en letra de pantalla (H212), y la franja tiene su alto de siempre en
+ * todos los peldaños. Ver `glosasDelFma` en `ui/tablero.ts`.
  */
 function fma(x: number, ancho: number): string {
   const tercio = ancho / 3;

@@ -72,6 +72,7 @@ import { anguloDelDial, pantallaVms } from "./vms";
 import { bandasDelRotor, FLI, NR_MAXIMO, type LecturaDeLaVms } from "../flight/vms";
 import { llevaVentanillaDeAltitud } from "../flight/altitud-seleccionada";
 import { decima as n1, escribir, poner } from "./si-cambia";
+import { partirLaGlosa } from "./glosas-del-fma";
 import { apareceEnPantalla, pasaElTiempoDelCuadro, seVeEnPantalla } from "./explicaciones";
 import type { Pieza } from "../flight/lo-que-se-nombra";
 import type { AnuncioDelGps } from "../flight/gps-con-apagones";
@@ -340,6 +341,11 @@ export interface Fma {
   readonly lateral: string;
   readonly vertical: string;
   readonly piloto: boolean;
+  /**
+   * La glosa de cada columna, ya traducida, o vacía (H207). Ver
+   * `ui/glosas-del-fma.ts`.
+   */
+  readonly glosas?: { readonly gases: string; readonly lateral: string; readonly vertical: string };
 }
 
 const GRADOS = 180 / Math.PI;
@@ -458,6 +464,34 @@ function dibujoDeLuz(id: string, chorro: boolean): DibujoDeSenal {
  * del avión: dos ventanas para un mismo toque taparían una a la otra. Ver
  * `ui/tarjeta-del-avion.ts`.
  */
+/**
+ * **La glosa de cada columna del FMA, debajo de la pantalla de vuelo** (H212).
+ *
+ * Iba dentro del FMA, a diez unidades del dibujo, y el cuadro se dibuja a
+ * poco más de la mitad en una tablet y a un tercio en la pantalla grande del
+ * teléfono: seis y cinco píxeles de pantalla, que no se leen. Dentro del FMA
+ * no cabe a un tamaño que se lea —es una franja de tres columnas sobre el
+ * horizonte—, así que la glosa sale del dibujo y va en una fila de HTML al
+ * pie del cuadro, debajo de la pantalla de vuelo, en letra de tamaño fijo en
+ * píxeles de pantalla, como el «TCAS STBY» o el «T/D». El rótulo en inglés se
+ * queda arriba, en el FMA, que es donde lo lleva el avión de verdad.
+ *
+ * Tres celdas en el orden de las columnas —gases, lateral, vertical—, con la
+ * misma raya entre ellas que el FMA, para que cada glosa se lea como la de su
+ * columna. Solo en el peldaño de las letras: en el de cabina el FMA es el de
+ * un avión de verdad y no lleva glosas. Ver `ui/glosas-del-fma.ts` y la
+ * enmienda H207 del ADR 0015.
+ */
+export function glosasDelFma(): string {
+  const pfd = cajaDe("linea", "pfd");
+  const enTanto = (v: number) => `${((v / ANCHO_DEL_CUADRO) * 100).toFixed(4)}%`;
+  return `
+    <div class="fma-glosas" data-hud="fma-glosas" aria-hidden="true"
+         style="--glosas-x: ${enTanto(pfd.x)}; --glosas-ancho: ${enTanto(pfd.ancho)}">
+      ${COLUMNAS_DEL_FMA.map((col) => `<span class="fma-glosas__una" data-fma-glosa="${col}"></span>`).join("")}
+    </div>`;
+}
+
 export function placaDeMatricula(matricula: string): string {
   const ancho = 30 + matricula.length * 14;
   return `
@@ -582,6 +616,8 @@ export class Tablero {
   /** La línea que lee un lector de pantalla, y cuándo se dijo la última vez. */
   private lectura: HTMLElement | null = null;
   private desdeLaLectura = 0;
+  /** Las glosas del FMA, fuera del dibujo, una por columna. Ver `glosasDelFma`. */
+  private glosas: readonly (HTMLElement | null)[] = [];
 
   /**
    * **Las piezas que se mueven, buscadas una vez por dibujo y no en cada
@@ -691,6 +727,7 @@ export class Tablero {
             : ""
         }
       </svg>
+      ${familia === "linea" && escalon === 3 ? glosasDelFma() : ""}
     `;
   }
 
@@ -1155,6 +1192,9 @@ export class Tablero {
   bind(raiz: HTMLElement, a: AircraftConfig): void {
     this.raiz = raiz.querySelector<SVGElement>('[data-hud="tablero"]');
     this.lectura = raiz.querySelector<HTMLElement>('[data-hud="lectura"]');
+    this.glosas = COLUMNAS_DEL_FMA.map((col) =>
+      raiz.querySelector<HTMLElement>(`[data-hud="fma-glosas"] [data-fma-glosa="${col}"]`),
+    );
     this.familia = familiaDe(a);
     this.avion = a;
     this.cuadro = cuadroDe(a);
@@ -1809,6 +1849,10 @@ export class Tablero {
     escribir(this.pieza('[data-fma="lateral"]'), f?.lateral ?? "");
     escribir(this.pieza('[data-fma="vertical"]'), f?.vertical ?? "");
     escribir(this.pieza('[data-fma="piloto"]'), f?.piloto ? "A/P" : "");
+    COLUMNAS_DEL_FMA.forEach((col, i) => {
+      const [uno, dos] = partirLaGlosa(f?.glosas?.[col] ?? "");
+      escribir(this.glosas[i], dos ? `${uno}\n${dos}` : uno);
+    });
   }
 
   /** Dónde va el bug de la ventanilla ALT en la cinta, viajando. */

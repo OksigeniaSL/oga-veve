@@ -667,6 +667,14 @@ export const EN: Dictionary = {
     "You moved the throttle: now the speed is yours. The autopilot still holds the height.",
   "vuelo.automaticoParaAterrizar":
     "We switch the autopilot off to land by hand. Follow the path, the way it was flying.",
+  "vuelo.modo.flchSube":
+    "Mode change: the top line says FLCH. We climb to the altitude window with the thrust fixed, and the nose holds the speed.",
+  "vuelo.modo.flchSube.sinVer":
+    "The autopilot climbs with the thrust fixed: look at the lever, it moved on its own. The nose holds the speed now.",
+  "vuelo.modo.flchBaja":
+    "Mode change: the top line says FLCH. We descend to the altitude window with the engines at idle, and the nose holds the speed.",
+  "vuelo.modo.flchBaja.sinVer":
+    "The autopilot descends with the engines at idle: look at the lever, it moved on its own. The nose holds the speed now.",
   "vuelo.ventanillaFrustrada":
     "The autopilot is on the glide path now. In the window we set the go-around altitude, in case we have to climb: the path does the descending.",
   "vuelo.pilotoEnTierra": "The autopilot engages in the air",
@@ -1032,6 +1040,17 @@ export const EN: Dictionary = {
   "hud.pulsaTerrInhibit": "This runway isn't in the TAWS database: press TERR INHIBIT",
   "hud.sueltaTerrInhibit": "More than fifteen miles from the runway: press TERR INHIBIT again",
   "hud.pilotoAutomatico": "Autopilot",
+  "hud.fma.velocidad": "thrust to the bug",
+  "hud.fma.empuje": "climb thrust",
+  "hud.fma.ralenti": "thrust at idle",
+  "hud.fma.rumboFijo": "current heading",
+  "hud.fma.rumboMarcado": "selected heading",
+  "hud.fma.eje": "runway centreline",
+  "hud.fma.alturaFija": "holds altitude",
+  "hud.fma.ritmo": "set climb rate",
+  "hud.fma.nariz": "nose to the bug",
+  "hud.fma.senda": "on the path",
+  "hud.fma.sendaDeLaPista": "runway glide path",
   "hud.trimArriba": "Trim, nose up",
   "hud.trimAbajo": "Trim, nose down",
   "version.nueva": "A new version is ready",
@@ -3993,6 +4012,13 @@ export const EN: Dictionary = {
     "And after so many hours, move your feet and legs without getting up: toes up, toes down, and a few circles with your ankle.",
   "inicio.tripulacion.pasaje.derlis.desfase":
     "Your body has a clock too, and it's still on Madrid time. Today go out in the morning sun, eat and sleep on local time, and in a few days it will catch up.",
+  "inicio.ara.pasaje.largo.relevoPregunta": "Did Mum sleep?",
+  "inicio.tripulacion.pasaje.cerca.largo.relevoVolvio": "Yes, up there. Your mum is back at the controls for the landing.",
+  "inicio.tripulacion.pasaje.cerca.largo.relevoRepaso":
+    "The other pilot briefed your mum: the altitude, the heading, the fuel and the weather in Asunción.",
+  "inicio.tripulacion.pasaje.cerca.largo.relevoMandos": "Then the handover: “You have control.” And the answer: “I have control.”",
+  "inicio.tripulacion.pasaje.cerca.largo.relevoPorque":
+    "They take turns because when you're sleepy you think more slowly. And a law requires it.",
   "inicio.ara.pasaje.largo.deDia": "It's daytime already! Look at all that light out there.",
   "inicio.ara.pasaje.largo.amanece": "Look out of the window: the sun's coming up!",
   "inicio.ara.pasaje.largo.deNoche": "It's still night outside, and I've already had breakfast.",

@@ -96,6 +96,7 @@ import { pasosSinOir } from "./pasos-hablados.mjs";
 import { explicacionesCaducadas, lineaDeCaducada } from "./explicaciones-caducadas.mjs";
 import { colacionesDelVuelo, sinRelleno } from "./colaciones-perdidas.mjs";
 import { laTorreDelVuelo } from "./torre-perdida.mjs";
+import { destinoQueNoVale } from "./destino-del-banco.mjs";
 
 const ESCENARIO = process.argv[2] ?? "tenerife-norte";
 const TRAMO = process.argv[3] ?? "guyrami";
@@ -591,6 +592,31 @@ if (!arrancoYa) {
 }
 /** Cuánto tardó el juego en estar listo, s. Ver por qué, más arriba. */
 const tardoEnArrancar = (Date.now() - arrancoA) / 1000;
+
+/*
+ * **Y el destino pedido tiene que ser de este vuelo, o no se vuela** (H209).
+ *
+ * Con uno que no lo es, el juego toma el vecino más cercano sin decir nada, y
+ * el banco volaba media hora a otro campo buscando la final del pedido, que no
+ * existe en ese vuelo: no cruzaba nunca a la final de aterrizar y acababa
+ * contando veinticinco rojas de un vuelo que nadie le había pedido. La lista
+ * la da el juego, con su avión. Ver `destino-del-banco.mjs`.
+ */
+if (DESTINO) {
+  const [delJuego, ruta] = await page
+    .evaluate(() => [globalThis.__oga?.destinosDelVuelo?.() ?? null, globalThis.__oga?.rutaDelVuelo?.() ?? null])
+    .catch(() => [null, null]);
+  const motivo = delJuego
+    ? destinoQueNoVale(DESTINO, delJuego, { avion: AVION, tomaria: ruta?.destino ?? null })
+    : `✗ el juego no contestó a qué campos va este vuelo: no se sabe si «${DESTINO}» es uno\n  no se vuela`;
+  if (motivo) {
+    console.log(`\n  vuelo entero · ${ESCENARIO} → ${DESTINO} · ${TRAMO} · ${AVION}\n`);
+    console.log(motivo.replace(/^/gm, "  ") + "\n");
+    await navegador.close();
+    await server.close();
+    process.exit(2);
+  }
+}
 
 // Y un respiro para que el mundo termine de posarse: el relieve y las
 // ortofotos llegan con la primera tanda, pero las mallas se montan después.
@@ -2572,6 +2598,7 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
   o.pilotar((mandos) => {
     const gasDelJuego = mandos.throttle;
     Object.assign(mandos, c);
+    if (gasDeLosGasesEnLaRuta && etapa === "ruta") mandos.throttle = gasDelJuego;
     if (obedienteEnElBanco) obedecer(mandos, gasDelJuego);
     volarLaSenda(mandos);
     recoger(mandos);
@@ -4919,6 +4946,17 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
   let cruceroDesde = null;
   /** Si el automático no quiso engancharse en la ruta: se vuela a mano. */
   let rutaSinAutomatico = false;
+  /**
+   * Si el gas lo llevan los gases del juego: el automático puesto en un avión
+   * que los lleva. Ver la etapa `ruta` (H211).
+   */
+  const losGasesLlevanElGas = (j) => o.pilotoAutomatico?.() === true && j.gasesPuestos === true;
+  /**
+   * Y si en este paso de la ruta lo llevan: entonces `pilotar` deja en el
+   * avión el gas del juego, que es el que ha puesto el servo de los gases, y
+   * no el último que escribió el banco. Ver la etapa `ruta` (H211).
+   */
+  let gasDeLosGasesEnLaRuta = false;
 
   /*
    * **Las fases en las que el juego promete una raya que seguir.**
@@ -8828,7 +8866,22 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
           : DE_CIRCUITO * 1.2
         : VELOCIDAD_DE_CRUCERO;
       const aSuVelocidad = Math.min(1, (bajandoYa ? 0.35 : 0.55) + (quiere - s.airspeed) * 0.04);
-      c.throttle = subiendo ? gasSubiendo : Math.max(bajandoYa ? 0.1 : 0.3, aSuVelocidad);
+      /*
+       * **Y con los gases del juego puestos, el gas no se toca** (H211), como
+       * no lo toca quien juega con el automático enganchado. Se escribía a cada
+       * vuelta, y `pilotar` lo copia en el avión en cada fotograma: los gases
+       * corrigen desde donde está la palanca, un servo de 0,12 por segundo
+       * (`gasDeLosAutomaticos`), así que arrancaban siempre del gas del banco
+       * y se quedaban en él. Con los gases puestos, el banco no lo escribe y
+       * `pilotar` deja el del juego (`gasDeLosGasesEnLaRuta`). El de
+       * subir del banco es el del circuito —`gasParaSubir`, que corta por
+       * encima de la velocidad de subir del circuito—, y de Los Rodeos a
+       * Tenerife Sur el JAZ 90 iba en `FLCH SPD` con 0,08 a 0,19 de gas a 178
+       * nudos, pidiendo 250: sin empuje para acelerar, el morro no le dejaba
+       * subir, y voló todo el trayecto a 2700 ft con el plan a 9000.
+       */
+      gasDeLosGasesEnLaRuta = losGasesLlevanElGas(j);
+      if (!gasDeLosGasesEnLaRuta) c.throttle = subiendo ? gasSubiendo : Math.max(bajandoYa ? 0.1 : 0.3, aSuVelocidad);
       configurar(s, c, 1);
       const fijo = plan?.fijos?.[plan.activo] ?? null;
       /*
@@ -8871,7 +8924,14 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
        * tramo final. El salto que queda es de ese tamaño, no el canal entero.
        */
       const u = o.puntoDeFinalDe(0, destino);
-      const enLaRuta = u ? porLaRutaDeLlegada(plan, u, 10000) : null;
+      /*
+       * Y sin final allí, no se sigue (H209): un destino que no es de este
+       * vuelo no da punto, y la ruta lo volaba hasta la final de otro campo
+       * con el piloto del trayecto. Ya no se llega aquí —el banco no vuela un
+       * destino que no es del vuelo—, pero si se llega, se dice.
+       */
+      if (!u) return { etapa: "sin destino", destino };
+      const enLaRuta = porLaRutaDeLlegada(plan, u, 10000);
       const f = enLaRuta ?? o.puntoDeFinalDe(10000, destino);
       const aLaFinal = f ? Math.hypot(f.x - s.position.x, f.z - s.position.z) : Infinity;
       const alUmbral = u ? Math.hypot(u.x - s.position.x, u.z - s.position.z) : Infinity;
@@ -10719,6 +10779,8 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
     pasosHablados: o.pasosHablados?.() ?? [],
     // Y lo que la boca tiró por reloj, sin tope, con detrás de quién (H201). Ver `caducadas` en `boca.ts`.
     caducadas: o.caducadas?.() ?? [],
+    // Y lo que se echó de una cola llena, con lo que había dentro (H213). Ver `echadas` en `boca.ts`.
+    echadas: o.echadas?.() ?? [],
     // Y la lista de después del aterrizaje, punto por punto con su hora.
     listaTrasLaToma: o.listaTrasLaToma?.() ?? [],
     // Y los motivos y tonos que sonaron, con su hora: los de cabina y el de cambio.
@@ -11106,6 +11168,7 @@ if (process.env.OGA_VOCES) {
         porques: vuelo.porques,
         pasosHablados: vuelo.pasosHablados,
         caducadas: vuelo.caducadas,
+        echadas: vuelo.echadas,
         // La final del destino, en voces: ver `vocesAlCruzar`.
         ordenesDeIrse: vuelo.ordenesDeIrse,
         laFinalDeAlli: vuelo.laFinalDeAlli,
@@ -11693,6 +11756,14 @@ for (const c of vuelo.consejos ?? []) console.log(`      ${c}`);
   if ((vuelo.caducadas ?? []).length) {
     console.log("      lo que caducó esperando turno, de todas las voces:");
     for (const c of vuelo.caducadas) console.log(`        ${lineaDeCaducada(c)}`);
+  }
+  // Y lo que se echó de una cola llena, con lo que había dentro (H213).
+  if ((vuelo.echadas ?? []).length) {
+    console.log("      lo que se echó de una cola llena, con lo que había dentro (→ la echada, + la que llega):");
+    for (const e of vuelo.echadas) {
+      console.log(`        ${e.t} s ${e.clave}${e.veces > 1 ? ` ×${e.veces}` : ""} · hablaba ${e.hablaba}`);
+      for (const c of e.cola) console.log(`            ${c}`);
+    }
   }
 }
 

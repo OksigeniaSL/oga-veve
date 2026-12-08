@@ -119,7 +119,9 @@ import { GUION, guionAfis, guionSinTorre, type Fase } from "../flight/vuelo";
  *
  * `mando` **no corta**: cortar sigue siendo cosa de `urgente` y de nadie más,
  * que para eso se quitó esa potestad al resto. Lo único que hace es no
- * dejarse echar de la cola por un comentario.
+ * dejarse echar de la cola por un comentario. Con una salvedad, la de una
+ * cabina de verdad: la radio para ti calla la charla de la instructora, que
+ * se cuenta más tarde (H215, ver `mandaSobreLaCharla`).
  *
  * **Y lo que pesa cada una en la cola está en `audio/turnos.ts`**, con la
  * megafonía en su sitio: la regla de turnos de todas las voces, en un solo
@@ -197,6 +199,50 @@ export function cuantoAguanta(
       esDeLaMegafonia(clave)
       ? CADUCA_LA_MEGAFONIA
       : CADUCA;
+}
+
+/**
+ * **La charla de la instructora** (H215): los porqués de cabina —la cabina
+ * estéril, los nudos, los platos, el ADS-B y los dos de la bajada, ver
+ * `flight/porques-de-cabina.ts`— y lo que el aire enseña por el camino —ver
+ * `flight/lecciones-del-aire.ts`—. Son lecciones de crucero: duran de siete a
+ * diecisiete segundos, se piden en `baja` y siguen valiendo un rato después,
+ * así que se pueden contar más tarde.
+ *
+ * Las presentaciones de lo que aparece en pantalla (`explica.*`) no: duran
+ * de tres a seis segundos y hablan de lo que se ve en ese momento.
+ */
+export function esLaCharla(clave: string | null | undefined): boolean {
+  return !!clave && /^vuelo\.(?:porque|aire)\./.test(clave);
+}
+
+/**
+ * **Lo que manda sobre la charla** (H215): la radio para ti —lo que la torre
+ * te dice a ti, que nunca va en `baja`— y la información de tráfico, la de la
+ * torre y la de la instructora en los peldaños de abajo. En una cabina,
+ * cuando la radio llama, se deja de hablar y se escucha; y quien enseña corta
+ * la lección para señalar al otro avión.
+ *
+ * Medido en las trazas de la semana: la información de tráfico esperó detrás
+ * del porqué de los nudos, de diecisiete segundos, y el banco del vuelo entero
+ * la dio por no dicha a los doce; el relevo caducó detrás del mismo porqué a
+ * ×1; la bajada esperó detrás del del ADS-B y la aproximación detrás de la
+ * lección de los oídos. Lo que la torre dice a los demás va en `baja` y no
+ * corta nada.
+ *
+ * **Y lo que explica el tono del avisador de altitud**, que va justo detrás de
+ * la máquina y tiene los cuatro segundos de un aviso: en el banco del arreglo,
+ * el tono sonó con el porqué de los nudos contándose otra vez, la explicación
+ * caducó esperando y el tono se quedó sin contar. Quien enseña para la
+ * lección para decir qué ha sonado: así se aprende a oírlo con calma.
+ */
+export function mandaSobreLaCharla(clave: string | undefined, urgencia: Urgencia): boolean {
+  if (!clave || urgencia === "baja") return false;
+  return (
+    clave.startsWith("torre.") ||
+    esLaInformacionDeTrafico(clave) ||
+    /^vuelo\.tonoDeAltitud(?:Cerca|Fuera)$/.test(clave)
+  );
 }
 
 /**
@@ -548,7 +594,7 @@ export function vaDetrasDe(clave: string | undefined, torre: string | null | und
 }
 
 const MIENTRAS_SEA_VERDAD =
-  /^(?:torre\.(?:[a-z]+\.)?(?:subir|climbTo|descendTo|clearedApproach|relevo|contact[A-Z][a-zA-Z]*)|vuelo\.(?:pilotoSuelto|automaticoParaAterrizar|alturaDeLaTorre(?:Raya)?(?:YMarca)?|otraAlturaDeLaTorre|radio\.(?:comCambiada|bajadaConQnh)|altitudDeTransicion|inicioDeLaAproximacion|paso\.gasTuyo(?:\.sinVer)?|consejo\.\w+)|tutor\.pedales)(?:[~@]|$)/;
+  /^(?:torre\.(?:[a-z]+\.)?(?:subir|climbTo|descendTo|clearedApproach|relevo|contact[A-Z][a-zA-Z]*)|vuelo\.(?:pilotoSuelto|automaticoParaAterrizar|alturaDeLaTorre(?:Raya)?(?:YMarca)?|otraAlturaDeLaTorre|radio\.(?:comCambiada|bajadaConQnh)|altitudDeTransicion|inicioDeLaAproximacion|paso\.gasTuyo(?:\.sinVer)?|consejo\.\w+|modo\.flch(?:Sube|Baja)(?:\.sinVer)?)|tutor\.pedales)(?:[~@]|$)/;
 
 /** Lo de antes de la arroba y la variante: la frase, sin sus piezas. */
 function frase(clave: string): string {
@@ -575,6 +621,12 @@ export interface LoQuePasa {
    * `flight/consejo-de-la-bajada.ts`.
    */
   readonly consejoPendiente: boolean;
+  /**
+   * Si la velocidad la lleva el morro con el empuje fijo, y hacia dónde va:
+   * `FLCH SPD` con `THR` o con `IDLE`. `null` si no. Ver
+   * `flight/quien-lleva-la-velocidad.ts`.
+   */
+  readonly velocidadConElMorro?: "sube" | "baja" | null;
   /** Y lo que acaba de pasar, si es un suceso. */
   readonly suceso?: "frustrada" | "otraAltura" | "bajar" | "relevo";
 }
@@ -593,6 +645,8 @@ export interface LoQuePasa {
  * - **Los pedales**: «en tierra, con ellos se dobla»; en el aire, ya no.
  * - **El gas que ahora es tuyo**: hasta que vuelva a llevarlo el avión, la
  *   frustrada o tocar.
+ * - **La velocidad que pasa al morro** (H207): mientras el automático siga
+ *   cambiando de nivel con el empuje fijo, hacia el mismo lado.
  * - **Un consejo de la bajada**: mientras el consejero siga esperando lo que
  *   pidió, en el aire y sin irse al aire. Si se arregló, o el avión ya lo
  *   está corrigiendo, o el consejero pasó a otro, decirlo es contar el
@@ -652,6 +706,18 @@ export function yaNoEsVerdad(clave: string | undefined, s: LoQuePasa): boolean {
     case "vuelo.paso.gasTuyo":
     case "vuelo.paso.gasTuyo.sinVer":
       return s.gasDelAvion || s.suceso === "frustrada";
+    /*
+     * **El cambio de modo** (H207): «la velocidad la lleva la nariz» vale
+     * mientras el automático siga cambiando de nivel con el empuje fijo, y
+     * hacia el mismo lado. Al capturar la altura, o dándose la vuelta, ya
+     * cuenta otra cosa.
+     */
+    case "vuelo.modo.flchSube":
+    case "vuelo.modo.flchSube.sinVer":
+      return s.velocidadConElMorro !== "sube";
+    case "vuelo.modo.flchBaja":
+    case "vuelo.modo.flchBaja.sinVer":
+      return s.velocidadConElMorro !== "baja";
   }
   if (f.startsWith("vuelo.consejo."))
     return !s.consejoPendiente || s.suceso === "frustrada";
@@ -661,6 +727,9 @@ export function yaNoEsVerdad(clave: string | undefined, s: LoQuePasa): boolean {
    */
   return s.suceso === "otraAltura" || s.suceso === "bajar" || s.fase === "final";
 }
+
+/** Las claves de la tarjeta del tractor. Ver `esLaTarjetaDelTractor`. */
+const DEL_TRACTOR = /^vuelo\.remolque(?:Baliza|Arranca|HaciaDelante|DeEspaldas)?(?:~\d+)?$/;
 
 /**
  * **La instructora contando la fase en la que se entra**: «estás en final,
@@ -674,9 +743,40 @@ export function yaNoEsVerdad(clave: string | undefined, s: LoQuePasa): boolean {
  * haga falta y se dice cuando la torre acaba; y al cambiar de fase la retira
  * quien la pidió, que es quien sabe que ya no vale. Ver `anunciarLaFase` en
  * `game.ts`.
+ *
+ * Y la tarjeta del tractor, que va en vez de la de la fase: ver
+ * `esLaTarjetaDelTractor`.
  */
 export function anunciaLaFase(clave: string | undefined): boolean {
-  return !!clave && DE_LA_FASE.has(clave.replace(/~\d+$/, ""));
+  return !!clave && (DE_LA_FASE.has(clave.replace(/~\d+$/, "")) || esLaTarjetaDelTractor(clave));
+}
+
+/**
+ * **La tarjeta del tractor** (H214): la baliza, pedirlo, «nos lleva para
+ * atrás, arrancá los motores», y en la GA 2 de Los Rodeos, hacia delante a la
+ * calle y de espaldas a su puesto. Va en vez de la de la fase con el tractor
+ * enganchado y su voz se pide igual (`tarjetaDelRemolque` en `game.ts`), así
+ * que vale lo mismo: mientras sea esa la tarjeta, sin reloj. La retira el
+ * juego cuando la tarjeta cambia (`retirarLaVozDelTractorQueYaNoSeVe`).
+ *
+ * Tenían los cuatro segundos de un aviso, porque sus claves no salen de las
+ * tablas del guion, y se caían detrás de la torre: llegando a la GA 2 con el
+ * JAZ 20, «vuelo.remolqueDeEspaldas» detrás del «cleared for take-off» de otro
+ * avión (dos veces, el 06-12 y el 08-12); saliendo de Los Rodeos con el
+ * JAZ 90, «vuelo.remolque» detrás del destino de la torre, y
+ * «vuelo.remolqueArranca» detrás del destino y la ruta, 11,5 s esperando.
+ */
+export function esLaTarjetaDelTractor(clave: string | undefined): boolean {
+  return !!clave && DEL_TRACTOR.test(clave);
+}
+
+/**
+ * Si `clave` es la voz de una tarjeta del tractor que ya no va: `laQueVa` es la
+ * clave de la tarjeta del tractor de ahora, o `null` si no hay ninguna. Ver
+ * `esLaTarjetaDelTractor`.
+ */
+export function yaNoVaLaTarjetaDelTractor(clave: string | undefined, laQueVa: string | null): boolean {
+  return esLaTarjetaDelTractor(clave) && clave!.replace(/~\d+$/, "") !== laQueVa;
 }
 
 /**
@@ -857,6 +957,101 @@ export function explicaLaEspera(clave: string | undefined): boolean {
  * bastante menos de las que harían falta para que esto sonara a parrafada.
  */
 const PLAZAS_DE_ESPERA = 4;
+
+/** Lo que espera en la cola, lo justo para saber si se puede echar. */
+interface QuienEspera {
+  readonly clave?: string;
+  readonly urgencia: Urgencia;
+  readonly lista?: () => boolean;
+}
+
+/**
+ * **Si ocupa una de las `PLAZAS_DE_ESPERA`.** Lo que espera a su voz no ocupa
+ * plaza: todavía no compite por hablar.
+ *
+ * Ni la llamada de cabina (H29j): es el principio de un anuncio que ya ocupa
+ * la suya al pedir la voz, y un tono de segundo y medio. Contándola, en la
+ * verde echaba de la cola lo de la instructora. Ver `pedirLaLlamada`.
+ *
+ * Ni la colación (H203): es el final del intercambio que ya ocupa la plaza de
+ * su frase de la torre, y pidiéndose detrás echaba de la cola a quien
+ * esperaba. Ver `esUnaColacion`.
+ */
+function ocupaPlaza(c: QuienEspera): boolean {
+  return !c.lista && !esUnaLlamada(c.clave) && !esUnaColacion(c.clave);
+}
+
+/**
+ * **Por qué no se echa esta de una cola llena**, o `null` si se puede echar.
+ * Las razones en un solo sitio: con ellas elige `encolar` a quién echa, y
+ * `echadas` apunta lo que había en la cola (H213).
+ */
+function porQueNoSeEcha(a: QuienEspera): string | null {
+  if (a.lista) return "espera su voz";
+  // Y lo que suelta la pista: si no queda otra, la cola crece una plaza. Ver `sueltaLaPista`.
+  if (sueltaLaPista(a.clave, a.urgencia)) return "suelta la pista";
+  // Ni lo que la torre te da o te manda: ver `noSePierde`.
+  if (noSePierde(a.clave, a.urgencia)) return "no se pierde";
+  /*
+   * **Ni un anuncio de la megafonía**, por lo mismo que no lo barre un
+   * urgente: no describe un instante, y lo tira su propio reloj si espera
+   * demasiado. Con el peso más bajo de lo que se dice, era siempre el que
+   * sobraba: aterrizando en Los Rodeos con el JAZ 90, la fase de aterrizado,
+   * la de salir de la pista y los flaps llenaban la cola y «comandante.llegada:
+   * no cabía en la cola» — Jazlyn sin despedida. Va de uno en uno —ver
+   * `megafoniaHablando` en `game.ts`—, así que la cola crece como mucho en uno.
+   */
+  if (esperaComoLaMegafonia(a.clave)) return "megafonía";
+  /*
+   * **Ni lo que cierra el vuelo**: el señalero, apagar el motor, «¡vuelo
+   * terminado!», la lista de después del aterrizaje, el «bien hecho» de un
+   * ejercicio. Pasan pegados al final, y con la cola llena se caía el último
+   * que llegaba —«vuelo.apagado: no cabía en la cola»—. Lo que se cae es lo que
+   * menos importa: lo de los demás, y de lo de la instructora, lo que explica
+   * un mando. Ver `turnos.ts`.
+   */
+  if (cierraElVuelo(a.clave)) return "cierra el vuelo";
+  /*
+   * **Ni lo que cuenta un paso de un ejercicio**: ya no caduca esperando —ver
+   * `valeHastaElPasoSiguiente`—, y tampoco lo echa de la cola un comentario del
+   * vuelo. En el regreso pesado, con las frases grabadas, la presentación aún
+   * sonaba al despegar y «en vuelo» y los flaps llenaban la cola: el aviso del
+   * pasajero, que llegaba el último con el mismo peso, se caía tres veces
+   * seguidas —«ejercicio.pesado.malestar: no cabía en la cola»— y el ejercicio
+   * se quedaba sin su porqué (06-12-2026, el banco de la ronda de las tandas 78
+   * a 82). Cada ejercicio dice sus pasos de uno en uno —ver `FrasesEnFila`—,
+   * así que la cola crece como mucho en uno.
+   */
+  if (valeHastaElPasoSiguiente(a.clave)) return "paso de un ejercicio";
+  /*
+   * Ni lo de un paso de la cadena, por lo mismo: ver `esUnPasoDeLaCadena`. Y el
+   * «empezamos a bajar» que dice el paso de bajar cuando la marca no se ve, que
+   * tampoco caduca desde el 154 y un comentario lo echaba: a ×4,
+   * «vuelo.paso.bajarConAutomatico: no cabía en la cola» (H200).
+   */
+  if (esUnPasoDeLaCadena(a.clave) || anunciaElPuntoDeDescenso(a.clave)) return "paso de la cadena";
+  /*
+   * Ni lo que vale mientras sea verdad, por lo mismo (H201). Cada una espera de
+   * una en una —un consejo nuevo retira el anterior, una altura nueva la de
+   * antes—, así que la cola crece poco. Menos los pedales, que son una lección
+   * y no lo que pasa ahora: en una cola llena es lo primero suyo que se cae, a
+   * propósito. Ver `explicaUnMando`.
+   */
+  if (valeMientrasSeaVerdad(a.clave) && !explicaUnMando(a.clave)) return "vale mientras sea verdad";
+  /*
+   * **Ni la información de tráfico que te dan a ti** (H213): es seguridad, y
+   * vale mientras el otro siga ahí. Desde que dejó de caducar era lo único
+   * que se podía echar de una cola llena de lo que ya no se echa, y quien la
+   * pide la vuelve a pedir en el paso siguiente si se cae: en la final de
+   * Fuerteventura con el JAZ 60 a ×4 se echó en cada fotograma durante tres
+   * segundos —ciento ochenta descartes, que llenaron la lista— y el rombo
+   * lleno se quedó sin una palabra. Va de una en una —ver `pendiente` en
+   * `flight/informacion-de-trafico.ts`—, así que la cola crece como mucho en
+   * una. Lo que la retira es que deje de ser verdad: ver `revisar`.
+   */
+  if (esLaInformacionDeTrafico(a.clave) && a.urgencia !== "baja") return "información de tráfico";
+  return null;
+}
 
 /*
  * **Aquí vivía la cuenta de la toma, y ya no.** Había una regla para que sus
@@ -1139,6 +1334,15 @@ export class Boca {
   }
 
   /**
+   * Quién habla y qué espera turno, sin el relleno, para leer en un banco
+   * detrás de quién calla algo (H213).
+   */
+  get comoEsta(): string {
+    const sin = (c: string | null | undefined): string => (c ?? "sin clave").split("@")[0]!;
+    return `habla ${this.claveHablando ? sin(this.claveHablando) : "nadie"}; esperan: ${this.cola.map((c) => sin(c.clave)).join(", ") || "nadie"}`;
+  }
+
+  /**
    * **Si el canal está libre**: nadie hablando, nadie esperando turno y el
    * silencio de la frase anterior ya cumplido. Lo que se pida ahora suena ya.
    *
@@ -1371,6 +1575,29 @@ export class Boca {
       return;
     }
     /*
+     * **Y la radio para ti manda sobre la charla** (H215). Un porqué o una
+     * lección del aire es algo que puede contarse más tarde; la información
+     * de tráfico, la bajada o el relevo son ahora. Detrás de un porqué de
+     * diecisiete segundos, la información de un avión que acababa de
+     * acercarse esperaba entera, y el banco la daba por no dicha a los doce.
+     *
+     * No es un urgente: no vacía la cola ni barre nada. Calla a la
+     * instructora, entra en la cola con los demás y habla quien toque, que
+     * con su peso es la radio. Lo cortado no se da por dicho —se vuelve a
+     * pedir entero cuando haya hueco, ver `contarLosPorques` en `game.ts`—, y
+     * a la máquina, a la megafonía y a lo urgente no los corta: solo a la
+     * charla. Ver `esLaCharla` y `mandaSobreLaCharla`.
+     */
+    if (
+      this.hablandoAhora === "baja" &&
+      esLaCharla(this.claveHablando) &&
+      mandaSobreLaCharla(clave, urgencia)
+    ) {
+      this.encolar({ hacer, urgencia, desde, clave, alCaer: al.alCaer });
+      this.callarLaCharla();
+      return;
+    }
+    /*
      * Y si no, a esperar. **Una plaza, y la gana la más importante**; entre dos
      * iguales, la última, que es lo que está pasando ahora.
      *
@@ -1448,8 +1675,31 @@ export class Boca {
       // Sin pisar a nadie ni saltarse el silencio de la frase anterior.
       if (!this.ocupada && this.reloj.ahora() >= this.calladaHasta)
         this.soltarLoQueEspera();
+      // Salvo a la charla, si lo que ya tiene su voz es la radio para ti (H215).
+      else this.callarLaCharla();
       if (this.cola.some((c) => c.lista)) this.mirarSiEstanListas();
     });
+  }
+
+  /**
+   * **Calla la charla para que hable la radio para ti que espera** (H215), y
+   * apunta el corte. Si no habla la charla o no espera la radio, nada. Ver
+   * `mandaSobreLaCharla`.
+   */
+  private callarLaCharla(): void {
+    if (this.hablandoAhora !== "baja" || !esLaCharla(this.claveHablando)) return;
+    const radio = this.cola.find(
+      (c) => (!c.lista || c.lista()) && mandaSobreLaCharla(c.clave, c.urgencia),
+    );
+    if (!radio) return;
+    const siguiente = this.siguienteViva();
+    if (!siguiente) return;
+    const cortada = this.claveHablando!;
+    this.cortadas.push({ t: this.reloj.ahora(), clave: cortada, por: radio.clave ?? "sin clave" });
+    this.reloj.cancelar();
+    this.arrancar(siguiente.urgencia, siguiente.hacer, siguiente.clave);
+    // Lo cortado no se dio por dicho: pedido otra vez entero, suena.
+    this.dichas.delete(cortada);
   }
 
   /**
@@ -1480,80 +1730,13 @@ export class Boca {
     esta.pedida ??= esta.desde;
     esta.detras ??= this.claveHablando ?? undefined;
     this.cola.push(esta);
-    // Lo que espera a su voz no ocupa plaza: todavía no compite por hablar.
-    /*
-     * Ni la llamada de cabina (H29j): es el principio de un anuncio que ya
-     * ocupa la suya al pedir la voz, y un tono de segundo y medio. Contándola,
-     * en la verde echaba de la cola lo de la instructora. Ver `pedirLaLlamada`.
-     */
-    /*
-     * Ni la colación (H203): es el final del intercambio que ya ocupa la plaza
-     * de su frase de la torre, y pidiéndose detrás echaba de la cola a quien
-     * esperaba. Ver `esUnaColacion`.
-     */
-    if (
-      this.cola.filter((c) => !c.lista && !esUnaLlamada(c.clave) && !esUnaColacion(c.clave)).length <=
-      PLAZAS_DE_ESPERA
-    )
-      return;
-    /*
-     * Y lo que suelta la pista no se echa: si no queda otra, la cola crece
-     * una plaza. Ver `sueltaLaPista`. Ni lo que la torre te da o te manda:
-     * ver `noSePierde`.
-     */
+    // Ver `ocupaPlaza`.
+    if (this.cola.filter(ocupaPlaza).length <= PLAZAS_DE_ESPERA) return;
+    // Se echa la que menos importa de las que se pueden echar; si no hay ninguna, la cola crece. Ver `porQueNoSeEcha`.
     let peor = -1;
     for (let i = 0; i < this.cola.length; i++) {
       const a = this.cola[i]!;
-      if (a.lista) continue;
-      if (sueltaLaPista(a.clave, a.urgencia)) continue;
-      if (noSePierde(a.clave, a.urgencia)) continue;
-      /*
-       * **Ni un anuncio de la megafonía**, por lo mismo que no lo barre un
-       * urgente: no describe un instante, y lo tira su propio reloj si espera
-       * demasiado. Con el peso más bajo de lo que se dice, era siempre el que
-       * sobraba: aterrizando en Los Rodeos con el JAZ 90, la fase de
-       * aterrizado, la de salir de la pista y los flaps llenaban la cola y
-       * «comandante.llegada: no cabía en la cola» — Jazlyn sin despedida. Va
-       * de uno en uno —ver `megafoniaHablando` en `game.ts`—, así que la cola
-       * crece como mucho en uno.
-       */
-      if (esperaComoLaMegafonia(a.clave)) continue;
-      /*
-       * **Ni lo que cierra el vuelo**: el señalero, apagar el motor, «¡vuelo
-       * terminado!», la lista de después del aterrizaje, el «bien hecho» de
-       * un ejercicio. Pasan pegados al final, y con la cola llena se caía el
-       * último que llegaba —«vuelo.apagado: no cabía en la cola»—. Lo que se
-       * cae es lo que menos importa: lo de los demás, y de lo de la
-       * instructora, lo que explica un mando. Ver `turnos.ts`.
-       */
-      if (cierraElVuelo(a.clave)) continue;
-      /*
-       * **Ni lo que cuenta un paso de un ejercicio**: ya no caduca esperando
-       * —ver `valeHastaElPasoSiguiente`—, y tampoco lo echa de la cola un
-       * comentario del vuelo. En el regreso pesado, con las frases grabadas, la
-       * presentación aún sonaba al despegar y «en vuelo» y los flaps llenaban
-       * la cola: el aviso del pasajero, que llegaba el último con el mismo peso,
-       * se caía tres veces seguidas —«ejercicio.pesado.malestar: no cabía en la
-       * cola»— y el ejercicio se quedaba sin su porqué (06-12-2026, el banco de
-       * la ronda de las tandas 78 a 82). Cada ejercicio dice sus pasos de uno en
-       * uno —ver `FrasesEnFila`—, así que la cola crece como mucho en uno.
-       */
-      if (valeHastaElPasoSiguiente(a.clave)) continue;
-      /*
-       * Ni lo de un paso de la cadena, por lo mismo: ver `esUnPasoDeLaCadena`.
-       * Y el «empezamos a bajar» que dice el paso de bajar cuando la marca no
-       * se ve, que tampoco caduca desde el 154 y un comentario lo echaba: a
-       * ×4, «vuelo.paso.bajarConAutomatico: no cabía en la cola» (H200).
-       */
-      if (esUnPasoDeLaCadena(a.clave) || anunciaElPuntoDeDescenso(a.clave)) continue;
-      /*
-       * Ni lo que vale mientras sea verdad, por lo mismo (H201). Cada una
-       * espera de una en una —un consejo nuevo retira el anterior, una altura
-       * nueva la de antes—, así que la cola crece poco. Menos los pedales,
-       * que son una lección y no lo que pasa ahora: en una cola llena es lo
-       * primero suyo que se cae, a propósito. Ver `explicaUnMando`.
-       */
-      if (valeMientrasSeaVerdad(a.clave) && !explicaUnMando(a.clave)) continue;
+      if (porQueNoSeEcha(a)) continue;
       if (peor < 0) {
         peor = i;
         continue;
@@ -1573,8 +1756,65 @@ export class Boca {
       )
         peor = i;
     }
+    this.apuntarLaEchada(peor < 0 ? null : this.cola[peor]!, esta);
     if (peor < 0) return;
     this.tirar(peor, "no cabía en la cola");
+  }
+
+  /**
+   * **Lo que se echó de una cola llena, con lo que había dentro** (H213), sin
+   * tope: qué se echó, quién hablaba y cada una de las que esperaban con por
+   * qué no se echaba. Los descartes dicen qué se cayó y no qué lo empujó: la
+   * información de tráfico de la torre se echó de la cola en la final de
+   * Fuerteventura a ×4 y la traza no decía qué la llenaba. Y cuando no hay a
+   * quién echar y la cola crece, también, con «nadie»: es lo que dice si la
+   * cola llena todavía tiene a quién echar. Seguidas iguales —lo mismo echado
+   * con la misma cola, que es lo que pasa cuando quien la pidió la vuelve a
+   * pedir en el fotograma siguiente— van en una con su cuenta.
+   */
+  readonly echadas: {
+    readonly t: number;
+    readonly clave: string;
+    readonly hablaba: string;
+    readonly cola: readonly string[];
+    veces: number;
+  }[] = [];
+
+  /**
+   * **La charla que cortó la radio** (H215), sin tope: qué se cortó, cuándo
+   * (ms del reloj de la boca) y lo que entró. Ver `mandaSobreLaCharla`.
+   */
+  readonly cortadas: { readonly t: number; readonly clave: string; readonly por: string }[] = [];
+
+  private apuntarLaEchada(
+    c: (typeof this.cola)[number] | null,
+    llega: (typeof this.cola)[number],
+  ): void {
+    const ahora = this.reloj.ahora();
+    const cero = this.primera ?? ahora;
+    const cola = this.cola.map(
+      (a) =>
+        `${a === c ? "→ " : a === llega ? "+ " : ""}${a.clave ?? "sin clave"} [${a.urgencia}, ${porQueNoSeEcha(a) ?? (ocupaPlaza(a) ? "se puede echar" : "no ocupa plaza")}]`,
+    );
+    const hablaba = this.claveHablando ?? "nadie";
+    const clave = c ? (c.clave ?? "sin clave") : "nadie: la cola crece";
+    const ultima = this.echadas[this.echadas.length - 1];
+    if (
+      ultima &&
+      ultima.clave === clave &&
+      ultima.hablaba === hablaba &&
+      ultima.cola.join("|") === cola.join("|")
+    ) {
+      ultima.veces++;
+      return;
+    }
+    this.echadas.push({
+      t: +((ahora - cero) / 1000).toFixed(1),
+      clave,
+      hablaba,
+      cola,
+      veces: 1,
+    });
   }
 
   /** La siguiente que toca decir, o `undefined` si no queda ninguna viva. */

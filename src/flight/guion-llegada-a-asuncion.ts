@@ -9,7 +9,7 @@
  * El desayuno de verdad es hacia las 9 h 40 de vuelo, sobre Brasil, y el juego no
  * tiene Brasil dibujado: el capítulo entra en el mundo del Paraguay hacia las 10 h
  * 35. Así que todo lo de la mañana —el despertar, el mapa, el desayuno, el agua, el
- * huso, el ecuador, las piernas y el desfase— se cuenta con el mundo tapado, y la
+ * huso, el ecuador, las piernas, el desfase y el relevo de los pilotos— se cuenta con el mundo tapado, y la
  * ventanilla se abre después. Ver `apertura` y `ui/lamina-grande.ts`. El vuelo sigue
  * debajo a su paso, y el reloj no se toca: la lámina tapa una hora de cuento, no una
  * hora de vuelo.
@@ -91,6 +91,7 @@ export type MomentoDeLaLlegada =
   | "ecuador"
   | "piernas"
   | "desfase"
+  | "relevo"
   | "ventanilla"
   | "anuncio"
   | "bajada"
@@ -235,6 +236,26 @@ const MOMENTOS: readonly Momento[] = [
     cuando: callados,
     tapaSegun: elHuso,
     lineas: [derlis("desfase")],
+  },
+  /*
+   * **El relevo, con la comandante otra vez en su asiento** (#95, H208). Con 11 h 40 de
+   * calzos a calzos este vuelo no se puede hacer con dos pilotos: la DINAC (R 121, tablas
+   * A y C), la EASA (ORO.FTL.205 y CS FTL.1.205) y la FAA (117.11 y 117.17) piden un
+   * tercero y una litera de verdad, y se turnan. La que aterriza descansa en la segunda
+   * mitad del vuelo —la FAA le da dos horas seguidas ahí— y vuelve antes de bajar. Es el
+   * último relevo, y el único que cae despierto: los de la noche van bajo la siesta del
+   * capítulo 2. Desde el asiento de Ara la cabina de mando ni se ve ni se oye, así que lo
+   * cuenta Idaira en persona, una vez, con la lámina de la litera, que es la cabina como
+   * queda: uno descansa arriba y la comandante vuela. El traspaso con sus palabras, que
+   * son las de cualquier cabina, y el repaso de lo que se le cuenta a quien entra (GM3
+   * ORO.GEN.110(f) de la EASA). Y el porqué del cansancio dicho, nunca fingido: aquí no se
+   * duerme nadie a los mandos ni se equivoca nadie para enseñarlo.
+   */
+  {
+    id: "relevo",
+    cuando: callados,
+    tapa: "litera",
+    lineas: [delLargo("relevoPregunta"), idaira("relevoVolvio"), idaira("relevoRepaso"), idaira("relevoMandos"), idaira("relevoPorque")],
   },
   /*
    * **Y se abre la ventanilla**, y Ara dice lo que hay: de día, amaneciendo o de
@@ -431,7 +452,7 @@ export const GUION_LLEGADA_A_ASUNCION: GuionDelPasaje<MomentoDeLaLlegada, Charla
   charlas: CHARLAS,
   apertura: {
     hasta: "ventanilla",
-    laminas: ["desayuno", "desayuno-noche", "huso-invierno", "huso-verano", "ecuador"],
+    laminas: ["desayuno", "desayuno-noche", "huso-invierno", "huso-verano", "ecuador", "litera"],
   },
   // Lo de señalar por la ventanilla, con sus sitios y sus frases, es de otra tanda.
   seSenalaDesde: [],

@@ -3039,6 +3039,22 @@
       "ms": 1243,
       "h": "f079bb7005"
     },
+    "vuelo.modo.flchBaja": {
+      "ms": 8507,
+      "h": "8265407f9b"
+    },
+    "vuelo.modo.flchBaja.sinVer": {
+      "ms": 6107,
+      "h": "85c182a4bb"
+    },
+    "vuelo.modo.flchSube": {
+      "ms": 8807,
+      "h": "7084779a32"
+    },
+    "vuelo.modo.flchSube.sinVer": {
+      "ms": 6107,
+      "h": "a0a0d6db3c"
+    },
     "vuelo.muyInclinado": {
       "ms": 2231,
       "h": "930ab20260"
@@ -7118,6 +7134,18 @@
     ],
     "vuelo.listaRetomada": [
       "vuelo.listaRetomada"
+    ],
+    "vuelo.modo.flchSube": [
+      "vuelo.modo.flchSube"
+    ],
+    "vuelo.modo.flchSube.sinVer": [
+      "vuelo.modo.flchSube.sinVer"
+    ],
+    "vuelo.modo.flchBaja": [
+      "vuelo.modo.flchBaja"
+    ],
+    "vuelo.modo.flchBaja.sinVer": [
+      "vuelo.modo.flchBaja.sinVer"
     ]
   }
 }

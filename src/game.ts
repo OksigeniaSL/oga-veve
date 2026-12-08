@@ -1124,6 +1124,7 @@ import { missionsFor } from "./content/missions";
 import {
   conViento,
   DEL_HANGAR,
+  destinosDe,
   oaciDe,
   SCENARIOS,
   SALIDA_DE_BARAJAS,
@@ -1685,6 +1686,8 @@ import {
   esLaCotaDeLaPista,
   esUnPasoDeLaCadena,
   anunciaLaFase,
+  esLaTarjetaDelTractor,
+  yaNoVaLaTarjetaDelTractor,
   cuantoAguanta,
   esDeLaListaDeDespegue,
   cuentaPorDondeSeSale,
@@ -1846,7 +1849,14 @@ import {
   sinLaLlamada,
   type TonoDeCabina,
 } from "./audio/tonos-de-cabina";
-import { LoQueCambia } from "./flight/lo-que-cambia";
+import { LoQueCambia, type Resaltes } from "./flight/lo-que-cambia";
+import { glosaDeLosGases, glosaDelModo } from "./ui/glosas-del-fma";
+import {
+  cambioDeMano,
+  claveDelCambioDeMano,
+  type CambioDeMano,
+  type LosModos,
+} from "./flight/quien-lleva-la-velocidad";
 import { destinoEnRadio, type DestinoEnRadio } from "./audio/destino-dicho";
 import { CabinaPresurizada } from "./flight/cabina-presurizada";
 import {
@@ -3993,7 +4003,7 @@ export class Game {
     const motivo = this.informacionDeTrafico.porQueCalla;
     if (motivo === "callado") return "callado: el terreno";
     if (motivo !== "esperando turno") return motivo;
-    return `esperando turno: la boca (${BOCA.ocupada ? "hablando" : "en silencio"}, ${BOCA.cuantasEsperan} en cola)`;
+    return `esperando turno: la boca (${BOCA.ocupada ? "hablando" : "en silencio"}, ${BOCA.cuantasEsperan} en cola: ${BOCA.comoEsta})`;
   }
 
   /** Si ya se contó qué es un rombo. Una vez por partida, no por vuelo. */
@@ -4882,7 +4892,12 @@ export class Game {
   /** Los que tocaron sin grabación: vuelven a poder tocar en el vuelo siguiente. */
   private porquesSinGrabar: Porque[] = [];
   /** Cuándo tocó y cuándo se contó cada porqué, para los bancos. */
-  readonly porquesContados: { porque: Porque; que: "toca" | "dicho" | "sinGrabar"; t: number; altura: number }[] = [];
+  readonly porquesContados: {
+    porque: Porque;
+    que: "toca" | "dicho" | "sinGrabar" | "cortado";
+    t: number;
+    altura: number;
+  }[] = [];
   /**
    * **El descenso de emergencia en curso**, o `null`. Lo empieza
    * `despresurizar` y se acaba al pararse en el suelo o al empezar otro
@@ -5790,6 +5805,27 @@ export class Game {
       desvio: this.desvioId,
       alterno: this.elAlternoDeAhora()?.id ?? null,
       flecha: this.elDestino()?.id ?? null,
+    };
+  }
+
+  /**
+   * **A dónde puede ir este vuelo**, para los bancos (H209): los campos que
+   * se montaron —los únicos a los que se puede ir—, los destinos de la ruta
+   * de la salida y los que este avión no puede hacer. Con un destino que no
+   * está entre los montados, `destinoDeSalida` toma el vecino más cercano sin
+   * decir nada, y el banco de vuelo entero volaba media hora a otro campo.
+   */
+  get destinosParaBanco(): {
+    salida: string;
+    campos: string[];
+    deLaRuta: string[];
+    noCaben: string[];
+  } {
+    return {
+      salida: this.scenario.id,
+      campos: this.vecinos.map((v) => v.campo.id),
+      deLaRuta: [...destinosDe(this.scenario)],
+      noCaben: this.noCaben.map((e) => e.id),
     };
   }
 
@@ -11949,6 +11985,14 @@ export class Game {
         !!this.lecturaDelConsejo?.activo &&
         this.consejoDicho !== null &&
         this.consejero.pendiente === this.consejoDicho,
+      velocidadConElMorro:
+        this.pilotoPuesto && this.modosLeidos
+          ? this.modosLeidos.gases === "THR"
+            ? "sube"
+            : this.modosLeidos.gases === "IDLE"
+              ? "baja"
+              : null
+          : null,
       ...(suceso ? { suceso } : {}),
     };
     BOCA.retirar((c) => yaNoEsVerdad(c, lo));
@@ -25635,6 +25679,28 @@ export class Game {
   }
 
   /**
+   * **La voz de la tarjeta del tractor, fuera si esa tarjeta ya no es la que va** (H214). Espera sin reloj, como la de
+   * la fase (`esLaTarjetaDelTractor` en `audio/boca.ts`), y vale mientras `tarjetaDelRemolque` siga dando su clave.
+   * Al anunciar otra tarjeta la retira el anuncio, como a la de la fase; pero el tractor cambia de tarjeta también sin
+   * anunciar nada —con los motores en marcha la fase se calla, `elRemolqueLlevaLaSalida`; suelto, la de la fase vuelve
+   * más tarde—, y entonces «prendé la baliza» o «arrancá los motores» se oirían con la baliza ya puesta o los motores
+   * en marcha. Así que se mira aquí, en cada fotograma, con la misma regla que dice qué tarjeta va. Pedido el tractor
+   * la clave sigue: la tarjeta se queda, sin la llave, y lo que cuenta es lo que el tractor está haciendo.
+   *
+   * Y lo mismo con la que espera al crosscheck para decirse (`faseTrasElCrosscheck`).
+   */
+  private retirarLaVozDelTractorQueYaNoSeVe(vista: Vista): void {
+    const trasElCrosscheck = this.faseTrasElCrosscheck;
+    const delTractorTrasElCrosscheck = !!trasElCrosscheck && esLaTarjetaDelTractor(trasElCrosscheck.clave);
+    if (!delTractorTrasElCrosscheck && !BOCA.esperaAlguna((c) => esLaTarjetaDelTractor(c))) return;
+    const tarjeta = this.tarjetaDelRemolque(vista);
+    const laQueVa = tarjeta ? conSusMotores(tarjeta.clave, this.aircraft.motoresA.length) : null;
+    BOCA.retirar((c) => yaNoVaLaTarjetaDelTractor(c, laQueVa));
+    if (delTractorTrasElCrosscheck && yaNoVaLaTarjetaDelTractor(trasElCrosscheck!.clave, laQueVa))
+      this.faseTrasElCrosscheck = null;
+  }
+
+  /**
    * **Si el remolque lleva la salida**, y entonces la fase no se anuncia: con los motores
    * ya en marcha y el tractor todavía enganchado, la fase dice «soltá el freno y andá»,
    * y eso no se hace hasta que la persona de tierra enseña el pasador y saluda. La fase
@@ -27023,7 +27089,24 @@ export class Game {
         : "";
       this.hud.senal.mostrar("adsb", dice, null, { segundos: 10, prioridad: 0 });
     }
-    this.instructor.decir(t(clave), clave, "baja");
+    /*
+     * **Y si lo corta la radio, se cuenta entero más tarde** (H215): vuelve a
+     * esperar su hueco desde ahora, y si deja de ser verdad mientras espera
+     * se queda para otro vuelo, como cualquiera de los que esperan. Una vez:
+     * ver `seCorto`. La radio para ti calla la charla, ver
+     * `mandaSobreLaCharla` en `audio/boca.ts`.
+     */
+    const porque = siguiente.porque;
+    this.instructor.decir(t(clave), clave, "baja", undefined, (que) => {
+      if (que !== "cortada" || !this.porquesDeCabina.seCorto(porque)) return;
+      this.porquesPorContar.push({ porque, desde: this.relojDeCabina });
+      this.porquesContados.push({
+        porque,
+        que: "cortado",
+        t: +this.relojDelJuego.toFixed(1),
+        altura: Math.round(this.flight.state.position.y),
+      });
+    });
   }
 
   /** Vuelo nuevo: la cabina con su aire, y sin ejercicio a medias. */
@@ -27184,7 +27267,11 @@ export class Game {
         clave = "vuelo.aire.oidos";
         break;
     }
-    this.instructor.decir(t(clave), clave, "baja");
+    // Y si lo corta la radio, entero más tarde, como un porqué (H215): ver `contarLosPorques`.
+    this.instructor.decir(t(clave), clave, "baja", undefined, (que) => {
+      if (que !== "cortada" || !this.leccionesDelAire.seCorto(leccion)) return;
+      this.leccionesPorContar.push({ leccion, desde: this.relojDeCabina });
+    });
   }
 
   /**
@@ -34246,6 +34333,7 @@ export class Game {
       this.soloLaTarjeta = cambiaAlArrancar === "parado";
     }
 
+    this.retirarLaVozDelTractorQueYaNoSeVe(vista);
     if (vista.fase === "apagado" && this.faseAnunciada !== "apagado") this.engancharALaLlegada();
     const sigueEnLaFinal =
       vista.fase === "en-vuelo" &&
@@ -38311,6 +38399,12 @@ export class Game {
   private modoVertical: ModoVertical = "ALT";
   /** Y qué lleva de lado. Ver `ModoLateral`. */
   private modoLateral: ModoLateral = "HDG HOLD";
+  /**
+   * Lo que escribía el FMA de la energía en el paso anterior, `null` sin
+   * automático o sin gases: para ver cuándo la velocidad pasa al morro. Ver
+   * `leerElCambioDeModo`.
+   */
+  private modosLeidos: LosModos | null = null;
   /** La altura pedida del paso anterior, para saber si es nueva. */
   private alturaPedidaAntes: number | null = null;
   /**
@@ -39126,6 +39220,8 @@ export class Game {
       this.modoVertical = "ALT";
       this.modoLateral = "HDG HOLD";
       this.alturaPedidaAntes = null;
+      // Recién puesto no es un cambio de modo: lo cuenta quien lo pone.
+      this.modosLeidos = null;
       // La nivelada de los peldaños de abajo se aparta: manda el automático.
       this.nivelada = null;
       this.hud.proponerPilotoAutomatico(false);
@@ -39151,8 +39247,21 @@ export class Game {
       (!puesto && this.gasDeLaFinal === "gases");
     this.pintarQuienLlevaElGas();
     // Con un ejercicio en el aire, no: no es suyo, y se cuenta en el vuelo siguiente (H26u).
+    const gasesContadosAntes = this.explicadoEnEsteVuelo.has("vuelo.gasesAutomaticos");
     if (puesto && llevaGasesAutomaticos(this.aircraft) && !this.loQueCalla.lasExplicaciones)
       this.explicarUnaVez("vuelo.gasesAutomaticos");
+    /*
+     * **Y puesto sobre un cambio de nivel** (H207), la velocidad pasa al morro
+     * en el primer paso: se lee como cualquier cambio de mano, desde los gases
+     * en `SPD` de quien acaba de ponerlo. Salvo si ahora mismo se cuenta la
+     * palanca que se mueve sola: eso es lo que se oye al ponerlo, y dos
+     * frases por un botón serían dos voces para un suceso.
+     */
+    if (puesto && this.gasesPuestos)
+      this.modosLeidos =
+        !gasesContadosAntes && this.explicadoEnEsteVuelo.has("vuelo.gasesAutomaticos")
+          ? null
+          : { vertical: "ALT", gases: "SPD" };
     /*
      * **Y con ventanilla ALT, a la altura de la ventanilla.**
      *
@@ -39473,6 +39582,14 @@ export class Game {
           ? "THR"
           : "IDLE"
         : "SPD";
+    /*
+     * **Y si la velocidad acaba de pasar al morro**, se lee: ver
+     * `leerElCambioDeModo`. Sin gases no hay cambio de mano que leer.
+     */
+    const modos: LosModos | null = gases === null ? null : { vertical: this.modoVertical, gases };
+    const cambio = cambioDeMano(this.modosLeidos, modos);
+    this.modosLeidos = modos;
+    if (cambio) this.leerElCambioDeModo(cambio);
     const toca = this.laVelocidadQueToca();
     if (this.gasesPuestos) this.objetivos = { ...this.objetivos, velocidad: toca.kt * NUDO };
     const minima = this.velocidadMinimaDelAutomatico();
@@ -39608,6 +39725,37 @@ export class Game {
       this.mandosConAutomatico.throttle = m.throttle;
     }
     return this.mandosConAutomatico;
+  }
+
+  /**
+   * **El cambio de modo que hay que saber leer** (H207, issue #95): la
+   * velocidad deja el motor y pasa al morro. Ver
+   * `flight/quien-lleva-la-velocidad.ts`, con sus fuentes.
+   *
+   * En el FMA ya se ve como en uno de verdad: el modo nuevo recuadrado sus
+   * diez segundos, en la columna de los gases y en la del vertical —ver
+   * `flight/lo-que-cambia.ts`—, con su glosa debajo. Aquí se le suma lo que
+   * no pide leer: el avión de la palanca late, porque la palanca se va sola
+   * al ralentí o al empuje de subida. Y en los peldaños de abajo, la primera
+   * vez en el vuelo, la instructora cuenta con calma qué hace ahora el
+   * automático y dónde se comprueba: en el FMA si se lee, en la palanca si
+   * no. En el de cabina, nada más que el cambio, como en una de verdad.
+   *
+   * Sin regañina: si no se mira, pasa lo que ya pasa, que el avión va a la
+   * ventanilla con el motor fijo y la velocidad la lleva el morro.
+   */
+  private leerElCambioDeModo(cambio: CambioDeMano): void {
+    this.hud.latirQuienLlevaElGas();
+    const clave = claveDelCambioDeMano(cambio, this.hud.seLeeElFma);
+    this.apuntarCanto(`modo: la velocidad al morro (${cambio === "sube" ? "THR" : "IDLE"}) · ${clave}`);
+    if (this.loQueCalla.lasExplicaciones) return;
+    /*
+     * Una vez por vuelo cada sentido, se diga con el FMA o con la palanca:
+     * las dos cuentan lo mismo.
+     */
+    const hermana = claveDelCambioDeMano(cambio, !this.hud.seLeeElFma);
+    if (this.explicadoEnEsteVuelo.has(hermana)) return;
+    if (this.explicarUnaVez(clave)) this.explicadoEnEsteVuelo.add(hermana);
   }
 
   /**
@@ -40152,28 +40300,37 @@ export class Game {
     const clase = claseDeRecogida(this.aircraft);
     if (!this.pilotoPuesto && this.gasesPuestos) {
       const retard = !this.flight.state.onGround && this.enRetard;
+      const que = retard ? "recogida" : "velocidad";
       return {
-        gases: rotuloDeLosGases(clase, retard ? "recogida" : "velocidad"),
+        gases: rotuloDeLosGases(clase, que),
         lateral: "",
         vertical: "",
         piloto: false,
+        glosas: { gases: t(glosaDeLosGases(que)), lateral: "", vertical: "" },
       };
     }
     if (!this.pilotoPuesto) return null;
-    const gases = !this.gasesPuestos
-      ? ""
+    const que = !this.gasesPuestos
+      ? null
       : this.modoVertical === "FLCH SPD"
-        ? rotuloDeLosGases(
-            clase,
-            (this.objetivos.altitud ?? 0) > this.flight.state.position.y ? "empuje" : "ralenti",
-          )
-        : rotuloDeLosGases(clase, "velocidad");
+        ? (this.objetivos.altitud ?? 0) > this.flight.state.position.y
+          ? "empuje"
+          : "ralenti"
+        : "velocidad";
+    const lateral = this.objetivos.rumbo !== null;
+    const vertical = this.objetivos.altitud !== null;
     // Y los otros dos, también con los de su cabina: `HDG` y `FLCH` en un E-Jet. Ver `rotuloDelModo`.
     return {
-      gases,
-      lateral: this.objetivos.rumbo !== null ? rotuloDelModo(clase, this.modoLateral) : "",
-      vertical: this.objetivos.altitud !== null ? rotuloDelModo(clase, this.modoVertical) : "",
+      gases: que ? rotuloDeLosGases(clase, que) : "",
+      lateral: lateral ? rotuloDelModo(clase, this.modoLateral) : "",
+      vertical: vertical ? rotuloDelModo(clase, this.modoVertical) : "",
       piloto: true,
+      // Y debajo de cada una, su glosa (H207). Ver `ui/glosas-del-fma.ts`.
+      glosas: {
+        gases: que ? t(glosaDeLosGases(que)) : "",
+        lateral: lateral ? t(glosaDelModo(this.modoLateral)) : "",
+        vertical: vertical ? t(glosaDelModo(this.modoVertical)) : "",
+      },
     };
   }
 
@@ -41570,6 +41727,10 @@ export class Game {
    * `flight/lo-que-cambia.ts`.
    */
   private readonly loQueCambia = new LoQueCambia();
+  /** Lo resaltado ahora, para el banco. Ver `scripts/ver-cambio-de-modo.mjs`. */
+  get resaltesParaBanco(): Resaltes {
+    return this.loQueCambia.resaltes;
+  }
   /** Cuándo tocó la mano el automático o su ventanilla, s del juego. */
   private manoEnElAutomatico = -Infinity;
   /**
@@ -41774,8 +41935,32 @@ export class Game {
         (this.faseDeAhora === "final" && this.flight.state.heightAboveGround < 1000 * PIE_EN_METROS),
       dt,
     });
+    if (import.meta.env.DEV) {
+      const lista = this.lecturasDelCambioParaBanco;
+      lista.push({
+        t: +this.relojDelJuego.toFixed(3),
+        dt: +dt.toFixed(4),
+        fma: fma ? `${fma.gases}|${fma.lateral}|${fma.vertical}` : null,
+        alt: conCintas ? this.ventanillaEnPies() : null,
+        mano,
+        nuevos: [...r.nuevos],
+        vivos: Object.keys(this.loQueCambia.resaltes),
+      });
+      if (lista.length > 600) lista.splice(0, lista.length - 600);
+    }
     if (r.suena) this.avisar("cambio");
   }
+
+  /** Lo que leyó `LoQueCambia` en cada paso, los últimos 600. Para el banco. */
+  readonly lecturasDelCambioParaBanco: {
+    t: number;
+    dt: number;
+    fma: string | null;
+    alt: number | null;
+    mano: boolean;
+    nuevos: string[];
+    vivos: string[];
+  }[] = [];
 
   /**
    * **Un anuncio de la megafonía con su llamada delante**, si la lleva: el

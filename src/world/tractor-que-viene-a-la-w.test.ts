@@ -138,6 +138,24 @@ describe("Los Rodeos, la GA 2: la tarjeta del tractor con su voz, y el tractor q
     expect(paso).toContain("r.puedeLlegar = !this.input.controls.engineOn && this.giroDeHelice < HELICE_QUIETA");
   });
 
+  /*
+   * **Y su voz vale mientras sea esa la tarjeta** (H214): sin reloj, como la de la fase, y la retira en cada fotograma la
+   * misma regla que dice qué tarjeta va, también con la fase callada. Ver `esLaTarjetaDelTractor` en `audio/boca.ts`.
+   */
+  it("y la voz de la tarjeta la retira el juego cuando la tarjeta deja de ir, en cada fotograma", () => {
+    const desde = juego.indexOf("private avanzarPlan(");
+    const plan = juego.slice(desde, juego.indexOf("this.engancharALaLlegada();", desde));
+    expect(plan).toContain("this.retirarLaVozDelTractorQueYaNoSeVe(vista);");
+    const regla = juego.slice(
+      juego.indexOf("private retirarLaVozDelTractorQueYaNoSeVe("),
+      juego.indexOf("private elRemolqueLlevaLaSalida("),
+    );
+    expect(regla).toContain("this.tarjetaDelRemolque(vista)");
+    expect(regla).toContain("conSusMotores(tarjeta.clave");
+    expect(regla).toContain("BOCA.retirar((c) => yaNoVaLaTarjetaDelTractor(c, laQueVa))");
+    expect(regla).toContain("this.faseTrasElCrosscheck = null");
+  });
+
   it("y al tráfico: la avioneta para en la W, y el tractor le viene rodando desde la GA 2 antes de meterla de espaldas", () => {
     const suelo = sueloDelTrafico(aero, esc.runway, aero.runways[0]?.widthM ?? 45, 6, () => 40)!;
     const tu: EnTierra = { ...enEl("AG1"), separacion: 12, porDondeVa: [], esperandoLaPista: false };

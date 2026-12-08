@@ -151,6 +151,22 @@
       "ms": 6307,
       "h": "4a06f5e7f8"
     },
+    "inicio.tripulacion.pasaje.cerca.largo.relevoMandos": {
+      "ms": 5107,
+      "h": "71e1ce8bcc"
+    },
+    "inicio.tripulacion.pasaje.cerca.largo.relevoPorque": {
+      "ms": 4307,
+      "h": "25e547d2fa"
+    },
+    "inicio.tripulacion.pasaje.cerca.largo.relevoRepaso": {
+      "ms": 4407,
+      "h": "3a6b31c361"
+    },
+    "inicio.tripulacion.pasaje.cerca.largo.relevoVolvio": {
+      "ms": 2336,
+      "h": "a91e4fd58c"
+    },
     "inicio.tripulacion.pasaje.cerca.largo.vientoBarco": {
       "ms": 8907,
       "h": "7eacc03902"
@@ -754,6 +770,18 @@
     ],
     "tripulacion.canario.cabinaAsegurada": [
       "tripulacion.canario.cabinaAsegurada"
+    ],
+    "inicio.tripulacion.pasaje.cerca.largo.relevoVolvio": [
+      "inicio.tripulacion.pasaje.cerca.largo.relevoVolvio"
+    ],
+    "inicio.tripulacion.pasaje.cerca.largo.relevoRepaso": [
+      "inicio.tripulacion.pasaje.cerca.largo.relevoRepaso"
+    ],
+    "inicio.tripulacion.pasaje.cerca.largo.relevoMandos": [
+      "inicio.tripulacion.pasaje.cerca.largo.relevoMandos"
+    ],
+    "inicio.tripulacion.pasaje.cerca.largo.relevoPorque": [
+      "inicio.tripulacion.pasaje.cerca.largo.relevoPorque"
     ]
   }
 }

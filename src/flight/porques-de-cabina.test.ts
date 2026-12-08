@@ -195,4 +195,21 @@ describe("y el juego los cuenta", () => {
     expect(fuenteDelJuego).toMatch(/enFaseDeTrabajo: enFaseDeTrabajo\(this\.momentoDeMirar\(\)\),\n {4}\};/);
     expect(fuenteDelJuego).toMatch(/bajandoAlDestino: this\.megafonia\.bajandoAlDestino/);
   });
+
+  /*
+   * H215: la radio para ti calla la charla —ver `mandaSobreLaCharla` en
+   * `audio/boca.ts`—, y el porqué cortado vuelve a esperar su hueco, una vez.
+   */
+  it("y el que corta la radio se cuenta entero más tarde, una vez", () => {
+    const p = new PorquesDeCabina();
+    expect(p.seCorto("nudos")).toBe(true);
+    expect(p.seCorto("nudos")).toBe(false);
+    expect(p.seCorto("adsb")).toBe(true);
+    expect(fuenteDelJuego).toMatch(
+      /que !== "cortada" \|\| !this\.porquesDeCabina\.seCorto\(porque\)\) return;\n\s+this\.porquesPorContar\.push\(\{ porque, desde: this\.relojDeCabina \}\);/,
+    );
+    expect(fuenteDelJuego).toMatch(
+      /que !== "cortada" \|\| !this\.leccionesDelAire\.seCorto\(leccion\)\) return;\n\s+this\.leccionesPorContar\.push\(\{ leccion, desde: this\.relojDeCabina \}\);/,
+    );
+  });
 });

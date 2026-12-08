@@ -246,7 +246,6 @@ Los flaps, mejor al salir de la pista: corriendo por la pista se puede tocar el 
 Ya salimos de la pista: ahora sí, subí los flaps.
 Lista de después del aterrizaje: los flaps arriba son tuyos; las luces y el transpondedor los hago yo.
 Llegamos al puesto con los flaps fuera. No pasa nada: la próxima, subílos al dejar la pista.
-Nos interrumpieron en medio de la lista: así se salta un paso sin querer. Por eso la lista empieza otra vez desde arriba, y lo que falta queda marcado. Y por eso, al despegar, se habla solo del vuelo.
 Los aerofrenos, adentro: bajá la palanca.
 Las luces las hago yo: apago las de aterrizaje y dejo la de rodaje.
 Y el transpondedor: pongo el TCAS en espera.
@@ -997,3 +996,8 @@ Acá empieza la aproximación. Nos alejamos del aeropuerto a propósito: el cami
 ¿Cuándo se empieza a bajar? Con una cuenta: tres millas por cada mil pies que hay que bajar. Por eso, a treinta millas de la pista, se va a unos diez mil pies sobre ella.
 ¿Alguna vez miraste aviones en el celular? Este avión dice solito, todo el tiempo, quién es y dónde está, y unas antenas en el suelo lo escuchan. Eso que mirás en el celular, ahora lo llevás vos.
 ¿Alguna vez miraste aviones en el celular? Este avión dice solito, una vez por segundo, quién es, dónde está, a qué altura va y a qué velocidad. Unas antenas en el suelo lo escuchan. Eso que mirás en el celular, ahora lo llevás vos.
+Nos interrumpieron en medio de la lista: así se salta un paso sin querer. Por eso la lista empieza otra vez desde arriba, y lo que falta queda marcado. Y por eso, al despegar, se habla solo del vuelo.
+Cambió el modo: arriba dice FLCH. Subimos a la altura de la ventanilla con el motor fijo, y la velocidad la lleva la nariz.
+El automático sube con el motor fijo: mirá la palanca, que se fue sola. La velocidad ahora la lleva la nariz.
+Cambió el modo: arriba dice FLCH. Bajamos a la altura de la ventanilla con el motor al mínimo, y la velocidad la lleva la nariz.
+El automático baja con el motor al mínimo: mirá la palanca, que se fue sola. La velocidad ahora la lleva la nariz.

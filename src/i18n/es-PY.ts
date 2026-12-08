@@ -2374,6 +2374,21 @@ export const ES_PY = {
   "vuelo.automaticoParaAterrizar":
     "Soltamos el automático para aterrizar a mano. Seguí la senda, como venía él.",
   /*
+   * **El cambio de modo que hay que leer** (H207, issue #95): el automático
+   * del reactor cambia de nivel con el motor fijo, y la velocidad deja de
+   * llevarla el motor y la lleva la nariz. La primera vez en el vuelo y en los
+   * peldaños de abajo; con el FMA a la vista, la que lo lee, y sin él, la que
+   * señala la palanca. Ver `leerElCambioDeModo` en `game.ts`.
+   */
+  "vuelo.modo.flchSube":
+    "Cambió el modo: arriba dice FLCH. Subimos a la altura de la ventanilla con el motor fijo, y la velocidad la lleva la nariz.",
+  "vuelo.modo.flchSube.sinVer":
+    "El automático sube con el motor fijo: mirá la palanca, que se fue sola. La velocidad ahora la lleva la nariz.",
+  "vuelo.modo.flchBaja":
+    "Cambió el modo: arriba dice FLCH. Bajamos a la altura de la ventanilla con el motor al mínimo, y la velocidad la lleva la nariz.",
+  "vuelo.modo.flchBaja.sinVer":
+    "El automático baja con el motor al mínimo: mirá la palanca, que se fue sola. La velocidad ahora la lleva la nariz.",
+  /*
    * Y la ventanilla en la final, que solo cambia con el automático bajando por
    * la senda: lo cuenta en Taguató, el único peldaño donde cambia y todavía se
    * explica. Ver `ponerLaFrustradaEnLaVentanilla`.
@@ -2777,6 +2792,22 @@ export const ES_PY = {
   "hud.pulsaTerrInhibit": "Esta pista no está en la base del TAWS: apretá TERR INHIBIT",
   "hud.sueltaTerrInhibit": "A más de quince millas de la pista: volvé a apretar TERR INHIBIT",
   "hud.pilotoAutomatico": "Piloto automático",
+  /*
+   * La glosa de cada modo del FMA, en pequeño debajo del rótulo, que no se
+   * traduce (H207). Cortas: caben en un tercio de la franja. Ver
+   * `ui/glosas-del-fma.ts`.
+   */
+  "hud.fma.velocidad": "motor a la marca",
+  "hud.fma.empuje": "motor de subida",
+  "hud.fma.ralenti": "motor al mínimo",
+  "hud.fma.rumboFijo": "rumbo de ahora",
+  "hud.fma.rumboMarcado": "rumbo marcado",
+  "hud.fma.eje": "eje de la pista",
+  "hud.fma.alturaFija": "altura fija",
+  "hud.fma.ritmo": "sube o baja a ritmo",
+  "hud.fma.nariz": "nariz a la marca",
+  "hud.fma.senda": "por la senda",
+  "hud.fma.sendaDeLaPista": "senda de la pista",
   /*
    * El compensador. Solo lo lee un lector de pantalla: en la pantalla hay una
    * aguja y el rótulo «TRIM», que es lo que pone en la cabina y no se
@@ -6232,6 +6263,19 @@ export const ES_PY = {
     "Y después de tantas horas, mové los pies y las piernas sin levantarte: la punta arriba, la punta abajo, y unas vueltas con el tobillo.",
   "inicio.tripulacion.pasaje.derlis.desfase":
     "Tu cuerpo también tiene un reloj, y todavía anda con la hora de Madrid. Hoy salí al sol de la mañana, comé y dormí a la hora de acá, y en unos días se pone en hora.",
+  /*
+   * El relevo de antes de bajar, con la lámina de la litera (#95, H208). Lo cuenta Idaira,
+   * de tú: desde el asiento la cabina de mando no se ve. El repaso es el de la EASA (GM3
+   * ORO.GEN.110(f)) y el traspaso, las palabras de cualquier cabina, en inglés como los
+   * rótulos. Lo del sueño, contado y sin nadie que se equivoque: es el porqué de la ley.
+   */
+  "inicio.ara.pasaje.largo.relevoPregunta": "¿Y mamá durmió?",
+  "inicio.tripulacion.pasaje.cerca.largo.relevoVolvio": "Sí, arriba. Ya volvió a su asiento para aterrizar.",
+  "inicio.tripulacion.pasaje.cerca.largo.relevoRepaso":
+    "El otro piloto le contó la altura, el rumbo, el combustible y el tiempo en Asunción.",
+  "inicio.tripulacion.pasaje.cerca.largo.relevoMandos": "Le pasó los mandos: «You have control». Y ella: «I have control».",
+  "inicio.tripulacion.pasaje.cerca.largo.relevoPorque":
+    "Se turnan porque con sueño se piensa más despacio. Y una ley lo pide.",
   "inicio.ara.pasaje.largo.deDia": "¡Ya es de día! Mirá toda esa luz allá afuera.",
   "inicio.ara.pasaje.largo.amanece": "¡Mirá por la ventanilla: está saliendo el sol!",
   "inicio.ara.pasaje.largo.deNoche": "Afuera todavía es de noche, y yo ya desayuné.",

@@ -102,7 +102,7 @@ const HABLADOS = [
      * una frase muda. Ni el rótulo de la tarjeta del interfono, que se lee
      * y no se dice: lo que suena es la tripulación (H206).
      */
-    /^vuelo\.sinPermisoEnLosMinimos$|^vuelo\.tocaste(?:Largo|Duro)(?:Facil)?$|^vuelo\.(?:alturaDeLaTorre(?:Raya)?YMarca|paso\.cruceroSolo(?:\.sinVer|ConAutomatico)?|comoSeAterriza\.\w+)$|^vuelo\.(?:apapiBien|consejo\.\w+Apapi)$|^vuelo\.perdido(?:SinAutomatico|\.volvemos)?$|^vuelo\.tractorALaRaya(?:\.tarjeta)?$|^vuelo\.(?:flapsParaDespegar|flapsDeDespeguePuestos|recogeLosFlaps|losFlapsLosSubiYo|avisoDeConfiguracion)$|^vuelo\.(?:compensadorParaDespegar|compensadorDeDespeguePuesto|avisoDeConfiguracionCompensador)$|^vuelo\.terrInhibit\.\w+$|^vuelo\.anillo$|^vuelo\.rotorBajo(?:\.toma)?$|^vuelo\.altitudMaxima$|^vuelo\.sinRemontar(?:NoAlcanza)?$|^vuelo\.sinAutorizacion$|^vuelo\.(?:estacionado|enPuesto|cortaMotores)\.varios$|^vuelo\.remolque(?:HaciaDelante|DeEspaldas)$|^vuelo\.porque\.|^vuelo\.inicioDeLaAproximacion$|^vuelo\.llamaLaTripulacion$/,
+    /^vuelo\.sinPermisoEnLosMinimos$|^vuelo\.tocaste(?:Largo|Duro)(?:Facil)?$|^vuelo\.(?:alturaDeLaTorre(?:Raya)?YMarca|paso\.cruceroSolo(?:\.sinVer|ConAutomatico)?|comoSeAterriza\.\w+)$|^vuelo\.(?:apapiBien|consejo\.\w+Apapi)$|^vuelo\.perdido(?:SinAutomatico|\.volvemos)?$|^vuelo\.tractorALaRaya(?:\.tarjeta)?$|^vuelo\.(?:flapsParaDespegar|flapsDeDespeguePuestos|recogeLosFlaps|losFlapsLosSubiYo|avisoDeConfiguracion)$|^vuelo\.(?:compensadorParaDespegar|compensadorDeDespeguePuesto|avisoDeConfiguracionCompensador)$|^vuelo\.terrInhibit\.\w+$|^vuelo\.anillo$|^vuelo\.rotorBajo(?:\.toma)?$|^vuelo\.altitudMaxima$|^vuelo\.sinRemontar(?:NoAlcanza)?$|^vuelo\.sinAutorizacion$|^vuelo\.(?:estacionado|enPuesto|cortaMotores)\.varios$|^vuelo\.remolque(?:HaciaDelante|DeEspaldas)$|^vuelo\.porque\.|^vuelo\.inicioDeLaAproximacion$|^vuelo\.llamaLaTripulacion$|^vuelo\.listaRetomada$|^vuelo\.modo\./,
   ],
   ["circuito", "instructor", "los cuatro tramos del circuito de tráfico"],
   /*
@@ -2115,8 +2115,20 @@ const DEL_VUELO_LARGO = [
   ["inicio.tripulacion.pasaje.cerca.largo.vientoRios", "tripulacion-canarias", "la noche de Madrid: Idaira, de pie y en persona, un poco más arriba corren ríos de viento rapidísimo"],
   ["inicio.tripulacion.pasaje.cerca.largo.vientoBarco", "tripulacion-canarias", "la noche de Madrid: Idaira, como un barco en un río; por eso la vuelta dura unos tres cuartos de hora menos"],
 ];
+/*
+ * **El relevo de antes de bajar** (H208, #95), con la lámina de la litera: es del
+ * vuelo largo, pero metido en su lista renumeraría lo ya grabado de Ara y de
+ * Idaira. Va detrás de todo. Ver `src/flight/guion-llegada-a-asuncion.ts`.
+ */
+const DEL_RELEVO = [
+  ["inicio.ara.pasaje.largo.relevoPregunta", "ara", "la mañana del vuelo largo, con la lámina de la litera: Ara pregunta si mamá durmió"],
+  ["inicio.tripulacion.pasaje.cerca.largo.relevoVolvio", "tripulacion-canarias", "la mañana del vuelo largo: Idaira, la comandante durmió arriba, en la litera, y ya volvió a su asiento para aterrizar"],
+  ["inicio.tripulacion.pasaje.cerca.largo.relevoRepaso", "tripulacion-canarias", "la mañana del vuelo largo: Idaira, el otro piloto le contó la altura, el rumbo, el combustible y el tiempo en Asunción"],
+  ["inicio.tripulacion.pasaje.cerca.largo.relevoMandos", "tripulacion-canarias", "la mañana del vuelo largo: Idaira, el traspaso de los mandos; «You have control» y «I have control», en inglés y con calma"],
+  ["inicio.tripulacion.pasaje.cerca.largo.relevoPorque", "tripulacion-canarias", "la mañana del vuelo largo: Idaira, se turnan porque con sueño se piensa más despacio, y una ley lo pide"],
+];
 const LO_QUE_SE_VE = new Set(
-  [...DEL_VUELO_LARGO, ...DE_LO_QUE_SE_VE, ...DE_LA_SIESTA, ...DE_LO_QUE_SE_OYE, ...DE_LA_LLEGADA, ...DEL_BANO, ...DE_LA_DEMOSTRACION, ...DE_LA_LUZ_VERDE, ...DE_LO_QUE_SE_RECONOCE, ...DE_ARMA_TU_AVION, ...DE_LA_VENTANILLA_VIVA, ...DE_LA_GRACIA_Y_EL_SILBO, ...DEL_TOQUE, ...DE_LOS_CAMINOS, ...DE_LO_QUE_TOCA, ...DE_LOS_INSTRUMENTOS, ...DEL_TUJUJU].map(
+  [...DEL_VUELO_LARGO, ...DEL_RELEVO, ...DE_LO_QUE_SE_VE, ...DE_LA_SIESTA, ...DE_LO_QUE_SE_OYE, ...DE_LA_LLEGADA, ...DEL_BANO, ...DE_LA_DEMOSTRACION, ...DE_LA_LUZ_VERDE, ...DE_LO_QUE_SE_RECONOCE, ...DE_ARMA_TU_AVION, ...DE_LA_VENTANILLA_VIVA, ...DE_LA_GRACIA_Y_EL_SILBO, ...DEL_TOQUE, ...DE_LOS_CAMINOS, ...DE_LO_QUE_TOCA, ...DE_LOS_INSTRUMENTOS, ...DEL_TUJUJU].map(
     ([k]) => k,
   ),
 );
@@ -4120,6 +4132,35 @@ for (const [k, v] of es) {
     ajustes: AJUSTES_CON_CHISPA,
   });
   total += v.length;
+}
+
+for (const [id, voz, para] of DEL_RELEVO) {
+  const texto = es.get(id);
+  if (!texto || filas.some((f) => f.id === id)) continue;
+  filas.push({ id, voz, idioma: "es-PY", texto, para });
+  total += texto.length;
+}
+
+/*
+ * **Y dos descuidos de #95** (08-12-2026): la lista de antes de despegar
+ * interrumpida a mitad (H206) y la velocidad que pasa del motor al morro al
+ * cambiar de modo el automático (H207). Detrás de todo, para no renumerar: la
+ * primera entró en medio de las de «vuelo» y movió setecientas cincuenta ya
+ * grabadas. Ver `flight/lista-interrumpida.ts` y
+ * `flight/quien-lleva-la-velocidad.ts`.
+ */
+const DE_LOS_DESCUIDOS = [
+  ["vuelo.listaRetomada", "en el punto de espera, la primera vez que una llamada deja la lista de antes de despegar a medias"],
+  ["vuelo.modo.flchSube", "el automático pasa a FLCH SPD para subir: la velocidad la lleva el morro, y el FMA lo dice"],
+  ["vuelo.modo.flchSube.sinVer", "lo mismo, con el FMA fuera de la vista: se señala la palanca"],
+  ["vuelo.modo.flchBaja", "el automático pasa a FLCH SPD para bajar: la velocidad la lleva el morro, y el FMA lo dice"],
+  ["vuelo.modo.flchBaja.sinVer", "lo mismo, con el FMA fuera de la vista: se señala la palanca"],
+];
+for (const [id, para] of DE_LOS_DESCUIDOS) {
+  const texto = es.get(id);
+  if (!texto || filas.some((f) => f.id === id)) continue;
+  filas.push({ id, voz: "instructor", idioma: "es-PY", texto, para });
+  total += texto.length;
 }
 
 /*

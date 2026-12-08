@@ -930,6 +930,10 @@ export function abrirLaVentanaDePruebas(juego: Game): void {
      * que obedece el piloto obediente. Ver `pedidosDeLaRecogida` en `game.ts`.
      */
     pedidosDeLaRecogida: () => [...juego.pedidosDeLaRecogida],
+    /** Lo que el cuadro resalta ahora y su edad. Ver `flight/lo-que-cambia.ts`. */
+    resaltes: () => juego.resaltesParaBanco,
+    /** Lo que leyó `LoQueCambia` en cada paso, con lo que vio cambiar. Ver `mirarLoQueCambia`. */
+    lecturasDelCambio: () => [...juego.lecturasDelCambioParaBanco],
     /** Lo que la boca tiró y por qué. Ver `descartadas` en `boca.ts`. */
     descartadas: () => [...BOCA.descartadas],
     /**
@@ -937,6 +941,11 @@ export function abrirLaVentanaDePruebas(juego: Game): void {
      * sonó mientras esperaba y cuánto esperó (H201). Ver `caducadas` en `boca.ts`.
      */
     caducadas: () => BOCA.caducadas.map((c) => ({ ...c, sonaron: [...c.sonaron] })),
+    /**
+     * Lo que se echó de una cola llena, sin tope, con lo que había dentro y por
+     * qué no se echaba cada una (H213). Ver `echadas` en `boca.ts`.
+     */
+    echadas: () => BOCA.echadas.map((e) => ({ ...e, cola: [...e.cola] })),
     /**
      * **Sin instructora**, aunque el cuaderno no tenga el grado y sin tocar
      * el perfil: un banco no puede pedir antes diez aterrizajes. Ver
@@ -2656,6 +2665,12 @@ export function abrirLaVentanaDePruebas(juego: Game): void {
      * reserva si lo hay, el alternativo y a qué campo apunta la flecha.
      */
     rutaDelVuelo: () => juego.rutaParaBanco,
+    /**
+     * A qué campos puede ir este vuelo y cuáles no caben con este avión. Lo
+     * pregunta el banco de vuelo entero antes de volar (H209). Ver
+     * `Game.destinosParaBanco`.
+     */
+    destinosDelVuelo: () => juego.destinosParaBanco,
     /**
      * El plan de vuelo con sus puntos, a cuál se va y lo que falta. Ver
      * `Game.planParaBanco` y `flight/ruta.ts`.
