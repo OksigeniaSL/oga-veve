@@ -83,6 +83,7 @@ import {
   cierraElVuelo,
   esDeLaMegafonia,
   esperaComoLaMegafonia,
+  explicaUnMando,
   pesoDe,
 } from "./turnos";
 import { esUnaLlamada } from "./tonos-de-cabina";
@@ -1325,12 +1326,13 @@ export class Boca {
        */
       if (esUnPasoDeLaCadena(a.clave) || anunciaElPuntoDeDescenso(a.clave)) continue;
       /*
-       * Ni lo que vale mientras sea verdad, por lo mismo (H201): a ×4,
-       * «tutor.pedales: no cabía en la cola» detrás de la ruta y su colación.
-       * Cada una espera de una en una —un consejo nuevo retira el anterior,
-       * una altura nueva la de antes—, así que la cola crece poco.
+       * Ni lo que vale mientras sea verdad, por lo mismo (H201). Cada una
+       * espera de una en una —un consejo nuevo retira el anterior, una altura
+       * nueva la de antes—, así que la cola crece poco. Menos los pedales,
+       * que son una lección y no lo que pasa ahora: en una cola llena es lo
+       * primero suyo que se cae, a propósito. Ver `explicaUnMando`.
        */
-      if (valeMientrasSeaVerdad(a.clave)) continue;
+      if (valeMientrasSeaVerdad(a.clave) && !explicaUnMando(a.clave)) continue;
       if (peor < 0) {
         peor = i;
         continue;
