@@ -1941,6 +1941,13 @@
     "para": "lo que toca hacer ahora, en vuelo y en tierra"
   },
   {
+    "id": "vuelo.listaRetomada",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "Nos interrumpieron en medio de la lista: así se salta un paso sin querer. Por eso la lista empieza otra vez desde arriba, y lo que falta queda marcado. Y por eso, al despegar, se habla solo del vuelo.",
+    "para": "lo que toca hacer ahora, en vuelo y en tierra"
+  },
+  {
     "id": "vuelo.despues.aerofrenos",
     "voz": "instructor",
     "idioma": "es-PY",
@@ -10728,6 +10735,13 @@
     "para": "la tripulación de cabina de Canarias, por megafonía"
   },
   {
+    "id": "tripulacion.canario.cabinaAsegurada",
+    "voz": "tripulacion-canarias",
+    "idioma": "es-PY",
+    "texto": "Cabina asegurada para el despegue.",
+    "para": "la tripulación de cabina de Canarias, por megafonía"
+  },
+  {
     "id": "tripulacion.canario.mascaras",
     "voz": "tripulacion-canarias",
     "idioma": "es-PY",
@@ -10887,6 +10901,13 @@
     "voz": "tripulacion",
     "idioma": "es-PY",
     "texto": "Ya se calmó: seguimos con el servicio. Muchas gracias por la paciencia.",
+    "para": "la tripulación de cabina, por megafonía"
+  },
+  {
+    "id": "tripulacion.cabinaAsegurada",
+    "voz": "tripulacion",
+    "idioma": "es-PY",
+    "texto": "Cabina asegurada para el despegue.",
     "para": "la tripulación de cabina, por megafonía"
   },
   {
@@ -26048,33 +26069,5 @@
       "use_speaker_boost": true,
       "speed": 1
     }
-  },
-  {
-    "id": "vuelo.listaRetomada",
-    "voz": "instructor",
-    "idioma": "es-PY",
-    "texto": "Nos interrumpieron en medio de la lista: así se salta un paso sin querer. Por eso la lista empieza otra vez desde arriba, y lo que falta queda marcado. Y por eso, al despegar, se habla solo del vuelo.",
-    "para": "en el punto de espera, la primera vez en la sesión que una llamada interrumpe la lista de antes de despegar: la lista empieza otra vez desde arriba y se para en lo que falta, marcado",
-    "ajustes": {
-      "stability": 0.35,
-      "similarity_boost": 0.8,
-      "style": 0.45,
-      "use_speaker_boost": true,
-      "speed": 1
-    }
-  },
-  {
-    "id": "tripulacion.cabinaAsegurada",
-    "voz": "tripulacion",
-    "idioma": "es-PY",
-    "texto": "Cabina asegurada para el despegue.",
-    "para": "la tripulación de cabina, por el interfono a la cabina de mando, en el punto de espera"
-  },
-  {
-    "id": "tripulacion.canario.cabinaAsegurada",
-    "voz": "tripulacion-canarias",
-    "idioma": "es-PY",
-    "texto": "Cabina asegurada para el despegue.",
-    "para": "la tripulación de cabina de Canarias, por el interfono a la cabina de mando, en el punto de espera"
   }
 ]

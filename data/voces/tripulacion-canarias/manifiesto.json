@@ -359,6 +359,10 @@
       "ms": 2568,
       "h": "26a326d37c"
     },
+    "tripulacion.canario.cabinaAsegurada": {
+      "ms": 1706,
+      "h": "acee59f751"
+    },
     "tripulacion.canario.cinturones": {
       "ms": 9407,
       "h": "5ba2b508a9"
@@ -747,6 +751,9 @@
     ],
     "inicio.tripulacion.pasaje.demo.posicion": [
       "inicio.tripulacion.pasaje.demo.posicion"
+    ],
+    "tripulacion.canario.cabinaAsegurada": [
+      "tripulacion.canario.cabinaAsegurada"
     ]
   }
 }
