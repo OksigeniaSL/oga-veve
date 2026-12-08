@@ -3575,27 +3575,7 @@ button.motor__tecla::after {
   }
 }
 
-/* Y en el teléfono, el punto de la palanca de la pantalla, con un aro. */
-.pad--throttle.pad--late .pad__punto {
-  animation: punto-late 1s ease-in-out 3;
-}
-
-@keyframes punto-late {
-  0%,
-  100% {
-    box-shadow: 0 0 0 0 var(--ok);
-  }
-
-  50% {
-    box-shadow: 0 0 0 9px var(--ok);
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .pad--throttle.pad--late .pad__punto {
-    animation: quien-late-quieto 1s step-end 3;
-  }
-
   .motor__quien--late {
     animation: quien-late-quieto 1s step-end 3;
   }
@@ -4535,6 +4515,32 @@ button.motor__tecla::after {
   bottom: calc(10px + var(--gas, 0) * (100% - 54px));
   margin: 0 0 0 -17px;
   transform: none;
+}
+
+/*
+ * **Y cuando la palanca se va sola** (H207), el punto late con un aro, como
+ * el avión de la tarjeta del motor: ver `.motor__quien--late`. Va detrás de
+ * la regla del punto, que es la que dice su tamaño y su cuenta.
+ */
+.pad--throttle.pad--late .pad__punto {
+  animation: punto-late 1s ease-in-out 3;
+}
+
+@keyframes punto-late {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 var(--ok);
+  }
+
+  50% {
+    box-shadow: 0 0 0 9px var(--ok);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pad--throttle.pad--late .pad__punto {
+    animation: quien-late-quieto 1s step-end 3;
+  }
 }
 
 .gas__relleno {
