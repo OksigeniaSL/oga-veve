@@ -6232,6 +6232,19 @@ export const ES_PY = {
     "Y después de tantas horas, mové los pies y las piernas sin levantarte: la punta arriba, la punta abajo, y unas vueltas con el tobillo.",
   "inicio.tripulacion.pasaje.derlis.desfase":
     "Tu cuerpo también tiene un reloj, y todavía anda con la hora de Madrid. Hoy salí al sol de la mañana, comé y dormí a la hora de acá, y en unos días se pone en hora.",
+  /*
+   * El relevo de antes de bajar, con la lámina de la litera (#95, H208). Lo cuenta Idaira,
+   * de tú: desde el asiento la cabina de mando no se ve. El repaso es el de la EASA (GM3
+   * ORO.GEN.110(f)) y el traspaso, las palabras de cualquier cabina, en inglés como los
+   * rótulos. Lo del sueño, contado y sin nadie que se equivoque: es el porqué de la ley.
+   */
+  "inicio.ara.pasaje.largo.relevoPregunta": "¿Y mamá durmió?",
+  "inicio.tripulacion.pasaje.cerca.largo.relevoVolvio": "Sí, arriba. Ya volvió a su asiento para aterrizar.",
+  "inicio.tripulacion.pasaje.cerca.largo.relevoRepaso":
+    "El otro piloto le contó la altura, el rumbo, el combustible y el tiempo en Asunción.",
+  "inicio.tripulacion.pasaje.cerca.largo.relevoMandos": "Le pasó los mandos: «You have control». Y ella: «I have control».",
+  "inicio.tripulacion.pasaje.cerca.largo.relevoPorque":
+    "Se turnan porque con sueño se piensa más despacio. Y una ley lo pide.",
   "inicio.ara.pasaje.largo.deDia": "¡Ya es de día! Mirá toda esa luz allá afuera.",
   "inicio.ara.pasaje.largo.amanece": "¡Mirá por la ventanilla: está saliendo el sol!",
   "inicio.ara.pasaje.largo.deNoche": "Afuera todavía es de noche, y yo ya desayuné.",
