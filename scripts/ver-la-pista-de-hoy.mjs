@@ -112,7 +112,17 @@ async function volar({ tramo, vista, foto }) {
   const despues = await page.evaluate(() => {
     const o = globalThis.__oga;
     o.pilotar(null);
-    return { cantados: o.cantados(), instructor: o.dichoTodo().instructor };
+    /*
+     * Y lo que sonó y lo que espera turno, de la boca: una frase grabada que se
+     * pide no deja rastro en los cantos, que solo apuntan la que no está
+     * grabada (como el banco del cambio de modo, H210).
+     */
+    return {
+      cantados: o.cantados(),
+      instructor: o.dichoTodo().instructor,
+      habladas: o.habladas(),
+      espera: o.bocaAhora().espera,
+    };
   });
   /*
    * **Y si se va igual a la de siempre**: a seis kilómetros y medio de la 12,
@@ -177,7 +187,15 @@ async function volar({ tramo, vista, foto }) {
   });
   await page.close();
   traza.push({ tramo, vista, renderer, ...v, alaDeSiempre: ala, errores });
-  return { ...v, renderer, errores, ala, cantadosTodos: despues.cantados, instructorTodo: despues.instructor };
+  return {
+    ...v,
+    renderer,
+    errores,
+    ala,
+    cantadosTodos: despues.cantados,
+    instructorTodo: despues.instructor,
+    bocaTodo: [...despues.habladas, ...despues.espera],
+  };
 }
 
 try {
@@ -195,13 +213,17 @@ try {
       v.tarjetas.some((t) => t.includes("pista-de-hoy")),
       v.tarjetas.join(" | ") || "ninguna",
     );
-    const pedida = v.cantadosTodos.filter((c) => c.startsWith("vuelo.pistaDeHoy"));
+    const pedida = [
+      ...v.cantadosTodos.filter((c) => c.startsWith("vuelo.pistaDeHoy")),
+      // Las habladas llevan su hora delante: «12.3s vuelo.pistaDeHoy».
+      ...v.bocaTodo.filter((c) => /(?:^|\s)vuelo\.pistaDeHoy(?:[@~]|$)/.test(c)),
+    ];
     const dicha = v.instructorTodo.filter((d) => JSON.stringify(d).includes("pistaDeHoy"));
     if (caso.tramo === "taguato-ruvicha")
       comprobar(`${nombre}: en el de cabina la instructora no lo cuenta`, pedida.length === 0 && dicha.length === 0, pedida.join(" | ") || "nada");
     else
       comprobar(
-        `${nombre}: la instructora lo pide una vez (sin grabar todavía, se apunta y calla)`,
+        `${nombre}: la instructora lo pide una vez (suena, espera turno o, sin grabar, se apunta)`,
         pedida.length === 1 || dicha.length === 1,
         pedida.join(" | ") || JSON.stringify(dicha) || "nada",
       );
