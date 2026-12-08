@@ -93,6 +93,7 @@ import {
 import { laTomaQueSeDejaVolando } from "./la-toma-que-se-deja-volando.mjs";
 import { libroDePermisos } from "./la-pista-de-cada-permiso.mjs";
 import { pasosSinOir } from "./pasos-hablados.mjs";
+import { explicacionesCaducadas, lineaDeCaducada } from "./explicaciones-caducadas.mjs";
 
 const ESCENARIO = process.argv[2] ?? "tenerife-norte";
 const TRAMO = process.argv[3] ?? "guyrami";
@@ -10640,6 +10641,8 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
     porques: o.porques?.() ?? [],
     // Y lo que pasó con la voz de cada paso de la cadena, sin tope (H200). Ver `pasosHablados` en `game.ts`.
     pasosHablados: o.pasosHablados?.() ?? [],
+    // Y lo que la boca tiró por reloj, sin tope, con detrás de quién (H201). Ver `caducadas` en `boca.ts`.
+    caducadas: o.caducadas?.() ?? [],
     // Y la lista de después del aterrizaje, punto por punto con su hora.
     listaTrasLaToma: o.listaTrasLaToma?.() ?? [],
     // Y los motivos y tonos que sonaron, con su hora: los de cabina y el de cambio.
@@ -11024,6 +11027,7 @@ if (process.env.OGA_VOCES) {
         momentosDeCrucero: vuelo.momentosDeCrucero,
         porques: vuelo.porques,
         pasosHablados: vuelo.pasosHablados,
+        caducadas: vuelo.caducadas,
         // La final del destino, en voces: ver `vocesAlCruzar`.
         ordenesDeIrse: vuelo.ordenesDeIrse,
         laFinalDeAlli: vuelo.laFinalDeAlli,
@@ -11584,6 +11588,33 @@ for (const c of vuelo.consejos ?? []) console.log(`      ${c}`);
           `${p.detrasDe ? ` · hablaba ${p.detrasDe}` : ""}${p.esperaban ? ` · esperaban ${p.esperaban}` : ""}` +
           `${p.espera !== undefined ? ` · esperó ${p.espera} s de pared` : ""}`,
       );
+  }
+}
+
+/*
+ * **Y lo que la instructora explica y sigue siendo verdad no se cae por
+ * reloj** (H201). La explicación del «autopilot disconnect» caducaba en la
+ * final de cinco vuelos, detrás de la torre dando la pista, y los pedales a
+ * los 6,2 s en todos los del JAZ 20 de Tenerife Norte; y lo único que quedaba
+ * era la hora a la que se cayeron, en una lista con tope. Se cuentan todas las
+ * suyas que caducan, sin tope y con detrás de quién, y falla si se cae una de
+ * las que valen mientras sean verdad. Ver `scripts/explicaciones-caducadas.mjs`.
+ */
+{
+  const suyas = explicacionesCaducadas(vuelo.caducadas ?? []);
+  const perdidas = suyas.filter((c) => c.monton === "vale");
+  comprobar(
+    "y lo que explica la instructora mientras es verdad no caduca esperando turno",
+    perdidas.length === 0,
+    perdidas.length
+      ? `por reloj: ${perdidas.map(lineaDeCaducada).join(" | ")}`
+      : `${suyas.length} suyas caducaron, todas de un instante` +
+          (suyas.length ? `: ${suyas.map((c) => c.clave).join(", ")}` : ""),
+    "«vuelo.pilotoSuelto: caducó esperando» detrás de la torre en la final, y «tutor.pedales» a los 6,2 s",
+  );
+  if ((vuelo.caducadas ?? []).length) {
+    console.log("      lo que caducó esperando turno, de todas las voces:");
+    for (const c of vuelo.caducadas) console.log(`        ${lineaDeCaducada(c)}`);
   }
 }
 

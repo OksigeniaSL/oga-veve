@@ -933,6 +933,11 @@ export function abrirLaVentanaDePruebas(juego: Game): void {
     /** Lo que la boca tiró y por qué. Ver `descartadas` en `boca.ts`. */
     descartadas: () => [...BOCA.descartadas],
     /**
+     * Lo que la boca tiró por reloj, sin tope: quién hablaba al pedirlo, qué
+     * sonó mientras esperaba y cuánto esperó (H201). Ver `caducadas` en `boca.ts`.
+     */
+    caducadas: () => BOCA.caducadas.map((c) => ({ ...c, sonaron: [...c.sonaron] })),
+    /**
      * **Sin instructora**, aunque el cuaderno no tenga el grado y sin tocar
      * el perfil: un banco no puede pedir antes diez aterrizajes. Ver
      * `flight/sin-instructora.ts`.
