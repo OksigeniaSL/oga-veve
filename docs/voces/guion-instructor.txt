@@ -1039,3 +1039,4 @@ Acá no hay torre, así que decimos por la radio dónde estamos, para que nos oi
 Acá no hay torre: elegí qué decimos por la radio, según dónde estamos.
 Esa era. Así nos oye quien ande cerca.
 Era la del dibujo verde: la de donde estamos ahora.
+Ahora comprobala vos: tocá la ventanilla y mirá si dice lo mismo que la torre. Uno la pone y el otro la mira: si uno se equivoca, el otro lo ve.

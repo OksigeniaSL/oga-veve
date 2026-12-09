@@ -2063,6 +2063,15 @@ export const ES_PY = {
    */
   "primerOficial.alAire": "Tu primer oficial dice «go around»",
   "primerOficial.otraVez": "Tu primer oficial lo dice otra vez: «go around»",
+  /*
+   * **La altitud que pone uno y comprueba el otro** (H232): la tarjeta de lo
+   * que anuncia el primer oficial al poner la altitud de la torre, y la de lo
+   * que dice si quien vuela la gira a otra. Ver
+   * `flight/cruce-de-la-ventanilla.ts`.
+   */
+  "primerOficial.altitudPuesta":
+    "Tu primer oficial puso la altura de la torre: «{dicho}». Tocá la ventanilla para comprobarla",
+  "primerOficial.otraAltitud": "Tu primer oficial te avisa: «{dicho}». La ventanilla marca {puesta}",
   "primerOficial.escuchado":
     "¡Bien hecho! Te fuiste al aire cuando tu primer oficial lo dijo. Responder por el avión también es escuchar a quien vuela a tu lado",
   /*
@@ -2418,6 +2427,12 @@ export const ES_PY = {
     "La torre nos dio hasta dónde subir. La puse en la ventanilla de la altura, en magenta: subimos hasta ahí y nos quedamos.",
   "vuelo.alturaDeLaTorreRaya": "La torre nos dice hasta dónde subir: hasta la raya de la altura.",
   "vuelo.otraAlturaDeLaTorre": "La torre nos deja subir otro poco. Ya puse la altura nueva.",
+  /*
+   * Y en Taguató, detrás, el porqué de mirarla entre dos (H232), hasta que
+   * se sabe. Ver `flight/cruce-de-la-ventanilla.ts`.
+   */
+  "vuelo.cruce.comprobala":
+    "Ahora comprobala vos: tocá la ventanilla y mirá si dice lo mismo que la torre. Uno la pone y el otro la mira: si uno se equivoca, el otro lo ve.",
   /*
    * **Y la velocidad, con la altura**, la primera vez: subir es ir a una
    * altura **a una velocidad**, y sin la segunda mitad no se sabe si se va

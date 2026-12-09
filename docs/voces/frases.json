@@ -26555,5 +26555,153 @@
       "use_speaker_boost": false,
       "speed": 0.95
     }
+  },
+  {
+    "id": "cabina.solo.set",
+    "voz": "cabina",
+    "idioma": "en",
+    "texto": "set",
+    "para": "el primer oficial, detrás de la altitud que acaba de poner: «… set»"
+  },
+  {
+    "id": "cabina.solo.weAreClearedTo",
+    "voz": "cabina",
+    "idioma": "en",
+    "texto": "we are cleared to",
+    "para": "el primer oficial, si quien vuela gira la ventanilla a otra altitud: antes de la autorizada"
+  },
+  {
+    "id": "altura.altitude",
+    "voz": "cabina",
+    "idioma": "en",
+    "texto": "altitude",
+    "para": "el primer oficial, delante de los millares: «altitude six thousand set»"
+  },
+  {
+    "id": "altura.nivel",
+    "voz": "cabina",
+    "idioma": "en",
+    "texto": "flight level",
+    "para": "el primer oficial, delante de las tres cifras de un nivel"
+  },
+  {
+    "id": "cifra.0",
+    "voz": "cabina",
+    "idioma": "en",
+    "texto": "zero",
+    "para": "el primer oficial: una cifra del nivel de vuelo"
+  },
+  {
+    "id": "cifra.1",
+    "voz": "cabina",
+    "idioma": "en",
+    "texto": "one",
+    "para": "el primer oficial: una cifra del nivel de vuelo"
+  },
+  {
+    "id": "cifra.2",
+    "voz": "cabina",
+    "idioma": "en",
+    "texto": "two",
+    "para": "el primer oficial: una cifra del nivel de vuelo"
+  },
+  {
+    "id": "cifra.3",
+    "voz": "cabina",
+    "idioma": "en",
+    "texto": "three",
+    "para": "el primer oficial: una cifra del nivel de vuelo"
+  },
+  {
+    "id": "cifra.4",
+    "voz": "cabina",
+    "idioma": "en",
+    "texto": "four",
+    "para": "el primer oficial: una cifra del nivel de vuelo"
+  },
+  {
+    "id": "cifra.5",
+    "voz": "cabina",
+    "idioma": "en",
+    "texto": "five",
+    "para": "el primer oficial: una cifra del nivel de vuelo"
+  },
+  {
+    "id": "cifra.6",
+    "voz": "cabina",
+    "idioma": "en",
+    "texto": "six",
+    "para": "el primer oficial: una cifra del nivel de vuelo"
+  },
+  {
+    "id": "cifra.7",
+    "voz": "cabina",
+    "idioma": "en",
+    "texto": "seven",
+    "para": "el primer oficial: una cifra del nivel de vuelo"
+  },
+  {
+    "id": "cifra.8",
+    "voz": "cabina",
+    "idioma": "en",
+    "texto": "eight",
+    "para": "el primer oficial: una cifra del nivel de vuelo"
+  },
+  {
+    "id": "cifra.9",
+    "voz": "cabina",
+    "idioma": "en",
+    "texto": "niner",
+    "para": "el primer oficial: una cifra del nivel de vuelo"
+  },
+  {
+    "id": "altura.miles.2",
+    "voz": "cabina",
+    "idioma": "en",
+    "texto": "two thousand",
+    "para": "el primer oficial: una altitud por debajo de la transición, sin «feet»"
+  },
+  {
+    "id": "altura.miles.3",
+    "voz": "cabina",
+    "idioma": "en",
+    "texto": "three thousand",
+    "para": "el primer oficial: una altitud por debajo de la transición, sin «feet»"
+  },
+  {
+    "id": "altura.miles.4",
+    "voz": "cabina",
+    "idioma": "en",
+    "texto": "four thousand",
+    "para": "el primer oficial: una altitud por debajo de la transición, sin «feet»"
+  },
+  {
+    "id": "altura.miles.5",
+    "voz": "cabina",
+    "idioma": "en",
+    "texto": "five thousand",
+    "para": "el primer oficial: una altitud por debajo de la transición, sin «feet»"
+  },
+  {
+    "id": "altura.miles.6",
+    "voz": "cabina",
+    "idioma": "en",
+    "texto": "six thousand",
+    "para": "el primer oficial: una altitud por debajo de la transición, sin «feet»"
+  },
+  {
+    "id": "vuelo.cruce.comprobala",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "Ahora comprobala vos: tocá la ventanilla y mirá si dice lo mismo que la torre. Uno la pone y el otro la mira: si uno se equivoca, el otro lo ve.",
+    "para": "en Taguató, detrás de la altura de la torre que puso ella, una vez por vuelo y hasta que se sabe: el porqué de comprobarla entre dos (H232)",
+    "dicho": "Ahora comprobala vos: tocá la ventanilla y mirá si dice lo mismo que la torre. Uno la pone y el otro la mira: si uno se equivoca, el otro lo ve.",
+    "ajustes": {
+      "stability": 0.85,
+      "similarity_boost": 0.75,
+      "style": 0,
+      "use_speaker_boost": false,
+      "speed": 0.95
+    }
   }
 ]

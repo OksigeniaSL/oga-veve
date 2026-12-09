@@ -314,6 +314,8 @@ export class CuadroDelTelefono {
       escribir(sel, v ? String(v.pies) : "-----");
       sel.classList.toggle("tel__sel--cerca", v?.alerta === "cerca");
       sel.classList.toggle("tel__sel--fuera", v?.alerta === "fuera");
+      // Y el aro suave de lo que puso el otro, hasta que se mira (H232).
+      sel.classList.toggle("tel__sel--comprobar", !!v?.porComprobar && v.alerta !== "fuera");
     }
     /*
      * **Y lo que acaba de cambiar**, como en el cuadro plano: la losa de la

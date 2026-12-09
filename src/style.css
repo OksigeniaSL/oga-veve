@@ -5937,6 +5937,40 @@ button.motor__tecla::after {
   stroke-width: 2.6;
 }
 
+/*
+ * **El aro suave de la altitud por comprobar** (H232): la puso el primer
+ * oficial o la instructora, y late despacio en blanco hasta que quien juega
+ * toca la ventanilla. Es el mismo latido lento del aro suave de la ventanilla
+ * de Ara, que dice «esto se puede tocar» y no es una alerta: ni ámbar ni
+ * parpadeo. Ver `flight/cruce-de-la-ventanilla.ts`.
+ */
+.tablero__mcp.cr__sel--comprobar:not(.cr__sel--fuera) rect {
+  stroke: var(--cabina-valor);
+  stroke-width: 2.4;
+  animation: mcp-por-comprobar 2.2s ease-in-out infinite;
+}
+
+@keyframes mcp-por-comprobar {
+  0%,
+  100% {
+    stroke-opacity: 0.35;
+  }
+
+  50% {
+    stroke-opacity: 1;
+  }
+}
+
+.sin-movimiento .tablero__mcp.cr__sel--comprobar rect {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tablero__mcp.cr__sel--comprobar rect {
+    animation: none;
+  }
+}
+
 /* ── Las esferas ── */
 
 .esfera__caja {
@@ -18170,6 +18204,37 @@ oksigenia-access-panel::part(trigger):focus-visible {
 
   .hud .tel__sel.tel__cambia {
     outline: 2px solid var(--cabina-valor);
+  }
+
+  /*
+   * Y la altura por comprobar (H232): el marco blanco latiendo despacio, como
+   * el aro suave de la visera, hasta que se toca la losa. Ver
+   * `flight/cruce-de-la-ventanilla.ts`.
+   */
+  .hud .tel__sel.tel__sel--comprobar {
+    outline: 2px solid var(--cabina-valor);
+    animation: tel-por-comprobar 2.2s ease-in-out infinite;
+  }
+
+  @keyframes tel-por-comprobar {
+    0%,
+    100% {
+      outline-color: rgba(255, 255, 255, 0.35);
+    }
+
+    50% {
+      outline-color: var(--cabina-valor);
+    }
+  }
+
+  .sin-movimiento .hud .tel__sel.tel__sel--comprobar {
+    animation: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .hud .tel__sel.tel__sel--comprobar {
+      animation: none;
+    }
   }
 
   /*

@@ -9,6 +9,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ES_PY } from "../i18n/es-PY";
 import { CLAVE_DE_CABINA } from "../audio/cabina";
+import { LO_QUE_DICE_DE_LA_VENTANILLA } from "./cruce-de-la-ventanilla";
 import { CUADERNO_VACIO, grado, type Cuaderno } from "./cuaderno";
 import {
   CANTOS_QUE_SIGUEN,
@@ -134,7 +135,8 @@ describe("la lista no se queda vieja", () => {
   });
 
   it("y cada canto que sigue es un canto de la tabla de cabina", () => {
-    const deCabina = new Set(Object.values(CLAVE_DE_CABINA));
+    // O de los que el primer oficial monta con piezas y pide por su clave (H232).
+    const deCabina = new Set([...Object.values(CLAVE_DE_CABINA), ...LO_QUE_DICE_DE_LA_VENTANILLA]);
     const sueltos = [...CANTOS_QUE_SIGUEN].filter((k) => !deCabina.has(k));
     expect(sueltos).toEqual([]);
   });

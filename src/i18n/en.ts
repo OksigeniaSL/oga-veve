@@ -535,6 +535,8 @@ export const EN: Dictionary = {
     "There's a plane waiting to take off right where we'd leave the runway. If you like, we go around, let it go, and come back calmly",
   "primerOficial.alAire": "Your first officer calls “go around”",
   "primerOficial.otraVez": "Your first officer calls it again: “go around”",
+  "primerOficial.altitudPuesta": "Your first officer set the tower's altitude: “{dicho}”. Tap the window to check it",
+  "primerOficial.otraAltitud": "Your first officer reminds you: “{dicho}”. The window shows {puesta}",
   "primerOficial.escuchado":
     "Well done! You went around when your first officer called it. Answering for the aircraft also means listening to the pilot beside you",
   "vuelo.tomaLarga": "Not like this: we go around and try again",
@@ -837,6 +839,8 @@ export const EN: Dictionary = {
   "vuelo.alturaDeLaTorreRaya":
     "The tower tells us how high to climb: up to the line on the altitude.",
   "vuelo.otraAlturaDeLaTorre": "The tower lets us climb a bit more. The new altitude is already set.",
+  "vuelo.cruce.comprobala":
+    "Now you check it: tap the window and see if it says the same as the tower. One sets it and the other looks at it: if one gets it wrong, the other sees it.",
   "vuelo.alturaDeLaTorreRayaYMarca":
     "The tower tells us how high to climb: up to the line on the altitude. And the speed on the pink mark.",
   "vuelo.alturaDeLaTorreYMarca":
