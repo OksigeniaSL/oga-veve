@@ -2029,6 +2029,8 @@ export const EN: Dictionary = {
     "Into the waves, you stop hard. Turn until you fly along them, even if the wind ends up from the side",
   "ejercicio.amerizaje.chalecos":
     "In the back, the crew puts a life vest on everyone. It is inflated when leaving the airplane, never inside",
+  "ejercicio.amerizaje.avisos":
+    "That sounds because the airplane doesn't know we're going to the water. The gear stays up, and we keep coming down slowly",
   "ejercicio.amerizaje.final": "Wings level, and come down as slowly as you can, with the nose a little up",
   "ejercicio.amerizaje.bien":
     "Very good! Wings level, slowly and along the waves: that's how you touch the water. Now we get out, and the life vest is inflated outside",
@@ -2037,7 +2039,7 @@ export const EN: Dictionary = {
     "We touched against the waves, and their face stops you hard. You touch down along them. Let's try again",
   "ejercicio.amerizaje.rapido":
     "We touched coming down fast. On the water, you touch down as slowly as you can. Let's try again",
-  "ejercicio.amerizaje.nota": "Wings {alas}° · V/S {vs} ft/min · {olas}° off the waves",
+  "ejercicio.amerizaje.nota": "Wings {alas}°, V/S {vs} ft/min, {olas}° off the waves",
   "ejercicio.regreso-pesado.antes":
     "Today we practise returning with a heavy airplane. We leave full, with everyone on board and fuel to go far, and soon after takeoff a passenger will feel unwell: we turn back. The airplane will weigh more than it may weigh for landing. We can land anyway, because safety comes first, but touching down gently",
   "ejercicio.pesado.malestar":

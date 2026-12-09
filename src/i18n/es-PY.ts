@@ -4349,6 +4349,8 @@ export const ES_PY = {
     "Contra las olas se frena de golpe. Virá hasta ir a lo largo de ellas, aunque el viento quede de costado",
   "ejercicio.amerizaje.chalecos":
     "Atrás, la tripulación les pone el chaleco a todos. Se infla al salir del avión, nunca adentro",
+  "ejercicio.amerizaje.avisos":
+    "Eso suena porque el avión no sabe que vamos al agua. El tren queda adentro, y seguimos bajando despacito",
   "ejercicio.amerizaje.final": "Alas bien niveladas, y bajá lo más despacio que puedas, con la nariz un poco arriba",
   "ejercicio.amerizaje.bien":
     "¡Muy bien! Alas niveladas, despacito y a lo largo de las olas: así se toca el agua. Ahora salimos, y el chaleco se infla afuera",
@@ -4358,7 +4360,7 @@ export const ES_PY = {
   "ejercicio.amerizaje.rapido":
     "Tocamos bajando rápido. Sobre el agua se toca lo más despacio posible. Probamos otra vez",
   // La nota del cierre, escrita y con cifras: no se dice.
-  "ejercicio.amerizaje.nota": "Alas {alas}° · V/S {vs} ft/min · {olas}° de las olas",
+  "ejercicio.amerizaje.nota": "Alas {alas}°, V/S {vs} ft/min, {olas}° de las olas",
   /*
    * **El fallo de radio** (H71): la presentación, la radio que se calla con
    * su 7600, lo que dice cada luz de la lámpara, las alas que contestan y los

@@ -94,6 +94,15 @@ export function oleajeDelDia(vientoDe: number | null, vientoMs: number): number 
   return normal((vientoDe * Math.PI) / 180);
 }
 
+/**
+ * **Lo que el juego explica detrás de un aviso y en el amerizaje es al revés**:
+ * subir, porque el suelo está cerca, y sacar el tren. El avión no sabe que se
+ * va al agua. Ver `cantar` en `game.ts`.
+ */
+export function contradiceAlAmerizaje(clave: string): boolean {
+  return /^vuelo\.(?:terreno|tooLow|bocinaDelTren|sacaElTren)/.test(clave);
+}
+
 /** Un ángulo entre 0 y 2π. */
 function normal(a: number): number {
   const v = a % (2 * Math.PI);

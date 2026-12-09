@@ -3385,7 +3385,10 @@ infla al salir y nunca dentro (#81).
   alabeo y salieron los 155. Bajaba a 12,5 ft/s, unos 750 ft/min, frente a los
   3,5 que suponía la certificación, y el informe lo cuenta entre lo que dañó el
   fuselaje (1.16.1 y tabla 2). La lista de Airbus pedía paralelo a la mar si no
-  hay viento cruzado fuerte (1.17.1.2.2).
+  hay viento cruzado fuerte (1.17.1.2.2). Y de los trescientos pies al agua
+  sonaron quince avisos del GPWS, «too low, gear» y «terrain, terrain, pull
+  up» entre ellos; la lista de amerizaje de Airbus los apaga «to avoid
+  nuisance warnings during final descent» (1.17.1.2).
 
 Sin fuente para un tipo de la flota, y por eso fuera: el pulsador de
 amerizaje (el del A320 cierra las válvulas por debajo de la línea de agua;
@@ -3404,6 +3407,9 @@ nota 101 del informe) y el porqué de no inflar dentro con esas palabras.
 - **En su orden**: la presentación con el Hudson, las olas con la flecha de
   hacia dónde virar (y desde Taguató los dos rumbos, HDG), los chalecos que
   pone la tripulación y se inflan al salir, y a 120 m la final.
+- **El avión, como manda su lista**: tren dentro (FAA-H-8083-3C, p. 18-7) y
+  los flaps de aterrizar a la VREF (FCTM del 737). Lo pide la instructora de
+  siempre, que pide flaps al ir lento; la nota todavía no lo mira.
 - **El modelo de vuelo no sabe de agua**, y no se finge. Al tocarla, el
   percance del agua (ADR 0032) no salta en este ejercicio: se cierra con la
   nota de las alas, los pies por minuto y lo cruzado a las olas, y el avión se
@@ -3413,12 +3419,20 @@ nota 101 del informe) y el porqué de no inflar dentro con esas palabras.
   300 son del manual; los 5° y los 30° son la tolerancia de la nota, sin
   fuente. Un golpe que el modelo da por roto sigue siendo el percance de
   siempre.
+- **Los avisos del suelo y del tren suenan, y no se les hace caso.** En el
+  avión que los lleva suenan como sonaron en el Hudson; lo que cambia es la
+  explicación. Detrás del primero, la instructora cuenta que el avión no sabe
+  que se va al agua, que el tren queda dentro y que se sigue bajando
+  despacio, y después calla; ni «subí» ni «sacá el tren», escrito o dicho
+  (`contradiceAlAmerizaje`). No se apagan: el interruptor de la lista de
+  Airbus no tiene fuente en un tipo de la flota.
 
 ### Las frases
 
 Nuevas, de la instructora y en calma, al final de la lista de grabar
 (`DEL_AMERIZAJE`), sin renumerar nada: `ejercicio.amerizaje.antes`, `.olas`,
-`.chalecos`, `.final`, `.bien`, `.alas`, `.contraLasOlas` y `.rapido`. La
+`.chalecos`, `.avisos`, `.final`, `.bien`, `.alas`, `.contraLasOlas` y
+`.rapido`. La
 nota de cifras (`ejercicio.amerizaje.nota`) se lee y no se dice.
 
 ### Lo que queda

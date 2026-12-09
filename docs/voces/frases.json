@@ -26795,6 +26795,21 @@
     }
   },
   {
+    "id": "ejercicio.amerizaje.avisos",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "Eso suena porque el avión no sabe que vamos al agua. El tren queda adentro, y seguimos bajando despacito",
+    "para": "el amerizaje: detrás del primer aviso del suelo o del tren, por qué suena y que se sigue, sin subir ni sacar el tren (H237)",
+    "dicho": "Eso suena porque el avión no sabe que vamos al agua. El tren queda adentro, y seguimos bajando despacito.",
+    "ajustes": {
+      "stability": 0.85,
+      "similarity_boost": 0.75,
+      "style": 0,
+      "use_speaker_boost": false,
+      "speed": 0.95
+    }
+  },
+  {
     "id": "ejercicio.amerizaje.final",
     "voz": "instructor",
     "idioma": "es-PY",

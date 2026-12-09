@@ -1336,6 +1336,7 @@ import {
   Amerizaje,
   ALTO_SOBRE_EL_AGUA,
   colocacionDelAmerizaje,
+  contradiceAlAmerizaje,
   queSeDiceDelAmerizaje,
   oleajeDelDia,
   rumbosALoLargo,
@@ -12167,6 +12168,23 @@ export class Game {
      * cerrada, y el pasaje no las oye nunca. Ver `flight/inicio-pasaje.ts`.
      */
     if (this.dePasaje) return;
+    /*
+     * **En el amerizaje, el avión avisa del suelo y del tren, y no hay que
+     * hacerle caso.** Sus cajas no saben que se va al agua: el Hudson oyó
+     * quince avisos —«too low, gear», «terrain, terrain, pull up», «caution
+     * terrain»— de los trescientos pies al agua, y la lista de amerizaje de
+     * Airbus los apaga por eso, «to avoid nuisance warnings during final
+     * descent» (NTSB AAR-10/03, 1.17.1.2). Aquí suenan como sonaron, que es
+     * lo que se oiría, pero la instructora no dice «subí» ni «sacá el tren»:
+     * la primera vez cuenta por qué suenan y que se sigue, y después calla.
+     */
+    if (clave && this.amerizajeEnCurso && contradiceAlAmerizaje(clave)) {
+      const yaDicho = this.avisosDelAmerizajeDichos;
+      this.avisosDelAmerizajeDichos = true;
+      clave = yaDicho ? undefined : "ejercicio.amerizaje.avisos";
+      encasa = clave ? t("ejercicio.amerizaje.avisos") : undefined;
+      this.apuntarCanto(`${ingles}: en el amerizaje ${yaDicho ? "no se explica" : "se explica que no se sube"}`);
+    }
     const deCabina = claveDeCabina(ingles);
     /*
      * **Una caja del avión: la máquina, si el avión la lleva.**
@@ -16484,6 +16502,7 @@ export class Game {
     // Y el amerizaje, otra vez arriba y sin nota. Ver `practicarElAmerizaje`.
     this.amerizaje?.reiniciar();
     this.tocoElAgua = false;
+    this.avisosDelAmerizajeDichos = false;
     this.frasesDelAmerizaje.olvidar();
     // Y la brújula, otra vez derecha al oeste y en reposo.
     this.brujulaQueBaila?.reiniciar();
@@ -19690,6 +19709,13 @@ export class Game {
   private amerizaje: Amerizaje | null = null;
   /** Si las ruedas tocaron el agua en este vuelo, en el amerizaje. Ver `mirarElSuelo`. */
   private tocoElAgua = false;
+  /** Si ya se contó por qué el avión avisa del suelo y del tren en el amerizaje. Ver `cantar`. */
+  private avisosDelAmerizajeDichos = false;
+
+  /** Si se está en el amerizaje, antes de tocar el agua. */
+  private get amerizajeEnCurso(): boolean {
+    return !!this.amerizaje && this.amerizaje.fase !== "cerrada";
+  }
 
   /**
    * **Dónde empieza el amerizaje**: sobre el mar más cercano al campo que deje
@@ -24284,7 +24310,8 @@ export class Game {
           : terreno === "monte"
             ? "vuelo.terrenoDelante"
             : "vuelo.terrenoBajo";
-      this.hud.senal.mostrar(
+      // En el amerizaje, ni «subí» escrito ni su motivo de peligro: ver `cantar`.
+      if (!this.amerizajeEnCurso) this.hud.senal.mostrar(
         "terreno",
         this.rotulo(cual, "palabra.subi"),
         null,
@@ -24303,7 +24330,7 @@ export class Game {
        * otra, y para quien depende del sonido como segundo canal eso es un
        * canal menos.
        */
-      this.avisar(terreno === "sube" ? "peligro" : "attention");
+      if (!this.amerizajeEnCurso) this.avisar(terreno === "sube" ? "peligro" : "attention");
       // En inglés aeronáutico, como el resto de la voz de cabina.
       if (terreno === "monte")
         /*
@@ -45189,7 +45216,7 @@ export class Game {
             this.vozDelTrenDesde = this.relojDelJuego;
             // Sin la explicación grabada, la voz sola: la caja no espera a nadie.
             if (!this.cantarLoGrabado("landing gear", explica, "mando")) this.maquina.decir(VOZ_DEL_TREN);
-          } else if (laInstructoraLoExplica(this.tier.avisos)) {
+          } else if (laInstructoraLoExplica(this.tier.avisos) && !this.amerizajeEnCurso) {
             /*
              * La voz ya sonaba —empezó con el tren pedido, y se ha vuelto a
              * subir la palanca—: la explicación, sola, que la voz se repite.
@@ -45197,6 +45224,8 @@ export class Game {
             this.decirLoGrabado(explica, "mando");
           }
         } else if (this.relojDelJuego - (this.bocinaDesde ?? this.relojDelJuego) < DETRAS_DE_LA_BOCINA) return;
+        // En el amerizaje el tren va dentro: la bocina suena, y no se pide sacarlo. Ver `cantar`.
+        if (this.amerizajeEnCurso) return;
         this.dichoDelTren = { que: "saca", pedido };
         this.laBocinaDijoElTren = true;
         this.hud.senal.mostrar("tren", this.rotulo("vuelo.sacaElTren", "palabra.tren"), null, {
