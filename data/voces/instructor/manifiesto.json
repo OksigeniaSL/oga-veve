@@ -2807,6 +2807,14 @@
       "ms": 6707,
       "h": "ddbc3f06cc"
     },
+    "vuelo.decididoAntes": {
+      "ms": 9007,
+      "h": "0a4ca7b2e2"
+    },
+    "vuelo.decididoCumplido": {
+      "ms": 6907,
+      "h": "b91e693d67"
+    },
     "vuelo.desdeLaInterseccion": {
       "ms": 4307,
       "h": "895ea6a512"
@@ -7153,6 +7161,12 @@
     ],
     "vuelo.pistaDeHoy": [
       "vuelo.pistaDeHoy"
+    ],
+    "vuelo.decididoAntes": [
+      "vuelo.decididoAntes"
+    ],
+    "vuelo.decididoCumplido": [
+      "vuelo.decididoCumplido"
     ]
   }
 }

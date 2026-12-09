@@ -3119,5 +3119,11 @@
   ],
   "vuelo.pistaDeHoy": [
     "vuelo.pistaDeHoy"
+  ],
+  "vuelo.decididoAntes": [
+    "vuelo.decididoAntes"
+  ],
+  "vuelo.decididoCumplido": [
+    "vuelo.decididoCumplido"
   ]
 }
