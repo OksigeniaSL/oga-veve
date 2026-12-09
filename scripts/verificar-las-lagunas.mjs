@@ -83,8 +83,9 @@ function laLaguna({ escenario, de }) {
   const zs = ex.map((p) => p[1]);
   const [x0, x1, z0, z1] = [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)];
   let mejor = null;
-  // Un arroyo de seis metros se escapa entre los puntos de una rejilla gruesa.
-  const paso = l.cotas ? 1.5 : Math.max(2, Math.min(x1 - x0, z1 - z0) / 60);
+  // Un arroyo de seis metros se escapa entre los puntos de una rejilla gruesa,
+  // y el Paraná, de kilómetros, no cabe en una fina.
+  const paso = l.cotas ? Math.max(1.5, Math.min(x1 - x0, z1 - z0) / 400) : Math.max(2, Math.min(x1 - x0, z1 - z0) / 60);
   for (let z = z0; z <= z1; z += paso)
     for (let x = x0; x <= x1; x += paso) {
       if (!dentro(ex, x, z) || islas.some((i) => dentro(i, x, z))) continue;

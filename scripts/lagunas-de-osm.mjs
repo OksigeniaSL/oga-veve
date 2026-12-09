@@ -58,11 +58,13 @@
  * entra en el mismo fichero de su escenario, con su contorno y **una cota
  * por vértice** (`cotas`): su orilla se parte en tramos de `TRAMO` metros
  * como mucho, y cada vértice va a la mediana del relieve de dentro del río a
- * menos de `VECINDAD` metros, más el mismo medio metro que las lagunas. Los
- * dos vértices de enfrente, de una orilla y de la otra, ven las mismas
- * muestras, así que la lámina queda plana de lado a lado y baja con el río
- * tramo a tramo. Las lagunas del fichero no se tocan: solo se cambian los
- * ríos. Ver el ADR 0032, enmienda H220.
+ * menos de `VECINDAD` metros —o a lo más bajo, si es ancho: ver `ESTRECHO`—,
+ * más el mismo medio metro que las lagunas. Los dos vértices de enfrente, de
+ * una orilla y de la otra, ven las mismas muestras, así que la lámina queda
+ * plana de lado a lado y baja con el río tramo a tramo. Las lagunas del
+ * fichero no se tocan: solo se cambian los ríos. Los cauces secos no entran
+ * (`SECO`), y la orilla de cada río se simplifica más fina que la de una
+ * laguna para que no se cruce consigo misma. Ver el ADR 0032, enmienda H220.
  *
  * Licencia: base de datos derivada de OpenStreetMap, ODbL 1.0.
  */
@@ -117,6 +119,19 @@ const ETIQUETAS_DE_RIO = [
 const TRAMO = 40;
 /** El radio en el que se mira el relieve de cada vértice de un río, m. */
 const VECINDAD = 60;
+/**
+ * **Un río estrecho y uno ancho no se miden igual.** Por debajo de
+ * `ESTRECHO` metros de ancho el relieve no ve el río de orilla a orilla —sus
+ * muestras van de cuarenta a sesenta y ocho metros— y lo que da es el valle,
+ * así que cada vértice va a la mediana, que sigue la bajada. En uno ancho, el
+ * relieve de dentro ve también islas, bancos y el monte de las orillas, todo
+ * por encima del agua: el Paraná en Ayolas salía de 54 a 78 m y los ríos de
+ * Concepción bajaban ocho metros en cinco kilómetros de llanura. Ahí el agua
+ * es lo más bajo, y cada vértice va al cuantil `BAJO` del relieve a la
+ * redonda, en un radio de su ancho.
+ */
+const ESTRECHO = 20;
+const BAJO = 0.1;
 /**
  * **Un cauce que va seco casi todo el año no es un río de agua**: los
  * barrancos de Canarias que OpenStreetMap dibuja como cauce llevan
@@ -236,9 +251,9 @@ function partir(anillo) {
   return salida;
 }
 
-const medianaDe = (v) => {
+const cuantilDe = (v, q) => {
   const o = [...v].sort((a, b) => a - b);
-  return o[Math.floor(o.length / 2)];
+  return o[Math.floor(o.length * q)];
 };
 
 async function hacerEscenario(base, rios = false) {
@@ -412,23 +427,29 @@ async function hacerEscenario(base, rios = false) {
         }
         const [exFino, ...islasFinas] = finos;
         // El relieve de dentro, más tupido que para la mediana de una laguna,
-        // y el de la orilla, que en un arroyo es casi todo el río: cada
-        // vértice mira solo lo que tiene a `VECINDAD` metros.
+        // y el de la orilla, que en un arroyo es casi todo el río; cada
+        // vértice mira solo lo que tiene cerca. En uno ancho (`ESTRECHO`),
+        // más radio, el agua abajo y la rejilla a su escala, que en el
+        // Paraná son kilómetros.
+        const ancha = ancho >= ESTRECHO;
+        const radio = ancha ? Math.max(VECINDAD, ancho) : VECINDAD;
+        const q = ancha ? BAJO : 0.5;
+        const p = ancha ? Math.min(200, Math.max(8, ancho / 8)) : 8;
         const fino = finos.flat().map(([x, z]) => [x, z, cota(x, z)]);
-        for (let z = z0 + 4; z < z1; z += 8)
-          for (let x = x0 + 4; x < x1; x += 8)
+        for (let z = z0 + p / 2; z < z1; z += p)
+          for (let x = x0 + p / 2; x < x1; x += p)
             if (dentroXZ(exFino, x, z) && !islasFinas.some((i) => dentroXZ(i, x, z))) fino.push([x, z, cota(x, z)]);
         const anillos = finos;
         const cotasDe = anillos.flat().map(([x, z]) => {
-          const cerca = fino.filter(([a, b]) => (a - x) ** 2 + (b - z) ** 2 < VECINDAD * VECINDAD).map((m) => m[2]);
-          return +((cerca.length ? medianaDe(cerca) : cota(x, z)) + SOBRE_LA_MEDIANA).toFixed(1);
+          const cerca = fino.filter(([a, b]) => (a - x) ** 2 + (b - z) ** 2 < radio * radio).map((m) => m[2]);
+          return +((cerca.length ? cuantilDe(cerca, q) : cota(x, z)) + SOBRE_LA_MEDIANA).toFixed(1);
         });
         let perimetro = 0;
         for (let i = 0; i < exFino.length; i++) {
           const b = exFino[(i + 1) % exFino.length];
           perimetro += Math.hypot(b[0] - exFino[i][0], b[1] - exFino[i][1]);
         }
-        rio = { exterior: anillos[0], islas: anillos.slice(1), cotas: cotasDe, largo: perimetro / 2, tolerancia };
+        rio = { exterior: anillos[0], islas: anillos.slice(1), cotas: cotasDe, largo: perimetro / 2, tolerancia, ancho };
       }
       hechas.push({
         de: c.de,
@@ -439,7 +460,7 @@ async function hacerEscenario(base, rios = false) {
         superficie,
         exterior: rio?.exterior ?? ex,
         islas: rio?.islas ?? islas,
-        ...(rio ? { cotas: rio.cotas, largo: rio.largo, tolerancia: rio.tolerancia } : {}),
+        ...(rio ? { cotas: rio.cotas, largo: rio.largo, tolerancia: rio.tolerancia, ancho: rio.ancho } : {}),
         muestra: [cx, cz],
       });
     }
@@ -495,7 +516,7 @@ async function hacerEscenario(base, rios = false) {
         ` del 10 al 90 % del relieve ${h.cuesta.toFixed(1)} m` +
         (h.cotas
           ? `, ${Math.round(h.largo)} m de largo, baja de ${Math.max(...h.cotas)} a ${Math.min(...h.cotas)} m,` +
-            ` ${h.cotas.length} vértices a ${h.tolerancia.toFixed(1)} m, en ${(o.lat - (h.muestra[1] * 180) / (R * Math.PI)).toFixed(5)},` +
+            ` ${Math.round(h.ancho)} m de ancho, ${h.cotas.length} vértices a ${h.tolerancia.toFixed(1)} m, en ${(o.lat - (h.muestra[1] * 180) / (R * Math.PI)).toFixed(5)},` +
             `${(o.lon + (h.muestra[0] * 180) / (R * Math.PI * k)).toFixed(5)}`
           : ""),
     );
