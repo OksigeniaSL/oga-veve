@@ -2921,9 +2921,14 @@ try {
      * **Y lo que dice quien vigila se escucha** (H239): cada «go around» del
      * primer oficial, una frustrada, y la frustrada felicitada por haberle
      * hecho caso. Si llega estabilizada a la puerta, no hace falta ninguna.
+     * En el peldaño de cabina la felicitación es la de quien vuela al lado,
+     * «going around. good decision» con `cabina.goAround`; abajo, la de la
+     * instructora, `primerOficial.escuchado`.
      */
     const llamadas = r.cantados.filter((k) => /^primer oficial, (primera|segunda): go around/.test(String(k)));
-    const escuchado = pedido.filter((k) => String(k).includes("primerOficial.escuchado"));
+    const escuchado = [...r.todoInstructor, ...r.cantados].filter(
+      (k) => /^going around\. good decision/.test(String(k)) || String(k).includes("primerOficial.escuchado"),
+    );
     comprobar(
       "si el primer oficial dice «go around», se va, y se le felicita: renunciar es ganar (H239)",
       r.alAire.idas.length === llamadas.length && escuchado.length >= r.alAire.idas.length,
