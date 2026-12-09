@@ -163,14 +163,45 @@ describe("la toma, con la pendiente", () => {
     );
   });
 
-  it("el de línea, por la física en los dos sentidos; y en llano, qué avión cabe no cambia", () => {
+  /*
+   * El de línea cuenta como los datos de toma de su manual: la física, salvo el
+   * aire cuesta arriba, que no se acorta: «No credit should be taken for an
+   * uphill runway slope» (FAA, AC 25-32, 8.2.7, p. 12). Cuesta arriba gana solo
+   * lo que se frena mejor.
+   */
+  it("el de línea, por la física, sin crédito en el aire cuesta arriba; y en llano, qué avión cabe no cambia", () => {
     const a = ficha("jaz-90");
-    expect(distanciaDeAterrizajeDeSuClase(a, "asfalto", 0.01)).toBe(distanciaDeAterrizaje(a, "asfalto", 0.01));
+    const llana = distanciaDeAterrizaje(a);
+    expect(distanciaDeAterrizajeDeSuClase(a)).toBe(llana);
     expect(distanciaDeAterrizajeDeSuClase(a, "asfalto", -0.01)).toBe(distanciaDeAterrizaje(a, "asfalto", -0.01));
+    const arriba = distanciaDeAterrizajeDeSuClase(a, "asfalto", 0.01);
+    const sinCredito =
+      distanciaDeAterrizaje(a, "asfalto", 0.01) - enPlaneoDesdeElUmbral(a, 0.01) + enPlaneoDesdeElUmbral(a);
+    expect(arriba).toBeCloseTo(sinCredito, 6);
+    expect(arriba).toBeGreaterThan(distanciaDeAterrizaje(a, "asfalto", 0.01) + 40);
+    expect(arriba).toBeLessThan(llana);
     for (const b of AIRCRAFT) {
       expect(pistaParaAterrizar(b)).toBe(pistaQueNecesita(b).aterrizar);
       expect(pistaParaAterrizar(b, "asfalto", -0.0053)).toBeGreaterThan(pistaParaAterrizar(b));
     }
+  });
+
+  /*
+   * La rodadura sola, contra un manual de la familia del JAZ 60, que es un
+   * Beech 1900D: el del U-21G, un King Air del ejército de EE. UU., «Distance
+   * decreases approximately 4% per 1% uphill gradient. Distance increases
+   * approximately 4% per 1% downhill gradient» (TM 55-1510-215-10, 7-62 e,
+   * p. 7-120).
+   */
+  it("la rodadura del JAZ 60 se mueve un 4 % por cada 1 %, como la del manual de su familia", () => {
+    const a = ficha("jaz-60");
+    const llana = rodaduraDeFrenada(a);
+    const abajo = rodaduraDeFrenada(a, "asfalto", { pendiente: -0.01 }) / llana - 1;
+    const arriba = 1 - rodaduraDeFrenada(a, "asfalto", { pendiente: 0.01 }) / llana;
+    expect(abajo).toBeGreaterThan(0.03);
+    expect(abajo).toBeLessThan(0.05);
+    expect(arriba).toBeGreaterThan(0.03);
+    expect(arriba).toBeLessThan(0.05);
   });
 
   it("el autofreno aprieta lo que pide la cuesta: con el suyo la rodadura casi no cambia", () => {

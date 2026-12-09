@@ -664,17 +664,22 @@ export function remontaHastaLaCabecera(a: AircraftConfig): boolean {
  * en el suelo, la parte del peso que va a lo largo de la pista, g·sen θ, ayuda
  * a frenar cuesta arriba y empuja cuesta abajo. Es lo que hace el avión, y lo
  * que da la tabla de la toma de la cabina de un reactor, con su corrección
- * por cada uno por ciento. La regla de la avioneta, que no es física, va en
- * `distanciaDeAterrizajeDeSuClase`. En llano, la de siempre al bit.
+ * por cada uno por ciento. Lo que se cuenta para decidir, con la regla de cada
+ * clase, va en `distanciaDeAterrizajeDeSuClase`. En llano, la de siempre al bit.
  */
 export function distanciaDeAterrizaje(
   a: AircraftConfig,
   superficie: Superficie = "asfalto",
   pendiente = 0,
 ): number {
+  return tomaCon(a, superficie, enPlaneoDesdeElUmbral(a, pendiente), pendiente);
+}
+
+/** El aire que se diga y el suelo con su cuesta, sumados en el orden de siempre. */
+function tomaCon(a: AircraftConfig, superficie: Superficie, aire: number, pendiente: number): number {
   const hastaFrenar = hastaFrenarDelTodo(a, superficie, pendiente);
   return (
-    enPlaneoDesdeElUmbral(a, pendiente) +
+    aire +
     hastaFrenar.metros +
     rodaduraDeFrenada(a, superficie, { desde: hastaFrenar.velocidad, pendiente })
   );
@@ -684,10 +689,12 @@ export function distanciaDeAterrizaje(
  * **Lo que pide la pendiente en la toma de la avioneta y el bimotor de
  * pistón**: un 5 % más de distancia de aterrizaje por cada 1 % cuesta abajo, y
  * nada menos cuesta arriba. Es la regla de la clase B de performance, la misma
- * que la del despegue con el sentido al revés (CAA, CAP 698, sección 2 SEP1 y
- * sección 3 MEP1; Reglamento (UE) 965/2012, CAT.POL.A.330 y su AMC). Su manual
- * no corrige por pendiente: el del 172 da sus tablas en pista llana y seca, y
- * la regla es la que la pone. Ver el ADR 0019, enmienda H229.
+ * que la del despegue con el sentido al revés: «The landing distance should be
+ * increased by 5% for each 1% downslope. No allowance is permitted for
+ * upslope» (CAA, CAP 698, sección 2 SEP1, 5.1 d, y sección 3 MEP1, 5.1.1 d), y
+ * «unless otherwise specified in the AFM» (AMC2 CAT.POL.A.330). Su manual no
+ * corrige por pendiente: el del 172S da sus tablas en «paved, level, dry
+ * runway», y la regla es la que la pone. Ver el ADR 0019, enmienda H229.
  */
 export const POR_CADA_PUNTO_CUESTA_ABAJO = 5;
 
@@ -698,17 +705,26 @@ export function factorDeLaCuestaAlAterrizar(pendiente: number): number {
 
 /**
  * **La distancia de aterrizaje con la regla de su clase** para esta pendiente,
- * m, sin márgenes. El de línea, la física de `distanciaDeAterrizaje`, como su
- * manual. La avioneta y el bimotor de pistón, la de llano por
- * `factorDeLaCuestaAlAterrizar`, y nunca menos que la física cuesta abajo si
- * pide más que la regla. Como el despegue en `pistaNecesariaHoy`.
+ * m, sin márgenes: la que se cuenta para decidir.
+ *
+ * - **El de línea**, como los datos de toma de su manual: la frenada con su
+ *   cuesta en los dos sentidos, y el aire alargado cuesta abajo pero **sin
+ *   crédito cuesta arriba**: «No credit should be taken for an uphill runway
+ *   slope» (FAA, AC 25-32, 8.2.7, p. 12). La certificada es en llano (14 CFR
+ *   25.125 c), y lo que se cuenta a la llegada son las correcciones de su
+ *   manual (CAT.POL.A.230 d 2).
+ * - **La avioneta y el bimotor de pistón**, la de llano por
+ *   `factorDeLaCuestaAlAterrizar`, nada menos cuesta arriba («No allowance is
+ *   permitted for upslope», CAP 698), y nunca menos que la física cuesta abajo
+ *   si pide más que la regla. Como el despegue en `pistaNecesariaHoy`.
  */
 export function distanciaDeAterrizajeDeSuClase(
   a: AircraftConfig,
   superficie: Superficie = "asfalto",
   pendiente = 0,
 ): number {
-  if (esDeLinea(a)) return distanciaDeAterrizaje(a, superficie, pendiente);
+  if (esDeLinea(a))
+    return tomaCon(a, superficie, enPlaneoDesdeElUmbral(a, Math.min(0, pendiente)), pendiente);
   const llano = distanciaDeAterrizaje(a, superficie);
   return Math.max(
     llano * factorDeLaCuestaAlAterrizar(pendiente),

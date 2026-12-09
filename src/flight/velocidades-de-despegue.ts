@@ -307,7 +307,7 @@ export function hastaPararDesde(
  * como la da el manual de un avión de transporte: la distancia de acelerar y
  * parar de la 25.109 es de los datos de despegue de la 25.105, que llevan «the
  * effective runway gradients» (14 CFR y CS 25.105 d 2), y el operador la cuenta
- * con «the runway slope in the direction of take-off» (CAT.POL.A.205 b 4). Las
+ * con «the runway slope in the direction of take-off» (CAT.POL.A.205 c 4). Las
  * dos mitades casi se comen: cuesta arriba se llega a la V1 más tarde y se para
  * antes. Lo que queda es poco, y es lo que hay. Ver el ADR 0019, enmienda H229.
  */
