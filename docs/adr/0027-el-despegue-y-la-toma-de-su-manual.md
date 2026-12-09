@@ -14678,3 +14678,81 @@ capa y con su cielo. En Guyrami (tablet), Tukã (teléfono tumbado) y Taguato Ru
   le pasaba.
 - **La pista ocupada**, la otra forma de que un destino se cierre, no entra: esa la decide la torre en la final, no se
   sabe antes de bajar y ya se felicita al obedecerla.
+
+## Enmienda H223 (09-12-2026): la toma larga que ya está hecha se frena, si cabe
+
+### El caso
+
+En la ronda de la tanda 110, de Lanzarote a Fuerteventura con el JAZ 60, Taguató y la ruta, a ×1: 60 de 75. De los
+1962 a los 1972 s el avión flotó a uno a cuatro metros de ruedas sobre la 01 con el gas a cero, a 101-110 kt, se fue al
+aire pasado el final de la zona de toma, tocó a 665 m del umbral con el gas a fondo y acabó saliéndose por un lado a
+62 m/s, con «percance: tren». El mismo vuelo dio 80 de 80 en c138, 79 de 80 en c139 (la roja, la del tráfico de la H218)
+y 79 de 79 con la H218, a ×1, y 80 de 80 a ×4 en la misma ronda.
+
+### Lo medido
+
+- **La final no llegaba rápida.** El «pide 130kt» de la traza es la velocidad del tramo uno del circuito
+  (`velocidadDelTramo`), que la traza imprime en todos los renglones; la final la lleva otra ley, la Vref y cinco nudos:
+  110 kt. Las finales buenas cruzan el umbral a 110-112 kt y esta a 106-107.
+- **El cruce de la H218 no cambia la final.** Salta antes (el automático se desconecta a 843 m, y no a 654), pero en
+  todas las trazas del vuelo la final empieza igual: a diez kilómetros, a 548 m, 110 kt y con los flaps fuera.
+- **Flotó por una racha.** Con las ruedas a un metro la indicada subió de 107 a 110 kt sin gas, y el avión subió tres
+  metros. En la mesa de la recogida (`mesa-de-la-recogida.mjs`) con la 01 y su cuesta, 030/18 y σ_w 1,05, el JAZ 60
+  pasa la zona del juego sin tocar en 18 finales de 400. La prueba de la H202 contaba las largas con 922,5 m, la zona
+  de la tabla sin PAPI; la de esta cabecera es 622,5. En las 18, al pasar el final de la zona, las ruedas iban de
+  0,27 a 8,2 m y la indicada de 95 a 108 kt, y todas tocaron de 0 a 5,5 s después, entre 625 y 868 m.
+- **Se fue al aire en el aire, y su ida al aire bajó el morro contra la pista.** Pasados los 622,5 m de la zona con las
+  ruedas a unos dos metros y a 97 kt (el juego cantó «toma larga: largo» a 97 kt y 4 m de altura), la regla de la H108
+  (`alAirePorLarga`) lo mandó al aire. La frustrada del JAZ 60 es la de su manual (H34e): el morro a la actitud que da
+  la velocidad de la frustrada, que en las hélices es la de maniobra con una muesca menos y 2,5 m/s, 121,4 kt en el
+  JAZ 60. Le faltaban 12,5 m/s y la ley pidió el morro a −17°. Tocó un segundo después, y en el suelo la etapa «subir»
+  siguió con la misma ley: palanca hasta −0,98, el morro clavado, sin pies para el eje, de 92 a 125 kt, y fuera de la
+  pista a 38 m del eje. Ninguna ida al aire empieza así: es posarse con gas.
+- **En los reactores no pasa.** La misma ley pide en ellos la Vref, y tres nudos por debajo lleva el morro hacia 12°:
+  así se fue el 787 de La Palma, rozando la pista a 535 m. En el JAZ 60, con el morro a 5° en la recogida, la ida va
+  a −17,1° a 97 kt, a −3,7° a 110 y a +1,4° a 115: desde una recogida, siempre empieza bajando el morro.
+- Las otras rondas no flotaron, y por eso no se fueron: el aire de `Rafagas` va por el camino recorrido y por la
+  altura, y cada vuelo pasa por otro sitio. El juego no tiene nada que ver: propone irse con su regla, y el banco la
+  seguía.
+
+### El cambio
+
+Pasada la zona sin tocar, antes de irse, el banco mira a qué actitud llevaría el morro su ida al aire
+(`aLoQueVaLaIda`: la misma `palancaDeLaFrustrada`, con la velocidad que pediría con los flaps de irse). Si la ida lo
+bajaría a ras de pista y con lo que queda se para, la toma ya está hecha: se queda y frena (`laTomaLargaSeFrena` en
+`al-aire-por-larga.mjs`). Para parar cuenta el freno a fondo desde la velocidad sobre el suelo de ahora, `v²/2a` con la
+frenada de su ficha, y el margen con que el juego mira si se para (`MARGEN_PARA_PARAR`, 1,15). Lo decidido vale para
+esa toma. Si no cabe, o si la ida sube, al aire como en la H108; la toma larga a propósito de `OGA_TOMA_LARGA` se va
+siempre, y en Guyrami, sin esa ley, como antes. La línea de «se toca en la zona de toma» cuenta la que se quedó.
+
+No se tocan el juego, la ley de la frustrada ni los umbrales de las comprobaciones. Una toma larga que se frena sigue
+saliendo en rojo en «se toca en la zona de toma», que es lo que fue.
+
+### Las pruebas
+
+`scripts/toma-larga-que-se-frena.test.mjs`, con la ley de la frustrada y la frenada del juego:
+
+- El JAZ 60 de c140 (dos metros de ruedas, 97 kt, 630 m pasado el umbral y 1.784 m por delante): la regla de la H108
+  dice que es larga, su ida al aire lleva el morro por debajo de −10° y con lo que queda se para: se frena.
+- Con un metro menos de lo que hace falta para parar, al aire; sin la frenada de la ficha, como antes.
+- El JAZ 60 flotando a 130 kt y el JAZ 90 tres nudos por debajo de su Vref: la ida sube el morro y se van.
+- La cuenta `v²/2a` con el margen no se queda corta contra `rodaduraDeFrenada` desde el 70 y el 85 % de la de toma.
+- El margen es el de `toma-larga.ts`, la función viaja como texto, y el banco la pregunta antes de contar la ida, con
+  la actitud de su frustrada, sin volver a preguntar en la misma toma ni en la larga a propósito.
+
+Con el banco y `al-aire-por-larga.mjs` de antes, cinco de las seis fallan (la de la frenada no depende de ellos). Con el
+cambio, las 22 que vuelan o leen el piloto del banco, las de la recogida y la frustrada incluidas: 193 pasan y 2 se
+saltan.
+
+### En el banco
+
+Lanzarote a Fuerteventura con el JAZ 60, Taguató y la ruta, a ×1, con la GPU: 80 de 80, cuatro sin medir. No flotó:
+recogió a 9,9 m de ruedas y 115 kt, en el umbral, y tocó a 251 m del umbral, en el eje y a 0,94 m/s. La toma larga que
+se frena no se dio en el navegador; lo que decide lo mira la prueba, con los números de c140.
+
+### Lo que no
+
+- **El mismo vuelo a ×4 y Los Rodeos a Tenerife Sur con el JAZ 90 y la ruta** no han tenido turno de navegador.
+- **Una toma larga que se frena, volada en el navegador**: el vuelo que flota sale uno de cada veintidós.
+- **La ley de la frustrada de las hélices** sigue pidiendo bajar el morro cuando falta velocidad, también cerca del
+  suelo; desde la recogida de una toma larga ya no se llega a ella con la pista debajo.
