@@ -14,6 +14,11 @@
  *   porqué de comprobarla (sin grabar todavía: se apunta que no se pide); en la
  *   tablet se toca la ventanilla, en el teléfono la losa de la altitud.
  *
+ * Y en las cuatro, **la tarjeta del paso «subir»** (H234): en el fotograma del
+ * primer escalón decía el crucero —«CLIMB FL160», «(… 4880 m)»— con la
+ * ventanilla ya en la autorizada. Se apunta todo lo que se escribe en la
+ * tarjeta, también lo que otra tapa en el mismo fotograma, y se mira el paso.
+ *
  * `OGA_GPU=1` con la tarjeta de verdad; `OGA_FOTOS=carpeta` saca las fotos y
  * deja la traza de cada pasada en `traza-<pasada>.json`.
  */
@@ -127,6 +132,22 @@ async function pasada(pantalla, tramo, que) {
     await ponerEnMarcha(page);
     await vigilarElMotor(page);
     await pausa(2000);
+    /*
+     * Todo lo que se escribe en la tarjeta, con su hora: el paso de subir sale
+     * en el mismo fotograma que la tarjeta del primer oficial, y sin su voz
+     * esa lo tapa antes de pintarse. El texto viejo queda en su nodo.
+     */
+    await page.evaluate(() => {
+      const o = globalThis.__oga;
+      const el = document.querySelector('[data-hud="senal-texto"]');
+      globalThis.__tarjetas = [];
+      if (!el) return;
+      new MutationObserver((rs) => {
+        for (const r of rs)
+          for (const n of r.addedNodes)
+            if (n.nodeType === 3 && n.data) globalThis.__tarjetas.push({ t: +o.reloj().toFixed(1), texto: n.data });
+      }).observe(el, { childList: true, characterData: true, subtree: true });
+    });
     const salida = await page.evaluate(async (veces) => {
       const o = globalThis.__oga;
       const j = o.juegoParaTrazas();
@@ -184,6 +205,26 @@ async function pasada(pantalla, tramo, que) {
     const autorizada = m?.ventanilla?.autorizada ?? null;
     comprobar(`${nombre}: la torre da el primer escalón`, autorizada !== null, `${autorizada} ft, crucero ${traza.crucero}`);
     await page.evaluate(() => globalThis.__oga.acelerar(1));
+    traza.fotos.push(await foto(page, `${nombre}-paso`));
+    /*
+     * **Y el paso de subir dice la autorizada** (H234): en cabina como en una
+     * de verdad —«CLIMB 6000 FT», o «FL…» por encima de la transición de
+     * Canarias—, y en Taguató con su cifra en metros, a la decena.
+     */
+    if (autorizada !== null) {
+      const tarjetas = await page.evaluate(() => globalThis.__tarjetas ?? []);
+      traza.tarjetas = tarjetas;
+      const cabina = tramo === "taguato-ruvicha";
+      const paso = tarjetas.find((c) => (cabina ? /^CLIMB /.test(c.texto) : /\(\d+ km\/h, \d+ m\)/.test(c.texto)));
+      const fl = (pies) => `FL${String(Math.round(pies / 100)).padStart(3, "0")}`;
+      const dicha = (pies) =>
+        cabina ? (pies > 6000 ? fl(pies) : `${pies} FT`) : `${Math.round((pies * 0.3048) / 10) * 10} m)`;
+      comprobar(
+        `${nombre}: el paso «subir» dice la autorizada, no el crucero`,
+        !!paso && paso.texto.includes(dicha(autorizada)) && !paso.texto.includes(dicha(traza.crucero)),
+        paso ? `${paso.t}s «${paso.texto}»` : `ninguno de ${tarjetas.length}`,
+      );
+    }
     // La tarjeta de quien la pone, a tiempo real y recién salida.
     await pausa(1500);
     const recien = await mirar(page, desde);
