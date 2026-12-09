@@ -3444,14 +3444,15 @@ y algo más.
   ya arreglados: la nota miraba lo que se bajaba con el avión ya parado por el
   suelo (daba 0 ft/min) y el juez de la toma le daba el percance de fuera de
   la pista en el mismo paso.
+- Y el vuelo entero de siempre (Tenerife Norte, Guyrami, JAZ 20), 71 de 71.
 
 ### Las frases
 
 Nuevas, de la instructora y en calma, al final de la lista de grabar
 (`DEL_AMERIZAJE`), sin renumerar nada: `ejercicio.amerizaje.antes`, `.olas`,
 `.chalecos`, `.avisos`, `.final`, `.bien`, `.alas`, `.contraLasOlas` y
-`.rapido`. La
-nota de cifras (`ejercicio.amerizaje.nota`) se lee y no se dice.
+`.rapido`. La nota de cifras (`ejercicio.amerizaje.nota`) se lee y no se
+dice.
 
 ### Lo que queda
 
@@ -3462,3 +3463,10 @@ nota de cifras (`ejercicio.amerizaje.nota`) se lee y no se dice.
   MAYDAY y el «brace for impact» por megafonía.
 - Que la nota mire el tren y los flaps, que el procedimiento pide y el
   ejercicio todavía no.
+- Comprobar en el navegador la vuelta con los dos arreglos, con las fotos del
+  agua y del cierre, y en un teléfono apaisado: la tercera vuelta esperó su
+  turno de navegador detrás de otros y no llegó a volar en esta tanda. Y el
+  vitest entero, que esperó detrás de una ronda de cierre. Las pruebas de lo
+  tocado pasaron antes de los dos últimos arreglos (812 de 815, y las tres que
+  fallaban se arreglaron: los puntos medios de la nota y el amerizaje entre
+  los que no acaban en la pista); después de ellos, solo `tsc`.
