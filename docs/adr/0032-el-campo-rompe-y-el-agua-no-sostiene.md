@@ -546,3 +546,108 @@ Y lo de siempre, con las lagunas de Tenerife Norte puestas:
 `verificar-vuelo-entero.mjs tenerife-norte guyrami 3 jaz-20`, dos veces: 68
 de 69 la primera, con la salida recortada sin la línea del fallo, y 69 de 69
 la segunda.
+
+## Enmienda H220 (09-12-2026): los ríos con cuesta, a la cota de su cauce
+
+### Lo que pasaba
+
+La enmienda H204 dejó fuera lo que corre y baja más de tres metros del diez
+al noventa por ciento del relieve: una lámina plana sobre un río con cuesta
+enseñaría un río que no corre. Esos ríos seguían siendo tierra.
+
+### Lo que había
+
+Vueltos a pedir a Overpass, solo con las etiquetas del agua que corre:
+
+| Escenario | Ríos con cuesta | Lo que son |
+|---|---:|---|
+| Tenerife Norte | 9 | el Barranco Grande y el de Santos: secos |
+| La Gomera | 11 | barrancos: secos |
+| Gran Canaria | 3 | el de Tirajana y dos más: secos |
+| Pedro Juan Caballero | 33 | arroyos de 4 a 7 m de ancho; bajan de 7 a 169 m |
+| Barajas | 7 | el Manzanares por Madrid Río y el Jarama |
+| Cuatro Vientos | 1 | el Manzanares |
+| Concepción | 3 | tres tramos de unos 70 m de ancho |
+| Ayolas | 2 | el Paraná |
+
+El relieve no les talla el cauce: en la orilla está a la cota del agua, a
+treinta metros fuera a la misma (en Concepción, de uno a cuatro metros más) y
+a cien, de uno a siete metros por encima. Dibuja el valle por el que bajan,
+no un surco que el agua pueda llenar, y ninguno queda por debajo de la
+lámina del mundo.
+
+### Lo cambiado
+
+**Una cota por vértice.** `lagunas-de-osm.mjs --rios` pide solo el agua que
+corre y mete cada río con cuesta en el fichero de lagunas de su escenario,
+con `cotas`: la orilla, partida en tramos de cuarenta metros como mucho, lleva
+cada vértice a la cota del relieve de su tramo más el medio metro de las
+lagunas. Las lagunas del fichero no se tocan.
+
+**Del mismo triangulado, la lámina y el agua.** `triangulosDe`, en
+`world/lagunas.ts`, triangula el contorno una vez, con la cota de cada
+vértice, y de ahí salen la malla, que es la de las lagunas, y la respuesta
+del terreno: `cotaEn` busca el triángulo que cae debajo, por un índice de
+cuadros de doscientos metros, y da su altura en ese punto. Lo que se pisa es
+la lámina que se ve también donde baja. Posarse en ella sin flotadores es
+`percanceEnElAgua`, como en una laguna.
+
+**Los cauces secos no entran.** Los barrancos de Canarias llevan
+`intermittent` o `ephemeral` —el Barranco Grande, además, `surface=gravel`— y
+van secos casi todo el año. Pintarlos de agua enseñaría un río donde hay
+piedras; quedan fuera como las hoyas de tormenta de la H204.
+
+**La orilla de un arroyo, más fina.** Un arroyo de seis metros simplificado a
+quince se cruza consigo mismo, y el triangulado tiende agua sobre el monte de
+dentro de cada curva. Cada río se simplifica a un cuarto de su ancho, y a la
+mitad otra vez mientras alguna orilla se cruce. Pedro Juan pasa de 70 a
+128 KB.
+
+**Un río estrecho y uno ancho no se miden igual.** Por debajo de veinte
+metros de ancho el relieve no ve el río de orilla a orilla y lo que da es el
+valle: cada vértice va a la mediana a sesenta metros, que sigue la bajada. En
+uno ancho, el relieve de dentro ve también islas, bancos y el monte de las
+orillas: con la mediana, el Paraná en Ayolas salía de 54,5 a 78 m y los ríos
+de Concepción bajaban ocho metros en cinco kilómetros de llanura. Ahí cada
+vértice va al diez por ciento más bajo en un radio de su ancho, y el Paraná
+queda de 54,5 a 62,6 m.
+
+### Lo que cuesta
+
+Las preguntas, entre 0,04 y 0,18 µs cada una en una rejilla de veinte metros
+sobre todo el mapa fino. El dibujo, `verificar-rendimiento.mjs pedro-juan`
+con la Intel, sin los ríos y con ellos: seis mil triángulos más en la malla
+de las lagunas y ninguna llamada de dibujo más.
+
+| Sitio | Sin ríos | Con ríos |
+|---|---|---|
+| En el puesto, ×1 | 3,0 ms, GPU 1,65 ms, 149 dibujos | 2,5 ms, GPU 1,63 ms, 148 dibujos |
+| En el puesto, ×4 | 9,0 ms, GPU 3,22 ms | 8,7 ms, GPU 3,47 ms |
+| En el aire, ×1 | 2,1 ms, GPU 1,74 ms | 2,0 ms, GPU 1,73 ms |
+| En el aire, ×4 | 10,6 ms, GPU 3,63 ms | 10,4 ms, GPU 3,37 ms |
+| En crucero, ×4 | 10,0 ms, GPU 4,38 ms | 9,8 ms, GPU 3,86 ms |
+
+### Consecuencias
+
+- `world/rios-con-cuesta.test.ts`: un río sin mapas es agua a la cota de su
+  cauce en cada punto, baja aguas abajo, la orilla de fuera es tierra y se
+  pisa la lámina que se ve; y el arroyo más empinado de Pedro Juan, con el
+  relieve de verdad, es agua arriba y abajo a la cota del relieve de su
+  tramo, baja más de ciento veinte metros y quince metros fuera es tierra.
+- `verificar-las-lagunas.mjs` vale también para un río: toma la cota de su
+  tramo y llega a él a lo largo del cauce.
+- La ortofoto no enseña agua en los arroyos de Pedro Juan: van bajo el monte
+  de galería. Lo real es el arroyo de OpenStreetMap, como en las lagunas.
+
+### Volado
+
+`verificar-las-lagunas.mjs` con la Intel, en el Manzanares de Barajas y en el
+arroyo más empinado de Pedro Juan, **8 de 8**: la lámina está dibujada con el
+agua del juego, su centro es agua y se pisa a la cota de su tramo, veinte
+metros fuera de la orilla es tierra, y posarse viniendo del aire es el
+percance del agua. Desde el aire, en tablet y en teléfono tumbado, el arroyo
+se ve como una cinta de agua que baja por el fondo de su valle entre los
+cerros.
+
+Y lo de siempre: `verificar-vuelo-entero.mjs tenerife-norte guyrami 3
+jaz-20`, con la Intel, 71 de 71.
