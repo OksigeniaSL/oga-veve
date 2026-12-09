@@ -29,6 +29,16 @@
  * mide el extractor —la mediana del relieve dentro, más medio metro—: donde
  * el suelo asoma por encima, lo que se ve es la fotografía de la laguna, que
  * también es agua.
+ *
+ * ## Los ríos con cuesta
+ *
+ * Lo que corre y baja no puede ser una lámina plana: enseñaría un río que no
+ * corre. Así que un río con cuesta trae **una cota por vértice** (`cotas`),
+ * la del relieve de su cauce en ese tramo, y su lámina baja con él. Sale del
+ * mismo contorno y del mismo triangulado para el dibujo y para la física
+ * (`triangulosDe`): lo que se pisa en cada punto es la altura del triángulo
+ * dibujado encima, interpolada entre sus tres vértices. Ver el ADR 0032,
+ * enmienda H220.
  */
 
 import { BufferAttribute, BufferGeometry, Mesh, MeshLambertMaterial, ShapeUtils, Vector2 } from "three";
@@ -44,6 +54,39 @@ export interface Laguna {
   readonly exterior: readonly number[];
   /** Sus islas, igual. */
   readonly islas: readonly (readonly number[])[];
+  /**
+   * **Solo en un río con cuesta**: la cota de cada vértice, m, primero los de
+   * la orilla y luego los de cada isla, en su orden. Sin ellas, la lámina es
+   * plana a `cota`.
+   */
+  readonly cotas?: readonly number[];
+}
+
+/**
+ * **Los triángulos de una lámina**, hacia arriba: `x, y, z` de sus tres
+ * vértices, uno detrás de otro. Es el único sitio donde se triangula, para
+ * que la lámina que se ve y el agua que se pisa sean la misma superficie
+ * también donde baja.
+ */
+export function triangulosDe(l: Laguna): number[] {
+  const contorno: Vector2[] = [];
+  for (let i = 0; i < l.exterior.length; i += 2) contorno.push(new Vector2(l.exterior[i]!, l.exterior[i + 1]!));
+  const islas = l.islas.map((anillo) => {
+    const v: Vector2[] = [];
+    for (let i = 0; i < anillo.length; i += 2) v.push(new Vector2(anillo[i]!, anillo[i + 1]!));
+    return v;
+  });
+  const todos = [contorno, ...islas].flat();
+  const altura = (i: number): number => l.cotas?.[i] ?? l.cota;
+  const salida: number[] = [];
+  for (const [a, b, c] of ShapeUtils.triangulateShape(contorno, islas)) {
+    const p = [todos[a!]!, todos[b!]!, todos[c!]!] as const;
+    // Hacia arriba: el triangulador no promete el sentido.
+    const cruz = (p[1].x - p[0].x) * (p[2].y - p[0].y) - (p[1].y - p[0].y) * (p[2].x - p[0].x);
+    const orden = cruz > 0 ? [a!, c!, b!] : [a!, b!, c!];
+    for (const i of orden) salida.push(todos[i]!.x, altura(i), todos[i]!.y);
+  }
+  return salida;
 }
 
 /** El lado de un cuadro del índice, m. */
@@ -76,14 +119,32 @@ export class AguaDeLasLagunas {
   private readonly columnas: number;
   private readonly filas: number;
   private readonly indice: (number[] | undefined)[];
+  /**
+   * Los triángulos de los ríos con cuesta, nueve números cada uno (`x, y, z`
+   * de sus tres vértices), y en qué cuadros cae cada uno: un río largo
+   * cruza muchos cuadros, y así cada pregunta mira dos o tres triángulos y
+   * no la orilla entera.
+   */
+  private readonly triangulos: Float64Array;
+  private readonly indiceDeRios: (number[] | undefined)[];
 
-  constructor(lagunas: readonly Laguna[]) {
+  constructor(todas: readonly Laguna[]) {
+    const lagunas = todas.filter((l) => !l.cotas);
+    const rios = todas.filter((l) => l.cotas);
     this.lagunas = lagunas;
     this.cajas = new Float64Array(lagunas.length * 4);
     let x0 = Infinity;
     let z0 = Infinity;
     let x1 = -Infinity;
     let z1 = -Infinity;
+    todas.forEach((l) => {
+      for (let i = 0; i < l.exterior.length; i += 2) {
+        x0 = Math.min(x0, l.exterior[i]!);
+        z0 = Math.min(z0, l.exterior[i + 1]!);
+        x1 = Math.max(x1, l.exterior[i]!);
+        z1 = Math.max(z1, l.exterior[i + 1]!);
+      }
+    });
     lagunas.forEach((l, k) => {
       let a = Infinity;
       let b = Infinity;
@@ -98,15 +159,11 @@ export class AguaDeLasLagunas {
         if (z > d) d = z;
       }
       this.cajas.set([a, b, c, d], k * 4);
-      x0 = Math.min(x0, a);
-      z0 = Math.min(z0, b);
-      x1 = Math.max(x1, c);
-      z1 = Math.max(z1, d);
     });
-    this.x0 = lagunas.length ? x0 : 0;
-    this.z0 = lagunas.length ? z0 : 0;
-    this.columnas = lagunas.length ? Math.floor((x1 - x0) / CUADRO) + 1 : 0;
-    this.filas = lagunas.length ? Math.floor((z1 - z0) / CUADRO) + 1 : 0;
+    this.x0 = todas.length ? x0 : 0;
+    this.z0 = todas.length ? z0 : 0;
+    this.columnas = todas.length ? Math.floor((x1 - x0) / CUADRO) + 1 : 0;
+    this.filas = todas.length ? Math.floor((z1 - z0) / CUADRO) + 1 : 0;
     this.indice = new Array(this.columnas * this.filas);
     for (let k = 0; k < lagunas.length; k++) {
       const c0 = Math.floor((this.cajas[k * 4]! - this.x0) / CUADRO);
@@ -116,26 +173,64 @@ export class AguaDeLasLagunas {
       for (let f = f0; f <= f1; f++)
         for (let c = c0; c <= c1; c++) (this.indice[f * this.columnas + c] ??= []).push(k);
     }
+    this.triangulos = Float64Array.from(rios.flatMap(triangulosDe));
+    this.indiceDeRios = new Array(this.columnas * this.filas);
+    const t = this.triangulos;
+    for (let k = 0; k * 9 < t.length; k++) {
+      const i = k * 9;
+      const c0 = Math.floor((Math.min(t[i]!, t[i + 3]!, t[i + 6]!) - this.x0) / CUADRO);
+      const c1 = Math.floor((Math.max(t[i]!, t[i + 3]!, t[i + 6]!) - this.x0) / CUADRO);
+      const f0 = Math.floor((Math.min(t[i + 2]!, t[i + 5]!, t[i + 8]!) - this.z0) / CUADRO);
+      const f1 = Math.floor((Math.max(t[i + 2]!, t[i + 5]!, t[i + 8]!) - this.z0) / CUADRO);
+      for (let f = f0; f <= f1; f++)
+        for (let c = c0; c <= c1; c++) (this.indiceDeRios[f * this.columnas + c] ??= []).push(k);
+    }
   }
 
   get cuantas(): number {
     return this.lagunas.length;
   }
 
-  /** La cota de la laguna en la que cae el punto, o `null`. */
+  /**
+   * La cota del agua en la que cae el punto, o `null`: la de su laguna, o la
+   * del río con cuesta en ese punto, que es la de su lámina dibujada.
+   */
   cotaEn(x: number, z: number): number | null {
     const c = Math.floor((x - this.x0) / CUADRO);
     const f = Math.floor((z - this.z0) / CUADRO);
     if (c < 0 || f < 0 || c >= this.columnas || f >= this.filas) return null;
     const aqui = this.indice[f * this.columnas + c];
-    if (!aqui) return null;
-    for (const k of aqui) {
-      const i = k * 4;
-      if (x < this.cajas[i]! || z < this.cajas[i + 1]! || x > this.cajas[i + 2]! || z > this.cajas[i + 3]!) continue;
-      const l = this.lagunas[k]!;
-      if (!dentroDelAnillo(l.exterior, x, z)) continue;
-      if (l.islas.some((isla) => dentroDelAnillo(isla, x, z))) continue;
-      return l.cota;
+    if (aqui)
+      for (const k of aqui) {
+        const i = k * 4;
+        if (x < this.cajas[i]! || z < this.cajas[i + 1]! || x > this.cajas[i + 2]! || z > this.cajas[i + 3]!) continue;
+        const l = this.lagunas[k]!;
+        if (!dentroDelAnillo(l.exterior, x, z)) continue;
+        if (l.islas.some((isla) => dentroDelAnillo(isla, x, z))) continue;
+        return l.cota;
+      }
+    const rios = this.indiceDeRios[f * this.columnas + c];
+    if (rios) {
+      const t = this.triangulos;
+      for (const k of rios) {
+        const i = k * 9;
+        // Las coordenadas baricéntricas del punto en el triángulo: dentro si
+        // las tres son positivas, y con ellas, la altura del dibujo.
+        const ax = t[i]!;
+        const az = t[i + 2]!;
+        const e1x = t[i + 3]! - ax;
+        const e1z = t[i + 5]! - az;
+        const e2x = t[i + 6]! - ax;
+        const e2z = t[i + 8]! - az;
+        const det = e1x * e2z - e2x * e1z;
+        if (det === 0) continue;
+        const px = x - ax;
+        const pz = z - az;
+        const u = (px * e2z - e2x * pz) / det;
+        const v = (e1x * pz - px * e1z) / det;
+        if (u < 0 || v < 0 || u + v > 1) continue;
+        return t[i + 1]! + u * (t[i + 4]! - t[i + 1]!) + v * (t[i + 7]! - t[i + 1]!);
+      }
     }
     return null;
   }
@@ -146,26 +241,11 @@ export class AguaDeLasLagunas {
  * y cada malla aparte sería una llamada de dibujo más por fotograma.
  */
 export function laminaDeLasLagunas(lagunas: readonly Laguna[]): BufferGeometry {
-  const posiciones: number[] = [];
-  const aVectores = (anillo: readonly number[]): Vector2[] => {
-    const v: Vector2[] = [];
-    for (let i = 0; i < anillo.length; i += 2) v.push(new Vector2(anillo[i]!, anillo[i + 1]!));
-    return v;
-  };
-  for (const l of lagunas) {
-    const contorno = aVectores(l.exterior);
-    const islas = l.islas.map(aVectores);
-    const todos = [contorno, ...islas].flat();
-    for (const [a, b, c] of ShapeUtils.triangulateShape(contorno, islas)) {
-      const p = [todos[a!]!, todos[b!]!, todos[c!]!] as const;
-      // Hacia arriba: el triangulador no promete el sentido.
-      const cruz = (p[1].x - p[0].x) * (p[2].y - p[0].y) - (p[1].y - p[0].y) * (p[2].x - p[0].x);
-      const [q0, q1, q2] = cruz > 0 ? [p[0], p[2], p[1]] : p;
-      posiciones.push(q0.x, l.cota, q0.y, q1.x, l.cota, q1.y, q2.x, l.cota, q2.y);
-    }
-  }
+  const posiciones = lagunas.flatMap(triangulosDe);
   const geo = new BufferGeometry();
   geo.setAttribute("position", new BufferAttribute(Float32Array.from(posiciones), 3));
+  // Hacia arriba también en los ríos: bajan unos pocos metros por cada cien,
+  // y la luz de una cuesta así no se distingue de la de un llano.
   const normales = new Float32Array(posiciones.length);
   for (let i = 1; i < normales.length; i += 3) normales[i] = 1;
   geo.setAttribute("normal", new BufferAttribute(normales, 3));
