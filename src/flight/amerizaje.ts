@@ -302,6 +302,12 @@ export class Amerizaje {
   private reloj = 0;
   private dicho = 0;
   private notaAlTocar: NotaDelAmerizaje | null = null;
+  /**
+   * **Lo último que se llevaba en el aire**: al tocar, el modelo de vuelo ya
+   * ha parado lo que se bajaba, y la nota es de cómo se llegó al agua. La
+   * primera vuelta del banco daba «0 ft/min» por mirarlo después.
+   */
+  private enElAire: Pick<LecturaDelAmerizaje, "alabeo" | "vertical" | "rumbo"> | null = null;
 
   constructor(
     readonly ejercicio: Ejercicio,
@@ -336,6 +342,7 @@ export class Amerizaje {
     this.reloj = 0;
     this.dicho = 0;
     this.notaAlTocar = null;
+    this.enElAire = null;
   }
 
   paso(l: LecturaDelAmerizaje, dt: number): SucesoDelAmerizaje[] {
@@ -345,8 +352,9 @@ export class Amerizaje {
       this.faseActual = "cerrada";
       return sucesos;
     }
+    if (!l.enElSuelo) this.enElAire = { alabeo: l.alabeo, vertical: l.vertical, rumbo: l.rumbo };
     if (l.enElSuelo && l.agua && !l.roto) {
-      const nota = notaDelAmerizaje({ ...l, oleajeDesde: this.oleajeDesde });
+      const nota = notaDelAmerizaje({ ...(this.enElAire ?? l), oleajeDesde: this.oleajeDesde });
       this.notaAlTocar = nota;
       this.faseActual = "cerrada";
       sucesos.push({ que: "tocar", nota });

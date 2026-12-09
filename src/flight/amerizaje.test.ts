@@ -217,6 +217,19 @@ describe("el ejercicio en su orden", () => {
     expect(volar(m, arriba, 5)).toEqual([]);
   });
 
+  it("la nota es de cómo se llegó: lo que se bajaba en el aire, no lo que deja el suelo", () => {
+    const m = nuevo();
+    volar(m, { ...arriba, sobreElAgua: 10, rumbo: 90 * GRADO, vertical: -600 * FPM }, 25);
+    // Al tocar, el modelo ya ha parado lo que se bajaba.
+    const toca = m.paso({ ...arriba, enElSuelo: true, agua: true, sobreElAgua: 0, rumbo: 90 * GRADO, vertical: 0 }, 0.1);
+    const s = toca[0]!;
+    expect(s.que).toBe("tocar");
+    if (s.que === "tocar") {
+      expect(s.nota.bajando).toBeCloseTo(600, 0);
+      expect(queSeDiceDelAmerizaje(s.nota)).toBe("rapido");
+    }
+  });
+
   it("un golpe que rompe el avión no es una nota: es el percance de siempre", () => {
     const m = nuevo();
     volar(m, arriba, 25);

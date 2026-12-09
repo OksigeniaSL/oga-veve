@@ -11837,6 +11837,13 @@ export class Game {
    */
   private checkLanding(dt: number): Aterrizaje {
     /*
+     * **En el amerizaje, el agua la juzga el ejercicio**, con su nota: ni
+     * «fuera de la pista» ni lo rápido que se tocó para una pista. La primera
+     * vuelta del banco tocó bien y se llevó el percance de fuera. Ver
+     * `practicarElAmerizaje`.
+     */
+    if (this.tocoElAgua) return null;
+    /*
      * El helicóptero se posa donde puede posarse: el helipuerto, la plataforma,
      * un claro. Los juicios de una toma —en la pista o fuera, con tren, a qué
      * velocidad— son de avión; si se rompe al tocar, lo dice su modelo y lo
