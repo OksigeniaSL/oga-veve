@@ -14519,3 +14519,78 @@ como antes; en ese vuelo no hay otro campo y no sale nada de esto.
   minuto, y en ese minuto solo da tiempo a la pista en uso. El banco ya vuela esa final a ×3, como el de la otra
   cabecera, pero esa versión no ha tenido turno de navegador. La orden es la de siempre, de `la-otra-cabecera.ts`.
 - **La salida**: si el campo de salida opera hoy por la otra punta, la raya ya lleva a la de hoy, y no se cuenta nada.
+
+## Enmienda H218 (08-12-2026): la torre que repetía la autorización de aterrizar era el salto del banco, y el tráfico de la final va delante del inglés (#93)
+
+### El caso
+
+De Lanzarote a Fuerteventura con el JAZ 60, Taguató y la ruta, a ×1: en la final la torre dio la autorización a los
+1795 s («autorizado para aterrizar») y a los 1803 s («cleared to land»), y otra vez las dos a los 1822 y a los 1829 s. Y
+«del tráfico cercano se informa» dio rojo: EC-AZS, del circuito, doce segundos en el radio sin una palabra.
+
+### Lo medido
+
+La rearmaba el banco, no la torre. El registro de cantos de la traza, en orden: la torre te ve en final a 782 m y a
+172 kt; el permiso, al dejar la pista el de delante; «autopilot disconnect» a 654 m y 166 kt; «permiso retirado:
+otraPista» a 548 m, 107 kt y los flaps fuera; y la torre te ve en final otra vez, a 548 m. De 166 a 107 nudos en un
+segundo no vuela nadie: es la etapa `cruzar` del banco del vuelo entero, que con `OGA_RUTA` pone el avión a diez
+kilómetros del umbral, en su senda y configurado. La sonda `colocar` es otra situación para el juego
+(`colocadoParaBanco`, H73): la final de la torre empieza de cero y el permiso se retira. En el paso siguiente la torre te
+ve en final y lo da entero.
+
+El banco cruzaba tarde: a dos kilómetros del punto de diez, o bajando a once del umbral. Su comentario decía también «o
+en cuanto el plan pasa a su tramo final», y el código no lo miraba. La torre te ve en final desde ahí
+(`enLaFinal`, el punto de final más media milla), y en la RNP 01 de Fuerteventura eso es a unos catorce kilómetros.
+
+En las diecisiete trazas de la semana con permiso de aterrizar, cinco lo repiten, y las cinco son este vuelo
+(`c138` y `c139` de la ruta, `c138` del tráfico a ×4, y las de la H213 y la H215 a ×4), todas con «otraPista» a 548 m
+nada más cruzar. Las otras dos del mismo vuelo no repiten porque el de delante tuvo la pista hasta después del salto.
+Una torre de verdad no lo haría: la autorización vale para esa aproximación hasta que se usa o se cancela, y aquí no
+cambió nada en el aire. Jugando no pasa, que nadie salta.
+
+El tráfico no lo retrasó el segundo par. EC-AZS entró en el radio con la lámpara empezando a sonar, y su información
+esperó detrás de las dos frases del primero, que se piden juntas: sonó a los 1813 s, dieciocho segundos después, con el
+segundo par detrás de ella. Lo que dice el Doc 4444 de la OACI (16.ª ed., 6.2.1) es «information on essential local
+traffic known to the controller shall be transmitted without delay to departing and arriving aircraft concerned», y su
+nota 1 cuenta el tráfico del área de la aproximación final.
+
+### El cambio
+
+- **El banco cruza un kilómetro antes de que el plan entre en su tramo final**, con la misma cuenta que `enLaFinal`
+  (`faltaParaLaFinalDelPlan` en `scripts/cruce-de-la-ruta.mjs`, que va al navegador como las demás). Lo de antes sigue:
+  si el punto de diez o los once kilómetros llegan antes, se cruza ahí. El juego no cambia: un salto sigue siendo otra
+  aproximación, que es lo que necesitan los demás bancos que colocan.
+- **La información de tráfico para ti pasa delante del «cleared to land» que todavía espera** (`esperaALaInformacion`
+  en `audio/boca.ts`). La lámpara y su castellano son el permiso y siguen delante por su turno; el inglés repite lo
+  mismo en el idioma de la radio. No se corta nada de lo que suena, y la información que espera su grabación no lo
+  detiene.
+
+Ni frases nuevas ni umbrales del banco.
+
+### Las pruebas
+
+| Fichero | Qué mira |
+| --- | --- |
+| `audio/boca.test.ts` | La medida: lámpara sonando, su «cleared to land» esperando y la información pedida después; suena la información y detrás el inglés. Con la lámpara esperando también, la lámpara primero; con el «cleared to land» ya sonando, la información espera. |
+| `scripts/cruce-de-la-ruta.test.mjs` | La cuenta, contra `enLaFinal` de `Seguimiento` a lo largo de una llegada con su punto de final; que con lo de antes se cruzaba dentro de la final del plan y ahora un kilómetro antes; y que la etapa `ruta` del banco la lee antes de cruzar. |
+
+Sin el cambio fallan las dos nuevas: la de la boca con «expected [ 'aterrizar', 'cleared' ] to deeply equal [ 'aterrizar',
+'tráfico' ]», y la del banco porque la etapa `ruta` no lee la cuenta. Con él, los 104 ficheros de lo tocado (la boca, la
+torre, la lámpara, el tráfico, las colaciones, la instructora, la megafonía, los turnos, el turno de pista, el permiso,
+las finales y las pruebas de los módulos del banco) dan 1865 pasadas y 8 saltadas. Y el vitest entero, 687 ficheros:
+13 328 pasan, 31 saltadas y una pendiente.
+
+### En el banco
+
+Lanzarote a Fuerteventura con el JAZ 60, Taguató y la ruta, a ×1, con la GPU: 79 de 79, cinco sin medir. La que no se
+midió y antes sí es la roja por alguien en la salida: al llegar a la raya no había nadie en la pista. El banco cruzó a
+843 m, antes de la final del plan; la torre te vio en final una sola vez, a 548 m, y dio el permiso una sola vez,
+«autorizado para aterrizar» a los 1681 s y «cleared to land» a los 1688 s. Del tráfico cercano se informa, en verde, y en
+108 frases oídas ninguna voz encima de otra. En este vuelo ninguna información de tráfico cayó con el permiso sonando:
+el orden nuevo lo mira la prueba de la boca.
+
+### Lo que no
+
+- **El mismo vuelo a ×4** no ha tenido turno de navegador.
+- **El orden nuevo de la boca en el navegador**: en la tirada a ×1 ninguna información de tráfico llegó con el permiso
+  sonando. Lo mira la prueba de la boca, con la cola de la traza.
