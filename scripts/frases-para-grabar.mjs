@@ -4173,7 +4173,7 @@ for (const [id, para] of DE_LOS_DESCUIDOS) {
 /*
  * **Y el hilo que ata los instrumentos** (09-12-2026, H221, #83): cada aparato
  * tiene algo que no ve, y otra pieza lo tapa. En crucero, en el avión que lleva
- * radar, TCAS y avisador de terreno, con dos piezas ya vistas en el vuelo. Con
+ * radar, TCAS y avisador de terreno, con dos piezas ya trabajando en el vuelo. Con
  * las ganas de los otros porqués, y detrás de todo para no renumerar. Ver
  * `src/flight/puntos-ciegos.ts`.
  */
@@ -4184,7 +4184,7 @@ for (const [k, v] of es) {
     voz: "instructor",
     idioma: "es-PY",
     texto: v,
-    para: "en crucero, en un avión con radar, TCAS y avisador de terreno, con dos piezas ya vistas: cada aparato tiene algo que no ve y otro lo tapa (H221)",
+    para: "en crucero, en un avión con radar, TCAS y avisador de terreno, con dos piezas que ya han trabajado: cada aparato tiene algo que no ve y otro lo tapa (H221)",
     ajustes: AJUSTES_CON_CHISPA,
   });
   total += v.length;

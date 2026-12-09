@@ -25,19 +25,21 @@ import {
   type Porque,
 } from "./porques-de-cabina";
 import {
+  AL_ALCANCE,
+  hayRelieveQueVigilar,
   llevaLosTres,
   llevaRadarMeteorologico,
   PIEZAS_PARA_EL_HILO,
   PiezasVistas,
-  type LoQueSeVe,
+  type LoQuePasa,
 } from "./puntos-ciegos";
 import { SIN_BAJAR_POR_DEBAJO } from "./tcas";
 
 const PIE = 0.3048;
 /** Una voz: cuándo empieza y cuándo acaba, s. */
 type Voz = readonly [number, number];
-/** Lo que tarda la frase en decirse, s: unas cuatrocientas letras a quince por segundo. */
-const DURA = 26;
+/** Lo que tarda la frase en decirse, s: unas doscientas cuarenta letras a catorce por segundo. */
+const DURA = 17;
 
 interface Dicho {
   readonly que: Porque;
@@ -233,37 +235,30 @@ describe("solo con los aparatos que lleva el avión", () => {
   });
 });
 
-describe("las piezas vistas en un vuelo", () => {
-  const nada: LoQueSeVe = {
+describe("las piezas cuentan por lo que pasa en el vuelo, no por la pantalla", () => {
+  const nada: LoQuePasa = {
     enTierra: false,
-    cartaALaVista: true,
-    rombo: false,
-    relieve: false,
-    ecos: false,
+    traficoAlAlcance: false,
+    relieveQueVigilar: false,
+    ecosDelante: false,
     fundaQuitada: false,
   };
 
-  it("el rombo, el relieve y los ecos cuentan en el aire; cada una, una vez", () => {
+  it("el tráfico, el relieve y los ecos cuentan en el aire; cada una, una vez", () => {
     const v = new PiezasVistas();
-    v.paso({ ...nada, rombo: true });
-    v.paso({ ...nada, rombo: true });
+    v.paso({ ...nada, traficoAlAlcance: true });
+    v.paso({ ...nada, traficoAlAlcance: true });
     expect(v.cuantas).toBe(1);
-    v.paso({ ...nada, relieve: true });
+    v.paso({ ...nada, relieveQueVigilar: true });
     expect(v.cuantas).toBe(2);
-    v.paso({ ...nada, ecos: true });
+    v.paso({ ...nada, ecosDelante: true });
     expect(v.cuantas).toBe(3);
-    expect(v.vista("trafico") && v.vista("relieve") && v.vista("ecos")).toBe(true);
+    expect(v.vista("trafico") && v.vista("terreno") && v.vista("ecos")).toBe(true);
   });
 
-  it("en tierra no: el TCAS está en espera y la carta no pinta lo de volar", () => {
+  it("en tierra no: el TCAS está en espera y el avisador no avisa rodando", () => {
     const v = new PiezasVistas();
-    v.paso({ ...nada, enTierra: true, rombo: true, relieve: true, ecos: true });
-    expect(v.cuantas).toBe(0);
-  });
-
-  it("con la carta fuera de la vista, ni el relieve ni los ecos se han visto", () => {
-    const v = new PiezasVistas();
-    v.paso({ ...nada, cartaALaVista: false, relieve: true, ecos: true });
+    v.paso({ enTierra: true, traficoAlAlcance: true, relieveQueVigilar: true, ecosDelante: true, fundaQuitada: false });
     expect(v.cuantas).toBe(0);
   });
 
@@ -275,15 +270,49 @@ describe("las piezas vistas en un vuelo", () => {
 
   it("y se olvidan con el vuelo", () => {
     const v = new PiezasVistas();
-    v.paso({ ...nada, rombo: true, relieve: true });
+    v.paso({ ...nada, traficoAlAlcance: true, relieveQueVigilar: true });
     v.olvidar();
     expect(v.cuantas).toBe(0);
   });
 
-  it("y el juego las mira donde están: el rombo a la vista, el relieve de la carta y la funda de la vuelta", () => {
-    expect(fuenteDelJuego).toMatch(/rombo: this\.tcas\.enPantalla\.length > 0 && this\.seVe\("trafico"\),/);
-    expect(fuenteDelJuego).toMatch(/relieve: hayRelieveEnLaCarta\(\),/);
-    expect(fuenteDelJuego).toMatch(/vuelta\.hecha\("pitot"\) \|\| vuelta\.hecha\("sondas"\)/);
+  it("en el teléfono igual que en la tablet: lo que cuenta no pregunta si algo está a la vista", () => {
+    // Medido el 09-12 en un teléfono de 915 por 412: con la carta fuera de la vista no contaba ninguna.
+    const trozo = fuenteDelJuego.slice(
+      fuenteDelJuego.indexOf("this.piezasVistas.paso({"),
+      fuenteDelJuego.indexOf("const lectura: LecturaDelPorque = {"),
+    );
+    expect(trozo.length).toBeGreaterThan(100);
+    expect(trozo).not.toMatch(/seVe\(|hayRelieveEnLaCarta|cartaALaVista/);
+    expect(trozo).toMatch(/traficoAlAlcance: this\.tcas\.enPantalla\.length > 0,/);
+    expect(trozo).toMatch(/laQueVieneDelante\(this\.celdas, s\.position\.x, s\.position\.z, s\.heading, AL_ALCANCE\)/);
+    expect(trozo).toMatch(/vuelta\.hecha\("pitot"\) \|\| vuelta\.hecha\("sondas"\)/);
+    expect(fuenteDelJuego).toMatch(
+      /hayRelieveQueVigilar\(this\.cotaParaLaCarta, s\.position\.x, s\.position\.z, s\.position\.y\)/,
+    );
+  });
+});
+
+describe("el relieve que vigila el avisador", () => {
+  const PIES = 0.3048;
+  /** Una isla de mil metros a veinte kilómetros al norte, y mar en lo demás. */
+  const isla = (x: number, z: number): number | null => (Math.hypot(x, z + 20000) < 6000 ? 1000 : 0);
+
+  it("con la isla a menos de dos mil pies por debajo, tiene relieve que vigilar", () => {
+    expect(hayRelieveQueVigilar(isla, 0, 0, 1000 + 1500 * PIES)).toBe(true);
+  });
+
+  it("muy por encima no: no la pintaría", () => {
+    expect(hayRelieveQueVigilar(isla, 0, 0, 1000 + 2500 * PIES)).toBe(false);
+  });
+
+  it("sobre el mar no hay nada que vigilar", () => {
+    expect(hayRelieveQueVigilar(() => 0, 0, 0, 100)).toBe(false);
+    expect(hayRelieveQueVigilar(() => null, 0, 0, 100)).toBe(false);
+  });
+
+  it("y fuera de su alcance tampoco cuenta", () => {
+    expect(AL_ALCANCE).toBe(40000);
+    expect(hayRelieveQueVigilar(isla, 0, 60000, 1000 + 1500 * PIES)).toBe(false);
   });
 });
 
@@ -303,16 +332,16 @@ describe("en sus peldaños, con su dibujo y sus palabras", () => {
     expect(es).toBeTruthy();
     expect(EN["vuelo.porque.puntosCiegos"]).toBeTruthy();
     expect(es).not.toMatch(/\bmand(?:ar|ale|o|a)\b/i);
+    // Cada aparato tiene algo que no ve, y otro lo tapa.
+    expect(es).toMatch(/Cada aparato tiene algo que no ve, y otro lo tapa/);
     // El radar no ve el aire claro: por eso el cinturón.
-    expect(es).toMatch(/radar ve la lluvia/);
-    expect(es).toMatch(/cinturón/);
+    expect(es).toMatch(/radar no ve el aire que sacude sin nubes: por eso el cinturón/);
     // El que ve a los otros aviones no ve el suelo, y al revés.
-    expect(es).toMatch(/El que ve a los otros aviones no ve el suelo/);
-    expect(es).toMatch(/el que ve el suelo no ve a los otros aviones/);
+    expect(es).toMatch(/El que ve otros aviones no ve el suelo, y al revés/);
     // Ninguno ve la funda del pitot: por eso la vuelta al avión.
-    expect(es).toMatch(/funda puesta en el pitot/);
-    expect(es).toMatch(/vuelta al avión/);
-    expect(es).toMatch(/tapa lo que el otro no ve/);
+    expect(es).toMatch(/Ninguno ve la funda del pitot: por eso la vuelta al avión/);
+    // Corta: el porqué más largo ronda los diecisiete segundos.
+    expect(es!.length).toBeLessThanOrEqual(240);
     // Sin números, que lo oye también quien no lee.
     expect(es).not.toMatch(/\d/);
     // No nombra nada de la pantalla: no espera a tener nada a la vista.

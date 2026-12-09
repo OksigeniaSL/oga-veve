@@ -282,8 +282,8 @@ import {
   sueloDelTrafico,
   type SueloDelTrafico,
 } from "./world/suelo-del-trafico";
-import { hayRelieveEnLaCarta, MILLA, rangoConMemoria, siQuedaCamino, type Mapa, type RangoElegido } from "./ui/carta";
-import { llevaLosTres, PiezasVistas } from "./flight/puntos-ciegos";
+import { MILLA, rangoConMemoria, siQuedaCamino, type Mapa, type RangoElegido } from "./ui/carta";
+import { AL_ALCANCE, hayRelieveQueVigilar, llevaLosTres, PiezasVistas } from "./flight/puntos-ciegos";
 import { pixelesPorRadian, ponerTamanoMinimo } from "./world/se-ve-de-lejos";
 import {
   Tcas,
@@ -404,14 +404,6 @@ const PROXY_METEO: string | null = import.meta.env.VITE_METEO ?? null;
  * pintadas en el asfalto**. El atardecer se elige; no se impone.
  */
 const HORA_BUENA = 16;
-
-/**
- * **Hasta dónde cuenta como visto un eco del radar**, m: cuarenta kilómetros
- * por delante, unas veintidós millas, lo que abarca la carta con su rango de
- * veinte (`RANGOS` en `ui/carta.ts`). Para el hilo de los puntos ciegos (H221): ver
- * `flight/puntos-ciegos.ts`.
- */
-const ECOS_EN_LA_CARTA = 40000;
 
 /**
  * **La hora del vuelo de pasaje**: las tres de la tarde, una antes que la
@@ -4904,11 +4896,14 @@ export class Game {
   /** Los que tocaron sin grabación: vuelven a poder tocar en el vuelo siguiente. */
   private porquesSinGrabar: Porque[] = [];
   /**
-   * **Las piezas de la cadena vistas en este vuelo**: el rombo del TCAS, el
-   * relieve del avisador, los ecos del radar y la funda quitada en la vuelta.
-   * Con dos, el hilo de los puntos ciegos ya encaja. Ver `flight/puntos-ciegos.ts`.
+   * **Las piezas de la cadena que han trabajado en este vuelo**: el TCAS con
+   * un tráfico, el avisador con relieve que vigilar, el radar con ecos por
+   * delante y la funda quitada en la vuelta. Con dos, el hilo de los puntos
+   * ciegos ya encaja. Ver `flight/puntos-ciegos.ts`.
    */
   private readonly piezasVistas = new PiezasVistas();
+  /** Cuándo se cató el relieve por última vez, s de cabina: una vez por segundo basta. */
+  private relieveCatadoA = Number.NEGATIVE_INFINITY;
   /** Cuándo tocó y cuándo se contó cada porqué, para los bancos. */
   readonly porquesContados: {
     porque: Porque;
@@ -27103,22 +27098,28 @@ export class Game {
     const s = this.flight.state;
     const peldano = this.tier.avisos;
     /*
-     * **Las piezas de la cadena que se ven** (H221): el rombo del TCAS, el
-     * relieve que pinta el avisador, los ecos del radar por delante —los de
-     * la carta, a cuarenta kilómetros— y la funda quitada a mano en la vuelta.
-     * Solo en el avión que lleva los tres: en otro no hay hilo que contar.
+     * **Las piezas de la cadena que trabajan** (H221): el TCAS con un tráfico
+     * a su alcance, el avisador con relieve que vigilar, el radar con una
+     * célula por delante y la funda quitada a mano en la vuelta. Por lo que
+     * pasa y no por lo que hay en pantalla, que en el teléfono la carta no se
+     * ve: así la tablet y el teléfono dan lo mismo. Solo en el avión que lleva
+     * los tres: en otro no hay hilo que contar.
      */
     const conLosTres = llevaLosTres(this.aircraft);
     if (conLosTres) {
       const vuelta = this.vueltaAlAvion;
+      // El relieve se cata una vez por segundo, y ya no cuando el avisador lo ha tenido.
+      let relieveQueVigilar = false;
+      if (!this.piezasVistas.vista("terreno") && this.relojDeCabina - this.relieveCatadoA >= 1) {
+        this.relieveCatadoA = this.relojDeCabina;
+        relieveQueVigilar = hayRelieveQueVigilar(this.cotaParaLaCarta, s.position.x, s.position.z, s.position.y);
+      }
       this.piezasVistas.paso({
         enTierra: s.onGround,
-        cartaALaVista: this.seVe("carta"),
-        rombo: this.tcas.enPantalla.length > 0 && this.seVe("trafico"),
-        relieve: hayRelieveEnLaCarta(),
-        ecos:
-          laQueVieneDelante(this.celdas, s.position.x, s.position.z, s.heading, ECOS_EN_LA_CARTA) !==
-          null,
+        traficoAlAlcance: this.tcas.enPantalla.length > 0,
+        relieveQueVigilar,
+        ecosDelante:
+          laQueVieneDelante(this.celdas, s.position.x, s.position.z, s.heading, AL_ALCANCE) !== null,
         fundaQuitada:
           vuelta !== null &&
           this.vueltaDe === this.aircraft.id &&
@@ -27264,8 +27265,8 @@ export class Game {
       /*
        * Y lo que se ve: las cuatro piezas en corro, unidas por la cadena, y
        * el ojo tachado en medio. Sin palabra en ningún peldaño: no hay un
-       * número que dar, y el dibujo ya lo dice. Dura lo que la frase, que es
-       * larga, y con prioridad cero no tapa ningún aviso.
+       * número que dar, y el dibujo ya lo dice. Dura algo más que la frase,
+       * y con prioridad cero no tapa ningún aviso.
        */
       this.hud.senal.mostrar("puntosCiegos", "", null, { segundos: 20, prioridad: 0 });
     }

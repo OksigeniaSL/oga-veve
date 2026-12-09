@@ -65,7 +65,7 @@
  *   no a los otros aviones, y por eso van los dos; y ninguno ve una funda
  *   puesta en el pitot, y por eso alguien da la vuelta al avión. En crucero,
  *   como el ADS-B, solo en el avión que lleva los tres aparatos y cuando en
- *   ese vuelo ya se han visto dos piezas de la cadena. Ver
+ *   ese vuelo ya han trabajado dos piezas de la cadena. Ver
  *   `flight/puntos-ciegos.ts` y el ADR 0014, enmienda H221.
  *
  * Los dos de la bajada no tienen un instante propio, como el frío a cero
@@ -143,7 +143,7 @@ export interface LecturaDelPorque {
    */
   readonly llevaLosTres?: boolean;
   /**
-   * Cuántas piezas de la cadena se han visto en este vuelo. Ver
+   * Cuántas piezas de la cadena han trabajado en este vuelo. Ver
    * `PiezasVistas` en `flight/puntos-ciegos.ts`. Ausente, ninguna.
    */
   readonly piezasVistas?: number;
@@ -293,7 +293,7 @@ export function sigueValiendo(p: Porque, l: LecturaDelPorque): boolean {
       );
     /*
      * «Cada aparato tiene algo que no ve»: en crucero, como el ADS-B, en el
-     * avión que lleva los tres y con dos piezas ya vistas en este vuelo.
+     * avión que lleva los tres y con dos piezas que ya han trabajado en el vuelo.
      */
     case "puntosCiegos":
       return (

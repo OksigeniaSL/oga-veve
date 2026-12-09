@@ -28,20 +28,26 @@
  * seis asientos de pasaje o más, 14 CFR 135.154); el radar, los de turbina,
  * `llevaRadarMeteorologico`.
  *
- * ## Y cuando ya se han visto dos piezas en el mismo vuelo
+ * ## Y cuando dos piezas ya han trabajado en el mismo vuelo
  *
  * Una lección sobre cómo encajan unas piezas se entiende cuando las piezas ya
- * se han visto: si no, son cuatro nombres. Cuentan las que el juego enseña
- * sin pedir nada:
+ * han hecho algo: si no, son cuatro nombres. Cuenta **lo que pasó en el
+ * vuelo, no lo que estaba en pantalla**: en el teléfono la carta no está a la
+ * vista —el cuadro son cuatro losas— y contar por la pantalla dejaba sin hilo
+ * a quien más juega así. Medido el 09-12 en un teléfono de 915 por 412, el
+ * mismo vuelo que en la tablet lo contaba a los 294 s no lo contaba nunca.
+ * Ahora la tablet y el teléfono dan lo mismo en el mismo vuelo:
  *
- * - **`trafico`**: un rombo del TCAS en la carta, en el aire y a la vista.
- * - **`relieve`**: el relieve que pinta el avisador de terreno en la carta,
- *   en el aire y a la vista. Es su dibujo de lo que ve.
- * - **`ecos`**: los ecos del radar, en el aire y con la carta a la vista. Solo
- *   salen si el parte trae tormenta; con buen tiempo el radar no pinta nada.
+ * - **`trafico`**: el TCAS tiene a otro avión a su alcance, en el aire.
+ * - **`terreno`**: el avisador tiene relieve que vigilar a su alcance: alguna
+ *   cota a menos de dos mil pies por debajo del avión, que es lo que pinta de
+ *   color en su pantalla (`colorDelRelieve`). Sobre el mar o muy alto no hay
+ *   nada que vigilar.
+ * - **`ecos`**: el radar tiene una célula por delante, a su alcance. Solo las
+ *   hay si el parte trae tormenta; con buen tiempo el radar no ve nada.
  * - **`vuelta`**: la funda quitada a mano en la vuelta al avión de este vuelo,
  *   la del pitot o la de las sondas. La que quita la instructora al arrancar
- *   no cuenta: esa no se ha visto.
+ *   no cuenta: esa no la vio nadie.
  *
  * Con dos basta: el porqué las ata a ellas y a las demás.
  *
@@ -49,9 +55,49 @@
  */
 
 import type { AircraftConfig } from "./aircraft";
+import { colorDelRelieve } from "./terreno-delante";
 
-/** Las piezas de la cadena que se pueden ver en un vuelo. */
-export type PiezaDelHilo = "trafico" | "relieve" | "ecos" | "vuelta";
+/** Las piezas de la cadena que pueden trabajar en un vuelo. */
+export type PiezaDelHilo = "trafico" | "terreno" | "ecos" | "vuelta";
+
+/**
+ * **Hasta dónde mira cada pieza para contar**, m: cuarenta kilómetros, unas
+ * veintidós millas, lo que abarca la carta con su rango de veinte (`RANGOS`
+ * en `ui/carta.ts`). El radar y el avisador ven más lejos; con esto cuenta lo
+ * que tendrían delante a la escala con que se vuela un salto entre islas.
+ */
+export const AL_ALCANCE = 40000;
+
+/** Cuántas cotas se catan por lado para saber si el avisador tiene relieve que vigilar. */
+const CATAS = 9;
+
+/**
+ * **Si el avisador de terreno tiene relieve que vigilar**: alguna cota a su
+ * alcance que pintaría de color, a menos de dos mil pies por debajo del avión
+ * o por encima. Cata una rejilla de nueve por nueve dentro del círculo, la
+ * misma cuenta de color que su pantalla y sin mirarla. El mar —cota cero o
+ * sin cota— no cuenta, como no lo pinta.
+ */
+export function hayRelieveQueVigilar(
+  cota: (x: number, z: number) => number | null,
+  x: number,
+  z: number,
+  /** Altitud del avión, m. */
+  altitud: number,
+  alcance = AL_ALCANCE,
+): boolean {
+  const paso = (2 * alcance) / (CATAS - 1);
+  for (let i = 0; i < CATAS; i++)
+    for (let j = 0; j < CATAS; j++) {
+      const dx = -alcance + i * paso;
+      const dz = -alcance + j * paso;
+      if (dx * dx + dz * dz > alcance * alcance) continue;
+      const c = cota(x + dx, z + dz);
+      if (c === null || c < 1) continue;
+      if (colorDelRelieve(c - altitud, false) !== null) return true;
+    }
+  return false;
+}
 
 /** **Cuántas piezas vistas hacen falta** en el vuelo para contar el hilo. */
 export const PIEZAS_PARA_EL_HILO = 2;
@@ -75,22 +121,23 @@ export function llevaLosTres(a: Pick<AircraftConfig, "sound" | "tcas" | "avisosH
   return llevaRadarMeteorologico(a) && a.tcas !== null && a.avisosHablados;
 }
 
-/** Lo que el juego le da a cada paso para saber qué pieza se está viendo. */
-export interface LoQueSeVe {
+/**
+ * Lo que pasa en el vuelo en cada paso, sin mirar la pantalla: lo mismo en
+ * la tablet que en el teléfono.
+ */
+export interface LoQuePasa {
   readonly enTierra: boolean;
-  /** Si la carta está a la vista: el cuadro o la pantalla de la cabina. */
-  readonly cartaALaVista: boolean;
-  /** Si hay un rombo del TCAS en la carta, a la vista. */
-  readonly rombo: boolean;
-  /** Si la carta pinta relieve del avisador. */
-  readonly relieve: boolean;
-  /** Si el radar pinta algún eco. */
-  readonly ecos: boolean;
+  /** Si el TCAS tiene a otro avión a su alcance. */
+  readonly traficoAlAlcance: boolean;
+  /** Si el avisador tiene relieve que vigilar. Ver `hayRelieveQueVigilar`. */
+  readonly relieveQueVigilar: boolean;
+  /** Si el radar tiene una célula por delante, a su alcance. */
+  readonly ecosDelante: boolean;
   /** Si quien juega quitó la funda en la vuelta al avión de este vuelo. */
   readonly fundaQuitada: boolean;
 }
 
-/** **Las piezas vistas en un vuelo.** Se olvidan con el vuelo. */
+/** **Las piezas que han trabajado en un vuelo.** Se olvidan con el vuelo. */
 export class PiezasVistas {
   private readonly vistas = new Set<PiezaDelHilo>();
 
@@ -104,14 +151,13 @@ export class PiezasVistas {
     return this.vistas.has(p);
   }
 
-  /** Lo que se ve en este paso. */
-  paso(v: LoQueSeVe): void {
+  /** Lo que pasa en este paso. */
+  paso(v: LoQuePasa): void {
     if (v.fundaQuitada) this.vistas.add("vuelta");
     if (v.enTierra) return;
-    if (v.rombo) this.vistas.add("trafico");
-    if (!v.cartaALaVista) return;
-    if (v.relieve) this.vistas.add("relieve");
-    if (v.ecos) this.vistas.add("ecos");
+    if (v.traficoAlAlcance) this.vistas.add("trafico");
+    if (v.relieveQueVigilar) this.vistas.add("terreno");
+    if (v.ecosDelante) this.vistas.add("ecos");
   }
 
   /** Vuelo nuevo. */

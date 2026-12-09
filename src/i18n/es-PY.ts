@@ -3209,12 +3209,12 @@ export const ES_PY = {
   /*
    * **Y el hilo que ata los instrumentos** (#83, H221): cada aparato tiene algo
    * que no ve, y otra pieza lo tapa. En crucero, una vez por sesión, solo en
-   * el avión que lleva radar, TCAS y avisador de terreno, y cuando ya se han
-   * visto dos piezas en el vuelo. Sin nombres de caja: cada uno, por lo que
-   * ve. Ver `flight/puntos-ciegos.ts`.
+   * el avión que lleva radar, TCAS y avisador de terreno, y cuando dos piezas
+   * ya han trabajado en el vuelo. Sin nombres de caja: cada uno, por lo que
+   * ve. Corta, unos 17 s, como el porqué más largo. Ver `flight/puntos-ciegos.ts`.
    */
   "vuelo.porque.puntosCiegos":
-    "Cada aparato del avión tiene algo que no ve. El radar ve la lluvia, pero no el aire que sacude sin nubes: por eso, el cinturón siempre puesto. El que ve a los otros aviones no ve el suelo, y el que ve el suelo no ve a los otros aviones: por eso el avión lleva los dos. Y ninguno ve una funda puesta en el pitot: por eso damos la vuelta al avión. Así, uno tapa lo que el otro no ve.",
+    "Cada aparato tiene algo que no ve, y otro lo tapa. El radar no ve el aire que sacude sin nubes: por eso el cinturón. El que ve otros aviones no ve el suelo, y al revés: van los dos. Ninguno ve la funda del pitot: por eso la vuelta al avión.",
   /*
    * **Y por qué nos alejamos del aeropuerto antes de llegar** (H197): la carta
    * de aproximación empieza lejos, y en su punto de inicio se da la vuelta. Ver
