@@ -2240,6 +2240,7 @@ import {
   alturaEnRadio,
   altitudDeTransicion,
   escalonesDeSubida,
+  type LecturaDeLaSubida,
 } from "./flight/autorizacion-de-altitud";
 import { nivelMasTranquilo, ESPERA_CON_BACHES } from "./flight/nivel-tranquilo";
 import { ALTURA_DE_DECISION, PUERTA_ESTABILIZADA } from "./flight/minimos";
@@ -39510,13 +39511,7 @@ export class Game {
      * en la subida y la cuenta lo daba al rozar su altura por debajo.
      */
     const enLaSalida = !this.navegacion.bajando && !enLaFinal;
-    const escalon = enLaSalida
-      ? this.autorizacionDeSubida.paso({
-          pies,
-          sobreElSuelo: s.heightAboveGround / PIE_EN_METROS,
-          enTierra: s.onGround,
-        })
-      : null;
+    const escalon = enLaSalida ? this.autorizacionDeSubida.paso(this.lecturaDeLaSubida()) : null;
     if (escalon !== null) this.autorizarAltura(escalon);
     /*
      * La comprobación de la altitud es de la subida y del crucero: al empezar
@@ -39542,6 +39537,19 @@ export class Game {
     this.alertaDeAltitud = paso.alerta;
     if (paso.tono) this.sonarElAvisador(paso.alerta);
     this.avisarSiVaMasAlto(pies);
+  }
+
+  /**
+   * Lo que mira el control para dar un escalón: la de la ventanilla y la de
+   * la cadena, que tienen que ver lo mismo. Ver `AutorizacionDeSubida`.
+   */
+  private lecturaDeLaSubida(): LecturaDeLaSubida {
+    const s = this.flight.state;
+    return {
+      pies: this.altitudIndicada() / PIE_EN_METROS,
+      sobreElSuelo: s.heightAboveGround / PIE_EN_METROS,
+      enTierra: s.onGround,
+    };
   }
 
   /**
@@ -43895,6 +43903,7 @@ export class Game {
     const plan = this.navegacion.plan;
     const v = this.laVelocidadQueToca();
     const crucero = plan ? aLaVentanilla(this.navegacion.cruceroPlaneado) : null;
+    const enLaFinal = plan !== null && this.navegacion.enLaFinal(this.lecturaDeRuta());
     return {
       enTierra: s.onGround,
       conPlan: plan !== null,
@@ -43906,9 +43915,19 @@ export class Game {
       peldano: v.peldano,
       // La raya: la ventanilla, o el crucero del plan si el avión no la lleva.
       hasta: this.ventanillaEnPies() ?? crucero,
+      /*
+       * Lo autorizado, con el escalón que la torre da en este fotograma: la
+       * cadena va antes que la ventanilla en el bucle, y el paso de subir
+       * salta a la vez que el primer escalón (H234). Con la condición de
+       * `atenderALaVentanilla`: solo se dan subiendo.
+       */
+      autorizada:
+        !this.navegacion.bajando && !enLaFinal
+          ? this.autorizacionDeSubida.autorizadaCon(this.lecturaDeLaSubida())
+          : this.autorizacionDeSubida.autorizada,
       crucero,
       bajando: this.navegacion.bajando,
-      enLaFinal: plan !== null && this.navegacion.enLaFinal(this.lecturaDeRuta()),
+      enLaFinal,
       // Lo pedido y no dónde están: lo que sale, ya se hizo.
       flaps: this.aircraft.llevaFlaps
         ? muescaMasCercana(this.input.palancaDeFlaps, this.input.muescasDeFlaps)
