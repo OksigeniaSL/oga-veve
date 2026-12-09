@@ -387,8 +387,9 @@ export class Practica {
   /** Si la compañera ya probó la extensión de emergencia, y desde cuándo. */
   private extendida = false;
   private desdeLaExtension = 0;
-  /** Si ya se cortó todo antes de tocar sin la rueda de morro. */
+  /** Si ya se cortó todo antes de tocar sin la rueda de morro, y si ya se vio la final declarada. */
   private cortado = false;
+  private enLaFinal = false;
   /** Con la radio callada: la última luz encendida, y si a sus destellos ya se contestó. */
   private ultimaLuz: LuzSinRadio = null;
   private alas: AlasQueContestan | null = null;
@@ -516,6 +517,14 @@ export class Practica {
    * después del cierre, que con la rueda rota no se rueda.
    */
   get seParaEnLaPista(): boolean {
+    /*
+     * Y sin la rueda de morro tampoco se rueda: el avión se queda sobre la
+     * panza donde para, con las palas dobladas, como los de verdad —«came to
+     * rest after about 200 m» (TAIC 05-007, p. 1), «came to a halt on the
+     * runway» (AAIB 7/2011, p. 36)—. Pedirle que deje la pista sería pedir lo
+     * que no puede hacer (H233).
+     */
+    if (this.elegida.que === "morro") return this.faseActual !== "armada";
     return this.elegida.cuando.en === "toma" && (this.faseActual !== "armada" || this.yaVolo);
   }
 
@@ -603,6 +612,7 @@ export class Practica {
     this.extendida = false;
     this.desdeLaExtension = 0;
     this.cortado = false;
+    this.enLaFinal = false;
     this.ultimaLuz = null;
     this.alas = null;
     this.contestadas = 0;
@@ -830,7 +840,13 @@ export class Practica {
      * «Positive airplane control during the final part of the approach has
      * priority over all other considerations» (p. 18-4).
      */
-    if (this.declarada && !this.cortado && !l.enElSuelo && l.enFinal && l.sobreElCampo <= ALTURA_PARA_CORTAR) {
+    /*
+     * La final se apunta al verla, que encima de la pista ya no se está «en
+     * final» —se ha pasado el umbral— y es justo ahí donde se toca. Así lo vio
+     * el banco la primera vez: tocó a 230 m del umbral sin haber cortado nada.
+     */
+    if (this.declarada && l.enFinal) this.enLaFinal = true;
+    if (this.declarada && !this.cortado && !l.enElSuelo && this.enLaFinal && l.sobreElCampo <= ALTURA_PARA_CORTAR) {
       this.cortado = true;
       sucesos.push({ que: "cortar" });
     }

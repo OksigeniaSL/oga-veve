@@ -508,10 +508,13 @@ describe("el tren de nariz que no sale", () => {
       "bomberos",
     ]);
     expect(p.cortadoYa).toBe(false);
-    const cerca = { ...volando, tren: "fuera" as const, indicada: 38, enFinal: true, sobreElCampo: ALTURA_PARA_CORTAR - 1 };
+    // Y encima de la pista, pasado el umbral, ya no se está «en final»: se corta igual (H233, el primer banco).
+    const cerca = { ...volando, tren: "fuera" as const, indicada: 38, enFinal: false, sobreElCampo: ALTURA_PARA_CORTAR - 1 };
     expect(cuales(durante(p, cerca, 2))).toEqual(["cortar"]);
     expect(p.cortadoYa).toBe(true);
     expect(cuales(durante(p, cerca, 2))).toEqual([]);
+    // Sin la rueda de morro no se rueda: nadie le pide dejar la pista.
+    expect(p.seParaEnLaPista).toBe(true);
     // Y un vuelo nuevo empieza sin nada cortado.
     p.reiniciar();
     expect(p.cortadoYa).toBe(false);
