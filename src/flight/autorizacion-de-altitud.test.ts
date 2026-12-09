@@ -148,6 +148,29 @@ describe("cuándo se da cada escalón", () => {
     expect(paso(a, 3700, 1600)).toBe(6000);
   });
 
+  it("y a qué se autoriza, preguntado sin darlo, con la misma regla (H234)", () => {
+    const a = new AutorizacionDeSubida();
+    a.poner([6000, 11000]);
+    const tras = { pies: 3700, sobreElSuelo: 1600, enTierra: false };
+    expect(a.autorizadaCon({ pies: 2800, sobreElSuelo: 800, enTierra: false })).toBeNull();
+    // La que va a dar en este paso, y preguntarlo no la da.
+    expect(a.autorizadaCon(tras)).toBe(6000);
+    expect(a.autorizada).toBeNull();
+    expect(a.autorizadaCon(tras)).toBe(6000);
+    expect(a.paso(tras)).toBe(6000);
+    // Sin otra que dar, la última; al acercarse, la siguiente.
+    expect(a.autorizadaCon({ pies: 4000, sobreElSuelo: 1900, enTierra: false })).toBe(6000);
+    expect(a.autorizadaCon({ pies: 5100, sobreElSuelo: 3000, enTierra: false })).toBe(11000);
+    expect(a.autorizada).toBe(6000);
+    // Y saltándose el primero si ya está cerca, como `paso`.
+    const b = new AutorizacionDeSubida();
+    b.poner([3000, 9000]);
+    expect(b.autorizadaCon({ pies: 2100, sobreElSuelo: 1800, enTierra: false })).toBe(9000);
+    // En tierra o sin plan, nada que no se hubiera dado.
+    expect(b.autorizadaCon({ pies: 2100, sobreElSuelo: 0, enTierra: true })).toBeNull();
+    expect(new AutorizacionDeSubida().autorizadaCon(tras)).toBeNull();
+  });
+
   it("y la de los baches deja la subida por hecha", () => {
     const a = new AutorizacionDeSubida();
     a.poner([6000, 11000]);

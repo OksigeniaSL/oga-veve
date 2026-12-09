@@ -60,8 +60,9 @@ import { TRAS_DESPEGAR } from "./autorizacion-de-altitud";
 /**
  * **Lo que se le pide a quien vuela** en cada paso:
  *
- * - `subir`: hasta la altura de la raya —la ventanilla, o el crucero del
- *   plan—, a la velocidad de la marca.
+ * - `subir`: hasta la altura que autoriza el control, si la da; si no, la
+ *   de la raya —la ventanilla, o el crucero del plan—. A la velocidad de la
+ *   marca.
  * - `acelerar`, `frenar` y `mantener`: la marca cambió de peldaño, y la
  *   velocidad tiene que ir a ella —o ya va—.
  * - `crucero`: arriba, el gas de crucero, hasta la marca del gas.
@@ -146,6 +147,12 @@ export interface LecturaDelPaso {
    * en el avión que no la lleva. `null` si ninguna.
    */
   readonly hasta: number | null;
+  /**
+   * **La altura a la que autoriza subir el control**, pies, contando la que
+   * da en este mismo fotograma; `null` si la subida no la da nadie o todavía
+   * no dio ninguna. Ver `AutorizacionDeSubida.autorizadaCon`.
+   */
+  readonly autorizada?: number | null;
   /** El crucero del plan, pies. */
   readonly crucero: number | null;
   /** Si el plan ya baja: pasado el punto de descenso. */
@@ -496,7 +503,15 @@ export class CadenaDelVuelo {
       !DE_LA_APROXIMACION.has(l.peldano) &&
       l.sobreElSuelo >= TRAS_DESPEGAR
     )
-      nuevo("subida", "subir", objetivo(l.hasta ?? l.crucero));
+      /*
+       * **Hasta lo autorizado, no hasta la raya** (H234). La ventanilla no es
+       * la autorización: en el fotograma del primer escalón todavía tiene el
+       * crucero que le puso el plan en tierra —la pone `autorizarAltura`, que
+       * va después en el bucle—, y en el avión de un piloto, en el peldaño de
+       * cabina, la pone quien vuela cuando la pone. Decía «CLIMB FL160» con
+       * la torre en seis mil, y «(4880 m)» en Taguató.
+       */
+      nuevo("subida", "subir", objetivo(l.autorizada ?? l.hasta ?? l.crucero));
 
     // ── Y la senda, configurado ────────────────────────────────────────
     if (

@@ -30,6 +30,7 @@ import {
   type LecturaDelPaso,
   type Paso,
 } from "./siguiente-paso";
+import { AutorizacionDeSubida, escalonesDeSubida } from "./autorizacion-de-altitud";
 import { hayTexto, t, type TranslationKey } from "../i18n";
 import { DIBUJOS } from "../ui/senal";
 
@@ -444,6 +445,83 @@ describe("la cadena del «¿y ahora qué?»", () => {
     const veinte = volar(de("jaz-20"), VUELO).oido.map((o) => o.paso.escalon);
     expect(veinte).not.toContain("tren");
     expect(veinte.at(-1)).toBe("final");
+  });
+
+  /*
+   * **Subir, hasta lo que autoriza la torre** (H234). El banco de la H232 lo
+   * vio en el JAZ 90: en el fotograma en que la torre da seis mil, la tarjeta
+   * decía «CLIMB FL160» en cabina y «(… 4880 m)» en Taguató. El paso y el
+   * primer escalón saltan los dos al pasar los mil quinientos pies sobre el
+   * suelo, y en `game.ts` la cadena va antes que la ventanilla: leía la raya,
+   * que aún tenía el crucero del plan. Aquí, con ese mismo orden.
+   */
+  describe("subir dice la altura que autoriza la torre, no el crucero (H234)", () => {
+    const subiendo = (
+      ventanillaQueGira: boolean,
+      conTorre = true,
+    ): { subir: Paso | null; ventanilla: number } => {
+      const a = de("jaz-90");
+      const torre = new AutorizacionDeSubida();
+      torre.poner(conTorre ? escalonesDeSubida(16000, 6000, null) : null);
+      const cadena = new CadenaDelVuelo();
+      // La que pone el plan en tierra: el crucero.
+      let ventanilla = 16000;
+      let subir: Paso | null = null;
+      for (let pies = 700; pies < 5000 && !subir; pies += 20) {
+        const v = velocidadQueToca(a, {
+          altitud: pies * PIE,
+          restante: 100 * MILLA,
+          bajando: false,
+          enFinal: false,
+          subiendo: true,
+        });
+        const subida = { pies, sobreElSuelo: pies - 600, enTierra: false };
+        // Primero la cadena, como en el bucle…
+        const p = cadena.paso({
+          enTierra: false,
+          conPlan: true,
+          sobreElSuelo: subida.sobreElSuelo,
+          pies,
+          vertical: 2000,
+          kt: v.kt,
+          marca: v.kt,
+          peldano: v.peldano,
+          hasta: ventanilla,
+          autorizada: torre.autorizadaCon(subida),
+          crucero: 16000,
+          bajando: false,
+          enLaFinal: false,
+          flaps: 0,
+          flapsQuePide: flapsQuePide(a, v.peldano),
+          vfe: a.vfePorMuesca,
+          tren: false,
+          trenQuePide: false,
+          dt: DT,
+        });
+        if (p?.que === "subir") subir = p;
+        // …y después la ventanilla: la torre da el escalón y, si la gira
+        // alguien al darlo, la instructora o el primer oficial, se gira.
+        const escalon = torre.paso(subida);
+        if (escalon !== null && ventanillaQueGira) ventanilla = escalon;
+      }
+      return { subir, ventanilla };
+    };
+
+    it("en el fotograma del primer escalón, con la ventanilla aún en el crucero", () => {
+      const { subir, ventanilla } = subiendo(true);
+      expect(subir?.objetivo.pies).toBe(6000);
+      expect(ventanilla).toBe(6000);
+    });
+
+    it("y en el avión de un piloto, que la gira quien vuela cuando la gira", () => {
+      const { subir, ventanilla } = subiendo(false);
+      expect(subir?.objetivo.pies).toBe(6000);
+      expect(ventanilla).toBe(16000);
+    });
+
+    it("sin torre que la dé, hasta la raya, como siempre", () => {
+      expect(subiendo(true, false).subir?.objetivo.pies).toBe(16000);
+    });
   });
 
   it("subir es de la salida: en la aproximación del otro campo no se dice", () => {
