@@ -54,6 +54,17 @@ describe("las zonas del ENR 5.1", () => {
     expect(zonasCerca({ lat: -25.24, lon: -57.52 }, 60)).toEqual([]);
   });
 
+  it("se cuentan solo las de sobrevuelo prohibido: ni las del IAC ni las peligrosas", () => {
+    const de = (id: string, sector: string | null = null) =>
+      ZONAS_PUBLICADAS.find((z) => z.id === id && z.sector === sector)!;
+    // Junto a la GCD23, al sureste de Los Rodeos, por la final de la 30.
+    expect(millasAlBorde(de("GCD23"), gradosDe("282400N 0161700W"))).toBeLessThan(2);
+    expect(zonaDelante(gradosDe("282400N 0161700W"), 3000, 2)).toBeNull();
+    expect(dentroDelContorno(de("GCR174", "A"), gradosDe("281500N 0162200W"))).toBe(true);
+    // Dentro de Izaña A y junto a la GCD74, a FL100, lejos del parque.
+    expect(zonaDelante(gradosDe("281500N 0162200W"), 10000, 2)).toBeNull();
+  });
+
   it("vuelve del mundo a grados por la misma cuenta que lo puso", () => {
     const w = dondeCae(LOS_RODEOS, TEIDE);
     const p = sitioDe(LOS_RODEOS, w.x, w.z);
@@ -68,7 +79,7 @@ describe("las zonas del ENR 5.1", () => {
     expect(bajo?.zona.id).toBe("GCR151");
     expect(bajo?.dentro).toBe(false);
     expect(zonaDelante(TEIDE, 9000, 3)?.dentro).toBe(true);
-    // Por encima del FL220 y del FL210 de Izaña A, nada de parque.
+    // Por encima del FL220, nada de parque.
     expect(zonaDelante(cerca, 23000, 3)?.zona.id).not.toBe("GCR151");
   });
 });
@@ -155,9 +166,6 @@ describe("en el juego", () => {
       "vuelo.zonaRestringida",
       "palabra.zonaRestringida",
       "vuelo.zonaRestringidaConCifras",
-      "vuelo.zonaPeligrosa",
-      "palabra.zonaPeligrosa",
-      "vuelo.zonaPeligrosaConCifras",
       "vuelo.dentroDeZona",
     ])
       expect(hayTexto(clave), clave).toBe(true);

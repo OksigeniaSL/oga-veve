@@ -292,27 +292,26 @@ export function sitioDe(o: Sitio, x: number, z: number): Sitio {
 }
 
 /**
- * **La zona que se está a punto de pisar**, o en la que ya se está: a menos de
- * `millas` del borde y entre sus límites. La de prohibido sobrevolar primero,
- * después la que esté más cerca. Es lo que mira la instructora.
+ * **La zona de sobrevuelo prohibido que se está a punto de pisar**, o en la que
+ * ya se está: a menos de `millas` del borde y entre sus límites; la más
+ * cercana. Es lo que mira la instructora.
  *
  * Las de calidad del cielo del IAC no cuentan: se cruzan con la autorización
  * que el AIP manda pedir al IAC, y el tráfico que llega a La Palma pasa por la
  * de Roque de los Muchachos en cada bajada. Contarla en cada vuelo enseñaría
  * que cada llegada a La Palma se mete donde no debe, y eso no es verdad.
+ *
+ * Las peligrosas tampoco: se activan por NOTAM, el juego no tiene NOTAM, y la
+ * GCD23 queda junto a la final de la 30 de Los Rodeos. Contarla en cada
+ * llegada sería un aviso de algo que casi nunca está activo.
  */
 export function zonaDelante(p: Sitio, pies: number, millas: number): { zona: ZonaPublicada; dentro: boolean } | null {
   let mejor: { zona: ZonaPublicada; dentro: boolean; d: number } | null = null;
   for (const z of ZONAS_PUBLICADAS) {
-    if (z.clase === "R" && !z.sinSobrevuelo) continue;
-    if (!entreSusLimites(z, pies)) continue;
+    if (!z.sinSobrevuelo || !entreSusLimites(z, pies)) continue;
     const d = millasAlBorde(z, p);
     if (d > millas) continue;
-    const gana =
-      !mejor ||
-      (z.sinSobrevuelo && !mejor.zona.sinSobrevuelo) ||
-      (z.sinSobrevuelo === mejor.zona.sinSobrevuelo && d < mejor.d);
-    if (gana) mejor = { zona: z, dentro: d === 0, d };
+    if (!mejor || d < mejor.d) mejor = { zona: z, dentro: d === 0, d };
   }
   return mejor ? { zona: mejor.zona, dentro: mejor.dentro } : null;
 }

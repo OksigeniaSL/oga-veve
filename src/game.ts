@@ -19720,9 +19720,10 @@ export class Game {
   private readonly zonasContadas = new Set<string>();
 
   /**
-   * **Una zona prohibida, restringida o peligrosa delante** (H222): a menos de
-   * `ZONA_CERCA` millas de su borde y entre sus dos límites, o ya dentro. Ver
-   * `zonaDelante` en `world/zonas-publicadas.ts`.
+   * **Una zona prohibida o restringida delante** (H222): a menos de
+   * `ZONA_CERCA` millas de su borde y entre sus dos límites, o ya dentro. Solo
+   * las de sobrevuelo prohibido: las peligrosas y las del IAC se pintan y no
+   * se cuentan. Ver `zonaDelante` en `world/zonas-publicadas.ts`.
    *
    * La tarjeta con el borde rayado, en los cuatro peldaños; la palabra en el
    * segundo y la designación con sus límites del tercero en adelante, que es
@@ -19743,7 +19744,7 @@ export class Game {
     const delante = zonaDelante(sitioDe(o, s.position.x, s.position.z), s.position.y / PIE_EN_METROS, ZONA_CERCA);
     if (!delante) return;
     const { zona, dentro } = delante;
-    const que = dentro && zona.sinSobrevuelo ? "dentro" : "cerca";
+    const que = dentro ? "dentro" : "cerca";
     const marca = `${que}:${zona.id}`;
     if (this.zonasContadas.has(marca)) return;
     this.zonasContadas.add(marca);
@@ -19751,23 +19752,17 @@ export class Game {
     this.zonasContadas.add(`cerca:${zona.id}`);
     this.apuntarCanto(`zona ${que}: ${zona.id}`);
     const canales = canalesDe(this.tier.avisos);
-    const peligrosa = zona.clase === "D";
     const r = rotuloDe(zona);
     const rotulo = !canales.texto
       ? ""
       : canales.corto
-        ? t(peligrosa ? "palabra.zonaPeligrosa" : "palabra.zonaRestringida")
-        : t(peligrosa ? "vuelo.zonaPeligrosaConCifras" : "vuelo.zonaRestringidaConCifras", {
-            zona: r.nombre,
-            limites: r.limites,
-          });
+        ? t("palabra.zonaRestringida")
+        : t("vuelo.zonaRestringidaConCifras", { zona: r.nombre, limites: r.limites });
     this.hud.senal.mostrar("zona", rotulo, null, {
       segundos: SE_QUEDA_LA_EXPLICACION,
       prioridad: IMPORTANTE,
     });
-    this.explicarUnaVez(
-      que === "dentro" ? "vuelo.dentroDeZona" : peligrosa ? "vuelo.zonaPeligrosa" : "vuelo.zonaRestringida",
-    );
+    this.explicarUnaVez(que === "dentro" ? "vuelo.dentroDeZona" : "vuelo.zonaRestringida");
   }
 
   /**

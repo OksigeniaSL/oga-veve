@@ -2471,21 +2471,23 @@ export class Tablero {
      * **Las zonas prohibidas, restringidas y peligrosas** (H222), con el
      * símbolo de la carta: la raya del borde y un rayado corto por dentro,
      * que sale de una raya ancha a trazos recortada por la propia zona. Se
-     * rehace como el radar, solo si cambia: son dos o tres a la vez.
+     * rehace como el radar, solo si cambia, y en píxeles enteros: en recto,
+     * con el rango abierto, la zona tarda segundos en moverse un píxel, y así
+     * no se rehace cada fotograma.
      */
     const zonas = this.pieza('[data-carta="zonas"]');
     if (zonas) {
       const html = dibujo.zonas
         .map((z, i) => {
-          const d = `M${z.puntos.map((p) => `${p.dx.toFixed(1)} ${p.dy.toFixed(1)}`).join("L")}Z`;
+          const d = `M${z.puntos.map((p) => `${Math.round(p.dx)} ${Math.round(p.dy)}`).join("L")}Z`;
           const id = `cr-zona-${i}`;
           const { dx, dy } = z.rotulo;
           return (
             `<clipPath id="${id}"><path d="${d}" /></clipPath>` +
             `<path class="cr__zona-rayado" d="${d}" clip-path="url(#${id})" />` +
             `<path class="cr__zona" d="${d}" />` +
-            `<text class="cr__zona-nombre" x="${dx.toFixed(1)}" y="${dy.toFixed(1)}">${z.nombre}</text>` +
-            `<text class="cr__zona-limites" x="${dx.toFixed(1)}" y="${(dy + 11).toFixed(1)}">${z.limites}</text>`
+            `<text class="cr__zona-nombre" x="${Math.round(dx)}" y="${Math.round(dy)}">${z.nombre}</text>` +
+            `<text class="cr__zona-limites" x="${Math.round(dx)}" y="${Math.round(dy) + 11}">${z.limites}</text>`
           );
         })
         .join("");

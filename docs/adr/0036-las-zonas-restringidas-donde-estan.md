@@ -40,13 +40,17 @@ arriba, que se enciende a menos de cuatro millas, nunca pasa de 0,42 de
 opacidad, no escribe profundidad y se apaga hacia arriba. Más lejos, la malla
 no se dibuja.
 
-**Quien juega, a dos millas y por debajo del techo.** La tarjeta con el borde
+**Quien juega, a dos millas de un parque y por debajo del techo.** La tarjeta con el borde
 rayado y la flecha que lo rodea, en los cuatro peldaños; la palabra en el
 segundo y la designación con sus límites desde el tercero. La instructora lo
 cuenta una vez por vuelo en los tres de abajo, y si se entra en un parque,
 que se sale por lo más corto y con calma. Nada se rompe ni se pinta de rojo.
 
-**Las del IAC no se cuentan.** El AIP manda pedir la autorización al IAC para
+**Las peligrosas no se cuentan.** Se activan por NOTAM, el juego no tiene
+NOTAM, y la GCD23 queda junto a la final de la 30 de Los Rodeos: contarla en
+cada llegada sería avisar de algo que casi nunca está activo.
+
+**Las del IAC tampoco.** El AIP manda pedir la autorización al IAC para
 cruzarlas, y cada llegada a La Palma baja por la de Roque de los Muchachos.
 Contarla en cada vuelo enseñaría que todas esas llegadas se meten donde no
 deben. Se pintan, porque están, y no se dice nada al cruzarlas.
@@ -62,7 +66,6 @@ carta.
 - Una zona nueva es una fila con su página del ENR 5.1, y entra sola en la
   carta, en las dos pantallas y en el cielo.
 - Las peligrosas se pintan siempre, aunque solo estén activas por NOTAM: el
-  juego no tiene NOTAM, y la carta también las pinta siempre. La instructora
-  dice que antes de salir se mira si están activas.
+  juego no tiene NOTAM, y la carta también las pinta siempre.
 - Si un día hay frase de control publicada para esto, va en `mirarLasZonas`,
   delante de la instructora y no a la vez.

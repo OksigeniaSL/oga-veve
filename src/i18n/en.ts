@@ -1334,10 +1334,6 @@ export const EN: Dictionary = {
     "That hatched border is a restricted area: a national park. We don't fly over it. We go around.",
   "palabra.zonaRestringida": "Restricted area",
   "vuelo.zonaRestringidaConCifras": "{zona}, {limites}: go around it",
-  "vuelo.zonaPeligrosa":
-    "That hatched border is a danger area: sometimes there is firing. Before the flight, we check if it's active.",
-  "palabra.zonaPeligrosa": "Danger area",
-  "vuelo.zonaPeligrosaConCifras": "{zona}, {limites}: is it active?",
   "vuelo.dentroDeZona":
     "We're inside the restricted area. Nothing happens: we leave the shortest way, calmly.",
   "vuelo.calor": "It's hot: we'll need more runway to take off",
