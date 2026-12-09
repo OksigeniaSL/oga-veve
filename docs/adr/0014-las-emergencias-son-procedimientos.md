@@ -3427,6 +3427,24 @@ nota 101 del informe) y el porqué de no inflar dentro con esas palabras.
   (`contradiceAlAmerizaje`). No se apagan: el interruptor de la lista de
   Airbus no tiene fuente en un tipo de la flota.
 
+### El banco
+
+`verificar-emergencias.mjs amerizaje`, en Tenerife Norte con el JAZ 90 y
+viento 270/12. El piloto del banco mete el tren, saca los flaps por debajo
+de la VFE, vira al rumbo a lo largo de las olas y baja a 250 ft/min a la VREF
+y algo más.
+
+- La primera vuelta, sin flaps, se cayó: el JAZ 90 limpio a 135 kt está en
+  pérdida, tocó a 3.700 ft/min y fue el percance de siempre. Y enseñó que la
+  instructora decía «subí» y «sacá el tren» detrás de los avisos de la caja:
+  de ahí lo de `contradiceAlAmerizaje`.
+- La segunda, con flaps: empezó a 12 km al sudeste del campo, en el mar
+  frente a Santa Cruz, rumbo 240°; viró a 180° y bajó de 200 m al agua en
+  tres minutos, a 250 ft/min, con el ala a menos de un grado. Tocó a 103 ft/min, y salieron dos fallos del juego,
+  ya arreglados: la nota miraba lo que se bajaba con el avión ya parado por el
+  suelo (daba 0 ft/min) y el juez de la toma le daba el percance de fuera de
+  la pista en el mismo paso.
+
 ### Las frases
 
 Nuevas, de la instructora y en calma, al final de la lista de grabar
