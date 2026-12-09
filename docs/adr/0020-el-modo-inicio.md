@@ -1224,6 +1224,83 @@ Quedan sin hacer: que quien juega cuente con Ara tocando la pantalla, y la
 posición sin nada delante, con un bebé en brazos o mirando hacia atrás, que la
 tarjeta de verdad trae y aquí no se dibujan.
 
+### Enmienda H231 (09-12-2026): contar las filas con el dedo
+
+Lo primero que la H173 dejó sin hacer. Mientras Ara cuenta, cada toque en la
+pantalla cuenta una fila con ella: Ara dice el número con la mano en ese
+respaldo y el número grande encima, lo mismo que cuando cuenta sola. En el
+respaldo de la fila siguiente late el aro suave de la ventanilla viva, que en
+este juego ya quiere decir que eso se toca, así que no hace falta ninguna
+frase para pedirlo. El toque vale en cualquier punto de la pantalla mientras
+se ve el pasillo: un dedo de cuatro años no tiene por qué acertar en un
+respaldo del fondo.
+
+Sin tocar, la cuenta es la de siempre y con los mismos tiempos. Desde el
+primer toque, cada número espera el suyo dos segundos y medio como mucho
+(`ESPERA_AL_DEDO`, en `flight/contar-las-filas.ts`), y si no llega Ara sigue
+sola a su paso. Quien se cansa a mitad alarga la demostración ese rato una
+vez, no una por fila. Se guarda un toque como mucho: el que llega mientras
+suena un número, o mientras la tripulación todavía pide contar, es el de la
+fila siguiente, y el aro se queda en ella hasta que llega la mano de Ara. Los
+de más no cuentan. El primer banco tocó las nueve con la tripulación hablando
+y Ara las dijo luego de corrido, y nueve toques sin su número no enseñan a
+contar.
+
+Lo lleva la conversación de la escena (`alCompas` y `unToque` en
+`flight/conversacion.ts`) y no el juego: mientras un número espera su toque la
+conversación no está callada, y en ese hueco no entra la tripulación, ni la
+comandante, ni una charla. Un suceso, una voz.
+
+La fuente es la de la H173, con la cita corregida. La FAA ya no dice «closest
+exits»: su página para el pasaje (*Flying Safe*, revisada el 19-11-2025) pide
+«Count the rows between you and the nearest front and rear exits», y en la
+evacuación, «count the rows between your seat and the exits». La de Air New
+Zealand no se ha vuelto a comprobar.
+
+Se prueba en `flight/contar-con-el-dedo.test.ts` y en el navegador con
+`scripts/verificar-contar-con-el-dedo.mjs`: el vuelo de pasaje hasta el
+equipo, en tablet y en teléfono tumbado, tocando con un toque de verdad donde
+está el aro, y sin tocar. Con la Iris Xe dio 26 de 26: en la tablet, nueve
+toques y nueve filas, cada número detrás de su toque; en el teléfono, tres
+toques, el cuarto número esperó 2,9 s y del quinto al nueve Ara siguió sola
+con 0,35 s entre número y número; sin tocar, los mismos 0,35 s de siempre en
+las dos pantallas. En ninguna pasada habló nadie entre el «cuenten las filas»
+y la frase del final.
+
+**La verificación cruzada como algo que hace quien vuela**, lo otro que
+quedaba del #81, queda escrita y sin programar. Lo de verdad:
+
+- En un avión de dos pilotos, en cada momento uno vuela (PF) y el otro vigila
+  (PM), y el traspaso se hace de palabra (FAA, AC 120-71B, 6.4, p. 6-2).
+- Cuando el control da una altitud, quien vigila puede ponerla en la
+  ventanilla sin que se la pidan, pero la dice en voz alta, del tipo «HEADING
+  170 SET», y quien vuela tiene que enterarse (FCTM del 737, edición de 2008,
+  p. 1.44). La ventanilla de altitud es un punto crítico que comprueban los
+  dos (AC 120-71B, 5.2.2.5), y quien ve que el otro no ha hecho algo, se lo
+  dice (5.2.2.2).
+- El porqué: comprobarse uno al otro puede ser la última barrera antes de un
+  accidente (AC 120-51E, 16.a, p. 14), y corregir al comandante está bien
+  visto (apéndice 3, f y g). Son los galones: responder del avión incluye
+  escuchar al de al lado.
+- La contestación de quien vuela no es de todas las compañías: la FAA nombra
+  métodos de operador, como «Verbalize, Verify, and Monitor» (AC 120-71B,
+  6.9.1.1), y ninguna fuente da una palabra única para el «comprobado». Como
+  con el «unstable» del primer oficial (`flight/el-primer-oficial.ts`), lo que
+  no es de todas no se enseña.
+
+Cómo entraría. En el peldaño de cabina, en los aviones que llevan primer
+oficial con procedimiento leído, cuando la torre da un escalón de subida o de
+bajada (`flight/autorizacion-de-altitud.ts` y `autorizacion-de-bajada.ts`):
+el primer oficial pone la altitud y la anuncia con la voz «cabina»; la
+ventanilla late con el aro suave y quien juega la comprueba tocándola, que es
+la contestación que no depende de la compañía. Si no la toca no pasa nada. Y
+si quien juega pone en la ventanilla otra altitud que la autorizada, el primer
+oficial se lo dice. En los peldaños de abajo, la instructora cuenta el porqué
+con calma las primeras veces —uno pone, el otro mira, y dos ojos ven más que
+uno— y deja de contarlo cuando ya se sabe. No ha cabido en esta tanda: toca el
+vuelo de cabina de cada reactor de dos pilotos y la autorización de cada
+escalón, y necesita las piezas de cada altitud grabadas con la voz «cabina».
+
 ## La cuarta escena: el vuelo largo de Ara a casa
 
 Fecha: 2026-11-01

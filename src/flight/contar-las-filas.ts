@@ -42,6 +42,26 @@ export const PIDE_CONTAR_LAS_FILAS: Linea = {
 /** La clave del número que dice Ara al tocar el respaldo de la fila `n`. */
 export const claveDeLaFila = (n: number): string => `inicio.ara.pasaje.fila.${n}`;
 
+/** Si la frase es uno de los números de la cuenta: lo que va al compás del dedo. */
+export const esUnNumeroDeLaCuenta = (l: Linea): boolean =>
+  l.quien === "ara" && l.fila !== undefined && l.clave === claveDeLaFila(l.fila);
+
+/**
+ * **Contar con Ara tocando la pantalla** (#81, H231). Mientras Ara cuenta,
+ * quien juega puede contar con ella: cada toque es una fila, y Ara la dice
+ * con la mano en ese respaldo y el número grande encima. Al primer toque, los
+ * números que quedan esperan cada uno su toque, este rato como mucho —s de
+ * escena, desde que Ara podría decirlo—; si no llega, Ara sigue sola a su
+ * paso, como si nadie hubiera tocado. Quien no toca oye la cuenta de siempre:
+ * no se espera a nadie ni se castiga nada.
+ *
+ * Dos segundos y medio: lo que tarda un niño pequeño en levantar el dedo y
+ * volver a tocar con calma, el doble del paso de Ara —un número de unos
+ * siete décimos y el silencio entre frases—. Con nueve filas y un niño que no
+ * vuelve a tocar, la cuenta se alarga eso una vez, no nueve.
+ */
+export const ESPERA_AL_DEDO = 2.5;
+
 /**
  * **Lo que se dice para contar las filas**: la tripulación lo pide y, si se
  * sabe cuántas hay, Ara las cuenta una a una, cada número con el respaldo que
