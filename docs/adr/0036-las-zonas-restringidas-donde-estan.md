@@ -13,7 +13,7 @@ prohibidas y restringidas». El juego ya sabía de los TMA para la radio
 (`flight/dependencia.ts`), pero no había ninguna zona en la carta, ni en la
 pantalla de navegación, ni por la ventana. Y la primera que pisan las rutas
 del juego es la del Teide: el parque nacional es la GCR151, del suelo al
-FL220, a ocho millas de Los Rodeos.
+FL220, a once millas de Los Rodeos.
 
 ## Decisión
 

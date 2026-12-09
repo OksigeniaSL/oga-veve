@@ -17494,7 +17494,11 @@ export class Game {
      */
     // Y los sitios con modelo: cuáles se bajan y cuáles se sueltan.
     this.sitios?.paso(dt, this.flight.state.position.x, this.flight.state.position.z);
-    this.zonasEnElCielo?.paso(this.flight.state.position.x, this.flight.state.position.z);
+    this.zonasEnElCielo?.paso(
+      this.flight.state.position.x,
+      this.flight.state.position.y,
+      this.flight.state.position.z,
+    );
     this.barcos?.paso(
       this.relojDeRuta + this.adelantoDeLosBarcos,
       this.flight.state.position,

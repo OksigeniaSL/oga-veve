@@ -4,8 +4,8 @@
  * En la carta y en la pantalla de navegación una zona es un borde con su
  * rayado por dentro. Por la ventana no hay nada que la marque, y quien no lee
  * no tiene cómo saber que el Teide no se sobrevuela. Así que el mismo símbolo
- * se levanta en el aire: **una cortina rayada sobre el borde**, del límite de
- * abajo al de arriba, que se enciende al acercarse y se apaga al alejarse.
+ * se levanta en el aire: **una cortina rayada sobre el borde**, desde el límite
+ * de abajo, que se enciende al acercarse y se apaga al alejarse.
  *
  * ## Discreta, y gratis lejos
  *
@@ -14,11 +14,15 @@
  * - Se enciende poco a poco y sin pasar de `TINTA_MAXIMA`: se ve a través,
  *   como el rayado de la carta, que deja leer el relieve de debajo.
  * - No escribe profundidad: no tapa nubes, aviones ni pistas de detrás.
- * - Se apaga hacia arriba, que es donde la cortina mide kilómetros y no hace
- *   falta verla entera para saber que está ahí.
+ * - **Sube hasta un poco por encima del avión y se apaga ahí**, o hasta su
+ *   techo si el avión va más alto. El parque del Teide llega al FL220: una
+ *   pared rayada de siete kilómetros tapaba medio cielo, medido en la primera
+ *   foto. Lo que hace falta ver es que la zona está a la altura a la que se
+ *   vuela, no dónde acaba.
  *
- * Una malla por zona, de cuatro a cuarenta y ocho lados, y un lienzo de
- * rayado compartido por todas.
+ * Una malla por zona, de cuatro a cuarenta y ocho lados, de un metro de alto:
+ * cada paso se coloca en su suelo y se estira hasta donde toca, y el rayado se
+ * repite por metros para que siga a cuarenta y cinco grados.
  */
 
 import {
@@ -31,6 +35,7 @@ import {
   MeshBasicMaterial,
   RepeatWrapping,
   SRGBColorSpace,
+  type Texture,
 } from "three";
 
 /** Una zona en el mundo: su contorno y sus dos límites, en metros sobre el mar. */
@@ -47,80 +52,91 @@ export const SE_VE_DESDE = 4;
 const DEL_TODO_A = 1.5;
 /** Lo más opaca que llega a estar: se ve a través, como el rayado de la carta. */
 export const TINTA_MAXIMA = 0.42;
-/**
- * El techo de la cortina, m: un «UNL» o un FL340 no se levantan hasta donde
- * dicen, que no se ve desde ningún avión del juego y costaría píxeles.
- */
-const TECHO = 12000;
-/** Cada cuántos metros se repite el rayado a lo largo del borde. */
+/** Cuánto sube la cortina por encima del avión antes de apagarse, m. */
+export const POR_ENCIMA = 1200;
+/** Lo menos que mide la cortina, m: una zona que empieza justo encima se ve igual. */
+const LO_MENOS = 300;
+/** Cada cuántos metros se repite el rayado, a lo largo y a lo alto. */
 const PASO_DEL_RAYADO = 240;
+/** Desde qué parte de la altura empieza a apagarse hacia arriba. */
+const SE_APAGA_DESDE = 0.6;
 
 /** El azul de los datos aeronáuticos de la carta, el de ENAIRE. Ver `carta/estilo.ts`. */
 const TINTA = "#2e537a";
 
-let rayado: CanvasTexture | null = null;
+let lienzo: HTMLCanvasElement | null | undefined;
 
 /**
- * El lienzo del rayado: rayas oblicuas sobre transparente, con la raya del
- * borde abajo, y apagándose hacia arriba. En sRGB: es color.
+ * El lienzo del rayado: rayas a cuarenta y cinco grados sobre transparente,
+ * que casan por los cuatro lados para repetirse a lo largo y a lo alto.
  */
-function texturaDelRayado(): CanvasTexture | null {
-  if (rayado) return rayado;
+function lienzoDelRayado(): HTMLCanvasElement | null {
+  if (lienzo !== undefined) return lienzo;
+  lienzo = null;
   if (typeof document === "undefined") return null;
-  const lienzo = document.createElement("canvas");
-  lienzo.width = 64;
-  lienzo.height = 256;
-  const g = lienzo.getContext("2d");
+  const c = document.createElement("canvas");
+  c.width = 64;
+  c.height = 64;
+  const g = c.getContext("2d");
   if (!g) return null;
   g.strokeStyle = TINTA;
-  g.lineWidth = 9;
-  for (let x = -256; x < 64 + 256; x += 32) {
+  g.lineWidth = 10;
+  for (let k = -2; k <= 2; k++) {
     g.beginPath();
-    g.moveTo(x, 256);
-    g.lineTo(x + 256, 0);
+    g.moveTo(k * 32 - 8, 72);
+    g.lineTo(k * 32 + 72, -8);
     g.stroke();
   }
-  // La raya del borde, abajo, como el contorno de la carta.
-  g.fillStyle = TINTA;
-  g.fillRect(0, 244, 64, 12);
-  // Y se apaga hacia arriba.
-  g.globalCompositeOperation = "destination-in";
-  const fundido = g.createLinearGradient(0, 0, 0, 256);
-  fundido.addColorStop(0, "rgba(0,0,0,0)");
-  fundido.addColorStop(0.55, "rgba(0,0,0,0.75)");
-  fundido.addColorStop(1, "rgba(0,0,0,1)");
-  g.fillStyle = fundido;
-  g.fillRect(0, 0, 64, 256);
-  rayado = new CanvasTexture(lienzo);
-  rayado.colorSpace = SRGBColorSpace;
-  rayado.wrapS = RepeatWrapping;
-  return rayado;
+  lienzo = c;
+  return c;
 }
 
-/** La cortina de una zona: un cuadrilátero por lado, del límite de abajo al de arriba. */
+/** Una textura por zona sobre el mismo lienzo: cada una repite a su alto. En sRGB: es color. */
+function texturaDelRayado(): Texture | null {
+  const c = lienzoDelRayado();
+  if (!c) return null;
+  const t = new CanvasTexture(c);
+  t.colorSpace = SRGBColorSpace;
+  t.wrapS = RepeatWrapping;
+  t.wrapT = RepeatWrapping;
+  return t;
+}
+
+/**
+ * La cortina de una zona, de un metro de alto: un cuadrilátero por lado, en
+ * dos franjas, la de abajo entera y la de arriba apagándose.
+ */
 function cortina(z: ZonaEnElMundo): BufferGeometry {
   const n = z.puntos.length;
-  const pos = new Float32Array(n * 4 * 3);
-  const uv = new Float32Array(n * 4 * 2);
+  const filas = [0, SE_APAGA_DESDE, 1];
+  const alfa = [1, 1, 0];
+  const pos: number[] = [];
+  const uv: number[] = [];
+  const color: number[] = [];
   const idx: number[] = [];
-  const abajo = Math.max(0, z.abajo);
-  const arriba = Math.min(TECHO, z.arriba);
   let u = 0;
   for (let i = 0; i < n; i++) {
     const a = z.puntos[i]!;
     const b = z.puntos[(i + 1) % n]!;
     const largo = Math.hypot(b.x - a.x, b.z - a.z) / PASO_DEL_RAYADO;
-    const o = i * 4;
-    pos.set([a.x, abajo, a.z, b.x, abajo, b.z, b.x, arriba, b.z, a.x, arriba, a.z], o * 3);
-    uv.set([u, 0, u + largo, 0, u + largo, 1, u, 1], o * 2);
+    const o = pos.length / 3;
+    for (let f = 0; f < filas.length; f++) {
+      const y = filas[f]!;
+      pos.push(a.x, y, a.z, b.x, y, b.z);
+      uv.push(u, y, u + largo, y);
+      color.push(1, 1, 1, alfa[f]!, 1, 1, 1, alfa[f]!);
+    }
+    for (let f = 0; f < filas.length - 1; f++) {
+      const p = o + f * 2;
+      idx.push(p, p + 1, p + 3, p, p + 3, p + 2);
+    }
     u += largo;
-    idx.push(o, o + 1, o + 2, o, o + 2, o + 3);
   }
   const geo = new BufferGeometry();
-  geo.setAttribute("position", new BufferAttribute(pos, 3));
-  geo.setAttribute("uv", new BufferAttribute(uv, 2));
+  geo.setAttribute("position", new BufferAttribute(new Float32Array(pos), 3));
+  geo.setAttribute("uv", new BufferAttribute(new Float32Array(uv), 2));
+  geo.setAttribute("color", new BufferAttribute(new Float32Array(color), 4));
   geo.setIndex(idx);
-  geo.computeBoundingSphere();
   return geo;
 }
 
@@ -152,18 +168,35 @@ export function tintaDeLaCortina(millasAlBorde: number): number {
   return TINTA_MAXIMA * t;
 }
 
+/**
+ * **Hasta dónde sube la cortina**, en metros sobre el mar: un poco por encima
+ * del avión, sin pasar del techo de la zona, y nunca menos de `LO_MENOS` sobre
+ * su suelo. Ver la cabecera.
+ */
+export function techoDeLaCortina(z: ZonaEnElMundo, altitud: number): { suelo: number; techo: number } {
+  const suelo = Math.max(0, z.abajo);
+  const techo = Math.min(z.arriba, Math.max(suelo + LO_MENOS, altitud + POR_ENCIMA));
+  return { suelo, techo: Math.max(techo, suelo + 1) };
+}
+
 export class ZonasEnElCielo {
   readonly grupo = new Group();
-  private readonly mallas: { zona: ZonaEnElMundo; malla: Mesh; material: MeshBasicMaterial }[] = [];
+  private readonly mallas: {
+    zona: ZonaEnElMundo;
+    malla: Mesh;
+    material: MeshBasicMaterial;
+    textura: Texture | null;
+  }[] = [];
 
   constructor(zonas: readonly ZonaEnElMundo[]) {
     this.grupo.name = "zonas-en-el-cielo";
-    const textura = texturaDelRayado();
     for (const zona of zonas) {
       if (zona.puntos.length < 3) continue;
+      const textura = texturaDelRayado();
       const material = new MeshBasicMaterial({
         map: textura,
         color: textura ? 0xffffff : TINTA,
+        vertexColors: true,
         transparent: true,
         opacity: 0,
         depthWrite: false,
@@ -171,24 +204,30 @@ export class ZonasEnElCielo {
       });
       const malla = new Mesh(cortina(zona), material);
       malla.visible = false;
-      malla.frustumCulled = true;
+      // La caja de la malla de un metro no vale estirada: sin recorte por vista.
+      malla.frustumCulled = false;
       malla.renderOrder = 2;
       this.grupo.add(malla);
-      this.mallas.push({ zona, malla, material });
+      this.mallas.push({ zona, malla, material, textura });
     }
   }
 
   /**
    * Cada paso: lo encendida que va cada cortina por lo lejos que está su borde
-   * del avión, en planta. Con dos millas de bisagra no hace falta mirar la
-   * altura: quien pasa muy por encima del techo ve la cortina por debajo, que
-   * es justo dónde está.
+   * del avión, en planta, y hasta dónde sube por su altura. Las apagadas no
+   * se tocan más.
    */
-  paso(x: number, z: number): void {
+  paso(x: number, altitud: number, z: number): void {
     for (const m of this.mallas) {
       const tinta = tintaDeLaCortina(millasAlContorno({ x, z }, m.zona.puntos));
-      m.malla.visible = tinta > 0.005;
+      const se = tinta > 0.005;
+      m.malla.visible = se;
+      if (!se) continue;
       m.material.opacity = tinta;
+      const { suelo, techo } = techoDeLaCortina(m.zona, altitud);
+      m.malla.position.y = suelo;
+      m.malla.scale.y = techo - suelo;
+      m.textura?.repeat.set(1, (techo - suelo) / PASO_DEL_RAYADO);
     }
   }
 
@@ -196,6 +235,7 @@ export class ZonasEnElCielo {
     for (const m of this.mallas) {
       m.malla.geometry.dispose();
       m.material.dispose();
+      m.textura?.dispose();
     }
     this.mallas.length = 0;
     this.grupo.clear();

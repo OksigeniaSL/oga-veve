@@ -85,7 +85,8 @@ async function volar({ tramo, avion, vista, nombre }) {
     const x = v.x + lejos * Math.sin(Math.PI / 4);
     const z = v.z - lejos * Math.cos(Math.PI / 4);
     const rumbo = (225 * Math.PI) / 180;
-    const vel = j.aircraft.approachSpeed * 1.3;
+    // Por encima de la de aproximación y sin flaps: con 1,3 veces, el reactor iba en pérdida.
+    const vel = j.aircraft.approachSpeed * (j.aircraft.id === "jaz-90" ? 1.8 : 1.3);
     const antes = o.cantados().length;
     o.colocar(x, 3200, z, vel, rumbo);
     o.controles().engineOn = true;
@@ -107,23 +108,35 @@ async function volar({ tramo, avion, vista, nombre }) {
       if (cantados.some((c) => c.startsWith("zona cerca")) && tarjetas.length > 4) break;
     }
     const zonasEnLaCarta = document.querySelectorAll('[data-carta="zonas"] .cr__zona').length;
+    // La pantalla del cuadro, si está a la vista: en el teléfono el cuadro va plegado.
+    const grupo = document.querySelector('[data-carta="grupo"]');
+    const caja = grupo?.getBoundingClientRect();
+    const cartaALaVista = !!caja && caja.width > 0 && caja.height > 0 && caja.bottom <= innerHeight;
     const rotulos = [...document.querySelectorAll('[data-carta="zonas"] .cr__zona-nombre')].map((t) => t.textContent);
     const cortinas = j.scene.getObjectByName("zonas-en-el-cielo");
-    const encendidas = cortinas ? cortinas.children.filter((m) => m.visible).map((m) => m.material.opacity.toFixed(2)) : null;
+    const encendidas = cortinas
+      ? cortinas.children.filter((m) => m.visible).map((m) => `${m.material.opacity.toFixed(2)} hasta ${Math.round(m.position.y + m.scale.y)} m`)
+      : null;
     return {
       tarjetas: [...new Set(tarjetas)],
       cantados: cantados.filter((c) => /zona/i.test(c)),
       zonasEnLaCarta,
       rotulos,
       encendidas,
+      cartaALaVista,
       altura: Math.round(o.estado().position.y),
     };
   });
   traza.push({ nombre, parte: "cerca", ...cerca });
-  comprobar(`${nombre}: se cuenta al acercarse al Teide`, cerca.cantados.some((c) => c === "zona cerca: GCR151"), cerca.cantados.join(" | "));
-  comprobar(`${nombre}: sale la tarjeta de la zona`, cerca.tarjetas.some((t) => t.includes("zona")), cerca.tarjetas.join(" | ").slice(0, 300));
+  comprobar(`${nombre}: se cuenta al acercarse al Teide`, cerca.cantados.some((c) => c.startsWith("zona cerca: GCR151")), cerca.cantados.join(" | "));
+  comprobar(`${nombre}: sale la tarjeta de la zona`, cerca.tarjetas.some((t) => t.includes('"dibujo":"zona"')), cerca.tarjetas.join(" | ").slice(0, 300));
   comprobar(`${nombre}: la cortina del parque, encendida en el cielo`, (cerca.encendidas ?? []).length > 0, JSON.stringify(cerca.encendidas));
-  if (avion === "jaz-90")
+  comprobar(
+    `${nombre}: la cortina no sube más de 1.200 m por encima del avión`,
+    (cerca.encendidas ?? []).every((e) => Number(e.split("hasta ")[1].split(" ")[0]) <= cerca.altura + 1300),
+    `avión a ${cerca.altura} m · ${JSON.stringify(cerca.encendidas)}`,
+  );
+  if (avion === "jaz-90" && cerca.cartaALaVista)
     comprobar(`${nombre}: la pantalla de navegación pinta el parque con su nombre`, cerca.zonasEnLaCarta > 0 && cerca.rotulos.includes("GCR151"), `${cerca.zonasEnLaCarta} zonas, ${cerca.rotulos.join(", ")}`);
   if (FOTOS) {
     await page.screenshot({ path: `${FOTOS}/${nombre}-1-cielo.png` });
@@ -154,12 +167,12 @@ async function volar({ tramo, avion, vista, nombre }) {
     const c = teide.contorno.reduce((a, p) => ({ lat: a.lat + p.lat / teide.contorno.length, lon: a.lon + p.lon / teide.contorno.length }), { lat: 0, lon: 0 });
     const w = dondeCae(origen, c);
     const antes = o.cantados().length;
-    o.colocar(w.x, 4000, w.z, j.aircraft.approachSpeed * 1.3, 0);
+    o.colocar(w.x, 4000, w.z, j.aircraft.approachSpeed * (j.aircraft.id === "jaz-90" ? 1.8 : 1.3), 0);
     await new Promise((r) => setTimeout(r, 4000));
     return o.cantados().slice(antes).filter((x) => /zona/i.test(x));
   });
   traza.push({ nombre, parte: "dentro", cantados: dentro });
-  comprobar(`${nombre}: dentro del parque se cuenta una vez`, dentro.filter((c) => c === "zona dentro: GCR151").length === 1, dentro.join(" | "));
+  comprobar(`${nombre}: dentro del parque se cuenta una vez`, dentro.filter((c) => c.startsWith("zona dentro: GCR151")).length === 1, dentro.join(" | "));
   if (FOTOS) await page.screenshot({ path: `${FOTOS}/${nombre}-5-dentro.png` });
   comprobar(`${nombre}: sin errores en la página`, errores.length === 0, errores.join(" | "));
   traza.push({ nombre, renderer, errores });

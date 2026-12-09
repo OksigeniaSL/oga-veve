@@ -12,7 +12,15 @@ import {
 } from "./zonas-publicadas";
 import { dibujarLaCarta, type Mapa } from "../ui/carta";
 import { dondeCae } from "./entre-aerodromos";
-import { millasAlContorno, SE_VE_DESDE, tintaDeLaCortina, TINTA_MAXIMA, ZonasEnElCielo } from "./zonas-en-el-cielo";
+import {
+  millasAlContorno,
+  POR_ENCIMA,
+  SE_VE_DESDE,
+  techoDeLaCortina,
+  tintaDeLaCortina,
+  TINTA_MAXIMA,
+  ZonasEnElCielo,
+} from "./zonas-en-el-cielo";
 import fuenteDelJuego from "../game.ts?raw";
 import { DIBUJOS } from "../ui/senal";
 import { hayTexto } from "../i18n";
@@ -40,10 +48,10 @@ describe("las zonas del ENR 5.1", () => {
     expect(rotuloDe(teide)).toEqual({ nombre: "GCR151", limites: "FL220/SFC" });
     expect(dentroDelContorno(teide, TEIDE)).toBe(true);
     expect(dentroDelContorno(teide, LOS_RODEOS)).toBe(false);
-    // A unas ocho millas al suroeste del campo.
+    // A unas once millas al suroeste del campo.
     const d = millasAlBorde(teide, LOS_RODEOS);
     expect(d).toBeGreaterThan(5);
-    expect(d).toBeLessThan(10);
+    expect(d).toBeLessThan(12);
   });
 
   it("no hay ninguna zona prohibida en Canarias, ni ninguna inventada en Paraguay", () => {
@@ -139,13 +147,26 @@ describe("las zonas en el cielo", () => {
   it("desde Los Rodeos no se dibuja; junto al borde del parque, sí", () => {
     const cielo = new ZonasEnElCielo([enElMundo]);
     const malla = cielo.grupo.children[0]!;
-    cielo.paso(0, 0);
+    cielo.paso(0, 3000, 0);
     expect(millasAlContorno({ x: 0, z: 0 }, enElMundo.puntos)).toBeGreaterThan(SE_VE_DESDE);
     expect(malla.visible).toBe(false);
     const borde = enElMundo.puntos[0]!;
-    cielo.paso(borde.x, borde.z - 1852);
+    cielo.paso(borde.x, 3000, borde.z - 1852);
     expect(malla.visible).toBe(true);
+    // Del suelo a un poco por encima del avión, no hasta el FL220.
+    expect(malla.position.y).toBe(0);
+    expect(malla.scale.y).toBe(3000 + POR_ENCIMA);
     cielo.liberar();
+  });
+
+  it("sube hasta un poco por encima del avión, o hasta su techo si se va más alto", () => {
+    expect(techoDeLaCortina(enElMundo, 3000)).toEqual({ suelo: 0, techo: 3000 + POR_ENCIMA });
+    expect(techoDeLaCortina(enElMundo, 9000).techo).toBeCloseTo(enElMundo.arriba, 6);
+    // Una que empieza por encima del avión se ve igual, una franja sobre su suelo.
+    const izana = { ...enElMundo, abajo: 2134, arriba: 6401 };
+    const { suelo, techo } = techoDeLaCortina(izana, 500);
+    expect(suelo).toBe(2134);
+    expect(techo - suelo).toBeGreaterThan(0);
   });
 });
 
