@@ -12266,6 +12266,33 @@ button.motor__tecla::after {
     align-items: center;
   }
 
+  /*
+   * **Y la concha, como la del teléfono tumbado**: sin cabecera y con las
+   * lupas en columna a la derecha. En la tablet, con la barra de arriba en
+   * dos filas —la comandante hablando—, el perfil con la cabecera encima
+   * bajaba hasta la barra del timón.
+   */
+  .mapa--con-perfil .concha--instrumento {
+    grid-template-columns: auto auto;
+    grid-template-rows: auto;
+    align-items: stretch;
+    padding: 10px 12px;
+  }
+
+  .mapa--con-perfil .concha__cabecera {
+    display: none;
+  }
+
+  .mapa--con-perfil .concha__acciones {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    justify-content: flex-end;
+    padding-top: 0;
+    padding-left: 10px;
+    border-top: 0;
+    border-left: 1px solid var(--linea);
+  }
+
   .mapa--con-perfil .mapa__perfil {
     width: clamp(320px, 38vw, 400px);
     min-width: 0;

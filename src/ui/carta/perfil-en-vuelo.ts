@@ -154,6 +154,12 @@ const AVION_DE_PERFIL =
   "M-7 -1.2 L4.5 -1.2 Q8 -1 8 0.4 Q8 1.8 4.5 1.8 L-6 1.8 Z M-7 -1.2 L-8.4 -6.2 L-5.6 -6.2 L-3 -1.2 Z M-2.2 1 L2.6 1 L-0.8 4.6 L-2.6 4.6 Z";
 
 /**
+ * Cuánto se agranda el avión sobre su trazado: a doce unidades, en el
+ * teléfono medía doce píxeles y se perdía entre las rayas de los puntos.
+ */
+const TAMANO_DEL_AVION = 1.4;
+
+/**
  * **El dibujo del perfil en vuelo**: el de la carta, con la raya de los
  * mínimos y el avión encima. El avión empieza en el umbral; lo mueve
  * `PerfilEnVuelo.mover`.
@@ -175,9 +181,9 @@ export function perfilEnVueloEnSvg(c: CartaDeAproximacion, suya: CategoriaDeApro
       `<g class="perfil-vuelo__avion" ${atributosDe("avion")} transform="translate(${r1(e.x(0))} ${r1(e.y(e.cota))})">`,
       // Una diana de tacto que no se ve: el avión mide doce unidades, y el dedo no.
       `<circle class="perfil-vuelo__diana" r="11" />`,
-      `<path class="perfil-vuelo__flecha perfil-vuelo__flecha--lejos" d="M-11 -4 L-16 0 L-11 4" />`,
-      `<path class="perfil-vuelo__flecha perfil-vuelo__flecha--alto" d="M-4 -9 L0 -14 L4 -9" />`,
-      `<g class="perfil-vuelo__giro"><path class="perfil-vuelo__halo" d="${AVION_DE_PERFIL}" /><path class="perfil-vuelo__cuerpo" d="${AVION_DE_PERFIL}" /></g>`,
+      `<path class="perfil-vuelo__flecha perfil-vuelo__flecha--lejos" d="M-14 -4 L-19 0 L-14 4" />`,
+      `<path class="perfil-vuelo__flecha perfil-vuelo__flecha--alto" d="M-4 -11 L0 -16 L4 -11" />`,
+      `<g class="perfil-vuelo__giro" transform="scale(${TAMANO_DEL_AVION})"><path class="perfil-vuelo__halo" d="${AVION_DE_PERFIL}" /><path class="perfil-vuelo__cuerpo" d="${AVION_DE_PERFIL}" /></g>`,
       `</g>`,
     );
     return partes.join("");
@@ -289,7 +295,7 @@ export class PerfilEnVuelo {
       this.clases = clases;
       this.avion.classList.toggle("perfil-vuelo__avion--lejos", a.masLejos);
       this.avion.classList.toggle("perfil-vuelo__avion--alto", a.masAlto);
-      this.giro?.setAttribute("transform", this.haciaLaPista ? "" : "scale(-1 1)");
+      this.giro?.setAttribute("transform", `scale(${this.haciaLaPista ? "" : "-"}${TAMANO_DEL_AVION} ${TAMANO_DEL_AVION})`);
     }
     const escrito = `${this.hasta} ${millas.toFixed(1)} NM`;
     if (escrito !== this.escrito && this.cifra) {

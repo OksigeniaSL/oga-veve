@@ -43,7 +43,7 @@ const PANTALLAS = [
   [915, 412, true, "telefono"],
   [780, 360, true, "telefono-chico"],
   [1280, 800, false, "portatil"],
-];
+].filter(([, , , nombre]) => !process.env.OGA_SOLO || process.env.OGA_SOLO.split(",").includes(nombre));
 /** A cuántas millas del umbral se pone el avión, y a cuántos pies sobre la senda de tres grados. */
 const TOMAS = [
   [16, 0],
@@ -69,8 +69,9 @@ function medir() {
     return { x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height) };
   };
   let letra = Infinity;
+  let chica = Infinity;
   if (perfil && !perfil.hidden)
-    for (const t of perfil.querySelectorAll("text, .perfil-vuelo__cabeza, .perfil-vuelo__mins")) {
+    for (const t of perfil.querySelectorAll("text, tspan, .perfil-vuelo__cabeza, .perfil-vuelo__mins, .perfil-vuelo__mins small")) {
       const r = t.getBoundingClientRect();
       if (r.height < 1) continue;
       // El cuerpo de la letra en la pantalla: el de la hoja, por lo que encoge el dibujo y el zoom.
@@ -78,7 +79,10 @@ function medir() {
       const svg = t.closest("svg");
       const k = svg ? svg.getBoundingClientRect().width / svg.viewBox.baseVal.width : 1;
       const zoom = t.currentCSSZoom ?? 1;
-      letra = Math.min(letra, px * (svg ? k : zoom));
+      const enPantalla = px * (svg ? k : zoom);
+      // La altura entre paréntesis va más chica, como en la carta: se cuenta aparte.
+      if (t.matches(".iac-perfil__hgt, small")) chica = Math.min(chica, enPantalla);
+      else letra = Math.min(letra, enPantalla);
     }
   return {
     ve: !!perfil && !perfil.hidden,
@@ -86,6 +90,7 @@ function medir() {
     concha: caja(concha),
     plano: caja(plano),
     letra: Number.isFinite(letra) ? Math.round(letra * 10) / 10 : null,
+    chica: Number.isFinite(chica) ? Math.round(chica * 10) / 10 : null,
     lectura: j.hud.mapa.perfil.lectura,
     ventana: [innerWidth, innerHeight],
   };
@@ -152,7 +157,12 @@ for (const [ancho, alto, dedo, pantalla] of PANTALLAS)
           a.ve && dentro,
           `perfil ${JSON.stringify(a.perfil)}, plano ${JSON.stringify(a.plano)}, concha ${JSON.stringify(a.concha)}`,
         );
-        comprobar(`${donde} a ${millas} NM: letra del perfil`, (a.letra ?? 0) >= 10, `${a.letra} px`);
+        // Once píxeles, la de los rótulos del plano en el banco de carteles; en la tablet y el teléfono, que es lo pedido.
+        comprobar(
+          `${donde} a ${millas} NM: letra del perfil${dedo ? "" : " (se mira, no se exige)"}`,
+          !dedo || (a.letra ?? 0) >= 11,
+          `${a.letra} px, y la de las alturas entre paréntesis ${a.chica} px`,
+        );
         comprobar(
           `${donde} a ${millas} NM: el avión se mueve en el perfil`,
           a.lectura && b.lectura && (a.lectura.transform !== b.lectura.transform || a.lectura.millas !== b.lectura.millas),
