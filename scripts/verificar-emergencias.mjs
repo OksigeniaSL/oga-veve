@@ -706,10 +706,14 @@ try {
         return p;
       };
       /*
-       * **El amerizaje** (H237): ni pista ni circuito. Tren dentro, al rumbo a
-       * lo largo de las olas más cercano, nivelado hasta tenerlo; después, 250
-       * ft/min con el gas para la velocidad, y los últimos doce metros a 150. Al
-       * tocar se cierra con su nota: se espera a la tarjeta y a la frase.
+       * **El amerizaje** (H237): ni pista ni circuito. Tren dentro (AFH, p.
+       * 18-7) y, por debajo de la VFE, los flaps de aterrizar, a la VREF y algo
+       * más (FCTM del 737, p. 8.5): sin flaps, el JAZ 90 cargado entra en
+       * pérdida hacia los 160 kt, y la primera vuelta del banco se cayó así.
+       * Al rumbo a lo largo de las olas más cercano, nivelado hasta tenerlo;
+       * después, 250 ft/min con el gas para la velocidad, y los últimos doce
+       * metros a 150. Al tocar se cierra con su nota: se espera a la tarjeta y
+       * a la frase.
        */
       if (modo === "amerizaje") {
         o.acelerar?.(1);
@@ -720,7 +724,8 @@ try {
         const unRumbo = olas + Math.PI / 2;
         const otro = olas - Math.PI / 2;
         const destino = Math.abs(error(unRumbo, s0.heading)) <= Math.abs(error(otro, s0.heading)) ? unRumbo : otro;
-        const vAm = vref * 1.1;
+        const vAm = vref * 1.08;
+        let conFlaps = false;
         const trazaAm = [];
         const t0 = o.reloj();
         let enRumboDesde = null;
@@ -741,6 +746,10 @@ try {
           c.elevator = porSubida(s, vs, dt);
           c.throttle = gasPara(s, vAm, dt);
           c.rudder = acota(3 * s.beta, -1, 1);
+          if (!conFlaps && s.airspeed < vfe) {
+            conFlaps = true;
+            o.pedirFlaps(1);
+          }
           if (!s.onGround) antesDeTocar = { alabeo: o.actitud().alabeo, vs: s.verticalSpeed, rumbo: s.heading, sobre };
         });
         while (o.reloj() - t0 < tope) {
@@ -761,6 +770,7 @@ try {
           if (trazaAm.length < (o.reloj() - t0) / 2)
             trazaAm.push(
               `${Math.round(o.reloj() - t0)}s ${am?.fase} · ${Math.round(am?.sobreElAgua ?? -1)} m sobre el agua · ` +
+                `en ${Math.round(s.position.x)}, ${Math.round(s.position.z)} · flaps ${(o.controles().flaps ?? -1).toFixed(2)} · ` +
                 `${Math.round(s.airspeed * 1.943844)} kt · vs ${Math.round(s.verticalSpeed * 196.85)} ft/min · ` +
                 `alabeo ${((o.actitud().alabeo * 180) / Math.PI).toFixed(1)}° · rumbo ${Math.round(((s.heading * 180) / Math.PI + 360) % 360)}° ` +
                 `(olas de ${Math.round((olas * 180) / Math.PI)}°) · agua ${am?.agua}${s.onGround ? " · suelo" : ""}`,
@@ -1856,7 +1866,7 @@ try {
   // Lo pedido, suene o no: lo que dijo la instructora y lo que se calló sin grabar.
   const pedido = [...r.todoInstructor, ...r.todoCantado];
   if (MODO === "amerizaje") {
-    comprobarElAmerizaje(r, pedido, dice);
+    comprobarElAmerizaje(r, pedido, dice, fotosHechas);
     break banco;
   }
   const nudos = (v) => (v ? Math.round(v * 1.943844) : "—");
@@ -2778,7 +2788,7 @@ process.exit(bien === resultados.length ? 0 : 1);
  * tocar el agua con su nota y sin percance, el avión quieto donde tocó, y la
  * nota que sale con el piloto del banco, que baja como pide el manual.
  */
-function comprobarElAmerizaje(r, pedido, dice) {
+function comprobarElAmerizaje(r, pedido, dice, fotosHechas) {
   const am = r.amerizaje;
   const orden = ["antes", "olas", "chalecos", "final"].map((k) =>
     pedido.findIndex((x) => String(x).includes(`ejercicio.amerizaje.${k}`)),
@@ -2786,7 +2796,10 @@ function comprobarElAmerizaje(r, pedido, dice) {
   comprobar(
     "empieza sobre el mar, lejos de tierra",
     am?.colocacion !== null && am?.colocacion !== undefined,
-    am?.colocacion ? `en ${Math.round(am.colocacion.x)}, ${Math.round(am.colocacion.z)}` : "sin colocar",
+    am?.colocacion
+      ? `en ${Math.round(am.colocacion.x)}, ${Math.round(am.colocacion.z)}, rumbo ${Math.round((am.colocacion.rumbo * 180) / Math.PI)}°, ` +
+          `olas de ${Math.round((am.oleajeDesde * 180) / Math.PI)}°, vira a ${Math.round(((r.destino * 180) / Math.PI + 360) % 360)}°`
+      : "sin colocar",
   );
   comprobar(
     "la presentación, las olas, los chalecos y la final, en su orden",
@@ -2807,6 +2820,17 @@ function comprobarElAmerizaje(r, pedido, dice) {
     "el piloto del banco, que baja como el manual, saca «bien»: alas niveladas, despacio y a lo largo de las olas",
     am?.nota === "bien" && dice(pedido, "ejercicio.amerizaje.bien"),
     `alas ${am?.alas?.toFixed(1)}° · ${Math.round(am?.bajando ?? -1)} ft/min · ${Math.round(am?.cruce ?? -1)}° de las olas`,
+  );
+  /*
+   * Lo que el avión avisa del suelo y del tren suena, como sonó en el Hudson;
+   * la instructora no pide subir ni sacar el tren, y cuenta una vez por qué suena.
+   */
+  const alReves = r.instructor.filter((k) => /^vuelo\.(?:terreno|tooLow|bocinaDelTren|sacaElTren)/.test(String(k)));
+  const avisoDeCaja = r.todoCantado.filter((k) => /^(?:too low|terrain|caution terrain|landing gear)/.test(String(k)));
+  comprobar(
+    "si el avión avisa del suelo o del tren, la instructora no pide subir ni sacar el tren, y cuenta por qué suena",
+    alReves.length === 0 && (avisoDeCaja.length === 0 || dice(pedido, "ejercicio.amerizaje.avisos")),
+    `al revés: ${alReves.join(" · ") || "nada"} · avisos de la caja: ${avisoDeCaja.length}`,
   );
   comprobar(
     "sin torre ni MAYDAY de por medio, que el ejercicio no los cuenta",

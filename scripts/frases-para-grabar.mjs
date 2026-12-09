@@ -4443,7 +4443,8 @@ for (const [id, para] of LA_VENTANILLA_COMPROBADA) {
 
 /*
  * **Y el amerizaje** (09-12-2026, H237, #90): la presentación, las olas, los
- * chalecos, la final y uno de los cuatro cierres, según cómo se tocó el agua.
+ * chalecos, por qué suenan los avisos del suelo y del tren, la final y uno de
+ * los cuatro cierres, según cómo se tocó el agua.
  * De la instructora y en calma, al final de la lista: lo grabado no se
  * renumera. La nota de cifras del cierre se lee y no se dice. Ver el ADR 0014,
  * enmienda H237.
@@ -4452,6 +4453,7 @@ const DEL_AMERIZAJE = [
   ["ejercicio.amerizaje.antes", "el amerizaje, antes de empezar: tocar el agua sin pista, el Hudson, preparar y bajar despacito (H237)"],
   ["ejercicio.amerizaje.olas", "el amerizaje: virar hasta ir a lo largo de las olas, aunque el viento quede de costado (H237)"],
   ["ejercicio.amerizaje.chalecos", "el amerizaje: la tripulación pone los chalecos, que se inflan al salir y nunca dentro (H237)"],
+  ["ejercicio.amerizaje.avisos", "el amerizaje: detrás del primer aviso del suelo o del tren, por qué suena y que se sigue, sin subir ni sacar el tren (H237)"],
   ["ejercicio.amerizaje.final", "el amerizaje, ya abajo: alas niveladas y bajar lo más despacio posible (H237)"],
   ["ejercicio.amerizaje.bien", "el cierre del amerizaje bien hecho, ya en el agua (H237)"],
   ["ejercicio.amerizaje.alas", "el cierre del amerizaje tocado con un ala baja (H237)"],
