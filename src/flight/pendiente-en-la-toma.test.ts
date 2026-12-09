@@ -132,7 +132,7 @@ describe("la toma, con la pendiente", () => {
    * flota a la vez; la física de cada avión, entre un 8 % y un 17 %.
    */
   it.each(AIRCRAFT.filter((a) => a.id.startsWith("jaz-")).map((a) => a.id))(
-    "%s: un 1 %% cuesta abajo alarga la toma cerca del 10 %% de la FAA, y cuesta arriba la acorta",
+    "%s: un uno por ciento cuesta abajo alarga la toma cerca del diez por ciento de la FAA, y cuesta arriba la acorta",
     (id) => {
       const a = ficha(id);
       const llana = distanciaDeAterrizaje(a);
