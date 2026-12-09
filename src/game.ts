@@ -28810,10 +28810,10 @@ export class Game {
    * **Un ave contra el parabrisas**: un golpe seco delante de la cara, y en el
    * cristal de quien vuela, la mancha y la raja (`pasoDelParabrisas`). Sin
    * alarma ni mensaje, que ningún avión tiene caja para esto. La compañera lo
-   * dice en los cuatro peldaños —el cristal aguanta, seguí volando y mirá por
-   * donde se ve, que es lo que pide la norma: perdido un panel, queda otro
-   * (14 CFR 25.775 (e))—, y en los de abajo la instructora cuenta además por
-   * qué aguanta: lo ensayan disparándole un ave (25.775 (b)).
+   * dice en los dos peldaños que lo practican —el cristal aguanta, seguí
+   * volando y mirá por donde se ve, que es lo que pide la norma: perdido un
+   * panel, queda otro (14 CFR 25.775 (e))—, y en Taguató la instructora cuenta
+   * además por qué aguanta: lo ensayan disparándole un ave (25.775 (b)).
    */
   private chocaElAveContraElParabrisas(): void {
     this.audio.golpeEnElParabrisas();
@@ -28834,7 +28834,7 @@ export class Game {
    * en la raja y mover la cabeza; si la raja se mueve respecto de la punta, no
    * es la de dentro (*737 NG Flight Crew Training Manual*, p. 8.49). Es lo
    * primero que pide la lista de un cristal dañado, y lo hace la tripulación en
-   * los cuatro peldaños.
+   * los dos peldaños que lo practican.
    */
   private mirarLaRaja(): void {
     this.frasesDelParabrisas.pedir(

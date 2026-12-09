@@ -128,12 +128,16 @@ describe("la marca del ave en el cristal", () => {
     }
   });
 
-  it("delante de quien vuela, fuera del centro y sin taparle el cristal entero", () => {
+  it("delante de quien vuela, fuera de por donde se ve la pista y sin taparle el cristal entero", () => {
     const grados = (m: number): number => (Math.atan2(m, PLANO) * 180) / Math.PI;
-    // A la derecha y por encima del morro, sin llegar al montante de en medio.
-    expect(grados(GOLPE.x)).toBeGreaterThan(3);
-    expect(grados(GOLPE.x)).toBeLessThan(12);
-    expect(grados(GOLPE.y)).toBeGreaterThan(0);
+    // A la derecha del morro, sin llegar al montante de en medio, que va a unos treinta grados.
+    expect(grados(GOLPE.x)).toBeGreaterThan(8);
+    expect(grados(GOLPE.x) + grados(LADO / 2)).toBeLessThan(30);
+    // Y lo de delante, libre: el borde de la marca no llega a la línea del morro, que es por donde se ve la pista.
+    expect(grados(GOLPE.x) - grados(LADO / 2)).toBeGreaterThan(0);
+    // Cerca de la altura del morro, por encima de la visera.
+    expect(grados(GOLPE.y)).toBeGreaterThan(-6);
+    expect(grados(GOLPE.y)).toBeLessThan(2);
     // Unos veinte grados de lado: un trozo, no el cristal.
     expect(grados(LADO / 2) * 2).toBeGreaterThan(15);
     expect(grados(LADO / 2) * 2).toBeLessThan(25);

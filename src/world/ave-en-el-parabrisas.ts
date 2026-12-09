@@ -17,11 +17,11 @@
  * cristal y de los montantes, que la tapan con la profundidad de siempre. Pero
  * **atada al avión y no a la cabeza**: las gotas pueden ir pegadas a la
  * cámara porque corren y se renuevan; una grieta se queda donde está, y si
- * quien vuela mira a un lado, la grieta no se va con la mirada. Delante de
- * quien vuela y algo arriba y a la derecha de su cristal: tapa un trozo, y por
- * debajo y por la izquierda se sigue viendo la pista y el horizonte, que es lo
- * que pide la norma (14 CFR 25.775 (e): perdida la vista por un panel, queda
- * otro desde el que se vuela).
+ * quien vuela mira a un lado, la grieta no se va con la mirada. En el cristal
+ * de quien vuela, a la derecha del morro: tapa un trozo, y por la izquierda se
+ * sigue viendo la pista y el horizonte, que es lo que pide la norma (14 CFR
+ * 25.775 (e): perdida la vista por un panel, queda otro desde el que se
+ * vuela).
  *
  * Una sola llamada de dibujo, un cuadrado con un lienzo que se pinta una vez.
  */
@@ -41,12 +41,15 @@ export const PLANO = 1.5;
 
 /**
  * **Dónde queda el golpe**, m en el plano, desde la línea de los ojos hacia
- * delante: `x` a la derecha y `y` hacia arriba. Unos seis grados a la derecha
- * y cuatro por encima del morro: dentro del cristal de quien vuela, por
- * encima de la visera en todos los de la flota que lo practican, y fuera del
- * centro, que es por donde se mira la pista en la final.
+ * delante: `x` a la derecha y `y` hacia arriba. Unos once grados a la derecha
+ * del morro y tres por debajo: dentro del cristal de quien vuela, que llega
+ * hasta el montante de en medio, a unos treinta grados; por encima de la
+ * visera; y fuera de lo de delante, que es por donde se ve la pista en la
+ * final, unos cinco grados por debajo del morro. En la primera foto iba a
+ * cuatro grados por encima, y como la cabina mira un poco hacia abajo, en la
+ * tablet y en el teléfono quedaba arriba del todo, entre los botones.
  */
-export const GOLPE = { x: 0.16, y: 0.1 } as const;
+export const GOLPE = { x: 0.29, y: -0.08 } as const;
 
 /**
  * **Lo que mide la marca**, de lado, m en el plano: unos veinte grados de la
@@ -166,19 +169,19 @@ function pintar(azar: () => number): CanvasTexture | null {
   const aPy = (v: number): number => (0.5 - v) * LIENZO;
 
   // La mancha: un borrón gris pardo, más denso en el golpe, y sus rayas hacia arriba.
-  const borron = c.createRadialGradient(aPx(0), aPy(0), 0, aPx(0), aPy(0), LIENZO * 0.12);
-  borron.addColorStop(0, "rgba(104, 98, 88, 0.78)");
-  borron.addColorStop(0.55, "rgba(118, 112, 100, 0.5)");
+  const borron = c.createRadialGradient(aPx(0), aPy(0), 0, aPx(0), aPy(0), LIENZO * 0.17);
+  borron.addColorStop(0, "rgba(92, 86, 76, 0.88)");
+  borron.addColorStop(0.5, "rgba(108, 102, 90, 0.6)");
   borron.addColorStop(1, "rgba(130, 124, 112, 0)");
   c.fillStyle = borron;
   c.fillRect(0, 0, LIENZO, LIENZO);
   c.lineCap = "round";
   for (const r of rayasDeLaMancha(azar)) {
     const g = c.createLinearGradient(aPx(r.x0), aPy(r.y0), aPx(r.x1), aPy(r.y1));
-    g.addColorStop(0, "rgba(108, 102, 92, 0.6)");
+    g.addColorStop(0, "rgba(96, 90, 80, 0.75)");
     g.addColorStop(1, "rgba(130, 124, 112, 0)");
     c.strokeStyle = g;
-    c.lineWidth = 6 + azar() * 10;
+    c.lineWidth = 12 + azar() * 14;
     c.beginPath();
     c.moveTo(aPx(r.x0), aPy(r.y0));
     c.lineTo(aPx(r.x1), aPy(r.y1));
@@ -198,13 +201,13 @@ function pintar(azar: () => number): CanvasTexture | null {
     }
     c.stroke();
   };
-  trazar(rayos, "rgba(40, 44, 50, 0.55)", 3.2, 1.2);
-  trazar(arcos, "rgba(40, 44, 50, 0.45)", 2.6, 1.2);
+  trazar(rayos, "rgba(40, 44, 50, 0.7)", 3.6, 1.4);
+  trazar(arcos, "rgba(40, 44, 50, 0.6)", 3, 1.4);
   trazar(rayos, "rgba(238, 242, 246, 0.92)", 1.8, 0);
   trazar(arcos, "rgba(238, 242, 246, 0.8)", 1.4, 0);
   // Y el golpe, donde la capa se ha astillado: un corro blanquecino.
-  const astillado = c.createRadialGradient(aPx(0), aPy(0), 0, aPx(0), aPy(0), LIENZO * 0.035);
-  astillado.addColorStop(0, "rgba(228, 232, 236, 0.85)");
+  const astillado = c.createRadialGradient(aPx(0), aPy(0), 0, aPx(0), aPy(0), LIENZO * 0.03);
+  astillado.addColorStop(0, "rgba(228, 232, 236, 0.75)");
   astillado.addColorStop(1, "rgba(228, 232, 236, 0)");
   c.fillStyle = astillado;
   c.fillRect(0, 0, LIENZO, LIENZO);

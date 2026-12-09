@@ -513,22 +513,23 @@ const motorConAve = (lado: "izquierdo" | "derecho"): string =>
 `);
 
 /**
- * **Un ave contra el parabrisas**: los dos cristales de delante vistos desde
- * el asiento, con el montante en medio y la visera abajo, y en el de quien
- * vuela, el de la izquierda, la raja en estrella desde el golpe. Arriba, el
- * ave que se va: no se dibuja lo que queda de ella. Ver el ADR 0014, enmienda
- * H227.
+ * **Un ave contra el parabrisas**: lo que se ve desde el asiento, los dos
+ * cristales de delante con el montante en medio y, abajo, la visera maciza del
+ * panel; en el de quien vuela, el de la izquierda, la raja en estrella desde el
+ * golpe, y por el de la derecha, el ave que se va. No se dibuja lo que queda de
+ * ella. La primera versión, con la visera curva y fina, parecía un libro
+ * abierto. Ver el ADR 0014, enmienda H227.
  */
 const PARABRISAS_CON_AVE = icono(`
-  <path d="M1.2 19.4 L3.4 8.2 Q12 5.4 20.6 8.2 L22.8 19.4 Q12 17.4 1.2 19.4 Z" fill="none" stroke="currentColor"
-        stroke-width="1.6" stroke-linejoin="round" />
-  <path d="M12 6.4 V18.4" fill="none" stroke="currentColor" stroke-width="1.6" />
-  <path d="M0.6 22.4 Q12 20.4 23.4 22.4" fill="none" stroke="currentColor" stroke-width="1.4" opacity="0.6" />
-  <circle class="senal__roja" cx="7.2" cy="12.6" r="1.3" />
-  <path d="M7.2 12.6 L4.6 10.6 M7.2 12.6 L6.6 9.2 M7.2 12.6 L9.6 10.2 M7.2 12.6 L10.4 13.4 M7.2 12.6 L9.4 15.6
-           M7.2 12.6 L6.2 16.2 M7.2 12.6 L4 14.6 M7.2 12.6 L3.8 12.2"
+  <path d="M2.2 17.4 L3.8 4.6 Q12 2.6 20.2 4.6 L21.8 17.4" fill="none" stroke="currentColor" stroke-width="1.7"
+        stroke-linejoin="round" />
+  <path d="M12 3.6 V17.4" fill="none" stroke="currentColor" stroke-width="2" />
+  <path d="M0.6 17 H23.4 V22.8 H0.6 Z" />
+  <circle class="senal__roja" cx="7.4" cy="10.6" r="1.3" />
+  <path d="M7.4 10.6 L4.8 8.6 M7.4 10.6 L6.8 7.2 M7.4 10.6 L9.8 8.2 M7.4 10.6 L10.6 11.4 M7.4 10.6 L9.6 13.6
+           M7.4 10.6 L6.4 14.2 M7.4 10.6 L4.2 12.6 M7.4 10.6 L4 10.2"
         fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" />
-  <path d="M14.6 3.4 q1.8-2.2 3.4 0 q1.6-2.2 3.4 0 q-1.9-0.9-3.4 1 q-1.5-1.9-3.4-1 Z" />
+  <path d="M14.4 9.4 q1.6-2 3 0 q1.4-2 3 0 q-1.7-0.8-3 0.9 q-1.3-1.7-3-0.9 Z" />
 `);
 
 /**
