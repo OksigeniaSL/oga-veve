@@ -12346,6 +12346,13 @@ button.motor__tecla::after {
     width: min(78vmin, 460px, calc(100cqh - 24px), calc(100cqw - 300px / var(--escala, 1) - 130px));
     height: min(78vmin, 460px, calc(100cqh - 24px), calc(100cqw - 300px / var(--escala, 1) - 130px));
   }
+
+  @supports not (container-type: size) {
+    .mapa--con-perfil .mapa__lienzos {
+      width: min(78vmin, 460px, calc(var(--cqh) * 100 - 24px), calc(var(--cqw) * 100 - 300px - 130px));
+      height: min(78vmin, 460px, calc(var(--cqh) * 100 - 24px), calc(var(--cqw) * 100 - 300px - 130px));
+    }
+  }
 }
 
 /*
