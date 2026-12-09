@@ -4352,6 +4352,33 @@ for (const [id, para] of LA_AUTOINFORMACION_EXPLICADA) {
   total += texto.length;
 }
 
+/**
+ * **El tren de nariz, hasta el final** (#90, H233): el «recycle» de su manual,
+ * el corte de batería, magnetos y combustible antes de tocar, y las palas que
+ * tocan al bajar la nariz. De la instructora y en calma, detrás de todo: lo ya
+ * grabado no se renumera. `ejercicio.morro.bien` cambia de texto y está en
+ * `DEL_TREN_DE_NARIZ`: se regraba allí. Ver el ADR 0014, enmienda H233.
+ */
+const DEL_TREN_DE_NARIZ_HASTA_EL_FINAL = [
+  ["ejercicio.morro.recycle", "el tren de nariz: antes de la de emergencia, la compañera sube el tren y lo vuelve a bajar (H233)"],
+  ["ejercicio.morro.corta", "el tren de nariz: justo antes de tocar, la compañera corta batería, magnetos y combustible (H233)"],
+  ["ejercicio.morro.palas", "el tren de nariz: al bajar la nariz, las hélices tocan la pista y se doblan, sin heridos (H233)"],
+];
+for (const [id, para] of DEL_TREN_DE_NARIZ_HASTA_EL_FINAL) {
+  const texto = es.get(id);
+  if (!texto || filas.some((f) => f.id === id)) continue;
+  filas.push({
+    id,
+    voz: "instructor",
+    idioma: "es-PY",
+    texto,
+    para,
+    dicho: /[.!?]$/.test(texto) ? texto : `${texto}.`,
+    ajustes: AJUSTES_EN_CALMA,
+  });
+  total += texto.length;
+}
+
 /*
  * Y un fichero por voz con **solo el texto**, una frase por línea y en el
  * orden de la tabla: es lo que se pega de una vez en el estudio, y lo que

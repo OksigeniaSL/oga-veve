@@ -1850,6 +1850,15 @@ export interface AircraftConfig {
    */
   morroSinRueda?: number;
   /**
+   * **A qué cabeceo tocan la pista las palas** con la rueda de morro en su
+   * pozo, rad, negativo morro abajo: girando sobre las principales, una pala
+   * abajo llega al suelo antes que la panza en los que llevan las hélices
+   * por delante y bajas. Medido en su dibujo (`sin-rueda-de-morro.test.ts`).
+   * Lo mira el juego para doblarlas: ver `world/palas-dobladas.ts` y el ADR
+   * 0014, enmienda H233.
+   */
+  palasTocanA?: number;
+  /**
    * **Las ruedas del tren principal**: cuántas son, con freno cada una, y a
    * qué distancia del eje va el centro de cada pata, m —la media vía de su
    * dibujo, la `VIA` de su `.py`—. Solo la lleva el avión que tiene el
@@ -2693,6 +2702,12 @@ export const PANAMBI: AircraftConfig = {
    * deja el modelo, quedan por encima. Ver el ADR 0014, enmienda H70.
    */
   morroSinRueda: -17.6 * (Math.PI / 180),
+  /*
+   * **Y las palas, a 10,8°**, medidas en su dibujo: con una abajo, su punta
+   * llega a la pista antes que la panza, como en los informes de verdad (AAIB,
+   * G-BTGV, p. 35). Ver el ADR 0014, enmienda H233.
+   */
+  palasTocanA: -10.8 * (Math.PI / 180),
   /*
    * **85 KIAS**: «Emergency gear extension must not be attempted at
    * airspeeds in excess of 85 KIAS» (POH del Seneca III, VB-1110, sección 7,

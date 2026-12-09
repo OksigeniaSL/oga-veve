@@ -131,6 +131,54 @@ describe("el morro sin su rueda, en el dibujo", () => {
     expect(quien).toMatch(/fuselaje/);
     expect(Math.abs(-primero - a.morroSinRueda!)).toBeLessThan(0.3 * GRADO);
   });
+
+  /*
+   * **Y las palas, girando, llegan antes** (H233): con una pala abajo, su
+   * punta toca la pista antes que la panza. Es lo que cuentan los informes de
+   * verdad —«The nose dropped, causing the propellers to contact the runway
+   * surface» (AAIB, *Bulletin* 7/2011, G-BTGV, p. 35)—, y la cifra de la ficha
+   * es la del dibujo: el buje de cada hélice y lo que mide su pala.
+   */
+  it("y una pala abajo toca la pista antes que la panza, a lo que dice su ficha", async () => {
+    const a = PANAMBI;
+    const b = fs.readFileSync(`public/assets/aeronaves/${a.id}.glb`);
+    const modelo = await new GLTFLoader().parseAsync(
+      b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer,
+      "",
+    );
+    const raiz = modelo.scene;
+    raiz.updateWorldMatrix(true, true);
+    const cdg = raiz.getObjectByName("centro-de-gravedad")!.getWorldPosition(new Vector3());
+    let suelo = Infinity;
+    const palas: Vector3[] = [];
+    raiz.traverse((o) => {
+      const malla = o as Mesh;
+      if (!malla.isMesh) return;
+      const pos = malla.geometry.getAttribute("position");
+      // Las palas de cada hélice, con sus puntas: `helice-izquierda-palas` y las demás.
+      const esPala = /^helice-.*-palas/.test(o.name);
+      for (let i = 0; i < pos.count; i++) {
+        const p = new Vector3().fromBufferAttribute(pos, i).applyMatrix4(malla.matrixWorld);
+        suelo = Math.min(suelo, p.y);
+        if (esPala) palas.push(p);
+      }
+    });
+    expect(palas.length).toBeGreaterThan(0);
+    // Las dos hélices, una a cada lado: el buje es el centro de lo suyo, y la pala, lo más lejos de él.
+    let tocan = Infinity;
+    for (const lado of [-1, 1]) {
+      const suyas = palas.filter((p) => Math.sign(p.x) === lado);
+      expect(suyas.length).toBeGreaterThan(0);
+      const buje = suyas.reduce((c, p) => c.add(p), new Vector3()).divideScalar(suyas.length);
+      const radio = Math.max(...suyas.map((p) => Math.hypot(p.x - buje.x, p.y - buje.y)));
+      const delante = a.mainWheelsAft - (buje.z - cdg.z);
+      tocan = Math.min(tocan, Math.atan2(buje.y - radio - suelo, delante));
+    }
+    expect(a.palasTocanA).toBeDefined();
+    expect(Math.abs(-tocan - a.palasTocanA!), `${((tocan * 180) / Math.PI).toFixed(2)}°`).toBeLessThan(0.3 * GRADO);
+    // Antes que la panza: la nariz todavía no ha llegado a su tope.
+    expect(a.palasTocanA!).toBeGreaterThan(a.morroSinRueda!);
+  });
 });
 
 describe("el modelo, en la pista sin la rueda de morro", () => {

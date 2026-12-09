@@ -43,11 +43,15 @@
  * llamada ni bomberos, que nada se ha roto. Ver el ADR 0033, enmienda H38g.
  *
  * **El tren de morro que no sale** tampoco: al sacar el tren para aterrizar,
- * la pata de morro se queda en su pozo. Lo primero es lo de su manual, la
+ * la pata de morro se queda en su pozo. Lo primero es lo de su manual: con la
+ * roja que sigue, subir el tren y volver a bajarlo —«Recycle gear if
+ * indication continues» (POH del Seneca III, VB-1110, p. 3-8)—; después, la
  * extensión de emergencia, que la compañera prueba en cuanto se va por debajo
  * de la velocidad a la que se puede; no sale, y entonces se declara —PAN PAN:
  * algo va mal y hay tiempo— y se aterriza con la nariz arriba. Los bomberos,
- * esperando. Ver el ADR 0014, enmienda H70.
+ * esperando. Y justo antes de tocar, la compañera corta la batería, los
+ * magnetos y el combustible, que es la lista de su toma sin tren (p. 3-9).
+ * Ver el ADR 0014, enmiendas H70 y H233.
  *
  * **La radio que se calla** tampoco: aquí solo se dice cuándo, y qué enseña
  * la lámpara de la torre a cada paso —la lee el juego con la misma regla de
@@ -199,10 +203,14 @@ export type Suceso =
    * parado a mirarle los frenos.
    */
   | { readonly que: "bomberos"; readonly donde: "pista" | "avion" }
+  /** La compañera sube el tren y lo vuelve a bajar: el «recycle» de su manual. */
+  | { readonly que: "reciclar" }
   /** La compañera prueba la extensión de emergencia del tren: el pomo. */
   | { readonly que: "extension" }
   /** Y la rueda de morro tampoco sale así: se aterriza con la nariz arriba. */
   | { readonly que: "tampoco" }
+  /** Justo antes de tocar sin la rueda de morro: batería, magnetos y combustible, cortados. */
+  | { readonly que: "cortar" }
   /** Con la radio callada, la lámpara de la torre enciende otra luz. */
   | {
       readonly que: "senal";
@@ -262,13 +270,26 @@ export const IDENTIFICAR_Y_BANDERA = 4;
 export const Y_DECLARAR = 4;
 
 /**
- * **Lo que se espera desde que la rueda de morro no sale hasta probar la de
- * emergencia**, s: lo que tarda la instructora en contarlo —las dos luces y
+ * **Lo que se espera desde que la rueda de morro no sale hasta el primer paso
+ * de su manual**, el «recycle» —antes, la de emergencia—, s: lo que tarda la
+ * instructora en contarlo —las dos luces y
  * el espejo de la góndola, que es donde se ve la rueda (POH del Seneca III,
  * VB-1110, p. 7-10a)— antes de que la compañera haga nada. Un paso no se
  * pisa con el siguiente: ver `valeHastaElPasoSiguiente` en `audio/boca.ts`.
  */
 export const ANTES_DE_LA_EMERGENCIA = 10;
+
+/**
+ * **La altura a la que se corta todo antes de tocar sin la rueda de morro**,
+ * m sobre el campo. Su manual lo pone antes de tocar y sin cifra: «Close the
+ * throttles just before touchdown. Turn OFF the battery and ignition switches
+ * and move the fuel selector valve controls to OFF» (POH del Seneca III,
+ * VB-1110, 3.19, p. 3-20). **La cifra es nuestra**: diez metros, treinta pies,
+ * donde empieza la recogida y se cierran los gases. Más arriba, con los
+ * motores parados la final dejaría de ser la de siempre; más abajo no cabe
+ * decirlo antes de tocar.
+ */
+export const ALTURA_PARA_CORTAR = 10;
 
 /**
  * **Y lo que se espera a que salga por la de emergencia**, s: lo que tarda en
@@ -360,9 +381,15 @@ export class Practica {
   private comoCerro: Cierre | null = null;
   /** Si el tren llegó a pedirse dentro: sin eso, no hay pata de morro que no salga. */
   private trenMetido = false;
+  /** Si la compañera ya subió y bajó el tren, y desde cuándo. */
+  private reciclado = false;
+  private desdeElReciclaje = 0;
   /** Si la compañera ya probó la extensión de emergencia, y desde cuándo. */
   private extendida = false;
   private desdeLaExtension = 0;
+  /** Si ya se cortó todo antes de tocar sin la rueda de morro, y si ya se vio la final declarada. */
+  private cortado = false;
+  private enLaFinal = false;
   /** Con la radio callada: la última luz encendida, y si a sus destellos ya se contestó. */
   private ultimaLuz: LuzSinRadio = null;
   private alas: AlasQueContestan | null = null;
@@ -401,7 +428,7 @@ export class Practica {
       AircraftConfig,
       "motores" | "motoresA" | "sound" | "motorParado"
     > &
-      Partial<Pick<AircraftConfig, "extensionDeEmergenciaHasta">>,
+      Partial<Pick<AircraftConfig, "extensionDeEmergenciaHasta" | "tardaElTren">>,
     private velocidades: Velocidades,
     private readonly azar: () => number = Math.random,
   ) {
@@ -448,6 +475,16 @@ export class Practica {
     return this.extendida;
   }
 
+  /** Si la compañera ya subió y volvió a bajar el tren: el «recycle». */
+  get recicladoYa(): boolean {
+    return this.reciclado;
+  }
+
+  /** Si ya se cortaron batería, magnetos y combustible antes de tocar sin la rueda de morro. */
+  get cortadoYa(): boolean {
+    return this.cortado;
+  }
+
   /** Cuántas veces se contestó a los destellos verdes de la lámpara. */
   get contestaciones(): number {
     return this.contestadas;
@@ -480,6 +517,14 @@ export class Practica {
    * después del cierre, que con la rueda rota no se rueda.
    */
   get seParaEnLaPista(): boolean {
+    /*
+     * Y sin la rueda de morro tampoco se rueda: el avión se queda sobre la
+     * panza donde para, con las palas dobladas, como los de verdad —«came to
+     * rest after about 200 m» (TAIC 05-007, p. 1), «came to a halt on the
+     * runway» (AAIB 7/2011, p. 36)—. Pedirle que deje la pista sería pedir lo
+     * que no puede hacer (H233).
+     */
+    if (this.elegida.que === "morro") return this.faseActual !== "armada";
     return this.elegida.cuando.en === "toma" && (this.faseActual !== "armada" || this.yaVolo);
   }
 
@@ -562,8 +607,12 @@ export class Practica {
     this.conElTrenFuera = false;
     this.comoCerro = null;
     this.trenMetido = false;
+    this.reciclado = false;
+    this.desdeElReciclaje = 0;
     this.extendida = false;
     this.desdeLaExtension = 0;
+    this.cortado = false;
+    this.enLaFinal = false;
     this.ultimaLuz = null;
     this.alas = null;
     this.contestadas = 0;
@@ -743,15 +792,29 @@ export class Practica {
   }
 
   /**
-   * **El tren de morro que no sale, en el orden de su manual**: primero la
-   * extensión de emergencia, que la compañera prueba en cuanto la velocidad lo
-   * deja; esperado lo que tarda un tren, no ha salido, y se declara. Y se
-   * acaba como cualquier vuelta: parado en la pista.
+   * **El tren de morro que no sale, en el orden de su manual**: primero el
+   * «recycle», subir el tren y volver a bajarlo, que es lo que pide la luz
+   * roja que sigue encendida (POH del Seneca III, 3.15, p. 3-19); bajado otra
+   * vez, la de morro sigue dentro, y la compañera prueba la extensión de
+   * emergencia en cuanto la velocidad lo deja; esperado lo que tarda un tren,
+   * no ha salido, y se declara. Justo antes de tocar se corta todo, como en
+   * la toma sin tren de su manual. Y se acaba como cualquier vuelta: parado
+   * en la pista.
    */
   private pasoDelMorro(l: Lectura, dt: number, sucesos: Suceso[]): void {
     const hasta = this.avion.extensionDeEmergenciaHasta ?? Infinity;
-    if (!this.extendida) {
-      if (!l.enElSuelo && this.desdeElFallo >= ANTES_DE_LA_EMERGENCIA && l.indicada <= hasta) {
+    // Lo que tarda el tren en subir y en volver a bajar: los siete y siete de su manual.
+    const tren = this.avion.tardaElTren;
+    const reciclaje = tren ? tren.entra + tren.sale : 0;
+    if (!this.reciclado) {
+      if (!l.enElSuelo && this.desdeElFallo >= ANTES_DE_LA_EMERGENCIA) {
+        this.reciclado = true;
+        this.desdeElReciclaje = 0;
+        sucesos.push({ que: "reciclar" });
+      }
+    } else if (!this.extendida) {
+      this.desdeElReciclaje += dt;
+      if (!l.enElSuelo && this.desdeElReciclaje >= reciclaje && l.indicada <= hasta) {
         this.extendida = true;
         this.desdeLaExtension = 0;
         sucesos.push({ que: "extension" });
@@ -767,6 +830,25 @@ export class Practica {
     if (!this.bomberos && this.declarada && (l.enFinal || l.enElSuelo)) {
       this.bomberos = true;
       sucesos.push({ que: "bomberos", donde: "pista" });
+    }
+    /*
+     * **Y justo antes de tocar, todo cortado**: la lista de su toma sin tren,
+     * «Throttles — closed prior to touchdown · Battery switch — OFF · Fuel
+     * selector — OFF» (POH del Seneca III, pp. 3-8 y 3-9). Con una pata que
+     * no sale, la toma es esa: «a gear-up landing is considered inevitable»
+     * (FAA-H-8083-3C, p. 18-12). Lo hace la compañera, que quien vuela, vuela:
+     * «Positive airplane control during the final part of the approach has
+     * priority over all other considerations» (p. 18-4).
+     */
+    /*
+     * La final se apunta al verla, que encima de la pista ya no se está «en
+     * final» —se ha pasado el umbral— y es justo ahí donde se toca. Así lo vio
+     * el banco la primera vez: tocó a 230 m del umbral sin haber cortado nada.
+     */
+    if (this.declarada && l.enFinal) this.enLaFinal = true;
+    if (this.declarada && !this.cortado && !l.enElSuelo && this.enLaFinal && l.sobreElCampo <= ALTURA_PARA_CORTAR) {
+      this.cortado = true;
+      sucesos.push({ que: "cortar" });
     }
     if (l.enElSuelo && l.parado) this.cerrar("vuelta", sucesos);
   }

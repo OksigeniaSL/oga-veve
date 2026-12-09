@@ -4182,10 +4182,30 @@ export const ES_PY = {
   "ejercicio.morro.noSale":
     "Bajó el tren, pero la rueda de adelante no salió: hay dos luces verdes y no tres, y la roja sigue prendida. Andá más despacio, que la compañera prueba la bajada de emergencia",
   "ejercicio.morro.emergencia": "La compañera tira de la perilla de emergencia, y el tren cae por su peso. Esperamos un poquito",
+  /*
+   * **El «recycle» de su manual** (H233): con la roja que sigue, antes de la
+   * perilla se sube el tren y se vuelve a bajar (POH del Seneca III, p. 3-8).
+   * Va detrás de `noSale`, que ya anuncia la de emergencia: por eso «antes».
+   */
+  "ejercicio.morro.recycle":
+    "Antes, lo que pide su manual: la compañera sube el tren y lo vuelve a bajar. A veces, con eso sale",
+  /*
+   * **Justo antes de tocar, todo cortado** (H233): la lista de su toma sin
+   * tren (POH del Seneca III, pp. 3-8 y 3-9). Corta, que quien vuela solo
+   * vuela; y en plural de cabina, sin cifras.
+   */
+  "ejercicio.morro.corta":
+    "La compañera corta la batería, los magnetos y el combustible. Vos, la nariz arriba",
+  /*
+   * **Las palas que tocan** (H233), cuando la nariz baja: se doblan y se
+   * cambian, como en los informes de la TAIC y de la AAIB, sin heridos.
+   */
+  "ejercicio.morro.palas":
+    "Las hélices tocaron la pista y se doblaron: se cambian, y nadie se lastima. Para eso cortamos todo. Sin frenos, que ya para solo",
   "ejercicio.morro.tampoco":
     "Tampoco salió. No pasa nada: avisamos a la torre y aterrizamos sobre las ruedas de atrás, con la nariz arriba todo lo que aguante. Cuando ya no aguante, la bajamos despacito, y sin frenos",
   "ejercicio.morro.bien":
-    "Ejercicio hecho: primero la bajada de emergencia, después las ruedas de atrás y la nariz arriba todo lo que aguantó, y abajo despacito. Así sale bien casi siempre",
+    "Ejercicio hecho: subir y bajar el tren, la bajada de emergencia, todo cortado antes de tocar, y la nariz arriba todo lo que aguantó. Así sale bien casi siempre",
   /*
    * **El reventón en la carrera** (#90, H74): la presentación, el golpe con el
    * pie que se pisa —una frase corta por lado, que quedan cinco segundos para

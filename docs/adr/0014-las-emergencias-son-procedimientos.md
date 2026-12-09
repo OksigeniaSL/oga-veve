@@ -3219,3 +3219,138 @@ solo en los de transporte (`deTransporte` en la ficha técnica): el JAZ 90, el
 Van al final de la lista de grabar, de la 1011 a la 1016, sin renumerar nada.
 El golpe y el porqué caben en los catorce segundos antes del lápiz, a unos 14
 caracteres por segundo, y el lápiz en los doce de después, a 15.
+
+## Enmienda H233 (09-12-2026): el tren de morro, hasta el final
+
+### El caso
+
+Desde la H70 el ejercicio del tren de morro se saltaba tres cosas de su
+manual: el *recycle* de la luz roja, cortar batería y combustible antes de
+tocar, y lo que pasa con las hélices cuando la nariz baja. Sigue siendo solo
+el JAZ 40, el único con una rueda de morro que se mete y un manual leído; sus
+hélices van en las góndolas, por delante de las principales y bajas, así que
+lo de las palas le toca. Ningún reactor hace este ejercicio.
+
+### Las fuentes
+
+- **POH del Seneca III** (Piper, VB-1110), la misma copia de la H70:
+  - p. 3-8, la lista: «Red light indicates gear in transit. Recycle gear if
+    indication continues», y justo debajo la extensión manual. Y en 3.15, p.
+    3-19: «The pilot should recycle the landing gear if continued
+    illumination of the light occurs». El orden es ese: subir y bajar el
+    tren, después la perilla.
+  - pp. 3-8 y 3-9, la toma sin tren: gases cerrados antes de tocar, batería
+    OFF, selector de combustible OFF, tocar a la mínima. En 3.19, p. 3-20,
+    con los magnetos: «Turn OFF the battery and ignition switches and move
+    the fuel selector valve controls to OFF».
+  - 4.59, p. 4-38: «The stall warning system is inoperative with the battery
+    switch OFF».
+  - El POH no tiene lista para la de morro sola. La toma con una pata que no
+    sale es la toma sin tren: «a gear-up landing is considered inevitable»
+    (FAA-H-8083-3C, p. 18-12).
+- **FAA-H-8083-3C**, p. 18-4: apagar lo eléctrico antes de tocar reduce el
+  fuego, pero no antes de que deje de hacer falta, y «it is generally better
+  to switch the engine and fuel off just before touchdown». Y por encima de
+  todo, volar el avión: por eso corta la compañera.
+- **Lo que pasa de verdad**, en tres informes del Seneca, ninguno con heridos
+  ni fuego:
+  - TAIC 05-007, ZK-MSL (2005): luz roja, el espejo de la góndola, el
+    *recycle* y la manual sin éxito; mezcla cortada y master apagado justo
+    antes de tocar; «The blades and hubs of both propellers were damaged
+    beyond repair» (p. 2) y la panza, rozada. La propia TAIC dice que el
+    manual no recomienda configuración para la de morro sola (p. 12).
+  - AAIB, *Bulletin* 7/2011, G-BTGV: la pata de morro se recoge al tocar,
+    «The nose dropped, causing the propellers to contact the runway
+    surface» (p. 35).
+  - NTSB DEN87LA215 (1987): «the propellers struck the runway and the
+    aircraft came to a stop».
+
+Sin fuente, y por eso fuera: parar las hélices en horizontal con el arranque,
+una altura en pies para «just before touchdown», cómo queda una pala doblada
+y cualquier chispa.
+
+### Lo puesto
+
+- **El *recycle*** (`reciclar` en `practica.ts`): a los diez segundos de la
+  rueda que no sale, la compañera sube el tren con el selector de verdad y,
+  subido, lo baja; son los siete y siete de su ficha. Se ven las principales
+  entrar y salir, y la de morro sigue en su pozo. Mientras tanto nadie pide
+  el tren ni lo explica (`atenderAlTren`), y el banco tampoco lo pide. Después
+  viene la perilla, como antes.
+- **El corte** (`cortar`): con la emergencia declarada, vista la final y a
+  diez metros del campo, la compañera corta batería, magnetos y combustible.
+  Los dos motores se paran y las hélices quedan en molinete; el avisador de
+  pérdida deja de sonar, que es eléctrico. Los diez metros son nuestros: es
+  donde empieza la recogida y se cierran los gases. Desde ahí no hay vuelta
+  al aire, como en el avión de verdad con esa lista hecha.
+- **Las palas** (`world/palas-dobladas.ts`): con la rueda de morro dentro,
+  cuando el cabeceo llega a `palasTocanA`, cada hélice se para con la pala
+  más cercana a la vertical abajo, y esa pala se dobla hacia atrás desde el
+  cuarenta por ciento de su largo. Un golpe sordo por debajo de las voces
+  (`golpeDeLasPalas`), sin alarma ni chispas. Un vuelo nuevo trae las
+  hélices enteras.
+- **Y en la pista no se le pide salir**: sobre la panza y con las palas
+  dobladas no rueda, como los de los informes, que pararon en la pista.
+  `seParaEnLaPista` vale también para este ejercicio, el mismo que calla la
+  salida en el reventón al tomar (H84).
+- **10,8° de cabeceo**, medidos en el dibujo con una pala abajo
+  (`sin-rueda-de-morro.test.ts`), antes que los 17,6° de la panza. La forma
+  doblada es del dibujo: a cincuenta y cinco grados deja de asomar por debajo
+  de la panza cuando la nariz sigue bajando.
+
+Quien lo dice es la instructora, en Taguató y en Ruvichá, como el resto del
+ejercicio desde la H70.
+
+### El banco
+
+`verificar-emergencias.mjs morro gran-canaria jaz-40 taguato`, con `OGA_GPU=1`
+(Intel Iris Xe por ANGLE), mira además el *recycle* antes de la perilla, el
+corte antes de tocar con los motores parados y las palas, con tres fotos: de
+frente en la tablet y en el teléfono apaisado, y de lado.
+
+La primera tirada dio 13 de 14. El *recycle*, de los 469,7 a los 483,7
+segundos, y la perilla justo después, a 84 nudos; PAN PAN, tres camiones; tocó
+a 230 m del umbral sobre las principales con 1,9° de nariz; las palas tocaron
+a 47 nudos, antes que la panza, y la nariz se posó a 47 nudos bajando 2,34
+m/s; sin percance, y el cierre con `ejercicio.morro.bien`. Nada del ejercicio
+tirado por la boca. El rojo: **no se cortó nada**. El corte pedía estar en
+final, y encima de la pista, pasado el umbral, el juego ya no lo está; ahora
+la final declarada se apunta al verla. Y la torre le pidió salir por la
+siguiente a un avión sobre la panza: de ahí lo de `seParaEnLaPista`.
+
+La segunda, con los dos arreglos, **14 de 14**: el *recycle* de los 470,5 a
+los 484,5 segundos y la perilla a 85 nudos; el corte en el aire, a 70 nudos y
+a 2,8 m sobre la pista, con los dos motores en molinete; tocó a 327 m del
+umbral con 2,0° de nariz, cayendo 2,2 m/s; las palas a 48 nudos, antes que la
+panza; la nariz posada a 47 nudos; sin percance y nada tirado. Los diez metros
+del corte son sobre la cota del campo, como todas las alturas de la práctica,
+y en Gando la pista está por debajo: cortó ya en la recogida, justo antes de
+tocar. Sin la torre pidiendo salir; lo que salió fue la tarjeta de la barra de
+rodaje, que tampoco toca a quien no va a rodar, y ya no sale.
+
+### Las frases
+
+Nuevas, de la instructora y en calma, al final de la lista de grabar
+(`DEL_TREN_DE_NARIZ_HASTA_EL_FINAL`), sin renumerar nada:
+
+| Voz | Clave |
+|---|---|
+| instructor | `ejercicio.morro.recycle` |
+| instructor | `ejercicio.morro.corta` |
+| instructor | `ejercicio.morro.palas` |
+
+Y `ejercicio.morro.bien` cambia de texto para contar el *recycle* y el corte:
+**por regrabar**; hasta entonces suena la toma de antes.
+
+### Lo que queda
+
+- En el peldaño de cabina, la tripulación con su lista en inglés en vez de
+  la instructora.
+- Lo eléctrico apagado solo se dice y calla el avisador de pérdida: las
+  luces del tren, su bocina y la radio siguen encendidas. El POH solo dice
+  del avisador de pérdida que se calla con la batería.
+- El vitest entero, que esperó su turno detrás de otro y no llegó a correr en
+  esta tanda. Las pruebas de lo tocado, sí: la práctica, el dibujo sin rueda
+  de morro, las palas, la boca, la instructora, el tren, las patas, las
+  hélices y el diccionario. Y el vuelo entero de siempre (Tenerife Norte,
+  Guyrami, JAZ 20), 71 de 71.

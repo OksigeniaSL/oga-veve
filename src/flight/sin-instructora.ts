@@ -284,6 +284,10 @@ const LOS_EJERCICIOS = [
   "ejercicio.morro.emergencia",
   "ejercicio.morro.tampoco",
   "ejercicio.morro.bien",
+  // Y lo de la H233: el «recycle», el corte antes de tocar y las palas.
+  "ejercicio.morro.recycle",
+  "ejercicio.morro.corta",
+  "ejercicio.morro.palas",
   // El reventón en la carrera (H74): presentación, los pasos y los dos cierres.
   "ejercicio.reventon.antes",
   "ejercicio.reventon.izquierda",
