@@ -102,7 +102,7 @@ const HABLADOS = [
      * una frase muda. Ni el rótulo de la tarjeta del interfono, que se lee
      * y no se dice: lo que suena es la tripulación (H206).
      */
-    /^vuelo\.sinPermisoEnLosMinimos$|^vuelo\.tocaste(?:Largo|Duro)(?:Facil)?$|^vuelo\.(?:alturaDeLaTorre(?:Raya)?YMarca|paso\.cruceroSolo(?:\.sinVer|ConAutomatico)?|comoSeAterriza\.\w+)$|^vuelo\.(?:apapiBien|consejo\.\w+Apapi)$|^vuelo\.perdido(?:SinAutomatico|\.volvemos)?$|^vuelo\.tractorALaRaya(?:\.tarjeta)?$|^vuelo\.(?:flapsParaDespegar|flapsDeDespeguePuestos|recogeLosFlaps|losFlapsLosSubiYo|avisoDeConfiguracion)$|^vuelo\.(?:compensadorParaDespegar|compensadorDeDespeguePuesto|avisoDeConfiguracionCompensador)$|^vuelo\.terrInhibit\.\w+$|^vuelo\.anillo$|^vuelo\.rotorBajo(?:\.toma)?$|^vuelo\.altitudMaxima$|^vuelo\.sinRemontar(?:NoAlcanza)?$|^vuelo\.sinAutorizacion$|^vuelo\.(?:estacionado|enPuesto|cortaMotores)\.varios$|^vuelo\.remolque(?:HaciaDelante|DeEspaldas)$|^vuelo\.porque\.|^vuelo\.inicioDeLaAproximacion$|^vuelo\.llamaLaTripulacion$|^vuelo\.listaRetomada$|^vuelo\.pistaDeHoy$|^vuelo\.modo\./,
+    /^vuelo\.sinPermisoEnLosMinimos$|^vuelo\.tocaste(?:Largo|Duro)(?:Facil)?$|^vuelo\.(?:alturaDeLaTorre(?:Raya)?YMarca|paso\.cruceroSolo(?:\.sinVer|ConAutomatico)?|comoSeAterriza\.\w+)$|^vuelo\.(?:apapiBien|consejo\.\w+Apapi)$|^vuelo\.perdido(?:SinAutomatico|\.volvemos)?$|^vuelo\.tractorALaRaya(?:\.tarjeta)?$|^vuelo\.(?:flapsParaDespegar|flapsDeDespeguePuestos|recogeLosFlaps|losFlapsLosSubiYo|avisoDeConfiguracion)$|^vuelo\.(?:compensadorParaDespegar|compensadorDeDespeguePuesto|avisoDeConfiguracionCompensador)$|^vuelo\.terrInhibit\.\w+$|^vuelo\.anillo$|^vuelo\.rotorBajo(?:\.toma)?$|^vuelo\.altitudMaxima$|^vuelo\.sinRemontar(?:NoAlcanza)?$|^vuelo\.sinAutorizacion$|^vuelo\.(?:estacionado|enPuesto|cortaMotores)\.varios$|^vuelo\.remolque(?:HaciaDelante|DeEspaldas)$|^vuelo\.porque\.|^vuelo\.inicioDeLaAproximacion$|^vuelo\.llamaLaTripulacion$|^vuelo\.listaRetomada$|^vuelo\.pistaDeHoy$|^vuelo\.decidido(?:Antes|Cumplido)$|^vuelo\.modo\./,
   ],
   ["circuito", "instructor", "los cuatro tramos del circuito de tráfico"],
   /*
@@ -4142,10 +4142,10 @@ for (const [id, voz, para] of DEL_RELEVO) {
 }
 
 /*
- * **Y tres descuidos de #95** (08-12-2026): la lista de antes de despegar
+ * **Y cuatro descuidos de #95** (08-12-2026): la lista de antes de despegar
  * interrumpida a mitad (H206), la velocidad que pasa del motor al morro al
- * cambiar de modo el automático (H207) y la pista de hoy, que no es la de
- * siempre (H216). Detrás de todo, para no renumerar: la
+ * cambiar de modo el automático (H207), la pista de hoy, que no es la de
+ * siempre (H216), y empeñarse en llegar, con el plan decidido antes (H219). Detrás de todo, para no renumerar: la
  * primera entró en medio de las de «vuelo» y movió setecientas cincuenta ya
  * grabadas. Ver `flight/lista-interrumpida.ts` y
  * `flight/quien-lleva-la-velocidad.ts`.
@@ -4157,6 +4157,8 @@ const DE_LOS_DESCUIDOS = [
   ["vuelo.modo.flchBaja", "el automático pasa a FLCH SPD para bajar: la velocidad la lleva el morro, y el FMA lo dice"],
   ["vuelo.modo.flchBaja.sinVer", "lo mismo, con el FMA fuera de la vista: se señala la palanca"],
   ["vuelo.pistaDeHoy", "llegando a otro campo que hoy opera por la otra punta, en el punto del ATIS y una vez: la pista de hoy, no la de siempre (H216)"],
+  ["vuelo.decididoAntes", "llegando a un destino que hoy está por debajo de los mínimos, en el punto del ATIS y una vez: el plan se decide antes de bajar (H219)"],
+  ["vuelo.decididoCumplido", "la frustrada en ese destino, sin pista a los mínimos: se cumplió lo decidido y la flecha pasa al alternativo (H219)"],
 ];
 for (const [id, para] of DE_LOS_DESCUIDOS) {
   const texto = es.get(id);

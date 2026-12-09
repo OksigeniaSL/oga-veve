@@ -96,6 +96,7 @@ import {
 } from "./flight/sin-motor";
 import { alReves, LaOtraCabecera, porQueCabecera } from "./flight/la-otra-cabecera";
 import { hoyNoEsLaDeSiempre, LaPistaDeHoy } from "./flight/la-pista-de-hoy";
+import { DecididoAntes } from "./flight/decidido-antes";
 import { parteDeLaReversa, parteDeLasPiezas, Reversa } from "./flight/reversa";
 import {
   acercarLosMandos,
@@ -4938,6 +4939,12 @@ export class Game {
    * ya. Ver `flight/la-pista-de-hoy.ts`.
    */
   private readonly laPistaDeHoy = new LaPistaDeHoy();
+
+  /**
+   * Llegando a un destino por debajo de los mínimos: a cuál se le dijo ya el
+   * plan, y si luego se cumplió. Ver `flight/decidido-antes.ts`.
+   */
+  private readonly decididoAntes = new DecididoAntes();
 
   /**
    * Por qué cabecera se viene en final ahora mismo, metros a su umbral. Se
@@ -13474,9 +13481,23 @@ export class Game {
        * son mando, son responsabilidad, y escuchar al segundo es parte de
        * responder del avión. Ver `flight/el-primer-oficial.ts`.
        */
+      /*
+       * **Y si se fue donde se había decidido antes, se dice que se cumplió
+       * lo decidido**, y la flecha pasa al alternativo, que era el plan: sin
+       * pista a los mínimos, al aire y al otro campo. Renunciar es ganar, y
+       * más cuando se había pensado en frío. Ver `decidirAntesDeBajar`.
+       */
+      const campo = this.elCampo();
+      const alAlterno = this.decididoAntes.alIrseAlAire(campo.id, this.techoSobre(campo));
+      if (alAlterno && this.vecinos.length > 0) {
+        this.desvioId = alAlterno === this.destinoId ? null : alAlterno;
+        this.apuntarCanto(`decidido antes, cumplido: al aire en ${campo.id}, a ${alAlterno}`);
+      }
       laFrustrada = this.primerOficial.seFue()
         ? this.avisoCon("primerOficial.escuchado", "palabra.bien")
-        : this.avisoCon("vuelo.frustrada", "palabra.bien");
+        : alAlterno
+          ? this.avisoCon("vuelo.decididoCumplido", "palabra.bien")
+          : this.avisoCon("vuelo.frustrada", "palabra.bien");
       this.hud.senal.mostrar("frustrada", laFrustrada.rotulo, null, {
         segundos: SE_QUEDA_LA_FRUSTRADA,
         prioridad: URGENTE,
@@ -16290,6 +16311,7 @@ export class Game {
     this.lucesSinRadio.length = 0;
     this.laOtraCabecera.reiniciar();
     this.laPistaDeHoy.reiniciar();
+    this.decididoAntes.reiniciar();
     // Todo lo de venir a aterrizar se reinicia de una vez, que es lo que gana
     // tenerlo junto: antes eran cinco líneas repartidas por el reinicio.
     this.laAproximacion.reiniciar();
@@ -19657,6 +19679,7 @@ export class Game {
       this.qnhPuesta = Math.round(aqui.qnh);
     this.darElAtis();
     this.contarLaPistaDeHoy();
+    this.decidirAntesDeBajar();
   }
 
   /**
@@ -19798,6 +19821,60 @@ export class Game {
       prioridad: IMPORTANTE,
     });
     this.explicarUnaVez("vuelo.pistaDeHoy");
+  }
+
+  /**
+   * **Empeñarse en llegar: el punto de dejarlo se decide antes** (H219).
+   *
+   * En el punto del ATIS, si el destino está hoy por debajo de los mínimos
+   * —la capa sobre su pista más baja que la altura de decisión, lo mismo que
+   * a los mínimos hará proponer irse—, sale el plan dibujado en los cuatro
+   * peldaños: la nube que pasa de la raya de los mínimos y la flecha que
+   * sube. La palabra en el segundo, y los mínimos con el nombre del
+   * alternativo del tercero en adelante. En los tres de abajo la instructora
+   * lo cuenta una vez; en el de cabina no habla nadie más. Lo que pasa si se
+   * cumple está en la frustrada: ver `escucharLosHechos`. Ver
+   * `flight/decidido-antes.ts`.
+   */
+  private decidirAntesDeBajar(): void {
+    // Ni de pasaje ni con la mano de Jazlyn: ahí la llegada la preparan ellas.
+    if (this.dePasaje || this.manoDeJazlyn) return;
+    const destino = this.elDestino();
+    if (!destino) return;
+    const s = this.flight.state;
+    const salida = this.campoPorId(this.salidaId);
+    const alterno = this.elAlternoDeAhora();
+    const plan = this.decididoAntes.paso({
+      campo: destino.id,
+      salida: this.salidaId,
+      techo: this.techoSobre(this.elCampo(destino.id)),
+      alterno: alterno?.id ?? null,
+      falta: Math.hypot(destino.x - s.position.x, destino.z - s.position.z),
+      camino: salida ? Math.hypot(destino.x - salida.x, destino.z - salida.z) : Infinity,
+      enTierra: s.onGround,
+    });
+    if (!plan || !alterno) return;
+    this.apuntarCanto(`decidido antes: ${plan.campo} bajo mínimos, si no se ve la pista, a ${plan.alterno}`);
+    const canales = canalesDe(this.tier.avisos);
+    const u = UNIT_SYSTEMS[this.tier.units];
+    /*
+     * La cifra de la carta, redondeada a la decena: 200 ft y 60 m. Los sesenta
+     * metros pasados a pies son 197, y en ninguna carta pone 197.
+     */
+    const minimos = Math.round(u.altitude(ALTURA_DE_DECISION) / 10) * 10;
+    const rotulo = !canales.texto
+      ? ""
+      : canales.corto
+        ? t("palabra.decididoAntes")
+        : t("vuelo.decididoAntesConCifras", {
+            minimos: `${minimos} ${u.altitudeLabel()}`,
+            alterno: nombreCorto(t(alterno.escenario.nameKey as never)) || alterno.id,
+          });
+    this.hud.senal.mostrar("decidido-antes", rotulo, null, {
+      segundos: SE_QUEDA_LA_EXPLICACION,
+      prioridad: IMPORTANTE,
+    });
+    this.explicarUnaVez("vuelo.decididoAntes");
   }
 
   /**
