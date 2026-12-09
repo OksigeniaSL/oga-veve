@@ -108,6 +108,15 @@ import { conV1, segunElRadar, seOfrece, sinRadarPublicado, type Ejercicio } from
 import { SE_DICE_HASTA, seSigueEnV1, yaSeSigue } from "./flight/lo-que-se-dice-al-despegar";
 import { LosOchentaNudos } from "./flight/los-ochenta-nudos";
 import { ElPrimerOficial, quienProponeIrse } from "./flight/el-primer-oficial";
+import {
+  ANUNCIO_DE_LA_ALTITUD,
+  CruceDeLaVentanilla,
+  RECORDATORIO_DE_LA_ALTITUD,
+  anuncioDeLaAltitud,
+  quienPoneLaVentanilla,
+  recordatorioDeLaAltitud,
+  seComprueba,
+} from "./flight/cruce-de-la-ventanilla";
 import { faseQueVeLaTorre, loQueCallaElEjercicio, type LoQueCalla } from "./flight/lo-que-calla-el-ejercicio";
 import { LaFinalTrasIrse } from "./flight/la-final-tras-irse";
 import { CircuitoDeLaTorre } from "./flight/circuito-de-la-torre";
@@ -9630,6 +9639,7 @@ export class Game {
     this.marcaDelMotorPuesta = undefined;
     this.hud.onPilotoAutomatico(() => this.ponerPilotoAutomatico());
     this.hud.onVentanillaAlt((pasos) => this.girarLaVentanillaAlt(pasos));
+    this.hud.onTocarLaVentanilla(() => this.tocarLaVentanillaAlt());
     // El mando de la radio en las esquinas de la pantalla de navegación.
     this.hud.onMandoDeRadio((mando, paso) =>
       mando === "qnh"
@@ -39267,6 +39277,12 @@ export class Game {
   /** Lo que enseña el avisador ahora. Ver `atenderALaVentanilla`. */
   private alertaDeAltitud: Alerta = "nada";
   private readonly autorizacionDeSubida = new AutorizacionDeSubida();
+  /**
+   * **La altitud que pone uno y comprueba el otro** (H232): la ventanilla que
+   * pone el primer oficial o la instructora, y si quien juega la comprobó. Ver
+   * `flight/cruce-de-la-ventanilla.ts`.
+   */
+  private readonly cruceDeLaAltitud = new CruceDeLaVentanilla();
   /** Lo que se dice de la bajada por la radio. Ver `flight/autorizacion-de-bajada.ts`. */
   private readonly bajadaHablada = new BajadaHablada();
   /** Si la instructora ya contó en este vuelo la autorización de bajar con su QNH. */
@@ -39334,6 +39350,18 @@ export class Game {
     const desde = this.ventanillaAlt ?? aLaVentanilla(this.altitudIndicada());
     this.ventanillaAlt = girarLaVentanilla(desde, pasos, topeDeLaVentanilla(this.aircraft));
     this.avisar("compensador");
+    this.cruceDeLaAltitud.girar();
+  }
+
+  /**
+   * **Quien juega toca la ventanilla ALT**, sin girarla: la comprueba (H232).
+   * Es la contestación de quien vuela a lo que puso el otro, y la única que
+   * no depende de la compañía. Si no había nada que comprobar, no pasa nada.
+   * Ver `flight/cruce-de-la-ventanilla.ts`.
+   */
+  tocarLaVentanillaAlt(): void {
+    if (!this.llevaVentanillaAlt || !this.cruceDeLaAltitud.tocar()) return;
+    this.apuntarCanto(`ventanilla comprobada tocándola: ${this.ventanillaEnPies() ?? "-"} ft`);
   }
 
   /**
@@ -39362,6 +39390,7 @@ export class Game {
     pies: number;
     alerta: Alerta;
     enLaCinta: boolean;
+    porComprobar: boolean;
   } | null {
     const pies = this.ventanillaEnPies();
     if (pies === null) return null;
@@ -39393,7 +39422,7 @@ export class Game {
       this.desvioAhora?.modo === "final" ||
       (this.flight.state.onGround && RECIEN_LLEGADO.has(this.faseDeAhora));
     const enLaCinta = !llegando || canalesDe(this.tier.avisos).cifra;
-    return { pies, alerta: this.alertaDeAltitud, enLaCinta };
+    return { pies, alerta: this.alertaDeAltitud, enLaCinta, porComprobar: this.cruceDeLaAltitud.pendiente };
   }
 
   /** Vuelo nuevo: la ventanilla vacía y nada contado. */
@@ -39406,6 +39435,7 @@ export class Game {
     this.bachesEnCrucero = 0;
     this.pidioOtroNivel = false;
     this.subiendoPorBaches = null;
+    this.cruceDeLaAltitud.nuevoVuelo();
   }
 
   /**
@@ -39488,6 +39518,12 @@ export class Game {
         })
       : null;
     if (escalon !== null) this.autorizarAltura(escalon);
+    /*
+     * La comprobación de la altitud es de la subida y del crucero: al empezar
+     * a bajar, la ventanilla la pone la bajada y lo de antes se olvida.
+     */
+    if (enLaSalida) this.recordarLaAltitud();
+    else this.cruceDeLaAltitud.olvidar();
     this.vigilarLaTransicion(pies);
     this.autorizarLaAproximacion();
     /*
@@ -39518,9 +39554,11 @@ export class Game {
    * zero». Ver `autorizarLaRuta` y `flight/autorizacion-de-altitud.ts`.
    *
    * Y la ventanilla: en los tres peldaños de abajo la pone la instructora y lo
-   * cuenta; en el de cabina la pone quien vuela, que es quien la pondría en un
-   * avión de verdad. Si no la pone, el avión sigue yendo a donde diga la
-   * ventanilla: la norma se muestra, no se impone.
+   * cuenta; en el de cabina, en el avión de dos pilotos la pone el primer
+   * oficial y lo anuncia, y quien juega la comprueba tocándola (H232); en el
+   * de un piloto, quien vuela. Si no la pone o no la comprueba, el avión sigue
+   * yendo a donde diga la ventanilla: la norma se muestra, no se impone. Ver
+   * `flight/cruce-de-la-ventanilla.ts`.
    */
   private autorizarAltura(pies: number): void {
     const campo = this.campoPorId(this.salidaId)?.escenario ?? this.elCampo().escenario;
@@ -39573,9 +39611,16 @@ export class Game {
         { ...rellenoDe(yo), altura: enRadio.piezas },
         this.alSonarEnLaTira(enIngles),
       );
+    const quien = quienPoneLaVentanilla(this.tier.avisos, this.aircraft);
+    if (quien === "primerOficial" && this.llevaVentanillaAlt && !this.dePasaje) {
+      this.queLaPongaElPrimerOficial(pies, transicion);
+      return;
+    }
     if (!laInstructoraLoExplica(this.tier.avisos)) return;
-    if (this.llevaVentanillaAlt)
+    if (this.llevaVentanillaAlt) {
       this.ventanillaAlt = Math.min(pies, topeDeLaVentanilla(this.aircraft));
+      this.cruceDeLaAltitud.poner(this.ventanillaAlt, quien, seComprueba(this.tier.avisos, quien));
+    }
     /*
      * **Y la primera vez, con la velocidad**: subir es ir a una altura a una
      * velocidad, y la de antes solo decía la altura. «No supe en ningún
@@ -39589,6 +39634,86 @@ export class Game {
     const cifra = dice.conMarca ? this.cifraDeLaVelocidad(this.laVelocidadQueToca().kt) : null;
     if (cifra) this.instructor.decir(`${t(dice.clave)} ${cifra.texto}`, dice.clave, "normal", cifra.relleno);
     else this.instructor.decir(t(dice.clave), dice.clave);
+    /*
+     * **Y en Taguató, detrás, el porqué de mirarla entre dos** (H232): uno la
+     * pone y el otro la mira, y quien juega la comprueba tocándola. Una vez
+     * por vuelo, y hasta que se sabe. Es la misma voz que acaba de hablar, del
+     * mismo suceso, y va detrás de la torre como lo demás que explica la
+     * altura: ver `LO_QUE_EXPLICA` en `audio/boca.ts`.
+     */
+    if (this.cruceDeLaAltitud.pendiente && this.cruceDeLaAltitud.tocaExplicar && this.decirLoGrabado("vuelo.cruce.comprobala"))
+      this.cruceDeLaAltitud.contada();
+  }
+
+  /**
+   * **El primer oficial pone la altitud de la torre y la anuncia** (H232), en
+   * el peldaño de cabina y en el avión de dos pilotos: «flight level one one
+   * zero set», como el «HEADING 170 SET» del FCTM del 737 (p. 1.44). La
+   * ventanilla late hasta que quien juega la toca para comprobarla.
+   *
+   * Con la voz de cabina, la de quien vuela a tu lado, detrás de la torre y
+   * solo con su grabación; la tarjeta la escribe igual cuando empieza a sonar
+   * o, sin voz, en el acto. Ningún canto es el único canal: la ventanilla
+   * cambia y late.
+   */
+  private queLaPongaElPrimerOficial(pies: number, transicion: number): void {
+    const puesta = Math.min(pies, topeDeLaVentanilla(this.aircraft));
+    this.ventanillaAlt = puesta;
+    this.cruceDeLaAltitud.poner(puesta, "primerOficial", true);
+    const a = anuncioDeLaAltitud(puesta, transicion);
+    const dicho = a?.dicho ?? `${puesta} ft`;
+    /*
+     * Importante, como la del paso: el de subir sale en el mismo fotograma,
+     * antes que la altura de la torre, y con menos peso esta no se veía nunca.
+     * Medido en el banco del JAZ 90.
+     */
+    const tarjeta = (): void => {
+      if (!canalesDe(this.tier.avisos).texto) return;
+      this.hud.senal.mostrar("nivelar", t("primerOficial.altitudPuesta", { dicho }), null, {
+        segundos: 6,
+        prioridad: IMPORTANTE,
+      });
+    };
+    if (a && this.instructor.vozDe(ANUNCIO_DE_LA_ALTITUD, a.relleno)) {
+      let escrita = false;
+      this.instructor.decir(a.dicho, ANUNCIO_DE_LA_ALTITUD, "mando", a.relleno, (que) => {
+        if (escrita || (que !== "empieza" && que !== "no-suena")) return;
+        escrita = true;
+        tarjeta();
+      });
+      this.apuntarCanto(`primer oficial: «${a.dicho}»`);
+    } else {
+      tarjeta();
+      this.apuntarCanto(`primer oficial: «${dicho}» (sin voz)`);
+    }
+  }
+
+  /**
+   * **Y si quien juega la gira a otra, el primer oficial se lo dice** (H232):
+   * «we are cleared to flight level one one zero». Quien ve que el otro hace
+   * algo distinto, se lo dice (AC 120-71B, 5.2.2.2), también al comandante.
+   * Una vez por autorización, con la rueda ya quieta, y sin tocar nada: la
+   * ventanilla es de quien vuela. Ver `CruceDeLaVentanilla.paso`.
+   */
+  private recordarLaAltitud(): void {
+    const autorizada = this.cruceDeLaAltitud.paso({
+      ventanilla: this.ventanillaEnPies(),
+      desdeLaMano: this.relojDelJuego - this.manoEnElAutomatico,
+    });
+    if (autorizada === null) return;
+    const campo = this.campoPorId(this.salidaId)?.escenario ?? this.elCampo().escenario;
+    const r = recordatorioDeLaAltitud(autorizada, altitudDeTransicion(oaciDe(campo)));
+    const dicho = r?.dicho ?? `we are cleared to ${autorizada} feet`;
+    if (canalesDe(this.tier.avisos).texto)
+      this.hud.senal.mostrar(
+        "nivelar",
+        t("primerOficial.otraAltitud", { dicho, puesta: String(this.ventanillaEnPies() ?? "") }),
+        null,
+        { segundos: 6, prioridad: IMPORTANTE },
+      );
+    const suena = !!r && this.instructor.vozDe(RECORDATORIO_DE_LA_ALTITUD, r.relleno) !== null;
+    if (r && suena) this.instructor.decir(r.dicho, RECORDATORIO_DE_LA_ALTITUD, "mando", r.relleno);
+    this.apuntarCanto(`primer oficial: «${dicho}»${suena ? "" : " (sin voz)"}`);
   }
 
   /**

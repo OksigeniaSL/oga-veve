@@ -406,6 +406,14 @@ export const CANTOS_QUE_SIGUEN: ReadonlySet<string> = new Set<string>([
   "cabina.speedbrakesNotUp",
   "cabina.reversersNormal",
   "cabina.sixtyKnots",
+  /*
+   * Y lo que dice el primer oficial de la ventanilla de altitud (H232): la
+   * pone y la anuncia, y si quien vuela la gira a otra, se lo dice. No es
+   * consejo: es la comprobación cruzada de dos pilotos. Ver
+   * `flight/cruce-de-la-ventanilla.ts`.
+   */
+  "cabina.altitudSet",
+  "cabina.clearedTo",
 ]);
 
 /**

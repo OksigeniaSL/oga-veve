@@ -66,3 +66,22 @@ eighty knots
 too low terrain
 too low gear
 too low flaps
+set
+we are cleared to
+altitude
+flight level
+zero
+one
+two
+three
+four
+five
+six
+seven
+eight
+niner
+two thousand
+three thousand
+four thousand
+five thousand
+six thousand

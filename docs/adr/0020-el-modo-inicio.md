@@ -1301,6 +1301,44 @@ uno— y deja de contarlo cuando ya se sabe. No ha cabido en esta tanda: toca el
 vuelo de cabina de cada reactor de dos pilotos y la autorización de cada
 escalón, y necesita las piezas de cada altitud grabadas con la voz «cabina».
 
+### Enmienda H232 (09-12-2026): la altitud que pone uno y comprueba el otro
+
+Lo diseñado en la H231, programado (`flight/cruce-de-la-ventanilla.ts`). Las
+fuentes son las de allí y se sostienen; cambian tres cosas de detalle.
+
+En el peldaño de cabina, en los aviones con primer oficial (los de
+procedimiento leído: el JAZ 90 y los dos Boeing), cuando la torre da un
+escalón de subida, o el nivel pedido por los baches, el primer oficial pone
+la ventanilla y lo anuncia con la voz de cabina, detrás de la torre. La forma
+es la del FCTM, lo que se pone, el valor y *set*: *altitude six thousand set*
+por debajo de la transición y *flight level one one zero set* por encima. Se
+monta con piezas, como las colaciones. La ventanilla late con un aro suave en
+blanco, despacio y sin ámbar, hasta que quien juega la toca. Tocarla es la
+comprobación; no se pone palabra de contestación porque ninguna fuente da
+una de todas. Si no se toca, no pasa nada: el aro se apaga con el escalón
+siguiente o al empezar a bajar.
+
+Si quien juega gira la ventanilla a otra altitud y la deja ahí dos segundos,
+el primer oficial le dice la autorizada, *we are cleared to flight level one
+one zero*, con su tarjeta. Es lo único que el diseño dejaba sin palabras: la
+FAA pide decírselo al otro (AC 120-71B, 5.2.2.2) sin dar la fórmula, y se dice
+el hecho, la autorización tal cual. Una vez por autorización, que lo rearma
+la siguiente y no un reloj, y sin tocar la ventanilla, que es de quien vuela.
+
+Abajo la pone la instructora, como hasta ahora. El porqué lo cuenta solo en
+Taguató, detrás de su frase de la altura: «Ahora comprobala vos: tocá la
+ventanilla y mirá si dice lo mismo que la torre. Uno la pone y el otro la
+mira: si uno se equivoca, el otro lo ve.» En Guyrami y Tukã no, porque ahí la
+ventanilla no se lee por su cifra y comprobar es comparar dos números. Lo
+cuenta una vez por vuelo y deja de contarlo cuando quien juega la ha
+comprobado tocándola dos veces; esa cuenta dura lo que dura la sesión.
+
+El anuncio y el porqué van detrás de la altura de la torre en la boca y se
+caen con ella (`LO_QUE_EXPLICA` en `audio/boca.ts`); los tres valen mientras
+la altura sea la misma. El primer oficial habla también sin instructora,
+porque no aconseja: comprueba. Hasta que se graben sus piezas, se ve la
+ventanilla cambiar y latir y se lee la tarjeta, y no suena.
+
 ## La cuarta escena: el vuelo largo de Ara a casa
 
 Fecha: 2026-11-01

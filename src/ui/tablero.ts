@@ -254,6 +254,11 @@ export interface DatosDelTablero {
      * `ventanillaParaElCuadro` en `game.ts`.
      */
     readonly enLaCinta?: boolean;
+    /**
+     * Si late esperando que quien juega la toque para comprobarla: la puso el
+     * otro (H232). Ver `flight/cruce-de-la-ventanilla.ts`.
+     */
+    readonly porComprobar?: boolean;
   } | null;
   /**
    * **La velocidad que toca**, de la escalera de velocidades: los nudos y,
@@ -1880,6 +1885,8 @@ export class Tablero {
     const caja = this.pieza('[data-cristal="alt-sel-caja"]');
     const mcp = this.pieza("[data-mcp-alt]");
     escribir(this.pieza('[data-mcp="alt"]'), v ? String(v.pies) : "-----");
+    // El aro suave de lo que puso el otro, en la visera, que es lo que se toca.
+    mcp?.classList.toggle("cr__sel--comprobar", !!v?.porComprobar);
     // La visera la enseña siempre; la cinta, si la marca. Ver `enLaCinta`.
     if (!v || v.enLaCinta === false) {
       this.bugDeAltitud = null;

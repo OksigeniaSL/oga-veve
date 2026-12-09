@@ -579,6 +579,14 @@ const LO_QUE_EXPLICA: Readonly<Record<string, RegExp>> = {
   "vuelo.alturaDeLaTorreYMarca": LA_ALTURA,
   "vuelo.alturaDeLaTorreRayaYMarca": LA_ALTURA,
   "vuelo.otraAlturaDeLaTorre": LA_ALTURA,
+  /*
+   * Y lo que va con ella cuando la pone otro (H232): el anuncio del primer
+   * oficial, «flight level one one zero set», y abajo el porqué de
+   * comprobarla. Detrás de la altura que se oyó, o de nada si no se oyó. Ver
+   * `flight/cruce-de-la-ventanilla.ts`.
+   */
+  "cabina.altitudSet": LA_ALTURA,
+  "vuelo.cruce.comprobala": LA_ALTURA,
 };
 
 /** Si `torre` es la frase de la torre que explica `explicacion`. Ver `explicaUnaAutorizacion`. */
@@ -600,7 +608,7 @@ export function vaDetrasDe(clave: string | undefined, torre: string | null | und
 }
 
 const MIENTRAS_SEA_VERDAD =
-  /^(?:torre\.(?:[a-z]+\.)?(?:subir|climbTo|descendTo|clearedApproach|relevo|contact[A-Z][a-zA-Z]*)|vuelo\.(?:pilotoSuelto|automaticoParaAterrizar|alturaDeLaTorre(?:Raya)?(?:YMarca)?|otraAlturaDeLaTorre|radio\.(?:comCambiada|bajadaConQnh)|altitudDeTransicion|inicioDeLaAproximacion|paso\.gasTuyo(?:\.sinVer)?|consejo\.\w+|modo\.flch(?:Sube|Baja)(?:\.sinVer)?)|tutor\.pedales)(?:[~@]|$)/;
+  /^(?:torre\.(?:[a-z]+\.)?(?:subir|climbTo|descendTo|clearedApproach|relevo|contact[A-Z][a-zA-Z]*)|vuelo\.(?:pilotoSuelto|automaticoParaAterrizar|alturaDeLaTorre(?:Raya)?(?:YMarca)?|otraAlturaDeLaTorre|radio\.(?:comCambiada|bajadaConQnh)|altitudDeTransicion|inicioDeLaAproximacion|paso\.gasTuyo(?:\.sinVer)?|consejo\.\w+|modo\.flch(?:Sube|Baja)(?:\.sinVer)?|cruce\.comprobala)|cabina\.(?:altitudSet|clearedTo)|tutor\.pedales)(?:[~@]|$)/;
 
 /** Lo de antes de la arroba y la variante: la frase, sin sus piezas. */
 function frase(clave: string): string {
@@ -644,7 +652,9 @@ export interface LoQuePasa {
  * - **El automático que se soltó**: hasta volver a ponerlo o tocar. El de
  *   «para aterrizar a mano», también al irse al aire.
  * - **La altura que dio la torre**: hasta que da otra, hasta empezar a bajar
- *   o hasta tocar. Dice «subimos hasta ahí».
+ *   o hasta tocar. Dice «subimos hasta ahí». Y lo mismo lo que dice de ella
+ *   quien la pone (H232): el anuncio del primer oficial, su recordatorio y el
+ *   porqué de comprobarla.
  * - **El relevo**: hasta el relevo siguiente, también en tierra. **El QNH de
  *   la bajada y la altitud de transición**: hasta tocar.
  * - **El inicio de la aproximación**: hasta la final, la frustrada o tocar.
