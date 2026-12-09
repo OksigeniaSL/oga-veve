@@ -14519,3 +14519,162 @@ como antes; en ese vuelo no hay otro campo y no sale nada de esto.
   minuto, y en ese minuto solo da tiempo a la pista en uso. El banco ya vuela esa final a ×3, como el de la otra
   cabecera, pero esa versión no ha tenido turno de navegador. La orden es la de siempre, de `la-otra-cabecera.ts`.
 - **La salida**: si el campo de salida opera hoy por la otra punta, la raya ya lleva a la de hoy, y no se cuenta nada.
+
+## Enmienda H218 (08-12-2026): la torre que repetía la autorización de aterrizar era el salto del banco, y el tráfico de la final va delante del inglés (#93)
+
+### El caso
+
+De Lanzarote a Fuerteventura con el JAZ 60, Taguató y la ruta, a ×1: en la final la torre dio la autorización a los
+1795 s («autorizado para aterrizar») y a los 1803 s («cleared to land»), y otra vez las dos a los 1822 y a los 1829 s. Y
+«del tráfico cercano se informa» dio rojo: EC-AZS, del circuito, doce segundos en el radio sin una palabra.
+
+### Lo medido
+
+La rearmaba el banco, no la torre. El registro de cantos de la traza, en orden: la torre te ve en final a 782 m y a
+172 kt; el permiso, al dejar la pista el de delante; «autopilot disconnect» a 654 m y 166 kt; «permiso retirado:
+otraPista» a 548 m, 107 kt y los flaps fuera; y la torre te ve en final otra vez, a 548 m. De 166 a 107 nudos en un
+segundo no vuela nadie: es la etapa `cruzar` del banco del vuelo entero, que con `OGA_RUTA` pone el avión a diez
+kilómetros del umbral, en su senda y configurado. La sonda `colocar` es otra situación para el juego
+(`colocadoParaBanco`, H73): la final de la torre empieza de cero y el permiso se retira. En el paso siguiente la torre te
+ve en final y lo da entero.
+
+El banco cruzaba tarde: a dos kilómetros del punto de diez, o bajando a once del umbral. Su comentario decía también «o
+en cuanto el plan pasa a su tramo final», y el código no lo miraba. La torre te ve en final desde ahí
+(`enLaFinal`, el punto de final más media milla), y en la RNP 01 de Fuerteventura eso es a unos catorce kilómetros.
+
+En las diecisiete trazas de la semana con permiso de aterrizar, cinco lo repiten, y las cinco son este vuelo
+(`c138` y `c139` de la ruta, `c138` del tráfico a ×4, y las de la H213 y la H215 a ×4), todas con «otraPista» a 548 m
+nada más cruzar. Las otras dos del mismo vuelo no repiten porque el de delante tuvo la pista hasta después del salto.
+Una torre de verdad no lo haría: la autorización vale para esa aproximación hasta que se usa o se cancela, y aquí no
+cambió nada en el aire. Jugando no pasa, que nadie salta.
+
+El tráfico no lo retrasó el segundo par. EC-AZS entró en el radio con la lámpara empezando a sonar, y su información
+esperó detrás de las dos frases del primero, que se piden juntas: sonó a los 1813 s, dieciocho segundos después, con el
+segundo par detrás de ella. Lo que dice el Doc 4444 de la OACI (16.ª ed., 6.2.1) es «information on essential local
+traffic known to the controller shall be transmitted without delay to departing and arriving aircraft concerned», y su
+nota 1 cuenta el tráfico del área de la aproximación final.
+
+### El cambio
+
+- **El banco cruza un kilómetro antes de que el plan entre en su tramo final**, con la misma cuenta que `enLaFinal`
+  (`faltaParaLaFinalDelPlan` en `scripts/cruce-de-la-ruta.mjs`, que va al navegador como las demás). Lo de antes sigue:
+  si el punto de diez o los once kilómetros llegan antes, se cruza ahí. El juego no cambia: un salto sigue siendo otra
+  aproximación, que es lo que necesitan los demás bancos que colocan.
+- **La información de tráfico para ti pasa delante del «cleared to land» que todavía espera** (`esperaALaInformacion`
+  en `audio/boca.ts`). La lámpara y su castellano son el permiso y siguen delante por su turno; el inglés repite lo
+  mismo en el idioma de la radio. No se corta nada de lo que suena, y la información que espera su grabación no lo
+  detiene.
+
+Ni frases nuevas ni umbrales del banco.
+
+### Las pruebas
+
+| Fichero | Qué mira |
+| --- | --- |
+| `audio/boca.test.ts` | La medida: lámpara sonando, su «cleared to land» esperando y la información pedida después; suena la información y detrás el inglés. Con la lámpara esperando también, la lámpara primero; con el «cleared to land» ya sonando, la información espera. |
+| `scripts/cruce-de-la-ruta.test.mjs` | La cuenta, contra `enLaFinal` de `Seguimiento` a lo largo de una llegada con su punto de final; que con lo de antes se cruzaba dentro de la final del plan y ahora un kilómetro antes; y que la etapa `ruta` del banco la lee antes de cruzar. |
+
+Sin el cambio fallan las dos nuevas: la de la boca con «expected [ 'aterrizar', 'cleared' ] to deeply equal [ 'aterrizar',
+'tráfico' ]», y la del banco porque la etapa `ruta` no lee la cuenta. Con él, los 104 ficheros de lo tocado (la boca, la
+torre, la lámpara, el tráfico, las colaciones, la instructora, la megafonía, los turnos, el turno de pista, el permiso,
+las finales y las pruebas de los módulos del banco) dan 1865 pasadas y 8 saltadas. Y el vitest entero, 687 ficheros:
+13 328 pasan, 31 saltadas y una pendiente.
+
+### En el banco
+
+Lanzarote a Fuerteventura con el JAZ 60, Taguató y la ruta, a ×1, con la GPU: 79 de 79, cinco sin medir. La que no se
+midió y antes sí es la roja por alguien en la salida: al llegar a la raya no había nadie en la pista. El banco cruzó a
+843 m, antes de la final del plan; la torre te vio en final una sola vez, a 548 m, y dio el permiso una sola vez,
+«autorizado para aterrizar» a los 1681 s y «cleared to land» a los 1688 s. Del tráfico cercano se informa, en verde, y en
+108 frases oídas ninguna voz encima de otra. En este vuelo ninguna información de tráfico cayó con el permiso sonando:
+el orden nuevo lo mira la prueba de la boca.
+
+### Lo que no
+
+- **El mismo vuelo a ×4** no ha tenido turno de navegador.
+- **El orden nuevo de la boca en el navegador**: en la tirada a ×1 ninguna información de tráfico llegó con el permiso
+  sonando. Lo mira la prueba de la boca, con la cola de la traza.
+
+## Enmienda H219 (08-12-2026): empeñarse en llegar, y el punto de dejarlo decidido antes (#95)
+
+### El caso
+
+El último de los descuidos con nombre del #95: «seguir hacia un destino que se está cerrando porque ya se ha invertido
+mucho. Es la enfermedad de la que cura la frustrada». En el juego la situación ya existía: la capa de nubes del parte
+cae sobre cada campo a la altura que le toca por su cota (`Game.techoSobre`), y si queda por debajo de la altura de
+decisión, a los mínimos no hay pista y se propone irse al aire (`seVeLaPista`, `la-aproximacion.ts`). El alternativo
+estaba nombrado en la carta y el combustible para llegar a él, cargado (`alterno.ts`, `cargaParaElPlan`). Faltaba lo
+de antes: nada decía el punto de dejarlo mientras había calma, y después de irse al aire nada llevaba al alternativo
+hasta que lo pedía la reserva.
+
+### Lo que dicen las fuentes
+
+| Fuente | Qué dice | Dónde |
+| --- | --- | --- |
+| FAA, PHAK (FAA-H-8083-25C), cap. 2 | *Get-there-itis*: fijación con el destino y desprecio de cualquier alternativa; y *duck-under*, bajar de los mínimos para entrar como sea | p. 2-22, y p. 2-9 |
+| Berman y Dismukes (NASA Ames), «Pressing the Approach», AviationSafetyWorld, dic. 2006 | *Plan continuation bias*, seguir con el plan aunque lo que pasa pida otro, en al menos 9 de 19 accidentes de línea; se arriesga lo grave e improbable por no pagar la molestia segura de una frustrada (American 1420, NTSB AAR-01/02) | pp. 28 y 31 |
+| El mismo artículo | Lo que lo contrarresta: decir antes la amenaza, cómo se notará y el plan, y preguntarse «¿cómo lo sabremos, y a tiempo?» antes de que la carga de trabajo no deje pensar | p. 33 |
+| FAA, AC 91-79B, 3.12.3 | El briefing de lo peor que se acepta va antes del descenso; ante el caso previsto, se hace lo previsto | p. 3-7 |
+
+Las citas están en `lo1.txt` de la carpeta de trabajo del encargo; los documentos no van al repositorio.
+
+### El cambio
+
+`flight/decidido-antes.ts`, puro, y su parte en `Game.decidirAntesDeBajar`, que se mira con el ATIS, detrás de la
+pista de hoy:
+
+- **Cuándo**: llegando a otro campo que hoy está por debajo de los mínimos —la misma capa y la misma cuenta que mirará
+  la aproximación a los sesenta metros— y que tiene alternativo, en el punto del ATIS y una vez por campo y vuelo. No
+  dentro de los diez kilómetros: decidir con prisa es lo que esto quiere evitar. Un campo abierto no se da por contado,
+  por si el parte lo cierra a tiempo.
+- **Lo que se ve**, en los cuatro peldaños: la nube que pasa de la raya a trazos de los mínimos, la pista apagada debajo
+  y la flecha que sube. En el segundo, «Sin pista, al aire»; del tercero en adelante, «Mínimos 200 ft: sin pista, al
+  aire y a Tenerife Sur».
+- **Lo que se oye**: en los tres de abajo, la instructora una vez. En el de cabina no habla nadie más.
+- **Si se va al aire allí sin pista a la vista**, se hace lo decidido: la frustrada se felicita diciéndolo y la flecha
+  pasa al alternativo (`desvioId`). La del primer oficial (H196) va antes, si fue él quien lo dijo.
+- **Si se sigue**, nada nuevo: a los mínimos se propone irse, como siempre, y abajo está la nube. Ningún ejercicio:
+  el día lo traen el parte o `?metar=`.
+
+### Frases nuevas
+
+| Clave | Voz | Texto |
+| --- | --- | --- |
+| `vuelo.decididoAntes` | La instructora | «Allá las nubes están hoy muy bajas. Lo decidimos ahora, con calma: si a los mínimos no ves la pista, nos vamos al aire y al otro aeropuerto. Para eso cargamos combustible.» |
+| `vuelo.decididoCumplido` | La instructora (la felicitación de la frustrada) | «¡Bien hecho! Hiciste lo que decidimos antes: sin pista, al aire. Ahora vamos al otro aeropuerto: seguí la flecha» |
+| `palabra.decididoAntes` y `vuelo.decididoAntesConCifras` | Ninguna: texto de la tarjeta | «Sin pista, al aire» y «Mínimos {minimos}: sin pista, al aire y a {alterno}» |
+
+Al final de la lista de grabar, sin renumerar (`DE_LOS_DESCUIDOS`), y `vuelo.decididoAntes` en `ESPERAN_SU_TOMA`. El guaraní no se
+toca.
+
+### Las pruebas
+
+| Fichero | Qué mira |
+| --- | --- |
+| `flight/decidido-antes.test.ts` | La máquina: el plan se dice llegando a un destino por debajo de los mínimos y con alternativo, en el punto del ATIS, una vez; no con la capa por encima de los mínimos ni sin capa, ni sin alternativo, ni al volver al de salida, ni en tierra, ni dentro de los diez kilómetros; un campo abierto no se da por contado. Al irse al aire: el alternativo, una vez, solo en ese campo y con la pista todavía sin verse. En el código del juego: se mira con el ATIS y con la capa de la aproximación, el dibujo existe, la voz es solo `explicarUnaVez`, ni de pasaje ni con la mano de Jazlyn, la frustrada cambia la flecha y la del primer oficial va antes, y la cifra es 200 ft o 60 m. |
+| `audio/por-grabar.test.ts` | La explicación espera su toma. |
+
+Sin el cambio en el juego (el fichero de la prueba contra el `game.ts`, `es-PY.ts`, `en.ts` y `senal.ts` de `71592ee6`),
+la prueba nueva falla entera.
+
+### En el banco
+
+`scripts/ver-decidido-antes.mjs`, con la GPU (Intel Iris Xe por ANGLE): el JAZ 20 de Tenerife Sur a Los Rodeos con
+`BKN020` sobre el Sur. La base queda a 50 m sobre Los Rodeos, por debajo de los 60 de los mínimos; el Sur, debajo de la
+capa y con su cielo. En Guyrami (tablet), Tukã (teléfono tumbado) y Taguato Ruvichá (tablet):
+
+- A treinta kilómetros sale la tarjeta del plan diez segundos y se apunta «tenerife-norte bajo mínimos, si no se ve la
+  pista, a tenerife-sur». En Tukã, «Sin pista, al aire»; en el de cabina, la frase con los mínimos y «Tenerife Sur». La
+  explicación se pide una vez en los dos de abajo y, sin grabar, calla; en el de cabina no se pide.
+- En la final, a los 60 m se propone irse por «sinPista»; el banco se va, y al darse la frustrada la flecha pasa a
+  Tenerife Sur (`desvio` y `flecha`). En el de cabina la tarjeta dice la frase entera y suena «going around, good
+  decision» de la tripulación; abajo, «¡Bien!» o solo el dibujo.
+- Sin errores en la página.
+
+### Lo que no
+
+- **Las dos voces de la instructora no se han oído**: esperan su toma.
+- **Quien sigue y aterriza** por debajo de la capa no se ha volado en el banco: no se le toca nada, y le pasa lo que ya
+  le pasaba.
+- **La pista ocupada**, la otra forma de que un destino se cierre, no entra: esa la decide la torre en la final, no se
+  sabe antes de bajar y ya se felicita al obedecerla.

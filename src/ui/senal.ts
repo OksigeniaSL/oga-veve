@@ -1846,6 +1846,24 @@ const PISTA_DE_HOY = icono(`
 `);
 
 /**
+ * **El plan decidido antes de bajar** (H219): la pista abajo, apagada, tapada
+ * por una nube que pasa por encima de la raya a trazos de los mínimos, y la
+ * flecha que sale de esa raya hacia arriba y hacia otro lado. Se ve sin leer
+ * que, si a esa raya sigue la nube, se sube y se va a otra parte. Ver
+ * `flight/decidido-antes.ts`.
+ */
+const DECIDIDO_ANTES = icono(`
+  <path d="M9.2 23.2 L10.6 20.4 H13.4 L14.8 23.2 Z" opacity="0.4" />
+  <path d="M7 20.2 a2.9 2.9 0 0 1 0.4 -5.7 a3.9 3.9 0 0 1 7.4 -0.9
+           a3.3 3.3 0 0 1 1 6.6 Z" opacity="0.6" />
+  <path d="M1.6 13.4 H22.4" fill="none" stroke="currentColor" stroke-width="1.4"
+        stroke-dasharray="2 1.6" stroke-linecap="round" />
+  <path d="M4.2 13 Q4.8 5.2 13.4 4.4" fill="none" stroke="currentColor"
+        stroke-width="2.2" stroke-linecap="round" />
+  <path d="M13 1.4 L18.6 4.3 L13.2 7.4 Z" />
+`);
+
+/**
  * **Los flaps**: el ala, y el trozo de atrás bajado.
  *
  * Es el dibujo de lo que hace el mando, no del mando: un perfil de ala visto
@@ -2448,6 +2466,7 @@ export const DIBUJOS = {
   verde: VERDE,
   "media-vuelta": MEDIA_VUELTA,
   "pista-de-hoy": PISTA_DE_HOY,
+  "decidido-antes": DECIDIDO_ANTES,
   remolque: REMOLQUE,
   "tractor-a-la-raya": TRACTOR_A_LA_RAYA,
   pasador: PASADOR,

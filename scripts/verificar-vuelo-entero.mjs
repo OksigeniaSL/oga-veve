@@ -97,6 +97,7 @@ import { explicacionesCaducadas, lineaDeCaducada } from "./explicaciones-caducad
 import { colacionesDelVuelo, sinRelleno } from "./colaciones-perdidas.mjs";
 import { laTorreDelVuelo } from "./torre-perdida.mjs";
 import { destinoQueNoVale } from "./destino-del-banco.mjs";
+import { CRUZA_ANTES_DE_LA_FINAL, faltaParaLaFinalDelPlan } from "./cruce-de-la-ruta.mjs";
 
 const ESCENARIO = process.argv[2] ?? "tenerife-norte";
 const TRAMO = process.argv[3] ?? "guyrami";
@@ -1110,6 +1111,14 @@ await page.addScriptTag({
  */
 await page.addScriptTag({
   content: `globalThis.__muescaPorSuManiobra = ${muescaPorSuManiobra.toString()};`,
+});
+/*
+ * **Y con la ruta, cuándo entra el plan en su tramo final, desde su módulo**
+ * (H218): se cruza antes, que la torre de allí te ve en final desde ahí. Lo
+ * mide contra `enLaFinal` del juego `cruce-de-la-ruta.test.mjs`.
+ */
+await page.addScriptTag({
+  content: `globalThis.__faltaParaLaFinalDelPlan = ${faltaParaLaFinalDelPlan.toString()}; globalThis.__cruzaAntesDeLaFinal = ${CRUZA_ANTES_DE_LA_FINAL};`,
 });
 /*
  * **Y el circuito con la velocidad por delante de la altura y el avión
@@ -8922,6 +8931,15 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
        * kilómetros del punto donde la pone el cruce —diez antes del umbral,
        * por la ruta de llegada si la hay—, o en cuanto el plan pasa a su
        * tramo final. El salto que queda es de ese tamaño, no el canal entero.
+       *
+       * **Y lo de la final del plan, antes de que pase** (H218). Esto decía
+       * «en cuanto el plan pasa a su tramo final» y no lo miraba, y la torre de
+       * allí te ve en final desde ahí: en la RNP 01 de Fuerteventura, a unos
+       * catorce kilómetros. El JAZ 60 cruzaba a doce, con el permiso ya dado;
+       * el salto es otra situación para el juego (`colocadoParaBanco`), que lo
+       * retiraba, y la torre lo volvía a dar entero. Ahora se cruza un
+       * kilómetro antes de que el plan entre en su tramo final. Ver
+       * `cruce-de-la-ruta.mjs`.
        */
       const u = o.puntoDeFinalDe(0, destino);
       /*
@@ -8935,7 +8953,12 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
       const f = enLaRuta ?? o.puntoDeFinalDe(10000, destino);
       const aLaFinal = f ? Math.hypot(f.x - s.position.x, f.z - s.position.z) : Infinity;
       const alUmbral = u ? Math.hypot(u.x - s.position.x, u.z - s.position.z) : Infinity;
-      if (aLaFinal < 2000 || (bajandoYa && alUmbral < 11000)) {
+      const finalDelPlan = globalThis.__faltaParaLaFinalDelPlan(plan, s.position.x, s.position.z);
+      if (
+        aLaFinal < 2000 ||
+        (bajandoYa && alUmbral < 11000) ||
+        finalDelPlan < globalThis.__cruzaAntesDeLaFinal
+      ) {
         // Y a la final, a mano: es lo que hace quien juega antes de los mínimos.
         if (o.pilotoAutomatico?.()) o.pilotoAutomatico(false);
         etapa = "cruzar";

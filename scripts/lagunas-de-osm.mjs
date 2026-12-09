@@ -5,6 +5,7 @@
  *
  *     npx tsx scripts/lagunas-de-osm.mjs pettirossi
  *     npx tsx scripts/lagunas-de-osm.mjs --todos
+ *     npx tsx scripts/lagunas-de-osm.mjs --rios tenerife-norte
  *
  * Es el hermano de `relieve-fino.mjs --lagos`, y comparte con él cómo se
  * cosen las vías en anillos y cómo se simplifican (`osm-comun.mjs`). La
@@ -28,7 +29,8 @@
  *   por debajo de la lámina del mundo (el mar, los ríos de casa) y lo que cae
  *   en el Ypacaraí o en Itaipú.
  * - Un río que baja no es una lámina: lo que corre (`water=river`,
- *   `stream`, `canal`…) entra solo si su relieve es llano. Ver `CORRE`.
+ *   `stream`, `canal`…) entra como laguna solo si su relieve es llano. Ver
+ *   `CORRE`. Si baja, es un río con cuesta, y lo saca `--rios`: ver abajo.
  * - Dos etiquetas para la misma laguna (una vía `natural=water` dentro de su
  *   `landuse=reservoir`) son una lámina, no dos: se queda la de fuera.
  *
@@ -47,6 +49,22 @@
  * sin repetir el primero. Pesa la mitad que en grados y el juego no tiene
  * que proyectar nada. Lo que se baja de Overpass queda en `datos/lagunas/`,
  * fuera de git.
+ *
+ * ## Los ríos con cuesta (`--rios`)
+ *
+ * Lo que corre y baja más de `CUESTA_DE_RIO` del diez al noventa por ciento
+ * no puede ser una lámina plana: enseñaría un río que no corre. Con `--rios`
+ * se piden solo las etiquetas del agua que corre y cada uno de esos ríos
+ * entra en el mismo fichero de su escenario, con su contorno y **una cota
+ * por vértice** (`cotas`): su orilla se parte en tramos de `TRAMO` metros
+ * como mucho, y cada vértice va a la mediana del relieve de dentro del río a
+ * menos de `VECINDAD` metros —o a lo más bajo, si es ancho: ver `ESTRECHO`—,
+ * más el mismo medio metro que las lagunas. Los dos vértices de enfrente, de
+ * una orilla y de la otra, ven las mismas muestras, así que la lámina queda
+ * plana de lado a lado y baja con el río tramo a tramo. Las lagunas del
+ * fichero no se tocan: solo se cambian los ríos. Los cauces secos no entran
+ * (`SECO`), y la orilla de cada río se simplifica más fina que la de una
+ * laguna para que no se cruce consigo misma. Ver el ADR 0032, enmienda H220.
  *
  * Licencia: base de datos derivada de OpenStreetMap, ODbL 1.0.
  */
@@ -86,6 +104,42 @@ const SECAS = new Set(["detention", "infiltration"]);
  */
 const CORRE = new Set(["river", "stream", "canal", "ditch", "drain", "rapids", "riverbank"]);
 const CUESTA_DE_RIO = 3;
+
+/** Con `--rios`, solo el agua que corre: es la consulta chica. */
+const ETIQUETAS_DE_RIO = [
+  `["natural"="water"]["water"~"^(${[...CORRE].join("|")})$"]`,
+  '["waterway"="riverbank"]',
+];
+/**
+ * Lo más largo que queda un lado de la orilla de un río, m: lo que mide una
+ * muestra del relieve fino (de 40 a 68 m según el escenario). Sin partirlos,
+ * un tramo recto de cuatrocientos metros sería un triángulo, y su cota iría
+ * en línea recta por encima de lo que el relieve suba o baje en medio.
+ */
+const TRAMO = 40;
+/** El radio en el que se mira el relieve de cada vértice de un río, m. */
+const VECINDAD = 60;
+/**
+ * **Un río estrecho y uno ancho no se miden igual.** Por debajo de
+ * `ESTRECHO` metros de ancho el relieve no ve el río de orilla a orilla —sus
+ * muestras van de cuarenta a sesenta y ocho metros— y lo que da es el valle,
+ * así que cada vértice va a la mediana, que sigue la bajada. En uno ancho, el
+ * relieve de dentro ve también islas, bancos y el monte de las orillas, todo
+ * por encima del agua: el Paraná en Ayolas salía de 54 a 78 m y los ríos de
+ * Concepción bajaban ocho metros en cinco kilómetros de llanura. Ahí el agua
+ * es lo más bajo, y cada vértice va al cuantil `BAJO` del relieve a la
+ * redonda, en un radio de su ancho.
+ */
+const ESTRECHO = 20;
+const BAJO = 0.1;
+/**
+ * **Un cauce que va seco casi todo el año no es un río de agua**: los
+ * barrancos de Canarias que OpenStreetMap dibuja como cauce llevan
+ * `intermittent` o `ephemeral` —el Barranco Grande de Santa Cruz, además,
+ * `surface=gravel`—, y pintarlos de agua enseñaría un río donde hay piedras.
+ * Es lo mismo que las hoyas de tormenta de `SECAS`, en el agua que corre.
+ */
+const SECO = (t) => t.intermittent === "yes" || t.ephemeral === "yes" || t.seasonal === "yes";
 
 /** Las relaciones de `lagos.json`: su agua ya la sabe el juego. */
 const LAGOS = JSON.parse(readFileSync("data/terrain/lagos.json", "utf8")).lagos;
@@ -168,7 +222,41 @@ function dentroXZ(anillo, x, z) {
   return si;
 }
 
-async function hacerEscenario(base) {
+/** Si dos lados de un anillo se cruzan. Cuadrático: los ríos son de cientos de vértices. */
+function seCruza(anillo) {
+  const n = anillo.length;
+  const giro = (a, b, c) => Math.sign((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]));
+  for (let i = 0; i < n; i++) {
+    const a = anillo[i];
+    const b = anillo[(i + 1) % n];
+    for (let j = i + 2; j < n; j++) {
+      if (i === 0 && j === n - 1) continue;
+      const c = anillo[j];
+      const d = anillo[(j + 1) % n];
+      if (giro(a, b, c) * giro(a, b, d) < 0 && giro(c, d, a) * giro(c, d, b) < 0) return true;
+    }
+  }
+  return false;
+}
+
+/** Parte los lados de un anillo en tramos de `TRAMO` metros como mucho. */
+function partir(anillo) {
+  const salida = [];
+  for (let i = 0; i < anillo.length; i++) {
+    const a = anillo[i];
+    const b = anillo[(i + 1) % anillo.length];
+    const trozos = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / TRAMO);
+    for (let t = 0; t < trozos; t++) salida.push([a[0] + ((b[0] - a[0]) * t) / trozos, a[1] + ((b[1] - a[1]) * t) / trozos]);
+  }
+  return salida;
+}
+
+const cuantilDe = (v, q) => {
+  const o = [...v].sort((a, b) => a - b);
+  return o[Math.floor(o.length * q)];
+};
+
+async function hacerEscenario(base, rios = false) {
   const esc = await conSuAerodromo(base);
   const o = esc.aerodrome?.origin;
   if (!o) throw new Error(`${base.id} no tiene aeródromo con origen`);
@@ -200,13 +288,15 @@ async function hacerEscenario(base) {
   const caja = `${(o.lat - dLat).toFixed(5)},${(o.lon - dLon).toFixed(5)},${(o.lat + dLat).toFixed(5)},${(o.lon + dLon).toFixed(5)}`;
   console.log(`${esc.id} · recuadro ${caja} · ${lado / 1000} km · lámina del mundo ${esc.waterLevel} m`);
 
+  const etiquetas = rios ? ETIQUETAS_DE_RIO : ETIQUETAS;
+  const cache = rios ? `${esc.id}-rios` : esc.id;
   const vias = await pedirConCache(
-    `${esc.id}-vias`,
-    `[out:json][timeout:300];\n(\n${ETIQUETAS.map((e) => `  way${e}(${caja});`).join("\n")}\n);\nout geom;`,
+    `${cache}-vias`,
+    `[out:json][timeout:300];\n(\n${etiquetas.map((e) => `  way${e}(${caja});`).join("\n")}\n);\nout geom;`,
   );
   const cajas = await pedirConCache(
-    `${esc.id}-relaciones`,
-    `[out:json][timeout:300];\n(\n${ETIQUETAS.map((e) => `  relation${e}(${caja});`).join("\n")}\n);\nout tags bb;`,
+    `${cache}-relaciones`,
+    `[out:json][timeout:300];\n(\n${etiquetas.map((e) => `  relation${e}(${caja});`).join("\n")}\n);\nout tags bb;`,
   );
   const grande = VECES_EL_MAPA * 2 * dLat;
   const pedibles = [];
@@ -219,7 +309,7 @@ async function hacerEscenario(base) {
     else pedibles.push(r.id);
   }
   const relaciones = pedibles.length
-    ? await pedirConCache(`${esc.id}-relaciones-geom`, `[out:json][timeout:300];\nrelation(id:${pedibles.join(",")});\nout geom;`)
+    ? await pedirConCache(`${cache}-relaciones-geom`, `[out:json][timeout:300];\nrelation(id:${pedibles.join(",")});\nout geom;`)
     : { elements: [] };
 
   /** Cada candidata: sus anillos en grados, de dónde sale y sus etiquetas. */
@@ -254,19 +344,22 @@ async function hacerEscenario(base) {
       descartes.secas++;
       continue;
     }
-    const aXZ = (anillo) => {
-      const s = simplificarAnillo(anillo, TOLERANCIA).map(([la, lo]) => aMetros(la, lo));
+    const aXZ = (anillo, tolerancia = TOLERANCIA) => {
+      const s = (tolerancia > 0 ? simplificarAnillo(anillo, tolerancia) : anillo).map(([la, lo]) => aMetros(la, lo));
       // Cerrado en OSM; aquí sin el punto repetido.
       s.pop();
       return recortar(s, mitad);
     };
-    const exteriores = c.exteriores.map(aXZ).filter((a) => a.length >= 3 && Math.abs(area(a)) > 1);
-    const interiores = c.interiores.map(aXZ).filter((a) => a.length >= 3 && Math.abs(area(a)) > 1);
+    const util = (a) => a.length >= 3 && Math.abs(area(a)) > 1;
+    // Con el anillo de OSM al lado: el río lo vuelve a simplificar más fino.
+    const conCrudo = c.exteriores.map((crudo) => [aXZ(crudo), crudo]).filter(([a]) => util(a));
+    const interiores = c.interiores.map((crudo) => [aXZ(crudo), crudo]).filter(([a]) => util(a));
     // Las que se quedan en una raya al simplificarlas, o fuera del mapa: pequeñas.
-    if (!exteriores.length) descartes.pequenas++;
+    if (!conCrudo.length) descartes.pequenas++;
     // Cada exterior con sus islas es una laguna aparte: cada una, su cota.
-    for (const ex of exteriores) {
-      const islas = interiores.filter((i) => dentroXZ(ex, i[0][0], i[0][1]));
+    for (const [ex, crudo] of conCrudo) {
+      const islasConCrudo = interiores.filter(([i]) => dentroXZ(ex, i[0][0], i[0][1]));
+      const islas = islasConCrudo.map(([i]) => i);
       const superficie = Math.abs(area(ex)) - islas.reduce((t, i) => t + Math.abs(area(i)), 0);
       if (superficie < MINIMO) {
         descartes.pequenas++;
@@ -291,14 +384,72 @@ async function hacerEscenario(base) {
       }
       const cuesta = cotas[Math.floor(cotas.length * 0.9)] - cotas[Math.floor(cotas.length * 0.1)];
       const corre = CORRE.has(c.tags.water) || c.tags.waterway === "riverbank";
-      if (corre && cuesta > CUESTA_DE_RIO) {
-        descartes.rios++;
+      const conCuesta = corre && cuesta > CUESTA_DE_RIO;
+      if (conCuesta) descartes.rios++;
+      // Cada modo, lo suyo: las lagunas sin `--rios`, los ríos con cuesta con él.
+      if (conCuesta !== rios) continue;
+      const [cx, cz] = dentro[Math.floor(dentro.length / 2)];
+      if (rios && SECO(c.tags)) {
+        descartes.secas++;
+        const [la, lo] = [o.lat - (cz * 180) / (R * Math.PI), o.lon + (cx * 180) / (R * Math.PI * k)];
+        console.log(
+          `    seco: ${c.de} ${c.tags.name ?? ""} (${["intermittent", "ephemeral", "seasonal", "surface"].filter((e) => c.tags[e]).map((e) => `${e}=${c.tags[e]}`).join(" ")}):` +
+            ` ${(superficie / 10000).toFixed(1)} ha, del 10 al 90 % del relieve ${cuesta.toFixed(1)} m, en ${la.toFixed(5)},${lo.toFixed(5)}`,
+        );
         continue;
       }
-      const [cx, cz] = dentro[Math.floor(dentro.length / 2)];
       if (enUnLago(cx, cz)) {
         descartes.lago++;
         continue;
+      }
+      let rio = null;
+      if (rios) {
+        /*
+         * **La orilla, más fina.** Un arroyo de siete metros simplificado a
+         * quince se cruza consigo mismo: las dos orillas se saltan la una a
+         * la otra en cada curva, y el triangulado tiende agua sobre el monte
+         * de dentro de los meandros. Se simplifica a un cuarto de su ancho,
+         * y a la mitad otra vez mientras alguna orilla se cruce.
+         */
+        const crudoXZ = aXZ(crudo, 0);
+        let perimetroCrudo = 0;
+        for (let i = 0; i < crudoXZ.length; i++) {
+          const b = crudoXZ[(i + 1) % crudoXZ.length];
+          perimetroCrudo += Math.hypot(b[0] - crudoXZ[i][0], b[1] - crudoXZ[i][1]);
+        }
+        const ancho = Math.abs(area(crudoXZ)) / (perimetroCrudo / 2 || 1);
+        let tolerancia = Math.min(TOLERANCIA, Math.max(1, ancho / 4));
+        let finos;
+        for (;;) {
+          finos = [aXZ(crudo, tolerancia), ...islasConCrudo.map(([, i]) => aXZ(i, tolerancia))].map(partir);
+          if (!finos.some(seCruza) || tolerancia === 0) break;
+          tolerancia = tolerancia < 0.5 ? 0 : tolerancia / 2;
+        }
+        const [exFino, ...islasFinas] = finos;
+        // El relieve de dentro, más tupido que para la mediana de una laguna,
+        // y el de la orilla, que en un arroyo es casi todo el río; cada
+        // vértice mira solo lo que tiene cerca. En uno ancho (`ESTRECHO`),
+        // más radio, el agua abajo y la rejilla a su escala, que en el
+        // Paraná son kilómetros.
+        const ancha = ancho >= ESTRECHO;
+        const radio = ancha ? Math.max(VECINDAD, ancho) : VECINDAD;
+        const q = ancha ? BAJO : 0.5;
+        const p = ancha ? Math.min(200, Math.max(8, ancho / 8)) : 8;
+        const fino = finos.flat().map(([x, z]) => [x, z, cota(x, z)]);
+        for (let z = z0 + p / 2; z < z1; z += p)
+          for (let x = x0 + p / 2; x < x1; x += p)
+            if (dentroXZ(exFino, x, z) && !islasFinas.some((i) => dentroXZ(i, x, z))) fino.push([x, z, cota(x, z)]);
+        const anillos = finos;
+        const cotasDe = anillos.flat().map(([x, z]) => {
+          const cerca = fino.filter(([a, b]) => (a - x) ** 2 + (b - z) ** 2 < radio * radio).map((m) => m[2]);
+          return +((cerca.length ? cuantilDe(cerca, q) : cota(x, z)) + SOBRE_LA_MEDIANA).toFixed(1);
+        });
+        let perimetro = 0;
+        for (let i = 0; i < exFino.length; i++) {
+          const b = exFino[(i + 1) % exFino.length];
+          perimetro += Math.hypot(b[0] - exFino[i][0], b[1] - exFino[i][1]);
+        }
+        rio = { exterior: anillos[0], islas: anillos.slice(1), cotas: cotasDe, largo: perimetro / 2, tolerancia, ancho };
       }
       hechas.push({
         de: c.de,
@@ -307,8 +458,9 @@ async function hacerEscenario(base) {
         nombre: c.tags.name ?? null,
         cota: +(mediana + SOBRE_LA_MEDIANA).toFixed(1),
         superficie,
-        exterior: ex,
-        islas,
+        exterior: rio?.exterior ?? ex,
+        islas: rio?.islas ?? islas,
+        ...(rio ? { cotas: rio.cotas, largo: rio.largo, tolerancia: rio.tolerancia, ancho: rio.ancho } : {}),
         muestra: [cx, cz],
       });
     }
@@ -326,34 +478,47 @@ async function hacerEscenario(base) {
   }
 
   const plano = (a) => a.flatMap(([x, z]) => [Math.round(x * 10) / 10, Math.round(z * 10) / 10]);
+  const hechasAqui = quedan.map((h) => ({
+    de: h.de,
+    ...(h.nombre ? { nombre: h.nombre } : {}),
+    cota: h.cota,
+    exterior: plano(h.exterior),
+    islas: h.islas.map(plano),
+    ...(h.cotas ? { cotas: h.cotas } : {}),
+  }));
+  const ruta = `${SALIDA}/${esc.id}.json`;
+  // Con `--rios`, las lagunas que ya hay se quedan como están.
+  const antes = rios && existsSync(ruta) ? JSON.parse(readFileSync(ruta, "utf8")).lagunas : [];
+  const lagunas = rios ? [...antes.filter((l) => !l.cotas), ...hechasAqui] : hechasAqui;
   const salida = {
-    fuente: "OpenStreetMap: lagunas, balsas y embalses del mapa fino, simplificados a 15 m",
+    fuente: lagunas.some((l) => l.cotas)
+      ? "OpenStreetMap: lagunas, balsas, embalses y ríos con cuesta del mapa fino, simplificados a 15 m"
+      : "OpenStreetMap: lagunas, balsas y embalses del mapa fino, simplificados a 15 m",
     licencia: "© colaboradores de OpenStreetMap, ODbL 1.0",
     escenario: esc.id,
     origen: { lat: o.lat, lon: o.lon },
-    lagunas: quedan.map((h) => ({
-      de: h.de,
-      ...(h.nombre ? { nombre: h.nombre } : {}),
-      cota: h.cota,
-      exterior: plano(h.exterior),
-      islas: h.islas.map(plano),
-    })),
+    lagunas,
   };
   mkdirSync(SALIDA, { recursive: true });
   const texto = `${JSON.stringify(salida)}\n`;
-  writeFileSync(`${SALIDA}/${esc.id}.json`, texto);
+  writeFileSync(ruta, texto);
   const ha = quedan.reduce((t, h) => t + h.superficie, 0) / 10000;
   const kb = Buffer.byteLength(texto) / 1024;
   console.log(
-    `  ${candidatas.length} candidatas → ${quedan.length} lagunas, ${ha.toFixed(1)} ha, ${kb.toFixed(1)} KB` +
+    `  ${candidatas.length} candidatas → ${quedan.length} ${rios ? "ríos con agua" : "lagunas"}, ${ha.toFixed(1)} ha, ${kb.toFixed(1)} KB` +
       ` (fuera: ${descartes.secas} secas, ${descartes.pequenas} de menos de media hectárea,` +
       ` ${descartes.yaAgua} ya agua, ${descartes.lago} en un lago, ${descartes.rios} ríos con cuesta,` +
       ` ${descartes.repetidas} repetidas)`,
   );
-  for (const h of quedan.slice(0, 12))
+  for (const h of rios ? quedan : quedan.slice(0, 12))
     console.log(
       `    ${h.de} ${h.tipo} ${h.nombre ?? ""}: ${(h.superficie / 10000).toFixed(1)} ha, cota ${h.cota} m,` +
-        ` del 10 al 90 % del relieve ${h.cuesta.toFixed(1)} m`,
+        ` del 10 al 90 % del relieve ${h.cuesta.toFixed(1)} m` +
+        (h.cotas
+          ? `, ${Math.round(h.largo)} m de largo, baja de ${Math.max(...h.cotas)} a ${Math.min(...h.cotas)} m,` +
+            ` ${Math.round(h.ancho)} m de ancho, ${h.cotas.length} vértices a ${h.tolerancia.toFixed(1)} m, en ${(o.lat - (h.muestra[1] * 180) / (R * Math.PI)).toFixed(5)},` +
+            `${(o.lon + (h.muestra[0] * 180) / (R * Math.PI * k)).toFixed(5)}`
+          : ""),
     );
   console.log(`  → ${SALIDA}/${esc.id}.json`);
   return { id: esc.id, lagunas: quedan.length, ha, kb };
@@ -364,15 +529,16 @@ const conRelieve = SCENARIOS.filter((s) => existsSync(`data/terrain/${s.id}.bin`
 // En el orden en que se piden: así se adelanta el que corre prisa.
 const elegidos = args.includes("--todos")
   ? conRelieve
-  : args.map((id) => conRelieve.find((s) => s.id === id)).filter(Boolean);
+  : args.filter((a) => !a.startsWith("--")).map((id) => conRelieve.find((s) => s.id === id)).filter(Boolean);
 if (!elegidos.length) {
   console.error(`Uso: npx tsx scripts/lagunas-de-osm.mjs <escenario…> | --todos`);
   console.error(`Escenarios: ${conRelieve.map((s) => s.id).join(", ")}`);
   process.exit(1);
 }
+const rios = args.includes("--rios");
 for (const s of elegidos) {
   try {
-    const r = await hacerEscenario(s);
+    const r = await hacerEscenario(s, rios);
     // Con `LAGUNAS_RESUMEN=fichero`, una línea por escenario según sale.
     if (process.env.LAGUNAS_RESUMEN)
       appendFileSync(

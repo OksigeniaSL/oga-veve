@@ -108,11 +108,39 @@ async function volar({ tramo, vista, foto }) {
   });
   // La foto, con la tarjeta todavía puesta.
   if (foto && FOTOS) await page.screenshot({ path: `${FOTOS}/${foto}.png` });
-  await page.waitForTimeout(6000);
+  /*
+   * Hasta 25 s: lo que tarda como mucho una voz en estar lista (`ESPERA_A_SU_VOZ`
+   * en `audio/turnos.ts`). El banco pone el avión en el aire de golpe y el pack de
+   * voz puede no haber llegado; la frase espera su grabación fuera de la cola, y
+   * con seis segundos el banco la daba por no pedida.
+   */
+  const deLaPista = (c) => /(?:^|\s)vuelo\.pistaDeHoy(?:[@~:]|$)/.test(c);
+  for (let i = 0; i < 25; i++) {
+    const ya = await page.evaluate(() => {
+      const o = globalThis.__oga;
+      return [...o.habladas(), ...o.bocaAhora().espera, ...o.cantados()];
+    });
+    if (ya.some(deLaPista)) break;
+    await page.waitForTimeout(1000);
+  }
   const despues = await page.evaluate(() => {
     const o = globalThis.__oga;
     o.pilotar(null);
-    return { cantados: o.cantados(), instructor: o.dichoTodo().instructor };
+    /*
+     * Y lo que sonó y lo que espera turno, de la boca: una frase grabada que se
+     * pide no deja rastro en los cantos, que solo apuntan la que no está
+     * grabada (como el banco del cambio de modo, H210).
+     */
+    return {
+      cantados: o.cantados(),
+      instructor: o.dichoTodo().instructor,
+      habladas: o.habladas(),
+      espera: o.bocaAhora().espera,
+      // Y si se cayó, con su motivo: para leerlo, no para darla por dicha.
+      caidas: [...(o.descartadas?.() ?? []), ...(o.caducadas?.() ?? [])]
+        .map((c) => (typeof c === "string" ? c : JSON.stringify(c)))
+        .filter((c) => c.includes("pistaDeHoy")),
+    };
   });
   /*
    * **Y si se va igual a la de siempre**: a seis kilómetros y medio de la 12,
@@ -177,7 +205,16 @@ async function volar({ tramo, vista, foto }) {
   });
   await page.close();
   traza.push({ tramo, vista, renderer, ...v, alaDeSiempre: ala, errores });
-  return { ...v, renderer, errores, ala, cantadosTodos: despues.cantados, instructorTodo: despues.instructor };
+  return {
+    ...v,
+    renderer,
+    errores,
+    ala,
+    cantadosTodos: despues.cantados,
+    instructorTodo: despues.instructor,
+    bocaTodo: [...despues.habladas, ...despues.espera],
+    caidas: despues.caidas,
+  };
 }
 
 try {
@@ -195,15 +232,19 @@ try {
       v.tarjetas.some((t) => t.includes("pista-de-hoy")),
       v.tarjetas.join(" | ") || "ninguna",
     );
-    const pedida = v.cantadosTodos.filter((c) => c.startsWith("vuelo.pistaDeHoy"));
+    const pedida = [
+      ...v.cantadosTodos.filter((c) => c.startsWith("vuelo.pistaDeHoy")),
+      // Las habladas llevan su hora delante: «12.3s vuelo.pistaDeHoy».
+      ...v.bocaTodo.filter((c) => /(?:^|\s)vuelo\.pistaDeHoy(?:[@~]|$)/.test(c)),
+    ];
     const dicha = v.instructorTodo.filter((d) => JSON.stringify(d).includes("pistaDeHoy"));
     if (caso.tramo === "taguato-ruvicha")
       comprobar(`${nombre}: en el de cabina la instructora no lo cuenta`, pedida.length === 0 && dicha.length === 0, pedida.join(" | ") || "nada");
     else
       comprobar(
-        `${nombre}: la instructora lo pide una vez (sin grabar todavía, se apunta y calla)`,
+        `${nombre}: la instructora lo pide una vez (suena, espera turno o, sin grabar, se apunta)`,
         pedida.length === 1 || dicha.length === 1,
-        pedida.join(" | ") || JSON.stringify(dicha) || "nada",
+        pedida.join(" | ") || (dicha.length ? JSON.stringify(dicha) : "") || `nada · caídas: ${v.caidas.join(" | ") || "ninguna"}`,
       );
     const aLaDeSiempre = JSON.stringify([...v.ala.torre, ...v.ala.instructor]);
     comprobar(
