@@ -1809,7 +1809,7 @@ try {
     "la instructora presenta el ejercicio antes de empezar",
     // La sesión con guion cuenta el tiempo que trae, y no qué va a fallar (H238).
     dice(pedido, GUION ? "ejercicio.simulador.conTiempo" : `ejercicio.${ej?.id}.antes`),
-    pedido.filter((k) => /ejercicio\.[^ ]*\.antes/.test(k)).slice(0, 1).join(" · ") || "no",
+    pedido.filter((k) => /ejercicio\.[^ ]*\.(antes|conTiempo)/.test(k)).slice(0, 1).join(" · ") || "no",
   );
   comprobar(
     "y el fallo llega cuando toca",

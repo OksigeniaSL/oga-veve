@@ -3424,3 +3424,24 @@ Nuevas, de la instructora y en calma, al final de la lista de grabar
 (`DEL_GUION_DEL_SIMULADOR`), sin renumerar nada: `ejercicio.simulador.conTiempo`
 y `ejercicio.simulador.bienDos`. Hasta que se graben, mudas: el dibujo y el
 texto de la tarjeta.
+
+### Volado
+
+`verificar-emergencias.mjs` aprende `simulador` (`OGA_GUION` para otro
+guion). En Gran Canaria, Taguató Ruvichá, JAZ 90, con la tarjeta Intel:
+**11 de 11**. Capa a 300 m, llovizna, 4.000 m y el viento del sitio, 20
+nudos con rachas de 30. El ave a 98 m, la raja mirada a 260 m, la torre
+avisada; el motor 2, a los 20,0 s del aviso, en el circuito a 299 m; asegurado,
+MAYDAY con el 7700 en ámbar, prioridad y bomberos; toca a 156 m del umbral y
+se cierra con la vuelta. La marca del cristal sigue puesta hasta el final.
+
+En la traza, dos cosas que no se miraron: el «stall, stall» en la rotación,
+del piloto del banco tirando a 12° de ataque a cuatro metros, y dos «go
+around» de cabina en la final con un motor (a 136 y 58 m), que el piloto del
+banco no siguió. Ninguna es del guion; quedan por mirar.
+
+El vuelo entero de siempre (Tenerife Norte, Guyrami, JAZ 20), 71 de 71. El
+vitest entero no corrió: la máquina iba llena y no cabía antes de entregar.
+Las 25 pruebas de lo tocado, 401 de 401; la nueva, sin el cambio de
+`Practica`, falla en las cuatro del encadenado.
+
