@@ -21289,7 +21289,8 @@ export class Game {
     const m = this.aveEnElParabrisas;
     if (!m) return;
     const p = this.practica;
-    const golpeado = !!p && p.averia.que === "parabrisas" && p.fase !== "armada";
+    // Y en el guion del simulador, también cuando ya falla otra cosa: ver `parabrisasRajado`.
+    const golpeado = !!p && p.parabrisasRajado;
     if (golpeado && !m.puesta) m.poner();
     else if (!golpeado && m.puesta) m.quitar();
     m.paso(this.camera.position, this.aircraftMesh.group.quaternion, this.cameraMode === "cockpit");
@@ -28588,7 +28589,13 @@ export class Game {
   private presentarElEjercicio(): void {
     const e = this.ejercicioDeHoy;
     if (!e) return;
-    const clave = this.segunElRadar(this.segunLosMotores(`ejercicio.${e.id}.antes` as TranslationKey));
+    /*
+     * La sesión de simulador con su guion cuenta el tiempo que trae, que se ve,
+     * y no lo que va a fallar. Ver `flight/guion-del-simulador.ts`.
+     */
+    const clave: TranslationKey = e.guion
+      ? "ejercicio.simulador.conTiempo"
+      : this.segunElRadar(this.segunLosMotores(`ejercicio.${e.id}.antes` as TranslationKey));
     this.hud.senal.mostrar(
       DIBUJO_DEL_EJERCICIO[e.id],
       this.rotulo(clave, "palabra.practica"),
@@ -29863,6 +29870,8 @@ export class Game {
               : "ejercicio.pesado.bien"
           : this.practica?.ejercicio.id === "parabrisas" && como === "vuelta"
             ? "ejercicio.parabrisas.bien"
+          : this.practica?.ejercicio.encadenadas && this.practica.eslabonDelGuion > 0 && como === "vuelta"
+            ? "ejercicio.simulador.bienDos"
           : como === "seguidoAntesDeV1" && !conV1(this.aircraft)
             ? SEGUIDO_CON_EL_TREN_FUERA
             : this.segunLosMotores(CIERRE_DEL_EJERCICIO[como]);

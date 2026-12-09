@@ -4335,6 +4335,15 @@ export const ES_PY = {
   "ejercicio.parabrisas.bien":
     "Ejercicio hecho: primero volaste, con calma, mirando por donde se veía. El vidrio aguantó, que para eso lo ensayan con aves. Ahora lo revisan, y le cambian el vidrio rajado",
   /*
+   * **La sesión de simulador con su guion** (H238): la presentación cuenta el
+   * tiempo que trae, que se ve, y no qué va a fallar; y el cierre de la que
+   * encadenó dos averías. Ver `flight/guion-del-simulador.ts`.
+   */
+  "ejercicio.simulador.conTiempo":
+    "Sesión de simulador, con nubes bajas, llovizna y rachas. Puede fallar más de una cosa, y no te digo qué ni cuándo. De a una: volá el avión y hacé cada procedimiento",
+  "ejercicio.simulador.bienDos":
+    "Sesión hecha: dos averías, una detrás de otra y con mal tiempo, y cada una con su procedimiento. Así se vuela en el simulador",
+  /*
    * **El fallo de radio** (H71): la presentación, la radio que se calla con
    * su 7600, lo que dice cada luz de la lámpara, las alas que contestan y los
    * dos cierres. «Siete seis cero cero» con letras, que es como se dice un

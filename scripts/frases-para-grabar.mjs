@@ -144,8 +144,8 @@ const HABLADOS = [
     // «Se apaga el GPS» escribe delante de su frase, que se lee: ver `atenderAlGps`.
     // Y la carga suelta, que es nueva: ver `DE_LA_CARGA_SUELTA`. Y el tren de nariz: `DEL_TREN_DE_NARIZ`.
     // Y el fallo de radio: `DEL_FALLO_DE_RADIO`. Y el ave en el motor: `DEL_AVE`. Y el reventón al tomar: `DE_LA_RUEDA`.
-    // Y el ave contra el parabrisas: `DEL_PARABRISAS`.
-    /^ejercicio\.(?:tormenta|autorrotacion|estacionario|par|efecto-suelo|carga|morro|tren-de-morro|radio|fallo-de-radio|reventon|reventon-al-tomar|rueda|ave|parabrisas)\.|^ejercicio\.gps\.integOk$/,
+    // Y el ave contra el parabrisas: `DEL_PARABRISAS`. Y el guion del simulador: `DEL_GUION_DEL_SIMULADOR`.
+    /^ejercicio\.(?:tormenta|autorrotacion|estacionario|par|efecto-suelo|carga|morro|tren-de-morro|radio|fallo-de-radio|reventon|reventon-al-tomar|rueda|ave|parabrisas)\.|^ejercicio\.gps\.integOk$|^ejercicio\.simulador\.(?:conTiempo|bienDos)$/,
   ],
   // Menos la de Teno, que es nueva y va al final: ver `DE_LA_MISION_DE_TENO`.
   ["mission", "instructor", "las misiones", /^mission\.teno\./],
@@ -4427,6 +4427,31 @@ const LA_VENTANILLA_COMPROBADA = [
   ["vuelo.cruce.comprobala", "en Taguató, detrás de la altura de la torre que puso ella, una vez por vuelo y hasta que se sabe: el porqué de comprobarla entre dos (H232)"],
 ];
 for (const [id, para] of LA_VENTANILLA_COMPROBADA) {
+  const texto = es.get(id);
+  if (!texto || filas.some((f) => f.id === id)) continue;
+  filas.push({
+    id,
+    voz: "instructor",
+    idioma: "es-PY",
+    texto,
+    para,
+    dicho: /[.!?]$/.test(texto) ? texto : `${texto}.`,
+    ajustes: AJUSTES_EN_CALMA,
+  });
+  total += texto.length;
+}
+
+/*
+ * **Y el guion de la sesión de simulador** (09-12-2026, H238, #90): la
+ * presentación que cuenta el tiempo que trae, y el cierre de la que encadenó
+ * dos averías. De la instructora y en calma, detrás de la ventanilla, que ya
+ * estaba: lo grabado no se renumera. Ver `src/flight/guion-del-simulador.ts`.
+ */
+const DEL_GUION_DEL_SIMULADOR = [
+  ["ejercicio.simulador.conTiempo", "la sesión de simulador con su guion, antes de empezar: el tiempo que trae, y que puede fallar más de una cosa, de a una (H238)"],
+  ["ejercicio.simulador.bienDos", "el cierre de la sesión de simulador que encadenó dos averías, parado en la pista (H238)"],
+];
+for (const [id, para] of DEL_GUION_DEL_SIMULADOR) {
   const texto = es.get(id);
   if (!texto || filas.some((f) => f.id === id)) continue;
   filas.push({
