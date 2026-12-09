@@ -331,12 +331,28 @@ export interface Mapa {
   readonly ruta?: RutaDeLaCarta | null;
 
   /**
+   * **Las zonas prohibidas, restringidas y peligrosas** de alrededor, en el
+   * mundo (H222). Las pinta la pantalla de navegación de un avión de verdad
+   * con su contorno y su nombre, sin relleno: que se vean sin tapar la ruta.
+   * Ver `world/zonas-publicadas.ts`.
+   */
+  readonly zonas?: readonly ZonaDeLaCarta[];
+
+  /**
    * **El rango ya elegido, con su memoria**, si quien pide la carta la
    * lleva: lo pide cada fotograma en las dos superficies, y la memoria es
    * del vuelo, no de cada una. Sin él, se elige aquí sin memoria. Ver
    * `rangoConMemoria`.
    */
   readonly rango?: number;
+}
+
+/** Una zona como la necesita la carta: su contorno en el mundo y su rótulo. */
+export interface ZonaDeLaCarta {
+  readonly clase: "P" | "R" | "D";
+  readonly nombre: string;
+  readonly limites: string;
+  readonly puntos: readonly Punto[];
 }
 
 /** El plan de vuelo como lo necesita la carta. Ver `Mapa.ruta`. */
@@ -532,6 +548,20 @@ export interface Dibujo {
 
   /** El relieve, en celdas cuadradas del cristal. Ver `relieveEnLaCarta`. */
   readonly relieve: readonly CeldaDeRelieve[];
+
+  /**
+   * Las zonas, en píxeles desde el centro de la rosa, con el sitio del rótulo:
+   * el punto del contorno más cercano al avión, que es el borde que se tiene
+   * delante. Se dan todas las que tocan el disco; el
+   * recorte lo pone cada superficie. Ver `Mapa.zonas`.
+   */
+  readonly zonas: readonly {
+    readonly clase: "P" | "R" | "D";
+    readonly nombre: string;
+    readonly limites: string;
+    readonly puntos: readonly { dx: number; dy: number }[];
+    readonly rotulo: { dx: number; dy: number };
+  }[];
 
   /**
    * El plan en píxeles: la línea magenta del punto de donde se viene al que
@@ -737,6 +767,7 @@ export function dibujarLaCarta(
       celdas: [],
       relieve: SIN_RELIEVE,
       ruta: null,
+      zonas: [],
     };
   const aqui = (p: Punto) => enLaCarta(p, m, rumbo, por);
   let pista: Dibujo["pista"] = null;
@@ -829,7 +860,58 @@ export function dibujarLaCarta(
     celdas,
     relieve: relieveEnLaCarta(m, rumbo, por, r),
     ruta: m.ruta ? rutaEnLaCarta(m.ruta, m, aqui) : null,
+    zonas: zonasEnLaCarta(m.zonas ?? [], aqui, r),
   };
+}
+
+/**
+ * Las zonas en el cristal: las que tienen algún tramo dentro del disco. El
+ * rótulo va en el punto del contorno más cercano al avión, que es el borde
+ * que se tiene delante; si ya se está dentro, junto al avión.
+ */
+function zonasEnLaCarta(
+  zonas: readonly ZonaDeLaCarta[],
+  aqui: (p: Punto) => { dx: number; dy: number },
+  r: number,
+): Dibujo["zonas"] {
+  const fuera: Dibujo["zonas"][number][] = [];
+  for (const z of zonas) {
+    const puntos = z.puntos.map(aqui);
+    let cerca: { dx: number; dy: number } | null = null;
+    let dCerca = Infinity;
+    for (let i = 0; i < puntos.length; i++) {
+      const a = puntos[i]!;
+      const b = puntos[(i + 1) % puntos.length]!;
+      // El punto del lado más cercano al avión, que está en el centro.
+      const lx = b.dx - a.dx;
+      const ly = b.dy - a.dy;
+      const l2 = lx * lx + ly * ly;
+      const t = l2 > 0 ? Math.max(0, Math.min(1, -(a.dx * lx + a.dy * ly) / l2)) : 0;
+      const q = { dx: a.dx + t * lx, dy: a.dy + t * ly };
+      const d = Math.hypot(q.dx, q.dy);
+      if (d < dCerca) {
+        dCerca = d;
+        cerca = q;
+      }
+    }
+    const dentro = dentroDePixeles(puntos);
+    if (!cerca || (dCerca > r && !dentro)) continue;
+    // Dentro de la zona, el rótulo va junto al avión; fuera, en su borde.
+    const rotulo = dentro ? { dx: 0, dy: -r * 0.35 } : cerca;
+    fuera.push({ clase: z.clase, nombre: z.nombre, limites: z.limites, puntos, rotulo });
+  }
+  return fuera;
+}
+
+/** Si el centro del cristal, que es el avión, cae dentro del polígono. */
+function dentroDePixeles(p: readonly { dx: number; dy: number }[]): boolean {
+  let dentro = false;
+  for (let i = 0, j = p.length - 1; i < p.length; j = i++) {
+    const a = p[i]!;
+    const b = p[j]!;
+    if (a.dy > 0 !== b.dy > 0 && 0 < ((b.dx - a.dx) * (0 - a.dy)) / (b.dy - a.dy) + a.dx) dentro = !dentro;
+  }
+  return dentro;
 }
 
 /**

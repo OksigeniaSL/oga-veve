@@ -1330,6 +1330,16 @@ export const EN: Dictionary = {
   "vuelo.decididoAntesConCifras": "Minimums {minimos}: no runway, go around and go to {alterno}",
   "vuelo.decididoCumplido":
     "Well done! You did what we decided before: no runway, go around. Now we fly to the other airport: follow the arrow",
+  "vuelo.zonaRestringida":
+    "That hatched border is a restricted area: a national park. We don't fly over it. We go around.",
+  "palabra.zonaRestringida": "Restricted area",
+  "vuelo.zonaRestringidaConCifras": "{zona}, {limites}: go around it",
+  "vuelo.zonaPeligrosa":
+    "That hatched border is a danger area: sometimes there is firing. Before the flight, we check if it's active.",
+  "palabra.zonaPeligrosa": "Danger area",
+  "vuelo.zonaPeligrosaConCifras": "{zona}, {limites}: is it active?",
+  "vuelo.dentroDeZona":
+    "We're inside the restricted area. Nothing happens: we leave the shortest way, calmly.",
   "vuelo.calor": "It's hot: we'll need more runway to take off",
   "calor.tarjeta": "It's hot, {grados} °C: taking off needs {mas} % more runway",
   "calor.tarjetaCabina":

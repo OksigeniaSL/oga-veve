@@ -4162,6 +4162,9 @@ const DE_LOS_DESCUIDOS = [
   ["vuelo.pistaDeHoy", "llegando a otro campo que hoy opera por la otra punta, en el punto del ATIS y una vez: la pista de hoy, no la de siempre (H216)"],
   ["vuelo.decididoAntes", "llegando a un destino que hoy está por debajo de los mínimos, en el punto del ATIS y una vez: el plan se decide antes de bajar (H219)"],
   ["vuelo.decididoCumplido", "la frustrada en ese destino, sin pista a los mínimos: se cumplió lo decidido y la flecha pasa al alternativo (H219)"],
+  ["vuelo.zonaRestringida", "a dos millas de un parque nacional (zona restringida del ENR 5.1) y por debajo de su techo, una vez por vuelo (H222)"],
+  ["vuelo.zonaPeligrosa", "a dos millas de una zona peligrosa (tiro, por NOTAM) y por debajo de su techo, una vez por vuelo (H222)"],
+  ["vuelo.dentroDeZona", "ya dentro de un parque nacional: se sale por lo más corto, con calma, una vez por vuelo (H222)"],
 ];
 for (const [id, para] of DE_LOS_DESCUIDOS) {
   const texto = es.get(id);

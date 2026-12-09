@@ -638,6 +638,8 @@ export class Tablero {
   private desdeLasCifras = Infinity;
   /** Lo que lleva dibujado el radar, para no rehacerlo si no cambia. */
   private ecos = "";
+  /** Las zonas que hay puestas en la carta, para no rehacerlas si no cambian. */
+  private zonasPintadas = "";
   /** Y el relieve, por lo mismo. Ver `relieveEnLaCarta`. */
   private relieve: readonly unknown[] | null = null;
 
@@ -2462,6 +2464,34 @@ export class Tablero {
       if (ecos !== this.ecos) {
         this.ecos = ecos;
         radar.innerHTML = ecos;
+      }
+    }
+
+    /*
+     * **Las zonas prohibidas, restringidas y peligrosas** (H222), con el
+     * símbolo de la carta: la raya del borde y un rayado corto por dentro,
+     * que sale de una raya ancha a trazos recortada por la propia zona. Se
+     * rehace como el radar, solo si cambia: son dos o tres a la vez.
+     */
+    const zonas = this.pieza('[data-carta="zonas"]');
+    if (zonas) {
+      const html = dibujo.zonas
+        .map((z, i) => {
+          const d = `M${z.puntos.map((p) => `${p.dx.toFixed(1)} ${p.dy.toFixed(1)}`).join("L")}Z`;
+          const id = `cr-zona-${i}`;
+          const { dx, dy } = z.rotulo;
+          return (
+            `<clipPath id="${id}"><path d="${d}" /></clipPath>` +
+            `<path class="cr__zona-rayado" d="${d}" clip-path="url(#${id})" />` +
+            `<path class="cr__zona" d="${d}" />` +
+            `<text class="cr__zona-nombre" x="${dx.toFixed(1)}" y="${dy.toFixed(1)}">${z.nombre}</text>` +
+            `<text class="cr__zona-limites" x="${dx.toFixed(1)}" y="${(dy + 11).toFixed(1)}">${z.limites}</text>`
+          );
+        })
+        .join("");
+      if (html !== this.zonasPintadas) {
+        this.zonasPintadas = html;
+        zonas.innerHTML = html;
       }
     }
 

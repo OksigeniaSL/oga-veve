@@ -975,6 +975,12 @@ function carta(cx: number, cy: number, r: number): string {
         decidir. Ver flight/tormentas.ts.
       -->
       <g data-carta="radar"></g>
+      <!--
+        Las zonas prohibidas, restringidas y peligrosas: el contorno con su
+        rayado por dentro y su nombre, como en la carta (H222). Encima del
+        radar y debajo de la pista, el plan y los tráficos.
+      -->
+      <g data-carta="zonas"></g>
       <line data-carta="eje" class="cr__eje" visibility="hidden" />
       <line data-carta="pista" class="cr__pista" visibility="hidden" />
       <!--
