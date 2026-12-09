@@ -4,6 +4,10 @@
  *
  *   node scripts/oir-la-bocina-del-tren.mjs <carpeta> [tramo] [avion]
  *
+ * Con `jaz-120`, el 747 (enmienda H228): la bocina seguida, sin pitidos.
+ * Primero, al ralentí con los flaps arriba, no suena; luego con los de 20 y
+ * gas, tampoco; y al ralentí con los de 20, sí.
+ *
  * Con `jaz-90`, el E170: en vez de quitar gas pone los flaps de aterrizar, que
  * es lo que dispara su voz, «LANDING GEAR», con cualquier gas. Esa voz espera
  * su toma: sin ella, el banco mira que la caja la pide (el registro de cantos
@@ -33,8 +37,9 @@ const SALIDA = process.argv[2] ?? "capturas-bocina-del-tren";
 const TRAMO = process.argv[3] ?? "guyrami";
 const AVION = process.argv[4] ?? "jaz-40";
 const CON_VOZ = AVION === "jaz-90";
+const ES_747 = AVION === "jaz-120";
 // El reactor, más deprisa: a cincuenta metros por segundo y limpio, se cae.
-const VELOCIDAD = CON_VOZ ? 75 : 50;
+const VELOCIDAD = ES_747 ? 85 : CON_VOZ ? 75 : 50;
 const PUERTO = Number(process.env.OGA_PUERTO ?? 5693);
 const CON_GPU = process.env.OGA_GPU === "1";
 mkdirSync(SALIDA, { recursive: true });
@@ -82,7 +87,7 @@ try {
   });
   console.log(`\n  tarjeta: ${tarjeta}, tramo ${TRAMO}`);
 
-  const traza = await page.evaluate(async ({ conVoz, velocidad }) => {
+  const traza = await page.evaluate(async ({ conVoz, es747, velocidad }) => {
     const o = globalThis.__oga;
     const espera = (ms) => new Promise((r) => setTimeout(r, ms));
     const acota = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -133,6 +138,16 @@ try {
         alto: Math.round(o.estado().heightAboveGround),
         palanca: +o.palancaDeFlaps().toFixed(2),
       });
+    // En el 747, al ralentí y con los flaps arriba no pita: su disparo pide flaps.
+    if (es747) {
+      gas = 0;
+      for (let i = 0; i < 20; i++) {
+        muestra("sin gas, flaps arriba");
+        await espera(100);
+      }
+      o.pedirFlaps(2 / 3);
+      gas = 0.55;
+    }
     // Dos segundos con gas: no pita.
     for (let i = 0; i < 20; i++) {
       muestra("con gas");
@@ -141,7 +156,8 @@ try {
     // Se quita gas, por debajo de las 14 pulgadas, y se baja el morro.
     if (conVoz) o.pedirFlaps(1);
     else {
-      gas = 0.2;
+      // Al ralentí en el 747, que es lo que dice su manual; en el Seneca, por debajo de las 14 pulgadas.
+      gas = es747 ? 0 : 0.2;
       cabeceo = -0.05;
     }
     for (let i = 0; i < 80; i++) {
@@ -159,7 +175,7 @@ try {
       await espera(100);
     }
     return { muestras, cantados: o.cantados().slice(desde) };
-  }, { conVoz: CON_VOZ, velocidad: VELOCIDAD });
+  }, { conVoz: CON_VOZ, es747: ES_747, velocidad: VELOCIDAD });
   const { muestras, cantados } = traza;
   writeFileSync(`${SALIDA}/traza-${AVION}-${TRAMO}.json`, JSON.stringify(traza, null, 1));
   console.log(`    traza: ${SALIDA}/traza-${AVION}-${TRAMO}.json`);
@@ -178,6 +194,10 @@ try {
     const primera = muestras.find((m) => m.pita);
     const conGas = muestras.filter((m) => m.que === "con gas");
     const abajo = muestras.filter((m) => m.que === "tren abajo, sin gas");
+    if (ES_747) {
+      const arriba = muestras.filter((m) => m.que === "sin gas, flaps arriba");
+      comprobar("en el 747, al ralentí con los flaps arriba no suena", arriba.length > 0 && arriba.every((m) => !m.pita));
+    }
     comprobar("con gas y el tren arriba no pita", conGas.every((m) => !m.pita), `${conGas.length} muestras`);
     comprobar(
       "al quitar gas con el tren arriba, pita",
