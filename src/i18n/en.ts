@@ -1579,6 +1579,9 @@ export const EN: Dictionary = {
   "carta.toca.minimos.corta": "Minimums",
   "carta.toca.minimos":
     "These are the minimums: the lowest you may go without seeing the runway. Each column is a kind of plane, by how fast it comes in, and yours is marked.",
+  "carta.toca.oca.corta": "Your minimums",
+  "carta.toca.oca":
+    "This line is your minimums: the lowest your plane may go without seeing the runway. If you reach it and cannot see the runway, you climb away on the missed approach, and that is good flying.",
   "carta.toca.frustrada.corta": "Missed approach",
   "carta.toca.frustrada":
     "This is the missed approach: the way to climb back up if the landing is not working out. It is always ready, and using it is what good pilots do.",

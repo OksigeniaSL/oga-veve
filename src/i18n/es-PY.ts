@@ -3639,6 +3639,10 @@ export const ES_PY = {
   "carta.toca.minimos.corta": "Mínimos",
   "carta.toca.minimos":
     "Estos son los mínimos: lo más bajo que se puede llegar sin ver la pista. Cada columna es un tipo de avión, según lo rápido que llega, y la tuya va marcada.",
+  // La raya de los mínimos y su fila en el perfil del plano en vuelo: los de tu avión (#72, H224).
+  "carta.toca.oca.corta": "Tus mínimos",
+  "carta.toca.oca":
+    "Esta raya son tus mínimos: lo más bajo que podés llegar con tu avión sin ver la pista. Si llegás a ella y no la ves, subís por la frustrada, y eso es volar bien.",
   "carta.toca.frustrada.corta": "Frustrada",
   "carta.toca.frustrada":
     "Esta es la frustrada: el camino para subir otra vez si la llegada no sale bien. Está siempre preparada, y usarla es de buenos pilotos.",

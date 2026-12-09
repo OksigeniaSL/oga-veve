@@ -165,7 +165,7 @@ export function perfilEnVueloEnSvg(c: CartaDeAproximacion, suya: CategoriaDeApro
     if (raya) {
       const y = r1(e.y(raya.oca));
       partes.push(
-        `<g class="perfil-vuelo__oca" ${atributosDe("minimos", `OCA (OCH) ${raya.tipo} ${raya.oca} (${raya.och})`)}>`,
+        `<g class="perfil-vuelo__oca" ${atributosDe("oca", `OCA (OCH) ${raya.tipo} ${raya.oca} (${raya.och})`)}>`,
         `<line x1="${PERFIL.izq}" y1="${y}" x2="${r1(e.x(0))}" y2="${y}" />`,
         `<text x="${PERFIL.izq + 2}" y="${r1(e.y(raya.oca) - 3)}">${raya.tipo} ${raya.oca} <tspan class="iac-perfil__hgt">(${raya.och})</tspan></text>`,
         `</g>`,
@@ -192,7 +192,7 @@ export function minimosEnHtml(c: CartaDeAproximacion, suya: CategoriaDeAproximac
     (m) =>
       `<span class="perfil-vuelo__min${m.fuera ? " perfil-vuelo__min--fuera" : ""}"><b>${m.tipo}</b> ${m.oca} <small>(${m.och})</small>${m.fuera ? ` <small>U/S</small>` : ""}</span>`,
   );
-  return `<div class="perfil-vuelo__mins" ${atributosDe("minimos", `OCA (OCH) CAT ${suya}`)}><b class="perfil-vuelo__cat">OCA (OCH) CAT ${suya}</b>${celdas.join("")}</div>`;
+  return `<div class="perfil-vuelo__mins" ${atributosDe("oca", `OCA (OCH) CAT ${suya}`)}><b class="perfil-vuelo__cat">OCA (OCH) CAT ${suya}</b>${celdas.join("")}</div>`;
 }
 
 /**

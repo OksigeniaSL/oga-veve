@@ -76,7 +76,8 @@ export type Tocable =
   | "faf"
   | "mapt"
   | "minimos"
-  | "frustrada";
+  | "frustrada"
+  | "oca";
 
 /** De qué calco es: el territorio va en los cuatro peldaños; la radio, en el de cabina. */
 type CalcoDe = "territorio" | "radio";
@@ -124,6 +125,12 @@ export const TOCABLES: Readonly<Record<Tocable, ComoEs>> = {
   mapt: { calco: "radio", rotulo: "MAPt" },
   minimos: { calco: "radio", rotulo: "OCA (OCH)" },
   frustrada: { calco: "radio", rotulo: "MISSED APCH" },
+  /*
+   * **La OCA de tu avión**, en el perfil del plano en vuelo: la raya y la
+   * fila de sus mínimos. No es la tabla entera, con sus cuatro columnas, sino
+   * la cifra de tu categoría; y se dice qué se hace al llegar a ella.
+   */
+  oca: { calco: "radio", rotulo: "OCA (OCH)" },
 };
 
 export const TIPOS_TOCABLES = Object.keys(TOCABLES) as Tocable[];
