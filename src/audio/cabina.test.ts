@@ -390,6 +390,29 @@ describe("los avisos de a bordo de cada tipo", () => {
   });
 
   /*
+   * **La bocina del aviso de configuración del 747, como la midió la CAA**:
+   * ráfagas de 300 ms separadas por 100, dos y media por segundo (CAA Paper
+   * 82017, tabla B1), con los armónicos de 0,6 kHz que suenan entre 2,4 y
+   * 3,7 kHz, los de la bocina de un Boeing de su época (p. 19).
+   */
+  it("la bocina de despegue son ráfagas de 300 ms cada 400, en la banda de la bocina de Boeing", () => {
+    const { notas, banda, onda } = FORMAS["tono.bocinaDeDespegue"];
+    expect(notas.length).toBeGreaterThan(1);
+    for (const [i, n] of notas.entries()) {
+      expect(n.dura).toBeCloseTo(0.3, 9);
+      expect(n.en).toBeCloseTo(i * 0.4, 9);
+      expect(n.desde).toBe(600);
+      expect(n.hasta).toBe(600);
+    }
+    // Un diente de sierra trae todos los armónicos, y la banda deja los de 2,4 a 3,7 kHz.
+    expect(onda).toBe("sawtooth");
+    expect(banda?.hz).toBeGreaterThan(2400);
+    expect(banda?.hz).toBeLessThan(3700);
+    // Y no es la sirena del automático, que son ráfagas de 260 ms que suben de tono.
+    expect(FORMAS["tono.sirenaDelAutomatico"].notas[0]?.dura).not.toBeCloseTo(0.3, 3);
+  });
+
+  /*
    * **La sirena del automático, como la midió la CAA en un 747**: ráfagas de
    * 260 ms separadas por 140, dos y media por segundo, que suben de tono (CAA
    * Paper 82017, tabla B1).

@@ -24369,7 +24369,8 @@ export class Game {
     const bocinaDelTren = avisosDeABordo(this.aircraft).bocinaDelTren;
     this.audio.ponerBocinaDelTren(
       bocinaDelTren?.suena === "bocina" && this.suenaLaBocina() !== null,
-      bocinaDelTren?.pitidosPorMinuto ?? undefined,
+      // Sin pitidos por minuto, la seguida: la del 747.
+      bocinaDelTren ? bocinaDelTren.pitidosPorMinuto : undefined,
     );
     this.oirLaSobrevelocidad();
     // Y el helicóptero suena a helicóptero: su rotor, su rotor de cola y sus turbinas.
@@ -43278,11 +43279,11 @@ export class Game {
   /**
    * **El aviso de configuración de despegue**: lo dice la máquina, en los
    * cuatro peldaños, y en los de abajo la instructora explica detrás qué
-   * falta: los flaps o el compensador. Hoy ninguna ficha lo lleva con su
-   * sonido: ver `configuracionDeDespegue`.
+   * falta: los flaps o el compensador. Suena con lo de su tipo, la bocina
+   * intermitente en el 747: ver `configuracionDeDespegue`.
    */
   private sonarLaConfiguracion(
-    suena: "sirena",
+    suena: "sirena" | "bocina",
     falta: "flaps" | "compensador",
     franja: CompensadorDeDespegue | null,
   ): void {
