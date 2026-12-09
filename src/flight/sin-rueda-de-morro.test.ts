@@ -155,7 +155,8 @@ describe("el morro sin su rueda, en el dibujo", () => {
       const malla = o as Mesh;
       if (!malla.isMesh) return;
       const pos = malla.geometry.getAttribute("position");
-      const esPala = /pala|blade/i.test(o.name);
+      // Las palas de cada hélice, con sus puntas: `helice-izquierda-palas` y las demás.
+      const esPala = /^helice-.*-palas/.test(o.name);
       for (let i = 0; i < pos.count; i++) {
         const p = new Vector3().fromBufferAttribute(pos, i).applyMatrix4(malla.matrixWorld);
         suelo = Math.min(suelo, p.y);

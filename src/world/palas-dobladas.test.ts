@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { BoxGeometry, Group, Mesh, MeshBasicMaterial, Vector3 } from "three";
-import { DOBLA_DESDE, doblarLasPalas } from "./palas-dobladas";
+import { DOBLA_DESDE, doblarLasPalas, rumbosDeLasPalas } from "./palas-dobladas";
 
 /** Una hélice de dos palas de un metro, como las del dibujo: buje en el centro y palas por el eje Y. */
 function helice(giro: number): { eje: Group; palas: Mesh[] } {
@@ -58,6 +58,35 @@ describe("las palas que tocan la pista", () => {
     const entera = enElMundo(palas[1]!);
     expect(Math.min(...entera.map((p) => p.y))).toBeLessThan(-0.99);
     expect(Math.max(...entera.map((p) => Math.abs(p.z)))).toBeLessThan(0.02);
+  });
+
+  it("y con las dos palas en una sola malla, como en el dibujo, dobla solo la de abajo", () => {
+    const eje = new Group();
+    const g = new BoxGeometry(0.1, 2, 0.02, 1, 20, 1);
+    const malla = new Mesh(g, new MeshBasicMaterial());
+    malla.name = "helice-izquierda-palas";
+    eje.add(malla);
+    eje.rotation.z = -0.3;
+    eje.updateWorldMatrix(true, true);
+    const deshacer = doblarLasPalas([eje]);
+    const puntos = enElMundo(malla);
+    // La de arriba sigue llegando al metro, recta; la de abajo, no, y se va a la cola.
+    expect(Math.max(...puntos.map((p) => p.y))).toBeGreaterThan(0.99);
+    expect(Math.min(...puntos.map((p) => p.y))).toBeGreaterThan(-0.9);
+    expect(Math.max(...puntos.filter((p) => p.y > 0).map((p) => Math.abs(p.z)))).toBeLessThan(0.02);
+    expect(Math.max(...puntos.map((p) => p.z))).toBeGreaterThan(0.3);
+    deshacer();
+    expect(malla.geometry).toBe(g);
+  });
+
+  it("cuenta las palas por sus puntas: dos, o tres", () => {
+    const de = (n: number) =>
+      Array.from({ length: n * 10 }, (_, i) => {
+        const a = (Math.floor(i / 10) * 2 * Math.PI) / n + 0.1 + (i % 10) * 0.002;
+        return { x: Math.cos(a), y: Math.sin(a) };
+      });
+    expect(rumbosDeLasPalas(de(2))).toHaveLength(2);
+    expect(rumbosDeLasPalas(de(3))).toHaveLength(3);
   });
 
   it("sin palas con nombre, no toca nada", () => {
