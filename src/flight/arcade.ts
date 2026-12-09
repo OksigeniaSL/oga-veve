@@ -316,6 +316,7 @@ import {
 import {
   deceleracionRodando,
   frenoDelAutofreno,
+  loQueTiraLaCuesta,
   resistenciaDeLosPaneles,
   type MandosDeFrenada,
 } from "./frenada";
@@ -1378,6 +1379,24 @@ export class ArcadeFlightModel implements FlightModel {
         superficie: this.superficie,
         mojada: this.pistaMojada,
       };
+      /*
+       * **Y la cuesta, también frenando** (H229): cuesta arriba la parte del
+       * peso que va a lo largo de la pista ayuda a parar, y cuesta abajo
+       * empuja, como en el modelo de coeficientes, que la nota con fuerzas.
+       * Sin ella este modelo paraba en llano en una pista que baja, y la toma
+       * y la parada desde la V1 decían una cosa y el avión hacía otra. El
+       * autofreno la nota como nota el aire: aprieta lo que falta. En llano,
+       * cero, y frena como siempre al bit.
+       */
+      const cuesta = loQueTiraLaCuesta(
+        pendienteHacia(
+          this.ground,
+          this.state.position.x,
+          this.state.position.z,
+          Math.sin(this.heading),
+          -Math.cos(this.heading),
+        ),
+      );
       let freno = clamp01(controls.brakes);
       const objetivo = controls.autofreno ?? 0;
       if (objetivo > 0) {
@@ -1395,7 +1414,7 @@ export class ArcadeFlightModel implements FlightModel {
           { ...mandos, freno: 1 },
           sueloDeFrenada,
         );
-        freno = Math.max(freno, frenoDelAutofreno(objetivo, sinFreno, aFondo));
+        freno = Math.max(freno, frenoDelAutofreno(objetivo, sinFreno + cuesta, aFondo + cuesta));
       }
       this.frenoDeAhora = freno;
       const decel = Math.max(
@@ -1405,7 +1424,7 @@ export class ArcadeFlightModel implements FlightModel {
           this.speed,
           { ...mandos, freno },
           sueloDeFrenada,
-        ),
+        ) + cuesta,
       );
       this.speed = Math.max(target * blando, this.speed - decel * step);
     } else {

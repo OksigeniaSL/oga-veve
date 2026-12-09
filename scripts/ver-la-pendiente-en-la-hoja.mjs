@@ -9,6 +9,9 @@
  * está, que dice la cabecera que toca y que la pendiente cambia de signo.
  *
  * Uso: `OGA_PUERTO=5693 OGA_GPU=1 node scripts/ver-la-pendiente-en-la-hoja.mjs carpeta`.
+ *
+ * Con `OGA_AVION=jaz-120`, la del 747, donde manda la parada desde la V1: desde
+ * la H229 lleva la pendiente, y la fila la dice con lo que añade.
  */
 import { chromium } from "playwright";
 import { createServer } from "vite";
@@ -23,6 +26,7 @@ if (!FOTOS) {
 mkdirSync(FOTOS, { recursive: true });
 const CON_GPU = process.env.OGA_GPU === "1";
 const PUERTO = Number(process.env.OGA_PUERTO ?? 5351);
+const AVION = process.env.OGA_AVION ?? "jaz-90";
 
 const server = await createServer({ root: process.cwd(), server: { port: PUERTO, hmr: false } });
 await server.listen();
@@ -72,7 +76,7 @@ try {
         await page.click('[data-sitio="tenerife-norte"]');
         await alInicio();
         await page.click('[data-pantalla="conque"]');
-        await page.click('[data-avion="jaz-90"]');
+        await page.click(`[data-avion="${AVION}"]`);
         await alInicio();
         await page.click('[data-pantalla="quien"]');
         await page.click('[data-tramo="taguato-ruvicha"]');
@@ -114,7 +118,7 @@ try {
           !!fila && fila.sello !== null && fila.sello <= alto,
           fila ? `abajo en ${fila.sello} de ${alto}; el hangar rueda ${fila.hangar} px` : "",
         );
-        await page.screenshot({ path: `${FOTOS}/hoja-${ancho}x${alto}-por-la-${cabecera}.png` });
+        await page.screenshot({ path: `${FOTOS}/hoja-${AVION}-${ancho}x${alto}-por-la-${cabecera}.png` });
       } catch (e) {
         comprobar(`${ancho}×${alto} por la ${cabecera}: la hoja sale`, false, String(e).slice(0, 200));
       } finally {

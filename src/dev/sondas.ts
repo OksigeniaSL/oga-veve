@@ -24,6 +24,7 @@
  * Si alguna cambia de nombre, esto deja de compilar, que es justo lo que se
  * quiere: la alternativa era un `as unknown as` y enterarse en la pista.
  */
+import { pendienteAlAterrizar, pendienteAlDespegar } from "../world/pendiente-de-la-pista";
 import { HelicopteroComoModelo } from "../flight/fdm-helicoptero";
 import { velocidadesEnTierra } from "../flight/velocidades-en-tierra";
 import { esDeChorro, propulsionDe } from "../flight/aircraft";
@@ -2606,6 +2607,18 @@ export function abrirLaVentanaDePruebas(juego: Game): void {
     campoDeAhora: () => juego.campoDeAhoraParaBanco,
     /** El OACI del aeródromo que se tiene debajo. */
     aerodromoDeAhora: () => juego.campoParaBanco()?.aerodromo?.id ?? null,
+    /**
+     * **La pendiente de la pista de ese campo por la cabecera en uso**, en
+     * fracción y positiva cuesta arriba: la del despegue, de la punta al final
+     * de la TORA, y la de la toma, del umbral al final de la LDA. Son las que
+     * llevan la pista que hace falta hoy, la V1 y la toma (H229).
+     */
+    pendientesDeLaPista: (id?: string) => {
+      const campo = juego.campoParaBanco(id);
+      return campo
+        ? { despegue: pendienteAlDespegar(campo.escenario), toma: pendienteAlAterrizar(campo.escenario) }
+        : null;
+    },
     /**
      * Si ese campo tiene frecuencia: uno sin torre —el privado, Ayolas, o una
      * pista sin aeródromo— no tiene quien conteste, ni tráfico que se oiga, ni

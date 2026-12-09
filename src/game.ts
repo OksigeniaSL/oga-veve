@@ -195,7 +195,7 @@ import {
 import type { FlightModel, FlightState, MotorTocado } from "./flight/model";
 import type { PasoDeLaPalanca } from "./flight/ave-en-el-motor";
 import { Terrain, cabeceraContraria, cabeceraEnUso, soltarElMaterial } from "./world/terrain";
-import { pendienteAlDespegar } from "./world/pendiente-de-la-pista";
+import { pendienteAlAterrizar, pendienteAlDespegar } from "./world/pendiente-de-la-pista";
 import {
   rutaDe,
   Seguimiento,
@@ -18061,7 +18061,12 @@ export class Game {
       saleDeLaPista: aterrizandoAqui
         ? {
             porDonde: s.onGround ? (this.plan?.rutaReservada() ?? []) : [],
-            frenaEn: distanciaDeAterrizaje(this.aircraft),
+            // Con la cuesta de la pista por la que se toma (H229).
+            frenaEn: distanciaDeAterrizaje(
+              this.aircraft,
+              "asfalto",
+              pendienteAlAterrizar(this.elCampo().escenario),
+            ),
           }
         : null,
     };
@@ -28014,7 +28019,18 @@ export class Game {
     );
     const queda = this.runwayRemaining();
     const pista = Number.isFinite(queda) ? queda : campo.pista.length;
-    return velocidadesDeDespegue(this.avionConPeso(), pista, densidad);
+    /*
+     * Y con la cuesta de lo que queda por delante, la misma de la pista que
+     * hace falta hoy: en una pista que baja se para peor, y la V1 que promete
+     * la parada tiene que ser la de esta pista (H229). Ver `acelerarYParar`.
+     */
+    return velocidadesDeDespegue(
+      this.avionConPeso(),
+      pista,
+      densidad,
+      0,
+      pendienteAlDespegar(campo.escenario),
+    );
   }
 
   /**
@@ -44977,6 +44993,11 @@ export class Game {
     const desdeElCentro = hastaElUmbralDeToma(pista);
     const mojada = this.lloviendo.clase !== "nada";
     /*
+     * Con la cuesta de la pista por la que se toma: la que baja pide más
+     * pista para parar, y el avión ya la nota (H229).
+     */
+    const pendiente = pendienteAlAterrizar(campo.escenario);
+    /*
      * Y en el sentido de la pista en uso: quien toca por la otra cabecera
      * cuenta su pista al revés, y su toma no es larga por estar lejos de un
      * umbral que no es el suyo. Ver `flight/la-otra-cabecera.ts`.
@@ -45009,7 +45030,7 @@ export class Game {
       paraParar: (v) => {
         const m = this.paraPararMirado;
         if (this.relojDeLaToma - m.t < 0.25 && Math.abs(v - m.v) < 3) return m.metros;
-        const metros = rodaduraDeFrenada(this.aircraft, this.superficie, { desde: v, mojada });
+        const metros = rodaduraDeFrenada(this.aircraft, this.superficie, { desde: v, mojada, pendiente });
         this.paraPararMirado = { t: this.relojDeLaToma, v, metros };
         return metros;
       },
@@ -45047,12 +45068,15 @@ export class Game {
      */
     const largo = paraAterrizarDe(this.laPistaDeAhora());
     const mojada = this.lloviendo.clase !== "nada";
+    // Y con la cuesta de la pista, como la tabla de la cabina (H229).
+    const pendiente = pendienteAlAterrizar(this.elCampo().escenario);
     for (const modo of ["lo", "med"] as const) {
       const hace =
         300 +
         rodaduraDeFrenada(this.aircraft, this.superficie, {
           autofreno: modo,
           mojada,
+          pendiente,
         });
       if (hace * 1.15 <= largo) return modo;
     }
