@@ -932,3 +932,77 @@ segundos, «despacio» suena y un aviso de paso caduca; y cierran el vuelo
   volado con el cambio; ni los demás ejercicios con un banco que vuelque lo
   que tira la boca, que es lo único que distingue una frase callada por sin
   grabar de una que caducó esperando.
+
+## Enmienda H235 (09-12-2026): el Seneca II, y lo que no tienen los demás
+
+### Lo que se buscó
+
+La consecuencia de arriba dejaba sin hoja de centrado a siete aviones y sin
+masa en vacío con fuente a tres. Se buscó, avión por avión, la envolvente y
+los brazos en algo de primera mano:
+
+- **Seneca II**: está en su manual de vuelo (Piper, POH del PA-34-200T,
+  report VB-850, 1976, revisado hasta 1983). La envolvente, p. 2-5: delante,
+  82,0 pulgadas hasta 3.400 lb y en recta hasta 90,6 a 4.570; detrás, 94,6.
+  El datum, 78,4 pulgadas por delante del borde de ataque. Los brazos, figura
+  6-11: los dos de delante en la 85,5, los del medio en la 118,1, los de
+  atrás en la 157,6, la bodega del morro en la 22,5, la de atrás en la 178,7
+  y el combustible en la 93,6. Las bodegas admiten 100 lb cada una (p. 2-4).
+- **Twin Otter -400**: la ficha de tipo de la CAA británica (UK.TC.A.00143,
+  2025) da la envolvente en % MAC y en pulgadas, la cuerda media y los
+  brazos de las bodegas, pero los asientos los manda al manual («for
+  passenger seating locations see POH»), y no da ni la tripulación, ni el
+  combustible, ni el avión vacío. Sin eso no se puede sumar.
+- **E170, 747 y 787**: sus fichas de tipo (UK.TC.A.00070, 00165 y 00128)
+  dicen «See Airplane Flight Manual». Los manuales de peso y centrado de los
+  de línea no son públicos.
+- **Ag Cat y 1900D**: sus fichas de la FAA (1A16 y A24CE) no se pudieron
+  leer, y no hay copia en la EASA ni en la CAA británica.
+
+### La masa en vacío del Seneca II
+
+El manual genérico deja la hoja de pesada en blanco, porque cada avión trae
+la suya. Su único ejemplo, las 2.790 lb del ejemplo de planificación de la
+sección 5, viene sin brazo, y el centrado necesita peso y brazo de la misma
+pesada. Se usa la de fábrica de un Seneca II concreto, el 34-7870066, en la
+figura 6-5 de su manual (VB-1140, 1980): 3.112,8 lb y 275.626,8 lb·in, brazo
+88,55. Esa hoja lleva escrito a mano que ya no vale para ese avión, que se
+volvió a pesar después con más equipo; como pesada de un Seneca II tal como
+sale de fábrica, es la que hay.
+
+La misma masa va a la hoja de carga, que gana su renglón de gente: cinco
+plazas detrás de quien pilota. Con su ficha caben tres, y quien abre la hoja
+sin tocarla vuela 66 kg más ligero que antes: 1.748 kg sin combustible en
+vez de 1.814. La pista de hoy baja con eso, 752 m en vez de 775 a nivel del
+mar; el Seneca no tiene V1 ni toma pesada, así que no cambia nada más. Con
+cinco a bordo pasaría de sus 4.000 lb sin combustible, que es lo que le pasa
+a un Seneca equipado.
+
+Del Ag Cat y del 787 sigue sin haber masa en vacío de primera mano: el
+D6-58333 de Boeing define la OEW pero no da la cifra.
+
+### Lo que no tiene su manual, no se pone
+
+- **El % MAC.** Piper da el centrado en pulgadas y no da la cuerda media. La
+  hoja enseña el centro en centímetros y, en el peldaño de cabina, sin el
+  paréntesis del % MAC. `cuerda.media` es `null`, y el ala del dibujo va del
+  borde de ataque de su datum con la cuerda del modelo.
+- **El fondo de la bodega.** Sin él no hay hasta dónde correr la maleta, y la
+  carga suelta no se ofrece en el Seneca: sigue siendo del 172.
+
+### En el modelo y en la hoja
+
+Igual que en el 172: el cero es la carga de su ficha, tres pasajeros
+sentados de delante a atrás, y con ella el desplazamiento es cero exacto.
+El punto neutro del modelo cae 10,1 pulgadas detrás de esa referencia, unas
+siete detrás del límite trasero.
+
+Lo que enseña, con las cifras de su manual:
+
+- Pasar a uno de la fila del medio a la de atrás lleva el centro 1,7
+  pulgadas hacia la cola y baja la marca del compensador.
+- Con seis a bordo se sale por detrás, aun con la bodega del morro llena,
+  como avisa su manual en 6.6 (g). Con quien pilota, uno delante y dos atrás,
+  también; el arreglo de un toque pasa a uno adelante.
+
+En la hoja, el Seneca se dibuja con una hélice en cada ala, sin la del morro.
