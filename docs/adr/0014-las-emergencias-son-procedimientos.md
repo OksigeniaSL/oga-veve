@@ -3403,11 +3403,11 @@ nota 101 del informe) y el porqué de no inflar dentro con esas palabras.
   300 ft/min son más de dos minutos de bajada, y más arriba no cabe.
 - **Las olas vienen del viento del día**, y sin viento del norte. El mar del
   juego no dibuja olas con dirección, así que es una simplificación y se dice:
-  la mar de fondo de verdad puede venir de otro lado, y entonces manda ella.
+  la mar de fondo de verdad puede venir de otro lado, y entonces cuenta ella.
 - **En su orden**: la presentación con el Hudson, las olas con la flecha de
   hacia dónde virar (y desde Taguató los dos rumbos, HDG), los chalecos que
   pone la tripulación y se inflan al salir, y a 120 m la final.
-- **El avión, como manda su lista**: tren dentro (FAA-H-8083-3C, p. 18-7) y
+- **El avión, como pide su lista**: tren dentro (FAA-H-8083-3C, p. 18-7) y
   los flaps de aterrizar a la VREF (FCTM del 737). Lo pide la instructora de
   siempre, que pide flaps al ir lento; la nota todavía no lo mira.
 - **El modelo de vuelo no sabe de agua**, y no se finge. Al tocarla, el

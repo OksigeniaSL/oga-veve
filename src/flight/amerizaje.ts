@@ -32,7 +32,7 @@
  * (el AIM: «the secondary swell system is often from the same direction as the
  * wind»); sin viento, del norte. Es una simplificación y se dice como tal: en
  * el mar de verdad la mar de fondo puede venir de otro lado que el viento, y
- * entonces manda ella.
+ * entonces cuenta ella.
  *
  * Ver el ADR 0014, enmienda H237.
  */
