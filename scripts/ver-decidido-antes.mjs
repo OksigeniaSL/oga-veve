@@ -155,8 +155,12 @@ async function volar({ tramo, vista, foto }) {
     globalThis.__seFue = false;
     o.pilotar((c) => {
       const s = o.estado();
-      // Lo que se propone a los mínimos: sin pista, al aire. Y se hace.
-      if (!globalThis.__seFue && j.cantados.slice(-8).some((x) => x.startsWith("propone irse")))
+      /*
+       * Lo que se propone a los mínimos: sin pista, al aire. Y se hace. Solo
+       * eso: en una tirada el piloto del banco llegó lento a la puerta de los
+       * quinientos pies, se fue por esa propuesta y no llegó a los mínimos.
+       */
+      if (!globalThis.__seFue && j.cantados.slice(-8).some((x) => x.startsWith("propone irse: sinPista")))
         globalThis.__seFue = true;
       const dx = p0.x - s.position.x;
       const dz = p0.z - s.position.z;
