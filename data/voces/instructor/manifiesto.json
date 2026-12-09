@@ -91,6 +91,10 @@
       "ms": 6307,
       "h": "fa3fc35129"
     },
+    "carta.toca.oca": {
+      "ms": 8707,
+      "h": "afba2031a9"
+    },
     "carta.toca.pista": {
       "ms": 6607,
       "h": "974feb6552"
@@ -2815,6 +2819,10 @@
       "ms": 6907,
       "h": "b91e693d67"
     },
+    "vuelo.dentroDeZona": {
+      "ms": 4707,
+      "h": "64a7daf318"
+    },
     "vuelo.desdeLaInterseccion": {
       "ms": 4307,
       "h": "895ea6a512"
@@ -3990,6 +3998,10 @@
     "vuelo.yaSeRespira": {
       "ms": 7107,
       "h": "c8de708b29"
+    },
+    "vuelo.zonaRestringida": {
+      "ms": 5507,
+      "h": "06811e49a7"
     },
     "vuelta.aceite.voz": {
       "ms": 3907,
@@ -7174,6 +7186,15 @@
     ],
     "vuelo.porque.puntosCiegos": [
       "vuelo.porque.puntosCiegos"
+    ],
+    "vuelo.zonaRestringida": [
+      "vuelo.zonaRestringida"
+    ],
+    "vuelo.dentroDeZona": [
+      "vuelo.dentroDeZona"
+    ],
+    "carta.toca.oca": [
+      "carta.toca.oca"
     ]
   }
 }

@@ -26167,5 +26167,33 @@
       "use_speaker_boost": true,
       "speed": 1
     }
+  },
+  {
+    "id": "vuelo.zonaRestringida",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "Ese borde rayado es una zona restringida: un parque nacional. Por encima no se vuela. La rodeamos.",
+    "para": "a dos millas de un parque nacional (zona restringida del ENR 5.1) y por debajo de su techo, una vez por vuelo (H222)"
+  },
+  {
+    "id": "vuelo.dentroDeZona",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "Entramos en la zona restringida. No pasa nada: salimos por lo más corto, con calma.",
+    "para": "ya dentro de un parque nacional: se sale por lo más corto, con calma, una vez por vuelo (H222)"
+  },
+  {
+    "id": "carta.toca.oca",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "Esta raya son tus mínimos: lo más bajo que podés llegar con tu avión sin ver la pista. Si llegás a ella y no la ves, subís por la frustrada, y eso es volar bien.",
+    "para": "al tocar la raya de los mínimos, o su fila, en el perfil de la carta debajo del plano en vuelo: la OCA de tu avión y qué se hace al llegar a ella (H224)",
+    "ajustes": {
+      "stability": 0.35,
+      "similarity_boost": 0.8,
+      "style": 0.45,
+      "use_speaker_boost": true,
+      "speed": 1
+    }
   }
 ]

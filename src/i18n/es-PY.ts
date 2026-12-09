@@ -3275,6 +3275,18 @@ export const ES_PY = {
   "vuelo.decididoCumplido":
     "¡Bien hecho! Hiciste lo que decidimos antes: sin pista, al aire. Ahora vamos al otro aeropuerto: seguí la flecha",
   /*
+   * Una zona restringida delante, de sobrevuelo prohibido (H222): qué es y
+   * que se rodea, una vez y en los tres peldaños de abajo; la palabra y la
+   * designación con sus límites, en la tarjeta. Y si se entra, que se sale
+   * con calma. Ver `mirarLasZonas` y `world/zonas-publicadas.ts`.
+   */
+  "vuelo.zonaRestringida":
+    "Ese borde rayado es una zona restringida: un parque nacional. Por encima no se vuela. La rodeamos.",
+  "palabra.zonaRestringida": "Zona restringida",
+  "vuelo.zonaRestringidaConCifras": "{zona}, {limites}: rodeala",
+  "vuelo.dentroDeZona":
+    "Entramos en la zona restringida. No pasa nada: salimos por lo más corto, con calma.",
+  /*
    * Pasarse la salida y seguir hasta la próxima: lo que dice la torre como
    * «vacate next available», contado en casa. Ver `decirSalPorLaSiguiente`.
    */
@@ -3627,6 +3639,10 @@ export const ES_PY = {
   "carta.toca.minimos.corta": "Mínimos",
   "carta.toca.minimos":
     "Estos son los mínimos: lo más bajo que se puede llegar sin ver la pista. Cada columna es un tipo de avión, según lo rápido que llega, y la tuya va marcada.",
+  // La raya de los mínimos y su fila en el perfil del plano en vuelo: los de tu avión (#72, H224).
+  "carta.toca.oca.corta": "Tus mínimos",
+  "carta.toca.oca":
+    "Esta raya son tus mínimos: lo más bajo que podés llegar con tu avión sin ver la pista. Si llegás a ella y no la ves, subís por la frustrada, y eso es volar bien.",
   "carta.toca.frustrada.corta": "Frustrada",
   "carta.toca.frustrada":
     "Esta es la frustrada: el camino para subir otra vez si la llegada no sale bien. Está siempre preparada, y usarla es de buenos pilotos.",

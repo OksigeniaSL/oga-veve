@@ -1864,6 +1864,22 @@ const DECIDIDO_ANTES = icono(`
 `);
 
 /**
+ * **Una zona prohibida, restringida o peligrosa** (H222): el contorno con su
+ * rayado corto por dentro, que es el símbolo de la carta (Anexo 4, el GEN 2.3
+ * de cualquier AIP), y la flecha que pasa por fuera, rodeándolo. Se ve sin
+ * leer que eso rayado se rodea. Ver `world/zonas-publicadas.ts`.
+ */
+const ZONA = icono(`
+  <path d="M8 8 L17 7 L19.6 15 L12.6 20.4 L6.4 16 Z" fill="none" stroke="currentColor"
+        stroke-width="1.5" stroke-linejoin="round" />
+  <path d="M8.9 9.1 L16.2 8.3 L18.3 14.6 L12.6 19 L7.6 15.4 Z" fill="none" stroke="currentColor"
+        stroke-width="2.2" stroke-dasharray="0.7 1.3" opacity="0.7" />
+  <path d="M3.4 19.4 Q1.4 6.2 11.6 3.2" fill="none" stroke="currentColor"
+        stroke-width="2" stroke-linecap="round" />
+  <path d="M11 0.8 L16 3.2 L11.4 6.2 Z" />
+`);
+
+/**
  * **Los flaps**: el ala, y el trozo de atrás bajado.
  *
  * Es el dibujo de lo que hace el mando, no del mando: un perfil de ala visto
@@ -2501,6 +2517,7 @@ export const DIBUJOS = {
   "media-vuelta": MEDIA_VUELTA,
   "pista-de-hoy": PISTA_DE_HOY,
   "decidido-antes": DECIDIDO_ANTES,
+  zona: ZONA,
   remolque: REMOLQUE,
   "tractor-a-la-raya": TRACTOR_A_LA_RAYA,
   pasador: PASADOR,

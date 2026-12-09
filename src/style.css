@@ -7319,6 +7319,37 @@ button.motor__tecla::after {
   opacity: 0.5;
 }
 
+/*
+ * ── Las zonas prohibidas, restringidas y peligrosas ──
+ *
+ * El símbolo del Anexo 4: la raya del borde y un rayado corto por dentro. En
+ * blanco a media tinta, que no es ningún color de aviso: la zona es un dato
+ * de la carta, no una alarma, y la ruta y los tráficos se leen encima.
+ */
+.cr__zona {
+  fill: none;
+  stroke: var(--cabina-valor);
+  stroke-width: 1.2;
+  opacity: 0.6;
+}
+
+.cr__zona-rayado {
+  fill: none;
+  stroke: var(--cabina-valor);
+  stroke-width: 9;
+  stroke-dasharray: 1.2 3.4;
+  opacity: 0.45;
+}
+
+.cr__zona-nombre,
+.cr__zona-limites {
+  fill: var(--cabina-valor);
+  font-family: var(--cabina-fuente);
+  font-size: 10px;
+  text-anchor: middle;
+  opacity: 0.75;
+}
+
 .cr__eco--verde {
   fill: var(--cabina-normal);
 }
@@ -12089,6 +12120,290 @@ button.motor__tecla::after {
   width: calc(100% - 16px);
   height: calc(100% - 16px);
   border-radius: var(--r-m);
+}
+
+/*
+ * ── El perfil de la carta, debajo del plano (#72, ADR 0021, H224) ───────
+ *
+ * En el calco de la radio, el perfil de la carta de aproximación de la pista
+ * a la que se va, con el avión encima. Debajo del plano, como en una carta,
+ * en el portátil y de pie. Ver `ui/carta/perfil-en-vuelo.ts`.
+ */
+.mapa__hoja {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.mapa__perfil {
+  pointer-events: auto;
+  position: relative;
+  box-sizing: border-box;
+  /* Del ancho del plano y sin ensancharlo: el dibujo no empuja la columna. */
+  width: 0;
+  min-width: 100%;
+  padding: 6px 6px 7px;
+  border-radius: var(--r-l);
+  background-color: var(--carta-papel);
+  background-image: var(--papel-grano, none);
+  background-size: 256px 256px;
+  box-shadow: var(--filo), var(--poso);
+  color: var(--carta-tinta);
+}
+
+.mapa__perfil[hidden] {
+  display: none;
+}
+
+.perfil-vuelo__cabeza {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0 12px;
+  padding: 0 4px;
+  font: 700 13px/1.25 var(--carta-letra-cifras);
+  color: var(--carta-tinta-aero);
+}
+
+.perfil-vuelo__millas {
+  color: var(--carta-tinta);
+  font-variant-numeric: tabular-nums;
+}
+
+.perfil-vuelo__dibujo {
+  margin-top: 3px;
+}
+
+.perfil-vuelo__mins {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 12px;
+  margin-top: 4px;
+  padding: 0 4px;
+  font: 600 12.5px/1.3 var(--carta-letra-cifras);
+}
+
+.perfil-vuelo__mins small {
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.perfil-vuelo__cat,
+.perfil-vuelo__min b {
+  color: var(--carta-tinta-aero);
+}
+
+/* Fuera de servicio por suplemento: tachada, como en la tabla de la carta. */
+.perfil-vuelo__min--fuera {
+  text-decoration: line-through;
+  opacity: 0.6;
+}
+
+.perfil-vuelo__oca line {
+  stroke: var(--carta-tinta-aero);
+  stroke-width: 1.4;
+  stroke-dasharray: 6 3;
+}
+
+.perfil-vuelo__oca text {
+  font-size: 12.5px;
+  fill: var(--carta-tinta-aero);
+}
+
+/*
+ * **Y en vuelo, la letra chica del perfil un punto más grande**: el de la
+ * ficha se mira de cerca y sin prisa, en una hoja de 618 px; éste, volando y
+ * en un teléfono, donde el dibujo mide poco más de trescientos. Con 11,5
+ * unidades el RDH y las millas salían a 9,6 px en un teléfono de 780 × 360.
+ */
+.mapa__perfil .iac-perfil__rdh,
+.mapa__perfil .iac-perfil__nm,
+.mapa__perfil .iac-perfil__millas,
+.mapa__perfil .iac-perfil__nombre,
+.mapa__perfil .iac-perfil__angulo,
+.mapa__perfil .iac-perfil__cota {
+  font-size: 12.5px;
+}
+
+.mapa__perfil .iac-perfil__hgt {
+  font-size: 12px;
+}
+
+.perfil-vuelo__halo {
+  fill: none;
+  stroke: var(--carta-papel);
+  stroke-width: 3.4;
+  stroke-linejoin: round;
+}
+
+.perfil-vuelo__cuerpo {
+  fill: var(--carta-tinta);
+}
+
+/* La diana del dedo: se toca y no se ve. */
+.perfil-vuelo__diana {
+  fill: transparent;
+}
+
+.perfil-vuelo__flecha {
+  display: none;
+  fill: none;
+  stroke: var(--carta-tinta);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.perfil-vuelo__avion--lejos .perfil-vuelo__flecha--lejos,
+.perfil-vuelo__avion--alto .perfil-vuelo__flecha--alto {
+  display: inline;
+}
+
+/*
+ * **Y su letra, a su medida de pantalla.** El HUD va con `zoom` en las
+ * pantallas bajas, y el perfil es un dibujo con letra de carta: a 0,6 la
+ * cifra de una altitud se quedaba en siete píxeles. El plano lo arregla
+ * midiéndose (`Mapa.medirse`); el perfil, quitándose el zoom de encima.
+ */
+@media (max-height: 640px) {
+  .mapa__perfil {
+    zoom: calc(1 / var(--escala, 1));
+  }
+}
+
+/*
+ * **Apaisado y con el dedo, al lado.** En la tablet y el teléfono tumbados el
+ * alto es lo que falta: debajo, el plano se quedaba en un sello. Al lado
+ * sobra ancho, y el perfil se lee a su medida.
+ */
+@media (orientation: landscape) and (pointer: coarse), (orientation: landscape) and (max-width: 899px) {
+  .mapa--con-perfil .mapa__hoja {
+    flex-direction: row;
+    align-items: center;
+  }
+
+  /*
+   * **Y la concha, como la del teléfono tumbado**: sin cabecera y con las
+   * lupas en columna a la derecha. En la tablet, con la barra de arriba en
+   * dos filas —la comandante hablando—, el perfil con la cabecera encima
+   * bajaba hasta la barra del timón.
+   */
+  .mapa--con-perfil .concha--instrumento {
+    grid-template-columns: auto auto;
+    grid-template-rows: auto;
+    align-items: stretch;
+    padding: 10px 12px;
+  }
+
+  .mapa--con-perfil .concha__cabecera {
+    display: none;
+  }
+
+  .mapa--con-perfil .concha__acciones {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    justify-content: flex-end;
+    padding-top: 0;
+    padding-left: 10px;
+    border-top: 0;
+    border-left: 1px solid var(--linea);
+  }
+
+  /*
+   * El ancho va en la base de la caja flexible y no en `width`: con `width`,
+   * lo menos que medía el perfil era eso, y la concha no podía estrecharse
+   * para dejar libres la palanca y el motor (ver más abajo).
+   */
+  .mapa--con-perfil .mapa__perfil {
+    width: auto;
+    flex: 0 1 clamp(344px, 40vw, 420px);
+    min-width: 300px;
+  }
+}
+
+/*
+ * **Y entre la palanca y el motor, no encima.** Al lado del plano, la concha
+ * se ensanchaba hasta tapar la esquina de la palanca —el plano va por encima
+ * de los mandos táctiles—, y en un teléfono tumbado el primer toque se lo
+ * llevaba el plano. Se deja libre su ancho a cada lado, en píxeles de
+ * pantalla —los mandos no van con el `zoom` del HUD—, y si no cabe todo, el
+ * perfil se estrecha hasta 300 px y el plano después.
+ */
+@media (orientation: landscape) and (pointer: coarse) {
+  .mapa.mapa--con-perfil {
+    padding-left: calc((20px + 150px + 10px) / var(--escala, 1));
+    padding-right: calc((20px + 74px + 10px) / var(--escala, 1));
+  }
+
+  .mapa--con-perfil .concha {
+    max-width: 100%;
+  }
+
+  .mapa--con-perfil .mapa__lienzos {
+    flex: none;
+  }
+
+}
+
+@media (max-height: 520px) and (orientation: landscape) and (pointer: coarse) {
+  .mapa--con-perfil .mapa__lienzos {
+    width: min(78vmin, 460px, calc(100cqh - 24px), calc(100cqw - 300px / var(--escala, 1) - 130px));
+    height: min(78vmin, 460px, calc(100cqh - 24px), calc(100cqw - 300px / var(--escala, 1) - 130px));
+  }
+
+  @supports not (container-type: size) {
+    .mapa--con-perfil .mapa__lienzos {
+      width: min(78vmin, 460px, calc(var(--cqh) * 100 - 24px), calc(var(--cqw) * 100 - 300px - 130px));
+      height: min(78vmin, 460px, calc(var(--cqh) * 100 - 24px), calc(var(--cqw) * 100 - 300px - 130px));
+    }
+  }
+}
+
+/*
+ * **Y en el teléfono más bajo, a lo que deja el alto.** A 360 px el alto que
+ * queda entre la barra y el timón es el del plano, unos 215 px, y el perfil
+ * más ancho bajaba hasta la barra del timón: va a 330 si cabe, y con los
+ * renglones de texto más juntos. Entre la palanca y el motor se queda en sus
+ * 300 px, y ahí cada píxel del dibujo es letra: el papel de los lados baja a
+ * dos, que con seis el dibujo medía 286 y la cifra de una altitud 9,9 px.
+ */
+@media (max-height: 400px) and (orientation: landscape) {
+  .mapa--con-perfil .mapa__perfil {
+    flex-basis: 330px;
+    padding-right: 2px;
+    padding-left: 2px;
+  }
+
+  .perfil-vuelo__cabeza,
+  .perfil-vuelo__mins {
+    line-height: 1.15;
+  }
+
+  .perfil-vuelo__mins {
+    margin-top: 2px;
+  }
+}
+
+/*
+ * **De pie, debajo, y el plano se encoge para que quepan los dos**: el
+ * perfil mide lo que el plano de ancho y algo menos de la mitad de alto, con
+ * su cabeza y sus mínimos.
+ */
+@media (orientation: portrait) and (max-width: 899px), (orientation: portrait) and (pointer: coarse) {
+  .mapa--con-perfil .mapa__lienzos {
+    width: min(78vmin, 460px, calc((100cqh - 210px) / 1.48));
+    height: min(78vmin, 460px, calc((100cqh - 210px) / 1.48));
+  }
+
+  @supports not (container-type: size) {
+    .mapa--con-perfil .mapa__lienzos {
+      width: min(78vmin, 460px, calc((var(--cqh) * 100 - 210px) / 1.48));
+      height: min(78vmin, 460px, calc((var(--cqh) * 100 - 210px) / 1.48));
+    }
+  }
 }
 
 /*

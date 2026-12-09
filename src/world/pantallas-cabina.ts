@@ -3482,6 +3482,41 @@ function pintarLaCarta(
     g.globalAlpha = 1;
   }
 
+  /*
+   * **Las zonas prohibidas, restringidas y peligrosas** (H222), con el símbolo
+   * de la carta: la raya del borde y un rayado corto por dentro, que es una
+   * raya ancha a trazos recortada por la propia zona. En blanco a media tinta:
+   * es un dato de la carta, no un aviso. Lo mismo que el cuadro plano.
+   */
+  for (const z of dibujo.zonas) {
+    const p0 = z.puntos[0];
+    if (!p0) continue;
+    g.beginPath();
+    g.moveTo(cx + p0.dx, cy + p0.dy);
+    for (const p of z.puntos) g.lineTo(cx + p.dx, cy + p.dy);
+    g.closePath();
+    g.save();
+    g.clip();
+    g.globalAlpha = 0.45;
+    g.strokeStyle = TINTA;
+    g.lineWidth = 9;
+    g.setLineDash([1.2, 3.4]);
+    g.stroke();
+    g.restore();
+    g.globalAlpha = 0.6;
+    g.strokeStyle = TINTA;
+    g.lineWidth = 1.2;
+    g.setLineDash([]);
+    g.stroke();
+    // Sin rótulo si otro anillo ya lo lleva o no cabe. Ver `zonasEnLaCarta`.
+    if (z.rotulo) {
+      g.globalAlpha = 0.75;
+      escribir(g, z.nombre, cx + z.rotulo.dx, cy + z.rotulo.dy, "600 10px " + FUENTE, TINTA, "center");
+      escribir(g, z.limites, cx + z.rotulo.dx, cy + z.rotulo.dy + 11, "600 10px " + FUENTE, TINTA, "center");
+    }
+    g.globalAlpha = 1;
+  }
+
   if (dibujo.eje) {
     g.strokeStyle = PALETA.objetivo;
     g.lineWidth = 1.5;

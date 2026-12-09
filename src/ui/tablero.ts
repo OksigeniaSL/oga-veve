@@ -638,6 +638,8 @@ export class Tablero {
   private desdeLasCifras = Infinity;
   /** Lo que lleva dibujado el radar, para no rehacerlo si no cambia. */
   private ecos = "";
+  /** Las zonas que hay puestas en la carta, para no rehacerlas si no cambian. */
+  private zonasPintadas = "";
   /** Y el relieve, por lo mismo. Ver `relieveEnLaCarta`. */
   private relieve: readonly unknown[] | null = null;
 
@@ -2462,6 +2464,39 @@ export class Tablero {
       if (ecos !== this.ecos) {
         this.ecos = ecos;
         radar.innerHTML = ecos;
+      }
+    }
+
+    /*
+     * **Las zonas prohibidas, restringidas y peligrosas** (H222), con el
+     * símbolo de la carta: la raya del borde y un rayado corto por dentro,
+     * que sale de una raya ancha a trazos recortada por la propia zona. Se
+     * rehace como el radar, solo si cambia, y en píxeles enteros: en recto,
+     * con el rango abierto, la zona tarda segundos en moverse un píxel, y así
+     * no se rehace cada fotograma.
+     */
+    const zonas = this.pieza('[data-carta="zonas"]');
+    if (zonas) {
+      const html = dibujo.zonas
+        .map((z, i) => {
+          const d = `M${z.puntos.map((p) => `${Math.round(p.dx)} ${Math.round(p.dy)}`).join("L")}Z`;
+          const id = `cr-zona-${i}`;
+          // Sin rótulo si otro anillo ya lo lleva o no cabe. Ver `zonasEnLaCarta`.
+          const rotulo = z.rotulo
+            ? `<text class="cr__zona-nombre" x="${Math.round(z.rotulo.dx)}" y="${Math.round(z.rotulo.dy)}">${z.nombre}</text>` +
+              `<text class="cr__zona-limites" x="${Math.round(z.rotulo.dx)}" y="${Math.round(z.rotulo.dy) + 11}">${z.limites}</text>`
+            : "";
+          return (
+            `<clipPath id="${id}"><path d="${d}" /></clipPath>` +
+            `<path class="cr__zona-rayado" d="${d}" clip-path="url(#${id})" />` +
+            `<path class="cr__zona" d="${d}" />` +
+            rotulo
+          );
+        })
+        .join("");
+      if (html !== this.zonasPintadas) {
+        this.zonasPintadas = html;
+        zonas.innerHTML = html;
       }
     }
 

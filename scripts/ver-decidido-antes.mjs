@@ -116,6 +116,30 @@ async function volar({ tramo, vista, foto }) {
     };
   });
   if (foto && FOTOS) await page.screenshot({ path: `${FOTOS}/${foto}-1-plan.png` });
+  /*
+   * **Y la voz del plan, antes de saltar a la final**: hasta 25 s, lo que tarda
+   * como mucho una voz en estar lista (`ESPERA_A_SU_VOZ`). Con la frase ya
+   * grabada no queda rastro en los cantos, y el salto a la final la dejaba
+   * atrás antes de sonar: el banco la daba por no pedida (c140, 26 de 28). Se
+   * mira en la boca, lo que sonó y lo que espera, y lo que se cae, con su motivo.
+   */
+  const delPlan = (c) => /(?:^|\s)vuelo\.decididoAntes(?:[@~:]|$)/.test(c);
+  let vozDelPlan = [];
+  for (let i = 0; i < 25; i++) {
+    vozDelPlan = await page.evaluate(() => {
+      const o = globalThis.__oga;
+      return [...o.habladas(), ...o.bocaAhora().espera, ...o.cantados()];
+    });
+    if (vozDelPlan.some(delPlan)) break;
+    await page.waitForTimeout(1000);
+  }
+  plan.voz = vozDelPlan.filter(delPlan);
+  plan.caidas = await page.evaluate(() => {
+    const o = globalThis.__oga;
+    return [...(o.descartadas?.() ?? []), ...(o.caducadas?.() ?? [])]
+      .map((c) => (typeof c === "string" ? c : JSON.stringify(c)))
+      .filter((c) => c.includes("decididoAntes"));
+  });
   await page.evaluate(() => globalThis.__oga.pilotar(null));
 
   // ── 2. La final de Los Rodeos, y la frustrada ─────────────────────────
@@ -332,17 +356,21 @@ try {
       v.plan.tarjetas.some((t) => t.includes("decidido-antes")),
       `${v.plan.tarjetas.join(" | ") || "ninguna"} · ${v.plan.textos.join(" | ")}`,
     );
+    // Lo de la voz del plan cuenta una vez, se vea donde se vea.
     const pedida = [
-      ...v.cantados.filter((c) => c.startsWith("vuelo.decididoAntes")),
-      ...v.boca.filter((c) => /(?:^|\s)vuelo\.decididoAntes(?:[@~:]|$)/.test(c)),
+      ...new Set([
+        ...v.cantados.filter((c) => c.startsWith("vuelo.decididoAntes")),
+        ...v.boca.filter((c) => /(?:^|\s)vuelo\.decididoAntes(?:[@~:]|$)/.test(c)),
+        ...v.plan.voz,
+      ].map((c) => c.replace(/^\d+(?:\.\d+)?s /, ""))),
     ];
     if (caso.tramo === "taguato-ruvicha")
       comprobar(`${nombre}: en el de cabina la instructora no lo cuenta`, pedida.length === 0, pedida.join(" | ") || "nada");
     else
       comprobar(
-        `${nombre}: la instructora lo pide una vez (sin grabar, se apunta)`,
+        `${nombre}: la instructora lo pide una vez (suena, espera turno o, sin grabar, se apunta)`,
         pedida.length === 1,
-        pedida.join(" | ") || "nada",
+        pedida.join(" | ") || `nada · caídas: ${v.plan.caidas.join(" | ") || "ninguna"}`,
       );
     const propuesta = v.final.find((l) => l.includes("propone irse: sinPista"));
     comprobar(`${nombre}: a los mínimos no se ve la pista y se propone irse`, !!propuesta, propuesta ?? v.final.slice(-6).join(" ‖ "));

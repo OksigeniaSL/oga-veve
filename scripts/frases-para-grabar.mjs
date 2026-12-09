@@ -102,7 +102,7 @@ const HABLADOS = [
      * una frase muda. Ni el rótulo de la tarjeta del interfono, que se lee
      * y no se dice: lo que suena es la tripulación (H206).
      */
-    /^vuelo\.sinPermisoEnLosMinimos$|^vuelo\.tocaste(?:Largo|Duro)(?:Facil)?$|^vuelo\.(?:alturaDeLaTorre(?:Raya)?YMarca|paso\.cruceroSolo(?:\.sinVer|ConAutomatico)?|comoSeAterriza\.\w+)$|^vuelo\.(?:apapiBien|consejo\.\w+Apapi)$|^vuelo\.perdido(?:SinAutomatico|\.volvemos)?$|^vuelo\.tractorALaRaya(?:\.tarjeta)?$|^vuelo\.(?:flapsParaDespegar|flapsDeDespeguePuestos|recogeLosFlaps|losFlapsLosSubiYo|avisoDeConfiguracion)$|^vuelo\.(?:compensadorParaDespegar|compensadorDeDespeguePuesto|avisoDeConfiguracionCompensador)$|^vuelo\.terrInhibit\.\w+$|^vuelo\.anillo$|^vuelo\.rotorBajo(?:\.toma)?$|^vuelo\.altitudMaxima$|^vuelo\.sinRemontar(?:NoAlcanza)?$|^vuelo\.sinAutorizacion$|^vuelo\.(?:estacionado|enPuesto|cortaMotores)\.varios$|^vuelo\.remolque(?:HaciaDelante|DeEspaldas)$|^vuelo\.porque\.|^vuelo\.inicioDeLaAproximacion$|^vuelo\.llamaLaTripulacion$|^vuelo\.listaRetomada$|^vuelo\.pistaDeHoy$|^vuelo\.decidido(?:Antes|Cumplido)$|^vuelo\.modo\./,
+    /^vuelo\.sinPermisoEnLosMinimos$|^vuelo\.tocaste(?:Largo|Duro)(?:Facil)?$|^vuelo\.(?:alturaDeLaTorre(?:Raya)?YMarca|paso\.cruceroSolo(?:\.sinVer|ConAutomatico)?|comoSeAterriza\.\w+)$|^vuelo\.(?:apapiBien|consejo\.\w+Apapi)$|^vuelo\.perdido(?:SinAutomatico|\.volvemos)?$|^vuelo\.tractorALaRaya(?:\.tarjeta)?$|^vuelo\.(?:flapsParaDespegar|flapsDeDespeguePuestos|recogeLosFlaps|losFlapsLosSubiYo|avisoDeConfiguracion)$|^vuelo\.(?:compensadorParaDespegar|compensadorDeDespeguePuesto|avisoDeConfiguracionCompensador)$|^vuelo\.terrInhibit\.\w+$|^vuelo\.anillo$|^vuelo\.rotorBajo(?:\.toma)?$|^vuelo\.altitudMaxima$|^vuelo\.sinRemontar(?:NoAlcanza)?$|^vuelo\.sinAutorizacion$|^vuelo\.(?:estacionado|enPuesto|cortaMotores)\.varios$|^vuelo\.remolque(?:HaciaDelante|DeEspaldas)$|^vuelo\.porque\.|^vuelo\.inicioDeLaAproximacion$|^vuelo\.llamaLaTripulacion$|^vuelo\.listaRetomada$|^vuelo\.pistaDeHoy$|^vuelo\.decidido(?:Antes|Cumplido)$|^vuelo\.modo\.|^vuelo\.zonaRestringida(?:ConCifras)?$|^vuelo\.dentroDeZona$/,
   ],
   ["circuito", "instructor", "los cuatro tramos del circuito de tráfico"],
   /*
@@ -4188,6 +4188,40 @@ for (const [k, v] of es) {
     ajustes: AJUSTES_CON_CHISPA,
   });
   total += v.length;
+}
+
+/*
+ * **Y las zonas restringidas** (09-12-2026, H222, #93): cerca de un parque
+ * nacional, y ya dentro. Detrás de los puntos ciegos, que ya estaban grabados:
+ * lo grabado no se renumera. El rótulo de la tarjeta se lee y no se dice. Ver
+ * `src/world/zonas-publicadas.ts`.
+ */
+const DE_LAS_ZONAS = [
+  ["vuelo.zonaRestringida", "a dos millas de un parque nacional (zona restringida del ENR 5.1) y por debajo de su techo, una vez por vuelo (H222)"],
+  ["vuelo.dentroDeZona", "ya dentro de un parque nacional: se sale por lo más corto, con calma, una vez por vuelo (H222)"],
+];
+for (const [id, para] of DE_LAS_ZONAS) {
+  const texto = es.get(id);
+  if (!texto || filas.some((f) => f.id === id)) continue;
+  filas.push({ id, voz: "instructor", idioma: "es-PY", texto, para });
+  total += texto.length;
+}
+
+/*
+ * **Y la raya de los mínimos en el perfil del plano** (09-12-2026, H224,
+ * #72): lo que dice la instructora al tocar la OCA de tu avión en el perfil
+ * en vuelo. Con las ganas de las demás de la carta, y detrás de las zonas,
+ * que ya estaban: lo grabado no se renumera. Ver `TOCABLES` en
+ * `src/ui/carta/tocar-la-carta.ts` y `src/ui/carta/perfil-en-vuelo.ts`.
+ */
+const DEL_PERFIL_EN_VUELO = [
+  ["carta.toca.oca", "al tocar la raya de los mínimos, o su fila, en el perfil de la carta debajo del plano en vuelo: la OCA de tu avión y qué se hace al llegar a ella (H224)"],
+];
+for (const [id, para] of DEL_PERFIL_EN_VUELO) {
+  const texto = es.get(id);
+  if (!texto || filas.some((f) => f.id === id)) continue;
+  filas.push({ id, voz: "instructor", idioma: "es-PY", texto, para, ajustes: AJUSTES_CON_CHISPA });
+  total += texto.length;
 }
 
 /*

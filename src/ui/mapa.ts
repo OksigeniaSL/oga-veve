@@ -46,9 +46,10 @@ import type { Hito } from "../world/hitos";
 import { Panel } from "./panel";
 import { cotaEscrita } from "./carta";
 import { calcosDe, type Peldano } from "../flight/escalera";
-import { MAR, PAPEL, RAMPA, REGIONES, SIMBOLOS, SOMBRA, TINTAS, CUBIERTA, LINEAS } from "./carta/estilo";
+import { MAR, PAPEL, RAMPA, REGIONES, SIMBOLOS, SOMBRA, TINTAS, CUBIERTA, LINEAS, LETRAS } from "./carta/estilo";
+import { rotuloDe, zonasCerca, ZONAS_A_LA_VISTA } from "../world/zonas-publicadas";
 import { dibujarAerodromo, dibujarAvion, dibujarRosa, FondoHorneado } from "./carta/carta-en-vuelo";
-import type { Caja, Raya } from "./carta/rotulos";
+import { sePisan, type Caja, type Raya } from "./carta/rotulos";
 import {
   CUERPOS,
   pintarRotulo,
@@ -64,6 +65,9 @@ import { TODAS_LAS_ESTACIONES } from "../world/radioayudas-publicadas";
 import { cajaDeRadioayuda, pintarPluma, pintarRadioayuda } from "./carta/radioayudas";
 import { anoDecimal, declinacion, varEscrita } from "./carta/declinacion";
 import { frecuenciasDeLaCarta } from "../world/frecuencias-publicadas";
+import type { CartaDeAproximacion } from "../world/aproximaciones-publicadas";
+import type { CategoriaDeAproximacion } from "../flight/aircraft";
+import { PerfilEnVuelo } from "./carta/perfil-en-vuelo";
 import { variablesDeLaCarta } from "./carta/estilo";
 import {
   comoSeDice,
@@ -75,6 +79,7 @@ import {
   seTocaEn,
   sintonizar,
   tocableDeEstacion,
+  tocarEnLaHoja,
   tocableDeServicio,
   type ComoSeDice,
   type FrecuenciaTocada,
@@ -259,6 +264,16 @@ export class Mapa {
   private gradosDelFondo: { texto: string; eje: "lat" | "lon"; en: number }[] = [];
   /** Las radioayudas pintadas, en píxeles de pantalla, con su caja por rotular. */
   private ayudasPintadas: RadioayudaDelPlano[] = [];
+  /**
+   * Las zonas pintadas que llevan rótulo, en píxeles del lienzo: se rotulan
+   * después de lo que no se mueve, para no caer encima. Ver `rotularZonas`.
+   */
+  private zonasPorRotular: {
+    id: string;
+    nombre: string;
+    limites: string;
+    puntos: [number, number][];
+  }[] = [];
   /** La rosa, en píxeles de pantalla, y su declinación escrita. */
   private rosaPuesta: { x: number; y: number; radio: number; texto: string } | null = null;
   /** Los rótulos puestos, en píxeles de pantalla. */
@@ -530,9 +545,53 @@ export class Mapa {
     if (peldano === this.peldano) return;
     const antes = this.peldano === "dibujo";
     this.peldano = peldano;
+    this.ensenarElPerfil();
     // El de los pequeños lleva otra imagen, con la sombra más fuerte.
     if (antes !== (peldano === "dibujo")) this.horneado = null;
     this.repintar();
+  }
+
+  /**
+   * **El perfil de la carta de aproximación, debajo del plano** (#72, ADR
+   * 0021, enmienda H224): el de la pista a la que se va, con el avión
+   * moviéndose por él. Solo en el calco de la radio, como la carta de
+   * aproximación de la ficha, y solo si esa pista tiene carta transcrita.
+   * Ver `ui/carta/perfil-en-vuelo.ts`.
+   */
+  readonly perfil = new PerfilEnVuelo();
+  private cajaDelPerfil: HTMLElement | null = null;
+
+  /**
+   * Pone la carta del perfil, o la quita con `null`. La llama el juego
+   * cuando cambia el destino, su cabecera o el avión; no cada fotograma.
+   */
+  ponerPerfil(carta: CartaDeAproximacion | null, suya: CategoriaDeAproximacion | null, oaci: string): void {
+    this.perfil.poner(carta, suya, oaci);
+    this.ensenarElPerfil();
+  }
+
+  /** Mueve el avión en el perfil, si se ve. Cada fotograma: ver `PerfilEnVuelo.mover`. */
+  moverEnElPerfil(millas: number, pies: number): void {
+    if (!this.abierto || !this.perfilALaVista) return;
+    this.perfil.mover(millas, pies);
+  }
+
+  /** Si el perfil está a la vista: en el calco de la radio y con carta. */
+  get perfilALaVista(): boolean {
+    return this.cajaDelPerfil !== null && !this.cajaDelPerfil.hidden;
+  }
+
+  /**
+   * Lo enseña o lo esconde, y con él la clase del plano que le hace sitio:
+   * el plano mide otra cosa, y el observador lo vuelve a medir y a pintar.
+   */
+  private ensenarElPerfil(): void {
+    const ver = calcosDe(this.peldano).radio && this.perfil.hay;
+    if (this.cajaDelPerfil && this.cajaDelPerfil.hidden === ver) {
+      this.cajaDelPerfil.hidden = !ver;
+      if (!ver) quitarRotulo(this.cajaDelPerfil);
+    }
+    this.caja?.classList.toggle("mapa--con-perfil", ver);
   }
 
   /** El fondo horneado de la región, si el sitio cae en una. Ver `FondoHorneado`. */
@@ -687,10 +746,14 @@ export class Mapa {
             CERRAR(),
           ],
           cuerpo: `
+        <div class="mapa__hoja">
         <div class="mapa__lienzos">
           <canvas class="mapa__fondo" data-hud="mapa-fondo" width="${LADO}" height="${LADO}"></canvas>
           <canvas class="mapa__rotulos" data-hud="mapa-rotulos" width="${LADO}" height="${LADO}"></canvas>
           <canvas class="mapa__encima" data-hud="mapa-encima" width="${LADO}" height="${LADO}"></canvas>
+        </div>
+        <!-- El perfil de la carta de aproximación, en el calco de la radio. Ver ponerPerfil. -->
+        <div class="mapa__perfil" data-hud="mapa-perfil" role="img" hidden></div>
         </div>
           `,
         })}
@@ -734,6 +797,22 @@ export class Mapa {
       lienzos.setAttribute("style", variablesDeLaCarta());
       lienzos.addEventListener("click", (e) => this.tocarElPlano(e));
     }
+    /*
+     * **Y el perfil, que es HTML y SVG como la carta de la ficha**, se toca
+     * como ella: lo marcado con `data-toca` —el IF, el FAF, el MAPt, la
+     * frustrada, los mínimos y tu avión— dice qué es. Ver `ponerPerfil`.
+     */
+    const perfil = raiz.querySelector<HTMLElement>('[data-hud="mapa-perfil"]');
+    this.cajaDelPerfil = perfil;
+    this.perfil.enganchar(perfil);
+    if (perfil) {
+      perfil.setAttribute("style", variablesDeLaCarta());
+      perfil.addEventListener("click", (e) => {
+        const tocado = tocarEnLaHoja(perfil, e.clientX, e.clientY, this.peldano);
+        if (tocado) this.oidos?.tocado(tocado.como, tocado.frecuencia, tocado.puesta);
+      });
+    }
+    this.ensenarElPerfil();
     /*
      * **Y si el plano cambia de tamaño, se vuelve a medir y a rotular**:
      * girar la tablet, o la barra del navegador que entra y sale. La letra
@@ -830,6 +909,7 @@ export class Mapa {
   cerrar(): void {
     if (!this.panel?.abierto) return;
     if (this.encima?.parentElement) quitarRotulo(this.encima.parentElement);
+    if (this.cajaDelPerfil) quitarRotulo(this.cajaDelPerfil);
     this.panel.cerrar();
     this.avisarAlHud();
   }
@@ -840,6 +920,7 @@ export class Mapa {
     this.avisarAlHud();
     if (!this.panel.abierto) {
       if (this.encima?.parentElement) quitarRotulo(this.encima.parentElement);
+      if (this.cajaDelPerfil) quitarRotulo(this.cajaDelPerfil);
       return;
     }
     this.alAbrir?.();
@@ -1368,6 +1449,7 @@ export class Mapa {
     this.pistasPintadas = [];
     this.gradosDelFondo = [];
     this.ayudasPintadas = [];
+    this.zonasPorRotular = [];
     this.rosaPuesta = null;
 
     /*
@@ -1613,6 +1695,12 @@ export class Mapa {
     // terreno, y lo que se busca al abrir el plano sigue siendo la pista.
     this.pintarHitos(g, cx, cz, escala);
 
+    // ── Las zonas prohibidas, restringidas y peligrosas ─────────────────
+    //
+    // Debajo de las radioayudas y de la pista: son espacio, no sitio. Ver
+    // `pintarZonas`.
+    this.pintarZonas(g, esc, cx, cz, escala);
+
     // ── Las radioayudas, en el calco de la radio ────────────────────────
     //
     // Antes que la pista, que es lo que se busca; y encima del relieve y los
@@ -1725,6 +1813,9 @@ export class Mapa {
       this.fijosDelFondo.push({ cx: x, cy: y - 2, w: 2 * radio + 4, h: 2 * radio + 10 });
       this.rosaPuesta = { x, y, radio, texto: calcos.radio ? varEscrita(d) : "" };
     }
+
+    // Los de las zonas, con todo lo demás del fondo ya puesto. Ver `rotularZonas`.
+    this.rotularZonas(g);
 
     // Y ahora, con todo lo que no se mueve apuntado, los rótulos.
     this.colocarRotulos();
@@ -2249,6 +2340,126 @@ export class Mapa {
       this.ayudasPintadas.push({ x: x * k, y: y * k, simbolo: (lado / 2) * k, id: e.id, ...caja });
       this.fijosDelFondo.push({ cx: x * k, cy: y * k, w: lado * k + 2, h: lado * k + 2 });
     }
+  }
+
+  /**
+   * **Las zonas prohibidas, restringidas y peligrosas** (H222), del ENR 5.1 de
+   * su AIP (`world/zonas-publicadas.ts`), con el símbolo del Anexo 4 que
+   * recoge el GEN 2.3 de cualquier AIP: la raya del borde y un rayado corto
+   * por dentro. El rayado es una raya ancha a trazos recortada por la propia
+   * zona, así que solo asoma hacia dentro.
+   *
+   * El dibujo va en los cuatro peldaños: una raya peinada se ve sin leer. La
+   * designación y sus límites —«GCR151», «FL220/SFC»—, desde el de las
+   * palabras, como los demás nombres, y con la tinta de los datos
+   * aeronáuticos, el azul de ENAIRE.
+   */
+  private pintarZonas(
+    g: CanvasRenderingContext2D,
+    esc: Scenario,
+    cx: number,
+    cz: number,
+    escala: number,
+  ): void {
+    const o = esc.aerodrome?.origin;
+    if (!o) return;
+    const u = this.trazo;
+    const enLienzo = (p: { lat: number; lon: number }): [number, number] => {
+      const w = dondeCae(o, p);
+      return [LADO / 2 + (w.x - cx) * escala, LADO / 2 + (w.z - cz) * escala];
+    };
+    const nombres = calcosDe(this.peldano).nombres;
+    for (const z of zonasCerca(o, ZONAS_A_LA_VISTA)) {
+      const puntos = z.contorno.map(enLienzo);
+      const xs = puntos.map((p) => p[0]);
+      const ys = puntos.map((p) => p[1]);
+      // Fuera del lienzo entero, ni se intenta.
+      if (Math.max(...xs) < 0 || Math.min(...xs) > LADO || Math.max(...ys) < 0 || Math.min(...ys) > LADO) continue;
+      g.save();
+      g.beginPath();
+      puntos.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
+      g.closePath();
+      g.strokeStyle = TINTAS.aero;
+      g.lineWidth = 1.1 * u;
+      g.globalAlpha = 0.85;
+      g.stroke();
+      g.clip();
+      g.lineWidth = 7 * u;
+      g.globalAlpha = 0.55;
+      g.setLineDash([0.9 * u, 2.6 * u]);
+      g.stroke();
+      g.restore();
+      if (nombres) this.zonasPorRotular.push({ id: z.id, ...rotuloDe(z), puntos });
+    }
+  }
+
+  /**
+   * **Los rótulos de las zonas**, pintados después de las radioayudas, los
+   * campos y la rosa, y antes de los demás rótulos, que ya los esquivan.
+   *
+   * Se ponían en el punto más al norte de cada contorno sin mirar nada más, y
+   * alrededor de Tenerife y de Gran Canaria se montaban unos sobre otros y
+   * sobre las radioayudas: tres peligrosas juntas son tres rótulos en el
+   * mismo palmo, y no se leía ninguno. Ahora:
+   *
+   * - **Un rótulo por designación**: los tres anillos de Izaña son la
+   *   GCR174, y uno lleva el suyo; los otros, su raya.
+   * - **Por dentro del contorno y empezando por el norte**, que es donde se
+   *   busca el nombre en una carta; si ahí no cabe, se sigue por el borde
+   *   hacia el sur hasta el primer hueco donde no pisa nada de lo ya puesto.
+   * - **Si no cabe en ningún sitio, la zona va sin rótulo**: la raya peinada
+   *   ya dice que ahí hay una zona, y al acercar el plano el nombre sale.
+   */
+  private rotularZonas(g: CanvasRenderingContext2D): void {
+    if (!this.zonasPorRotular.length) return;
+    const u = this.trazo;
+    const k = 1 / this.u;
+    const alto = 24 * u;
+    g.save();
+    g.textAlign = "center";
+    g.textBaseline = "middle";
+    g.lineJoin = "round";
+    g.font = `600 ${11 * u}px ${LETRAS.cifras}`;
+    g.strokeStyle = PAPEL.fondo;
+    g.lineWidth = LETRAS.halo * u;
+    g.fillStyle = TINTAS.aero;
+    const hechas = new Set<string>();
+    const sitios: { x: number; y: number; norte: number; w: number; nombre: string; limites: string; id: string }[] = [];
+    for (const z of this.zonasPorRotular) {
+      const w = Math.max(g.measureText(z.nombre).width, g.measureText(z.limites).width) + LETRAS.halo * u;
+      const n = z.puntos.length;
+      const mx = z.puntos.reduce((a, p) => a + p[0], 0) / n;
+      const my = z.puntos.reduce((a, p) => a + p[1], 0) / n;
+      for (let i = 0; i < n; i++) {
+        const [ax, ay] = z.puntos[i]!;
+        const [bx, by] = z.puntos[(i + 1) % n]!;
+        const pasos = Math.min(200, Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay) / (10 * u))));
+        for (let j = 0; j < pasos; j++) {
+          const x = ax + ((bx - ax) * j) / pasos;
+          const y = ay + ((by - ay) * j) / pasos;
+          if (x < 0 || x > LADO || y < 0 || y > LADO) continue;
+          // El centro de la caja, hacia dentro: la raya y el rayado quedan fuera del texto.
+          const d = Math.hypot(mx - x, my - y) || 1;
+          const dentro = Math.min(17 * u, d);
+          sitios.push({ x: x + ((mx - x) / d) * dentro, y: y + ((my - y) / d) * dentro, norte: y, w, ...z });
+        }
+      }
+    }
+    sitios.sort((a, b) => a.norte - b.norte);
+    for (const s of sitios) {
+      if (hechas.has(s.id)) continue;
+      if (s.x - s.w / 2 < 0 || s.x + s.w / 2 > LADO || s.y - alto / 2 < 0 || s.y + alto / 2 > LADO) continue;
+      const caja = { cx: s.x * k, cy: s.y * k, w: s.w * k, h: alto * k };
+      if (this.fijosDelFondo.some((f) => sePisan(caja, f))) continue;
+      hechas.add(s.id);
+      for (const [texto, dy] of [[s.nombre, -5.5 * u], [s.limites, 5.5 * u]] as const) {
+        g.strokeText(texto, s.x, s.y + dy);
+        g.fillText(texto, s.x, s.y + dy);
+      }
+      // Que los demás rótulos, y las otras zonas, no se le monten encima.
+      this.fijosDelFondo.push(caja);
+    }
+    g.restore();
   }
 
   /**

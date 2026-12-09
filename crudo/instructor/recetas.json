@@ -3128,5 +3128,14 @@
   ],
   "vuelo.porque.puntosCiegos": [
     "vuelo.porque.puntosCiegos"
+  ],
+  "vuelo.zonaRestringida": [
+    "vuelo.zonaRestringida"
+  ],
+  "vuelo.dentroDeZona": [
+    "vuelo.dentroDeZona"
+  ],
+  "carta.toca.oca": [
+    "carta.toca.oca"
   ]
 }

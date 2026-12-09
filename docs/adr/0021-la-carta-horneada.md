@@ -1356,3 +1356,107 @@ mide lo mismo que en la caja entera; y que de pie y en la tablet nada cambia.
 Con el reparto de antes, sin ceñir, falla con 642 y 332 px, lo mismo que
 midió el navegador. `verificar-carteles` cierra la ficha en cada pantalla y
 comprueba que no queda papel guardado al lado para nada.
+
+## Enmienda H224 (09-12-2026): el perfil de la carta debajo del plano en vuelo
+
+Lo último del cuerpo de #72: en Taguató Ruvichá, la carta de aproximación con
+el perfil vertical debajo, también volando. La carta ya se dibujaba en la
+ficha del campo (H24b), pero solo en el hangar. En vuelo, el plano no decía
+dónde iba el avión respecto a la senda, los fijos o los mínimos.
+
+### Qué se ve
+
+Con el plano abierto en el calco de la radio, debajo del plano va el perfil de
+la carta de la pista a la que se va: la del destino en una ruta y, en una
+vuelta al campo, la del campo que se tiene debajo, por su cabecera en uso. Es
+el mismo dibujo de la ficha (`perfilEnSvg`), con la misma escala, que ahora
+es una función aparte (`escalaDelPerfil`) para que la ficha y el plano no
+puedan decir cosas distintas. Encima lleva:
+
+- **La raya de los mínimos**: la OCA de la categoría del avión, rotulada como
+  en la tabla, «LNAV 840 (810)». Es la primera línea directa en servicio de la
+  carta. Si no hay ninguna, la de circuito: las «LPV ONLY» de Canarias, con la
+  LPV fuera por suplemento, rayan su CIRCLING. Ni ENAIRE ni la DINAC publican
+  DA ni MDA, así que lo que se raya es la OCA y se llama así.
+- **El avión**, a sus millas del punto al que mide la carta y a lo que marca
+  su altímetro con el reglaje puesto, que es con lo que se comparan las
+  altitudes de una carta. Las millas son horizontales hasta el LTP (el MAPt en
+  las de circuito), puesto con el mismo `dondeCae` que la planta y corrido con
+  el desplazamiento del campo. Pasado el umbral, cero. Más lejos que el primer
+  punto de la carta se queda en el borde con una flecha, y más alto que la
+  carta, arriba con otra. El morro mira a la pista y se da la vuelta si el
+  avión se aleja.
+- **En la cabeza**, la carta y las millas de verdad, «THR 6.0 NM».
+- **Debajo**, los mínimos de su categoría línea a línea, en el orden de la
+  carta, y los fuera de servicio tachados con «U/S».
+
+Todo en el inglés de la carta (regla 3). Un helicóptero o la categoría E no
+tienen columna en estas cartas: el perfil sale sin raya y sin fila. Una pista
+sin carta transcrita no lleva perfil, y en los peldaños de abajo no sale.
+
+### Se toca
+
+Es HTML y SVG, como la ficha, y se toca igual (`tocarEnLaHoja`): el IF, el
+FAF, el MAPt, la frustrada y tu avión dicen lo de siempre. La raya y la fila de
+mínimos tienen un tipo nuevo, `oca`, porque la frase de `minimos` habla de la
+tabla de cuatro columnas y aquí solo está la de tu avión. Su frase,
+`carta.toca.oca`, va al final de la lista de grabar, sin renumerar nada.
+
+### Lo que cuesta
+
+El dibujo se monta una vez por carta, cabecera y avión. En cada fotograma, con
+el plano abierto, solo cambia el `transform` del avión si se ha movido una
+décima de unidad del dibujo, y la cifra de las millas cuando cambia su décima.
+Con el plano cerrado no se calcula nada.
+
+### Dónde va
+
+En el portátil y de pie, debajo del plano y de su ancho; de pie, el plano se
+encoge para que quepan los dos. Apaisado y con el dedo, al lado, que ahí lo
+que falta es alto: en la tablet la concha va entonces sin cabecera y con las
+lupas en columna, como ya iba en el teléfono, porque con la comandante
+hablando la barra de arriba baja a dos filas y el perfil llegaba a la barra
+del timón. Y siempre entre la palanca y el motor: al lado del plano la concha
+se ensanchaba hasta tapar la esquina de la palanca, y el plano va por encima
+de los mandos táctiles. Se deja libre su ancho a cada lado y, si no cabe
+todo, se estrecha el perfil hasta 300 px y después el plano.
+
+El perfil va sin el `zoom` del HUD en las pantallas bajas, como el plano
+cuando se mide, y en vuelo lleva la letra chica de la ficha un punto más
+grande: a 0,6 la cifra de una altitud se quedaba en siete píxeles, y con 11,5
+unidades el RDH y las millas salían a 9,6 px en un teléfono de 780 × 360.
+
+Medido con el banco de fotos de abajo y la GPU, con la concha ya entre los
+mandos y sin tocar ninguno: en la tablet tumbada (1024 × 600) el perfil mide
+de 314 a 349 px de ancho y su letra más chica de 10,4 a 11,6 px; en un
+teléfono de 915 × 412, 309 × 212 y 10,3 px; en uno de 780 × 360 se queda en
+sus 300 px, con el plano a 108 px, y la letra a 10,2 px porque el papel de
+los lados baja a dos: lo que queda entre la palanca y el motor son 500 px. Con la concha centrada, la
+letra llegaba a 11 y 12 px, pero tapaba la esquina de la palanca, y un mando
+que no responde pesa más que medio punto de letra. En el portátil (1280 ×
+800) va debajo del plano, a 288 px de ancho y con la letra a 9,5 px: ahí se
+mira de cerca, y ensancharlo tapaba el cuadro.
+
+### Las pruebas
+
+`perfil-en-vuelo.test.ts`: el avión cae en el dibujo donde la carta pone sus
+puntos (en el FAF de la 01 de Fuerteventura, a 7,4 NM y 2500 ft); más lejos y
+más alto, en el borde y arriba, y nunca bajo la cota; en las directas, las
+millas desde el FAF de su carta salen las suyas a menos de 0,15 NM, también
+con el campo corrido, y cero pasado el umbral; la raya es LNAV 840 (810) en
+la 01 de Fuerteventura y CIRCLING 2920 (850) en la 12 de Los Rodeos; un
+helicóptero, sin raya ni fila; y en las 21 cartas, el dibujo en vuelo empieza
+por el de la ficha entero y no escribe ninguna cifra que no traiga su carta.
+Sin el cambio no carga: no existe el módulo ni la escala compartida.
+
+`scripts/ver-perfil-en-vuelo.mjs` coloca el avión en la final de la 01 de
+Fuerteventura (JAZ 90) y de la 12 de Los Rodeos (JAZ 20) a 16, 6 y 2,5 NM,
+abre el plano en el calco de la radio y lo fotografía dos veces seguidas en la
+tablet, en dos teléfonos tumbados y en el portátil. Mide en píxeles de
+pantalla que el perfil se ve entero, que la concha cabe y no tapa la palanca
+ni el motor, la letra, que el avión se ha movido entre las dos fotos y que en
+Taguató no sale.
+
+`npm run carteles`, 1265 de 1265, con el plano en vuelo de Los Rodeos y de
+Pettirossi en Taguató Ruvichá, que ahora lleva el perfil, sin rótulos que se
+pisen en ninguna pantalla.

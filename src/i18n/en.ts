@@ -1330,6 +1330,12 @@ export const EN: Dictionary = {
   "vuelo.decididoAntesConCifras": "Minimums {minimos}: no runway, go around and go to {alterno}",
   "vuelo.decididoCumplido":
     "Well done! You did what we decided before: no runway, go around. Now we fly to the other airport: follow the arrow",
+  "vuelo.zonaRestringida":
+    "That hatched border is a restricted area: a national park. We don't fly over it. We go around.",
+  "palabra.zonaRestringida": "Restricted area",
+  "vuelo.zonaRestringidaConCifras": "{zona}, {limites}: go around it",
+  "vuelo.dentroDeZona":
+    "We're inside the restricted area. Nothing happens: we leave the shortest way, calmly.",
   "vuelo.calor": "It's hot: we'll need more runway to take off",
   "calor.tarjeta": "It's hot, {grados} °C: taking off needs {mas} % more runway",
   "calor.tarjetaCabina":
@@ -1573,6 +1579,9 @@ export const EN: Dictionary = {
   "carta.toca.minimos.corta": "Minimums",
   "carta.toca.minimos":
     "These are the minimums: the lowest you may go without seeing the runway. Each column is a kind of plane, by how fast it comes in, and yours is marked.",
+  "carta.toca.oca.corta": "Your minimums",
+  "carta.toca.oca":
+    "This line is your minimums: the lowest your plane may go without seeing the runway. If you reach it and cannot see the runway, you climb away on the missed approach, and that is good flying.",
   "carta.toca.frustrada.corta": "Missed approach",
   "carta.toca.frustrada":
     "This is the missed approach: the way to climb back up if the landing is not working out. It is always ready, and using it is what good pilots do.",
