@@ -24067,9 +24067,9 @@
     "id": "ejercicio.morro.bien",
     "voz": "instructor",
     "idioma": "es-PY",
-    "texto": "Ejercicio hecho: primero la bajada de emergencia, después las ruedas de atrás y la nariz arriba todo lo que aguantó, y abajo despacito. Así sale bien casi siempre",
+    "texto": "Ejercicio hecho: subir y bajar el tren, la bajada de emergencia, todo cortado antes de tocar, y la nariz arriba todo lo que aguantó. Así sale bien casi siempre",
     "para": "el cierre del tren de nariz, parado en la pista",
-    "dicho": "Ejercicio hecho: primero la bajada de emergencia, después las ruedas de atrás y la nariz arriba todo lo que aguantó, y abajo despacito. Así sale bien casi siempre.",
+    "dicho": "Ejercicio hecho: subir y bajar el tren, la bajada de emergencia, todo cortado antes de tocar, y la nariz arriba todo lo que aguantó. Así sale bien casi siempre.",
     "ajustes": {
       "stability": 0.85,
       "similarity_boost": 0.75,
@@ -26548,6 +26548,51 @@
     "texto": "Era la del dibujo verde: la de donde estamos ahora.",
     "para": "en el peldaño alto, al elegir una llamada que no tocaba: cuál era, sin castigo, antes de que salga la buena (H230)",
     "dicho": "Era la del dibujo verde: la de donde estamos ahora.",
+    "ajustes": {
+      "stability": 0.85,
+      "similarity_boost": 0.75,
+      "style": 0,
+      "use_speaker_boost": false,
+      "speed": 0.95
+    }
+  },
+  {
+    "id": "ejercicio.morro.recycle",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "Antes, lo que pide su manual: la compañera sube el tren y lo vuelve a bajar. A veces, con eso sale",
+    "para": "el tren de nariz: antes de la de emergencia, la compañera sube el tren y lo vuelve a bajar (H233)",
+    "dicho": "Antes, lo que pide su manual: la compañera sube el tren y lo vuelve a bajar. A veces, con eso sale.",
+    "ajustes": {
+      "stability": 0.85,
+      "similarity_boost": 0.75,
+      "style": 0,
+      "use_speaker_boost": false,
+      "speed": 0.95
+    }
+  },
+  {
+    "id": "ejercicio.morro.corta",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "La compañera corta la batería, los magnetos y el combustible. Vos, la nariz arriba",
+    "para": "el tren de nariz: justo antes de tocar, la compañera corta batería, magnetos y combustible (H233)",
+    "dicho": "La compañera corta la batería, los magnetos y el combustible. Vos, la nariz arriba.",
+    "ajustes": {
+      "stability": 0.85,
+      "similarity_boost": 0.75,
+      "style": 0,
+      "use_speaker_boost": false,
+      "speed": 0.95
+    }
+  },
+  {
+    "id": "ejercicio.morro.palas",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "Las hélices tocaron la pista y se doblaron: se cambian, y nadie se lastima. Para eso cortamos todo. Sin frenos, que ya para solo",
+    "para": "el tren de nariz: al bajar la nariz, las hélices tocan la pista y se doblan, sin heridos (H233)",
+    "dicho": "Las hélices tocaron la pista y se doblaron: se cambian, y nadie se lastima. Para eso cortamos todo. Sin frenos, que ya para solo.",
     "ajustes": {
       "stability": 0.85,
       "similarity_boost": 0.75,

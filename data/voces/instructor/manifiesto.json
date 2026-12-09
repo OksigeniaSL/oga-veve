@@ -792,8 +792,12 @@
       "h": "d999bc4b34"
     },
     "ejercicio.morro.bien": {
-      "ms": 9307,
-      "h": "f9d912f6f7"
+      "ms": 9407,
+      "h": "696c88e67b"
+    },
+    "ejercicio.morro.corta": {
+      "ms": 4907,
+      "h": "0cc1fc5ea0"
     },
     "ejercicio.morro.emergencia": {
       "ms": 5307,
@@ -802,6 +806,14 @@
     "ejercicio.morro.noSale": {
       "ms": 9507,
       "h": "6280f0798b"
+    },
+    "ejercicio.morro.palas": {
+      "ms": 7407,
+      "h": "eb0c50a17d"
+    },
+    "ejercicio.morro.recycle": {
+      "ms": 5507,
+      "h": "390bbeeb0f"
     },
     "ejercicio.morro.tampoco": {
       "ms": 10307,
@@ -7477,6 +7489,15 @@
       "{r1}",
       "{r2}",
       "{campo}"
+    ],
+    "ejercicio.morro.recycle": [
+      "ejercicio.morro.recycle"
+    ],
+    "ejercicio.morro.corta": [
+      "ejercicio.morro.corta"
+    ],
+    "ejercicio.morro.palas": [
+      "ejercicio.morro.palas"
     ]
   }
 }
