@@ -461,7 +461,7 @@ try {
        * oficial decía «go around» con razón. La mesa de la final ya lo vuela
        * como reactor, con su Vref de la ficha.
        */
-      const esReactor = !circuitoCorto && (o.avion().sound?.engine === "turbofan" || vref > 60);
+      const esReactor = !circuitoCorto && (aircraftById(avionId)?.sound.engine === "turbofan" || vref > 60);
       /*
        * **El bimotor de pistón no tiene V2: tiene línea azul**, y su manual
        * no lo sube como a uno de transporte. «If the decision is made to
@@ -1801,7 +1801,17 @@ try {
              */
             (modo === "reventon" || modo === "toma" || modo === "ave" || modo === "parabrisas") && u > 4200
               ? vref * 1.35
-            : modo === "morro" && ej?.fase !== "armada" && !ej?.morro?.extension ? 80 * 0.514444 : vref * 1.1;
+            : modo === "morro" && ej?.fase !== "armada" && !ej?.morro?.extension ? 80 * 0.514444
+            /*
+             * **Y con lo que el viento de hoy suma a la Vref** (H239), lo que
+             * pide el juego —la mitad del de cara y la racha entera en un
+             * reactor, `margenDeLaFinal`—, como el banco del vuelo entero. Con
+             * 20 nudos y rachas de 30, la sesión de simulador volaba la final a
+             * la Vref y diez, en una racha caía a la Vref y cinco con los flaps
+             * de en medio, y al sostener la senda tiraba 1,2 g: «stall, stall»
+             * a 119 m. Quien vuela con rachas lleva el margen de las rachas.
+             */
+            : Math.max(vref * 1.1, vref + (o.margenDeLaFinal?.() ?? 0) * 0.514444);
           /*
            * Y sin radio, nunca a fondo en la final: a fondo y subiendo es
            * irse al aire para la torre (`seVaDeVerdad`), que retira el
