@@ -19,6 +19,7 @@ import type { GenteDeLaCabina } from "../audio/gente-del-pasaje";
 import { seLePasoElMomento } from "../audio/megafonia";
 import { Conversacion, type FraseDicha, type Linea, type VozDelInicio } from "./conversacion";
 import type { FormaDeLaDemostracion } from "./demostracion-con-gracia";
+import { ESPERA_AL_DEDO, esUnNumeroDeLaCuenta } from "./contar-las-filas";
 import { ConsolaDelAsiento, esDeUnCuento, lineaDelCuento, type EstadoDeLaConsola } from "./consola-del-asiento";
 import type { ModoDeLaPantalla } from "../world/pantalla-del-respaldo";
 import type { FaseDelRemolque } from "../world/remolque";
@@ -1112,6 +1113,19 @@ export interface EstadoDelPasaje<M extends string = string, C extends string = s
   readonly vistos: readonly SelloDelViaje[];
   /** **La lámina a pantalla completa de ahora**, o `null`. Ver `DefMomento.tapa`. */
   readonly tapa: string | null;
+  /** **Contar con Ara tocando la pantalla**. Ver `contarConElDedo`. */
+  readonly cuentaConElDedo: CuentaConElDedo;
+}
+
+/**
+ * **Contar las filas con Ara, con el dedo** (#81, H231): la fila que contaría
+ * el próximo toque —la que lleva el aro suave—, o `null` si ahora no se
+ * cuenta; y cada toque, a qué segundo de escena y si contó una fila. Ver
+ * `MotorDelPasaje.contarConElDedo`.
+ */
+export interface CuentaConElDedo {
+  readonly siguiente: number | null;
+  readonly toques: readonly { readonly desde: number; readonly fila: number | null }[];
 }
 
 /** Una siesta de Ara, s de escena; `hasta` es `null` mientras dura. */
@@ -1419,6 +1433,8 @@ export class MotorDelPasaje<M extends string = string, C extends string = string
   private readonly porUnToque = new Set<string>();
   private readonly vistosDelViaje: SelloDelViaje[] = [];
   private invitado = false;
+  /** Los toques que cuentan filas con Ara. Ver `contarConElDedo`. */
+  private readonly toquesDeLaCuenta: { readonly desde: number; readonly fila: number | null }[] = [];
   private laminaDelToque: { readonly dibujo: string; readonly hasta: number } | null = null;
   /** La lámina a pantalla completa, y si se va encendiendo. Ver `DefMomento.tapa`. */
   private tapa: string | null;
@@ -1785,7 +1801,37 @@ export class MotorDelPasaje<M extends string = string, C extends string = string
       invitado: this.invitado,
       vistos: [...this.vistosDelViaje],
       tapa: this.tapa,
+      cuentaConElDedo: { siguiente: this.filaDelProximoToque, toques: [...this.toquesDeLaCuenta] },
     };
+  }
+
+  /**
+   * **La fila que contaría el próximo toque**, mientras Ara cuenta las filas y
+   * se ve el pasillo: la primera de la cola que todavía no tiene su toque. O
+   * `null` si no se está contando.
+   */
+  private get filaDelProximoToque(): number | null {
+    if (this.acabado || this.plano !== "pasillo") return null;
+    return this.charla.enCola(esUnNumeroDeLaCuenta)[this.charla.toquesSinDecir]?.fila ?? null;
+  }
+
+  /**
+   * **Un toque en la pantalla mientras Ara cuenta las filas** (#81, H231):
+   * cuenta una fila con ella. Ara la dice en cuanto acaba la que suena, con la
+   * mano en ese respaldo y su número grande, y desde ahí espera el toque de la
+   * siguiente `ESPERA_AL_DEDO` como mucho; sin él, sigue sola. Lo hace la
+   * conversación, así que nada pisa a nada. Devuelve si el toque era de la
+   * cuenta —se estaba contando y se ve el pasillo—, aunque ya no quedaran
+   * filas que tocar: ese toque no es para nada más. Ver `flight/contar-las-filas.ts`.
+   */
+  contarConElDedo(): boolean {
+    if (this.acabado || this.plano !== "pasillo" || this.charla.enCola(esUnNumeroDeLaCuenta).length === 0) return false;
+    const fila = this.filaDelProximoToque;
+    this.charla.alCompas(esUnNumeroDeLaCuenta, ESPERA_AL_DEDO);
+    const conto = this.charla.unToque();
+    this.toquesDeLaCuenta.push({ desde: this.reloj, fila: conto ? fila : null });
+    if (this.toquesDeLaCuenta.length > 60) this.toquesDeLaCuenta.shift();
+    return true;
   }
 
   /**

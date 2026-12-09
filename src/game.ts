@@ -8160,6 +8160,8 @@ export class Game {
         // Y un toque en el paisaje no pulsa mandos de cabina: se está fuera.
         if (this.enLaVuelta) return;
         const [x, y] = enPantalla(e);
+        // Mientras Ara cuenta las filas, cada toque cuenta una con ella. Ver `MotorDelPasaje.contarConElDedo`.
+        if (this.inicio instanceof MotorDelPasaje && this.enElPasillo && this.inicio.contarConElDedo()) return;
         // En la escena de pasaje, lo que se ve por el cristal de Ara se cuenta. Ver `tocarLaVentanillaViva`.
         if (this.tocarLaVentanillaViva(x, y)) return;
         // En el pasaje, la ventanilla: su persiana o su botón.
@@ -10545,8 +10547,8 @@ export class Game {
     if (inicio instanceof MotorDelPasaje) {
       const p = inicio.estado;
       this.ponerLaVentanitaDeLaEscena(p.dibujo);
-      // La mano de Ara en el respaldo que cuenta, asomada al pasillo. Ver `ponerLaCuentaDeFilas`.
-      this.ponerLaCuentaDeFilas(p.linea?.fila ?? null);
+      // La mano de Ara en el respaldo que cuenta, asomada al pasillo, y el aro en el que se puede tocar. Ver `ponerLaCuentaDeFilas`.
+      this.ponerLaCuentaDeFilas(p.linea?.fila ?? null, p.cuentaConElDedo.siguiente);
       // Antes que el kit, que se coloca con lo que la barra le deja libre.
       this.pintarLaConsola(inicio);
       // El kit, con la pieza de la que habla Ara brillando mientras lo dice.
@@ -11506,6 +11508,7 @@ export class Game {
     this.aroDelPapi.dispose();
     this.aroDeLoTocable.dispose();
     this.aroDeLoTocado.dispose();
+    this.aroDeLaFila.dispose();
     this.cumulonimbo?.dispose();
     this.sitios?.soltarTodo();
     this.renderer.dispose();
@@ -37958,14 +37961,28 @@ export class Game {
    * `ui/cuenta-de-filas.ts`.
    */
   private readonly cuentaDeFilas = new CuentaDeFilas();
+  /**
+   * **Y el aro suave en el respaldo de la fila siguiente** (H231): el que dice
+   * «esto se puede tocar», el mismo de la ventanilla viva. Un toque en la
+   * pantalla cuenta esa fila con Ara. Ver `MotorDelPasaje.contarConElDedo`.
+   */
+  private readonly aroDeLaFila = new AroEnElMundo("suave");
   private readonly puntoDelRespaldo = new Vector3();
-  private ponerLaCuentaDeFilas(fila: number | null): void {
+  private ponerLaCuentaDeFilas(fila: number | null, siguiente: number | null): void {
+    const donde = this.respaldoEnLaPantalla(fila);
+    this.cuentaDeFilas.poner(donde, fila ?? 0);
+    this.aroDeLaFila.poner(this.respaldoEnLaPantalla(siguiente));
+  }
+
+  /**
+   * **Dónde cae en la pantalla el respaldo de la fila `fila`**, px CSS, y el
+   * ancho de la mano a esa distancia; `null` sin fila, fuera del pasillo o
+   * fuera de la vista. Con la cámara de este fotograma.
+   */
+  private respaldoEnLaPantalla(fila: number | null): { x: number; y: number; mano: number } | null {
     const p = fila && this.enElPasillo ? this.pasilloMontado?.pasillo : null;
     const r = p ? p.respaldos[fila! - 1] : undefined;
-    if (!p || !r || p.grupo.parent !== this.aircraftMesh.group) {
-      this.cuentaDeFilas.poner(null, 0);
-      return;
-    }
+    if (!p || !r || p.grupo.parent !== this.aircraftMesh.group) return null;
     const cam = this.camera;
     p.grupo.updateWorldMatrix(true, false);
     cam.updateMatrixWorld();
@@ -37973,13 +37990,8 @@ export class Game {
     const metros = q.distanceTo(cam.position);
     const enLaCamara = q.clone().applyMatrix4(cam.matrixWorldInverse);
     q.project(cam);
-    const fuera = enLaCamara.z >= 0 || Math.abs(q.x) > 1 || Math.abs(q.y) > 1;
-    this.cuentaDeFilas.poner(
-      fuera
-        ? null
-        : { x: ((q.x + 1) / 2) * window.innerWidth, y: ((1 - q.y) / 2) * window.innerHeight, mano: anchoDeLaMano(metros) },
-      fila!,
-    );
+    if (enLaCamara.z >= 0 || Math.abs(q.x) > 1 || Math.abs(q.y) > 1) return null;
+    return { x: ((q.x + 1) / 2) * window.innerWidth, y: ((1 - q.y) / 2) * window.innerHeight, mano: anchoDeLaMano(metros) };
   }
 
   /** Si lo que se ve ahora es el pasillo, en la escena de pasaje. */
@@ -38312,7 +38324,7 @@ export class Game {
     readonly fov: number;
     readonly letrero: { readonly entero: boolean; readonly tapado: boolean; readonly caja: { left: number; top: number; right: number; bottom: number } } | null;
     readonly tiras: { readonly vistas: number; readonly de: number };
-    readonly cuenta: { readonly filas: number | null; readonly respaldos: number; readonly mano: number };
+    readonly cuenta: { readonly filas: number | null; readonly respaldos: number; readonly mano: number; readonly aro: { x: number; y: number } | null };
   } | null {
     const p = this.pasilloMontado?.pasillo;
     if (!p) return null;
@@ -38370,7 +38382,7 @@ export class Game {
       letrero,
       tiras: { vistas, de: p.tiras.length },
       // Lo que cuenta Ara: las filas de la lectura, los respaldos montados y el número de la mano que se ve.
-      cuenta: { filas: this.filasDeAra(), respaldos: p.respaldos.length, mano: this.cuentaDeFilas.loQueSeVe },
+      cuenta: { filas: this.filasDeAra(), respaldos: p.respaldos.length, mano: this.cuentaDeFilas.loQueSeVe, aro: this.aroDeLaFila.donde },
     };
   }
 

@@ -150,6 +150,13 @@ export class Conversacion {
   private empezo = 0;
   /** Si la última que empezó se cortó a medias. Ver `ultimaCortada`. */
   private cortadaLaUltima = false;
+  /** Lo que se dice al compás de quien juega, si lo hay. Ver `alCompas`. */
+  private compas: {
+    readonly cuales: (l: Linea) => boolean;
+    readonly paciencia: number;
+    sueltas: number;
+    esperaDesde: number | null;
+  } | null = null;
 
   constructor(
     private readonly voz: VozDelInicio,
@@ -183,6 +190,7 @@ export class Conversacion {
   /** Lo que quedaba por decir ya no es verdad: fuera. */
   callar(): void {
     this.cola = [];
+    this.compas = null;
     this.leyendoHasta = 0;
     if (this.sonando !== null) {
       this.sonando = null;
@@ -201,6 +209,8 @@ export class Conversacion {
       this.puedeHablarEn = ahora;
     }
     if (this.sonando !== null || ahora < this.puedeHablarEn) return;
+    const siguiente = this.cola[0];
+    if (!siguiente || this.esperaAlCompas(siguiente, ahora)) return;
     const linea = this.cola.shift();
     if (!linea) return;
     const id = ++this.cuantas;
@@ -233,6 +243,65 @@ export class Conversacion {
         if (this.sonando === id) this.empezo = id;
       },
     );
+  }
+
+  /**
+   * **Lo que se dice al compás de quien juega** (#81): las frases de la cola que
+   * cumplan `cuales` esperan cada una un toque —ver `unToque`— antes de sonar,
+   * `paciencia` segundos de escena como mucho desde que podrían. Si el toque no
+   * llega, se sigue sin él, y lo que queda ya no espera a nadie: quien no toca
+   * oye lo de siempre, y quien deja de tocar no deja la escena colgada.
+   * Mientras espera no está callada, así que nadie más pide turno en ese hueco:
+   * un suceso, una voz. Se acaba sola cuando no quedan en la cola frases así.
+   * Volver a llamarla sin haberse acabado no cambia nada.
+   */
+  alCompas(cuales: (l: Linea) => boolean, paciencia: number): void {
+    if (this.compas) return;
+    this.compas = { cuales, paciencia, sueltas: 0, esperaDesde: null };
+  }
+
+  /**
+   * **Un toque, una frase**: la siguiente de las que van al compás suena en
+   * cuanto le llegue el turno, sin esperar más. Los toques que llegan mientras
+   * suena otra se guardan para las siguientes, nunca más que las que quedan, y
+   * ninguna pisa a la anterior. Devuelve si el toque soltó alguna.
+   */
+  unToque(): boolean {
+    const c = this.compas;
+    if (!c || c.sueltas >= this.cola.filter(c.cuales).length) return false;
+    c.sueltas++;
+    return true;
+  }
+
+  /** Cuántos toques esperan su frase: los que llegaron mientras sonaba otra. Ver `unToque`. */
+  get toquesSinDecir(): number {
+    return this.compas?.sueltas ?? 0;
+  }
+
+  /** Las frases de la cola que cumplen `cuales`, en su orden, sin la que suena. */
+  enCola(cuales: (l: Linea) => boolean): readonly Linea[] {
+    return this.cola.filter(cuales);
+  }
+
+  /** Si la siguiente espera su toque: ver `alCompas`. */
+  private esperaAlCompas(siguiente: Linea, ahora: number): boolean {
+    const c = this.compas;
+    if (!c) return false;
+    if (!c.cuales(siguiente)) {
+      // Lo de delante no va al compás —la frase que lo pide, o la del final—, y pasa.
+      if (!this.cola.some(c.cuales)) this.compas = null;
+      return false;
+    }
+    if (c.sueltas > 0) {
+      c.sueltas--;
+      c.esperaDesde = null;
+      return false;
+    }
+    c.esperaDesde ??= ahora;
+    if (ahora - c.esperaDesde < c.paciencia) return true;
+    // Nadie tocó en todo el rato: se sigue sin esperar a nadie.
+    this.compas = null;
+    return false;
   }
 
   private acabarLaDicha(como: ComoAcabo): void {
