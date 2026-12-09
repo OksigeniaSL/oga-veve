@@ -1030,3 +1030,26 @@ Lo que enseña, con las cifras de su manual:
   también; el arreglo de un toque pasa a uno adelante.
 
 En la hoja, el Seneca se dibuja con una hélice en cada ala, sin la del morro.
+
+### Comprobado
+
+- Las pruebas nuevas, con las cifras de los manuales: cinco en
+  `centrado.test.ts` (la envolvente de la p. 2-5, los brazos de la figura
+  6-11, el vacío de la figura 6-5, cero exacto con la carga de su ficha, seis
+  a bordo fuera por detrás, y uno pasado atrás que mueve la marca), el
+  renglón del Seneca en `hoja-de-carga.test.ts` y la hoja con dos hélices y
+  sin % MAC en `ui/hoja-de-carga.test.ts`. Las siete fallan sobre el código
+  de antes (9396bf12).
+- `carga-suelta`, `centrado`, `hoja-de-carga`, `toma-pesada` y la hoja del
+  hangar, con el Seneca dentro: 83 de 83, más la que solo mide.
+- En el navegador, con la tarjeta, la hoja del Seneca desde Taguató en la
+  tableta (1000×620) y en el teléfono tumbado (800×360): 12 de 12. Con su
+  ficha, 232 cm entre 221 y 240; con dos atrás, 241, fuera, con su arreglo; y
+  con un toque, 236.
+
+### Lo que queda
+
+- El renglón del 787 no ha pasado por el vitest ni por el navegador: la
+  prueba nueva y la hoja del hangar del 787 esperaron sitio en el anillo de
+  trabajos más de media hora y no entraron. Tampoco el vitest entero ni el
+  vuelo de siempre en Guyrami.
