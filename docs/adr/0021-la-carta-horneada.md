@@ -1514,3 +1514,13 @@ cada momento; en la instructora, además, las cifras y `destino.ayolas` y
 `autoinfo.instructora.<momento>` en la instructora, dos claves porque el pack
 se queda con el primer manifiesto que tenga una. Y las cuatro frases
 `vuelo.autoinfo.*` de la instructora, que esperan su toma.
+
+**Banco.** `scripts/oir-la-autoinformacion.mjs` pone el JAZ 20 en Ayolas en el
+viento en cola veinte segundos, luego en la base y luego en la final, con la
+Intel. En Tuká, 5 de 5: *downwind*, *base* y *final* una vez cada uno, con el
+campo al principio y al final y la pista 02, y el viento en cola sin
+repetirse. En Taguató Ruvichá sale la tarjeta con tres, cabe entera en el
+teléfono tumbado (844 × 390) y la elección se ve: la buena en verde y la
+elegida, si no era, con su borde. La primera tirada no cantó ni el viento en
+cola ni la base, porque en Ayolas el vuelo lleva otro campo por destino y el
+tramo preguntaba por eso; ahora lo dice el rumbo, a menos de 45° del tramo.
