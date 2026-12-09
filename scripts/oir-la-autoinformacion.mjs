@@ -197,7 +197,7 @@ try {
     await page.locator('[data-hud="llamada"] [data-posicion="encola"]').dispatchEvent("pointerdown");
     await pausa(500);
     const elegida = await page.evaluate(() => globalThis.__oga.cantados().filter((c) => c.startsWith("autoinformación elegida")));
-    comprobar("al elegir la buena, se apunta sin «tocaba»", elegida.at(-1) === "autoinformación elegida: encola", elegida.join(" | "));
+    comprobar("al elegir la buena, se apunta sin «tocaba»", elegida.at(-1)?.startsWith("autoinformación elegida: encola [") === true, elegida.join(" | "));
     const buena = await page.locator(".llamada__opcion--buena").getAttribute("data-posicion");
     comprobar("y se pone en verde", buena === "encola", buena ?? "ninguna");
     await page.screenshot({ path: `${SALIDA}/eleccion-respondida.png` });
@@ -213,7 +213,7 @@ try {
     const elegida = await page.evaluate(() => globalThis.__oga.cantados().filter((c) => c.startsWith("autoinformación elegida")));
     comprobar(
       "al elegir una que no es, se ve cuál era y se sigue",
-      elegida.at(-1) === "autoinformación elegida: encola (tocaba base)",
+      elegida.at(-1)?.startsWith("autoinformación elegida: encola (tocaba base)") === true,
       elegida.join(" | "),
     );
     const buena = await page.locator(".llamada__opcion--buena").getAttribute("data-posicion");
