@@ -1430,11 +1430,11 @@ Medido con el banco de fotos de abajo y la GPU, con la concha ya entre los
 mandos y sin tocar ninguno: en la tablet tumbada (1024 × 600) el perfil mide
 de 314 a 349 px de ancho y su letra más chica de 10,4 a 11,6 px; en un
 teléfono de 915 × 412, 309 × 212 y 10,3 px; en uno de 780 × 360 se queda en
-sus 300 px, con la letra a 9,9 y el plano a 108 px. Ahí no cabe más: lo que
-queda entre la palanca y el motor son 500 px. Con la concha centrada, la
+sus 300 px, con el plano a 108 px, y la letra a 10,2 px porque el papel de
+los lados baja a dos: lo que queda entre la palanca y el motor son 500 px. Con la concha centrada, la
 letra llegaba a 11 y 12 px, pero tapaba la esquina de la palanca, y un mando
 que no responde pesa más que medio punto de letra. En el portátil (1280 ×
-800) va debajo del plano, a 288 px de ancho y con la letra a 10 px: ahí se
+800) va debajo del plano, a 288 px de ancho y con la letra a 9,5 px: ahí se
 mira de cerca, y ensancharlo tapaba el cuadro.
 
 ### Las pruebas
