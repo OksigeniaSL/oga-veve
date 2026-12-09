@@ -3349,5 +3349,8 @@ Y `ejercicio.morro.bien` cambia de texto para contar el *recycle* y el corte:
 - Lo eléctrico apagado solo se dice y calla el avisador de pérdida: las
   luces del tren, su bocina y la radio siguen encendidas. El POH solo dice
   del avisador de pérdida que se calla con la batería.
-- El vitest entero y el banco del vuelo entero, que esperaron su turno detrás
-  de otros y no llegaron a correr en esta tanda.
+- El vitest entero, que esperó su turno detrás de otro y no llegó a correr en
+  esta tanda. Las pruebas de lo tocado, sí: la práctica, el dibujo sin rueda
+  de morro, las palas, la boca, la instructora, el tren, las patas, las
+  hélices y el diccionario. Y el vuelo entero de siempre (Tenerife Norte,
+  Guyrami, JAZ 20), 71 de 71.
