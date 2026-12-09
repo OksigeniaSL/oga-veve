@@ -3531,6 +3531,10 @@
       "ms": 13207,
       "h": "389e3126ab"
     },
+    "vuelo.porque.puntosCiegos": {
+      "ms": 13407,
+      "h": "e5e19d207f"
+    },
     "vuelo.porque.rampa": {
       "ms": 8107,
       "h": "3bcacc44fe"
@@ -7167,6 +7171,9 @@
     ],
     "vuelo.decididoCumplido": [
       "vuelo.decididoCumplido"
+    ],
+    "vuelo.porque.puntosCiegos": [
+      "vuelo.porque.puntosCiegos"
     ]
   }
 }
