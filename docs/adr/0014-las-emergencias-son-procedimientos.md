@@ -3106,7 +3106,8 @@ Va al final de la lista de grabar, la 1007, sin renumerar nada.
   pasan las que dicen que no se cuenta y las de la pieza nueva.
 - Las de los porqués, el radar, el TCAS, el terreno, el transpondedor, la
   instructora, la escalera, los dibujos, la carta y las voces, sin tocar sus
-  umbrales: 81 ficheros y 2.097 pruebas en verde.
+  umbrales: 81 ficheros y 2.097 pruebas en verde. El vitest entero: 690
+  ficheros y 13.380 pruebas en verde, con 31 saltadas y una pendiente.
 - En el navegador, con la GPU (Intel Iris Xe) y a tiempo real, el JAZ 60 en
   Taguato puesto a 8.000 ft y a 30 km de la final de Tenerife Norte, en una
   tablet de 1000 por 620: el rombo del TCAS y el relieve del avisador se ven
