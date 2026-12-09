@@ -199,8 +199,18 @@ async function volar({ tramo, avion, vista, nombre }) {
   if (avion === "jaz-90" && cerca.cartaALaVista)
     comprobar(`${nombre}: la pantalla de navegación pinta el parque con su nombre`, cerca.zonasEnLaCarta > 0 && cerca.rotulos.includes("GCR151"), `${cerca.zonasEnLaCarta} zonas, ${cerca.rotulos.join(", ")}`);
   if (FOTOS) await page.screenshot({ path: `${FOTOS}/${nombre}-1-cielo.png` });
-  // En el teléfono el cuadro va recogido: se abre para medirlo y para la foto.
-  const recogido = await page.evaluate(() => globalThis.__oga.juegoParaTrazas().hud.recogerElCuadro(false));
+  /*
+   * En el teléfono el cuadro va recogido, y la pantalla de navegación solo se
+   * ve puesta en grande, como al tocar la losa del rumbo: se abre así para
+   * medirla y para la foto.
+   */
+  const telefono = ancho < 1000;
+  const recogido = await page.evaluate((tel) => {
+    const hud = globalThis.__oga.juegoParaTrazas().hud;
+    const antes = hud.recogerElCuadro(false);
+    if (tel) hud.ponerGrande("rumbo");
+    return antes;
+  }, telefono);
   await pausa(1200);
   if (avion === "jaz-90") {
     const rotulos = await page.evaluate(medirLosRotulos);
@@ -217,7 +227,11 @@ async function volar({ tramo, avion, vista, nombre }) {
     const cuadro = page.locator(".cuadro").first();
     if (await cuadro.count()) await cuadro.screenshot({ path: `${FOTOS}/${nombre}-2-cuadro.png` }).catch(() => {});
   }
-  await page.evaluate((r) => globalThis.__oga.juegoParaTrazas().hud.recogerElCuadro(r), recogido);
+  await page.evaluate((r) => {
+    const hud = globalThis.__oga.juegoParaTrazas().hud;
+    hud.ponerGrande(null);
+    hud.recogerElCuadro(r);
+  }, recogido);
   await pausa(300);
   if (FOTOS) {
     await page.evaluate(() => globalThis.__oga.juegoParaTrazas().hud.mapa.alternar());

@@ -1070,10 +1070,25 @@ function sitioDelRotulo(
   const r2 = (r - 1) ** 2;
   const cabe = (c: CajaDeRotulo): boolean =>
     [c.x0, c.x1].every((x) => [c.y0, c.y1].every((y) => x * x + y * y <= r2));
-  for (const s of sitios) {
-    const caja = cajaDelRotuloDeZona(s, p.z.nombre, p.z.limites);
-    if (cabe(caja) && !cajas.some((o) => seTocan(caja, o))) return { dx: s.dx, dy: s.dy };
-  }
+  /*
+   * En cada punto, el rótulo centrado en la raya y, si ahí no cabe, pegado a
+   * ella por arriba, por abajo, por la izquierda o por la derecha: una zona
+   * pequeña junto al avión no tiene sitio encima de su raya, y al lado sí.
+   */
+  const medio = cajaDelRotuloDeZona({ dx: 0, dy: 0 }, p.z.nombre, p.z.limites).x1;
+  const al = [
+    [0, 0],
+    [0, -17],
+    [0, 12],
+    [-medio - 2, 0],
+    [medio + 2, 0],
+  ] as const;
+  for (const s of sitios)
+    for (const [x, y] of al) {
+      const sitio = { dx: s.dx + x, dy: s.dy + y };
+      const caja = cajaDelRotuloDeZona(sitio, p.z.nombre, p.z.limites);
+      if (cabe(caja) && !cajas.some((o) => seTocan(caja, o))) return sitio;
+    }
   return null;
 }
 
