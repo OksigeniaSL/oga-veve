@@ -75,20 +75,29 @@ try {
     const o = globalThis.__oga;
     const espera = (ms) => new Promise((r) => setTimeout(r, ms));
     o.reiniciar();
-    // Lo que haga la lista al pisar la pista, que lo haga; luego, los flaps arriba.
     await espera(1500);
-    o.pedirFlaps(0);
-    await espera(3000);
+    /*
+     * **En la pista y ya rodando, sin los flaps.** Del puesto a la cabecera un
+     * reactor tarda minutos —arranque, tractor, rodaje—, y lo que se mira aquí
+     * es la carrera: se pone el avión en el eje, a ciento cincuenta metros del
+     * umbral y a 20 m/s, justo por encima de lo que ya es carrera
+     * (`YA_ES_RODAJE`), con los motores en marcha y el gas a fondo.
+     */
+    const t = o.puntoDeFinal(-150);
     const desde = o.cantados().length;
     const muestras = [];
     const lineas = [];
     const t0 = performance.now();
+    o.pedirFlaps(0);
     o.pilotar((c) => {
       c.engineOn = true;
       c.throttle = 1;
       c.brakes = 0;
       c.elevator = 0;
+      c.aileron = 0;
+      c.rudder = 0;
     });
+    o.colocar(t.x, o.sueloDeVuelo(t.x, t.z) + o.avion().tren, t.z, 20, t.h);
     for (let i = 0; i < 150; i++) {
       const t = +((performance.now() - t0) / 1000).toFixed(2);
       for (const c of o.cantados().slice(desde + lineas.length)) lineas.push({ t, c });

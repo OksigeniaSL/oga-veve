@@ -209,7 +209,13 @@ try {
     const pita = linea(/^bocina del tren: pita/);
     const explica = linea(/bocina del tren→su caja, mientras dura: lo explica vuelo\.bocinaDelTren/);
     const sola = linea(/bocina del tren→su caja, mientras dura(?!:)/);
-    const otroAviso = cantados.filter((c) => /gear down|vuelo\.sacaElTren/.test(c));
+    /*
+     * Lo que se dice del tren desde que pita, que es el suceso de la bocina. En
+     * el 747 el banco saca los flaps de 20 en la final, y eso trae el paso del
+     * tren de la aproximación: si se dijo antes de que pitara, es el paso, no
+     * una segunda voz para la bocina.
+     */
+    const otroAviso = cantados.filter((c, i) => i > pita && /gear down|vuelo\.sacaElTren/.test(c));
     if (TRAMO === "taguato-ruvicha") {
       comprobar("en el de cabina suena sola, sin explicación", sola > pita && pita >= 0 && explica < 0);
     } else {

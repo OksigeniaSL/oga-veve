@@ -38794,6 +38794,18 @@ export class Game {
     });
   }
 
+  /**
+   * **Si la bocina del tren está pidiendo el tren ahora**: suena, el tren no
+   * está pedido y lo que suena se oye —la bocina, o la voz del E-Jet con su
+   * toma—. Es lo que hace que `atenderAlTren` la explique; mientras tanto, el
+   * paso del tren de la aproximación no lo dice además.
+   */
+  private laBocinaPideElTren(): boolean {
+    if (this.suenaLaBocina() === null || this.input.trenQueSePide) return false;
+    const suBocina = avisosDeABordo(this.aircraft).bocinaDelTren;
+    return suBocina?.suena !== "voz" || this.instructor.vozDe(VOZ_DEL_TREN) !== null;
+  }
+
   /** Lo más alto que se ha llegado en este vuelo, en metros. */
   private loMasAltoDelVuelo = 0;
 
@@ -43610,8 +43622,17 @@ export class Game {
      * como con el «gear down» del aviso de la final. Dos voces para un suceso
      * sobran. La tarjeta sale igual. Ver `atenderAlTren`.
      */
+    /*
+     * **Y si ya pita, aunque todavía no se haya explicado**, tampoco: la
+     * explicación va detrás de la bocina (`DETRAS_DE_LA_BOCINA`), y un paso
+     * del tren que llega en ese segundo y medio decía «sacá el tren» y la
+     * instructora lo volvía a decir al explicarla. Visto en el banco de la
+     * bocina con el 747, que pita al ralentí con los flaps de 20, justo cuando
+     * le toca a la aproximación pedir el tren (H228).
+     */
     const laBocinaYaLoDijo =
-      this.laBocinaDijoElTren && !seVuelveADecir(this.dichoDelTren, "saca", this.input.trenQueSePide);
+      (this.laBocinaDijoElTren && !seVuelveADecir(this.dichoDelTren, "saca", this.input.trenQueSePide)) ||
+      this.laBocinaPideElTren();
     if (p.que === "tren" && laBocinaYaLoDijo) {
       this.apuntarCanto("paso tren: ya lo dijo la bocina");
     } else if (p.que === "tren") {
