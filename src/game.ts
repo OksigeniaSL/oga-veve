@@ -261,6 +261,7 @@ import {
   loPublicado,
   loQueQuedaDeCircuito,
   porDondeSigues,
+  TRAMOS,
   verticesDelCircuito,
   type Circuito,
   type Mano,
@@ -1461,6 +1462,19 @@ import {
   relevoQueSobra,
   type Sintonia,
 } from "./flight/relevo-de-frecuencia";
+import {
+  Autoinformacion,
+  dibujoDeLaPosicion,
+  eraLaQueTocaba,
+  laLlamada,
+  LO_QUE_SE_DICE,
+  opcionesDe,
+  posicionDeLaFase,
+  posicionDelTramo,
+  type Llamada,
+  type PosicionCantada,
+} from "./flight/autoinformacion";
+import { EleccionDeLaLlamada } from "./ui/eleccion-de-la-llamada";
 import { radioAlEmpezar } from "./flight/radio-al-empezar";
 import {
   AUTORIZACION_DE_BAJADA,
@@ -1524,7 +1538,7 @@ import {
   separacionEnTierra,
   type Vista,
 } from "./world/plan-de-vuelo";
-import { comoDibujo, dibujoDelCdi, dibujoDelIls, type ComoVaLaBarra, type DibujoDeSenal } from "./ui/senal";
+import { comoDibujo, DIBUJOS, dibujoDelCdi, dibujoDelIls, type ComoVaLaBarra, type DibujoDeSenal } from "./ui/senal";
 import { dibujoDeCierre } from "./ui/cierre-de-ejercicio";
 import { LeccionDelRotor, type SucesoDelRotor } from "./flight/lecciones-del-rotor";
 import { AL_LADO_DEL_POWER_BACK, Senalero } from "./world/senalero";
@@ -2598,6 +2612,21 @@ const YA_NO_BAJA = -0.3;
 /** Un campo del vuelo con su escenario, que es de donde sale su nombre. */
 interface CampoConNombre extends CampoDelVuelo {
   readonly escenario: Scenario;
+}
+
+/**
+ * **Cuánto hay que ir a lo largo de un tramo para estar volándolo**: el
+ * coseno del ángulo entre el rumbo y el tramo, a 45°. Ver `Game.cantarElTramo`.
+ */
+const A_LO_LARGO_DEL_TRAMO = Math.cos(Math.PI / 4);
+
+/** Tu circuito en un campo sin nadie en la radio. Ver `Game.circuitoParaCantar`. */
+interface CircuitoParaCantar {
+  readonly clave: string;
+  readonly vertices: readonly PuntoDeCircuito[];
+  readonly escala: number;
+  readonly altura: number;
+  readonly mano: Mano;
 }
 
 export interface GameOptions {
@@ -6308,6 +6337,214 @@ export class Game {
   private seOiaElCampo = false;
 
   /** Lo que la instructora ya contó del relevo en este vuelo: salir y volver. */
+  /**
+   * **Cantar la posición propia donde no hay nadie en la radio** (H230, #177).
+   *
+   * En Ayolas o en la granja no contesta nadie, pero se vuela cantando: al
+   * alinearse para salir, en el viento en cola, en la base, en final y con la
+   * pista libre, quien vuela dice por la frecuencia dónde está, «Ayolas
+   * traffic, Zulu Papa…, downwind runway one three, Ayolas», para que lo oiga
+   * cualquiera que ande cerca. Una vez por momento, y lo rearma pasar a otro,
+   * no el reloj. La fraseología, su fuente y por qué en inglés, en
+   * `flight/autoinformacion.ts`.
+   *
+   * - **En los tres peldaños de abajo la canta la instructora por quien
+   *   vuela**, para que se oiga cómo suena, y la primera vez de cada vuelo
+   *   cuenta detrás por qué se dice. Con la tira en los que tienen texto.
+   * - **En el de cabina elige quien vuela** la frase entre tres, con el dibujo
+   *   de cada momento. Ver `ofrecerLaLlamada`.
+   *
+   * La llamada, solo con su grabación; sin ella, la tira. Va por la boca de
+   * todos, así que espera su turno detrás de lo que se esté diciendo.
+   */
+  private readonly autoinformacion = new Autoinformacion();
+  /** Lo que la instructora ya contó de la autoinformación en este vuelo. */
+  private autoinfoContada = { porque: false, elige: false, bien: false };
+  /** La tarjeta de elegir del peldaño de cabina, cuando sale. Ver `ofrecerLaLlamada`. */
+  private eleccionDeLaLlamada: EleccionDeLaLlamada | null = null;
+  /**
+   * **Tu circuito en un campo sin nadie**, para saber en qué tramo vas también
+   * en los peldaños que no lo dibujan, que no montan `circuito`. Es la misma
+   * cuenta que el de la torre —ver `ponerTrafico`—, y en un campo sin torre
+   * nadie la hacía. Se rehace al cambiar de campo o de cabecera.
+   */
+  private circuitoSinNadie: CircuitoParaCantar | null = null;
+
+  private circuitoParaCantar(campo: CampoEnElMundo): CircuitoParaCantar {
+    const cabecera = cabeceraEnUso(campo.escenario);
+    const clave = `${campo.id}:${cabecera ?? ""}:${this.aircraft.id}`;
+    if (this.circuitoSinNadie?.clave === clave) return this.circuitoSinNadie;
+    const pista = this.pistaDelCircuito(campo);
+    const escala = escalaDelCircuitoDe(this.aircraft, pista);
+    const cota = this.cotaDelCampo(campo);
+    const reactor = propulsionDe(this.aircraft) === "chorro";
+    const forma = formaDelCircuito(
+      pista,
+      cota,
+      (x: number, z: number) => this.terrain.sampleHeight(x, z),
+      escala,
+      loPublicado(campo.escenario, cabecera, escala, reactor),
+      this.aircraft.velocidadDeCircuito,
+    );
+    this.circuitoSinNadie = {
+      clave,
+      vertices: verticesDelCircuito(pista, cota, forma.mano, escala, forma.altura, forma.enLaBase),
+      escala,
+      altura: forma.altura,
+      mano: forma.mano,
+    };
+    return this.circuitoSinNadie;
+  }
+
+  /**
+   * **El tramo del circuito que se canta**, en cada fotograma: el viento en
+   * cola y la base, a la altura del circuito, **volando a lo largo del
+   * tramo** y sin estar ya en la final —donde el último trozo de la base queda
+   * al lado y se volvería a cantar—. `acercandose`, como en
+   * `LaAproximacion.paso`.
+   *
+   * Lo que dice que se vuela el circuito es el rumbo, y no el plan: en Ayolas
+   * el vuelo lleva siempre otro campo por destino (`haciaOtroCampo`), y con
+   * esa pregunta el banco no oyó ni un tramo. Quien sale hacia otro campo y
+   * cruza el viento en cola lo cruza de través, y eso no es volarlo.
+   */
+  private cantarElTramo(acercandose: boolean): void {
+    const campo = this.elCampo();
+    const aero = campo.escenario.aerodrome;
+    if (!aero || !sinTorre(aero) || this.aircraft.helicoptero) return;
+    const s = this.flight.state;
+    if (s.onGround || this.faseDeAhora === "final") return;
+    if (acercandose && enElEmbudoDeFinal(campo.pista, s.position.x, s.position.z) !== null) return;
+    const c = this.circuitoParaCantar(campo);
+    const alto = s.position.y - this.cotaDelCampo(campo);
+    if (alto < ALTO_PARA_EL_CIRCUITO || alto > 2 * c.altura) return;
+    const queda = loQueQuedaDeCircuito(c.vertices, s.position.x, s.position.z, 2 * c.escala);
+    if (!queda) return;
+    const i = TRAMOS.indexOf(queda.tramo);
+    const a = c.vertices[i];
+    const b = c.vertices[i + 1];
+    if (!a || !b) return;
+    const largo = Math.hypot(b.x - a.x, b.z - a.z) || 1;
+    const alLargo = (Math.sin(s.heading) * (b.x - a.x) - Math.cos(s.heading) * (b.z - a.z)) / largo;
+    if (alLargo < A_LO_LARGO_DEL_TRAMO) return;
+    this.cantarLaPosicion(posicionDelTramo(queda.tramo));
+  }
+
+  /** Lo que se canta en un momento, si toca. Ver la cabecera de `autoinformacion`. */
+  private cantarLaPosicion(posicion: PosicionCantada | null): void {
+    if (posicion === null) return;
+    const campo = this.elCampo();
+    const aero = campo.escenario.aerodrome;
+    // Sin aeródromo —el valle, el Chaco— no hay frecuencia que oír; sin radio, no se habla.
+    const sinNadie =
+      !!aero && sinTorre(aero) && !this.radioCallada && !this.inicio && !this.manoDeJazlyn;
+    const toca = this.autoinformacion.paso(posicion, sinNadie);
+    if (!toca) return;
+    const cantaLaInstructora = !canalesDe(this.tier.avisos).cabina;
+    const llamada = this.llamadaDe(toca, campo, cantaLaInstructora);
+    this.apuntarCanto(`autoinformación: ${toca}: «${llamada?.texto ?? "sin pista"}»`);
+    if (!llamada) return;
+    if (cantaLaInstructora) this.cantarPorQuienVuela(llamada);
+    else this.ofrecerLaLlamada(toca, campo);
+  }
+
+  /** La llamada de un momento en este campo, con la pista en uso. `null` sin número de pista. */
+  private llamadaDe(p: PosicionCantada, campo: CampoEnElMundo, porLaInstructora: boolean): Llamada | null {
+    const cabecera = cabeceraEnUso(campo.escenario);
+    const pista = pistaEnPiezas(cabecera);
+    if (!pista || !cabecera) return null;
+    const yo = this.miIndicativo;
+    const lugar = `lugar.${campo.id}`;
+    return laLlamada(
+      p,
+      {
+        campo: hayTexto(lugar) ? t(lugar as TranslationKey) : (campo.escenario.aerodrome?.name ?? campo.id),
+        campoId: campo.id,
+        indicativo: yo.dicho,
+        letras: rellenoDe(yo),
+        pista: { ...pista, numero: cabecera },
+      },
+      porLaInstructora ? "instructora" : "quienVuela",
+    );
+  }
+
+  /**
+   * **La instructora la canta por quien vuela**, en los tres peldaños de
+   * abajo, y la primera vez de cada vuelo cuenta detrás por qué. La tira, en
+   * los que tienen texto.
+   */
+  private cantarPorQuienVuela(llamada: Llamada): void {
+    const conTira = this.tier.instruments !== "none";
+    if (this.instructor.vozDe(llamada.clave, llamada.relleno))
+      this.instructor.decir(
+        llamada.dicho,
+        llamada.clave,
+        "normal",
+        llamada.relleno,
+        conTira ? this.alSonarEnLaTira(llamada.texto) : undefined,
+        true,
+      );
+    else if (conTira) this.hud.radio(llamada.texto, undefined, true);
+    if (!this.autoinfoContada.porque) this.autoinfoContada.porque = this.decirLoGrabado("vuelo.autoinfo.porque");
+  }
+
+  /**
+   * **En el peldaño de cabina elige quien vuela**: tres frases, cada una con
+   * el dibujo de su momento, y la primera vez de cada vuelo la instructora
+   * cuenta qué se elige. Lo que no se elige antes del momento siguiente se
+   * queda sin decir: ese tramo ya pasó.
+   */
+  private ofrecerLaLlamada(toca: PosicionCantada, campo: CampoEnElMundo): void {
+    const raiz = document.querySelector<HTMLElement>("#hud");
+    if (!raiz) return;
+    this.eleccionDeLaLlamada ??= new EleccionDeLaLlamada(raiz);
+    const derecha = this.circuitoParaCantar(campo).mano === "derecha";
+    const numero = cabeceraEnUso(campo.escenario) ?? "";
+    this.eleccionDeLaLlamada.mostrar(
+      opcionesDe(toca).map((p) => ({
+        posicion: p,
+        dibujo: DIBUJOS[comoDibujo(dibujoDeLaPosicion(p, derecha))] ?? "",
+        frase: `${LO_QUE_SE_DICE[p]} ${numero}`,
+        glosa: t(`autoinfo.glosa.${p}` as TranslationKey),
+      })),
+      t("autoinfo.titulo"),
+      (elegida) => this.elegirLaLlamada(toca, elegida),
+    );
+    if (!this.autoinfoContada.elige) this.autoinfoContada.elige = this.decirLoGrabado("vuelo.autoinfo.elegi");
+  }
+
+  /**
+   * **Lo elegido**: la buena en verde, y por la radio sale siempre la que
+   * toca —la frecuencia no se llena con una posición que no es—. Si era, la
+   * instructora lo dice la primera vez; si no, dice cuál era antes de que
+   * salga la buena. Sin castigo: se ve y se sigue.
+   */
+  private elegirLaLlamada(toca: PosicionCantada, elegida: PosicionCantada): void {
+    // Elegida tarde, cuando ya se canta otro momento: ese tramo pasó.
+    if (this.autoinformacion.dicha !== toca) {
+      this.eleccionDeLaLlamada?.quitar();
+      return;
+    }
+    const bien = eraLaQueTocaba(toca, elegida);
+    this.eleccionDeLaLlamada?.marcar(toca, elegida);
+    this.apuntarCanto(`autoinformación elegida: ${elegida}${bien ? "" : ` (tocaba ${toca})`}`);
+    if (!bien) this.decirLoGrabado("vuelo.autoinfo.otra");
+    const llamada = this.llamadaDe(toca, this.elCampo(), false);
+    if (llamada) {
+      if (this.quienVuela.vozDe(llamada.clave, llamada.relleno))
+        this.quienVuela.decir(
+          llamada.dicho,
+          llamada.clave,
+          "normal",
+          llamada.relleno,
+          this.alSonarEnLaTira(llamada.texto),
+          true,
+        );
+      else this.hud.radio(llamada.texto, undefined, true);
+    }
+    if (bien && !this.autoinfoContada.bien) this.autoinfoContada.bien = this.decirLoGrabado("vuelo.autoinfo.bien");
+  }
+
   private relevoContado = { fuera: false, dentro: false };
   /** La dependencia de este vuelo en el paso anterior. Ver `relevoDeFrecuencia`. */
   private dependenciaDelRelevo: Dependencia | null = null;
@@ -16450,6 +16687,10 @@ export class Game {
     this.radioDeCero();
     this.relevoContado = { fuera: false, dentro: false };
     this.radioDeHablarContada = false;
+    // Y la autoinformación, de cero: otro vuelo. Ver `cantarLaPosicion`.
+    this.autoinformacion.olvidar();
+    this.autoinfoContada = { porque: false, elige: false, bien: false };
+    this.eleccionDeLaLlamada?.quitar();
     this.laQueNoEsContada = false;
     this.bajadaHablada.reiniciar();
     this.bajadaContada = false;
@@ -23998,6 +24239,8 @@ export class Game {
      * irse al aire ni propone hacerlo. En esa escena la instructora es ella, y
      * lo que se enseña es posarse. Ver `flight/inicio-aterrizar.ts`.
      */
+    // Y en un campo sin nadie en la radio, el tramo que se canta. Ver `cantarElTramo`.
+    this.cantarElTramo(acercandose);
     if (!this.manoDeJazlyn) {
       this.laAproximacion.paso({
         estado: this.flight.state,
@@ -34957,6 +35200,8 @@ export class Game {
         this.avisar("success");
         if (conLetras) this.hud.flash(t("vuelo.pistaLibre"), 3.2);
       }
+      // Alinearse para salir, entrar en final y dejar la pista: se canta. Ver `cantarLaPosicion`.
+      this.cantarLaPosicion(posicionDeLaFase(antes, vista.fase));
       /*
        * **La tarjeta de la fase, con el guion del campo donde se está**: qué
        * dice, cuánto se queda, qué tecla lleva y si lleva la letra de la

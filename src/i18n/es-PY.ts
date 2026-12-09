@@ -3385,6 +3385,26 @@ export const ES_PY = {
     "Eso que sonó es el avión: avisa que vas cerca del suelo sin los flaps de aterrizar. Si vamos a aterrizar, bajalos del todo; si no, subí.",
   "vuelo.tooLowTerrain":
     "Eso que sonó es el avión: avisa que vas muy cerca del suelo y no estás aterrizando. Dejá de bajar y subí un poco.",
+  /*
+   * **Y lo que se canta por la radio en un campo sin nadie en ella** (H230):
+   * la llamada va en inglés, con su fraseología —ver `flight/autoinformacion.ts`—,
+   * y esto es lo que la explica. En los peldaños de abajo la canta la
+   * instructora por quien vuela y cuenta por qué una vez por vuelo; en el alto
+   * elige quien vuela entre tres, y ella le dice si era la que tocaba, sin
+   * castigo: se ve cuál era y se sigue. Ver `cantarLaPosicion` en `game.ts`.
+   */
+  "vuelo.autoinfo.porque":
+    "Acá no hay torre, así que decimos por la radio dónde estamos, para que nos oiga quien ande cerca.",
+  "vuelo.autoinfo.elegi": "Acá no hay torre: elegí qué decimos por la radio, según dónde estamos.",
+  "vuelo.autoinfo.bien": "Esa era. Así nos oye quien ande cerca.",
+  "vuelo.autoinfo.otra": "Era la del dibujo verde: la de donde estamos ahora.",
+  // No se graban: son de la tarjeta de elegir. La frase va en inglés y esto es su glosa.
+  "autoinfo.titulo": "Qué decimos por la radio",
+  "autoinfo.glosa.alineando": "saliendo",
+  "autoinfo.glosa.encola": "viento en cola",
+  "autoinfo.glosa.base": "base",
+  "autoinfo.glosa.final": "final",
+  "autoinfo.glosa.libre": "pista libre",
   "palabra.tren": "Tren",
   "palabra.aerofrenos": "Aerofrenos",
   "palabra.terrInhibitApagado": "Apagado",
