@@ -103,8 +103,9 @@ export interface CentradoDeSuTipo {
  * Por avión, con su fuente. Solo los que tienen la hoja de peso y centrado
  * leída en su manual: el 172R y el Seneca II. Los demás no la tienen en nada
  * público —la ficha de tipo del E170, del 747 y del 787 dice «See Airplane
- * Flight Manual», y la del Twin Otter da la envolvente pero no dónde va cada
- * asiento—, y vuelan como antes. Ver la enmienda H235 del ADR 0033.
+ * Flight Manual»; la del Twin Otter da la envolvente pero no dónde va cada
+ * asiento, y la del Ag Cat, la FAA 1A16, la envolvente y los brazos pero no
+ * el avión vacío—, y vuelan como antes. Ver la enmienda H235 del ADR 0033.
  */
 export const CENTRADO_DE_SU_TIPO: Readonly<Record<string, CentradoDeSuTipo>> = {
   /*

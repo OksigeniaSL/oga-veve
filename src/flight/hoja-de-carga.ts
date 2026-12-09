@@ -28,8 +28,8 @@
  * El centrado —dónde va el peso, no cuánto— no entra aquí: es otra hoja,
  * `centrado.ts`. De aquí solo le llega dónde se sienta cada uno, `reparto`.
  *
- * Los aviones de los que no se ha podido leer la masa en vacío en una fuente
- * de primera mano —el Ag Cat y el 787— no llevan renglón de gente: vuelan con la carga de su ficha, y su hoja solo deja elegir el
+ * El avión del que no se ha podido leer la masa en vacío en una fuente de
+ * primera mano —el Ag Cat— no lleva renglón de gente: vuelan con la carga de su ficha, y su hoja solo deja elegir el
  * combustible. Es preferible no dejar elegir a hacerlo con una cifra
  * inventada, o con una de tres revistas que no dicen lo mismo.
  */
@@ -73,8 +73,9 @@ const LIBRA = 0.45359237;
  *
  * Los cuatro primeros salen de cifras que el propio juego ya citaba en su
  * ficha (`aircraft.ts`); aquí se reparten en avión y gente en vez de ir
- * sumados. El 747, del manual de aeropuertos de Boeing (H38c). El Seneca II,
- * de la pesada de fábrica de su manual (H235), la misma de su centrado.
+ * sumados. El 747, del manual de aeropuertos de Boeing (H38c), y el 787, de
+ * una revisión anterior del suyo. El Seneca II, de la pesada de fábrica de su
+ * manual (H235), la misma de su centrado.
  */
 export const CARGA_DE_SU_TIPO: Readonly<Record<string, CargaDeSuTipo>> = {
   /*
@@ -123,6 +124,21 @@ export const CARGA_DE_SU_TIPO: Readonly<Record<string, CargaDeSuTipo>> = {
    * ficha es la de un chárter lleno con bodega: lo que le queda de su masa sin
    * combustible con los 452 a bordo, unas 26 t, va en la bodega y no se elige.
    */
+  /*
+   * El 787-9: 284.000 lb, 128.850 kg, de peso operativo en vacío, con su
+   * tripulación (Boeing, D6-58333, rev. L, diciembre de 2015, 2.1.2). Es el
+   * estimado de Boeing para la configuración de dos clases que dibuja, y
+   * Boeing avisa de que cada avión pesa lo suyo; las revisiones desde la M
+   * (2018) ya no lo dan. Doscientos noventa de pasaje en esas dos clases, con
+   * su maleta, y en la bodega lo que le queda de su ficha con los 290 a bordo,
+   * 18,6 t: la misma masa sin combustible de siempre.
+   */
+  "jaz-110": {
+    vacio: 128850,
+    plazas: 290,
+    porPersona: ADULTO + MALETA,
+    bodega: 175000 - 128850 - 290 * (ADULTO + MALETA),
+  },
   "jaz-120": {
     vacio: Math.round(358000 * LIBRA),
     plazas: 452,
@@ -202,7 +218,7 @@ export interface CargaDelRegreso {
  * **La hoja llena**: todos los asientos ocupados y combustible hasta el peso
  * máximo al despegue, o hasta llenar los depósitos si cabe antes. Es como sale
  * un avión que va lejos y lleno, y por eso pesa más de lo que puede aterrizar.
- * Sin renglón de gente —el 787—, su carga de siempre (`masaSinCombustible`).
+ * Sin renglón de gente, su carga de siempre (`masaSinCombustible`).
  * Ver `flight/toma-pesada.ts`.
  */
 export function cargaDelRegreso(a: AircraftConfig): CargaDelRegreso {
