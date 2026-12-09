@@ -21,6 +21,8 @@ import {
   type Leccion,
 } from "./flight/lecciones";
 import { ejercicioPorId, type Ejercicio } from "./flight/ejercicios";
+import { conSuGuion, elegirGuion, tiempoDelGuion } from "./flight/guion-del-simulador";
+import { limitesDe } from "./flight/parte-de-salida";
 import { elDiaDelIls } from "./flight/ils-con-agujas";
 import { conRelieve } from "./world/relieve";
 import { cargarOrtofoto } from "./world/ortofoto";
@@ -116,6 +118,12 @@ async function tiempoPedido(esc: Scenario): Promise<Meteo> {
    * `flight/pista-corta.ts`.
    */
   if (ejercicio?.escena === "pista-corta") return { ...deCasa, vientoDe: null, vientoKt: 0, fuente: "mano" };
+  /*
+   * **Y la sesión de simulador con su guion, el tiempo que la complica**: la
+   * capa baja, la llovizna y las rachas, siempre dentro de lo que el avión
+   * aguanta. Ver `flight/guion-del-simulador.ts`.
+   */
+  if (ejercicio?.guion) return tiempoDelGuion(deCasa, limitesDe(avion), esc.runway.heading);
 
   // El identificador OACI es el `id` del aeródromo: así se llama el fichero y
   // así lo llama el METAR.
@@ -731,6 +739,15 @@ for (const fuera of noCabenHoy)
  * el juego ya en pantalla: ver `pedirLoQueFalta` más abajo. La foto base sí
  * va aquí, porque decide dónde se plantan árboles y si se dibujan casas.
  */
+/*
+ * **El guion de la sesión de simulador**, una vez y antes del tiempo, que
+ * sale de él: con `?guion=` el que se pida, y si no, sorteado con una semilla
+ * —`?semilla=` para repetirlo—. Ver `flight/guion-del-simulador.ts`.
+ */
+if (ejercicio?.id === "simulador") {
+  const semilla = Number(params.get("semilla") ?? Math.floor(Math.random() * 1_000_000));
+  ejercicio = conSuGuion(ejercicio, elegirGuion(avion, Number.isFinite(semilla) ? semilla : 0, params.get("guion")));
+}
 const [conMapa, ciudad, meteo, ortofoto, ortofotoFina, vecinos] =
   await Promise.all([
   conMiga("relieve", conRelieve(escenario, true)),

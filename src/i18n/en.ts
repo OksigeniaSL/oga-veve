@@ -2040,6 +2040,10 @@ export const EN: Dictionary = {
   "ejercicio.amerizaje.rapido":
     "We touched coming down fast. On the water, you touch down as slowly as you can. Let's try again",
   "ejercicio.amerizaje.nota": "Wings {alas}°, V/S {vs} ft/min, {olas}° off the waves",
+  "ejercicio.simulador.conTiempo":
+    "Simulator session, with low cloud, drizzle and gusts. More than one thing may fail, and I won't tell you what or when. One at a time: fly the airplane and do each procedure",
+  "ejercicio.simulador.bienDos":
+    "Session done: two failures, one after the other and in bad weather, each with its procedure. That's how a simulator is flown",
   "ejercicio.regreso-pesado.antes":
     "Today we practise returning with a heavy airplane. We leave full, with everyone on board and fuel to go far, and soon after takeoff a passenger will feel unwell: we turn back. The airplane will weigh more than it may weigh for landing. We can land anyway, because safety comes first, but touching down gently",
   "ejercicio.pesado.malestar":

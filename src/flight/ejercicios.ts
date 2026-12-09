@@ -318,7 +318,14 @@ export type Momento =
    * **Al tocar la pista para aterrizar**, después de haber volado: la rueda
    * que revienta al tomar. Ver `REVIENTA_TRAS_TOCAR` en `practica.ts`.
    */
-  | { readonly en: "toma" };
+  | { readonly en: "toma" }
+  /**
+   * **De vuelta, con lo anterior ya resuelto**: a los segundos que se digan de
+   * haber acabado con la avería de antes, en el aire y antes de la final. Solo
+   * en un guion encadenado: ver `guion-del-simulador.ts`. Si se llega a la
+   * final antes, no falla, y el vuelo se acaba con lo que ya hubo.
+   */
+  | { readonly en: "regreso"; readonly segundos: number };
 
 /** Qué falla. */
 export interface Averia {
@@ -395,6 +402,13 @@ export interface Ejercicio {
    * tormenta, que no es una avería: ver `escena`.
    */
   readonly averias: readonly Averia[];
+  /**
+   * **Si las averías van una detrás de otra** en lugar de sortearse: la
+   * sesión de simulador con su guion. Ver `guion-del-simulador.ts`.
+   */
+  readonly encadenadas?: boolean;
+  /** Qué guion lleva, para quien lo mire desde fuera: el banco y las pruebas. */
+  readonly guion?: string;
   /**
    * **Lo que se practica cuando no falla nada**: una escena del cielo, la
    * tormenta que se rodea (ver `practica-de-tormenta.ts`); o una de las

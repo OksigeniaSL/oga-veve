@@ -1052,3 +1052,5 @@ Alas bien niveladas, y bajá lo más despacio que puedas, con la nariz un poco a
 Tocamos con un ala baja. Sobre el agua, las alas van bien niveladas. Probamos otra vez
 Tocamos contra las olas, y su cara frena de golpe. Se toca a lo largo de ellas. Probamos otra vez
 Tocamos bajando rápido. Sobre el agua se toca lo más despacio posible. Probamos otra vez
+Sesión de simulador, con nubes bajas, llovizna y rachas. Puede fallar más de una cosa, y no te digo qué ni cuándo. De a una: volá el avión y hacé cada procedimiento
+Sesión hecha: dos averías, una detrás de otra y con mal tiempo, y cada una con su procedimiento. Así se vuela en el simulador

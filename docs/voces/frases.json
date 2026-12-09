@@ -26883,5 +26883,35 @@
       "use_speaker_boost": false,
       "speed": 0.95
     }
+  },
+  {
+    "id": "ejercicio.simulador.conTiempo",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "Sesión de simulador, con nubes bajas, llovizna y rachas. Puede fallar más de una cosa, y no te digo qué ni cuándo. De a una: volá el avión y hacé cada procedimiento",
+    "para": "la sesión de simulador con su guion, antes de empezar: el tiempo que trae, y que puede fallar más de una cosa, de a una (H238)",
+    "dicho": "Sesión de simulador, con nubes bajas, llovizna y rachas. Puede fallar más de una cosa, y no te digo qué ni cuándo. De a una: volá el avión y hacé cada procedimiento.",
+    "ajustes": {
+      "stability": 0.85,
+      "similarity_boost": 0.75,
+      "style": 0,
+      "use_speaker_boost": false,
+      "speed": 0.95
+    }
+  },
+  {
+    "id": "ejercicio.simulador.bienDos",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "Sesión hecha: dos averías, una detrás de otra y con mal tiempo, y cada una con su procedimiento. Así se vuela en el simulador",
+    "para": "el cierre de la sesión de simulador que encadenó dos averías, parado en la pista (H238)",
+    "dicho": "Sesión hecha: dos averías, una detrás de otra y con mal tiempo, y cada una con su procedimiento. Así se vuela en el simulador.",
+    "ajustes": {
+      "stability": 0.85,
+      "similarity_boost": 0.75,
+      "style": 0,
+      "use_speaker_boost": false,
+      "speed": 0.95
+    }
   }
 ]

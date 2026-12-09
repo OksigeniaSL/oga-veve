@@ -3470,3 +3470,93 @@ dice.
   tocado pasaron antes de los dos últimos arreglos (812 de 815, y las tres que
   fallaban se arreglaron: los puntos medios de la nota y el amerizaje entre
   los que no acaban en la pista); después de ellos, solo `tsc`.
+
+## Enmienda H238 (09-12-2026): la sesión de simulador encadena averías y las junta con el tiempo
+
+### Lo que faltaba
+
+La sesión de simulador de Taguató Ruvichá sorteaba un motor en uno de tres
+momentos, y nada más: ni una segunda avería ni el tiempo encima («Lo que no,
+todavía»). El #90 la pide con el catálogo encadenado y con meteorología, sin
+avisar dentro de un ejercicio que ya se sabe que es un ejercicio.
+
+### Cómo se hace de verdad
+
+- La FAA no piensa la sesión por averías sueltas sino por bloques (*event
+  sets*), y pide mezclar uno sencillo, que se diagnostica y no deja más
+  consecuencia, con uno complejo, que dura hasta tocar tierra: «A mix of simple
+  and complex problems increases the benefits» (AC 120-35D, par. 7-8 a, p. 40).
+- Sencillos, uno o dos; más y sin relación entre sí, «detracts from the
+  training». Al complejo se le junta el tiempo o el control, «weather or
+  ATC-induced complications», nunca otro complejo hasta saturar: «LOS scenarios
+  are most effective if they are straightforward» (7-1 d, p. 33).
+- Y sin aviso fuera del guion: «no cueing should come from the LOS facilitator
+  other than what has been built into the script» (2-6 c, p. 10).
+- El chequeo de la parte 121 junta en un despegue el de nube baja, el de
+  viento cruzado con rachas «if practicable» y el motor pasado V1: «more than
+  one type may be combined where appropriate» (14 CFR 121, apéndice F, II). Y
+  un motor que se para ya de vuelta, «before initiating the final approach
+  course», hasta tocar (III (c)(2)).
+- No se pudo leer la Part-FCL (apéndice 9) ni las AMC de ORO.FC.230: no se
+  citan.
+
+### El cambio
+
+- **`src/flight/guion-del-simulador.ts`**: cuatro guiones, cada uno con sus
+  averías en orden y los aviones que las tienen. En los de transporte, el ave
+  contra el parabrisas subiendo y, de vuelta y antes de la final, un motor
+  (`parabrisas-y-motor`): el sencillo y el complejo. En todos los
+  multimotores, el motor del despegue con el tiempo: pasado V1 en los de
+  turbina, parado en la pista, o subiendo. Dos averías como mucho.
+- **Con semilla**: `?guion=` lo pone, `?semilla=` lo repite, y sin ellos se
+  sortea una vez al cargar. Al repetir el vuelo, el mismo guion desde el
+  principio.
+- **`Practica` encadena**: con `encadenadas`, la segunda avería no se arma
+  hasta que la primera está resuelta —el parabrisas, con la raja mirada y la
+  torre avisada— y llega veinte segundos después (`TRAS_EL_AVISO`, sin
+  fuente: lo que tarda en acabarse el aviso), en el aire y fuera de la final
+  (`Momento` `regreso`). Si ya se está en la final, no falla, y se acaba con
+  lo que hubo. Las demás averías son complejas y detrás de ellas no se
+  encadena nada. Un paso nunca trae dos fallos.
+- **El tiempo** (`tiempoDelGuion`), sobre el del sitio: la capa a vez y media
+  del techo mínimo de sus reglas y nunca por debajo de trescientos metros,
+  la visibilidad con el mismo margen, llovizna, y rachas de diez nudos sin
+  que el cruzado con ellas pase del ochenta por ciento del demostrado. Con el
+  sitio en calma no hay rachas. Lo que pone el guion no hace que el parte de
+  salida diga «hoy no».
+- **La presentación** cuenta el tiempo, que se ve, y no qué va a fallar; el
+  cierre de dos averías tiene su frase. Abortar sigue siendo ganar: el guion
+  del motor en la carrera se acaba parado en la pista, y se felicita.
+- La marca del cristal sigue puesta cuando ya falla el motor
+  (`parabrisasRajado`).
+
+Los turbohélices y el bimotor de pistón no encadenan dos averías: su
+catálogo no tiene un problema sencillo, y juntar dos complejos es lo que la
+fuente dice que no enseña.
+
+### Las frases
+
+Nuevas, de la instructora y en calma, al final de la lista de grabar
+(`DEL_GUION_DEL_SIMULADOR`), sin renumerar nada: `ejercicio.simulador.conTiempo`
+y `ejercicio.simulador.bienDos`. Hasta que se graben, mudas: el dibujo y el
+texto de la tarjeta.
+
+### Volado
+
+`verificar-emergencias.mjs` aprende `simulador` (`OGA_GUION` para otro
+guion). En Gran Canaria, Taguató Ruvichá, JAZ 90, con la tarjeta Intel:
+**11 de 11**. Capa a 300 m, llovizna, 4.000 m y el viento del sitio, 20
+nudos con rachas de 30. El ave a 98 m, la raja mirada a 260 m, la torre
+avisada; el motor 2, a los 20,0 s del aviso, en el circuito a 299 m; asegurado,
+MAYDAY con el 7700 en ámbar, prioridad y bomberos; toca a 156 m del umbral y
+se cierra con la vuelta. La marca del cristal sigue puesta hasta el final.
+
+En la traza, dos cosas que no se miraron: el «stall, stall» en la rotación,
+del piloto del banco tirando a 12° de ataque a cuatro metros, y dos «go
+around» de cabina en la final con un motor (a 136 y 58 m), que el piloto del
+banco no siguió. Ninguna es del guion; quedan por mirar.
+
+El vuelo entero de siempre (Tenerife Norte, Guyrami, JAZ 20), 71 de 71. El
+vitest entero no corrió: la máquina iba llena y no cabía antes de entregar.
+Las 25 pruebas de lo tocado, 401 de 401; la nueva, sin el cambio de
+`Practica`, falla en las cuatro del encadenado.

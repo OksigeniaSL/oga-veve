@@ -112,6 +112,16 @@
  *   estricto —el de la 25.473 a ese peso— y el cierre que va con la toma.
  *   `OGA_FOTOS` y `OGA_VIENTO`, como en `reventon`: vuela en calma.
  *
+ * - `simulador`: la sesión de simulador con su guion (H238), en Taguató Ruvichá
+ *   con el JAZ 90 y con el tiempo del guion, sin viento a mano. El guion, el de
+ *   `OGA_GUION`, y si no `parabrisas-y-motor`: el ave contra el parabrisas
+ *   subiendo, como en `parabrisas`, y ya de vuelta un motor que se para. El
+ *   piloto del banco vuela lo de `parabrisas` y, con el motor parado, el pie
+ *   del lado bueno y el gas que haga falta. Mira la presentación con el tiempo,
+ *   la capa y la llovizna puestas, que el motor llegue después del aviso a la
+ *   torre y no en la final, que nunca hablen dos averías a la vez, el MAYDAY con
+ *   los bomberos, la marca del cristal todavía puesta y el cierre de dos
+ *   averías. `OGA_FOTOS` y `OGA_MOTOR`, como en `reventon`.
  * - `parabrisas`: el ave contra el parabrisas (H227), en Taguató con el JAZ 90.
  *   Subiendo, a cien metros, un ave golpea el cristal de quien vuela: el piloto
  *   del banco sigue subiendo, da el circuito y aterriza como siempre. Mira el
@@ -136,7 +146,7 @@
  * lo que se mira aquí es que se **pidió**, grabado o no: lo dicho por la
  * instructora y lo callado por sin grabar.
  *
- * Uso: `node scripts/verificar-emergencias.mjs <antes|despues|carrera|tren|planeo|despres|carga|morro|radio|reventon|toma|ave|pesado|parabrisas>
+ * Uso: `node scripts/verificar-emergencias.mjs <antes|despues|carrera|tren|planeo|despres|carga|morro|radio|reventon|toma|ave|pesado|parabrisas|simulador>
  *        [escenario] [avion] [tramo]`
  *
  * Con `OGA_TRAZA=1` escribe la traza del vuelo aunque todo vaya bien. Con
@@ -166,10 +176,11 @@ const EJERCICIO = {
   pesado: "regreso-pesado",
   parabrisas: "parabrisas",
   amerizaje: "amerizaje",
+  simulador: "simulador",
 }[MODO];
 if (!EJERCICIO) {
   console.error(
-    "Uso: verificar-emergencias.mjs <antes|despues|carrera|tren|planeo|despres|carga|morro|radio|reventon|toma|ave|pesado|parabrisas|amerizaje> [escenario] [avion] [tramo]",
+    "Uso: verificar-emergencias.mjs <antes|despues|carrera|tren|planeo|despres|carga|morro|radio|reventon|toma|ave|pesado|parabrisas|amerizaje|simulador> [escenario] [avion] [tramo]",
   );
   process.exit(2);
 }
@@ -225,10 +236,12 @@ const VIENTO =
 /** Dónde dejar las fotos de las tarjetas, si se piden. */
 const FOTOS =
   MODO === "reventon" || MODO === "toma" || MODO === "ave" || MODO === "radio" || MODO === "pesado" || MODO === "parabrisas" ||
-  MODO === "morro" || MODO === "amerizaje"
+  MODO === "morro" || MODO === "amerizaje" || MODO === "simulador"
     ? process.env.OGA_FOTOS
     : undefined;
-const TRAMO = process.argv[5] ?? (MODO === "planeo" ? "tuka" : "taguato");
+const TRAMO = process.argv[5] ?? (MODO === "planeo" ? "tuka" : MODO === "simulador" ? "taguato-ruvicha" : "taguato");
+/** El guion de la sesión de simulador (H238). Ver `src/flight/guion-del-simulador.ts`. */
+const GUION = MODO === "simulador" ? (process.env.OGA_GUION ?? "parabrisas-y-motor") : null;
 // Uno propio, que otro banco puede estar corriendo a la vez: `OGA_PUERTO` para otro.
 const PUERTO = Number(process.env.OGA_PUERTO ?? 5337);
 /**
@@ -371,6 +384,7 @@ try {
     `${BASE}/?escenario=${ESCENARIO}&hora=${HORA}&avion=${AVION}&tramo=${TRAMO}` +
       `&ejercicio=${EJERCICIO}&teselas=0&meteo=` +
       (VIENTO ? `&viento=${VIENTO}` : "") +
+      (GUION ? `&guion=${GUION}` : "") +
       (AMARRADA ? "&pasajeros=1&filas=1,0&bodegas=44,0&amarradas=1,1" : ""),
   );
   await page.waitForFunction(() => !!globalThis.__oga?.estado, null, {
@@ -386,7 +400,7 @@ try {
   console.log(`  dibuja con: ${tarjeta}`);
 
   const r = await page.evaluate(
-    async ({ modo, tope, sinTren, pistaOcupada, parar, meteTren, deja, deNoche, avionId, peldano }) => {
+    async ({ modo, simulador, tope, sinTren, pistaOcupada, parar, meteTren, deja, deNoche, avionId, peldano }) => {
       const o = globalThis.__oga;
       const { aircraftById } = await import("/src/flight/aircraft.ts");
       const { alabeoAFondo } = await import("/src/flight/mano.ts");
@@ -488,7 +502,22 @@ try {
       /** El regreso pesado: lo que pesa al fallar y cuándo se pide la toma (H178). */
       const pes = { alFallar: null, alSalir: null, fotoDeLaToma: false, recogidos: false };
       /** El parabrisas (H227): la marca, cuándo y a qué altura se mira la raja, y la foto de la final. */
-      const pb = { puestaTras: null, vistaEnCabina: false, listaA: null, motoresAlFallar: null, fotoDeLaFinal: false, radio: "" };
+      const pb = { puestaTras: null, vistaEnCabina: false, listaA: null, motoresAlFallar: null, fotoDeLaFinal: false, radio: "", radioA: null };
+      /**
+       * La sesión de simulador (H238): cuándo y dónde llega la segunda avería,
+       * si alguna vez saltó más de una de golpe, y el tiempo puesto.
+       */
+      const sim = {
+        motorA: null,
+        fallosALaVez: 0,
+        eslabonAntes: 0,
+        meteo: (() => {
+          const m = o.juegoParaTrazas().scenario?.meteo;
+          return m ? { techoM: m.techoM, visibilidadM: m.visibilidadM, lluvia: m.lluvia, vientoKt: m.vientoKt, rachaKt: m.rachaKt ?? null, fuente: m.fuente } : null;
+        })(),
+        capa: o.capaDeNubes?.()?.techoM ?? null,
+        marcaAlFinal: null,
+      };
       let bajo = Infinity;
       let mandoAlAire = false;
       let pedalMaximo = 0;
@@ -892,7 +921,10 @@ try {
           if (ej?.parabrisas?.visible) pb.vistaEnCabina = true;
           if (pb.listaA === null && ej?.parabrisas?.lista) pb.listaA = { t: ahora - desdeElFallo, sobre };
           const radio = document.querySelector('[data-hud="radio"]')?.textContent ?? "";
-          if (/bird strike/i.test(radio)) pb.radio = radio.trim();
+          if (/bird strike/i.test(radio)) {
+            if (pb.radioA === null) pb.radioA = ahora;
+            pb.radio = radio.trim();
+          }
           // Y en la final, desde la cabina: por debajo y por la izquierda de la raja se ve la pista.
           if (!pb.fotoDeLaFinal && tramo === "final" && !s.onGround && sobre < 250 && sobre > 120) {
             pb.fotoDeLaFinal = true;
@@ -901,6 +933,29 @@ try {
             globalThis.setTimeout(() => globalThis.__foto?.("final-telefono"), 2600);
             globalThis.setTimeout(() => globalThis.__oga.ponerVista("chase"), 6000);
           }
+        }
+        /*
+         * **Y en la sesión de simulador, la segunda avería**: cuándo llega desde
+         * el aviso a la torre, a qué altura y en qué tramo, con la foto desde la
+         * cabina en la tablet y en el teléfono apaisado.
+         */
+        if (simulador && ej) {
+          if (ej.eslabon > sim.eslabonAntes + 1) sim.fallosALaVez = ej.eslabon - sim.eslabonAntes;
+          sim.eslabonAntes = ej.eslabon;
+          if (sim.motorA === null && ej.eslabon >= 1 && ej.averia?.que === "motor") {
+            sim.motorA = {
+              t: ahora,
+              tras: pb.radioA === null ? null : ahora - pb.radioA,
+              sobre,
+              tramo,
+              motor: ej.motorParado,
+            };
+            globalThis.__oga.ponerVista("cockpit");
+            globalThis.setTimeout(() => globalThis.__foto?.("motor"), 1500);
+            globalThis.setTimeout(() => globalThis.__foto?.("motor-telefono"), 3000);
+            globalThis.setTimeout(() => globalThis.__oga.ponerVista("chase"), 7000);
+          }
+          sim.marcaAlFinal = ej.parabrisas?.puesta ?? null;
         }
         if (modo === "pesado") {
           // Lo que pesa al soltar frenos, y la tarjeta de la toma ya en la final.
@@ -1797,6 +1852,7 @@ try {
         tocoEn,
         pes,
         pb,
+        sim,
         ultimaToma: o.inicio().ultimaToma,
         bajo,
         mandoAlAire,
@@ -1852,7 +1908,7 @@ try {
         descartadas: o.descartadas(),
       };
     },
-    { modo: MODO, tope: TOPE, sinTren: SIN_TREN, pistaOcupada: PISTA_OCUPADA, parar: PARAR, meteTren: METE_TREN, deja: DEJA, deNoche: DE_NOCHE, avionId: AVION, peldano: TRAMO },
+    { modo: MODO === "simulador" ? "parabrisas" : MODO, simulador: MODO === "simulador", tope: TOPE, sinTren: SIN_TREN, pistaOcupada: PISTA_OCUPADA, parar: PARAR, meteTren: METE_TREN, deja: DEJA, deNoche: DE_NOCHE, avionId: AVION, peldano: TRAMO },
   );
 
   if (process.env.OGA_TRAZA_FINA)
@@ -1874,8 +1930,9 @@ try {
   const cabina = TRAMO === "taguato-ruvicha";
   comprobar(
     "la instructora presenta el ejercicio antes de empezar",
-    dice(pedido, `ejercicio.${ej?.id}.antes`),
-    pedido.filter((k) => /ejercicio\.[^ ]*\.antes/.test(k)).slice(0, 1).join(" · ") || "no",
+    // La sesión con guion cuenta el tiempo que trae, y no qué va a fallar (H238).
+    dice(pedido, GUION ? "ejercicio.simulador.conTiempo" : `ejercicio.${ej?.id}.antes`),
+    pedido.filter((k) => /ejercicio\.[^ ]*\.(antes|conTiempo)/.test(k)).slice(0, 1).join(" · ") || "no",
   );
   comprobar(
     "y el fallo llega cuando toca",
@@ -2724,8 +2781,55 @@ try {
     );
     if (FOTOS) console.log(`    fotos: ${fotosHechas.join(" · ") || "ninguna"}`);
   }
+  if (MODO === "simulador") {
+    const pb = r.pb;
+    const sim = r.sim;
+    const m = sim.meteo;
+    comprobar(
+      "el guion pedido, con su tiempo: la capa baja, la llovizna y, si caben, las rachas",
+      ej?.guion === GUION && m?.fuente === "mano" && m.lluvia === "llovizna" && m.techoM !== null && m.techoM >= 300 &&
+        sim.capa !== null,
+      `guion ${ej?.guion} · techo ${m?.techoM ?? "—"} m (capa ${sim.capa ?? "—"}) · ${m?.lluvia} · ` +
+        `viento ${m?.vientoKt ?? "—"} kt, rachas ${m?.rachaKt ?? "ninguna"} · visibilidad ${m?.visibilidadM ?? "—"} m`,
+    );
+    comprobar(
+      "primero el parabrisas, entero: el golpe, la raja con altura y el aviso a la torre",
+      dice(r.todoCantado, "golpe del ave en el parabrisas") && pb.listaA !== null && pb.listaA.sobre >= 122 &&
+        /bird strike/i.test(pb.radio),
+      `golpe ${dice(r.todoCantado, "golpe del ave en el parabrisas")} · raja ${pb.listaA ? `a ${Math.round(pb.listaA.sobre)} m` : "no"} · tira: ${pb.radio || "—"}`,
+    );
+    comprobar(
+      "y el motor, después del aviso a la torre, de vuelta y antes de la final; nunca dos averías a la vez",
+      sim.motorA !== null && sim.motorA.tras !== null && sim.motorA.tras >= 15 && sim.motorA.tramo !== "final" &&
+        sim.fallosALaVez === 0 && ej?.eslabon === 1,
+      sim.motorA
+        ? `a ${sim.motorA.tras?.toFixed(1) ?? "—"} s del aviso · ${Math.round(sim.motorA.sobre)} m · tramo ${sim.motorA.tramo} · motor ${sim.motorA.motor}`
+        : "no llegó",
+    );
+    comprobar(
+      "la compañera asegura el motor y se declara MAYDAY, con prioridad y bomberos",
+      ej?.asegurado && ej?.declarada && ej?.prioridad && ej?.bomberos && (dice(r.torre, "mayday") || dice(r.torre, "panpan")),
+      `asegurado ${ej?.asegurado} · declarada ${ej?.declarada} · prioridad ${ej?.prioridad} · bomberos ${ej?.bomberos} · ` +
+        `${r.torre.filter((k) => /mayday|panpan/i.test(k)).join(" · ") || "la torre no contestó"}`,
+    );
+    comprobar(
+      "la marca del cristal sigue puesta con el motor parado",
+      sim.marcaAlFinal === true,
+      `marca ${sim.marcaAlFinal}`,
+    );
+    comprobar(
+      "nadie la manda al aire, y aterriza en la pista y se para",
+      !r.mandoAlAire && r.tocoEn?.enPista && ej?.cierre === "vuelta",
+      r.tocoEn
+        ? `tocó ${r.tocoEn.enPista ? "en la pista" : "fuera"} a ${Math.round(r.tocoEn.a)} m del umbral · cierre ${ej?.cierre}`
+        : `no llegó · lo más bajo ${Math.round(r.bajo)} m`,
+    );
+    if (FOTOS) console.log(`    fotos: ${fotosHechas.join(" · ") || "ninguna"}`);
+  }
   const cierreQueToca =
-    MODO === "carga" && !AMARRADA
+    MODO === "simulador"
+      ? "ejercicio.simulador.bienDos"
+      : MODO === "carga" && !AMARRADA
       ? "ejercicio.carga.bien"
       : MODO === "morro"
         ? "ejercicio.morro.bien"
@@ -2755,7 +2859,7 @@ try {
     dice(pedido, cierreQueToca) &&
       (MODO !== "ave" || NO_AGUANTA || !dice(pedido, "ejercicio.ave.bienParado")) &&
       (MODO !== "toma" || DEJA || !dice(pedido, "ejercicio.rueda.bienFuera")),
-    pedido.filter((k) => /ejercicio\.(bien|bomberos|carga\.bien|morro\.bien|radio\.bien|reventon\.bien|rueda\.bien|ave\.bien|pesado\.bien|parabrisas\.bien)/.test(k)).join(" · ") || "no",
+    pedido.filter((k) => /ejercicio\.(bien|bomberos|carga\.bien|morro\.bien|radio\.bien|reventon\.bien|rueda\.bien|ave\.bien|pesado\.bien|parabrisas\.bien|simulador\.bienDos)/.test(k)).join(" · ") || "no",
   );
   const mal = resultados.some((x) => !x.ok);
   if (process.env.OGA_TRAZA || mal) {
