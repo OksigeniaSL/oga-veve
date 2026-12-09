@@ -203,10 +203,14 @@ describe("el ejercicio en su orden", () => {
   it("al tocar el agua se cierra con la nota, y el avión se queda ahí", () => {
     const m = nuevo();
     volar(m, arriba, 25);
-    const toca = m.paso(
-      { ...arriba, enElSuelo: true, agua: true, sobreElAgua: 0, rumbo: 90 * GRADO, vertical: -200 * FPM, alabeo: 2 * GRADO },
-      0.1,
-    );
+    /*
+     * La final, a lo largo de las olas, despacio y con el ala casi nivelada; y
+     * al tocar, la vertical del modelo ya es cero: la nota se hace con lo que
+     * se llevaba en el aire, no con el fotograma del golpe (H237, db386acb).
+     */
+    const enLaFinal = { ...arriba, sobreElAgua: 5, rumbo: 90 * GRADO, vertical: -200 * FPM, alabeo: 2 * GRADO };
+    volar(m, enLaFinal, 2);
+    const toca = m.paso({ ...enLaFinal, enElSuelo: true, agua: true, sobreElAgua: 0, vertical: 0 }, 0.1);
     expect(toca).toHaveLength(1);
     const s = toca[0]!;
     expect(s.que).toBe("tocar");
