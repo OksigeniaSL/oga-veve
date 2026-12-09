@@ -1297,6 +1297,8 @@ export const EN: Dictionary = {
     "Have you ever watched planes on a phone? This plane says all by itself, all the time, who it is and where it is, and antennas on the ground hear it. That thing you watch on the phone? Now it's you.",
   "vuelo.porque.adsbConCifras":
     "Have you ever watched planes on a phone? This plane says all by itself, once a second, who it is, where it is, how high and how fast it's going. Antennas on the ground hear it. That thing you watch on the phone? Now it's you.",
+  "vuelo.porque.puntosCiegos":
+    "Every instrument has something it can't see, and another covers it. Radar can't see bumpy air with no clouds: hence the seatbelt. The one that sees planes can't see the ground, and vice versa: we carry both. None sees the pitot cover: hence the walk-around.",
   "vuelo.inicioDeLaAproximacion":
     "This is where the approach begins. We flew away from the airport on purpose: the way in to land starts far out, so we reach the runway lined up and coming down gently. Now we turn back towards it.",
   "vuelo.cabinaSinPresion":

@@ -3040,3 +3040,96 @@ en una línea. En la tablet, igual, ya con «13000 ft» junto.
 
 Y el de siempre, tres circuitos de Guyrami en Tenerife Norte con el JAZ 20, que
 no lleva ADS-B: 67 de 67 comprobaciones, sin ningún porqué del ADS-B.
+
+## Enmienda H221 (09-12-2026): el hilo que ata los instrumentos
+
+### El caso
+
+Del #83 quedaba una cosa, la que ata las demás: «Cada instrumento tiene un
+punto ciego, y las normas existen para cubrir los puntos ciegos. El radar no
+ve el aire claro → por eso el cinturón. El anticolisión no ve el suelo → por
+eso el aviso de terreno. El aviso de terreno no ve el otro avión → por eso el
+anticolisión. Y ninguno ve una cubierta de pitot puesta → por eso alguien da
+una vuelta al avión antes de subir.»
+
+### Lo que ya había
+
+| Pieza | Dónde | Su punto ciego, en el juego |
+|---|---|---|
+| Radar meteorológico | `flight/tormentas.ts`, en los de turbina | Lo decía la comandante con pasaje y con turbulencia de aire claro: «no se ve en el radar» |
+| TCAS | `flight/tcas.ts`, JAZ 50 (TCAS I) y 60, 90, 110 y 120 (TCAS II) | Solo en el código: sin maniobra por debajo de 1000 ft sobre el suelo, sin bajar por debajo de 1100, y en TA ONLY mientras avisa el terreno |
+| Avisador de terreno | `flight/terreno-delante.ts`, los mismos cinco | Ninguno a la vista: solo mira cotas |
+| Vuelta al avión | `flight/vuelta-al-avion.ts`, todos | La funda olvidada deja el anemómetro a cero (`anemometro-tapado.ts`), pero nadie decía que ningún aparato la ve |
+
+No faltaba ninguna pieza. Faltaba decir que encajan.
+
+### Lo puesto
+
+Un porqué más de `flight/porques-de-cabina.ts`, `puntosCiegos`, con las reglas
+de los otros: lo cuenta la instructora una vez por sesión, en su hueco y solo
+con su grabación, en los tres peldaños donde explica; en el de cabina, nada.
+Vale en crucero y fuera de la cabina estéril, como el ADS-B, y con dos
+condiciones más (`flight/puntos-ciegos.ts`):
+
+- **Solo en el avión que lleva los tres aparatos**: radar, TCAS y avisador que
+  habla. En la flota, los cinco de turbina. Contar que el TCAS no ve el suelo
+  en una avioneta sin TCAS sería enseñar un aparato que no está. El
+  helicóptero suena a turbohélice pero no lleva ni TCAS ni avisador, y se queda
+  fuera.
+- **Cuando en ese vuelo ya han trabajado dos piezas**: el TCAS con un tráfico
+  a su alcance, el avisador con relieve que vigilar (alguna cota a menos de
+  dos mil pies por debajo, a cuarenta kilómetros, catada con la misma cuenta
+  de color que su pantalla), el radar con una célula por delante, o la funda
+  quitada a mano en la vuelta. Con piezas que ya han hecho algo el hilo las
+  ata; sin ellas serían cuatro nombres. Cuenta lo que pasa en el vuelo y no
+  lo que está en pantalla: la primera versión contaba el rombo y el relieve
+  solo con la carta a la vista, y en el teléfono, donde el cuadro son cuatro
+  losas, el hilo no se contaba nunca.
+
+La frase no nombra cajas: cada aparato, por lo que ve. Con ella sale una
+tarjeta sin palabra, las cuatro piezas en corro unidas por una cadena —la nube
+con su lluvia, el otro avión, la montaña y el pitot con su funda roja— y en
+medio un ojo tachado. La regla del radar meteorológico, que vivía en
+`ejercicios.ts`, pasa a `llevaRadarMeteorologico` y la usan los dos.
+
+### Lo que hay que grabar
+
+| Voz | Clave | Texto |
+|---|---|---|
+| instructor | `vuelo.porque.puntosCiegos` | Cada aparato tiene algo que no ve, y otro lo tapa. El radar no ve el aire que sacude sin nubes: por eso el cinturón. El que ve otros aviones no ve el suelo, y al revés: van los dos. Ninguno ve la funda del pitot: por eso la vuelta al avión. |
+
+Son 240 caracteres, unos 17 s, como el porqué más largo. La primera versión
+tenía 381, unos 26.
+
+Va al final de la lista de grabar, la 1007, sin renumerar nada.
+
+### Comprobado
+
+- `src/flight/puntos-ciegos.test.ts`, nueva: una vez por sesión, en crucero y
+  fuera de la cabina estéril; espera a la segunda pieza; nunca con una sola,
+  ni en un avión sin los tres aparatos, ni con el crucero entero en la cabina
+  estéril; no pisa otra voz y va detrás del ADS-B; quién lleva los tres; qué
+  cuenta como pieza que ha trabajado, sin mirar la pantalla; el relieve que
+  vigila el avisador; sus peldaños, su frase, su tarjeta y su fila en la
+  lista de grabar. Contra el árbol de antes del cambio fallaban 12 de sus 24;
+  contra la versión que contaba por la pantalla fallan 7 de sus 27: las del
+  teléfono, las del relieve y la de la frase corta.
+- Las de los porqués, el radar, el TCAS, el terreno, el transpondedor, la
+  instructora, la escalera, los dibujos, la carta y las voces, sin tocar sus
+  umbrales: 81 ficheros y 2.100 pruebas en verde. El vitest entero, con la
+  primera versión: 690 ficheros y 13.380 pruebas en verde, con 31 saltadas y
+  una pendiente.
+- En el navegador, con la GPU (Intel Iris Xe) y a tiempo real, el JAZ 60 en
+  Taguato puesto a 8.000 ft y a 30 km de la final de Tenerife Norte, en una
+  tablet de 1000 por 620: el rombo del TCAS y el relieve del avisador se ven
+  en la carta nada más colocarlo. El hilo toca a los 233 s, al quedar en
+  crucero, junto con el ADS-B; el ADS-B se cuenta a los 269 s y el hilo a los
+  294 s, cada uno en su hueco, con la tarjeta del corro arriba a la derecha y
+  sin palabra.
+- Y en un teléfono apaisado de 915 por 412, el mismo vuelo, sin tocar nada de
+  la pantalla ni la vuelta: el TCAS con tráfico y el avisador con relieve que
+  vigilar desde que se coloca; el hilo toca a los 233 s con el ADS-B, el ADS-B
+  se cuenta a los 265 s y el hilo a los 290 s, con la tarjeta arriba a la
+  izquierda. Con la primera versión, ese vuelo no lo contaba.
+- Y el de siempre, tres circuitos de Guyrami en Tenerife Norte con el JAZ 20,
+  que no lleva ninguno de los tres: 71 de 71 comprobaciones, sin el hilo.

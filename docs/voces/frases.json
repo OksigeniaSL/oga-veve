@@ -26153,5 +26153,19 @@
     "idioma": "es-PY",
     "texto": "¡Bien hecho! Hiciste lo que decidimos antes: sin pista, al aire. Ahora vamos al otro aeropuerto: seguí la flecha",
     "para": "la frustrada en ese destino, sin pista a los mínimos: se cumplió lo decidido y la flecha pasa al alternativo (H219)"
+  },
+  {
+    "id": "vuelo.porque.puntosCiegos",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "Cada aparato tiene algo que no ve, y otro lo tapa. El radar no ve el aire que sacude sin nubes: por eso el cinturón. El que ve otros aviones no ve el suelo, y al revés: van los dos. Ninguno ve la funda del pitot: por eso la vuelta al avión.",
+    "para": "en crucero, en un avión con radar, TCAS y avisador de terreno, con dos piezas que ya han trabajado: cada aparato tiene algo que no ve y otro lo tapa (H221)",
+    "ajustes": {
+      "stability": 0.35,
+      "similarity_boost": 0.8,
+      "style": 0.45,
+      "use_speaker_boost": true,
+      "speed": 1
+    }
   }
 ]
