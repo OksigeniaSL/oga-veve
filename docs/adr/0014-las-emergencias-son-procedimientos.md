@@ -3556,6 +3556,25 @@ del piloto del banco tirando a 12° de ataque a cuatro metros, y dos «go
 around» de cabina en la final con un motor (a 136 y 58 m), que el piloto del
 banco no siguió. Ninguna es del guion; quedan por mirar.
 
+**Mirado en la H239: las dos eran del banco, y el juego no cambia.** El
+avisador del JAZ 90 con los flaps de despegue salta a 12,0° de ataque, 1,07
+veces su pérdida de un g —dentro de la norma, no menos de 1,05 (25.207), y de
+su manual, que lo pone por debajo de 1,13 Vs (Regli, p. 1-37)—: a 149 nudos
+solo suena tirando más de 1,4 g. El banco rotaba con el lazo de actitud de todo
+el vuelo, que en el suelo se queda atrás y luego se pasa (en calma, 8°/s y 12°
+de cabeceo a tres metros; con las rachas, 1,54 g); ahora rota a 3°/s con la
+mano firme, como pide el E-Jet (p. 1-32). Los «go around» eran del primer
+oficial, y con razón: a la puerta iba a 210 m del eje, con 60 de margen, porque
+el banco daba al JAZ 90 el circuito de los de hélice por siete décimas de Vref
+(59,7 m/s contra 60), y no sabía contestar a quien vigila. Ahora el reactor se
+reconoce por su ficha, la final lleva el margen de las rachas
+(`margenDeLaFinal`) y, si el primer oficial dice «go around», el banco se va y
+se comprueba que se le felicita. Volada otra vez con la tarjeta Intel: **13 de
+13**, ningún «stall, stall» (se va del suelo con 8,1° de cabeceo, α 8,3° y
+1,17 g como mucho), a la puerta a 16 m del eje y sin «go around». En esa final
+se oyó un «sink rate» a 30 m y tocó duro: el banco bajó a seis metros por
+segundo los últimos veinte, en una descendente de las rachas.
+
 El vuelo entero de siempre (Tenerife Norte, Guyrami, JAZ 20), 71 de 71. El
 vitest entero no corrió: la máquina iba llena y no cabía antes de entregar.
 Las 25 pruebas de lo tocado, 401 de 401; la nueva, sin el cambio de
