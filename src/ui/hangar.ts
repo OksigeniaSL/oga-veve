@@ -2171,6 +2171,17 @@ const EJ_REGRESO_PESADO = escena(`
   <g class="ejercicio__pedal">${dibujoEn("gente", 84, 30, 30)}</g>
 `);
 
+/**
+ * **El ave contra el parabrisas**: el cristal con su raja, que es lo que se ve,
+ * y la subida, que es lo que se sigue haciendo: primero se vuela. Ver el ADR
+ * 0014, enmienda H227.
+ */
+const EJ_PARABRISAS = escena(`
+  <path class="leccion__loma" d="M0 66 q22-10 40-2 q18 8 34-4 q16-11 46 2 v22 H0 Z" />
+  <g class="ejercicio__pedal">${dibujoEn("parabrisas-con-ave", 14, 8, 56)}</g>
+  <g class="ejercicio__pedal">${dibujoEn("subida", 84, 38, 30)}</g>
+`);
+
 const DIBUJOS_EJERCICIO: Record<Ejercicio["id"], string> = {
   rumbo: EJ_RUMBO,
   deriva: EJ_DERIVA,
@@ -2224,6 +2235,7 @@ const DIBUJOS_EJERCICIO: Record<Ejercicio["id"], string> = {
   ave: EJ_AVE,
   // La toma y la gente por la que se vuelve. Ver el ADR 0019, enmienda H178.
   "regreso-pesado": EJ_REGRESO_PESADO,
+  parabrisas: EJ_PARABRISAS,
 };
 
 function fichaDeEjercicio(e: Ejercicio, elegido: boolean): string {

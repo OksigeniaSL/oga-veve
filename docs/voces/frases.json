@@ -26195,5 +26195,137 @@
       "use_speaker_boost": true,
       "speed": 1
     }
+  },
+  {
+    "id": "cabina.tooLowTerrain",
+    "voz": "cabina",
+    "idioma": "en",
+    "texto": "too low terrain",
+    "para": "el avión avisa que vas muy cerca del suelo y no estás aterrizando"
+  },
+  {
+    "id": "cabina.tooLowGear",
+    "voz": "cabina",
+    "idioma": "en",
+    "texto": "too low gear",
+    "para": "el avión avisa que vas cerca del suelo con el tren arriba"
+  },
+  {
+    "id": "cabina.tooLowFlaps",
+    "voz": "cabina",
+    "idioma": "en",
+    "texto": "too low flaps",
+    "para": "el avión avisa que vas cerca del suelo sin los flaps de aterrizar"
+  },
+  {
+    "id": "vuelo.tooLowGear",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "Eso que sonó es el avión: avisa que vas cerca del suelo con el tren arriba. Si vamos a aterrizar, sacá el tren; si no, subí.",
+    "para": "detrás de «too low gear», la primera vez: cerca del suelo con el tren arriba; sacarlo si se viene a aterrizar, y si no, subir (H226)"
+  },
+  {
+    "id": "vuelo.tooLowFlaps",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "Eso que sonó es el avión: avisa que vas cerca del suelo sin los flaps de aterrizar. Si vamos a aterrizar, bajalos del todo; si no, subí.",
+    "para": "detrás de «too low flaps», la primera vez: cerca del suelo sin los flaps de aterrizar; bajarlos si se viene a aterrizar, y si no, subir (H226)"
+  },
+  {
+    "id": "vuelo.tooLowTerrain",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "Eso que sonó es el avión: avisa que vas muy cerca del suelo y no estás aterrizando. Dejá de bajar y subí un poco.",
+    "para": "detrás de «too low terrain», la primera vez: muy cerca del suelo sin estar aterrizando; dejar de bajar y subir (H226)"
+  },
+  {
+    "id": "ejercicio.parabrisas.antes",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "Hoy practicamos un ave que choca contra el parabrisas, al subir. Vas a oír un golpe y a ver una mancha con el vidrio rajado. Asusta, pero el vidrio aguanta: está hecho para eso. Primero volamos, mirando por donde se ve. Después miramos la raja, avisamos a la torre y volvemos",
+    "para": "el ave contra el parabrisas, antes de empezar: el golpe, la mancha con la raja, que el vidrio aguanta, volar primero y volver (H227)",
+    "dicho": "Hoy practicamos un ave que choca contra el parabrisas, al subir. Vas a oír un golpe y a ver una mancha con el vidrio rajado. Asusta, pero el vidrio aguanta: está hecho para eso. Primero volamos, mirando por donde se ve. Después miramos la raja, avisamos a la torre y volvemos.",
+    "ajustes": {
+      "stability": 0.85,
+      "similarity_boost": 0.75,
+      "style": 0,
+      "use_speaker_boost": false,
+      "speed": 0.95
+    }
+  },
+  {
+    "id": "ejercicio.parabrisas.golpe",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "Un ave contra el parabrisas. El vidrio aguanta: seguí volando, y mirá por donde se ve",
+    "para": "el ave contra el parabrisas: el golpe, subiendo; el vidrio aguanta, seguir volando mirando por donde se ve (H227)",
+    "dicho": "Un ave contra el parabrisas. El vidrio aguanta: seguí volando, y mirá por donde se ve.",
+    "ajustes": {
+      "stability": 0.85,
+      "similarity_boost": 0.75,
+      "style": 0,
+      "use_speaker_boost": false,
+      "speed": 0.95
+    }
+  },
+  {
+    "id": "ejercicio.parabrisas.porque",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "A ese vidrio lo prueban disparándole un ave grande a toda velocidad, y no la deja pasar. Por eso seguimos con calma",
+    "para": "el ave contra el parabrisas: por qué aguanta, que lo ensayan con un ave; solo en los peldaños de abajo (H227)",
+    "dicho": "A ese vidrio lo prueban disparándole un ave grande a toda velocidad, y no la deja pasar. Por eso seguimos con calma.",
+    "ajustes": {
+      "stability": 0.85,
+      "similarity_boost": 0.75,
+      "style": 0,
+      "use_speaker_boost": false,
+      "speed": 0.95
+    }
+  },
+  {
+    "id": "ejercicio.parabrisas.lapiz",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "Ya tenemos altura, y miro la raja: le pongo la punta de un lápiz y muevo la cabeza. La raja se mueve, así que es la capa de afuera. La de adentro, que es la que aguanta, está entera",
+    "para": "el ave contra el parabrisas: con altura, la compañera mira con un lápiz qué capa se rajó (H227)",
+    "dicho": "Ya tenemos altura, y miro la raja: le pongo la punta de un lápiz y muevo la cabeza. La raja se mueve, así que es la capa de afuera. La de adentro, que es la que aguanta, está entera.",
+    "ajustes": {
+      "stability": 0.85,
+      "similarity_boost": 0.75,
+      "style": 0,
+      "use_speaker_boost": false,
+      "speed": 0.95
+    }
+  },
+  {
+    "id": "ejercicio.parabrisas.volver",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "Le aviso a la torre del ave, para que avise a los que vienen, y volvemos. Después de un ave, al avión lo revisan",
+    "para": "el ave contra el parabrisas: se avisa a la torre del ave y se vuelve, a que revisen el avión (H227)",
+    "dicho": "Le aviso a la torre del ave, para que avise a los que vienen, y volvemos. Después de un ave, al avión lo revisan.",
+    "ajustes": {
+      "stability": 0.85,
+      "similarity_boost": 0.75,
+      "style": 0,
+      "use_speaker_boost": false,
+      "speed": 0.95
+    }
+  },
+  {
+    "id": "ejercicio.parabrisas.bien",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "Ejercicio hecho: primero volaste, con calma, mirando por donde se veía. El vidrio aguantó, que para eso lo ensayan con aves. Ahora lo revisan, y le cambian el vidrio rajado",
+    "para": "el cierre del ave contra el parabrisas, parado en la pista (H227)",
+    "dicho": "Ejercicio hecho: primero volaste, con calma, mirando por donde se veía. El vidrio aguantó, que para eso lo ensayan con aves. Ahora lo revisan, y le cambian el vidrio rajado.",
+    "ajustes": {
+      "stability": 0.85,
+      "similarity_boost": 0.75,
+      "style": 0,
+      "use_speaker_boost": false,
+      "speed": 0.95
+    }
   }
 ]

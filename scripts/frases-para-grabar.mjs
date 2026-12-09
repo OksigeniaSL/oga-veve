@@ -102,7 +102,7 @@ const HABLADOS = [
      * una frase muda. Ni el rótulo de la tarjeta del interfono, que se lee
      * y no se dice: lo que suena es la tripulación (H206).
      */
-    /^vuelo\.sinPermisoEnLosMinimos$|^vuelo\.tocaste(?:Largo|Duro)(?:Facil)?$|^vuelo\.(?:alturaDeLaTorre(?:Raya)?YMarca|paso\.cruceroSolo(?:\.sinVer|ConAutomatico)?|comoSeAterriza\.\w+)$|^vuelo\.(?:apapiBien|consejo\.\w+Apapi)$|^vuelo\.perdido(?:SinAutomatico|\.volvemos)?$|^vuelo\.tractorALaRaya(?:\.tarjeta)?$|^vuelo\.(?:flapsParaDespegar|flapsDeDespeguePuestos|recogeLosFlaps|losFlapsLosSubiYo|avisoDeConfiguracion)$|^vuelo\.(?:compensadorParaDespegar|compensadorDeDespeguePuesto|avisoDeConfiguracionCompensador)$|^vuelo\.terrInhibit\.\w+$|^vuelo\.anillo$|^vuelo\.rotorBajo(?:\.toma)?$|^vuelo\.altitudMaxima$|^vuelo\.sinRemontar(?:NoAlcanza)?$|^vuelo\.sinAutorizacion$|^vuelo\.(?:estacionado|enPuesto|cortaMotores)\.varios$|^vuelo\.remolque(?:HaciaDelante|DeEspaldas)$|^vuelo\.porque\.|^vuelo\.inicioDeLaAproximacion$|^vuelo\.llamaLaTripulacion$|^vuelo\.listaRetomada$|^vuelo\.pistaDeHoy$|^vuelo\.decidido(?:Antes|Cumplido)$|^vuelo\.modo\.|^vuelo\.zonaRestringida(?:ConCifras)?$|^vuelo\.dentroDeZona$/,
+    /^vuelo\.sinPermisoEnLosMinimos$|^vuelo\.tocaste(?:Largo|Duro)(?:Facil)?$|^vuelo\.(?:alturaDeLaTorre(?:Raya)?YMarca|paso\.cruceroSolo(?:\.sinVer|ConAutomatico)?|comoSeAterriza\.\w+)$|^vuelo\.(?:apapiBien|consejo\.\w+Apapi)$|^vuelo\.perdido(?:SinAutomatico|\.volvemos)?$|^vuelo\.tractorALaRaya(?:\.tarjeta)?$|^vuelo\.(?:flapsParaDespegar|flapsDeDespeguePuestos|recogeLosFlaps|losFlapsLosSubiYo|avisoDeConfiguracion)$|^vuelo\.(?:compensadorParaDespegar|compensadorDeDespeguePuesto|avisoDeConfiguracionCompensador)$|^vuelo\.terrInhibit\.\w+$|^vuelo\.anillo$|^vuelo\.rotorBajo(?:\.toma)?$|^vuelo\.altitudMaxima$|^vuelo\.sinRemontar(?:NoAlcanza)?$|^vuelo\.sinAutorizacion$|^vuelo\.(?:estacionado|enPuesto|cortaMotores)\.varios$|^vuelo\.remolque(?:HaciaDelante|DeEspaldas)$|^vuelo\.porque\.|^vuelo\.inicioDeLaAproximacion$|^vuelo\.llamaLaTripulacion$|^vuelo\.listaRetomada$|^vuelo\.pistaDeHoy$|^vuelo\.decidido(?:Antes|Cumplido)$|^vuelo\.modo\.|^vuelo\.zonaRestringida(?:ConCifras)?$|^vuelo\.dentroDeZona$|^vuelo\.tooLow(?:Gear|Flaps|Terrain)$/,
   ],
   ["circuito", "instructor", "los cuatro tramos del circuito de tráfico"],
   /*
@@ -144,7 +144,8 @@ const HABLADOS = [
     // «Se apaga el GPS» escribe delante de su frase, que se lee: ver `atenderAlGps`.
     // Y la carga suelta, que es nueva: ver `DE_LA_CARGA_SUELTA`. Y el tren de nariz: `DEL_TREN_DE_NARIZ`.
     // Y el fallo de radio: `DEL_FALLO_DE_RADIO`. Y el ave en el motor: `DEL_AVE`. Y el reventón al tomar: `DE_LA_RUEDA`.
-    /^ejercicio\.(?:tormenta|autorrotacion|estacionario|par|efecto-suelo|carga|morro|tren-de-morro|radio|fallo-de-radio|reventon|reventon-al-tomar|rueda|ave)\.|^ejercicio\.gps\.integOk$/,
+    // Y el ave contra el parabrisas: `DEL_PARABRISAS`.
+    /^ejercicio\.(?:tormenta|autorrotacion|estacionario|par|efecto-suelo|carga|morro|tren-de-morro|radio|fallo-de-radio|reventon|reventon-al-tomar|rueda|ave|parabrisas)\.|^ejercicio\.gps\.integOk$/,
   ],
   // Menos la de Teno, que es nueva y va al final: ver `DE_LA_MISION_DE_TENO`.
   ["mission", "instructor", "las misiones", /^mission\.teno\./],
@@ -4221,6 +4222,64 @@ for (const [id, para] of DEL_PERFIL_EN_VUELO) {
   const texto = es.get(id);
   if (!texto || filas.some((f) => f.id === id)) continue;
   filas.push({ id, voz: "instructor", idioma: "es-PY", texto, para, ajustes: AJUSTES_CON_CHISPA });
+  total += texto.length;
+}
+
+/*
+ * **Y el modo 4 del avisador de terreno** (09-12-2026, H226, #45): la voz de la
+ * caja en inglés, tal cual, y la explicación de la instructora detrás, en los
+ * tres peldaños de abajo. Detrás del perfil de la carta, que ya estaba: lo
+ * grabado no se renumera, y por eso tampoco van con los de cabina de arriba.
+ * Ver `src/flight/modo-4.ts` y el ADR 0027, enmienda H226.
+ */
+const DEL_MODO_4_EN_CABINA = [
+  ["cabina.tooLowTerrain", "too low terrain", "el avión avisa que vas muy cerca del suelo y no estás aterrizando"],
+  ["cabina.tooLowGear", "too low gear", "el avión avisa que vas cerca del suelo con el tren arriba"],
+  ["cabina.tooLowFlaps", "too low flaps", "el avión avisa que vas cerca del suelo sin los flaps de aterrizar"],
+];
+for (const [id, texto, para] of DEL_MODO_4_EN_CABINA) {
+  if (filas.some((f) => f.id === id)) continue;
+  filas.push({ id, voz: "cabina", idioma: "en", texto, para });
+  total += texto.length;
+}
+const DEL_MODO_4 = [
+  ["vuelo.tooLowGear", "detrás de «too low gear», la primera vez: cerca del suelo con el tren arriba; sacarlo si se viene a aterrizar, y si no, subir (H226)"],
+  ["vuelo.tooLowFlaps", "detrás de «too low flaps», la primera vez: cerca del suelo sin los flaps de aterrizar; bajarlos si se viene a aterrizar, y si no, subir (H226)"],
+  ["vuelo.tooLowTerrain", "detrás de «too low terrain», la primera vez: muy cerca del suelo sin estar aterrizando; dejar de bajar y subir (H226)"],
+];
+for (const [id, para] of DEL_MODO_4) {
+  const texto = es.get(id);
+  if (!texto || filas.some((f) => f.id === id)) continue;
+  filas.push({ id, voz: "instructor", idioma: "es-PY", texto, para });
+  total += texto.length;
+}
+
+/*
+ * **Y el ave contra el parabrisas** (09-12-2026, H227, #90): la presentación,
+ * el golpe, por qué aguanta, cómo se mira la raja, el aviso a la torre y el
+ * cierre. De la instructora y en calma, detrás del perfil, que ya estaba: lo
+ * grabado no se renumera. Ver el ADR 0014, enmienda H227.
+ */
+const DEL_PARABRISAS = [
+  ["ejercicio.parabrisas.antes", "el ave contra el parabrisas, antes de empezar: el golpe, la mancha con la raja, que el vidrio aguanta, volar primero y volver (H227)"],
+  ["ejercicio.parabrisas.golpe", "el ave contra el parabrisas: el golpe, subiendo; el vidrio aguanta, seguir volando mirando por donde se ve (H227)"],
+  ["ejercicio.parabrisas.porque", "el ave contra el parabrisas: por qué aguanta, que lo ensayan con un ave; solo en los peldaños de abajo (H227)"],
+  ["ejercicio.parabrisas.lapiz", "el ave contra el parabrisas: con altura, la compañera mira con un lápiz qué capa se rajó (H227)"],
+  ["ejercicio.parabrisas.volver", "el ave contra el parabrisas: se avisa a la torre del ave y se vuelve, a que revisen el avión (H227)"],
+  ["ejercicio.parabrisas.bien", "el cierre del ave contra el parabrisas, parado en la pista (H227)"],
+];
+for (const [id, para] of DEL_PARABRISAS) {
+  const texto = es.get(id);
+  if (!texto || filas.some((f) => f.id === id)) continue;
+  filas.push({
+    id,
+    voz: "instructor",
+    idioma: "es-PY",
+    texto,
+    para,
+    dicho: /[.!?]$/.test(texto) ? texto : `${texto}.`,
+    ajustes: AJUSTES_EN_CALMA,
+  });
   total += texto.length;
 }
 

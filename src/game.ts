@@ -195,7 +195,7 @@ import {
 import type { FlightModel, FlightState, MotorTocado } from "./flight/model";
 import type { PasoDeLaPalanca } from "./flight/ave-en-el-motor";
 import { Terrain, cabeceraContraria, cabeceraEnUso, soltarElMaterial } from "./world/terrain";
-import { pendienteAlDespegar } from "./world/pendiente-de-la-pista";
+import { pendienteAlAterrizar, pendienteAlDespegar } from "./world/pendiente-de-la-pista";
 import {
   rutaDe,
   Seguimiento,
@@ -329,6 +329,7 @@ import {
   crearGotasEnElParabrisas,
   type GotasEnElParabrisas,
 } from "./world/gotas-en-el-parabrisas";
+import { crearAveEnElParabrisas, type AveEnElParabrisas } from "./world/ave-en-el-parabrisas";
 import type { Lluvia } from "./world/meteo";
 import { createAircraftMesh, type AircraftMesh } from "./world/aircraft-mesh";
 import { HelicopteroComoModelo, estabilizacionDelPeldano } from "./flight/fdm-helicoptero";
@@ -976,6 +977,8 @@ const DIBUJO_DEL_EJERCICIO: Readonly<Record<Ejercicio["id"], DibujoDeSenal>> = {
   ave: "ave-izquierdo",
   // La toma, que es lo que se practica: suave con el avión pesado. Ver el ADR 0019, enmienda H178.
   "regreso-pesado": "toma",
+  // El cristal de delante con su raja: lo que se ve. Ver el ADR 0014, enmienda H227.
+  parabrisas: "parabrisas-con-ave",
 };
 
 /**
@@ -1343,6 +1346,7 @@ import {
   type SucesoDelIls,
 } from "./flight/ils-con-agujas";
 import { ModosTresYCinco, type CantoDeLosModos } from "./flight/modos-3-y-5";
+import { ModoCuatro, type CantoDelModo4 } from "./flight/modo-4";
 import { PantallaDespierta } from "./ui/pantalla-despierta";
 import { ahoraEsTelefonoApaisado } from "./ui/telefono";
 import { PantallaDeAjustes } from "./ui/pantalla-ajustes";
@@ -4840,6 +4844,8 @@ export class Game {
       readonly agujas: readonly number[];
       readonly llamaradas: number;
     };
+    /** El parabrisas: si la marca está puesta, si se ve ahora y si ya se miró la raja. Ver el ADR 0014, H227. */
+    readonly parabrisas: { readonly puesta: boolean; readonly visible: boolean; readonly lista: boolean };
   } | null {
     const p = this.practica;
     if (!p) return null;
@@ -4897,6 +4903,11 @@ export class Game {
         tocado: this.flight.motorTocado ?? null,
         agujas: this.agujasDeLosMotores(),
         llamaradas: this.llamaradas,
+      },
+      parabrisas: {
+        puesta: this.aveEnElParabrisas?.puesta ?? false,
+        visible: this.aveEnElParabrisas?.grupo.visible ?? false,
+        lista: p.listaDelParabrisasHecha,
       },
     };
   }
@@ -6895,6 +6906,8 @@ export class Game {
   private jirones!: JironesEnElMundo;
   /** El agua en el cristal, desde la cabina. Ver `world/gotas-en-el-parabrisas.ts`. */
   private gotas!: GotasEnElParabrisas;
+  /** La mancha y la raja de un ave en el cristal, desde la cabina. Ver `world/ave-en-el-parabrisas.ts`. */
+  private aveEnElParabrisas!: AveEnElParabrisas;
   /** Cuánto tapa la capa del parte. Ver `ponerTecho`. */
   private tapaduraDeNubes = 0;
   /**
@@ -7089,6 +7102,7 @@ export class Game {
      * `mirarLosModos3y5`.
      */
     this.modos3y5?.caja.reiniciar();
+    this.modos3y5?.cuatro?.reiniciar();
     /*
      * Y la radio: la dependencia de antes del salto leída contra la de
      * después era un relevo que nadie voló. Ver `radioDeCero`.
@@ -8655,6 +8669,9 @@ export class Game {
     this.scene.add(this.jirones.grupo);
     this.gotas = crearGotasEnElParabrisas();
     this.scene.add(this.gotas.grupo);
+    // Y la marca del ave en el cristal, que solo sale en su ejercicio. Ver `pasoDelParabrisas`.
+    this.aveEnElParabrisas = crearAveEnElParabrisas();
+    this.scene.add(this.aveEnElParabrisas.grupo);
     // Los bomberos, escondidos hasta que haga falta. Ver `ponerLosBomberos`.
     this.scene.add(this.bomberos.grupo);
     this.nieblaDeCasa = this.sky.fog.density;
@@ -16373,6 +16390,7 @@ export class Game {
     this.llamarada.apagar();
     this.frasesDelAve.olvidar();
     this.frasesDelRegreso.olvidar();
+    this.frasesDelParabrisas.olvidar();
     // Y la radio, que vuelve: un vuelo nuevo sale con ella. Ver `seCallaLaRadio`.
     this.devolverLaRadio();
     this.frasesSinRadio.olvidar();
@@ -16407,8 +16425,10 @@ export class Game {
     this.avisosDeAltura.reiniciar();
     // Y la caja de los modos 3 y 5, que mira de nuevo dónde la ponen. Ver `mirarLosModos3y5`.
     this.modos3y5?.caja.reiniciar();
+    this.modos3y5?.cuatro?.reiniciar();
     this.dontSinkExplicado = false;
     this.glideslopeExplicado = false;
+    this.modo4Explicado.clear();
     this.alturaEnGrande.reiniciar();
     this.laRecogida.avisos.reiniciar();
     this.narizPedida = false;
@@ -18041,7 +18061,12 @@ export class Game {
       saleDeLaPista: aterrizandoAqui
         ? {
             porDonde: s.onGround ? (this.plan?.rutaReservada() ?? []) : [],
-            frenaEn: distanciaDeAterrizaje(this.aircraft),
+            // Con la cuesta de la pista por la que se toma (H229).
+            frenaEn: distanciaDeAterrizaje(
+              this.aircraft,
+              "asfalto",
+              pendienteAlAterrizar(this.elCampo().escenario),
+            ),
           }
         : null,
     };
@@ -20961,6 +20986,22 @@ export class Game {
    * suelo y las nubes encendiéndose un cuarto de segundo. Una cortina blanca
    * delante sería un flash de cámara.
    */
+  /**
+   * **La marca del ave en el cristal**, con la cámara ya puesta: en su
+   * ejercicio, desde el golpe hasta que empieza otro vuelo, que el cristal
+   * rajado no se arregla solo. Atada al avión como se dibuja, que es como va
+   * la cabeza: ver `world/ave-en-el-parabrisas.ts`.
+   */
+  private pasoDelParabrisas(): void {
+    const m = this.aveEnElParabrisas;
+    if (!m) return;
+    const p = this.practica;
+    const golpeado = !!p && p.averia.que === "parabrisas" && p.fase !== "armada";
+    if (golpeado && !m.puesta) m.poner();
+    else if (!golpeado && m.puesta) m.quitar();
+    m.paso(this.camera.position, this.aircraftMesh.group.quaternion, this.cameraMode === "cockpit");
+  }
+
   private pasoDeLluvia(dt: number): void {
     if (!this.lluvia) return;
     const ojo = this.camera.position;
@@ -23716,7 +23757,12 @@ export class Game {
       this.terrenoDicho === null ||
       this.terrenoTranquiloDesde >= SE_REARMA ||
       gravedadDelSuelo(terreno) > gravedadDelSuelo(this.terrenoDicho);
-    if (terreno && terreno !== this.terrenoDicho && puedeAvisar && this.loDiceElModo3(terreno)) {
+    if (
+      terreno &&
+      terreno !== this.terrenoDicho &&
+      puedeAvisar &&
+      (this.loDiceElModo3(terreno) || this.loDiceElModo4(terreno))
+    ) {
       /*
        * **Bajar después de despegar lo dice la caja, con su modo 3.** En el
        * avión que lo lleva, mientras su avisador está en la fase de despegue y
@@ -23725,6 +23771,11 @@ export class Game {
        * por debajo de ciento veinte metros, y la caja espera a que se pierda
        * altura de verdad. Un suceso, una voz. Lo de delante, «monte», sigue.
        * No se da por dicho: si después se nivela bajo, el «vas muy bajo» llega.
+       *
+       * **E ir bajo sin estar puesto para aterrizar lo dice su modo 4**, con
+       * sus sobres: mientras tiene puesto *too low gear*, *too low flaps* o
+       * *too low terrain*, el «vas muy bajo» del juego es ese mismo suceso
+       * (ver `loDiceElModo4`).
        */
     } else if (terreno && terreno !== this.terrenoDicho && puedeAvisar) {
       this.terrenoDicho = terreno;
@@ -24135,6 +24186,7 @@ export class Game {
       );
     }
     this.pasoDeLluvia(dt);
+    this.pasoDelParabrisas();
 
     /*
      * El mundo de verdad. Va **después** de mover la cámara y antes de pintar:
@@ -24322,7 +24374,8 @@ export class Game {
     const bocinaDelTren = avisosDeABordo(this.aircraft).bocinaDelTren;
     this.audio.ponerBocinaDelTren(
       bocinaDelTren?.suena === "bocina" && this.suenaLaBocina() !== null,
-      bocinaDelTren?.pitidosPorMinuto ?? undefined,
+      // Sin pitidos por minuto, la seguida: la del 747.
+      bocinaDelTren ? bocinaDelTren.pitidosPorMinuto : undefined,
     );
     this.oirLaSobrevelocidad();
     // Y el helicóptero suena a helicóptero: su rotor, su rotor de cola y sus turbinas.
@@ -27966,7 +28019,18 @@ export class Game {
     );
     const queda = this.runwayRemaining();
     const pista = Number.isFinite(queda) ? queda : campo.pista.length;
-    return velocidadesDeDespegue(this.avionConPeso(), pista, densidad);
+    /*
+     * Y con la cuesta de lo que queda por delante, la misma de la pista que
+     * hace falta hoy: en una pista que baja se para peor, y la V1 que promete
+     * la parada tiene que ser la de esta pista (H229). Ver `acelerarYParar`.
+     */
+    return velocidadesDeDespegue(
+      this.avionConPeso(),
+      pista,
+      densidad,
+      0,
+      pendienteAlDespegar(campo.escenario),
+    );
   }
 
   /**
@@ -28052,6 +28116,7 @@ export class Game {
     this.frasesDelReventon.soltar();
     this.frasesDelAve.soltar();
     this.frasesDelRegreso.soltar();
+    this.frasesDelParabrisas.soltar();
     this.contarLasVelocidades();
     const p = this.practica;
     if (!p) return;
@@ -28128,6 +28193,7 @@ export class Game {
         if (suceso.averia === "neumatico") return this.revientaLaRueda();
         if (suceso.averia === "ave") return this.entraElAve();
         if (suceso.averia === "pasajero") return this.seEnfermaUnPasajero();
+        if (suceso.averia === "parabrisas") return this.chocaElAveContraElParabrisas();
         return this.fallaElMotor(suceso.motor, suceso.parar, suceso.enElSuelo);
       case "velocidad":
         return this.pedirLaVelocidadDeUnMotor();
@@ -28167,6 +28233,10 @@ export class Game {
         return this.contarQueRueda();
       case "palanca":
         return this.mueveLaPalancaDelAve(suceso.motor, suceso.paso);
+      case "lista":
+        return this.mirarLaRaja();
+      case "volver":
+        return this.avisarDelAveYVolver();
       case "bomberos":
         // Los de la autorrotación no: la frase y la espera son de un avión que vuelve a su pista.
         if (this.aircraft.helicoptero) return;
@@ -28750,6 +28820,80 @@ export class Game {
   private llamaradas = 0;
 
   /**
+   * **Lo que cuenta la instructora del ave contra el parabrisas, de una en
+   * una**, como lo del ave en el motor. Nada de urgente: el avión vuela igual
+   * y lo roto aguanta, y lo que se enseña es seguir con calma. Lo que no espera
+   * es lo que se ve y se oye: el golpe, la marca y la tarjeta. Ver el ADR 0014,
+   * enmienda H227.
+   */
+  private readonly frasesDelParabrisas = new FrasesEnFila<TranslationKey>({
+    decir: (clave, alSonar) =>
+      this.decirDelEjercicio(clave, clave === "ejercicio.parabrisas.golpe" ? "mando" : "normal", alSonar),
+    reloj: () => this.relojDePared,
+    apuntar: (que) => this.apuntarCanto(que),
+    retirar: (clave) => BOCA.retirar((c) => c === clave),
+    tope: TOPE_DE_UNA_FRASE_DEL_ALTIMETRO,
+    otraVezSi: SE_PIDE_OTRA_VEZ,
+    otraVezHasta: OTRA_VEZ_SI_SE_CAE,
+  });
+
+  /**
+   * **Un ave contra el parabrisas**: un golpe seco delante de la cara, y en el
+   * cristal de quien vuela, la mancha y la raja (`pasoDelParabrisas`). Sin
+   * alarma ni mensaje, que ningún avión tiene caja para esto. La compañera lo
+   * dice en los dos peldaños que lo practican —el cristal aguanta, seguí
+   * volando y mirá por donde se ve, que es lo que pide la norma: perdido un
+   * panel, queda otro (14 CFR 25.775 (e))—, y en Taguató la instructora cuenta
+   * además por qué aguanta: lo ensayan disparándole un ave (25.775 (b)).
+   */
+  private chocaElAveContraElParabrisas(): void {
+    this.audio.golpeEnElParabrisas();
+    this.apuntarCanto("golpe del ave en el parabrisas");
+    const dicho = this.avisoCon("ejercicio.parabrisas.golpe", "palabra.practica");
+    this.hud.senal.mostrar("parabrisas-con-ave", dicho.rotulo, null, { segundos: 8, prioridad: IMPORTANTE });
+    const enElAire = (): boolean => this.practica?.fase === "fallo" && !this.flight.state.onGround;
+    this.frasesDelParabrisas.pedir("ejercicio.parabrisas.golpe", enElAire);
+    if (laInstructoraLoExplica(this.tier.avisos))
+      this.frasesDelParabrisas.pedir(
+        "ejercicio.parabrisas.porque",
+        () => enElAire() && this.practica?.listaDelParabrisasHecha === false,
+      );
+  }
+
+  /**
+   * **La compañera mira qué capa se rajó**, ya con altura: la punta de un lápiz
+   * en la raja y mover la cabeza; si la raja se mueve respecto de la punta, no
+   * es la de dentro (*737 NG Flight Crew Training Manual*, p. 8.49). Es lo
+   * primero que pide la lista de un cristal dañado, y lo hace la tripulación en
+   * los dos peldaños que lo practican.
+   */
+  private mirarLaRaja(): void {
+    this.frasesDelParabrisas.pedir(
+      "ejercicio.parabrisas.lapiz",
+      () => this.practica?.fase === "fallo" && !this.flight.state.onGround,
+    );
+  }
+
+  /**
+   * **Se avisa a la torre del ave y se vuelve.** La torre se lo cuenta a los
+   * que vienen detrás (FAA, JO 7110.65, 2-1-23), y después de un ave el avión
+   * se revisa (*737 NG Flight Crew Training Manual*, p. 8.19). Lo que se le
+   * dice se lee en la tira, desde el peldaño de las cifras; sin PAN PAN ni
+   * 7700, que el avión vuela igual.
+   */
+  private avisarDelAveYVolver(): void {
+    const dicho = this.avisoCon("ejercicio.parabrisas.volver", "palabra.volvemos");
+    this.hud.senal.mostrar("parabrisas-con-ave", dicho.rotulo, null, { segundos: 8, prioridad: IMPORTANTE });
+    this.frasesDelParabrisas.pedir(
+      "ejercicio.parabrisas.volver",
+      () => this.practica?.fase === "fallo" && !this.flight.state.onGround,
+    );
+    const conCifras = this.tier.instruments === "numeric" || this.tier.instruments === "full";
+    if (conCifras && this.hayTorreQueHable())
+      this.hud.radio(`${this.miIndicativo.dicho}, bird strike on the windshield, request return to land`, 9, true);
+  }
+
+  /**
    * **Entra un ave en un motor**: un golpe sordo, y enseguida los estallidos
    * del petardeo, que salen del modelo de vuelo (`oirLosEstallidos`). Sin
    * alarma ni mensaje: en la guía de la FAA los de un *surge* son «possible
@@ -29323,6 +29467,7 @@ export class Game {
     this.frasesDelReventon.olvidar();
     this.frasesDelAve.olvidar();
     this.frasesDelRegreso.olvidar();
+    this.frasesDelParabrisas.olvidar();
     // Y en la del fallo de radio; y la radio vuelve: lo que se vuele después ya es un vuelo.
     this.frasesSinRadio.olvidar();
     this.devolverLaRadio();
@@ -29358,6 +29503,8 @@ export class Game {
             ? this.ultimaToma?.veredicto === "duro"
               ? "ejercicio.pesado.bienDuro"
               : "ejercicio.pesado.bien"
+          : this.practica?.ejercicio.id === "parabrisas" && como === "vuelta"
+            ? "ejercicio.parabrisas.bien"
           : como === "seguidoAntesDeV1" && !conV1(this.aircraft)
             ? SEGUIDO_CON_EL_TREN_FUERA
             : this.segunLosMotores(CIERRE_DEL_EJERCICIO[como]);
@@ -38663,6 +38810,18 @@ export class Game {
     });
   }
 
+  /**
+   * **Si la bocina del tren está pidiendo el tren ahora**: suena, el tren no
+   * está pedido y lo que suena se oye —la bocina, o la voz del E-Jet con su
+   * toma—. Es lo que hace que `atenderAlTren` la explique; mientras tanto, el
+   * paso del tren de la aproximación no lo dice además.
+   */
+  private laBocinaPideElTren(): boolean {
+    if (this.suenaLaBocina() === null || this.input.trenQueSePide) return false;
+    const suBocina = avisosDeABordo(this.aircraft).bocinaDelTren;
+    return suBocina?.suena !== "voz" || this.instructor.vozDe(VOZ_DEL_TREN) !== null;
+  }
+
   /** Lo más alto que se ha llegado en este vuelo, en metros. */
   private loMasAltoDelVuelo = 0;
 
@@ -41103,7 +41262,18 @@ export class Game {
    * `null` en los demás. Se hace al primer paso, y de nuevo si cambia el avión.
    * Ver `flight/modos-3-y-5.ts`.
    */
-  private modos3y5: { readonly de: string; readonly caja: ModosTresYCinco } | null = null;
+  private modos3y5: {
+    readonly de: string;
+    readonly caja: ModosTresYCinco;
+    /** Su modo 4, en el avión que lo lleva. Ver `flight/modo-4.ts`. */
+    readonly cuatro: ModoCuatro | null;
+  } | null = null;
+  /**
+   * **Qué avisos del modo 4 ya se explicaron**, uno por canto, con la misma
+   * regla que *don't sink*: la caja suena cada vez, la explicación una. Se
+   * olvidan al tocar el suelo y al poner el avión en otro sitio.
+   */
+  private readonly modo4Explicado = new Set<CantoDelModo4>();
   /**
    * **Si *don't sink* ya se explicó en este despegue**, y *glideslope* en esta
    * final. La caja suena cada vez que avisa, que es lo real del avión; la
@@ -41135,15 +41305,23 @@ export class Game {
       this.modos3y5 = null;
       return;
     }
-    if (!this.modos3y5 || this.modos3y5.de !== this.aircraft.id)
-      this.modos3y5 = { de: this.aircraft.id, caja: new ModosTresYCinco(modos) };
+    if (!this.modos3y5 || this.modos3y5.de !== this.aircraft.id) {
+      const cuatro = this.aircraft.modo4DelAvisador;
+      this.modos3y5 = {
+        de: this.aircraft.id,
+        caja: new ModosTresYCinco(modos),
+        // Con el modo 3, que es quien lleva la fase de despegue de la caja.
+        cuatro: cuatro && modos.modo3 ? new ModoCuatro(cuatro) : null,
+      };
+    }
     const s = this.flight.state;
     if (s.onGround) {
       this.dontSinkExplicado = false;
       this.glideslopeExplicado = false;
+      this.modo4Explicado.clear();
     }
     const senda = modos.modo5 && !s.onGround ? this.laSendaDelIls() : null;
-    const canto = this.modos3y5.caja.paso({
+    const lectura = {
       enTierra: s.onGround,
       radioAltura: this.radioAltura ?? Math.max(0, this.ruedasSobreElSuelo(s)),
       altitud: s.position.y,
@@ -41157,12 +41335,29 @@ export class Game {
       puntosDelLocalizador: senda?.loc ?? null,
       dt,
       reloj: this.relojDelJuego,
-    });
+    };
+    const canto = this.modos3y5.caja.paso(lectura);
+    /*
+     * **El modo 4, con la fase de despegue y el suelo que acaba de mirar la
+     * caja**, que es la misma. Y manda sobre el 3 y el 5, como en ella: «Too
+     * Low Gear», «Too Low Flaps», «Sink Rate», «Don't Sink», «Glideslope»
+     * (Honeywell, *MK V and MK VII EGPWS Pilot's Guide*, 060-4241-000, p. 40).
+     * Lo que se queda debajo no se canta en este paso, y se repite si crece.
+     */
+    const cuatro =
+      this.modos3y5.cuatro?.paso({
+        ...lectura,
+        enLaFaseDeDespegue: this.modos3y5.caja.enLaFaseDeDespegue,
+        sueloDelDespegue: this.modos3y5.caja.sueloDelDespegue,
+      }) ?? null;
     this.lecturaDeLosModos = {
       pies: Math.round((this.radioAltura ?? Math.max(0, this.ruedasSobreElSuelo(s))) / 0.3048),
       puntosBajoLaSenda: senda ? +senda.bajo.toFixed(2) : null,
     };
-    if (canto) this.cantarElModo(canto);
+    if (cuatro) {
+      if (canto) this.apuntarCanto(`${canto}: debajo de ${cuatro}, como en la caja`);
+      this.cantarElModo4(cuatro);
+    } else if (canto) this.cantarElModo(canto);
   }
 
   /** Lo último que miró la caja de los modos 3 y 5. Ver `modos3y5ParaBanco`. */
@@ -41173,6 +41368,8 @@ export class Game {
     readonly despegue: boolean;
     readonly dontSink: boolean;
     readonly senda: boolean;
+    /** El aviso del modo 4 que tiene puesto, o `null`; `undefined` sin modo 4. */
+    readonly modo4: CantoDelModo4 | null | undefined;
     readonly pies: number | null;
     readonly puntosBajoLaSenda: number | null;
   } | null {
@@ -41182,6 +41379,7 @@ export class Game {
       despegue: c.enLaFaseDeDespegue,
       dontSink: c.noTeHundasPuesto,
       senda: c.sendaPuesta,
+      modo4: this.modos3y5?.cuatro ? this.modos3y5.cuatro.puestoAhora : undefined,
       pies: this.lecturaDeLosModos?.pies ?? null,
       puntosBajoLaSenda: this.lecturaDeLosModos?.puntosBajoLaSenda ?? null,
     };
@@ -41225,6 +41423,68 @@ export class Game {
     if (this.flight.state.verticalSpeed >= 0) return false;
     const trenAbajo = !this.aircraft.trenRetractil || this.input.controls.tren > 0.9;
     return !(trenAbajo && this.input.controls.flaps >= 0.99);
+  }
+
+  /**
+   * **Si este aviso de terreno del juego es cosa del modo 4**: el «vas muy
+   * bajo» —no el «sube», que es de los modos 1 y 2 y manda más, ni lo de
+   * delante—, en el avión cuya caja tiene un aviso del modo 4 puesto. Es el
+   * mismo suceso dicho por la caja, con sus sobres: un suceso, una voz.
+   */
+  private loDiceElModo4(terreno: "bajo" | "sube" | "monte"): boolean {
+    return terreno === "bajo" && (this.modos3y5?.cuatro?.puestoAhora ?? null) !== null;
+  }
+
+  /**
+   * **El canto del modo 4, con su tarjeta y su explicación**, como el de
+   * *don't sink*: la caja lo dice con su voz en los cuatro peldaños, cada vez
+   * que avisa; en los tres de abajo, detrás y la primera vez de cada canto,
+   * la instructora cuenta qué ha sonado y qué se hace. Es una precaución, en
+   * ámbar (guía, p. 51): no interrumpe a nadie.
+   */
+  private cantarElModo4(canto: CantoDelModo4): void {
+    // Desde el asiento de pasaje la cabina de mando no se oye ni se ve. Ver `cantar`.
+    if (this.dePasaje) return;
+    const cual =
+      canto === "too low gear"
+        ? "vuelo.tooLowGear"
+        : canto === "too low flaps"
+          ? "vuelo.tooLowFlaps"
+          : "vuelo.tooLowTerrain";
+    if (canto === "too low gear")
+      this.hud.senal.mostrar("tren", this.rotulo(cual, "palabra.tren"), null, {
+        segundos: 3,
+        prioridad: IMPORTANTE,
+        tecla: nombreDeTecla(this.input.preferredKey("tren")),
+      });
+    else if (canto === "too low flaps")
+      this.hud.senal.mostrar("flaps", this.rotulo(cual, "palabra.flaps"), null, {
+        segundos: 3,
+        prioridad: IMPORTANTE,
+      });
+    else
+      this.hud.senal.mostrar("terreno", this.rotulo(cual, "palabra.subi"), null, {
+        segundos: 3,
+        prioridad: IMPORTANTE,
+      });
+    this.avisar("attention");
+    if (this.modo4Explicado.has(canto)) {
+      this.laCajaRepite(canto);
+      return;
+    }
+    this.modo4Explicado.add(canto);
+    /*
+     * Sin la explicación grabada, la caja sola; sin la caja grabada, nada: ver
+     * `cantarLoGrabado`. Cada uno con su clave escrita, que es como la busca
+     * `por-grabar.test.ts`.
+     */
+    const dicho =
+      canto === "too low gear"
+        ? this.cantarLoGrabado("too low gear", "vuelo.tooLowGear", "mando")
+        : canto === "too low flaps"
+          ? this.cantarLoGrabado("too low flaps", "vuelo.tooLowFlaps", "mando")
+          : this.cantarLoGrabado("too low terrain", "vuelo.tooLowTerrain", "mando");
+    if (!dicho) this.laCajaRepite(canto);
   }
 
   /**
@@ -41296,7 +41556,7 @@ export class Game {
    * (`ESPERAN_SU_TOMA`), y sin ella no se piden: la voz del navegador, en el
    * Brave de Enrique, es silencio. Mientras, quedan la tarjeta y el tono.
    */
-  private laCajaRepite(canto: Exclude<CantoDeLosModos, null>): void {
+  private laCajaRepite(canto: Exclude<CantoDeLosModos, null> | CantoDelModo4): void {
     const clave = claveDeCabina(canto);
     if (clave && this.instructor.vozDe(clave) !== null) {
       const como = this.maquina.decir(clave);
@@ -43047,11 +43307,11 @@ export class Game {
   /**
    * **El aviso de configuración de despegue**: lo dice la máquina, en los
    * cuatro peldaños, y en los de abajo la instructora explica detrás qué
-   * falta: los flaps o el compensador. Hoy ninguna ficha lo lleva con su
-   * sonido: ver `configuracionDeDespegue`.
+   * falta: los flaps o el compensador. Suena con lo de su tipo, la bocina
+   * intermitente en el 747: ver `configuracionDeDespegue`.
    */
   private sonarLaConfiguracion(
-    suena: "sirena",
+    suena: "sirena" | "bocina",
     falta: "flaps" | "compensador",
     franja: CompensadorDeDespegue | null,
   ): void {
@@ -43378,8 +43638,17 @@ export class Game {
      * como con el «gear down» del aviso de la final. Dos voces para un suceso
      * sobran. La tarjeta sale igual. Ver `atenderAlTren`.
      */
+    /*
+     * **Y si ya pita, aunque todavía no se haya explicado**, tampoco: la
+     * explicación va detrás de la bocina (`DETRAS_DE_LA_BOCINA`), y un paso
+     * del tren que llega en ese segundo y medio decía «sacá el tren» y la
+     * instructora lo volvía a decir al explicarla. Visto en el banco de la
+     * bocina con el 747, que pita al ralentí con los flaps de 20, justo cuando
+     * le toca a la aproximación pedir el tren (H228).
+     */
     const laBocinaYaLoDijo =
-      this.laBocinaDijoElTren && !seVuelveADecir(this.dichoDelTren, "saca", this.input.trenQueSePide);
+      (this.laBocinaDijoElTren && !seVuelveADecir(this.dichoDelTren, "saca", this.input.trenQueSePide)) ||
+      this.laBocinaPideElTren();
     if (p.que === "tren" && laBocinaYaLoDijo) {
       this.apuntarCanto("paso tren: ya lo dijo la bocina");
     } else if (p.que === "tren") {
@@ -44724,6 +44993,11 @@ export class Game {
     const desdeElCentro = hastaElUmbralDeToma(pista);
     const mojada = this.lloviendo.clase !== "nada";
     /*
+     * Con la cuesta de la pista por la que se toma: la que baja pide más
+     * pista para parar, y el avión ya la nota (H229).
+     */
+    const pendiente = pendienteAlAterrizar(campo.escenario);
+    /*
      * Y en el sentido de la pista en uso: quien toca por la otra cabecera
      * cuenta su pista al revés, y su toma no es larga por estar lejos de un
      * umbral que no es el suyo. Ver `flight/la-otra-cabecera.ts`.
@@ -44756,7 +45030,7 @@ export class Game {
       paraParar: (v) => {
         const m = this.paraPararMirado;
         if (this.relojDeLaToma - m.t < 0.25 && Math.abs(v - m.v) < 3) return m.metros;
-        const metros = rodaduraDeFrenada(this.aircraft, this.superficie, { desde: v, mojada });
+        const metros = rodaduraDeFrenada(this.aircraft, this.superficie, { desde: v, mojada, pendiente });
         this.paraPararMirado = { t: this.relojDeLaToma, v, metros };
         return metros;
       },
@@ -44794,12 +45068,15 @@ export class Game {
      */
     const largo = paraAterrizarDe(this.laPistaDeAhora());
     const mojada = this.lloviendo.clase !== "nada";
+    // Y con la cuesta de la pista, como la tabla de la cabina (H229).
+    const pendiente = pendienteAlAterrizar(this.elCampo().escenario);
     for (const modo of ["lo", "med"] as const) {
       const hace =
         300 +
         rodaduraDeFrenada(this.aircraft, this.superficie, {
           autofreno: modo,
           mojada,
+          pendiente,
         });
       if (hace * 1.15 <= largo) return modo;
     }

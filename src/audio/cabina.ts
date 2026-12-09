@@ -204,6 +204,14 @@ export const CLAVE_DE_CABINA: Readonly<Record<string, string>> = {
   "don't sink": "cabina.dontSink",
   glideslope: "cabina.glideslope",
   "glideslope, glideslope": "cabina.glideslopeGlideslope",
+  /*
+   * **Y su modo 4**, cerca del suelo sin estar puesto para aterrizar: sin el
+   * tren, sin los flaps de aterrizar o demasiado deprisa. Ver `DEL_MODO_4` y
+   * `flight/modo-4.ts`.
+   */
+  "too low terrain": "cabina.tooLowTerrain",
+  "too low gear": "cabina.tooLowGear",
+  "too low flaps": "cabina.tooLowFlaps",
 };
 
 /**
@@ -213,9 +221,10 @@ export const CLAVE_DE_CABINA: Readonly<Record<string, string>> = {
  * pruebas de `cabina.test.ts`—, y estos son la excepción escrita: el juego ya
  * sabe cuándo decirlos y los pide solo si están en el pack. Cuando se graben,
  * salen de aquí; la prueba lo recuerda. Los últimos que salieron fueron los
- * tres de los modos 3 y 5 del avisador, *don't sink* y los dos *glideslope*
- * (ADR 0027, enmienda H175), grabados el 06-12-2026, y antes «landing gear»,
- * la voz del aviso del tren del E-Jet (enmienda H170).
+ * tres del modo 4 del avisador, *too low terrain*, *too low gear* y *too low
+ * flaps* (ADR 0027, enmienda H226), grabados el 09-12-2026; antes, los tres de
+ * los modos 3 y 5 (enmienda H175) y «landing gear», la voz del aviso del tren
+ * del E-Jet (enmienda H170).
  */
 export const ESPERAN_SU_TOMA: ReadonlySet<string> = new Set<string>([]);
 
@@ -396,6 +405,8 @@ export const TONO_DE_A_BORDO = {
   pitido: "tono.pitidoDePrecaucion",
   // El de vueltas bajas del rotor: ver `ROTOR_BAJO` en `tonos-de-aviso.ts`.
   rotorBajo: "tono.rotorBajo",
+  // La bocina intermitente de la configuración de despegue, la del 747: ver `BOCINA_DE_BOEING`.
+  bocina: "tono.bocinaDeDespegue",
 } as const;
 
 /**
@@ -431,6 +442,17 @@ export const DE_LOS_MODOS_3_Y_5: Readonly<Record<string, "modo3" | "modo5">> = {
   "cabina.glideslope": "modo5",
   "cabina.glideslopeGlideslope": "modo5",
 };
+
+/**
+ * **Los cantos del modo 4 del avisador de terreno**, que tampoco lleva
+ * cualquier avión con avisador: solo aquél cuya caja los tiene con fuente.
+ * Ver `modo4DelAvisador` en `flight/aircraft.ts`.
+ */
+export const DEL_MODO_4: ReadonlySet<string> = new Set([
+  "cabina.tooLowTerrain",
+  "cabina.tooLowGear",
+  "cabina.tooLowFlaps",
+]);
 
 /**
  * **Lo que la caja dice a media voz**: el aviso suave del modo 5, «the audio
@@ -502,6 +524,8 @@ export interface EquipoDeCabina {
   readonly cantosDeLaCarrera?: "boeing" | "embraer" | null;
   /** Los modos 3 y 5 de su avisador. Ver `DE_LOS_MODOS_3_Y_5`. */
   readonly modosDelAvisador?: { readonly modo3: unknown; readonly modo5: boolean };
+  /** El modo 4 de su avisador. Ver `DEL_MODO_4`. */
+  readonly modo4DelAvisador?: unknown;
 }
 
 /**
@@ -517,6 +541,7 @@ export function esDeUnaCaja(clave: string): boolean {
     clave === VOZ_DEL_AUTOMATICO_DE_EMBRAER ||
     clave === VOZ_DEL_TREN ||
     clave in DE_LOS_MODOS_3_Y_5 ||
+    DEL_MODO_4.has(clave) ||
     DE_LA_PRESURIZACION.has(clave) ||
     clave === "cabina.traffic" ||
     DEL_RA.has(clave)
@@ -546,6 +571,7 @@ export function loDiceElAvion(clave: string, avion: EquipoDeCabina): boolean {
   const modo = DE_LOS_MODOS_3_Y_5[clave];
   if (modo === "modo3") return avion.avisosHablados && !!avion.modosDelAvisador?.modo3;
   if (modo === "modo5") return avion.avisosHablados && avion.modosDelAvisador?.modo5 === true;
+  if (DEL_MODO_4.has(clave)) return avion.avisosHablados && !!avion.modo4DelAvisador;
   // *Minimums*, solo en la caja que lo lleva en su menú: ver `cantaLosMinimos`.
   if (clave === "cabina.minimums") return avion.avisosHablados && avion.cantaLosMinimos === true;
   // Los de a bordo, solo con voz en el tipo que la tiene. Ver `DE_A_BORDO`.

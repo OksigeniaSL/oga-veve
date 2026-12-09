@@ -755,6 +755,30 @@
       "ms": 6207,
       "h": "7fb2d4ec53"
     },
+    "ejercicio.parabrisas.antes": {
+      "ms": 19107,
+      "h": "208647e9bf"
+    },
+    "ejercicio.parabrisas.bien": {
+      "ms": 9607,
+      "h": "96beccd709"
+    },
+    "ejercicio.parabrisas.golpe": {
+      "ms": 4907,
+      "h": "e2a05cde12"
+    },
+    "ejercicio.parabrisas.lapiz": {
+      "ms": 9607,
+      "h": "7e1c540cf7"
+    },
+    "ejercicio.parabrisas.porque": {
+      "ms": 6207,
+      "h": "5593235bfe"
+    },
+    "ejercicio.parabrisas.volver": {
+      "ms": 5907,
+      "h": "8dba062e1e"
+    },
     "ejercicio.paradoTrasV1": {
       "ms": 7007,
       "h": "622181cb90"
@@ -3922,6 +3946,18 @@
     "vuelo.tonoDeAltitudFuera": {
       "ms": 4107,
       "h": "a86dbcb881"
+    },
+    "vuelo.tooLowFlaps": {
+      "ms": 7707,
+      "h": "7471a1b973"
+    },
+    "vuelo.tooLowGear": {
+      "ms": 7007,
+      "h": "aba6ed42bd"
+    },
+    "vuelo.tooLowTerrain": {
+      "ms": 5707,
+      "h": "62b2441f4f"
     },
     "vuelo.tormenta": {
       "ms": 2612,
@@ -7195,6 +7231,33 @@
     ],
     "carta.toca.oca": [
       "carta.toca.oca"
+    ],
+    "vuelo.tooLowGear": [
+      "vuelo.tooLowGear"
+    ],
+    "vuelo.tooLowFlaps": [
+      "vuelo.tooLowFlaps"
+    ],
+    "vuelo.tooLowTerrain": [
+      "vuelo.tooLowTerrain"
+    ],
+    "ejercicio.parabrisas.antes": [
+      "ejercicio.parabrisas.antes"
+    ],
+    "ejercicio.parabrisas.golpe": [
+      "ejercicio.parabrisas.golpe"
+    ],
+    "ejercicio.parabrisas.porque": [
+      "ejercicio.parabrisas.porque"
+    ],
+    "ejercicio.parabrisas.lapiz": [
+      "ejercicio.parabrisas.lapiz"
+    ],
+    "ejercicio.parabrisas.volver": [
+      "ejercicio.parabrisas.volver"
+    ],
+    "ejercicio.parabrisas.bien": [
+      "ejercicio.parabrisas.bien"
     ]
   }
 }

@@ -313,6 +313,16 @@ export function deceleracionRodando(
 }
 
 /**
+ * **Lo que frena la cuesta**, m/s²: la parte del peso que va a lo largo de una
+ * pista con esta pendiente, g·sen θ; negativa cuesta abajo. En llano, cero
+ * exacto, y las cuentas de siempre salen igual al bit.
+ */
+export function loQueTiraLaCuesta(pendiente: number): number {
+  // Con la g de `carrera.ts`, 9,81, de donde vino: las cifras de la H171 no se mueven.
+  return pendiente === 0 ? 0 : (9.81 * pendiente) / Math.sqrt(1 + pendiente * pendiente);
+}
+
+/**
  * **El freno que pide el autofreno** para sostener su deceleración, de 0 a 1,
  * sabiendo lo que frena el avión sin freno y con el freno a fondo.
  *

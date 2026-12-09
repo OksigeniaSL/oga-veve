@@ -10,7 +10,7 @@
  */
 
 import { describe, expect, it } from "vitest";
-import { AIRCRAFT, ARAI, avisosDeABordo, PANAMBI } from "./aircraft";
+import { AIRCRAFT, ARAI, avisosDeABordo, PANAMBI, YVAGA } from "./aircraft";
 import {
   explicacionDeLaBocina,
   porQueSuenaLaBocina,
@@ -85,8 +85,46 @@ describe("la bocina del tren", () => {
   });
 
   it("los que no tienen fuente de cómo suena o qué la dispara no la llevan", () => {
-    for (const id of ["jaz-60", "jaz-110", "jaz-120"])
+    for (const id of ["jaz-60", "jaz-110"])
       expect(avisosDeABordo(porId(id)).bocinaDelTren, id).toBeNull();
+  });
+
+  /*
+   * **El JAZ 120, la del 747 del manual de Pan Am**: «A steady horn is sounded
+   * when the gear is not down and locked and any thrust lever is retarded to
+   * idle with flaps at 1°, 5°, 10°, or 20° or the gear is not down and locked
+   * with flaps at 25° or 30°, thrust levers in any position» (NASA, RP-1055,
+   * 1980, p. 8).
+   */
+  const b747 = avisosDeABordo(YVAGA).bocinaDelTren;
+
+  it("el JAZ 120, la seguida del 747: sin pitidos, y una bocina y no una voz", () => {
+    expect(b747?.suena).toBe("bocina");
+    expect(b747?.pitidosPorMinuto).toBeNull();
+    expect(b747?.gasPorDebajoDeLaAltura).toBeNull();
+  });
+
+  it("en el 747, al ralentí con flaps de 5 o de 20 suena, y con los flaps arriba no", () => {
+    const alRalenti = { ...SIN_TREN_Y_SIN_GAS, gas: 0, alto: 3000 };
+    expect(porQueSuenaLaBocina(b747, { ...alRalenti, flaps: 1 / 3 })).toBe("gas");
+    expect(porQueSuenaLaBocina(b747, { ...alRalenti, flaps: 2 / 3 })).toBe("gas");
+    // Bajando en crucero al ralentí y con los flaps arriba: nada.
+    expect(porQueSuenaLaBocina(b747, { ...alRalenti, flaps: 0 })).toBeNull();
+    // Y con motor, con los de 5 o 20, tampoco.
+    expect(porQueSuenaLaBocina(b747, { ...alRalenti, flaps: 2 / 3, gas: 0.3 })).toBeNull();
+  });
+
+  it("y con los de aterrizar, con cualquier gas; con el tren abajo o en el suelo, nunca", () => {
+    expect(porQueSuenaLaBocina(b747, { ...SIN_TREN_Y_SIN_GAS, flaps: 1, gas: 0.9, alto: 3000 })).toBe("flaps");
+    expect(porQueSuenaLaBocina(b747, { ...SIN_TREN_Y_SIN_GAS, donde: 1, morro: 1, flaps: 1, gas: 0 })).toBeNull();
+    expect(porQueSuenaLaBocina(b747, { ...SIN_TREN_Y_SIN_GAS, flaps: 1, alto: 0, enElAire: false })).toBeNull();
+  });
+
+  it("y la instructora cuenta lo que la disparó: poco motor, o los flaps de aterrizar", () => {
+    if (!b747) throw new Error("sin bocina");
+    expect(explicacionDeLaBocina(b747, "gas")).toBe("vuelo.bocinaDelTren");
+    expect(explicacionDeLaBocina(b747, "gas", false)).toBe("vuelo.bocinaDelTren.lejos");
+    expect(explicacionDeLaBocina(b747, "flaps")).toBe("vuelo.bocinaDelTren.flaps");
   });
 
   const e170 = avisosDeABordo(ARAI).bocinaDelTren;
@@ -140,9 +178,12 @@ describe("la bocina del tren", () => {
     expect(conBocina.length).toBeGreaterThan(0);
     for (const a of conBocina) {
       const b = avisosDeABordo(a).bocinaDelTren;
-      expect(suenaLaBocinaDelTren(b, { ...SIN_TREN_Y_SIN_GAS, gas: (b?.gasPorDebajoDe ?? 0) - 0.01 }), a.id).toBe(
-        true,
-      );
+      // Y con los flaps fuera de arriba en el que solo mira el gas con ellos, el 747.
+      const flaps = b?.gasSoloConFlaps ? 1 / 3 : 0;
+      expect(
+        suenaLaBocinaDelTren(b, { ...SIN_TREN_Y_SIN_GAS, gas: (b?.gasPorDebajoDe ?? 0) - 0.01, flaps }),
+        a.id,
+      ).toBe(true);
     }
   });
 
@@ -192,6 +233,7 @@ describe("la bocina del tren", () => {
     const deReactor: BocinaDelTren = {
       gasPorDebajoDe: 0.2,
       gasPorDebajoDeLaAltura: 700 * 0.3048,
+      gasSoloConFlaps: false,
       flapsDesde: 0.8,
       suena: "bocina",
       pitidosPorMinuto: 60,

@@ -9,6 +9,7 @@ import type { PiesDeLaCuenta } from "./avisos-de-altura";
 import type { FichaDeHelicoptero } from "./helicoptero";
 import { MK_VI, type TerrInhibit } from "./inhibir-terreno";
 import { MODO_3_DEL_MK_V, MODO_3_DEL_MK_VI, type ModosDelAvisador } from "./modos-3-y-5";
+import { MODO_4_DEL_MK_V, type Modo4 } from "./modo-4";
 import { exponenteDelEmpuje, type RespuestaDelMotor } from "./respuesta-del-motor";
 
 /**
@@ -855,7 +856,7 @@ export interface AvisosDeABordo {
    * ficha lo dice. Ver `AvisoDeConfiguracion` en `flight/flaps-de-despegue.ts`
    * y el ADR 0027, enmienda H14a.
    */
-  readonly configuracionDeDespegue: "sirena" | null;
+  readonly configuracionDeDespegue: "sirena" | "bocina" | null;
   /**
    * **La bocina del tren**: lo que la dispara según el manual de su tipo y
    * cómo pita, o `null` si no lo lleva **o si no se ha encontrado qué la
@@ -1366,6 +1367,15 @@ export interface AircraftConfig {
    * y el ADR 0027, enmienda H175.
    */
   modosDelAvisador?: ModosDelAvisador;
+  /**
+   * **El modo 4 de su avisador de terreno**: *too low gear*, *too low flaps*
+   * y *too low terrain* cerca del suelo sin estar puesto para aterrizar, con
+   * los sobres de la caja que lleva. Sin él, ninguno: el avión sin avisador, y
+   * el que lo lleva sin una fuente que diga con qué números avisa el suyo. Va
+   * solo con el modo 3, que es quien lleva la fase de despegue de la caja. Ver
+   * `flight/modo-4.ts` y el ADR 0027, enmienda H226.
+   */
+  modo4DelAvisador?: Modo4;
   /**
    * **Cómo suenan su pérdida, su velocidad baja y su automático**, en el avión
    * que lleva cajas que hablan. Sin él, los de una avioneta. Ver
@@ -2597,6 +2607,7 @@ export const PANAMBI: AircraftConfig = {
     bocinaDelTren: {
       gasPorDebajoDe: 14 / 40,
       gasPorDebajoDeLaAltura: null,
+      gasSoloConFlaps: false,
       flapsDesde: null,
       suena: "bocina",
       pitidosPorMinuto: 90,
@@ -3049,6 +3060,15 @@ export const JAZ_50: AircraftConfig = {
    * "GLIDESLOPE"» (Honeywell, *EGPWS Line Maintenance Manual*, 060-4199-180,
    * rev. G, 2010, hoja 11, que vale para el MK VI). El modo 3 avisa en su caja
    * de 50 a 925 ft (`MODO_3_DEL_MK_VI`).
+   *
+   * **Sin el modo 4, aunque su caja lo lleve.** En el MK VI sus sobres cambian
+   * con el «aircraft type» con que se instala, y no se ha leído cuál lleva el
+   * Twin Otter: el 4A a 178 o a 148 kt, y el *too low flaps* del 4B a 150, 170
+   * o 200 ft y de 118 a 150 kt según el tipo (la especificación 965-1180-601,
+   * por la emulación del MK VIII de FlightGear). A la misma velocidad y altura
+   * unos tipos dirían *too low flaps* y otros *too low terrain*. **Ni el 7**:
+   * la cizalladura es «optional for MK V/VII only» (LMM, hoja 14). ADR 0027,
+   * enmienda H226.
    */
   modosDelAvisador: { modo3: MODO_3_DEL_MK_VI, modo5: true },
   /*
@@ -3075,7 +3095,9 @@ export const JAZ_50: AircraftConfig = {
      * las palancas de potencia (FAA, MMEL del DHC-6, rev. 15 en borrador,
      * ítem 27-9); con qué sonido o qué voz no se ha encontrado, y su
      * especificación solo nombra un «Aural Warning System» (Viking, 2018).
-     * No suena hasta que se sepa: ADR 0027, enmienda H14a.
+     * Su POH del -400 no se ha podido abrir, y el MMEL de Transport Canada
+     * del -400 no respondía. No suena hasta que se sepa: ADR 0027,
+     * enmiendas H14a y H228.
      */
     configuracionDeDespegue: null,
     // Tren fijo: no hay bocina del tren que poner.
@@ -3537,7 +3559,8 @@ export const ARASUNU: AircraftConfig = {
    * despegar y el desvío por debajo de la senda del ILS (TSO-C151, por la
    * AC 23-18)—, pero las curvas son de cada caja, y la de un 1900D la pone
    * cada operador (ver `cuentaDeLaToma`). Con las de otra caja no se suena.
-   * ADR 0027, enmienda H175.
+   * ADR 0027, enmienda H175. **Ni el 4**, por lo mismo: la norma lo pide y sus
+   * sobres son de cada caja (enmienda H226).
    */
   modosDelAvisador: { modo3: null, modo5: false },
   /*
@@ -3580,7 +3603,11 @@ export const ARASUNU: AircraftConfig = {
      * el extracto de un buscador. Qué la dispara —palancas, flaps— y si se
      * calla, no se ha encontrado del 1900D: lo que sale son los manuales del
      * Ejército de los King Air (C-12, TM 1-1510-218-10 y otros), que son otro
-     * tipo, y su AFM no se ha leído. ADR 0027, enmienda H170.
+     * tipo, y su AFM no se ha leído. Que pita de verdad lo confirma el
+     * informe (NTSB, CEN11IA341: «The gear unsafe warning horn sounded just
+     * before touchdown»), sin decir qué la dispara; lo de las palancas por
+     * debajo de lo que sostiene el vuelo es de un King Air A100 (TSB,
+     * A00H0007), otro tipo. ADR 0027, enmiendas H170 y H228.
      */
     bocinaDelTren: null,
     /*
@@ -4038,6 +4065,19 @@ export const ARAI: AircraftConfig = {
    */
   modosDelAvisador: { modo3: MODO_3_DEL_MK_V, modo5: true },
   /*
+   * **Y el 4, con los sobres del MK V**: su EGPWS lleva el «Mode 4 Unsafe
+   * terrain clearance "too low" "terrain" / "gear" / "flap"» (Regli, p. 1-57),
+   * y el *too low gear* salta «< 190KIAS and below threshold ALT» (p. 1-52),
+   * que es el 4A de la guía del MK V (060-4241-000, p. 16). Es otro aviso que
+   * la voz «LANDING GEAR» de la caja del tren, y suenan los dos.
+   *
+   * **Su modo 7, la cizalladura, no**: lo lleva —«Mode 7 WS alerts "Caution
+   * windshear" MC or 3x"windshear" MW, 10 .. 1500ft» (Regli, p. 1-57)—, pero
+   * el viento del juego no tiene cizalladura que lo dispare (#35). ADR 0027,
+   * enmienda H226.
+   */
+  modo4DelAvisador: MODO_4_DEL_MK_V,
+  /*
    * **El automático se suelta diciendo «autopilot», no «autopilot
    * disconnect».** En el registrador del ERJ-170 de Shuttle America en
    * Cleveland, con la nota «Voice identified as aircraft mechanical voice»:
@@ -4077,8 +4117,10 @@ export const ARAI: AircraftConfig = {
      * 25.703 le pide un aviso sonoro de configuración de despegue. Qué dice
      * su voz —en la familia se habla de mensajes «NO TAKEOFF…», pero solo en
      * foros, en fichas de estudio y en el ERJ-145, que es otro tipo (Federal
-     * Register, E6-14288, 2006)— no está en nada de primera mano. ADR 0027,
-     * enmienda H14a.
+     * Register, E6-14288, 2006)— no está en nada de primera mano. El informe
+     * de la ATSB del E190 VH-UYI que despegó mal configurado en Honiara
+     * (AO-2024-007) podría decirlo, y su servidor no respondía. ADR 0027,
+     * enmiendas H14a y H228.
      */
     configuracionDeDespegue: null,
     /*
@@ -4110,6 +4152,7 @@ export const ARAI: AircraftConfig = {
     bocinaDelTren: {
       gasPorDebajoDe: (45 - 22) / (82 - 22),
       gasPorDebajoDeLaAltura: 700 * 0.3048,
+      gasSoloConFlaps: false,
       flapsDesde: 1,
       suena: "voz",
       pitidosPorMinuto: null,
@@ -4584,6 +4627,12 @@ export const YVAGA: AircraftConfig = {
    */
   modosDelAvisador: { modo3: MODO_3_DEL_MK_V, modo5: true },
   /*
+   * **Y el 4, con los sobres de su MK V** (guía 060-4241-000, pp. 15-18). La
+   * cizalladura de un 747-400 no se ha leído en qué caja va, y el juego no la
+   * tiene (#35). ADR 0027, enmienda H226.
+   */
+  modo4DelAvisador: MODO_4_DEL_MK_V,
+  /*
    * **Ninguno de los tres habla en un 747-400.** En su FCOM (D6-30151-400,
    * rev. 23, 2009):
    *
@@ -4617,25 +4666,55 @@ export const YVAGA: AircraftConfig = {
     automatico: "sirena",
     motorParado: "pitido",
     /*
-     * **Lo lleva, y su sonido no se ha leído.** El índice de mensajes de su
-     * QRH (D6-30151-400, 2009) traería «>CONFIG FLAPS», pero solo se ha visto
-     * en el extracto de un buscador y el documento ya no se abre; el capítulo
-     * 15.20 de su FCOM, el que diría si suena la sirena de los avisos u otra
-     * cosa, no se ha podido leer, y en los foros hay quien dice bocina
-     * intermitente. No suena hasta que se lea: ADR 0027, enmienda H14a.
+     * **La bocina intermitente, la del 747 de la época del -100**, el del
+     * claxon de abajo y cuyos números vuela este avión. La NASA, con el
+     * manual de operaciones del 747 de Pan Am, cuenta entre los avisos que ya
+     * se reconocían por costumbre «the intermittent horn for unsafe takeoff
+     * configuration», y que «These are similar on the three wide-body
+     * aircraft» —el 747, el L-1011 y el DC-10— (RP-1055, 1980, p. 17). Cómo
+     * suena, medido, en `BOCINA_DE_BOEING` de `audio/tonos-de-aviso.ts`.
+     *
+     * Qué la dispara y cuándo calla en el 747 no lo dice: lo que mira es lo
+     * de la norma, gas para despegar con los flaps fuera de su rango en la
+     * primera parte de la carrera (14 CFR 25.703), que es lo que hace
+     * `AvisoDeConfiguracion`. Del -400, que avisaría con «>CONFIG FLAPS» en
+     * su EICAS, no se ha leído el capítulo 15.20 de su FCOM; si un día se lee
+     * y es la sirena, es la que se pone. ADR 0027, enmiendas H14a y H228.
      */
-    configuracionDeDespegue: null,
+    configuracionDeDespegue: "bocina",
     /*
-     * **Sin su sonido.** Su FCOM, citado en la formación de diferencias del
-     * 747-400 (2011): el botón de MASTER WARNING/CAUTION RESET «silences the
-     * aural alert that accompany the EICAS warning messages: … CONFIG GEAR,
-     * if displayed because landing gear not down and locked, any thrust
-     * lever at idle, and radio altitude less than 800 feet». Qué suena
-     * —«the aural alert»— no lo dice, el capítulo 15.20 no se ha leído y la
-     * otra mitad del disparo, la de los flaps de aterrizaje, tampoco. No
-     * suena hasta que se lea: ADR 0027, enmienda H170.
+     * **La bocina seguida, la del 747 de la época del -100**, con su disparo:
+     * «A steady horn is sounded when the gear is not down and locked and any
+     * thrust lever is retarded to idle with flaps at 1°, 5°, 10°, or 20° or
+     * the gear is not down and locked with flaps at 25° or 30°, thrust levers
+     * in any position» (NASA, RP-1055, 1980, p. 8, con el manual del 747 de
+     * Pan Am).
+     *
+     * - **El ralentí**: el 5 % de la palanca, `GAS_AL_RALENTI` de
+     *   `palanca-de-aerofrenos.ts`.
+     * - **Los flaps**: los de 1° a 20° son, en esta palanca de 5, 20 y 30,
+     *   cualquier muesca fuera de arriba; los de 25° o 30°, la última. Con los
+     *   flaps arriba y al ralentí, no suena.
+     * - **Si se calla**: «In the first case, the horn can be silenced by
+     *   activating the warning horn cutout switch… In the second, it can only
+     *   be silenced by pulling the aural warning circuit breaker», y en los
+     *   dos, poniendo la configuración. El juego no tiene interruptor de
+     *   corte: la calla sacar el tren, o meter motor en el primer caso.
+     *
+     * Del -400, la otra lógica que da su FCOM —«CONFIG GEAR, if displayed
+     * because landing gear not down and locked, any thrust lever at idle,
+     * and radio altitude less than 800 feet», citado en la formación de
+     * diferencias del 747-400 (2011)— y con qué suena no se ha leído entera.
+     * ADR 0027, enmiendas H170 y H228.
      */
-    bocinaDelTren: null,
+    bocinaDelTren: {
+      gasPorDebajoDe: 0.05,
+      gasPorDebajoDeLaAltura: null,
+      gasSoloConFlaps: true,
+      flapsDesde: 1,
+      suena: "bocina",
+      pitidosPorMinuto: null,
+    },
     /*
      * **El claxon, el de los 747**: «The 747 uses a "clacker" for overspeed
      * warning» (NASA, *Some Human Factors Issues in the Development and
@@ -5077,7 +5156,8 @@ export const TIJERETA: AircraftConfig = {
    * **Sin los modos 3 y 5, porque no se ha leído cómo avisan en él.** Qué
    * avisador lleva y con qué curvas lo diría el capítulo del GPWS de su FCOM,
    * que no se ha podido leer (lo mismo que con la bocina del tren, H170). La
-   * norma se los pide; sin su fuente no suenan. ADR 0027, enmienda H175.
+   * norma se los pide; sin su fuente no suenan. ADR 0027, enmienda H175. **Ni
+   * el 4 ni el 7**, por lo mismo (enmienda H226).
    */
   modosDelAvisador: { modo3: null, modo5: false },
   /*
@@ -5114,7 +5194,10 @@ export const TIJERETA: AircraftConfig = {
     /*
      * **Sin fuente.** La 25.729 e se la pide; qué la dispara y cómo suena
      * estarían en su FCOM, que no se ha podido leer, y lo que circula es de
-     * un 777 o de foros. ADR 0027, enmienda H170.
+     * un 777 o de foros. Del 787-9 que se acercó a Melbourne sin el tren
+     * (2019), de la ATSB solo se ha visto en el extracto de un buscador que
+     * hubo «an aircraft-generated configuration alert», sin decir cómo suena,
+     * y su servidor no respondía. ADR 0027, enmiendas H170 y H228.
      */
     bocinaDelTren: null,
     /*

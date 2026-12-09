@@ -3371,6 +3371,20 @@ export const ES_PY = {
     "Eso que sonó es el avión: avisa que estás perdiendo altura y recién despegaste. Subí, que después de despegar no se baja.",
   "vuelo.glideslope":
     "Eso que sonó es el avión: avisa que vas por debajo de la senda del ILS. Subí un poco, hasta volver a la senda.",
+  /*
+   * Y las de su modo 4, detrás de su canto y en los tres peldaños de abajo:
+   * cerca del suelo sin el tren, sin los flaps de aterrizar, o sin estar
+   * aterrizando. La caja no sabe si se viene a aterrizar: suena igual bajo y
+   * sin tren lejos de cualquier pista, y ahí lo que toca es subir (guía del
+   * MK V, p. 52). La frustrada la propone la instructora de la final, que sí
+   * lo sabe. Ver `cantarElModo4` en `game.ts`.
+   */
+  "vuelo.tooLowGear":
+    "Eso que sonó es el avión: avisa que vas cerca del suelo con el tren arriba. Si vamos a aterrizar, sacá el tren; si no, subí.",
+  "vuelo.tooLowFlaps":
+    "Eso que sonó es el avión: avisa que vas cerca del suelo sin los flaps de aterrizar. Si vamos a aterrizar, bajalos del todo; si no, subí.",
+  "vuelo.tooLowTerrain":
+    "Eso que sonó es el avión: avisa que vas muy cerca del suelo y no estás aterrizando. Dejá de bajar y subí un poco.",
   "palabra.tren": "Tren",
   "palabra.aerofrenos": "Aerofrenos",
   "palabra.terrInhibitApagado": "Apagado",
@@ -3728,6 +3742,7 @@ export const ES_PY = {
   "hangar.ejercicio.reventon-al-tomar": "Se revienta una rueda al tocar",
   "hangar.ejercicio.ave": "Un ave en el motor",
   "hangar.ejercicio.regreso-pesado": "Volver con el avión pesado",
+  "hangar.ejercicio.parabrisas": "Un ave contra el parabrisas",
   "ejercicio.planeo.antes":
     "Hoy practicamos el planeo. En un ratito el motor se va a parar, a propósito: bajamos la nariz, sostenemos la velocidad y llegamos planeando a la pista",
   "ejercicio.antes-de-v1.antes":
@@ -4243,6 +4258,27 @@ export const ES_PY = {
     "Ejercicio hecho: volviste enseguida con el avión pesado, avisaste con PAN PAN y tocaste suave. Igual se anota en el libro del avión y lo revisan, que es lo de siempre después de una toma pesada",
   "ejercicio.pesado.bienDuro":
     "Ejercicio hecho: volver enseguida con el avión pesado era lo que había que hacer. Antes de que vuelva a volar le revisan el tren, y la próxima, más suave",
+  /*
+   * **El ave contra el parabrisas** (#90, H227): la presentación, el golpe,
+   * por qué aguanta —abajo, la instructora; en el de cabina, no—, cómo se
+   * mira qué capa se rajó, el aviso a la torre con la vuelta y el cierre. El
+   * ensayo del ave, de 14 CFR 25.775 (b); el lápiz, del *737 NG Flight Crew
+   * Training Manual*, p. 8.49; que la torre avisa a los demás, de la FAA (JO
+   * 7110.65, 2-1-23); que después de un ave se revisa, de la p. 8.19 del
+   * mismo manual. «Vidrio» y no «cristal», que es como se dice allá. Ver el ADR
+   * 0014, enmienda H227.
+   */
+  "ejercicio.parabrisas.antes":
+    "Hoy practicamos un ave que choca contra el parabrisas, al subir. Vas a oír un golpe y a ver una mancha con el vidrio rajado. Asusta, pero el vidrio aguanta: está hecho para eso. Primero volamos, mirando por donde se ve. Después miramos la raja, avisamos a la torre y volvemos",
+  "ejercicio.parabrisas.golpe": "Un ave contra el parabrisas. El vidrio aguanta: seguí volando, y mirá por donde se ve",
+  "ejercicio.parabrisas.porque":
+    "A ese vidrio lo prueban disparándole un ave grande a toda velocidad, y no la deja pasar. Por eso seguimos con calma",
+  "ejercicio.parabrisas.lapiz":
+    "Ya tenemos altura, y miro la raja: le pongo la punta de un lápiz y muevo la cabeza. La raja se mueve, así que es la capa de afuera. La de adentro, que es la que aguanta, está entera",
+  "ejercicio.parabrisas.volver":
+    "Le aviso a la torre del ave, para que avise a los que vienen, y volvemos. Después de un ave, al avión lo revisan",
+  "ejercicio.parabrisas.bien":
+    "Ejercicio hecho: primero volaste, con calma, mirando por donde se veía. El vidrio aguantó, que para eso lo ensayan con aves. Ahora lo revisan, y le cambian el vidrio rajado",
   /*
    * **El fallo de radio** (H71): la presentación, la radio que se calla con
    * su 7600, lo que dice cada luz de la lámpara, las alas que contestan y los

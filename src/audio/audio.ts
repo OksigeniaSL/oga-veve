@@ -29,6 +29,7 @@ import type { LoQueSuenaElRotor } from "./rotor";
 import type { ControlInputs, FlightState } from "../flight/model";
 import { vueltasDelMotor, type AircraftSound } from "../flight/aircraft";
 import {
+  BOCINA_DE_BOEING,
   BOCINA_DEL_TREN,
   CLAXON,
   FORMAS,
@@ -728,6 +729,12 @@ export class Audio {
    */
   private gearHornGain: GainNode | null = null;
   private gearHornPulse: OscillatorNode | null = null;
+  /**
+   * **La bocina seguida del tren**, la del tipo que no pita sino que suena sin
+   * cortes: el 747. Va enchufada solo mientras suena. Ver `BOCINA_DE_BOEING`.
+   */
+  private bocinaSeguidaGain: GainNode | null = null;
+  private enchufeDeLaBocinaSeguida: Enchufe | null = null;
   /** Si la bocina del tren está sonando. Ver `suenaUnAviso`. */
   private bocinaDelTrenSuena = false;
   /**
@@ -1301,20 +1308,25 @@ export class Audio {
   }
 
   /**
-   * **La bocina del tren**, sonando o callada, y a cuántos pitidos por minuto.
+   * **La bocina del tren**, sonando o callada, y a cuántos pitidos por minuto;
+   * `null`, la seguida, sin pitidos, la del 747.
    *
    * Como la de pérdida, suena mientras dura y no de una vez: la decide el
    * juego en cada paso con lo que mira el interruptor de su tipo —ver
    * `suenaLaBocinaDelTren` en `flight/tren.ts`— y aquí solo se abre o se
    * cierra. Por el bus de avisos y sin pedir turno a nadie: es del avión.
    */
-  ponerBocinaDelTren(suena: boolean, pitidosPorMinuto = 90): void {
+  ponerBocinaDelTren(suena: boolean, pitidosPorMinuto: number | null = 90): void {
     const ctx = this.context;
     this.bocinaDelTrenSuena = suena;
     if (!ctx) return;
     const now = ctx.currentTime;
-    this.fijar(this.gearHornPulse?.frequency, pitidosPorSegundo(pitidosPorMinuto), now, 0.01);
-    this.fijar(this.gearHornGain?.gain, suena ? BOCINA_DEL_TREN.fuerza : 0, now, 0.02);
+    const seguida = suena && pitidosPorMinuto === null;
+    const aPitidos = suena && pitidosPorMinuto !== null;
+    this.fijar(this.gearHornPulse?.frequency, pitidosPorSegundo(pitidosPorMinuto ?? 90), now, 0.01);
+    this.fijar(this.gearHornGain?.gain, aPitidos ? BOCINA_DEL_TREN.fuerza : 0, now, 0.02);
+    this.enchufeDeLaBocinaSeguida?.seguir(seguida, now);
+    this.fijar(this.bocinaSeguidaGain?.gain, seguida ? BOCINA_DE_BOEING.fuerza : 0, now, 0.02);
   }
 
   /**
@@ -1352,6 +1364,16 @@ export class Audio {
     const empieza = ctx.currentTime + 0.02;
     const salida = ctx.createGain();
     salida.gain.value = forma.fuerza;
+    // Con su banda medida, por un filtro que la deja oír; si no, tal cual.
+    let entrada: AudioNode = salida;
+    if (forma.banda) {
+      const banda = ctx.createBiquadFilter();
+      banda.type = "bandpass";
+      banda.frequency.value = forma.banda.hz;
+      banda.Q.value = forma.banda.q;
+      banda.connect(salida);
+      entrada = banda;
+    }
     salida.connect(this.bus("avisos"));
     const fuentes: OscillatorNode[] = [];
     for (const n of forma.notas) {
@@ -1366,7 +1388,7 @@ export class Audio {
       g.gain.linearRampToValueAtTime(1, empieza + n.en + 0.005);
       g.gain.setValueAtTime(1, empieza + n.en + n.dura - 0.005);
       g.gain.linearRampToValueAtTime(0, empieza + n.en + n.dura);
-      o.connect(g).connect(salida);
+      o.connect(g).connect(entrada);
       o.start(empieza + n.en);
       o.stop(empieza + n.en + n.dura + 0.01);
       fuentes.push(o);
@@ -1393,6 +1415,7 @@ export class Audio {
         }
       }
       salida.disconnect();
+      if (entrada !== salida) entrada.disconnect();
       acabo();
     };
   }
@@ -1650,6 +1673,28 @@ export class Audio {
     mitad.gain.value = 0.5;
     this.gearHornPulse.connect(mitad).connect(abreLaBocina.gain);
     this.gearHornPulse.start();
+
+    /*
+     * ── La bocina seguida del tren, la del 747: un tono sin cortes ───────
+     *
+     * Un diente de sierra en su fundamental, con todos sus armónicos, por un
+     * filtro de banda que deja los fuertes de la medida. Es la misma bocina
+     * que la del aviso de configuración de despegue, pero sin cortes. Va
+     * enchufada solo mientras suena. Ver `BOCINA_DE_BOEING` en
+     * `audio/tonos-de-aviso.ts`.
+     */
+    const bocinaSeguida = ctx.createOscillator();
+    bocinaSeguida.type = "sawtooth";
+    bocinaSeguida.frequency.value = BOCINA_DE_BOEING.fundamental;
+    const bandaDeLaBocina = ctx.createBiquadFilter();
+    bandaDeLaBocina.type = "bandpass";
+    bandaDeLaBocina.frequency.value = BOCINA_DE_BOEING.banda;
+    bandaDeLaBocina.Q.value = BOCINA_DE_BOEING.q;
+    this.bocinaSeguidaGain = ctx.createGain();
+    this.bocinaSeguidaGain.gain.value = 0;
+    bocinaSeguida.connect(bandaDeLaBocina).connect(this.bocinaSeguidaGain);
+    bocinaSeguida.start();
+    this.enchufeDeLaBocinaSeguida = new Enchufe(this.bocinaSeguidaGain, this.bus("avisos"), 1);
 
     /*
      * ── El claxon de sobrevelocidad: golpes de ruido, no un tono ─────────
@@ -2056,6 +2101,16 @@ export class Audio {
    */
   golpeDeAve(): void {
     this.golpeSeco(190, 0.16, 0.3, 55);
+  }
+
+  /**
+   * **Un ave contra el parabrisas**: un golpe seco y cercano, delante de la
+   * cara, más agudo que el del motor, que va lejos en la góndola. Sin cola y
+   * por debajo de las voces, como los demás golpes de los ejercicios: lo que
+   * se enseña es la calma. Ver el ADR 0014, enmienda H227.
+   */
+  golpeEnElParabrisas(): void {
+    this.golpeSeco(480, 0.11, 0.34, 73.42);
   }
 
   /**

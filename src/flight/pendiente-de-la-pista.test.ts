@@ -84,11 +84,12 @@ describe("la regla de cada clase", () => {
   });
 
   /*
-   * En el 747 con la masa de su ficha manda la parada desde la V1, que va en
-   * llano (ADR 0019, enmienda H171): la cuesta no la mueve, ni para bien ni
-   * para mal.
+   * En el 747 con la masa de su ficha manda la parada desde la V1. Iba en
+   * llano (enmienda H171); desde la H229 lleva la cuesta, y la mueve poco,
+   * porque cuesta arriba se acelera peor y se para mejor: más cuesta arriba y
+   * menos cuesta abajo. Ver `pendiente-en-la-toma.test.ts`.
    */
-  it("y donde manda la parada desde la V1, la cuesta no cambia la cifra", () => {
+  it("y donde manda la parada desde la V1, la cuesta la mueve poco y en su sentido", () => {
     const a = ficha("jaz-120");
     const llana = pistaNecesariaHoy(a, DIA_DE_TABLAS);
     expect(pistaNecesariaHoy(a, { ...DIA_DE_TABLAS, pendiente: 0.01 })).toBeGreaterThanOrEqual(llana);

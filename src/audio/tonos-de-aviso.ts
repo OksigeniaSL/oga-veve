@@ -17,7 +17,11 @@
  */
 
 /** Los tonos de una vez. Ver `TONO_DE_A_BORDO` en `audio/cabina.ts`. */
-export type TonoDeABordo = "tono.sirenaDelAutomatico" | "tono.pitidoDePrecaucion" | "tono.rotorBajo";
+export type TonoDeABordo =
+  | "tono.sirenaDelAutomatico"
+  | "tono.pitidoDePrecaucion"
+  | "tono.rotorBajo"
+  | "tono.bocinaDeDespegue";
 
 /**
  * Un tono de una vez: notas que se suceden, cada una con su principio, su
@@ -37,6 +41,11 @@ export interface FormaDeTono {
   readonly onda: OscillatorType;
   /** Cuánto pega, de 0 a 1, antes del bus de avisos. */
   readonly fuerza: number;
+  /**
+   * La banda del espectro que deja oír, si el sonido tiene una medida: un
+   * filtro de banda en `hz` con su `q`. Sin ella, el oscilador tal cual.
+   */
+  readonly banda?: { readonly hz: number; readonly q: number };
 }
 
 /** Lo que dura un tono entero, s: hasta que acaba su última nota. */
@@ -98,10 +107,70 @@ const ROTOR_BAJO: FormaDeTono = {
   notas: [0, 0.3, 0.6, 0.9].map((en) => ({ en, dura: 0.2, desde: 620, hasta: 620 })),
 };
 
+/**
+ * **La bocina de un Boeing de los de antes de las pantallas**: la del aviso de
+ * configuración de despegue y la del tren son la misma bocina, intermitente
+ * la una y seguida la otra.
+ *
+ * Está medida, en dos aviones de su época. Patterson, para la CAA británica
+ * (*Guidelines for auditory warning systems on civil aircraft*, CAA Paper
+ * 82017, 1982, p. 19), en el 727: «The two loudest warnings on the
+ * flight-deck of a 727 are the takeoff and undercarriage warnings, which are
+ * intermittent, and continuous horns», «a set of harmonics of a fundamental
+ * close to 0.6 kHz. The warnings are produced by the same physical horn», con
+ * lo fuerte «in the region 2.4 to 3.7 kHz». Y el ritmo de la intermitente, en
+ * el BAC 1-11, el único que da (tabla B1, p. 25): «Take-off | 2.5-Hz
+ * repetition rate. 300-ms bursts separated by 100-ms gaps. | 2 dominant
+ * components at 3.1 and 3.6 kHz | Intermittent horn».
+ *
+ * Que el 747 lleva esas dos lo dice la NASA con su manual de operaciones (el
+ * de Pan Am): «A steady horn is sounded when the gear is not down and
+ * locked…», y la bocina intermitente de la configuración de despegue es de las
+ * que «are similar on the three wide-body aircraft» (RP-1055, 1980, pp. 8 y
+ * 17). Así que aquí es un diente de sierra en la fundamental, que trae todos
+ * sus armónicos, por un filtro de banda que deja los de 2,4 a 3,7 kHz.
+ */
+export const BOCINA_DE_BOEING = {
+  /** La fundamental, Hz. */
+  fundamental: 600,
+  /** El centro de la banda fuerte, Hz: entre 2,4 y 3,7 kHz. */
+  banda: Math.sqrt(2400 * 3700),
+  /** Y su anchura, como Q: el centro entre lo que va de 2,4 a 3,7 kHz. */
+  q: Math.sqrt(2400 * 3700) / (3700 - 2400),
+  /** Cuánto pega, de 0 a 1: el filtro se come la fundamental, que es lo más fuerte. */
+  fuerza: 0.5,
+  /** Las ráfagas de la intermitente, s. */
+  rafaga: 0.3,
+  /** Y el silencio entre dos, s: 300 y 100 son 400 ms, dos y media por segundo. */
+  hueco: 0.1,
+} as const;
+
+/**
+ * **El aviso de configuración de despegue de un Boeing de los de antes**: la
+ * bocina intermitente, cinco ráfagas.
+ *
+ * El de verdad suena hasta que se arregla, se para o se rota (14 CFR 25.703
+ * b); en el juego es de una vez, como la sirena, y la instructora explica
+ * detrás (`AvisoDeConfiguracion` en `flight/flaps-de-despegue.ts`). Cinco
+ * ráfagas son dos segundos, lo que dura la sirena.
+ */
+const BOCINA_DE_DESPEGUE: FormaDeTono = {
+  onda: "sawtooth",
+  fuerza: BOCINA_DE_BOEING.fuerza,
+  banda: { hz: BOCINA_DE_BOEING.banda, q: BOCINA_DE_BOEING.q },
+  notas: Array.from({ length: 5 }, (_, i) => ({
+    en: i * (BOCINA_DE_BOEING.rafaga + BOCINA_DE_BOEING.hueco),
+    dura: BOCINA_DE_BOEING.rafaga,
+    desde: BOCINA_DE_BOEING.fundamental,
+    hasta: BOCINA_DE_BOEING.fundamental,
+  })),
+};
+
 export const FORMAS: Readonly<Record<TonoDeABordo, FormaDeTono>> = {
   "tono.sirenaDelAutomatico": SIRENA,
   "tono.pitidoDePrecaucion": PITIDO,
   "tono.rotorBajo": ROTOR_BAJO,
+  "tono.bocinaDeDespegue": BOCINA_DE_DESPEGUE,
 };
 
 /**

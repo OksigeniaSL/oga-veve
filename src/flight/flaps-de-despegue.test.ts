@@ -321,12 +321,16 @@ describe("el aviso de configuración de despegue", () => {
 
   /*
    * **Lo que no tiene fuente no suena.** La norma lo pide a los de transporte,
-   * pero cómo suena en cada tipo no se ha encontrado de primera mano. Si un
-   * día se encuentra, se pone en su ficha con la cita y esta prueba cambia.
+   * pero cómo suena en cada tipo solo se ha encontrado de primera mano en el
+   * 747: la bocina intermitente (NASA, RP-1055, 1980, p. 17). Si un día se
+   * encuentra el de otro, se pone en su ficha con la cita y esta prueba
+   * cambia.
    */
-  it("hoy no suena en ninguno: su sonido no tiene fuente en ningún tipo", () => {
+  it("suena solo en el 747, con su bocina intermitente: los demás no tienen fuente", () => {
     expect(AVISOS_DE_UNA_AVIONETA.configuracionDeDespegue).toBeNull();
-    for (const a of DE_ALA) expect(avisosDeABordo(a).configuracionDeDespegue, a.id).toBeNull();
+    expect(avisosDeABordo(YVAGA).configuracionDeDespegue).toBe("bocina");
+    for (const a of DE_ALA.filter((x) => x !== YVAGA))
+      expect(avisosDeABordo(a).configuracionDeDespegue, a.id).toBeNull();
   });
 
   it("y cada avión de transporte lo dice en su ficha, no por defecto", () => {

@@ -14756,3 +14756,216 @@ se frena no se dio en el navegador; lo que decide lo mira la prueba, con los nú
 - **Una toma larga que se frena, volada en el navegador**: el vuelo que flota sale uno de cada veintidós.
 - **La ley de la frustrada de las hélices** sigue pidiendo bajar el morro cuando falta velocidad, también cerca del
   suelo; desde la recogida de una toma larga ya no se llega a ella con la pista debajo.
+
+## Enmienda H226 (09-12-2026): el modo 4 del avisador de terreno, y por qué el 7 no (#45)
+
+Los aviones con avisador ya cantaban los modos 1, 2, 3 y 5 y la cuenta del 6. Faltaba el 4, el que avisa de ir cerca del
+suelo sin estar puesto para aterrizar: la toma sin ruedas, sin los flaps o demasiado deprisa. Y el 7, la cizalladura.
+
+### Lo que dice la caja
+
+De la guía del piloto del MK V y el MK VII (Honeywell, 060-4241-000, rev. D, 2000):
+
+- **4A**, con el tren arriba: por debajo de 500 ft y a menos de 190 kt, «TOO LOW GEAR»; más deprisa, «TOO LOW TERRAIN», con
+  el borde en recta de 500 ft a 190 kt a 1.000 ft a 250 kt (p. 16).
+- **4B**, con el tren abajo y los flaps sin los de aterrizar: por debajo de 245 ft y a menos de 159 kt, «TOO LOW FLAPS»; más
+  deprisa, «TOO LOW TERRAIN», de 245 ft a 159 kt a 1.000 ft a 250 kt (pp. 16-17).
+- **4C**, en la fase de despegue: un suelo que sube al 75 % del radioaltímetro medio de 15 s y no baja, con el tope del 4A.
+  Si el radioaltímetro baja hasta él, «TOO LOW TERRAIN» (p. 18). Es el suelo y la fase que ya llevaba la caja del modo 3.
+- Con el tren y los flaps de aterrizar no mira (p. 15). Se repite si se entra un 20 % más y se quita al salir (pp. 16-17).
+  Es una precaución, en ámbar (p. 51), y lo que se hace es dejar de bajar y subir lo que haga falta (p. 52).
+- Su voz va detrás de los mínimos y delante del *sink rate*, el 3 y el 5: «Too Low Terrain», la cuenta, «Too Low Gear»,
+  «Too Low Flaps», «Sink Rate», «Don't Sink», «Glideslope» (p. 40).
+- La especificación (965-1180-601), por la emulación del MK VIII de FlightGear (`mk_viii.cxx`): con el tren arriba y los
+  flaps de aterrizar vale el sobre del 4B con la voz del tren, y no avisa ni repite por debajo de 30 ft.
+
+El **modo 7** da «CAUTION, WINDSHEAR» con viento de cara que crece o ascendente fuerte, y sirena y «WINDSHEAR» tres veces
+con viento de cara que se va o descendente fuerte, de la rotación a 1.500 ft y de 1.500 a 10 ft en la final (pp. 25-26).
+«EGPWS windshear is provided for certain (not all) aircraft types» (p. 25), y es «optional for MK V/VII only» (*EGPWS Line
+Maintenance Manual*, 060-4199-180, rev. G, 2010, hoja 14).
+
+### Avión por avión
+
+| Avión | Modo 4 | Modo 7 | Fuente | Se puso |
+|---|---|---|---|---|
+| JAZ 50 (Twin Otter -400) | Su MK VI lo lleva, con sobres que cambian con el tipo de instalación: el 4A a 178 o 148 kt, el *too low flaps* a 150, 170 o 200 ft y de 118 a 150 kt | No: el MK VI no lo lleva | La especificación, por la emulación; LMM, hoja 14 | **No**. No se ha leído qué tipo lleva el Twin Otter, y a la misma velocidad unos tipos dirían *flaps* y otros *terrain* |
+| JAZ 60 (1900D) | La norma lo pide; los sobres son de cada caja | No leído | Como en la H175 | **No** |
+| JAZ 90 (E170) | «Mode 4 Unsafe terrain clearance "too low" "terrain"/"gear"/"flap"», y el *too low gear* «< 190KIAS and below threshold ALT» | Lo lleva: «"Caution windshear" MC or 3x"windshear" MW, 10 .. 1500ft» | C. Regli, *Embraer EMB190 – Summary* (2025), pp. 1-52 y 1-57; los sobres, de la guía del MK V | **El 4, sí**, con los sobres del MK V, como el 3 y el 5. El 7, no |
+| JAZ 110 (787-9) | No leído | No leído | Como en la H175 | **No** |
+| JAZ 120 (747, cabina de -400) | El de su MK V | No leído en qué caja va | Guía del MK V; LMM, hoja 8 | **El 4, sí**. El 7, no |
+
+### El 7 no se pone: el juego no tiene cizalladura
+
+El viento del juego es un viento base que solo cambia en los diez metros de abajo (`perfilDeViento`, del 60 % al ras al
+100 % a 10 m), y encima la turbulencia de Dryden y las ráfagas de «uno menos coseno» (`rafagas.ts`). No hay microrráfaga,
+ni viento que cambie con la altura en la final, ni descendente sostenida: justo lo que detecta el modo 7. Lo que hay es
+turbulencia, que es lo que la caja filtra para no dar avisos falsos. Un aviso que no puede dispararse no se pone, y uno que
+se dispara con lo que no es cizalladura enseñaría lo que no es. Llega con el campo de viento del #35.
+
+### Lo puesto
+
+- **La caja**, en `flight/modo-4.ts`: `MODO_4_DEL_MK_V` (el 4A es el mismo `techoDelDespegue` del modo 3, escrito una
+  vez), `sobreDelModo4`, que dice en qué sobre se está y dónde está su borde, y `ModoCuatro`, con el aviso puesto y su sesgo
+  del 20 %. La fase de despegue y su suelo los da `ModosTresYCinco` (`sueloDelDespegue`), que es la misma caja; por eso el
+  modo 4 va solo con el 3.
+- **El aviso puesto se quita un poco por encima de donde se puso** (`SE_QUITA`, como el suave del modo 5): el
+  radioaltímetro sobre lomas tiembla, y nivelado a 480 ft sería un *too low gear* por loma. El margen es del juego.
+- **Los cantos**, por la máquina, en los cuatro peldaños y en el instante: «too low terrain», «too low gear» y «too low
+  flaps» en `CLAVE_DE_CABINA`, de una caja (`DEL_MODO_4`) y solo en el avión cuya ficha lo lleva (`modo4DelAvisador`).
+  Mandan como en la tabla de la guía: 56, 54 y 52, entre los mínimos y el *sink rate*.
+- **El 4 manda sobre el 3 y el 5** en el mismo paso, como en la caja; lo que queda debajo no se canta y se apunta.
+- **La instructora, detrás y la primera vez de cada canto**, en los tres peldaños de abajo, con la tarjeta del tren, de los
+  flaps o del terreno. Lo que la caja repite va sin explicación; en el de cabina, la máquina sola. La caja no sabe si se
+  viene a aterrizar, y bajo y sin tren lejos de cualquier pista suena igual; por eso la explicación dice las dos cosas: si
+  se aterriza, el tren o los flaps; si no, subir. La frustrada la sigue proponiendo la instructora de la final, que sí lo
+  sabe.
+- **Un suceso, una voz.** Mientras la caja tiene un aviso del 4 puesto, el «vas muy bajo» del juego (*too low*) no se dice:
+  es el mismo suceso, dicho con los sobres de la caja. El «sube» (*terrain, pull up*) sí, que es de los modos 1 y 2 y manda
+  más. La voz «LANDING GEAR» del E170 es otra caja y suena también, como en el avión.
+
+### Frases nuevas
+
+Al final de la lista de grabar, sin renumerar nada, y esperando su toma (`ESPERAN_SU_TOMA` en `audio/cabina.ts` y en
+`por-grabar.test.ts`):
+
+| Clave | Voz | Texto |
+|---|---|---|
+| `cabina.tooLowTerrain` | cabina | too low terrain |
+| `cabina.tooLowGear` | cabina | too low gear |
+| `cabina.tooLowFlaps` | cabina | too low flaps |
+| `vuelo.tooLowGear` | instructor | Eso que sonó es el avión: avisa que vas cerca del suelo con el tren arriba. Si vamos a aterrizar, sacá el tren; si no, subí. |
+| `vuelo.tooLowFlaps` | instructor | Eso que sonó es el avión: avisa que vas cerca del suelo sin los flaps de aterrizar. Si vamos a aterrizar, bajalos del todo; si no, subí. |
+| `vuelo.tooLowTerrain` | instructor | Eso que sonó es el avión: avisa que vas muy cerca del suelo y no estás aterrizando. Dejá de bajar y subí un poco. |
+
+### Las pruebas
+
+`flight/modo-4.test.ts`: los bordes de los tres sobres a cada lado, el sobre del 4B con el tren arriba y los flaps de
+aterrizar, nada con los dos de aterrizar ni por debajo de 30 ft, el 4C con la caja del modo 3 (sube a 400 ft, baja: primero
+*don't sink*, luego *too low terrain* al cruzar el suelo), la repetición a 500, 400, 300, 200 y 100 ft, nivelado dentro del
+sobre una vez y basta, el radioaltímetro que tiembla en el borde sin repetir, quién lo lleva, de qué caja son sus cantos,
+que esperan su toma y su prioridad. En el árbol publicado no carga; con el módulo solo, sin las fichas, los cantos ni el
+suelo de la caja, fallan 5 de 21.
+
+### En el banco
+
+`scripts/oir-el-modo-4.mjs`, en Gran Canaria con el JAZ 90 y la GPU: una final con el tren arriba y los flaps a medias,
+el tren abajo a 350 ft y al aire a 150. En Guyrami, *too low gear* a 499 ft y 131 kt, otra vez a 400; el tren trabado
+lo quita a 341 ft, y *too low flaps* a 245 ft. En Taguató-Ruvichá, bajando a 770 ft/min, *too low gear* a 498 ft, a 400
+y a 300, y con el tren trabado ya a 224 ft pasa a *too low flaps*. El «too low» del juego no sale en ninguno. Sin las
+tomas grabadas, el registro dice «sin grabar, no se pide», que es lo que el banco ve: la voz y la explicación se oyen
+cuando se graben. El banco de Taguató-Ruvichá daba 5 de 6 porque pedía que el aviso quedara vacío con el tren abajo; con
+la comprobación arreglada (el *too low gear* se quita, y si ya se está por debajo de 245 ft queda el de los flaps), su
+traza da 6 de 6. Guyrami, 6 de 6.
+
+El vuelo entero de Los Rodeos con el JAZ 20 en Guyrami, con la GPU: 71 de 71, cuatro sin medir, y ningún canto de los
+modos 3, 4 y 5, que el JAZ 20 no lleva. El vitest entero: 694 ficheros, 13.441 pruebas, todas en verde.
+
+### Lo que no
+
+- **El botón FLAP OVERRIDE** y la bajada del borde a 800 ft al sobrevolar otro avión: el juego no tiene ni lo uno ni lo
+  otro.
+- **El modo 4 del Twin Otter, el 1900D y el 787**: hasta leer los sobres de su caja.
+- **El modo 7**: hasta que el viento tenga cizalladura (#35).
+- **Sin volar en el navegador**: el JAZ 120, el 4C en un despegue de verdad (un vuelo entero con el JAZ 90 o el JAZ 120
+  saliendo hacia el monte) y el *too low terrain* del 4A y el 4B, que piden más de 190 y 159 kt cerca del suelo. Los mira
+  la prueba.
+
+## Enmienda H228 (09-12-2026): la bocina de despegue y la del tren del 747, y los que siguen sin fuente (#45)
+
+El aviso de configuración de despegue estaba hecho y mudo en todos los tipos (enmienda H14a), y la bocina del tren y el
+aviso de sobrevelocidad seguían en `null` en varios aviones porque no se había leído cómo suenan en el suyo (H170, H176).
+Esta tanda los vuelve a buscar.
+
+### Lo que dice la fuente del 747
+
+La misma que dio el claxon (H176): NASA, *Some Human Factors Issues in the Development and Evaluation of Cockpit Alerting
+and Warning Systems*, RP-1055, 1980. Sus ejemplos del 747 salen del manual de operaciones de Pan Am (p. 7), el del 747 de
+la época del -100, que es el de los números del JAZ 120.
+
+- **El tren** (p. 8): «A steady horn is sounded when the gear is not down and locked and any thrust lever is retarded to
+  idle with flaps at 1°, 5°, 10°, or 20° or the gear is not down and locked with flaps at 25° or 30°, thrust levers in any
+  position». En el primer caso la calla un interruptor de corte; en el segundo, solo el disyuntor; en los dos, poner la
+  configuración.
+- **La configuración de despegue** (p. 17): entre los avisos que ya se reconocían por costumbre, «the intermittent horn
+  for unsafe takeoff configuration», y «These are similar on the three wide-body aircraft», el 747, el L-1011 y el DC-10.
+  Qué la dispara en el 747 no lo dice: se queda lo de la norma (14 CFR 25.703), que es lo que ya mira
+  `AvisoDeConfiguracion`.
+
+### Cómo suena, medido
+
+Patterson grabó para la CAA los avisos de siete aviones, el 747 entre ellos, y cinco usaban «an intermittent horn as the
+take-off warning sound» (*Guidelines for auditory warning systems on civil aircraft*, CAA Paper 82017, 1982, p. 16). En
+el 727 la del despegue y la del tren son «intermittent, and continuous horns», «produced by the same physical horn»: los
+armónicos de una fundamental de unos 0,6 kHz, con lo fuerte entre 2,4 y 3,7 kHz (p. 19). El ritmo de la intermitente
+solo lo da en el BAC 1-11: ráfagas de 300 ms con 100 de silencio, dos y media por segundo (tabla B1, p. 25).
+
+Así que en el juego es una sola bocina, `BOCINA_DE_BOEING` en `audio/tonos-de-aviso.ts`: un diente de sierra a 600 Hz por
+un filtro de banda entre 2,4 y 3,7 kHz. Para el despegue, cinco ráfagas de 300 ms cada 400; para el tren, seguida. Como
+con el claxon, las cifras son de la clase de sonido, de otros aviones de su época, y no de una grabación del 747.
+
+### Avión por avión
+
+| Avión | Configuración de despegue | Bocina del tren | Sobrevelocidad |
+|---|---|---|---|
+| JAZ 50 (Twin Otter -400) | Lo lleva (MMEL de la FAA) y no se sabe cómo suena; su POH y el MMEL de Transport Canada no se pudieron abrir | Tren fijo | Sin fuente |
+| JAZ 60 (1900D) | Sin fuente | Pita de verdad (NTSB, CEN11IA341), pero qué la dispara solo está en manuales de otros King Air | Sin fuente |
+| JAZ 90 (E170) | Sin fuente; el informe de la ATSB del E190 de Honiara (AO-2024-007) podría decirlo y su servidor no respondía | La voz, ya estaba (H170) | Sin fuente |
+| JAZ 110 (787) | Sin fuente: su FCOM no se ha podido leer | Sin fuente | Sin fuente |
+| JAZ 120 (747) | **La bocina intermitente** | **La bocina seguida**, con su disparo | El claxon, ya estaba (H176) |
+
+### Lo puesto
+
+- `configuracionDeDespegue: "bocina"` en el JAZ 120, con el tono `tono.bocinaDeDespegue` en la máquina: suena en los
+  cuatro peldaños, al meter gas sin los flaps de despegue, y en los tres de abajo la instructora explica detrás con la
+  frase que ya había. Sigue siendo de una vez, como la sirena; el de verdad suena hasta que se arregla, se para o se rota.
+- La bocina del tren del JAZ 120: al ralentí (el 5 % de la palanca) con cualquier muesca de flaps fuera de arriba, o con
+  la última, la de 30°, con cualquier gas. Con los flaps arriba y al ralentí no suena. Para eso `BocinaDelTren` lleva
+  ahora `gasSoloConFlaps`, y una bocina sin pitidos por minuto es la seguida. El juego no tiene el interruptor de corte:
+  la calla sacar el tren, o meter motor en el primer caso. La explicación es la de siempre: poco motor, o los flaps de
+  aterrizar.
+- No hay frases nuevas: las dos explicaciones ya estaban grabadas.
+- Del -400 no se ha leído el capítulo 15.20 de su FCOM. Si un día se lee y sus avisos de configuración van con la sirena
+  de EICAS, es la que se pone, como se dijo del claxon.
+
+### Un suceso, una voz, también con el paso del tren
+
+En el banco de la bocina con el 747, que pita al ralentí con los flaps de 20, el paso del tren de la aproximación llegaba
+en el segundo y medio que la explicación espera detrás de la bocina: el paso decía «sacá el tren» y la instructora, al
+explicar la bocina, lo volvía a decir. El paso ya callaba cuando la bocina estaba explicada; ahora calla también mientras
+la bocina pide el tren (`laBocinaPideElTren` en `game.ts`). La tarjeta sale igual.
+
+### Las pruebas
+
+- `flight/bocina-del-tren.test.ts`: la del 747 es bocina y seguida; al ralentí con los flaps de 5 o de 20 suena y con
+  los flaps arriba no; con motor tampoco; con los de aterrizar, con cualquier gas; con el tren abajo o en el suelo, nunca;
+  y lo que explica la instructora en cada caso.
+- `flight/flaps-de-despegue.test.ts`: el aviso de configuración suena solo en el 747, con la bocina; los demás, `null`.
+- `audio/cabina.test.ts`: la bocina de despegue son ráfagas de 300 ms cada 400, a 600 Hz con la banda entre 2,4 y 3,7 kHz,
+  y no es la sirena.
+
+Con el código de antes y estas pruebas, fallan 6 de 95 en los tres ficheros.
+
+El vitest entero: 695 ficheros y 13.488 pruebas, con una roja, la de «suena en cada avión que la lleva», que miraba la
+bocina de todos con los flaps arriba; la del 747 no suena así, y la prueba saca ahora los flaps en el que solo la dispara
+con ellos.
+
+### En el banco
+
+Con la GPU (Iris Xe), en Gran Canaria:
+
+- `scripts/oir-el-aviso-de-configuracion.mjs`, el 747 puesto en el eje a 20 m/s sin flaps y con el gas a fondo: en
+  Guyrami la bocina suena en la misma décima en que la fase pasa a «despegando» y la instructora la explica a los dos
+  segundos, cuando acaba (3 de 3); en Taguató-Ruvichá, sola (3 de 3). Con el JAZ 90, que no tiene fuente, no suena nada.
+  El banco pone el avión en la pista en el mismo turno que el reinicio: con un fotograma en medio, el plan contaba que se
+  había entrado en la pista sin la luz y acababa en «se rompió».
+- `scripts/oir-la-bocina-del-tren.mjs jaz-120`: al ralentí con los flaps arriba no suena; con los de 20 y gas, tampoco;
+  al ralentí con los de 20 suena en la décima en que se quita el gas, y calla al trabar el tren. En Guyrami la explica la
+  instructora detrás y el paso del tren calla (6 de 6, con el arreglo de arriba; sin él, 5 de 6); en Taguató-Ruvichá,
+  sola (6 de 6). El JAZ 40 sigue en 5 de 5.
+- El vuelo entero de Los Rodeos con el JAZ 20 en Guyrami: 71 de 71, cuatro sin medir.
+
+### Lo que no
+
+- **Que el aviso de configuración suene mientras dure**, como el de verdad: sigue siendo de una vez.
+- **El interruptor de corte de la bocina del tren** del 747: el juego no lo tiene.
+- **Los demás tipos**, hasta leer cómo suena el suyo.
