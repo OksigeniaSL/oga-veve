@@ -123,7 +123,7 @@
  *   `reventon`: vuela en calma.
  *
  * - `amerizaje`: el amerizaje (H237), en Taguató, en Tenerife Norte por
- *   defecto. Empieza sobre el mar, a mil pies; el piloto del banco mete el tren
+ *   defecto. Empieza sobre el mar, a 650 ft; el piloto del banco mete el tren
  *   (AFH, cap. 18), vira al rumbo a lo largo de las olas más cercano, baja a
  *   250 ft/min con las alas niveladas y toca el agua. Mira las frases en su
  *   orden, que se cierre al tocar con la nota y sin percance, que el avión se
