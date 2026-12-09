@@ -3094,3 +3094,25 @@ medio un ojo tachado. La regla del radar meteorológico, que vivía en
 | instructor | `vuelo.porque.puntosCiegos` | Cada aparato del avión tiene algo que no ve. El radar ve la lluvia, pero no el aire que sacude sin nubes: por eso, el cinturón siempre puesto. El que ve a los otros aviones no ve el suelo, y el que ve el suelo no ve a los otros aviones: por eso el avión lleva los dos. Y ninguno ve una funda puesta en el pitot: por eso damos la vuelta al avión. Así, uno tapa lo que el otro no ve. |
 
 Va al final de la lista de grabar, la 1007, sin renumerar nada.
+
+### Comprobado
+
+- `src/flight/puntos-ciegos.test.ts`, nueva: una vez por sesión, en crucero y
+  fuera de la cabina estéril; espera a la segunda pieza; nunca con una sola,
+  ni en un avión sin los tres aparatos, ni con el crucero entero en la cabina
+  estéril; no pisa otra voz y va detrás del ADS-B; quién lleva los tres; qué
+  cuenta como pieza vista; sus peldaños, su frase, su tarjeta y su fila en la
+  lista de grabar. Contra el árbol de antes del cambio fallan 12 de sus 24;
+  pasan las que dicen que no se cuenta y las de la pieza nueva.
+- Las de los porqués, el radar, el TCAS, el terreno, el transpondedor, la
+  instructora, la escalera, los dibujos, la carta y las voces, sin tocar sus
+  umbrales: 81 ficheros y 2.097 pruebas en verde.
+- En el navegador, con la GPU (Intel Iris Xe) y a tiempo real, el JAZ 60 en
+  Taguato puesto a 8.000 ft y a 30 km de la final de Tenerife Norte, en una
+  tablet de 1000 por 620: el rombo del TCAS y el relieve del avisador se ven
+  en la carta nada más colocarlo. El hilo toca a los 233 s, al quedar en
+  crucero, junto con el ADS-B; el ADS-B se cuenta a los 269 s y el hilo a los
+  294 s, cada uno en su hueco, con la tarjeta del corro arriba a la derecha y
+  sin palabra.
+- Y el de siempre, tres circuitos de Guyrami en Tenerife Norte con el JAZ 20,
+  que no lleva ninguno de los tres: 71 de 71 comprobaciones, sin el hilo.
