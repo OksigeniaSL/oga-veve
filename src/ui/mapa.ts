@@ -910,6 +910,7 @@ export class Mapa {
     this.avisarAlHud();
     if (!this.panel.abierto) {
       if (this.encima?.parentElement) quitarRotulo(this.encima.parentElement);
+      if (this.cajaDelPerfil) quitarRotulo(this.cajaDelPerfil);
       return;
     }
     this.alAbrir?.();
