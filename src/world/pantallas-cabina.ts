@@ -3508,9 +3508,12 @@ function pintarLaCarta(
     g.lineWidth = 1.2;
     g.setLineDash([]);
     g.stroke();
-    g.globalAlpha = 0.75;
-    escribir(g, z.nombre, cx + z.rotulo.dx, cy + z.rotulo.dy, "600 10px " + FUENTE, TINTA, "center");
-    escribir(g, z.limites, cx + z.rotulo.dx, cy + z.rotulo.dy + 11, "600 10px " + FUENTE, TINTA, "center");
+    // Sin rótulo si otro anillo ya lo lleva o no cabe. Ver `zonasEnLaCarta`.
+    if (z.rotulo) {
+      g.globalAlpha = 0.75;
+      escribir(g, z.nombre, cx + z.rotulo.dx, cy + z.rotulo.dy, "600 10px " + FUENTE, TINTA, "center");
+      escribir(g, z.limites, cx + z.rotulo.dx, cy + z.rotulo.dy + 11, "600 10px " + FUENTE, TINTA, "center");
+    }
     g.globalAlpha = 1;
   }
 

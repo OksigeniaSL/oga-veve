@@ -110,8 +110,8 @@ describe("las zonas en la pantalla de navegación", () => {
     expect(z.limites).toBe("FL220/SFC");
     expect(z.puntos).toHaveLength(teide.contorno.length);
     // Con el norte arriba, el parque queda abajo a la izquierda: al suroeste.
-    expect(z.rotulo.dx).toBeLessThan(0);
-    expect(z.rotulo.dy).toBeGreaterThan(0);
+    expect(z.rotulo!.dx).toBeLessThan(0);
+    expect(z.rotulo!.dy).toBeGreaterThan(0);
   });
 
   it("una zona que no toca el cristal no se da", () => {
@@ -126,6 +126,80 @@ describe("las zonas en la pantalla de navegación", () => {
     };
     expect(dibujarLaCarta(m, 0, 100).zonas).toEqual([]);
   });
+});
+
+describe("los rótulos de las zonas no se pisan (H225)", () => {
+  /*
+   * La foto del banco: cerca de Los Rodeos, con el rango a cuarenta millas,
+   * caen en el disco el Teide, los tres anillos de Izaña y las peligrosas de
+   * alrededor, y con cada rótulo en su borde más cercano se amontonaban
+   * todos junto al avión y encima de los puntos de la ruta. Las cajas se
+   * cuentan aquí con su propia cuenta —letra de 0,62 del cuerpo, como mucho—
+   * y no con la del código, para que la prueba no se dé la razón a sí misma.
+   */
+  const zonas = zonasCerca(LOS_RODEOS, 60).map((z) => ({
+    id: z.id,
+    clase: z.clase,
+    ...rotuloDe(z),
+    puntos: z.contorno.map((p) => dondeCae(LOS_RODEOS, p)),
+  }));
+  const fijo = (nombre: string, lat: number, lon: number) => ({
+    ...dondeCae(LOS_RODEOS, { lat, lon }),
+    nombre,
+    papel: "fijo",
+  });
+  // La salida de la foto, hacia el sur: los puntos con su sitio publicado.
+  const ruta = {
+    fijos: [
+      { ...dondeCae(LOS_RODEOS, LOS_RODEOS), nombre: "GCXO", papel: "despegue" },
+      fijo("TS705", 28.00775, -16.677889),
+      fijo("TS710", 27.978056, -16.762889),
+      fijo("TS717", 27.866111, -16.713333),
+      fijo("KUTUR", 27.775222, -16.495528),
+    ],
+    activo: 1,
+    descenso: null,
+    restante: 60 * 1852,
+    hora: null,
+    abreElRango: true,
+  };
+  const teide = ZONAS_PUBLICADAS.find((z) => z.id === "GCR151")!;
+  // Donde vuela el banco: a dos millas y media del vértice noreste del parque.
+  const v = dondeCae(LOS_RODEOS, teide.contorno[0]!);
+  const banco = { x: v.x + 2.5 * 1852 * Math.SQRT1_2, z: v.z - 2.5 * 1852 * Math.SQRT1_2 };
+  const sitios = [
+    { nombre: "en Los Rodeos, al 234", x: 0, z: 0, rumbo: 234 },
+    { nombre: "donde vuela el banco, al 225", ...banco, rumbo: 225 },
+    { nombre: "en Los Rodeos, al norte", x: 0, z: 0, rumbo: 0 },
+  ];
+  type Caja = { que: string; x0: number; y0: number; x1: number; y1: number };
+  const tocan = (a: Caja, b: Caja) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
+
+  for (const s of sitios)
+    for (const radio of [100, 120])
+      for (const rango of [20, 40])
+        it(`${s.nombre}, a ${rango} NM y con ${radio} de radio: ningún rótulo encima de otro`, () => {
+          const m: Mapa = { x: s.x, z: s.z, pista: null, otros: [], zonas, ruta, rango };
+          const d = dibujarLaCarta(m, s.rumbo, radio);
+          expect(d.zonas.length).toBeGreaterThan(2);
+          const cajas: Caja[] = [{ que: "el avión", x0: -16, y0: -14, x1: 16, y1: 20 }];
+          for (const f of d.ruta?.fijos ?? [])
+            if (Math.hypot(f.dx, f.dy) < radio)
+              cajas.push({ que: f.nombre, x0: f.dx + 8, y0: f.dy + 3, x1: f.dx + 8 + f.nombre.length * 6.8, y1: f.dy + 16 });
+          const conRotulo = d.zonas.filter((z) => z.rotulo);
+          expect(conRotulo.length).toBeGreaterThan(0);
+          for (const z of conRotulo) {
+            const { dx, dy } = z.rotulo!;
+            const medio = (Math.max(z.nombre.length, z.limites.length) * 6.2) / 2;
+            const caja = { que: z.nombre, x0: dx - medio, y0: dy - 9, x1: dx + medio, y1: dy + 14 };
+            const pisa = cajas.filter((c) => tocan(caja, c)).map((c) => c.que);
+            expect(pisa, `${z.nombre} pisa`).toEqual([]);
+            cajas.push(caja);
+          }
+          // Y cada designación, un rótulo como mucho: los anillos de Izaña llevan uno.
+          const ids = conRotulo.map((z) => z.nombre.split(" ")[0]);
+          expect(new Set(ids).size).toBe(ids.length);
+        });
 });
 
 describe("las zonas en el cielo", () => {

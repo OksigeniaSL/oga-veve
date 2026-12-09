@@ -47372,6 +47372,7 @@ export class Game {
     const origen = this.scenario.aerodrome?.origin;
     const zonas = origen
       ? zonasCerca(origen, ZONAS_A_LA_VISTA).map((z) => ({
+          id: z.id,
           clase: z.clase,
           ...rotuloDe(z),
           puntos: z.contorno.map((p) => dondeCae(origen, p)),

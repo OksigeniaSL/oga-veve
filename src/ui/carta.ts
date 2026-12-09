@@ -349,6 +349,11 @@ export interface Mapa {
 
 /** Una zona como la necesita la carta: su contorno en el mundo y su rótulo. */
 export interface ZonaDeLaCarta {
+  /**
+   * La designación sin el sector, «GCR174»: los anillos de una misma zona la
+   * comparten y llevan un solo rótulo. Sin ella, cada una va por su nombre.
+   */
+  readonly id?: string;
   readonly clase: "P" | "R" | "D";
   readonly nombre: string;
   readonly limites: string;
@@ -551,8 +556,8 @@ export interface Dibujo {
 
   /**
    * Las zonas, en píxeles desde el centro de la rosa, con el sitio del rótulo:
-   * el punto del contorno más cercano al avión, que es el borde que se tiene
-   * delante. Se dan todas las que tocan el disco; el
+   * el punto del contorno más cercano al avión donde quepa sin pisar otro
+   * rótulo. Se dan todas las que tocan el disco; el
    * recorte lo pone cada superficie. Ver `Mapa.zonas`.
    */
   readonly zonas: readonly {
@@ -560,7 +565,11 @@ export interface Dibujo {
     readonly nombre: string;
     readonly limites: string;
     readonly puntos: readonly { dx: number; dy: number }[];
-    readonly rotulo: { dx: number; dy: number };
+    /**
+     * Dónde va su rótulo, o `null` si va sin él: otro anillo de la misma
+     * zona ya lleva el suyo, o no cabe sin pisar otro. Ver `zonasEnLaCarta`.
+     */
+    readonly rotulo: { dx: number; dy: number } | null;
   }[];
 
   /**
@@ -849,32 +858,134 @@ export function dibujarLaCarta(
     const p = aqui(c);
     return { dx: p.dx, dy: p.dy, radio: c.radio * por, fuerza: c.fuerza };
   });
+  const otros = traficoEnLaCarta(m, aqui, r);
+  const ruta = m.ruta ? rutaEnLaCarta(m.ruta, m, aqui) : null;
   return {
     rango,
     pista,
     eje,
-    otros: traficoEnLaCarta(m, aqui, r),
+    otros,
     modoTcas: m.modoTcas ?? null,
     destino,
     alterno,
     celdas,
     relieve: relieveEnLaCarta(m, rumbo, por, r),
-    ruta: m.ruta ? rutaEnLaCarta(m.ruta, m, aqui) : null,
-    zonas: zonasEnLaCarta(m.zonas ?? [], aqui, r),
+    ruta,
+    zonas: zonasEnLaCarta(m.zonas ?? [], aqui, r, loYaRotulado(otros, destino, alterno, ruta)),
   };
 }
 
+/** Una caja en unidades del cristal: izquierda, arriba, derecha y abajo. */
+export interface CajaDeRotulo {
+  readonly x0: number;
+  readonly y0: number;
+  readonly x1: number;
+  readonly y1: number;
+}
+
 /**
- * Las zonas en el cristal: las que tienen algún tramo dentro del disco. El
- * rótulo va en el punto del contorno más cercano al avión, que es el borde
- * que se tiene delante; si ya se está dentro, junto al avión.
+ * **Lo que mide de ancho una letra de los rótulos de la carta**, en fracción
+ * de su cuerpo. La letra es estrecha —Roboto Condensed o la que la sustituya—
+ * y en mayúsculas sale a algo más de la mitad del cuerpo; con 0,62 la cuenta
+ * se queda larga, nunca corta, si la máquina cae en una de las anchas.
+ */
+const LETRA = 0.62;
+
+const anchoDe = (texto: string, cuerpo: number): number => texto.length * cuerpo * LETRA;
+
+/**
+ * **La caja del rótulo de una zona**: la designación en un renglón de 10 y
+ * los límites 11 más abajo, centrados en `p`, que es como lo escriben las dos
+ * superficies. Con dos unidades de aire por cada lado.
+ */
+export function cajaDelRotuloDeZona(
+  p: { dx: number; dy: number },
+  nombre: string,
+  limites: string,
+): CajaDeRotulo {
+  const medio = Math.max(anchoDe(nombre, 10), anchoDe(limites, 10)) / 2 + 2;
+  return { x0: p.dx - medio, y0: p.dy - 10, x1: p.dx + medio, y1: p.dy + 15 };
+}
+
+/** Si dos cajas se tocan. */
+export function seTocan(a: CajaDeRotulo, b: CajaDeRotulo): boolean {
+  return a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
+}
+
+/**
+ * **Lo que ya lleva rótulo en el cristal**, en cajas: el avión del centro, los
+ * puntos del plan con su nombre y su cota, el T/D y el T/C, el destino y el
+ * alternativo con su indicativo, y los tráficos con su altura. El rótulo de
+ * una zona no se pone encima de ninguno: es un dato de fondo, y lo que se
+ * persigue, a donde se va y quién anda cerca se leen primero.
+ *
+ * Las medidas son las de `ui/cristal.ts` y `world/pantallas-cabina.ts`, que
+ * escriben lo mismo en el mismo sitio; las letras, con `LETRA`.
+ */
+function loYaRotulado(
+  otros: readonly OtroEnLaCarta[],
+  destino: EnLaCarta | null,
+  alterno: EnLaCarta | null,
+  ruta: Dibujo["ruta"],
+): CajaDeRotulo[] {
+  const cajas: CajaDeRotulo[] = [{ x0: -18, y0: -16, x1: 18, y1: 22 }];
+  for (const o of otros) {
+    if (o.alBorde) continue;
+    cajas.push({ x0: o.dx - 12, y0: o.dy - (o.encima ? 21 : 7), x1: o.dx + 16, y1: o.dy + (o.encima ? 7 : 22) });
+  }
+  if (destino)
+    cajas.push({ x0: destino.dx - 8, y0: destino.dy - 14, x1: destino.dx + 10 + anchoDe(destino.oaci ?? "", 11) * 1.1, y1: destino.dy + 8 });
+  if (alterno)
+    cajas.push({ x0: alterno.dx - 9 - anchoDe(alterno.oaci ?? "", 11) * 1.1, y0: alterno.dy - 8, x1: alterno.dx + 8, y1: alterno.dy + 8 });
+  if (ruta) {
+    for (const f of ruta.fijos) {
+      const largo = Math.max(anchoDe(f.nombre, 11), anchoDe(f.cota ?? "", 11));
+      cajas.push({ x0: f.dx - 7, y0: f.dy - 7, x1: f.dx + 9 + largo, y1: f.dy + (f.cota ? 28 : 16) });
+    }
+    for (const t of [ruta.descenso, ruta.subida])
+      if (t) cajas.push({ x0: t.dx - 7, y0: t.dy - 24, x1: t.dx + 12 + anchoDe("T/D", 17), y1: t.dy + 7 });
+  }
+  return cajas;
+}
+
+/**
+ * Las zonas en el cristal: las que tienen algún tramo dentro del disco, cada
+ * una con su contorno y **como mucho un rótulo por designación**.
+ *
+ * El rótulo se pone, si se puede, en el punto del contorno más cercano al
+ * avión, que es el borde que se tiene delante; si ya se está dentro, junto
+ * al avión. **Y nunca encima de otro rótulo**: a cuarenta millas de Los
+ * Rodeos caen en el disco el parque del Teide, los tres anillos de Izaña y
+ * tres peligrosas, y con cada rótulo en su borde más cercano se amontonaban
+ * todos alrededor del avión, encima de los puntos de la ruta, y no se leía
+ * ninguno. Así que:
+ *
+ * - **Los anillos de una misma zona llevan un rótulo**, el del más cercano
+ *   —«GCR174 A» con sus límites—, y los otros solo su raya. Cada anillo es
+ *   una zona con sus límites, pero tres rótulos casi en el mismo sitio no
+ *   dicen tres cosas: no dicen ninguna.
+ * - **Primero la que queda más cerca**, y cada rótulo busca por su contorno,
+ *   de más cerca a más lejos del avión, el primer sitio donde quepa entero en
+ *   el disco sin tocar nada de lo que ya hay escrito (`loYaRotulado`) ni otro
+ *   rótulo de zona.
+ * - **Si no cabe en ningún sitio, la zona va sin rótulo**, con su contorno y
+ *   su rayado: es lo que hace un mapa móvil de verdad al despejar, quitar el
+ *   texto antes que montarlo. Al cerrar el rango, sale.
  */
 function zonasEnLaCarta(
   zonas: readonly ZonaDeLaCarta[],
   aqui: (p: Punto) => { dx: number; dy: number },
   r: number,
+  ocupado: readonly CajaDeRotulo[],
 ): Dibujo["zonas"] {
-  const fuera: Dibujo["zonas"][number][] = [];
+  interface Puesta {
+    readonly z: ZonaDeLaCarta;
+    readonly puntos: { dx: number; dy: number }[];
+    readonly cerca: { dx: number; dy: number };
+    readonly dCerca: number;
+    readonly dentro: boolean;
+  }
+  const puestas: Puesta[] = [];
   for (const z of zonas) {
     const puntos = z.puntos.map(aqui);
     let cerca: { dx: number; dy: number } | null = null;
@@ -896,11 +1007,74 @@ function zonasEnLaCarta(
     }
     const dentro = dentroDePixeles(puntos);
     if (!cerca || (dCerca > r && !dentro)) continue;
-    // Dentro de la zona, el rótulo va junto al avión; fuera, en su borde.
-    const rotulo = dentro ? { dx: 0, dy: -r * 0.35 } : cerca;
-    fuera.push({ clase: z.clase, nombre: z.nombre, limites: z.limites, puntos, rotulo });
+    puestas.push({ z, puntos, cerca, dCerca, dentro });
   }
-  return fuera;
+  // Un rótulo por designación: el del anillo cuyo borde queda más cerca.
+  const porDesignacion = new Map<string, Puesta>();
+  for (const p of puestas) {
+    const id = p.z.id ?? p.z.nombre;
+    const otra = porDesignacion.get(id);
+    if (!otra || p.dCerca < otra.dCerca) porDesignacion.set(id, p);
+  }
+  const cajas = [...ocupado];
+  const rotulos = new Map<Puesta, { dx: number; dy: number }>();
+  for (const p of [...porDesignacion.values()].sort((a, b) => a.dCerca - b.dCerca)) {
+    const sitio = sitioDelRotulo(p, r, cajas);
+    if (!sitio) continue;
+    rotulos.set(p, sitio);
+    cajas.push(cajaDelRotuloDeZona(sitio, p.z.nombre, p.z.limites));
+  }
+  return puestas.map((p) => ({
+    clase: p.z.clase,
+    nombre: p.z.nombre,
+    limites: p.z.limites,
+    puntos: p.puntos,
+    rotulo: rotulos.get(p) ?? null,
+  }));
+}
+
+/** Cada cuántas unidades del contorno se prueba un sitio para el rótulo. */
+const PASO_DEL_ROTULO = 8;
+
+/**
+ * El sitio del rótulo de una zona: el primero, de más cerca a más lejos del
+ * avión, donde la caja cabe entera en el disco y no toca ninguna de `cajas`.
+ * Dentro de la zona se prueba antes junto al avión. `null` si no cabe.
+ */
+function sitioDelRotulo(
+  p: {
+    readonly z: ZonaDeLaCarta;
+    readonly puntos: readonly { dx: number; dy: number }[];
+    readonly dentro: boolean;
+  },
+  r: number,
+  cajas: readonly CajaDeRotulo[],
+): { dx: number; dy: number } | null {
+  const sitios: { dx: number; dy: number; d: number }[] = [];
+  const n = p.puntos.length;
+  for (let i = 0; i < n; i++) {
+    const a = p.puntos[i]!;
+    const b = p.puntos[(i + 1) % n]!;
+    const largo = Math.hypot(b.dx - a.dx, b.dy - a.dy);
+    const pasos = Math.min(400, Math.max(1, Math.ceil(largo / PASO_DEL_ROTULO)));
+    for (let k = 0; k < pasos; k++) {
+      const t = k / pasos;
+      const dx = a.dx + t * (b.dx - a.dx);
+      const dy = a.dy + t * (b.dy - a.dy);
+      const d = Math.hypot(dx, dy);
+      if (d < r) sitios.push({ dx, dy, d });
+    }
+  }
+  sitios.sort((a, b) => a.d - b.d);
+  if (p.dentro) sitios.unshift({ dx: 0, dy: -r * 0.35, d: 0 });
+  const r2 = (r - 1) ** 2;
+  const cabe = (c: CajaDeRotulo): boolean =>
+    [c.x0, c.x1].every((x) => [c.y0, c.y1].every((y) => x * x + y * y <= r2));
+  for (const s of sitios) {
+    const caja = cajaDelRotuloDeZona(s, p.z.nombre, p.z.limites);
+    if (cabe(caja) && !cajas.some((o) => seTocan(caja, o))) return { dx: s.dx, dy: s.dy };
+  }
+  return null;
 }
 
 /** Si el centro del cristal, que es el avión, cae dentro del polígono. */
