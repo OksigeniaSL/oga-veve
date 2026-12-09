@@ -17,6 +17,7 @@ import {
   HOLGURA,
   notaDelAmerizaje,
   oleajeDelDia,
+  PARA_BAJAR,
   queSeDiceDelAmerizaje,
   rumbosALoLargo,
   type LecturaDelAmerizaje,
@@ -146,6 +147,21 @@ describe("dónde empieza", () => {
     expect(c).not.toBeNull();
     expect(c!.x - HOLGURA).toBeGreaterThan(5000);
     expect(haciaDondeVirar(c!.rumbo, 0)).not.toBeNull();
+  });
+
+  it("y por delante del rumbo al que se vira, agua para toda la bajada", () => {
+    // Un mar que acaba en una isla al norte del sitio: con olas del oeste, el bueno es el sur.
+    const esAgua = (x: number, z: number): boolean => x > 5000 && !(z < -6000 && x < 30000);
+    const c = colocacionDelAmerizaje({ esAgua, campo: { x: 0, z: 0 }, oleajeDesde: (3 * Math.PI) / 2 });
+    expect(c).not.toBeNull();
+    const virar = haciaDondeVirar(c!.rumbo, (3 * Math.PI) / 2);
+    expect(virar).not.toBeNull();
+    const [a, b] = rumbosALoLargo((3 * Math.PI) / 2);
+    const cerca = (r: number): number => Math.abs(Math.atan2(Math.sin(r - c!.rumbo), Math.cos(r - c!.rumbo)));
+    const alQueVa = cerca(a) < cerca(b) ? a : b;
+    expect(alQueVa).toBeCloseTo(Math.PI);
+    for (let r = 500; r <= PARA_BAJAR; r += 500)
+      expect(esAgua(c!.x + r * Math.sin(alQueVa), c!.z - r * Math.cos(alQueVa))).toBe(true);
   });
 
   it("tierra adentro no hay sitio, y no se coloca", () => {

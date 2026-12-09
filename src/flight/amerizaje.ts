@@ -67,11 +67,12 @@ export const A_LO_LARGO = 30;
 const SIN_VIENTO = 1.5;
 
 /**
- * **A qué altura sobre el agua empieza el ejercicio**, m: unos mil pies. **Sin
- * fuente**: lo que dejan las tres primeras explicaciones, el viraje y bajar a
- * trescientos pies por minuto los últimos cuatrocientos.
+ * **A qué altura sobre el agua empieza el ejercicio**, m: unos seiscientos
+ * cincuenta pies. **Sin fuente**: lo que dejan las tres primeras explicaciones
+ * y el viraje, y bajar de ahí a trescientos pies por minuto ya son más de dos
+ * minutos. Más arriba, la bajada no cabe en el ejercicio.
  */
-export const ALTO_SOBRE_EL_AGUA = 300;
+export const ALTO_SOBRE_EL_AGUA = 200;
 
 /**
  * **Desde qué altura sobre el agua se dice lo de la final**, m: unos
@@ -188,10 +189,13 @@ export function queSeDiceDelAmerizaje(n: NotaDelAmerizaje): "bien" | "alas" | "o
  * **Dónde empieza el ejercicio**: sobre el mar más cercano al campo que deje
  * sitio para virar y bajar sin tocar tierra. Se buscan puntos en anillos
  * alrededor del campo y se pide agua en todo un círculo de `HOLGURA` a su
- * alrededor. Sin un sitio así —un campo de tierra adentro—, `null`, y el
- * ejercicio no se ofrece ahí (ver `dondeVale`).
+ * alrededor y, por uno de los dos rumbos a lo largo de las olas, en `PARA_BAJAR`
+ * por delante: lo que recorre el reactor más rápido de la flota bajando a
+ * trescientos pies por minuto desde donde empieza. Sin un sitio así —un campo
+ * de tierra adentro—, `null`, y el ejercicio no se ofrece ahí (ver `dondeVale`).
  */
 export const HOLGURA = 4000;
+export const PARA_BAJAR = 16000;
 const BUSCAR_DESDE = 3000;
 const BUSCAR_HASTA = 30000;
 const PASO_DE_BUSQUEDA = 1500;
@@ -218,14 +222,27 @@ export function colocacionDelAmerizaje(c: {
       }
     return true;
   };
+  const aguaPorDelante = (x: number, z: number, rumbo: number): boolean => {
+    for (let r = 500; r <= PARA_BAJAR; r += 500)
+      if (!c.esAgua(x + r * Math.sin(rumbo), z - r * Math.cos(rumbo))) return false;
+    return true;
+  };
   for (let d = BUSCAR_DESDE; d <= BUSCAR_HASTA; d += PASO_DE_BUSQUEDA)
     for (let k = 0; k < 24; k++) {
       const a = (k * Math.PI) / 12;
       const x = c.campo.x + d * Math.sin(a);
       const z = c.campo.z - d * Math.cos(a);
-      if (todoAgua(x, z)) {
-        // Hacia donde vienen las olas, y treinta grados de lado: hay que virar sesenta.
-        return { x, z, rumbo: normal(c.oleajeDesde + Math.PI / 6) };
+      if (!todoAgua(x, z)) continue;
+      for (const [bueno, lado] of [
+        [c.oleajeDesde + Math.PI / 2, -1],
+        [c.oleajeDesde - Math.PI / 2, 1],
+      ] as const) {
+        if (!aguaPorDelante(x, z, bueno)) continue;
+        /*
+         * Hacia las olas y treinta grados de lado, de modo que el viraje corto
+         * —sesenta grados— lleve al rumbo que tiene agua por delante.
+         */
+        return { x, z, rumbo: normal(bueno + (lado * Math.PI) / 3) };
       }
     }
   return null;
