@@ -122,6 +122,15 @@
  *   motores sigan como iban y el cierre. `OGA_FOTOS` y `OGA_VIENTO`, como en
  *   `reventon`: vuela en calma.
  *
+ * - `amerizaje`: el amerizaje (H237), en Taguató, en Tenerife Norte por
+ *   defecto. Empieza sobre el mar, a mil pies; el piloto del banco mete el tren
+ *   (AFH, cap. 18), vira al rumbo a lo largo de las olas más cercano, baja a
+ *   250 ft/min con las alas niveladas y toca el agua. Mira las frases en su
+ *   orden, que se cierre al tocar con la nota y sin percance, que el avión se
+ *   quede donde tocó y la nota que da. `OGA_VIENTO`, 270/12 si no se dice otro,
+ *   que con viento se ve que las olas lo dejan de costado. `OGA_FOTOS`: las
+ *   olas, la final y el agua, en la tablet y en el teléfono apaisado.
+ *
  * **Las voces que no están grabadas no suenan** —ver `decirDelEjercicio` en
  * `game.ts`—, y el juego apunta cada una que se calla en `cantados`. Así que
  * lo que se mira aquí es que se **pidió**, grabado o no: lo dicho por la
@@ -156,14 +165,15 @@ const EJERCICIO = {
   ave: "ave",
   pesado: "regreso-pesado",
   parabrisas: "parabrisas",
+  amerizaje: "amerizaje",
 }[MODO];
 if (!EJERCICIO) {
   console.error(
-    "Uso: verificar-emergencias.mjs <antes|despues|carrera|tren|planeo|despres|carga|morro|radio|reventon|toma|ave|pesado|parabrisas> [escenario] [avion] [tramo]",
+    "Uso: verificar-emergencias.mjs <antes|despues|carrera|tren|planeo|despres|carga|morro|radio|reventon|toma|ave|pesado|parabrisas|amerizaje> [escenario] [avion] [tramo]",
   );
   process.exit(2);
 }
-const ESCENARIO = process.argv[3] ?? "gran-canaria";
+const ESCENARIO = process.argv[3] ?? (MODO === "amerizaje" ? "tenerife-norte" : "gran-canaria");
 const AVION =
   process.argv[4] ??
   (MODO === "planeo" || MODO === "carga" || MODO === "radio"
@@ -209,11 +219,13 @@ const NO_AGUANTA = MODO === "ave" && process.env.OGA_NO_AGUANTA === "1";
 const VIENTO =
   MODO === "reventon" || MODO === "toma" || MODO === "ave" || MODO === "pesado" || MODO === "parabrisas"
     ? (process.env.OGA_VIENTO ?? "000/00")
-    : null;
+    : MODO === "amerizaje"
+      ? (process.env.OGA_VIENTO ?? "270/12")
+      : null;
 /** Dónde dejar las fotos de las tarjetas, si se piden. */
 const FOTOS =
   MODO === "reventon" || MODO === "toma" || MODO === "ave" || MODO === "radio" || MODO === "pesado" || MODO === "parabrisas" ||
-  MODO === "morro"
+  MODO === "morro" || MODO === "amerizaje"
     ? process.env.OGA_FOTOS
     : undefined;
 const TRAMO = process.argv[5] ?? (MODO === "planeo" ? "tuka" : "taguato");
@@ -252,6 +264,7 @@ const comprobar = (nombre, ok, detalle) =>
   resultados.push({ nombre, ok: !!ok, detalle });
 
 try {
+  banco: {
   const page = await navegador.newPage({
     viewport: { width: 900, height: 600 },
     locale: "es-PY",
@@ -692,6 +705,102 @@ try {
         pedalMaximo = Math.max(pedalMaximo, Math.abs(p));
         return p;
       };
+      /*
+       * **El amerizaje** (H237): ni pista ni circuito. Tren dentro, al rumbo a
+       * lo largo de las olas más cercano, nivelado hasta tenerlo; después, 250
+       * ft/min con el gas para la velocidad, y los últimos doce metros a 150. Al
+       * tocar se cierra con su nota: se espera a la tarjeta y a la frase.
+       */
+      if (modo === "amerizaje") {
+        o.acelerar?.(1);
+        o.pedirTren(false);
+        const am0 = o.amerizaje();
+        const olas = am0?.oleajeDesde ?? 0;
+        const s0 = o.estado();
+        const unRumbo = olas + Math.PI / 2;
+        const otro = olas - Math.PI / 2;
+        const destino = Math.abs(error(unRumbo, s0.heading)) <= Math.abs(error(otro, s0.heading)) ? unRumbo : otro;
+        const vAm = vref * 1.1;
+        const trazaAm = [];
+        const t0 = o.reloj();
+        let enRumboDesde = null;
+        const fotos = { olas: false, final: false };
+        let alTocar = null;
+        let antesDeTocar = null;
+        o.pilotar((c) => {
+          const ahora = o.reloj();
+          const dt = Math.max(0, Math.min(0.25, ahora - reloj));
+          reloj = ahora;
+          const s = o.estado();
+          const am = o.amerizaje();
+          const sobre = am?.sobreElAgua ?? 999;
+          c.aileron = alabear(s, destino, 0.35);
+          if (enRumboDesde === null && Math.abs(error(destino, s.heading)) < 0.07) enRumboDesde = ahora;
+          const bajar = enRumboDesde !== null && ahora - enRumboDesde > 3;
+          const vs = !bajar ? 0 : sobre > 12 ? -250 * 0.00508 : -150 * 0.00508;
+          c.elevator = porSubida(s, vs, dt);
+          c.throttle = gasPara(s, vAm, dt);
+          c.rudder = acota(3 * s.beta, -1, 1);
+          if (!s.onGround) antesDeTocar = { alabeo: o.actitud().alabeo, vs: s.verticalSpeed, rumbo: s.heading, sobre };
+        });
+        while (o.reloj() - t0 < tope) {
+          await espera(150);
+          const s = o.estado();
+          const am = o.amerizaje();
+          const pedidas = [...o.dichoTodo().instructor, ...o.cantados()];
+          if (!fotos.olas && pedidas.some((k) => String(k).includes("ejercicio.amerizaje.olas"))) {
+            fotos.olas = true;
+            globalThis.setTimeout(() => globalThis.__foto?.("olas"), 900);
+            globalThis.setTimeout(() => globalThis.__foto?.("olas-telefono"), 2200);
+          }
+          if (!fotos.final && am?.fase === "final") {
+            fotos.final = true;
+            globalThis.setTimeout(() => globalThis.__foto?.("final"), 900);
+            globalThis.setTimeout(() => globalThis.__foto?.("final-telefono"), 2200);
+          }
+          if (trazaAm.length < (o.reloj() - t0) / 2)
+            trazaAm.push(
+              `${Math.round(o.reloj() - t0)}s ${am?.fase} · ${Math.round(am?.sobreElAgua ?? -1)} m sobre el agua · ` +
+                `${Math.round(s.airspeed * 1.943844)} kt · vs ${Math.round(s.verticalSpeed * 196.85)} ft/min · ` +
+                `alabeo ${((o.actitud().alabeo * 180) / Math.PI).toFixed(1)}° · rumbo ${Math.round(((s.heading * 180) / Math.PI + 360) % 360)}° ` +
+                `(olas de ${Math.round((olas * 180) / Math.PI)}°) · agua ${am?.agua}${s.onGround ? " · suelo" : ""}`,
+            );
+          if (o.percance()) break;
+          if (am?.fase === "cerrada") {
+            const p0 = { x: s.position.x, z: s.position.z };
+            alTocar = { ...antesDeTocar, x: p0.x, z: p0.z };
+            // La tarjeta del cierre y su frase; el avión, quieto donde tocó.
+            await espera(5200);
+            globalThis.__foto?.("agua");
+            await espera(1400);
+            globalThis.__foto?.("agua-telefono");
+            await espera(1400);
+            for (let seg = 0; seg < 20; seg++) {
+              const boca = o.bocaAhora?.();
+              if (!boca?.espera.some((k) => /^ejercicio\./.test(k))) break;
+              await espera(1000);
+            }
+            const s2 = o.estado();
+            alTocar.seMovio = Math.hypot(s2.position.x - p0.x, s2.position.z - p0.z);
+            break;
+          }
+        }
+        o.pilotar(null);
+        const todoAm = o.dichoTodo();
+        return {
+          amerizaje: o.amerizaje(),
+          traza: trazaAm,
+          alTocar,
+          destino,
+          percance: o.percance(),
+          todoInstructor: todoAm.instructor,
+          todoCantado: o.cantados(),
+          instructor: todoAm.instructor,
+          torre: todoAm.torre,
+          cierre: document.querySelector(".ejercicio-cierre, [data-hud='cierre-de-ejercicio']")?.textContent?.trim() ?? null,
+          reloj: o.reloj() - t0,
+        };
+      }
 
       const piloto = (c) => {
         const ahora = o.reloj();
@@ -1746,6 +1855,10 @@ try {
   const dice = (lista, trozo) => lista.some((k) => String(k).includes(trozo));
   // Lo pedido, suene o no: lo que dijo la instructora y lo que se calló sin grabar.
   const pedido = [...r.todoInstructor, ...r.todoCantado];
+  if (MODO === "amerizaje") {
+    comprobarElAmerizaje(r, pedido, dice);
+    break banco;
+  }
   const nudos = (v) => (v ? Math.round(v * 1.943844) : "—");
   const ej = r.ejercicio;
   const cabina = TRAMO === "taguato-ruvicha";
@@ -2647,6 +2760,7 @@ try {
   console.log(
     `\n  ${MODO} · ${ESCENARIO} · ${AVION} · ${TRAMO} · ${Math.round(r.reloj)} s de reloj`,
   );
+  }
 } finally {
   await navegador.close();
   await server.close();
@@ -2658,3 +2772,52 @@ for (const x of resultados)
 const bien = resultados.filter((x) => x.ok).length;
 console.log(`\n  ${bien} de ${resultados.length} comprobaciones\n`);
 process.exit(bien === resultados.length ? 0 : 1);
+
+/**
+ * **Lo que se mira del amerizaje** (H237): las frases en su orden, el cierre al
+ * tocar el agua con su nota y sin percance, el avión quieto donde tocó, y la
+ * nota que sale con el piloto del banco, que baja como pide el manual.
+ */
+function comprobarElAmerizaje(r, pedido, dice) {
+  const am = r.amerizaje;
+  const orden = ["antes", "olas", "chalecos", "final"].map((k) =>
+    pedido.findIndex((x) => String(x).includes(`ejercicio.amerizaje.${k}`)),
+  );
+  comprobar(
+    "empieza sobre el mar, lejos de tierra",
+    am?.colocacion !== null && am?.colocacion !== undefined,
+    am?.colocacion ? `en ${Math.round(am.colocacion.x)}, ${Math.round(am.colocacion.z)}` : "sin colocar",
+  );
+  comprobar(
+    "la presentación, las olas, los chalecos y la final, en su orden",
+    orden.every((i) => i >= 0) && orden[0] < orden[1] && orden[1] < orden[2] && orden[2] < orden[3],
+    pedido.filter((k) => /amerizaje\./.test(k)).join(" · ") || "nada",
+  );
+  comprobar(
+    "al tocar el agua se cierra con la nota, sin percance",
+    am?.fase === "cerrada" && am?.nota !== null && !r.percance,
+    `fase ${am?.fase} · nota ${am?.nota} · percance ${r.percance}`,
+  );
+  comprobar(
+    "y el avión se queda donde tocó",
+    r.alTocar && r.alTocar.seMovio !== undefined && r.alTocar.seMovio < 1,
+    r.alTocar ? `se movió ${r.alTocar.seMovio?.toFixed(2)} m` : "no tocó",
+  );
+  comprobar(
+    "el piloto del banco, que baja como el manual, saca «bien»: alas niveladas, despacio y a lo largo de las olas",
+    am?.nota === "bien" && dice(pedido, "ejercicio.amerizaje.bien"),
+    `alas ${am?.alas?.toFixed(1)}° · ${Math.round(am?.bajando ?? -1)} ft/min · ${Math.round(am?.cruce ?? -1)}° de las olas`,
+  );
+  comprobar(
+    "sin torre ni MAYDAY de por medio, que el ejercicio no los cuenta",
+    !dice(r.torre ?? [], "mayday"),
+    (r.torre ?? []).join(" · ") || "torre callada",
+  );
+  if (process.env.OGA_TRAZA || resultados.some((x) => !x.ok)) {
+    for (const l of r.traza) console.log(`    ${l}`);
+    console.log(`    instructor: ${r.instructor.join(" · ")}`);
+    console.log(`    cabina: ${r.todoCantado.slice(-30).join(" · ")}`);
+  }
+  if (FOTOS) console.log(`    fotos: ${fotosHechas.join(" · ") || "ninguna"}`);
+  console.log(`\n  ${MODO} · ${ESCENARIO} · ${AVION} · ${TRAMO} · ${Math.round(r.reloj)} s de reloj`);
+}

@@ -3354,3 +3354,78 @@ Y `ejercicio.morro.bien` cambia de texto para contar el *recycle* y el corte:
   de morro, las palas, la boca, la instructora, el tren, las patas, las
   hélices y el diccionario. Y el vuelo entero de siempre (Tenerife Norte,
   Guyrami, JAZ 20), 71 de 71.
+
+## Enmienda H237 (09-12-2026): el amerizaje
+
+### El caso
+
+Del catálogo del #90 faltaba el amerizaje. La maniobra tiene sus reglas y no
+son las de una pista: alas niveladas, bajar lo más despacio posible y tocar a
+lo largo de las olas, aunque el viento quede de costado. Y el chaleco, que se
+infla al salir y nunca dentro (#81).
+
+### Las fuentes
+
+- **Boeing, *737 Flight Crew Training Manual***, «Ditching», p. 8.5 (2008), y
+  el mismo texto en el del 737 NG, p. 8.14 (2021): MAYDAY y 7700; chalecos
+  puestos y «Do not inflate life vests until after exiting the airplane»; en
+  la final, VREF, «200 to 300 fpm rate of descent» y de 10° a 12° de morro; y
+  en el de 2008, «parallel to the waves or swells, if possible».
+- **Cessna 172R *Information Manual***, sección 3, pp. 3-5 y 3-6: «ESTABLISH
+  300 FT/MIN DESCENT», «Light Winds, Heavy Swells — PARALLEL TO SWELLS»,
+  «Touchdown — LEVEL ATTITUDE» y «Life Vests and Raft — INFLATE WHEN CLEAR OF
+  AIRPLANE».
+- **FAA-H-8083-3C**, p. 18-7: un amerizaje bien hecho es menos violento que
+  muchas tomas fuera de campo, y el tren retráctil, dentro.
+- **AIM 6-3-3**: «AVOID THE FACE OF A SWELL». Contra una mar fuerte la
+  deceleración puede romper el avión, y en los de tierra se acepta más viento
+  de costado por no tocar contra ella. La mar de viento suele venir de donde
+  sopla.
+- **NTSB AAR-10/03**, el US Airways 1549 en el Hudson: tocó con 0,4° de
+  alabeo y salieron los 155. Bajaba a 12,5 ft/s, unos 750 ft/min, frente a los
+  3,5 que suponía la certificación, y el informe lo cuenta entre lo que dañó el
+  fuselaje (1.16.1 y tabla 2). La lista de Airbus pedía paralelo a la mar si no
+  hay viento cruzado fuerte (1.17.1.2.2).
+
+Sin fuente para un tipo de la flota, y por eso fuera: el pulsador de
+amerizaje (el del A320 cierra las válvulas por debajo de la línea de agua;
+nota 101 del informe) y el porqué de no inflar dentro con esas palabras.
+
+### Lo puesto
+
+- **El ejercicio `amerizaje`** (`flight/amerizaje.ts`), desde Taguató, en
+  cualquier avión y solo en los campos de Canarias. Empieza a mil pies sobre
+  el mar más cercano que tenga cuatro kilómetros de agua alrededor, con el
+  morro hacia las olas.
+- **Las olas vienen del viento del día**, y sin viento del norte. El mar del
+  juego no dibuja olas con dirección, así que es una simplificación y se dice:
+  la mar de fondo de verdad puede venir de otro lado, y entonces manda ella.
+- **En su orden**: la presentación con el Hudson, las olas con la flecha de
+  hacia dónde virar (y desde Taguató los dos rumbos, HDG), los chalecos que
+  pone la tripulación y se inflan al salir, y a 120 m la final.
+- **El modelo de vuelo no sabe de agua**, y no se finge. Al tocarla, el
+  percance del agua (ADR 0032) no salta en este ejercicio: se cierra con la
+  nota de las alas, los pies por minuto y lo cruzado a las olas, y el avión se
+  queda donde tocó, como con un percance, sin contarlo como tal. Bien si las
+  alas van a 5° o menos, se bajan 300 ft/min o menos y se va a 30° o menos de
+  las olas; si no, la instructora dice lo primero que falte y se repite. Los
+  300 son del manual; los 5° y los 30° son la tolerancia de la nota, sin
+  fuente. Un golpe que el modelo da por roto sigue siendo el percance de
+  siempre.
+
+### Las frases
+
+Nuevas, de la instructora y en calma, al final de la lista de grabar
+(`DEL_AMERIZAJE`), sin renumerar nada: `ejercicio.amerizaje.antes`, `.olas`,
+`.chalecos`, `.final`, `.bien`, `.alas`, `.contraLasOlas` y `.rapido`. La
+nota de cifras (`ejercicio.amerizaje.nota`) se lee y no se dice.
+
+### Lo que queda
+
+- Los ríos de Paraguay: son agua en el mundo, pero el mundo no sabe hacia
+  dónde corren ni si caben para virar sobre ellos.
+- La física del agua: la carrera sobre ella, el morro que se clava, cuánto
+  flota. Y en el peldaño de cabina, la tripulación con su lista en inglés, el
+  MAYDAY y el «brace for impact» por megafonía.
+- Que la nota mire el tren y los flaps, que el procedimiento pide y el
+  ejercicio todavía no.

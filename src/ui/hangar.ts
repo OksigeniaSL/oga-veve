@@ -2182,6 +2182,16 @@ const EJ_PARABRISAS = escena(`
   <g class="ejercicio__pedal">${dibujoEn("subida", 84, 38, 30)}</g>
 `);
 
+/**
+ * **El amerizaje**: el mar con sus olas y el avión que baja con las alas
+ * niveladas, que es lo que se practica. Ver el ADR 0014, enmienda H237.
+ */
+const EJ_AMERIZAJE = escena(`
+  <path class="leccion__mar" d="M0 64 Q15 58 30 64 T60 64 T90 64 T120 64 V88 H0 Z" />
+  <g class="ejercicio__pedal">${dibujoEn("nivelar", 12, 6, 50)}</g>
+  <g class="ejercicio__pedal">${dibujoEn("descenso", 74, 12, 38)}</g>
+`);
+
 const DIBUJOS_EJERCICIO: Record<Ejercicio["id"], string> = {
   rumbo: EJ_RUMBO,
   deriva: EJ_DERIVA,
@@ -2236,6 +2246,7 @@ const DIBUJOS_EJERCICIO: Record<Ejercicio["id"], string> = {
   // La toma y la gente por la que se vuelve. Ver el ADR 0019, enmienda H178.
   "regreso-pesado": EJ_REGRESO_PESADO,
   parabrisas: EJ_PARABRISAS,
+  amerizaje: EJ_AMERIZAJE,
 };
 
 function fichaDeEjercicio(e: Ejercicio, elegido: boolean): string {
