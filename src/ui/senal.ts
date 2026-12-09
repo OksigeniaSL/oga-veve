@@ -516,7 +516,7 @@ const motorConAve = (lado: "izquierdo" | "derecho"): string =>
  * **Un ave contra el parabrisas**: lo que se ve desde el asiento, los dos
  * cristales de delante con el montante en medio y, abajo, la visera maciza del
  * panel; en el de quien vuela, el de la izquierda, la raja en estrella desde el
- * golpe, y por el de la derecha, el ave que se va. No se dibuja lo que queda de
+ * golpe, sin rojo, y por el de la derecha, el ave que se va. No se dibuja lo que queda de
  * ella. La primera versión, con la visera curva y fina, parecía un libro
  * abierto. Ver el ADR 0014, enmienda H227.
  */
@@ -525,7 +525,7 @@ const PARABRISAS_CON_AVE = icono(`
         stroke-linejoin="round" />
   <path d="M12 3.6 V17.4" fill="none" stroke="currentColor" stroke-width="2" />
   <path d="M0.6 17 H23.4 V22.8 H0.6 Z" />
-  <circle class="senal__roja" cx="7.4" cy="10.6" r="1.3" />
+  <circle cx="7.4" cy="10.6" r="1.1" />
   <path d="M7.4 10.6 L4.8 8.6 M7.4 10.6 L6.8 7.2 M7.4 10.6 L9.8 8.2 M7.4 10.6 L10.6 11.4 M7.4 10.6 L9.6 13.6
            M7.4 10.6 L6.4 14.2 M7.4 10.6 L4.2 12.6 M7.4 10.6 L4 10.2"
         fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" />
