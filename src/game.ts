@@ -1984,6 +1984,7 @@ import {
   ritmoDeLaHelice,
   signoDelGiro,
 } from "./world/giro-de-las-helices";
+import { doblarLasPalas } from "./world/palas-dobladas";
 import { Llamarada } from "./world/llamarada";
 import { firmeDe } from "./world/firme";
 import { avionQueSuena, oidoDe } from "./audio/ruidos";
@@ -4761,6 +4762,24 @@ export class Game {
    */
   private morroAtascado = false;
   /**
+   * **Hasta cuándo, en el reloj del juego, la compañera tiene el tren subiendo
+   * y bajando**: el «recycle» del tren de nariz (H233). Mientras tanto, nadie
+   * pide el tren: lo está moviendo ella. Ver `reciclarElTren`.
+   */
+  private reciclandoHasta: number | null = null;
+  /**
+   * **Cómo enderezar las palas** que tocaron la pista al bajar la nariz sin su
+   * rueda, o `null` si están enteras (H233). Ver `world/palas-dobladas.ts`.
+   */
+  private enderezarLasPalas: (() => void) | null = null;
+  /**
+   * **Si la compañera ya cortó la batería** antes de tocar sin la rueda de
+   * morro (H233): desde ahí el avisador de pérdida no suena, que es eléctrico.
+   * «The stall warning system is inoperative with the battery switch OFF»
+   * (POH del Seneca III, VB-1110, 4.59, p. 4-38).
+   */
+  private bateriaCortada = false;
+  /**
    * **De qué lado va una rueda reventada**: −1 la izquierda, 1 la derecha, 0
    * ninguna. El ejercicio del reventón, desde que revienta hasta el vuelo
    * siguiente. Lo miran el modelo de vuelo y el traqueteo de la pista. Ver el
@@ -4846,6 +4865,11 @@ export class Game {
     /** El tren de nariz: si se quedó dentro, si se probó la de emergencia y cómo llegó la nariz a la pista. */
     readonly morro: {
       readonly dentro: boolean;
+      /** El «recycle», hecho y si sigue en marcha; el corte antes de tocar, y las palas dobladas (H233). */
+      readonly reciclado: boolean;
+      readonly reciclando: boolean;
+      readonly cortado: boolean;
+      readonly palas: boolean;
       readonly extension: boolean;
       readonly enLaPista: boolean;
       /** Indicada al posarse, m/s, y lo que bajaba la panza, m/s. */
@@ -4902,6 +4926,10 @@ export class Game {
       centrado: this.flight.centradoAhora?.() ?? this.centradoDeAhora(),
       morro: {
         dentro: this.morroAtascado,
+        reciclado: p.recicladoYa,
+        reciclando: this.reciclando,
+        cortado: p.cortadoYa,
+        palas: this.enderezarLasPalas !== null,
         extension: p.extensionProbada,
         enLaPista: this.flight.morroEnLaPista ?? false,
         posado: this.flight.morroPosado
@@ -16621,6 +16649,11 @@ export class Game {
     // Y la rueda de morro, en su sitio: el tren de un vuelo nuevo sale entero.
     this.morroAtascado = false;
     this.frasesDelTrenDeMorro.olvidar();
+    // Y las hélices, enteras: ver `tocanLasPalas`.
+    this.reciclandoHasta = null;
+    this.bateriaCortada = false;
+    this.enderezarLasPalas?.();
+    this.enderezarLasPalas = null;
     // Y las ruedas, enteras.
     this.ruedaReventada = 0;
     this.frasesDelReventon.olvidar();
@@ -24611,7 +24644,8 @@ export class Game {
     this.audio.update(
       this.flight.state,
       this.mandosQueSeOyen,
-      anguloDePerdida(this.aircraft, this.input.controls.flaps) * 0.85,
+      // Y con la batería cortada, callado: es eléctrico. Ver `bateriaCortada`.
+      this.bateriaCortada ? Infinity : anguloDePerdida(this.aircraft, this.input.controls.flaps) * 0.85,
       this.traqueteoAhora(),
       // Con uno parado, se oye la parte que va. Ver `enMarcha` en `audio.ts`.
       estados ? (enMarcha(estados) - this.loQueCallaElDelAve()) / Math.max(1, estados.length) : 1,
@@ -24851,6 +24885,8 @@ export class Game {
      * no cambia nada en la pantalla no parece un mando. Ver `world/patas.ts`.
      */
     this.aircraftMesh.patas?.poner(this.input.controls.tren, this.morroAtascado);
+    // Y las palas, si la nariz ya bajó hasta ellas. Ver `tocanLasPalas`.
+    this.tocanLasPalas();
     /*
      * Y el modelo de vuelo, sin la rueda de morro mientras siga en su pozo:
      * lo que para el morro en la pista es la panza. Ver `ponerSinRuedaDeMorro`.
@@ -28453,6 +28489,10 @@ export class Game {
         return;
       case "tampoco":
         return this.tampocoSaleElMorro();
+      case "reciclar":
+        return this.reciclarElTren();
+      case "cortar":
+        return this.cortarAntesDeTocar();
       case "senal":
         return this.contarLaLuz(suceso.luz, suceso.deNoche, suceso.enLaBaseOEnLaFinal);
       case "acuse":
@@ -28629,6 +28669,62 @@ export class Game {
     const dicho = this.avisoCon("ejercicio.morro.noSale", "palabra.tren");
     this.hud.senal.mostrar("tren", dicho.rotulo, null, { segundos: 8, prioridad: IMPORTANTE });
     this.frasesDelTrenDeMorro.pedir("ejercicio.morro.noSale");
+  }
+
+  /**
+   * **El «recycle» de su manual**, antes de la de emergencia: la compañera sube
+   * el tren y, subido, lo vuelve a bajar. «Red light indicates gear in transit.
+   * Recycle gear if indication continues» (POH del Seneca III, VB-1110, p.
+   * 3-8). Se ve: las principales entran y vuelven a salir, y la de morro sigue
+   * en su pozo. Con el selector de verdad, así que las luces y la bocina hacen
+   * lo que harían; lo que no se hace es pedir el tren mientras tanto, que lo
+   * está moviendo ella. Ver el ADR 0014, enmienda H233.
+   */
+  private reciclarElTren(): void {
+    const tarda = this.aircraft.tardaElTren ?? { entra: 7, sale: 7 };
+    this.reciclandoHasta = this.relojDelJuego + tarda.entra + tarda.sale;
+    if (this.input.trenQueSePide) this.input.alternarTren();
+    this.agenda.luego(tarda.entra, () => {
+      if (this.practica?.averia.que !== "morro" || this.practica.fase !== "fallo") return;
+      if (!this.input.trenQueSePide) this.input.alternarTren();
+    });
+    this.frasesDelTrenDeMorro.pedir("ejercicio.morro.recycle");
+  }
+
+  /** Si la compañera está con el «recycle»: subiendo o bajando el tren. */
+  private get reciclando(): boolean {
+    return this.reciclandoHasta !== null && this.relojDelJuego < this.reciclandoHasta;
+  }
+
+  /**
+   * **Justo antes de tocar, todo cortado**: la lista de su toma sin tren —«Battery
+   * switch — OFF · Fuel selector — OFF» (POH del Seneca III, pp. 3-8 y 3-9),
+   * y los magnetos con la batería (3.19, p. 3-20)—. Lo hace la compañera, y
+   * los motores se paran: las hélices quedan en molinete, que es como queda
+   * un motor al pararse. Lo eléctrico apagado no se dibuja aparte: se dice.
+   */
+  private cortarAntesDeTocar(): void {
+    for (let i = 0; i < this.aircraft.motoresA.length; i++) this.flight.pararMotor?.(i);
+    this.bateriaCortada = true;
+    this.frasesDelTrenDeMorro.pedir("ejercicio.morro.corta");
+  }
+
+  /**
+   * **Las palas que tocan la pista** al bajar la nariz sin su rueda (H233): en
+   * cuanto el cabeceo llega al de su ficha, cada hélice se para con la pala que
+   * toca abajo, y esa pala se dobla. Un golpe sordo, sin alarma ni chispas, y
+   * la instructora cuenta qué ha sido. Ver `world/palas-dobladas.ts`.
+   */
+  private tocanLasPalas(): void {
+    const tocanA = this.aircraft.palasTocanA;
+    if (!this.morroAtascado || this.enderezarLasPalas || tocanA === undefined) return;
+    const s = this.flight.state;
+    if (!s.onGround || pitchAngleOf(s.orientation) > tocanA) return;
+    this.enderezarLasPalas = doblarLasPalas(this.aircraftMesh.helices ?? [this.aircraftMesh.propeller]);
+    this.audio.golpeDeLasPalas();
+    this.apuntarCanto("las palas tocan la pista");
+    if (this.practica?.averia.que === "morro" && this.practica.fase === "fallo")
+      this.frasesDelTrenDeMorro.pedir("ejercicio.morro.palas");
   }
 
   /**
@@ -36094,8 +36190,12 @@ export class Game {
         ? helices.map((_, i) => (giros.giro(i) - 20) / 25)
         : (this.giroDeHelice - 20) / 25,
     );
-    // Todas las que haya, cada una sobre su eje. Ver `AircraftMesh.helices`.
-    for (let i = 0; i < helices.length; i++) {
+    /*
+     * Todas las que haya, cada una sobre su eje. Ver `AircraftMesh.helices`.
+     * Y con las palas dobladas, quietas donde tocaron: ver `tocanLasPalas`.
+     */
+    if (this.enderezarLasPalas) this.aircraftMesh.borrarHelices?.(0);
+    for (let i = 0; i < helices.length && !this.enderezarLasPalas; i++) {
       const h = helices[i]!;
       // Cada una hacia donde gira la suya: ver `signoDelGiro`. Y van de
       // izquierda a derecha, como los motores: ver `ejesDeHelice`.
@@ -44617,6 +44717,12 @@ export class Game {
       this.dichoDelTren = null;
       this.bocinaLejosDicha = false;
     }
+    /*
+     * **Y con la compañera subiendo y bajando el tren**, el «recycle» del tren
+     * de nariz, no se pide ni se explica nada del tren: lo está moviendo ella,
+     * y ya se ha dicho por qué. Un suceso, una voz. Ver `reciclarElTren`.
+     */
+    if (this.reciclando) return;
 
     /*
      * **La bocina del tren, en el avión que la lleva.** Pita sola, por su vía

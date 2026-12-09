@@ -9,6 +9,7 @@ import {
 } from "./ejercicios";
 import {
   ALTURA_PARA_ASEGURAR,
+  ALTURA_PARA_CORTAR,
   ANTES_DE_LA_PALANCA,
   ANTES_DEL_FRENO,
   CASI_PARADO,
@@ -465,8 +466,13 @@ describe("el tren de nariz que no sale", () => {
     expect(p.paso({ ...volando, tren: "fuera", indicada: 50 }, 0.1)).toEqual([
       { que: "fallo", averia: "morro", motor: null, parar: false, enElSuelo: false },
     ]);
-    // Deprisa no se prueba: por encima de 85 KIAS el manual no deja.
+    // Primero, el «recycle» de su manual: subir el tren y volver a bajarlo (POH, p. 3-8).
     expect(cuales(durante(p, { ...volando, tren: "fuera", indicada: 46 }, 10))).toEqual([]);
+    expect(cuales(p.paso({ ...volando, tren: "fuera", indicada: 46 }, 0.1))).toEqual(["reciclar"]);
+    expect(p.recicladoYa).toBe(true);
+    // Lo que tarda en subir y en bajar, siete y siete; y deprisa no se prueba la de emergencia:
+    // por encima de 85 KIAS el manual no deja.
+    expect(cuales(durante(p, { ...volando, tren: "fuera", indicada: 46 }, 15))).toEqual([]);
     expect(p.extensionProbada).toBe(false);
     const despacio = p.paso({ ...volando, tren: "fuera", indicada: 42 }, 0.1);
     expect(cuales(despacio)).toEqual(["extension"]);
@@ -481,6 +487,35 @@ describe("el tren de nariz que no sale", () => {
     durante(p, { ...QUIETO, parado: false, indicada: 30, tren: "fuera" }, 5);
     expect(cuales(durante(p, { ...QUIETO, tren: "fuera" }, 1))).toEqual(["cerrar"]);
     expect(p.cierre).toBe("vuelta");
+  });
+
+  /*
+   * **Y justo antes de tocar, todo cortado** (H233): «Throttles — closed
+   * prior to touchdown · Battery switch — OFF · Fuel selector — OFF» (POH del
+   * Seneca III, pp. 3-8 y 3-9). Una vez, en la final y ya cerca del suelo; no
+   * en la final alta, que ahí los motores todavía hacen falta.
+   */
+  it("justo antes de tocar, la compañera corta batería, magnetos y combustible, una vez", () => {
+    const p = morro();
+    p.paso({ ...QUIETO, corriendo: true, parado: false, indicada: 40 }, 0.1);
+    durante(p, { ...volando, tren: "dentro", indicada: 50 }, 3);
+    p.paso({ ...volando, tren: "fuera", indicada: 42 }, 0.1);
+    const hasta = cuales(durante(p, { ...volando, tren: "fuera", indicada: 42 }, 40));
+    expect(hasta).toEqual(["reciclar", "extension", "tampoco", "declarar"]);
+    expect(p.cortadoYa).toBe(false);
+    // En la final alta, nada: los motores todavía hacen falta.
+    expect(cuales(durante(p, { ...volando, tren: "fuera", indicada: 42, enFinal: true, sobreElCampo: 60 }, 2))).toEqual([
+      "bomberos",
+    ]);
+    expect(p.cortadoYa).toBe(false);
+    const cerca = { ...volando, tren: "fuera" as const, indicada: 38, enFinal: true, sobreElCampo: ALTURA_PARA_CORTAR - 1 };
+    expect(cuales(durante(p, cerca, 2))).toEqual(["cortar"]);
+    expect(p.cortadoYa).toBe(true);
+    expect(cuales(durante(p, cerca, 2))).toEqual([]);
+    // Y un vuelo nuevo empieza sin nada cortado.
+    p.reiniciar();
+    expect(p.cortadoYa).toBe(false);
+    expect(p.recicladoYa).toBe(false);
   });
 
   it("y si sale mal, sale mal el ejercicio", () => {

@@ -1,0 +1,73 @@
+/**
+ * **Las palas que tocan la pista** (#90, H233): la que toca queda abajo y
+ * doblada hacia atrás; las demás, el buje y la geometría de fuera, como
+ * estaban. Ver `palas-dobladas.ts`.
+ */
+import { describe, expect, it } from "vitest";
+import { BoxGeometry, Group, Mesh, MeshBasicMaterial, Vector3 } from "three";
+import { DOBLA_DESDE, doblarLasPalas } from "./palas-dobladas";
+
+/** Una hélice de dos palas de un metro, como las del dibujo: buje en el centro y palas por el eje Y. */
+function helice(giro: number): { eje: Group; palas: Mesh[] } {
+  const eje = new Group();
+  const palas = [1, -1].map((lado, i) => {
+    const g = new BoxGeometry(0.1, 1, 0.02, 1, 10, 1);
+    g.translate(0, lado * 0.5, 0);
+    const m = new Mesh(g, new MeshBasicMaterial());
+    m.name = `pala-${i + 1}`;
+    eje.add(m);
+    return m;
+  });
+  const buje = new Mesh(new BoxGeometry(0.2, 0.2, 0.2), new MeshBasicMaterial());
+  buje.name = "buje";
+  eje.add(buje);
+  eje.rotation.z = giro;
+  eje.updateWorldMatrix(true, true);
+  return { eje, palas };
+}
+
+/** Los vértices de una malla, en el mundo. */
+function enElMundo(m: Mesh): Vector3[] {
+  m.updateWorldMatrix(true, false);
+  const pos = m.geometry.getAttribute("position");
+  const salida: Vector3[] = [];
+  for (let i = 0; i < pos.count; i++) salida.push(new Vector3().fromBufferAttribute(pos, i).applyMatrix4(m.matrixWorld));
+  return salida;
+}
+
+describe("las palas que tocan la pista", () => {
+  it("la que toca queda abajo y doblada hacia la cola; la otra, entera", () => {
+    // Casi de canto: la pala de abajo es la segunda, a 80° de la vertical.
+    const { eje, palas } = helice(1.4);
+    const otraAntes = palas[0]!.geometry;
+    const deshacer = doblarLasPalas([eje]);
+    // Girada lo justo: menos de media vuelta de pala.
+    expect(Math.abs(eje.rotation.z - 1.4)).toBeLessThanOrEqual(Math.PI / 2 + 1e-9);
+    const abajo = enElMundo(palas[1]!);
+    const punta = abajo.reduce((a, b) => (b.y < a.y ? b : a));
+    // Abajo de verdad: la punta sale por debajo del buje y no hacia un lado.
+    expect(Math.abs(punta.x)).toBeLessThan(0.06);
+    // Y doblada: no llega al metro hacia abajo y se va hacia atrás, a la cola (Z positiva).
+    expect(punta.y).toBeGreaterThan(-0.9);
+    expect(punta.y).toBeLessThan(-DOBLA_DESDE);
+    expect(Math.max(...abajo.map((p) => p.z))).toBeGreaterThan(0.3);
+    // La de arriba, la misma geometría y sin tocar.
+    expect(palas[0]!.geometry).toBe(otraAntes);
+    // Y deshecho, la doblada vuelve a ser la de antes.
+    deshacer();
+    const entera = enElMundo(palas[1]!);
+    expect(Math.min(...entera.map((p) => p.y))).toBeLessThan(-0.99);
+    expect(Math.max(...entera.map((p) => Math.abs(p.z)))).toBeLessThan(0.02);
+  });
+
+  it("sin palas con nombre, no toca nada", () => {
+    const eje = new Group();
+    const m = new Mesh(new BoxGeometry(0.1, 1, 0.1), new MeshBasicMaterial());
+    m.name = "buje";
+    eje.add(m);
+    const antes = m.geometry;
+    doblarLasPalas([eje])();
+    expect(m.geometry).toBe(antes);
+    expect(eje.rotation.z).toBe(0);
+  });
+});

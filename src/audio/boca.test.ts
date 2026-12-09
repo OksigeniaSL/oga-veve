@@ -699,6 +699,10 @@ describe("y la megafonía va por el mismo turno", () => {
       "ejercicio.morro.noSale",
       "ejercicio.morro.emergencia",
       "ejercicio.morro.tampoco",
+      // Y los de la H233: el «recycle», el corte y las palas.
+      "ejercicio.morro.recycle",
+      "ejercicio.morro.corta",
+      "ejercicio.morro.palas",
       // El reventón (ADR 0014, H74): la presentación y sus pasos; la del golpe, no, que pide el pie en el instante.
       "ejercicio.reventon.antes",
       "ejercicio.reventon.tren",

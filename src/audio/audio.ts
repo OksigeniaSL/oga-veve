@@ -2114,6 +2114,16 @@ export class Audio {
   }
 
   /**
+   * **Las palas que tocan la pista** al bajar la nariz sin su rueda: un golpe
+   * sordo y grave, por debajo de las voces, sin cola ni chirrido. Los informes
+   * no dicen cómo suena; dicen que se para y que nadie se hace daño, y lo que
+   * se enseña es la calma. Ver el ADR 0014, enmienda H233.
+   */
+  golpeDeLasPalas(): void {
+    this.golpeSeco(240, 0.24, 0.3, 61.74);
+  }
+
+  /**
    * **Un estallido del petardeo**: seco y corto, por encima del motor y por
    * debajo de las voces. De verdad es «a very loud bang», más fuerte que nada
    * que se haya oído en ese avión (la misma guía, p. 18); aquí se queda en lo

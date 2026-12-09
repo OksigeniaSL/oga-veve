@@ -1954,10 +1954,15 @@ export const EN: Dictionary = {
   "ejercicio.morro.noSale":
     "The gear came down, but not the nose wheel: two green lights, not three, and the red one stays on. Slow down, and the other pilot will try the emergency extension",
   "ejercicio.morro.emergencia": "The other pilot pulls the emergency knob, and the gear falls under its own weight. We wait a moment",
+  "ejercicio.morro.recycle":
+    "First, what its manual asks: the other pilot raises the gear and lowers it again. Sometimes that does it",
+  "ejercicio.morro.corta": "The other pilot switches off the battery, the magnetos and the fuel. You keep the nose up",
+  "ejercicio.morro.palas":
+    "The propellers touched the runway and bent: they get replaced, and nobody gets hurt. That's why we switched everything off. No brakes, it stops by itself",
   "ejercicio.morro.tampoco":
     "It still didn't come. That's fine: we tell the tower and land on the main wheels, holding the nose up as long as it will stay. When it won't, we lower it gently, and no brakes",
   "ejercicio.morro.bien":
-    "Exercise done: first the emergency extension, then the main wheels with the nose held up as long as it would stay, and down gently. That way it almost always goes well",
+    "Exercise done: the gear up and down again, the emergency extension, everything switched off before touchdown, and the nose held up as long as it would stay. That way it almost always goes well",
   "ejercicio.reventon.antes":
     "Today we practise a tire that bursts on the runway, almost at takeoff speed. You'll hear a thump, and the airplane will pull to one side: you hold it on the centerline with the other foot. That fast, it's better to go on: we leave the gear down, tell the tower and come back with the whole runway ahead. And if you stop on the runway, that's fine too",
   "ejercicio.reventon.izquierda": "A left tire burst: right foot, and we go on",
