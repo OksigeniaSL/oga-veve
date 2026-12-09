@@ -14756,3 +14756,87 @@ se frena no se dio en el navegador; lo que decide lo mira la prueba, con los nú
 - **Una toma larga que se frena, volada en el navegador**: el vuelo que flota sale uno de cada veintidós.
 - **La ley de la frustrada de las hélices** sigue pidiendo bajar el morro cuando falta velocidad, también cerca del
   suelo; desde la recogida de una toma larga ya no se llega a ella con la pista debajo.
+
+## Enmienda H226 (09-12-2026): el modo 4 del avisador de terreno, y por qué el 7 no (#45)
+
+Los aviones con avisador ya cantaban los modos 1, 2, 3 y 5 y la cuenta del 6. Faltaba el 4, el que avisa de ir cerca del
+suelo sin estar puesto para aterrizar: la toma sin ruedas, sin los flaps o demasiado deprisa. Y el 7, la cizalladura.
+
+### Lo que dice la caja
+
+De la guía del piloto del MK V y el MK VII (Honeywell, 060-4241-000, rev. D, 2000):
+
+- **4A**, con el tren arriba: por debajo de 500 ft y a menos de 190 kt, «TOO LOW GEAR»; más deprisa, «TOO LOW TERRAIN», con
+  el borde en recta de 500 ft a 190 kt a 1.000 ft a 250 kt (p. 16).
+- **4B**, con el tren abajo y los flaps sin los de aterrizar: por debajo de 245 ft y a menos de 159 kt, «TOO LOW FLAPS»; más
+  deprisa, «TOO LOW TERRAIN», de 245 ft a 159 kt a 1.000 ft a 250 kt (pp. 16-17).
+- **4C**, en la fase de despegue: un suelo que sube al 75 % del radioaltímetro medio de 15 s y no baja, con el tope del 4A.
+  Si el radioaltímetro baja hasta él, «TOO LOW TERRAIN» (p. 18). Es el suelo y la fase que ya llevaba la caja del modo 3.
+- Con el tren y los flaps de aterrizar no mira (p. 15). Se repite si se entra un 20 % más y se quita al salir (pp. 16-17).
+  Es una precaución, en ámbar (p. 51), y lo que se hace es dejar de bajar y subir lo que haga falta (p. 52).
+- Su voz va detrás de los mínimos y delante del *sink rate*, el 3 y el 5: «Too Low Terrain», la cuenta, «Too Low Gear»,
+  «Too Low Flaps», «Sink Rate», «Don't Sink», «Glideslope» (p. 40).
+- La especificación (965-1180-601), por la emulación del MK VIII de FlightGear (`mk_viii.cxx`): con el tren arriba y los
+  flaps de aterrizar vale el sobre del 4B con la voz del tren, y no avisa ni repite por debajo de 30 ft.
+
+El **modo 7** da «CAUTION, WINDSHEAR» con viento de cara que crece o ascendente fuerte, y sirena y «WINDSHEAR» tres veces
+con viento de cara que se va o descendente fuerte, de la rotación a 1.500 ft y de 1.500 a 10 ft en la final (pp. 25-26).
+«EGPWS windshear is provided for certain (not all) aircraft types» (p. 25), y es «optional for MK V/VII only» (*EGPWS Line
+Maintenance Manual*, 060-4199-180, rev. G, 2010, hoja 14).
+
+### Avión por avión
+
+| Avión | Modo 4 | Modo 7 | Fuente | Se puso |
+|---|---|---|---|---|
+| JAZ 50 (Twin Otter -400) | Su MK VI lo lleva, con sobres que cambian con el tipo de instalación: el 4A a 178 o 148 kt, el *too low flaps* a 150, 170 o 200 ft y de 118 a 150 kt | No: el MK VI no lo lleva | La especificación, por la emulación; LMM, hoja 14 | **No**. No se ha leído qué tipo lleva el Twin Otter, y a la misma velocidad unos tipos dirían *flaps* y otros *terrain* |
+| JAZ 60 (1900D) | La norma lo pide; los sobres son de cada caja | No leído | Como en la H175 | **No** |
+| JAZ 90 (E170) | «Mode 4 Unsafe terrain clearance "too low" "terrain"/"gear"/"flap"», y el *too low gear* «< 190KIAS and below threshold ALT» | Lo lleva: «"Caution windshear" MC or 3x"windshear" MW, 10 .. 1500ft» | C. Regli, *Embraer EMB190 – Summary* (2025), pp. 1-52 y 1-57; los sobres, de la guía del MK V | **El 4, sí**, con los sobres del MK V, como el 3 y el 5. El 7, no |
+| JAZ 110 (787-9) | No leído | No leído | Como en la H175 | **No** |
+| JAZ 120 (747, cabina de -400) | El de su MK V | No leído en qué caja va | Guía del MK V; LMM, hoja 8 | **El 4, sí**. El 7, no |
+
+### El 7 no se pone: el juego no tiene cizalladura
+
+El viento del juego es un viento base que solo cambia en los diez metros de abajo (`perfilDeViento`, del 60 % al ras al
+100 % a 10 m), y encima la turbulencia de Dryden y las ráfagas de «uno menos coseno» (`rafagas.ts`). No hay microrráfaga,
+ni viento que cambie con la altura en la final, ni descendente sostenida: justo lo que detecta el modo 7. Lo que hay es
+turbulencia, que es lo que la caja filtra para no dar avisos falsos. Un aviso que no puede dispararse no se pone, y uno que
+se dispara con lo que no es cizalladura enseñaría lo que no es. Llega con el campo de viento del #35.
+
+### Lo puesto
+
+- **La caja**, en `flight/modo-4.ts`: `MODO_4_DEL_MK_V` (el 4A es el mismo `techoDelDespegue` del modo 3, escrito una
+  vez), `sobreDelModo4`, que dice en qué sobre se está y dónde está su borde, y `ModoCuatro`, con el aviso puesto y su sesgo
+  del 20 %. La fase de despegue y su suelo los da `ModosTresYCinco` (`sueloDelDespegue`), que es la misma caja; por eso el
+  modo 4 va solo con el 3.
+- **El aviso puesto se quita un poco por encima de donde se puso** (`SE_QUITA`, como el suave del modo 5): el
+  radioaltímetro sobre lomas tiembla, y nivelado a 480 ft sería un *too low gear* por loma. El margen es del juego.
+- **Los cantos**, por la máquina, en los cuatro peldaños y en el instante: «too low terrain», «too low gear» y «too low
+  flaps» en `CLAVE_DE_CABINA`, de una caja (`DEL_MODO_4`) y solo en el avión cuya ficha lo lleva (`modo4DelAvisador`).
+  Mandan como en la tabla de la guía: 56, 54 y 52, entre los mínimos y el *sink rate*.
+- **El 4 manda sobre el 3 y el 5** en el mismo paso, como en la caja; lo que queda debajo no se canta y se apunta.
+- **La instructora, detrás y la primera vez de cada canto**, en los tres peldaños de abajo, con la tarjeta del tren, de los
+  flaps o del terreno. Lo que la caja repite va sin explicación; en el de cabina, la máquina sola.
+- **Un suceso, una voz.** Mientras la caja tiene un aviso del 4 puesto, el «vas muy bajo» del juego (*too low*) no se dice:
+  es el mismo suceso, dicho con los sobres de la caja. El «sube» (*terrain, pull up*) sí, que es de los modos 1 y 2 y manda
+  más. La voz «LANDING GEAR» del E170 es otra caja y suena también, como en el avión.
+
+### Frases nuevas
+
+Al final de la lista de grabar, sin renumerar nada, y esperando su toma (`ESPERAN_SU_TOMA` en `audio/cabina.ts` y en
+`por-grabar.test.ts`):
+
+| Clave | Voz | Texto |
+|---|---|---|
+| `cabina.tooLowTerrain` | cabina | too low terrain |
+| `cabina.tooLowGear` | cabina | too low gear |
+| `cabina.tooLowFlaps` | cabina | too low flaps |
+| `vuelo.tooLowGear` | instructor | Eso que sonó es el avión: avisa que vas cerca del suelo con el tren arriba. Si vamos a aterrizar, sacá el tren; si no, subí. |
+| `vuelo.tooLowFlaps` | instructor | Eso que sonó es el avión: avisa que vas cerca del suelo sin los flaps de aterrizar. Si vamos a aterrizar, bajalos del todo; si no, subí. |
+| `vuelo.tooLowTerrain` | instructor | Eso que sonó es el avión: avisa que vas muy cerca del suelo y no estás aterrizando. Dejá de bajar y subí un poco. |
+
+### Lo que no
+
+- **El botón FLAP OVERRIDE** y la bajada del borde a 800 ft al sobrevolar otro avión: el juego no tiene ni lo uno ni lo
+  otro.
+- **El modo 4 del Twin Otter, el 1900D y el 787**: hasta leer los sobres de su caja.
+- **El modo 7**: hasta que el viento tenga cizalladura (#35).

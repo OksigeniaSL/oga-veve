@@ -14601,16 +14601,18 @@ if ((vuelo.cambiosDeFase ?? []).length) {
 }
 
 /*
- * **Y los modos 3 y 5 del avisador**, si sonaron: en un vuelo normal no
- * tienen por qué —ni se pierde altura después de despegar ni se va por debajo
- * de la senda—, y cada uno que salga se lee aquí con su línea. Ver
- * `flight/modos-3-y-5.ts`.
+ * **Y los modos 3, 4 y 5 del avisador**, si sonaron: en un vuelo normal no
+ * tienen por qué —ni se pierde altura después de despegar, ni se va bajo sin
+ * el tren o los flaps, ni por debajo de la senda—, y cada uno que salga se lee
+ * aquí con su línea. Ver `flight/modos-3-y-5.ts` y `flight/modo-4.ts`.
  */
 {
   const modos = await page
-    .evaluate(() => (globalThis.__oga.cantados?.() ?? []).filter((c) => /^(don't sink|glideslope)/.test(c)))
+    .evaluate(() =>
+      (globalThis.__oga.cantados?.() ?? []).filter((c) => /^(don't sink|glideslope|too low (gear|flaps|terrain))/.test(c)),
+    )
     .catch(() => []);
-  console.log(`\n  modos 3 y 5 del avisador: ${modos.length ? modos.join(" | ") : "ninguno"}`);
+  console.log(`\n  modos 3, 4 y 5 del avisador: ${modos.length ? modos.join(" | ") : "ninguno"}`);
 }
 
 const sinMedir = resultados.filter((r) => r.sinMedir).length;

@@ -4242,8 +4242,8 @@ for (const [id, texto, para] of DEL_MODO_4_EN_CABINA) {
   total += texto.length;
 }
 const DEL_MODO_4 = [
-  ["vuelo.tooLowGear", "detrás de «too low gear», la primera vez: cerca del suelo con el tren arriba; sacarlo, o irse al aire (H226)"],
-  ["vuelo.tooLowFlaps", "detrás de «too low flaps», la primera vez: cerca del suelo sin los flaps de aterrizar; bajarlos, o irse al aire (H226)"],
+  ["vuelo.tooLowGear", "detrás de «too low gear», la primera vez: cerca del suelo con el tren arriba; sacarlo si se viene a aterrizar, y si no, subir (H226)"],
+  ["vuelo.tooLowFlaps", "detrás de «too low flaps», la primera vez: cerca del suelo sin los flaps de aterrizar; bajarlos si se viene a aterrizar, y si no, subir (H226)"],
   ["vuelo.tooLowTerrain", "detrás de «too low terrain», la primera vez: muy cerca del suelo sin estar aterrizando; dejar de bajar y subir (H226)"],
 ];
 for (const [id, para] of DEL_MODO_4) {

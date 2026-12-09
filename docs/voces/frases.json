@@ -26221,15 +26221,15 @@
     "id": "vuelo.tooLowGear",
     "voz": "instructor",
     "idioma": "es-PY",
-    "texto": "Eso que sonó es el avión: avisa que vas cerca del suelo con el tren arriba. Sacá el tren, y si no da el tiempo, nos vamos al aire y lo volvemos a intentar.",
-    "para": "detrás de «too low gear», la primera vez: cerca del suelo con el tren arriba; sacarlo, o irse al aire (H226)"
+    "texto": "Eso que sonó es el avión: avisa que vas cerca del suelo con el tren arriba. Si vamos a aterrizar, sacá el tren; si no, subí.",
+    "para": "detrás de «too low gear», la primera vez: cerca del suelo con el tren arriba; sacarlo si se viene a aterrizar, y si no, subir (H226)"
   },
   {
     "id": "vuelo.tooLowFlaps",
     "voz": "instructor",
     "idioma": "es-PY",
-    "texto": "Eso que sonó es el avión: avisa que vas cerca del suelo sin los flaps de aterrizar. Bajalos del todo, y si no da el tiempo, nos vamos al aire y lo volvemos a intentar.",
-    "para": "detrás de «too low flaps», la primera vez: cerca del suelo sin los flaps de aterrizar; bajarlos, o irse al aire (H226)"
+    "texto": "Eso que sonó es el avión: avisa que vas cerca del suelo sin los flaps de aterrizar. Si vamos a aterrizar, bajalos del todo; si no, subí.",
+    "para": "detrás de «too low flaps», la primera vez: cerca del suelo sin los flaps de aterrizar; bajarlos si se viene a aterrizar, y si no, subir (H226)"
   },
   {
     "id": "vuelo.tooLowTerrain",
