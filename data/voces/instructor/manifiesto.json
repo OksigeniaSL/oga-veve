@@ -299,6 +299,42 @@
       "ms": 5207,
       "h": "cd6e0de4ef"
     },
+    "ejercicio.amerizaje.alas": {
+      "ms": 4907,
+      "h": "3afd0da718"
+    },
+    "ejercicio.amerizaje.antes": {
+      "ms": 9107,
+      "h": "227a6b0269"
+    },
+    "ejercicio.amerizaje.avisos": {
+      "ms": 5707,
+      "h": "67628d3018"
+    },
+    "ejercicio.amerizaje.bien": {
+      "ms": 8107,
+      "h": "882a28b3c1"
+    },
+    "ejercicio.amerizaje.chalecos": {
+      "ms": 5507,
+      "h": "899523c9dc"
+    },
+    "ejercicio.amerizaje.contraLasOlas": {
+      "ms": 5407,
+      "h": "92ee565c50"
+    },
+    "ejercicio.amerizaje.final": {
+      "ms": 4607,
+      "h": "a90123532f"
+    },
+    "ejercicio.amerizaje.olas": {
+      "ms": 5407,
+      "h": "301269b2a5"
+    },
+    "ejercicio.amerizaje.rapido": {
+      "ms": 5107,
+      "h": "7c83f221a4"
+    },
     "ejercicio.antes-de-v1.antes": {
       "ms": 8907,
       "h": "861ce1c808"
@@ -7505,6 +7541,33 @@
     ],
     "vuelo.cruce.comprobala": [
       "vuelo.cruce.comprobala"
+    ],
+    "ejercicio.amerizaje.antes": [
+      "ejercicio.amerizaje.antes"
+    ],
+    "ejercicio.amerizaje.olas": [
+      "ejercicio.amerizaje.olas"
+    ],
+    "ejercicio.amerizaje.chalecos": [
+      "ejercicio.amerizaje.chalecos"
+    ],
+    "ejercicio.amerizaje.avisos": [
+      "ejercicio.amerizaje.avisos"
+    ],
+    "ejercicio.amerizaje.final": [
+      "ejercicio.amerizaje.final"
+    ],
+    "ejercicio.amerizaje.bien": [
+      "ejercicio.amerizaje.bien"
+    ],
+    "ejercicio.amerizaje.alas": [
+      "ejercicio.amerizaje.alas"
+    ],
+    "ejercicio.amerizaje.contraLasOlas": [
+      "ejercicio.amerizaje.contraLasOlas"
+    ],
+    "ejercicio.amerizaje.rapido": [
+      "ejercicio.amerizaje.rapido"
     ]
   }
 }
