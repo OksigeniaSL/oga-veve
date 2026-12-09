@@ -3371,6 +3371,18 @@ export const ES_PY = {
     "Eso que sonó es el avión: avisa que estás perdiendo altura y recién despegaste. Subí, que después de despegar no se baja.",
   "vuelo.glideslope":
     "Eso que sonó es el avión: avisa que vas por debajo de la senda del ILS. Subí un poco, hasta volver a la senda.",
+  /*
+   * Y las de su modo 4, detrás de su canto y en los tres peldaños de abajo:
+   * cerca del suelo sin el tren, sin los flaps de aterrizar, o sin estar
+   * aterrizando. Irse al aire también es una salida, y se dice. Ver
+   * `cantarElModo4` en `game.ts`.
+   */
+  "vuelo.tooLowGear":
+    "Eso que sonó es el avión: avisa que vas cerca del suelo con el tren arriba. Sacá el tren, y si no da el tiempo, nos vamos al aire y lo volvemos a intentar.",
+  "vuelo.tooLowFlaps":
+    "Eso que sonó es el avión: avisa que vas cerca del suelo sin los flaps de aterrizar. Bajalos del todo, y si no da el tiempo, nos vamos al aire y lo volvemos a intentar.",
+  "vuelo.tooLowTerrain":
+    "Eso que sonó es el avión: avisa que vas muy cerca del suelo y no estás aterrizando. Dejá de bajar y subí un poco.",
   "palabra.tren": "Tren",
   "palabra.aerofrenos": "Aerofrenos",
   "palabra.terrInhibitApagado": "Apagado",

@@ -26195,5 +26195,47 @@
       "use_speaker_boost": true,
       "speed": 1
     }
+  },
+  {
+    "id": "cabina.tooLowTerrain",
+    "voz": "cabina",
+    "idioma": "en",
+    "texto": "too low terrain",
+    "para": "el avión avisa que vas muy cerca del suelo y no estás aterrizando"
+  },
+  {
+    "id": "cabina.tooLowGear",
+    "voz": "cabina",
+    "idioma": "en",
+    "texto": "too low gear",
+    "para": "el avión avisa que vas cerca del suelo con el tren arriba"
+  },
+  {
+    "id": "cabina.tooLowFlaps",
+    "voz": "cabina",
+    "idioma": "en",
+    "texto": "too low flaps",
+    "para": "el avión avisa que vas cerca del suelo sin los flaps de aterrizar"
+  },
+  {
+    "id": "vuelo.tooLowGear",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "Eso que sonó es el avión: avisa que vas cerca del suelo con el tren arriba. Sacá el tren, y si no da el tiempo, nos vamos al aire y lo volvemos a intentar.",
+    "para": "detrás de «too low gear», la primera vez: cerca del suelo con el tren arriba; sacarlo, o irse al aire (H226)"
+  },
+  {
+    "id": "vuelo.tooLowFlaps",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "Eso que sonó es el avión: avisa que vas cerca del suelo sin los flaps de aterrizar. Bajalos del todo, y si no da el tiempo, nos vamos al aire y lo volvemos a intentar.",
+    "para": "detrás de «too low flaps», la primera vez: cerca del suelo sin los flaps de aterrizar; bajarlos, o irse al aire (H226)"
+  },
+  {
+    "id": "vuelo.tooLowTerrain",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "Eso que sonó es el avión: avisa que vas muy cerca del suelo y no estás aterrizando. Dejá de bajar y subí un poco.",
+    "para": "detrás de «too low terrain», la primera vez: muy cerca del suelo sin estar aterrizando; dejar de bajar y subir (H226)"
   }
 ]

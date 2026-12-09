@@ -64,6 +64,16 @@ export const PRIORIDAD: Readonly<Record<string, number>> = {
   // Y su precaución, por detrás de ir bajo ahora mismo: la ladera está a un minuto.
   "cabina.cautionTerrain": 65,
   "cabina.minimums": 60,
+  /*
+   * **El modo 4, entre los mínimos y el *sink rate***, que es su sitio en la
+   * caja: «Minimums», «Caution Terrain», «Too Low Terrain», la cuenta,
+   * «Too Low Gear», «Too Low Flaps» y «Sink Rate» (Honeywell, *MK V and MK
+   * VII EGPWS Pilot's Guide*, 060-4241-000, p. 40). La cuenta aquí no corta a
+   * nadie: ver `DE_LA_CUENTA_MANDA`.
+   */
+  "cabina.tooLowTerrain": 56,
+  "cabina.tooLowGear": 54,
+  "cabina.tooLowFlaps": 52,
   "cabina.sinkRate": 50,
   /*
    * **Los modos 3 y 5, detrás del *sink rate* y delante del alabeo**, que es

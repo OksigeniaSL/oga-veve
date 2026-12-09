@@ -63,3 +63,6 @@
 063	cabina.glideslopeGlideslope	glideslope, glideslope
 064	cabina.flapsUp	flaps up
 065	cabina.eightyKnots	eighty knots
+066	cabina.tooLowTerrain	too low terrain
+067	cabina.tooLowGear	too low gear
+068	cabina.tooLowFlaps	too low flaps

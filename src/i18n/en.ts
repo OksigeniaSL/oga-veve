@@ -1373,6 +1373,12 @@ export const EN: Dictionary = {
     "That sound is the airplane: it's warning you that you're losing height right after takeoff. Climb: after takeoff you don't go down.",
   "vuelo.glideslope":
     "That sound is the airplane: it's warning you that you're below the ILS glide path. Climb a little, until you're back on it.",
+  "vuelo.tooLowGear":
+    "That sound is the airplane: it's warning you that you're close to the ground with the gear up. Gear down, and if there's no time, we go around and try again.",
+  "vuelo.tooLowFlaps":
+    "That sound is the airplane: it's warning you that you're close to the ground without landing flaps. Put them all the way down, and if there's no time, we go around and try again.",
+  "vuelo.tooLowTerrain":
+    "That sound is the airplane: it's warning you that you're very close to the ground and you're not landing. Stop descending and climb a little.",
   "palabra.tren": "Gear",
   "palabra.aerofrenos": "Speed brakes",
   "palabra.terrInhibitApagado": "Off",
