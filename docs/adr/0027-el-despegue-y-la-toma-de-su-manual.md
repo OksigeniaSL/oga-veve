@@ -14815,7 +14815,10 @@ se dispara con lo que no es cizalladura enseñaría lo que no es. Llega con el c
   Mandan como en la tabla de la guía: 56, 54 y 52, entre los mínimos y el *sink rate*.
 - **El 4 manda sobre el 3 y el 5** en el mismo paso, como en la caja; lo que queda debajo no se canta y se apunta.
 - **La instructora, detrás y la primera vez de cada canto**, en los tres peldaños de abajo, con la tarjeta del tren, de los
-  flaps o del terreno. Lo que la caja repite va sin explicación; en el de cabina, la máquina sola.
+  flaps o del terreno. Lo que la caja repite va sin explicación; en el de cabina, la máquina sola. La caja no sabe si se
+  viene a aterrizar, y bajo y sin tren lejos de cualquier pista suena igual; por eso la explicación dice las dos cosas: si
+  se aterriza, el tren o los flaps; si no, subir. La frustrada la sigue proponiendo la instructora de la final, que sí lo
+  sabe.
 - **Un suceso, una voz.** Mientras la caja tiene un aviso del 4 puesto, el «vas muy bajo» del juego (*too low*) no se dice:
   es el mismo suceso, dicho con los sobres de la caja. El «sube» (*terrain, pull up*) sí, que es de los modos 1 y 2 y manda
   más. La voz «LANDING GEAR» del E170 es otra caja y suena también, como en el avión.
@@ -14834,9 +14837,35 @@ Al final de la lista de grabar, sin renumerar nada, y esperando su toma (`ESPERA
 | `vuelo.tooLowFlaps` | instructor | Eso que sonó es el avión: avisa que vas cerca del suelo sin los flaps de aterrizar. Si vamos a aterrizar, bajalos del todo; si no, subí. |
 | `vuelo.tooLowTerrain` | instructor | Eso que sonó es el avión: avisa que vas muy cerca del suelo y no estás aterrizando. Dejá de bajar y subí un poco. |
 
+### Las pruebas
+
+`flight/modo-4.test.ts`: los bordes de los tres sobres a cada lado, el sobre del 4B con el tren arriba y los flaps de
+aterrizar, nada con los dos de aterrizar ni por debajo de 30 ft, el 4C con la caja del modo 3 (sube a 400 ft, baja: primero
+*don't sink*, luego *too low terrain* al cruzar el suelo), la repetición a 500, 400, 300, 200 y 100 ft, nivelado dentro del
+sobre una vez y basta, el radioaltímetro que tiembla en el borde sin repetir, quién lo lleva, de qué caja son sus cantos,
+que esperan su toma y su prioridad. En el árbol publicado no carga; con el módulo solo, sin las fichas, los cantos ni el
+suelo de la caja, fallan 5 de 21.
+
+### En el banco
+
+`scripts/oir-el-modo-4.mjs`, en Gran Canaria con el JAZ 90 y la GPU: una final con el tren arriba y los flaps a medias,
+el tren abajo a 350 ft y al aire a 150. En Guyrami, *too low gear* a 499 ft y 131 kt, otra vez a 400; el tren trabado
+lo quita a 341 ft, y *too low flaps* a 245 ft. En Taguató-Ruvichá, bajando a 770 ft/min, *too low gear* a 498 ft, a 400
+y a 300, y con el tren trabado ya a 224 ft pasa a *too low flaps*. El «too low» del juego no sale en ninguno. Sin las
+tomas grabadas, el registro dice «sin grabar, no se pide», que es lo que el banco ve: la voz y la explicación se oyen
+cuando se graben. El banco de Taguató-Ruvichá daba 5 de 6 porque pedía que el aviso quedara vacío con el tren abajo; con
+la comprobación arreglada (el *too low gear* se quita, y si ya se está por debajo de 245 ft queda el de los flaps), su
+traza da 6 de 6. Guyrami, 6 de 6.
+
+El vuelo entero de Los Rodeos con el JAZ 20 en Guyrami, con la GPU: 71 de 71, cuatro sin medir, y ningún canto de los
+modos 3, 4 y 5, que el JAZ 20 no lleva. El vitest entero: 694 ficheros, 13.441 pruebas, todas en verde.
+
 ### Lo que no
 
 - **El botón FLAP OVERRIDE** y la bajada del borde a 800 ft al sobrevolar otro avión: el juego no tiene ni lo uno ni lo
   otro.
 - **El modo 4 del Twin Otter, el 1900D y el 787**: hasta leer los sobres de su caja.
 - **El modo 7**: hasta que el viento tenga cizalladura (#35).
+- **Sin volar en el navegador**: el JAZ 120, el 4C en un despegue de verdad (un vuelo entero con el JAZ 90 o el JAZ 120
+  saliendo hacia el monte) y el *too low terrain* del 4A y el 4B, que piden más de 190 y 159 kt cerca del suelo. Los mira
+  la prueba.

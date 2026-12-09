@@ -164,8 +164,17 @@ try {
       puestoArriba.length === 0,
       `${puestoArriba.length} muestras con aviso puesto, o sin caja, por encima`,
     );
-    const conTren = m.find((x) => x.que !== "sin tren" && x.modo4 === null);
-    comprobar("al sacar el tren se quita", !!conTren, conTren ? `a ${conTren.pies} ft` : "");
+    /*
+     * Con el tren trabado, el *too low gear* se quita: o no queda nada puesto,
+     * o, si ya se está por debajo de 245 ft, pasa a *too low flaps*. Bajando
+     * deprisa, el tren llega abajo cuando ya se ha pasado esa altura.
+     */
+    const conTren = m.find((x) => x.que !== "sin tren" && x.tren >= 0.9);
+    comprobar(
+      "al sacar el tren se quita el too low gear",
+      conTren && conTren.modo4 !== "too low gear",
+      conTren ? `a ${conTren.pies} ft queda ${conTren.modo4 ?? "nada"}` : "el tren no llegó abajo",
+    );
     const flaps = primeroDe("too low flaps");
     comprobar(
       "con el tren y los flaps a medias por debajo de 245 ft, «too low flaps»",
