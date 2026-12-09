@@ -178,9 +178,12 @@ describe("la bocina del tren", () => {
     expect(conBocina.length).toBeGreaterThan(0);
     for (const a of conBocina) {
       const b = avisosDeABordo(a).bocinaDelTren;
-      expect(suenaLaBocinaDelTren(b, { ...SIN_TREN_Y_SIN_GAS, gas: (b?.gasPorDebajoDe ?? 0) - 0.01 }), a.id).toBe(
-        true,
-      );
+      // Y con los flaps fuera de arriba en el que solo mira el gas con ellos, el 747.
+      const flaps = b?.gasSoloConFlaps ? 1 / 3 : 0;
+      expect(
+        suenaLaBocinaDelTren(b, { ...SIN_TREN_Y_SIN_GAS, gas: (b?.gasPorDebajoDe ?? 0) - 0.01, flaps }),
+        a.id,
+      ).toBe(true);
     }
   });
 
