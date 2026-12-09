@@ -34569,8 +34569,9 @@ export class Game {
     // Y que se vea ahora: lo que ya se fue de la pantalla no se presenta.
     if (!sigueEnPantalla(e.id)) return false;
     const s = this.flight.state;
+    // Y no a quien se queda en la pista, que no va a rodar: ver `paraEnLaPista` (H233).
     if (e.id === "gs-rodaje")
-      return s.onGround && s.groundSpeed > 1 && s.groundSpeed < 12;
+      return !this.paraEnLaPista && s.onGround && s.groundSpeed > 1 && s.groundSpeed < 12;
     if (s.onGround || s.heightAboveGround < 300) return false;
     return Math.abs(s.verticalSpeed) < 15;
   }

@@ -3318,6 +3318,16 @@ final, y encima de la pista, pasado el umbral, el juego ya no lo está; ahora
 la final declarada se apunta al verla. Y la torre le pidió salir por la
 siguiente a un avión sobre la panza: de ahí lo de `seParaEnLaPista`.
 
+La segunda, con los dos arreglos, **14 de 14**: el *recycle* de los 470,5 a
+los 484,5 segundos y la perilla a 85 nudos; el corte en el aire, a 70 nudos y
+a 2,8 m sobre la pista, con los dos motores en molinete; tocó a 327 m del
+umbral con 2,0° de nariz, cayendo 2,2 m/s; las palas a 48 nudos, antes que la
+panza; la nariz posada a 47 nudos; sin percance y nada tirado. Los diez metros
+del corte son sobre la cota del campo, como todas las alturas de la práctica,
+y en Gando la pista está por debajo: cortó ya en la recogida, justo antes de
+tocar. Sin la torre pidiendo salir; lo que salió fue la tarjeta de la barra de
+rodaje, que tampoco toca a quien no va a rodar, y ya no sale.
+
 ### Las frases
 
 Nuevas, de la instructora y en calma, al final de la lista de grabar
@@ -3339,4 +3349,5 @@ Y `ejercicio.morro.bien` cambia de texto para contar el *recycle* y el corte:
 - Lo eléctrico apagado solo se dice y calla el avisador de pérdida: las
   luces del tren, su bocina y la radio siguen encendidas. El POH solo dice
   del avisador de pérdida que se calla con la batería.
-- La segunda tirada del banco, con el corte arreglado.
+- El vitest entero y el banco del vuelo entero, que esperaron su turno detrás
+  de otros y no llegaron a correr en esta tanda.
