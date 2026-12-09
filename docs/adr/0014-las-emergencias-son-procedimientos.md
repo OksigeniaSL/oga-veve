@@ -3040,3 +3040,57 @@ en una línea. En la tablet, igual, ya con «13000 ft» junto.
 
 Y el de siempre, tres circuitos de Guyrami en Tenerife Norte con el JAZ 20, que
 no lleva ADS-B: 67 de 67 comprobaciones, sin ningún porqué del ADS-B.
+
+## Enmienda H221 (09-12-2026): el hilo que ata los instrumentos
+
+### El caso
+
+Del #83 quedaba una cosa, la que ata las demás: «Cada instrumento tiene un
+punto ciego, y las normas existen para cubrir los puntos ciegos. El radar no
+ve el aire claro → por eso el cinturón. El anticolisión no ve el suelo → por
+eso el aviso de terreno. El aviso de terreno no ve el otro avión → por eso el
+anticolisión. Y ninguno ve una cubierta de pitot puesta → por eso alguien da
+una vuelta al avión antes de subir.»
+
+### Lo que ya había
+
+| Pieza | Dónde | Su punto ciego, en el juego |
+|---|---|---|
+| Radar meteorológico | `flight/tormentas.ts`, en los de turbina | Lo decía la comandante con pasaje y con turbulencia de aire claro: «no se ve en el radar» |
+| TCAS | `flight/tcas.ts`, JAZ 50 (TCAS I) y 60, 90, 110 y 120 (TCAS II) | Solo en el código: sin maniobra por debajo de 1000 ft sobre el suelo, sin bajar por debajo de 1100, y en TA ONLY mientras avisa el terreno |
+| Avisador de terreno | `flight/terreno-delante.ts`, los mismos cinco | Ninguno a la vista: solo mira cotas |
+| Vuelta al avión | `flight/vuelta-al-avion.ts`, todos | La funda olvidada deja el anemómetro a cero (`anemometro-tapado.ts`), pero nadie decía que ningún aparato la ve |
+
+No faltaba ninguna pieza. Faltaba decir que encajan.
+
+### Lo puesto
+
+Un porqué más de `flight/porques-de-cabina.ts`, `puntosCiegos`, con las reglas
+de los otros: lo cuenta la instructora una vez por sesión, en su hueco y solo
+con su grabación, en los tres peldaños donde explica; en el de cabina, nada.
+Vale en crucero y fuera de la cabina estéril, como el ADS-B, y con dos
+condiciones más (`flight/puntos-ciegos.ts`):
+
+- **Solo en el avión que lleva los tres aparatos**: radar, TCAS y avisador que
+  habla. En la flota, los cinco de turbina. Contar que el TCAS no ve el suelo
+  en una avioneta sin TCAS sería enseñar un aparato que no está. El
+  helicóptero suena a turbohélice pero no lleva ni TCAS ni avisador, y se queda
+  fuera.
+- **Cuando en ese vuelo ya se han visto dos piezas**: un rombo del TCAS en la
+  carta, el relieve que pinta el avisador, los ecos del radar a cuarenta
+  kilómetros por delante, o la funda quitada a mano en la vuelta. Con las
+  piezas vistas el hilo las ata; sin ellas serían cuatro nombres.
+
+La frase no nombra cajas: cada aparato, por lo que ve. Con ella sale una
+tarjeta sin palabra, las cuatro piezas en corro unidas por una cadena —la nube
+con su lluvia, el otro avión, la montaña y el pitot con su funda roja— y en
+medio un ojo tachado. La regla del radar meteorológico, que vivía en
+`ejercicios.ts`, pasa a `llevaRadarMeteorologico` y la usan los dos.
+
+### Lo que hay que grabar
+
+| Voz | Clave | Texto |
+|---|---|---|
+| instructor | `vuelo.porque.puntosCiegos` | Cada aparato del avión tiene algo que no ve. El radar ve la lluvia, pero no el aire que sacude sin nubes: por eso, el cinturón siempre puesto. El que ve a los otros aviones no ve el suelo, y el que ve el suelo no ve a los otros aviones: por eso el avión lleva los dos. Y ninguno ve una funda puesta en el pitot: por eso damos la vuelta al avión. Así, uno tapa lo que el otro no ve. |
+
+Va al final de la lista de grabar, la 1007, sin renumerar nada.
