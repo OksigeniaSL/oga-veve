@@ -74,16 +74,20 @@ try {
   const traza = await page.evaluate(async () => {
     const o = globalThis.__oga;
     const espera = (ms) => new Promise((r) => setTimeout(r, ms));
-    o.reiniciar();
-    await espera(1500);
     /*
      * **En la pista y ya rodando, sin los flaps.** Del puesto a la cabecera un
      * reactor tarda minutos —arranque, tractor, rodaje—, y lo que se mira aquí
      * es la carrera: se pone el avión en el eje, a ciento cincuenta metros del
      * umbral y a 20 m/s, justo por encima de lo que ya es carrera
      * (`YA_ES_RODAJE`), con los motores en marcha y el gas a fondo.
+     *
+     * En el mismo turno que el reinicio, sin dejar pasar un fotograma: así el
+     * plan empieza mirando la pista y no cuenta que se entró en ella sin la
+     * luz, que es el percance de quien se la salta (`vigilarLaLuz`). Con una
+     * espera en medio, el primer intento acababa en «se rompió».
      */
     const t = o.puntoDeFinal(-150);
+    o.reiniciar();
     const desde = o.cantados().length;
     const muestras = [];
     const lineas = [];

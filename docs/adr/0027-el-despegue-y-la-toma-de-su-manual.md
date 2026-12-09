@@ -14926,3 +14926,42 @@ con el claxon, las cifras son de la clase de sonido, de otros aviones de su épo
 - No hay frases nuevas: las dos explicaciones ya estaban grabadas.
 - Del -400 no se ha leído el capítulo 15.20 de su FCOM. Si un día se lee y sus avisos de configuración van con la sirena
   de EICAS, es la que se pone, como se dijo del claxon.
+
+### Un suceso, una voz, también con el paso del tren
+
+En el banco de la bocina con el 747, que pita al ralentí con los flaps de 20, el paso del tren de la aproximación llegaba
+en el segundo y medio que la explicación espera detrás de la bocina: el paso decía «sacá el tren» y la instructora, al
+explicar la bocina, lo volvía a decir. El paso ya callaba cuando la bocina estaba explicada; ahora calla también mientras
+la bocina pide el tren (`laBocinaPideElTren` en `game.ts`). La tarjeta sale igual.
+
+### Las pruebas
+
+- `flight/bocina-del-tren.test.ts`: la del 747 es bocina y seguida; al ralentí con los flaps de 5 o de 20 suena y con
+  los flaps arriba no; con motor tampoco; con los de aterrizar, con cualquier gas; con el tren abajo o en el suelo, nunca;
+  y lo que explica la instructora en cada caso.
+- `flight/flaps-de-despegue.test.ts`: el aviso de configuración suena solo en el 747, con la bocina; los demás, `null`.
+- `audio/cabina.test.ts`: la bocina de despegue son ráfagas de 300 ms cada 400, a 600 Hz con la banda entre 2,4 y 3,7 kHz,
+  y no es la sirena.
+
+Con el código de antes y estas pruebas, fallan 6 de 95 en los tres ficheros.
+
+### En el banco
+
+Con la GPU (Iris Xe), en Gran Canaria:
+
+- `scripts/oir-el-aviso-de-configuracion.mjs`, el 747 puesto en el eje a 20 m/s sin flaps y con el gas a fondo: en
+  Guyrami la bocina suena en la misma décima en que la fase pasa a «despegando» y la instructora la explica a los dos
+  segundos, cuando acaba (3 de 3); en Taguató-Ruvichá, sola (3 de 3). Con el JAZ 90, que no tiene fuente, no suena nada.
+  El banco pone el avión en la pista en el mismo turno que el reinicio: con un fotograma en medio, el plan contaba que se
+  había entrado en la pista sin la luz y acababa en «se rompió».
+- `scripts/oir-la-bocina-del-tren.mjs jaz-120`: al ralentí con los flaps arriba no suena; con los de 20 y gas, tampoco;
+  al ralentí con los de 20 suena en la décima en que se quita el gas, y calla al trabar el tren. En Guyrami la explica la
+  instructora detrás y el paso del tren calla (6 de 6, con el arreglo de arriba; sin él, 5 de 6); en Taguató-Ruvichá,
+  sola (6 de 6). El JAZ 40 sigue en 5 de 5.
+- El vuelo entero de Los Rodeos con el JAZ 20 en Guyrami: 71 de 71, cuatro sin medir.
+
+### Lo que no
+
+- **Que el aviso de configuración suene mientras dure**, como el de verdad: sigue siendo de una vez.
+- **El interruptor de corte de la bocina del tren** del 747: el juego no lo tiene.
+- **Los demás tipos**, hasta leer cómo suena el suyo.
