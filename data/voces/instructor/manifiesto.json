@@ -1203,6 +1203,14 @@
       "ms": 8107,
       "h": "8f7c2c5391"
     },
+    "ejercicio.simulador.bienDos": {
+      "ms": 7107,
+      "h": "2221d35d2b"
+    },
+    "ejercicio.simulador.conTiempo": {
+      "ms": 10307,
+      "h": "1c57e326ad"
+    },
     "ejercicio.tormenta.adentro": {
       "ms": 10107,
       "h": "2e640b8cb3"
@@ -7568,6 +7576,12 @@
     ],
     "ejercicio.amerizaje.rapido": [
       "ejercicio.amerizaje.rapido"
+    ],
+    "ejercicio.simulador.conTiempo": [
+      "ejercicio.simulador.conTiempo"
+    ],
+    "ejercicio.simulador.bienDos": [
+      "ejercicio.simulador.bienDos"
     ]
   }
 }
