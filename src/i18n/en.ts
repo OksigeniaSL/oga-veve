@@ -1673,6 +1673,7 @@ export const EN: Dictionary = {
   "hangar.ejercicio.reventon-al-tomar": "A tire bursts at touchdown",
   "hangar.ejercicio.ave": "A bird in the engine",
   "hangar.ejercicio.parabrisas": "A bird on the windshield",
+  "hangar.ejercicio.amerizaje": "Ditching: landing on water",
   "hangar.ejercicio.regreso-pesado": "Returning heavy",
   "ejercicio.planeo.antes":
     "Today we practise gliding. In a little while the engine will stop, on purpose: we lower the nose, hold the speed and glide to the runway",
@@ -2022,6 +2023,23 @@ export const EN: Dictionary = {
     "I tell the tower about the bird, so they can warn those coming, and we go back. After a bird, the airplane gets checked",
   "ejercicio.parabrisas.bien":
     "Exercise done: first you flew, calmly, looking through where you could see. The glass held, which is why they test it with birds. Now they check it, and replace the cracked glass",
+  "ejercicio.amerizaje.antes":
+    "Today we practise ditching: landing on the water, with no runway. An airliner did it on the Hudson River, and everyone got out. We prepare the airplane and come down slowly",
+  "ejercicio.amerizaje.olas":
+    "Into the waves, you stop hard. Turn until you fly along them, even if the wind ends up from the side",
+  "ejercicio.amerizaje.chalecos":
+    "In the back, the crew puts a life vest on everyone. It is inflated when leaving the airplane, never inside",
+  "ejercicio.amerizaje.avisos":
+    "That sounds because the airplane doesn't know we're going to the water. The gear stays up, and we keep coming down slowly",
+  "ejercicio.amerizaje.final": "Wings level, and come down as slowly as you can, with the nose a little up",
+  "ejercicio.amerizaje.bien":
+    "Very good! Wings level, slowly and along the waves: that's how you touch the water. Now we get out, and the life vest is inflated outside",
+  "ejercicio.amerizaje.alas": "We touched with one wing low. On the water, the wings stay level. Let's try again",
+  "ejercicio.amerizaje.contraLasOlas":
+    "We touched against the waves, and their face stops you hard. You touch down along them. Let's try again",
+  "ejercicio.amerizaje.rapido":
+    "We touched coming down fast. On the water, you touch down as slowly as you can. Let's try again",
+  "ejercicio.amerizaje.nota": "Wings {alas}°, V/S {vs} ft/min, {olas}° off the waves",
   "ejercicio.regreso-pesado.antes":
     "Today we practise returning with a heavy airplane. We leave full, with everyone on board and fuel to go far, and soon after takeoff a passenger will feel unwell: we turn back. The airplane will weigh more than it may weigh for landing. We can land anyway, because safety comes first, but touching down gently",
   "ejercicio.pesado.malestar":

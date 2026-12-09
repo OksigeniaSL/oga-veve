@@ -144,8 +144,8 @@ const HABLADOS = [
     // «Se apaga el GPS» escribe delante de su frase, que se lee: ver `atenderAlGps`.
     // Y la carga suelta, que es nueva: ver `DE_LA_CARGA_SUELTA`. Y el tren de nariz: `DEL_TREN_DE_NARIZ`.
     // Y el fallo de radio: `DEL_FALLO_DE_RADIO`. Y el ave en el motor: `DEL_AVE`. Y el reventón al tomar: `DE_LA_RUEDA`.
-    // Y el ave contra el parabrisas: `DEL_PARABRISAS`.
-    /^ejercicio\.(?:tormenta|autorrotacion|estacionario|par|efecto-suelo|carga|morro|tren-de-morro|radio|fallo-de-radio|reventon|reventon-al-tomar|rueda|ave|parabrisas)\.|^ejercicio\.gps\.integOk$/,
+    // Y el ave contra el parabrisas: `DEL_PARABRISAS`. Y el amerizaje: `DEL_AMERIZAJE`.
+    /^ejercicio\.(?:tormenta|autorrotacion|estacionario|par|efecto-suelo|carga|morro|tren-de-morro|radio|fallo-de-radio|reventon|reventon-al-tomar|rueda|ave|parabrisas|amerizaje)\.|^ejercicio\.gps\.integOk$/,
   ],
   // Menos la de Teno, que es nueva y va al final: ver `DE_LA_MISION_DE_TENO`.
   ["mission", "instructor", "las misiones", /^mission\.teno\./],
@@ -4427,6 +4427,40 @@ const LA_VENTANILLA_COMPROBADA = [
   ["vuelo.cruce.comprobala", "en Taguató, detrás de la altura de la torre que puso ella, una vez por vuelo y hasta que se sabe: el porqué de comprobarla entre dos (H232)"],
 ];
 for (const [id, para] of LA_VENTANILLA_COMPROBADA) {
+  const texto = es.get(id);
+  if (!texto || filas.some((f) => f.id === id)) continue;
+  filas.push({
+    id,
+    voz: "instructor",
+    idioma: "es-PY",
+    texto,
+    para,
+    dicho: /[.!?]$/.test(texto) ? texto : `${texto}.`,
+    ajustes: AJUSTES_EN_CALMA,
+  });
+  total += texto.length;
+}
+
+/*
+ * **Y el amerizaje** (09-12-2026, H237, #90): la presentación, las olas, los
+ * chalecos, por qué suenan los avisos del suelo y del tren, la final y uno de
+ * los cuatro cierres, según cómo se tocó el agua.
+ * De la instructora y en calma, al final de la lista: lo grabado no se
+ * renumera. La nota de cifras del cierre se lee y no se dice. Ver el ADR 0014,
+ * enmienda H237.
+ */
+const DEL_AMERIZAJE = [
+  ["ejercicio.amerizaje.antes", "el amerizaje, antes de empezar: tocar el agua sin pista, el Hudson, preparar y bajar despacito (H237)"],
+  ["ejercicio.amerizaje.olas", "el amerizaje: virar hasta ir a lo largo de las olas, aunque el viento quede de costado (H237)"],
+  ["ejercicio.amerizaje.chalecos", "el amerizaje: la tripulación pone los chalecos, que se inflan al salir y nunca dentro (H237)"],
+  ["ejercicio.amerizaje.avisos", "el amerizaje: detrás del primer aviso del suelo o del tren, por qué suena y que se sigue, sin subir ni sacar el tren (H237)"],
+  ["ejercicio.amerizaje.final", "el amerizaje, ya abajo: alas niveladas y bajar lo más despacio posible (H237)"],
+  ["ejercicio.amerizaje.bien", "el cierre del amerizaje bien hecho, ya en el agua (H237)"],
+  ["ejercicio.amerizaje.alas", "el cierre del amerizaje tocado con un ala baja (H237)"],
+  ["ejercicio.amerizaje.contraLasOlas", "el cierre del amerizaje tocado contra las olas (H237)"],
+  ["ejercicio.amerizaje.rapido", "el cierre del amerizaje tocado bajando rápido (H237)"],
+];
+for (const [id, para] of DEL_AMERIZAJE) {
   const texto = es.get(id);
   if (!texto || filas.some((f) => f.id === id)) continue;
   filas.push({

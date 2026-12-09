@@ -3778,6 +3778,7 @@ export const ES_PY = {
   "hangar.ejercicio.ave": "Un ave en el motor",
   "hangar.ejercicio.regreso-pesado": "Volver con el avión pesado",
   "hangar.ejercicio.parabrisas": "Un ave contra el parabrisas",
+  "hangar.ejercicio.amerizaje": "Amerizar: tocar el agua sin pista",
   "ejercicio.planeo.antes":
     "Hoy practicamos el planeo. En un ratito el motor se va a parar, a propósito: bajamos la nariz, sostenemos la velocidad y llegamos planeando a la pista",
   "ejercicio.antes-de-v1.antes":
@@ -4334,6 +4335,32 @@ export const ES_PY = {
     "Le aviso a la torre del ave, para que avise a los que vienen, y volvemos. Después de un ave, al avión lo revisan",
   "ejercicio.parabrisas.bien":
     "Ejercicio hecho: primero volaste, con calma, mirando por donde se veía. El vidrio aguantó, que para eso lo ensayan con aves. Ahora lo revisan, y le cambian el vidrio rajado",
+  /*
+   * **El amerizaje** (#90, H237): la presentación, las olas, los chalecos, la
+   * final y el cierre, que es uno de cuatro según cómo se tocó. Las olas, del
+   * AIM 6-3-3 («avoid the face of a swell»); trescientos pies por minuto y las
+   * alas niveladas, del FCTM del 737 (p. 8.5) y del manual del 172 (3-5); el
+   * chaleco inflado al salir, de los dos. El Hudson, del NTSB (AAR-10/03): salieron
+   * los 155. Ver el ADR 0014, enmienda H237.
+   */
+  "ejercicio.amerizaje.antes":
+    "Hoy practicamos amerizar: tocar el agua, sin pista. Un avión lo hizo en el río Hudson, y salieron todos. Preparamos el avión y bajamos despacito",
+  "ejercicio.amerizaje.olas":
+    "Contra las olas se frena de golpe. Virá hasta ir a lo largo de ellas, aunque el viento quede de costado",
+  "ejercicio.amerizaje.chalecos":
+    "Atrás, la tripulación les pone el chaleco a todos. Se infla al salir del avión, nunca adentro",
+  "ejercicio.amerizaje.avisos":
+    "Eso suena porque el avión no sabe que vamos al agua. El tren queda adentro, y seguimos bajando despacito",
+  "ejercicio.amerizaje.final": "Alas bien niveladas, y bajá lo más despacio que puedas, con la nariz un poco arriba",
+  "ejercicio.amerizaje.bien":
+    "¡Muy bien! Alas niveladas, despacito y a lo largo de las olas: así se toca el agua. Ahora salimos, y el chaleco se infla afuera",
+  "ejercicio.amerizaje.alas": "Tocamos con un ala baja. Sobre el agua, las alas van bien niveladas. Probamos otra vez",
+  "ejercicio.amerizaje.contraLasOlas":
+    "Tocamos contra las olas, y su cara frena de golpe. Se toca a lo largo de ellas. Probamos otra vez",
+  "ejercicio.amerizaje.rapido":
+    "Tocamos bajando rápido. Sobre el agua se toca lo más despacio posible. Probamos otra vez",
+  // La nota del cierre, escrita y con cifras: no se dice.
+  "ejercicio.amerizaje.nota": "Alas {alas}°, V/S {vs} ft/min, {olas}° de las olas",
   /*
    * **El fallo de radio** (H71): la presentación, la radio que se calla con
    * su 7600, lo que dice cada luz de la lámpara, las alas que contestan y los

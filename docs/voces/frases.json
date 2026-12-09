@@ -26748,5 +26748,140 @@
       "use_speaker_boost": false,
       "speed": 0.95
     }
+  },
+  {
+    "id": "ejercicio.amerizaje.antes",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "Hoy practicamos amerizar: tocar el agua, sin pista. Un avión lo hizo en el río Hudson, y salieron todos. Preparamos el avión y bajamos despacito",
+    "para": "el amerizaje, antes de empezar: tocar el agua sin pista, el Hudson, preparar y bajar despacito (H237)",
+    "dicho": "Hoy practicamos amerizar: tocar el agua, sin pista. Un avión lo hizo en el río Hudson, y salieron todos. Preparamos el avión y bajamos despacito.",
+    "ajustes": {
+      "stability": 0.85,
+      "similarity_boost": 0.75,
+      "style": 0,
+      "use_speaker_boost": false,
+      "speed": 0.95
+    }
+  },
+  {
+    "id": "ejercicio.amerizaje.olas",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "Contra las olas se frena de golpe. Virá hasta ir a lo largo de ellas, aunque el viento quede de costado",
+    "para": "el amerizaje: virar hasta ir a lo largo de las olas, aunque el viento quede de costado (H237)",
+    "dicho": "Contra las olas se frena de golpe. Virá hasta ir a lo largo de ellas, aunque el viento quede de costado.",
+    "ajustes": {
+      "stability": 0.85,
+      "similarity_boost": 0.75,
+      "style": 0,
+      "use_speaker_boost": false,
+      "speed": 0.95
+    }
+  },
+  {
+    "id": "ejercicio.amerizaje.chalecos",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "Atrás, la tripulación les pone el chaleco a todos. Se infla al salir del avión, nunca adentro",
+    "para": "el amerizaje: la tripulación pone los chalecos, que se inflan al salir y nunca dentro (H237)",
+    "dicho": "Atrás, la tripulación les pone el chaleco a todos. Se infla al salir del avión, nunca adentro.",
+    "ajustes": {
+      "stability": 0.85,
+      "similarity_boost": 0.75,
+      "style": 0,
+      "use_speaker_boost": false,
+      "speed": 0.95
+    }
+  },
+  {
+    "id": "ejercicio.amerizaje.avisos",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "Eso suena porque el avión no sabe que vamos al agua. El tren queda adentro, y seguimos bajando despacito",
+    "para": "el amerizaje: detrás del primer aviso del suelo o del tren, por qué suena y que se sigue, sin subir ni sacar el tren (H237)",
+    "dicho": "Eso suena porque el avión no sabe que vamos al agua. El tren queda adentro, y seguimos bajando despacito.",
+    "ajustes": {
+      "stability": 0.85,
+      "similarity_boost": 0.75,
+      "style": 0,
+      "use_speaker_boost": false,
+      "speed": 0.95
+    }
+  },
+  {
+    "id": "ejercicio.amerizaje.final",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "Alas bien niveladas, y bajá lo más despacio que puedas, con la nariz un poco arriba",
+    "para": "el amerizaje, ya abajo: alas niveladas y bajar lo más despacio posible (H237)",
+    "dicho": "Alas bien niveladas, y bajá lo más despacio que puedas, con la nariz un poco arriba.",
+    "ajustes": {
+      "stability": 0.85,
+      "similarity_boost": 0.75,
+      "style": 0,
+      "use_speaker_boost": false,
+      "speed": 0.95
+    }
+  },
+  {
+    "id": "ejercicio.amerizaje.bien",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "¡Muy bien! Alas niveladas, despacito y a lo largo de las olas: así se toca el agua. Ahora salimos, y el chaleco se infla afuera",
+    "para": "el cierre del amerizaje bien hecho, ya en el agua (H237)",
+    "dicho": "¡Muy bien! Alas niveladas, despacito y a lo largo de las olas: así se toca el agua. Ahora salimos, y el chaleco se infla afuera.",
+    "ajustes": {
+      "stability": 0.85,
+      "similarity_boost": 0.75,
+      "style": 0,
+      "use_speaker_boost": false,
+      "speed": 0.95
+    }
+  },
+  {
+    "id": "ejercicio.amerizaje.alas",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "Tocamos con un ala baja. Sobre el agua, las alas van bien niveladas. Probamos otra vez",
+    "para": "el cierre del amerizaje tocado con un ala baja (H237)",
+    "dicho": "Tocamos con un ala baja. Sobre el agua, las alas van bien niveladas. Probamos otra vez.",
+    "ajustes": {
+      "stability": 0.85,
+      "similarity_boost": 0.75,
+      "style": 0,
+      "use_speaker_boost": false,
+      "speed": 0.95
+    }
+  },
+  {
+    "id": "ejercicio.amerizaje.contraLasOlas",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "Tocamos contra las olas, y su cara frena de golpe. Se toca a lo largo de ellas. Probamos otra vez",
+    "para": "el cierre del amerizaje tocado contra las olas (H237)",
+    "dicho": "Tocamos contra las olas, y su cara frena de golpe. Se toca a lo largo de ellas. Probamos otra vez.",
+    "ajustes": {
+      "stability": 0.85,
+      "similarity_boost": 0.75,
+      "style": 0,
+      "use_speaker_boost": false,
+      "speed": 0.95
+    }
+  },
+  {
+    "id": "ejercicio.amerizaje.rapido",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "Tocamos bajando rápido. Sobre el agua se toca lo más despacio posible. Probamos otra vez",
+    "para": "el cierre del amerizaje tocado bajando rápido (H237)",
+    "dicho": "Tocamos bajando rápido. Sobre el agua se toca lo más despacio posible. Probamos otra vez.",
+    "ajustes": {
+      "stability": 0.85,
+      "similarity_boost": 0.75,
+      "style": 0,
+      "use_speaker_boost": false,
+      "speed": 0.95
+    }
   }
 ]

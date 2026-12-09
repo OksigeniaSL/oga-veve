@@ -989,6 +989,7 @@ const DIBUJO_DEL_EJERCICIO: Readonly<Record<Ejercicio["id"], DibujoDeSenal>> = {
   "regreso-pesado": "toma",
   // El cristal de delante con su raja: lo que se ve. Ver el ADR 0014, enmienda H227.
   parabrisas: "parabrisas-con-ave",
+  amerizaje: "nivelar",
 };
 
 /**
@@ -1331,6 +1332,16 @@ import {
   type SucesoDelGps,
 } from "./flight/gps-con-apagones";
 import { FrasesEnFila } from "./flight/frases-en-fila";
+import {
+  Amerizaje,
+  ALTO_SOBRE_EL_AGUA,
+  colocacionDelAmerizaje,
+  contradiceAlAmerizaje,
+  queSeDiceDelAmerizaje,
+  oleajeDelDia,
+  rumbosALoLargo,
+  type SucesoDelAmerizaje,
+} from "./flight/amerizaje";
 import { sitioDelCielo } from "./world/cielo-de-noche";
 import {
   colocacionDelAltimetro,
@@ -4722,6 +4733,7 @@ export class Game {
       this.rumboDeNoche?.ejercicio ??
       this.estima?.ejercicio ??
       this.altimetroMiente?.ejercicio ??
+      this.amerizaje?.ejercicio ??
       this.brujulaQueBaila?.ejercicio ??
       this.giroscopoEnHora?.ejercicio ??
       this.pitotHelado?.ejercicio ??
@@ -4738,7 +4750,7 @@ export class Game {
    * `flight/lo-que-calla-el-ejercicio.ts`.
    */
   private get loQueCalla(): LoQueCalla {
-    const deRadio = this.aguja ?? this.radial ?? this.corte ?? this.cruce ?? this.ils ?? this.deriva ?? this.rumboDeNoche ?? this.estima ?? this.altimetroMiente ?? this.brujulaQueBaila ?? this.giroscopoEnHora ?? this.pitotHelado ?? this.gpsApagado;
+    const deRadio = this.aguja ?? this.radial ?? this.corte ?? this.cruce ?? this.ils ?? this.deriva ?? this.rumboDeNoche ?? this.estima ?? this.altimetroMiente ?? this.amerizaje ?? this.brujulaQueBaila ?? this.giroscopoEnHora ?? this.pitotHelado ?? this.gpsApagado;
     return loQueCallaElEjercicio(
       this.ejercicioDeHoy,
       deRadio?.fase === "cerrada" || this.pistaCorta?.fase === "cerrada",
@@ -8399,6 +8411,13 @@ export class Game {
           const { x, z } = dondeCae(origen, ndb.estacion);
           this.aguja = new SeguirLaAguja(ejercicio, { emisora: ndb, x, z });
         }
+      } else if (ejercicio.escena === "agua") {
+        /*
+         * **Ni el amerizaje**: sobre el mar, con las olas del viento del día.
+         * Dónde, lo busca `dondeEmpiezaElAmerizaje` sobre el agua del mundo.
+         */
+        const m = this.scenario.meteo ?? TIEMPO_DE_CASA;
+        this.amerizaje = new Amerizaje(ejercicio, oleajeDelDia(m.vientoDe, m.vientoKt * 0.514444));
       } else
         this.practica = new Practica(ejercicio, this.aircraft, {
           v1: this.aircraft.decisionSpeed,
@@ -11818,6 +11837,13 @@ export class Game {
    */
   private checkLanding(dt: number): Aterrizaje {
     /*
+     * **En el amerizaje, el agua la juzga el ejercicio**, con su nota: ni
+     * «fuera de la pista» ni lo rápido que se tocó para una pista. La primera
+     * vuelta del banco tocó bien y se llevó el percance de fuera. Ver
+     * `practicarElAmerizaje`.
+     */
+    if (this.tocoElAgua) return null;
+    /*
      * El helicóptero se posa donde puede posarse: el helipuerto, la plataforma,
      * un claro. Los juicios de una toma —en la pista o fuera, con tren, a qué
      * velocidad— son de avión; si se rompe al tocar, lo dice su modelo y lo
@@ -12149,6 +12175,23 @@ export class Game {
      * cerrada, y el pasaje no las oye nunca. Ver `flight/inicio-pasaje.ts`.
      */
     if (this.dePasaje) return;
+    /*
+     * **En el amerizaje, el avión avisa del suelo y del tren, y no hay que
+     * hacerle caso.** Sus cajas no saben que se va al agua: el Hudson oyó
+     * quince avisos —«too low, gear», «terrain, terrain, pull up», «caution
+     * terrain»— de los trescientos pies al agua, y la lista de amerizaje de
+     * Airbus los apaga por eso, «to avoid nuisance warnings during final
+     * descent» (NTSB AAR-10/03, 1.17.1.2). Aquí suenan como sonaron, que es
+     * lo que se oiría, pero la instructora no dice «subí» ni «sacá el tren»:
+     * la primera vez cuenta por qué suenan y que se sigue, y después calla.
+     */
+    if (clave && this.amerizajeEnCurso && contradiceAlAmerizaje(clave)) {
+      const yaDicho = this.avisosDelAmerizajeDichos;
+      this.avisosDelAmerizajeDichos = true;
+      clave = yaDicho ? undefined : "ejercicio.amerizaje.avisos";
+      encasa = clave ? t("ejercicio.amerizaje.avisos") : undefined;
+      this.apuntarCanto(`${ingles}: en el amerizaje ${yaDicho ? "no se explica" : "se explica que no se sube"}`);
+    }
     const deCabina = claveDeCabina(ingles);
     /*
      * **Una caja del avión: la máquina, si el avión la lleva.**
@@ -13055,6 +13098,14 @@ export class Game {
         flotadores: !!this.aircraft.flotadores,
       })
     ) {
+      /*
+       * **En el amerizaje, tocar el agua es lo que se practica**, no un
+       * percance: lo cierra el ejercicio con su nota. Ver `practicarElAmerizaje`.
+       */
+      if (this.amerizaje) {
+        this.tocoElAgua = true;
+        return;
+      }
       this.sufrirPercance("agua");
       return;
     }
@@ -16177,7 +16228,8 @@ export class Game {
         colocacion !== "altimetro" &&
         colocacion !== "brujula" &&
         colocacion !== "giroscopo" &&
-        colocacion !== "pitot"
+        colocacion !== "pitot" &&
+        colocacion !== "amerizaje"
       ) {
         const { lejos, alto } = this.dondeEmpiezaElEjercicio(colocacion);
         const [x, z] = puntoDePista(runway, hastaElUmbralDeToma(runway) + lejos);
@@ -16459,6 +16511,11 @@ export class Game {
     // Y el altímetro que miente: la ventanilla vuelve a la presión de donde se viene al presentarlo.
     this.altimetroMiente?.reiniciar();
     this.olvidarLoDelAltimetro();
+    // Y el amerizaje, otra vez arriba y sin nota. Ver `practicarElAmerizaje`.
+    this.amerizaje?.reiniciar();
+    this.tocoElAgua = false;
+    this.avisosDelAmerizajeDichos = false;
+    this.frasesDelAmerizaje.olvidar();
     // Y la brújula, otra vez derecha al oeste y en reposo.
     this.brujulaQueBaila?.reiniciar();
     this.brujulaFuera = { segundos: 0, dicho: false };
@@ -19658,6 +19715,181 @@ export class Game {
       if (pedida) return;
       if (this.elAltimetroHabla === esta) this.elAltimetroHabla = null;
     }
+  }
+
+  /** **El amerizaje**, si se eligió. Ver `practicarElAmerizaje`. */
+  private amerizaje: Amerizaje | null = null;
+  /** Si las ruedas tocaron el agua en este vuelo, en el amerizaje. Ver `mirarElSuelo`. */
+  private tocoElAgua = false;
+  /** Si ya se contó por qué el avión avisa del suelo y del tren en el amerizaje. Ver `cantar`. */
+  private avisosDelAmerizajeDichos = false;
+
+  /** Si se está en el amerizaje, antes de tocar el agua. */
+  private get amerizajeEnCurso(): boolean {
+    return !!this.amerizaje && this.amerizaje.fase !== "cerrada";
+  }
+
+  /**
+   * **Dónde empieza el amerizaje**: sobre el mar más cercano al campo que deje
+   * sitio para virar y bajar sin tocar tierra, a unos 650 ft sobre el agua y
+   * con el morro hacia las olas, que hay que virar. Se busca una vez.
+   */
+  private dondeEmpiezaElAmerizaje(): { readonly x: number; readonly z: number; readonly alto: number; readonly rumbo: number } | null {
+    const m = this.amerizaje;
+    if (!m) return null;
+    if (!m.colocacion) {
+      const c = colocacionDelAmerizaje({
+        esAgua: (x, z) => this.terrain.esAgua(x, z),
+        campo: { x: 0, z: 0 },
+        oleajeDesde: m.oleajeDesde,
+      });
+      if (!c) return null;
+      m.colocar(c);
+    }
+    const c = m.colocacion!;
+    const agua = this.scenario.waterLevel ?? 0;
+    return { x: c.x, z: c.z, alto: agua + ALTO_SOBRE_EL_AGUA - this.terrain.runwayElevation, rumbo: c.rumbo };
+  }
+
+  /**
+   * **Lo que cuenta la instructora del amerizaje, de una en una**, como lo del
+   * ave. Nada urgente ni de alarma: es una maniobra que se prepara, y lo que se
+   * enseña es la calma.
+   */
+  private readonly frasesDelAmerizaje = new FrasesEnFila<TranslationKey>({
+    decir: (clave, alSonar) => this.decirDelEjercicio(clave, "normal", alSonar),
+    reloj: () => this.relojDePared,
+    apuntar: (que) => this.apuntarCanto(que),
+    retirar: (clave) => BOCA.retirar((c) => c === clave),
+    tope: TOPE_DE_UNA_FRASE_DEL_ALTIMETRO,
+    otraVezSi: SE_PIDE_OTRA_VEZ,
+    otraVezHasta: OTRA_VEZ_SI_SE_CAE,
+  });
+
+  /** Un paso del amerizaje: lo que se lleva y si se tocó el agua. */
+  private practicarElAmerizaje(dt: number): void {
+    const m = this.amerizaje;
+    if (!m?.colocacion) return;
+    this.frasesDelAmerizaje.soltar();
+    const s = this.flight.state;
+    const sucesos = m.paso(
+      {
+        enElSuelo: s.onGround,
+        agua: this.tocoElAgua,
+        roto: s.crashed,
+        sobreElAgua:
+          s.position.y - Math.max(this.scenario.waterLevel ?? 0, this.terrain.sampleHeight(s.position.x, s.position.z)),
+        alabeo: bankAngleOf(s.orientation),
+        vertical: s.verticalSpeed,
+        rumbo: s.heading,
+        percance: this.percance !== null,
+      },
+      dt,
+    );
+    for (const suceso of sucesos) this.atenderAlAmerizaje(suceso);
+  }
+
+  /**
+   * **Cada paso del amerizaje, con su dibujo y su frase**: lo de las olas con
+   * la flecha de hacia dónde virar y, desde el peldaño de las cifras, los dos
+   * rumbos a lo largo de ellas; y al tocar, la nota de cómo se tocó. Sin
+   * alarma: un aviso suave al tocar, como al acabar cualquier ejercicio.
+   */
+  private atenderAlAmerizaje(suceso: SucesoDelAmerizaje): void {
+    const conCifras = this.tier.instruments === "numeric" || this.tier.instruments === "full";
+    const enElAire = (): boolean => this.amerizaje?.fase !== "cerrada";
+    const contar = (dibujo: DibujoDeSenal, clave: TranslationKey, delante = "", segundos = 9): void => {
+      const frase = this.rotulo(clave, "palabra.mira");
+      this.hud.senal.mostrar(dibujo, delante && frase ? `${delante}. ${frase}` : delante || frase, null, {
+        segundos,
+        prioridad: IMPORTANTE,
+      });
+      this.frasesDelAmerizaje.pedir(clave, enElAire);
+    };
+    switch (suceso.que) {
+      case "presentar":
+        return contar("hito-agua-izquierda", "ejercicio.amerizaje.antes");
+      case "olas": {
+        const rumbos = rumbosALoLargo(this.amerizaje!.oleajeDesde)
+          .map((r) => String(Math.round(MathUtils.radToDeg(r)) % 360 || 360).padStart(3, "0"))
+          .join(" / ");
+        return contar(
+          suceso.virar === "izquierda" ? "vuelta-izquierda" : suceso.virar === "derecha" ? "vuelta-derecha" : "nivelar",
+          "ejercicio.amerizaje.olas",
+          conCifras ? `HDG ${rumbos}` : "",
+        );
+      }
+      case "chalecos":
+        return contar("gente", "ejercicio.amerizaje.chalecos");
+      case "final":
+        return contar("nivelar", "ejercicio.amerizaje.final");
+      case "tocar": {
+        const n = suceso.nota;
+        const dice = queSeDiceDelAmerizaje(n);
+        const clave: TranslationKey =
+          dice === "bien"
+            ? "ejercicio.amerizaje.bien"
+            : dice === "alas"
+              ? "ejercicio.amerizaje.alas"
+              : dice === "olas"
+                ? "ejercicio.amerizaje.contraLasOlas"
+                : "ejercicio.amerizaje.rapido";
+        this.apuntarCanto(
+          `amerizaje: alas ${n.alabeo.toFixed(1)}°, ${Math.round(n.bajando)} ft/min, ${Math.round(n.cruce)}° de las olas → ${dice}`,
+        );
+        // Lo que quedara por decir de antes ya no es verdad: se ha tocado.
+        this.frasesDelAmerizaje.olvidar();
+        this.input.controls.throttle = 0;
+        this.input.releaseAll();
+        this.avisar(dice === "bien" ? "achieved" : "attention");
+        const nota = conCifras
+          ? t("ejercicio.amerizaje.nota", {
+              alas: String(Math.round(n.alabeo)),
+              vs: String(Math.round(n.bajando / 10) * 10),
+              olas: String(Math.round(n.cruce)),
+            })
+          : "";
+        this.frasesDelAmerizaje.pedir(clave, () => true);
+        this.agenda.luego(TARDA_EL_FINAL + 4, () => {
+          if (!this.amerizaje?.amerizado) return;
+          const frase = this.rotulo(clave, dice === "bien" ? "palabra.bien" : "palabra.otraVez");
+          this.hud.mostrarCierreDeEjercicio(
+            dibujoDeCierre(dice === "bien" ? "vuelta" : "otraVez"),
+            nota && frase ? `${nota}. ${frase}` : nota || frase,
+          );
+        });
+        return;
+      }
+    }
+  }
+
+  /** El amerizaje, para el banco. */
+  get amerizajeParaBanco(): {
+    readonly fase: string;
+    readonly oleajeDesde: number;
+    readonly colocacion: { readonly x: number; readonly z: number; readonly rumbo: number } | null;
+    readonly nota: ReturnType<typeof queSeDiceDelAmerizaje> | null;
+    readonly alas: number | null;
+    readonly bajando: number | null;
+    readonly cruce: number | null;
+    readonly sobreElAgua: number;
+    readonly agua: boolean;
+  } | null {
+    const m = this.amerizaje;
+    if (!m) return null;
+    const p = this.flight.state.position;
+    const n = m.nota;
+    return {
+      fase: m.fase,
+      oleajeDesde: m.oleajeDesde,
+      colocacion: m.colocacion,
+      nota: n ? queSeDiceDelAmerizaje(n) : null,
+      alas: n?.alabeo ?? null,
+      bajando: n?.bajando ?? null,
+      cruce: n?.cruce ?? null,
+      sobreElAgua: p.y - Math.max(this.scenario.waterLevel ?? 0, this.terrain.sampleHeight(p.x, p.z)),
+      agua: this.terrain.esAgua(p.x, p.z),
+    };
   }
 
   /** Lo que quedaba por decir del altímetro, fuera: al cerrarse con percance o al volver a empezar. */
@@ -22965,6 +23197,15 @@ export class Game {
      * da su paso —ver `pasoConPercance`— y dice si este sigue.
      */
     if (!this.partida.update(dt)) return;
+    /*
+     * **Y amerizado, tampoco**: el modelo de vuelo no sabe de agua —ni la
+     * carrera sobre ella ni cuánto flota—, así que el avión se queda donde
+     * tocó, como con un percance, aunque no lo sea. Ver `flight/amerizaje.ts`.
+     */
+    if (this.amerizaje?.amerizado) {
+      this.pasoConPercance(dt);
+      return;
+    }
 
     /*
      * **De qué está hecho el suelo de debajo**, que el modelo de vuelo no
@@ -23198,6 +23439,8 @@ export class Game {
     this.practicarLaEstima(dt);
     // Y el altímetro que miente. Ver `practicarElAltimetro`.
     this.practicarElAltimetro(dt);
+    // Y el amerizaje. Ver `practicarElAmerizaje`.
+    this.practicarElAmerizaje(dt);
     // Y la brújula que baila. Ver `practicarLaBrujula`.
     this.practicarLaBrujula(dt);
     // Y el direccional que se va, y el ejercicio de ponerlo. Ver `pasoDelDireccional`.
@@ -24079,7 +24322,8 @@ export class Game {
           : terreno === "monte"
             ? "vuelo.terrenoDelante"
             : "vuelo.terrenoBajo";
-      this.hud.senal.mostrar(
+      // En el amerizaje, ni «subí» escrito ni su motivo de peligro: ver `cantar`.
+      if (!this.amerizajeEnCurso) this.hud.senal.mostrar(
         "terreno",
         this.rotulo(cual, "palabra.subi"),
         null,
@@ -24098,7 +24342,7 @@ export class Game {
        * otra, y para quien depende del sonido como segundo canal eso es un
        * canal menos.
        */
-      this.avisar(terreno === "sube" ? "peligro" : "attention");
+      if (!this.amerizajeEnCurso) this.avisar(terreno === "sube" ? "peligro" : "attention");
       // En inglés aeronáutico, como el resto de la voz de cabina.
       if (terreno === "monte")
         /*
@@ -30365,6 +30609,7 @@ export class Game {
     if (colocacion === "rumbo") return this.dondeEmpiezaElRumbo();
     if (colocacion === "estima") return this.dondeEmpiezaLaEstima();
     if (colocacion === "altimetro") return this.dondeEmpiezaElAltimetro();
+    if (colocacion === "amerizaje") return this.dondeEmpiezaElAmerizaje();
     if (colocacion === "brujula") return this.dondeEmpiezaLaBrujula();
     if (colocacion === "giroscopo") return this.dondeEmpiezaElGiroscopo();
     if (colocacion === "pitot") return this.dondeEmpiezaElPitot();
@@ -44990,7 +45235,7 @@ export class Game {
             this.vozDelTrenDesde = this.relojDelJuego;
             // Sin la explicación grabada, la voz sola: la caja no espera a nadie.
             if (!this.cantarLoGrabado("landing gear", explica, "mando")) this.maquina.decir(VOZ_DEL_TREN);
-          } else if (laInstructoraLoExplica(this.tier.avisos)) {
+          } else if (laInstructoraLoExplica(this.tier.avisos) && !this.amerizajeEnCurso) {
             /*
              * La voz ya sonaba —empezó con el tren pedido, y se ha vuelto a
              * subir la palanca—: la explicación, sola, que la voz se repite.
@@ -44998,6 +45243,8 @@ export class Game {
             this.decirLoGrabado(explica, "mando");
           }
         } else if (this.relojDelJuego - (this.bocinaDesde ?? this.relojDelJuego) < DETRAS_DE_LA_BOCINA) return;
+        // En el amerizaje el tren va dentro: la bocina suena, y no se pide sacarlo. Ver `cantar`.
+        if (this.amerizajeEnCurso) return;
         this.dichoDelTren = { que: "saca", pedido };
         this.laBocinaDijoElTren = true;
         this.hud.senal.mostrar("tren", this.rotulo("vuelo.sacaElTren", "palabra.tren"), null, {

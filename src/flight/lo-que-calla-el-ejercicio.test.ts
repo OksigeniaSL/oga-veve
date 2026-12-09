@@ -54,8 +54,20 @@ describe("lo que calla un ejercicio que no acaba en la pista", () => {
       expect(loQueCallaElEjercicio(e, false)).toEqual(NO_CALLA_NADA);
     });
 
-  it("los de radio que se cierran lejos de la pista acaban en el aire, y ninguno más", () => {
-    for (const e of EJERCICIOS) expect(e.acabaEnElAire ?? false, e.id).toBe(DE_RADIO.includes(e.id));
+  /*
+   * Y el amerizaje (H237), que tampoco acaba en la pista: se cierra al tocar el
+   * agua, y mientras dura ni «andá a la pista» ni la torre son suyos.
+   */
+  it("«amerizaje»: mientras dura calla lo de la pista, como los de radio; cerrado, nada", () => {
+    const e = ejercicioPorId("amerizaje");
+    expect(e?.acabaEnElAire).toBe(true);
+    expect(loQueCallaElEjercicio(e, false)).toEqual(TODO);
+    expect(loQueCallaElEjercicio(e, true)).toEqual(NO_CALLA_NADA);
+  });
+
+  it("los de radio que se cierran lejos de la pista acaban en el aire, y ninguno más que el amerizaje", () => {
+    for (const e of EJERCICIOS)
+      expect(e.acabaEnElAire ?? false, e.id).toBe(DE_RADIO.includes(e.id) || e.id === "amerizaje");
     // Todos los de radio menos el ILS, que baja hasta la pista.
     expect(EJERCICIOS.filter((e) => e.escena === "radio" && !DE_RADIO.includes(e.id)).map((e) => e.id)).toEqual(["ils"]);
   });
