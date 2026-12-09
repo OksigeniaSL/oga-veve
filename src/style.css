@@ -12307,9 +12307,15 @@ button.motor__tecla::after {
     border-left: 1px solid var(--linea);
   }
 
+  /*
+   * El ancho va en la base de la caja flexible y no en `width`: con `width`,
+   * lo menos que medía el perfil era eso, y la concha no podía estrecharse
+   * para dejar libres la palanca y el motor (ver más abajo).
+   */
   .mapa--con-perfil .mapa__perfil {
-    width: clamp(344px, 40vw, 420px);
-    min-width: 0;
+    width: auto;
+    flex: 0 1 clamp(344px, 40vw, 420px);
+    min-width: 300px;
   }
 }
 
@@ -12335,10 +12341,6 @@ button.motor__tecla::after {
     flex: none;
   }
 
-  .mapa--con-perfil .mapa__perfil {
-    flex: 0 1 auto;
-    min-width: 300px;
-  }
 }
 
 @media (max-height: 520px) and (orientation: landscape) and (pointer: coarse) {
@@ -12363,7 +12365,7 @@ button.motor__tecla::after {
  */
 @media (max-height: 400px) and (orientation: landscape) {
   .mapa--con-perfil .mapa__perfil {
-    width: 330px;
+    flex-basis: 330px;
   }
 
   .perfil-vuelo__cabeza,
