@@ -69,3 +69,35 @@ carta.
   juego no tiene NOTAM, y la carta también las pinta siempre.
 - Si un día hay frase de control publicada para esto, va en `mirarLasZonas`,
   delante de la instructora y no a la vez.
+
+## Enmienda H225 (09-12-2026): los rótulos no se pisan
+
+Cerca de Los Rodeos, con la pantalla de navegación a 40 NM, caen en el disco
+el Teide, los tres anillos de Izaña y tres peligrosas. Cada rótulo iba al
+punto de su contorno más cercano al avión, y dentro de una zona junto al
+avión, así que se amontonaban todos en el centro, encima del avión y de los
+puntos de la ruta. En la carta grande pasaba lo mismo alrededor de Tenerife
+y de Gran Canaria, con los rótulos encima de las radioayudas.
+
+No hay a mano un manual de pantalla que diga cómo coloca estos rótulos. Se
+sigue la regla de cualquier carta: un rótulo no se escribe encima de otro, y
+si no cabe se quita el texto antes que montarlo. En concreto:
+
+- **Un rótulo por designación.** Los anillos A, B y C de la GCR174 son la
+  misma zona: uno lleva rótulo, el suyo con sus límites, y los otros dos
+  solo la raya y el rayado. En la pantalla de navegación, el anillo con el
+  borde más cerca del avión; en la carta grande, el primero donde quepa.
+- **En la pantalla de navegación** (`zonasEnLaCarta`, para las dos
+  superficies), de la zona más cercana a la más lejana, cada rótulo busca
+  por su contorno, desde el punto más cercano al avión, el primer sitio
+  donde cabe entero en el disco sin tocar el avión, los puntos del plan con
+  su nombre y su cota, el T/D y el T/C, el destino, el alternativo, los
+  tráficos ni otro rótulo de zona.
+- **En la carta grande** (`rotularZonas`), por dentro del contorno y
+  empezando por el norte, después de las radioayudas, los campos y la rosa,
+  y antes de los demás rótulos, que ya lo esquivan.
+- **Si no cabe, la zona se queda sin rótulo.** El contorno rayado ya dice que
+  ahí hay una zona, y al cerrar el rango o acercar el plano el nombre sale.
+
+`scripts/ver-las-zonas.mjs` lo mide en píxeles de pantalla en la tablet y en
+el teléfono apaisado, con el cuadro abierto.
