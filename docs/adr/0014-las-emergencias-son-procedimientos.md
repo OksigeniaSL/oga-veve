@@ -3076,10 +3076,15 @@ condiciones más (`flight/puntos-ciegos.ts`):
   en una avioneta sin TCAS sería enseñar un aparato que no está. El
   helicóptero suena a turbohélice pero no lleva ni TCAS ni avisador, y se queda
   fuera.
-- **Cuando en ese vuelo ya se han visto dos piezas**: un rombo del TCAS en la
-  carta, el relieve que pinta el avisador, los ecos del radar a cuarenta
-  kilómetros por delante, o la funda quitada a mano en la vuelta. Con las
-  piezas vistas el hilo las ata; sin ellas serían cuatro nombres.
+- **Cuando en ese vuelo ya han trabajado dos piezas**: el TCAS con un tráfico
+  a su alcance, el avisador con relieve que vigilar (alguna cota a menos de
+  dos mil pies por debajo, a cuarenta kilómetros, catada con la misma cuenta
+  de color que su pantalla), el radar con una célula por delante, o la funda
+  quitada a mano en la vuelta. Con piezas que ya han hecho algo el hilo las
+  ata; sin ellas serían cuatro nombres. Cuenta lo que pasa en el vuelo y no
+  lo que está en pantalla: la primera versión contaba el rombo y el relieve
+  solo con la carta a la vista, y en el teléfono, donde el cuadro son cuatro
+  losas, el hilo no se contaba nunca.
 
 La frase no nombra cajas: cada aparato, por lo que ve. Con ella sale una
 tarjeta sin palabra, las cuatro piezas en corro unidas por una cadena —la nube
@@ -3091,7 +3096,10 @@ medio un ojo tachado. La regla del radar meteorológico, que vivía en
 
 | Voz | Clave | Texto |
 |---|---|---|
-| instructor | `vuelo.porque.puntosCiegos` | Cada aparato del avión tiene algo que no ve. El radar ve la lluvia, pero no el aire que sacude sin nubes: por eso, el cinturón siempre puesto. El que ve a los otros aviones no ve el suelo, y el que ve el suelo no ve a los otros aviones: por eso el avión lleva los dos. Y ninguno ve una funda puesta en el pitot: por eso damos la vuelta al avión. Así, uno tapa lo que el otro no ve. |
+| instructor | `vuelo.porque.puntosCiegos` | Cada aparato tiene algo que no ve, y otro lo tapa. El radar no ve el aire que sacude sin nubes: por eso el cinturón. El que ve otros aviones no ve el suelo, y al revés: van los dos. Ninguno ve la funda del pitot: por eso la vuelta al avión. |
+
+Son 240 caracteres, unos 17 s, como el porqué más largo. La primera versión
+tenía 381, unos 26.
 
 Va al final de la lista de grabar, la 1007, sin renumerar nada.
 
@@ -3101,13 +3109,16 @@ Va al final de la lista de grabar, la 1007, sin renumerar nada.
   fuera de la cabina estéril; espera a la segunda pieza; nunca con una sola,
   ni en un avión sin los tres aparatos, ni con el crucero entero en la cabina
   estéril; no pisa otra voz y va detrás del ADS-B; quién lleva los tres; qué
-  cuenta como pieza vista; sus peldaños, su frase, su tarjeta y su fila en la
-  lista de grabar. Contra el árbol de antes del cambio fallan 12 de sus 24;
-  pasan las que dicen que no se cuenta y las de la pieza nueva.
+  cuenta como pieza que ha trabajado, sin mirar la pantalla; el relieve que
+  vigila el avisador; sus peldaños, su frase, su tarjeta y su fila en la
+  lista de grabar. Contra el árbol de antes del cambio fallaban 12 de sus 24;
+  contra la versión que contaba por la pantalla fallan 7 de sus 27: las del
+  teléfono, las del relieve y la de la frase corta.
 - Las de los porqués, el radar, el TCAS, el terreno, el transpondedor, la
   instructora, la escalera, los dibujos, la carta y las voces, sin tocar sus
-  umbrales: 81 ficheros y 2.097 pruebas en verde. El vitest entero: 690
-  ficheros y 13.380 pruebas en verde, con 31 saltadas y una pendiente.
+  umbrales: 81 ficheros y 2.100 pruebas en verde. El vitest entero, con la
+  primera versión: 690 ficheros y 13.380 pruebas en verde, con 31 saltadas y
+  una pendiente.
 - En el navegador, con la GPU (Intel Iris Xe) y a tiempo real, el JAZ 60 en
   Taguato puesto a 8.000 ft y a 30 km de la final de Tenerife Norte, en una
   tablet de 1000 por 620: el rombo del TCAS y el relieve del avisador se ven
@@ -3115,13 +3126,10 @@ Va al final de la lista de grabar, la 1007, sin renumerar nada.
   crucero, junto con el ADS-B; el ADS-B se cuenta a los 269 s y el hilo a los
   294 s, cada uno en su hueco, con la tarjeta del corro arriba a la derecha y
   sin palabra.
+- Y en un teléfono apaisado de 915 por 412, el mismo vuelo, sin tocar nada de
+  la pantalla ni la vuelta: el TCAS con tráfico y el avisador con relieve que
+  vigilar desde que se coloca; el hilo toca a los 233 s con el ADS-B, el ADS-B
+  se cuenta a los 265 s y el hilo a los 290 s, con la tarjeta arriba a la
+  izquierda. Con la primera versión, ese vuelo no lo contaba.
 - Y el de siempre, tres circuitos de Guyrami en Tenerife Norte con el JAZ 20,
   que no lleva ninguno de los tres: 71 de 71 comprobaciones, sin el hilo.
-
-### Lo que queda
-
-En un teléfono apaisado de 915 por 412, el mismo vuelo no cuenta el hilo: el
-cuadro de losas no deja la carta a la vista, ni tocando la losa del rumbo, y
-sin ella no se ven ni el rombo ni el relieve. Con la funda quitada en la vuelta
-queda una pieza, y hacen falta dos. Hay que decidir qué cuenta como visto en el
-teléfono. El banco de carteles no terminó en su tope de 15 minutos.
