@@ -3305,6 +3305,13 @@ antes, 0 m. No hay frases nuevas.
   los dos modelos de vuelo frenando en un suelo inclinado, a 1,5 puntos de la cuenta.
 - `pendiente-de-la-pista.test.ts`: la del 747 donde manda la parada decía que la cuesta no la movía; ahora la mueve, en
   su sentido. Cambia el título y el comentario, no la comprobación.
+- Sobre las fuentes de antes (b4d89b5f) la nueva falla entera, 30 de 30: las cuentas nuevas no existían, y en las que
+  sí, la cuesta no movía nada. En los dos casos del modelo de coeficientes el avión ya frenaba con la cuesta y lo que
+  falla es la cuenta, que seguía en llano.
+- Las 23 de vuelo que usan lo tocado (la pendiente, la toma, la frenada, la pista de hoy, la hoja de carga, las V del
+  manual, la toma larga, la carrera, el modelo sencillo), con candado y dos hilos: 410 bien y 4 saltadas. Las otras 43
+  que lo usan, las del mundo y del juego, no han llegado a pasar: el candado de vitest estuvo ocupado hasta el final y
+  la tanda que las llevaba se cortó a los 20 minutos. El vitest entero tampoco. `tsc`, limpio.
 
 ### Volado
 
