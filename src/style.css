@@ -12365,12 +12365,16 @@ button.motor__tecla::after {
 /*
  * **Y en el teléfono más bajo, a lo que deja el alto.** A 360 px el alto que
  * queda entre la barra y el timón es el del plano, unos 215 px, y el perfil
- * más ancho bajaba hasta la barra del timón: va a 330, que con la letra de
- * vuelo deja los rótulos en 11 px, y con los renglones de texto más juntos.
+ * más ancho bajaba hasta la barra del timón: va a 330 si cabe, y con los
+ * renglones de texto más juntos. Entre la palanca y el motor se queda en sus
+ * 300 px, y ahí cada píxel del dibujo es letra: el papel de los lados baja a
+ * dos, que con seis el dibujo medía 286 y la cifra de una altitud 9,9 px.
  */
 @media (max-height: 400px) and (orientation: landscape) {
   .mapa--con-perfil .mapa__perfil {
     flex-basis: 330px;
+    padding-right: 2px;
+    padding-left: 2px;
   }
 
   .perfil-vuelo__cabeza,
