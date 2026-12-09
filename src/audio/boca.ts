@@ -641,6 +641,12 @@ export interface LoQuePasa {
    * `flight/quien-lleva-la-velocidad.ts`.
    */
   readonly velocidadConElMorro?: "sube" | "baja" | null;
+  /**
+   * Si la ventanilla que puso otro sigue esperando que quien juega la
+   * compruebe (H232). `undefined` si no se sabe. Ver
+   * `flight/cruce-de-la-ventanilla.ts`.
+   */
+  readonly ventanillaPorComprobar?: boolean;
   /** Y lo que acaba de pasar, si es un suceso. */
   readonly suceso?: "frustrada" | "otraAltura" | "bajar" | "relevo";
 }
@@ -737,6 +743,16 @@ export function yaNoEsVerdad(clave: string | undefined, s: LoQuePasa): boolean {
   }
   if (f.startsWith("vuelo.consejo."))
     return !s.consejoPendiente || s.suceso === "frustrada";
+  /*
+   * **Y el porqué de comprobar la ventanilla, mientras esté por comprobar**
+   * (H236). Va detrás de las dos capas de la torre y de lo que la instructora
+   * cuenta de la altura con su velocidad: con sus grabaciones, unos veinte
+   * segundos. En ese rato se puede tocar la ventanilla, que late, o girarla,
+   * que es mirarla; y «tocá la ventanilla» dicho a quien ya la tocó es contar
+   * el pasado. Lo sabe la ventanilla, no un reloj; y no contado, se cuenta en
+   * el escalón siguiente (ver `contada` en `flight/cruce-de-la-ventanilla.ts`).
+   */
+  if (f === "vuelo.cruce.comprobala" && s.ventanillaPorComprobar === false) return true;
   /*
    * La altura que dio la torre: lo que dice la instructora, en sus cinco
    * frases, y la torre que la da, en sus dos capas —«suba a…» y «climb to»—.

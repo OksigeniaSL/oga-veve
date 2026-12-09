@@ -11,8 +11,13 @@
  *   avión sube igual hasta la ventanilla —nada se bloquea—, y girada a otra
  *   con las teclas de la rueda, el primer oficial dice la autorizada.
  * - **Taguató, tablet y teléfono**: la pone la instructora, y detrás pide el
- *   porqué de comprobarla (sin grabar todavía: se apunta que no se pide); en la
- *   tablet se toca la ventanilla, en el teléfono la losa de la altitud.
+ *   porqué de comprobarla; en la tablet se toca la ventanilla, en el teléfono
+ *   la losa de la altitud.
+ *
+ * Y en las cuatro, **la voz de quien la pone en su turno** (H236): el anuncio
+ * del primer oficial o el porqué de la instructora, grabados, suenan detrás de
+ * la altura de la torre, y se espera a que suenen —hasta 25 s de pared— en vez
+ * de mirar a un segundo y medio, que solo veía la tarjeta sin voz.
  *
  * Y en las cuatro, **la tarjeta del paso «subir»** (H234): en el fotograma del
  * primer escalón decía el crucero —«CLIMB FL160», «(… 4880 m)»— con la
@@ -32,6 +37,23 @@ const PUERTO = Number(process.env.OGA_PUERTO ?? 5693);
 const FOTOS = process.env.OGA_FOTOS ?? null;
 if (FOTOS) mkdirSync(FOTOS, { recursive: true });
 const VECES = Number(process.env.OGA_VECES ?? 4);
+/*
+ * **Lo que se exige a la voz de quien la pone** (H236), en segundos de pared:
+ * la voz no corre con el reloj del juego. Se cuenta desde que empieza a sonar
+ * la altura de la torre y no desde la autorización: si la frecuencia está
+ * ocupada —otro avión hablando, o el tráfico que la torre te da antes—, la
+ * torre espera, y nadie puede anunciar lo que todavía no se ha oído.
+ *
+ * - `ESPERA_A_LA_VOZ`: lo más que se espera, como los demás bancos de voz.
+ * - `PRONTO`: lo más que tarda desde la torre. En cabina, sus dos capas con
+ *   sus silencios son unos diez segundos y medio; en Taguató, con la altura y
+ *   su velocidad que cuenta la instructora, unos veintiuno.
+ * - `SIN_HUECO`: lo más que la boca está callada justo antes de que suene. El
+ *   silencio entre dos frases son 0,8 s; más que esto es que esperaba a algo.
+ */
+const ESPERA_A_LA_VOZ = 25;
+const PRONTO = { cabina: 15, taguato: 25 };
+const SIN_HUECO = 2;
 
 const pausa = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -106,6 +128,14 @@ const mirar = (page, desde) =>
       total: j.cantados.length,
       // Lo que se pidió a la boca de la instructora, que también dice lo de cabina.
       pedidas: (o.dichoTodo?.().instructor ?? []).filter((k) => /cruce|altitudSet|clearedTo/.test(k)),
+      /*
+       * Y la boca: quién habla, qué espera turno y lo que sonó con su hora de
+       * pared. Una frase grabada no deja rastro en `cantados`: se lee aquí.
+       */
+      boca: o.bocaAhora(),
+      hablTotal: o.habladasTotal(),
+      habladas: o.habladas().slice(-12),
+      descartadas: o.descartadas().slice(-6),
     };
   }, desde);
 
@@ -195,13 +225,18 @@ async function pasada(pantalla, tramo, que) {
     };
     // Hasta el primer escalón de la torre, deprisa.
     let m = null;
+    // Lo hablado en la muestra de antes: desde ahí se lee lo que suena con la autorización.
+    let hablAntes = 0;
     const t0 = Date.now();
     while (Date.now() - t0 < 240_000) {
+      hablAntes = m?.hablTotal ?? hablAntes;
       m = await mirar(page, desde);
       apuntar(m);
       if (m.ventanilla?.autorizada !== null && m.ventanilla?.autorizada !== undefined) break;
       await pausa(250);
     }
+    // La hora de pared de la autorización: la voz no corre con el reloj del juego.
+    const t0v = Date.now();
     const autorizada = m?.ventanilla?.autorizada ?? null;
     comprobar(`${nombre}: la torre da el primer escalón`, autorizada !== null, `${autorizada} ft, crucero ${traza.crucero}`);
     await page.evaluate(() => globalThis.__oga.acelerar(1));
@@ -225,28 +260,96 @@ async function pasada(pantalla, tramo, que) {
         paso ? `${paso.t}s «${paso.texto}»` : `ninguno de ${tarjetas.length}`,
       );
     }
-    // La tarjeta de quien la pone, a tiempo real y recién salida.
-    await pausa(1500);
-    const recien = await mirar(page, desde);
-    apuntar(recien);
+    /*
+     * **La voz de quien la pone, en su turno y pronto** (H236). Con su
+     * grabación, la tarjeta del primer oficial espera a que empiece su voz, y
+     * la voz va detrás de la torre: mirar a 1,5 s de la autorización no podía
+     * verla. Se espera a que suene, hasta 25 s de pared como los demás bancos
+     * de voz, y se exige lo que se exigía: que suene detrás de la altura de la
+     * torre sin nada en medio que no sea de ella, pronto, y con su tarjeta. Una
+     * frase grabada no deja rastro en `cantados`: se lee en `habladas`.
+     */
+    const cabina = tramo === "taguato-ruvicha";
+    const suya = cabina ? /^cabina\.altitudSet\b/ : /^vuelo\.cruce\.comprobala\b/;
+    // Lo que puede ir delante: la torre que la da y, abajo, lo que cuenta de ella la instructora.
+    const deLaAltura = cabina
+      ? /^torre\.(?:[a-z]+\.)?(?:subir|climbTo)\b/
+      : /^(?:torre\.(?:[a-z]+\.)?(?:subir|climbTo)|vuelo\.(?:alturaDeLaTorre(?:Raya)?(?:YMarca)?|otraAlturaDeLaTorre))\b/;
+    traza.voz = [];
+    let voz = null;
+    // Cuándo empezó a sonar la torre, s de pared desde la autorización, y desde cuándo calla la boca.
+    let torre = null;
+    let libre = null;
+    const medir = process.env.OGA_MEDIR_VOZ === "1";
+    // Hasta 25 s desde que suena la torre; si no suena, 20 s más para que empiece.
+    while ((Date.now() - t0v) / 1000 < (torre ?? 20) + ESPERA_A_LA_VOZ) {
+      const v = await page.evaluate((total0) => {
+        const o = globalThis.__oga;
+        const total = o.habladasTotal();
+        const senal = document.querySelector('[data-hud="senal"]');
+        return {
+          t: +o.reloj().toFixed(1),
+          nuevas: total > total0 ? o.habladas().slice(-(total - total0)) : [],
+          boca: o.bocaAhora(),
+          tarjeta: senal && !senal.hidden ? (document.querySelector('[data-hud="senal-texto"]')?.textContent ?? "") : null,
+          descartadas: o.descartadas().slice(-4),
+        };
+      }, hablAntes);
+      const pared = +((Date.now() - t0v) / 1000).toFixed(2);
+      traza.voz.push({ pared, ...v });
+      const claves = v.nuevas.map((h) => h.replace(/^[\d.]+s /, ""));
+      const primera = claves.findIndex((k) => /^torre\.(?:[a-z]+\.)?subir\b/.test(k));
+      if (torre === null && primera >= 0) torre = pared;
+      const i = claves.findIndex((k) => suya.test(k));
+      if (!voz && i >= 0) {
+        voz = {
+          pared,
+          t: v.t,
+          desdeLaTorre: torre === null ? null : +(pared - torre).toFixed(2),
+          hueco: libre === null ? 0 : +(pared - libre).toFixed(2),
+          delante: claves.slice(Math.max(0, primera), i),
+          antes: claves.slice(0, i),
+          tarjeta: v.tarjeta,
+        };
+        if (!medir) {
+          // La tarjeta sale cuando empieza la voz: una muestra más para leerla.
+          await pausa(300);
+          const r = await mirar(page, desde);
+          apuntar(r);
+          voz.tarjeta = r.tarjeta;
+          break;
+        }
+      }
+      // Desde cuándo calla, para saber si lo suyo esperaba a algo.
+      libre = v.boca.ocupada ? null : (libre ?? pared);
+      if (medir && voz && pared > voz.pared + 5) break;
+      await pausa(250);
+    }
+    traza.vozSuya = voz;
+    if (process.env.OGA_MEDIR_VOZ === "1") console.log(`  medida: ${JSON.stringify(traza.voz.at(-1).nuevas)}`);
     traza.fotos.push(await foto(page, `${nombre}-tarjeta`));
-    if (tramo === "taguato-ruvicha")
-      comprobar(`${nombre}: la tarjeta del primer oficial se ve`, /primer oficial/.test(recien.tarjeta ?? ""), `«${recien.tarjeta ?? ""}»`);
-    await pausa(4500);
+    /*
+     * En su turno: delante, desde que empieza la torre, solo lo de la altura.
+     * Y pronto: a pocos segundos de la torre, y sin hueco justo antes, que un
+     * hueco es que esperaba a algo que no tenía delante.
+     */
+    const enSuTurno = !!voz && voz.delante.length > 0 && voz.delante.every((k) => deLaAltura.test(k));
+    const pronto =
+      !!voz && voz.desdeLaTorre !== null && voz.desdeLaTorre <= PRONTO[cabina ? "cabina" : "taguato"] && voz.hueco <= SIN_HUECO;
+    const cuenta = voz
+      ? `${voz.desdeLaTorre}s desde la torre (${voz.pared}s desde la autorización), hueco ${voz.hueco}s; delante: ${voz.antes.join(" · ") || "nada"}`
+      : `no sonó; sonó: ${traza.voz.at(-1)?.nuevas.join(" · ") || "nada"}`;
+    if (cabina) {
+      comprobar(`${nombre}: la tarjeta del primer oficial se ve al sonar su voz`, /primer oficial/.test(voz?.tarjeta ?? ""), `«${voz?.tarjeta ?? ""}»`);
+      // En una cabina se pone y se dice en cuanto se ha oído la autorización: segundos, no medio minuto.
+      comprobar(`${nombre}: el primer oficial la anuncia en su turno, detrás de la torre`, enSuTurno && pronto, cuenta);
+    } else {
+      comprobar(`${nombre}: la pone la instructora y pide el porqué en su turno`, enSuTurno && pronto, cuenta);
+    }
     m = await mirar(page, desde);
     apuntar(m);
-    const dicho = traza.cantados.join(" | ");
     const aro = pantalla === "telefono" ? m.aroTelefono : m.aroVisera;
-    if (tramo === "taguato-ruvicha") {
-      comprobar(`${nombre}: el primer oficial la pone y la anuncia`, /primer oficial: «(altitude|flight level) [a-z ]+ set»/.test(dicho), traza.cantados.filter((c) => /primer oficial/.test(c)).join(" | "));
-      comprobar(`${nombre}: la ventanilla marca la autorizada`, m.ventanilla?.pies === autorizada, `${m.ventanilla?.pies} ft`);
-    } else {
-      comprobar(
-        `${nombre}: la pone la instructora y pide el porqué`,
-        /vuelo\.cruce\.comprobala/.test(dicho) || m.pedidas.includes("vuelo.cruce.comprobala"),
-        [...traza.cantados.filter((c) => /cruce/.test(c)), ...m.pedidas].join(" | ") || "nada",
-      );
-    }
+    if (cabina) comprobar(`${nombre}: la ventanilla marca la autorizada`, m.ventanilla?.pies === autorizada, `${m.ventanilla?.pies} ft`);
     comprobar(`${nombre}: la ventanilla late con el aro suave`, aro, `visera ${m.aroVisera}, teléfono ${m.aroTelefono}`);
     traza.fotos.push(await foto(page, `${nombre}-aro`));
     if (que === "tocar") {
@@ -303,11 +406,18 @@ async function pasada(pantalla, tramo, que) {
   }
 }
 
+const SOLO = process.env.OGA_SOLO ? new RegExp(process.env.OGA_SOLO) : null;
+const PASADAS = [
+  ["tablet", "taguato-ruvicha", "tocar"],
+  ["telefono", "taguato-ruvicha", "girar"],
+  ["tablet", "taguato", "tocar"],
+  ["telefono", "taguato", "nada"],
+];
 try {
-  await pasada("tablet", "taguato-ruvicha", "tocar");
-  await pasada("telefono", "taguato-ruvicha", "girar");
-  await pasada("tablet", "taguato", "tocar");
-  await pasada("telefono", "taguato", "nada");
+  for (const [pantalla, tramo, que] of PASADAS) {
+    const nombre = `${tramo === "taguato-ruvicha" ? "cabina" : "taguato"}-${pantalla}-${que}`;
+    if (!SOLO || SOLO.test(nombre)) await pasada(pantalla, tramo, que);
+  }
 } finally {
   await navegador.close();
   await server.close();

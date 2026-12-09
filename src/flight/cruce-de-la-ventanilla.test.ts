@@ -165,7 +165,9 @@ describe("y el cableado", () => {
     const autorizar = cuerpo(fuenteDelJuego, "private autorizarAltura(pies: number): void {");
     expect(autorizar).toContain("quienPoneLaVentanilla(this.tier.avisos, this.aircraft)");
     expect(autorizar).toContain("this.queLaPongaElPrimerOficial(pies, transicion)");
-    expect(autorizar).toContain('this.decirLoGrabado("vuelo.cruce.comprobala")');
+    expect(autorizar).toContain('this.decirLoGrabado("vuelo.cruce.comprobala", "normal", (que) => {');
+    // Contado cuando suena, no cuando se pide (H236): si se retira sin sonar, se cuenta en el siguiente.
+    expect(autorizar).toContain('if (que === "empieza" || que === "no-suena") this.cruceDeLaAltitud.contada();');
     const pone = cuerpo(fuenteDelJuego, "private queLaPongaElPrimerOficial(");
     expect(pone).toContain('this.cruceDeLaAltitud.poner(puesta, "primerOficial", true)');
     expect(pone).toContain("this.instructor.vozDe(ANUNCIO_DE_LA_ALTITUD, a.relleno)");
@@ -184,6 +186,11 @@ describe("y el cableado", () => {
     // En el teléfono la cifra pedida va en la losa de la altitud: tocarla es mirarla.
     expect(fuenteDelHud).toContain('if (losa.classList.contains("tel__losa--alt")) this.tocarLaVentanillaHandler?.();');
     expect(fuenteDelTelefono).toContain('classList.toggle("tel__sel--comprobar", !!v?.porComprobar');
+  });
+
+  it("el porqué de comprobarla vale mientras esté por comprobar (H236)", () => {
+    const retirar = cuerpo(fuenteDelJuego, "private retirarLoQueYaNoEsVerdad(");
+    expect(retirar).toContain("ventanillaPorComprobar: this.cruceDeLaAltitud.pendiente,");
   });
 
   it("la comprobación es de la subida: al bajar se olvida", () => {

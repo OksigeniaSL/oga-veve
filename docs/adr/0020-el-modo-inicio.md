@@ -1339,6 +1339,15 @@ la altura sea la misma. El primer oficial habla también sin instructora,
 porque no aconseja: comprueba. Hasta que se graben sus piezas, se ve la
 ventanilla cambiar y latir y se lee la tarjeta, y no suena.
 
+Con las piezas ya grabadas (H236), el anuncio suena justo detrás de las dos
+capas de la torre, a unos diez segundos y medio de que empiece a sonar, y su
+tarjeta sale con él; el porqué de Taguató, detrás de la torre y de la altura
+con su velocidad, a unos veintiuno. Si la frecuencia está ocupada al
+autorizar, la torre espera su turno y todo va detrás. Si en ese rato quien
+juega ya tocó o giró la ventanilla, el porqué se retira sin sonar, y se da por
+contado cuando suena, no cuando se pide: así se cuenta en el escalón
+siguiente.
+
 ## La cuarta escena: el vuelo largo de Ara a casa
 
 Fecha: 2026-11-01
