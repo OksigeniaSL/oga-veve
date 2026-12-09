@@ -61,7 +61,7 @@ import {
   resistenciaDeLosFlaps,
   sustentacionDeLosFlaps,
 } from "./flaps";
-import { deceleracionRodando } from "./frenada";
+import { deceleracionRodando, loQueTiraLaCuesta } from "./frenada";
 import { ROZAMIENTO } from "../world/superficie";
 
 /**
@@ -234,8 +234,11 @@ export function hastaLlegarA(
   v: number,
   densidad: number = SEA_LEVEL_DENSITY,
   flaps = 0,
+  /** La pendiente de la pista por delante, en fracción: positiva cuesta arriba. Ver `acelerarYParar`. */
+  pendiente = 0,
 ): number {
   const mu = ROZAMIENTO.asfalto;
+  const cuesta = loQueTiraLaCuesta(pendiente);
   const pasos = 300;
   const dv = v / pasos;
   let s = 0;
@@ -244,7 +247,8 @@ export function hastaLlegarA(
     const acc =
       (empujeLleno(a, densidad, u) - frenaElAire(a, densidad, u, flaps)) /
         masaDe(a) -
-      mu * GRAVITY;
+      mu * GRAVITY -
+      cuesta;
     if (acc <= 0) return Infinity;
     s += (u / acc) * dv;
   }
@@ -270,7 +274,10 @@ export function hastaPararDesde(
   v: number,
   densidad: number = SEA_LEVEL_DENSITY,
   flaps = 0,
+  /** La pendiente de la pista por delante, en fracción. Ver `acelerarYParar`. */
+  pendiente = 0,
 ): number {
+  const cuesta = loQueTiraLaCuesta(pendiente);
   const molinete = a.motoresA.length > 1 ? a.motorParado.molinete : 0;
   const mandos = { freno: 1, frenosDeTierra: 0, reversa: 0, flaps };
   const suelo = { superficie: "asfalto" as const, mojada: false, densidad };
@@ -281,7 +288,9 @@ export function hastaPararDesde(
     const u = (i + 0.5) * dv;
     const frena =
       deceleracionRodando(a, u, mandos, suelo) +
-      (0.5 * densidad * u * u * molinete) / masaDe(a);
+      (0.5 * densidad * u * u * molinete) / masaDe(a) +
+      cuesta;
+    if (!(frena > 0)) return Infinity;
     s += (u / frena) * dv;
   }
   return s;
@@ -291,17 +300,28 @@ export function hastaPararDesde(
  * **La distancia de acelerar y parar**: correr hasta `v` con todos, dos
  * segundos decidiendo a esa velocidad y frenar hasta pararse, m. `v`
  * verdadera. Es la cuenta que dice si cabe abortar.
+ *
+ * **Con la pendiente de la pista por delante** (H229), en fracción y positiva
+ * cuesta arriba: la parte del peso que va a lo largo de la pista, g·sen θ,
+ * frena la carrera y ayuda a parar cuesta arriba, y al revés cuesta abajo. Es
+ * como la da el manual de un avión de transporte: la distancia de acelerar y
+ * parar de la 25.109 es de los datos de despegue de la 25.105, que llevan «the
+ * effective runway gradients» (14 CFR y CS 25.105 d 2), y el operador la cuenta
+ * con «the runway slope in the direction of take-off» (CAT.POL.A.205 b 4). Las
+ * dos mitades casi se comen: cuesta arriba se llega a la V1 más tarde y se para
+ * antes. Lo que queda es poco, y es lo que hay. Ver el ADR 0019, enmienda H229.
  */
 export function acelerarYParar(
   a: AircraftConfig,
   v: number,
   densidad: number = SEA_LEVEL_DENSITY,
   flaps = 0,
+  pendiente = 0,
 ): number {
   return (
-    hastaLlegarA(a, v, densidad, flaps) +
+    hastaLlegarA(a, v, densidad, flaps, pendiente) +
     v * DECIDIR +
-    hastaPararDesde(a, v, densidad, flaps)
+    hastaPararDesde(a, v, densidad, flaps, pendiente)
   );
 }
 
@@ -552,6 +572,12 @@ export function velocidadesDeDespegue(
   pista: number,
   densidad: number = SEA_LEVEL_DENSITY,
   flaps = 0,
+  /**
+   * La pendiente de la pista que queda por delante, en fracción: positiva
+   * cuesta arriba. La V1 es la más rápida desde la que se para en lo que
+   * queda, y en una pista que baja se para peor (H229). Ver `acelerarYParar`.
+   */
+  pendiente = 0,
 ): VelocidadesDeDespegue {
   const sigma = Math.max(0.05, densidad / SEA_LEVEL_DENSITY);
   const aVerdadera = (ias: number): number => ias / Math.sqrt(sigma);
@@ -560,11 +586,11 @@ export function velocidadesDeDespegue(
   // La más rápida desde la que se para en la pista, sin pasar de la Vr.
   let lento = 0;
   let rapido = aVerdadera(vr);
-  if (acelerarYParar(a, rapido, densidad, flaps) <= pista) lento = rapido;
+  if (acelerarYParar(a, rapido, densidad, flaps, pendiente) <= pista) lento = rapido;
   else
     for (let i = 0; i < 50; i++) {
       const medio = (lento + rapido) / 2;
-      if (acelerarYParar(a, medio, densidad, flaps) <= pista) lento = medio;
+      if (acelerarYParar(a, medio, densidad, flaps, pendiente) <= pista) lento = medio;
       else rapido = medio;
     }
   const v1Maxima = aIndicada(lento);

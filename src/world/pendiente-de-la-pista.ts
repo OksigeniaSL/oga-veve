@@ -52,3 +52,31 @@ export function pendienteAlDespegar(escenario: Scenario): number {
   const nudos = nudosDelPerfil(desde, hasta);
   return (cotaEnElPerfil(nudos, corre / largo) - cotaEnElPerfil(nudos, 0)) / corre;
 }
+
+/**
+ * **La pendiente de la pista en uso en la dirección de la toma**, en
+ * fracción: positiva cuesta arriba, que acorta la toma. Se aterriza por la
+ * misma cabecera por la que se despega, la que eligió el viento, pero no
+ * sobre la misma pista: la toma empieza en el umbral, que puede estar
+ * desplazado, y acaba donde acaba su LDA (AD 2.13). En Fuerteventura por la
+ * 01 son los 2.406 m del umbral, a 11,3 m, a la punta norte; por la TORA,
+ * los 3.406 desde la punta sur. Sin LDA publicada, del umbral a la otra
+ * punta (H229). Cero si a la pista le falta alguna cota, como
+ * `pendienteAlDespegar`.
+ */
+export function pendienteAlAterrizar(escenario: Scenario): number {
+  const pista = escenario.aerodrome?.runways[0];
+  const nombre = cabeceraEnUso(escenario);
+  if (!pista || nombre === null) return 0;
+  const desde = pista.thresholds[nombre];
+  const hasta = Object.values(pista.thresholds).find((u) => u?.xy && u !== desde);
+  if (!desde?.xy || !hasta?.xy || desde.elevM === null || hasta.elevM === null) return 0;
+  const largo = Math.hypot(hasta.xy[0] - desde.xy[0], hasta.xy[1] - desde.xy[1]);
+  if (!(largo > 0)) return 0;
+  const umbral = Math.min(largo, Math.max(0, desde.displacedM));
+  const lda = umbralPublicado(escenario.aerodrome?.id, nombre)?.lda ?? null;
+  const fin = lda !== null && lda > 0 ? Math.min(largo, umbral + lda) : largo;
+  if (!(fin > umbral)) return 0;
+  const nudos = nudosDelPerfil(desde, hasta);
+  return (cotaEnElPerfil(nudos, fin / largo) - cotaEnElPerfil(nudos, umbral / largo)) / (fin - umbral);
+}

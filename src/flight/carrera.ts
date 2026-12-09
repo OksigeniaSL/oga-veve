@@ -50,6 +50,7 @@ import {
   DECELERACION_DEL_AUTOFRENO,
   deceleracionRodando,
   frenoDelAutofreno,
+  loQueTiraLaCuesta,
   type ModoDeAutofreno,
 } from "./frenada";
 
@@ -57,14 +58,13 @@ import {
 const RHO = 1.225;
 const G = 9.81;
 
-/**
- * **Lo que frena la cuesta**, m/s²: la parte del peso que va a lo largo de una
- * pista con esta pendiente, g·sen θ; negativa cuesta abajo. En llano, cero
- * exacto, y las cuentas de siempre salen igual al bit.
+/*
+ * **Lo que frena la cuesta**, `loQueTiraLaCuesta`, vive en `frenada.ts`, al
+ * lado de lo que frena el avión: la usan la carrera, la parada desde la V1
+ * (`velocidades-de-despegue.ts`) y el modelo sencillo, y desde aquí habría un
+ * ciclo de importaciones (H229).
  */
-export function loQueTiraLaCuesta(pendiente: number): number {
-  return pendiente === 0 ? 0 : (G * pendiente) / Math.sqrt(1 + pendiente * pendiente);
-}
+export { loQueTiraLaCuesta } from "./frenada";
 
 /**
  * La carrera de rodadura hasta la velocidad de rotación, en metros.
@@ -423,8 +423,10 @@ export function factorDeLaCuesta(pendiente: number): number {
  * que es como lo da su manual. En la avioneta y el bimotor de pistón, la
  * distancia de despegue en llano —la mayor de la del manual y la volada— por
  * `factorDeLaCuesta`, que no descuenta nada cuesta abajo, y nunca menos que
- * la volada cuesta arriba, si la física pide más que la regla. La parada desde
- * la V1 sigue en llano (ADR 0019, enmienda H171).
+ * la volada cuesta arriba, si la física pide más que la regla (ADR 0019,
+ * enmienda H171). Y la parada desde la V1, con la misma pendiente y por la
+ * física, como la da el manual del de línea (enmienda H229): ver
+ * `acelerarYParar`.
  */
 export function pistaNecesariaHoy(a: AircraftConfig, dia: DiaDeDespegue = DIA_DE_TABLAS): number {
   const pendiente = dia.pendiente ?? 0;
@@ -449,7 +451,7 @@ export function pistaNecesariaHoy(a: AircraftConfig, dia: DiaDeDespegue = DIA_DE
           ) * factorDeLaCuesta(pendiente),
           pendiente > 0 ? despegueVolado(avion, superficie, densidad, vientoDeFrente, pendiente) : 0,
         );
-  const pide = Math.max(despegue * margen.factor, acelerarYPararDeSuNorma(avion, densidad));
+  const pide = Math.max(despegue * margen.factor, acelerarYPararDeSuNorma(avion, densidad, pendiente));
   if (delAvion.size >= 64) delAvion.clear();
   delAvion.set(clave, pide);
   return pide;
@@ -655,16 +657,62 @@ export function remontaHastaLaCabecera(a: AircraftConfig): boolean {
  * que ahí, esta cuenta diría que el avión cabe y el avión se saldría
  * igualmente. Y es la del manual: freno a fondo, frenos de tierra en el que
  * los lleva, sin reversa y en seco.
+ *
+ * **Con la pendiente de la pista en la dirección de la toma** (H229), en
+ * fracción y positiva cuesta arriba, por la física y en los dos trozos: en el
+ * aire, la pista que baja se aleja por debajo de la senda y se toca más lejos;
+ * en el suelo, la parte del peso que va a lo largo de la pista, g·sen θ, ayuda
+ * a frenar cuesta arriba y empuja cuesta abajo. Es lo que hace el avión, y lo
+ * que da la tabla de la toma de la cabina de un reactor, con su corrección
+ * por cada uno por ciento. La regla de la avioneta, que no es física, va en
+ * `distanciaDeAterrizajeDeSuClase`. En llano, la de siempre al bit.
  */
 export function distanciaDeAterrizaje(
   a: AircraftConfig,
   superficie: Superficie = "asfalto",
+  pendiente = 0,
 ): number {
-  const hastaFrenar = hastaFrenarDelTodo(a, superficie);
+  const hastaFrenar = hastaFrenarDelTodo(a, superficie, pendiente);
   return (
-    enPlaneoDesdeElUmbral(a) +
+    enPlaneoDesdeElUmbral(a, pendiente) +
     hastaFrenar.metros +
-    rodaduraDeFrenada(a, superficie, { desde: hastaFrenar.velocidad })
+    rodaduraDeFrenada(a, superficie, { desde: hastaFrenar.velocidad, pendiente })
+  );
+}
+
+/**
+ * **Lo que pide la pendiente en la toma de la avioneta y el bimotor de
+ * pistón**: un 5 % más de distancia de aterrizaje por cada 1 % cuesta abajo, y
+ * nada menos cuesta arriba. Es la regla de la clase B de performance, la misma
+ * que la del despegue con el sentido al revés (CAA, CAP 698, sección 2 SEP1 y
+ * sección 3 MEP1; Reglamento (UE) 965/2012, CAT.POL.A.330 y su AMC). Su manual
+ * no corrige por pendiente: el del 172 da sus tablas en pista llana y seca, y
+ * la regla es la que la pone. Ver el ADR 0019, enmienda H229.
+ */
+export const POR_CADA_PUNTO_CUESTA_ABAJO = 5;
+
+/** El factor de la regla de la clase B en la toma: 1,025 con medio por ciento cuesta abajo. */
+export function factorDeLaCuestaAlAterrizar(pendiente: number): number {
+  return 1 + POR_CADA_PUNTO_CUESTA_ABAJO * Math.max(0, -pendiente);
+}
+
+/**
+ * **La distancia de aterrizaje con la regla de su clase** para esta pendiente,
+ * m, sin márgenes. El de línea, la física de `distanciaDeAterrizaje`, como su
+ * manual. La avioneta y el bimotor de pistón, la de llano por
+ * `factorDeLaCuestaAlAterrizar`, y nunca menos que la física cuesta abajo si
+ * pide más que la regla. Como el despegue en `pistaNecesariaHoy`.
+ */
+export function distanciaDeAterrizajeDeSuClase(
+  a: AircraftConfig,
+  superficie: Superficie = "asfalto",
+  pendiente = 0,
+): number {
+  if (esDeLinea(a)) return distanciaDeAterrizaje(a, superficie, pendiente);
+  const llano = distanciaDeAterrizaje(a, superficie);
+  return Math.max(
+    llano * factorDeLaCuestaAlAterrizar(pendiente),
+    pendiente < 0 ? distanciaDeAterrizaje(a, superficie, pendiente) : 0,
   );
 }
 
@@ -703,15 +751,18 @@ export function segundosHastaFrenar(a: AircraftConfig): number {
 function hastaFrenarDelTodo(
   a: AircraftConfig,
   superficie: Superficie,
+  pendiente = 0,
 ): { readonly metros: number; readonly velocidad: number } {
   const segundos = segundosHastaFrenar(a);
+  const cuesta = loQueTiraLaCuesta(pendiente);
   let v = velocidadDeToma(a);
   let metros = 0;
   const dt = 0.01;
   const suelo = { superficie, mojada: false };
   for (let k = 0; k < Math.round(segundos / dt); k++) {
     const tierra = k * dt >= 1 && a.frenosDeTierra ? 1 : 0;
-    const frena = deceleracionRodando(a, v, { freno: 0, frenosDeTierra: tierra, reversa: 0, flaps: 1 }, suelo);
+    const frena =
+      deceleracionRodando(a, v, { freno: 0, frenosDeTierra: tierra, reversa: 0, flaps: 1 }, suelo) + cuesta;
     const siguiente = Math.max(0, v - frena * dt);
     metros += ((v + siguiente) / 2) * dt;
     v = siguiente;
@@ -757,9 +808,20 @@ function sendaDeSuClase(a: AircraftConfig): number {
  * todos, donde los manuales dan entre doscientos y trescientos cincuenta, y la
  * toma de cada avión era entre un 15 % y un 40 % más corta que la de su tipo
  * (12-11-2026).
+ *
+ * **Y con la pendiente de la pista** (H229): la senda baja desde los cincuenta
+ * pies del umbral y la pista sube o baja por debajo, así que se toca donde se
+ * cruzan, `altura / (tan senda + pendiente)`. Cuesta abajo la pista se escapa
+ * y el aire se alarga: con el 0,53 % de la 12 de Los Rodeos, de 291 a 324 m en
+ * un reactor. Es la mitad de la toma larga de las pistas que bajan, y por lo
+ * que la FAA recuerda que «a negative runway slope affects the touchdown
+ * point» (AC 91-79A, cambio 2, apéndice 1, 2 g).
  */
-export function enPlaneoDesdeElUmbral(a: AircraftConfig): number {
-  return ALTURA_DEL_UMBRAL / Math.tan(sendaDeSuClase(a));
+export function enPlaneoDesdeElUmbral(a: AircraftConfig, pendiente = 0): number {
+  const tangente = Math.tan(sendaDeSuClase(a));
+  return pendiente === 0
+    ? ALTURA_DEL_UMBRAL / tangente
+    : ALTURA_DEL_UMBRAL / Math.max(0.25 * tangente, tangente + pendiente);
 }
 
 /**
@@ -779,6 +841,11 @@ export interface ComoSeFrena {
   readonly autofreno?: ModoDeAutofreno;
   /** Desde qué velocidad, m/s. Sin poner, la de toma. */
   readonly desde?: number;
+  /**
+   * La pendiente de la pista en la dirección en que se rueda, en fracción:
+   * positiva cuesta arriba, que ayuda a frenar. Sin poner, llana (H229).
+   */
+  readonly pendiente?: number;
 }
 
 /**
@@ -811,6 +878,11 @@ export function rodaduraDeFrenada(
     flaps: 1,
   };
   const desde = como.desde ?? velocidadDeToma(a);
+  /*
+   * La cuesta frena o empuja aparte de las ruedas, y el autofreno la nota
+   * como nota el aire: pide la deceleración entera y aprieta lo que falta.
+   */
+  const cuesta = loQueTiraLaCuesta(como.pendiente ?? 0);
   const pasos = 400;
   const dv = desde / pasos;
   let s = 0;
@@ -818,11 +890,11 @@ export function rodaduraDeFrenada(
     const v = (i + 0.5) * dv;
     let freno = 1;
     if (objetivo > 0) {
-      const sinFreno = deceleracionRodando(a, v, { ...base, freno: 0 }, suelo);
-      const aFondo = deceleracionRodando(a, v, base, suelo);
+      const sinFreno = deceleracionRodando(a, v, { ...base, freno: 0 }, suelo) + cuesta;
+      const aFondo = deceleracionRodando(a, v, base, suelo) + cuesta;
       freno = frenoDelAutofreno(objetivo, sinFreno, aFondo);
     }
-    const frena = deceleracionRodando(a, v, { ...base, freno }, suelo);
+    const frena = deceleracionRodando(a, v, { ...base, freno }, suelo) + cuesta;
     s += (v / Math.max(1e-3, frena)) * dv;
   }
   return s;
@@ -960,8 +1032,23 @@ export function pistaQueNecesita(
 ): { readonly despegar: number; readonly aterrizar: number } {
   return {
     despegar: pistaNecesariaHoy(a, { ...DIA_DE_TABLAS, superficie }),
-    aterrizar: distanciaDeAterrizaje(a, superficie) / parteDeLaLda(a).parte,
+    aterrizar: pistaParaAterrizar(a, superficie),
   };
+}
+
+/**
+ * **La LDA que pide este avión para aterrizar**, m: la distancia de aterrizaje
+ * con la regla de su clase para la pendiente de la toma,
+ * `distanciaDeAterrizajeDeSuClase`, partida por la parte de la LDA que se
+ * puede gastar, `parteDeLaLda`. En llano, la de `pistaQueNecesita`; con su
+ * pendiente, la de la cabecera por la que se aterriza (H229).
+ */
+export function pistaParaAterrizar(
+  a: AircraftConfig,
+  superficie: Superficie = "asfalto",
+  pendiente = 0,
+): number {
+  return distanciaDeAterrizajeDeSuClase(a, superficie, pendiente) / parteDeLaLda(a).parte;
 }
 
 /**
@@ -981,9 +1068,16 @@ export function pistaQueNecesita(
  * rápido. **Sin el viento**, como la V1 que se calcula en la cabecera con la
  * pista que queda (`velocidadesDeDespegue`): las dos cuentas tienen que decir
  * lo mismo, o la cabecera daría una V1 que la intersección no prometió.
+ *
+ * **Y con la pendiente por delante**, en fracción y positiva cuesta arriba,
+ * por la física y en los dos sentidos (H229). Ver `acelerarYParar`.
  */
-export function acelerarYPararDeSuNorma(a: AircraftConfig, densidad: number = RHO): number {
+export function acelerarYPararDeSuNorma(
+  a: AircraftConfig,
+  densidad: number = RHO,
+  pendiente = 0,
+): number {
   if (!esDeLinea(a) || a.motoresA.length < 2) return 0;
   const v1 = Math.max(a.decisionSpeed, vmc(a, densidad) ?? 0);
-  return acelerarYParar(a, v1 / Math.sqrt(Math.max(0.05, densidad / RHO)), densidad);
+  return acelerarYParar(a, v1 / Math.sqrt(Math.max(0.05, densidad / RHO)), densidad, 0, pendiente);
 }
