@@ -3277,17 +3277,22 @@ y cualquier chispa.
   entrar y salir, y la de morro sigue en su pozo. Mientras tanto nadie pide
   el tren ni lo explica (`atenderAlTren`), y el banco tampoco lo pide. Después
   viene la perilla, como antes.
-- **El corte** (`cortar`): con la emergencia declarada, en la final y a diez
-  metros del campo, la compañera corta batería, magnetos y combustible. Los
-  dos motores se paran y las hélices quedan en molinete; el avisador de
+- **El corte** (`cortar`): con la emergencia declarada, vista la final y a
+  diez metros del campo, la compañera corta batería, magnetos y combustible.
+  Los dos motores se paran y las hélices quedan en molinete; el avisador de
   pérdida deja de sonar, que es eléctrico. Los diez metros son nuestros: es
-  donde empieza la recogida y se cierran los gases.
+  donde empieza la recogida y se cierran los gases. Desde ahí no hay vuelta
+  al aire, como en el avión de verdad con esa lista hecha.
 - **Las palas** (`world/palas-dobladas.ts`): con la rueda de morro dentro,
   cuando el cabeceo llega a `palasTocanA`, cada hélice se para con la pala
   más cercana a la vertical abajo, y esa pala se dobla hacia atrás desde el
   cuarenta por ciento de su largo. Un golpe sordo por debajo de las voces
   (`golpeDeLasPalas`), sin alarma ni chispas. Un vuelo nuevo trae las
   hélices enteras.
+- **Y en la pista no se le pide salir**: sobre la panza y con las palas
+  dobladas no rueda, como los de los informes, que pararon en la pista.
+  `seParaEnLaPista` vale también para este ejercicio, el mismo que calla la
+  salida en el reventón al tomar (H84).
 - **10,8° de cabeceo**, medidos en el dibujo con una pala abajo
   (`sin-rueda-de-morro.test.ts`), antes que los 17,6° de la panza. La forma
   doblada es del dibujo: a cincuenta y cinco grados deja de asomar por debajo
@@ -3295,6 +3300,23 @@ y cualquier chispa.
 
 Quien lo dice es la instructora, en Taguató y en Ruvichá, como el resto del
 ejercicio desde la H70.
+
+### El banco
+
+`verificar-emergencias.mjs morro gran-canaria jaz-40 taguato`, con `OGA_GPU=1`
+(Intel Iris Xe por ANGLE), mira además el *recycle* antes de la perilla, el
+corte antes de tocar con los motores parados y las palas, con tres fotos: de
+frente en la tablet y en el teléfono apaisado, y de lado.
+
+La primera tirada dio 13 de 14. El *recycle*, de los 469,7 a los 483,7
+segundos, y la perilla justo después, a 84 nudos; PAN PAN, tres camiones; tocó
+a 230 m del umbral sobre las principales con 1,9° de nariz; las palas tocaron
+a 47 nudos, antes que la panza, y la nariz se posó a 47 nudos bajando 2,34
+m/s; sin percance, y el cierre con `ejercicio.morro.bien`. Nada del ejercicio
+tirado por la boca. El rojo: **no se cortó nada**. El corte pedía estar en
+final, y encima de la pista, pasado el umbral, el juego ya no lo está; ahora
+la final declarada se apunta al verla. Y la torre le pidió salir por la
+siguiente a un avión sobre la panza: de ahí lo de `seParaEnLaPista`.
 
 ### Las frases
 
@@ -3315,4 +3337,6 @@ Y `ejercicio.morro.bien` cambia de texto para contar el *recycle* y el corte:
 - En el peldaño de cabina, la tripulación con su lista en inglés en vez de
   la instructora.
 - Lo eléctrico apagado solo se dice y calla el avisador de pérdida: las
-  luces del tren y la radio siguen encendidas.
+  luces del tren, su bocina y la radio siguen encendidas. El POH solo dice
+  del avisador de pérdida que se calla con la batería.
+- La segunda tirada del banco, con el corte arreglado.
