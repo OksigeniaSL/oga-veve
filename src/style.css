@@ -12219,7 +12219,12 @@ button.motor__tecla::after {
  * en un teléfono, donde el dibujo mide poco más de trescientos. Con 11,5
  * unidades el RDH y las millas salían a 9,6 px en un teléfono de 780 × 360.
  */
-.mapa__perfil :is(.iac-perfil__rdh, .iac-perfil__nm, .iac-perfil__millas, .iac-perfil__nombre, .iac-perfil__angulo, .iac-perfil__cota) {
+.mapa__perfil .iac-perfil__rdh,
+.mapa__perfil .iac-perfil__nm,
+.mapa__perfil .iac-perfil__millas,
+.mapa__perfil .iac-perfil__nombre,
+.mapa__perfil .iac-perfil__angulo,
+.mapa__perfil .iac-perfil__cota {
   font-size: 12.5px;
 }
 
