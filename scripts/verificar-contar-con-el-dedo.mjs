@@ -6,9 +6,11 @@
  * Cuatro pasadas: en cada pantalla, una tocando y otra sin tocar. Tocando, el
  * dedo cae donde está el aro suave —el respaldo de la fila siguiente—, con
  * un toque de verdad (`touchscreen.tap`), así que si algo de la pantalla se
- * pusiera delante del lienzo el toque no llegaría y el banco lo diría. En la
- * tablet se cuentan las nueve; en el teléfono, tres, y se deja de tocar, que
- * es lo que hace un niño que se cansa.
+ * pusiera delante del lienzo el toque no llegaría y el banco lo diría. El
+ * primero, en cuanto sale el aro, con la tripulación todavía hablando; los
+ * demás, cuando la mano de Ara ya está en la fila tocada antes. En la tablet
+ * se cuentan las nueve; en el teléfono, tres, y se deja de tocar, que es lo
+ * que hace un niño que se cansa.
  *
  * Qué mira:
  * - que la tripulación pide contar y Ara cuenta las nueve en su orden, y la
@@ -125,8 +127,20 @@ async function pasada(pantalla, toques) {
         fotoAro = true;
         traza.fotos.push(await foto(page, `${nombre}-aro`));
       }
-      // El dedo, en el aro, con calma: uno cada segundo y medio de pared.
-      if (toques && m.aro && m.siguiente !== null && traza.dedos.length < toques && Date.now() - ultimoDedo > 1500) {
+      /*
+       * El dedo, en el aro, como un niño que cuenta con Ara: el primero en cuanto
+       * sale el aro, y cada uno de los siguientes cuando la mano de Ara ya está
+       * en la fila tocada antes, sin prisa.
+       */
+      const anterior = traza.dedos.at(-1)?.fila ?? 0;
+      if (
+        toques &&
+        m.aro &&
+        m.siguiente !== null &&
+        traza.dedos.length < toques &&
+        m.mano >= anterior &&
+        Date.now() - ultimoDedo > 1000
+      ) {
         ultimoDedo = Date.now();
         traza.dedos.push({ t: m.t, x: m.aro.x, y: m.aro.y, fila: m.siguiente });
         await page.touchscreen.tap(m.aro.x, m.aro.y);

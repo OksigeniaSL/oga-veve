@@ -99,13 +99,22 @@ describe("la conversación al compás del dedo", () => {
     expect(fin.desde - n.at(-1)!.hasta!).toBeLessThan(ENTRE_FRASES + 2 * DT);
   });
 
-  it("nunca dos a la vez, aunque se toque muy deprisa; y los toques de más no cuentan", () => {
+  it("nunca dos a la vez, aunque se toque muy deprisa: los toques que se adelantan a la voz no cuentan", () => {
+    // Doce toques en un segundo, al acabar la tripulación: cuenta el que espera su número y el de mientras suena.
     const toques = Array.from({ length: 12 }, (_, i) => 3.2 + i * 0.1);
     const { dichas, tomados } = contar(toques);
-    // Cinco filas, cinco toques que cuentan: el primero se oye detrás de la tripulación, los demás en su turno.
-    expect(tomados.filter(Boolean)).toHaveLength(5);
+    expect(tomados.filter(Boolean)).toHaveLength(2);
     for (let i = 1; i < dichas.length; i++) expect(dichas[i]!.desde).toBeGreaterThanOrEqual(dichas[i - 1]!.hasta! + ENTRE_FRASES - 1e-9);
     expect(numeros(dichas).map((d) => d.linea.fila)).toEqual([1, 2, 3, 4, 5]);
+  });
+
+  it("con la tripulación pidiendo contar, el primer toque guarda la fila 1 y los demás no cuentan", () => {
+    const { dichas, tomados } = contar([0.5, 1, 1.5, 2, 2.5]);
+    expect(tomados).toEqual([true, false, false, false, false]);
+    const n = numeros(dichas);
+    // El uno, detrás de la tripulación; el dos espera su toque, que no llega, y Ara sigue sola.
+    expect(n[0]!.desde - dichas[0]!.hasta!).toBeLessThan(ENTRE_FRASES + 2 * DT);
+    expect(n[1]!.desde - n[0]!.hasta!).toBeGreaterThanOrEqual(ESPERA_AL_DEDO);
   });
 
   it("quien deja de tocar no deja la cuenta esperando: un rato, y Ara sigue sola", () => {
@@ -222,12 +231,21 @@ describe("en la demostración del vuelo de pasaje", () => {
     expect(sinTocar.escena.estado.cuentaConElDedo.toques).toEqual([]);
   });
 
-  /** Un niño que toca cada segundo y medio desde que la tripulación pide contar, cinco veces, y se cansa. */
+  /**
+   * Un niño que toca en cuanto la tripulación pide contar, y después con calma:
+   * el siguiente cuando Ara ya ha dicho el número del anterior. Cinco veces, y
+   * se cansa.
+   */
   let dados = 0;
+  let ultimo = -Infinity;
   const tocando = demostracion((escena) => {
-    const pide = escena.registro.find((d) => d.clave === "inicio.tripulacion.pasaje.demo.filas");
-    if (!pide || dados >= 5 || escena.segundos < pide.desde + 1 + 1.5 * dados) return null;
+    const r = escena.registro;
+    const pide = r.find((d) => d.clave === "inicio.tripulacion.pasaje.demo.filas");
+    const t = escena.segundos;
+    if (!pide || dados >= 5 || t < pide.desde + 1 || t - ultimo < 1) return null;
+    if (dados > 0 && !r.some((d) => d.clave === claveDeLaFila(dados))) return null;
     dados++;
+    ultimo = t;
     return escena.contarConElDedo();
   });
 
@@ -249,6 +267,7 @@ describe("en la demostración del vuelo de pasaje", () => {
   it("y cuando deja de tocar, Ara espera un rato y acaba sola; nada se pisa", () => {
     const n = numeros(tocando.dichas);
     // Después del quinto, el sexto espera la paciencia y los demás van a su paso.
+    expect(n[5]!.desde - n[4]!.hasta!).toBeGreaterThanOrEqual(ESPERA_AL_DEDO);
     expect(n[5]!.desde - n[4]!.hasta!).toBeLessThan(ENTRE_FRASES + ESPERA_AL_DEDO + 2 * DT);
     for (let i = 6; i < n.length; i++) expect(n[i]!.desde - n[i - 1]!.hasta!).toBeLessThan(ENTRE_FRASES + 2 * DT);
     const r = tocando.escena.registro;
@@ -257,13 +276,14 @@ describe("en la demostración del vuelo de pasaje", () => {
     expect(r.some((d) => d.cortada)).toBe(false);
   });
 
-  it("el aro va en la fila que contaría el toque, y fuera de la cuenta un toque no es de ella", () => {
+  it("fuera de la cuenta un toque no es de ella, y el aro no sale", () => {
     // Antes de la demostración, un toque no cuenta nada y se deja para lo demás.
     const v = vozDePrueba(() => 0);
     const escena = new VueloDePasaje(v.voz, { lado: "izquierda" });
     expect(escena.contarConElDedo()).toBe(false);
     expect(escena.estado.cuentaConElDedo.siguiente).toBeNull();
-    // Y en la escena tocando, cada toque fue a la fila que llevaba el aro.
-    for (const x of tocando.escena.estado.cuentaConElDedo.toques) expect(x.fila).not.toBeNull();
+    // Y acabada la cuenta, tampoco: ni aro ni toque de la cuenta.
+    expect(tocando.escena.estado.cuentaConElDedo.siguiente).toBeNull();
+    expect(tocando.escena.contarConElDedo()).toBe(false);
   });
 });

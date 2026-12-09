@@ -1806,13 +1806,14 @@ export class MotorDelPasaje<M extends string = string, C extends string = string
   }
 
   /**
-   * **La fila que contaría el próximo toque**, mientras Ara cuenta las filas y
-   * se ve el pasillo: la primera de la cola que todavía no tiene su toque. O
-   * `null` si no se está contando.
+   * **La fila que dice Ara a continuación**, mientras cuenta las filas y se ve
+   * el pasillo: la que lleva el aro y cuenta el próximo toque. Con un toque ya
+   * esperando su número, el aro se queda en esa fila, que es la tocada, hasta
+   * que Ara pone allí la mano. O `null` si no se está contando.
    */
   private get filaDelProximoToque(): number | null {
     if (this.acabado || this.plano !== "pasillo") return null;
-    return this.charla.enCola(esUnNumeroDeLaCuenta)[this.charla.toquesSinDecir]?.fila ?? null;
+    return this.charla.enCola(esUnNumeroDeLaCuenta)[0]?.fila ?? null;
   }
 
   /**
@@ -1820,9 +1821,10 @@ export class MotorDelPasaje<M extends string = string, C extends string = string
    * cuenta una fila con ella. Ara la dice en cuanto acaba la que suena, con la
    * mano en ese respaldo y su número grande, y desde ahí espera el toque de la
    * siguiente `ESPERA_AL_DEDO` como mucho; sin él, sigue sola. Lo hace la
-   * conversación, así que nada pisa a nada. Devuelve si el toque era de la
-   * cuenta —se estaba contando y se ve el pasillo—, aunque ya no quedaran
-   * filas que tocar: ese toque no es para nada más. Ver `flight/contar-las-filas.ts`.
+   * conversación, así que nada pisa a nada, y un toque que llega con otro ya
+   * esperando su número no cuenta. Devuelve si el toque era de la cuenta —se
+   * estaba contando y se ve el pasillo—, contara o no una fila: ese toque no
+   * es para nada más. Ver `flight/contar-las-filas.ts`.
    */
   contarConElDedo(): boolean {
     if (this.acabado || this.plano !== "pasillo" || this.charla.enCola(esUnNumeroDeLaCuenta).length === 0) return false;

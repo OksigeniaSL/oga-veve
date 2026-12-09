@@ -262,20 +262,19 @@ export class Conversacion {
 
   /**
    * **Un toque, una frase**: la siguiente de las que van al compás suena en
-   * cuanto le llegue el turno, sin esperar más. Los toques que llegan mientras
-   * suena otra se guardan para las siguientes, nunca más que las que quedan, y
-   * ninguna pisa a la anterior. Devuelve si el toque soltó alguna.
+   * cuanto le llegue el turno, sin esperar más, y ninguna pisa a la anterior.
+   * Se guarda un toque como mucho: el que llega mientras suena otra, o mientras
+   * habla quien pide contar, es el de la siguiente. Los de más no cuentan, que
+   * diez toques seguidos con la tripulación hablando no son diez filas: cada
+   * toque tiene que oírse con su número, si no, contar no enseña nada (el
+   * banco de la H231 tocó las nueve mientras la tripulación todavía pedía
+   * contarlas). Devuelve si el toque soltó alguna.
    */
   unToque(): boolean {
     const c = this.compas;
-    if (!c || c.sueltas >= this.cola.filter(c.cuales).length) return false;
+    if (!c || c.sueltas >= Math.min(1, this.cola.filter(c.cuales).length)) return false;
     c.sueltas++;
     return true;
-  }
-
-  /** Cuántos toques esperan su frase: los que llegaron mientras sonaba otra. Ver `unToque`. */
-  get toquesSinDecir(): number {
-    return this.compas?.sueltas ?? 0;
   }
 
   /** Las frases de la cola que cumplen `cuales`, en su orden, sin la que suena. */
