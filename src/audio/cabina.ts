@@ -405,6 +405,8 @@ export const TONO_DE_A_BORDO = {
   pitido: "tono.pitidoDePrecaucion",
   // El de vueltas bajas del rotor: ver `ROTOR_BAJO` en `tonos-de-aviso.ts`.
   rotorBajo: "tono.rotorBajo",
+  // La bocina intermitente de la configuración de despegue, la del 747: ver `BOCINA_DE_BOEING`.
+  bocina: "tono.bocinaDeDespegue",
 } as const;
 
 /**

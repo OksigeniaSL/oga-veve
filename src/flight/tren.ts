@@ -344,16 +344,27 @@ export interface BocinaDelTren {
    */
   readonly gasPorDebajoDeLaAltura: number | null;
   /**
+   * Si lo del gas solo cuenta con los flaps fuera de arriba, como en el 747:
+   * «any thrust lever is retarded to idle with flaps at 1°, 5°, 10°, or 20°»
+   * (NASA, RP-1055, 1980, p. 8). Con los flaps arriba, bajar en crucero con
+   * el gas al ralentí no la dispara.
+   */
+  readonly gasSoloConFlaps: boolean;
+  /**
    * Desde qué posición de la palanca de flaps, de 0 a 1, suena siempre con el
    * tren sin trabar, con cualquier gas; `null` si los flaps no la disparan.
    */
   readonly flapsDesde: number | null;
   /**
-   * Cómo suena: una bocina de pitidos, sintetizada como la de pérdida, o una
-   * voz de la máquina, `VOZ_DEL_TREN` en `audio/cabina.ts`.
+   * Cómo suena: una bocina, sintetizada como la de pérdida, o una voz de la
+   * máquina, `VOZ_DEL_TREN` en `audio/cabina.ts`.
    */
   readonly suena: "bocina" | "voz";
-  /** Cuántas veces pita por minuto la bocina; `null` en la voz. */
+  /**
+   * Cuántas veces pita por minuto la bocina; `null` en la voz, y en la bocina
+   * seguida, la que suena sin cortes: la «steady horn» del 747 (ver
+   * `BOCINA_DE_BOEING` en `audio/tonos-de-aviso.ts`).
+   */
   readonly pitidosPorMinuto: number | null;
 }
 
@@ -409,6 +420,7 @@ export function porQueSuenaLaBocina(b: BocinaDelTren | null, m: LoQueMiraLaBocin
   if (!b || !m.enElAire) return null;
   if (Math.min(m.donde, m.morro) >= 1) return null;
   if (b.flapsDesde !== null && m.flaps >= b.flapsDesde) return "flaps";
+  if (b.gasSoloConFlaps && m.flaps < 0.01) return null;
   const bajo = b.gasPorDebajoDeLaAltura === null || m.alto < b.gasPorDebajoDeLaAltura;
   return bajo && m.gas < b.gasPorDebajoDe ? "gas" : null;
 }

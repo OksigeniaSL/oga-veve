@@ -14869,3 +14869,103 @@ modos 3, 4 y 5, que el JAZ 20 no lleva. El vitest entero: 694 ficheros, 13.441 p
 - **Sin volar en el navegador**: el JAZ 120, el 4C en un despegue de verdad (un vuelo entero con el JAZ 90 o el JAZ 120
   saliendo hacia el monte) y el *too low terrain* del 4A y el 4B, que piden más de 190 y 159 kt cerca del suelo. Los mira
   la prueba.
+
+## Enmienda H228 (09-12-2026): la bocina de despegue y la del tren del 747, y los que siguen sin fuente (#45)
+
+El aviso de configuración de despegue estaba hecho y mudo en todos los tipos (enmienda H14a), y la bocina del tren y el
+aviso de sobrevelocidad seguían en `null` en varios aviones porque no se había leído cómo suenan en el suyo (H170, H176).
+Esta tanda los vuelve a buscar.
+
+### Lo que dice la fuente del 747
+
+La misma que dio el claxon (H176): NASA, *Some Human Factors Issues in the Development and Evaluation of Cockpit Alerting
+and Warning Systems*, RP-1055, 1980. Sus ejemplos del 747 salen del manual de operaciones de Pan Am (p. 7), el del 747 de
+la época del -100, que es el de los números del JAZ 120.
+
+- **El tren** (p. 8): «A steady horn is sounded when the gear is not down and locked and any thrust lever is retarded to
+  idle with flaps at 1°, 5°, 10°, or 20° or the gear is not down and locked with flaps at 25° or 30°, thrust levers in any
+  position». En el primer caso la calla un interruptor de corte; en el segundo, solo el disyuntor; en los dos, poner la
+  configuración.
+- **La configuración de despegue** (p. 17): entre los avisos que ya se reconocían por costumbre, «the intermittent horn
+  for unsafe takeoff configuration», y «These are similar on the three wide-body aircraft», el 747, el L-1011 y el DC-10.
+  Qué la dispara en el 747 no lo dice: se queda lo de la norma (14 CFR 25.703), que es lo que ya mira
+  `AvisoDeConfiguracion`.
+
+### Cómo suena, medido
+
+Patterson grabó para la CAA los avisos de siete aviones, el 747 entre ellos, y cinco usaban «an intermittent horn as the
+take-off warning sound» (*Guidelines for auditory warning systems on civil aircraft*, CAA Paper 82017, 1982, p. 16). En
+el 727 la del despegue y la del tren son «intermittent, and continuous horns», «produced by the same physical horn»: los
+armónicos de una fundamental de unos 0,6 kHz, con lo fuerte entre 2,4 y 3,7 kHz (p. 19). El ritmo de la intermitente
+solo lo da en el BAC 1-11: ráfagas de 300 ms con 100 de silencio, dos y media por segundo (tabla B1, p. 25).
+
+Así que en el juego es una sola bocina, `BOCINA_DE_BOEING` en `audio/tonos-de-aviso.ts`: un diente de sierra a 600 Hz por
+un filtro de banda entre 2,4 y 3,7 kHz. Para el despegue, cinco ráfagas de 300 ms cada 400; para el tren, seguida. Como
+con el claxon, las cifras son de la clase de sonido, de otros aviones de su época, y no de una grabación del 747.
+
+### Avión por avión
+
+| Avión | Configuración de despegue | Bocina del tren | Sobrevelocidad |
+|---|---|---|---|
+| JAZ 50 (Twin Otter -400) | Lo lleva (MMEL de la FAA) y no se sabe cómo suena; su POH y el MMEL de Transport Canada no se pudieron abrir | Tren fijo | Sin fuente |
+| JAZ 60 (1900D) | Sin fuente | Pita de verdad (NTSB, CEN11IA341), pero qué la dispara solo está en manuales de otros King Air | Sin fuente |
+| JAZ 90 (E170) | Sin fuente; el informe de la ATSB del E190 de Honiara (AO-2024-007) podría decirlo y su servidor no respondía | La voz, ya estaba (H170) | Sin fuente |
+| JAZ 110 (787) | Sin fuente: su FCOM no se ha podido leer | Sin fuente | Sin fuente |
+| JAZ 120 (747) | **La bocina intermitente** | **La bocina seguida**, con su disparo | El claxon, ya estaba (H176) |
+
+### Lo puesto
+
+- `configuracionDeDespegue: "bocina"` en el JAZ 120, con el tono `tono.bocinaDeDespegue` en la máquina: suena en los
+  cuatro peldaños, al meter gas sin los flaps de despegue, y en los tres de abajo la instructora explica detrás con la
+  frase que ya había. Sigue siendo de una vez, como la sirena; el de verdad suena hasta que se arregla, se para o se rota.
+- La bocina del tren del JAZ 120: al ralentí (el 5 % de la palanca) con cualquier muesca de flaps fuera de arriba, o con
+  la última, la de 30°, con cualquier gas. Con los flaps arriba y al ralentí no suena. Para eso `BocinaDelTren` lleva
+  ahora `gasSoloConFlaps`, y una bocina sin pitidos por minuto es la seguida. El juego no tiene el interruptor de corte:
+  la calla sacar el tren, o meter motor en el primer caso. La explicación es la de siempre: poco motor, o los flaps de
+  aterrizar.
+- No hay frases nuevas: las dos explicaciones ya estaban grabadas.
+- Del -400 no se ha leído el capítulo 15.20 de su FCOM. Si un día se lee y sus avisos de configuración van con la sirena
+  de EICAS, es la que se pone, como se dijo del claxon.
+
+### Un suceso, una voz, también con el paso del tren
+
+En el banco de la bocina con el 747, que pita al ralentí con los flaps de 20, el paso del tren de la aproximación llegaba
+en el segundo y medio que la explicación espera detrás de la bocina: el paso decía «sacá el tren» y la instructora, al
+explicar la bocina, lo volvía a decir. El paso ya callaba cuando la bocina estaba explicada; ahora calla también mientras
+la bocina pide el tren (`laBocinaPideElTren` en `game.ts`). La tarjeta sale igual.
+
+### Las pruebas
+
+- `flight/bocina-del-tren.test.ts`: la del 747 es bocina y seguida; al ralentí con los flaps de 5 o de 20 suena y con
+  los flaps arriba no; con motor tampoco; con los de aterrizar, con cualquier gas; con el tren abajo o en el suelo, nunca;
+  y lo que explica la instructora en cada caso.
+- `flight/flaps-de-despegue.test.ts`: el aviso de configuración suena solo en el 747, con la bocina; los demás, `null`.
+- `audio/cabina.test.ts`: la bocina de despegue son ráfagas de 300 ms cada 400, a 600 Hz con la banda entre 2,4 y 3,7 kHz,
+  y no es la sirena.
+
+Con el código de antes y estas pruebas, fallan 6 de 95 en los tres ficheros.
+
+El vitest entero: 695 ficheros y 13.488 pruebas, con una roja, la de «suena en cada avión que la lleva», que miraba la
+bocina de todos con los flaps arriba; la del 747 no suena así, y la prueba saca ahora los flaps en el que solo la dispara
+con ellos.
+
+### En el banco
+
+Con la GPU (Iris Xe), en Gran Canaria:
+
+- `scripts/oir-el-aviso-de-configuracion.mjs`, el 747 puesto en el eje a 20 m/s sin flaps y con el gas a fondo: en
+  Guyrami la bocina suena en la misma décima en que la fase pasa a «despegando» y la instructora la explica a los dos
+  segundos, cuando acaba (3 de 3); en Taguató-Ruvichá, sola (3 de 3). Con el JAZ 90, que no tiene fuente, no suena nada.
+  El banco pone el avión en la pista en el mismo turno que el reinicio: con un fotograma en medio, el plan contaba que se
+  había entrado en la pista sin la luz y acababa en «se rompió».
+- `scripts/oir-la-bocina-del-tren.mjs jaz-120`: al ralentí con los flaps arriba no suena; con los de 20 y gas, tampoco;
+  al ralentí con los de 20 suena en la décima en que se quita el gas, y calla al trabar el tren. En Guyrami la explica la
+  instructora detrás y el paso del tren calla (6 de 6, con el arreglo de arriba; sin él, 5 de 6); en Taguató-Ruvichá,
+  sola (6 de 6). El JAZ 40 sigue en 5 de 5.
+- El vuelo entero de Los Rodeos con el JAZ 20 en Guyrami: 71 de 71, cuatro sin medir.
+
+### Lo que no
+
+- **Que el aviso de configuración suene mientras dure**, como el de verdad: sigue siendo de una vez.
+- **El interruptor de corte de la bocina del tren** del 747: el juego no lo tiene.
+- **Los demás tipos**, hasta leer cómo suena el suyo.
