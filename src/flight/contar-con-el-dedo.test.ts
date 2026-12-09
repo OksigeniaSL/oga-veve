@@ -126,9 +126,11 @@ describe("la conversación al compás del dedo", () => {
     const c = new Conversacion(v.voz, () => t);
     c.decir(laCuentaDeLasFilas(3));
     let enElHueco = 0;
+    let tocado = false;
     for (; t < 30; t += DT) {
       v.tic();
-      if (Math.abs(t - 1) < DT / 2) {
+      if (!tocado && t >= 1) {
+        tocado = true;
         c.alCompas(esUnNumeroDeLaCuenta, ESPERA_AL_DEDO);
         c.unToque();
       }
@@ -220,13 +222,12 @@ describe("en la demostración del vuelo de pasaje", () => {
     expect(sinTocar.escena.estado.cuentaConElDedo.toques).toEqual([]);
   });
 
-  /** Un niño que toca cada segundo y medio en cuanto la tripulación pide contar, cinco veces, y se cansa. */
-  const tocando = demostracion((escena, t) => {
+  /** Un niño que toca cada segundo y medio desde que la tripulación pide contar, cinco veces, y se cansa. */
+  let dados = 0;
+  const tocando = demostracion((escena) => {
     const pide = escena.registro.find((d) => d.clave === "inicio.tripulacion.pasaje.demo.filas");
-    if (!pide) return null;
-    const desde = pide.desde + 1;
-    const k = Math.round((t - desde) / 1.5);
-    if (k < 0 || k > 4 || Math.abs(t - (desde + 1.5 * k)) > DT / 2) return null;
+    if (!pide || dados >= 5 || escena.segundos < pide.desde + 1 + 1.5 * dados) return null;
+    dados++;
     return escena.contarConElDedo();
   });
 
@@ -258,12 +259,10 @@ describe("en la demostración del vuelo de pasaje", () => {
 
   it("el aro va en la fila que contaría el toque, y fuera de la cuenta un toque no es de ella", () => {
     // Antes de la demostración, un toque no cuenta nada y se deja para lo demás.
-    let t = 0;
-    const v = vozDePrueba(() => t);
+    const v = vozDePrueba(() => 0);
     const escena = new VueloDePasaje(v.voz, { lado: "izquierda" });
     expect(escena.contarConElDedo()).toBe(false);
     expect(escena.estado.cuentaConElDedo.siguiente).toBeNull();
-    t += DT;
     // Y en la escena tocando, cada toque fue a la fila que llevaba el aro.
     for (const x of tocando.escena.estado.cuentaConElDedo.toques) expect(x.fila).not.toBeNull();
   });
