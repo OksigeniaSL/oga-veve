@@ -14945,6 +14945,10 @@ la bocina pide el tren (`laBocinaPideElTren` en `game.ts`). La tarjeta sale igua
 
 Con el código de antes y estas pruebas, fallan 6 de 95 en los tres ficheros.
 
+El vitest entero: 695 ficheros y 13.488 pruebas, con una roja, la de «suena en cada avión que la lleva», que miraba la
+bocina de todos con los flaps arriba; la del 747 no suena así, y la prueba saca ahora los flaps en el que solo la dispara
+con ellos.
+
 ### En el banco
 
 Con la GPU (Iris Xe), en Gran Canaria:
