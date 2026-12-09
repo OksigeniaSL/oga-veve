@@ -91,6 +91,10 @@
       "ms": 6307,
       "h": "fa3fc35129"
     },
+    "carta.toca.oca": {
+      "ms": 8707,
+      "h": "afba2031a9"
+    },
     "carta.toca.pista": {
       "ms": 6607,
       "h": "974feb6552"
@@ -7188,6 +7192,9 @@
     ],
     "vuelo.dentroDeZona": [
       "vuelo.dentroDeZona"
+    ],
+    "carta.toca.oca": [
+      "carta.toca.oca"
     ]
   }
 }
