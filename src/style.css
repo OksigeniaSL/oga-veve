@@ -12143,7 +12143,7 @@ button.motor__tecla::after {
   /* Del ancho del plano y sin ensancharlo: el dibujo no empuja la columna. */
   width: 0;
   min-width: 100%;
-  padding: 6px 8px 7px;
+  padding: 6px 6px 7px;
   border-radius: var(--r-l);
   background-color: var(--carta-papel);
   background-image: var(--papel-grano, none);
@@ -12209,8 +12209,22 @@ button.motor__tecla::after {
 }
 
 .perfil-vuelo__oca text {
-  font-size: 11.5px;
+  font-size: 12.5px;
   fill: var(--carta-tinta-aero);
+}
+
+/*
+ * **Y en vuelo, la letra chica del perfil un punto más grande**: el de la
+ * ficha se mira de cerca y sin prisa, en una hoja de 618 px; éste, volando y
+ * en un teléfono, donde el dibujo mide poco más de trescientos. Con 11,5
+ * unidades el RDH y las millas salían a 9,6 px en un teléfono de 780 × 360.
+ */
+.mapa__perfil :is(.iac-perfil__rdh, .iac-perfil__nm, .iac-perfil__millas, .iac-perfil__nombre, .iac-perfil__angulo, .iac-perfil__cota) {
+  font-size: 12.5px;
+}
+
+.mapa__perfil .iac-perfil__hgt {
+  font-size: 12px;
 }
 
 .perfil-vuelo__halo {
@@ -12294,8 +12308,29 @@ button.motor__tecla::after {
   }
 
   .mapa--con-perfil .mapa__perfil {
-    width: clamp(320px, 38vw, 400px);
+    width: clamp(344px, 40vw, 420px);
     min-width: 0;
+  }
+}
+
+/*
+ * **Y en el teléfono más bajo, a lo que deja el alto.** A 360 px el alto que
+ * queda entre la barra y el timón es el del plano, unos 215 px, y el perfil
+ * más ancho bajaba hasta la barra del timón: va a 330, que con la letra de
+ * vuelo deja los rótulos en 11 px, y con los renglones de texto más juntos.
+ */
+@media (max-height: 400px) and (orientation: landscape) {
+  .mapa--con-perfil .mapa__perfil {
+    width: 330px;
+  }
+
+  .perfil-vuelo__cabeza,
+  .perfil-vuelo__mins {
+    line-height: 1.15;
+  }
+
+  .perfil-vuelo__mins {
+    margin-top: 2px;
   }
 }
 
