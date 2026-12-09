@@ -3275,6 +3275,18 @@ export const ES_PY = {
   "vuelo.decididoCumplido":
     "¡Bien hecho! Hiciste lo que decidimos antes: sin pista, al aire. Ahora vamos al otro aeropuerto: seguí la flecha",
   /*
+   * Una zona restringida delante, de sobrevuelo prohibido (H222): qué es y
+   * que se rodea, una vez y en los tres peldaños de abajo; la palabra y la
+   * designación con sus límites, en la tarjeta. Y si se entra, que se sale
+   * con calma. Ver `mirarLasZonas` y `world/zonas-publicadas.ts`.
+   */
+  "vuelo.zonaRestringida":
+    "Ese borde rayado es una zona restringida: un parque nacional. Por encima no se vuela. La rodeamos.",
+  "palabra.zonaRestringida": "Zona restringida",
+  "vuelo.zonaRestringidaConCifras": "{zona}, {limites}: rodeala",
+  "vuelo.dentroDeZona":
+    "Entramos en la zona restringida. No pasa nada: salimos por lo más corto, con calma.",
+  /*
    * Pasarse la salida y seguir hasta la próxima: lo que dice la torre como
    * «vacate next available», contado en casa. Ver `decirSalPorLaSiguiente`.
    */

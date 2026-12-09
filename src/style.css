@@ -7319,6 +7319,37 @@ button.motor__tecla::after {
   opacity: 0.5;
 }
 
+/*
+ * ── Las zonas prohibidas, restringidas y peligrosas ──
+ *
+ * El símbolo del Anexo 4: la raya del borde y un rayado corto por dentro. En
+ * blanco a media tinta, que no es ningún color de aviso: la zona es un dato
+ * de la carta, no una alarma, y la ruta y los tráficos se leen encima.
+ */
+.cr__zona {
+  fill: none;
+  stroke: var(--cabina-valor);
+  stroke-width: 1.2;
+  opacity: 0.6;
+}
+
+.cr__zona-rayado {
+  fill: none;
+  stroke: var(--cabina-valor);
+  stroke-width: 9;
+  stroke-dasharray: 1.2 3.4;
+  opacity: 0.45;
+}
+
+.cr__zona-nombre,
+.cr__zona-limites {
+  fill: var(--cabina-valor);
+  font-family: var(--cabina-fuente);
+  font-size: 10px;
+  text-anchor: middle;
+  opacity: 0.75;
+}
+
 .cr__eco--verde {
   fill: var(--cabina-normal);
 }

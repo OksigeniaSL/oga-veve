@@ -282,7 +282,7 @@ import {
   sueloDelTrafico,
   type SueloDelTrafico,
 } from "./world/suelo-del-trafico";
-import { MILLA, rangoConMemoria, siQuedaCamino, type Mapa, type RangoElegido } from "./ui/carta";
+import { MILLA, rangoConMemoria, siQuedaCamino, type Mapa, type RangoElegido, type ZonaDeLaCarta } from "./ui/carta";
 import { AL_ALCANCE, hayRelieveQueVigilar, llevaLosTres, PiezasVistas } from "./flight/puntos-ciegos";
 import { pixelesPorRadian, ponerTamanoMinimo } from "./world/se-ve-de-lejos";
 import {
@@ -2116,6 +2116,8 @@ import {
   avisoDeLaTorre,
 } from "./flight/aviso-de-aves";
 import { dondeCae } from "./world/entre-aerodromos";
+import { ZonasEnElCielo } from "./world/zonas-en-el-cielo";
+import { rotuloDe, sitioDe, ZONA_CERCA, zonaDelante, zonasCerca, ZONAS_A_LA_VISTA } from "./world/zonas-publicadas";
 import { cruceroDelTramo, dondeSeVuela, finalDeLaPista, rutaDelTramo, type DelJuego } from "./world/ruta-del-tramo";
 import { crearBarcos, luzDeLaEstela, type Barcos } from "./world/barcos";
 import {
@@ -3235,6 +3237,8 @@ export class Game {
    * esperar la hora y pico que tarda en salir.
    */
   private barcos: Barcos | null = null;
+  /** Las zonas prohibidas, restringidas y peligrosas en el cielo (H222). */
+  private zonasEnElCielo: ZonasEnElCielo | null = null;
   /**
    * Los sitios que se reconocen desde el aire con su modelo —Itaipú, el
    * Auditorio, el Roque Nublo—, bajados al acercarse y soltados al alejarse.
@@ -8426,6 +8430,24 @@ export class Game {
       );
       this.avionesDeLasIslas = crearAvionesDeLasIslas();
       this.scene.add(this.avionesDeLasIslas.grupo);
+    }
+
+    /*
+     * **Y las zonas prohibidas, restringidas y peligrosas, en el cielo**
+     * (H222): la cortina rayada sobre su borde, que se enciende al acercarse.
+     * Las de alrededor del campo, del ENR 5.1 de su AIP; donde no hay ninguna
+     * publicada, nada. Ver `world/zonas-en-el-cielo.ts`.
+     */
+    if (aqui) {
+      const zonas = zonasCerca(aqui, ZONAS_A_LA_VISTA).map((z) => ({
+        puntos: z.contorno.map((p) => dondeCae(aqui, p)),
+        abajo: z.inferior.pies * PIE_EN_METROS,
+        arriba: z.superior.pies * PIE_EN_METROS,
+      }));
+      if (zonas.length) {
+        this.zonasEnElCielo = new ZonasEnElCielo(zonas);
+        this.scene.add(this.zonasEnElCielo.grupo);
+      }
     }
 
     /*
@@ -17472,6 +17494,11 @@ export class Game {
      */
     // Y los sitios con modelo: cuáles se bajan y cuáles se sueltan.
     this.sitios?.paso(dt, this.flight.state.position.x, this.flight.state.position.z);
+    this.zonasEnElCielo?.paso(
+      this.flight.state.position.x,
+      this.flight.state.position.y,
+      this.flight.state.position.z,
+    );
     this.barcos?.paso(
       this.relojDeRuta + this.adelantoDeLosBarcos,
       this.flight.state.position,
@@ -19690,6 +19717,56 @@ export class Game {
     this.darElAtis();
     this.contarLaPistaDeHoy();
     this.decidirAntesDeBajar();
+    this.mirarLasZonas();
+  }
+
+  /** Las zonas ya contadas en este vuelo, «cerca:GCR151» o «dentro:GCR151». */
+  private readonly zonasContadas = new Set<string>();
+
+  /**
+   * **Una zona prohibida o restringida delante** (H222): a menos de
+   * `ZONA_CERCA` millas de su borde y entre sus dos límites, o ya dentro. Solo
+   * las de sobrevuelo prohibido: las peligrosas y las del IAC se pintan y no
+   * se cuentan. Ver `zonaDelante` en `world/zonas-publicadas.ts`.
+   *
+   * La tarjeta con el borde rayado, en los cuatro peldaños; la palabra en el
+   * segundo y la designación con sus límites del tercero en adelante, que es
+   * lo que se lee en la carta. En los tres de abajo, la instructora lo cuenta
+   * una vez por vuelo: qué es, y que se rodea. En el de cabina no habla nadie:
+   * no se ha encontrado frase de control publicada para esto, y no se le
+   * inventa una. Ver el ADR 0036.
+   *
+   * Y si se entra, nada se rompe ni se pinta de rojo: la instructora, una vez,
+   * dice que se sale por lo más corto y con calma. Un suceso, una voz: la de
+   * acercarse ya no suena si se entra de golpe.
+   */
+  private mirarLasZonas(): void {
+    if (this.dePasaje) return;
+    const o = this.scenario.aerodrome?.origin;
+    const s = this.flight.state;
+    if (!o || s.onGround) return;
+    const delante = zonaDelante(sitioDe(o, s.position.x, s.position.z), s.position.y / PIE_EN_METROS, ZONA_CERCA);
+    if (!delante) return;
+    const { zona, dentro } = delante;
+    const que = dentro ? "dentro" : "cerca";
+    const marca = `${que}:${zona.id}`;
+    if (this.zonasContadas.has(marca)) return;
+    this.zonasContadas.add(marca);
+    // Entrar sin haberla visto acercarse cuenta también como vista.
+    this.zonasContadas.add(`cerca:${zona.id}`);
+    this.apuntarCanto(`zona ${que}: ${zona.id}`);
+    const canales = canalesDe(this.tier.avisos);
+    const r = rotuloDe(zona);
+    const rotulo = !canales.texto
+      ? ""
+      : canales.corto
+        ? t("palabra.zonaRestringida")
+        : t("vuelo.zonaRestringidaConCifras", { zona: r.nombre, limites: r.limites });
+    this.hud.senal.mostrar("zona", rotulo, null, {
+      segundos: SE_QUEDA_LA_EXPLICACION,
+      prioridad: IMPORTANTE,
+    });
+    this.explicarUnaVez(que === "dentro" ? "vuelo.dentroDeZona" : "vuelo.zonaRestringida");
   }
 
   /**
@@ -21993,6 +22070,8 @@ export class Game {
     this.avionesDeRuta = null;
     if (this.barcos) fuera(this.barcos.grupo);
     this.barcos = null;
+    if (this.zonasEnElCielo) fuera(this.zonasEnElCielo.grupo);
+    this.zonasEnElCielo = null;
     if (this.avionesDeLasIslas) fuera(this.avionesDeLasIslas.grupo);
     this.avionesDeLasIslas = null;
     this.islenos = null;
@@ -42069,6 +42148,7 @@ export class Game {
     this.audio.ponerCancion(null);
     this.cambiosExplicados.clear();
     this.explicadoEnEsteVuelo.clear();
+    this.zonasContadas.clear();
     this.calladasSinGrabar.clear();
     this.llamadas = [];
     this.llamadasDelPasaje.reiniciar();
@@ -47263,6 +47343,11 @@ export class Game {
        * la pista, que es lo que se mira ahí. Ver `ui/carta.ts`.
        */
       ruta: this.rutaParaLaCarta(),
+      /*
+       * **Y las zonas prohibidas, restringidas y peligrosas** de alrededor
+       * (H222), en el mundo de este escenario. Ver `zonasDelMundo`.
+       */
+      zonas: this.zonasDelMundo(),
     };
     /*
      * **Y el rango, con memoria**: el mismo para las dos superficies, y sin
@@ -47270,6 +47355,30 @@ export class Game {
      */
     this.rangoDeLaCarta = rangoConMemoria(m, this.rangoDeLaCarta, this.flight.state.onGround);
     return { ...m, rango: this.rangoDeLaCarta.rango };
+  }
+
+  /** Las zonas del escenario en el mundo, hechas una vez por escenario. */
+  private zonasHechas: { escenario: string; zonas: readonly ZonaDeLaCarta[] } | null = null;
+
+  /**
+   * **Las zonas de alrededor en metros del mundo** (H222): las que tienen algún
+   * punto a menos de `ZONAS_A_LA_VISTA` millas del campo, con su contorno
+   * pasado por `dondeCae`, la misma cuenta que pone el campo y las
+   * radioayudas. Una vez por escenario: las zonas no se mueven.
+   */
+  private zonasDelMundo(): readonly ZonaDeLaCarta[] {
+    const id = this.scenario.id;
+    if (this.zonasHechas?.escenario === id) return this.zonasHechas.zonas;
+    const origen = this.scenario.aerodrome?.origin;
+    const zonas = origen
+      ? zonasCerca(origen, ZONAS_A_LA_VISTA).map((z) => ({
+          clase: z.clase,
+          ...rotuloDe(z),
+          puntos: z.contorno.map((p) => dondeCae(origen, p)),
+        }))
+      : [];
+    this.zonasHechas = { escenario: id, zonas };
+    return zonas;
   }
 
   /** El último rango que eligió la carta. Ver `rangoConMemoria`. */

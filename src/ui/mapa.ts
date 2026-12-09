@@ -46,7 +46,8 @@ import type { Hito } from "../world/hitos";
 import { Panel } from "./panel";
 import { cotaEscrita } from "./carta";
 import { calcosDe, type Peldano } from "../flight/escalera";
-import { MAR, PAPEL, RAMPA, REGIONES, SIMBOLOS, SOMBRA, TINTAS, CUBIERTA, LINEAS } from "./carta/estilo";
+import { MAR, PAPEL, RAMPA, REGIONES, SIMBOLOS, SOMBRA, TINTAS, CUBIERTA, LINEAS, LETRAS } from "./carta/estilo";
+import { rotuloDe, zonasCerca, ZONAS_A_LA_VISTA } from "../world/zonas-publicadas";
 import { dibujarAerodromo, dibujarAvion, dibujarRosa, FondoHorneado } from "./carta/carta-en-vuelo";
 import type { Caja, Raya } from "./carta/rotulos";
 import {
@@ -1613,6 +1614,12 @@ export class Mapa {
     // terreno, y lo que se busca al abrir el plano sigue siendo la pista.
     this.pintarHitos(g, cx, cz, escala);
 
+    // ── Las zonas prohibidas, restringidas y peligrosas ─────────────────
+    //
+    // Debajo de las radioayudas y de la pista: son espacio, no sitio. Ver
+    // `pintarZonas`.
+    this.pintarZonas(g, esc, cx, cz, escala);
+
     // ── Las radioayudas, en el calco de la radio ────────────────────────
     //
     // Antes que la pista, que es lo que se busca; y encima del relieve y los
@@ -2248,6 +2255,83 @@ export class Mapa {
       pintarRadioayuda(g, e.clase, x, y, lado, PAPEL.fondo);
       this.ayudasPintadas.push({ x: x * k, y: y * k, simbolo: (lado / 2) * k, id: e.id, ...caja });
       this.fijosDelFondo.push({ cx: x * k, cy: y * k, w: lado * k + 2, h: lado * k + 2 });
+    }
+  }
+
+  /**
+   * **Las zonas prohibidas, restringidas y peligrosas** (H222), del ENR 5.1 de
+   * su AIP (`world/zonas-publicadas.ts`), con el símbolo del Anexo 4 que
+   * recoge el GEN 2.3 de cualquier AIP: la raya del borde y un rayado corto
+   * por dentro. El rayado es una raya ancha a trazos recortada por la propia
+   * zona, así que solo asoma hacia dentro.
+   *
+   * El dibujo va en los cuatro peldaños: una raya peinada se ve sin leer. La
+   * designación y sus límites —«GCR151», «FL220/SFC»—, desde el de las
+   * palabras, como los demás nombres, y con la tinta de los datos
+   * aeronáuticos, el azul de ENAIRE.
+   */
+  private pintarZonas(
+    g: CanvasRenderingContext2D,
+    esc: Scenario,
+    cx: number,
+    cz: number,
+    escala: number,
+  ): void {
+    const o = esc.aerodrome?.origin;
+    if (!o) return;
+    const u = this.trazo;
+    const k = 1 / this.u;
+    const enLienzo = (p: { lat: number; lon: number }): [number, number] => {
+      const w = dondeCae(o, p);
+      return [LADO / 2 + (w.x - cx) * escala, LADO / 2 + (w.z - cz) * escala];
+    };
+    const nombres = calcosDe(this.peldano).nombres;
+    for (const z of zonasCerca(o, ZONAS_A_LA_VISTA)) {
+      const puntos = z.contorno.map(enLienzo);
+      const xs = puntos.map((p) => p[0]);
+      const ys = puntos.map((p) => p[1]);
+      // Fuera del lienzo entero, ni se intenta.
+      if (Math.max(...xs) < 0 || Math.min(...xs) > LADO || Math.max(...ys) < 0 || Math.min(...ys) > LADO) continue;
+      g.save();
+      g.beginPath();
+      puntos.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
+      g.closePath();
+      g.strokeStyle = TINTAS.aero;
+      g.lineWidth = 1.1 * u;
+      g.globalAlpha = 0.85;
+      g.stroke();
+      g.clip();
+      g.lineWidth = 7 * u;
+      g.globalAlpha = 0.55;
+      g.setLineDash([0.9 * u, 2.6 * u]);
+      g.stroke();
+      g.restore();
+      if (!nombres) continue;
+      /*
+       * El rótulo, en el punto más al norte del contorno y por dentro: el
+       * borde de arriba es donde se busca el nombre en una carta, y así no
+       * se monta sobre el rayado del lado.
+       */
+      let arriba = puntos[0]!;
+      for (const p of puntos) if (p[1] < arriba[1]) arriba = p;
+      const r = rotuloDe(z);
+      const [lx, ly] = [arriba[0], arriba[1] + 12 * u];
+      if (lx < 0 || lx > LADO || ly < 0 || ly > LADO) continue;
+      g.save();
+      g.textAlign = "center";
+      g.textBaseline = "middle";
+      g.lineJoin = "round";
+      g.font = `600 ${11 * u}px ${LETRAS.cifras}`;
+      g.strokeStyle = PAPEL.fondo;
+      g.lineWidth = LETRAS.halo * u;
+      g.fillStyle = TINTAS.aero;
+      for (const [texto, dy] of [[r.nombre, 0], [r.limites, 11 * u]] as const) {
+        g.strokeText(texto, lx, ly + dy);
+        g.fillText(texto, lx, ly + dy);
+      }
+      g.restore();
+      // Que los demás rótulos no se le monten encima.
+      this.fijosDelFondo.push({ cx: lx * k, cy: (ly + 5.5 * u) * k, w: 46 * u * k, h: 24 * u * k });
     }
   }
 
