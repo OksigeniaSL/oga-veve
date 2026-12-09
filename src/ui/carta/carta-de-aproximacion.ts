@@ -90,23 +90,59 @@ export function supDeLaLpv(c: CartaDeAproximacion): string | null {
 // ── El perfil ──────────────────────────────────────────────────────────
 
 /** El lienzo del perfil, en unidades del dibujo. */
-const PERFIL = { ancho: 360, alto: 172, izq: 10, der: 300, arriba: 46, suelo: 136 } as const;
+export const PERFIL = { ancho: 360, alto: 172, izq: 10, der: 300, arriba: 46, suelo: 136 } as const;
+
+/**
+ * **La escala del perfil de una carta**: dónde caen unas millas y unos pies
+ * en el dibujo. Es una sola para el perfil de la ficha y para el del plano
+ * en vuelo, que pone el avión encima (`ui/carta/perfil-en-vuelo.ts`): si
+ * cada uno hiciera su cuenta, el avión podría ir por la senda en un dibujo y
+ * por debajo en el otro.
+ */
+export interface EscalaDelPerfil {
+  /** Las millas del punto más lejano. */
+  readonly lejos: number;
+  /** La cota de abajo y la altitud de arriba del dibujo, ft. */
+  readonly cota: number;
+  readonly alto: number;
+  readonly x: (millas: number) => number;
+  readonly y: (pies: number) => number;
+}
+
+/**
+ * Las millas a lo largo, con el umbral —o el punto de frustrada en una de
+ * circuito— a la derecha; las altitudes de alto, de la cota del umbral a la
+ * más alta que imprime la carta, la frustrada incluida.
+ */
+export function escalaDelPerfil(c: CartaDeAproximacion): EscalaDelPerfil {
+  const { puntos, cotaPies } = c.perfil;
+  const lejos = Math.max(...puntos.map((p) => p.millas), 1);
+  const alto = Math.max(c.frustrada.pies, ...puntos.flatMap((p) => (p.pies !== null ? [p.pies] : [])), cotaPies + 500);
+  return {
+    lejos,
+    cota: cotaPies,
+    alto,
+    // El más lejano, con sitio a su izquierda para su nombre.
+    x: (millas) => PERFIL.izq + 24 + ((lejos - millas) / lejos) * (PERFIL.der - PERFIL.izq - 24),
+    y: (pies) => PERFIL.suelo - ((pies - cotaPies) / (alto - cotaPies)) * (PERFIL.suelo - PERFIL.arriba),
+  };
+}
 
 /**
  * **El perfil vertical**: las millas a lo largo, con el umbral —o el punto de
  * frustrada en una de circuito— a la derecha; las altitudes de alto, de la
  * cota del umbral a la más alta que imprime la carta, la frustrada incluida.
  * No va a escala de alto, como el de la carta.
+ *
+ * `encima`, si se da, pinta lo suyo con la misma escala por encima de todo:
+ * el plano en vuelo pone ahí la raya de los mínimos y el avión.
  */
-export function perfilEnSvg(c: CartaDeAproximacion): string {
+export function perfilEnSvg(c: CartaDeAproximacion, encima?: (e: EscalaDelPerfil) => string): string {
   const { puntos, cotaPies, rdhPies, sendaGrados, pendiente } = c.perfil;
   const directa = c.final !== "circuito";
-  const lejos = Math.max(...puntos.map((p) => p.millas), 1);
   const conCota = puntos.filter((p): p is PuntoDelPerfil & { pies: number } => p.pies !== null);
-  const alto = Math.max(c.frustrada.pies, ...conCota.map((p) => p.pies), cotaPies + 500);
-  // El más lejano, con sitio a su izquierda para su nombre.
-  const x = (millas: number): number => PERFIL.izq + 24 + ((lejos - millas) / lejos) * (PERFIL.der - PERFIL.izq - 24);
-  const y = (pies: number): number => PERFIL.suelo - ((pies - cotaPies) / (alto - cotaPies)) * (PERFIL.suelo - PERFIL.arriba);
+  const escala = escalaDelPerfil(c);
+  const { x, y } = escala;
   const partes: string[] = [];
 
   // El suelo, a la cota, y la pista a la derecha del umbral en una directa.
@@ -218,6 +254,7 @@ export function perfilEnSvg(c: CartaDeAproximacion): string {
     `<text class="iac-perfil__nm" x="${PERFIL.izq}" y="${PERFIL.suelo + 28}">NM ${directa ? "THR" : "MAPt"}</text>`,
   );
 
+  if (encima) partes.push(encima(escala));
   return `<svg class="iac-perfil" viewBox="0 0 ${PERFIL.ancho} ${PERFIL.alto}" aria-hidden="true" focusable="false">${partes.join("")}</svg>`;
 }
 

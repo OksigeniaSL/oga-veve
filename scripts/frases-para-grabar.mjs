@@ -4208,6 +4208,23 @@ for (const [id, para] of DE_LAS_ZONAS) {
 }
 
 /*
+ * **Y la raya de los mínimos en el perfil del plano** (09-12-2026, H224,
+ * #72): lo que dice la instructora al tocar la OCA de tu avión en el perfil
+ * en vuelo. Con las ganas de las demás de la carta, y detrás de las zonas,
+ * que ya estaban: lo grabado no se renumera. Ver `TOCABLES` en
+ * `src/ui/carta/tocar-la-carta.ts` y `src/ui/carta/perfil-en-vuelo.ts`.
+ */
+const DEL_PERFIL_EN_VUELO = [
+  ["carta.toca.oca", "al tocar la raya de los mínimos, o su fila, en el perfil de la carta debajo del plano en vuelo: la OCA de tu avión y qué se hace al llegar a ella (H224)"],
+];
+for (const [id, para] of DEL_PERFIL_EN_VUELO) {
+  const texto = es.get(id);
+  if (!texto || filas.some((f) => f.id === id)) continue;
+  filas.push({ id, voz: "instructor", idioma: "es-PY", texto, para, ajustes: AJUSTES_CON_CHISPA });
+  total += texto.length;
+}
+
+/*
  * Y un fichero por voz con **solo el texto**, una frase por línea y en el
  * orden de la tabla: es lo que se pega de una vez en el estudio, y lo que
  * vuelve son los audios en ese mismo orden.

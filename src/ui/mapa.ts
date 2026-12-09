@@ -65,6 +65,9 @@ import { TODAS_LAS_ESTACIONES } from "../world/radioayudas-publicadas";
 import { cajaDeRadioayuda, pintarPluma, pintarRadioayuda } from "./carta/radioayudas";
 import { anoDecimal, declinacion, varEscrita } from "./carta/declinacion";
 import { frecuenciasDeLaCarta } from "../world/frecuencias-publicadas";
+import type { CartaDeAproximacion } from "../world/aproximaciones-publicadas";
+import type { CategoriaDeAproximacion } from "../flight/aircraft";
+import { PerfilEnVuelo } from "./carta/perfil-en-vuelo";
 import { variablesDeLaCarta } from "./carta/estilo";
 import {
   comoSeDice,
@@ -76,6 +79,7 @@ import {
   seTocaEn,
   sintonizar,
   tocableDeEstacion,
+  tocarEnLaHoja,
   tocableDeServicio,
   type ComoSeDice,
   type FrecuenciaTocada,
@@ -531,9 +535,53 @@ export class Mapa {
     if (peldano === this.peldano) return;
     const antes = this.peldano === "dibujo";
     this.peldano = peldano;
+    this.ensenarElPerfil();
     // El de los pequeños lleva otra imagen, con la sombra más fuerte.
     if (antes !== (peldano === "dibujo")) this.horneado = null;
     this.repintar();
+  }
+
+  /**
+   * **El perfil de la carta de aproximación, debajo del plano** (#72, ADR
+   * 0021, enmienda H224): el de la pista a la que se va, con el avión
+   * moviéndose por él. Solo en el calco de la radio, como la carta de
+   * aproximación de la ficha, y solo si esa pista tiene carta transcrita.
+   * Ver `ui/carta/perfil-en-vuelo.ts`.
+   */
+  readonly perfil = new PerfilEnVuelo();
+  private cajaDelPerfil: HTMLElement | null = null;
+
+  /**
+   * Pone la carta del perfil, o la quita con `null`. La llama el juego
+   * cuando cambia el destino, su cabecera o el avión; no cada fotograma.
+   */
+  ponerPerfil(carta: CartaDeAproximacion | null, suya: CategoriaDeAproximacion | null, oaci: string): void {
+    this.perfil.poner(carta, suya, oaci);
+    this.ensenarElPerfil();
+  }
+
+  /** Mueve el avión en el perfil, si se ve. Cada fotograma: ver `PerfilEnVuelo.mover`. */
+  moverEnElPerfil(millas: number, pies: number): void {
+    if (!this.abierto || !this.perfilALaVista) return;
+    this.perfil.mover(millas, pies);
+  }
+
+  /** Si el perfil está a la vista: en el calco de la radio y con carta. */
+  get perfilALaVista(): boolean {
+    return this.cajaDelPerfil !== null && !this.cajaDelPerfil.hidden;
+  }
+
+  /**
+   * Lo enseña o lo esconde, y con él la clase del plano que le hace sitio:
+   * el plano mide otra cosa, y el observador lo vuelve a medir y a pintar.
+   */
+  private ensenarElPerfil(): void {
+    const ver = calcosDe(this.peldano).radio && this.perfil.hay;
+    if (this.cajaDelPerfil && this.cajaDelPerfil.hidden === ver) {
+      this.cajaDelPerfil.hidden = !ver;
+      if (!ver) quitarRotulo(this.cajaDelPerfil);
+    }
+    this.caja?.classList.toggle("mapa--con-perfil", ver);
   }
 
   /** El fondo horneado de la región, si el sitio cae en una. Ver `FondoHorneado`. */
@@ -688,10 +736,14 @@ export class Mapa {
             CERRAR(),
           ],
           cuerpo: `
+        <div class="mapa__hoja">
         <div class="mapa__lienzos">
           <canvas class="mapa__fondo" data-hud="mapa-fondo" width="${LADO}" height="${LADO}"></canvas>
           <canvas class="mapa__rotulos" data-hud="mapa-rotulos" width="${LADO}" height="${LADO}"></canvas>
           <canvas class="mapa__encima" data-hud="mapa-encima" width="${LADO}" height="${LADO}"></canvas>
+        </div>
+        <!-- El perfil de la carta de aproximación, en el calco de la radio. Ver ponerPerfil. -->
+        <div class="mapa__perfil" data-hud="mapa-perfil" role="img" hidden></div>
         </div>
           `,
         })}
@@ -735,6 +787,22 @@ export class Mapa {
       lienzos.setAttribute("style", variablesDeLaCarta());
       lienzos.addEventListener("click", (e) => this.tocarElPlano(e));
     }
+    /*
+     * **Y el perfil, que es HTML y SVG como la carta de la ficha**, se toca
+     * como ella: lo marcado con `data-toca` —el IF, el FAF, el MAPt, la
+     * frustrada, los mínimos y tu avión— dice qué es. Ver `ponerPerfil`.
+     */
+    const perfil = raiz.querySelector<HTMLElement>('[data-hud="mapa-perfil"]');
+    this.cajaDelPerfil = perfil;
+    this.perfil.enganchar(perfil);
+    if (perfil) {
+      perfil.setAttribute("style", variablesDeLaCarta());
+      perfil.addEventListener("click", (e) => {
+        const tocado = tocarEnLaHoja(perfil, e.clientX, e.clientY, this.peldano);
+        if (tocado) this.oidos?.tocado(tocado.como, tocado.frecuencia, tocado.puesta);
+      });
+    }
+    this.ensenarElPerfil();
     /*
      * **Y si el plano cambia de tamaño, se vuelve a medir y a rotular**:
      * girar la tablet, o la barra del navegador que entra y sale. La letra
@@ -831,6 +899,7 @@ export class Mapa {
   cerrar(): void {
     if (!this.panel?.abierto) return;
     if (this.encima?.parentElement) quitarRotulo(this.encima.parentElement);
+    if (this.cajaDelPerfil) quitarRotulo(this.cajaDelPerfil);
     this.panel.cerrar();
     this.avisarAlHud();
   }
@@ -841,6 +910,7 @@ export class Mapa {
     this.avisarAlHud();
     if (!this.panel.abierto) {
       if (this.encima?.parentElement) quitarRotulo(this.encima.parentElement);
+      if (this.cajaDelPerfil) quitarRotulo(this.cajaDelPerfil);
       return;
     }
     this.alAbrir?.();

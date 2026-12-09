@@ -56,6 +56,7 @@ import {
   AIRCRAFT,
   PYKASU,
   avisosDeABordo,
+  categoriaDeAproximacion,
   conCentrado,
   conMasa,
   propulsionDe,
@@ -1198,6 +1199,8 @@ import {
 import { AroEnElMundo } from "./ui/aro-en-el-mundo";
 import type { ComoSeDice } from "./ui/carta/tocar-la-carta";
 import { ponerRadioDeLaCarta } from "./ui/carta/tocar-la-carta";
+import { millasAlPunto, sitiosDelPerfil, type SitiosDelPerfil } from "./ui/carta/perfil-en-vuelo";
+import { cartaDeAproximacion } from "./world/aproximaciones-publicadas";
 import {
   RadioDeCabina,
   anguloDeLaSenda,
@@ -3168,6 +3171,39 @@ export class Game {
    * escenario y con él la cabecera. Ver `laCasa`.
    */
   private casaHecha: CampoEnElMundo | null = null;
+
+  /** La carta del perfil del plano y sus sitios en el mundo, y de qué campo, cabecera y avión son. */
+  private perfilDelPlano: { readonly clave: string; readonly sitios: SitiosDelPerfil | null } | null = null;
+
+  /**
+   * **El perfil de la carta de aproximación, debajo del plano** (#72, ADR
+   * 0021, enmienda H224): la carta de la pista a la que se va —la del destino
+   * en una ruta, y en una vuelta al campo la del campo que se tiene debajo—,
+   * por su cabecera en uso, y el avión en ella a sus millas del umbral y a lo
+   * que marca su altímetro, con el reglaje puesto: es con lo que se comparan
+   * las altitudes de una carta. Solo con el plano abierto; el plano decide si
+   * se ve. Ver `Mapa.ponerPerfil`.
+   */
+  private moverElPerfilDelPlano(): void {
+    const mapa = this.hud.mapa;
+    if (!mapa.visible) return;
+    const destino = this.elDestino();
+    // Un destino sin su mundo cargado no tiene dónde caer: sin perfil, mejor que el de casa.
+    const campo = destino ? (this.vecinos.find((v) => v.campo.id === destino.id)?.campo ?? null) : this.elCampo();
+    const oaci = campo ? oaciDe(campo.escenario) : null;
+    const cabecera = campo ? cabeceraEnUso(campo.escenario) : null;
+    const clave = `${campo?.id ?? ""}:${cabecera ?? ""}:${this.aircraft.id}`;
+    if (clave !== this.perfilDelPlano?.clave) {
+      const carta = cartaDeAproximacion(oaci, cabecera);
+      const origen = campo?.escenario.aerodrome?.origin;
+      const sitios = carta && campo && origen ? sitiosDelPerfil(carta, origen, campo.desplazamiento) : null;
+      this.perfilDelPlano = { clave, sitios };
+      mapa.ponerPerfil(sitios ? carta : null, categoriaDeAproximacion(this.aircraft), oaci ?? "");
+    }
+    const sitios = this.perfilDelPlano.sitios;
+    if (!sitios) return;
+    mapa.moverEnElPerfil(millasAlPunto(this.flight.state.position, sitios), this.altitudIndicada() / PIE_EN_METROS);
+  }
 
   /** El campo de casa con el escenario de ahora. */
   private get laCasa(): CampoEnElMundo {
@@ -24748,6 +24784,7 @@ export class Game {
        */
       this.aircraft.tcas ? this.tcas.enPantalla : [],
     );
+    this.moverElPerfilDelPlano();
     /*
      * Y dónde está el compensador, que es un mando que **se queda puesto** y
      * por tanto hay que poder verlo sin tocarlo. Ver `ControlInputs.trim`.
