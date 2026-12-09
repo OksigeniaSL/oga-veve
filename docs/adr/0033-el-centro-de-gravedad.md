@@ -938,7 +938,7 @@ segundos, «despacio» suena y un aviso de paso caduca; y cierran el vuelo
 ### Lo que se buscó
 
 La consecuencia de arriba dejaba sin hoja de centrado a siete aviones y sin
-masa en vacío con fuente a tres. Se buscó, avión por avión, la envolvente y
+masa en vacío con fuente a tres: el Ag Cat, el Seneca II y el 787-9. Se buscó, avión por avión, la envolvente y
 los brazos en algo de primera mano:
 
 - **Seneca II**: está en su manual de vuelo (Piper, POH del PA-34-200T,
@@ -956,8 +956,15 @@ los brazos en algo de primera mano:
 - **E170, 747 y 787**: sus fichas de tipo (UK.TC.A.00070, 00165 y 00128)
   dicen «See Airplane Flight Manual». Los manuales de peso y centrado de los
   de línea no son públicos.
-- **Ag Cat y 1900D**: sus fichas de la FAA (1A16 y A24CE) no se pudieron
-  leer, y no hay copia en la EASA ni en la CAA británica.
+- **Ag Cat**: su ficha de la FAA, la 1A16 (revisión 24, 2001), se leyó en
+  la copia que guarda el Internet Archive del sitio de la FAA. Da la
+  envolvente del G-164A con el R-985, de 122,0 a 125,4 pulgadas a 4.500 lb,
+  el datum, 99,1 pulgadas por delante del cortafuegos, y los brazos de quien
+  pilota (180), la tolva (126,2) y el combustible (112,5). Pero del avión
+  vacío solo dice «Empty Weight C.G. Range: None», y su manual del piloto no
+  se ha encontrado. Sin masa ni brazo del vacío no se puede sumar.
+- **1900D**: su ficha de la FAA, la A24CE, no se pudo leer, y no hay copia en
+  la EASA ni en la CAA británica.
 
 ### La masa en vacío del Seneca II
 
@@ -978,8 +985,25 @@ mar; el Seneca no tiene V1 ni toma pesada, así que no cambia nada más. Con
 cinco a bordo pasaría de sus 4.000 lb sin combustible, que es lo que le pasa
 a un Seneca equipado.
 
-Del Ag Cat y del 787 sigue sin haber masa en vacío de primera mano: el
-D6-58333 de Boeing define la OEW pero no da la cifra.
+### La masa en vacío del 787-9 y la del Ag Cat
+
+El D6-58333 de Boeing en su revisión de hoy (Q, 2025) define la OEW pero no
+da la cifra. La revisión L (diciembre de 2015), en la copia del Internet
+Archive de la página de Boeing, sí: 284.000 lb, 128.850 kg, en 2.1.2, con la
+nota de que es un estimado para la configuración de dos clases que dibuja,
+290 asientos, y de que cada avión pesa lo suyo. Desde la M (2018) esa fila ya
+no está. Es de Boeing y es para esa cabina, que es la del juego, así que el
+787 gana su renglón de gente: 290 plazas con su maleta, y en la bodega lo
+que le queda de su ficha, 18,6 t. Con los 290 pesa sin combustible lo mismo
+que antes, 175 t, y el vuelo de siempre no cambia.
+
+Del Ag Cat sigue sin haber masa en vacío de primera mano: ni la ficha 1A16,
+ni la aceptación de tipo de Nueva Zelanda (TAR 2/21B/3), que remite a su
+manual del piloto, ni el manual, que no se ha encontrado. Las 2.690 lb que
+circulan son de revista.
+
+Lo que dice el ADR 0019 en H38a y H38c del Seneca y del 787, que vuelan sin
+renglón de gente, deja de valer.
 
 ### Lo que no tiene su manual, no se pone
 
