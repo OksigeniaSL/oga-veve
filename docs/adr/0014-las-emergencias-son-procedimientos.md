@@ -3117,3 +3117,11 @@ Va al final de la lista de grabar, la 1007, sin renumerar nada.
   sin palabra.
 - Y el de siempre, tres circuitos de Guyrami en Tenerife Norte con el JAZ 20,
   que no lleva ninguno de los tres: 71 de 71 comprobaciones, sin el hilo.
+
+### Lo que queda
+
+En un teléfono apaisado de 915 por 412, el mismo vuelo no cuenta el hilo: el
+cuadro de losas no deja la carta a la vista, ni tocando la losa del rumbo, y
+sin ella no se ven ni el rombo ni el relieve. Con la funda quitada en la vuelta
+queda una pieza, y hacen falta dos. Hay que decidir qué cuenta como visto en el
+teléfono. El banco de carteles no terminó en su tope de 15 minutos.
