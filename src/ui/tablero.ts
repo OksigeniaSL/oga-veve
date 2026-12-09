@@ -2481,13 +2481,16 @@ export class Tablero {
         .map((z, i) => {
           const d = `M${z.puntos.map((p) => `${Math.round(p.dx)} ${Math.round(p.dy)}`).join("L")}Z`;
           const id = `cr-zona-${i}`;
-          const { dx, dy } = z.rotulo;
+          // Sin rótulo si otro anillo ya lo lleva o no cabe. Ver `zonasEnLaCarta`.
+          const rotulo = z.rotulo
+            ? `<text class="cr__zona-nombre" x="${Math.round(z.rotulo.dx)}" y="${Math.round(z.rotulo.dy)}">${z.nombre}</text>` +
+              `<text class="cr__zona-limites" x="${Math.round(z.rotulo.dx)}" y="${Math.round(z.rotulo.dy) + 11}">${z.limites}</text>`
+            : "";
           return (
             `<clipPath id="${id}"><path d="${d}" /></clipPath>` +
             `<path class="cr__zona-rayado" d="${d}" clip-path="url(#${id})" />` +
             `<path class="cr__zona" d="${d}" />` +
-            `<text class="cr__zona-nombre" x="${Math.round(dx)}" y="${Math.round(dy)}">${z.nombre}</text>` +
-            `<text class="cr__zona-limites" x="${Math.round(dx)}" y="${Math.round(dy) + 11}">${z.limites}</text>`
+            rotulo
           );
         })
         .join("");

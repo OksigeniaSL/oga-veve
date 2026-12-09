@@ -11,6 +11,10 @@
  * 3. La pantalla de navegación del cuadro, con el contorno y el rótulo.
  * 4. La carta, con la zona y su rótulo.
  * 5. Dentro del parque: que se cuente, una vez, que se sale con calma.
+ * 6. Que en la pantalla de navegación del cuadro ningún rótulo de zona pise
+ *    otro rótulo —de zona, de punto, del destino, de un tráfico— ni el
+ *    avión, medido en píxeles de pantalla (H225). En el teléfono, con el
+ *    cuadro abierto, que va recogido.
  *
  * En una tablet y en un teléfono apaisado, en el peldaño de cabina con el
  * JAZ 90 (lleva la pantalla de navegación) y en Guyrami con el JAZ 20.
@@ -47,6 +51,67 @@ const resultados = [];
 const comprobar = (nombre, ok, detalle) => resultados.push({ nombre, ok: !!ok, detalle });
 const traza = [];
 const pausa = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/**
+ * Los rótulos de la pantalla de navegación del cuadro, en píxeles de
+ * pantalla: los de las zonas, con sus dos renglones juntos, y todo lo demás
+ * escrito dentro del disco, más el avión del centro. Devuelve qué se pisa.
+ */
+function medirLosRotulos() {
+  const grupo = document.querySelector('[data-carta="grupo"]');
+  const caja = grupo?.getBoundingClientRect();
+  if (!grupo || !caja || !(caja.width > 0 && caja.height > 0) || caja.bottom > innerHeight) return null;
+  const ctm = grupo.getScreenCTM();
+  const escala = Math.hypot(ctm.a, ctm.b);
+  const cx = ctm.e;
+  const cy = ctm.f;
+  const r = Number(grupo.getAttribute("data-radio")) * escala;
+  const visible = (el) => {
+    for (let e = el; e && e.getAttribute; e = e.parentElement) if (e.getAttribute("visibility") === "hidden") return false;
+    const c = getComputedStyle(el);
+    return c.visibility !== "hidden" && c.display !== "none" && Number(c.opacity) > 0;
+  };
+  const centro = (b) => [(b.left + b.right) / 2, (b.top + b.bottom) / 2];
+  const dentro = (b) => Math.hypot(centro(b)[0] - cx, centro(b)[1] - cy) < r;
+  const otros = [];
+  for (const el of grupo.querySelectorAll("text")) {
+    if (el.closest('[data-carta="zonas"]') || !visible(el) || !el.textContent.trim()) continue;
+    const b = el.getBoundingClientRect();
+    if (b.width > 0 && dentro(b)) otros.push({ que: el.textContent.trim(), b });
+  }
+  let avion = null;
+  let cerca = Infinity;
+  for (const s of grupo.ownerSVGElement.querySelectorAll(".cr__simbolo")) {
+    const b = s.getBoundingClientRect();
+    const d = Math.hypot(centro(b)[0] - cx, centro(b)[1] - cy);
+    if (b.width > 0 && d < cerca) [avion, cerca] = [b, d];
+  }
+  if (avion && cerca < 10) otros.push({ que: "el avión", b: avion });
+  // Y la cifra del anillo de en medio, que va fuera del grupo recortado.
+  for (const a of grupo.ownerSVGElement.querySelectorAll('[data-carta="anillo"]')) {
+    const b = a.getBoundingClientRect();
+    if (b.width > 0 && visible(a) && dentro(b)) otros.push({ que: `anillo ${a.textContent}`, b });
+  }
+  const zonas = [...grupo.querySelectorAll('[data-carta="zonas"] .cr__zona-nombre')].map((n) => {
+    const a = n.getBoundingClientRect();
+    const l = n.nextElementSibling?.getBoundingClientRect() ?? a;
+    const b = { left: Math.min(a.left, l.left), right: Math.max(a.right, l.right), top: Math.min(a.top, l.top), bottom: Math.max(a.bottom, l.bottom) };
+    return { que: n.textContent, b };
+  });
+  const tocan = (p, q) => p.left < q.right && q.left < p.right && p.top < q.bottom && q.top < p.bottom;
+  const pisan = [];
+  zonas.forEach((z, i) => {
+    for (const o of otros) if (tocan(z.b, o.b)) pisan.push(`${z.que} / ${o.que}`);
+    for (const w of zonas.slice(i + 1)) if (tocan(z.b, w.b)) pisan.push(`${z.que} / ${w.que}`);
+  });
+  return {
+    contornos: grupo.querySelectorAll('[data-carta="zonas"] .cr__zona').length,
+    zonas: zonas.map((z) => `${z.que} ${Math.round(z.b.right - z.b.left)}×${Math.round(z.b.bottom - z.b.top)} px`),
+    otros: otros.map((o) => o.que),
+    radio: Math.round(r),
+    pisan,
+  };
+}
 
 async function volar({ tramo, avion, vista, nombre }) {
   const [ancho, alto] = vista;
@@ -138,10 +203,42 @@ async function volar({ tramo, avion, vista, nombre }) {
   );
   if (avion === "jaz-90" && cerca.cartaALaVista)
     comprobar(`${nombre}: la pantalla de navegación pinta el parque con su nombre`, cerca.zonasEnLaCarta > 0 && cerca.rotulos.includes("GCR151"), `${cerca.zonasEnLaCarta} zonas, ${cerca.rotulos.join(", ")}`);
+  if (FOTOS) await page.screenshot({ path: `${FOTOS}/${nombre}-1-cielo.png` });
+  /*
+   * En el teléfono el cuadro va recogido, y la pantalla de navegación solo se
+   * ve puesta en grande, como al tocar la losa del rumbo: se abre así para
+   * medirla y para la foto.
+   */
+  const telefono = ancho < 1000;
+  const recogido = await page.evaluate((tel) => {
+    const hud = globalThis.__oga.juegoParaTrazas().hud;
+    const antes = hud.recogerElCuadro(false);
+    if (tel) hud.ponerGrande("rumbo");
+    return antes;
+  }, telefono);
+  await pausa(1200);
+  if (avion === "jaz-90") {
+    const rotulos = await page.evaluate(medirLosRotulos);
+    traza.push({ nombre, parte: "rótulos", ...rotulos });
+    comprobar(
+      `${nombre}: en la pantalla de navegación, ningún rótulo de zona encima de otro ni del avión`,
+      rotulos && rotulos.contornos > 0 && rotulos.zonas.length > 0 && rotulos.pisan.length === 0,
+      rotulos
+        ? `${rotulos.contornos} contornos · ${rotulos.zonas.join(", ")} · ${rotulos.pisan.length ? `se pisan: ${rotulos.pisan.join(" | ")}` : `sin pisar ninguno de ${rotulos.otros.length}`}`
+        : "sin la pantalla a la vista",
+    );
+  }
   if (FOTOS) {
-    await page.screenshot({ path: `${FOTOS}/${nombre}-1-cielo.png` });
     const cuadro = page.locator(".cuadro").first();
     if (await cuadro.count()) await cuadro.screenshot({ path: `${FOTOS}/${nombre}-2-cuadro.png` }).catch(() => {});
+  }
+  await page.evaluate((r) => {
+    const hud = globalThis.__oga.juegoParaTrazas().hud;
+    hud.ponerGrande(null);
+    hud.recogerElCuadro(r);
+  }, recogido);
+  await pausa(300);
+  if (FOTOS) {
     await page.evaluate(() => globalThis.__oga.juegoParaTrazas().hud.mapa.alternar());
     await pausa(1500);
     await page.screenshot({ path: `${FOTOS}/${nombre}-3-carta.png` });

@@ -49,7 +49,7 @@ import { calcosDe, type Peldano } from "../flight/escalera";
 import { MAR, PAPEL, RAMPA, REGIONES, SIMBOLOS, SOMBRA, TINTAS, CUBIERTA, LINEAS, LETRAS } from "./carta/estilo";
 import { rotuloDe, zonasCerca, ZONAS_A_LA_VISTA } from "../world/zonas-publicadas";
 import { dibujarAerodromo, dibujarAvion, dibujarRosa, FondoHorneado } from "./carta/carta-en-vuelo";
-import type { Caja, Raya } from "./carta/rotulos";
+import { sePisan, type Caja, type Raya } from "./carta/rotulos";
 import {
   CUERPOS,
   pintarRotulo,
@@ -264,6 +264,16 @@ export class Mapa {
   private gradosDelFondo: { texto: string; eje: "lat" | "lon"; en: number }[] = [];
   /** Las radioayudas pintadas, en píxeles de pantalla, con su caja por rotular. */
   private ayudasPintadas: RadioayudaDelPlano[] = [];
+  /**
+   * Las zonas pintadas que llevan rótulo, en píxeles del lienzo: se rotulan
+   * después de lo que no se mueve, para no caer encima. Ver `rotularZonas`.
+   */
+  private zonasPorRotular: {
+    id: string;
+    nombre: string;
+    limites: string;
+    puntos: [number, number][];
+  }[] = [];
   /** La rosa, en píxeles de pantalla, y su declinación escrita. */
   private rosaPuesta: { x: number; y: number; radio: number; texto: string } | null = null;
   /** Los rótulos puestos, en píxeles de pantalla. */
@@ -1439,6 +1449,7 @@ export class Mapa {
     this.pistasPintadas = [];
     this.gradosDelFondo = [];
     this.ayudasPintadas = [];
+    this.zonasPorRotular = [];
     this.rosaPuesta = null;
 
     /*
@@ -1802,6 +1813,9 @@ export class Mapa {
       this.fijosDelFondo.push({ cx: x, cy: y - 2, w: 2 * radio + 4, h: 2 * radio + 10 });
       this.rosaPuesta = { x, y, radio, texto: calcos.radio ? varEscrita(d) : "" };
     }
+
+    // Los de las zonas, con todo lo demás del fondo ya puesto. Ver `rotularZonas`.
+    this.rotularZonas(g);
 
     // Y ahora, con todo lo que no se mueve apuntado, los rótulos.
     this.colocarRotulos();
@@ -2350,7 +2364,6 @@ export class Mapa {
     const o = esc.aerodrome?.origin;
     if (!o) return;
     const u = this.trazo;
-    const k = 1 / this.u;
     const enLienzo = (p: { lat: number; lon: number }): [number, number] => {
       const w = dondeCae(o, p);
       return [LADO / 2 + (w.x - cx) * escala, LADO / 2 + (w.z - cz) * escala];
@@ -2376,33 +2389,77 @@ export class Mapa {
       g.setLineDash([0.9 * u, 2.6 * u]);
       g.stroke();
       g.restore();
-      if (!nombres) continue;
-      /*
-       * El rótulo, en el punto más al norte del contorno y por dentro: el
-       * borde de arriba es donde se busca el nombre en una carta, y así no
-       * se monta sobre el rayado del lado.
-       */
-      let arriba = puntos[0]!;
-      for (const p of puntos) if (p[1] < arriba[1]) arriba = p;
-      const r = rotuloDe(z);
-      const [lx, ly] = [arriba[0], arriba[1] + 12 * u];
-      if (lx < 0 || lx > LADO || ly < 0 || ly > LADO) continue;
-      g.save();
-      g.textAlign = "center";
-      g.textBaseline = "middle";
-      g.lineJoin = "round";
-      g.font = `600 ${11 * u}px ${LETRAS.cifras}`;
-      g.strokeStyle = PAPEL.fondo;
-      g.lineWidth = LETRAS.halo * u;
-      g.fillStyle = TINTAS.aero;
-      for (const [texto, dy] of [[r.nombre, 0], [r.limites, 11 * u]] as const) {
-        g.strokeText(texto, lx, ly + dy);
-        g.fillText(texto, lx, ly + dy);
-      }
-      g.restore();
-      // Que los demás rótulos no se le monten encima.
-      this.fijosDelFondo.push({ cx: lx * k, cy: (ly + 5.5 * u) * k, w: 46 * u * k, h: 24 * u * k });
+      if (nombres) this.zonasPorRotular.push({ id: z.id, ...rotuloDe(z), puntos });
     }
+  }
+
+  /**
+   * **Los rótulos de las zonas**, pintados después de las radioayudas, los
+   * campos y la rosa, y antes de los demás rótulos, que ya los esquivan.
+   *
+   * Se ponían en el punto más al norte de cada contorno sin mirar nada más, y
+   * alrededor de Tenerife y de Gran Canaria se montaban unos sobre otros y
+   * sobre las radioayudas: tres peligrosas juntas son tres rótulos en el
+   * mismo palmo, y no se leía ninguno. Ahora:
+   *
+   * - **Un rótulo por designación**: los tres anillos de Izaña son la
+   *   GCR174, y uno lleva el suyo; los otros, su raya.
+   * - **Por dentro del contorno y empezando por el norte**, que es donde se
+   *   busca el nombre en una carta; si ahí no cabe, se sigue por el borde
+   *   hacia el sur hasta el primer hueco donde no pisa nada de lo ya puesto.
+   * - **Si no cabe en ningún sitio, la zona va sin rótulo**: la raya peinada
+   *   ya dice que ahí hay una zona, y al acercar el plano el nombre sale.
+   */
+  private rotularZonas(g: CanvasRenderingContext2D): void {
+    if (!this.zonasPorRotular.length) return;
+    const u = this.trazo;
+    const k = 1 / this.u;
+    const alto = 24 * u;
+    g.save();
+    g.textAlign = "center";
+    g.textBaseline = "middle";
+    g.lineJoin = "round";
+    g.font = `600 ${11 * u}px ${LETRAS.cifras}`;
+    g.strokeStyle = PAPEL.fondo;
+    g.lineWidth = LETRAS.halo * u;
+    g.fillStyle = TINTAS.aero;
+    const hechas = new Set<string>();
+    const sitios: { x: number; y: number; norte: number; w: number; nombre: string; limites: string; id: string }[] = [];
+    for (const z of this.zonasPorRotular) {
+      const w = Math.max(g.measureText(z.nombre).width, g.measureText(z.limites).width) + LETRAS.halo * u;
+      const n = z.puntos.length;
+      const mx = z.puntos.reduce((a, p) => a + p[0], 0) / n;
+      const my = z.puntos.reduce((a, p) => a + p[1], 0) / n;
+      for (let i = 0; i < n; i++) {
+        const [ax, ay] = z.puntos[i]!;
+        const [bx, by] = z.puntos[(i + 1) % n]!;
+        const pasos = Math.min(200, Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay) / (10 * u))));
+        for (let j = 0; j < pasos; j++) {
+          const x = ax + ((bx - ax) * j) / pasos;
+          const y = ay + ((by - ay) * j) / pasos;
+          if (x < 0 || x > LADO || y < 0 || y > LADO) continue;
+          // El centro de la caja, hacia dentro: la raya y el rayado quedan fuera del texto.
+          const d = Math.hypot(mx - x, my - y) || 1;
+          const dentro = Math.min(17 * u, d);
+          sitios.push({ x: x + ((mx - x) / d) * dentro, y: y + ((my - y) / d) * dentro, norte: y, w, ...z });
+        }
+      }
+    }
+    sitios.sort((a, b) => a.norte - b.norte);
+    for (const s of sitios) {
+      if (hechas.has(s.id)) continue;
+      if (s.x - s.w / 2 < 0 || s.x + s.w / 2 > LADO || s.y - alto / 2 < 0 || s.y + alto / 2 > LADO) continue;
+      const caja = { cx: s.x * k, cy: s.y * k, w: s.w * k, h: alto * k };
+      if (this.fijosDelFondo.some((f) => sePisan(caja, f))) continue;
+      hechas.add(s.id);
+      for (const [texto, dy] of [[s.nombre, -5.5 * u], [s.limites, 5.5 * u]] as const) {
+        g.strokeText(texto, s.x, s.y + dy);
+        g.fillText(texto, s.x, s.y + dy);
+      }
+      // Que los demás rótulos, y las otras zonas, no se le monten encima.
+      this.fijosDelFondo.push(caja);
+    }
+    g.restore();
   }
 
   /**
