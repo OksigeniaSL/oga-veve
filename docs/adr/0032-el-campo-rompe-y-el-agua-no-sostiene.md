@@ -645,7 +645,8 @@ de las lagunas y ninguna llamada de dibujo más.
 arroyo más empinado de Pedro Juan, **8 de 8**: la lámina está dibujada con el
 agua del juego, su centro es agua y se pisa a la cota de su tramo, veinte
 metros fuera de la orilla es tierra, y posarse viniendo del aire es el
-percance del agua. Desde el aire, en tablet y en teléfono tumbado, el arroyo
+percance del agua. El Manzanares voló con sus cotas de antes de medir los
+ríos anchos por lo más bajo, que lo bajaron menos de un metro. Desde el aire, en tablet y en teléfono tumbado, el arroyo
 se ve como una cinta de agua que baja por el fondo de su valle entre los
 cerros.
 
