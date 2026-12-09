@@ -12301,7 +12301,11 @@ export class Game {
    * pide: la diría la voz del navegador, y donde no la hay —el Brave de
    * Enrique— es silencio. Lo que tenga que verse ya se ve en su tarjeta.
    */
-  private decirLoGrabado(clave: TranslationKey, urgencia: Urgencia = "normal"): boolean {
+  private decirLoGrabado(
+    clave: TranslationKey,
+    urgencia: Urgencia = "normal",
+    alSonar?: AlSonar,
+  ): boolean {
     /*
      * **Y lo que nombra algo que no se ve, no se pide**: así `explicarUnaVez` no
      * lo da por explicado y lo cuenta cuando se vea. Ver
@@ -12315,7 +12319,7 @@ export class Game {
      * Y con el pack todavía sin decir qué trae, se pide igual y espera a
      * saberlo: ver `decirGrabada`.
      */
-    if (!this.instructor.decirGrabada(t(clave), clave, urgencia)) {
+    if (!this.instructor.decirGrabada(t(clave), clave, urgencia, undefined, alSonar)) {
       /*
        * Apuntado una vez por vuelo: hay sucesos que se repiten en cada
        * fotograma —una curva del rodaje entera—, y el registro de cantos que
@@ -12374,6 +12378,7 @@ export class Game {
               ? "baja"
               : null
           : null,
+      ventanillaPorComprobar: this.cruceDeLaAltitud.pendiente,
       ...(suceso ? { suceso } : {}),
     };
     BOCA.retirar((c) => yaNoEsVerdad(c, lo));
@@ -39648,9 +39653,16 @@ export class Game {
      * por vuelo, y hasta que se sabe. Es la misma voz que acaba de hablar, del
      * mismo suceso, y va detrás de la torre como lo demás que explica la
      * altura: ver `LO_QUE_EXPLICA` en `audio/boca.ts`.
+     *
+     * **Y contado cuando suena, no cuando se pide** (H236): espera unos veinte
+     * segundos detrás de la torre y de la altura, y si en ese rato quien juega
+     * ya la tocó, se retira sin sonar —ver `yaNoEsVerdad`—; contado al
+     * pedirlo, el porqué no se oía en todo el vuelo.
      */
-    if (this.cruceDeLaAltitud.pendiente && this.cruceDeLaAltitud.tocaExplicar && this.decirLoGrabado("vuelo.cruce.comprobala"))
-      this.cruceDeLaAltitud.contada();
+    if (this.cruceDeLaAltitud.pendiente && this.cruceDeLaAltitud.tocaExplicar)
+      this.decirLoGrabado("vuelo.cruce.comprobala", "normal", (que) => {
+        if (que === "empieza" || que === "no-suena") this.cruceDeLaAltitud.contada();
+      });
   }
 
   /**
