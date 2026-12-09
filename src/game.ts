@@ -19693,7 +19693,7 @@ export class Game {
 
   /**
    * **Dónde empieza el amerizaje**: sobre el mar más cercano al campo que deje
-   * sitio para virar y bajar sin tocar tierra, a unos mil pies sobre el agua y
+   * sitio para virar y bajar sin tocar tierra, a unos 650 ft sobre el agua y
    * con el morro hacia las olas, que hay que virar. Se busca una vez.
    */
   private dondeEmpiezaElAmerizaje(): { readonly x: number; readonly z: number; readonly alto: number; readonly rumbo: number } | null {

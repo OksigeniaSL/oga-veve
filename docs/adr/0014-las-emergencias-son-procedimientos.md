@@ -3394,9 +3394,10 @@ nota 101 del informe) y el porqué de no inflar dentro con esas palabras.
 ### Lo puesto
 
 - **El ejercicio `amerizaje`** (`flight/amerizaje.ts`), desde Taguató, en
-  cualquier avión y solo en los campos de Canarias. Empieza a mil pies sobre
-  el mar más cercano que tenga cuatro kilómetros de agua alrededor, con el
-  morro hacia las olas.
+  cualquier avión y solo en los campos de Canarias. Empieza a 650 ft sobre
+  el mar más cercano que tenga cuatro kilómetros de agua alrededor y dieciséis
+  por delante del rumbo al que se vira, con el morro hacia las olas: de ahí a
+  300 ft/min son más de dos minutos de bajada, y más arriba no cabe.
 - **Las olas vienen del viento del día**, y sin viento del norte. El mar del
   juego no dibuja olas con dirección, así que es una simplificación y se dice:
   la mar de fondo de verdad puede venir de otro lado, y entonces manda ella.
