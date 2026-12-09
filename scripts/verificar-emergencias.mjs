@@ -1479,7 +1479,20 @@ try {
                   ? porVelocidad(s, vr + 1.5, dt)
                   : porSubida(s, 0.4, dt);
             if (s.airspeed > v2 - 5.1 && sobre > 15) o.pedirFlaps(0);
-          } else c.elevator = porVelocidad(s, v2, dt);
+          } else {
+            /*
+             * **La V2 es indicada, y `s.airspeed` es la verdadera** (H240). El
+             * juego la cuenta con el aire del nivel del mar, como sus V1 y Vr,
+             * que el ejercicio compara con la indicada. En Gando, con el calor,
+             * la verdadera va tres o cuatro nudos por encima: volando la
+             * verdadera a la V2, la indicada iba a 127 o 128 nudos con la V2 en
+             * 131, y con las rachas del guion sonó seis veces el «stall, stall»
+             * subiendo con un motor, a 12° de ataque y 1,06 g. El avisador mira
+             * el ángulo de ataque, que va con la indicada.
+             */
+            const aVerdadera = s.airspeed / Math.max(1, o.indicada?.() ?? s.airspeed);
+            c.elevator = porVelocidad(s, v2 * aVerdadera, dt);
+          }
           c.aileron = alabear(s, h, 0.15);
           if (sobre > alto - 40) {
             tramo = "circuito";
@@ -1837,9 +1850,12 @@ try {
             /*
              * Y en `reventon`, con los flaps de despegue hasta los cuatro mil
              * metros, a la del circuito: a 1,1 de la Vref con ellos el avisador
-             * de pérdida sonaba en la final larga.
+             * de pérdida sonaba en la final larga. Y en todos los guiones de la
+             * sesión de simulador (H240): con el motor pasada V1, volado con lo
+             * de `despues`, sonó seis veces entre 460 y 230 m, a 134-137 nudos
+             * con los flaps de despegue y las rachas del guion, de 1,18 a 1,24 g.
              */
-            (modo === "reventon" || modo === "toma" || modo === "ave" || modo === "parabrisas") && u > 4200
+            (modo === "reventon" || modo === "toma" || modo === "ave" || modo === "parabrisas" || simulador) && u > 4200
               ? vref * 1.35
             : modo === "morro" && ej?.fase !== "armada" && !ej?.morro?.extension ? 80 * 0.514444
             /*
