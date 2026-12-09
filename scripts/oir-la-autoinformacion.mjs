@@ -52,28 +52,32 @@ const comprobar = (nombre, ok, detalle = "") => {
   console.log(`  ${ok ? "✓" : "✗"} ${nombre}${detalle ? `  —  ${detalle}` : ""}`);
 };
 
-/** Pone el avión a mitad de un tramo del circuito y lo vuela recto por él unos segundos. */
-async function volarElTramo(page, i, segundos) {
+/**
+ * Pone el avión en un tramo del circuito, a la fracción `f` de su largo, y lo
+ * vuela recto por él unos segundos. La base, al principio: a la mitad ya está
+ * dentro del embudo de la final, donde no se canta ningún tramo.
+ */
+async function volarElTramo(page, i, segundos, f = 0.5) {
   return page.evaluate(
-    async ({ i, segundos }) => {
+    async ({ i, segundos, f }) => {
       const o = globalThis.__oga;
       const espera = (ms) => new Promise((r) => setTimeout(r, ms));
       const acota = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
       const v = o.circuito();
       const a = v[i];
       const b = v[i + 1];
-      const x = (a.x + b.x) / 2;
-      const z = (a.z + b.z) / 2;
+      const x = a.x + (b.x - a.x) * f;
+      const z = a.z + (b.z - a.z) * f;
       const y = Math.max(a.y, b.y);
       // El rumbo del tramo, en radianes como el de `puntoDeFinal`: 0 al norte (-z), π/2 al este (+x).
       const h = (Math.atan2(b.x - a.x, -(b.z - a.z)) + 2 * Math.PI) % (2 * Math.PI);
       const avion = o.avion();
-      const kt = (avion.aproximacion ?? 60) + 15;
+      const vel = (avion.aproximacion ?? 60) + 15;
       const piloto = (c) => {
         const s = o.estado();
         const at = o.actitud();
         c.engineOn = true;
-        c.throttle = acota(0.45 + 0.08 * (kt - s.airspeed), 0.1, 1);
+        c.throttle = acota(0.45 + 0.08 * (vel - s.airspeed), 0.1, 1);
         c.brakes = 0;
         const quiero = acota(0.02 * (y - s.position.y), -0.08, 0.1);
         c.elevator = acota(3 * (quiero - at.cabeceo) - 1.2 * s.pitchRate, -1, 1);
@@ -81,7 +85,7 @@ async function volarElTramo(page, i, segundos) {
         c.rudder = 0;
       };
       o.pilotar(piloto);
-      o.colocar(x, y, z, kt, h);
+      o.colocar(x, y, z, vel, h);
       const desde = o.cantados().length;
       const t0 = performance.now();
       const muestras = [];
@@ -98,7 +102,7 @@ async function volarElTramo(page, i, segundos) {
       }
       return { muestras, cantados: o.cantados().slice(desde) };
     },
-    { i, segundos },
+    { i, segundos, f },
   );
 }
 
@@ -111,12 +115,12 @@ async function volarLaFinal(page) {
     const t = o.puntoDeFinal(2200);
     const cota = o.cotaDePistaDeAhora(t.x, t.z);
     const avion = o.avion();
-    const kt = (avion.aproximacion ?? 60) + 5;
+    const vel = (avion.aproximacion ?? 60) + 5;
     const piloto = (c) => {
       const s = o.estado();
       const at = o.actitud();
       c.engineOn = true;
-      c.throttle = acota(0.35 + 0.08 * (kt - s.airspeed), 0.05, 1);
+      c.throttle = acota(0.35 + 0.08 * (vel - s.airspeed), 0.05, 1);
       c.brakes = 0;
       const quiero = acota(0.04 * (-3 - s.verticalSpeed), -0.12, 0.12);
       c.elevator = acota(3 * (quiero - at.cabeceo) - 1.2 * s.pitchRate, -1, 1);
@@ -124,7 +128,7 @@ async function volarLaFinal(page) {
       c.rudder = 0;
     };
     o.pilotar(piloto);
-    o.colocar(t.x, cota + 120, t.z, kt, t.h);
+    o.colocar(t.x, cota + 120, t.z, vel, t.h);
     const desde = o.cantados().length;
     const muestras = [];
     const t0 = performance.now();
@@ -199,7 +203,7 @@ try {
     await page.screenshot({ path: `${SALIDA}/eleccion-respondida.png` });
     console.log(`    foto: ${SALIDA}/eleccion-respondida.png`);
   }
-  const enBase = await volarElTramo(page, 3, 10);
+  const enBase = await volarElTramo(page, 3, 6, 0.1);
   const base = dela(enBase.cantados, "base");
   comprobar("en la base, «base», una vez", base.length === 1, base.join(" | "));
   comprobar("y el viento en cola no se vuelve a cantar", dela(enBase.cantados, "encola").length === 0);

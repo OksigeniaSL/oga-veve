@@ -1460,3 +1460,57 @@ Taguató no sale.
 `npm run carteles`, 1265 de 1265, con el plano en vuelo de Los Rodeos y de
 Pettirossi en Taguató Ruvichá, que ahora lleva el perfil, sin rótulos que se
 pisen en ninguna pantalla.
+
+## Enmienda H230 (09-12-2026): cantar la posición propia donde no hay nadie en la radio
+
+En Ayolas y en la pista de Yvytu Rape no contesta nadie, y el juego volaba
+callado. De verdad se canta la posición en la frecuencia, para que la oiga
+quien ande cerca. Es #177, y la autoinformación que faltaba en #45.
+
+**Cómo se dice.** La DINAC no publica una fraseología para esto: ni el AIP ni
+los R2, R10, R11 o R91 la traen, y Ayolas sale en el AD 3 sin frecuencia. Se
+sigue la de la FAA (AIM 4-1-9 g; AC 90-66C, 9.8 y 9.11.2) y la del CAP 413 de
+la CAA (4.182 a 4.195), que dicen lo mismo y en el mismo orden: a quién, el
+campo con *traffic*; quién, el distintivo; dónde, el tramo y la pista con su
+número; y el campo otra vez al final. Nadie contesta y no da preferencia.
+
+    Ayolas traffic, Zulu Papa Tango Bravo Charlie, downwind runway one three, Ayolas
+
+Se canta en cinco momentos: al alinearse para salir (*lining up for departure
+runway*), en el viento en cola, en la base, en final y con la pista libre
+(*clear of runway*). La subida y el tramo cruzado, no, que no los pide
+ninguna de las dos. Sin frecuencia dicha: la de Ayolas no está publicada y no
+se inventa.
+
+**En inglés.** El R10 de la DINAC (vol. II, 5.2.1.2.1) deja hablar en
+castellano o en inglés, y en un aeródromo del interior de Paraguay lo normal
+es el castellano. El juego habla la radio en inglés en todas partes (regla 3
+de AGENTS.md y `i18n/habla.ts`), y esto también; lo que la explica va en
+castellano.
+
+**Una vez por momento.** Lo rearma pasar a otro, no el reloj: alargar el
+viento en cola tres minutos lo canta una vez. El tramo se mira con el mismo
+circuito que el de la torre, porque en Taguató y en Taguató Ruvichá no se
+dibuja y no había otro. Ver `flight/autoinformacion.ts`.
+
+**Quién la dice.**
+
+- En los tres peldaños de abajo, la instructora por quien vuela, con la tira
+  en los que tienen texto. La primera vez de cada vuelo cuenta detrás por qué.
+- En el de cabina, quien vuela elige la frase entre tres. Cada botón lleva el
+  dibujo de su momento, el de su tarjeta de siempre, y la frase en inglés con
+  su glosa. Por la radio sale siempre la que toca, con la voz de la comandante
+  como las colaciones; si no era la elegida, la instructora dice cuál era y la
+  tarjeta la pone en verde. Lo que no se elige antes del momento siguiente se
+  queda sin decir.
+
+Va por la boca de todos y espera su turno detrás de la torre y de la
+instructora. La llamada, solo con su grabación; sin ella, la tira.
+
+**Lo que hay que grabar**, al final de la lista para no renumerar: en la
+comandante y en la instructora, `autoinfo.solo.traffic` y las cinco piezas de
+cada momento; en la instructora, además, las cifras y `destino.ayolas` y
+`destino.yvytu-rape`. Las recetas son `autoinfo.<momento>` en la comandante y
+`autoinfo.instructora.<momento>` en la instructora, dos claves porque el pack
+se queda con el primer manifiesto que tenga una. Y las cuatro frases
+`vuelo.autoinfo.*` de la instructora, que esperan su toma.

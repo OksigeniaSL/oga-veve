@@ -261,6 +261,7 @@ import {
   loPublicado,
   loQueQuedaDeCircuito,
   porDondeSigues,
+  TRAMOS,
   verticesDelCircuito,
   type Circuito,
   type Mano,
@@ -2612,6 +2613,12 @@ const YA_NO_BAJA = -0.3;
 interface CampoConNombre extends CampoDelVuelo {
   readonly escenario: Scenario;
 }
+
+/**
+ * **Cuánto hay que ir a lo largo de un tramo para estar volándolo**: el
+ * coseno del ángulo entre el rumbo y el tramo, a 45°. Ver `Game.cantarElTramo`.
+ */
+const A_LO_LARGO_DEL_TRAMO = Math.cos(Math.PI / 4);
 
 /** Tu circuito en un campo sin nadie en la radio. Ver `Game.circuitoParaCantar`. */
 interface CircuitoParaCantar {
@@ -6391,22 +6398,36 @@ export class Game {
 
   /**
    * **El tramo del circuito que se canta**, en cada fotograma: el viento en
-   * cola y la base, a la altura del circuito, volviendo a este campo y sin
-   * estar ya en la final —donde el último trozo de la base queda al lado y
-   * se volvería a cantar—. `acercandose`, como en `LaAproximacion.paso`.
+   * cola y la base, a la altura del circuito, **volando a lo largo del
+   * tramo** y sin estar ya en la final —donde el último trozo de la base queda
+   * al lado y se volvería a cantar—. `acercandose`, como en
+   * `LaAproximacion.paso`.
+   *
+   * Lo que dice que se vuela el circuito es el rumbo, y no el plan: en Ayolas
+   * el vuelo lleva siempre otro campo por destino (`haciaOtroCampo`), y con
+   * esa pregunta el banco no oyó ni un tramo. Quien sale hacia otro campo y
+   * cruza el viento en cola lo cruza de través, y eso no es volarlo.
    */
   private cantarElTramo(acercandose: boolean): void {
     const campo = this.elCampo();
     const aero = campo.escenario.aerodrome;
     if (!aero || !sinTorre(aero) || this.aircraft.helicoptero) return;
     const s = this.flight.state;
-    if (s.onGround || this.haciaOtroCampo() || this.faseDeAhora === "final") return;
+    if (s.onGround || this.faseDeAhora === "final") return;
     if (acercandose && enElEmbudoDeFinal(campo.pista, s.position.x, s.position.z) !== null) return;
     const c = this.circuitoParaCantar(campo);
     const alto = s.position.y - this.cotaDelCampo(campo);
     if (alto < ALTO_PARA_EL_CIRCUITO || alto > 2 * c.altura) return;
     const queda = loQueQuedaDeCircuito(c.vertices, s.position.x, s.position.z, 2 * c.escala);
-    this.cantarLaPosicion(posicionDelTramo(queda?.tramo));
+    if (!queda) return;
+    const i = TRAMOS.indexOf(queda.tramo);
+    const a = c.vertices[i];
+    const b = c.vertices[i + 1];
+    if (!a || !b) return;
+    const largo = Math.hypot(b.x - a.x, b.z - a.z) || 1;
+    const alLargo = (Math.sin(s.heading) * (b.x - a.x) - Math.cos(s.heading) * (b.z - a.z)) / largo;
+    if (alLargo < A_LO_LARGO_DEL_TRAMO) return;
+    this.cantarLaPosicion(posicionDelTramo(queda.tramo));
   }
 
   /** Lo que se canta en un momento, si toca. Ver la cabecera de `autoinformacion`. */
