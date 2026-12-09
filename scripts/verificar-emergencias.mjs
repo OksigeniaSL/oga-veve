@@ -2971,7 +2971,9 @@ try {
       "si el primer oficial dice «go around», se va, y se le felicita: renunciar es ganar (H239)",
       r.alAire.idas.length === llamadas.length && escuchado.length >= r.alAire.idas.length,
       llamadas.length === 0
-        ? "no hizo falta: llegó estabilizada a la puerta"
+        ? r.tocoEn
+          ? "no hizo falta: llegó estabilizada a la puerta"
+          : "ninguno: no hubo final"
         : `${llamadas.length} «go around» · ` +
             `${r.alAire.idas.map((x) => `se fue a ${x.sobre} m, a ${x.c} m del eje y ${x.kt} kt`).join(" · ") || "no se fue"} · ` +
             `felicitada ${escuchado.length}`,
