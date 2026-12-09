@@ -3315,6 +3315,10 @@ antes, 0 m. No hay frases nuevas.
   Ruvichá, por la 12 y por la 30, en la tableta (1000×620) y en el teléfono tumbado (800×360), 12 de 12. La fila dice
   «SLOPE −0,53 % −10 m» y «SLOPE +0,53 % +12 m»; mide 42 px en la tableta y 30 en el teléfono, y el sello del veredicto
   sigue en pantalla.
+- `verificar-vuelo-entero.mjs tenerife-norte taguato 3 jaz-90`, con la GPU, el mismo día: **69 de 69**, cuatro sin
+  medir. Es el modelo de coeficientes con la torre, la toma larga y el autofreno contando la pendiente de la toma: toca
+  en Los Rodeos a 437 m del umbral, a 1,1 m del eje y a 1 m/s, frena a 0,47 g (291 m de 57,7 a 25,7 m/s) y acaba
+  apagado en su puesto.
 
 ### Lo que no
 
