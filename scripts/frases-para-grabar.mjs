@@ -102,7 +102,7 @@ const HABLADOS = [
      * una frase muda. Ni el rótulo de la tarjeta del interfono, que se lee
      * y no se dice: lo que suena es la tripulación (H206).
      */
-    /^vuelo\.sinPermisoEnLosMinimos$|^vuelo\.tocaste(?:Largo|Duro)(?:Facil)?$|^vuelo\.(?:alturaDeLaTorre(?:Raya)?YMarca|paso\.cruceroSolo(?:\.sinVer|ConAutomatico)?|comoSeAterriza\.\w+)$|^vuelo\.(?:apapiBien|consejo\.\w+Apapi)$|^vuelo\.perdido(?:SinAutomatico|\.volvemos)?$|^vuelo\.tractorALaRaya(?:\.tarjeta)?$|^vuelo\.(?:flapsParaDespegar|flapsDeDespeguePuestos|recogeLosFlaps|losFlapsLosSubiYo|avisoDeConfiguracion)$|^vuelo\.(?:compensadorParaDespegar|compensadorDeDespeguePuesto|avisoDeConfiguracionCompensador)$|^vuelo\.terrInhibit\.\w+$|^vuelo\.anillo$|^vuelo\.rotorBajo(?:\.toma)?$|^vuelo\.altitudMaxima$|^vuelo\.sinRemontar(?:NoAlcanza)?$|^vuelo\.sinAutorizacion$|^vuelo\.(?:estacionado|enPuesto|cortaMotores)\.varios$|^vuelo\.remolque(?:HaciaDelante|DeEspaldas)$|^vuelo\.porque\.|^vuelo\.inicioDeLaAproximacion$|^vuelo\.llamaLaTripulacion$|^vuelo\.listaRetomada$|^vuelo\.pistaDeHoy$|^vuelo\.decidido(?:Antes|Cumplido)$|^vuelo\.modo\.|^vuelo\.zonaRestringida(?:ConCifras)?$|^vuelo\.dentroDeZona$/,
+    /^vuelo\.sinPermisoEnLosMinimos$|^vuelo\.tocaste(?:Largo|Duro)(?:Facil)?$|^vuelo\.(?:alturaDeLaTorre(?:Raya)?YMarca|paso\.cruceroSolo(?:\.sinVer|ConAutomatico)?|comoSeAterriza\.\w+)$|^vuelo\.(?:apapiBien|consejo\.\w+Apapi)$|^vuelo\.perdido(?:SinAutomatico|\.volvemos)?$|^vuelo\.tractorALaRaya(?:\.tarjeta)?$|^vuelo\.(?:flapsParaDespegar|flapsDeDespeguePuestos|recogeLosFlaps|losFlapsLosSubiYo|avisoDeConfiguracion)$|^vuelo\.(?:compensadorParaDespegar|compensadorDeDespeguePuesto|avisoDeConfiguracionCompensador)$|^vuelo\.terrInhibit\.\w+$|^vuelo\.anillo$|^vuelo\.rotorBajo(?:\.toma)?$|^vuelo\.altitudMaxima$|^vuelo\.sinRemontar(?:NoAlcanza)?$|^vuelo\.sinAutorizacion$|^vuelo\.(?:estacionado|enPuesto|cortaMotores)\.varios$|^vuelo\.remolque(?:HaciaDelante|DeEspaldas)$|^vuelo\.porque\.|^vuelo\.inicioDeLaAproximacion$|^vuelo\.llamaLaTripulacion$|^vuelo\.listaRetomada$|^vuelo\.pistaDeHoy$|^vuelo\.decidido(?:Antes|Cumplido)$|^vuelo\.modo\.|^vuelo\.zonaRestringida(?:ConCifras)?$|^vuelo\.dentroDeZona$|^vuelo\.tooLow(?:Gear|Flaps|Terrain)$/,
   ],
   ["circuito", "instructor", "los cuatro tramos del circuito de tráfico"],
   /*
@@ -4221,6 +4221,35 @@ for (const [id, para] of DEL_PERFIL_EN_VUELO) {
   const texto = es.get(id);
   if (!texto || filas.some((f) => f.id === id)) continue;
   filas.push({ id, voz: "instructor", idioma: "es-PY", texto, para, ajustes: AJUSTES_CON_CHISPA });
+  total += texto.length;
+}
+
+/*
+ * **Y el modo 4 del avisador de terreno** (09-12-2026, H226, #45): la voz de la
+ * caja en inglés, tal cual, y la explicación de la instructora detrás, en los
+ * tres peldaños de abajo. Detrás del perfil de la carta, que ya estaba: lo
+ * grabado no se renumera, y por eso tampoco van con los de cabina de arriba.
+ * Ver `src/flight/modo-4.ts` y el ADR 0027, enmienda H226.
+ */
+const DEL_MODO_4_EN_CABINA = [
+  ["cabina.tooLowTerrain", "too low terrain", "el avión avisa que vas muy cerca del suelo y no estás aterrizando"],
+  ["cabina.tooLowGear", "too low gear", "el avión avisa que vas cerca del suelo con el tren arriba"],
+  ["cabina.tooLowFlaps", "too low flaps", "el avión avisa que vas cerca del suelo sin los flaps de aterrizar"],
+];
+for (const [id, texto, para] of DEL_MODO_4_EN_CABINA) {
+  if (filas.some((f) => f.id === id)) continue;
+  filas.push({ id, voz: "cabina", idioma: "en", texto, para });
+  total += texto.length;
+}
+const DEL_MODO_4 = [
+  ["vuelo.tooLowGear", "detrás de «too low gear», la primera vez: cerca del suelo con el tren arriba; sacarlo si se viene a aterrizar, y si no, subir (H226)"],
+  ["vuelo.tooLowFlaps", "detrás de «too low flaps», la primera vez: cerca del suelo sin los flaps de aterrizar; bajarlos si se viene a aterrizar, y si no, subir (H226)"],
+  ["vuelo.tooLowTerrain", "detrás de «too low terrain», la primera vez: muy cerca del suelo sin estar aterrizando; dejar de bajar y subir (H226)"],
+];
+for (const [id, para] of DEL_MODO_4) {
+  const texto = es.get(id);
+  if (!texto || filas.some((f) => f.id === id)) continue;
+  filas.push({ id, voz: "instructor", idioma: "es-PY", texto, para });
   total += texto.length;
 }
 

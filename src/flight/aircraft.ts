@@ -9,6 +9,7 @@ import type { PiesDeLaCuenta } from "./avisos-de-altura";
 import type { FichaDeHelicoptero } from "./helicoptero";
 import { MK_VI, type TerrInhibit } from "./inhibir-terreno";
 import { MODO_3_DEL_MK_V, MODO_3_DEL_MK_VI, type ModosDelAvisador } from "./modos-3-y-5";
+import { MODO_4_DEL_MK_V, type Modo4 } from "./modo-4";
 import { exponenteDelEmpuje, type RespuestaDelMotor } from "./respuesta-del-motor";
 
 /**
@@ -1366,6 +1367,15 @@ export interface AircraftConfig {
    * y el ADR 0027, enmienda H175.
    */
   modosDelAvisador?: ModosDelAvisador;
+  /**
+   * **El modo 4 de su avisador de terreno**: *too low gear*, *too low flaps*
+   * y *too low terrain* cerca del suelo sin estar puesto para aterrizar, con
+   * los sobres de la caja que lleva. Sin él, ninguno: el avión sin avisador, y
+   * el que lo lleva sin una fuente que diga con qué números avisa el suyo. Va
+   * solo con el modo 3, que es quien lleva la fase de despegue de la caja. Ver
+   * `flight/modo-4.ts` y el ADR 0027, enmienda H226.
+   */
+  modo4DelAvisador?: Modo4;
   /**
    * **Cómo suenan su pérdida, su velocidad baja y su automático**, en el avión
    * que lleva cajas que hablan. Sin él, los de una avioneta. Ver
@@ -3049,6 +3059,15 @@ export const JAZ_50: AircraftConfig = {
    * "GLIDESLOPE"» (Honeywell, *EGPWS Line Maintenance Manual*, 060-4199-180,
    * rev. G, 2010, hoja 11, que vale para el MK VI). El modo 3 avisa en su caja
    * de 50 a 925 ft (`MODO_3_DEL_MK_VI`).
+   *
+   * **Sin el modo 4, aunque su caja lo lleve.** En el MK VI sus sobres cambian
+   * con el «aircraft type» con que se instala, y no se ha leído cuál lleva el
+   * Twin Otter: el 4A a 178 o a 148 kt, y el *too low flaps* del 4B a 150, 170
+   * o 200 ft y de 118 a 150 kt según el tipo (la especificación 965-1180-601,
+   * por la emulación del MK VIII de FlightGear). A la misma velocidad y altura
+   * unos tipos dirían *too low flaps* y otros *too low terrain*. **Ni el 7**:
+   * la cizalladura es «optional for MK V/VII only» (LMM, hoja 14). ADR 0027,
+   * enmienda H226.
    */
   modosDelAvisador: { modo3: MODO_3_DEL_MK_VI, modo5: true },
   /*
@@ -3537,7 +3556,8 @@ export const ARASUNU: AircraftConfig = {
    * despegar y el desvío por debajo de la senda del ILS (TSO-C151, por la
    * AC 23-18)—, pero las curvas son de cada caja, y la de un 1900D la pone
    * cada operador (ver `cuentaDeLaToma`). Con las de otra caja no se suena.
-   * ADR 0027, enmienda H175.
+   * ADR 0027, enmienda H175. **Ni el 4**, por lo mismo: la norma lo pide y sus
+   * sobres son de cada caja (enmienda H226).
    */
   modosDelAvisador: { modo3: null, modo5: false },
   /*
@@ -4037,6 +4057,19 @@ export const ARAI: AircraftConfig = {
    * familia: EGPWS es el nombre del de Honeywell. ADR 0027, enmienda H175.
    */
   modosDelAvisador: { modo3: MODO_3_DEL_MK_V, modo5: true },
+  /*
+   * **Y el 4, con los sobres del MK V**: su EGPWS lleva el «Mode 4 Unsafe
+   * terrain clearance "too low" "terrain" / "gear" / "flap"» (Regli, p. 1-57),
+   * y el *too low gear* salta «< 190KIAS and below threshold ALT» (p. 1-52),
+   * que es el 4A de la guía del MK V (060-4241-000, p. 16). Es otro aviso que
+   * la voz «LANDING GEAR» de la caja del tren, y suenan los dos.
+   *
+   * **Su modo 7, la cizalladura, no**: lo lleva —«Mode 7 WS alerts "Caution
+   * windshear" MC or 3x"windshear" MW, 10 .. 1500ft» (Regli, p. 1-57)—, pero
+   * el viento del juego no tiene cizalladura que lo dispare (#35). ADR 0027,
+   * enmienda H226.
+   */
+  modo4DelAvisador: MODO_4_DEL_MK_V,
   /*
    * **El automático se suelta diciendo «autopilot», no «autopilot
    * disconnect».** En el registrador del ERJ-170 de Shuttle America en
@@ -4584,6 +4617,12 @@ export const YVAGA: AircraftConfig = {
    */
   modosDelAvisador: { modo3: MODO_3_DEL_MK_V, modo5: true },
   /*
+   * **Y el 4, con los sobres de su MK V** (guía 060-4241-000, pp. 15-18). La
+   * cizalladura de un 747-400 no se ha leído en qué caja va, y el juego no la
+   * tiene (#35). ADR 0027, enmienda H226.
+   */
+  modo4DelAvisador: MODO_4_DEL_MK_V,
+  /*
    * **Ninguno de los tres habla en un 747-400.** En su FCOM (D6-30151-400,
    * rev. 23, 2009):
    *
@@ -5077,7 +5116,8 @@ export const TIJERETA: AircraftConfig = {
    * **Sin los modos 3 y 5, porque no se ha leído cómo avisan en él.** Qué
    * avisador lleva y con qué curvas lo diría el capítulo del GPWS de su FCOM,
    * que no se ha podido leer (lo mismo que con la bocina del tren, H170). La
-   * norma se los pide; sin su fuente no suenan. ADR 0027, enmienda H175.
+   * norma se los pide; sin su fuente no suenan. ADR 0027, enmienda H175. **Ni
+   * el 4 ni el 7**, por lo mismo (enmienda H226).
    */
   modosDelAvisador: { modo3: null, modo5: false },
   /*

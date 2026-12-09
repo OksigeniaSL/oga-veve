@@ -1343,6 +1343,7 @@ import {
   type SucesoDelIls,
 } from "./flight/ils-con-agujas";
 import { ModosTresYCinco, type CantoDeLosModos } from "./flight/modos-3-y-5";
+import { ModoCuatro, type CantoDelModo4 } from "./flight/modo-4";
 import { PantallaDespierta } from "./ui/pantalla-despierta";
 import { ahoraEsTelefonoApaisado } from "./ui/telefono";
 import { PantallaDeAjustes } from "./ui/pantalla-ajustes";
@@ -7089,6 +7090,7 @@ export class Game {
      * `mirarLosModos3y5`.
      */
     this.modos3y5?.caja.reiniciar();
+    this.modos3y5?.cuatro?.reiniciar();
     /*
      * Y la radio: la dependencia de antes del salto leída contra la de
      * después era un relevo que nadie voló. Ver `radioDeCero`.
@@ -16407,8 +16409,10 @@ export class Game {
     this.avisosDeAltura.reiniciar();
     // Y la caja de los modos 3 y 5, que mira de nuevo dónde la ponen. Ver `mirarLosModos3y5`.
     this.modos3y5?.caja.reiniciar();
+    this.modos3y5?.cuatro?.reiniciar();
     this.dontSinkExplicado = false;
     this.glideslopeExplicado = false;
+    this.modo4Explicado.clear();
     this.alturaEnGrande.reiniciar();
     this.laRecogida.avisos.reiniciar();
     this.narizPedida = false;
@@ -23716,7 +23720,12 @@ export class Game {
       this.terrenoDicho === null ||
       this.terrenoTranquiloDesde >= SE_REARMA ||
       gravedadDelSuelo(terreno) > gravedadDelSuelo(this.terrenoDicho);
-    if (terreno && terreno !== this.terrenoDicho && puedeAvisar && this.loDiceElModo3(terreno)) {
+    if (
+      terreno &&
+      terreno !== this.terrenoDicho &&
+      puedeAvisar &&
+      (this.loDiceElModo3(terreno) || this.loDiceElModo4(terreno))
+    ) {
       /*
        * **Bajar después de despegar lo dice la caja, con su modo 3.** En el
        * avión que lo lleva, mientras su avisador está en la fase de despegue y
@@ -23725,6 +23734,11 @@ export class Game {
        * por debajo de ciento veinte metros, y la caja espera a que se pierda
        * altura de verdad. Un suceso, una voz. Lo de delante, «monte», sigue.
        * No se da por dicho: si después se nivela bajo, el «vas muy bajo» llega.
+       *
+       * **E ir bajo sin estar puesto para aterrizar lo dice su modo 4**, con
+       * sus sobres: mientras tiene puesto *too low gear*, *too low flaps* o
+       * *too low terrain*, el «vas muy bajo» del juego es ese mismo suceso
+       * (ver `loDiceElModo4`).
        */
     } else if (terreno && terreno !== this.terrenoDicho && puedeAvisar) {
       this.terrenoDicho = terreno;
@@ -41103,7 +41117,18 @@ export class Game {
    * `null` en los demás. Se hace al primer paso, y de nuevo si cambia el avión.
    * Ver `flight/modos-3-y-5.ts`.
    */
-  private modos3y5: { readonly de: string; readonly caja: ModosTresYCinco } | null = null;
+  private modos3y5: {
+    readonly de: string;
+    readonly caja: ModosTresYCinco;
+    /** Su modo 4, en el avión que lo lleva. Ver `flight/modo-4.ts`. */
+    readonly cuatro: ModoCuatro | null;
+  } | null = null;
+  /**
+   * **Qué avisos del modo 4 ya se explicaron**, uno por canto, con la misma
+   * regla que *don't sink*: la caja suena cada vez, la explicación una. Se
+   * olvidan al tocar el suelo y al poner el avión en otro sitio.
+   */
+  private readonly modo4Explicado = new Set<CantoDelModo4>();
   /**
    * **Si *don't sink* ya se explicó en este despegue**, y *glideslope* en esta
    * final. La caja suena cada vez que avisa, que es lo real del avión; la
@@ -41135,15 +41160,23 @@ export class Game {
       this.modos3y5 = null;
       return;
     }
-    if (!this.modos3y5 || this.modos3y5.de !== this.aircraft.id)
-      this.modos3y5 = { de: this.aircraft.id, caja: new ModosTresYCinco(modos) };
+    if (!this.modos3y5 || this.modos3y5.de !== this.aircraft.id) {
+      const cuatro = this.aircraft.modo4DelAvisador;
+      this.modos3y5 = {
+        de: this.aircraft.id,
+        caja: new ModosTresYCinco(modos),
+        // Con el modo 3, que es quien lleva la fase de despegue de la caja.
+        cuatro: cuatro && modos.modo3 ? new ModoCuatro(cuatro) : null,
+      };
+    }
     const s = this.flight.state;
     if (s.onGround) {
       this.dontSinkExplicado = false;
       this.glideslopeExplicado = false;
+      this.modo4Explicado.clear();
     }
     const senda = modos.modo5 && !s.onGround ? this.laSendaDelIls() : null;
-    const canto = this.modos3y5.caja.paso({
+    const lectura = {
       enTierra: s.onGround,
       radioAltura: this.radioAltura ?? Math.max(0, this.ruedasSobreElSuelo(s)),
       altitud: s.position.y,
@@ -41157,12 +41190,29 @@ export class Game {
       puntosDelLocalizador: senda?.loc ?? null,
       dt,
       reloj: this.relojDelJuego,
-    });
+    };
+    const canto = this.modos3y5.caja.paso(lectura);
+    /*
+     * **El modo 4, con la fase de despegue y el suelo que acaba de mirar la
+     * caja**, que es la misma. Y manda sobre el 3 y el 5, como en ella: «Too
+     * Low Gear», «Too Low Flaps», «Sink Rate», «Don't Sink», «Glideslope»
+     * (Honeywell, *MK V and MK VII EGPWS Pilot's Guide*, 060-4241-000, p. 40).
+     * Lo que se queda debajo no se canta en este paso, y se repite si crece.
+     */
+    const cuatro =
+      this.modos3y5.cuatro?.paso({
+        ...lectura,
+        enLaFaseDeDespegue: this.modos3y5.caja.enLaFaseDeDespegue,
+        sueloDelDespegue: this.modos3y5.caja.sueloDelDespegue,
+      }) ?? null;
     this.lecturaDeLosModos = {
       pies: Math.round((this.radioAltura ?? Math.max(0, this.ruedasSobreElSuelo(s))) / 0.3048),
       puntosBajoLaSenda: senda ? +senda.bajo.toFixed(2) : null,
     };
-    if (canto) this.cantarElModo(canto);
+    if (cuatro) {
+      if (canto) this.apuntarCanto(`${canto}: debajo de ${cuatro}, como en la caja`);
+      this.cantarElModo4(cuatro);
+    } else if (canto) this.cantarElModo(canto);
   }
 
   /** Lo último que miró la caja de los modos 3 y 5. Ver `modos3y5ParaBanco`. */
@@ -41173,6 +41223,8 @@ export class Game {
     readonly despegue: boolean;
     readonly dontSink: boolean;
     readonly senda: boolean;
+    /** El aviso del modo 4 que tiene puesto, o `null`; `undefined` sin modo 4. */
+    readonly modo4: CantoDelModo4 | null | undefined;
     readonly pies: number | null;
     readonly puntosBajoLaSenda: number | null;
   } | null {
@@ -41182,6 +41234,7 @@ export class Game {
       despegue: c.enLaFaseDeDespegue,
       dontSink: c.noTeHundasPuesto,
       senda: c.sendaPuesta,
+      modo4: this.modos3y5?.cuatro ? this.modos3y5.cuatro.puestoAhora : undefined,
       pies: this.lecturaDeLosModos?.pies ?? null,
       puntosBajoLaSenda: this.lecturaDeLosModos?.puntosBajoLaSenda ?? null,
     };
@@ -41225,6 +41278,68 @@ export class Game {
     if (this.flight.state.verticalSpeed >= 0) return false;
     const trenAbajo = !this.aircraft.trenRetractil || this.input.controls.tren > 0.9;
     return !(trenAbajo && this.input.controls.flaps >= 0.99);
+  }
+
+  /**
+   * **Si este aviso de terreno del juego es cosa del modo 4**: el «vas muy
+   * bajo» —no el «sube», que es de los modos 1 y 2 y manda más, ni lo de
+   * delante—, en el avión cuya caja tiene un aviso del modo 4 puesto. Es el
+   * mismo suceso dicho por la caja, con sus sobres: un suceso, una voz.
+   */
+  private loDiceElModo4(terreno: "bajo" | "sube" | "monte"): boolean {
+    return terreno === "bajo" && (this.modos3y5?.cuatro?.puestoAhora ?? null) !== null;
+  }
+
+  /**
+   * **El canto del modo 4, con su tarjeta y su explicación**, como el de
+   * *don't sink*: la caja lo dice con su voz en los cuatro peldaños, cada vez
+   * que avisa; en los tres de abajo, detrás y la primera vez de cada canto,
+   * la instructora cuenta qué ha sonado y qué se hace. Es una precaución, en
+   * ámbar (guía, p. 51): no interrumpe a nadie.
+   */
+  private cantarElModo4(canto: CantoDelModo4): void {
+    // Desde el asiento de pasaje la cabina de mando no se oye ni se ve. Ver `cantar`.
+    if (this.dePasaje) return;
+    const cual =
+      canto === "too low gear"
+        ? "vuelo.tooLowGear"
+        : canto === "too low flaps"
+          ? "vuelo.tooLowFlaps"
+          : "vuelo.tooLowTerrain";
+    if (canto === "too low gear")
+      this.hud.senal.mostrar("tren", this.rotulo(cual, "palabra.tren"), null, {
+        segundos: 3,
+        prioridad: IMPORTANTE,
+        tecla: nombreDeTecla(this.input.preferredKey("tren")),
+      });
+    else if (canto === "too low flaps")
+      this.hud.senal.mostrar("flaps", this.rotulo(cual, "palabra.flaps"), null, {
+        segundos: 3,
+        prioridad: IMPORTANTE,
+      });
+    else
+      this.hud.senal.mostrar("terreno", this.rotulo(cual, "palabra.subi"), null, {
+        segundos: 3,
+        prioridad: IMPORTANTE,
+      });
+    this.avisar("attention");
+    if (this.modo4Explicado.has(canto)) {
+      this.laCajaRepite(canto);
+      return;
+    }
+    this.modo4Explicado.add(canto);
+    /*
+     * Sin la explicación grabada, la caja sola; sin la caja grabada, nada: ver
+     * `cantarLoGrabado`. Cada uno con su clave escrita, que es como la busca
+     * `por-grabar.test.ts`.
+     */
+    const dicho =
+      canto === "too low gear"
+        ? this.cantarLoGrabado("too low gear", "vuelo.tooLowGear", "mando")
+        : canto === "too low flaps"
+          ? this.cantarLoGrabado("too low flaps", "vuelo.tooLowFlaps", "mando")
+          : this.cantarLoGrabado("too low terrain", "vuelo.tooLowTerrain", "mando");
+    if (!dicho) this.laCajaRepite(canto);
   }
 
   /**
@@ -41296,7 +41411,7 @@ export class Game {
    * (`ESPERAN_SU_TOMA`), y sin ella no se piden: la voz del navegador, en el
    * Brave de Enrique, es silencio. Mientras, quedan la tarjeta y el tono.
    */
-  private laCajaRepite(canto: Exclude<CantoDeLosModos, null>): void {
+  private laCajaRepite(canto: Exclude<CantoDeLosModos, null> | CantoDelModo4): void {
     const clave = claveDeCabina(canto);
     if (clave && this.instructor.vozDe(clave) !== null) {
       const como = this.maquina.decir(clave);

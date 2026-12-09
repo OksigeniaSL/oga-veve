@@ -44,7 +44,12 @@ function pedidasConPuerta(): string[] {
  * torre —ver `ESPERAN_SU_TOMA` en `audio/torre.ts`—; en cuanto tienen receta
  * salen de aquí, y la prueba lo recuerda.
  */
-const ESPERAN_SU_TOMA: ReadonlySet<string> = new Set<string>([]);
+const ESPERAN_SU_TOMA: ReadonlySet<string> = new Set<string>([
+  // Las del modo 4 del avisador (ADR 0027, enmienda H226): se graban al juntar.
+  "vuelo.tooLowGear",
+  "vuelo.tooLowFlaps",
+  "vuelo.tooLowTerrain",
+]);
 
 describe("lo que se pide con su grabación, en la lista de grabar", () => {
   const recetas = leer<Record<string, string[]>>("crudo/instructor/recetas.json");

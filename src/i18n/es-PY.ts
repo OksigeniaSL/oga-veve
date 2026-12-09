@@ -3371,6 +3371,20 @@ export const ES_PY = {
     "Eso que sonó es el avión: avisa que estás perdiendo altura y recién despegaste. Subí, que después de despegar no se baja.",
   "vuelo.glideslope":
     "Eso que sonó es el avión: avisa que vas por debajo de la senda del ILS. Subí un poco, hasta volver a la senda.",
+  /*
+   * Y las de su modo 4, detrás de su canto y en los tres peldaños de abajo:
+   * cerca del suelo sin el tren, sin los flaps de aterrizar, o sin estar
+   * aterrizando. La caja no sabe si se viene a aterrizar: suena igual bajo y
+   * sin tren lejos de cualquier pista, y ahí lo que toca es subir (guía del
+   * MK V, p. 52). La frustrada la propone la instructora de la final, que sí
+   * lo sabe. Ver `cantarElModo4` en `game.ts`.
+   */
+  "vuelo.tooLowGear":
+    "Eso que sonó es el avión: avisa que vas cerca del suelo con el tren arriba. Si vamos a aterrizar, sacá el tren; si no, subí.",
+  "vuelo.tooLowFlaps":
+    "Eso que sonó es el avión: avisa que vas cerca del suelo sin los flaps de aterrizar. Si vamos a aterrizar, bajalos del todo; si no, subí.",
+  "vuelo.tooLowTerrain":
+    "Eso que sonó es el avión: avisa que vas muy cerca del suelo y no estás aterrizando. Dejá de bajar y subí un poco.",
   "palabra.tren": "Tren",
   "palabra.aerofrenos": "Aerofrenos",
   "palabra.terrInhibitApagado": "Apagado",

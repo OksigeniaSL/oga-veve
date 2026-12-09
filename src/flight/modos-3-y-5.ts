@@ -274,9 +274,18 @@ export class ModosTresYCinco {
     return this.suave !== null || this.fuerte !== null;
   }
 
-  /** Si la caja se cree en la fase de despegue. Para los bancos y las pruebas. */
+  /** Si la caja se cree en la fase de despegue: la del modo 3 y la del 4C. */
   get enLaFaseDeDespegue(): boolean {
     return this.despegue;
+  }
+
+  /**
+   * **El suelo mínimo de la fase de despegue**, ft: el 75 % del radioaltímetro
+   * medio, que no baja. Es el que mira el 4C, que es de la misma caja: ver
+   * `flight/modo-4.ts`.
+   */
+  get sueloDelDespegue(): number {
+    return this.suelo;
   }
 
   /** Vuelo nuevo, o avión puesto en otro sitio. */

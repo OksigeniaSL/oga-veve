@@ -63,3 +63,6 @@ glideslope
 glideslope, glideslope
 flaps up
 eighty knots
+too low terrain
+too low gear
+too low flaps

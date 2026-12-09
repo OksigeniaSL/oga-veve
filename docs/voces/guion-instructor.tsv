@@ -1008,3 +1008,6 @@
 1008	vuelo.zonaRestringida	Ese borde rayado es una zona restringida: un parque nacional. Por encima no se vuela. La rodeamos.
 1009	vuelo.dentroDeZona	Entramos en la zona restringida. No pasa nada: salimos por lo más corto, con calma.
 1010	carta.toca.oca	Esta raya son tus mínimos: lo más bajo que podés llegar con tu avión sin ver la pista. Si llegás a ella y no la ves, subís por la frustrada, y eso es volar bien.
+1011	vuelo.tooLowGear	Eso que sonó es el avión: avisa que vas cerca del suelo con el tren arriba. Si vamos a aterrizar, sacá el tren; si no, subí.
+1012	vuelo.tooLowFlaps	Eso que sonó es el avión: avisa que vas cerca del suelo sin los flaps de aterrizar. Si vamos a aterrizar, bajalos del todo; si no, subí.
+1013	vuelo.tooLowTerrain	Eso que sonó es el avión: avisa que vas muy cerca del suelo y no estás aterrizando. Dejá de bajar y subí un poco.
