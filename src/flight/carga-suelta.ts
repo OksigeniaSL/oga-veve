@@ -108,6 +108,7 @@ export function corrimientoDeLaCarga(
   segundos: number,
 ): number {
   const { kg, brazo } = cargaSuelta(t, r);
-  if (kg <= 0) return 0;
+  // Sin el fondo de la bodega en su manual, no hay hasta dónde correrla: el ejercicio no se ofrece.
+  if (kg <= 0 || t.fondoDeLaBodega === null) return 0;
   return moverCarga(masa, kg, brazo, t.fondoDeLaBodega) * cuantoSeHaCorrido(segundos);
 }

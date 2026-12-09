@@ -932,3 +932,124 @@ segundos, «despacio» suena y un aviso de paso caduca; y cierran el vuelo
   volado con el cambio; ni los demás ejercicios con un banco que vuelque lo
   que tira la boca, que es lo único que distingue una frase callada por sin
   grabar de una que caducó esperando.
+
+## Enmienda H235 (09-12-2026): el Seneca II, y lo que no tienen los demás
+
+### Lo que se buscó
+
+La consecuencia de arriba dejaba sin hoja de centrado a siete aviones y sin
+masa en vacío con fuente a tres: el Ag Cat, el Seneca II y el 787-9. Se buscó, avión por avión, la envolvente y
+los brazos en algo de primera mano:
+
+- **Seneca II**: está en su manual de vuelo (Piper, POH del PA-34-200T,
+  report VB-850, 1976, revisado hasta 1983). La envolvente, p. 2-5: delante,
+  82,0 pulgadas hasta 3.400 lb y en recta hasta 90,6 a 4.570; detrás, 94,6.
+  El datum, 78,4 pulgadas por delante del borde de ataque. Los brazos, figura
+  6-11: los dos de delante en la 85,5, los del medio en la 118,1, los de
+  atrás en la 157,6, la bodega del morro en la 22,5, la de atrás en la 178,7
+  y el combustible en la 93,6. Las bodegas admiten 100 lb cada una (p. 2-4).
+- **Twin Otter -400**: la ficha de tipo de la CAA británica (UK.TC.A.00143,
+  2025) da la envolvente en % MAC y en pulgadas, la cuerda media y los
+  brazos de las bodegas, pero los asientos los manda al manual («for
+  passenger seating locations see POH»), y no da ni la tripulación, ni el
+  combustible, ni el avión vacío. Sin eso no se puede sumar.
+- **E170, 747 y 787**: sus fichas de tipo (UK.TC.A.00070, 00165 y 00128)
+  dicen «See Airplane Flight Manual». Los manuales de peso y centrado de los
+  de línea no son públicos.
+- **Ag Cat**: su ficha de la FAA, la 1A16 (revisión 24, 2001), se leyó en
+  la copia que guarda el Internet Archive del sitio de la FAA. Da la
+  envolvente del G-164A con el R-985, de 122,0 a 125,4 pulgadas a 4.500 lb,
+  el datum, 99,1 pulgadas por delante del cortafuegos, y los brazos de quien
+  pilota (180), la tolva (126,2) y el combustible (112,5). Pero del avión
+  vacío solo dice «Empty Weight C.G. Range: None», y su manual del piloto no
+  se ha encontrado. Sin masa ni brazo del vacío no se puede sumar.
+- **1900D**: su ficha de la FAA, la A24CE, no se pudo leer, y no hay copia en
+  la EASA ni en la CAA británica.
+
+### La masa en vacío del Seneca II
+
+El manual genérico deja la hoja de pesada en blanco, porque cada avión trae
+la suya. Su único ejemplo, las 2.790 lb del ejemplo de planificación de la
+sección 5, viene sin brazo, y el centrado necesita peso y brazo de la misma
+pesada. Se usa la de fábrica de un Seneca II concreto, el 34-7870066, en la
+figura 6-5 de su manual (VB-1140, 1980): 3.112,8 lb y 275.626,8 lb·in, brazo
+88,55. Esa hoja lleva escrito a mano que ya no vale para ese avión, que se
+volvió a pesar después con más equipo; como pesada de un Seneca II tal como
+sale de fábrica, es la que hay.
+
+La misma masa va a la hoja de carga, que gana su renglón de gente: cinco
+plazas detrás de quien pilota. Con su ficha caben tres, y quien abre la hoja
+sin tocarla vuela 66 kg más ligero que antes: 1.748 kg sin combustible en
+vez de 1.814. La pista de hoy baja con eso, 752 m en vez de 775 a nivel del
+mar; el Seneca no tiene V1 ni toma pesada, así que no cambia nada más. Con
+cinco a bordo pasaría de sus 4.000 lb sin combustible, que es lo que le pasa
+a un Seneca equipado.
+
+### La masa en vacío del 787-9 y la del Ag Cat
+
+El D6-58333 de Boeing en su revisión de hoy (Q, 2025) define la OEW pero no
+da la cifra. La revisión L (diciembre de 2015), en la copia del Internet
+Archive de la página de Boeing, sí: 284.000 lb, 128.850 kg, en 2.1.2, con la
+nota de que es un estimado para la configuración de dos clases que dibuja,
+290 asientos, y de que cada avión pesa lo suyo. Desde la M (2018) esa fila ya
+no está. Es de Boeing y es para esa cabina, que es la del juego, así que el
+787 gana su renglón de gente: 290 plazas con su maleta, y en la bodega lo
+que le queda de su ficha, 18,6 t. Con los 290 pesa sin combustible lo mismo
+que antes, 175 t, y el vuelo de siempre no cambia.
+
+Del Ag Cat sigue sin haber masa en vacío de primera mano: ni la ficha 1A16,
+ni la aceptación de tipo de Nueva Zelanda (TAR 2/21B/3), que remite a su
+manual del piloto, ni el manual, que no se ha encontrado. Las 2.690 lb que
+circulan son de revista.
+
+Lo que dice el ADR 0019 en H38a y H38c del Seneca y del 787, que vuelan sin
+renglón de gente, deja de valer.
+
+### Lo que no tiene su manual, no se pone
+
+- **El % MAC.** Piper da el centrado en pulgadas y no da la cuerda media. La
+  hoja enseña el centro en centímetros y, en el peldaño de cabina, sin el
+  paréntesis del % MAC. `cuerda.media` es `null`, y el ala del dibujo va del
+  borde de ataque de su datum con la cuerda del modelo.
+- **El fondo de la bodega.** Sin él no hay hasta dónde correr la maleta, y la
+  carga suelta no se ofrece en el Seneca: sigue siendo del 172.
+
+### En el modelo y en la hoja
+
+Igual que en el 172: el cero es la carga de su ficha, tres pasajeros
+sentados de delante a atrás, y con ella el desplazamiento es cero exacto.
+El punto neutro del modelo cae 10,1 pulgadas detrás de esa referencia, unas
+siete detrás del límite trasero.
+
+Lo que enseña, con las cifras de su manual:
+
+- Pasar a uno de la fila del medio a la de atrás lleva el centro 1,7
+  pulgadas hacia la cola y baja la marca del compensador.
+- Con seis a bordo se sale por detrás, aun con la bodega del morro llena,
+  como avisa su manual en 6.6 (g). Con quien pilota, uno delante y dos atrás,
+  también; el arreglo de un toque pasa a uno adelante.
+
+En la hoja, el Seneca se dibuja con una hélice en cada ala, sin la del morro.
+
+### Comprobado
+
+- Las pruebas nuevas, con las cifras de los manuales: cinco en
+  `centrado.test.ts` (la envolvente de la p. 2-5, los brazos de la figura
+  6-11, el vacío de la figura 6-5, cero exacto con la carga de su ficha, seis
+  a bordo fuera por detrás, y uno pasado atrás que mueve la marca), el
+  renglón del Seneca en `hoja-de-carga.test.ts` y la hoja con dos hélices y
+  sin % MAC en `ui/hoja-de-carga.test.ts`. Las siete fallan sobre el código
+  de antes (9396bf12).
+- `carga-suelta`, `centrado`, `hoja-de-carga`, `toma-pesada` y la hoja del
+  hangar, con el Seneca dentro: 83 de 83, más la que solo mide.
+- En el navegador, con la tarjeta, la hoja del Seneca desde Taguató en la
+  tableta (1000×620) y en el teléfono tumbado (800×360): 12 de 12. Con su
+  ficha, 232 cm entre 221 y 240; con dos atrás, 241, fuera, con su arreglo; y
+  con un toque, 236.
+
+### Lo que queda
+
+- El renglón del 787 no ha pasado por el vitest ni por el navegador: la
+  prueba nueva y la hoja del hangar del 787 esperaron sitio en el anillo de
+  trabajos más de media hora y no entraron. Tampoco el vitest entero ni el
+  vuelo de siempre en Guyrami.

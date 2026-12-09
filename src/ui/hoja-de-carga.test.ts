@@ -76,6 +76,32 @@ describe("cuando el plan no cabe en los depósitos", () => {
 });
 
 /*
+ * **El Seneca II, en la hoja** (H235, #91): tiene hoja de centrado de su
+ * manual, que la da en pulgadas y sin cuerda media, y dos motores en las alas.
+ */
+describe("el Seneca II, en la hoja", () => {
+  it("enseña dónde va cada uno desde Taguató, con una hélice en cada ala y sin % MAC", () => {
+    const a = aircraftById("jaz-40");
+    expect(llevaCentrado(a, "palabra")).toBe(false);
+    expect(llevaCentrado(a, "cifra")).toBe(true);
+    const html = vistaDeLaHoja(vuelo("jaz-40", 150, "cabina"));
+    expect(html).toContain("hoja__planta");
+    expect(html.match(/class="hoja__gondola"/g)?.length).toBe(2);
+    expect(html.match(/class="hoja__helice"/g)?.length).toBe(2);
+    expect(html).toContain("CG <b>");
+    expect(html).not.toContain("MAC");
+    // Cinco asientos de pasaje y dos bodegas, la del morro y la de atrás.
+    expect(html.match(/data-hoja-asiento=/g)?.length).toBe(5);
+    expect(html.match(/data-hoja-maleta="\d,1"/g)?.length).toBe(2);
+    // Y el 172, con su hélice en el morro y su % MAC.
+    const del172 = vistaDeLaHoja(vuelo("jaz-20", 60, "cabina"));
+    expect(del172).toContain("% MAC");
+    expect(del172).not.toContain("hoja__gondola");
+    expect(del172.match(/class="hoja__helice"/g)?.length).toBe(1);
+  });
+});
+
+/*
  * **El centrado, en la hoja** (#91, ADR 0033): desde Taguató, en el 172, la
  * hoja enseña dónde va cada uno y el punto del centro de gravedad en la
  * envolvente de su manual.
