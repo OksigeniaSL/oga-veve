@@ -58,6 +58,15 @@
  *   14 CFR 91.227 (d) y (e)). El #83 lo dice así: «eso que miras en el móvil,
  *   ahora lo llevas tú». Sin GPS ya no dice bien dónde está, y no se cuenta.
  *   Ver el ADR 0014, enmienda H199.
+ * - **`puntosCiegos`**: el hilo que ata los instrumentos (#83, H221). Cada
+ *   aparato tiene algo que no ve, y otra pieza lo tapa: el radar ve la lluvia
+ *   y no el aire que sacude sin nubes, y por eso el cinturón; el TCAS ve a
+ *   los otros aviones y no el suelo, y el avisador de terreno ve el suelo y
+ *   no a los otros aviones, y por eso van los dos; y ninguno ve una funda
+ *   puesta en el pitot, y por eso alguien da la vuelta al avión. En crucero,
+ *   como el ADS-B, solo en el avión que lleva los tres aparatos y cuando en
+ *   ese vuelo ya han trabajado dos piezas de la cadena. Ver
+ *   `flight/puntos-ciegos.ts` y el ADR 0014, enmienda H221.
  *
  * Los dos de la bajada no tienen un instante propio, como el frío a cero
  * grados, y no van pegados a otra voz: esperan a que el vuelo lleve un rato
@@ -79,9 +88,10 @@
 
 import { canalesDe, laInstructoraLoExplica, type Peldano } from "./escalera";
 import { DIEZ_MIL_PIES } from "./lo-que-se-ve";
+import { PIEZAS_PARA_EL_HILO } from "./puntos-ciegos";
 
 /** Los porqués. */
-export type Porque = "esteril" | "nudos" | "platos" | "adsb" | "satelites" | "rampa";
+export type Porque = "esteril" | "nudos" | "platos" | "adsb" | "puntosCiegos" | "satelites" | "rampa";
 
 /** Lo que hace falta saber del vuelo en cada paso. */
 export interface LecturaDelPorque {
@@ -126,6 +136,17 @@ export interface LecturaDelPorque {
    * `flight/gps-con-apagones.ts`. Ausente, sí.
    */
   readonly conGps?: boolean;
+  /**
+   * Si el avión lleva los tres aparatos del hilo: el radar, el TCAS y el
+   * avisador de terreno. Ver `llevaLosTres` en `flight/puntos-ciegos.ts`.
+   * Ausente, no.
+   */
+  readonly llevaLosTres?: boolean;
+  /**
+   * Cuántas piezas de la cadena han trabajado en este vuelo. Ver
+   * `PiezasVistas` en `flight/puntos-ciegos.ts`. Ausente, ninguna.
+   */
+  readonly piezasVistas?: number;
 }
 
 /**
@@ -191,6 +212,10 @@ export const LEJOS_DE_LA_PISTA = 1000;
  * El del ADS-B, también en los tres de abajo: el avión y el teléfono se
  * entienden sin leer. Desde el que lee números, la tarjeta dice además lo que
  * el avión emite con sus palabras, la matrícula y la altitud.
+ *
+ * El de los puntos ciegos, igual, y sin cifras en ninguno: no hay un número
+ * que dar. En el de cabina, nada: una tripulación no se lo cuenta en vuelo, y
+ * ahí ya no explica nadie.
  */
 export function seCuentaEn(p: Porque, peldano: Peldano): boolean {
   if (!laInstructoraLoExplica(peldano)) return false;
@@ -215,12 +240,14 @@ export function claveDelPorque(
   | "vuelo.porque.platos"
   | "vuelo.porque.adsb"
   | "vuelo.porque.adsbConCifras"
+  | "vuelo.porque.puntosCiegos"
   | "vuelo.porque.satelites"
   | "vuelo.porque.satelitesConCifras"
   | "vuelo.porque.rampa"
   | "vuelo.porque.rampaConCifras" {
   if (p === "nudos") return "vuelo.porque.nudos";
   if (p === "platos") return "vuelo.porque.platos";
+  if (p === "puntosCiegos") return "vuelo.porque.puntosCiegos";
   const cifra = canalesDe(peldano).cifra;
   if (p === "adsb") return cifra ? "vuelo.porque.adsbConCifras" : "vuelo.porque.adsb";
   if (p === "satelites") return cifra ? "vuelo.porque.satelitesConCifras" : "vuelo.porque.satelites";
@@ -261,6 +288,18 @@ export function sigueValiendo(p: Porque, l: LecturaDelPorque): boolean {
         l.llevaAdsB === true &&
         l.enCrucero === true &&
         l.conGps !== false &&
+        !l.bajandoAlDestino &&
+        !l.enFaseDeTrabajo
+      );
+    /*
+     * «Cada aparato tiene algo que no ve»: en crucero, como el ADS-B, en el
+     * avión que lleva los tres y con dos piezas que ya han trabajado en el vuelo.
+     */
+    case "puntosCiegos":
+      return (
+        l.llevaLosTres === true &&
+        (l.piezasVistas ?? 0) >= PIEZAS_PARA_EL_HILO &&
+        l.enCrucero === true &&
         !l.bajandoAlDestino &&
         !l.enFaseDeTrabajo
       );
@@ -340,6 +379,8 @@ export class PorquesDeCabina {
     if (sigueValiendo("nudos", l) && !this.dichos.has("nudos")) return this.decir("nudos");
     if (sigueValiendo("platos", l) && !this.dichos.has("platos")) return this.decir("platos");
     if (sigueValiendo("adsb", l) && !this.dichos.has("adsb")) return this.decir("adsb");
+    if (sigueValiendo("puntosCiegos", l) && !this.dichos.has("puntosCiegos"))
+      return this.decir("puntosCiegos");
     // Los de la bajada, con el vuelo callado un rato largo: ver `RATO_CALLADO`.
     if ((l.callado ?? 0) < RATO_CALLADO) return null;
     if (sigueValiendo("satelites", l) && !this.dichos.has("satelites"))

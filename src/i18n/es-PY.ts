@@ -3207,6 +3207,15 @@ export const ES_PY = {
   "vuelo.porque.adsbConCifras":
     "¿Alguna vez miraste aviones en el celular? Este avión dice solito, una vez por segundo, quién es, dónde está, a qué altura va y a qué velocidad. Unas antenas en el suelo lo escuchan. Eso que mirás en el celular, ahora lo llevás vos.",
   /*
+   * **Y el hilo que ata los instrumentos** (#83, H221): cada aparato tiene algo
+   * que no ve, y otra pieza lo tapa. En crucero, una vez por sesión, solo en
+   * el avión que lleva radar, TCAS y avisador de terreno, y cuando dos piezas
+   * ya han trabajado en el vuelo. Sin nombres de caja: cada uno, por lo que
+   * ve. Corta, unos 17 s, como el porqué más largo. Ver `flight/puntos-ciegos.ts`.
+   */
+  "vuelo.porque.puntosCiegos":
+    "Cada aparato tiene algo que no ve, y otro lo tapa. El radar no ve el aire que sacude sin nubes: por eso el cinturón. El que ve otros aviones no ve el suelo, y al revés: van los dos. Ninguno ve la funda del pitot: por eso la vuelta al avión.",
+  /*
    * **Y por qué nos alejamos del aeropuerto antes de llegar** (H197): la carta
    * de aproximación empieza lejos, y en su punto de inicio se da la vuelta. Ver
    * `flight/inicio-de-la-aproximacion.ts`.

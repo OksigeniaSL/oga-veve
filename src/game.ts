@@ -283,6 +283,7 @@ import {
   type SueloDelTrafico,
 } from "./world/suelo-del-trafico";
 import { MILLA, rangoConMemoria, siQuedaCamino, type Mapa, type RangoElegido } from "./ui/carta";
+import { AL_ALCANCE, hayRelieveQueVigilar, llevaLosTres, PiezasVistas } from "./flight/puntos-ciegos";
 import { pixelesPorRadian, ponerTamanoMinimo } from "./world/se-ve-de-lejos";
 import {
   Tcas,
@@ -4894,6 +4895,15 @@ export class Game {
   private porquesPorContar: { porque: Porque; desde: number }[] = [];
   /** Los que tocaron sin grabación: vuelven a poder tocar en el vuelo siguiente. */
   private porquesSinGrabar: Porque[] = [];
+  /**
+   * **Las piezas de la cadena que han trabajado en este vuelo**: el TCAS con
+   * un tráfico, el avisador con relieve que vigilar, el radar con ecos por
+   * delante y la funda quitada en la vuelta. Con dos, el hilo de los puntos
+   * ciegos ya encaja. Ver `flight/puntos-ciegos.ts`.
+   */
+  private readonly piezasVistas = new PiezasVistas();
+  /** Cuándo se cató el relieve por última vez, s de cabina: una vez por segundo basta. */
+  private relieveCatadoA = Number.NEGATIVE_INFINITY;
   /** Cuándo tocó y cuándo se contó cada porqué, para los bancos. */
   readonly porquesContados: {
     porque: Porque;
@@ -27048,6 +27058,7 @@ export class Game {
       for (const p of this.porquesSinGrabar) this.porquesDeCabina.noSeConto(p);
       this.porquesPorContar = [];
       this.porquesSinGrabar = [];
+      this.piezasVistas.olvidar();
       this.cabinaDelAvion.reiniciar(s.position.y, s.onGround, this.aircraft);
     }
     this.cabinaDelAvion.paso(dt, {
@@ -27086,6 +27097,35 @@ export class Game {
   private contarLosPorques(): void {
     const s = this.flight.state;
     const peldano = this.tier.avisos;
+    /*
+     * **Las piezas de la cadena que trabajan** (H221): el TCAS con un tráfico
+     * a su alcance, el avisador con relieve que vigilar, el radar con una
+     * célula por delante y la funda quitada a mano en la vuelta. Por lo que
+     * pasa y no por lo que hay en pantalla, que en el teléfono la carta no se
+     * ve: así la tablet y el teléfono dan lo mismo. Solo en el avión que lleva
+     * los tres: en otro no hay hilo que contar.
+     */
+    const conLosTres = llevaLosTres(this.aircraft);
+    if (conLosTres) {
+      const vuelta = this.vueltaAlAvion;
+      // El relieve se cata una vez por segundo, y ya no cuando el avisador lo ha tenido.
+      let relieveQueVigilar = false;
+      if (!this.piezasVistas.vista("terreno") && this.relojDeCabina - this.relieveCatadoA >= 1) {
+        this.relieveCatadoA = this.relojDeCabina;
+        relieveQueVigilar = hayRelieveQueVigilar(this.cotaParaLaCarta, s.position.x, s.position.z, s.position.y);
+      }
+      this.piezasVistas.paso({
+        enTierra: s.onGround,
+        traficoAlAlcance: this.tcas.enPantalla.length > 0,
+        relieveQueVigilar,
+        ecosDelante:
+          laQueVieneDelante(this.celdas, s.position.x, s.position.z, s.heading, AL_ALCANCE) !== null,
+        fundaQuitada:
+          vuelta !== null &&
+          this.vueltaDe === this.aircraft.id &&
+          (vuelta.hecha("pitot") || vuelta.hecha("sondas")),
+      });
+    }
     const lectura: LecturaDelPorque = {
       enTierra: s.onGround,
       altitud: s.position.y,
@@ -27108,6 +27148,9 @@ export class Game {
       enCrucero: this.enCruceroDeVerdad,
       llevaAdsB: this.aircraft.adsB,
       conGps: this.hud.mapa.dondeSeQuedo === null,
+      // El hilo de los puntos ciegos: en el avión que lleva los tres, con dos piezas vistas.
+      llevaLosTres: conLosTres,
+      piezasVistas: this.piezasVistas.cuantas,
       enFaseDeTrabajo: enFaseDeTrabajo(this.momentoDeMirar()),
     };
     /*
@@ -27218,6 +27261,14 @@ export class Game {
           )}\u00a0ft`
         : "";
       this.hud.senal.mostrar("adsb", dice, null, { segundos: 10, prioridad: 0 });
+    } else if (siguiente.porque === "puntosCiegos") {
+      /*
+       * Y lo que se ve: las cuatro piezas en corro, unidas por la cadena, y
+       * el ojo tachado en medio. Sin palabra en ningún peldaño: no hay un
+       * número que dar, y el dibujo ya lo dice. Dura algo más que la frase,
+       * y con prioridad cero no tapa ningún aviso.
+       */
+      this.hud.senal.mostrar("puntosCiegos", "", null, { segundos: 20, prioridad: 0 });
     }
     /*
      * **Y si lo corta la radio, se cuenta entero más tarde** (H215): vuelve a

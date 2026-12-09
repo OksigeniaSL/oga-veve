@@ -2169,6 +2169,40 @@ const ADS_B = icono(`
 `);
 
 /**
+ * **El hilo que ata los instrumentos** (H221): las cuatro piezas en corro,
+ * unidas por la cadena, y en medio el ojo tachado, que es lo que tienen en
+ * común: cada una tiene algo que no ve.
+ *
+ * Arriba, la nube con su lluvia, que es lo que ve el radar; a la derecha, el
+ * otro avión, lo que ve el TCAS; abajo, la montaña, lo que ve el avisador de
+ * terreno; y a la izquierda, el pitot con su funda roja y su cinta, lo que no
+ * ve ninguno y se mira dando la vuelta al avión. El avión en planta, el mismo
+ * del ADS-B. La cadena pasa por detrás de cada pieza, para que se lea que se
+ * dan la mano. Ver `flight/puntos-ciegos.ts`.
+ */
+const PUNTOS_CIEGOS = icono(`
+  <circle cx="12" cy="12" r="7.6" fill="none" stroke="currentColor" stroke-width="1.3"
+          stroke-dasharray="2.2 1.3" />
+  <circle class="senal__hueco" cx="12" cy="4.4" r="4.3" />
+  <path d="M8.4 5.6 a1.8 1.8 0 0 1 0.3 -3.5 a2.7 2.7 0 0 1 5.1 -0.9 a2 2 0 0 1 1.9 4.4 Z" />
+  <path d="M9.9 6.9 l-0.4 1 M12.1 6.9 l-0.4 1 M14.3 6.9 l-0.4 1" fill="none" stroke="currentColor"
+        stroke-width="1" stroke-linecap="round" />
+  <circle class="senal__hueco" cx="19.6" cy="12" r="4.3" />
+  <g transform="translate(19.6 12) scale(0.31) translate(-12 -12)">${AVION_EN_PLANTA}</g>
+  <circle class="senal__hueco" cx="12" cy="19.6" r="4.3" />
+  <path d="M7.6 22.8 L10.9 16 L12.5 18.8 L13.7 17.2 L16.4 22.8 Z" />
+  <circle class="senal__hueco" cx="4.4" cy="12" r="4.3" />
+  <path d="M1.2 8.6 H8 M6.6 8.6 V11.6 M3 11.6 H7.4" fill="none" stroke="currentColor" stroke-width="1.2"
+        stroke-linecap="round" />
+  <rect class="senal__roja" x="1" y="10.4" width="3" height="2.4" rx="0.8" />
+  <path class="senal__roja" d="M1.6 12.6 L1.2 16.4 L2.4 15.6 L3.4 16.6 L3.2 12.6 Z" />
+  <path d="M9.6 12.2 Q12 10.1 14.4 12.2 Q12 14.3 9.6 12.2 Z" />
+  <circle class="senal__hueco" cx="12" cy="12.2" r="0.9" />
+  <path d="M10 14.2 L14 10.2" fill="none" stroke="currentColor" stroke-width="1.1"
+        stroke-linecap="round" class="senal__tachon" />
+`);
+
+/**
  * Mirar antes de entrar en una pista sin torre: **la manga**.
  *
  * En la pista de hierba de casa no hay lámpara que esperar. Lo que se hace es
@@ -2607,6 +2641,7 @@ export const DIBUJOS = {
   platos: PLATOS,
   interfono: INTERFONO,
   adsb: ADS_B,
+  puntosCiegos: PUNTOS_CIEGOS,
   salida: SALIDA,
   sinVoz: SIN_VOZ,
   toma: TOMA,
