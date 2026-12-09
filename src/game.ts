@@ -4856,6 +4856,9 @@ export class Game {
   /** El ejercicio de emergencia en marcha, para el banco. Ver `practicar`. */
   get ejercicioParaBanco(): {
     readonly id: string;
+    /** El guion de la sesión de simulador, si lo lleva, y por qué avería va. Ver `flight/guion-del-simulador.ts`. */
+    readonly guion: string | null;
+    readonly eslabon: number;
     readonly fase: string;
     readonly averia: unknown;
     readonly motorParado: number | null;
@@ -4914,6 +4917,8 @@ export class Game {
     if (!p) return null;
     return {
       id: p.ejercicio.id,
+      guion: p.ejercicio.guion ?? null,
+      eslabon: p.eslabonDelGuion,
       fase: p.fase,
       averia: p.averia,
       motorParado: p.motorParado,
