@@ -26167,5 +26167,19 @@
       "use_speaker_boost": true,
       "speed": 1
     }
+  },
+  {
+    "id": "vuelo.zonaRestringida",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "Ese borde rayado es una zona restringida: un parque nacional. Por encima no se vuela. La rodeamos.",
+    "para": "a dos millas de un parque nacional (zona restringida del ENR 5.1) y por debajo de su techo, una vez por vuelo (H222)"
+  },
+  {
+    "id": "vuelo.dentroDeZona",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "Entramos en la zona restringida. No pasa nada: salimos por lo más corto, con calma.",
+    "para": "ya dentro de un parque nacional: se sale por lo más corto, con calma, una vez por vuelo (H222)"
   }
 ]
