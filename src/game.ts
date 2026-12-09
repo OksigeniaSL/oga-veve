@@ -39561,10 +39561,16 @@ export class Game {
     this.cruceDeLaAltitud.poner(puesta, "primerOficial", true);
     const a = anuncioDeLaAltitud(puesta, transicion);
     const dicho = a?.dicho ?? `${puesta} ft`;
+    /*
+     * Importante, como la del paso: el de subir sale en el mismo fotograma,
+     * antes que la altura de la torre, y con menos peso esta no se veía nunca.
+     * Medido en el banco del JAZ 90.
+     */
     const tarjeta = (): void => {
       if (!canalesDe(this.tier.avisos).texto) return;
       this.hud.senal.mostrar("nivelar", t("primerOficial.altitudPuesta", { dicho }), null, {
         segundos: 6,
+        prioridad: IMPORTANTE,
       });
     };
     if (a && this.instructor.vozDe(ANUNCIO_DE_LA_ALTITUD, a.relleno)) {

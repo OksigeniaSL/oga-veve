@@ -4367,7 +4367,8 @@ for (const [id, para] of LA_AUTOINFORMACION_EXPLICADA) {
  * Las recetas, al grabarlas, en un `crudo/cabina/recetas.json` que hoy no
  * existe: sin él cada toma es su propia frase, y con él solo lo que nombre.
  * Así que lleva **cada toma de cabina de siempre como su propia receta**
- * —`"cabina.v1": ["cabina.v1"]`, y así las sesenta y cinco— y además:
+ * —`"cabina.v1": ["cabina.v1"]`, y así las sesenta y ocho que lleva hoy
+ * `data/voces/cabina/manifiesto.json`— y además:
  * - `"cabina.altitudSet": ["{altura}", "cabina.solo.set"]`;
  * - `"cabina.clearedTo": ["cabina.solo.weAreClearedTo", "{altura}"]`.
  * Las piezas de hueco (`altura.*`, `cifra.*`) no van como receta suya. El
