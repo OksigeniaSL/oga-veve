@@ -3,6 +3,34 @@
   "voz": "cabina",
   "idioma": "en",
   "piezas": {
+    "altura.altitude": {
+      "ms": 742,
+      "h": "ba42fc6160"
+    },
+    "altura.miles.2": {
+      "ms": 730,
+      "h": "a4c93f7f01"
+    },
+    "altura.miles.3": {
+      "ms": 957,
+      "h": "38d1ea8fd7"
+    },
+    "altura.miles.4": {
+      "ms": 787,
+      "h": "043e881e63"
+    },
+    "altura.miles.5": {
+      "ms": 1192,
+      "h": "e7e9fc00d2"
+    },
+    "altura.miles.6": {
+      "ms": 1067,
+      "h": "012f7e29b9"
+    },
+    "altura.nivel": {
+      "ms": 772,
+      "h": "5be4be394b"
+    },
     "cabina.airspeed": {
       "ms": 750,
       "h": "981936cb27"
@@ -183,6 +211,14 @@
       "ms": 1105,
       "h": "75508138f9"
     },
+    "cabina.solo.set": {
+      "ms": 657,
+      "h": "9578b2b20f"
+    },
+    "cabina.solo.weAreClearedTo": {
+      "ms": 1302,
+      "h": "20a1fc7438"
+    },
     "cabina.speedbrakesNotUp": {
       "ms": 1050,
       "h": "470c16bb7d"
@@ -274,6 +310,46 @@
     "cabina.weHaveAProblem": {
       "ms": 1050,
       "h": "dc91309121"
+    },
+    "cifra.0": {
+      "ms": 688,
+      "h": "732c3f9e79"
+    },
+    "cifra.1": {
+      "ms": 477,
+      "h": "415179f0f4"
+    },
+    "cifra.2": {
+      "ms": 479,
+      "h": "27c15ec4c0"
+    },
+    "cifra.3": {
+      "ms": 641,
+      "h": "904672b39e"
+    },
+    "cifra.4": {
+      "ms": 472,
+      "h": "c83c4b2865"
+    },
+    "cifra.5": {
+      "ms": 493,
+      "h": "62347ab131"
+    },
+    "cifra.6": {
+      "ms": 440,
+      "h": "54b937f51a"
+    },
+    "cifra.7": {
+      "ms": 643,
+      "h": "54fccacf16"
+    },
+    "cifra.8": {
+      "ms": 489,
+      "h": "1fbf6b6965"
+    },
+    "cifra.9": {
+      "ms": 588,
+      "h": "e5354e7321"
     }
   },
   "recetas": {
@@ -480,6 +556,65 @@
     ],
     "cabina.weHaveAProblem": [
       "cabina.weHaveAProblem"
+    ],
+    "cabina.altitudSet": [
+      "{altura}",
+      "cabina.solo.set"
+    ],
+    "cabina.clearedTo": [
+      "cabina.solo.weAreClearedTo",
+      "{altura}"
+    ],
+    "altura.altitude": [
+      "altura.altitude"
+    ],
+    "altura.miles.2": [
+      "altura.miles.2"
+    ],
+    "altura.miles.3": [
+      "altura.miles.3"
+    ],
+    "altura.miles.4": [
+      "altura.miles.4"
+    ],
+    "altura.miles.5": [
+      "altura.miles.5"
+    ],
+    "altura.miles.6": [
+      "altura.miles.6"
+    ],
+    "altura.nivel": [
+      "altura.nivel"
+    ],
+    "cifra.0": [
+      "cifra.0"
+    ],
+    "cifra.1": [
+      "cifra.1"
+    ],
+    "cifra.2": [
+      "cifra.2"
+    ],
+    "cifra.3": [
+      "cifra.3"
+    ],
+    "cifra.4": [
+      "cifra.4"
+    ],
+    "cifra.5": [
+      "cifra.5"
+    ],
+    "cifra.6": [
+      "cifra.6"
+    ],
+    "cifra.7": [
+      "cifra.7"
+    ],
+    "cifra.8": [
+      "cifra.8"
+    ],
+    "cifra.9": [
+      "cifra.9"
     ]
   }
 }

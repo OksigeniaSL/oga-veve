@@ -1,0 +1,265 @@
+{
+  "cabina.airspeed": [
+    "cabina.airspeed"
+  ],
+  "cabina.airspeedLow": [
+    "cabina.airspeedLow"
+  ],
+  "cabina.autopilot": [
+    "cabina.autopilot"
+  ],
+  "cabina.autopilotDisconnect": [
+    "cabina.autopilotDisconnect"
+  ],
+  "cabina.bankAngle": [
+    "cabina.bankAngle"
+  ],
+  "cabina.cabin": [
+    "cabina.cabin"
+  ],
+  "cabina.cautionTerrain": [
+    "cabina.cautionTerrain"
+  ],
+  "cabina.clearOfConflict": [
+    "cabina.clearOfConflict"
+  ],
+  "cabina.climbClimb": [
+    "cabina.climbClimb"
+  ],
+  "cabina.climbClimbNow": [
+    "cabina.climbClimbNow"
+  ],
+  "cabina.climbCrossingClimb": [
+    "cabina.climbCrossingClimb"
+  ],
+  "cabina.descendCrossingDescend": [
+    "cabina.descendCrossingDescend"
+  ],
+  "cabina.descendDescend": [
+    "cabina.descendDescend"
+  ],
+  "cabina.descendDescendNow": [
+    "cabina.descendDescendNow"
+  ],
+  "cabina.dontSink": [
+    "cabina.dontSink"
+  ],
+  "cabina.eightyKnots": [
+    "cabina.eightyKnots"
+  ],
+  "cabina.engineFailure": [
+    "cabina.engineFailure"
+  ],
+  "cabina.fifty": [
+    "cabina.fifty"
+  ],
+  "cabina.fiveHundred": [
+    "cabina.fiveHundred"
+  ],
+  "cabina.flapsUp": [
+    "cabina.flapsUp"
+  ],
+  "cabina.forty": [
+    "cabina.forty"
+  ],
+  "cabina.fourHundred": [
+    "cabina.fourHundred"
+  ],
+  "cabina.gearDown": [
+    "cabina.gearDown"
+  ],
+  "cabina.gearUp": [
+    "cabina.gearUp"
+  ],
+  "cabina.glideslope": [
+    "cabina.glideslope"
+  ],
+  "cabina.glideslopeGlideslope": [
+    "cabina.glideslopeGlideslope"
+  ],
+  "cabina.goAround": [
+    "cabina.goAround"
+  ],
+  "cabina.goAroundOrder": [
+    "cabina.goAroundOrder"
+  ],
+  "cabina.increaseClimb": [
+    "cabina.increaseClimb"
+  ],
+  "cabina.increaseDescent": [
+    "cabina.increaseDescent"
+  ],
+  "cabina.landingGear": [
+    "cabina.landingGear"
+  ],
+  "cabina.levelOff": [
+    "cabina.levelOff"
+  ],
+  "cabina.maintainCrossingMaintain": [
+    "cabina.maintainCrossingMaintain"
+  ],
+  "cabina.maintainVerticalSpeed": [
+    "cabina.maintainVerticalSpeed"
+  ],
+  "cabina.minimums": [
+    "cabina.minimums"
+  ],
+  "cabina.monitorVerticalSpeed": [
+    "cabina.monitorVerticalSpeed"
+  ],
+  "cabina.obstacleAhead": [
+    "cabina.obstacleAhead"
+  ],
+  "cabina.offTheRunway": [
+    "cabina.offTheRunway"
+  ],
+  "cabina.oneHundred": [
+    "cabina.oneHundred"
+  ],
+  "cabina.oneThousand": [
+    "cabina.oneThousand"
+  ],
+  "cabina.positiveRate": [
+    "cabina.positiveRate"
+  ],
+  "cabina.reversersNormal": [
+    "cabina.reversersNormal"
+  ],
+  "cabina.sinkRate": [
+    "cabina.sinkRate"
+  ],
+  "cabina.sixtyKnots": [
+    "cabina.sixtyKnots"
+  ],
+  "cabina.slowDown": [
+    "cabina.slowDown"
+  ],
+  "cabina.speedbrakesNotUp": [
+    "cabina.speedbrakesNotUp"
+  ],
+  "cabina.speedbrakesUp": [
+    "cabina.speedbrakesUp"
+  ],
+  "cabina.stall": [
+    "cabina.stall"
+  ],
+  "cabina.stop": [
+    "cabina.stop"
+  ],
+  "cabina.ten": [
+    "cabina.ten"
+  ],
+  "cabina.terrainAheadPullUp": [
+    "cabina.terrainAheadPullUp"
+  ],
+  "cabina.terrainPullUp": [
+    "cabina.terrainPullUp"
+  ],
+  "cabina.thirty": [
+    "cabina.thirty"
+  ],
+  "cabina.threeHundred": [
+    "cabina.threeHundred"
+  ],
+  "cabina.tooFast": [
+    "cabina.tooFast"
+  ],
+  "cabina.tooHighComeDown": [
+    "cabina.tooHighComeDown"
+  ],
+  "cabina.tooLow": [
+    "cabina.tooLow"
+  ],
+  "cabina.tooLowClimb": [
+    "cabina.tooLowClimb"
+  ],
+  "cabina.tooLowFlaps": [
+    "cabina.tooLowFlaps"
+  ],
+  "cabina.tooLowGear": [
+    "cabina.tooLowGear"
+  ],
+  "cabina.tooLowTerrain": [
+    "cabina.tooLowTerrain"
+  ],
+  "cabina.traffic": [
+    "cabina.traffic"
+  ],
+  "cabina.twenty": [
+    "cabina.twenty"
+  ],
+  "cabina.twentyFiveHundred": [
+    "cabina.twentyFiveHundred"
+  ],
+  "cabina.twoHundred": [
+    "cabina.twoHundred"
+  ],
+  "cabina.v1": [
+    "cabina.v1"
+  ],
+  "cabina.vr": [
+    "cabina.vr"
+  ],
+  "cabina.weHaveAProblem": [
+    "cabina.weHaveAProblem"
+  ],
+  "cabina.altitudSet": [
+    "{altura}",
+    "cabina.solo.set"
+  ],
+  "cabina.clearedTo": [
+    "cabina.solo.weAreClearedTo",
+    "{altura}"
+  ],
+  "altura.altitude": [
+    "altura.altitude"
+  ],
+  "altura.miles.2": [
+    "altura.miles.2"
+  ],
+  "altura.miles.3": [
+    "altura.miles.3"
+  ],
+  "altura.miles.4": [
+    "altura.miles.4"
+  ],
+  "altura.miles.5": [
+    "altura.miles.5"
+  ],
+  "altura.miles.6": [
+    "altura.miles.6"
+  ],
+  "altura.nivel": [
+    "altura.nivel"
+  ],
+  "cifra.0": [
+    "cifra.0"
+  ],
+  "cifra.1": [
+    "cifra.1"
+  ],
+  "cifra.2": [
+    "cifra.2"
+  ],
+  "cifra.3": [
+    "cifra.3"
+  ],
+  "cifra.4": [
+    "cifra.4"
+  ],
+  "cifra.5": [
+    "cifra.5"
+  ],
+  "cifra.6": [
+    "cifra.6"
+  ],
+  "cifra.7": [
+    "cifra.7"
+  ],
+  "cifra.8": [
+    "cifra.8"
+  ],
+  "cifra.9": [
+    "cifra.9"
+  ]
+}

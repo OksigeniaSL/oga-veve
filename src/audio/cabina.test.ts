@@ -10,7 +10,7 @@
 
 import { describe, expect, it } from "vitest";
 import manifiesto from "../../data/voces/cabina/manifiesto.json";
-import { LO_QUE_DICE_DE_LA_VENTANILLA } from "../flight/cruce-de-la-ventanilla";
+import { LO_QUE_DICE_DE_LA_VENTANILLA, PIEZAS_DE_LA_ALTITUD } from "../flight/cruce-de-la-ventanilla";
 import fuenteDelJuego from "../game.ts?raw";
 import { AIRCRAFT, ARAI, ARASUNU, PANAMBI, PYKASU, TIJERETA, YVAGA } from "../flight/aircraft";
 import { LA_CUENTA } from "../flight/avisos-de-altura";
@@ -89,6 +89,8 @@ describe("los cantos de cabina", () => {
        * `flight/cruce-de-la-ventanilla.ts`.
        */
       ...LO_QUE_DICE_DE_LA_VENTANILLA,
+      // Y sus piezas, que pide el relleno de la altitud y no una clave suelta.
+      ...PIEZAS_DE_LA_ALTITUD,
     ]);
     expect(grabadas.filter((c) => !apuntadas.has(c))).toEqual([]);
   });

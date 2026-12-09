@@ -86,6 +86,20 @@ export const LO_QUE_DICE_DE_LA_VENTANILLA = [ANUNCIO_DE_LA_ALTITUD, RECORDATORIO
 /** Las cifras como se dicen en una cabina. «Niner», no «nine». */
 const CIFRA = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "niner"];
 
+/**
+ * **Las piezas con que se rellena la altitud**, en la voz «cabina»: la palabra,
+ * los millares y las cifras del nivel. Cada una lleva también su receta propia,
+ * como las letras y las cifras de la comandante, porque el horno pide que toda
+ * pieza grabada entre en alguna receta; quien las pide es el relleno de
+ * `laAltitud`, no una clave suelta.
+ */
+export const PIEZAS_DE_LA_ALTITUD: readonly string[] = [
+  "altura.altitude",
+  "altura.nivel",
+  ...MILES_EN_PIES.map((m) => `altura.miles.${m}`),
+  ...CIFRA.map((_, i) => `cifra.${i}`),
+];
+
 /** Lo que dice el primer oficial: el texto y el relleno de su receta. */
 export interface DichoDelPrimerOficial {
   readonly dicho: string;

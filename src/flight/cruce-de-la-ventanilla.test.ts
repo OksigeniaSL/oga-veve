@@ -24,6 +24,7 @@ import {
   RECORDATORIO_DE_LA_ALTITUD,
   YA_SE_SABE,
   anuncioDeLaAltitud,
+  PIEZAS_DE_LA_ALTITUD,
   quienPoneLaVentanilla,
   recordatorioDeLaAltitud,
   seComprueba,
@@ -221,5 +222,15 @@ describe("y el cableado", () => {
     expect(ES_PY["primerOficial.altitudPuesta"]).toContain("Tocá");
     expect(ES_PY["vuelo.cruce.comprobala"]).toContain("tocá");
     expect(ES_PY["primerOficial.altitudPuesta"]).toContain("{dicho}");
+  });
+
+  it("el relleno de la altitud solo usa piezas de su lista, que son las que llevan receta en la cabina", () => {
+    const usadas = new Set<string>();
+    for (const t of [TRANSICION_CANARIAS, TRANSICION_PARAGUAY])
+      for (const pies of [2000, 3000, 4000, 5000, 6000, 7000, 11000, 16000, 24000, 35000, 41000])
+        for (const d of [anuncioDeLaAltitud(pies, t), recordatorioDeLaAltitud(pies, t)])
+          for (const p of (d?.relleno.altura ?? "").split(" ").filter(Boolean)) usadas.add(p);
+    expect(usadas.size).toBeGreaterThan(0);
+    expect([...usadas].filter((p) => !PIEZAS_DE_LA_ALTITUD.includes(p))).toEqual([]);
   });
 });

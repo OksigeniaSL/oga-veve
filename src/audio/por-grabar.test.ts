@@ -44,10 +44,7 @@ function pedidasConPuerta(): string[] {
  * torre —ver `ESPERAN_SU_TOMA` en `audio/torre.ts`—; en cuanto tienen receta
  * salen de aquí, y la prueba lo recuerda.
  */
-const ESPERAN_SU_TOMA: ReadonlySet<string> = new Set<string>([
-  // El porqué de comprobar la altitud entre dos, en Taguató (H232).
-  "vuelo.cruce.comprobala",
-]);
+const ESPERAN_SU_TOMA: ReadonlySet<string> = new Set<string>([]);
 
 describe("lo que se pide con su grabación, en la lista de grabar", () => {
   const recetas = leer<Record<string, string[]>>("crudo/instructor/recetas.json");

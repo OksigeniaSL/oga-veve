@@ -2927,6 +2927,10 @@
       "ms": 9507,
       "h": "67b1a57148"
     },
+    "vuelo.cruce.comprobala": {
+      "ms": 7607,
+      "h": "abefa86cb5"
+    },
     "vuelo.dasPaso": {
       "ms": 7707,
       "h": "0a0432f7f5"
@@ -7498,6 +7502,9 @@
     ],
     "ejercicio.morro.palas": [
       "ejercicio.morro.palas"
+    ],
+    "vuelo.cruce.comprobala": [
+      "vuelo.cruce.comprobala"
     ]
   }
 }
