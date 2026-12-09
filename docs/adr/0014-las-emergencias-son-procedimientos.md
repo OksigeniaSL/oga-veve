@@ -3133,3 +3133,89 @@ Va al final de la lista de grabar, la 1007, sin renumerar nada.
   izquierda. Con la primera versión, ese vuelo no lo contaba.
 - Y el de siempre, tres circuitos de Guyrami en Tenerife Norte con el JAZ 20,
   que no lleva ninguno de los tres: 71 de 71 comprobaciones, sin el hilo.
+
+## Enmienda H227 (09-12-2026): un ave contra el parabrisas
+
+### El caso
+
+Del catálogo del #90 quedaba el ave contra el parabrisas: un golpe enorme y un
+susto, y el dato que lo cambia todo, que los parabrisas se ensayan
+disparándoles aves. El ejercicio del ave era hasta ahora solo el del motor.
+
+### De dónde sale
+
+- **14 CFR 25.775**: el cristal de delante de cada piloto aguanta sin dejarlo
+  pasar un ave de cuatro libras a la velocidad de crucero al nivel del mar (b);
+  y perdida la vista por un panel, queda otro desde el que se vuela y se
+  aterriza (e). Con 25.571 (e)(1), el avión termina el vuelo tras ese golpe.
+- **La norma 23** solo lo pide a los de cercanías (23.775 (h) antigua, un ave
+  de dos libras) y hoy a los de diez a diecinueve plazas (23.2320 (b)). La
+  avioneta no tiene ese ensayo. Su manual, el del 172R (p. 3-23), trae otro
+  caso, el del parabrisas abierto: abrir las ventanillas y aterrizar en el
+  aeropuerto más cercano. Eso no es un cristal que aguanta, y no entra aquí.
+- **FAA, AC 25.775-1**, apartado 6: el parabrisas de un avión de transporte
+  son varias capas laminadas, al menos dos estructurales y las de cara, con su
+  película calefactora.
+- **737 NG Flight Crew Training Manual** (Boeing, 2021), que es el que ya se usa
+  para el JAZ 90 en el reventón y en el regreso pesado:
+  - p. 8.49: para la lista de un cristal dañado hay que saber si la raja está
+    en la capa de dentro. Se pone la punta de un lápiz en la raja y se mueve la
+    cabeza; si la raja se mueve respecto de la punta, no está en la de dentro.
+    En la duda, se trata como si lo estuviera.
+  - p. 8.19: la mayoría de las aves se cruzan por debajo de quinientos pies, y
+    después de cualquier ave a los motores los revisa mantenimiento.
+- **FAA y USDA, *Wildlife Strikes to Civil Aircraft in the United States,
+  1990–2025*** (agosto de 2026): el 71 % de los impactos en aviones de
+  transporte son a quinientos pies o menos (p. 8), y el parabrisas es la
+  segunda pieza más golpeada, pero solo cuatro de cada cien golpes lo dañan
+  (tabla 13, p. 50).
+- **FAA, JO 7110.65, 2-1-23**: la torre avisa a los demás de las aves que le
+  cuentan, quince minutos por lo menos.
+
+Lo que no se ha encontrado: los pasos del QRH del E170 (su lista se llama
+*Windshield impaired or cracked*), del 787 o del 747, ni ninguna fuente que
+diga si con solo la capa de fuera rajada se sigue o se vuelve, ni que haya que
+declarar. Por eso el ejercicio no apaga la calefacción del cristal ni limita la
+presión, y no declara nada.
+
+### Lo puesto
+
+Una avería más, `que: "parabrisas"`, en `flight/ejercicios.ts`, desde Taguató y
+solo en los de transporte (`deTransporte` en la ficha técnica): el JAZ 90, el
+110 y el 120.
+
+- **Cuándo**: subiendo, a cien metros sobre el campo, como el ave en el motor.
+- **Lo que se ve**: un golpe seco y cercano, sin alarma, que ningún avión tiene
+  caja para esto. En la cabina, el cristal de quien vuela con una mancha gris y
+  parda que el aire empuja hacia arriba y la capa de fuera rajada en estrella,
+  sin sangre ni rojo (`world/ave-en-el-parabrisas.ts`). Va atada al avión y no
+  a la cabeza, a unos once grados a la derecha del morro y tres por debajo, y
+  tapa unos veinte grados: por la izquierda se ve la pista. En la primera
+  prueba iba a seis grados y cuatro por encima, y como la cabina mira un poco
+  hacia abajo quedaba arriba del todo, entre los botones. Se queda puesta
+  hasta el vuelo siguiente. Fuera de la cabina, la tarjeta: los
+  dos cristales con la raja en el de la izquierda.
+- **Lo que se hace**, en `flight/practica.ts`: primero se vuela. A
+  cuatrocientos pies, con el avión sujeto y pasados catorce segundos, la
+  compañera mira la raja con el lápiz: es la capa de fuera. Doce segundos
+  después avisa a la torre del ave y se vuelve. Se acaba parado en la pista,
+  sin bomberos. El modelo de vuelo no cambia en nada.
+- **Quién lo dice**: la compañera, en los dos peldaños que lo practican, el
+  golpe, el lápiz y la vuelta. Por qué aguanta, que lo ensayan con un ave, solo
+  la instructora en Taguató; en el de cabina, no. En los peldaños con cifras, la tira de la radio enseña lo que
+  se le dice a la torre.
+
+### Lo que hay que grabar
+
+| Voz | Clave |
+|---|---|
+| instructor | `ejercicio.parabrisas.antes` |
+| instructor | `ejercicio.parabrisas.golpe` |
+| instructor | `ejercicio.parabrisas.porque` |
+| instructor | `ejercicio.parabrisas.lapiz` |
+| instructor | `ejercicio.parabrisas.volver` |
+| instructor | `ejercicio.parabrisas.bien` |
+
+Van al final de la lista de grabar, de la 1011 a la 1016, sin renumerar nada.
+El golpe y el porqué caben en los catorce segundos antes del lápiz, a unos 14
+caracteres por segundo, y el lápiz en los doce de después, a 15.

@@ -1011,3 +1011,9 @@
 1011	vuelo.tooLowGear	Eso que sonó es el avión: avisa que vas cerca del suelo con el tren arriba. Si vamos a aterrizar, sacá el tren; si no, subí.
 1012	vuelo.tooLowFlaps	Eso que sonó es el avión: avisa que vas cerca del suelo sin los flaps de aterrizar. Si vamos a aterrizar, bajalos del todo; si no, subí.
 1013	vuelo.tooLowTerrain	Eso que sonó es el avión: avisa que vas muy cerca del suelo y no estás aterrizando. Dejá de bajar y subí un poco.
+1014	ejercicio.parabrisas.antes	Hoy practicamos un ave que choca contra el parabrisas, al subir. Vas a oír un golpe y a ver una mancha con el vidrio rajado. Asusta, pero el vidrio aguanta: está hecho para eso. Primero volamos, mirando por donde se ve. Después miramos la raja, avisamos a la torre y volvemos
+1015	ejercicio.parabrisas.golpe	Un ave contra el parabrisas. El vidrio aguanta: seguí volando, y mirá por donde se ve
+1016	ejercicio.parabrisas.porque	A ese vidrio lo prueban disparándole un ave grande a toda velocidad, y no la deja pasar. Por eso seguimos con calma
+1017	ejercicio.parabrisas.lapiz	Ya tenemos altura, y miro la raja: le pongo la punta de un lápiz y muevo la cabeza. La raja se mueve, así que es la capa de afuera. La de adentro, que es la que aguanta, está entera
+1018	ejercicio.parabrisas.volver	Le aviso a la torre del ave, para que avise a los que vienen atrás, y volvemos. Después de un ave, al avión lo tienen que revisar
+1019	ejercicio.parabrisas.bien	Ejercicio hecho: primero volaste, con calma, mirando por donde se veía. El vidrio aguantó, que para eso lo ensayan con aves. Ahora lo revisan, y le cambian el vidrio rajado

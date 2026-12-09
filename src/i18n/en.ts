@@ -1657,6 +1657,7 @@ export const EN: Dictionary = {
   "hangar.ejercicio.reventon": "A tire bursts",
   "hangar.ejercicio.reventon-al-tomar": "A tire bursts at touchdown",
   "hangar.ejercicio.ave": "A bird in the engine",
+  "hangar.ejercicio.parabrisas": "A bird on the windshield",
   "hangar.ejercicio.regreso-pesado": "Returning heavy",
   "ejercicio.planeo.antes":
     "Today we practise gliding. In a little while the engine will stop, on purpose: we lower the nose, hold the speed and glide to the runway",
@@ -1990,6 +1991,17 @@ export const EN: Dictionary = {
     "Exercise done: first fly, and then that engine's lever. Engines like these are tested by putting birds into them at full power, and they have to keep running for twenty minutes. That's why we fly it calmly",
   "ejercicio.ave.bienParado":
     "Exercise done: first fly, then the lever, and since it wouldn't hold, we shut it down. Engines like these are tested by putting birds into them, and with the biggest one what they must do is shut down safely. And the airplane flies well on the other one",
+  "ejercicio.parabrisas.antes":
+    "Today we practise a bird hitting the windshield as we climb. You'll hear a thud and see a smear, with the glass cracked. It's startling, but the glass holds: it's made for that. First we fly, looking through where you can see. Then we check the crack, tell the tower and go back",
+  "ejercicio.parabrisas.golpe": "A bird hit the windshield. The glass holds: keep flying, and look through where you can see",
+  "ejercicio.parabrisas.porque":
+    "That glass is tested by firing a big bird at it at full speed, and it doesn't let it through. That's why we carry on calmly",
+  "ejercicio.parabrisas.lapiz":
+    "We have altitude now, and I check the crack: I put the tip of a pencil on it and move my head. The crack moves, so it's the outer layer. The inner one, the one that holds, is intact",
+  "ejercicio.parabrisas.volver":
+    "I tell the tower about the bird, so they can warn those coming behind, and we go back. After a bird, the airplane has to be checked",
+  "ejercicio.parabrisas.bien":
+    "Exercise done: first you flew, calmly, looking through where you could see. The glass held, which is why they test it with birds. Now they check it, and replace the cracked glass",
   "ejercicio.regreso-pesado.antes":
     "Today we practise returning with a heavy airplane. We leave full, with everyone on board and fuel to go far, and soon after takeoff a passenger will feel unwell: we turn back. The airplane will weigh more than it may weigh for landing. We can land anyway, because safety comes first, but touching down gently",
   "ejercicio.pesado.malestar":

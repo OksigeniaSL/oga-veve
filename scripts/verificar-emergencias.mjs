@@ -112,12 +112,22 @@
  *   estricto —el de la 25.473 a ese peso— y el cierre que va con la toma.
  *   `OGA_FOTOS` y `OGA_VIENTO`, como en `reventon`: vuela en calma.
  *
+ * - `parabrisas`: el ave contra el parabrisas (H227), en Taguató con el JAZ 90.
+ *   Subiendo, a cien metros, un ave golpea el cristal de quien vuela: el piloto
+ *   del banco sigue subiendo, da el circuito y aterriza como siempre. Mira el
+ *   golpe y su tarjeta, la marca en el cristal desde la cabina —con fotos en la
+ *   tablet y en un teléfono apaisado, y otra en la final—, que la raja se mire
+ *   a cuatrocientos pies y no antes, el aviso a la torre con la vuelta, las
+ *   frases en su orden, que no se declare nada ni salgan los bomberos, que los
+ *   motores sigan como iban y el cierre. `OGA_FOTOS` y `OGA_VIENTO`, como en
+ *   `reventon`: vuela en calma.
+ *
  * **Las voces que no están grabadas no suenan** —ver `decirDelEjercicio` en
  * `game.ts`—, y el juego apunta cada una que se calla en `cantados`. Así que
  * lo que se mira aquí es que se **pidió**, grabado o no: lo dicho por la
  * instructora y lo callado por sin grabar.
  *
- * Uso: `node scripts/verificar-emergencias.mjs <antes|despues|carrera|tren|planeo|despres|carga|morro|radio|reventon|toma|ave|pesado>
+ * Uso: `node scripts/verificar-emergencias.mjs <antes|despues|carrera|tren|planeo|despres|carga|morro|radio|reventon|toma|ave|pesado|parabrisas>
  *        [escenario] [avion] [tramo]`
  *
  * Con `OGA_TRAZA=1` escribe la traza del vuelo aunque todo vaya bien. Con
@@ -145,10 +155,11 @@ const EJERCICIO = {
   toma: "reventon-al-tomar",
   ave: "ave",
   pesado: "regreso-pesado",
+  parabrisas: "parabrisas",
 }[MODO];
 if (!EJERCICIO) {
   console.error(
-    "Uso: verificar-emergencias.mjs <antes|despues|carrera|tren|planeo|despres|carga|morro|radio|reventon|toma|ave|pesado> [escenario] [avion] [tramo]",
+    "Uso: verificar-emergencias.mjs <antes|despues|carrera|tren|planeo|despres|carga|morro|radio|reventon|toma|ave|pesado|parabrisas> [escenario] [avion] [tramo]",
   );
   process.exit(2);
 }
@@ -196,10 +207,12 @@ const DEJA = MODO === "toma" && process.env.OGA_DEJA_LA_PISTA === "1";
 const NO_AGUANTA = MODO === "ave" && process.env.OGA_NO_AGUANTA === "1";
 /** El viento de los reventones y del ave, en calma si no se dice otro: lo que tira es la rueda o el motor y no la racha. */
 const VIENTO =
-  MODO === "reventon" || MODO === "toma" || MODO === "ave" || MODO === "pesado" ? (process.env.OGA_VIENTO ?? "000/00") : null;
+  MODO === "reventon" || MODO === "toma" || MODO === "ave" || MODO === "pesado" || MODO === "parabrisas"
+    ? (process.env.OGA_VIENTO ?? "000/00")
+    : null;
 /** Dónde dejar las fotos de las tarjetas, si se piden. */
 const FOTOS =
-  MODO === "reventon" || MODO === "toma" || MODO === "ave" || MODO === "radio" || MODO === "pesado"
+  MODO === "reventon" || MODO === "toma" || MODO === "ave" || MODO === "radio" || MODO === "pesado" || MODO === "parabrisas"
     ? process.env.OGA_FOTOS
     : undefined;
 const TRAMO = process.argv[5] ?? (MODO === "planeo" ? "tuka" : "taguato");
@@ -329,11 +342,15 @@ try {
         await page.setViewportSize({ width: 1280, height: 800 });
         await page.waitForTimeout(900);
       }
-      await page.screenshot({ path: ruta }).catch(() => undefined);
-      if (grande) {
-        await page.setViewportSize({ width: 900, height: 600 });
-        console.log(`  foto del transpondedor: ${ruta}`);
+      // Y la del teléfono apaisado, la del parabrisas (H227): 915 por 412, y vuelve.
+      const telefono = nombre.endsWith("-telefono");
+      if (telefono) {
+        await page.setViewportSize({ width: 915, height: 412 });
+        await page.waitForTimeout(900);
       }
+      await page.screenshot({ path: ruta }).catch(() => undefined);
+      if (grande || telefono) await page.setViewportSize({ width: 900, height: 600 });
+      if (grande) console.log(`  foto del transpondedor: ${ruta}`);
       fotosHechas.push(ruta);
     });
   await page.goto(
@@ -456,6 +473,8 @@ try {
       let tocoEn = null;
       /** El regreso pesado: lo que pesa al fallar y cuándo se pide la toma (H178). */
       const pes = { alFallar: null, alSalir: null, fotoDeLaToma: false, recogidos: false };
+      /** El parabrisas (H227): la marca, cuándo y a qué altura se mira la raja, y la foto de la final. */
+      const pb = { puestaTras: null, vistaEnCabina: false, listaA: null, motoresAlFallar: null, fotoDeLaFinal: false, radio: "" };
       let bajo = Infinity;
       let mandoAlAire = false;
       let pedalMaximo = 0;
@@ -695,7 +714,23 @@ try {
            * de veinticuatro: con las frases grabadas, el «tampoco» llegaba con
            * el avión ya parado. Las voces no van más deprisa con el reloj.
            */
-          if (modo === "morro" || modo === "reventon" || modo === "toma" || modo === "ave" || modo === "pesado") o.acelerar?.(1);
+          if (
+            modo === "morro" || modo === "reventon" || modo === "toma" || modo === "ave" || modo === "pesado" ||
+            modo === "parabrisas"
+          )
+            o.acelerar?.(1);
+          if (modo === "parabrisas") {
+            /*
+             * Desde la cabina, que es donde se ve la marca: el golpe en la
+             * tablet y en el teléfono apaisado, y de vuelta fuera. El piloto del
+             * banco vuela por los mandos, y la vista le da igual.
+             */
+            pb.motoresAlFallar = [...(ej?.motores ?? [])];
+            globalThis.__oga.ponerVista("cockpit");
+            globalThis.setTimeout(() => globalThis.__foto?.("golpe"), 1200);
+            globalThis.setTimeout(() => globalThis.__foto?.("golpe-telefono"), 2600);
+            globalThis.setTimeout(() => globalThis.__oga.ponerVista("chase"), 7000);
+          }
           if (modo === "pesado") {
             // La tarjeta del aviso de cabina: la gente.
             globalThis.setTimeout(() => globalThis.__foto?.("aviso"), 1500);
@@ -726,6 +761,21 @@ try {
           }
           alFallar = { sobre, trenFuera: o.trenQueSePide() };
           centradoAlFallar = ej?.centrado ?? null;
+        }
+        if (modo === "parabrisas" && desdeElFallo !== null) {
+          if (pb.puestaTras === null && ej?.parabrisas?.puesta) pb.puestaTras = ahora - desdeElFallo;
+          if (ej?.parabrisas?.visible) pb.vistaEnCabina = true;
+          if (pb.listaA === null && ej?.parabrisas?.lista) pb.listaA = { t: ahora - desdeElFallo, sobre };
+          const radio = document.querySelector('[data-hud="radio"]')?.textContent ?? "";
+          if (/bird strike/i.test(radio)) pb.radio = radio.trim();
+          // Y en la final, desde la cabina: por debajo y por la izquierda de la raja se ve la pista.
+          if (!pb.fotoDeLaFinal && tramo === "final" && !s.onGround && sobre < 250 && sobre > 120) {
+            pb.fotoDeLaFinal = true;
+            globalThis.__oga.ponerVista("cockpit");
+            globalThis.setTimeout(() => globalThis.__foto?.("final"), 1200);
+            globalThis.setTimeout(() => globalThis.__foto?.("final-telefono"), 2600);
+            globalThis.setTimeout(() => globalThis.__oga.ponerVista("chase"), 6000);
+          }
         }
         if (modo === "pesado") {
           // Lo que pesa al soltar frenos, y la tarjeta de la toma ya en la final.
@@ -1053,7 +1103,7 @@ try {
               ? ej?.fase === "armada" && tramo !== "final"
             : modo === "reventon"
               ? meteTren && rev.sacadoEn === null && tramo !== "final"
-            : modo === "ave"
+            : modo === "ave" || modo === "parabrisas"
               ? tramo !== "final"
             // Y en el regreso pesado, fuera desde la base: ver `enLaBase`.
             : modo === "pesado"
@@ -1122,7 +1172,7 @@ try {
           const v2 =
             modo === "carga" || modo === "radio"
               ? vref * 1.15
-              : (vel.v2 ?? vref * 1.2) + (modo === "reventon" || modo === "toma" ? 10 * 0.514444 : 0);
+              : (vel.v2 ?? vref * 1.2) + (modo === "reventon" || modo === "toma" || modo === "parabrisas" ? 10 * 0.514444 : 0);
           if (deLineaAzul && (ej?.fase !== "armada" || modo === "tren")) {
             /*
              * Sin bajar de la Vr, subiendo lo justo mientras le falte para la
@@ -1281,7 +1331,7 @@ try {
               c.aileron = 0;
               return;
             }
-            if (modo === "ave") {
+            if (modo === "ave" || modo === "parabrisas") {
               // Una toma como cualquiera, por el eje con el pie: el motor al ralentí da lo mismo que el otro.
               c.rudder = acota(error(h - Math.atan(p.c * 0.008), s.heading) * 4 + 3 * s.beta, -1, 1);
               c.aileron = 0;
@@ -1461,7 +1511,7 @@ try {
              * metros, a la del circuito: a 1,1 de la Vref con ellos el avisador
              * de pérdida sonaba en la final larga.
              */
-            (modo === "reventon" || modo === "toma" || modo === "ave") && u > 4200
+            (modo === "reventon" || modo === "toma" || modo === "ave" || modo === "parabrisas") && u > 4200
               ? vref * 1.35
             : modo === "morro" && ej?.fase !== "armada" && !ej?.morro?.extension ? 80 * 0.514444 : vref * 1.1;
           /*
@@ -1595,6 +1645,7 @@ try {
         velocidades: vel,
         tocoEn,
         pes,
+        pb,
         ultimaToma: o.inicio().ultimaToma,
         bajo,
         mandoAlAire,
@@ -1691,6 +1742,9 @@ try {
               (NO_AGUANTA ? ej.motorParado === r.av.motor : ej.motorParado === null)
           : MODO === "pesado"
             ? ej.averia?.que === "pasajero" && ej.motorParado === null && r.alFallar?.sobre > 150
+          : MODO === "parabrisas"
+            ? ej.averia?.que === "parabrisas" && ej.motorParado === null && !ej.parar && r.alFallar?.sobre > 80 &&
+              r.alFallar.sobre < 160
           : MODO === "planeo"
             ? ej.motorParado === null
             : ej.motorParado !== null) &&
@@ -2444,6 +2498,49 @@ try {
     );
     if (FOTOS) console.log(`    fotos: ${fotosHechas.join(" · ") || "ninguna"}`);
   }
+  if (MODO === "parabrisas") {
+    const pb = r.pb;
+    comprobar(
+      "el golpe, con su tarjeta y dicho, y la marca en el cristal, vista desde la cabina",
+      dice(r.todoCantado, "golpe del ave en el parabrisas") &&
+        dice(pedido, "ejercicio.parabrisas.golpe") &&
+        pb.puestaTras !== null && pb.puestaTras < 0.5 && pb.vistaEnCabina,
+      `${r.todoCantado.filter((k) => /golpe del ave/.test(k)).join(" · ") || "sin golpe"} · ` +
+        `marca a ${pb.puestaTras === null ? "—" : `${pb.puestaTras.toFixed(2)} s`} · vista ${pb.vistaEnCabina}`,
+    );
+    comprobar(
+      "y en Taguató, por qué aguanta",
+      TRAMO !== "taguato" || dice(pedido, "ejercicio.parabrisas.porque"),
+      pedido.filter((k) => /parabrisas\.porque/.test(k)).join(" · ") || "no dicho",
+    );
+    comprobar(
+      "la raja se mira con altura: a cuatrocientos pies o más, y no antes de catorce segundos",
+      pb.listaA !== null && pb.listaA.sobre >= 122 && pb.listaA.t >= 14 && dice(pedido, "ejercicio.parabrisas.lapiz"),
+      pb.listaA ? `a ${pb.listaA.t.toFixed(1)} s y ${Math.round(pb.listaA.sobre)} m` : "no se miró",
+    );
+    const orden = ["golpe", "lapiz", "volver", "bien"].map((k) =>
+      pedido.findIndex((x) => String(x).includes(`ejercicio.parabrisas.${k}`)),
+    );
+    comprobar(
+      "el aviso a la torre y la vuelta, y las frases en su orden",
+      orden.every((i) => i >= 0) && orden[0] < orden[1] && orden[1] < orden[2] && orden[2] < orden[3] &&
+        /bird strike/i.test(pb.radio),
+      `${pedido.filter((k) => /parabrisas\./.test(k)).join(" · ") || "nada"} · tira: ${pb.radio || "—"}`,
+    );
+    comprobar(
+      "sin declarar nada ni bomberos, y los motores como iban",
+      !ej?.declarada && !ej?.bomberos && !dice(r.torre, "mayday") && !dice(r.torre, "panpan") &&
+        ej?.motorParado === null && (pb.motoresAlFallar ?? []).every((m) => m === "marcha") &&
+        (ej?.motores ?? []).every((m) => m === "marcha"),
+      `declarada ${ej?.declarada} · bomberos ${ej?.bomberos} · motores ${(pb.motoresAlFallar ?? []).join(",")} → ${(ej?.motores ?? []).join(",")}`,
+    );
+    comprobar(
+      "aterriza en la pista y se para",
+      r.tocoEn?.enPista && ej?.cierre === "vuelta",
+      `toca en la pista ${r.tocoEn?.enPista} · cierre ${ej?.cierre}`,
+    );
+    if (FOTOS) console.log(`    fotos: ${fotosHechas.join(" · ") || "ninguna"}`);
+  }
   const cierreQueToca =
     MODO === "carga" && !AMARRADA
       ? "ejercicio.carga.bien"
@@ -2467,13 +2564,15 @@ try {
               ? r.ultimaToma?.veredicto === "duro"
                 ? "ejercicio.pesado.bienDuro"
                 : "ejercicio.pesado.bien"
+            : MODO === "parabrisas"
+              ? "ejercicio.parabrisas.bien"
             : "ejercicio.bien";
   comprobar(
     "y la instructora lo cierra celebrándolo",
     dice(pedido, cierreQueToca) &&
       (MODO !== "ave" || NO_AGUANTA || !dice(pedido, "ejercicio.ave.bienParado")) &&
       (MODO !== "toma" || DEJA || !dice(pedido, "ejercicio.rueda.bienFuera")),
-    pedido.filter((k) => /ejercicio\.(bien|bomberos|carga\.bien|morro\.bien|radio\.bien|reventon\.bien|rueda\.bien|ave\.bien|pesado\.bien)/.test(k)).join(" · ") || "no",
+    pedido.filter((k) => /ejercicio\.(bien|bomberos|carga\.bien|morro\.bien|radio\.bien|reventon\.bien|rueda\.bien|ave\.bien|pesado\.bien|parabrisas\.bien)/.test(k)).join(" · ") || "no",
   );
   const mal = resultados.some((x) => !x.ok);
   if (process.env.OGA_TRAZA || mal) {
