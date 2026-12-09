@@ -26302,9 +26302,9 @@
     "id": "ejercicio.parabrisas.volver",
     "voz": "instructor",
     "idioma": "es-PY",
-    "texto": "Le aviso a la torre del ave, para que avise a los que vienen atrás, y volvemos. Después de un ave, al avión lo tienen que revisar",
+    "texto": "Le aviso a la torre del ave, para que avise a los que vienen, y volvemos. Después de un ave, al avión lo revisan",
     "para": "el ave contra el parabrisas: se avisa a la torre del ave y se vuelve, a que revisen el avión (H227)",
-    "dicho": "Le aviso a la torre del ave, para que avise a los que vienen atrás, y volvemos. Después de un ave, al avión lo tienen que revisar.",
+    "dicho": "Le aviso a la torre del ave, para que avise a los que vienen, y volvemos. Después de un ave, al avión lo revisan.",
     "ajustes": {
       "stability": 0.85,
       "similarity_boost": 0.75,

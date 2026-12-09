@@ -4276,7 +4276,7 @@ export const ES_PY = {
   "ejercicio.parabrisas.lapiz":
     "Ya tenemos altura, y miro la raja: le pongo la punta de un lápiz y muevo la cabeza. La raja se mueve, así que es la capa de afuera. La de adentro, que es la que aguanta, está entera",
   "ejercicio.parabrisas.volver":
-    "Le aviso a la torre del ave, para que avise a los que vienen atrás, y volvemos. Después de un ave, al avión lo tienen que revisar",
+    "Le aviso a la torre del ave, para que avise a los que vienen, y volvemos. Después de un ave, al avión lo revisan",
   "ejercicio.parabrisas.bien":
     "Ejercicio hecho: primero volaste, con calma, mirando por donde se veía. El vidrio aguantó, que para eso lo ensayan con aves. Ahora lo revisan, y le cambian el vidrio rajado",
   /*

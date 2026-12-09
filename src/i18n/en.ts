@@ -1999,7 +1999,7 @@ export const EN: Dictionary = {
   "ejercicio.parabrisas.lapiz":
     "We have altitude now, and I check the crack: I put the tip of a pencil on it and move my head. The crack moves, so it's the outer layer. The inner one, the one that holds, is intact",
   "ejercicio.parabrisas.volver":
-    "I tell the tower about the bird, so they can warn those coming behind, and we go back. After a bird, the airplane has to be checked",
+    "I tell the tower about the bird, so they can warn those coming, and we go back. After a bird, the airplane gets checked",
   "ejercicio.parabrisas.bien":
     "Exercise done: first you flew, calmly, looking through where you could see. The glass held, which is why they test it with birds. Now they check it, and replace the cracked glass",
   "ejercicio.regreso-pesado.antes":
