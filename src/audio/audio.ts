@@ -2059,6 +2059,16 @@ export class Audio {
   }
 
   /**
+   * **Un ave contra el parabrisas**: un golpe seco y cercano, delante de la
+   * cara, más agudo que el del motor, que va lejos en la góndola. Sin cola y
+   * por debajo de las voces, como los demás golpes de los ejercicios: lo que
+   * se enseña es la calma. Ver el ADR 0014, enmienda H227.
+   */
+  golpeEnElParabrisas(): void {
+    this.golpeSeco(480, 0.11, 0.34, 73.42);
+  }
+
+  /**
    * **Un estallido del petardeo**: seco y corto, por encima del motor y por
    * debajo de las voces. De verdad es «a very loud bang», más fuerte que nada
    * que se haya oído en ese avión (la misma guía, p. 18); aquí se queda en lo

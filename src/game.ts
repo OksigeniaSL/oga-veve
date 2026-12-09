@@ -329,6 +329,7 @@ import {
   crearGotasEnElParabrisas,
   type GotasEnElParabrisas,
 } from "./world/gotas-en-el-parabrisas";
+import { crearAveEnElParabrisas, type AveEnElParabrisas } from "./world/ave-en-el-parabrisas";
 import type { Lluvia } from "./world/meteo";
 import { createAircraftMesh, type AircraftMesh } from "./world/aircraft-mesh";
 import { HelicopteroComoModelo, estabilizacionDelPeldano } from "./flight/fdm-helicoptero";
@@ -976,6 +977,8 @@ const DIBUJO_DEL_EJERCICIO: Readonly<Record<Ejercicio["id"], DibujoDeSenal>> = {
   ave: "ave-izquierdo",
   // La toma, que es lo que se practica: suave con el avión pesado. Ver el ADR 0019, enmienda H178.
   "regreso-pesado": "toma",
+  // El cristal de delante con su raja: lo que se ve. Ver el ADR 0014, enmienda H227.
+  parabrisas: "parabrisas-con-ave",
 };
 
 /**
@@ -6895,6 +6898,8 @@ export class Game {
   private jirones!: JironesEnElMundo;
   /** El agua en el cristal, desde la cabina. Ver `world/gotas-en-el-parabrisas.ts`. */
   private gotas!: GotasEnElParabrisas;
+  /** La mancha y la raja de un ave en el cristal, desde la cabina. Ver `world/ave-en-el-parabrisas.ts`. */
+  private aveEnElParabrisas!: AveEnElParabrisas;
   /** Cuánto tapa la capa del parte. Ver `ponerTecho`. */
   private tapaduraDeNubes = 0;
   /**
@@ -8655,6 +8660,9 @@ export class Game {
     this.scene.add(this.jirones.grupo);
     this.gotas = crearGotasEnElParabrisas();
     this.scene.add(this.gotas.grupo);
+    // Y la marca del ave en el cristal, que solo sale en su ejercicio. Ver `pasoDelParabrisas`.
+    this.aveEnElParabrisas = crearAveEnElParabrisas();
+    this.scene.add(this.aveEnElParabrisas.grupo);
     // Los bomberos, escondidos hasta que haga falta. Ver `ponerLosBomberos`.
     this.scene.add(this.bomberos.grupo);
     this.nieblaDeCasa = this.sky.fog.density;
@@ -16373,6 +16381,7 @@ export class Game {
     this.llamarada.apagar();
     this.frasesDelAve.olvidar();
     this.frasesDelRegreso.olvidar();
+    this.frasesDelParabrisas.olvidar();
     // Y la radio, que vuelve: un vuelo nuevo sale con ella. Ver `seCallaLaRadio`.
     this.devolverLaRadio();
     this.frasesSinRadio.olvidar();
@@ -20961,6 +20970,22 @@ export class Game {
    * suelo y las nubes encendiéndose un cuarto de segundo. Una cortina blanca
    * delante sería un flash de cámara.
    */
+  /**
+   * **La marca del ave en el cristal**, con la cámara ya puesta: en su
+   * ejercicio, desde el golpe hasta que empieza otro vuelo, que el cristal
+   * rajado no se arregla solo. Atada al avión como se dibuja, que es como va
+   * la cabeza: ver `world/ave-en-el-parabrisas.ts`.
+   */
+  private pasoDelParabrisas(): void {
+    const m = this.aveEnElParabrisas;
+    if (!m) return;
+    const p = this.practica;
+    const golpeado = !!p && p.averia.que === "parabrisas" && p.fase !== "armada";
+    if (golpeado && !m.puesta) m.poner();
+    else if (!golpeado && m.puesta) m.quitar();
+    m.paso(this.camera.position, this.aircraftMesh.group.quaternion, this.cameraMode === "cockpit");
+  }
+
   private pasoDeLluvia(dt: number): void {
     if (!this.lluvia) return;
     const ojo = this.camera.position;
@@ -24135,6 +24160,7 @@ export class Game {
       );
     }
     this.pasoDeLluvia(dt);
+    this.pasoDelParabrisas();
 
     /*
      * El mundo de verdad. Va **después** de mover la cámara y antes de pintar:
@@ -28052,6 +28078,7 @@ export class Game {
     this.frasesDelReventon.soltar();
     this.frasesDelAve.soltar();
     this.frasesDelRegreso.soltar();
+    this.frasesDelParabrisas.soltar();
     this.contarLasVelocidades();
     const p = this.practica;
     if (!p) return;
@@ -28128,6 +28155,7 @@ export class Game {
         if (suceso.averia === "neumatico") return this.revientaLaRueda();
         if (suceso.averia === "ave") return this.entraElAve();
         if (suceso.averia === "pasajero") return this.seEnfermaUnPasajero();
+        if (suceso.averia === "parabrisas") return this.chocaElAveContraElParabrisas();
         return this.fallaElMotor(suceso.motor, suceso.parar, suceso.enElSuelo);
       case "velocidad":
         return this.pedirLaVelocidadDeUnMotor();
@@ -28167,6 +28195,10 @@ export class Game {
         return this.contarQueRueda();
       case "palanca":
         return this.mueveLaPalancaDelAve(suceso.motor, suceso.paso);
+      case "lista":
+        return this.mirarLaRaja();
+      case "volver":
+        return this.avisarDelAveYVolver();
       case "bomberos":
         // Los de la autorrotación no: la frase y la espera son de un avión que vuelve a su pista.
         if (this.aircraft.helicoptero) return;
@@ -28750,6 +28782,80 @@ export class Game {
   private llamaradas = 0;
 
   /**
+   * **Lo que cuenta la instructora del ave contra el parabrisas, de una en
+   * una**, como lo del ave en el motor. Nada de urgente: el avión vuela igual
+   * y lo roto aguanta, y lo que se enseña es seguir con calma. Lo que no espera
+   * es lo que se ve y se oye: el golpe, la marca y la tarjeta. Ver el ADR 0014,
+   * enmienda H227.
+   */
+  private readonly frasesDelParabrisas = new FrasesEnFila<TranslationKey>({
+    decir: (clave, alSonar) =>
+      this.decirDelEjercicio(clave, clave === "ejercicio.parabrisas.golpe" ? "mando" : "normal", alSonar),
+    reloj: () => this.relojDePared,
+    apuntar: (que) => this.apuntarCanto(que),
+    retirar: (clave) => BOCA.retirar((c) => c === clave),
+    tope: TOPE_DE_UNA_FRASE_DEL_ALTIMETRO,
+    otraVezSi: SE_PIDE_OTRA_VEZ,
+    otraVezHasta: OTRA_VEZ_SI_SE_CAE,
+  });
+
+  /**
+   * **Un ave contra el parabrisas**: un golpe seco delante de la cara, y en el
+   * cristal de quien vuela, la mancha y la raja (`pasoDelParabrisas`). Sin
+   * alarma ni mensaje, que ningún avión tiene caja para esto. La compañera lo
+   * dice en los cuatro peldaños —el cristal aguanta, seguí volando y mirá por
+   * donde se ve, que es lo que pide la norma: perdido un panel, queda otro
+   * (14 CFR 25.775 (e))—, y en los de abajo la instructora cuenta además por
+   * qué aguanta: lo ensayan disparándole un ave (25.775 (b)).
+   */
+  private chocaElAveContraElParabrisas(): void {
+    this.audio.golpeEnElParabrisas();
+    this.apuntarCanto("golpe del ave en el parabrisas");
+    const dicho = this.avisoCon("ejercicio.parabrisas.golpe", "palabra.practica");
+    this.hud.senal.mostrar("parabrisas-con-ave", dicho.rotulo, null, { segundos: 8, prioridad: IMPORTANTE });
+    const enElAire = (): boolean => this.practica?.fase === "fallo" && !this.flight.state.onGround;
+    this.frasesDelParabrisas.pedir("ejercicio.parabrisas.golpe", enElAire);
+    if (laInstructoraLoExplica(this.tier.avisos))
+      this.frasesDelParabrisas.pedir(
+        "ejercicio.parabrisas.porque",
+        () => enElAire() && this.practica?.listaDelParabrisasHecha === false,
+      );
+  }
+
+  /**
+   * **La compañera mira qué capa se rajó**, ya con altura: la punta de un lápiz
+   * en la raja y mover la cabeza; si la raja se mueve respecto de la punta, no
+   * es la de dentro (*737 NG Flight Crew Training Manual*, p. 8.49). Es lo
+   * primero que pide la lista de un cristal dañado, y lo hace la tripulación en
+   * los cuatro peldaños.
+   */
+  private mirarLaRaja(): void {
+    this.frasesDelParabrisas.pedir(
+      "ejercicio.parabrisas.lapiz",
+      () => this.practica?.fase === "fallo" && !this.flight.state.onGround,
+    );
+  }
+
+  /**
+   * **Se avisa a la torre del ave y se vuelve.** La torre se lo cuenta a los
+   * que vienen detrás (FAA, JO 7110.65, 2-1-23), y después de un ave el avión
+   * se revisa (*737 NG Flight Crew Training Manual*, p. 8.19). Lo que se le
+   * dice se lee en la tira, desde el peldaño de las cifras; sin PAN PAN ni
+   * 7700, que el avión vuela igual.
+   */
+  private avisarDelAveYVolver(): void {
+    const dicho = this.avisoCon("ejercicio.parabrisas.volver", "palabra.volvemos");
+    this.hud.senal.mostrar("parabrisas-con-ave", dicho.rotulo, null, { segundos: 8, prioridad: IMPORTANTE });
+    this.frasesDelParabrisas.pedir(
+      "ejercicio.parabrisas.volver",
+      () => this.practica?.fase === "fallo" && !this.flight.state.onGround,
+    );
+    const conCifras = this.tier.instruments === "numeric" || this.tier.instruments === "full";
+    if (conCifras && this.hayTorreQueHable())
+      this.hud.radio(`${this.miIndicativo.dicho}, bird strike on the windshield, request return to land`, 9, true);
+  }
+
+  /**
    * **Entra un ave en un motor**: un golpe sordo, y enseguida los estallidos
    * del petardeo, que salen del modelo de vuelo (`oirLosEstallidos`). Sin
    * alarma ni mensaje: en la guía de la FAA los de un *surge* son «possible
@@ -29323,6 +29429,7 @@ export class Game {
     this.frasesDelReventon.olvidar();
     this.frasesDelAve.olvidar();
     this.frasesDelRegreso.olvidar();
+    this.frasesDelParabrisas.olvidar();
     // Y en la del fallo de radio; y la radio vuelve: lo que se vuele después ya es un vuelo.
     this.frasesSinRadio.olvidar();
     this.devolverLaRadio();
@@ -29358,6 +29465,8 @@ export class Game {
             ? this.ultimaToma?.veredicto === "duro"
               ? "ejercicio.pesado.bienDuro"
               : "ejercicio.pesado.bien"
+          : this.practica?.ejercicio.id === "parabrisas" && como === "vuelta"
+            ? "ejercicio.parabrisas.bien"
           : como === "seguidoAntesDeV1" && !conV1(this.aircraft)
             ? SEGUIDO_CON_EL_TREN_FUERA
             : this.segunLosMotores(CIERRE_DEL_EJERCICIO[como]);

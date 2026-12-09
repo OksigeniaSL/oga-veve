@@ -513,6 +513,25 @@ const motorConAve = (lado: "izquierdo" | "derecho"): string =>
 `);
 
 /**
+ * **Un ave contra el parabrisas**: los dos cristales de delante vistos desde
+ * el asiento, con el montante en medio y la visera abajo, y en el de quien
+ * vuela, el de la izquierda, la raja en estrella desde el golpe. Arriba, el
+ * ave que se va: no se dibuja lo que queda de ella. Ver el ADR 0014, enmienda
+ * H227.
+ */
+const PARABRISAS_CON_AVE = icono(`
+  <path d="M1.2 19.4 L3.4 8.2 Q12 5.4 20.6 8.2 L22.8 19.4 Q12 17.4 1.2 19.4 Z" fill="none" stroke="currentColor"
+        stroke-width="1.6" stroke-linejoin="round" />
+  <path d="M12 6.4 V18.4" fill="none" stroke="currentColor" stroke-width="1.6" />
+  <path d="M0.6 22.4 Q12 20.4 23.4 22.4" fill="none" stroke="currentColor" stroke-width="1.4" opacity="0.6" />
+  <circle class="senal__roja" cx="7.2" cy="12.6" r="1.3" />
+  <path d="M7.2 12.6 L4.6 10.6 M7.2 12.6 L6.6 9.2 M7.2 12.6 L9.6 10.2 M7.2 12.6 L10.4 13.4 M7.2 12.6 L9.4 15.6
+           M7.2 12.6 L6.2 16.2 M7.2 12.6 L4 14.6 M7.2 12.6 L3.8 12.2"
+        fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" />
+  <path d="M14.6 3.4 q1.8-2.2 3.4 0 q1.6-2.2 3.4 0 q-1.9-0.9-3.4 1 q-1.5-1.9-3.4-1 Z" />
+`);
+
+/**
  * **La palanca de ese motor**: las dos palancas de gases, y la de ese lado, en
  * el rojo oscuro de la tarjeta, que se va atrás —hacia abajo en el dibujo, que
  * es hacia quien vuela— o vuelve adelante hasta la mitad. La otra, quieta
@@ -2539,6 +2558,7 @@ export const DIBUJOS = {
   "goma-suelta": GOMA_SUELTA,
   "ave-izquierdo": motorConAve("izquierdo"),
   "ave-derecho": motorConAve("derecho"),
+  "parabrisas-con-ave": PARABRISAS_CON_AVE,
   "palanca-atras-izquierda": palancaDeGases("izquierda", "atras"),
   "palanca-atras-derecha": palancaDeGases("derecha", "atras"),
   "palanca-media-izquierda": palancaDeGases("izquierda", "media"),

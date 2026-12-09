@@ -85,6 +85,17 @@
  * urgencia—. Después se cuenta por qué hay que tocar suave con el avión
  * pesado y, en la final, cómo. Se acaba como cualquier vuelta, parado en la
  * pista, con los bomberos esperando. Ver el ADR 0019, enmienda H178.
+ *
+ * **El ave contra el parabrisas** tampoco toca nada del avión: subiendo, un
+ * golpe y una mancha, y la capa de fuera del cristal rajada. Aguanta, que es
+ * para lo que está hecho, y primero se vuela, mirando por lo que se ve. Con
+ * el avión sujeto y a cuatrocientos pies, la compañera mira qué capa se ha
+ * rajado, que es lo primero que pide la lista: la punta de un lápiz en la raja
+ * y mover la cabeza; si la raja se mueve respecto de la punta, no es la de
+ * dentro (*737 NG Flight Crew Training Manual*, p. 8.49). Después se avisa a
+ * la torre del ave y se vuelve, a que lo revisen. Sin declarar nada ni
+ * bomberos: el avión vuela igual. Se acaba como cualquier vuelta, parado en la
+ * pista. Ver el ADR 0014, enmienda H227.
  */
 
 import type { AircraftConfig } from "./aircraft";
@@ -220,6 +231,10 @@ export type Suceso =
   | { readonly que: "pesado" }
   /** Con un ave en un motor: por dónde va su palanca. Ver `PalancaDelAve`. */
   | { readonly que: "palanca"; readonly motor: number; readonly paso: PasoDeLaPalanca }
+  /** Con el parabrisas rajado, ya con altura: la compañera mira qué capa se ha rajado. */
+  | { readonly que: "lista" }
+  /** Y hecha la lista, se avisa a la torre del ave y se vuelve. */
+  | { readonly que: "volver" }
   | { readonly que: "cerrar"; readonly como: Cierre };
 
 export type FaseDePractica = "armada" | "fallo" | "cerrada";
@@ -280,6 +295,20 @@ export const ANTES_DE_CONTAR_EL_PESO = 14;
 
 /** Y lo más que se espera a que el avión vaya sujeto, s: pasado eso, se toca igual. */
 export const COMO_MUCHO_SIN_PALANCA = 30;
+
+/**
+ * **Lo que se vuela antes de mirar la raja**, s: lo que tarda en decirse qué
+ * ha sido, que aguanta y por qué, con el avión sujeto mientras tanto. Como la
+ * palanca del ave: primero se vuela, y la lista, con altura. **Sin fuente**: es
+ * lo que duran las dos primeras frases.
+ */
+export const ANTES_DE_LA_LISTA = 14;
+
+/**
+ * **Y de mirar la raja al aviso a la torre**, s: lo que dura contar cómo se
+ * mira y qué capa es. **Sin fuente**: así no se pisan.
+ */
+export const Y_AVISAR_DEL_AVE = 12;
 
 /**
  * **Lo que tarda en reventar la rueda desde que toca**, s: el golpe llega
@@ -361,6 +390,10 @@ export class Practica {
   private desdeQueSeSabe: number | null = null;
   /** El regreso pesado: si ya se contó por qué se toca suave. */
   private dichoElPeso = false;
+  /** El parabrisas: si ya se hizo la lista, desde cuándo, y si ya se avisó. */
+  private listaHecha = false;
+  private desdeLaLista = 0;
+  private avisadoDelAve = false;
 
   constructor(
     readonly ejercicio: Ejercicio,
@@ -552,6 +585,9 @@ export class Practica {
     this.palanca = null;
     this.desdeQueSeSabe = null;
     this.dichoElPeso = false;
+    this.listaHecha = false;
+    this.desdeLaLista = 0;
+    this.avisadoDelAve = false;
     this.elegida = this.sortear();
   }
 
@@ -619,6 +655,10 @@ export class Practica {
     }
     if (this.elegida.que === "pasajero") {
       this.pasoDelRegreso(l, sucesos);
+      return sucesos;
+    }
+    if (this.elegida.que === "parabrisas") {
+      this.pasoDelParabrisas(l, dt, sucesos);
       return sucesos;
     }
     /*
@@ -926,6 +966,42 @@ export class Practica {
       sucesos.push({ que: "toma" });
     }
     if (l.enElSuelo && l.parado && this.volo) this.cerrar("vuelta", sucesos);
+  }
+
+  /**
+   * **El parabrisas rajado, en su orden**: primero se vuela; con el avión
+   * sujeto y a cuatrocientos pies, mirar qué capa se ha rajado; mirada, el
+   * aviso a la torre y la vuelta. Nada se declara —el avión vuela igual y lo
+   * que se ha roto aguanta—, y por eso no hay bomberos esperando. Se acaba
+   * parado en la pista.
+   */
+  private pasoDelParabrisas(l: Lectura, dt: number, sucesos: Suceso[]): void {
+    if (!l.enElSuelo) {
+      if (!this.listaHecha) {
+        const sujeto = Math.abs(l.alabeo ?? 0) < SUJETO && l.vertical > -1;
+        if (
+          this.desdeElFallo >= ANTES_DE_LA_LISTA &&
+          l.sobreElCampo >= ALTURA_PARA_ASEGURAR &&
+          (sujeto || this.desdeElFallo >= COMO_MUCHO_SIN_PALANCA)
+        ) {
+          this.listaHecha = true;
+          this.desdeLaLista = 0;
+          sucesos.push({ que: "lista" });
+        }
+      } else if (!this.avisadoDelAve) {
+        this.desdeLaLista += dt;
+        if (this.desdeLaLista >= Y_AVISAR_DEL_AVE) {
+          this.avisadoDelAve = true;
+          sucesos.push({ que: "volver" });
+        }
+      }
+    }
+    if (l.enElSuelo && l.parado && this.volo) this.cerrar("vuelta", sucesos);
+  }
+
+  /** Si ya se hizo la lista del parabrisas. */
+  get listaDelParabrisasHecha(): boolean {
+    return this.listaHecha;
   }
 
   private cerrar(como: Cierre, sucesos: Suceso[]): void {

@@ -144,7 +144,8 @@ const HABLADOS = [
     // «Se apaga el GPS» escribe delante de su frase, que se lee: ver `atenderAlGps`.
     // Y la carga suelta, que es nueva: ver `DE_LA_CARGA_SUELTA`. Y el tren de nariz: `DEL_TREN_DE_NARIZ`.
     // Y el fallo de radio: `DEL_FALLO_DE_RADIO`. Y el ave en el motor: `DEL_AVE`. Y el reventón al tomar: `DE_LA_RUEDA`.
-    /^ejercicio\.(?:tormenta|autorrotacion|estacionario|par|efecto-suelo|carga|morro|tren-de-morro|radio|fallo-de-radio|reventon|reventon-al-tomar|rueda|ave)\.|^ejercicio\.gps\.integOk$/,
+    // Y el ave contra el parabrisas: `DEL_PARABRISAS`.
+    /^ejercicio\.(?:tormenta|autorrotacion|estacionario|par|efecto-suelo|carga|morro|tren-de-morro|radio|fallo-de-radio|reventon|reventon-al-tomar|rueda|ave|parabrisas)\.|^ejercicio\.gps\.integOk$/,
   ],
   // Menos la de Teno, que es nueva y va al final: ver `DE_LA_MISION_DE_TENO`.
   ["mission", "instructor", "las misiones", /^mission\.teno\./],
@@ -4221,6 +4222,35 @@ for (const [id, para] of DEL_PERFIL_EN_VUELO) {
   const texto = es.get(id);
   if (!texto || filas.some((f) => f.id === id)) continue;
   filas.push({ id, voz: "instructor", idioma: "es-PY", texto, para, ajustes: AJUSTES_CON_CHISPA });
+  total += texto.length;
+}
+
+/*
+ * **Y el ave contra el parabrisas** (09-12-2026, H227, #90): la presentación,
+ * el golpe, por qué aguanta, cómo se mira la raja, el aviso a la torre y el
+ * cierre. De la instructora y en calma, detrás del perfil, que ya estaba: lo
+ * grabado no se renumera. Ver el ADR 0014, enmienda H227.
+ */
+const DEL_PARABRISAS = [
+  ["ejercicio.parabrisas.antes", "el ave contra el parabrisas, antes de empezar: el golpe, la mancha con la raja, que el vidrio aguanta, volar primero y volver (H227)"],
+  ["ejercicio.parabrisas.golpe", "el ave contra el parabrisas: el golpe, subiendo; el vidrio aguanta, seguir volando mirando por donde se ve (H227)"],
+  ["ejercicio.parabrisas.porque", "el ave contra el parabrisas: por qué aguanta, que lo ensayan con un ave; solo en los peldaños de abajo (H227)"],
+  ["ejercicio.parabrisas.lapiz", "el ave contra el parabrisas: con altura, la compañera mira con un lápiz qué capa se rajó (H227)"],
+  ["ejercicio.parabrisas.volver", "el ave contra el parabrisas: se avisa a la torre del ave y se vuelve, a que revisen el avión (H227)"],
+  ["ejercicio.parabrisas.bien", "el cierre del ave contra el parabrisas, parado en la pista (H227)"],
+];
+for (const [id, para] of DEL_PARABRISAS) {
+  const texto = es.get(id);
+  if (!texto || filas.some((f) => f.id === id)) continue;
+  filas.push({
+    id,
+    voz: "instructor",
+    idioma: "es-PY",
+    texto,
+    para,
+    dicho: /[.!?]$/.test(texto) ? texto : `${texto}.`,
+    ajustes: AJUSTES_EN_CALMA,
+  });
   total += texto.length;
 }
 

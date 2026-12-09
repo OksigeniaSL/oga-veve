@@ -198,6 +198,16 @@
  * aterrizar por debajo del de despegue (`pesosDeLaToma`); el juez de la toma
  * es de `toma-pesada.ts` y el orden, de `practica.ts`. Ver el ADR 0019,
  * enmienda H178.
+ *
+ * ## Y el ave contra el parabrisas
+ *
+ * «Un ave contra el parabrisas» (#90) es la avería `que: "parabrisas"`:
+ * subiendo, un ave golpea el cristal de quien vuela. Queda una mancha y la capa
+ * de fuera rajada, y el parabrisas aguanta, que es para lo que se ensaya
+ * (14 CFR y CS 25.775 (b)). Primero se vuela; con altura, la compañera hace lo
+ * de su lista, y se avisa a la torre y se vuelve. El avión no cambia en nada:
+ * lo que se ve es de `world/ave-en-el-parabrisas.ts` y el orden, de
+ * `practica.ts`. Ver el ADR 0014, enmienda H227.
  */
 
 import type { AircraftConfig } from "./aircraft";
@@ -221,6 +231,7 @@ import { centradoDeSuTipo } from "./centrado";
 import { hayLampara, SIN_RADAR } from "./fallo-de-radio";
 import { llevaRadarMeteorologico } from "./puntos-ciegos";
 import { pesosDeLaToma } from "./toma-pesada";
+import { DE_SU_CLASE } from "./ficha-tecnica";
 import type { TranslationKey } from "../i18n";
 import { oaciDe, SCENARIOS, type Scenario } from "../world/scenarios";
 
@@ -260,7 +271,8 @@ export type EjercicioId =
   | "reventon"
   | "reventon-al-tomar"
   | "ave"
-  | "regreso-pesado";
+  | "regreso-pesado"
+  | "parabrisas";
 
 /**
  * **Cuándo falla**, contado por lo que pasa y no por un reloj de fondo: un
@@ -315,10 +327,21 @@ export interface Averia {
    * carga de la bodega que se suelta y se va hacia la cola, la pata de
    * morro, que se queda en su pozo, la radio, que se calla, una rueda
    * principal, que revienta en la carrera o al tomar, o un motor que sigue en
-   * marcha y petardea, con un ave dentro. O nada del avión: un pasajero que se
-   * pone malo y obliga a volver con el avión pesado.
+   * marcha y petardea, con un ave dentro, o el parabrisas, que se raja por
+   * fuera con un ave y aguanta. O nada del avión: un pasajero que se pone malo
+   * y obliga a volver con el avión pesado.
    */
-  readonly que: "motor" | "motores" | "presion" | "carga" | "morro" | "radio" | "neumatico" | "ave" | "pasajero";
+  readonly que:
+    | "motor"
+    | "motores"
+    | "presion"
+    | "carga"
+    | "morro"
+    | "radio"
+    | "neumatico"
+    | "ave"
+    | "pasajero"
+    | "parabrisas";
   readonly cuando: Momento;
 }
 
@@ -1365,6 +1388,40 @@ export const EJERCICIOS: readonly Ejercicio[] = [
     averias: [{ que: "pasajero", cuando: { en: "subida", metros: 600 * 0.3048 } }],
     ensena:
       "con el avión pesado se puede aterrizar si hace falta, porque la seguridad va primero; se avisa con PAN PAN, se vuelve, y se toca suave, sin flotar y en su sitio, porque con ese peso el tren aguanta menos golpe",
+  },
+  /*
+   * **Un ave contra el parabrisas** (#90, H227): subiendo, un golpe seco
+   * delante de la cara y una mancha con la capa de fuera rajada en estrella.
+   * Asusta, y el cristal aguanta: se ensaya disparándole un ave de cuatro
+   * libras a la velocidad de crucero (14 CFR 25.775 (b)). Primero se vuela,
+   * mirando por lo que se ve; con altura, lo de la lista; y se avisa a la torre
+   * del ave y se vuelve, a que lo revisen. Ver el ADR 0014, enmienda H227.
+   */
+  {
+    id: "parabrisas",
+    /*
+     * **Desde Taguató**, como el ave en el motor: es una vuelta, y el #90
+     * deja abajo solo el motor parado en vuelo. Lo que se ve, la mancha y la
+     * grieta, se entiende sin leer; lo que se practica es seguir volando y la
+     * vuelta.
+     */
+    peldanos: DESDE_TAGUATO,
+    /*
+     * **Solo en los de transporte**, los que se certifican con la norma 25: es
+     * la que pide que el parabrisas aguante el ave sin dejarla pasar. La
+     * avioneta no tiene ese ensayo y su manual no trae qué hacer; lo que pasa
+     * allí es otra cosa, y no se finge que aguanta.
+     */
+    valePara: (a) => DE_SU_CLASE[a.id]?.deTransporte === true,
+    leccion: "vuelta",
+    /*
+     * **Subiendo, a cien metros**, como el ave en el motor: donde se cruzan
+     * las aves, cerca del campo y abajo, y con la subida por delante hasta los
+     * cuatrocientos pies, que es donde empieza la lista.
+     */
+    averias: [{ que: "parabrisas", cuando: { en: "subida", metros: ENTRA_EL_AVE_A } }],
+    ensena:
+      "un ave contra el parabrisas suena fuerte y deja una mancha y la capa de fuera rajada, y el cristal aguanta, que para eso se ensaya: primero se vuela, mirando por donde se ve; con altura, lo de la lista; se avisa a la torre del ave y se vuelve a que lo revisen",
   },
 ];
 
