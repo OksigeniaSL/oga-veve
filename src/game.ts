@@ -4843,6 +4843,8 @@ export class Game {
       readonly agujas: readonly number[];
       readonly llamaradas: number;
     };
+    /** El parabrisas: si la marca está puesta, si se ve ahora y si ya se miró la raja. Ver el ADR 0014, H227. */
+    readonly parabrisas: { readonly puesta: boolean; readonly visible: boolean; readonly lista: boolean };
   } | null {
     const p = this.practica;
     if (!p) return null;
@@ -4900,6 +4902,11 @@ export class Game {
         tocado: this.flight.motorTocado ?? null,
         agujas: this.agujasDeLosMotores(),
         llamaradas: this.llamaradas,
+      },
+      parabrisas: {
+        puesta: this.aveEnElParabrisas?.puesta ?? false,
+        visible: this.aveEnElParabrisas?.grupo.visible ?? false,
+        lista: p.listaDelParabrisasHecha,
       },
     };
   }
