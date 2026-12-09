@@ -102,7 +102,7 @@ const HABLADOS = [
      * una frase muda. Ni el rótulo de la tarjeta del interfono, que se lee
      * y no se dice: lo que suena es la tripulación (H206).
      */
-    /^vuelo\.sinPermisoEnLosMinimos$|^vuelo\.tocaste(?:Largo|Duro)(?:Facil)?$|^vuelo\.(?:alturaDeLaTorre(?:Raya)?YMarca|paso\.cruceroSolo(?:\.sinVer|ConAutomatico)?|comoSeAterriza\.\w+)$|^vuelo\.(?:apapiBien|consejo\.\w+Apapi)$|^vuelo\.perdido(?:SinAutomatico|\.volvemos)?$|^vuelo\.tractorALaRaya(?:\.tarjeta)?$|^vuelo\.(?:flapsParaDespegar|flapsDeDespeguePuestos|recogeLosFlaps|losFlapsLosSubiYo|avisoDeConfiguracion)$|^vuelo\.(?:compensadorParaDespegar|compensadorDeDespeguePuesto|avisoDeConfiguracionCompensador)$|^vuelo\.terrInhibit\.\w+$|^vuelo\.anillo$|^vuelo\.rotorBajo(?:\.toma)?$|^vuelo\.altitudMaxima$|^vuelo\.sinRemontar(?:NoAlcanza)?$|^vuelo\.sinAutorizacion$|^vuelo\.(?:estacionado|enPuesto|cortaMotores)\.varios$|^vuelo\.remolque(?:HaciaDelante|DeEspaldas)$|^vuelo\.porque\.|^vuelo\.inicioDeLaAproximacion$|^vuelo\.llamaLaTripulacion$|^vuelo\.listaRetomada$|^vuelo\.pistaDeHoy$|^vuelo\.decidido(?:Antes|Cumplido)$|^vuelo\.modo\.|^vuelo\.zonaRestringida(?:ConCifras)?$|^vuelo\.dentroDeZona$|^vuelo\.tooLow(?:Gear|Flaps|Terrain)$/,
+    /^vuelo\.sinPermisoEnLosMinimos$|^vuelo\.tocaste(?:Largo|Duro)(?:Facil)?$|^vuelo\.(?:alturaDeLaTorre(?:Raya)?YMarca|paso\.cruceroSolo(?:\.sinVer|ConAutomatico)?|comoSeAterriza\.\w+)$|^vuelo\.(?:apapiBien|consejo\.\w+Apapi)$|^vuelo\.perdido(?:SinAutomatico|\.volvemos)?$|^vuelo\.tractorALaRaya(?:\.tarjeta)?$|^vuelo\.(?:flapsParaDespegar|flapsDeDespeguePuestos|recogeLosFlaps|losFlapsLosSubiYo|avisoDeConfiguracion)$|^vuelo\.(?:compensadorParaDespegar|compensadorDeDespeguePuesto|avisoDeConfiguracionCompensador)$|^vuelo\.terrInhibit\.\w+$|^vuelo\.anillo$|^vuelo\.rotorBajo(?:\.toma)?$|^vuelo\.altitudMaxima$|^vuelo\.sinRemontar(?:NoAlcanza)?$|^vuelo\.sinAutorizacion$|^vuelo\.(?:estacionado|enPuesto|cortaMotores)\.varios$|^vuelo\.remolque(?:HaciaDelante|DeEspaldas)$|^vuelo\.porque\.|^vuelo\.inicioDeLaAproximacion$|^vuelo\.llamaLaTripulacion$|^vuelo\.listaRetomada$|^vuelo\.pistaDeHoy$|^vuelo\.decidido(?:Antes|Cumplido)$|^vuelo\.modo\.|^vuelo\.zonaRestringida(?:ConCifras)?$|^vuelo\.dentroDeZona$|^vuelo\.tooLow(?:Gear|Flaps|Terrain)$|^vuelo\.autoinfo\./,
   ],
   ["circuito", "instructor", "los cuatro tramos del circuito de tráfico"],
   /*
@@ -4269,6 +4269,75 @@ const DEL_PARABRISAS = [
   ["ejercicio.parabrisas.bien", "el cierre del ave contra el parabrisas, parado en la pista (H227)"],
 ];
 for (const [id, para] of DEL_PARABRISAS) {
+  const texto = es.get(id);
+  if (!texto || filas.some((f) => f.id === id)) continue;
+  filas.push({
+    id,
+    voz: "instructor",
+    idioma: "es-PY",
+    texto,
+    para,
+    dicho: /[.!?]$/.test(texto) ? texto : `${texto}.`,
+    ajustes: AJUSTES_EN_CALMA,
+  });
+  total += texto.length;
+}
+
+/*
+ * **Y la autoinformación en un campo sin nadie en la radio** (09-12-2026,
+ * H230, #177): «Ayolas traffic, Zulu Papa…, downwind runway one three,
+ * Ayolas». Se monta con piezas, sin una frase por campo ni por pista: el nombre
+ * del campo (`destino.<id>`), «traffic», las letras, lo que se dice en cada
+ * momento con «runway» detrás, las cifras de la pista y el campo otra vez. En
+ * el peldaño alto la dice quien vuela, con la voz de la comandante, que ya
+ * tiene las letras, las cifras y los destinos; en los de abajo la instructora
+ * por quien vuela, que tiene las letras y le faltan las cifras y los nombres de
+ * los dos campos sin nadie. Detrás del parabrisas, que ya estaba: lo grabado
+ * no se renumera. Ver `src/flight/autoinformacion.ts`.
+ *
+ * Las recetas, al grabarlas, con `<p>` cada uno de `alineando`, `encola`,
+ * `base`, `final` y `libre`:
+ * - `crudo/comandante/recetas.json`: `"autoinfo.<p>": ["{campo}",
+ *   "autoinfo.solo.traffic", "{c1}", "{c2}", "{c3}", "{c4}", "{c5}",
+ *   "autoinfo.solo.<p>", "{r1}", "{r2}", "{campo}"]`;
+ * - `crudo/instructor/recetas.json`: `"autoinfo.instructora.<p>"`, la misma.
+ *
+ * Y las cuatro frases de la instructora que la explican, en calma, y que se
+ * piden con `decirLoGrabado`: hasta tener receta esperan su toma en
+ * `src/audio/por-grabar.test.ts`.
+ */
+const PIEZAS_DE_LA_AUTOINFORMACION = [
+  ["autoinfo.solo.traffic", "traffic", "la autoinformación: detrás del nombre del campo, «Ayolas traffic»"],
+  ["autoinfo.solo.alineando", "lining up for departure runway", "la autoinformación al alinearse para salir, antes del número de pista"],
+  ["autoinfo.solo.encola", "downwind runway", "la autoinformación en el viento en cola, antes del número de pista"],
+  ["autoinfo.solo.base", "base runway", "la autoinformación en la base, antes del número de pista"],
+  ["autoinfo.solo.final", "final runway", "la autoinformación en final, antes del número de pista"],
+  ["autoinfo.solo.libre", "clear of runway", "la autoinformación con la pista ya libre, antes del número de pista"],
+];
+const DE_LA_AUTOINFORMACION = [
+  ...PIEZAS_DE_LA_AUTOINFORMACION.map(([id, texto, para]) => ["comandante", id, texto, `quien vuela, en el peldaño alto: ${para}`]),
+  ...PIEZAS_DE_LA_AUTOINFORMACION.map(([id, texto, para]) => ["instructor", id, texto, `la instructora por quien vuela, en los de abajo: ${para}`]),
+  ...CIFRAS.map(([palabra, cifra]) => [
+    "instructor",
+    `cifra.${cifra}`,
+    palabra,
+    "la instructora por quien vuela, en la autoinformación: una cifra del número de pista",
+  ]),
+  ["instructor", "destino.ayolas", "Ayolas", "la instructora por quien vuela, en la autoinformación: el campo, al principio y al final"],
+  ["instructor", "destino.yvytu-rape", "Yvytu Rape", "la instructora por quien vuela, en la autoinformación: el campo, al principio y al final"],
+];
+for (const [voz, id, texto, para] of DE_LA_AUTOINFORMACION) {
+  if (filas.some((f) => f.id === id && f.voz === voz)) continue;
+  filas.push({ id, voz, idioma: "en", texto, para });
+  total += texto.length;
+}
+const LA_AUTOINFORMACION_EXPLICADA = [
+  ["vuelo.autoinfo.porque", "en un campo sin nadie en la radio, la primera vez de cada vuelo, detrás de la llamada que canta ella: por qué se dice dónde estamos (H230)"],
+  ["vuelo.autoinfo.elegi", "en el peldaño alto, en un campo sin nadie en la radio, la primera vez que sale la tarjeta de elegir la llamada (H230)"],
+  ["vuelo.autoinfo.bien", "en el peldaño alto, la primera vez que se elige la llamada que tocaba (H230)"],
+  ["vuelo.autoinfo.otra", "en el peldaño alto, al elegir una llamada que no tocaba: cuál era, sin castigo, antes de que salga la buena (H230)"],
+];
+for (const [id, para] of LA_AUTOINFORMACION_EXPLICADA) {
   const texto = es.get(id);
   if (!texto || filas.some((f) => f.id === id)) continue;
   filas.push({

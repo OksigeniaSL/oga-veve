@@ -1379,6 +1379,17 @@ export const EN: Dictionary = {
     "That sound is the airplane: it's warning you that you're close to the ground without landing flaps. If we're landing, put them all the way down; if not, climb.",
   "vuelo.tooLowTerrain":
     "That sound is the airplane: it's warning you that you're very close to the ground and you're not landing. Stop descending and climb a little.",
+  "vuelo.autoinfo.porque":
+    "There's no tower here, so we say on the radio where we are, so anyone nearby can hear us.",
+  "vuelo.autoinfo.elegi": "There's no tower here: choose what we say on the radio, from where we are.",
+  "vuelo.autoinfo.bien": "That's the one. That's how anyone nearby hears us.",
+  "vuelo.autoinfo.otra": "It was the one with the green drawing: where we are now.",
+  "autoinfo.titulo": "What we say on the radio",
+  "autoinfo.glosa.alineando": "departing",
+  "autoinfo.glosa.encola": "downwind",
+  "autoinfo.glosa.base": "base",
+  "autoinfo.glosa.final": "final",
+  "autoinfo.glosa.libre": "runway vacated",
   "palabra.tren": "Gear",
   "palabra.aerofrenos": "Speed brakes",
   "palabra.terrInhibitApagado": "Off",

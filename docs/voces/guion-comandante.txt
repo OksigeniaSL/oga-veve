@@ -599,3 +599,9 @@ approach
 runway
 left
 right
+traffic
+lining up for departure runway
+downwind runway
+base runway
+final runway
+clear of runway

@@ -24166,3 +24166,92 @@ path.kit-hueco__forma {
 .torre.lee-recogida .torre__texto {
   display: none !important;
 }
+
+/*
+ * **Elegir qué se dice por la radio** en un campo sin nadie en ella, en el
+ * peldaño alto (H230). Arriba en el centro, debajo de la barra, que a la
+ * derecha va la tarjeta de señal y abajo el cuadro. Cada botón es el dibujo
+ * de su momento con la frase debajo: se elige mirando. Al responder, la buena
+ * en verde y la elegida con su borde, sin rojo. Ver `ui/eleccion-de-la-llamada.ts`.
+ */
+.llamada {
+  position: fixed;
+  z-index: 6;
+  top: calc(var(--arriba-alto, 80px) + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 10px;
+  padding: 10px;
+  border-radius: var(--r-l);
+  background: rgb(12 18 15 / 80%);
+  border: 1px solid var(--linea);
+  box-shadow: var(--poso);
+  pointer-events: auto;
+}
+
+.llamada__opcion {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-width: 96px;
+  min-height: 44px;
+  padding: 8px 10px;
+  border-radius: var(--r-s);
+  border: 2px solid var(--linea-fuerte);
+  background: var(--barro-claro);
+  color: var(--tinta);
+  font: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.llamada__dibujo svg {
+  width: 44px;
+  height: 44px;
+}
+
+.llamada__frase {
+  font-size: var(--voz-glosa);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.llamada__glosa {
+  font-size: 11px;
+  color: var(--tinta-suave);
+  white-space: nowrap;
+}
+
+.llamada__opcion--buena {
+  border-color: var(--ok);
+  box-shadow: 0 0 0 2px rgb(126 200 106 / 35%);
+}
+
+.llamada__opcion--elegida {
+  border-color: var(--ocre);
+  opacity: 0.75;
+}
+
+.llamada--respondida .llamada__opcion:not(.llamada__opcion--buena, .llamada__opcion--elegida) {
+  opacity: 0.45;
+}
+
+/* En el teléfono tumbado, más apretada, que la altura es poca. */
+@media (max-height: 480px) {
+  .llamada {
+    gap: 6px;
+    padding: 6px;
+  }
+
+  .llamada__opcion {
+    min-width: 80px;
+    padding: 4px 8px;
+  }
+
+  .llamada__dibujo svg {
+    width: 32px;
+    height: 32px;
+  }
+}

@@ -26327,5 +26327,233 @@
       "use_speaker_boost": false,
       "speed": 0.95
     }
+  },
+  {
+    "id": "autoinfo.solo.traffic",
+    "voz": "comandante",
+    "idioma": "en",
+    "texto": "traffic",
+    "para": "quien vuela, en el peldaño alto: la autoinformación: detrás del nombre del campo, «Ayolas traffic»"
+  },
+  {
+    "id": "autoinfo.solo.alineando",
+    "voz": "comandante",
+    "idioma": "en",
+    "texto": "lining up for departure runway",
+    "para": "quien vuela, en el peldaño alto: la autoinformación al alinearse para salir, antes del número de pista"
+  },
+  {
+    "id": "autoinfo.solo.encola",
+    "voz": "comandante",
+    "idioma": "en",
+    "texto": "downwind runway",
+    "para": "quien vuela, en el peldaño alto: la autoinformación en el viento en cola, antes del número de pista"
+  },
+  {
+    "id": "autoinfo.solo.base",
+    "voz": "comandante",
+    "idioma": "en",
+    "texto": "base runway",
+    "para": "quien vuela, en el peldaño alto: la autoinformación en la base, antes del número de pista"
+  },
+  {
+    "id": "autoinfo.solo.final",
+    "voz": "comandante",
+    "idioma": "en",
+    "texto": "final runway",
+    "para": "quien vuela, en el peldaño alto: la autoinformación en final, antes del número de pista"
+  },
+  {
+    "id": "autoinfo.solo.libre",
+    "voz": "comandante",
+    "idioma": "en",
+    "texto": "clear of runway",
+    "para": "quien vuela, en el peldaño alto: la autoinformación con la pista ya libre, antes del número de pista"
+  },
+  {
+    "id": "autoinfo.solo.traffic",
+    "voz": "instructor",
+    "idioma": "en",
+    "texto": "traffic",
+    "para": "la instructora por quien vuela, en los de abajo: la autoinformación: detrás del nombre del campo, «Ayolas traffic»"
+  },
+  {
+    "id": "autoinfo.solo.alineando",
+    "voz": "instructor",
+    "idioma": "en",
+    "texto": "lining up for departure runway",
+    "para": "la instructora por quien vuela, en los de abajo: la autoinformación al alinearse para salir, antes del número de pista"
+  },
+  {
+    "id": "autoinfo.solo.encola",
+    "voz": "instructor",
+    "idioma": "en",
+    "texto": "downwind runway",
+    "para": "la instructora por quien vuela, en los de abajo: la autoinformación en el viento en cola, antes del número de pista"
+  },
+  {
+    "id": "autoinfo.solo.base",
+    "voz": "instructor",
+    "idioma": "en",
+    "texto": "base runway",
+    "para": "la instructora por quien vuela, en los de abajo: la autoinformación en la base, antes del número de pista"
+  },
+  {
+    "id": "autoinfo.solo.final",
+    "voz": "instructor",
+    "idioma": "en",
+    "texto": "final runway",
+    "para": "la instructora por quien vuela, en los de abajo: la autoinformación en final, antes del número de pista"
+  },
+  {
+    "id": "autoinfo.solo.libre",
+    "voz": "instructor",
+    "idioma": "en",
+    "texto": "clear of runway",
+    "para": "la instructora por quien vuela, en los de abajo: la autoinformación con la pista ya libre, antes del número de pista"
+  },
+  {
+    "id": "cifra.0",
+    "voz": "instructor",
+    "idioma": "en",
+    "texto": "zero",
+    "para": "la instructora por quien vuela, en la autoinformación: una cifra del número de pista"
+  },
+  {
+    "id": "cifra.1",
+    "voz": "instructor",
+    "idioma": "en",
+    "texto": "one",
+    "para": "la instructora por quien vuela, en la autoinformación: una cifra del número de pista"
+  },
+  {
+    "id": "cifra.2",
+    "voz": "instructor",
+    "idioma": "en",
+    "texto": "two",
+    "para": "la instructora por quien vuela, en la autoinformación: una cifra del número de pista"
+  },
+  {
+    "id": "cifra.3",
+    "voz": "instructor",
+    "idioma": "en",
+    "texto": "three",
+    "para": "la instructora por quien vuela, en la autoinformación: una cifra del número de pista"
+  },
+  {
+    "id": "cifra.4",
+    "voz": "instructor",
+    "idioma": "en",
+    "texto": "four",
+    "para": "la instructora por quien vuela, en la autoinformación: una cifra del número de pista"
+  },
+  {
+    "id": "cifra.5",
+    "voz": "instructor",
+    "idioma": "en",
+    "texto": "five",
+    "para": "la instructora por quien vuela, en la autoinformación: una cifra del número de pista"
+  },
+  {
+    "id": "cifra.6",
+    "voz": "instructor",
+    "idioma": "en",
+    "texto": "six",
+    "para": "la instructora por quien vuela, en la autoinformación: una cifra del número de pista"
+  },
+  {
+    "id": "cifra.7",
+    "voz": "instructor",
+    "idioma": "en",
+    "texto": "seven",
+    "para": "la instructora por quien vuela, en la autoinformación: una cifra del número de pista"
+  },
+  {
+    "id": "cifra.8",
+    "voz": "instructor",
+    "idioma": "en",
+    "texto": "eight",
+    "para": "la instructora por quien vuela, en la autoinformación: una cifra del número de pista"
+  },
+  {
+    "id": "cifra.9",
+    "voz": "instructor",
+    "idioma": "en",
+    "texto": "niner",
+    "para": "la instructora por quien vuela, en la autoinformación: una cifra del número de pista"
+  },
+  {
+    "id": "destino.ayolas",
+    "voz": "instructor",
+    "idioma": "en",
+    "texto": "Ayolas",
+    "para": "la instructora por quien vuela, en la autoinformación: el campo, al principio y al final"
+  },
+  {
+    "id": "destino.yvytu-rape",
+    "voz": "instructor",
+    "idioma": "en",
+    "texto": "Yvytu Rape",
+    "para": "la instructora por quien vuela, en la autoinformación: el campo, al principio y al final"
+  },
+  {
+    "id": "vuelo.autoinfo.porque",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "Acá no hay torre, así que decimos por la radio dónde estamos, para que nos oiga quien ande cerca.",
+    "para": "en un campo sin nadie en la radio, la primera vez de cada vuelo, detrás de la llamada que canta ella: por qué se dice dónde estamos (H230)",
+    "dicho": "Acá no hay torre, así que decimos por la radio dónde estamos, para que nos oiga quien ande cerca.",
+    "ajustes": {
+      "stability": 0.85,
+      "similarity_boost": 0.75,
+      "style": 0,
+      "use_speaker_boost": false,
+      "speed": 0.95
+    }
+  },
+  {
+    "id": "vuelo.autoinfo.elegi",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "Acá no hay torre: elegí qué decimos por la radio, según dónde estamos.",
+    "para": "en el peldaño alto, en un campo sin nadie en la radio, la primera vez que sale la tarjeta de elegir la llamada (H230)",
+    "dicho": "Acá no hay torre: elegí qué decimos por la radio, según dónde estamos.",
+    "ajustes": {
+      "stability": 0.85,
+      "similarity_boost": 0.75,
+      "style": 0,
+      "use_speaker_boost": false,
+      "speed": 0.95
+    }
+  },
+  {
+    "id": "vuelo.autoinfo.bien",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "Esa era. Así nos oye quien ande cerca.",
+    "para": "en el peldaño alto, la primera vez que se elige la llamada que tocaba (H230)",
+    "dicho": "Esa era. Así nos oye quien ande cerca.",
+    "ajustes": {
+      "stability": 0.85,
+      "similarity_boost": 0.75,
+      "style": 0,
+      "use_speaker_boost": false,
+      "speed": 0.95
+    }
+  },
+  {
+    "id": "vuelo.autoinfo.otra",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "Era la del dibujo verde: la de donde estamos ahora.",
+    "para": "en el peldaño alto, al elegir una llamada que no tocaba: cuál era, sin castigo, antes de que salga la buena (H230)",
+    "dicho": "Era la del dibujo verde: la de donde estamos ahora.",
+    "ajustes": {
+      "stability": 0.85,
+      "similarity_boost": 0.75,
+      "style": 0,
+      "use_speaker_boost": false,
+      "speed": 0.95
+    }
   }
 ]

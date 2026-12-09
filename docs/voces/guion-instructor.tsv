@@ -1017,3 +1017,25 @@
 1017	ejercicio.parabrisas.lapiz	Ya tenemos altura, y miro la raja: le pongo la punta de un lápiz y muevo la cabeza. La raja se mueve, así que es la capa de afuera. La de adentro, que es la que aguanta, está entera
 1018	ejercicio.parabrisas.volver	Le aviso a la torre del ave, para que avise a los que vienen, y volvemos. Después de un ave, al avión lo revisan
 1019	ejercicio.parabrisas.bien	Ejercicio hecho: primero volaste, con calma, mirando por donde se veía. El vidrio aguantó, que para eso lo ensayan con aves. Ahora lo revisan, y le cambian el vidrio rajado
+1020	autoinfo.solo.traffic	traffic
+1021	autoinfo.solo.alineando	lining up for departure runway
+1022	autoinfo.solo.encola	downwind runway
+1023	autoinfo.solo.base	base runway
+1024	autoinfo.solo.final	final runway
+1025	autoinfo.solo.libre	clear of runway
+1026	cifra.0	zero
+1027	cifra.1	one
+1028	cifra.2	two
+1029	cifra.3	three
+1030	cifra.4	four
+1031	cifra.5	five
+1032	cifra.6	six
+1033	cifra.7	seven
+1034	cifra.8	eight
+1035	cifra.9	niner
+1036	destino.ayolas	Ayolas
+1037	destino.yvytu-rape	Yvytu Rape
+1038	vuelo.autoinfo.porque	Acá no hay torre, así que decimos por la radio dónde estamos, para que nos oiga quien ande cerca.
+1039	vuelo.autoinfo.elegi	Acá no hay torre: elegí qué decimos por la radio, según dónde estamos.
+1040	vuelo.autoinfo.bien	Esa era. Así nos oye quien ande cerca.
+1041	vuelo.autoinfo.otra	Era la del dibujo verde: la de donde estamos ahora.
