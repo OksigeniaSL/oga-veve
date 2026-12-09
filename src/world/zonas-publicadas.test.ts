@@ -182,7 +182,11 @@ describe("los rótulos de las zonas no se pisan (H225)", () => {
           const m: Mapa = { x: s.x, z: s.z, pista: null, otros: [], zonas, ruta, rango };
           const d = dibujarLaCarta(m, s.rumbo, radio);
           expect(d.zonas.length).toBeGreaterThan(2);
-          const cajas: Caja[] = [{ que: "el avión", x0: -16, y0: -14, x1: 16, y1: 20 }];
+          const cajas: Caja[] = [
+            { que: "el avión", x0: -16, y0: -14, x1: 16, y1: 20 },
+            // La cifra del anillo de en medio: 11 px, a la izquierda del avión.
+            { que: "el anillo", x0: -radio / 2 + 4, y0: -14, x1: -radio / 2 + 4 + String(rango / 2).length * 6.8, y1: -1 },
+          ];
           for (const f of d.ruta?.fijos ?? [])
             if (Math.hypot(f.dx, f.dy) < radio)
               cajas.push({ que: f.nombre, x0: f.dx + 8, y0: f.dy + 3, x1: f.dx + 8 + f.nombre.length * 6.8, y1: f.dy + 16 });

@@ -871,7 +871,7 @@ export function dibujarLaCarta(
     celdas,
     relieve: relieveEnLaCarta(m, rumbo, por, r),
     ruta,
-    zonas: zonasEnLaCarta(m.zonas ?? [], aqui, r, loYaRotulado(otros, destino, alterno, ruta)),
+    zonas: zonasEnLaCarta(m.zonas ?? [], aqui, r, loYaRotulado(otros, destino, alterno, ruta, rango, r)),
   };
 }
 
@@ -913,9 +913,10 @@ export function seTocan(a: CajaDeRotulo, b: CajaDeRotulo): boolean {
 }
 
 /**
- * **Lo que ya lleva rótulo en el cristal**, en cajas: el avión del centro, los
- * puntos del plan con su nombre y su cota, el T/D y el T/C, el destino y el
- * alternativo con su indicativo, y los tráficos con su altura. El rótulo de
+ * **Lo que ya lleva rótulo en el cristal**, en cajas: el avión del centro, la
+ * cifra del anillo de en medio, los puntos del plan con su nombre y su cota,
+ * el T/D y el T/C, el destino y el alternativo con su indicativo, y los
+ * tráficos con su altura. El rótulo de
  * una zona no se pone encima de ninguno: es un dato de fondo, y lo que se
  * persigue, a donde se va y quién anda cerca se leen primero.
  *
@@ -927,8 +928,13 @@ function loYaRotulado(
   destino: EnLaCarta | null,
   alterno: EnLaCarta | null,
   ruta: Dibujo["ruta"],
+  rango: number,
+  r: number,
 ): CajaDeRotulo[] {
   const cajas: CajaDeRotulo[] = [{ x0: -18, y0: -16, x1: 18, y1: 22 }];
+  // La cifra del anillo de en medio, a la izquierda del avión. Ver `cristal.ts`.
+  const anillo = -r * 0.5 + 4;
+  cajas.push({ x0: anillo - 2, y0: -15, x1: anillo + 2 + anchoDe(String(rango / 2), 11), y1: -1 });
   for (const o of otros) {
     if (o.alBorde) continue;
     cajas.push({ x0: o.dx - 12, y0: o.dy - (o.encima ? 21 : 7), x1: o.dx + 16, y1: o.dy + (o.encima ? 7 : 22) });

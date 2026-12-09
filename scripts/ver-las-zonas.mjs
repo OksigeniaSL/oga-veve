@@ -87,6 +87,11 @@ function medirLosRotulos() {
     if (b.width > 0 && d < cerca) [avion, cerca] = [b, d];
   }
   if (avion && cerca < 10) otros.push({ que: "el avión", b: avion });
+  // Y la cifra del anillo de en medio, que va fuera del grupo recortado.
+  for (const a of grupo.ownerSVGElement.querySelectorAll('[data-carta="anillo"]')) {
+    const b = a.getBoundingClientRect();
+    if (b.width > 0 && visible(a) && dentro(b)) otros.push({ que: `anillo ${a.textContent}`, b });
+  }
   const zonas = [...grupo.querySelectorAll('[data-carta="zonas"] .cr__zona-nombre')].map((n) => {
     const a = n.getBoundingClientRect();
     const l = n.nextElementSibling?.getBoundingClientRect() ?? a;
