@@ -83,7 +83,7 @@ import {
 } from "./recogida-del-reactor.mjs";
 import { elEjeDeLaCarrera } from "./el-eje-de-la-carrera.mjs";
 import { LEY_DEL_REACTOR, palancaDeLaFrustrada } from "./la-frustrada.mjs";
-import { aguantaHastaPasarLaZona, alAirePorLarga } from "./al-aire-por-larga.mjs";
+import { aguantaHastaPasarLaZona, alAirePorLarga, laTomaLargaSeFrena } from "./al-aire-por-larga.mjs";
 import { muescaPorSuManiobra } from "./flaps-por-su-maniobra.mjs";
 import {
   LAS_DE_ATERRIZAR_TRAS_EL_UMBRAL,
@@ -1102,7 +1102,7 @@ await page.addScriptTag({
  * la regla del juego `recogida-del-banco.test.mjs`.
  */
 await page.addScriptTag({
-  content: `globalThis.__alAirePorLarga = ${alAirePorLarga.toString()}; globalThis.__aguantaHastaPasarLaZona = ${aguantaHastaPasarLaZona.toString()};`,
+  content: `globalThis.__alAirePorLarga = ${alAirePorLarga.toString()}; globalThis.__aguantaHastaPasarLaZona = ${aguantaHastaPasarLaZona.toString()}; globalThis.__laTomaLargaSeFrena = ${laTomaLargaSeFrena.toString()};`,
 });
 /*
  * **Y los flaps hasta el viento en cola, por la de maniobra de cada muesca,
@@ -3908,6 +3908,33 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
       o.pedirFlaps?.(flapsDeLaFrustrada);
     }
   };
+  /**
+   * **La actitud a la que llevaría el morro una ida al aire que empezara
+   * ahora** (H223), rad: la ley de la frustrada de su manual, con la velocidad
+   * que pediría con los flaps de irse —una muesca menos, como `irseConFlaps`—
+   * o la de la aproximación en un reactor, como `subirDeVerdad`, dejada correr
+   * hasta que la referencia llega. Sin esa ley, en Guyrami, `Infinity`: allí se
+   * va como se iba. Ver `laTomaLargaSeFrena` en `al-aire-por-larga.mjs`.
+   */
+  const aLoQueVaLaIda = (s) => {
+    if (!FRUSTRA_COMO_SU_MANUAL) return Infinity;
+    const k = muescaDe(o.palancaDeFlaps?.() ?? 1);
+    const flaps = k >= 1 ? MUESCAS_DE_LA_PALANCA[Math.max(1, k - 1)] : (o.controles?.().flaps ?? 0);
+    return globalThis.__palancaDeLaFrustrada({
+      cabeceo: cabeceoDe(s),
+      ritmo: 0,
+      alfa: s.alpha,
+      avisador: s.stallWarningAlpha,
+      indicada: (o.velocidadDeCabina?.() ?? s.airspeed * 1.94384) / 1.94384,
+      minima: FRUSTRA_COMO_REACTOR ? suyas.aproximacion : deManiobraCon(flaps) + MARGEN_DE_LA_FRUSTRADA,
+      referencia: cabeceoDe(s),
+      acumulado: 0,
+      palanca: 0,
+      // Diez segundos de una vez: la referencia llega a la actitud que busca la ley.
+      dt: 10,
+      ley: FRUSTRA_COMO_REACTOR ? globalThis.__leyDelReactor : undefined,
+    }).referencia;
+  };
 
   /**
    * **A qué se sube por encima de la altura de aceleración**, verdadera, m/s.
@@ -5328,6 +5355,14 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
    * subir (0e210ea9). Ver `TOMA_LARGA`.
    */
   let idaPorLaToma = null;
+  /**
+   * **Las tomas largas que se quedaron y se frenaron** (H223): dónde, a qué
+   * altura de ruedas y velocidad, la actitud que llevaba y a la que iba la ida
+   * al aire, y la pista que quedaba contra la que hacía falta para parar. Y si
+   * en esta toma ya se decidió posarse. Ver `laTomaLargaSeFrena`.
+   */
+  const tomasLargasFrenadas = [];
+  let seQuedaEnLaToma = false;
   /**
    * **El circuito de después de irse al aire por la toma**, renglón a renglón
    * (H132): la línea de los últimos instantes solo sale si algo falla y solo
@@ -8229,17 +8264,48 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
         // Sin pista a la que medir.
       }
     }
-    if (etapa === "final" && !s.onGround && !obedienteEnElBanco) {
+    /*
+     * **Y si esa ida al aire ya no sube, la toma está hecha y se frena** (H223),
+     * si cabe: ver `laTomaLargaSeFrena`. Lo decidido se queda para esta toma:
+     * quien ha decidido posarse no se va dos segundos después, más lento y con
+     * menos pista. La toma larga a propósito de `OGA_TOMA_LARGA` se va siempre,
+     * que es lo que viene a provocar.
+     */
+    if (etapa !== "final") seQuedaEnLaToma = false;
+    if (etapa === "final" && !s.onGround && !obedienteEnElBanco && !seQuedaEnLaToma) {
       const r = pistaAhora();
       const pasado = -alUmbral(s);
+      const queda = r.length - (r.desplazado ?? 0) - pasado;
+      const seVa = globalThis.__alAirePorLarga({
+        ruedas: alto(s) - (suyas.tren ?? 0),
+        pasado,
+        zona: recogida?.zona ?? zonaDeTomaDeAhora(),
+        queda,
+      });
+      const alQueVaLaIda = seVa && !forzandoLaLarga() ? aLoQueVaLaIda(s) : Infinity;
       if (
-        globalThis.__alAirePorLarga({
-          ruedas: alto(s) - (suyas.tren ?? 0),
-          pasado,
-          zona: recogida?.zona ?? zonaDeTomaDeAhora(),
-          queda: r.length - (r.desplazado ?? 0) - pasado,
+        seVa &&
+        globalThis.__laTomaLargaSeFrena({
+          cabeceo: cabeceoDe(s),
+          alQueVaLaIda,
+          queda,
+          porElSuelo: porElSuelo(s),
+          frenadaEn: suyas.frenadaEn,
+          tomaA: suyas.tomaA,
         })
       ) {
+        seQuedaEnLaToma = true;
+        tomasLargasFrenadas.push({
+          t: +t.toFixed(1),
+          pasado: Math.round(pasado),
+          ruedas: +(alto(s) - (suyas.tren ?? 0)).toFixed(2),
+          nudos: Math.round((o.velocidadDeCabina?.() ?? s.airspeed * 1.94384)),
+          cabeceo: +((cabeceoDe(s) * 180) / Math.PI).toFixed(1),
+          ida: +((alQueVaLaIda * 180) / Math.PI).toFixed(1),
+          queda: Math.round(queda),
+          paraParar: Math.round(suyas.frenadaEn * (porElSuelo(s) / suyas.tomaA) ** 2),
+        });
+      } else if (seVa) {
         frustradasPorLaToma++;
         idaPorLaToma ??= {
           t: +t.toFixed(1),
@@ -10815,6 +10881,7 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
     frustradasPorLaPista,
     frustradasPorElJuego,
     frustradasPorLaToma,
+    tomasLargasFrenadas,
     idaPorLaToma,
     trazaTrasIrse,
     ordenesDeIrse,
@@ -13328,7 +13395,14 @@ comprobarSiVolo(
     vuelo.toco
       ? `${d} m pasado el umbral · la zona, de ${Math.round(desde)} a ${Math.round(hasta)} m en ${lda} m de pista` +
           (r ? ` · recogida a ${r.ruedas} m de ruedas, ${r.umbral} m del umbral, bajando ${r.caida} m/s a ${r.nudos} kt` : " · sin recogida") +
-          (vuelo.frustradasPorLaToma ? ` · antes, ${vuelo.frustradasPorLaToma} al aire por pasarse la zona` : "")
+          (vuelo.frustradasPorLaToma ? ` · antes, ${vuelo.frustradasPorLaToma} al aire por pasarse la zona` : "") +
+          // Y la toma larga que se quedó porque la ida al aire ya no subía (H223): ver `laTomaLargaSeFrena`.
+          (vuelo.tomasLargasFrenadas ?? [])
+            .map(
+              (x) =>
+                ` · a los ${x.t} s, ${x.pasado} m pasado el umbral con las ruedas a ${x.ruedas} m y ${x.nudos} kt, se quedó: la ida al aire llevaba el morro de ${x.cabeceo}° a ${x.ida}°, y quedaban ${x.queda} m para los ${x.paraParar} de parar`,
+            )
+            .join("")
       : "no llegó a tocar",
     "aterriza largo: unos 800 m del umbral en Pilar y Ayolas, y unos 2.000 en Guaraní con el JAZ 90",
   );
