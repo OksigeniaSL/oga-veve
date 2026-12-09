@@ -1427,11 +1427,15 @@ grande: a 0,6 la cifra de una altitud se quedaba en siete píxeles, y con 11,5
 unidades el RDH y las millas salían a 9,6 px en un teléfono de 780 × 360.
 
 Medido con el banco de fotos de abajo y la GPU, con la concha ya entre los
-mandos: en la tablet tumbada (1024 × 600) el perfil mide unos 410 × 244 px y
-su letra más chica 12,5 px; en un teléfono de 915 × 412, 366 × 239 y 12,2
-px; en uno de 780 × 360, 330 × 215 y 11 px, con las alturas entre paréntesis
-a 10,5. En el portátil (1280 × 800) va debajo del plano, a 288 px de ancho y
-con la letra a 10 px: ahí se mira de cerca, y ensancharlo tapaba el cuadro.
+mandos y sin tocar ninguno: en la tablet tumbada (1024 × 600) el perfil mide
+de 314 a 349 px de ancho y su letra más chica de 10,4 a 11,6 px; en un
+teléfono de 915 × 412, 309 × 212 y 10,3 px; en uno de 780 × 360 se queda en
+sus 300 px, con la letra a 9,9 y el plano a 108 px. Ahí no cabe más: lo que
+queda entre la palanca y el motor son 500 px. Con la concha centrada, la
+letra llegaba a 11 y 12 px, pero tapaba la esquina de la palanca, y un mando
+que no responde pesa más que medio punto de letra. En el portátil (1280 ×
+800) va debajo del plano, a 288 px de ancho y con la letra a 10 px: ahí se
+mira de cerca, y ensancharlo tapaba el cuadro.
 
 ### Las pruebas
 
