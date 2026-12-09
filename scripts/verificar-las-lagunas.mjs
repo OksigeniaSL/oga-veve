@@ -17,6 +17,10 @@
  *
  * Cada argumento es `escenario` o `escenario:de`; sin `de`, la laguna más
  * grande del escenario. Con `OGA_GPU=1`, con la tarjeta de verdad.
+ *
+ * Vale también para un río con cuesta (H220), que trae una cota por vértice:
+ * su centro se pisa a la cota de su cauce en ese tramo, que es la de los
+ * vértices de la orilla que tiene a menos de sesenta metros.
  */
 import { mkdirSync, readFileSync } from "node:fs";
 import { chromium } from "playwright";
@@ -79,7 +83,8 @@ function laLaguna({ escenario, de }) {
   const zs = ex.map((p) => p[1]);
   const [x0, x1, z0, z1] = [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)];
   let mejor = null;
-  const paso = Math.max(2, Math.min(x1 - x0, z1 - z0) / 60);
+  // Un arroyo de seis metros se escapa entre los puntos de una rejilla gruesa.
+  const paso = l.cotas ? 1.5 : Math.max(2, Math.min(x1 - x0, z1 - z0) / 60);
   for (let z = z0; z <= z1; z += paso)
     for (let x = x0; x <= x1; x += paso) {
       if (!dentro(ex, x, z) || islas.some((i) => dentro(i, x, z))) continue;
@@ -95,7 +100,24 @@ function laLaguna({ escenario, de }) {
       break;
     }
   }
-  return { ...l, centro: mejor, fuera, escenario };
+  // En un río con cuesta, la cota de su tramo: entre la más baja y la más
+  // alta de los vértices de la orilla que tiene cerca.
+  let tramo = [l.cota, l.cota];
+  // Y se llega a él a lo largo del cauce, que en un arroyo de seis metros
+  // llegar de través es tocar la orilla.
+  let rumbo = 0.6;
+  if (l.cotas) {
+    const todos = [ex, ...islas].flat();
+    const cerca = l.cotas.filter((_, i) => Math.hypot(todos[i][0] - mejor.x, todos[i][1] - mejor.z) < 60);
+    tramo = [Math.min(...cerca), Math.max(...cerca)];
+    let k = 0;
+    for (let i = 1; i < ex.length; i++)
+      if (Math.hypot(ex[i][0] - mejor.x, ex[i][1] - mejor.z) < Math.hypot(ex[k][0] - mejor.x, ex[k][1] - mejor.z)) k = i;
+    const a = ex[(k + ex.length - 2) % ex.length];
+    const b = ex[(k + 2) % ex.length];
+    rumbo = Math.atan2(b[0] - a[0], -(b[1] - a[1]));
+  }
+  return { ...l, cota: (tramo[0] + tramo[1]) / 2, tramo, rumbo, centro: mejor, fuera, escenario };
 }
 
 const server = await createServer({ root: process.cwd(), server: { port: PUERTO, hmr: false } });
@@ -163,10 +185,9 @@ async function mirar(page, l) {
 async function fotoDesdeElAire(page, l, nombre) {
   if (!FOTOS) return;
   await posarEnLaPista(page);
-  await page.evaluate(({ c, cota }) => {
+  await page.evaluate(({ c, cota, rumbo }) => {
     const o = globalThis.__oga;
     o.ponerVista("chase");
-    const rumbo = 0.6;
     const x = c.x - Math.sin(rumbo) * 700;
     const z = c.z + Math.cos(rumbo) * 700;
     o.colocar(x, cota + 140, z, 45, rumbo);
@@ -177,7 +198,7 @@ async function fotoDesdeElAire(page, l, nombre) {
       m.elevator = 0;
       m.aileron = 0;
     });
-  }, { c: l.centro, cota: l.cota });
+  }, { c: l.centro, cota: l.cota, rumbo: l.rumbo });
   await page.waitForTimeout(4500);
   await page.screenshot({ path: `${FOTOS}/${nombre}.png` });
   await page.evaluate(() => globalThis.__oga.pilotar(null));
@@ -186,11 +207,10 @@ async function fotoDesdeElAire(page, l, nombre) {
 /** Del aire: a dos metros y medio sobre la lámina, despacio y con el morro abajo, hacia su centro. */
 async function delAire(page, l, foto) {
   await posarEnLaPista(page);
-  const salida = page.evaluate(async ({ c }) => {
+  const salida = page.evaluate(async ({ c, rumbo }) => {
     const o = globalThis.__oga;
     const espera = (ms) => new Promise((res) => setTimeout(res, ms));
     o.ponerVista("chase");
-    const rumbo = 0.6;
     const x = c.x - Math.sin(rumbo) * 12;
     const z = c.z + Math.cos(rumbo) * 12;
     o.colocar(x, o.sueloDeVuelo(x, z) + 2.5, z, 16, rumbo);
@@ -213,7 +233,7 @@ async function delAire(page, l, foto) {
     const percance = o.percance();
     o.pilotar(null);
     return { percance, toco, tardo: +(o.reloj() - desde).toFixed(2) };
-  }, { c: l.centro });
+  }, { c: l.centro, rumbo: l.rumbo });
   const r = await salida;
   if (foto && FOTOS) {
     await page.waitForTimeout(1500);
@@ -239,10 +259,12 @@ try {
       if (cual === "tablet") {
         console.log(`  renderer: ${m.renderer}`);
         comprobar(`${nombre}: la lámina está dibujada con el agua del juego`, m.malla?.material === "ShaderMaterial", JSON.stringify(m.malla));
+        const [baja, alta] = l.tramo.map((h) => Math.max(m.sueloDentro, h));
         comprobar(
           `${nombre}: su centro es agua y se pisa a la cota de la lámina`,
-          m.aguaDentro && Math.abs(m.superficieDentro - Math.max(m.sueloDentro, l.cota)) < 0.01,
-          `agua ${m.aguaDentro} · se pisa a ${m.superficieDentro.toFixed(1)} m · suelo ${m.sueloDentro.toFixed(1)} m · lámina ${l.cota} m`,
+          m.aguaDentro && m.superficieDentro > baja - 0.01 && m.superficieDentro < alta + 0.01,
+          `agua ${m.aguaDentro} · se pisa a ${m.superficieDentro.toFixed(1)} m · suelo ${m.sueloDentro.toFixed(1)} m` +
+            ` · lámina ${l.tramo[0] === l.tramo[1] ? l.tramo[0] : `de ${l.tramo[0]} a ${l.tramo[1]}`} m`,
         );
         comprobar(`${nombre}: veinte metros fuera de la orilla, tierra`, !m.aguaFuera, `agua ${m.aguaFuera}`);
       }
