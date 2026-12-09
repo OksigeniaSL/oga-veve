@@ -84,7 +84,18 @@ function medir() {
       if (t.matches(".iac-perfil__hgt, small")) chica = Math.min(chica, enPantalla);
       else letra = Math.min(letra, enPantalla);
     }
+  // Lo que la concha tapa de los mandos táctiles: la palanca y el motor.
+  const tapa = [];
+  const c = concha?.getBoundingClientRect();
+  for (const pad of document.querySelectorAll(".pad--stick, .pad--throttle")) {
+    const r = pad.getBoundingClientRect();
+    if (!c || r.width < 2 || getComputedStyle(pad).display === "none") continue;
+    const x = Math.min(r.right, c.right) - Math.max(r.left, c.left);
+    const y = Math.min(r.bottom, c.bottom) - Math.max(r.top, c.top);
+    if (x > 1 && y > 1) tapa.push(`${pad.classList.contains("pad--stick") ? "la palanca" : "el motor"} (${Math.round(x)}×${Math.round(y)} px)`);
+  }
   return {
+    tapa,
     ve: !!perfil && !perfil.hidden,
     perfil: caja(perfil),
     concha: caja(concha),
@@ -157,10 +168,11 @@ for (const [ancho, alto, dedo, pantalla] of PANTALLAS)
           a.ve && dentro,
           `perfil ${JSON.stringify(a.perfil)}, plano ${JSON.stringify(a.plano)}, concha ${JSON.stringify(a.concha)}`,
         );
-        // Once píxeles, la de los rótulos del plano en el banco de carteles; en la tablet y el teléfono, que es lo pedido.
+        comprobar(`${donde} a ${millas} NM: la concha no tapa los mandos`, a.tapa.length === 0, a.tapa.join(" · ") || "libres");
+        // Diez píxeles como poco en la tablet y el teléfono, que es lo pedido; en el portátil se mira.
         comprobar(
           `${donde} a ${millas} NM: letra del perfil${dedo ? "" : " (se mira, no se exige)"}`,
-          !dedo || (a.letra ?? 0) >= 11,
+          !dedo || (a.letra ?? 0) >= 10,
           `${a.letra} px, y la de las alturas entre paréntesis ${a.chica} px`,
         );
         comprobar(

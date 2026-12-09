@@ -12314,6 +12314,41 @@ button.motor__tecla::after {
 }
 
 /*
+ * **Y entre la palanca y el motor, no encima.** Al lado del plano, la concha
+ * se ensanchaba hasta tapar la esquina de la palanca —el plano va por encima
+ * de los mandos táctiles—, y en un teléfono tumbado el primer toque se lo
+ * llevaba el plano. Se deja libre su ancho a cada lado, en píxeles de
+ * pantalla —los mandos no van con el `zoom` del HUD—, y si no cabe todo, el
+ * perfil se estrecha hasta 300 px y el plano después.
+ */
+@media (orientation: landscape) and (pointer: coarse) {
+  .mapa.mapa--con-perfil {
+    padding-left: calc((20px + 150px + 10px) / var(--escala, 1));
+    padding-right: calc((20px + 74px + 10px) / var(--escala, 1));
+  }
+
+  .mapa--con-perfil .concha {
+    max-width: 100%;
+  }
+
+  .mapa--con-perfil .mapa__lienzos {
+    flex: none;
+  }
+
+  .mapa--con-perfil .mapa__perfil {
+    flex: 0 1 auto;
+    min-width: 300px;
+  }
+}
+
+@media (max-height: 520px) and (orientation: landscape) and (pointer: coarse) {
+  .mapa--con-perfil .mapa__lienzos {
+    width: min(78vmin, 460px, calc(100cqh - 24px), calc(100cqw - 300px / var(--escala, 1) - 130px));
+    height: min(78vmin, 460px, calc(100cqh - 24px), calc(100cqw - 300px / var(--escala, 1) - 130px));
+  }
+}
+
+/*
  * **Y en el teléfono más bajo, a lo que deja el alto.** A 360 px el alto que
  * queda entre la barra y el timón es el del plano, unos 215 px, y el perfil
  * más ancho bajaba hasta la barra del timón: va a 330, que con la letra de
