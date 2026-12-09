@@ -1004,3 +1004,4 @@
 1004	vuelo.pistaDeHoy	Hoy el viento viene del otro lado: aterrizamos por la otra punta, no por la de siempre. Mirá la pista que te marcan, no la que esperás ver. Así se equivocan hasta los pilotos que saben.
 1005	vuelo.decididoAntes	Allá las nubes están hoy muy bajas. Lo decidimos ahora, con calma: si a los mínimos no ves la pista, nos vamos al aire y al otro aeropuerto. Para eso cargamos combustible.
 1006	vuelo.decididoCumplido	¡Bien hecho! Hiciste lo que decidimos antes: sin pista, al aire. Ahora vamos al otro aeropuerto: seguí la flecha
+1007	vuelo.porque.puntosCiegos	Cada aparato del avión tiene algo que no ve. El radar ve la lluvia, pero no el aire que sacude sin nubes: por eso, el cinturón siempre puesto. El que ve a los otros aviones no ve el suelo, y el que ve el suelo no ve a los otros aviones: por eso el avión lleva los dos. Y ninguno ve una funda puesta en el pitot: por eso damos la vuelta al avión. Así, uno tapa lo que el otro no ve.

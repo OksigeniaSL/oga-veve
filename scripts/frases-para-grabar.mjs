@@ -4028,11 +4028,14 @@ const DE_LOS_PORQUES = /^vuelo\.porque\./;
 const PORQUES_DE_LA_BAJADA = /^vuelo\.porque\.(?:satelites|rampa)(?:ConCifras)?$/;
 /** Y el del ADS-B (H199), detrás de los de la bajada: lo mismo. */
 const PORQUE_DEL_ADS_B = /^vuelo\.porque\.adsb(?:ConCifras)?$/;
+/** Y el de los puntos ciegos (H221), al final de todo: lo mismo. */
+const PORQUE_DE_LOS_PUNTOS_CIEGOS = /^vuelo\.porque\.puntosCiegos$/;
 for (const [k, v] of es) {
   if (
     !DE_LOS_PORQUES.test(k) ||
     PORQUES_DE_LA_BAJADA.test(k) ||
     PORQUE_DEL_ADS_B.test(k) ||
+    PORQUE_DE_LOS_PUNTOS_CIEGOS.test(k) ||
     filas.some((f) => f.id === k)
   )
     continue;
@@ -4165,6 +4168,26 @@ for (const [id, para] of DE_LOS_DESCUIDOS) {
   if (!texto || filas.some((f) => f.id === id)) continue;
   filas.push({ id, voz: "instructor", idioma: "es-PY", texto, para });
   total += texto.length;
+}
+
+/*
+ * **Y el hilo que ata los instrumentos** (09-12-2026, H221, #83): cada aparato
+ * tiene algo que no ve, y otra pieza lo tapa. En crucero, en el avión que lleva
+ * radar, TCAS y avisador de terreno, con dos piezas ya vistas en el vuelo. Con
+ * las ganas de los otros porqués, y detrás de todo para no renumerar. Ver
+ * `src/flight/puntos-ciegos.ts`.
+ */
+for (const [k, v] of es) {
+  if (!PORQUE_DE_LOS_PUNTOS_CIEGOS.test(k) || filas.some((f) => f.id === k)) continue;
+  filas.push({
+    id: k,
+    voz: "instructor",
+    idioma: "es-PY",
+    texto: v,
+    para: "en crucero, en un avión con radar, TCAS y avisador de terreno, con dos piezas ya vistas: cada aparato tiene algo que no ve y otro lo tapa (H221)",
+    ajustes: AJUSTES_CON_CHISPA,
+  });
+  total += v.length;
 }
 
 /*

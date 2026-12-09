@@ -219,6 +219,7 @@ import { monteDelCampo, subidaDe } from "./pista-corta";
 import { conV1 } from "./decide-con-v1";
 import { centradoDeSuTipo } from "./centrado";
 import { hayLampara, SIN_RADAR } from "./fallo-de-radio";
+import { llevaRadarMeteorologico } from "./puntos-ciegos";
 import { pesosDeLaToma } from "./toma-pesada";
 import type { TranslationKey } from "../i18n";
 import { oaciDe, SCENARIOS, type Scenario } from "../world/scenarios";
@@ -423,8 +424,7 @@ const bimotorDePiston = (a: AvionDelEjercicio): boolean => multimotor(a) && !con
  * en ellos lo de una tormenta es otra lección —no salir—, la de la tarjeta
  * del tiempo. Ver `familiaDe` en `ui/familia.ts`, que reparte igual.
  */
-const conRadarMeteorologico = (a: AvionDelEjercicio): boolean =>
-  a.sound.engine === "turboprop" || a.sound.engine === "turbofan";
+const conRadarMeteorologico = (a: AvionDelEjercicio): boolean => llevaRadarMeteorologico(a);
 
 /**
  * **A falta de cuánto para V1 revienta la rueda**, m/s: dieciocho nudos.

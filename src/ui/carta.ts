@@ -629,6 +629,18 @@ const ultimoRelieve = new Map<number, { clave: string; celdas: readonly CeldaDeR
 const SIN_RELIEVE: readonly CeldaDeRelieve[] = [];
 
 /**
+ * **Si la última carta pintada llevaba relieve.** Es lo que ve quien juega
+ * del avisador de terreno sin que avise de nada, y el hilo de los puntos
+ * ciegos lo cuenta como una pieza vista (H221). Ver `flight/puntos-ciegos.ts`.
+ */
+let conRelieve = false;
+
+/** Si la última carta pintada llevaba relieve del avisador. Ver `conRelieve`. */
+export function hayRelieveEnLaCarta(): boolean {
+  return conRelieve;
+}
+
+/**
  * **El relieve en el cristal**, en celdas cuadradas con su color, o ninguna
  * si el avión no lleva con qué pintarlo.
  *
@@ -648,7 +660,10 @@ export function relieveEnLaCarta(
   r: number,
 ): readonly CeldaDeRelieve[] {
   const rel = m.relieve;
-  if (!rel) return SIN_RELIEVE;
+  if (!rel) {
+    conRelieve = false;
+    return SIN_RELIEVE;
+  }
   const lado = (2 * r) / CELDAS_DEL_RELIEVE;
   const media = lado / por / 2;
   const clave = [
@@ -661,7 +676,10 @@ export function relieveEnLaCarta(
   ].join(",");
   const suya = Math.round(r);
   const guardada = ultimoRelieve.get(suya);
-  if (guardada?.clave === clave) return guardada.celdas;
+  if (guardada?.clave === clave) {
+    conRelieve = guardada.celdas.length > 0;
+    return guardada.celdas;
+  }
   const h = (rumbo * Math.PI) / 180;
   const cos = Math.cos(h);
   const sen = Math.sin(h);
@@ -684,6 +702,7 @@ export function relieveEnLaCarta(
     }
   if (ultimoRelieve.size > 4) ultimoRelieve.clear();
   ultimoRelieve.set(suya, { clave, celdas });
+  conRelieve = celdas.length > 0;
   return celdas;
 }
 

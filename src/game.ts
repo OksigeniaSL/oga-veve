@@ -282,7 +282,8 @@ import {
   sueloDelTrafico,
   type SueloDelTrafico,
 } from "./world/suelo-del-trafico";
-import { MILLA, rangoConMemoria, siQuedaCamino, type Mapa, type RangoElegido } from "./ui/carta";
+import { hayRelieveEnLaCarta, MILLA, rangoConMemoria, siQuedaCamino, type Mapa, type RangoElegido } from "./ui/carta";
+import { llevaLosTres, PiezasVistas } from "./flight/puntos-ciegos";
 import { pixelesPorRadian, ponerTamanoMinimo } from "./world/se-ve-de-lejos";
 import {
   Tcas,
@@ -403,6 +404,14 @@ const PROXY_METEO: string | null = import.meta.env.VITE_METEO ?? null;
  * pintadas en el asfalto**. El atardecer se elige; no se impone.
  */
 const HORA_BUENA = 16;
+
+/**
+ * **Hasta dónde cuenta como visto un eco del radar**, m: cuarenta kilómetros
+ * por delante, unas veintidós millas, lo que abarca la carta con su rango de
+ * veinte (`RANGOS` en `ui/carta.ts`). Para el hilo de los puntos ciegos (H221): ver
+ * `flight/puntos-ciegos.ts`.
+ */
+const ECOS_EN_LA_CARTA = 40000;
 
 /**
  * **La hora del vuelo de pasaje**: las tres de la tarde, una antes que la
@@ -4894,6 +4903,12 @@ export class Game {
   private porquesPorContar: { porque: Porque; desde: number }[] = [];
   /** Los que tocaron sin grabación: vuelven a poder tocar en el vuelo siguiente. */
   private porquesSinGrabar: Porque[] = [];
+  /**
+   * **Las piezas de la cadena vistas en este vuelo**: el rombo del TCAS, el
+   * relieve del avisador, los ecos del radar y la funda quitada en la vuelta.
+   * Con dos, el hilo de los puntos ciegos ya encaja. Ver `flight/puntos-ciegos.ts`.
+   */
+  private readonly piezasVistas = new PiezasVistas();
   /** Cuándo tocó y cuándo se contó cada porqué, para los bancos. */
   readonly porquesContados: {
     porque: Porque;
@@ -27048,6 +27063,7 @@ export class Game {
       for (const p of this.porquesSinGrabar) this.porquesDeCabina.noSeConto(p);
       this.porquesPorContar = [];
       this.porquesSinGrabar = [];
+      this.piezasVistas.olvidar();
       this.cabinaDelAvion.reiniciar(s.position.y, s.onGround, this.aircraft);
     }
     this.cabinaDelAvion.paso(dt, {
@@ -27086,6 +27102,29 @@ export class Game {
   private contarLosPorques(): void {
     const s = this.flight.state;
     const peldano = this.tier.avisos;
+    /*
+     * **Las piezas de la cadena que se ven** (H221): el rombo del TCAS, el
+     * relieve que pinta el avisador, los ecos del radar por delante —los de
+     * la carta, a cuarenta kilómetros— y la funda quitada a mano en la vuelta.
+     * Solo en el avión que lleva los tres: en otro no hay hilo que contar.
+     */
+    const conLosTres = llevaLosTres(this.aircraft);
+    if (conLosTres) {
+      const vuelta = this.vueltaAlAvion;
+      this.piezasVistas.paso({
+        enTierra: s.onGround,
+        cartaALaVista: this.seVe("carta"),
+        rombo: this.tcas.enPantalla.length > 0 && this.seVe("trafico"),
+        relieve: hayRelieveEnLaCarta(),
+        ecos:
+          laQueVieneDelante(this.celdas, s.position.x, s.position.z, s.heading, ECOS_EN_LA_CARTA) !==
+          null,
+        fundaQuitada:
+          vuelta !== null &&
+          this.vueltaDe === this.aircraft.id &&
+          (vuelta.hecha("pitot") || vuelta.hecha("sondas")),
+      });
+    }
     const lectura: LecturaDelPorque = {
       enTierra: s.onGround,
       altitud: s.position.y,
@@ -27108,6 +27147,9 @@ export class Game {
       enCrucero: this.enCruceroDeVerdad,
       llevaAdsB: this.aircraft.adsB,
       conGps: this.hud.mapa.dondeSeQuedo === null,
+      // El hilo de los puntos ciegos: en el avión que lleva los tres, con dos piezas vistas.
+      llevaLosTres: conLosTres,
+      piezasVistas: this.piezasVistas.cuantas,
       enFaseDeTrabajo: enFaseDeTrabajo(this.momentoDeMirar()),
     };
     /*
@@ -27218,6 +27260,14 @@ export class Game {
           )}\u00a0ft`
         : "";
       this.hud.senal.mostrar("adsb", dice, null, { segundos: 10, prioridad: 0 });
+    } else if (siguiente.porque === "puntosCiegos") {
+      /*
+       * Y lo que se ve: las cuatro piezas en corro, unidas por la cadena, y
+       * el ojo tachado en medio. Sin palabra en ningún peldaño: no hay un
+       * número que dar, y el dibujo ya lo dice. Dura lo que la frase, que es
+       * larga, y con prioridad cero no tapa ningún aviso.
+       */
+      this.hud.senal.mostrar("puntosCiegos", "", null, { segundos: 20, prioridad: 0 });
     }
     /*
      * **Y si lo corta la radio, se cuenta entero más tarde** (H215): vuelve a
