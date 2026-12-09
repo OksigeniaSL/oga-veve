@@ -156,8 +156,10 @@ describe("el ejercicio solo sale donde debe", () => {
     expect(seOfrece(carga, "taguato-ruvicha", PYKASU)).toBe(true);
     expect(seOfrece(carga, "tuka", PYKASU)).toBe(false);
     expect(seOfrece(carga, "guyrami", PYKASU)).toBe(false);
+    // El Seneca II tiene hoja de centrado, pero su manual no da el fondo de la bodega.
+    expect(seOfrece(carga, "taguato", AIRCRAFT.find((a) => a.id === "jaz-40")!)).toBe(false);
     for (const a of AIRCRAFT) {
-      const conHoja = centradoDeSuTipo(a) !== null;
+      const conHoja = (centradoDeSuTipo(a)?.fondoDeLaBodega ?? null) !== null;
       expect(ejerciciosPara("taguato", a).some((e) => e.id === "carga"), a.id).toBe(conHoja && !a.helicoptero);
     }
   });

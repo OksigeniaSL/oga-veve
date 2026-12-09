@@ -1195,8 +1195,12 @@ export const EJERCICIOS: readonly Ejercicio[] = [
      * dónde venir.
      */
     peldanos: DESDE_TAGUATO,
-    // Donde el manual da la hoja de centrado y el fondo de la bodega: hoy, el JAZ 20.
-    valePara: (a) => centradoDeSuTipo(a) !== null,
+    /*
+     * Donde el manual da la hoja de centrado **y el fondo de la bodega**, que
+     * es hasta dónde se corre la maleta: hoy, el JAZ 20. El Seneca II tiene
+     * hoja de centrado, pero su manual no dice dónde acaba la bodega de atrás.
+     */
+    valePara: (a) => (centradoDeSuTipo(a)?.fondoDeLaBodega ?? null) !== null,
     leccion: "vuelta",
     /*
      * **Subiendo, a cuatrocientos pies**: es con la nariz arriba cuando una

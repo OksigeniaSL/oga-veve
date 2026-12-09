@@ -9537,7 +9537,8 @@ button.motor__tecla::after {
 }
 
 .hoja__fuselaje,
-.hoja__cola {
+.hoja__cola,
+.hoja__gondola {
   fill: rgb(228 226 218 / 0.1);
   stroke: rgb(228 226 218 / 0.55);
   stroke-width: 1.5;

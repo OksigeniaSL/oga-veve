@@ -64,8 +64,15 @@ export type PuntoDeLaEnvolvente = readonly [masa: number, brazo: number];
 export interface CentradoDeSuTipo {
   /** Dónde está el cero de los brazos, como lo dice su manual. */
   readonly datum: string;
-  /** La cuerda media aerodinámica: dónde empieza (LEMAC) y cuánto mide, m. */
-  readonly cuerda: { readonly borde: number; readonly media: number };
+  /**
+   * **El ala**: dónde empieza, m por detrás del datum, y su cuerda media
+   * aerodinámica, si el manual la da. En el 172R el borde es el de la cuerda
+   * media (LEMAC) y el centrado se lee en % MAC. El manual del Seneca II no da
+   * la cuerda media —todo su centrado va en pulgadas— y el borde es el de
+   * ataque, el que fija su datum: `media` es `null` y el % MAC no se enseña,
+   * porque sería una cifra que el manual no tiene.
+   */
+  readonly cuerda: { readonly borde: number; readonly media: number | null };
   /** El avión vacío: su masa, la misma de la hoja de carga, y su brazo. */
   readonly vacio: { readonly masa: number; readonly brazo: number };
   /** Quien va a los mandos, que viaja siempre: cuántos y en qué brazo. */
@@ -79,9 +86,10 @@ export interface CentradoDeSuTipo {
   /**
    * **El fondo de la bodega**, m por detrás del datum: la pared de atrás, que
    * es hasta donde puede llegar una maleta suelta que se corre hacia la cola.
-   * Ver `carga-suelta.ts`.
+   * Ver `carga-suelta.ts`. `null` si el manual no lo da: sin él, el ejercicio
+   * de la carga suelta no se ofrece en ese avión.
    */
-  readonly fondoDeLaBodega: number;
+  readonly fondoDeLaBodega: number | null;
   /** El brazo del combustible utilizable. */
   readonly combustible: number;
   /** Los límites del centro de gravedad, de menos a más masa. */
@@ -93,7 +101,10 @@ export interface CentradoDeSuTipo {
 
 /**
  * Por avión, con su fuente. Solo los que tienen la hoja de peso y centrado
- * leída en su manual.
+ * leída en su manual: el 172R y el Seneca II. Los demás no la tienen en nada
+ * público —la ficha de tipo del E170, del 747 y del 787 dice «See Airplane
+ * Flight Manual», y la del Twin Otter da la envolvente pero no dónde va cada
+ * asiento—, y vuelan como antes. Ver la enmienda H235 del ADR 0033.
  */
 export const CENTRADO_DE_SU_TIPO: Readonly<Record<string, CentradoDeSuTipo>> = {
   /*
@@ -147,6 +158,64 @@ export const CENTRADO_DE_SU_TIPO: Readonly<Record<string, CentradoDeSuTipo>> = {
       detras: [
         [1950 * LIBRA, 47.3 * PULGADA],
         [2450 * LIBRA, 47.3 * PULGADA],
+      ],
+    },
+  },
+  /*
+   * El Seneca II, de su manual de vuelo (Piper, *Pilot's Operating Handbook
+   * and FAA Approved Airplane Flight Manual, PA-34-200T Seneca II*, report
+   * VB-850, 1976, revisado hasta 1983):
+   *
+   * - el datum, 78,4 pulgadas por delante del borde de ataque del ala, en el
+   *   borde interior del depósito interior: p. 2-5 y figura 6-3, p. 6-4;
+   * - la envolvente, p. 2-5: delante, 82,0 pulgadas hasta 3.400 lb y en recta
+   *   hasta 90,6 a 4.570; detrás, 94,6 con cualquier peso;
+   * - las bodegas, 100 lb la delantera y 100 la trasera, p. 2-4; el manual no
+   *   pone límite a las dos juntas, así que es la suma;
+   * - los brazos, «Weight and Balance Loading Form», figura 6-11, p. 6-12: el
+   *   piloto y el asiento de al lado en la 85,5, los dos centrales mirando
+   *   adelante en la 118,1, los dos de atrás en la 157,6, la bodega delantera
+   *   —la del morro— en la 22,5, la trasera en la 178,7 y el combustible en la
+   *   93,6;
+   * - el avión vacío, 3.112,8 lb con 275.626,8 lb·in de momento —brazo
+   *   88,55—: la pesada de fábrica de un Seneca II concreto, el 34-7870066,
+   *   en la figura 6-5 de su propio manual (report VB-1140, 1980), «Standard
+   *   Empty Weight — Actual». El manual genérico deja esa figura en blanco,
+   *   porque cada avión trae la suya; y su único ejemplo de peso en vacío, las
+   *   2.790 lb del ejemplo de planificación (sección 5.5), viene sin brazo. El
+   *   centrado necesita los dos de la misma pesada.
+   *
+   * El manual da el centrado en pulgadas y nunca en % MAC, y no da la cuerda
+   * media; tampoco dónde acaba la bodega de atrás. Ninguna de las dos se pone.
+   *
+   * Seis asientos: el de quien pilota, el de al lado, y dos filas de dos. El
+   * séptimo, el plegable, es opcional y no se cuenta.
+   */
+  "jaz-40": {
+    datum: "78,4 pulgadas por delante del borde de ataque del ala",
+    cuerda: { borde: 78.4 * PULGADA, media: null },
+    vacio: { masa: Math.round(3112.8 * LIBRA), brazo: (275626.8 / 3112.8) * PULGADA },
+    tripulacion: { personas: 1, brazo: 85.5 * PULGADA },
+    filas: [
+      { asientos: 1, brazo: 85.5 * PULGADA },
+      { asientos: 2, brazo: 118.1 * PULGADA },
+      { asientos: 2, brazo: 157.6 * PULGADA },
+    ],
+    bodegas: [
+      { brazo: 22.5 * PULGADA, maximo: 100 * LIBRA },
+      { brazo: 178.7 * PULGADA, maximo: 100 * LIBRA },
+    ],
+    bodegaMaxima: 200 * LIBRA,
+    fondoDeLaBodega: null,
+    combustible: 93.6 * PULGADA,
+    envolvente: {
+      delante: [
+        [3400 * LIBRA, 82.0 * PULGADA],
+        [4570 * LIBRA, 90.6 * PULGADA],
+      ],
+      detras: [
+        [3400 * LIBRA, 94.6 * PULGADA],
+        [4570 * LIBRA, 94.6 * PULGADA],
       ],
     },
   },
@@ -399,9 +468,12 @@ export function dondeCae(
   return "dentro";
 }
 
-/** El brazo en fracción de la cuerda media: lo que en la cabina se llama «% MAC». */
-export function enLaCuerda(t: CentradoDeSuTipo, brazo: number): number {
-  return (brazo - t.cuerda.borde) / t.cuerda.media;
+/**
+ * El brazo en fracción de la cuerda media: lo que en la cabina se llama
+ * «% MAC». `null` en el avión cuyo manual no da la cuerda media.
+ */
+export function enLaCuerda(t: CentradoDeSuTipo, brazo: number): number | null {
+  return t.cuerda.media === null ? null : (brazo - t.cuerda.borde) / t.cuerda.media;
 }
 
 /**

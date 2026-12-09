@@ -29,8 +29,7 @@
  * `centrado.ts`. De aquí solo le llega dónde se sienta cada uno, `reparto`.
  *
  * Los aviones de los que no se ha podido leer la masa en vacío en una fuente
- * de primera mano —el Ag Cat, el Seneca II y el 787— no llevan renglón de
- * gente: vuelan con la carga de su ficha, y su hoja solo deja elegir el
+ * de primera mano —el Ag Cat y el 787— no llevan renglón de gente: vuelan con la carga de su ficha, y su hoja solo deja elegir el
  * combustible. Es preferible no dejar elegir a hacerlo con una cifra
  * inventada, o con una de tres revistas que no dicen lo mismo.
  */
@@ -74,7 +73,8 @@ const LIBRA = 0.45359237;
  *
  * Los cuatro primeros salen de cifras que el propio juego ya citaba en su
  * ficha (`aircraft.ts`); aquí se reparten en avión y gente en vez de ir
- * sumados. El 747, del manual de aeropuertos de Boeing (H38c).
+ * sumados. El 747, del manual de aeropuertos de Boeing (H38c). El Seneca II,
+ * de la pesada de fábrica de su manual (H235), la misma de su centrado.
  */
 export const CARGA_DE_SU_TIPO: Readonly<Record<string, CargaDeSuTipo>> = {
   /*
@@ -84,6 +84,19 @@ export const CARGA_DE_SU_TIPO: Readonly<Record<string, CargaDeSuTipo>> = {
    * aquí la gente va con lo puesto.
    */
   "jaz-20": { vacio: Math.round(1639 * LIBRA) + ADULTO, plazas: 3, porPersona: ADULTO },
+  /*
+   * El Seneca II: 3.112,8 lb vacío, la pesada de fábrica del 34-7870066 en la
+   * figura 6-5 de su manual (Piper, report VB-1140, 1980), con su brazo, que
+   * es la que usa su hoja de centrado (`centrado.ts`). Y quien pilota. Cinco
+   * plazas detrás: el de al lado y dos filas de dos (VB-850, figura 6-11).
+   * Sin maleta en la cuenta de cada uno, como en el 172: el Seneca lleva el
+   * equipaje en sus dos bodegas de 100 lb, y eso se pone en la de centrado.
+   *
+   * Con su ficha, 1.814 kg sin combustible, caben tres: es lo que lleva quien
+   * no toca la hoja. Con cinco pasaría de sus 4.000 lb sin combustible
+   * (VB-850, p. 2-4): un Seneca equipado no llena la cabina.
+   */
+  "jaz-40": { vacio: Math.round(3112.8 * LIBRA) + ADULTO, plazas: 5, porPersona: ADULTO },
   /*
    * El Twin Otter -400: 3.377 kg vacío y equipado (Viking, 2018) y dos de
    * cabina. Diecinueve de pasaje (EASA.IM.A.575, A.III.18), con su maleta.

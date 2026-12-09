@@ -23,7 +23,7 @@ import {
   repartoQueVale,
   type CentradoDeSuTipo,
 } from "./centrado";
-import { ADULTO, MALETA, masaSinCombustibleDeLaHoja, pasajerosDeSuFicha } from "./hoja-de-carga";
+import { ADULTO, MALETA, cargaDeSuTipo, masaSinCombustibleDeLaHoja, pasajerosDeSuFicha } from "./hoja-de-carga";
 
 const JUMBO = AIRCRAFT.find((a) => a.id === "jaz-120")!;
 const T172 = centradoDeSuTipo(PYKASU)!;
@@ -187,6 +187,86 @@ describe("el centrado del 172, de su manual", () => {
   });
 });
 
+/*
+ * **El Seneca II, de su manual** (H235, #91): la envolvente de la p. 2-5 y los
+ * brazos de la figura 6-11 del POH del PA-34-200T (Piper, VB-850), y el avión
+ * vacío de la pesada de fábrica de la figura 6-5 del 34-7870066 (VB-1140).
+ */
+describe("el centrado del Seneca II, de su manual", () => {
+  const SENECA = AIRCRAFT.find((a) => a.id === "jaz-40")!;
+  const LB = 0.45359237;
+  const tipo = (): CentradoDeSuTipo => {
+    const t = centradoDeSuTipo(SENECA);
+    if (!t) throw new Error("el Seneca II no tiene hoja de centrado");
+    return t;
+  };
+  const cg = (filas: number[], bodegas: number[], combustible: number) =>
+    centroDeGravedad(tipo(), repartoQueVale(tipo(), 0, { filas, bodegas }), combustible);
+
+  it("la envolvente es la de la p. 2-5: 82,0 hasta 3.400 lb, 90,6 a 4.570 y 94,6 detrás", () => {
+    const t = tipo();
+    expect(limitesDelCentrado(t, 3000 * LB).delante / PULGADA).toBeCloseTo(82.0, 5);
+    expect(limitesDelCentrado(t, 3400 * LB).delante / PULGADA).toBeCloseTo(82.0, 5);
+    // A medio camino, en recta: «Straight line variation between the points given».
+    expect(limitesDelCentrado(t, 3985 * LB).delante / PULGADA).toBeCloseTo(86.3, 5);
+    expect(limitesDelCentrado(t, 4570 * LB).delante / PULGADA).toBeCloseTo(90.6, 5);
+    expect(limitesDelCentrado(t, 3400 * LB).detras / PULGADA).toBeCloseTo(94.6, 5);
+    expect(limitesDelCentrado(t, 4570 * LB).detras / PULGADA).toBeCloseTo(94.6, 5);
+  });
+
+  it("los brazos son los de la figura 6-11, y el vacío el de la pesada de fábrica", () => {
+    const t = tipo();
+    const en = (m: number) => Math.round((m / PULGADA) * 10) / 10;
+    expect(en(t.tripulacion.brazo)).toBe(85.5);
+    expect(t.filas.map((f) => [f.asientos, en(f.brazo)])).toEqual([
+      [1, 85.5],
+      [2, 118.1],
+      [2, 157.6],
+    ]);
+    expect(t.bodegas.map((b) => [en(b.brazo), Math.round(b.maximo / LB)])).toEqual([
+      [22.5, 100],
+      [178.7, 100],
+    ]);
+    expect(en(t.combustible)).toBe(93.6);
+    // 3.112,8 lb y 275.626,8 lb·in: brazo 88,55.
+    expect(t.vacio.masa).toBe(Math.round(3112.8 * LB));
+    expect(t.vacio.brazo / PULGADA).toBeCloseTo(88.546, 3);
+    // El mismo avión vacío que pesa la hoja de carga, con quien pilota.
+    expect(cargaDeSuTipo(SENECA)!.vacio).toBe(t.vacio.masa + ADULTO);
+    // Su manual no da la cuerda media ni el fondo de la bodega: no se ponen.
+    expect(enLaCuerda(t, t.vacio.brazo)).toBeNull();
+    expect(t.fondoDeLaBodega).toBeNull();
+  });
+
+  it("con la gente de su ficha el desplazamiento es cero exacto, y cae dentro", () => {
+    const n = pasajerosDeSuFicha(SENECA);
+    expect(n).toBe(3);
+    for (const kg of [0, 100, 253]) expect(desplazamientoDelCentrado(SENECA, n, kg)).toBe(0);
+    expect(dondeCae(tipo(), centradoDeReferencia(SENECA, tipo(), 186))).toBe("dentro");
+  });
+
+  it("seis a bordo se salen por detrás, como avisa su manual; con dos atrás y uno menos, no", () => {
+    // 6.6 (g): «With six occupants fuel and/or baggage may be limited by envelope».
+    expect(dondeCae(tipo(), cg([1, 2, 2], [0, 0], 100))).toBe("detras");
+    // Ni con la bodega del morro llena, que es lo primero que pide cargar.
+    expect(dondeCae(tipo(), cg([1, 2, 2], [45, 0], 60))).toBe("detras");
+    expect(dondeCae(tipo(), cg([1, 2, 1], [0, 0], 100))).toBe("dentro");
+    // Quien pilota solo, con poco combustible, cerca del límite de delante y dentro.
+    expect(dondeCae(tipo(), cg([0, 0, 0], [0, 0], 40))).toBe("dentro");
+  });
+
+  it("pasar a uno de la fila del medio a la de atrás lleva el centro hacia la cola y mueve la marca", () => {
+    const n = pasajerosDeSuFicha(SENECA);
+    const r = repartoQueVale(tipo(), n, { filas: [1, 1, 1], bodegas: [0, 0] });
+    const dx = desplazamientoDelCentrado(SENECA, n, 186, r);
+    expect(dx / PULGADA).toBeCloseTo(84 * (157.6 - 118.1) / 1934, 2);
+    const masa = masaSinCombustibleDeLaHoja(SENECA, n, r) + 186;
+    const antes = compensadorDeDespegue(conMasa(SENECA, masa)).marca;
+    const despues = compensadorDeDespegue(cargado(SENECA, masa, dx)).marca;
+    expect(despues).toBeLessThan(antes);
+  });
+});
+
 describe("en el 172 cambiarse de asiento se nota", () => {
   const delante = caso(T172, [1, 0]);
   const detras = caso(T172, [0, 1]);
@@ -273,7 +353,7 @@ describe.runIf(Boolean(import.meta.env.OGA_MEDIR || entorno.OGA_MEDIR))("medir",
         `${nombre} | ${extra} | marca ${c.toFixed(3)} | palanca ${Number.isFinite(r) ? r.toFixed(3) : "no rota"} | pico ${t.pico.toFixed(2)}° | queda ${t.queda.toFixed(2)}° | pérdida con ${p.palanca.toFixed(2)}, sale en ${p.sale === null ? "no sale" : p.sale.toFixed(2) + " s"}`,
       );
     };
-    const pct = (brazo: number) => `${(enLaCuerda(T172, brazo) * 100).toFixed(1)} % MAC`;
+    const pct = (brazo: number) => `${(enLaCuerda(T172, brazo)! * 100).toFixed(1)} % MAC`;
     const np = puntoNeutro(PYKASU);
     const ref = centradoDeReferencia(PYKASU, T172, COMBUSTIBLE);
     filas.push(`172 punto neutro: ${((ref.brazo + np) / PULGADA).toFixed(1)} in, ${pct(ref.brazo + np)}`);
