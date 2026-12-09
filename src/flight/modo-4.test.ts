@@ -278,11 +278,11 @@ describe("sus cantos", () => {
     }
   });
 
-  it("esperan su toma: están en la lista de grabar y todavía no en el pack", () => {
+  it("tienen su toma: están en el pack y ya no esperan", () => {
     const recetas = Object.keys((manifiesto as { recetas: Record<string, unknown> }).recetas);
     for (const k of DEL_MODO_4) {
-      expect(ESPERAN_SU_TOMA.has(k), k).toBe(true);
-      expect(recetas, k).not.toContain(k);
+      expect(ESPERAN_SU_TOMA.has(k), k).toBe(false);
+      expect(recetas, k).toContain(k);
     }
   });
 

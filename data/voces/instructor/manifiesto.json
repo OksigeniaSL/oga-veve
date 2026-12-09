@@ -3923,6 +3923,18 @@
       "ms": 4107,
       "h": "a86dbcb881"
     },
+    "vuelo.tooLowFlaps": {
+      "ms": 7707,
+      "h": "7471a1b973"
+    },
+    "vuelo.tooLowGear": {
+      "ms": 7007,
+      "h": "aba6ed42bd"
+    },
+    "vuelo.tooLowTerrain": {
+      "ms": 5707,
+      "h": "62b2441f4f"
+    },
     "vuelo.tormenta": {
       "ms": 2612,
       "h": "b579ffc679"
@@ -7195,6 +7207,15 @@
     ],
     "carta.toca.oca": [
       "carta.toca.oca"
+    ],
+    "vuelo.tooLowGear": [
+      "vuelo.tooLowGear"
+    ],
+    "vuelo.tooLowFlaps": [
+      "vuelo.tooLowFlaps"
+    ],
+    "vuelo.tooLowTerrain": [
+      "vuelo.tooLowTerrain"
     ]
   }
 }

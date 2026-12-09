@@ -235,6 +235,18 @@
       "ms": 930,
       "h": "a735dcf7aa"
     },
+    "cabina.tooLowFlaps": {
+      "ms": 953,
+      "h": "9d2a86ba64"
+    },
+    "cabina.tooLowGear": {
+      "ms": 876,
+      "h": "5281edfcb6"
+    },
+    "cabina.tooLowTerrain": {
+      "ms": 972,
+      "h": "f639d3908a"
+    },
     "cabina.traffic": {
       "ms": 1009,
       "h": "2141436788"
@@ -438,6 +450,15 @@
     ],
     "cabina.tooLowClimb": [
       "cabina.tooLowClimb"
+    ],
+    "cabina.tooLowFlaps": [
+      "cabina.tooLowFlaps"
+    ],
+    "cabina.tooLowGear": [
+      "cabina.tooLowGear"
+    ],
+    "cabina.tooLowTerrain": [
+      "cabina.tooLowTerrain"
     ],
     "cabina.traffic": [
       "cabina.traffic"

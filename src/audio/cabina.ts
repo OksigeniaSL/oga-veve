@@ -221,16 +221,12 @@ export const CLAVE_DE_CABINA: Readonly<Record<string, string>> = {
  * pruebas de `cabina.test.ts`—, y estos son la excepción escrita: el juego ya
  * sabe cuándo decirlos y los pide solo si están en el pack. Cuando se graben,
  * salen de aquí; la prueba lo recuerda. Los últimos que salieron fueron los
- * tres de los modos 3 y 5 del avisador, *don't sink* y los dos *glideslope*
- * (ADR 0027, enmienda H175), grabados el 06-12-2026, y antes «landing gear»,
- * la voz del aviso del tren del E-Jet (enmienda H170).
+ * tres del modo 4 del avisador, *too low terrain*, *too low gear* y *too low
+ * flaps* (ADR 0027, enmienda H226), grabados el 09-12-2026; antes, los tres de
+ * los modos 3 y 5 (enmienda H175) y «landing gear», la voz del aviso del tren
+ * del E-Jet (enmienda H170).
  */
-export const ESPERAN_SU_TOMA: ReadonlySet<string> = new Set<string>([
-  // Los tres del modo 4 del avisador (ADR 0027, enmienda H226): se graban al juntar.
-  "cabina.tooLowTerrain",
-  "cabina.tooLowGear",
-  "cabina.tooLowFlaps",
-]);
+export const ESPERAN_SU_TOMA: ReadonlySet<string> = new Set<string>([]);
 
 /**
  * **Los cantos de la carrera de aterrizaje de cada familia**: no los dice

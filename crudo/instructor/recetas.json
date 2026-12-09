@@ -3137,5 +3137,14 @@
   ],
   "carta.toca.oca": [
     "carta.toca.oca"
+  ],
+  "vuelo.tooLowGear": [
+    "vuelo.tooLowGear"
+  ],
+  "vuelo.tooLowFlaps": [
+    "vuelo.tooLowFlaps"
+  ],
+  "vuelo.tooLowTerrain": [
+    "vuelo.tooLowTerrain"
   ]
 }
