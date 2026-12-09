@@ -32,6 +32,12 @@ const durante = (p: Practica, l: Lectura, segundos: number): Suceso[] => {
   return todo;
 };
 
+/** Subiendo con altura, paso a paso, hasta que se avisa a la torre del ave. */
+const hastaLaTorre = (p: Practica, todo: Suceso[]): void => {
+  for (let i = 0; i < 600 && !todo.some((s) => s.que === "volver"); i++)
+    todo.push(...p.paso({ ...SUBIENDO, sobreElCampo: ALTURA_PARA_ASEGURAR + 10 }, 0.1));
+};
+
 const guionPuesto = (id: string, avion = ARAI): Practica => {
   const guion = GUIONES.find((g) => g.id === id)!;
   return new Practica(conSuGuion(ejercicioPorId("simulador")!, guion), avion, { v1: 70, vr: 75 }, () => 0.2);
@@ -68,13 +74,13 @@ describe("el guion de la sesión de simulador", () => {
     const todo: Suceso[] = [];
     todo.push(...durante(p, { ...EN_TIERRA, corriendo: true }, 1));
     todo.push(...durante(p, { ...SUBIENDO, sobreElCampo: 50 }, 2));
-    todo.push(...durante(p, { ...SUBIENDO, sobreElCampo: ALTURA_PARA_ASEGURAR + 10 }, 30));
+    hastaLaTorre(p, todo);
     expect(todo.map((s) => s.que)).toEqual(["presentar", "fallo", "lista", "volver"]);
     expect(p.motorParado).toBeNull();
     // Hasta que pasa su rato desde el aviso a la torre, nada más.
-    const hasta = durante(p, SUBIENDO, TRAS_EL_AVISO - 2);
+    const hasta = durante(p, SUBIENDO, TRAS_EL_AVISO - 1);
     expect(hasta).toEqual([]);
-    const motor = durante(p, SUBIENDO, 4);
+    const motor = durante(p, SUBIENDO, 2);
     expect(motor).toHaveLength(1);
     expect(motor[0]).toMatchObject({ que: "fallo", averia: "motor", parar: false, enElSuelo: false });
     expect(p.averia.que).toBe("motor");
@@ -112,7 +118,7 @@ describe("el guion de la sesión de simulador", () => {
     const p = guionPuesto("parabrisas-y-motor");
     durante(p, { ...EN_TIERRA, corriendo: true }, 1);
     durante(p, { ...SUBIENDO, sobreElCampo: 50 }, 2);
-    durante(p, { ...SUBIENDO, sobreElCampo: ALTURA_PARA_ASEGURAR + 10 }, 30);
+    hastaLaTorre(p, []);
     const final = durante(p, { ...SUBIENDO, vertical: -4, enFinal: true }, TRAS_EL_AVISO + 10);
     expect(final.some((s) => s.que === "fallo")).toBe(false);
     const fin = durante(p, { ...EN_TIERRA, parado: true }, 2);
