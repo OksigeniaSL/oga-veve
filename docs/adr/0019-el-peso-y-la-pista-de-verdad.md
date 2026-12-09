@@ -2970,10 +2970,11 @@ se lee: si la pista no llega, la barra ya lo dice. Ver `cuentasDelDia` en `ui/ho
 
 ### Lo que no
 
-- **La parada desde la V1 sigue en llano.** Cuesta arriba se acelera peor y se para mejor, y al revés; las dos mitades
-  casi se comen. Donde manda ella (el JAZ 120 con la masa de su ficha), la cuesta no mueve la cifra.
-- **La pendiente en la toma**, que en la clase B pide un 5 % más por cada 1 % cuesta abajo: no era de este encargo. El
-  avión ya la nota al frenar.
+- ~~**La parada desde la V1 sigue en llano.** Cuesta arriba se acelera peor y se para mejor, y al revés; las dos mitades
+  casi se comen. Donde manda ella (el JAZ 120 con la masa de su ficha), la cuesta no mueve la cifra.~~ Hecho en la H229:
+  la mueve poco, más cuesta arriba y menos cuesta abajo.
+- ~~**La pendiente en la toma**, que en la clase B pide un 5 % más por cada 1 % cuesta abajo: no era de este encargo. El
+  avión ya la nota al frenar.~~ Hecho en la H229, en la cuenta y en los dos modelos de vuelo.
 - **El perfil del AIP**: el mundo dibuja un plano entre los dos umbrales.
 - ~~**La cota del extremo sur de Fuerteventura** (arriba).~~ Hecho en la H172, con las de las demás pistas con umbral
   desplazado.
@@ -3195,3 +3196,130 @@ Con la GPU y a tiempo real, 11 de 11: en la final a 144 kt y estable desde los n
 ni de terreno, toca a unos 400 m del umbral y en el eje con 36.906 kg, y el juez de ese peso, dura desde 6,3 ft/s, la da
 por firme. La frase de cómo se toca llega en la final y el cierre es `ejercicio.pesado.bien`. El avisador de pérdida suena
 una vez, al rotar: es la rotación del piloto del banco con ese peso, y no se ha tocado.
+
+## Enmienda H229 (09-12-2026): la pendiente en la parada desde la V1 y en la toma
+
+La H171 metió la pendiente en la pista que hace falta para despegar y dejó en llano la parada desde la V1 y la toma.
+Entran ahora, en la cuenta y en el avión.
+
+### Lo que dicen las fuentes
+
+| Distancia | Clase | Cómo entra la pendiente | Fuente |
+|---|---|---|---|
+| Acelerar y parar | A | dentro de los datos de despegue, en los dos sentidos | 14 CFR 25.105 a y d 2 («effective runway gradients»); CAT.POL.A.205 c 4; CAP 698, MRJT1, 2.1 y figura 4.4, con «RUNWAY SLOPE %» en la longitud de campo |
+| Acelerar y parar | B | el mismo factor que el despegue | CAP 698, SEP1, 2.1.1 d, nota: «The same surface and slope correction factors should be used when calculating TOR or ASD» |
+| Toma certificada | todas | en llano | 14 CFR 25.125 c: «on a level, smooth, dry, hard-surfaced runway»; AC 91-79A, cambio 2, apéndice 1, 2 j, p. 3 |
+| Toma, para decidir | A | las correcciones de su manual; el aire, sin crédito cuesta arriba | CAT.POL.A.230 d 2; AC 25-32, 8.2.7, p. 12: «No credit should be taken for an uphill runway slope» |
+| Toma, para decidir | B | un 5 % más por cada 1 % cuesta abajo, nada cuesta arriba | CAP 698, SEP1 5.1 d y MEP1 5.1.1 d; AMC2 CAT.POL.A.330 |
+| Toma, de bolsillo | todas | un 10 % más por cada 1 % cuesta abajo | AC 91-79A, cambio 2, 8 f, p. 4, con la FSF, *ALAR Briefing Note* 8.3 |
+
+El «si pasa del 2 %» que se suele citar de CAT.POL.A.230 fue una propuesta (NPA 2016-11) que el Reglamento (UE)
+2019/1387 no adoptó. El manual del 172S da sus tablas «paved, level, dry runway» y corrige por viento, hierba y flaps,
+no por pendiente; los del 172R y del Seneca II no se han podido leer. Tampoco una tabla de Boeing con su corrección por
+pendiente: sus copias públicas no se dejan bajar. Lo más cercano con cifra es un turbohélice de la familia King Air,
+el U-21G del ejército de EE. UU.: la carrera de la toma, «approximately 4% per 1%» en los dos sentidos (TM
+55-1510-215-10, 7-62 e, p. 7-120). Las fuentes, con sus citas y páginas, en el `lo1.txt` del encargo.
+
+### En la cuenta
+
+- **La parada desde la V1** (`acelerarYParar` y sus dos mitades, en `velocidades-de-despegue.ts`): la carrera hasta la
+  V1 pierde g·sen θ cuesta arriba y la frenada lo gana, y al revés cuesta abajo. La lleva la pista que hace falta hoy
+  (`acelerarYPararDeSuNorma` dentro de `pistaNecesariaHoy`) y la V1 de cada despegue, que el juego cuenta con la
+  pendiente de lo que queda por delante (`Game.lasVelocidadesDe`, con `pendienteAlDespegar`).
+- **La toma** (`distanciaDeAterrizaje`), en sus dos trozos y por la física, que es lo que hace el avión. En el aire, la
+  senda baja desde los cincuenta pies del umbral y la pista sube o baja por debajo, así que se toca donde se cruzan:
+  `altura / (tan senda + pendiente)`. Con el −0,53 % de la 12 de Los Rodeos, de 291 a 324 m en los de línea. En el
+  suelo, g·sen θ en la frenada.
+- **Para decidir, con la regla de cada clase** (`distanciaDeAterrizajeDeSuClase`). El de línea, la física, salvo el aire
+  cuesta arriba, que se queda en el de llano. La avioneta y el bimotor de pistón, la de llano por 1 + 5 × pendiente
+  cuesta abajo (`factorDeLaCuestaAlAterrizar`), nada menos cuesta arriba, y nunca menos que la física cuesta abajo, que
+  en las tres pide más que la regla. `pistaParaAterrizar` la parte por la parte de la LDA de su clase; en llano es la de
+  `pistaQueNecesita` al bit, y qué avión cabe en qué campo no cambia.
+- **La pendiente de la toma** (`pendienteAlAterrizar`, `world/pendiente-de-la-pista.ts`): del umbral al final de la LDA
+  publicada, sobre el perfil de la H172. Con umbral desplazado no es la del despegue:
+
+| Campo y cabecera | Toma | Despegue | Del AIP, toma |
+|---|---|---|---|
+| Fuerteventura 01 | +0,491 % | +0,46 % | (23,08 − 11,3) m / 2.406 m = +0,490 % |
+| Fuerteventura 19 | −0,614 % | −0,49 % | (7,31 − 25,4) m / 2.940 m = −0,615 % |
+| La Palma 36 | −0,552 % | −0,47 % | |
+| Los Rodeos 12 | −0,530 % | −0,53 % | (611,6 − 628,6) m / 3.171 m = −0,536 % |
+| Los Rodeos 30 | +0,530 % | +0,53 % | +0,536 % |
+
+  La usan la torre, para saber por dónde dejará la pista quien aterriza (`frenaEn`), la toma larga, para saber si con la
+  pista que queda se para (`paraParar`), y el autofreno que pide la pista.
+
+### Las cifras
+
+Con la masa de la ficha, a nivel del mar, día estándar y asfalto seco. «Avión» es la física y «cuenta», la regla de su
+clase:
+
+| Avión | Toma en llano | Avión, −1 % | Avión, +1 % | Cuenta, −1 % | Cuenta, +1 % | Acelerar y parar: llano, −1 %, +1 % |
+|---|---|---|---|---|---|---|
+| JAZ 20 | 416 m | +11,6 % | −8,9 % | +11,6 % | 0 | |
+| JAZ 25 | 377 m | +12,4 % | −9,4 % | +12,4 % | 0 | |
+| JAZ 40 | 664 m | +9,5 % | −7,6 % | +9,5 % | 0 | |
+| JAZ 50 | 463 m | +16,0 % | −11,2 % | +16,0 % | −1,1 % | 449, 447 y 452 m |
+| JAZ 60 | 842 m | +10,9 % | −8,0 % | +10,9 % | −2,5 % | 1.002, 1.000 y 1.005 m |
+| JAZ 90 | 724 m | +10,7 % | −7,6 % | +10,7 % | −1,2 % | 1.023, 1.018 y 1.030 m |
+| JAZ 110 | 1.063 m | +8,4 % | −6,3 % | +8,4 % | −1,9 % | 1.836, 1.828 y 1.848 m |
+| JAZ 120 | 1.056 m | +8,5 % | −6,3 % | +8,5 % | −1,9 % | 1.876, 1.865 y 1.892 m |
+
+Un 1 % cuesta abajo alarga la toma del avión entre un 8 % y un 16 %, alrededor del 10 % de la FSF; el Twin Otter, que
+rueda poco y vuela mucho desde el umbral, es el que más. La rodadura sola, del 2 % del JAZ 90 al 5 % del JAZ 40, con el
+JAZ 60 en el 4,1 %, cerca del 4 % del U-21G. La parada desde la V1 se mueve menos de un 1 %: las dos mitades casi se
+comen, y en los reactores gana la carrera, así que pide más cuesta arriba y menos cuesta abajo.
+
+### La V1
+
+La del juego es la de su ficha salvo que la pista no dé para parar desde ella; entonces baja a la más rápida desde la
+que se para en lo que queda (`v1Maxima`). Esa se mueve con la física unas décimas de nudo: con 1.000 m por delante, el
+JAZ 90 117,6 kt en llano, 117,8 por la 12 y 117,4 por la 30. La V1 del manual de un reactor es otra cosa, la
+equilibrada entre parar y seguir con un motor menos, y su corrección va al revés: baja cuesta abajo, de 2 a 3 kt con
+un 2 %, porque seguir se acorta más que parar (CAP 698, MRJT1, figura 4.8, p. 18). El juego no cuenta el despegue con un
+motor parado, así que la V1 de la ficha no se mueve con la pendiente.
+
+### El avión
+
+- **Modelo de coeficientes**: ya la notaba frenando, con la cuesta de `resolveGround` (H171). Posado a su velocidad de
+  toma con el freno a fondo, un 1 % cuesta abajo alarga la rodadura un 2,05 % en el JAZ 90 y un 5,2 % en el JAZ 40, lo
+  que dice la cuenta a la milésima.
+- **Modelo sencillo** (Guyrami): no la notaba al frenar. Ahora suma g·sen θ a lo que frena (`deceleracionRodando`), y
+  el autofreno la nota como nota el aire y aprieta lo que falta. Frena lo mismo que el de coeficientes a la milésima. En
+  llano, como siempre al bit.
+
+### En pantalla
+
+La distancia de aterrizaje no se enseña en ningún sitio del juego, así que no hay dónde poner su pendiente. La parada
+desde la V1 sí, dentro de la pista de hoy de la hoja de carga: con el JAZ 120 en Los Rodeos y en Taguató Ruvichá, donde
+con su peso manda la parada, la fila dice ahora «SLOPE −0,53 % −10 m» por la 12 y «SLOPE +0,53 % +12 m» por la 30;
+antes, 0 m. No hay frases nuevas.
+
+### Pruebas
+
+- `pendiente-en-la-toma.test.ts`, nueva: la parada desde la V1 de los cinco de línea con la cuesta, la pista de hoy del
+  747 en Los Rodeos por la 30 y por la 12, la V1 más rápida que cabe parar, el aire desde el umbral (291 y 324 m), la
+  toma de toda la flota con un 1 % cuesta abajo entre el 7 % y el 18 % (el 10 % de la FAA), la regla de la clase B, el
+  aire sin crédito cuesta arriba del de línea, la rodadura del JAZ 60 contra el 4 % del U-21G, el autofreno que aprieta
+  lo que pide la cuesta, la pendiente de la toma de Fuerteventura y Los Rodeos contra su AIP a menos de 0,02 puntos, y
+  los dos modelos de vuelo frenando en un suelo inclinado, a 1,5 puntos de la cuenta.
+- `pendiente-de-la-pista.test.ts`: la del 747 donde manda la parada decía que la cuesta no la movía; ahora la mueve, en
+  su sentido. Cambia el título y el comentario, no la comprobación.
+
+### Volado
+
+- `verificar-vuelo-entero.mjs tenerife-norte guyrami 3 jaz-20`, con la GPU, el 09-12-2026, puerto 5695: **71 de 71**,
+  cuatro sin medir. Es el modelo sencillo, el que no notaba la cuesta al frenar: toca en Los Rodeos a 314 m del umbral,
+  en el eje y a 1,11 m/s, frena a 0,20 g (224 m de 34,8 a 17,9 m/s) y acaba apagado en su puesto.
+- `ver-la-pendiente-en-la-hoja.mjs` con `OGA_AVION=jaz-120`, con la GPU: la hoja del 747 en Los Rodeos en Taguató
+  Ruvichá, por la 12 y por la 30, en la tableta (1000×620) y en el teléfono tumbado (800×360), 12 de 12. La fila dice
+  «SLOPE −0,53 % −10 m» y «SLOPE +0,53 % +12 m»; mide 42 px en la tableta y 30 en el teléfono, y el sello del veredicto
+  sigue en pantalla.
+
+### Lo que no
+
+- **La V1 equilibrada** (arriba): sin el despegue con un motor parado, no hay con qué equilibrarla.
+- **El aire de la toma sobre el perfil del AIP**: la senda se cruza con el plano entre umbrales. Los primeros 662 m de
+  la 12 de Los Rodeos suben un 0,65 % aunque la media baje, y ahí el avión toca antes de lo que dice la cuenta.
+- **La parada de la clase B**: su norma de despegue es la distancia hasta los cincuenta pies, y el juego no le cuenta
+  parada; si se contara, con el factor del despegue (CAP 698, nota de SEP1 2.1.1 d).
