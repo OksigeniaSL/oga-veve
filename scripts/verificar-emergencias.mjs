@@ -2912,7 +2912,7 @@ try {
      * primer oficial, una frustrada, y la frustrada felicitada por haberle
      * hecho caso. Si llega estabilizada a la puerta, no hace falta ninguna.
      */
-    const llamadas = r.todoCantado.filter((k) => /^primer oficial, (primera|segunda): go around/.test(String(k)));
+    const llamadas = r.cantados.filter((k) => /^primer oficial, (primera|segunda): go around/.test(String(k)));
     const escuchado = pedido.filter((k) => String(k).includes("primerOficial.escuchado"));
     comprobar(
       "si el primer oficial dice «go around», se va, y se le felicita: renunciar es ganar (H239)",
@@ -2928,7 +2928,7 @@ try {
      * segundo y en una final estabilizada, el JAZ 90 no se acerca a su ángulo
      * de aviso, ni con las rachas del guion.
      */
-    const perdidas = r.todoCantado.filter((k) => /^stall, stall/.test(String(k)));
+    const perdidas = r.cantados.filter((k) => /^stall, stall/.test(String(k)));
     comprobar(
       "y ningún «stall, stall»: ni rotando ni en la final (H239)",
       perdidas.length === 0,

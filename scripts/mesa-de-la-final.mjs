@@ -38,7 +38,12 @@ export const textoDelBanco = (ruta = "scripts/verificar-emergencias.mjs") =>
 
 /** El piloto del banco, montado. */
 export function elPiloto(t) {
-  const leyes = trozo(t, "      const profundidad = (s, quiereCabeceo, dt) => {", "      const piloto = (c) => {");
+  /*
+   * Las leyes acaban donde empieza el vuelo del amerizaje (H237), que va entre
+   * ellas y el piloto y espera con `await`: dentro de esta función no se puede
+   * montar, y la mesa no lo vuela.
+   */
+  const leyes = trozo(t, "      const profundidad = (s, quiereCabeceo, dt) => {", '      if (modo === "amerizaje") {');
   const final = trozo(t, '        if (tramo === "final") {\n', "\n      };\n      /*\n       * **La final, cada medio segundo**");
   return new Function(
     "e",
