@@ -1239,8 +1239,12 @@ Sin tocar, la cuenta es la de siempre y con los mismos tiempos. Desde el
 primer toque, cada número espera el suyo dos segundos y medio como mucho
 (`ESPERA_AL_DEDO`, en `flight/contar-las-filas.ts`), y si no llega Ara sigue
 sola a su paso. Quien se cansa a mitad alarga la demostración ese rato una
-vez, no una por fila. Los toques que llegan mientras suena un número cuentan
-la fila siguiente cuando le toca, y los que sobran no cuentan nada.
+vez, no una por fila. Se guarda un toque como mucho: el que llega mientras
+suena un número, o mientras la tripulación todavía pide contar, es el de la
+fila siguiente, y el aro se queda en ella hasta que llega la mano de Ara. Los
+de más no cuentan. El primer banco tocó las nueve con la tripulación hablando
+y Ara las dijo luego de corrido, y nueve toques sin su número no enseñan a
+contar.
 
 Lo lleva la conversación de la escena (`alCompas` y `unToque` en
 `flight/conversacion.ts`) y no el juego: mientras un número espera su toque la
@@ -1256,7 +1260,12 @@ Zealand no se ha vuelto a comprobar.
 Se prueba en `flight/contar-con-el-dedo.test.ts` y en el navegador con
 `scripts/verificar-contar-con-el-dedo.mjs`: el vuelo de pasaje hasta el
 equipo, en tablet y en teléfono tumbado, tocando con un toque de verdad donde
-está el aro, y sin tocar.
+está el aro, y sin tocar. Con la Iris Xe dio 26 de 26: en la tablet, nueve
+toques y nueve filas, cada número detrás de su toque; en el teléfono, tres
+toques, el cuarto número esperó 2,9 s y del quinto al nueve Ara siguió sola
+con 0,35 s entre número y número; sin tocar, los mismos 0,35 s de siempre en
+las dos pantallas. En ninguna pasada habló nadie entre el «cuenten las filas»
+y la frase del final.
 
 **La verificación cruzada como algo que hace quien vuela**, lo otro que
 quedaba del #81, queda escrita y sin programar. Lo de verdad:
