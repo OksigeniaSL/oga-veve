@@ -4291,10 +4291,13 @@ export const ARAI: AircraftConfig = {
    * (`flapsLift`, abajo): la regla es la misma y la pérdida con los de
    * despegue bajó de 121 a 117 (enmienda H20e).
    *
-   * **Sin V2 de su tipo** con su masa: sale de su norma (`conUnMotor`), 1,13
-   * veces su pérdida con los flaps de despegue, 132,4 nudos, tres y medio por
-   * encima de su Vr. Un E175, con la misma ala y flaps 1, sale con la V2 dos
-   * nudos por encima de la Vr (AAIB, G-FBJK, *Bulletin* 6/2019): enmienda H10e.
+   * **Sin V2 de su tipo** con su masa: sale de su norma (`conUnMotor`). Era
+   * 1,13 veces su pérdida con los flaps de despegue, 132,4 nudos, y a esa
+   * velocidad el avisador sonaba virando a 26°, donde la norma pide treinta
+   * sin aviso (14 CFR 25.143 h). La V2 no puede bajar de la que los da (25.107
+   * c 3): 1,15 veces esa pérdida, 134,7 nudos, cinco y pico por encima de su
+   * Vr. Un E175, con la misma ala y flaps 1, sale con la V2 dos nudos por
+   * encima de la Vr (AAIB, G-FBJK, *Bulletin* 6/2019): enmiendas H10e y H241.
    */
   decisionSpeed: 119 * 0.514444,
   rotationSpeed: 129 * 0.514444,
@@ -5301,8 +5304,9 @@ export const TIJERETA: AircraftConfig = {
    *
    * **Sin V2 de su tipo**: el boletín de la AAIB no la da, y no se ha
    * encontrado otra con sus flaps y su masa. Sale de su norma (`conUnMotor`):
-   * 1,13 veces su pérdida con los flaps de despegue son 141,3 nudos, por
-   * debajo de su Vr, así que queda en su Vr (enmienda H10e).
+   * 1,13 veces su pérdida con los flaps de despegue son 141,3 nudos, y la que
+   * deja virar treinta grados sin aviso, 143,8, las dos por debajo de su Vr,
+   * así que queda en su Vr (enmiendas H10e y H241).
    */
   decisionSpeed: 140 * 0.514444,
   rotationSpeed: 150 * 0.514444,

@@ -171,8 +171,14 @@ export function avisaLaPerdida(e: {
  *
  * Un siete por ciento. La norma pide que el aviso empiece con margen
  * suficiente para evitar la pérdida sin querer —no menos de cinco nudos o un
- * cinco por ciento por encima de ella, CS 25.207 y 14 CFR 25.207—, y los
- * vibradores de palanca de los aviones de línea se ajustan hacia un siete.
+ * cinco por ciento por encima de la pérdida identificada, CS 25.207 y 14 CFR
+ * 25.207 c—, y en este modelo la identificada es la de un g, así que el suelo
+ * es 1,05. **El de cada tipo no se ha encontrado**: ni el manual de Boeing ni
+ * el AOM del E170 dan su ajuste en cifra, solo que el vibrador va antes de la
+ * pérdida (enmienda H241 del ADR 0027). Lo que el avisador no puede quitar es
+ * el viraje de la norma a la V2 y a la Vref (14 CFR 25.143 h), y eso se cumple
+ * como en la certificación, con la velocidad: ver `avisaVirandoA` en
+ * `velocidades-de-despegue.ts`.
  */
 export const MARGEN_DEL_AVISADOR = 1.07;
 
