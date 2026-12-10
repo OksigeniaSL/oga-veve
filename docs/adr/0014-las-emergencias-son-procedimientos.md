@@ -3621,3 +3621,9 @@ ayuda y el viraje». Con la V2 a 1,13 veces la pérdida y el avisador a 1,07,
 a la V2 suena virando a 26°, o con 1,115 g, y la norma pide 30° sin aviso, o
 sea 1,155 g (14 CFR 25.143 h). No se toca aquí: es la V2 de todos los de
 transporte, y la decide el ADR 0027.
+
+El vitest entero, con el banco ya arreglado: 702 ficheros, 13.578 pruebas
+bien, 31 saltadas. Las nueve que leen el texto del banco (las mesas de la
+final y de la recogida, y `guion-del-simulador.test.ts`), 87 de 87 antes del
+arreglo, y dentro del entero después.
+El vuelo entero de siempre (Tenerife Norte, Guyrami, JAZ 20), 71 de 71.
