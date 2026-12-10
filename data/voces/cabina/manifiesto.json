@@ -311,6 +311,10 @@
       "ms": 1050,
       "h": "dc91309121"
     },
+    "cabina.windshear": {
+      "ms": 1506,
+      "h": "b33a74ebf2"
+    },
     "cifra.0": {
       "ms": 688,
       "h": "732c3f9e79"
@@ -615,6 +619,9 @@
     ],
     "cifra.9": [
       "cifra.9"
+    ],
+    "cabina.windshear": [
+      "cabina.windshear"
     ]
   }
 }

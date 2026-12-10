@@ -507,6 +507,10 @@
       "ms": 4707,
       "h": "f28626375a"
     },
+    "ejercicio.cortante.antes": {
+      "ms": 8407,
+      "h": "bc4cf4899d"
+    },
     "ejercicio.cortar": {
       "ms": 4207,
       "h": "3d31b756e9"
@@ -4175,6 +4179,10 @@
       "ms": 8407,
       "h": "78fd5c7388"
     },
+    "vuelo.windshear": {
+      "ms": 6507,
+      "h": "7efcfae10c"
+    },
     "vuelo.yaPodesTocar": {
       "ms": 933,
       "h": "b70da4915a"
@@ -7582,6 +7590,12 @@
     ],
     "ejercicio.simulador.bienDos": [
       "ejercicio.simulador.bienDos"
+    ],
+    "vuelo.windshear": [
+      "vuelo.windshear"
+    ],
+    "ejercicio.cortante.antes": [
+      "ejercicio.cortante.antes"
     ]
   }
 }

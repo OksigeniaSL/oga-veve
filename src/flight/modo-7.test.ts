@@ -21,6 +21,7 @@ import { DE_LA_PRACTICA, vientoDeLaMicrorrafaga, type Microrrafaga } from "./mic
 import { ALTURA_DE_DECISION, porQueNoSeSigue, type Aproximacion } from "./minimos";
 import { claveDeCabina, DEL_MODO_7, esDeUnaCaja, ESPERAN_SU_TOMA, loDiceElAvion } from "../audio/cabina";
 import { prioridadDe } from "../audio/maquina";
+import manifiesto from "../../data/voces/cabina/manifiesto.json";
 
 const PIE = 0.3048;
 const DT = 1 / 60;
@@ -169,8 +170,10 @@ describe("quién lo lleva, y su canto", () => {
     for (const a of AIRCRAFT) expect(loDiceElAvion(k!, a), a.id).toBe(a.id === "jaz-90");
   });
 
-  it("espera su toma, y manda sobre el terreno y por debajo de la pérdida", () => {
-    expect(ESPERAN_SU_TOMA.has("cabina.windshear")).toBe(true);
+  it("tiene su toma: está en el pack y ya no espera; y manda sobre el terreno y por debajo de la pérdida", () => {
+    const recetas = Object.keys((manifiesto as { recetas: Record<string, unknown> }).recetas);
+    expect(ESPERAN_SU_TOMA.has("cabina.windshear")).toBe(false);
+    expect(recetas).toContain("cabina.windshear");
     expect(prioridadDe("cabina.windshear")).toBeGreaterThan(prioridadDe("cabina.terrainPullUp"));
     expect(prioridadDe("cabina.windshear")).toBeLessThan(prioridadDe("cabina.stall"));
   });

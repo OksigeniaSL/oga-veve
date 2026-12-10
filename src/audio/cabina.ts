@@ -231,10 +231,7 @@ export const CLAVE_DE_CABINA: Readonly<Record<string, string>> = {
  * los modos 3 y 5 (enmienda H175) y «landing gear», la voz del aviso del tren
  * del E-Jet (enmienda H170).
  */
-export const ESPERAN_SU_TOMA: ReadonlySet<string> = new Set<string>([
-  // El modo 7 del avisador, la cortante de viento (ADR 0027, enmienda H244).
-  "cabina.windshear",
-]);
+export const ESPERAN_SU_TOMA: ReadonlySet<string> = new Set<string>([]);
 
 /**
  * **Los cantos de la carrera de aterrizaje de cada familia**: no los dice
