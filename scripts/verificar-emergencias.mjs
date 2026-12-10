@@ -1027,7 +1027,13 @@ try {
         if (modo === "parabrisas" && desdeElFallo !== null) {
           if (pb.puestaTras === null && ej?.parabrisas?.puesta) pb.puestaTras = ahora - desdeElFallo;
           if (ej?.parabrisas?.visible) pb.vistaEnCabina = true;
-          if (pb.listaA === null && ej?.parabrisas?.lista) pb.listaA = { t: ahora - desdeElFallo, sobre };
+          /*
+           * Cuándo, con el reloj del juego: restando lo que el banco ve entre
+           * una mirada y otra, el mismo plazo de catorce segundos salía en
+           * 13,96 una vez y en 14,7 otra. Ver `Practica.segundosHastaLaLista`.
+           */
+          if (pb.listaA === null && ej?.parabrisas?.lista)
+            pb.listaA = { t: ej.parabrisas.listaTras ?? ahora - desdeElFallo, sobre };
           const radio = document.querySelector('[data-hud="radio"]')?.textContent ?? "";
           if (/bird strike/i.test(radio)) {
             if (pb.radioA === null) pb.radioA = ahora;

@@ -421,6 +421,8 @@ export class Practica {
   private listaHecha = false;
   private desdeLaLista = 0;
   private avisadoDelAve = false;
+  /** Los segundos desde el fallo cuando se miró la raja, en el reloj del juego. */
+  private listaTras: number | null = null;
   /**
    * **El guion encadenado**: por qué avería va, cuánto hace que se resolvió la
    * anterior, y si el cristal ya se rajó en este vuelo —que no se arregla
@@ -659,6 +661,7 @@ export class Practica {
     this.listaHecha = false;
     this.desdeLaLista = 0;
     this.avisadoDelAve = false;
+    this.listaTras = null;
     this.eslabon = 0;
     this.desdeQueSeResolvio = 0;
     this.rajado = false;
@@ -1093,6 +1096,7 @@ export class Practica {
           (sujeto || this.desdeElFallo >= COMO_MUCHO_SIN_PALANCA)
         ) {
           this.listaHecha = true;
+          this.listaTras = this.desdeElFallo;
           this.desdeLaLista = 0;
           sucesos.push({ que: "lista" });
         }
@@ -1110,6 +1114,17 @@ export class Practica {
   /** Si ya se hizo la lista del parabrisas. */
   get listaDelParabrisasHecha(): boolean {
     return this.listaHecha;
+  }
+
+  /**
+   * **Cuántos segundos después del fallo se miró la raja**, en el reloj del
+   * juego, o `null` si aún no. Para el banco: medido desde fuera, restando lo
+   * que ve entre una mirada y otra, el mismo momento salía en 13,96 s una vez
+   * y en 14,7 otra, y la primera daba por adelantada una lista que no lo
+   * estaba. Ver `scripts/verificar-emergencias.mjs`, «la raja se mira».
+   */
+  get segundosHastaLaLista(): number | null {
+    return this.listaTras;
   }
 
   private cerrar(como: Cierre, sucesos: Suceso[]): void {

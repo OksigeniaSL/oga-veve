@@ -5019,7 +5019,13 @@ export class Game {
       readonly llamaradas: number;
     };
     /** El parabrisas: si la marca está puesta, si se ve ahora y si ya se miró la raja. Ver el ADR 0014, H227. */
-    readonly parabrisas: { readonly puesta: boolean; readonly visible: boolean; readonly lista: boolean };
+    readonly parabrisas: {
+      readonly puesta: boolean;
+      readonly visible: boolean;
+      readonly lista: boolean;
+      /** Segundos desde el fallo hasta la lista, en el reloj del juego. Ver `Practica.segundosHastaLaLista`. */
+      readonly listaTras: number | null;
+    };
   } | null {
     const p = this.practica;
     if (!p) return null;
@@ -5088,6 +5094,7 @@ export class Game {
         puesta: this.aveEnElParabrisas?.puesta ?? false,
         visible: this.aveEnElParabrisas?.grupo.visible ?? false,
         lista: p.listaDelParabrisasHecha,
+        listaTras: p.segundosHastaLaLista,
       },
     };
   }
