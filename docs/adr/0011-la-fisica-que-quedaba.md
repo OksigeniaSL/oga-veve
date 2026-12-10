@@ -273,3 +273,103 @@ en `game.ts` se suma a `rachaAhora` y a `subeElAireAhora` justo antes de `ponerR
 **Solo donde hay tormenta, y nunca de sorpresa**: hoy, solo en el ejercicio de la cortante, que lo cuenta antes de
 empezar. Sin reventón el término es cero y las cuentas son las de antes. El modelo, la práctica y el aviso que lo detecta
 están en el ADR 0027, enmienda H244.
+
+## Enmienda H246 (10-12-2026): el aire de la ladera, el viento de ladera y las brisas (#35)
+
+Los dos últimos términos del campo de viento del #35: **el viento de ladera** («producto escalar del viento con la normal
+del terreno») y **la brisa**, anabática de día y catabática de noche. Los dos salen del relieve que ya había
+(`sampleHeight`), en `flight/ladera.ts`, y se suman a la racha en `game.ts` justo detrás de la térmica, antes de
+`ponerRacha`, sin reordenar nada: la vertical a `subeElAireAhora` y la horizontal de la brisa a `rachaAhora`.
+
+**El viento de ladera.** El producto escalar del #35 es la condición de contorno del flujo sobre una colina: a ras de
+suelo el aire va paralelo al suelo, así que sube `w = U·∇h`. Cómo se apaga hacia arriba lo da la región exterior, no
+viscosa, de la teoría lineal (Jackson y Hunt, *QJRMS* 101, 1975; Smith, *Tellus* 32, 1980, con `N = 0`): el
+desplazamiento de las líneas de corriente es la continuación armónica hacia arriba del relieve, cada ondulación de número
+de onda `k` se apaga como `e^{−|k|z}`, y a la altura `z` el aire ve el relieve alisado con el núcleo de Poisson
+`K = z/(2π(r² + z²)^{3/2})`. Se integra por anillos —siete, de radio que se dobla hasta cuarenta alturas, ocho rumbos
+cada uno, con el peso del núcleo en cada tramo—, cincuenta y seis cotas. Contra la solución analítica de la cresta de
+Agnesi (300 m de alto, un kilómetro de semianchura, diez metros por segundo de cara): 1,85 contra 1,87 m/s a 20 m del
+suelo, 1,61 contra 1,60 a 100 m, 1,10 contra 1,10 a 300 m y 0,48 contra 0,48 a un kilómetro. Sube por barlovento, baja
+por sotavento, lo más fuerte está delante de la cresta y se aleja hacia barlovento al subir, a `(a + z)/√3`, y se apaga
+como `(a/(a + z))²`: a una semianchura por encima, la cuarta parte. Es la ascendencia de ladera que cuentan los manuales
+de vuelo a vela —delante de la ladera, no encima— y la bajada a sotavento. El *Glider Flying Handbook* de la FAA
+(FAA-H-8083-13A) no se pudo leer en esta tanda: faa.gov devolvió 403 a la herramienta de lectura, y sus cifras no se
+citan.
+
+**No se recorre más terreno del que hace falta**: la pendiente alisada se recalcula cuando el avión se ha movido un
+cuarto de la escala a la que se alisa (diez metros como poco) o la altura un sexto. A setenta metros por segundo y
+trescientos de altura es una vez por segundo; en la corta final, a treinta metros, unas siete.
+
+**Lo que no entra, y por qué no aparece a medias.** *Las ondas de montaña*: con el aire estable los montes anchos levantan
+ondas que suben y se propagan a sotavento (Smith 1980 con `N > 0`); la cuenta se hace con `N = 0`, el flujo potencial, que
+no las tiene, y lo que se suma es solo la parte que se apaga con la altura. *La separación y los rotores*: con pendiente
+fuerte el flujo se despega a sotavento (Wood, *BLM* 76, 1995, lo pone en función de la anchura del monte y de su
+rugosidad; lo resume Vosper, *QJRMS* 132, 2006) y la teoría lineal deja de valer; por eso la pendiente alisada se recorta
+en 0,3 (Britter, Hunt y Richards, *QJRMS* 107, 1981, midieron el régimen lineal en una colina de 0,26): ni la bajada de
+acantilado que daría la cuenta lineal ni el remolino que la sustituye. Con veinte nudos, el tope son tres metros por
+segundo. *El bloqueo bajo la inversión del alisio*, que desvía buena parte del aire por los lados de las islas altas en
+vez de subirlo: el juego no tiene inversión ni viento por capas, y la ladera sube con el mismo viento que el juego sopla
+a esa altura. *La aceleración en la cresta*, la componente horizontal de la perturbación: solo se suma la vertical.
+*El agua*: la cota que ve el aire es la lámina, no el fondo hundido de la orilla, que si no sería un escalón en cada
+costa. *En tierra*, nada.
+
+**Las brisas de ladera.** La forma es la de Prandtl (1942), `u ∝ e^{−n/λ}·sen(n/λ)`, nula en el suelo, máxima a `πλ/4` y
+nula a `πλ`, a lo largo de la ladera. Las cifras, las de Zardi y Whiteman («Diurnal mountain wind systems», *Mountain
+Weather Research and Forecasting*, Springer, 2013, sección 2.2, adaptadas de Whiteman, *Mountain Meteorology*, 2000):
+la de subida, de 1 a 5 m/s con el máximo a 10–50 m del suelo y una capa de 20 a 200 m; la de bajada, de 1 a 4 m/s con
+el máximo a 1–15 m y una capa de 3 a 100 m. Se toma el centro de cada horquilla: 3 m/s a 30 m de día (capa de 120 m) y
+2,5 m/s a 8 m de noche (capa de 32 m), por el calor del suelo (`calorDelSuelo`) y por el frío de la noche
+(`frioDelSuelo`, la otra mitad del mismo reloj, con la nubosidad que devuelve el calor). En una ladera de diez grados, la
+subida de la tarde es de medio metro por segundo en vertical. **Y se callan cuando el parte manda**: «background flows
+with strengths of only 2–3 m s⁻¹ can have far reaching effects on the structure of the downslope flows and even their
+existence» (2.2.5.3): enteras con menos de un metro por segundo, nada desde tres. Por debajo de una pendiente de 0,02 no
+hay brisa, entera desde 0,05: es una rampa de costura, no de libro.
+
+**La brisa a lo largo del valle no está.** La mueve la diferencia de presión entre el aire del valle y el de la llanura
+de al lado (2.3: de 3 a 10 m/s en el centro del valle), y para eso hay que saber qué es un valle, hacia dónde se abre y
+cuánto aire cabe: no sale de mirar la pendiente bajo el avión. Queda escrita la de ladera.
+
+**El modo 7 mira lo que miraba**, el viento del parte con el reventón (`mirarLaCortante`). La caja de verdad ve todo el
+aire, pero lo que pone esto no llega a su umbral: el F de la caja es `ẇx/g − w/V`, y la bajada de ladera, recortada, es
+como mucho tres décimas del viento; a la velocidad de aproximación de un reactor (setenta metros por segundo) haría
+falta un viento de más de cincuenta y cinco nudos para llegar a 0,13 con ella sola.
+
+**Dónde se nota, medido en el juego** (`scripts/ver-ladera.mjs`, la sonda `laderaEn` con el relieve y el viento del avión;
+el alisio de un día normal, del 030 a veinte nudos, 10,3 m/s, a las dos de la tarde). **En las finales, poco**: en la de
+La Palma por la 36, +0,39 m/s a un kilómetro del umbral (99 m sobre el suelo) y +0,31 a dos; en la de El Hierro por la 34,
++0,11 como mucho; en la de Los Rodeos por la 12, de +0,27 a +0,37 m/s entre dos y cinco kilómetros, que es el alisio
+subiendo por la ladera del norte hacia el campo; y en la de Tenerife Sur por la 07, a sotavento de la isla, de −0,28 a
+−0,36. **En el monte, mucho**: en un cuadro de 48 km alrededor de cada campo, a 150 m del suelo, la ladera pasa de un
+metro por segundo en el 17 % de los puntos de La Palma, el 13 % de Los Rodeos y el 6 % de El Hierro, y llega al tope de
+tres metros por segundo en las caras de barlovento y a −3 en las de sotavento; a mil metros del suelo quedan dos.
+**Junto a las cumbres**, a dos, cuatro y seis kilómetros de la más alta de cada cuadro, por la línea del viento: en el
+Roque de los Muchachos, de cara al alisio, +2,7, +1,9 y +2,3 m/s a 300 m del suelo y de +1,3 a +1,7 a mil; de espaldas, de
+−0,6 a −1,7. En la cumbre de El Hierro, +2,7 a dos kilómetros por barlovento y −3,0 por sotavento, que a seis, ya en la costa, se quedan en
+dos décimas. En las cumbres de Las Cañadas, en el borde del cuadro de Tenerife Sur, +2,7 a cuatro y seis kilómetros por
+barlovento y hasta −1,8 por sotavento; la que el cuadro de Los Rodeos alcanza, a 2441 m, de +0,6 a +1,8. **En
+Paraguay**, con el norte a diez nudos: la Cordillera de los Altos da +1,2 y −1,1 m/s a 150 m del suelo en sus faldas, y
+nada de más de un metro por segundo a 300; en Yvytu Rape y en Asunción, menos de medio metro en todo el cuadro, y en
+sus finales, menos de dos décimas. Donde no hay monte, no hay ladera.
+
+**En vuelo, con el banco del vuelo entero** (`verificar-vuelo-entero.mjs`, que ahora cuenta lo que sube la ladera cada
+medio segundo en el aire): La Palma con el alisio a quince nudos, la avioneta, 67 de 67 comprobaciones; 754 muestras en
+el aire, ninguna de más de medio metro por segundo, lo más fuerte +0,49 m/s en la final a 119 m del suelo y −0,31 a 49 m;
+la brisa, cero, porque con ese viento no la hay. El circuito de La Palma va por la costa y el mar, lejos de la cumbre: el
+avión no se encuentra en el circuito nada que no se encontraría allí.
+
+**Las pruebas** (`ladera.test.ts`): la cresta de Agnesi contra su solución analítica a cuatro alturas y seis distancias;
+barlovento sube, sotavento baja y encima de la cresta nada; el máximo se apaga como `(a/(a + z))²` y se aleja hacia
+barlovento; sin relieve, sin viento o con el viento a lo largo de la cresta, cero; el recorte de la pendiente; lo que
+cuesta (menos de una cota por fotograma a trescientos metros); en tierra, nada; la avioneta compensada que vuela un
+minuto a lo largo de la cresta a doscientos metros del suelo gana 0,92 m/s de altura de energía por barlovento y pierde
+1,20 por sotavento respecto al aire quieto; y la brisa, que sube de día y baja de noche con la fuerza y la altura de su
+chorro, nada en el suelo ni encima de su capa, y se calla con tres metros por segundo de parte o en el llano.
+
+**Lo que no se pudo comprobar en esta tanda.** El banco de siempre en Los Rodeos (`verificar-vuelo-entero.mjs
+tenerife-norte guyrami 3 jaz-20`) esperó su sitio en la máquina treinta y siete minutos y se paró a los diecisiete segundos
+de empezar, al llegar el tope de la tanda: no voló. Con el tiempo de casa —tres nudos del norte— la ladera es de décimas y
+la brisa, con calma, de unas décimas también: no se espera que mueva su recuento, pero no está medido. Tampoco el vitest
+entero. **La costura** entre el mapa fino y el del horizonte: el banco de los sitios mide saltos del suelo de 150 a 285 m
+en cuatro metros en las islas, pero con la cota en bruto, que bajo el agua lleva el fondo hundido de la orilla y no la
+lámina que ve el aire; donde salta más, la ladera a 150 m da de −0,3 a +0,5 m/s, que no es el escalón de tres metros por
+segundo que daría una costura en tierra. Medirla con la cota del aire queda por hacer.
