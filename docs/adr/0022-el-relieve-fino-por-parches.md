@@ -227,8 +227,24 @@ Tenerife Sur (37), 0,1 en Asunción (35,9) y 0,2 en Yvytu Rape (29,2). Lo que qu
 fuera en esos cuatro metros, no un escalón: los peores caen en la costa (a 96 m en La Palma, a 37 m en El Hierro), donde
 la cara que baja al mar hundido del horizonte pasa de uno en pendiente. Medido en el borde mismo, a un decímetro de cada
 lado y en cada nudo, la prueba lo pone por debajo de un metro en todos los campos con horizonte. En la foto, desde fuera
-y a novecientos metros de la costura de La Palma, la cuña de caras rectas que asomaba en el borde ya no está; queda el
-cambio de foto, de la del horizonte a la ortofoto fina, que es otro asunto.
+y a novecientos metros de la costura de La Palma, la cuña de caras rectas que asomaba en el borde ya no está.
+
+**Y la foto, en la misma franja (H248).** El cambio de foto en el borde —la del mapa fino, a ocho metros por píxel, a la
+de la malla de fuera, a diecisiete en la de en medio y a setenta en la del horizonte— era una raya recta en el suelo. Se
+funde igual: en el sombreador del terreno fino entra poco a poco la foto de la malla que linda de verdad con el borde —la
+de en medio si el anillo está partido—, con su exposición, hasta ser la única en el borde (`Terrain.fundirLaFotoCon`,
+dentro de `FRANJA_DEL_BORDE`). Se lee con una cuenta afín de la posición, que es lo que es la proyección de la foto, así
+que en cada nudo del borde sale lo mismo que pinta allí la malla de fuera: la prueba lo compara triángulo a triángulo a
+una millonésima. Es el fundido que ya llevaba el mapa fino de las islas vecinas contra el horizonte de casa, llevado al
+terreno para que valga en los dos; y el vecino funde ahora con la malla de casa que linda con él, la de en medio si su
+mapa cae entero dentro. Ni mallas nuevas ni transparencias, que debajo está el horizonte con otro relieve; lo que se pisa
+y la manta fina no cambian. Cuesta una lectura de textura más en la franja y ninguna fuera: con la GPU Intel, en
+Tenerife Norte a ×1, la tarjeta tarda 1,78 ms por cuadro en el puesto (antes 1,92), 2,08 en el aire (2,21) y 2,09 en
+crucero (2,20), dentro del ruido entre tiradas. Donde hay teselas puestas —las de PNOA en Canarias y las de Sentinel-2
+en Paraguay— pintan encima de las dos mallas por igual y la foto de debajo no se ve; el fundido es lo que queda a la
+vista donde no llegan o mientras no han llegado. Por eso la diagonal que se ve en Asunción, desde fuera y a novecientos
+metros de la costura, no es este borde: con las teselas sale igual antes y después del fundido, sin ellas no está, y el
+mosaico de Sentinel-2 no tiene costura en ese sitio: sale de cómo se dibujan las teselas, no de las fotos de debajo.
 
 **Por fotograma no cuesta nada**: es el mismo mapa de alturas con otras cotas. La ladera deja de fundir nada por su
 cuenta (enmienda H246 del ADR 0011) y lee el suelo tal cual.
