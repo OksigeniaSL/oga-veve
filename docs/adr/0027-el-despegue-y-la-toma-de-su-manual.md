@@ -15091,7 +15091,7 @@ La cinta no pinta la V2. La escalera de velocidades no la usa. La V1 no depende 
   encima de aquélla. Es la única prueba que cambia, y cambia porque cambia la V2; ningún umbral se ha movido.
 - Las dirigidas, trece ficheros con las de la V2, la Vr, la pista, el avisador en la final y en el circuito, la escalera
   y la mínima del automático: 523 verdes.
-- El vitest entero: en marcha al escribir esto; lo cuenta el commit siguiente.
+- El vitest entero, con todo esto: 703 ficheros, 13.638 pruebas verdes, 32 saltadas y una por hacer; ninguna roja.
 
 ### En el banco
 
