@@ -21,6 +21,7 @@ import {
 } from "./bandadas";
 import { ATRAS_EN_LA_UVE, ESPECIES, RELEVO_EN_CABEZA, type Especie } from "./aves";
 import { separacionDeTorbellinos } from "../flight/estela";
+import { Termicas } from "../flight/termicas";
 
 const especie = (id: string): Especie => ESPECIES.find((e) => e.id === id)!;
 
@@ -225,5 +226,27 @@ describe("dónde se ponen", () => {
     const termicas = calientes.filter((b) => b.especie.forma === "termica");
     expect(termicas.length).toBeGreaterThan(0);
     for (const b of termicas) expect(b.altura).toBeLessThanOrEqual(0.8 * (300 + 1700 * 0.8));
+  });
+
+  it("el corro gira en el eje de una térmica de verdad, y donde no hay térmica no hay corro (#35)", () => {
+    const columnas = new Termicas(0.8, { esAgua, suelo: (x, z) => (esAgua(x, z) ? 0 : 20) }, 77);
+    const conTermicas: Entorno = {
+      ...entorno(0.8),
+      termica: (x, z) => columnas.cercana(x, z)?.termica ?? null,
+    };
+    const corros = bandadasDelCampo(campo, conTermicas).filter((b) => b.especie.forma === "termica");
+    expect(corros.length).toBeGreaterThan(0);
+    for (const b of corros) {
+      const t = columnas.cercana(b.x, b.z);
+      expect(t, b.id).not.toBeNull();
+      expect(t!.distancia, b.id).toBeLessThan(1);
+      expect(columnas.vertical(b.x, b.z, 300), b.id).toBeGreaterThan(1);
+      expect(enElCorredor(campo, b.x, b.z), b.id).toBe(false);
+    }
+    // Sin ninguna térmica en todo el campo, ningún corro.
+    const sinNinguna: Entorno = { ...entorno(0.8), termica: () => null };
+    expect(
+      bandadasDelCampo(campo, sinNinguna).some((b) => b.especie.forma === "termica"),
+    ).toBe(false);
   });
 });
