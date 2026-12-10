@@ -43,6 +43,7 @@ import {
 import {
   CELDA,
   haceCumulo,
+  nivelDeCondensacion,
   radioDeLaTermica,
   type Termica,
   type Termicas,
@@ -122,19 +123,30 @@ export const EN_PLANTA = { FEW: 1 / 8, SCT: 3 / 8, BKN: 5 / 8, OVC: 1 } as const
  * `CLR`, o la capa más baja cubierta, que no deja ver cúmulos debajo ni sol
  * que los haga—, y `undefined` si no hay parte que lo diga.
  *
- * La capa es la más baja de las que no cubren: la de los cúmulos de buen
- * tiempo es la primera que encuentra el aire que sube. Con `CAVOK` las
- * térmicas son azules aunque el rocío diera condensación más abajo: el parte
- * es lo que hay.
+ * La capa es la primera que encuentra el aire que sube: la más baja **de las
+ * que pueden ser la base de una térmica**. Con la temperatura y el rocío del
+ * parte, una capa por debajo de la mitad del nivel al que condensa el aire de
+ * abajo (`nivelDeCondensacion`) no es su cúmulo: es el jirón de niebla o de
+ * estrato de un `FEW002`. Más cerca sí lo es, porque el rocío de la estación
+ * no es el de toda la capa que sube, y la base medida manda sobre la
+ * calculada: el `FEW040` de una tarde a 31/18, con la cuenta en 1625 m, va a
+ * sus 1219. Con una capa cubierta antes de
+ * llegar, ninguno. Con `CAVOK` las térmicas son azules aunque el rocío diera
+ * condensación más abajo: el parte es lo que hay.
  */
 export function cumulosDelParte(
   meteo: Meteo | null | undefined,
 ): { base: number; cobertura: number } | null | undefined {
   if (!meteo?.capas) return undefined;
   if (meteo.sinNubeBaja) return null;
-  const capa = meteo.capas[0];
-  if (!capa || capa.cantidad === "OVC") return null;
-  return { base: capa.baseM, cobertura: EN_PLANTA[capa.cantidad] };
+  const condensa =
+    meteo.rocio !== undefined ? nivelDeCondensacion(meteo.temp, meteo.rocio, null) : null;
+  for (const capa of meteo.capas) {
+    if (capa.cantidad === "OVC") return null;
+    if (condensa !== null && capa.baseM < condensa / 2) continue;
+    return { base: capa.baseM, cobertura: EN_PLANTA[capa.cantidad] };
+  }
+  return null;
 }
 
 /**

@@ -324,8 +324,11 @@ arregla en tres sitios:
   la OACI, apéndice 3, 4.5.4.3: `FEW` de una a dos octas, `SCT` de tres a cuatro, `BKN` de cinco a siete y `OVC` ocho; y
   `CAVOK` y `NSC` dicen que no hay nube de importancia para las operaciones, que el Anexo define como la que tiene la base por
   debajo de 1500 m (5000 ft) —o de la altitud mínima de sector más alta— o es un cumulonimbo o un cúmulo de torre. Los
-  cúmulos salen de la capa más baja (`cumulosDelParte` en `world/cumulos.ts`), a su base y con sus octas. Con la más baja
-  en OVC, ninguno: no hay sol que los haga ni forma de verlos. Con `CAVOK`, ninguno aunque el rocío diera condensación más
+  cúmulos salen de la capa más baja (`cumulosDelParte` en `world/cumulos.ts`), a su base y con sus octas, salvo que quede
+  por debajo de la mitad del nivel de condensación de la temperatura y el rocío: el `FEW002` de un `FEW002 BKN010 21/18` es
+  un jirón de estrato, no el cúmulo de una térmica, y los cúmulos van al BKN de mil pies. Más cerca, manda la base medida:
+  el `FEW040` de una tarde a 31/18, con la cuenta en 1625 m, va a sus 1219. Con una capa en OVC antes de llegar, ninguno: no
+  hay sol que los haga ni forma de verlos. Con `CAVOK`, ninguno aunque el rocío diera condensación más
   abajo: las térmicas son azules y suben igual. **Sin parte**, lo que ya había: la base de la temperatura y el rocío o la
   del cielo típico del campo, y lo que tapa esa capa típica (`tapaduraDeNubes`, 0,45 por encima de 300 m). En ese caso la
   capa del parte se pinta también, a la misma altura, como antes.

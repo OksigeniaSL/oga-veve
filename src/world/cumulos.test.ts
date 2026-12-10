@@ -281,6 +281,12 @@ describe("el campo de cúmulos tapa lo que dice el parte (H245)", () => {
     );
     // Cubierto por debajo: ni sol que haga el cúmulo ni forma de verlo.
     expect(cumulosDelParte(leerMetar("METAR SGAS 101400Z 18012KT 9999 OVC010 22/18 Q1012"))).toBeNull();
+    // Un jirón muy por debajo de donde condensa la térmica no es su cúmulo: el de encima, sí.
+    // Y la base medida manda sobre la calculada cuando están cerca: FEW040 con 31/18, a 1219 m.
+    expect(cumulosDelParte(leerMetar("METAR SGAS 101400Z 18012KT 9999 FEW040 31/18 Q1012"))?.base).toBe(1219);
+    expect(
+      cumulosDelParte(leerMetar("METAR GCXO 011930Z 29014KT 9999 FEW002 BKN010 21/18 Q1021")),
+    ).toEqual({ base: 305, cobertura: EN_PLANTA.BKN });
     // Sin parte, no lo dice: lo decide lo que ya había. Ver `ponerLasTermicas` en `game.ts`.
     expect(cumulosDelParte(undefined)).toBeUndefined();
   });
