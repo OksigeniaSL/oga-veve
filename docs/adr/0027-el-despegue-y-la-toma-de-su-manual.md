@@ -15231,3 +15231,21 @@ el factor F, el viento de cola, nada con aire quieto o viento constante, un avis
 1.500 ft y antes del centro, que la descendente cuenta, un bache de ±1 en F que no avisa, nada fuera de sus alturas ni sin
 un kilómetro de aire, la histéresis entre 0,13 y 0,1, quién lo lleva, de qué caja es su canto, su prioridad, que espera su
 toma, y la cortante como primer motivo de `porQueNoSeSigue`.
+
+### Lo que no
+
+- **La precaución, *caution windshear***, con viento de cara que crece o ascendente: la caja del E170 la lleva, pero su
+  umbral no se ha leído, y la AC 25-12 no lo fija («although not specifically required», 6.d(1)(i)).
+- **Lo que el E170 hace al avisar**: soltar el automático, poner TO/GA y la guía de escape del director de vuelo, con la
+  nariz limitada al ángulo del sacudidor (Regli, pp. 1-12 y 1-14). Aquí avisa, y la maniobra la vuela quien vuela.
+- **El 747 y el 787**: hasta leer qué caja lo da en el suyo y cómo suena.
+- **La nube encima del reventón**: el ejercicio no pinta el cumulonimbo sobre la final ni lo pone en el radar; el reventón se
+  nota y se avisa, pero no se ve venir. Pintarlo sin su eco enseñaría una nube que el radar no ve.
+- **La cortante predictiva por radar**, el frente de racha lejos del reventón, el viento de ladera, la brisa de valle y las
+  térmicas (estas, de la H243, en el mismo vector).
+- **Sin volar en el navegador**: el banco `scripts/oir-la-cortante.mjs` (la final del JAZ 90 en Gran Canaria que se mete en el
+  reventón, el aviso, el escape sin tocar el tren ni los flaps y la felicitación, con su recuento) está escrito y no llegó a
+  volar: en las dos tiradas el ring de trabajos no tuvo sitio en cuarenta y en dieciocho minutos. Tampoco el vuelo entero de
+  Los Rodeos con el JAZ 20 ni el vitest entero. Las pruebas dirigidas encontraron dos fallos de la primera versión —el canto y
+  la clave del *windshear* se pedían con una variable, y `cabina.test.ts` y `por-grabar.test.ts` los buscan escritos—,
+  arreglados antes de commitear el ejercicio y sin volver a pasar.
