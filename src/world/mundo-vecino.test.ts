@@ -64,6 +64,31 @@ describe("el mundo de al lado", () => {
     expect(v.cota(x, z + medio + 1)).toBeNull();
   });
 
+  it("y su borde se funde con lo que hay pasado él, el horizonte de casa, preguntado donde cae", () => {
+    /*
+     * El mapa fino del vecino no trae horizonte, y pasado su borde se pisa y
+     * se dibuja el de casa: sin fundirlo, al cruzar su borde el suelo
+     * saltaba como en el de casa. Ver `Terrain.fundirElBorde`.
+     */
+    const preguntados: [number, number][] = [];
+    const deFuera = (x: number, z: number): number => {
+      preguntados.push([x, z]);
+      return 777;
+    };
+    const v = new MundoVecino(norte, sur, undefined, new Date(), deFuera);
+    const sinFundir = new MundoVecino(norte, sur);
+    const medio = sur.size / 2;
+    const { x, z } = v.desplazamiento;
+    expect(v.cota(x + medio, z)).toBeCloseTo(777, 3);
+    expect(v.cota(x, z - medio)).toBeCloseTo(777, 3);
+    // Su pista, donde estaba.
+    expect(v.cota(x + sur.runway.x, z + sur.runway.z)).toBe(sinFundir.cota(x + sur.runway.x, z + sur.runway.z));
+    // Y lo de fuera se pregunta en coordenadas del mundo de casa, no en las suyas.
+    const delCentro = preguntados.map(([px, pz]) => Math.max(Math.abs(px - x), Math.abs(pz - z)));
+    expect(delCentro.length).toBeGreaterThan(0);
+    expect(delCentro.every((d) => d > medio - 2100 && d < medio + 1)).toBe(true);
+  });
+
   it("y el vecino no trae su propio horizonte", () => {
     /*
      * Dos anillos de más de cien kilómetros, uno centrado a cincuenta y cuatro

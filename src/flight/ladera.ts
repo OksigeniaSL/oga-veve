@@ -151,47 +151,6 @@ export const ANILLOS_DEL_ALISADO = ANILLOS;
 export type CotaDelAire = (x: number, z: number) => number;
 
 /**
- * **El ancho de la franja en la que se funden los dos mapas**, m, por dentro
- * del borde del mapa fino.
- *
- * El relieve sale de dos mapas: el fino de casa, de pocos metros por muestra,
- * y el de fuera —el del horizonte, de trescientos, o el fino de un vecino—.
- * Al cruzar el borde el suelo salta: medido sobre tierra con
- * `scripts/ver-costura.mjs`, hasta 139 m en cuatro metros en Los Rodeos y 49
- * en El Hierro. Para el aire eso es un acantilado, y con el viento de través
- * la ladera lo subía al tope —tres metros por segundo— en una raya a lo largo
- * de la costura, donde el monte no tiene nada. Fundiendo los dos mapas en dos
- * kilómetros el escalón se reparte en una pendiente de centésimas.
- */
-export const FUNDIDO_DE_LA_COSTURA = 2000;
-
-/**
- * **La cota sin la costura**: la del mapa fino lejos de su borde; en la
- * franja de `FUNDIDO_DE_LA_COSTURA` metros junto a él, fundida poco a poco con
- * la del mapa de fuera, que es la que hay al otro lado; y fuera, la de fuera.
- * Sin mapa de fuera, la fina tal cual.
- *
- * `fina` es la cota de siempre (que fuera del mapa fino ya da la de fuera),
- * `deFuera` la del mapa de fuera o `null`, y `mitad` la mitad del lado del
- * mapa fino, centrado en el origen.
- */
-export function cotaSinCostura(
-  fina: CotaDelAire,
-  deFuera: (x: number, z: number) => number | null,
-  mitad: () => number,
-): CotaDelAire {
-  return (x, z) => {
-    const h = fina(x, z);
-    const borde = mitad() - Math.max(Math.abs(x), Math.abs(z));
-    if (!(borde >= 0) || borde >= FUNDIDO_DE_LA_COSTURA) return h;
-    const fuera = deFuera(x, z);
-    if (fuera === null) return h;
-    const s = borde / FUNDIDO_DE_LA_COSTURA;
-    return fuera + (h - fuera) * s * s * (3 - 2 * s);
-  };
-}
-
-/**
  * **La pendiente del relieve alisada a la altura `alto`**, adimensional, en
  * la dirección en que sube el suelo. Escribe en `salida` y la devuelve.
  *
