@@ -592,6 +592,22 @@ uniform vec2 teselasCeldas;
 uniform float teselasNivel;
 uniform float teselasPuestas;
 varying vec2 vTesela;
+
+/*
+ * La tesela que cubre «vVecina», leída en el punto «vAqui» con sus propias
+ * coordenadas: un poco fuera de ella, y el borde la sujeta a su última fila.
+ * Sin tesela ahí, «siNo». Ver «filtro a través del borde» en el cuerpo.
+ */
+vec4 teselaDeAlLado(highp sampler2D indice, highp sampler2DArray capas, vec2 vVecina, vec2 vAqui, vec2 dx, vec2 dy, vec4 siNo) {
+  vec2 celda = floor(vVecina / 256.0);
+  if (celda.x < 0.0 || celda.y < 0.0 || celda.x >= teselasCeldas.x || celda.y >= teselasCeldas.y) return siNo;
+  vec4 enIndice = texelFetch(indice, ivec2(celda), 0);
+  if (enIndice.a < 0.5) return siNo;
+  float capa = floor(enIndice.r * 255.0 + 0.5) + 256.0 * floor(enIndice.g * 255.0 + 0.5);
+  float escala = 1.0 / (256.0 * exp2(teselasNivel - floor(enIndice.b * 255.0 + 0.5)));
+  vec2 dentro = vAqui * escala - floor(vVecina * escala);
+  return textureGrad(capas, vec3(dentro, capa), dx * escala, dy * escala);
+}
 `,
   cuerpo: /* glsl */ `
   if (teselasPuestas > 0.5) {
@@ -628,6 +644,43 @@ varying vec2 vTesela;
         // Y sin cortar: con las derivadas de «fract» salta el mipmap en cada
         // borde de tesela y se dibuja una raya.
         vec4 fotoT = textureGrad(teselasCapas, vec3(fract(enLaTesela), capaT), dxT * escalaT, dyT * escalaT);
+        /*
+         * **Y el filtro, a través del borde de la tesela** (H249).
+         *
+         * Cada tesela es una capa, y el filtro bilineal de la tarjeta no pasa
+         * de una capa a otra: en el borde, cada lado se queda con su última
+         * fila. Desde cerca, cuando un texel ocupa decenas de píxeles, dentro
+         * de la tesela se ve un paso suave entre texeles, y en el borde un
+         * escalón: la raya recta de dos kilómetros que se veía en Asunción a
+         * ciento veinte metros del suelo, y el paso de nitidez de Tenerife Sur.
+         * La foto no tiene ninguna raya ahí: es el filtro.
+         *
+         * Así que en la media fila de texel junto a cada borde se lee también
+         * la tesela de al lado —y la de la esquina, si toca— y se mezclan
+         * como lo haría el filtro si las dos fueran una sola textura. Es una
+         * franja de medio texel: lejos, menos de un píxel; y fuera de ella,
+         * nada más que una comparación.
+         */
+        vec2 enTexeles = fract(enLaTesela) * 256.0;
+        vec2 haciaFuera = vec2(
+          enTexeles.x > 255.5 ? 1.0 : (enTexeles.x < 0.5 ? -1.0 : 0.0),
+          enTexeles.y > 255.5 ? 1.0 : (enTexeles.y < 0.5 ? -1.0 : 0.0)
+        );
+        if (haciaFuera.x != 0.0 || haciaFuera.y != 0.0) {
+          // Lo que se pasa del centro del último texel, de 0 a medio; y un texel de este nivel, en el índice.
+          vec2 peso = (abs(enTexeles - 128.0) - 127.5) * abs(haciaFuera);
+          vec2 unTexel = haciaFuera * exp2(teselasNivel - nivelT);
+          vec4 deLado = haciaFuera.x != 0.0
+            ? teselaDeAlLado(teselasIndice, teselasCapas, vTesela + vec2(unTexel.x, 0.0), vTesela, dxT, dyT, fotoT)
+            : fotoT;
+          vec4 deArriba = haciaFuera.y != 0.0
+            ? teselaDeAlLado(teselasIndice, teselasCapas, vTesela + vec2(0.0, unTexel.y), vTesela, dxT, dyT, fotoT)
+            : fotoT;
+          vec4 deEsquina = haciaFuera.x != 0.0 && haciaFuera.y != 0.0
+            ? teselaDeAlLado(teselasIndice, teselasCapas, vTesela + unTexel, vTesela, dxT, dyT, fotoT)
+            : (haciaFuera.x != 0.0 ? deLado : deArriba);
+          fotoT = mix(mix(fotoT, deLado, peso.x), mix(deArriba, deEsquina, peso.x), peso.y);
+        }
         diffuseColor.rgb = fotoT.rgb;
       }
     }
