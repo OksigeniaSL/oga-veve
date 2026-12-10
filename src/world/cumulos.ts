@@ -48,6 +48,7 @@ import {
   type Termicas,
 } from "../flight/termicas";
 import { capaDeMezcla } from "../flight/turbulencia";
+import { SE_VE_DENTRO } from "./capa-de-nubes";
 
 /** Cuántas nubes como mucho, las más cercanas. */
 export const CUANTAS = 120;
@@ -190,10 +191,13 @@ export class Cumulos {
   private readonly bolas = new Float64Array(BOLAS * POR_BOLA);
   /** Las térmicas de las casillas de alrededor de lo que se mide. Ver `cuantoDentro`. */
   private readonly alLado: Termica[] = [];
-  /** La nube en la que cayó la última medida, o `null`. Ver `cuantoDentro`. */
-  private dentroDe: Termica | null = null;
-  /** La nube que no se pinta porque el ojo está dentro, su sitio en `cerca`, o -1. */
-  private oculta = -1;
+  /** Si la última medida cayó dentro de una nube, no en su borde. Ver `cuantoDentro`. */
+  private dentro = false;
+  /** Las nubes a menos de `SE_VE_DENTRO` de la última medida. Ver `paso`. */
+  private readonly aLaVista: Termica[] = [];
+  /** Las nubes que no se pintan porque el ojo está dentro de la nube: su sitio en `cerca`. */
+  private ocultas: number[] = [];
+  private nuevas: number[] = [];
   /** Cuánto está el ojo dentro de un cúmulo, de 0 a 1. Ver `paso`. */
   private enElOjoAhora = 0;
 
@@ -235,7 +239,7 @@ export class Cumulos {
     this.base.value = base ?? 0;
     this.ultimo.set(Number.NaN, 0, Number.NaN);
     this.malla.count = 0;
-    this.oculta = -1;
+    this.ocultas.length = 0;
     this.enElOjoAhora = 0;
   }
 
@@ -269,34 +273,38 @@ export class Cumulos {
    * `ALCANCE`—, no las ciento veinte que se pintan.
    */
   cuantoDentro(x: number, y: number, z: number): number {
-    this.dentroDe = null;
+    this.dentro = false;
+    this.aLaVista.length = 0;
     const t = this.termicas;
     const base = this.baseM;
     if (!t || base === null) return 0;
     if (y < base - BORDE_DEL_CUMULO || y > base + CIMA + BORDE_DEL_CUMULO) return 0;
-    t.alrededor(x, z, ALCANCE + BORDE_DEL_CUMULO, this.alLado);
+    t.alrededor(x, z, ALCANCE + SE_VE_DENTRO, this.alLado);
     let d = Infinity;
     for (const c of this.alLado) {
       if (!haceCumulo(c, base)) continue;
       bolasDelCumulo(c, base, this.bolas);
       const esta = distanciaAlCumulo(this.bolas, 0, base, x, y, z);
-      if (esta < d) {
-        d = esta;
-        if (esta < 0) this.dentroDe = c;
-      }
+      if (esta < SE_VE_DENTRO) this.aLaVista.push(c);
+      if (esta < d) d = esta;
     }
+    this.dentro = d < 0;
     return cuantoDentroDelCumulo(d);
   }
 
   /**
    * **Cada fotograma**: recoloca las nubes si el ojo se ha movido una
-   * casilla, mide cuánto está dentro de una y deja de pintar esa.
+   * casilla, mide cuánto está dentro de una y, si lo está, deja de pintar las
+   * que tiene cerca.
    *
    * Desde dentro de una bola no se ven sus caras, pero sí las de las otras
-   * bolas de la misma nube, a veinte metros y sin niebla que las vele: manchas
-   * blancas y grises en medio del blanco. La nube en la que está el ojo no se
-   * pinta mientras está dentro, y como el blanco ya es entero en su borde —ver
-   * `BORDE_DEL_CUMULO`—, el cambio no se ve.
+   * bolas de la misma nube —y las de la de al lado, que en una tarde de
+   * cúmulos se tocan—, a veinte metros y sin niebla que las vele: manchas
+   * blancas y grises en medio del blanco. Con el ojo dentro de una nube, las
+   * que están a menos de lo que se ve dentro (`SE_VE_DENTRO`) no se pintan;
+   * más allá, la niebla de la nube ya las tapa. Como el blanco es entero en
+   * el borde de la nube —ver `BORDE_DEL_CUMULO`—, ni el quitarlas ni el
+   * volverlas a poner al salir se ven.
    */
   paso(ojo: Vector3): void {
     const t = this.termicas;
@@ -308,11 +316,27 @@ export class Cumulos {
     }
     if (!(Math.hypot(ojo.x - this.ultimo.x, ojo.z - this.ultimo.z) < CELDA)) this.recolocar(ojo, t, base);
     this.enElOjoAhora = this.cuantoDentro(ojo.x, ojo.y, ojo.z);
-    const oculta = this.dentroDe ? this.cerca.indexOf(this.dentroDe) : -1;
-    if (oculta === this.oculta) return;
-    if (this.oculta >= 0) this.ponerNube(this.oculta, base, true);
-    if (oculta >= 0) this.ponerNube(oculta, base, false);
-    this.oculta = oculta;
+    const nuevas = this.nuevas;
+    nuevas.length = 0;
+    if (this.dentro)
+      for (const c of this.aLaVista) {
+        const i = this.cerca.indexOf(c);
+        if (i >= 0) nuevas.push(i);
+      }
+    let cambia = false;
+    for (const i of this.ocultas)
+      if (!nuevas.includes(i)) {
+        this.ponerNube(i, base, true);
+        cambia = true;
+      }
+    for (const i of nuevas)
+      if (!this.ocultas.includes(i)) {
+        this.ponerNube(i, base, false);
+        cambia = true;
+      }
+    if (!cambia) return;
+    this.nuevas = this.ocultas;
+    this.ocultas = nuevas;
     this.malla.instanceMatrix.needsUpdate = true;
   }
 
@@ -331,7 +355,7 @@ export class Cumulos {
     );
     if (this.cerca.length > CUANTAS) this.cerca.length = CUANTAS;
     for (let i = 0; i < this.cerca.length; i++) this.ponerNube(i, base, true);
-    this.oculta = -1;
+    this.ocultas.length = 0;
     this.malla.count = this.cerca.length * BOLAS;
     this.malla.instanceMatrix.needsUpdate = true;
   }

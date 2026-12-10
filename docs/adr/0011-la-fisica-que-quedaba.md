@@ -248,7 +248,7 @@ térmicas, y no hay cúmulos sueltos que mover.
 
 **Lo que no.** La térmica que se tumba con el viento, la que se junta con la de al lado y la que nace y muere en veinte minutos
 (Allen tampoco); la ladera, la brisa de valle, la cortante y el reventón; meterse en un cúmulo no funde a blanco, que eso lo
-hace solo la capa del parte. Y el meneo de `turbulencia.ts` sigue como estaba: lo que suma esto es la parte ordenada del aire
+hace solo la capa del parte (lo hace desde la enmienda H245, abajo). Y el meneo de `turbulencia.ts` sigue como estaba: lo que suma esto es la parte ordenada del aire
 que sube, no otro σ.
 
 **Lo medido.** La avioneta con el modelo completo, virando a 45° a su velocidad de aproximación a ochocientos metros —el
@@ -273,3 +273,48 @@ en `game.ts` se suma a `rachaAhora` y a `subeElAireAhora` justo antes de `ponerR
 **Solo donde hay tormenta, y nunca de sorpresa**: hoy, solo en el ejercicio de la cortante, que lo cuenta antes de
 empezar. Sin reventón el término es cero y las cuentas son las de antes. El modelo, la práctica y el aviso que lo detecta
 están en el ADR 0027, enmienda H244.
+
+## Enmienda H245 (10-12-2026): meterse en un cúmulo funde a blanco, y se nota (#35)
+
+La H243 dejó los cúmulos como bolas opacas y escrito que meterse en uno no fundía a blanco: con la cámara dentro de una bola
+no se pintan sus caras, y se veía el paisaje como si no hubiera nube. El #35 lo pide con todas las letras —«nunca
+volumétrico: entrar en una nube funde a blanco, y esa es la lección»—, y la capa del parte y la tormenta ya lo hacían.
+
+**Cuánto se está dentro** sale de la misma forma que se pinta. Las bolas de cada nube se calculan en un solo sitio,
+`bolasDelCumulo` en `world/cumulos.ts`, y de ahí salen las matrices de la malla y la medida, de modo que no pueden
+separarse. La nube es la unión de sus elipsoides cortada por la base plana, que es lo que hace el sombreador al aplastar;
+la distancia a cada elipsoide es la aproximada de Íñigo Quílez, que da el signo exacto. El blanco es entero desde la
+forma hacia dentro y se abre en un borde de 50 m **por fuera**: al cruzarla, la bola deja de pintarse, y si el blanco no
+estuviera ya entero ahí se vería el paisaje de golpe. Debajo de la base no hay nube aunque la bola sin aplastar llegara.
+
+**Por dónde entra.** En el cielo, por `ponerDentroDelCumulo`, al mismo `enLaNube` que la capa y la tormenta (el máximo de
+los tres), y con él la niebla, el color de la bruma, el cielo, el mar, las estrellas y el cristal mojado, que ya colgaban de
+ese número. Se mide con la cámara, así que vale desde la cabina y desde fuera: con la persecución, el avión se mete en la
+nube y se ve entrar, y el blanco llega cuando entra la cámara. `cieloDesdeElOjo` en `game.ts` pone los cúmulos y su blanco
+**antes** que `updateSky`, en los tres sitios donde se pinta el cielo; antes los cúmulos iban detrás. Y **desde dentro, las
+nubes de alrededor del ojo no se pintan**: las caras de las otras bolas de la misma nube —y las de la de al lado, que en una
+tarde de cúmulos se tocan— quedaban a veinte metros, sin niebla que las velara, como manchas en medio del blanco. Con el ojo
+dentro de una nube, las que están a menos de lo que se ve dentro (`SE_VE_DENTRO`, 200 m) se ponen a escala cero, y vuelven
+al salir sin recolocar nada más; más allá, la niebla de la nube ya las tapa al noventa y cinco por ciento.
+
+**En la turbulencia**, en `dentroDeNube`, con el avión y no con el ojo: el máximo de la capa y del cúmulo. El modelo de
+`turbulencia.ts` vale tal cual, porque su nube es «aire que sube y se condensa», que es la definición de un cúmulo, y el
+*Instrument Flying Handbook* de la FAA (FAA-H-8083-15B, cap. 10) pone el cúmulo entre las nubes de desarrollo vertical que
+señalan inestabilidad y turbulencia. Es la ligera del modelo (σ_w 0,8 m/s): no se ha inventado otra para los cúmulos. Lo
+ordenado del aire que sube dentro ya lo daba la térmica de la H243.
+
+**Lo que cuesta**, medido en Node con las térmicas de verdad, la tarde más caliente y la base a 1375 m: fuera de la franja
+de alturas de las nubes, menos de 0,1 µs por llamada, porque no mira nada; dentro de la franja, unos 13 µs, porque mira solo
+las térmicas de las casillas que pueden llegar al punto (`Termicas.alrededor` a 1,2 km), no las ciento veinte que se pintan.
+Son dos llamadas por fotograma, el ojo y el avión. El `paso` de los cúmulos, volando diez minutos dentro del campo de
+cúmulos, pasa de 1 a 14 µs de media por fotograma; las recolocaciones cuestan lo mismo que antes, y quitar y poner nubes
+reescribe seis matrices por nube y sube la de instancias entera, 46 KB, solo cuando cambia qué nubes se quitan.
+
+**Lo que se vio al medirlo, y no se toca aquí.** Con la tarde más caliente (calor 1, capa de 2000 m) y la base a 1375 m,
+las nubes de la H243 tapan casi todo el plano en la franja de en medio: dentro de una nube el 46 % de los puntos a 50 m sobre
+la base, el 86 % a 150, el 95 % a 325, el 84 % a 600, el 47 % a 900 y el 11 % a 1200 (un cuadrado de 4 km cada 20 m). Es lo
+que sale de sus medidas: el ancho de una nube grande pasa del kilómetro y hay una por casilla de 671 m. Antes no se notaba
+porque dentro no pasaba nada; ahora, volar en esa franja con la tarde más caliente es volar en blanco casi todo el rato. Un
+campo de cúmulos de buen tiempo suele tapar de uno a cuatro octavos, y el METAR del banco dice FEW. El dibujo no entraba en
+este encargo.
+

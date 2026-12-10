@@ -166,6 +166,36 @@ describe("lo que se nota es lo que se pinta (H245)", () => {
     for (let b = 0; b < BOLAS; b++) expect(escalaDe(b)).toBeGreaterThan(100);
   });
 
+  it("dentro de una nube, la de al lado que se toca con ella tampoco se pinta: sus caras quedarían a la vista", () => {
+    const t = termica(0, 0);
+    const pegada = termica(700, 0);
+    const lejos = termica(6000, 0);
+    const nubes = puestos([t, pegada, lejos]);
+    const [centro] = bolas(t);
+    const m = new Matrix4();
+    const escala = new Vector3();
+    const escalaDe = (i: number): number => {
+      nubes.malla.getMatrixAt(i, m);
+      m.decompose(new Vector3(), new Quaternion(), escala);
+      return escala.x;
+    };
+    // La de al lado llega a menos de doscientos metros del ojo: es la que se vería.
+    const deLaPegada = bolas(pegada);
+    const ojo = new Vector3(centro!.x, centro!.y, centro!.z);
+    const cerca = deLaPegada.some((b) => Math.hypot(b.x - ojo.x, (b.y - ojo.y) * (b.a / b.v), b.z - ojo.z) < b.a + 200);
+    expect(cerca).toBe(true);
+
+    nubes.paso(ojo);
+    expect(nubes.enElOjo).toBe(1);
+    for (let b = 0; b < 2 * BOLAS; b++) expect(escalaDe(b)).toBe(0);
+    for (let b = 2 * BOLAS; b < 3 * BOLAS; b++) expect(escalaDe(b)).toBeGreaterThan(100);
+
+    // Fuera, por debajo de la base, todas a la vista otra vez.
+    nubes.paso(new Vector3(centro!.x, BASE - 300, centro!.z));
+    expect(nubes.enElOjo).toBe(0);
+    for (let b = 0; b < 3 * BOLAS; b++) expect(escalaDe(b)).toBeGreaterThan(100);
+  });
+
   it("con las térmicas de verdad, una nube encima de la térmica y nada lejos de todas", () => {
     const termicas = new Termicas(1, { esAgua: () => false, suelo: () => 0 }, 7);
     const nubes = new Cumulos();
