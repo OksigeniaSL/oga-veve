@@ -92,6 +92,17 @@ export const DE_LA_PRACTICA: Omit<Microrrafaga, "x" | "z" | "suelo"> = {
   alturaDelMaximo: 99,
 };
 
+/**
+ * **Dónde va el centro en la práctica**, m antes del umbral en uso, por la
+ * prolongación de la pista. A tres kilómetros, una senda de tres grados pasa
+ * por el centro a unos 170 m, y la caja del E170 avisa a unos 3,1 km del
+ * umbral y 175 m de alto (`modo-7.test.ts`): por encima de los quinientos pies
+ * de la puerta y lejos de los mínimos, que es justo lo que se practica, irse
+ * sin esperarlos. Y lo bastante cerca de la pista para que se vea como lo que
+ * es: la tormenta que está sobre el campo.
+ */
+export const DEL_UMBRAL_EN_LA_PRACTICA = 3000;
+
 /** Las escalas del modelo que salen de las cuatro de la ficha. */
 export function escalasDe(m: Pick<Microrrafaga, "radio" | "vientoMaximo" | "alturaDelMaximo">): {
   readonly lambda: number;
@@ -119,14 +130,18 @@ const CALMA: VientoDeLaMicrorrafaga = { x: 0, y: 0, z: 0 };
  * **El viento de la microrráfaga aquí**: `x` y `z` del mundo, y `altura`, la
  * cota, m. En el suelo y por debajo, nada: el modelo va a cero en el suelo,
  * que es su punto de remanso.
+ *
+ * `suelo`, la cota del suelo de debajo si se sabe: el chorro se abre sobre el
+ * suelo que pisa, y en un campo en ladera no es el mismo en toda la final.
  */
 export function vientoDeLaMicrorrafaga(
   m: Microrrafaga,
   x: number,
   altura: number,
   z: number,
+  suelo = m.suelo,
 ): VientoDeLaMicrorrafaga {
-  const h = altura - m.suelo;
+  const h = altura - suelo;
   if (h <= 0) return CALMA;
   const { lambda, zEstrella, epsilon } = escalasDe(m);
   const dx = x - m.x;

@@ -1383,6 +1383,8 @@ export const EN: Dictionary = {
     "That sound is the airplane: it's warning you that you're close to the ground without landing flaps. If we're landing, put them all the way down; if not, climb.",
   "vuelo.tooLowTerrain":
     "That sound is the airplane: it's warning you that you're very close to the ground and you're not landing. Stop descending and climb a little.",
+  "vuelo.windshear":
+    "That sound is the airplane: it's warning of windshear. Full power and nose up, without touching the gear or the flaps.",
   "vuelo.autoinfo.porque":
     "There's no tower here, so we say on the radio where we are, so anyone nearby can hear us.",
   "vuelo.autoinfo.elegi": "There's no tower here: choose what we say on the radio, from where we are.",
@@ -1674,6 +1676,7 @@ export const EN: Dictionary = {
   "hangar.ejercicio.ave": "A bird in the engine",
   "hangar.ejercicio.parabrisas": "A bird on the windshield",
   "hangar.ejercicio.amerizaje": "Ditching: landing on water",
+  "hangar.ejercicio.cortante": "Windshear: a storm on final",
   "hangar.ejercicio.regreso-pesado": "Returning heavy",
   "ejercicio.planeo.antes":
     "Today we practise gliding. In a little while the engine will stop, on purpose: we lower the nose, hold the speed and glide to the runway",
@@ -2039,6 +2042,8 @@ export const EN: Dictionary = {
     "We touched against the waves, and their face stops you hard. You touch down along them. Let's try again",
   "ejercicio.amerizaje.rapido":
     "We touched coming down fast. On the water, you touch down as slowly as you can. Let's try again",
+  "ejercicio.cortante.antes":
+    "Today we land with a storm near the runway. Under it the air comes down and spreads out: if the airplane warns of windshear, full power and up, without hesitating",
   "ejercicio.amerizaje.nota": "Wings {alas}°, V/S {vs} ft/min, {olas}° off the waves",
   "ejercicio.simulador.conTiempo":
     "Simulator session, with low cloud, drizzle and gusts. More than one thing may fail, and I won't tell you what or when. One at a time: fly the airplane and do each procedure",

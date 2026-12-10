@@ -201,3 +201,16 @@ las 271 muestras de dentro y volvió a 215 al salir. En la ligera, ni petición 
 indicada bajó de 197 a 166 kt cruzándola. Las dos comprobaciones solo exigen la petición donde había algo que bajar: con
 la moderada puesta en la subida, a ×16, la marca iba en 140 kt contra 171 y salieron como no medidas. El guion del juego,
 con la fecha y la hora del banco, mete una moderada en ese crucero en 8 de cada 300 vuelos.
+
+## Enmienda H244 (10-12-2026): el reventón de la tormenta, un término más del mismo aire (#35)
+
+El aire que vuela el modelo llevaba el viento del parte con su perfil (`ponerViento`), la ráfaga de Dryden y la estela
+(`ponerRacha`). Le faltaba lo que sí cambia de verdad a lo largo de una final: el **reventón** de una tormenta, la
+microrráfaga que baja y se abre sobre el suelo. Entra como un término más de la racha, sumado a lo que hay y sin reordenar
+nada: `vientoDeLaMicrorrafaga` en `flight/microrrafaga.ts`, con el modelo de Oseguera y Bowles (NASA TM-100632, 1988), y
+en `game.ts` se suma a `rachaAhora` y a `subeElAireAhora` justo antes de `ponerRacha`. Así lo ven el modelo, el automático
+(el término `w/V`, ver la nota de `piloto-automatico.ts`) y el triángulo del viento de la final (`elVientoQueEmpuja`).
+
+**Solo donde hay tormenta, y nunca de sorpresa**: hoy, solo en el ejercicio de la cortante, que lo cuenta antes de
+empezar. Sin reventón el término es cero y las cuentas son las de antes. El modelo, la práctica y el aviso que lo detecta
+están en el ADR 0027, enmienda H244.

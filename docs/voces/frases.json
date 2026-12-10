@@ -26913,5 +26913,42 @@
       "use_speaker_boost": false,
       "speed": 0.95
     }
+  },
+  {
+    "id": "cabina.windshear",
+    "voz": "cabina",
+    "idioma": "en",
+    "texto": "windshear, windshear, windshear",
+    "para": "el avión avisa de cortante de viento: el aire le quita más subida de la que puede recuperar"
+  },
+  {
+    "id": "vuelo.windshear",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "Eso que sonó es el avión: avisa de una cortante de viento. Gas a fondo y nariz arriba, sin tocar el tren ni los flaps.",
+    "para": "detrás de «windshear», la primera vez: qué ha sonado y la maniobra de escape, gas a fondo y nariz arriba sin tocar el tren ni los flaps (H244)",
+    "dicho": "Eso que sonó es el avión: avisa de una cortante de viento. Gas a fondo y nariz arriba, sin tocar el tren ni los flaps.",
+    "ajustes": {
+      "stability": 0.85,
+      "similarity_boost": 0.75,
+      "style": 0,
+      "use_speaker_boost": false,
+      "speed": 0.95
+    }
+  },
+  {
+    "id": "ejercicio.cortante.antes",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "Hoy aterrizamos con una tormenta cerca de la pista. Debajo, el aire baja y se abre: si el avión avisa de cortante, gas a fondo y arriba, sin dudar",
+    "para": "la cortante de viento en la final, antes de empezar: la tormenta junto a la pista, el aire que baja y se abre, y qué se hace si el avión avisa (H244)",
+    "dicho": "Hoy aterrizamos con una tormenta cerca de la pista. Debajo, el aire baja y se abre: si el avión avisa de cortante, gas a fondo y arriba, sin dudar.",
+    "ajustes": {
+      "stability": 0.85,
+      "similarity_boost": 0.75,
+      "style": 0,
+      "use_speaker_boost": false,
+      "speed": 0.95
+    }
   }
 ]
