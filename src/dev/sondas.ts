@@ -3039,6 +3039,10 @@ export function abrirLaVentanaDePruebas(juego: Game): void {
         base: juego.cumulos.baseDeLasNubes,
         cumulosPuestos: juego.cumulos.puestas,
         conNube: juego.cumulos.conNube.length,
+        // Cuánto está el ojo dentro de un cúmulo, y el blanco que pinta el cielo. Ver `Cumulos.cuantoDentro`.
+        ojoEnElCumulo: juego.cumulos.enElOjo,
+        ojoEnNube: juego.sky.enLaNube,
+        meneo: juego.meneoParaBanco,
         lista: lista.map((x) => ({ x: x.x, z: x.z, suelo: x.suelo, techo: x.techo, fuerza: x.fuerza })),
       };
     },
@@ -3048,6 +3052,8 @@ export function abrirLaVentanaDePruebas(juego: Game): void {
      */
     subidaEn: (x: number, z: number, sobreElSuelo: number) =>
       juego.termicas?.vertical(x, z, sobreElSuelo) ?? 0,
+    /** **Cuánto se está dentro de un cúmulo en un punto**, de 0 a 1. Ver `Cumulos.cuantoDentro`. */
+    cumuloEn: (x: number, y: number, z: number) => juego.cumulos.cuantoDentro(x, y, z),
     /**
      * **Planta el avión a `metros` de una bandada y mirándola**, a su altura:
      * la más cercana, la primera de esa especie o de esa forma, o con
