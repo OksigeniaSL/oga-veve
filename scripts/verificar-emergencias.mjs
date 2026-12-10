@@ -778,7 +778,7 @@ try {
         const m = ej?.motores ?? [];
         return m.some((x) => x !== "marcha") && m.some((x) => x === "marcha");
       };
-      const rumboA =(s, x, z) => Math.atan2(x - s.position.x, -(z - s.position.z));
+      const rumboA = (s, x, z) => Math.atan2(x - s.position.x, -(z - s.position.z));
       const alabear = (s, rumbo, tope) => {
         const e = error(rumbo, s.heading);
         const quiere = acota(e * 1.4, -tope, tope);
