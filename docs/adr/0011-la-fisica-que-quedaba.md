@@ -328,8 +328,12 @@ arregla en tres sitios:
   por debajo de la mitad del nivel de condensación de la temperatura y el rocío: el `FEW002` de un `FEW002 BKN010 21/18` es
   un jirón de estrato, no el cúmulo de una térmica, y los cúmulos van al BKN de mil pies. Más cerca, manda la base medida:
   el `FEW040` de una tarde a 31/18, con la cuenta en 1625 m, va a sus 1219. Con una capa en OVC antes de llegar, ninguno: no
-  hay sol que los haga ni forma de verlos. Con `CAVOK`, ninguno aunque el rocío diera condensación más
-  abajo: las térmicas son azules y suben igual. **Sin parte**, lo que ya había: la base de la temperatura y el rocío o la
+  hay sol que los haga ni forma de verlos. Con `NCD`, `SKC` o `CLR`, ninguno: las térmicas son azules y suben igual.
+  Con `CAVOK` o `NSC`, que solo callan la nube que importa, **por encima de lo que callan sí**: si la temperatura y el
+  rocío condensan por encima de 1500 m sobre el campo y de la MSA más alta de sus cartas (`msaMasAlta`), los cúmulos
+  salen ahí, con lo menos que es una capa, `FEW`, porque el parte no dice cuánto tapan; por debajo, ninguno. Una tarde
+  seca de verano en Paraguay (31/10, condensa a 2625 m; MSA de 3000 ft) los tiene; en Los Rodeos, con su MSA de
+  14.500 ft, no salen nunca con `CAVOK`. **Sin parte**, lo que ya había: la base de la temperatura y el rocío o la
   del cielo típico del campo, y lo que tapa esa capa típica (`tapaduraDeNubes`, 0,45 por encima de 300 m). En ese caso la
   capa del parte se pinta también, a la misma altura, como antes.
 - **De octas a planta.** Las octas las cuenta alguien desde el suelo mirando el cielo entero, y cerca del horizonte ve los
@@ -352,7 +356,7 @@ plano que está dentro de una nube a cada altura sobre la base (4 km cada 20 m),
 | | en planta | 50 m | 150 m | 325 m | 600 m | 900 m | 1200 m |
 |---|---|---|---|---|---|---|---|
 | antes (H243), con cualquier parte | 97 % | 43-46 % | 86-89 % | 95-96 % | 84-88 % | 47-55 % | 8-11 % |
-| CAVOK, NSC, NCD, SKC o CLR | 0 % | 0 % | 0 % | 0 % | 0 % | 0 % | 0 % |
+| CAVOK o NSC con la base a 1375 m (por debajo de los 1500 que callan), NCD, SKC o CLR | 0 % | 0 % | 0 % | 0 % | 0 % | 0 % | 0 % |
 | FEW (1/8 en planta) | 9-15 % | 4-5 % | 7-16 % | 8-21 % | 4-15 % | 0-6 % | 0 % |
 | SCT (3/8) | 30-34 % | 7-10 % | 14-26 % | 16-33 % | 9-23 % | 2-8 % | 0 % |
 | BKN (5/8) | 48-54 % | 12-13 % | 28-33 % | 34-43 % | 21-30 % | 6-10 % | 1 % |

@@ -118,10 +118,27 @@ export function medidasDelCumulo(
 export const EN_PLANTA = { FEW: 1 / 8, SCT: 3 / 8, BKN: 5 / 8, OVC: 1 } as const;
 
 /**
+ * **La nube que importa para las operaciones** empieza por debajo de 1500 m
+ * (5000 ft) sobre el campo, o de la altitud mínima de sector más alta si es
+ * mayor (OACI, Anexo 3, apéndice 3): es la que callan `CAVOK` y `NSC`.
+ */
+export const NUBE_QUE_IMPORTA = 1500;
+
+/**
  * **Los cúmulos que dice el parte**: la base, m sobre el aeropuerto, y lo que
- * tapan en planta. `null` si dice que no hay —`CAVOK`, `NSC`, `NCD`, `SKC`,
- * `CLR`, o la capa más baja cubierta, que no deja ver cúmulos debajo ni sol
- * que los haga—, y `undefined` si no hay parte que lo diga.
+ * tapan en planta. `null` si dice que no hay —`NCD`, `SKC`, `CLR`, o la capa
+ * más baja cubierta, que no deja ver cúmulos debajo ni sol que los haga—, y
+ * `undefined` si no hay parte que lo diga.
+ *
+ * **`CAVOK` y `NSC` solo callan la nube que importa**: la de base por debajo
+ * de 1500 m sobre el campo o de la altitud mínima de sector más alta, la
+ * mayor de las dos (OACI, Anexo 3, apéndice 3). Por encima puede haber
+ * cúmulos, y una tarde seca de verano los tiene: si la temperatura y el rocío
+ * condensan por encima de ese suelo, salen ahí. El parte no dice cuánto
+ * tapan, así que tapan lo menos que es una capa, `FEW`. Por debajo, o sin
+ * rocío con que contarlo, ninguno: las térmicas son azules y suben igual.
+ * `librar` es ese suelo de la MSA, m sobre el aeropuerto; sin carta, solo
+ * cuentan los 1500 m.
  *
  * La capa es la primera que encuentra el aire que sube: la más baja **de las
  * que pueden ser la base de una térmica**. Con la temperatura y el rocío del
@@ -130,17 +147,21 @@ export const EN_PLANTA = { FEW: 1 / 8, SCT: 3 / 8, BKN: 5 / 8, OVC: 1 } as const
  * estrato de un `FEW002`. Más cerca sí lo es, porque el rocío de la estación
  * no es el de toda la capa que sube, y la base medida manda sobre la
  * calculada: el `FEW040` de una tarde a 31/18, con la cuenta en 1625 m, va a
- * sus 1219. Con una capa cubierta antes de
- * llegar, ninguno. Con `CAVOK` las térmicas son azules aunque el rocío diera
- * condensación más abajo: el parte es lo que hay.
+ * sus 1219. Con una capa cubierta antes de llegar, ninguno.
  */
 export function cumulosDelParte(
   meteo: Meteo | null | undefined,
+  librar = 0,
 ): { base: number; cobertura: number } | null | undefined {
   if (!meteo?.capas) return undefined;
-  if (meteo.sinNubeBaja) return null;
   const condensa =
     meteo.rocio !== undefined ? nivelDeCondensacion(meteo.temp, meteo.rocio, null) : null;
+  if (meteo.sinNubeBaja) {
+    if (!meteo.puedeHaberEncima || condensa === null) return null;
+    return condensa >= Math.max(NUBE_QUE_IMPORTA, librar)
+      ? { base: condensa, cobertura: EN_PLANTA.FEW }
+      : null;
+  }
   for (const capa of meteo.capas) {
     if (capa.cantidad === "OVC") return null;
     if (condensa !== null && capa.baseM < condensa / 2) continue;

@@ -12,6 +12,7 @@ import {
   llevaCumulo,
 } from "./cumulos";
 import { leerMetar } from "./meteo";
+import { msaMasAlta } from "./aproximaciones-publicadas";
 
 /**
  * Unas térmicas con las que se elige cuáles hay: la clase de verdad pone una
@@ -261,7 +262,26 @@ describe("el campo de cúmulos tapa lo que dice el parte (H245)", () => {
     expect(sct).toBeLessThanOrEqual(4 / 8);
   });
 
-  it("con CAVOK, ninguna, aunque el rocío diera condensación: térmicas azules", () => {
+  it("con CAVOK o NSC, por encima de lo que callan: 1500 m o la MSA más alta, con lo menos que es una capa", () => {
+    // 31/10: el aire condensa a 2625 m sobre el campo, por encima de los 1500 que calla el CAVOK.
+    for (const cielo of ["CAVOK", "9999 NSC"]) {
+      const seco = leerMetar(`METAR SGAS 101400Z 18012KT ${cielo} 31/10 Q1012`);
+      expect(cumulosDelParte(seco), cielo).toEqual({ base: 2625, cobertura: EN_PLANTA.FEW });
+      // Con una MSA más alta que eso, tampoco: lo que callan llega hasta ella.
+      expect(cumulosDelParte(seco, 3000), cielo).toBeNull();
+    }
+    // Con la de Los Rodeos, 14.500 ft sobre un campo a 632 m, ninguno.
+    expect(msaMasAlta("GCXO")).toBe(14500);
+    expect(
+      cumulosDelParte(leerMetar("METAR GCXO 101400Z 36008KT CAVOK 31/10 Q1018"), 14500 * 0.3048 - 632),
+    ).toBeNull();
+    expect(msaMasAlta("ZZZZ")).toBeNull();
+    // NCD, SKC y CLR no dejan nada, ni arriba.
+    for (const cielo of ["9999 NCD", "9999 SKC", "9999 CLR"])
+      expect(cumulosDelParte(leerMetar(`METAR SGAS 101400Z 18012KT ${cielo} 31/10 Q1012`)), cielo).toBeNull();
+  });
+
+  it("con CAVOK, ninguna, aunque el rocío diera condensación por debajo de lo que calla: térmicas azules", () => {
     const parte = cumulosDelParte(leerMetar("METAR GCXO 101400Z 36008KT CAVOK 27/16 Q1018"));
     expect(parte).toBeNull();
     expect(tapadoEnPlanta(termicas, BASE_DEL_DIA, parte?.cobertura ?? 0)).toBe(0);

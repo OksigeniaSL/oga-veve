@@ -216,6 +216,8 @@ describe("las capas sueltas del parte (H245)", () => {
       const m = leerMetar(`METAR SGAS 101400Z 18012KT ${cielo} 31/18 Q1012`)!;
       expect(m.sinNubeBaja).toBe(true);
       expect(m.capas).toEqual([]);
+      // CAVOK y NSC solo callan la nube que importa; los otros tres, toda.
+      expect(m.puedeHaberEncima, cielo).toBe(cielo === "CAVOK" || cielo === "9999 NSC" ? true : undefined);
     }
   });
 

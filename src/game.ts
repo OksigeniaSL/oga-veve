@@ -1217,7 +1217,7 @@ import { AroEnElMundo } from "./ui/aro-en-el-mundo";
 import type { ComoSeDice } from "./ui/carta/tocar-la-carta";
 import { ponerRadioDeLaCarta } from "./ui/carta/tocar-la-carta";
 import { millasAlPunto, sitiosDelPerfil, type SitiosDelPerfil } from "./ui/carta/perfil-en-vuelo";
-import { cartaDeAproximacion } from "./world/aproximaciones-publicadas";
+import { cartaDeAproximacion, msaMasAlta } from "./world/aproximaciones-publicadas";
 import {
   RadioDeCabina,
   anguloDeLaSenda,
@@ -3473,11 +3473,16 @@ export class Game {
         : null;
     /*
      * **Lo que se ve lo manda el parte**: su capa más baja, a su base y con
-     * sus octas, y con `CAVOK` ninguna. Sin parte, lo que ya había: la base de
-     * la temperatura y el rocío o la del cielo típico del campo, y lo que tapa
+     * sus octas; con `CAVOK` o `NSC`, solo por encima de 1500 m y de la MSA
+     * más alta del campo. Sin parte, lo que ya había: la base de la
+     * temperatura y el rocío o la del cielo típico del campo, y lo que tapa
      * esa capa típica (`tapaduraDeNubes`). Ver `cumulosDelParte`.
      */
-    const delParte = cumulosDelParte(meteo);
+    const msa = msaMasAlta(oaciDe(this.scenario));
+    const delParte = cumulosDelParte(
+      meteo,
+      msa === null ? 0 : msa * 0.3048 - this.terrain.runwayElevation,
+    );
     const condensa =
       delParte !== undefined
         ? (delParte?.base ?? null)

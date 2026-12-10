@@ -91,6 +91,14 @@ export interface Meteo {
    */
   readonly sinNubeBaja?: boolean;
   /**
+   * Si lo dice con `CAVOK` o `NSC`, que solo hablan de la nube **que importa**:
+   * la que tiene la base por debajo de 1500 m (5000 ft) sobre el campo o de la
+   * altitud mínima de sector más alta, la mayor de las dos (OACI, Anexo 3,
+   * apéndice 3). Por encima puede haberla, y el parte no la cuenta. Ver
+   * `cumulosDelParte` en `world/cumulos.ts`.
+   */
+  readonly puedeHaberEncima?: true;
+  /**
    * Si llueve, y de qué manera.
    *
    * Pedido con el resto del tiempo: «falta paisaje… climatología, atravesar
@@ -237,6 +245,7 @@ export function leerMetar(crudo: string): Meteo | null {
   let tapadura: number | undefined;
   const capas: CapaDelParte[] = [];
   let sinNubeBaja = false;
+  let puedeHaberEncima = false;
   let visibilidadM = TIEMPO_DE_CASA.visibilidadM;
   let lluvia: Lluvia = "nada";
   let fuerzaDeLluvia = 0;
@@ -262,7 +271,10 @@ export function leerMetar(crudo: string): Meteo | null {
      * lo de la tendencia.
      */
     if (/^(CAVOK|NSC|NCD|SKC|CLR)$/.test(p)) {
-      if (!enLaTendencia) sinNubeBaja = true;
+      if (!enLaTendencia) {
+        sinNubeBaja = true;
+        if (p === "CAVOK" || p === "NSC") puedeHaberEncima = true;
+      }
       continue;
     }
     // Viento: 29014KT, 18012G22KT, VRB03KT, 00000KT.
@@ -396,6 +408,7 @@ export function leerMetar(crudo: string): Meteo | null {
         ...(tapadura !== undefined ? { tapadura } : {}),
         capas: capas.sort((a, b) => a.baseM - b.baseM),
         ...(sinNubeBaja ? { sinNubeBaja } : {}),
+        ...(puedeHaberEncima ? { puedeHaberEncima: true as const } : {}),
         lluvia,
         fuerzaDeLluvia,
         ...(granizo > 0 ? { granizo } : {}),
