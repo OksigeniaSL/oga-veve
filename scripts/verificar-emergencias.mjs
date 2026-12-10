@@ -763,6 +763,16 @@ try {
         deGas = acota(deGas + 0.02 * k * e * dt, 0, 1);
         return acota(deGas + 0.08 * k * e, 0, 1);
       };
+      /** La recogida con rachas: la actitud y el gas con que empezó, y cuánto lleva (H242). */
+      let recogidaConRachas = null;
+      /**
+       * Si ya se llegó a la velocidad de la final: lo de las rachas es para
+       * las rachas, no para frenar desde la del circuito, que se frena como
+       * siempre. Frenando despacio, en la mesa llegaba a la senda con 150
+       * nudos a dos kilómetros y medio, bajaba con la nariz abajo y se
+       * quedaba corto (H242).
+       */
+      let enLaDeLaFinal = false;
       /** Con un motor parado y el otro en marcha. */
       const conUnoParado = (ej) => {
         const m = ej?.motores ?? [];
@@ -1545,7 +1555,18 @@ try {
              */
             let objetivo = v2;
             if (conUnoParado(ej) && vel.v2) {
-              subidaConUno ??= o.indicada?.() ?? s.airspeed;
+              /*
+               * Y desde la actitud que se lleva, sin saltos: el lazo de
+               * velocidad pide la nariz por lo que sobra o falta, y con la
+               * velocidad ya en el objetivo pedía la de su integral, cero. Así
+               * volado, el JAZ 90 bajó la nariz de 8,6° a nada a diecisiete
+               * metros del suelo y volvió a once (H242).
+               */
+              if (subidaConUno === null) {
+                subidaConUno = o.indicada?.() ?? s.airspeed;
+                const e0 = s.airspeed - acota(subidaConUno, vel.v2, vel.v2 + 20 * 0.514444) * aVerdadera;
+                lenta = acota(o.actitud().cabeceo - 0.02 * e0, -0.3, 0.3);
+              }
               objetivo = acota(subidaConUno, vel.v2, vel.v2 + 20 * 0.514444);
             }
             c.elevator = porVelocidad(s, objetivo * aVerdadera, dt);
@@ -1886,6 +1907,32 @@ try {
           if (sobre < 14) quiereVs = -0.9 - sobre * 0.07;
           c.elevator = porSubida(s, quiereVs, dt);
           /*
+           * **Y con rachas, la recogida del manual** (H242): «Initiate the
+           * flare when the main gear is approximately 20 feet above the runway
+           * by increasing pitch attitude approximately 2° - 3°. […] After the
+           * flare is initiated, smoothly retard the thrust levers to idle, and
+           * make small pitch attitude adjustments to maintain the desired
+           * descent rate to the runway. Ideally, main gear touchdown should
+           * occur simultaneously with thrust levers reaching idle» (*737 NG
+           * FCTM*, p. 6.9), y los tiempos de recogida, «from 4 to 8 seconds»
+           * (p. 6.10). La de siempre pedía una vertical con el lazo lento de la
+           * senda desde catorce metros y cortaba el gas de golpe a diez: con
+           * las descendentes de las rachas, en la mesa tocaba a 3 m/s de media
+           * y hasta a 5, y en el banco a 6.
+           */
+          const conRachas = (o.juegoParaTrazas?.()?.scenario?.meteo?.rachaKt ?? 0) > 0;
+          const ruedas = sobre - (aircraftById(avionId)?.gearHeight ?? 0);
+          if (!conRachas || ruedas > 9) recogidaConRachas = null;
+          else if (recogidaConRachas === null && ruedas < 20 * 0.3048)
+            recogidaConRachas = { cabeceo: o.actitud().cabeceo, gas: deGas, t: 0 };
+          if (recogidaConRachas) {
+            const r = recogidaConRachas;
+            r.t += dt;
+            const sube = Math.min((2.5 * Math.PI) / 180, ((1.5 * Math.PI) / 180) * r.t);
+            const ajuste = acota(0.02 * (-1 - s.verticalSpeed), -0.03, 0.045);
+            c.elevator = profundidad(s, Math.min(r.cabeceo + sube + ajuste, (8 * Math.PI) / 180), dt);
+          }
+          /*
            * **Y en `morro`, la recogida de su manual**: «Touch down at minimum
            * airspeed» (POH del Seneca III, p. 3-9), con la nariz arriba y no
            * plana. La de siempre del banco, hecha para los de línea, tocaba a
@@ -1945,9 +1992,16 @@ try {
            * todo el gas a 130 m, subió quince y la verde se apagó.
            */
           const tope = modo === "radio" ? 0.85 : 1;
-          // Con las rachas del parte, como se lleva con rachas: ver `gasConRachas` (H242).
-          const conRachas = (o.juegoParaTrazas?.()?.scenario?.meteo?.rachaKt ?? 0) > 0;
-          c.throttle = sobre < 10 ? 0 : Math.min(tope, (conRachas ? gasConRachas : gasPara)(s, enLaFinal, dt));
+          // Con las rachas del parte, como se lleva con rachas: ver `gasConRachas` y `recogidaConRachas` (H242).
+          if (u > 4200) enLaDeLaFinal = false;
+          else if (s.airspeed <= enLaFinal + 0.5) enLaDeLaFinal = true;
+          c.throttle = recogidaConRachas
+            ? recogidaConRachas.gas * Math.max(0, 1 - recogidaConRachas.t / 4)
+            : conRachas
+              ? Math.min(tope, (enLaDeLaFinal ? gasConRachas : gasPara)(s, enLaFinal, dt))
+              : sobre < 10
+                ? 0
+                : Math.min(tope, gasPara(s, enLaFinal, dt));
           bajo = Math.min(bajo, sobre);
         }
       };
