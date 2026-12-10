@@ -221,5 +221,14 @@ queda la mitad, y en el borde nada, que es lo que ya se veía pasado él. En la 
 orilla en otro sitio que el fino —a trescientos metros por muestra puede caer un cuadro más allá—, la orilla de la
 franja se va hacia la suya.
 
+**Medido con el arreglo**, la misma costura con `ver-costura.mjs` en el juego (GPU Intel Iris Xe): el suelo salta como
+mucho 6,2 m en cuatro metros en La Palma (antes 141,5), 5,7 en Los Rodeos (139,4), 3,7 en El Hierro (49,3), 1,2 en
+Tenerife Sur (37), 0,1 en Asunción (35,9) y 0,2 en Yvytu Rape (29,2). Lo que queda es la pendiente del propio mapa de
+fuera en esos cuatro metros, no un escalón: los peores caen en la costa (a 96 m en La Palma, a 37 m en El Hierro), donde
+la cara que baja al mar hundido del horizonte pasa de uno en pendiente. Medido en el borde mismo, a un decímetro de cada
+lado y en cada nudo, la prueba lo pone por debajo de un metro en todos los campos con horizonte. En la foto, desde fuera
+y a novecientos metros de la costura de La Palma, la cuña de caras rectas que asomaba en el borde ya no está; queda el
+cambio de foto, de la del horizonte a la ortofoto fina, que es otro asunto.
+
 **Por fotograma no cuesta nada**: es el mismo mapa de alturas con otras cotas. La ladera deja de fundir nada por su
 cuenta (enmienda H246 del ADR 0011) y lee el suelo tal cual.
