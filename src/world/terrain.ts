@@ -549,7 +549,7 @@ export class Terrain {
     if (!deFuera && !this.scenario.relieveLejano) return;
     const fuera = deFuera ?? ((x: number, z: number) => this.cotaDelHorizonte(x, z));
     const { resolution, step, half, heights } = this;
-    const franja = Math.min(FRANJA_DEL_BORDE, half / 2);
+    const franja = this.franjaDelBorde;
     for (let fila = 0; fila < resolution; fila++) {
       const z = -half + fila * step;
       for (let col = 0; col < resolution; col++) {
@@ -563,6 +563,20 @@ export class Terrain {
         heights[i] = h + (heights[i]! - h) * s * s * (3 - 2 * s);
       }
     }
+  }
+
+  /** La franja que funde `fundirElBorde`, m: la de siempre, o media mitad en un mapa pequeño. */
+  private get franjaDelBorde(): number {
+    return Math.min(FRANJA_DEL_BORDE, this.half / 2);
+  }
+
+  /**
+   * **El primer nudo, contado desde el borde, que `fundirElBorde` no toca
+   * nunca**, con uno de margen para que un redondeo en la cuenta de la
+   * distancia al borde no lo meta en la franja. Ver `rejillaDelPavimento`.
+   */
+  private get nudosDeLaFranja(): number {
+    return Math.floor(this.franjaDelBorde / this.step) + 1;
   }
 
   /**
@@ -1499,12 +1513,23 @@ export class Terrain {
    * mapa fino: fuera, la cota la contesta el vecino o el horizonte, y eso no
    * va en la huella. `viva` la hace aquí siempre: es lo que hornea y lo que
    * compara `scripts/hornear-pavimento.mjs`.
+   *
+   * **Y el mapa de alturas va en la huella sin la franja del borde.** Desde
+   * que el borde se funde con lo de fuera —ver `fundirElBorde`—, esa franja
+   * depende de cómo se monte el campo: de salida, con su horizonte; de vecino,
+   * con el de casa; y sin nada en las pruebas. Con la franja dentro, la huella
+   * de un campo montado de vecino no era nunca la del fichero, y la rejilla se
+   * hacía en el navegador sin avisar: lo vio `pavimento-de-los-vecinos.test.ts`
+   * en los diecinueve campos. Así que la huella lee solo los nudos que la
+   * franja no toca, y la horneada solo vale si cae entera dentro de ellos; el
+   * pavimento más apartado queda lejos de la franja en todos los campos —ver
+   * `terrain.test.ts`, «el borde del mapa fino»—.
    */
   rejillaDelPavimento(viva = false): {
     rejilla: RejillaDelPavimento | null;
     huella: string;
     horneada: boolean;
-    /** Si cae entera en el mapa fino, que es cuando se puede hornear. */
+    /** Si cae entera en el mapa fino y fuera de la franja del borde, que es cuando se puede hornear. */
     enElMapaFino: boolean;
   } {
     const aero = this.scenario.aerodrome;
@@ -1516,18 +1541,29 @@ export class Terrain {
           if (o instanceof Mesh && o.name.startsWith("pavimento:"))
             mallas.push(o);
         });
+    const { resolution, heights } = this;
+    const desde = this.nudosDeLaFranja;
+    const lado = Math.max(0, resolution - 2 * desde);
+    const dentro = new Float32Array(lado * lado);
+    for (let f = 0; f < lado; f++) {
+      const i = (desde + f) * resolution + desde;
+      dentro.set(heights.subarray(i, i + lado), f * lado);
+    }
     const huella = huellaDelPavimento(mallas, [
-      this.heights,
+      dentro,
+      desde,
       this.resolution,
       this.step,
       this.half,
     ]);
+    // Hasta el último nudo que va en la huella: más allá, la cuenta lee la franja.
+    const limite = this.half - desde * this.step;
     const enMapaFino = (r: RejillaDelPavimento | null): boolean =>
       !!r &&
-      r.x0 + r.celda / 2 >= -this.half &&
-      r.z0 + r.celda / 2 >= -this.half &&
-      r.x0 + (r.nx - 0.5) * r.celda <= this.half &&
-      r.z0 + (r.nz - 0.5) * r.celda <= this.half;
+      r.x0 + r.celda / 2 >= -limite &&
+      r.z0 + r.celda / 2 >= -limite &&
+      r.x0 + (r.nx - 0.5) * r.celda <= limite &&
+      r.z0 + (r.nz - 0.5) * r.celda <= limite;
     if (!viva && aero) {
       const horneada = pavimentoHorneado(aero.id, huella);
       if (horneada && enMapaFino(horneada))

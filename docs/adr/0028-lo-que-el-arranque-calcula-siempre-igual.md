@@ -845,3 +845,18 @@ bajan horneadas; el programa del suelo de la isla vecina se compila antes;
 no lleva las dos maquetaciones forzadas. Se puede cerrar abriendo una para lo
 que queda: el `Worker`, el cuadro largo sobre la isla vecina y su otro
 programa.
+
+## Enmienda H247 (10-12-2026): la huella del pavimento, sin la franja del borde
+
+Desde la enmienda H247 del ADR 0022, el borde del mapa fino se funde con lo de fuera en los dos kilómetros junto a
+él, y eso hace que esa franja dependa de cómo se monte el campo: de salida, con su horizonte; de vecino, con el
+horizonte de casa; y sin nada en las pruebas. La huella de la rejilla horneada leía el mapa de alturas entero, así
+que la de un campo montado de vecino ya no era nunca la del fichero y la rejilla se hacía en el navegador sin avisar,
+que es lo que esta decisión quería evitar. Lo vio `pavimento-de-los-vecinos.test.ts` en los diecinueve campos, en la
+ronda de cierre y no en el encargo.
+
+Ahora la huella lee solo los nudos que la franja no toca nunca, con uno de margen (`nudosDeLaFranja` en `Terrain`),
+y la horneada solo vale si cae entera dentro de ellos. La versión del horneado pasa a 2 y los diecinueve ficheros se
+han vuelto a hornear: fuera de la cabecera, las diecinueve rejillas salen idénticas byte a byte a las de antes, o sea
+que fundir el borde no ha movido ni un centímetro de pavimento. La prueba monta además cada campo como lo monta el
+juego de vecino, con el borde fundido con lo de fuera, y pide la misma huella.
