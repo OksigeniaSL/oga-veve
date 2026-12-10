@@ -62,6 +62,7 @@ import {
   sustentacionDeLosFlaps,
 } from "./flaps";
 import { deceleracionRodando, loQueTiraLaCuesta } from "./frenada";
+import { MARGEN_DEL_AVISADOR } from "./avisos-de-actitud";
 import { ROZAMIENTO } from "../world/superficie";
 
 /**
@@ -133,6 +134,46 @@ export const V2_SOBRE_LA_PERDIDA = 1.13;
 
 /** **Y sobre la Vmc**: 1,1 (CS 25.107 b 2). */
 export const V2_SOBRE_LA_VMC = 1.1;
+
+const GRADO = Math.PI / 180;
+
+/**
+ * **Lo que la norma pide poder virar sin que suene el avisador de pérdida**,
+ * rad: la tabla de la 14 CFR 25.143(h), en un viraje coordinado.
+ *
+ * Se añadió con la enmienda 25-108, la de la pérdida de un g, porque los
+ * factores sobre esa pérdida —el 1,13 de la V2, el 1,23 de la Vref— podían no
+ * bastar para maniobrar: la norma pide «a minimum bank angle capability in a
+ * coordinated turn without encountering stall warning» (FAA, AC 25-7D, 2018,
+ * 5.1.1). Y la V2 y la Vref no pueden bajar de la velocidad que la da (14 CFR
+ * 25.107 c 3 y 25.125 b 2 ii C). Boeing lo escribe en su manual de
+ * entrenamiento: «V2 is the minimum takeoff safety speed and provides at
+ * least 30° bank capability (15° + 15° overshoot) for all takeoff flaps» (*737
+ * Flight Crew Training Manual*, 2008, «Reference Bugs», p. 1.20).
+ */
+export const ALABEO_SIN_AVISO = {
+  /** A la V2, con los flaps de despegue y un motor parado. */
+  v2: 30 * GRADO,
+  /** A la V2 y su incremento, la de subida inicial con todos los motores. */
+  subidaConTodos: 40 * GRADO,
+  /** En ruta, a la VFTO, con los flaps recogidos. */
+  enRuta: 40 * GRADO,
+  /** A la Vref, con los de aterrizar. */
+  vref: 40 * GRADO,
+} as const;
+
+/**
+ * **La velocidad a la que un viraje coordinado y nivelado de `alabeo` lleva
+ * el ala justo al avisador**, con estos flaps, indicada, m/s.
+ *
+ * Nivelado a ese alabeo, el ala sostiene `1/cos φ` veces el peso, y el
+ * avisador suena cuando da lo que daría volando recto a `MARGEN_DEL_AVISADOR`
+ * veces la pérdida (`anguloDeAviso`): así que suena a esa velocidad por la
+ * raíz de la carga. Por debajo, ese viraje lo hace sonar.
+ */
+export function avisaVirandoA(a: AircraftConfig, flaps: number, alabeo: number): number {
+  return (perdidaCon(a, flaps) * MARGEN_DEL_AVISADOR) / Math.sqrt(Math.cos(alabeo));
+}
 
 /** Todo lo que dice este fichero de un despegue, en m/s indicados. */
 export interface VelocidadesDeDespegue {
@@ -533,6 +574,15 @@ export function lineaAzul(a: AircraftConfig): number {
  * (CS 25.107 b y c). La norma pide además la Vr con lo que gana hasta los
  * treinta y cinco pies (25.107 c 2), y eso no se cuenta: el 787 se queda en su
  * Vr. Enmienda H10e del ADR 0027.
+ *
+ * **Ni de la que deja virar treinta grados sin que suene el avisador** con
+ * los flaps de despegue, que es el tercer suelo de la norma: «a speed that
+ * provides the maneuvering capability specified in § 25.143(h)» (14 CFR
+ * 25.107 c 3, citado en la AC 25-7D de la FAA, 2018, 4.2.6.1). Con el
+ * avisador al 1,07, son 1,15 veces la pérdida con esos flaps (`avisaVirandoA`),
+ * y el 1,13 de la V2 más baja no los da: a ella sonaba virando a 26°. Lo
+ * encontró el banco en el E170, a la V2 justa y con una racha, con un «stall,
+ * stall» que un avión de verdad no da ahí. Enmienda H241 del ADR 0027.
  */
 export function conUnMotor(
   a: AircraftConfig,
@@ -543,12 +593,36 @@ export function conUnMotor(
     perdidaCon(a, flapsDeDespegue(a)) * V2_SOBRE_LA_PERDIDA,
     (vmc(a) ?? 0) * V2_SOBRE_LA_VMC,
     a.rotationSpeed,
+    avisaVirandoA(a, flapsDeDespegue(a), ALABEO_SIN_AVISO.v2),
   );
   const publicada =
     a.takeoffSafetySpeed === undefined
       ? 0
       : a.takeoffSafetySpeed * Math.sqrt(masaDe(a) / a.mass);
   return { nombre: "V2", velocidad: Math.max(publicada, suelo) };
+}
+
+/**
+ * **La de la subida inicial con todos los motores**, indicada, m/s: la que
+ * se lleva puesta en tierra al despegar.
+ *
+ * La Vr y veinte nudos, que en los de transporte cae de once a veinte por
+ * encima de su V2. Y nunca por debajo de la que deja virar cuarenta grados con
+ * los flaps de despegue sin que suene el avisador: es la fila «V2 + XX» de la
+ * 14 CFR 25.143(h), donde V2 + XX es la «airspeed approved for
+ * all-engines-operating initial climb» (FAA, AC 25-7D, 2018, 7.3.1.4.3). A la masa de la ficha la Vr y
+ * veinte ya la da en toda la flota; con más peso la pérdida sube y la Vr no.
+ *
+ * `a`, con la masa de hoy (`conMasa`).
+ */
+export function subidaInicialConTodos(a: AircraftConfig): number {
+  const nudo = 0.514444;
+  return Math.max(
+    a.rotationSpeed + 20 * nudo,
+    a.llevaFlaps
+      ? avisaVirandoA(a, flapsDeDespegue(a), ALABEO_SIN_AVISO.subidaConTodos)
+      : 0,
+  );
 }
 
 /**

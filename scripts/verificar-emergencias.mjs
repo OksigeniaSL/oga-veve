@@ -112,6 +112,34 @@
  *   estricto —el de la 25.473 a ese peso— y el cierre que va con la toma.
  *   `OGA_FOTOS` y `OGA_VIENTO`, como en `reventon`: vuela en calma.
  *
+ * - `simulador`: la sesión de simulador con su guion (H238), en Taguató Ruvichá
+ *   con el JAZ 90 y con el tiempo del guion, sin viento a mano. El guion, el de
+ *   `OGA_GUION` —uno de los cuatro de `GUIONES`—, y si no `parabrisas-y-motor`.
+ *   En todos mira la presentación con el tiempo, la capa y la llovizna puestas
+ *   —y las rachas, si caben—, y cada guion lo vuela su piloto con lo que mira
+ *   la avería suelta (H240):
+ *   - `parabrisas-y-motor`: el ave contra el parabrisas subiendo, como en
+ *     `parabrisas`, y ya de vuelta un motor que se para; el piloto del banco
+ *     vuela lo de `parabrisas` y, con el motor parado, el pie del lado bueno y
+ *     el gas que haga falta. Mira que el motor llegue después del aviso a la
+ *     torre y no en la final, que nunca hablen dos averías a la vez, el MAYDAY
+ *     con los bomberos, la marca del cristal todavía puesta y el cierre de dos
+ *     averías.
+ *   - `motor-tras-v1`: el motor pasada V1, volado y mirado como `despues`, con
+ *     el «seguí» en V1 y el cierre de la vuelta.
+ *   - `abortado`: el motor antes de V1, volado y mirado como `antes`: parado
+ *     en la pista, con el «stop» de la cabina, los bomberos y el cierre de
+ *     quien para, que se felicita igual.
+ *   - `motor-en-la-subida`: el motor a trescientos metros, con el tren ya
+ *     dentro; el piloto de `despues`, que sube a la V2 y diez como un reactor
+ *     entero, y lo de `despues` mirado, con el cierre de la vuelta.
+ *   Y en los de una avería, que no llegue ninguna más. `OGA_FOTOS` y
+ *   `OGA_MOTOR`, como en `reventon`. Y desde la H239, en todos, que no suene
+ *   ningún «stall, stall» y que, si el primer oficial dice «go around», el
+ *   piloto del banco se vaya y se le felicite. Con `OGA_CIRCUITO_CORTO=1` el
+ *   reactor da el circuito de los de hélice, el que llevaba al JAZ 90
+ *   descolocado a la puerta de los quinientos pies: así se ve la frustrada
+ *   que se le pide.
  * - `parabrisas`: el ave contra el parabrisas (H227), en Taguató con el JAZ 90.
  *   Subiendo, a cien metros, un ave golpea el cristal de quien vuela: el piloto
  *   del banco sigue subiendo, da el circuito y aterriza como siempre. Mira el
@@ -122,12 +150,21 @@
  *   motores sigan como iban y el cierre. `OGA_FOTOS` y `OGA_VIENTO`, como en
  *   `reventon`: vuela en calma.
  *
+ * - `amerizaje`: el amerizaje (H237), en Taguató, en Tenerife Norte por
+ *   defecto. Empieza sobre el mar, a 650 ft; el piloto del banco mete el tren
+ *   (AFH, cap. 18), vira al rumbo a lo largo de las olas más cercano, baja a
+ *   250 ft/min con las alas niveladas y toca el agua. Mira las frases en su
+ *   orden, que se cierre al tocar con la nota y sin percance, que el avión se
+ *   quede donde tocó y la nota que da. `OGA_VIENTO`, 270/12 si no se dice otro,
+ *   que con viento se ve que las olas lo dejan de costado. `OGA_FOTOS`: las
+ *   olas, la final y el agua, en la tablet y en el teléfono apaisado.
+ *
  * **Las voces que no están grabadas no suenan** —ver `decirDelEjercicio` en
  * `game.ts`—, y el juego apunta cada una que se calla en `cantados`. Así que
  * lo que se mira aquí es que se **pidió**, grabado o no: lo dicho por la
  * instructora y lo callado por sin grabar.
  *
- * Uso: `node scripts/verificar-emergencias.mjs <antes|despues|carrera|tren|planeo|despres|carga|morro|radio|reventon|toma|ave|pesado|parabrisas>
+ * Uso: `node scripts/verificar-emergencias.mjs <antes|despues|carrera|tren|planeo|despres|carga|morro|radio|reventon|toma|ave|pesado|parabrisas|amerizaje|simulador>
  *        [escenario] [avion] [tramo]`
  *
  * Con `OGA_TRAZA=1` escribe la traza del vuelo aunque todo vaya bien. Con
@@ -156,14 +193,16 @@ const EJERCICIO = {
   ave: "ave",
   pesado: "regreso-pesado",
   parabrisas: "parabrisas",
+  amerizaje: "amerizaje",
+  simulador: "simulador",
 }[MODO];
 if (!EJERCICIO) {
   console.error(
-    "Uso: verificar-emergencias.mjs <antes|despues|carrera|tren|planeo|despres|carga|morro|radio|reventon|toma|ave|pesado|parabrisas> [escenario] [avion] [tramo]",
+    "Uso: verificar-emergencias.mjs <antes|despues|carrera|tren|planeo|despres|carga|morro|radio|reventon|toma|ave|pesado|parabrisas|amerizaje|simulador> [escenario] [avion] [tramo]",
   );
   process.exit(2);
 }
-const ESCENARIO = process.argv[3] ?? "gran-canaria";
+const ESCENARIO = process.argv[3] ?? (MODO === "amerizaje" ? "tenerife-norte" : "gran-canaria");
 const AVION =
   process.argv[4] ??
   (MODO === "planeo" || MODO === "carga" || MODO === "radio"
@@ -179,10 +218,30 @@ const AMARRADA = MODO === "carga" && process.env.OGA_AMARRADA === "1";
 /** La hora del vuelo: a las doce si no se dice otra. Con `OGA_HORA=22`, de noche (H86). */
 const HORA = Number(process.env.OGA_HORA ?? 12);
 const DE_NOCHE = HORA >= 21 || HORA < 5;
+/** El guion de la sesión de simulador (H238). Ver `src/flight/guion-del-simulador.ts`. */
+const GUION = MODO === "simulador" ? (process.env.OGA_GUION ?? "parabrisas-y-motor") : null;
+/**
+ * **Quién vuela cada guion** (H240): el piloto de la avería suelta que lo
+ * hace igual. El del parabrisas sabe además seguir con el motor que se para
+ * de vuelta; el motor pasada V1 y el de la subida, el que sigue con uno; y el
+ * de la pista, el que para.
+ */
+const PILOTO_DEL_GUION = {
+  "parabrisas-y-motor": "parabrisas",
+  "motor-tras-v1": "despues",
+  abortado: "antes",
+  "motor-en-la-subida": "despues",
+};
+if (GUION && !PILOTO_DEL_GUION[GUION]) {
+  console.error(`OGA_GUION: uno de ${Object.keys(PILOTO_DEL_GUION).join(", ")}`);
+  process.exit(2);
+}
+/** El piloto del banco: el del modo, y en la sesión de simulador, el de su guion. */
+const PILOTO = GUION ? PILOTO_DEL_GUION[GUION] : MODO;
 /** Los que se paran en la pista: antes de V1, y el bimotor de pistón con el tren fuera. */
-const PARA = MODO === "antes" || MODO === "carrera";
+const PARA = PILOTO === "antes" || MODO === "carrera";
 /** Los que siguen volando con un motor. */
-const SIGUE = MODO === "despues" || MODO === "tren";
+const SIGUE = PILOTO === "despues" || MODO === "tren";
 /**
  * Con `OGA_SIN_TREN=1`, en `tren` nadie mete el tren hasta que falla el motor
  * (H37i): el ejercicio tiene que fallar igual a 650 ft, con el tren fuera, y
@@ -209,14 +268,18 @@ const NO_AGUANTA = MODO === "ave" && process.env.OGA_NO_AGUANTA === "1";
 const VIENTO =
   MODO === "reventon" || MODO === "toma" || MODO === "ave" || MODO === "pesado" || MODO === "parabrisas"
     ? (process.env.OGA_VIENTO ?? "000/00")
-    : null;
+    : MODO === "amerizaje"
+      ? (process.env.OGA_VIENTO ?? "270/12")
+      : null;
 /** Dónde dejar las fotos de las tarjetas, si se piden. */
 const FOTOS =
   MODO === "reventon" || MODO === "toma" || MODO === "ave" || MODO === "radio" || MODO === "pesado" || MODO === "parabrisas" ||
-  MODO === "morro"
+  MODO === "morro" || MODO === "amerizaje" || MODO === "simulador"
     ? process.env.OGA_FOTOS
     : undefined;
-const TRAMO = process.argv[5] ?? (MODO === "planeo" ? "tuka" : "taguato");
+const TRAMO = process.argv[5] ?? (MODO === "planeo" ? "tuka" : MODO === "simulador" ? "taguato-ruvicha" : "taguato");
+/** El circuito de los de hélice aunque sea un reactor (H239): ver `esReactor`. */
+const CIRCUITO_CORTO = !!process.env.OGA_CIRCUITO_CORTO;
 // Uno propio, que otro banco puede estar corriendo a la vez: `OGA_PUERTO` para otro.
 const PUERTO = Number(process.env.OGA_PUERTO ?? 5337);
 /**
@@ -252,6 +315,7 @@ const comprobar = (nombre, ok, detalle) =>
   resultados.push({ nombre, ok: !!ok, detalle });
 
 try {
+  banco: {
   const page = await navegador.newPage({
     viewport: { width: 900, height: 600 },
     locale: "es-PY",
@@ -358,6 +422,7 @@ try {
     `${BASE}/?escenario=${ESCENARIO}&hora=${HORA}&avion=${AVION}&tramo=${TRAMO}` +
       `&ejercicio=${EJERCICIO}&teselas=0&meteo=` +
       (VIENTO ? `&viento=${VIENTO}` : "") +
+      (GUION ? `&guion=${GUION}` : "") +
       (AMARRADA ? "&pasajeros=1&filas=1,0&bodegas=44,0&amarradas=1,1" : ""),
   );
   await page.waitForFunction(() => !!globalThis.__oga?.estado, null, {
@@ -373,7 +438,7 @@ try {
   console.log(`  dibuja con: ${tarjeta}`);
 
   const r = await page.evaluate(
-    async ({ modo, tope, sinTren, pistaOcupada, parar, meteTren, deja, deNoche, avionId, peldano }) => {
+    async ({ modo, guion, simulador, tope, sinTren, pistaOcupada, parar, meteTren, deja, deNoche, avionId, peldano, circuitoCorto }) => {
       const o = globalThis.__oga;
       const { aircraftById } = await import("/src/flight/aircraft.ts");
       const { alabeoAFondo } = await import("/src/flight/mano.ts");
@@ -416,7 +481,18 @@ try {
       const vel = ej0?.velocidades ?? {};
       const vref = planeo.vref;
       const vfe = planeo.vfeKt / 1.943844;
-      const esReactor = vref > 60;
+      /*
+       * **Reactor por su motor, y no por su Vref** (H239). Era `vref > 60`, y
+       * la Vref del JAZ 90 con la masa de la ficha son 117,7 nudos, 60,55 m/s:
+       * a la masa de la sesión de simulador, 116, 59,7. Por siete décimas
+       * volaba el circuito de los de hélice —trescientos metros, la base a
+       * 2,6 km y seis de final— a 157 nudos y con veinte grados, que viran con
+       * 1,8 km de radio: se pasaba el eje ochocientos metros y llegaba a la
+       * puerta de los quinientos pies a doscientos diez de él, y el primer
+       * oficial decía «go around» con razón. La mesa de la final ya lo vuela
+       * como reactor, con su Vref de la ficha.
+       */
+      const esReactor = !circuitoCorto && (aircraftById(avionId)?.sound.engine === "turbofan" || vref > 60);
       /*
        * **El bimotor de pistón no tiene V2: tiene línea azul**, y su manual
        * no lo sube como a uno de transporte. «If the decision is made to
@@ -472,10 +548,44 @@ try {
       let tramo = modo === "planeo" ? "planeo" : modo === "despres" ? "crucero" : "carrera";
       let paso = 0;
       let tocoEn = null;
+      /** La actitud que pide la rotación ahora, que crece a tres grados por segundo (H239). */
+      let rotacion = null;
+      /** La indicada con que se sube con un motor parado: la que se llevaba, entre la V2 y la V2 y veinte (H242). */
+      let subidaConUno = null;
+      /**
+       * Cada «stall, stall» con lo que hacía el avión en ese instante —tramo,
+       * alabeo, cabeceo, g y vertical—, que la nota del juego no trae el
+       * alabeo y la traza de cada dos segundos no lo ve (H242).
+       */
+      const perdidasVistas = [];
+      let perdidasContadas = 0;
+      /** La vertical del último instante en el aire, y la de la toma (H242). */
+      let vsEnElAire = null;
+      let vsAlTocar = null;
+      /**
+       * Los «go around» del primer oficial oídos, y las frustradas con que se
+       * le contestó: dónde, a qué altura y a cuánto del eje (H239).
+       */
+      const alAire = { oidos: 0, idas: [] };
       /** El regreso pesado: lo que pesa al fallar y cuándo se pide la toma (H178). */
       const pes = { alFallar: null, alSalir: null, fotoDeLaToma: false, recogidos: false };
       /** El parabrisas (H227): la marca, cuándo y a qué altura se mira la raja, y la foto de la final. */
-      const pb = { puestaTras: null, vistaEnCabina: false, listaA: null, motoresAlFallar: null, fotoDeLaFinal: false, radio: "" };
+      const pb = { puestaTras: null, vistaEnCabina: false, listaA: null, motoresAlFallar: null, fotoDeLaFinal: false, radio: "", radioA: null };
+      /**
+       * La sesión de simulador (H238): cuándo y dónde llega la segunda avería,
+       * si alguna vez saltó más de una de golpe, y el tiempo puesto.
+       */
+      const sim = {
+        motorA: null,
+        fallosALaVez: 0,
+        eslabonAntes: 0,
+        meteo: (() => {
+          const m = o.juegoParaTrazas().scenario?.meteo;
+          return m ? { techoM: m.techoM, visibilidadM: m.visibilidadM, lluvia: m.lluvia, vientoKt: m.vientoKt, rachaKt: m.rachaKt ?? null, fuente: m.fuente } : null;
+        })(),
+        capa: o.capaDeNubes?.()?.techoM ?? null,
+        marcaAlFinal: null,
+      };
       let bajo = Infinity;
       let mandoAlAire = false;
       let pedalMaximo = 0;
@@ -633,6 +743,41 @@ try {
         deGas = acota(deGas + 0.02 * e * dt, 0, 1);
         return acota(deGas + 0.08 * e, 0, 1);
       };
+      /*
+       * **Y con rachas, el gas sube deprisa y baja despacio** (H242), que es
+       * como lo lleva quien vuela con ellas: «the autothrottle is designed to
+       * adjust thrust rapidly when the airspeed drops below command speed while
+       * reducing thrust slowly when the airspeed exceeds command speed. In
+       * turbulence, the result is that average thrust is higher than necessary»,
+       * y a mano, el margen de la racha «should be maintained to touchdown»
+       * (*737 NG FCTM*, pp. 1.16-1.17). Con el lazo de siempre, una racha de
+       * ocho metros por segundo a 45 m del suelo en la final de la sesión de
+       * simulador dejó los gases al ralentí; al irse la racha el motor tardó
+       * cinco segundos en volver, con la nariz abajo de seguir la senda en el
+       * globo, y el avión bajó los últimos veinte metros a seis por segundo, en
+       * una descendente: «sink rate» a 30 m y toma dura.
+       */
+      const gasConRachas = (s, v, dt) => {
+        const e = v - s.airspeed;
+        const k = e >= 0 ? 1 : 0.25;
+        deGas = acota(deGas + 0.02 * k * e * dt, 0, 1);
+        return acota(deGas + 0.08 * k * e, 0, 1);
+      };
+      /** La recogida con rachas: la actitud y el gas con que empezó, y cuánto lleva (H242). */
+      let recogidaConRachas = null;
+      /**
+       * Si ya se llegó a la velocidad de la final: lo de las rachas es para
+       * las rachas, no para frenar desde la del circuito, que se frena como
+       * siempre. Frenando despacio, en la mesa llegaba a la senda con 150
+       * nudos a dos kilómetros y medio, bajaba con la nariz abajo y se
+       * quedaba corto (H242).
+       */
+      let enLaDeLaFinal = false;
+      /** Con un motor parado y el otro en marcha. */
+      const conUnoParado = (ej) => {
+        const m = ej?.motores ?? [];
+        return m.some((x) => x !== "marcha") && m.some((x) => x === "marcha");
+      };
       const rumboA = (s, x, z) => Math.atan2(x - s.position.x, -(z - s.position.z));
       const alabear = (s, rumbo, tope) => {
         const e = error(rumbo, s.heading);
@@ -692,6 +837,112 @@ try {
         pedalMaximo = Math.max(pedalMaximo, Math.abs(p));
         return p;
       };
+      /*
+       * **El amerizaje** (H237): ni pista ni circuito. Tren dentro (AFH, p.
+       * 18-7) y, por debajo de la VFE, los flaps de aterrizar, a la VREF y algo
+       * más (FCTM del 737, p. 8.5): sin flaps, el JAZ 90 cargado entra en
+       * pérdida hacia los 160 kt, y la primera vuelta del banco se cayó así.
+       * Al rumbo a lo largo de las olas más cercano, nivelado hasta tenerlo;
+       * después, 250 ft/min con el gas para la velocidad, y los últimos doce
+       * metros a 150. Al tocar se cierra con su nota: se espera a la tarjeta y
+       * a la frase.
+       */
+      if (modo === "amerizaje") {
+        o.acelerar?.(1);
+        o.pedirTren(false);
+        const am0 = o.amerizaje();
+        const olas = am0?.oleajeDesde ?? 0;
+        const s0 = o.estado();
+        const unRumbo = olas + Math.PI / 2;
+        const otro = olas - Math.PI / 2;
+        const destino = Math.abs(error(unRumbo, s0.heading)) <= Math.abs(error(otro, s0.heading)) ? unRumbo : otro;
+        const vAm = vref * 1.08;
+        let conFlaps = false;
+        const trazaAm = [];
+        const t0 = o.reloj();
+        let enRumboDesde = null;
+        const fotos = { olas: false, final: false };
+        let alTocar = null;
+        let antesDeTocar = null;
+        o.pilotar((c) => {
+          const ahora = o.reloj();
+          const dt = Math.max(0, Math.min(0.25, ahora - reloj));
+          reloj = ahora;
+          const s = o.estado();
+          const am = o.amerizaje();
+          const sobre = am?.sobreElAgua ?? 999;
+          c.aileron = alabear(s, destino, 0.35);
+          if (enRumboDesde === null && Math.abs(error(destino, s.heading)) < 0.07) enRumboDesde = ahora;
+          const bajar = enRumboDesde !== null && ahora - enRumboDesde > 3;
+          const vs = !bajar ? 0 : sobre > 12 ? -250 * 0.00508 : -150 * 0.00508;
+          c.elevator = porSubida(s, vs, dt);
+          c.throttle = gasPara(s, vAm, dt);
+          c.rudder = acota(3 * s.beta, -1, 1);
+          if (!conFlaps && s.airspeed < vfe) {
+            conFlaps = true;
+            o.pedirFlaps(1);
+          }
+          if (!s.onGround) antesDeTocar = { alabeo: o.actitud().alabeo, vs: s.verticalSpeed, rumbo: s.heading, sobre };
+        });
+        while (o.reloj() - t0 < tope) {
+          await espera(150);
+          const s = o.estado();
+          const am = o.amerizaje();
+          const pedidas = [...o.dichoTodo().instructor, ...o.cantados()];
+          if (!fotos.olas && pedidas.some((k) => String(k).includes("ejercicio.amerizaje.olas"))) {
+            fotos.olas = true;
+            globalThis.setTimeout(() => globalThis.__foto?.("olas"), 900);
+            globalThis.setTimeout(() => globalThis.__foto?.("olas-telefono"), 2200);
+          }
+          if (!fotos.final && am?.fase === "final") {
+            fotos.final = true;
+            globalThis.setTimeout(() => globalThis.__foto?.("final"), 900);
+            globalThis.setTimeout(() => globalThis.__foto?.("final-telefono"), 2200);
+          }
+          if (trazaAm.length < (o.reloj() - t0) / 2)
+            trazaAm.push(
+              `${Math.round(o.reloj() - t0)}s ${am?.fase} · ${Math.round(am?.sobreElAgua ?? -1)} m sobre el agua · ` +
+                `en ${Math.round(s.position.x)}, ${Math.round(s.position.z)} · flaps ${(o.controles().flaps ?? -1).toFixed(2)} · ` +
+                `${Math.round(s.airspeed * 1.943844)} kt · vs ${Math.round(s.verticalSpeed * 196.85)} ft/min · ` +
+                `alabeo ${((o.actitud().alabeo * 180) / Math.PI).toFixed(1)}° · rumbo ${Math.round(((s.heading * 180) / Math.PI + 360) % 360)}° ` +
+                `(olas de ${Math.round((olas * 180) / Math.PI)}°) · agua ${am?.agua}${s.onGround ? " · suelo" : ""}`,
+            );
+          if (o.percance()) break;
+          if (am?.fase === "cerrada") {
+            const p0 = { x: s.position.x, z: s.position.z };
+            alTocar = { ...antesDeTocar, x: p0.x, z: p0.z };
+            // La tarjeta del cierre y su frase; el avión, quieto donde tocó.
+            await espera(5200);
+            globalThis.__foto?.("agua");
+            await espera(1400);
+            globalThis.__foto?.("agua-telefono");
+            await espera(1400);
+            for (let seg = 0; seg < 20; seg++) {
+              const boca = o.bocaAhora?.();
+              if (!boca?.espera.some((k) => /^ejercicio\./.test(k))) break;
+              await espera(1000);
+            }
+            const s2 = o.estado();
+            alTocar.seMovio = Math.hypot(s2.position.x - p0.x, s2.position.z - p0.z);
+            break;
+          }
+        }
+        o.pilotar(null);
+        const todoAm = o.dichoTodo();
+        return {
+          amerizaje: o.amerizaje(),
+          traza: trazaAm,
+          alTocar,
+          destino,
+          percance: o.percance(),
+          todoInstructor: todoAm.instructor,
+          todoCantado: o.cantados(),
+          instructor: todoAm.instructor,
+          torre: todoAm.torre,
+          cierre: document.querySelector(".ejercicio-cierre, [data-hud='cierre-de-ejercicio']")?.textContent?.trim() ?? null,
+          reloj: o.reloj() - t0,
+        };
+      }
 
       const piloto = (c) => {
         const ahora = o.reloj();
@@ -720,9 +971,14 @@ try {
            * de veinticuatro: con las frases grabadas, el «tampoco» llegaba con
            * el avión ya parado. Las voces no van más deprisa con el reloj.
            */
+          /*
+           * Y en la sesión de simulador, sea cual sea su guion (H240): con el
+           * motor que se para, lo que se dice —el fallo, la lista, el MAYDAY y
+           * la torre— tampoco va más deprisa con el reloj.
+           */
           if (
             modo === "morro" || modo === "reventon" || modo === "toma" || modo === "ave" || modo === "pesado" ||
-            modo === "parabrisas"
+            modo === "parabrisas" || simulador
           )
             o.acelerar?.(1);
           if (modo === "parabrisas") {
@@ -771,9 +1027,18 @@ try {
         if (modo === "parabrisas" && desdeElFallo !== null) {
           if (pb.puestaTras === null && ej?.parabrisas?.puesta) pb.puestaTras = ahora - desdeElFallo;
           if (ej?.parabrisas?.visible) pb.vistaEnCabina = true;
-          if (pb.listaA === null && ej?.parabrisas?.lista) pb.listaA = { t: ahora - desdeElFallo, sobre };
+          /*
+           * Cuándo, con el reloj del juego: restando lo que el banco ve entre
+           * una mirada y otra, el mismo plazo de catorce segundos salía en
+           * 13,96 una vez y en 14,7 otra. Ver `Practica.segundosHastaLaLista`.
+           */
+          if (pb.listaA === null && ej?.parabrisas?.lista)
+            pb.listaA = { t: ej.parabrisas.listaTras ?? ahora - desdeElFallo, sobre };
           const radio = document.querySelector('[data-hud="radio"]')?.textContent ?? "";
-          if (/bird strike/i.test(radio)) pb.radio = radio.trim();
+          if (/bird strike/i.test(radio)) {
+            if (pb.radioA === null) pb.radioA = ahora;
+            pb.radio = radio.trim();
+          }
           // Y en la final, desde la cabina: por debajo y por la izquierda de la raja se ve la pista.
           if (!pb.fotoDeLaFinal && tramo === "final" && !s.onGround && sobre < 250 && sobre > 120) {
             pb.fotoDeLaFinal = true;
@@ -782,6 +1047,29 @@ try {
             globalThis.setTimeout(() => globalThis.__foto?.("final-telefono"), 2600);
             globalThis.setTimeout(() => globalThis.__oga.ponerVista("chase"), 6000);
           }
+        }
+        /*
+         * **Y en la sesión de simulador, la segunda avería**: cuándo llega desde
+         * el aviso a la torre, a qué altura y en qué tramo, con la foto desde la
+         * cabina en la tablet y en el teléfono apaisado.
+         */
+        if (simulador && ej) {
+          if (ej.eslabon > sim.eslabonAntes + 1) sim.fallosALaVez = ej.eslabon - sim.eslabonAntes;
+          sim.eslabonAntes = ej.eslabon;
+          if (sim.motorA === null && ej.eslabon >= 1 && ej.averia?.que === "motor") {
+            sim.motorA = {
+              t: ahora,
+              tras: pb.radioA === null ? null : ahora - pb.radioA,
+              sobre,
+              tramo,
+              motor: ej.motorParado,
+            };
+            globalThis.__oga.ponerVista("cockpit");
+            globalThis.setTimeout(() => globalThis.__foto?.("motor"), 1500);
+            globalThis.setTimeout(() => globalThis.__foto?.("motor-telefono"), 3000);
+            globalThis.setTimeout(() => globalThis.__oga.ponerVista("chase"), 7000);
+          }
+          sim.marcaAlFinal = ej.parabrisas?.puesta ?? null;
         }
         if (modo === "pesado") {
           // Lo que pesa al soltar frenos, y la tarjeta de la toma ya en la final.
@@ -1018,6 +1306,7 @@ try {
         }
 
         if (tramo === "carrera") {
+          rotacion = null;
           c.throttle = 1;
           // Recto por el eje: la rueda de morro con el alerón y el pedal.
           const quiere = h - Math.atan(p.c * 0.02);
@@ -1112,7 +1401,25 @@ try {
           }
           // A la actitud de despegue de un avión de línea, unos ocho grados y
           // medio: con un motor se separa un poco más tarde, cerca de la V2.
-          c.elevator = profundidad(s, 0.15, dt);
+          /*
+           * **Y a tres grados por segundo, con la mano firme** (H239). Iba de
+           * golpe con el lazo de actitud de todo el vuelo, que en el suelo se
+           * queda atrás y carga la parte lenta: medido en el modelo con el
+           * JAZ 90, la nariz no se movía hasta 141 nudos, subía luego a ocho
+           * grados por segundo y se pasaba a doce de cabeceo a tres metros del
+           * suelo, con 1,36 g. Con las rachas de la sesión de simulador eso
+           * era el «stall, stall» de la rotación: 1,54 g a 149 nudos, y el
+           * avisador del JAZ 90 con los flaps de despegue salta ahí, a 1,07
+           * veces su pérdida de un g. Lo que pide el manual del E-Jet es
+           * «normal rotation (3°/sec)» y menos de diez grados de cabeceo por
+           * debajo de veinte pies (Regli, resumen del FCOM del E190, p. 1-32,
+           * TSA). Así, como el despegue de `despegue-y-toma-del-manual.test.ts`,
+           * con la palanca que pide el picado del suelo: 8,5° de cabeceo, 7,2°
+           * de ángulo de ataque y 1,18 g.
+           */
+          rotacion = Math.min(0.15, (rotacion ?? o.actitud().cabeceo) + ((3 * Math.PI) / 180) * dt);
+          const delSuelo = o.juegoParaTrazas().flight.palancaDelSuelo?.() ?? 0;
+          c.elevator = acota((rotacion - o.actitud().cabeceo) * 12 - 1.5 * s.pitchRate + delSuelo, -1, 1);
           // El de pistón, en cuanto vuela, a lo de su manual: ver `deLineaAzul`.
           if (!s.onGround && sobre > (deLineaAzul ? 3 : 15)) tramo = "subida";
           return;
@@ -1134,7 +1441,8 @@ try {
               ? ej?.fase === "armada" && tramo !== "final"
             : modo === "reventon"
               ? meteTren && rev.sacadoEn === null && tramo !== "final"
-            : modo === "ave" || modo === "parabrisas"
+            // Y el motor de la subida llega con el tren ya dentro, como a cualquiera que despega (H240).
+            : modo === "ave" || modo === "parabrisas" || guion === "motor-en-la-subida"
               ? tramo !== "final"
             // Y en el regreso pesado, fuera desde la base: ver `enLaBase`.
             : modo === "pesado"
@@ -1203,7 +1511,10 @@ try {
           const v2 =
             modo === "carga" || modo === "radio"
               ? vref * 1.15
-              : (vel.v2 ?? vref * 1.2) + (modo === "reventon" || modo === "toma" || modo === "parabrisas" ? 10 * 0.514444 : 0);
+              : (vel.v2 ?? vref * 1.2) +
+                (modo === "reventon" || modo === "toma" || modo === "parabrisas" || guion === "motor-en-la-subida"
+                  ? 10 * 0.514444
+                  : 0);
           if (deLineaAzul && (ej?.fase !== "armada" || modo === "tren")) {
             /*
              * Sin bajar de la Vr, subiendo lo justo mientras le falte para la
@@ -1221,9 +1532,91 @@ try {
                   ? porVelocidad(s, vr + 1.5, dt)
                   : porSubida(s, 0.4, dt);
             if (s.airspeed > v2 - 5.1 && sobre > 15) o.pedirFlaps(0);
-          } else c.elevator = porVelocidad(s, v2, dt);
+          } else {
+            /*
+             * **La V2 es indicada, y `s.airspeed` es la verdadera** (H240). El
+             * juego la cuenta con el aire del nivel del mar, como sus V1 y Vr,
+             * que el ejercicio compara con la indicada. En Gando, con el calor,
+             * la verdadera va tres o cuatro nudos por encima: volando la
+             * verdadera a la V2, la indicada iba a 127 o 128 nudos con la V2 en
+             * 131, y con las rachas del guion sonó seis veces el «stall, stall»
+             * subiendo con un motor, a 12° de ataque y 1,06 g. El avisador mira
+             * el ángulo de ataque, que va con la indicada.
+             */
+            const aVerdadera = s.airspeed / Math.max(1, o.indicada?.() ?? s.airspeed);
+            /*
+             * **Con un motor parado, la que se lleva, y no se tira para
+             * bajarla** (H242). «The flight director commands a minimum of V2,
+             * or the existing speed up to a maximum of V2 + 20. […] If an
+             * engine fails at an airspeed between V2 and V2 + 20, climb at the
+             * airspeed at which the failure occurred» (*737 NG FCTM*, p. 3.39,
+             * «Initial Climb - One Engine Inoperative»). El banco iba a por la
+             * V2 en cuanto pasaba de quince metros: con el motor parado a 128
+             * nudos y la rotación a tres grados por segundo, el JAZ 90 se iba
+             * del suelo a 150, y para quitarle diecinueve nudos a cuarenta
+             * metros del suelo tiraba 1,43 g, con una racha encima: «stall,
+             * stall» a 41 m. Y a la V2 justa no queda margen para las rachas
+             * del guion: el avisador salta a 1,07 veces la pérdida, la V2 está
+             * a 1,13, y eso es 1,11 g; a 314 m sonó otra vez con 1,13.
+             */
+            let objetivo = v2;
+            if (conUnoParado(ej) && vel.v2) {
+              /*
+               * Y desde la actitud que se lleva, sin saltos: el lazo de
+               * velocidad pide la nariz por lo que sobra o falta, y con la
+               * velocidad ya en el objetivo pedía la de su integral, cero. Así
+               * volado, el JAZ 90 bajó la nariz de 8,6° a nada a diecisiete
+               * metros del suelo y volvió a once (H242).
+               */
+              if (subidaConUno === null) {
+                subidaConUno = o.indicada?.() ?? s.airspeed;
+                const e0 = s.airspeed - acota(subidaConUno, vel.v2, vel.v2 + 20 * 0.514444) * aVerdadera;
+                lenta = acota(o.actitud().cabeceo - 0.02 * e0, -0.3, 0.3);
+              }
+              objetivo = acota(subidaConUno, vel.v2, vel.v2 + 20 * 0.514444);
+            }
+            c.elevator = porVelocidad(s, objetivo * aVerdadera, dt);
+          }
           c.aileron = alabear(s, h, 0.15);
           if (sobre > alto - 40) {
+            tramo = "circuito";
+            lenta = 0;
+          }
+          return;
+        }
+
+        /*
+         * **Y si quien vigila dice «go around», se va** (H239). El primer
+         * oficial lo dice en la puerta de los quinientos pies si la
+         * aproximación no viene estabilizada, y otra vez a los mínimos si no
+         * hubo respuesta (`el-primer-oficial.ts`): la respuesta a un «go
+         * around» es irse (SAFO 10005), también con un motor parado, que la
+         * frustrada con uno está en la norma de cualquier avión de transporte.
+         * El banco no le hacía caso: en la sesión de simulador lo dijo dos
+         * veces, a 136 y a 58 m, con el avión a doscientos metros del eje, y
+         * siguió y tomó. Ahora se va como el modo GA del E-Jet —«initially
+         * commands 8° ANU, then vREF+20 (AEO) / vAC (OEI)» (Regli, p. 1-13)—:
+         * gas a fondo, ocho grados de nariz sin dejar caer la velocidad, una
+         * muesca de flaps menos, el tren dentro subiendo, y otra vuelta.
+         */
+        if (tramo === "final" && !s.onGround) {
+          const oidos = o.cantados().filter((k) => /^primer oficial, (primera|segunda): go around/.test(String(k))).length;
+          if (oidos > alAire.oidos) {
+            alAire.oidos = oidos;
+            alAire.idas.push({ sobre: Math.round(sobre), a: Math.round(p.a), c: Math.round(p.c), kt: Math.round(s.airspeed * 1.943844) });
+            if ((o.controles().flaps ?? 0) > 0.7) o.pedirFlaps(2 / 3);
+            tramo = "alAire";
+            paso = 0;
+            lenta = 0;
+          }
+        }
+        if (tramo === "alAire") {
+          c.throttle = 1;
+          c.aileron = alabear(s, h, 0.15);
+          const nariz = acota(0.14 + 0.03 * (s.airspeed - vref * 1.1), 0.02, 0.14);
+          c.elevator = profundidad(s, nariz, dt);
+          if (sobre > 120 && s.airspeed > vref * 1.2) o.pedirFlaps(1 / 3);
+          if (sobre > Math.min(alto - 40, 250)) {
             tramo = "circuito";
             lenta = 0;
           }
@@ -1233,7 +1626,20 @@ try {
         if (tramo === "circuito") {
           const [pa, pc] = puntos[paso];
           const w = aMundo(pa, pc);
-          c.aileron = alabear(s, rumboA(s, w.x, w.z), (20 * Math.PI) / 180);
+          /*
+           * **Y con un motor parado, el alabeo que deja la velocidad** (H242):
+           * «Limit bank angle to 15° until V2 + 15 knots. Bank angles up to
+           * 30° are permitted at V2 + 15 knots with takeoff flaps» (*737 NG
+           * FCTM*, p. 3.40, «Immediate Turn after Takeoff - One Engine
+           * Inoperative»), porque la V2 da treinta de margen —quince y quince
+           * de propina— y la V2 y quince, cuarenta (p. 1.20). Es lo que dice el
+           * juego de la V2, que «se vuela recto y con quince grados de alabeo
+           * como mucho» (`MANIOBRA_SOBRE_LA_PERDIDA`). El banco viraba a veinte
+           * en cuanto llegaba al circuito, a la velocidad que trajera.
+           */
+          const despacioConUno =
+            conUnoParado(ej) && !deLineaAzul && vel.v2 && (o.indicada?.() ?? s.airspeed) < vel.v2 + 15 * 0.514444;
+          c.aileron = alabear(s, rumboA(s, w.x, w.z), ((despacioConUno ? 15 : 20) * Math.PI) / 180);
           if (modo === "radio") {
             if (sobre > 60) o.pedirFlaps(0);
             /*
@@ -1507,6 +1913,32 @@ try {
           if (sobre < 14) quiereVs = -0.9 - sobre * 0.07;
           c.elevator = porSubida(s, quiereVs, dt);
           /*
+           * **Y con rachas, la recogida del manual** (H242): «Initiate the
+           * flare when the main gear is approximately 20 feet above the runway
+           * by increasing pitch attitude approximately 2° - 3°. […] After the
+           * flare is initiated, smoothly retard the thrust levers to idle, and
+           * make small pitch attitude adjustments to maintain the desired
+           * descent rate to the runway. Ideally, main gear touchdown should
+           * occur simultaneously with thrust levers reaching idle» (*737 NG
+           * FCTM*, p. 6.9), y los tiempos de recogida, «from 4 to 8 seconds»
+           * (p. 6.10). La de siempre pedía una vertical con el lazo lento de la
+           * senda desde catorce metros y cortaba el gas de golpe a diez: con
+           * las descendentes de las rachas, en la mesa tocaba a 3 m/s de media
+           * y hasta a 5, y en el banco a 6.
+           */
+          const conRachas = (o.juegoParaTrazas?.()?.scenario?.meteo?.rachaKt ?? 0) > 0;
+          const ruedas = sobre - (aircraftById(avionId)?.gearHeight ?? 0);
+          if (!conRachas || ruedas > 9) recogidaConRachas = null;
+          else if (recogidaConRachas === null && ruedas < 20 * 0.3048)
+            recogidaConRachas = { cabeceo: o.actitud().cabeceo, gas: deGas, t: 0 };
+          if (recogidaConRachas) {
+            const r = recogidaConRachas;
+            r.t += dt;
+            const sube = Math.min((2.5 * Math.PI) / 180, ((1.5 * Math.PI) / 180) * r.t);
+            const ajuste = acota(0.02 * (-1 - s.verticalSpeed), -0.03, 0.045);
+            c.elevator = profundidad(s, Math.min(r.cabeceo + sube + ajuste, (8 * Math.PI) / 180), dt);
+          }
+          /*
            * **Y en `morro`, la recogida de su manual**: «Touch down at minimum
            * airspeed» (POH del Seneca III, p. 3-9), con la nariz arriba y no
            * plana. La de siempre del banco, hecha para los de línea, tocaba a
@@ -1541,11 +1973,24 @@ try {
             /*
              * Y en `reventon`, con los flaps de despegue hasta los cuatro mil
              * metros, a la del circuito: a 1,1 de la Vref con ellos el avisador
-             * de pérdida sonaba en la final larga.
+             * de pérdida sonaba en la final larga. Y en todos los guiones de la
+             * sesión de simulador (H240): con el motor pasada V1, volado con lo
+             * de `despues`, sonó seis veces entre 460 y 230 m, a 134-137 nudos
+             * con los flaps de despegue y las rachas del guion, de 1,18 a 1,24 g.
              */
-            (modo === "reventon" || modo === "toma" || modo === "ave" || modo === "parabrisas") && u > 4200
+            (modo === "reventon" || modo === "toma" || modo === "ave" || modo === "parabrisas" || simulador) && u > 4200
               ? vref * 1.35
-            : modo === "morro" && ej?.fase !== "armada" && !ej?.morro?.extension ? 80 * 0.514444 : vref * 1.1;
+            : modo === "morro" && ej?.fase !== "armada" && !ej?.morro?.extension ? 80 * 0.514444
+            /*
+             * **Y con lo que el viento de hoy suma a la Vref** (H239), lo que
+             * pide el juego —la mitad del de cara y la racha entera en un
+             * reactor, `margenDeLaFinal`—, como el banco del vuelo entero. Con
+             * 20 nudos y rachas de 30, la sesión de simulador volaba la final a
+             * la Vref y diez, en una racha caía a la Vref y cinco con los flaps
+             * de en medio, y al sostener la senda tiraba 1,2 g: «stall, stall»
+             * a 119 m. Quien vuela con rachas lleva el margen de las rachas.
+             */
+            : Math.max(vref * 1.1, vref + (o.margenDeLaFinal?.() ?? 0) * 0.514444);
           /*
            * Y sin radio, nunca a fondo en la final: a fondo y subiendo es
            * irse al aire para la torre (`seVaDeVerdad`), que retira el
@@ -1553,7 +1998,16 @@ try {
            * todo el gas a 130 m, subió quince y la verde se apagó.
            */
           const tope = modo === "radio" ? 0.85 : 1;
-          c.throttle = sobre < 10 ? 0 : Math.min(tope, gasPara(s, enLaFinal, dt));
+          // Con las rachas del parte, como se lleva con rachas: ver `gasConRachas` y `recogidaConRachas` (H242).
+          if (u > 4200) enLaDeLaFinal = false;
+          else if (s.airspeed <= enLaFinal + 0.5) enLaDeLaFinal = true;
+          c.throttle = recogidaConRachas
+            ? recogidaConRachas.gas * Math.max(0, 1 - recogidaConRachas.t / 4)
+            : conRachas
+              ? Math.min(tope, (enLaDeLaFinal ? gasConRachas : gasPara)(s, enLaFinal, dt))
+              : sobre < 10
+                ? 0
+                : Math.min(tope, gasPara(s, enLaFinal, dt));
           bajo = Math.min(bajo, sobre);
         }
       };
@@ -1566,9 +2020,27 @@ try {
       let finaEn = -Infinity;
       const pilotoConTraza = (c) => {
         piloto(c);
-        if (tramo !== "final" && tramo !== "subida") return;
+        if (simulador) {
+          // La vertical de la toma, la del último instante en el aire: en el suelo ya es cero (H242).
+          const enElAire = o.estado();
+          if (!enElAire.onGround) vsEnElAire = enElAire.verticalSpeed;
+          else if (tocoEn !== null && vsAlTocar === null) vsAlTocar = vsEnElAire;
+          const cantos = o.cantados();
+          for (; perdidasContadas < cantos.length; perdidasContadas++) {
+            if (!/^stall, stall/.test(String(cantos[perdidasContadas]))) continue;
+            const s = o.estado();
+            const g = (x) => Math.round((x * 180) / Math.PI);
+            perdidasVistas.push(
+              `${tramo} · ${Math.round(s.position.y - cota)} m · ${Math.round((o.indicada?.() ?? s.airspeed) * 1.943844)} kt IAS · ` +
+                `alabeo ${g(o.actitud().alabeo)}° (pide ${g(quiereAlabeo)}°) · cabeceo ${g(o.actitud().cabeceo)}° · ` +
+                `α ${g(s.alpha ?? 0)}° · n ${(s.loadFactor ?? 0).toFixed(2)} · vs ${s.verticalSpeed.toFixed(1)} · ` +
+                `objetivo ${subidaConUno === null ? "V2" : `${Math.round(subidaConUno * 1.943844)} kt`}`,
+            );
+          }
+        }
+        if (tramo !== "final" && tramo !== "subida" && tramo !== "rotar" && tramo !== "alAire") return;
         const ahora = o.reloj();
-        if (ahora - finaEn < 0.5) return;
+        if (ahora - finaEn < (tramo === "rotar" ? 0.1 : 0.5)) return;
         finaEn = ahora;
         const s = o.estado();
         const j = o.juegoParaTrazas();
@@ -1591,7 +2063,7 @@ try {
             racha.x * tx + racha.z * tz, racha.x * fx + racha.z * fz, j.subeElAireAhora ?? 0,
             aire.x * tx + aire.z * tz, aire.x * fx + aire.z * fz,
             g(j.rafagas?.ahora?.alabeo ?? 0), j.controles?.aileron ?? 0, s.onGround ? 1 : 0, c.flaps ?? -1,
-            g(s.alpha ?? 0), j.movimientoDelAire ?? -1,
+            g(s.alpha ?? 0), j.movimientoDelAire ?? -1, s.loadFactor ?? -1, tramo,
           ].map((x) => (typeof x === "number" ? Number(x.toFixed(4)) : x)).join(" "),
         );
       };
@@ -1678,6 +2150,11 @@ try {
         tocoEn,
         pes,
         pb,
+        sim,
+        alAire,
+        perdidasVistas,
+        subidaConUno,
+        vsAlTocar,
         ultimaToma: o.inicio().ultimaToma,
         bajo,
         mandoAlAire,
@@ -1733,7 +2210,7 @@ try {
         descartadas: o.descartadas(),
       };
     },
-    { modo: MODO, tope: TOPE, sinTren: SIN_TREN, pistaOcupada: PISTA_OCUPADA, parar: PARAR, meteTren: METE_TREN, deja: DEJA, deNoche: DE_NOCHE, avionId: AVION, peldano: TRAMO },
+    { modo: PILOTO, guion: GUION, simulador: MODO === "simulador", tope: TOPE, sinTren: SIN_TREN, pistaOcupada: PISTA_OCUPADA, parar: PARAR, meteTren: METE_TREN, deja: DEJA, deNoche: DE_NOCHE, avionId: AVION, peldano: TRAMO, circuitoCorto: CIRCUITO_CORTO },
   );
 
   if (process.env.OGA_TRAZA_FINA)
@@ -1746,13 +2223,18 @@ try {
   const dice = (lista, trozo) => lista.some((k) => String(k).includes(trozo));
   // Lo pedido, suene o no: lo que dijo la instructora y lo que se calló sin grabar.
   const pedido = [...r.todoInstructor, ...r.todoCantado];
+  if (MODO === "amerizaje") {
+    comprobarElAmerizaje(r, pedido, dice, fotosHechas);
+    break banco;
+  }
   const nudos = (v) => (v ? Math.round(v * 1.943844) : "—");
   const ej = r.ejercicio;
   const cabina = TRAMO === "taguato-ruvicha";
   comprobar(
     "la instructora presenta el ejercicio antes de empezar",
-    dice(pedido, `ejercicio.${ej?.id}.antes`),
-    pedido.filter((k) => /ejercicio\.[^ ]*\.antes/.test(k)).slice(0, 1).join(" · ") || "no",
+    // La sesión con guion cuenta el tiempo que trae, y no qué va a fallar (H238).
+    dice(pedido, GUION ? "ejercicio.simulador.conTiempo" : `ejercicio.${ej?.id}.antes`),
+    pedido.filter((k) => /ejercicio\.[^ ]*\.(antes|conTiempo)/.test(k)).slice(0, 1).join(" · ") || "no",
   );
   comprobar(
     "y el fallo llega cuando toca",
@@ -1778,6 +2260,20 @@ try {
           : MODO === "parabrisas"
             ? ej.averia?.que === "parabrisas" && ej.motorParado === null && !ej.parar && r.alFallar?.sobre > 80 &&
               r.alFallar.sobre < 160
+          /*
+           * En la sesión de simulador, el motor del guion donde lo pone (H240):
+           * en la carrera los dos del despegue —el banco mide desde la cota del
+           * umbral, con su margen como en `reventon`—, y el de la subida a los
+           * trescientos metros del campo, con el tren ya dentro. Desde la cota
+           * del umbral: en Gando son siete metros menos, como en `tren`.
+           */
+          : MODO === "simulador"
+            ? ej.averia?.que === "motor" && ej.motorParado !== null &&
+              (GUION === "motor-tras-v1" || GUION === "abortado"
+                ? r.alFallar?.sobre < 15
+                : GUION === "motor-en-la-subida"
+                  ? r.alFallar?.sobre >= 300 - 15 && r.alFallar.trenFuera === false
+                  : true)
           : MODO === "planeo"
             ? ej.motorParado === null
             : ej.motorParado !== null) &&
@@ -1786,6 +2282,7 @@ try {
     `fase ${ej?.fase} · motor ${ej?.motorParado} · se para ${ej?.parar ?? ej?.antesDeV1} · ` +
       `${r.alFallar ? `a ${Math.round(r.alFallar.sobre)} m · ` : ""}` +
       `${MODO === "reventon" ? `a ${nudos(r.rev.indicada)} kt indicados · ` : ""}` +
+      `${GUION === "motor-en-la-subida" && r.alFallar ? `tren ${r.alFallar.trenFuera ? "fuera" : "dentro"} · ` : ""}` +
       `V1 ${nudos(r.velocidades.v1)} Vr ${nudos(r.velocidades.vr)} V2 ${nudos(r.velocidades.v2)} Vmc ${nudos(r.velocidades.vmc)} kt`,
   );
   /*
@@ -1796,15 +2293,15 @@ try {
    * `carrera` no llega, que el tren no sube. Ver
    * `flight/lo-que-se-dice-al-despegar.ts`.
    */
-  if (MODO === "despues" || MODO === "carrera" || MODO === "tren") {
+  if (PILOTO === "despues" || MODO === "carrera" || MODO === "tren") {
     const enV1 = r.todoCantado.filter((c) => /^V one/.test(c));
     const dicho = enV1.some((c) => /^V one→/.test(c));
     const callado = enV1.some((c) => /no decide con V1/.test(c));
     comprobar(
-      MODO === "despues"
+      PILOTO === "despues"
         ? "en V1 se dice «seguí», que este avión decide con ella"
         : "en V1 no se dice «seguí»: su manual para a esa velocidad",
-      MODO === "despues" ? dicho && !callado : callado && !dicho,
+      PILOTO === "despues" ? dicho && !callado : callado && !dicho,
       enV1.join(" · ") || "nada apuntado en V1",
     );
   }
@@ -1912,7 +2409,7 @@ try {
      * Y hasta que para, por el eje con el pie: la reversa del motor que queda
      * tira hacia su lado (H80). Media pista y sobra pie.
      */
-    if (MODO === "despues")
+    if (PILOTO === "despues")
       comprobar(
         "se para por el eje, con el pie",
         r.enTierra.desvio < 20 && r.enTierra.pedal < 1,
@@ -2601,8 +3098,139 @@ try {
     );
     if (FOTOS) console.log(`    fotos: ${fotosHechas.join(" · ") || "ninguna"}`);
   }
+  if (MODO === "simulador") {
+    const sim = r.sim;
+    const m = sim.meteo;
+    // Las rachas, si las hay, por encima del viento y como mucho diez nudos: ver `tiempoDelGuion`.
+    comprobar(
+      "el guion pedido, con su tiempo: la capa baja, la llovizna y, si caben, las rachas",
+      ej?.guion === GUION && m?.fuente === "mano" && m.lluvia === "llovizna" && m.techoM !== null && m.techoM >= 300 &&
+        sim.capa !== null && (m.rachaKt === null || (m.rachaKt > m.vientoKt && m.rachaKt <= m.vientoKt + 10)),
+      `guion ${ej?.guion} · techo ${m?.techoM ?? "—"} m (capa ${sim.capa ?? "—"}) · ${m?.lluvia} · ` +
+        `viento ${m?.vientoKt ?? "—"} kt, rachas ${m?.rachaKt ?? "ninguna"} · visibilidad ${m?.visibilidadM ?? "—"} m`,
+    );
+    /*
+     * **Los de una avería, con una sola** (H240): lo que se mira de ella es lo
+     * de su modo suelto, arriba. Aquí, que no llegue otra detrás ni el ave
+     * del otro guion: una avería compleja se lleva hasta tocar tierra, y
+     * detrás de ella no se encadena nada (`resuelta` en `practica.ts`).
+     */
+    if (GUION !== "parabrisas-y-motor")
+      comprobar(
+        "una sola avería, la del guion: ni el parabrisas ni otra detrás",
+        ej?.averia?.que === "motor" && ej?.eslabon === 0 && sim.fallosALaVez === 0 &&
+          !dice(r.todoCantado, "golpe del ave en el parabrisas") && sim.marcaAlFinal !== true,
+        `avería ${ej?.averia?.que ?? "—"} · eslabón ${ej?.eslabon} · ` +
+          `${dice(r.todoCantado, "golpe del ave en el parabrisas") ? "con" : "sin"} golpe en el cristal`,
+      );
+    /*
+     * **Y lo que dice quien vigila se escucha** (H239), en todos los guiones
+     * (H240): cada «go around» del primer oficial, una frustrada, y la
+     * frustrada felicitada por haberle hecho caso. Si llega estabilizada a la
+     * puerta, no hace falta ninguna.
+     * En el peldaño de cabina la felicitación es la de quien vuela al lado,
+     * «going around. good decision» con `cabina.goAround`; abajo, la de la
+     * instructora, `primerOficial.escuchado`.
+     */
+    const llamadas = r.cantados.filter((k) => /^primer oficial, (primera|segunda): go around/.test(String(k)));
+    const escuchado = [...r.todoInstructor, ...r.cantados].filter(
+      (k) => /^going around\. good decision/.test(String(k)) || String(k).includes("primerOficial.escuchado"),
+    );
+    comprobar(
+      "si el primer oficial dice «go around», se va, y se le felicita: renunciar es ganar (H239)",
+      r.alAire.idas.length === llamadas.length && escuchado.length >= r.alAire.idas.length,
+      llamadas.length === 0
+        ? r.tocoEn
+          ? "no hizo falta: llegó estabilizada a la puerta"
+          : "ninguno: no hubo final"
+        : `${llamadas.length} «go around» · ` +
+            `${r.alAire.idas.map((x) => `se fue a ${x.sobre} m, a ${x.c} m del eje y ${x.kt} kt`).join(" · ") || "no se fue"} · ` +
+            `felicitada ${escuchado.length}`,
+    );
+    /*
+     * **Y el avisador de pérdida, callado** (H239): rotando a tres grados por
+     * segundo y en una final estabilizada, el JAZ 90 no se acerca a su ángulo
+     * de aviso, ni con las rachas del guion.
+     */
+    const perdidas = r.cantados.filter((k) => /^stall, stall/.test(String(k)));
+    comprobar(
+      "y ningún «stall, stall»: ni rotando ni en la final (H239)",
+      perdidas.length === 0,
+      perdidas.length === 0 ? "ninguno" : perdidas.join(" · "),
+    );
+    for (const x of r.perdidasVistas ?? []) console.log(`    stall, stall: ${x}`);
+    /*
+     * **Y la toma, sin golpe** (H242): la vertical que midió el banco en el
+     * último instante en el aire y la del juego, y mala si el juego la da por
+     * dura. En la final de `parabrisas-y-motor` de la H239 tocó a seis metros
+     * por segundo, el juego dijo «tocaste duro» y el banco lo dio por bueno:
+     * solo miraba que tocara en la pista. El que para en ella no toca.
+     */
+    if (GUION !== "abortado") {
+      const t = r.tocoEn;
+      const dura = r.ultimaToma?.veredicto === "duro" || dice(r.todoInstructor, "vuelo.tocasteDuro");
+      comprobar(
+        "y toca sin golpe: el juego no la da por dura (H242)",
+        t !== null && !dura,
+        t
+          ? `cayendo ${r.vsAlTocar === null ? "—" : (-r.vsAlTocar).toFixed(1)} m/s · el juego, ${r.ultimaToma?.caida?.toFixed(1) ?? "—"} m/s ` +
+              `y «${r.ultimaToma?.veredicto ?? "sin veredicto"}» · dura desde ${t.duro === null ? "—" : t.duro.toFixed(1)} m/s`
+          : "no tocó",
+      );
+    }
+  }
+  if (GUION === "parabrisas-y-motor") {
+    const pb = r.pb;
+    const sim = r.sim;
+    comprobar(
+      "primero el parabrisas, entero: el golpe, la raja con altura y el aviso a la torre",
+      dice(r.todoCantado, "golpe del ave en el parabrisas") && pb.listaA !== null && pb.listaA.sobre >= 122 &&
+        /bird strike/i.test(pb.radio),
+      `golpe ${dice(r.todoCantado, "golpe del ave en el parabrisas")} · raja ${pb.listaA ? `a ${Math.round(pb.listaA.sobre)} m` : "no"} · tira: ${pb.radio || "—"}`,
+    );
+    comprobar(
+      "y el motor, después del aviso a la torre, de vuelta y antes de la final; nunca dos averías a la vez",
+      sim.motorA !== null && sim.motorA.tras !== null && sim.motorA.tras >= 15 && sim.motorA.tramo !== "final" &&
+        sim.fallosALaVez === 0 && ej?.eslabon === 1,
+      sim.motorA
+        ? `a ${sim.motorA.tras?.toFixed(1) ?? "—"} s del aviso · ${Math.round(sim.motorA.sobre)} m · tramo ${sim.motorA.tramo} · motor ${sim.motorA.motor}`
+        : "no llegó",
+    );
+    comprobar(
+      "la compañera asegura el motor y se declara MAYDAY, con prioridad y bomberos",
+      ej?.asegurado && ej?.declarada && ej?.prioridad && ej?.bomberos && (dice(r.torre, "mayday") || dice(r.torre, "panpan")),
+      `asegurado ${ej?.asegurado} · declarada ${ej?.declarada} · prioridad ${ej?.prioridad} · bomberos ${ej?.bomberos} · ` +
+        `${r.torre.filter((k) => /mayday|panpan/i.test(k)).join(" · ") || "la torre no contestó"}`,
+    );
+    comprobar(
+      "la marca del cristal sigue puesta con el motor parado",
+      sim.marcaAlFinal === true,
+      `marca ${sim.marcaAlFinal}`,
+    );
+    comprobar(
+      "nadie la manda al aire, y aterriza en la pista y se para",
+      !r.mandoAlAire && r.tocoEn?.enPista && ej?.cierre === "vuelta",
+      r.tocoEn
+        ? `tocó ${r.tocoEn.enPista ? "en la pista" : "fuera"} a ${Math.round(r.tocoEn.a)} m del umbral · cierre ${ej?.cierre}`
+        : `no llegó · lo más bajo ${Math.round(r.bajo)} m`,
+    );
+    if (FOTOS) console.log(`    fotos: ${fotosHechas.join(" · ") || "ninguna"}`);
+  }
+  /*
+   * **El cierre de cada guion, el que le da el juego** (H240): el de dos
+   * averías solo si encadenó la segunda; y si no, el de la avería suelta, el
+   * de quien para o el de quien vuelve. Ver `cerrarElEjercicio` en `game.ts`.
+   */
+  const CIERRE_DEL_GUION = {
+    "parabrisas-y-motor": "ejercicio.simulador.bienDos",
+    "motor-tras-v1": "ejercicio.bien",
+    abortado: "ejercicio.bienParado",
+    "motor-en-la-subida": "ejercicio.bien",
+  };
   const cierreQueToca =
-    MODO === "carga" && !AMARRADA
+    MODO === "simulador"
+      ? CIERRE_DEL_GUION[GUION]
+      : MODO === "carga" && !AMARRADA
       ? "ejercicio.carga.bien"
       : MODO === "morro"
         ? "ejercicio.morro.bien"
@@ -2627,12 +3255,20 @@ try {
             : MODO === "parabrisas"
               ? "ejercicio.parabrisas.bien"
             : "ejercicio.bien";
+  /*
+   * La clave entera, no un trozo: «ejercicio.bien» va dentro de
+   * «ejercicio.bienParado», y en la sesión de simulador las dos son cierres
+   * de guiones distintos. Lo pedido es la clave sola o con lo que apunta el
+   * juego detrás: «: sin grabar, se calla», «[… kt]».
+   */
+  const diceLaClave = (lista, clave) =>
+    lista.some((k) => String(k) === clave || String(k).startsWith(`${clave}:`) || String(k).startsWith(`${clave} `));
   comprobar(
     "y la instructora lo cierra celebrándolo",
-    dice(pedido, cierreQueToca) &&
+    (MODO === "simulador" ? diceLaClave(pedido, cierreQueToca) : dice(pedido, cierreQueToca)) &&
       (MODO !== "ave" || NO_AGUANTA || !dice(pedido, "ejercicio.ave.bienParado")) &&
       (MODO !== "toma" || DEJA || !dice(pedido, "ejercicio.rueda.bienFuera")),
-    pedido.filter((k) => /ejercicio\.(bien|bomberos|carga\.bien|morro\.bien|radio\.bien|reventon\.bien|rueda\.bien|ave\.bien|pesado\.bien|parabrisas\.bien)/.test(k)).join(" · ") || "no",
+    pedido.filter((k) => /ejercicio\.(bien|bomberos|carga\.bien|morro\.bien|radio\.bien|reventon\.bien|rueda\.bien|ave\.bien|pesado\.bien|parabrisas\.bien|simulador\.bienDos)/.test(k)).join(" · ") || "no",
   );
   const mal = resultados.some((x) => !x.ok);
   if (process.env.OGA_TRAZA || mal) {
@@ -2647,6 +3283,7 @@ try {
   console.log(
     `\n  ${MODO} · ${ESCENARIO} · ${AVION} · ${TRAMO} · ${Math.round(r.reloj)} s de reloj`,
   );
+  }
 } finally {
   await navegador.close();
   await server.close();
@@ -2658,3 +3295,66 @@ for (const x of resultados)
 const bien = resultados.filter((x) => x.ok).length;
 console.log(`\n  ${bien} de ${resultados.length} comprobaciones\n`);
 process.exit(bien === resultados.length ? 0 : 1);
+
+/**
+ * **Lo que se mira del amerizaje** (H237): las frases en su orden, el cierre al
+ * tocar el agua con su nota y sin percance, el avión quieto donde tocó, y la
+ * nota que sale con el piloto del banco, que baja como pide el manual.
+ */
+function comprobarElAmerizaje(r, pedido, dice, fotosHechas) {
+  const am = r.amerizaje;
+  const orden = ["antes", "olas", "chalecos", "final"].map((k) =>
+    pedido.findIndex((x) => String(x).includes(`ejercicio.amerizaje.${k}`)),
+  );
+  comprobar(
+    "empieza sobre el mar, lejos de tierra",
+    am?.colocacion !== null && am?.colocacion !== undefined,
+    am?.colocacion
+      ? `en ${Math.round(am.colocacion.x)}, ${Math.round(am.colocacion.z)}, rumbo ${Math.round((am.colocacion.rumbo * 180) / Math.PI)}°, ` +
+          `olas de ${Math.round((am.oleajeDesde * 180) / Math.PI)}°, vira a ${Math.round(((r.destino * 180) / Math.PI + 360) % 360)}°`
+      : "sin colocar",
+  );
+  comprobar(
+    "la presentación, las olas, los chalecos y la final, en su orden",
+    orden.every((i) => i >= 0) && orden[0] < orden[1] && orden[1] < orden[2] && orden[2] < orden[3],
+    pedido.filter((k) => /amerizaje\./.test(k)).join(" · ") || "nada",
+  );
+  comprobar(
+    "al tocar el agua se cierra con la nota, sin percance",
+    am?.fase === "cerrada" && am?.nota !== null && !r.percance,
+    `fase ${am?.fase} · nota ${am?.nota} · percance ${r.percance}`,
+  );
+  comprobar(
+    "y el avión se queda donde tocó",
+    r.alTocar && r.alTocar.seMovio !== undefined && r.alTocar.seMovio < 1,
+    r.alTocar ? `se movió ${r.alTocar.seMovio?.toFixed(2)} m` : "no tocó",
+  );
+  comprobar(
+    "el piloto del banco, que baja como el manual, saca «bien»: alas niveladas, despacio y a lo largo de las olas",
+    am?.nota === "bien" && dice(pedido, "ejercicio.amerizaje.bien"),
+    `alas ${am?.alas?.toFixed(1)}° · ${Math.round(am?.bajando ?? -1)} ft/min · ${Math.round(am?.cruce ?? -1)}° de las olas`,
+  );
+  /*
+   * Lo que el avión avisa del suelo y del tren suena, como sonó en el Hudson;
+   * la instructora no pide subir ni sacar el tren, y cuenta una vez por qué suena.
+   */
+  const alReves = r.instructor.filter((k) => /^vuelo\.(?:terreno|tooLow|bocinaDelTren|sacaElTren)/.test(String(k)));
+  const avisoDeCaja = r.todoCantado.filter((k) => /^(?:too low|terrain|caution terrain|landing gear)/.test(String(k)));
+  comprobar(
+    "si el avión avisa del suelo o del tren, la instructora no pide subir ni sacar el tren, y cuenta por qué suena",
+    alReves.length === 0 && (avisoDeCaja.length === 0 || dice(pedido, "ejercicio.amerizaje.avisos")),
+    `al revés: ${alReves.join(" · ") || "nada"} · avisos de la caja: ${avisoDeCaja.length}`,
+  );
+  comprobar(
+    "sin torre ni MAYDAY de por medio, que el ejercicio no los cuenta",
+    !dice(r.torre ?? [], "mayday"),
+    (r.torre ?? []).join(" · ") || "torre callada",
+  );
+  if (process.env.OGA_TRAZA || resultados.some((x) => !x.ok)) {
+    for (const l of r.traza) console.log(`    ${l}`);
+    console.log(`    instructor: ${r.instructor.join(" · ")}`);
+    console.log(`    cabina: ${r.todoCantado.slice(-30).join(" · ")}`);
+  }
+  if (FOTOS) console.log(`    fotos: ${fotosHechas.join(" · ") || "ninguna"}`);
+  console.log(`\n  ${MODO} · ${ESCENARIO} · ${AVION} · ${TRAMO} · ${Math.round(r.reloj)} s de reloj`);
+}

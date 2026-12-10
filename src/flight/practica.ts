@@ -421,6 +421,16 @@ export class Practica {
   private listaHecha = false;
   private desdeLaLista = 0;
   private avisadoDelAve = false;
+  /** Los segundos desde el fallo cuando se miró la raja, en el reloj del juego. */
+  private listaTras: number | null = null;
+  /**
+   * **El guion encadenado**: por qué avería va, cuánto hace que se resolvió la
+   * anterior, y si el cristal ya se rajó en este vuelo —que no se arregla
+   * porque falle otra cosa—. Ver `encadenar`.
+   */
+  private eslabon = 0;
+  private desdeQueSeResolvio = 0;
+  private rajado = false;
 
   constructor(
     readonly ejercicio: Ejercicio,
@@ -442,6 +452,20 @@ export class Practica {
   /** Lo que se eligió que fallara hoy. Ver `Ejercicio.averias`. */
   get averia(): Averia {
     return this.elegida;
+  }
+
+  /** En un guion encadenado, por qué avería va, desde cero. Ver `encadenar`. */
+  get eslabonDelGuion(): number {
+    return this.eslabon;
+  }
+
+  /**
+   * **Si el parabrisas está rajado**: desde el golpe hasta otro vuelo, aunque
+   * después falle otra cosa en el mismo guion. Lo mira el juego para la marca
+   * del cristal.
+   */
+  get parabrisasRajado(): boolean {
+    return this.rajado || (this.elegida.que === "parabrisas" && this.faseActual !== "armada");
   }
 
   /** El motor que se paró, o `null` si todavía nada o si fueron todos. */
@@ -637,6 +661,10 @@ export class Practica {
     this.listaHecha = false;
     this.desdeLaLista = 0;
     this.avisadoDelAve = false;
+    this.listaTras = null;
+    this.eslabon = 0;
+    this.desdeQueSeResolvio = 0;
+    this.rajado = false;
     this.elegida = this.sortear();
   }
 
@@ -685,6 +713,7 @@ export class Practica {
     // ── Después del fallo ────────────────────────────────────────────────
     this.desdeElFallo += dt;
     if (!l.enElSuelo && l.sobreElCampo > EN_EL_AIRE) this.volo = true;
+    if (this.encadenar(l, dt, sucesos)) return sucesos;
     if (this.elegida.que === "morro") {
       this.pasoDelMorro(l, dt, sucesos);
       return sucesos;
@@ -744,7 +773,7 @@ export class Practica {
      * le pide subir: se le pide la aproximación de siempre, y eso ya lo dice
      * el juego.
      */
-    const despegando = this.elegida.cuando.en !== "aire";
+    const despegando = this.elegida.cuando.en !== "aire" && this.elegida.cuando.en !== "regreso";
     /*
      * Y si falló con el tren fuera, no hasta que entre: «con un motor se sube
      * despacio, pero se sube» no es verdad con las patas colgando.
@@ -1067,6 +1096,7 @@ export class Practica {
           (sujeto || this.desdeElFallo >= COMO_MUCHO_SIN_PALANCA)
         ) {
           this.listaHecha = true;
+          this.listaTras = this.desdeElFallo;
           this.desdeLaLista = 0;
           sucesos.push({ que: "lista" });
         }
@@ -1084,6 +1114,17 @@ export class Practica {
   /** Si ya se hizo la lista del parabrisas. */
   get listaDelParabrisasHecha(): boolean {
     return this.listaHecha;
+  }
+
+  /**
+   * **Cuántos segundos después del fallo se miró la raja**, en el reloj del
+   * juego, o `null` si aún no. Para el banco: medido desde fuera, restando lo
+   * que ve entre una mirada y otra, el mismo momento salía en 13,96 s una vez
+   * y en 14,7 otra, y la primera daba por adelantada una lista que no lo
+   * estaba. Ver `scripts/verificar-emergencias.mjs`, «la raja se mira».
+   */
+  get segundosHastaLaLista(): number | null {
+    return this.listaTras;
   }
 
   private cerrar(como: Cierre, sucesos: Suceso[]): void {
@@ -1123,6 +1164,8 @@ export class Practica {
       );
     if (m.en === "tren") return this.trenMetido && !l.enElSuelo && l.tren === "fuera";
     if (m.en === "toma") return this.desdeQueToca >= REVIENTA_TRAS_TOCAR;
+    // Antes de la final: «before initiating the final approach course» (14 CFR 121, ap. F, III (c)(2)).
+    if (m.en === "regreso") return !l.enElSuelo && !l.enFinal && this.desdeQueSeResolvio >= m.segundos;
     return !l.enElSuelo && this.segundos >= m.segundos;
   }
 
@@ -1180,8 +1223,56 @@ export class Practica {
     return this.azar() < 2 / 3;
   }
 
+  /**
+   * **La avería siguiente del guion**, si la hay y le toca. No se arma hasta
+   * que la de ahora está resuelta —un suceso, una voz: dos averías no hablan a
+   * la vez— y desde ahí cuenta su momento. Al llegar, pasa a ser la de ahora,
+   * con su procedimiento desde el principio; lo que ya se hizo de la anterior
+   * se queda hecho. Ver `guion-del-simulador.ts`.
+   */
+  private encadenar(l: Lectura, dt: number, sucesos: Suceso[]): boolean {
+    if (!this.ejercicio.encadenadas) return false;
+    const siguiente = this.ejercicio.averias[this.eslabon + 1];
+    if (!siguiente || !this.resuelta()) return false;
+    this.desdeQueSeResolvio += dt;
+    if (!this.tocaFallar(siguiente.cuando, l)) return false;
+    if (this.elegida.que === "parabrisas") this.rajado = true;
+    this.eslabon += 1;
+    this.elegida = siguiente;
+    this.desdeElFallo = 0;
+    this.desdeQueSeResolvio = 0;
+    this.cual = siguiente.que === "motor" ? this.cualSePara() : null;
+    this.tocaParar = this.seParaAqui(l);
+    this.falloEnElSuelo = l.enElSuelo;
+    this.dichaLaVelocidad = false;
+    this.asegurada = false;
+    this.desdeQueAsegura = 0;
+    this.declarada = false;
+    sucesos.push({
+      que: "fallo",
+      averia: siguiente.que,
+      motor: this.cual,
+      parar: this.tocaParar,
+      enElSuelo: l.enElSuelo,
+    });
+    return true;
+  }
+
+  /**
+   * **Si la avería de ahora ya está resuelta**, para armar la siguiente. Solo
+   * las que dejan de pedir algo: el parabrisas, hecha la lista y avisada la
+   * torre. Las demás se llevan hasta tocar tierra, y detrás de ellas no se
+   * encadena nada (AC 120-35D, par. 7-8 a, p. 40).
+   */
+  private resuelta(): boolean {
+    if (this.elegida.que === "parabrisas") return this.avisadoDelAve;
+    return false;
+  }
+
   private sortear(): Averia {
     const todas = this.ejercicio.averias;
+    // Encadenadas, la primera del guion: las demás van llegando. Ver `encadenar`.
+    if (this.ejercicio.encadenadas) return todas[0]!;
     return todas[Math.min(todas.length - 1, Math.floor(this.azar() * todas.length))]!;
   }
 }

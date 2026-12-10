@@ -272,7 +272,8 @@ export type EjercicioId =
   | "reventon-al-tomar"
   | "ave"
   | "regreso-pesado"
-  | "parabrisas";
+  | "parabrisas"
+  | "amerizaje";
 
 /**
  * **Cuándo falla**, contado por lo que pasa y no por un reloj de fondo: un
@@ -317,7 +318,14 @@ export type Momento =
    * **Al tocar la pista para aterrizar**, después de haber volado: la rueda
    * que revienta al tomar. Ver `REVIENTA_TRAS_TOCAR` en `practica.ts`.
    */
-  | { readonly en: "toma" };
+  | { readonly en: "toma" }
+  /**
+   * **De vuelta, con lo anterior ya resuelto**: a los segundos que se digan de
+   * haber acabado con la avería de antes, en el aire y antes de la final. Solo
+   * en un guion encadenado: ver `guion-del-simulador.ts`. Si se llega a la
+   * final antes, no falla, y el vuelo se acaba con lo que ya hubo.
+   */
+  | { readonly en: "regreso"; readonly segundos: number };
 
 /** Qué falla. */
 export interface Averia {
@@ -386,7 +394,8 @@ export interface Ejercicio {
     | "brujula"
     | "giroscopo"
     | "pitot"
-    | "gps";
+    | "gps"
+    | "amerizaje";
   /**
    * Lo que puede fallar. Con una sola, es esa; con varias, se sortea al
    * empezar y **no se dice cuál**: la sesión de simulador. Ninguna en la
@@ -394,12 +403,19 @@ export interface Ejercicio {
    */
   readonly averias: readonly Averia[];
   /**
+   * **Si las averías van una detrás de otra** en lugar de sortearse: la
+   * sesión de simulador con su guion. Ver `guion-del-simulador.ts`.
+   */
+  readonly encadenadas?: boolean;
+  /** Qué guion lleva, para quien lo mire desde fuera: el banco y las pruebas. */
+  readonly guion?: string;
+  /**
    * **Lo que se practica cuando no falla nada**: una escena del cielo, la
    * tormenta que se rodea (ver `practica-de-tormenta.ts`); o una de las
    * lecciones del ala rotatoria, `rotor`, que enseñan lo que hace un
    * helicóptero y no un avión (ver `lecciones-del-rotor.ts`).
    */
-  readonly escena?: "tormenta" | "rotor" | "radio" | "navegacion" | "cruzado" | "pista-corta";
+  readonly escena?: "tormenta" | "rotor" | "radio" | "navegacion" | "cruzado" | "pista-corta" | "agua";
   /** Lo que enseña, en una línea: para quien lea esto, no para el juego. */
   readonly ensena: string;
   /**
@@ -1426,6 +1442,44 @@ export const EJERCICIOS: readonly Ejercicio[] = [
     averias: [{ que: "parabrisas", cuando: { en: "subida", metros: ENTRA_EL_AVE_A } }],
     ensena:
       "un ave contra el parabrisas suena fuerte y deja una mancha y la capa de fuera rajada, y el cristal aguanta, que para eso se ensaya: primero se vuela, mirando por donde se ve; con altura, lo de la lista; se avisa a la torre del ave y se vuelve a que lo revisen",
+  },
+  /*
+   * **El amerizaje** (#90, H237): sin pista, sobre el mar. Se prepara el
+   * avión, se vira hasta ir a lo largo de las olas, se baja lo más despacio
+   * posible con las alas niveladas y se toca el agua; atrás, la tripulación
+   * pone los chalecos, que se inflan al salir. El modelo de vuelo no sabe de
+   * agua: el ejercicio se cierra al tocarla, con la nota de cómo se tocó. Ver
+   * `amerizaje.ts` y el ADR 0014, enmienda H237.
+   */
+  {
+    id: "amerizaje",
+    /*
+     * **Desde Taguató**: es de los peldaños altos, como pide el issue, y la
+     * nota lleva cifras —grados de ala, pies por minuto—, que en la escalera
+     * entran en el tercero.
+     */
+    peldanos: DESDE_TAGUATO,
+    /*
+     * **En cualquier avión**: el manual del 172 y el de Boeing traen su
+     * «Ditching», con las mismas reglas —alas niveladas, trescientos pies por
+     * minuto, a lo largo de las olas, el chaleco inflado fuera—. El
+     * helicóptero no, que lo suyo es otra maniobra: ver `seOfrece`.
+     */
+    valePara: () => true,
+    leccion: "aterrizaje",
+    colocacion: "amerizaje",
+    escena: "agua",
+    averias: [],
+    /*
+     * **Donde hay mar que el mundo sabe**: los campos de Canarias, todos en
+     * la costa. Los ríos de Paraguay son agua en el mundo, pero no se sabe
+     * hacia dónde corren ni lo ancho que son para virar sobre ellos sin tocar
+     * la orilla: quedan para otra tanda.
+     */
+    dondeVale: (oaci) => oaci?.startsWith("GC") ?? false,
+    acabaEnElAire: true,
+    ensena:
+      "sin pista, el agua: se vira hasta ir a lo largo de las olas y no contra ellas, aunque el viento quede de costado; alas niveladas y lo más despacio posible; el chaleco puesto, y se infla al salir, nunca adentro",
   },
 ];
 

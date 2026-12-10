@@ -29,8 +29,10 @@ import { NO_ASSISTS } from "./assists";
 import { neutralControls, type ControlInputs } from "./model";
 import { motorCritico, parDeLosMotores } from "./motores";
 import {
+  ALABEO_SIN_AVISO,
   V2_SOBRE_LA_PERDIDA,
   V2_SOBRE_LA_VMC,
+  avisaVirandoA,
   conUnMotor,
   perdidaCon,
   subidaConUnMotor,
@@ -281,8 +283,8 @@ describe("con un motor parado, el avión vuela y sube", () => {
       /*
        * **La V2 se vuela con los flaps de despegue**, que es como se define
        * (CS 25.107): limpio, el E170 de la Vref de la FAA pierde a 135 nudos,
-       * por encima de su V2, 132,4 (enmienda H20e). La VYSE del de pistón, sin
-       * ellos.
+       * por encima de su V2, 134,7 (enmiendas H20e y H241). La VYSE del de
+       * pistón, sin ellos.
        */
       if (conUnMotor(a).nombre === "V2") piloto.mandos.flaps = flapsDeDespegue(a);
       const pasos = (s: number) => Math.round(s / DT);
@@ -520,10 +522,19 @@ describe("la V2, la de sus flaps de despegue", () => {
       expect(v2).toBeLessThan(perdidaCon(a) * 1.2);
     });
 
-  it("el E170, sin cifra de su tipo, en el suelo de la norma", () => {
+  it("el E170, sin cifra de su tipo, en el suelo de la norma: la que deja virar treinta grados sin aviso", () => {
+    /*
+     * Era 1,13 veces su pérdida con los flaps de despegue, 132,4 nudos, y a
+     * ella el avisador sonaba virando a 26°. La V2 no baja de la velocidad que
+     * da los treinta grados de la 25.143(h) (14 CFR 25.107 c 3): 134,7 nudos.
+     * Enmienda H241 del ADR 0027.
+     */
     expect(conUnMotor(ARAI).velocidad).toBeCloseTo(
-      perdidaCon(ARAI, flapsDeDespegue(ARAI)) * V2_SOBRE_LA_PERDIDA,
+      avisaVirandoA(ARAI, flapsDeDespegue(ARAI), ALABEO_SIN_AVISO.v2),
       6,
+    );
+    expect(conUnMotor(ARAI).velocidad).toBeGreaterThan(
+      perdidaCon(ARAI, flapsDeDespegue(ARAI)) * V2_SOBRE_LA_PERDIDA,
     );
   });
 

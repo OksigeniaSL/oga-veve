@@ -38,12 +38,19 @@ export const textoDelBanco = (ruta = "scripts/verificar-emergencias.mjs") =>
 
 /** El piloto del banco, montado. */
 export function elPiloto(t) {
-  const leyes = trozo(t, "      const profundidad = (s, quiereCabeceo, dt) => {", "      const piloto = (c) => {");
+  /*
+   * Las leyes acaban donde empieza el vuelo del amerizaje (H237), que va entre
+   * ellas y el piloto y espera con `await`: dentro de esta función no se puede
+   * montar, y la mesa no lo vuela.
+   */
+  const leyes = trozo(t, "      const profundidad = (s, quiereCabeceo, dt) => {", '      if (modo === "amerizaje") {');
   const final = trozo(t, '        if (tramo === "final") {\n', "\n      };\n      /*\n       * **La final, cada medio segundo**");
   return new Function(
     "e",
     `
     const { o, pista, cota, h, vref, vfe, modo, esReactor, enPista, aMundo, error, acota, aircraftById, alabeoAFondo, TIERS, avionId, peldano } = e;
+    // La final de la sesión de simulador va como la del reventón (H240): sin decirlo, la de siempre.
+    const simulador = !!e.simulador;
     let lenta = 0, deActitud = 0, dePedal = 0, deGas = 0.5, quiereAlabeo = 0, pedalMaximo = 0;
     let tramo = "final", tocoEn = null, bajo = Infinity, recogida = null, paroEn = null;
     let enTierraDesvio = 0, enTierraPedal = 0, enTierraDonde = "", radioDesvio = 0, narizObjetivo = null, narizDesde = 0, narizSoltando = false, narizSoltadaA = null;

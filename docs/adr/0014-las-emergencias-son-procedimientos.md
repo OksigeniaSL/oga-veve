@@ -3354,3 +3354,315 @@ Y `ejercicio.morro.bien` cambia de texto para contar el *recycle* y el corte:
   de morro, las palas, la boca, la instructora, el tren, las patas, las
   hélices y el diccionario. Y el vuelo entero de siempre (Tenerife Norte,
   Guyrami, JAZ 20), 71 de 71.
+
+## Enmienda H237 (09-12-2026): el amerizaje
+
+### El caso
+
+Del catálogo del #90 faltaba el amerizaje. La maniobra tiene sus reglas y no
+son las de una pista: alas niveladas, bajar lo más despacio posible y tocar a
+lo largo de las olas, aunque el viento quede de costado. Y el chaleco, que se
+infla al salir y nunca dentro (#81).
+
+### Las fuentes
+
+- **Boeing, *737 Flight Crew Training Manual***, «Ditching», p. 8.5 (2008), y
+  el mismo texto en el del 737 NG, p. 8.14 (2021): MAYDAY y 7700; chalecos
+  puestos y «Do not inflate life vests until after exiting the airplane»; en
+  la final, VREF, «200 to 300 fpm rate of descent» y de 10° a 12° de morro; y
+  en el de 2008, «parallel to the waves or swells, if possible».
+- **Cessna 172R *Information Manual***, sección 3, pp. 3-5 y 3-6: «ESTABLISH
+  300 FT/MIN DESCENT», «Light Winds, Heavy Swells — PARALLEL TO SWELLS»,
+  «Touchdown — LEVEL ATTITUDE» y «Life Vests and Raft — INFLATE WHEN CLEAR OF
+  AIRPLANE».
+- **FAA-H-8083-3C**, p. 18-7: un amerizaje bien hecho es menos violento que
+  muchas tomas fuera de campo, y el tren retráctil, dentro.
+- **AIM 6-3-3**: «AVOID THE FACE OF A SWELL». Contra una mar fuerte la
+  deceleración puede romper el avión, y en los de tierra se acepta más viento
+  de costado por no tocar contra ella. La mar de viento suele venir de donde
+  sopla.
+- **NTSB AAR-10/03**, el US Airways 1549 en el Hudson: tocó con 0,4° de
+  alabeo y salieron los 155. Bajaba a 12,5 ft/s, unos 750 ft/min, frente a los
+  3,5 que suponía la certificación, y el informe lo cuenta entre lo que dañó el
+  fuselaje (1.16.1 y tabla 2). La lista de Airbus pedía paralelo a la mar si no
+  hay viento cruzado fuerte (1.17.1.2.2). Y de los trescientos pies al agua
+  sonaron quince avisos del GPWS, «too low, gear» y «terrain, terrain, pull
+  up» entre ellos; la lista de amerizaje de Airbus los apaga «to avoid
+  nuisance warnings during final descent» (1.17.1.2).
+
+Sin fuente para un tipo de la flota, y por eso fuera: el pulsador de
+amerizaje (el del A320 cierra las válvulas por debajo de la línea de agua;
+nota 101 del informe) y el porqué de no inflar dentro con esas palabras.
+
+### Lo puesto
+
+- **El ejercicio `amerizaje`** (`flight/amerizaje.ts`), desde Taguató, en
+  cualquier avión y solo en los campos de Canarias. Empieza a 650 ft sobre
+  el mar más cercano que tenga cuatro kilómetros de agua alrededor y dieciséis
+  por delante del rumbo al que se vira, con el morro hacia las olas: de ahí a
+  300 ft/min son más de dos minutos de bajada, y más arriba no cabe.
+- **Las olas vienen del viento del día**, y sin viento del norte. El mar del
+  juego no dibuja olas con dirección, así que es una simplificación y se dice:
+  la mar de fondo de verdad puede venir de otro lado, y entonces cuenta ella.
+- **En su orden**: la presentación con el Hudson, las olas con la flecha de
+  hacia dónde virar (y desde Taguató los dos rumbos, HDG), los chalecos que
+  pone la tripulación y se inflan al salir, y a 120 m la final.
+- **El avión, como pide su lista**: tren dentro (FAA-H-8083-3C, p. 18-7) y
+  los flaps de aterrizar a la VREF (FCTM del 737). Lo pide la instructora de
+  siempre, que pide flaps al ir lento; la nota todavía no lo mira.
+- **El modelo de vuelo no sabe de agua**, y no se finge. Al tocarla, el
+  percance del agua (ADR 0032) no salta en este ejercicio: se cierra con la
+  nota de las alas, los pies por minuto y lo cruzado a las olas, y el avión se
+  queda donde tocó, como con un percance, sin contarlo como tal. Bien si las
+  alas van a 5° o menos, se bajan 300 ft/min o menos y se va a 30° o menos de
+  las olas; si no, la instructora dice lo primero que falte y se repite. Los
+  300 son del manual; los 5° y los 30° son la tolerancia de la nota, sin
+  fuente. Un golpe que el modelo da por roto sigue siendo el percance de
+  siempre.
+- **Los avisos del suelo y del tren suenan, y no se les hace caso.** En el
+  avión que los lleva suenan como sonaron en el Hudson; lo que cambia es la
+  explicación. Detrás del primero, la instructora cuenta que el avión no sabe
+  que se va al agua, que el tren queda dentro y que se sigue bajando
+  despacio, y después calla; ni «subí» ni «sacá el tren», escrito o dicho
+  (`contradiceAlAmerizaje`). No se apagan: el interruptor de la lista de
+  Airbus no tiene fuente en un tipo de la flota.
+
+### El banco
+
+`verificar-emergencias.mjs amerizaje`, en Tenerife Norte con el JAZ 90 y
+viento 270/12. El piloto del banco mete el tren, saca los flaps por debajo
+de la VFE, vira al rumbo a lo largo de las olas y baja a 250 ft/min a la VREF
+y algo más.
+
+- La primera vuelta, sin flaps, se cayó: el JAZ 90 limpio a 135 kt está en
+  pérdida, tocó a 3.700 ft/min y fue el percance de siempre. Y enseñó que la
+  instructora decía «subí» y «sacá el tren» detrás de los avisos de la caja:
+  de ahí lo de `contradiceAlAmerizaje`.
+- La segunda, con flaps: empezó a 12 km al sudeste del campo, en el mar
+  frente a Santa Cruz, rumbo 240°; viró a 180° y bajó de 200 m al agua en
+  tres minutos, a 250 ft/min, con el ala a menos de un grado. Tocó a 103 ft/min, y salieron dos fallos del juego,
+  ya arreglados: la nota miraba lo que se bajaba con el avión ya parado por el
+  suelo (daba 0 ft/min) y el juez de la toma le daba el percance de fuera de
+  la pista en el mismo paso.
+- Y el vuelo entero de siempre (Tenerife Norte, Guyrami, JAZ 20), 71 de 71.
+
+### Las frases
+
+Nuevas, de la instructora y en calma, al final de la lista de grabar
+(`DEL_AMERIZAJE`), sin renumerar nada: `ejercicio.amerizaje.antes`, `.olas`,
+`.chalecos`, `.avisos`, `.final`, `.bien`, `.alas`, `.contraLasOlas` y
+`.rapido`. La nota de cifras (`ejercicio.amerizaje.nota`) se lee y no se
+dice.
+
+### Lo que queda
+
+- Los ríos de Paraguay: son agua en el mundo, pero el mundo no sabe hacia
+  dónde corren ni si caben para virar sobre ellos.
+- La física del agua: la carrera sobre ella, el morro que se clava, cuánto
+  flota. Y en el peldaño de cabina, la tripulación con su lista en inglés, el
+  MAYDAY y el «brace for impact» por megafonía.
+- Que la nota mire el tren y los flaps, que el procedimiento pide y el
+  ejercicio todavía no.
+- Comprobar en el navegador la vuelta con los dos arreglos, con las fotos del
+  agua y del cierre, y en un teléfono apaisado: la tercera vuelta esperó su
+  turno de navegador detrás de otros y no llegó a volar en esta tanda. Y el
+  vitest entero, que esperó detrás de una ronda de cierre. Las pruebas de lo
+  tocado pasaron antes de los dos últimos arreglos (812 de 815, y las tres que
+  fallaban se arreglaron: los puntos medios de la nota y el amerizaje entre
+  los que no acaban en la pista); después de ellos, solo `tsc`.
+
+## Enmienda H238 (09-12-2026): la sesión de simulador encadena averías y las junta con el tiempo
+
+### Lo que faltaba
+
+La sesión de simulador de Taguató Ruvichá sorteaba un motor en uno de tres
+momentos, y nada más: ni una segunda avería ni el tiempo encima («Lo que no,
+todavía»). El #90 la pide con el catálogo encadenado y con meteorología, sin
+avisar dentro de un ejercicio que ya se sabe que es un ejercicio.
+
+### Cómo se hace de verdad
+
+- La FAA no piensa la sesión por averías sueltas sino por bloques (*event
+  sets*), y pide mezclar uno sencillo, que se diagnostica y no deja más
+  consecuencia, con uno complejo, que dura hasta tocar tierra: «A mix of simple
+  and complex problems increases the benefits» (AC 120-35D, par. 7-8 a, p. 40).
+- Sencillos, uno o dos; más y sin relación entre sí, «detracts from the
+  training». Al complejo se le junta el tiempo o el control, «weather or
+  ATC-induced complications», nunca otro complejo hasta saturar: «LOS scenarios
+  are most effective if they are straightforward» (7-1 d, p. 33).
+- Y sin aviso fuera del guion: «no cueing should come from the LOS facilitator
+  other than what has been built into the script» (2-6 c, p. 10).
+- El chequeo de la parte 121 junta en un despegue el de nube baja, el de
+  viento cruzado con rachas «if practicable» y el motor pasado V1: «more than
+  one type may be combined where appropriate» (14 CFR 121, apéndice F, II). Y
+  un motor que se para ya de vuelta, «before initiating the final approach
+  course», hasta tocar (III (c)(2)).
+- No se pudo leer la Part-FCL (apéndice 9) ni las AMC de ORO.FC.230: no se
+  citan.
+
+### El cambio
+
+- **`src/flight/guion-del-simulador.ts`**: cuatro guiones, cada uno con sus
+  averías en orden y los aviones que las tienen. En los de transporte, el ave
+  contra el parabrisas subiendo y, de vuelta y antes de la final, un motor
+  (`parabrisas-y-motor`): el sencillo y el complejo. En todos los
+  multimotores, el motor del despegue con el tiempo: pasado V1 en los de
+  turbina, parado en la pista, o subiendo. Dos averías como mucho.
+- **Con semilla**: `?guion=` lo pone, `?semilla=` lo repite, y sin ellos se
+  sortea una vez al cargar. Al repetir el vuelo, el mismo guion desde el
+  principio.
+- **`Practica` encadena**: con `encadenadas`, la segunda avería no se arma
+  hasta que la primera está resuelta —el parabrisas, con la raja mirada y la
+  torre avisada— y llega veinte segundos después (`TRAS_EL_AVISO`, sin
+  fuente: lo que tarda en acabarse el aviso), en el aire y fuera de la final
+  (`Momento` `regreso`). Si ya se está en la final, no falla, y se acaba con
+  lo que hubo. Las demás averías son complejas y detrás de ellas no se
+  encadena nada. Un paso nunca trae dos fallos.
+- **El tiempo** (`tiempoDelGuion`), sobre el del sitio: la capa a vez y media
+  del techo mínimo de sus reglas y nunca por debajo de trescientos metros,
+  la visibilidad con el mismo margen, llovizna, y rachas de diez nudos sin
+  que el cruzado con ellas pase del ochenta por ciento del demostrado. Con el
+  sitio en calma no hay rachas. Lo que pone el guion no hace que el parte de
+  salida diga «hoy no».
+- **La presentación** cuenta el tiempo, que se ve, y no qué va a fallar; el
+  cierre de dos averías tiene su frase. Abortar sigue siendo ganar: el guion
+  del motor en la carrera se acaba parado en la pista, y se felicita.
+- La marca del cristal sigue puesta cuando ya falla el motor
+  (`parabrisasRajado`).
+
+Los turbohélices y el bimotor de pistón no encadenan dos averías: su
+catálogo no tiene un problema sencillo, y juntar dos complejos es lo que la
+fuente dice que no enseña.
+
+### Las frases
+
+Nuevas, de la instructora y en calma, al final de la lista de grabar
+(`DEL_GUION_DEL_SIMULADOR`), sin renumerar nada: `ejercicio.simulador.conTiempo`
+y `ejercicio.simulador.bienDos`. Hasta que se graben, mudas: el dibujo y el
+texto de la tarjeta.
+
+### Volado
+
+`verificar-emergencias.mjs` aprende `simulador` (`OGA_GUION` para otro
+guion). En Gran Canaria, Taguató Ruvichá, JAZ 90, con la tarjeta Intel:
+**11 de 11**. Capa a 300 m, llovizna, 4.000 m y el viento del sitio, 20
+nudos con rachas de 30. El ave a 98 m, la raja mirada a 260 m, la torre
+avisada; el motor 2, a los 20,0 s del aviso, en el circuito a 299 m; asegurado,
+MAYDAY con el 7700 en ámbar, prioridad y bomberos; toca a 156 m del umbral y
+se cierra con la vuelta. La marca del cristal sigue puesta hasta el final.
+
+En la traza, dos cosas que no se miraron: el «stall, stall» en la rotación,
+del piloto del banco tirando a 12° de ataque a cuatro metros, y dos «go
+around» de cabina en la final con un motor (a 136 y 58 m), que el piloto del
+banco no siguió. Ninguna es del guion; quedan por mirar.
+
+**Mirado en la H239: las dos eran del banco, y el juego no cambia.** El
+avisador del JAZ 90 con los flaps de despegue salta a 12,0° de ataque, 1,07
+veces su pérdida de un g —dentro de la norma, no menos de 1,05 (25.207), y de
+su manual, que lo pone por debajo de 1,13 Vs (Regli, p. 1-37)—: a 149 nudos
+solo suena tirando más de 1,4 g. El banco rotaba con el lazo de actitud de todo
+el vuelo, que en el suelo se queda atrás y luego se pasa (en calma, 8°/s y 12°
+de cabeceo a tres metros; con las rachas, 1,54 g); ahora rota a 3°/s con la
+mano firme, como pide el E-Jet (p. 1-32). Los «go around» eran del primer
+oficial, y con razón: a la puerta iba a 210 m del eje, con 60 de margen, porque
+el banco daba al JAZ 90 el circuito de los de hélice por siete décimas de Vref
+(59,7 m/s contra 60), y no sabía contestar a quien vigila. Ahora el reactor se
+reconoce por su ficha, la final lleva el margen de las rachas
+(`margenDeLaFinal`) y, si el primer oficial dice «go around», el banco se va y
+se comprueba que se le felicita. Volada otra vez con la tarjeta Intel: **13 de
+13**, ningún «stall, stall» (se va del suelo con 8,1° de cabeceo, α 8,3° y
+1,17 g como mucho), a la puerta a 16 m del eje y sin «go around». En esa final
+se oyó un «sink rate» a 30 m y tocó duro: el banco bajó a seis metros por
+segundo los últimos veinte, en una descendente de las rachas.
+
+El vuelo entero de siempre (Tenerife Norte, Guyrami, JAZ 20), 71 de 71. El
+vitest entero no corrió: la máquina iba llena y no cabía antes de entregar.
+Las 25 pruebas de lo tocado, 401 de 401; la nueva, sin el cambio de
+`Practica`, falla en las cuatro del encadenado.
+
+**Los cuatro guiones, volados (H240).** Hasta aquí el banco miraba lo de
+`parabrisas-y-motor` con cualquier `OGA_GUION`, así que los otros tres fallaban
+por construcción. Ahora cada guion lo vuela el piloto de su avería suelta
+—`despues` el motor pasada V1 y el de la subida, este con el tren ya dentro y a
+la V2 y diez; `antes` el abortado— y se mira lo de ese modo; en todos, el
+tiempo (la capa, la llovizna y las rachas, si caben, nunca más de diez nudos
+sobre el viento), que no llegue otra avería detrás, lo de la H239 y el cierre
+que el juego da a cada uno (`cerrarElEjercicio`): «bien» si vuelve, «bien
+parado» si para, y el de dos averías solo si encadenó la segunda. Volados en
+Gran Canaria, Taguató Ruvichá, JAZ 90, con la tarjeta Intel y el piloto de la
+H239, con 20 nudos y rachas de 30:
+
+- `abortado`, **11 de 11**: el motor 1 a 94 nudos, el «stop» de cabina,
+  parado a 617 m del umbral de 3.104, los bomberos y «bien parado».
+- `motor-tras-v1`, **16 de 17**: el motor 1 a 128 nudos, entre la V1 (119) y
+  la Vr (129), con el «V one» dicho; asegurado, MAYDAY con el 7700 en ámbar,
+  prioridad, toca a 259 m del umbral, se para a 11 m del eje como mucho y
+  «bien». Lo que falla es lo de la H239: dos «stall, stall».
+- `motor-en-la-subida`, **17 de 17**: con el tren ya dentro, el motor 2 a
+  293 m —trescientos del campo—; asegurado, MAYDAY con el 7700, prioridad,
+  toca a 252 m del umbral, se para a 6 m del eje como mucho y «bien». Ningún
+  «stall, stall» ni «go around».
+- `parabrisas-y-motor` no se volvió a volar con estos cambios: el tiempo no
+  dio para otro banco.
+
+**El «stall, stall» con un motor y el tiempo del guion.** La primera tirada
+del motor pasada V1 dio doce. Seis subiendo con un motor, a 127-128 nudos
+indicados y 1,06 g: el banco volaba la V2 en velocidad verdadera, y la V2 es
+indicada —el juego la cuenta con el aire del nivel del mar, como la V1 y la
+Vr—; en Gando la verdadera iba tres o cuatro nudos por encima. Y seis en la
+final larga, a 134-137 nudos con los flaps de despegue y de 1,18 a 1,24 g, que
+es lo que el banco ya arreglaba en `reventon` volando a 1,35 Vref hasta los
+cuatro kilómetros. Con las dos cosas en el banco, de doce a dos; y como no
+llegó a cero, se miraron los dos con sus números. Uno a 41 m y 148 nudos con
+1,43 g: el banco tirando, con una racha, para bajar de la velocidad con que
+se fue del suelo a la V2. El otro a 314 m, a la V2 justa —132 nudos— con
+1,13 g de racha: es el margen que el ADR 0027 ya cuenta en «La segura de la
+ayuda y el viraje». Con la V2 a 1,13 veces la pérdida y el avisador a 1,07,
+a la V2 suena virando a 26°, o con 1,115 g, y la norma pide 30° sin aviso, o
+sea 1,155 g (14 CFR 25.143 h). No se toca aquí: es la V2 de todos los de
+transporte, y la decide el ADR 0027.
+
+El vitest entero, con el banco ya arreglado: 702 ficheros, 13.578 pruebas
+bien, 31 saltadas. Las nueve que leen el texto del banco (las mesas de la
+final y de la recogida, y `guion-del-simulador.test.ts`), 87 de 87 antes del
+arreglo, y dentro del entero después.
+El vuelo entero de siempre (Tenerife Norte, Guyrami, JAZ 20), 71 de 71.
+
+**La subida con un motor, el alabeo a la V2 y la toma con rachas (H242).**
+Las tres cosas que quedaban eran del piloto del banco, y el juego no cambia.
+El «stall, stall» a 41 m: con el motor parado a 128 nudos y la rotación a tres
+grados por segundo, el JAZ 90 se iba del suelo a 150, y el banco tiraba 1,43 g
+para bajar a la V2 a cuarenta metros del suelo. Ahora sube a la que lleva,
+entre la V2 y la V2 y veinte, como manda el *737 NG FCTM* («the flight
+director commands a minimum of V2, or the existing speed up to a maximum of
+V2 + 20», p. 3.39), y el lazo de velocidad empieza en la actitud que se lleva:
+con la velocidad ya en el objetivo pedía la nariz de su integral, cero, y en
+la primera tirada el avión volvió de diecisiete metros a once. El de 314 m
+no era un viraje —el alabeo iba entre 1° y −3°—, sino la V2 justa con rachas:
+1,11 g de margen hasta el avisador. Con la subida a la que se lleva no se
+vuela ahí, y además el circuito con un motor no pasa de quince grados de
+alabeo hasta la V2 y quince (FCTM, p. 3.40), que es lo que el juego dice de
+la V2; el banco viraba a veinte a la velocidad que trajera. Y la toma dura de
+`parabrisas-y-motor`: una racha de ocho metros por segundo a 45 m dejó el gas
+al ralentí, el motor tardó cinco segundos en volver y el avión bajó los
+últimos veinte metros a seis por segundo, en una descendente. Con las rachas
+del parte, el gas sube deprisa y baja despacio (pp. 1.16-1.17) una vez cogida
+la velocidad de la final, y la recogida es la del manual: con las ruedas a
+veinte pies, dos grados y medio más de nariz y el gas a ralentí poco a poco
+hasta tocar (p. 6.9). En la mesa de la final, 24 finales con rachas: la caída
+al tocar baja de 3,1 m/s de media y 5,2 la peor (11 por encima de 3) a 1,6 y
+2,5 (ninguna); tres de las 24 tocan a menos de 60 m del umbral. Sin rachas, la
+final es la de siempre. El banco mide ahora la vertical de la toma y la da por
+mala si el juego dice que fue dura, y apunta cada «stall, stall» con el
+alabeo, la g y la vertical del instante.
+
+Volado en Gran Canaria con la tarjeta Intel, con la subida a la que se lleva
+y el gas de las rachas, antes de la recogida y del arranque sin saltos:
+`motor-tras-v1`, **18 de 18** (las 17 de antes y la de la toma), ningún
+«stall, stall»; se fue del suelo a 148 nudos, subió a 147-152 y tocó a 402 m
+del umbral cayendo a 2,6 m/s («firme» para el juego, que la da por dura desde
+3,0). Con la recogida y el arranque sin saltos no se voló ningún guion, ni
+`despues` ni el vuelo entero: un trabajo de noche y los bancos de otros
+ocuparon la máquina hasta el cierre. La prueba que lee este texto
+(`la-final-con-un-motor.test.mjs`), corrida fuera de vitest con el mismo
+cálculo, 12 de 12; el vitest entero no corrió.

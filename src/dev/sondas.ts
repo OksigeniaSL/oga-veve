@@ -2796,6 +2796,11 @@ export function abrirLaVentanaDePruebas(juego: Game): void {
      */
     altimetro: () => juego.altimetroParaBanco,
     /**
+     * El amerizaje: la fase, de dónde vienen las olas, dónde empezó, la nota al
+     * tocar y lo que hay debajo. Ver `flight/amerizaje.ts`.
+     */
+    amerizaje: () => juego.amerizajeParaBanco,
+    /**
      * «Dos radiales que se cortan»: la fase, las dos radios, los radiales
      * leídos, la cruz y lo lejos que cayó del avión. Ver `flight/dos-radiales.ts`.
      */
