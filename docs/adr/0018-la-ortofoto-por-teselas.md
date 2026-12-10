@@ -140,3 +140,45 @@ del relieve de su horizonte, que cubre ese cuadrado con el dato de verdad a
 trescientos metros por muestra (`relieveDesdeElHorizonte` en
 `world/relieve.ts`). Solo cuando el fino falla; en Los Rodeos visto desde
 Tenerife Sur son 295.088 triángulos en vez de 292.248.
+
+## Enmienda H249 (10-12-2026): la raya recta en el borde de una tesela
+
+**Qué se veía.** En Asunción, a novecientos metros fuera del mapa fino y a
+ciento veinte sobre el suelo, una raya recta y diagonal salía de la cola del
+avión, con el lado de abajo más oscuro y más verde; sin teselas no estaba, y la
+foto de Sentinel-2 no tiene costura ahí. En Tenerife Sur, en la misma toma, la
+foto se volvía nítida de golpe a unos trescientos metros por delante.
+
+**Qué era**, medido con la tarjeta del portátil, de uno en uno: la raya es el
+borde entre dos filas de teselas z14 —la toma mira al suroeste y no al oeste,
+y por eso una recta este-oeste sale en diagonal—. No es el nivel (z14 a los dos
+lados), ni el mipmap, ni la sombra, ni otra malla. El índice de la tarjeta es
+igual que el de la CPU, celda a celda, y la cadena de mipmaps de las dos capas,
+nivel a nivel, es la que se hizo al bajarlas. Píxel a píxel, el sombreador lee
+la capa, el sitio y el nivel que tocan. Lo que pasa es que desde cerca un texel
+de Sentinel-2, de ocho metros y medio, ocupa decenas de píxeles, y lo que se ve
+es el filtro bilineal entre texeles vecinos: suave dentro de una tesela, y en
+el borde, nada, porque cada tesela es una capa y el filtro no pasa de una capa a
+otra. La última fila de una tesela y la primera de la de al lado no se mezclan
+nunca, y el paso entre las dos, que en la foto es el de dos filas cualesquiera,
+sale como un escalón nítido a lo largo de los dos kilómetros del borde. Con el
+PNOA pasa igual, más corto de lejos: el paso de nitidez de Tenerife Sur es el
+borde de la capa de debajo del avión.
+
+**Lo que se decidió.** El filtro, a través del borde: en la media fila de texel
+junto a cada borde, el sombreador lee también la tesela de al lado —y la de la
+esquina, si toca— y las mezcla como lo haría el bilineal si fueran una sola
+textura (`teselaDeAlLado` en `GLSL_DE_LAS_TESELAS`). Lo que se descartó: guardar
+cada tesela con un marco de un texel de sus vecinas, que es lo que hacen las
+texturas virtuales grandes; obliga a rehacer las diecisiete mil teselas o a
+componer el marco al subirlas, con las vecinas que aún no han llegado.
+
+Medido sin tarjeta sobre ese borde, las 256 columnas: el filtro de antes daba
+en el borde un escalón medio de 13 de 255 —36 en la peor columna— donde una
+sola textura da 0,26, y la mezcla coincide con la de una sola textura.
+
+**Lo que cuesta**: fuera de la franja, una comparación por fragmento; dentro,
+una o tres lecturas más del índice y de la capa, en una franja de medio texel
+—a lo lejos, menos de un píxel—. Ninguna textura ni tesela de más. Queda por
+medir con la tarjeta en `verificar-rendimiento.mjs`: el ring de trabajos estuvo
+lleno toda la tarde del encargo.
