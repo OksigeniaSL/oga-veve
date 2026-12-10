@@ -1991,6 +1991,7 @@ import {
 } from "./flight/turbulencia";
 import { Rafagas } from "./flight/rafagas";
 import { nivelDeCondensacion, Termicas } from "./flight/termicas";
+import { AireDeLaLadera, cotaSinCostura, frioDelSuelo } from "./flight/ladera";
 import { Cumulos, cumulosDelParte } from "./world/cumulos";
 import { esAguaDeCasa } from "./world/agua-de-casa";
 import {
@@ -3447,6 +3448,8 @@ export class Game {
    * escenario: las mismas térmicas en el mismo sitio cada vez.
    */
   private ponerLasTermicas(): void {
+    // El suelo de la ladera puede ser otro: se vuelve a mirar. Ver `flight/ladera.ts`.
+    this.aireDeLaLadera.olvidar();
     const meteo = this.scenario.meteo;
     const calor =
       this.sky.sunDirection.y < 0.03
@@ -24809,9 +24812,33 @@ export class Game {
      */
     this.subeLaTermica =
       this.termicas?.vertical(s0.x, s0.z, sv.heightAboveGround) ?? 0;
-    this.subeElAireAhora = racha.y + estela.vertical + this.reventonAhora.y + this.subeLaTermica;
-    this.rachaAhora.x = racha.x + this.reventonAhora.x;
-    this.rachaAhora.z = racha.z + this.reventonAhora.z;
+    /*
+     * **Y la ladera**: el viento del parte que sube por la cara de barlovento
+     * y baja por la de sotavento, alisado con la altura, y la brisa que sube
+     * por la ladera con sol y baja de noche cuando el parte no sopla. Ver
+     * `flight/ladera.ts`. El viento es el del parte a esta altura, con su
+     * perfil, como lo ve el modelo.
+     */
+    const aEstaAltura = perfilDeViento(sv.heightAboveGround);
+    const ladera = this.aireDeLaLadera.paso(
+      s0.x,
+      s0.z,
+      sv.heightAboveGround,
+      sv.onGround,
+      viento.x * aEstaAltura,
+      viento.z * aEstaAltura,
+      Math.hypot(viento.x, viento.z),
+      aire.calor ?? 0,
+      frioDelSuelo(
+        this.horaDelVuelo,
+        meteo?.tapadura ?? (this.techoDeNubes === null ? 0 : 0.5),
+        esAguaDeCasa(this.terrain.sampleHeight(s0.x, s0.z), this.scenario.waterLevel),
+      ),
+    );
+    this.subeElAireAhora =
+      racha.y + estela.vertical + this.reventonAhora.y + this.subeLaTermica + ladera.y;
+    this.rachaAhora.x = racha.x + this.reventonAhora.x + ladera.x;
+    this.rachaAhora.z = racha.z + this.reventonAhora.z + ladera.z;
     this.flight.ponerRacha?.(
       this.rachaAhora.x,
       this.subeElAireAhora,
@@ -46144,6 +46171,34 @@ export class Game {
   readonly cumulos = new Cumulos();
   /** Lo que sube el aire de la térmica ahora, m/s. Para el banco. */
   subeLaTermica = 0;
+  /**
+   * **El aire de la ladera**: el viento de ladera y las brisas, del relieve de
+   * debajo con el agua como lámina plana —el fondo del mar hundido en la
+   * orilla no es una ladera—. Ver `flight/ladera.ts`.
+   */
+  readonly aireDeLaLadera = new AireDeLaLadera(
+    /*
+     * Y sin la costura entre el mapa fino y el de fuera, que para el aire era
+     * un acantilado a lo largo del borde. Ver `cotaSinCostura`.
+     */
+    cotaSinCostura(
+      (x, z) => {
+        const h = this.terrain.sampleHeight(x, z);
+        const nivel = this.scenario.waterLevel;
+        return esAguaDeCasa(h, nivel) ? nivel : h;
+      },
+      (x, z) => {
+        const h = this.terrain.cotaDeFuera(x, z);
+        const nivel = this.scenario.waterLevel;
+        return h === null ? null : esAguaDeCasa(h, nivel) ? nivel : h;
+      },
+      () => this.terrain.mitadDelMapaFino,
+    ),
+  );
+  /** El viento del parte que sube por la ladera, m/s. Para el banco. */
+  vientoParaLaLadera(): { readonly x: number; readonly z: number } {
+    return this.vientoAqui?.aire ?? vientoComoVector(this.scenario.meteo ?? TIEMPO_DE_CASA);
+  }
   /** La rugosidad del terreno de barlovento. Ver `mirarElBarlovento`. */
   private rugosidadAqui = CAMPO_ABIERTO;
   /** Segundos desde que se miró el barlovento. */

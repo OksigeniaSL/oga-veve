@@ -1087,6 +1087,29 @@ export function abrirLaVentanaDePruebas(juego: Game): void {
     modos3y5: () => juego.modos3y5ParaBanco,
     /** La cortante de viento: el F medio de la caja del modo 7, el aviso y el reventón. Ver `cortanteParaBanco`. */
     cortante: () => juego.cortanteParaBanco,
+    /**
+     * **El aire de la ladera ahora**: lo que sube el viento de ladera, la
+     * brisa y cuántas cotas lleva pedidas, con el viento del parte. Ver
+     * `flight/ladera.ts`.
+     */
+    ladera: () => {
+      const l = juego.aireDeLaLadera;
+      return {
+        subeAhora: l.subeLaLadera,
+        brisa: { ...l.brisa },
+        cotas: l.cotasPedidas,
+        viento: juego.vientoParaLaLadera(),
+      };
+    },
+    /**
+     * **Lo que subiría el viento de ladera en un punto**, m/s, a esa altura
+     * sobre el suelo y con el viento del parte —o el que se le dé—, sin mover
+     * el avión ni tocar lo guardado. Para medir los sitios.
+     */
+    laderaEn: (x: number, z: number, sobreElSuelo: number, viento?: { x: number; z: number }) =>
+      juego.aireDeLaLadera.subidaEn(x, z, sobreElSuelo, viento ?? juego.vientoParaLaLadera()),
+    /** **La cota que ve el aire de la ladera**, m: la del terreno con el agua como lámina. */
+    cotaDelAire: (x: number, z: number) => juego.aireDeLaLadera.cotaEn(x, z),
     maquina: () => {
       const cero = BOCA.habladas[0]?.t ?? juego.maquina.oidas[0]?.t ?? 0;
       return juego.maquina.oidas.map(

@@ -1185,6 +1185,25 @@ export class Terrain {
     return enLosDosTriangulos(h, x0, z0, tx, tz);
   }
 
+  /** La mitad del lado del mapa fino, m: dónde está su borde. Ver `cotaDeFuera`. */
+  get mitadDelMapaFino(): number {
+    return this.half;
+  }
+
+  /**
+   * **La cota del mapa de fuera** en un punto —el fino de un vecino o el del
+   * horizonte—, la misma que da `sampleHeight` al otro lado del borde del
+   * mapa fino, o `null` si no hay ninguno. No cambia lo que se pisa ni lo que
+   * se dibuja: es para el aire de la ladera, que funde los dos mapas junto a
+   * la costura para no ver en ella un escalón que el monte no tiene. Ver
+   * `cotaSinCostura` en `flight/ladera.ts`.
+   */
+  cotaDeFuera(x: number, z: number): number | null {
+    const fuera = this.sueloLejano?.(x, z) ?? null;
+    if (fuera !== null) return fuera;
+    return this.cotaDelHorizonte(x, z);
+  }
+
   ponerSueloLejano(
     fuente: ((x: number, z: number) => number | null) | null,
   ): void {
