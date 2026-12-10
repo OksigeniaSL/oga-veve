@@ -442,22 +442,30 @@ describe("el borde del mapa fino, fundido con el de fuera", () => {
       const nivel = escenario.waterLevel;
       const paso = escenario.size / escenario.segments;
 
-      // El escalón, como lo mide `ver-costura.mjs`: a dos metros de cada lado, sobre tierra.
+      /*
+       * El escalón al cruzar el borde, sobre tierra, en cada nudo del borde: a
+       * un decímetro de cada lado, para que la pendiente del propio monte no
+       * cuente —en la costa, el mar del horizonte va hundido y la cara que
+       * baja a él pasa de 1 en pendiente: a dos metros de cada lado, como
+       * `ver-costura.mjs`, eso son ocho metros sin escalón ninguno—.
+       */
       let peor = 0;
       let puntos = 0;
-      for (let k = -mitad + 200; k <= mitad - 200; k += 50)
+      for (let j = 5; j <= escenario.segments - 5; j++) {
+        const k = -mitad + j * paso;
         for (const [x, z, ex, ez] of [
           [mitad, k, 1, 0],
           [-mitad, k, -1, 0],
           [k, mitad, 0, 1],
           [k, -mitad, 0, -1],
         ] as const) {
-          const dentro = t.sampleHeight(x - 2 * ex, z - 2 * ez);
-          const fuera = t.sampleHeight(x + 2 * ex, z + 2 * ez);
+          const dentro = t.sampleHeight(x - 0.1 * ex, z - 0.1 * ez);
+          const fuera = t.sampleHeight(x + 0.1 * ex, z + 0.1 * ez);
           if (esAguaDeCasa(dentro, nivel) || esAguaDeCasa(fuera, nivel)) continue;
           puntos++;
           peor = Math.max(peor, Math.abs(fuera - dentro));
         }
+      }
 
       // Lo que cambia la franja, nudo a nudo, contra el mapa fino solo.
       const malla = (u: Terrain) => (u.group.getObjectByName("terreno") as Mesh).geometry.getAttribute("position");
@@ -477,7 +485,7 @@ describe("el borde del mapa fino, fundido con el de fuera", () => {
       }
       console.log(`${escenario.id}: escalón sobre tierra ${peor.toFixed(2)} m en ${puntos} puntos; ${cambiados} nudos fundidos`);
       expect(puntos).toBeGreaterThan(0);
-      expect(peor).toBeLessThan(3);
+      expect(peor).toBeLessThan(1);
       expect({ fueraDeLaFranja, enElPavimento }).toEqual({ fueraDeLaFranja: 0, enElPavimento: 0 });
       expect(t.runwayElevation).toBe(antes.runwayElevation);
       for (const pista of aero.runways)
