@@ -7,7 +7,11 @@ import {
   bolasDelCumulo,
   Cumulos,
   cuantoDentroDelCumulo,
+  cumulosDelParte,
+  EN_PLANTA,
+  llevaCumulo,
 } from "./cumulos";
+import { leerMetar } from "./meteo";
 
 /**
  * Unas térmicas con las que se elige cuáles hay: la clase de verdad pone una
@@ -57,7 +61,7 @@ function dentroDeLaBola(
 
 function puestos(lista: readonly Termica[], base: number | null = BASE): Cumulos {
   const c = new Cumulos();
-  c.poner(termicasDe(lista), base);
+  c.poner(termicasDe(lista), base, 1);
   return c;
 }
 
@@ -199,7 +203,7 @@ describe("lo que se nota es lo que se pinta (H245)", () => {
   it("con las térmicas de verdad, una nube encima de la térmica y nada lejos de todas", () => {
     const termicas = new Termicas(1, { esAgua: () => false, suelo: () => 0 }, 7);
     const nubes = new Cumulos();
-    nubes.poner(termicas, 1900);
+    nubes.poner(termicas, 1900, 1);
     const cerca: Termica[] = [];
     termicas.alrededor(0, 0, 5000, cerca);
     const conNube = cerca.filter((c) => c.suelo + c.techo > 1900);
@@ -210,5 +214,74 @@ describe("lo que se nota es lo que se pinta (H245)", () => {
     expect(nubes.cuantoDentro(b[0]!, b[1]!, b[2]!)).toBe(1);
     // A la altura de la nube, en el aire de debajo de la base: nada.
     expect(nubes.cuantoDentro(c.x, 1700, c.z)).toBe(0);
+  });
+});
+
+/**
+ * **Lo que tapan en planta**, de 0 a 1: los círculos de las bolas de las
+ * nubes que hay, vistos desde arriba, en un cuadrado de `lado` m cada `paso`
+ * m. Sin pasar por `cuantoDentro`: es otra forma de contar lo mismo.
+ */
+function tapadoEnPlanta(termicas: Termicas, base: number, cobertura: number, lado = 8000, paso = 40): number {
+  const n = Math.round(lado / paso);
+  const tapado = new Uint8Array(n * n);
+  const cerca: Termica[] = [];
+  termicas.alrededor(lado / 2, lado / 2, lado, cerca);
+  const b = new Float64Array(BOLAS * 5);
+  for (const c of cerca) {
+    if (!llevaCumulo(c, base, cobertura)) continue;
+    bolasDelCumulo(c, base, b);
+    for (let k = 0; k < BOLAS; k++) {
+      const x = b[k * 5]!;
+      const z = b[k * 5 + 2]!;
+      const r = b[k * 5 + 3]!;
+      for (let i = Math.max(0, Math.floor((x - r) / paso)); i <= Math.min(n - 1, Math.floor((x + r) / paso)); i++)
+        for (let j = Math.max(0, Math.floor((z - r) / paso)); j <= Math.min(n - 1, Math.floor((z + r) / paso)); j++)
+          if (((i + 0.5) * paso - x) ** 2 + ((j + 0.5) * paso - z) ** 2 < r * r) tapado[i * n + j] = 1;
+    }
+  }
+  return tapado.reduce((s, v) => s + v, 0) / (n * n);
+}
+
+describe("el campo de cúmulos tapa lo que dice el parte (H245)", () => {
+  // La tarde más caliente sobre tierra llana: todas las térmicas llegan a la base.
+  const termicas = new Termicas(1, { esAgua: () => false, suelo: () => 0 }, 7);
+  const BASE_DEL_DIA = 1375;
+
+  it("FEW tapa en planta como mucho sus dos octas, y algo", () => {
+    const few = tapadoEnPlanta(termicas, BASE_DEL_DIA, EN_PLANTA.FEW);
+    expect(few).toBeGreaterThan(0.03);
+    expect(few).toBeLessThanOrEqual(2 / 8);
+  });
+
+  it("SCT tapa más que FEW, y como mucho sus cuatro octas", () => {
+    const few = tapadoEnPlanta(termicas, BASE_DEL_DIA, EN_PLANTA.FEW);
+    const sct = tapadoEnPlanta(termicas, BASE_DEL_DIA, EN_PLANTA.SCT);
+    expect(sct).toBeGreaterThan(few * 1.5);
+    expect(sct).toBeLessThanOrEqual(4 / 8);
+  });
+
+  it("con CAVOK, ninguna, aunque el rocío diera condensación: térmicas azules", () => {
+    const parte = cumulosDelParte(leerMetar("METAR GCXO 101400Z 36008KT CAVOK 27/16 Q1018"));
+    expect(parte).toBeNull();
+    expect(tapadoEnPlanta(termicas, BASE_DEL_DIA, parte?.cobertura ?? 0)).toBe(0);
+    const nubes = new Cumulos();
+    nubes.poner(termicas, BASE_DEL_DIA, parte?.cobertura ?? 0);
+    nubes.paso(new Vector3(0, 1700, 0));
+    expect(nubes.puestas).toBe(0);
+  });
+
+  it("el parte dice la base y lo que tapa: la capa más baja que no cubre", () => {
+    expect(cumulosDelParte(leerMetar("METAR GCXO 101400Z 36008KT 9999 FEW045 SCT080 27/16 Q1018"))).toEqual({
+      base: 1372,
+      cobertura: EN_PLANTA.FEW,
+    });
+    expect(cumulosDelParte(leerMetar("METAR SGAS 101400Z 18012KT 9999 SCT035 31/18 Q1012"))?.cobertura).toBe(
+      EN_PLANTA.SCT,
+    );
+    // Cubierto por debajo: ni sol que haga el cúmulo ni forma de verlo.
+    expect(cumulosDelParte(leerMetar("METAR SGAS 101400Z 18012KT 9999 OVC010 22/18 Q1012"))).toBeNull();
+    // Sin parte, no lo dice: lo decide lo que ya había. Ver `ponerLasTermicas` en `game.ts`.
+    expect(cumulosDelParte(undefined)).toBeUndefined();
   });
 });

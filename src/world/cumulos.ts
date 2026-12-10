@@ -48,6 +48,7 @@ import {
   type Termicas,
 } from "../flight/termicas";
 import { capaDeMezcla } from "../flight/turbulencia";
+import type { Meteo } from "./meteo";
 import { SE_VE_DENTRO } from "./capa-de-nubes";
 
 /** Cuántas nubes como mucho, las más cercanas. */
@@ -64,13 +65,31 @@ function azar(x: number, z: number, k: number): number {
 }
 
 /**
+ * **De punta a punta, una nube mide 1,35 veces su `ancho`**, de media: lo que
+ * llegan sus seis bolas (`bolasDelCumulo`), contado sobre cuatrocientas
+ * nubes. Y **en planta tapa 0,98 veces su `ancho` al cuadrado**: la unión de
+ * los círculos de sus bolas vista desde arriba, en las mismas nubes.
+ */
+const DIAMETRO_POR_ANCHO = 1.35;
+const PLANTA_POR_ANCHO2 = 0.98;
+
+/**
  * **Lo que mide una nube**: su grosor, de la base a la cima, y su ancho, m.
  *
  * El grosor es lo que la térmica pasa de la base, más lo que sigue subiendo
  * el aire ya saturado, que es más ligero que el de alrededor: un cúmulo
  * *humilis* de unos cientos de metros si la térmica apenas llega, y un
- * *mediocris* de kilómetro si llega con fuerza. El ancho, el de la térmica a
- * esa altura más lo que se abre la nube.
+ * *mediocris* de kilómetro si llega con fuerza.
+ *
+ * **El ancho**, de la térmica que la alimenta: el diámetro de la columna en la
+ * base (`2·r2` de Allen, con su anchura), y nunca más estrecha que alta. Es
+ * lo que dice el *Atlas Internacional de Nubes* de la OMM de las dos especies
+ * de buen tiempo: el *humilis*, «de poca extensión vertical, generalmente
+ * aplastado», más ancho que alto; el *mediocris*, «de extensión vertical
+ * moderada», que se dibuja tan ancho como alto. Hasta la H245 era el de la
+ * térmica por dos y medio más seis décimas del grosor: nubes de más de un
+ * kilómetro sobre térmicas de trescientos metros, una por casilla de 671, y
+ * el cielo tapado.
  */
 export function medidasDelCumulo(
   t: Termica,
@@ -79,7 +98,57 @@ export function medidasDelCumulo(
   const pasa = t.suelo + t.techo - base;
   const grosor = Math.max(120, Math.min(1400, 150 + 1.5 * pasa));
   const r2 = radioDeLaTermica(Math.min(0.9, Math.max(0.1, (base - t.suelo) / t.techo)), t.techo);
-  return { grosor, ancho: Math.max(300, 2.5 * r2 * t.anchura + 0.6 * grosor) };
+  return { grosor, ancho: Math.max(2 * r2 * t.anchura, grosor) / DIAMETRO_POR_ANCHO };
+}
+
+/**
+ * **Cuánto tapa en planta cada cantidad del parte**, de 0 a 1.
+ *
+ * Las octas del METAR —`FEW` una o dos, `SCT` tres o cuatro, `BKN` de cinco
+ * a siete, Anexo 3 de la OACI, apéndice 3, 4.5.4.3— las cuenta alguien desde
+ * el suelo mirando el cielo entero, y cerca del horizonte ve los lados de las
+ * nubes además de sus bases: cuenta más de lo que tapan vistas desde arriba
+ * (NASA, *Clouds and cloud cover*, 1971; Kassianov, Long y Ovtchinnikov,
+ * *J. Appl. Meteor.* 44, 2005). Sin una cifra de ese exceso para cada caso,
+ * en planta se toma **el extremo bajo** de cada cantidad: lo que tapa como
+ * mucho visto desde arriba un cielo que desde el suelo se cuenta así.
+ */
+export const EN_PLANTA = { FEW: 1 / 8, SCT: 3 / 8, BKN: 5 / 8, OVC: 1 } as const;
+
+/**
+ * **Los cúmulos que dice el parte**: la base, m sobre el aeropuerto, y lo que
+ * tapan en planta. `null` si dice que no hay —`CAVOK`, `NSC`, `NCD`, `SKC`,
+ * `CLR`, o la capa más baja cubierta, que no deja ver cúmulos debajo ni sol
+ * que los haga—, y `undefined` si no hay parte que lo diga.
+ *
+ * La capa es la más baja de las que no cubren: la de los cúmulos de buen
+ * tiempo es la primera que encuentra el aire que sube. Con `CAVOK` las
+ * térmicas son azules aunque el rocío diera condensación más abajo: el parte
+ * es lo que hay.
+ */
+export function cumulosDelParte(
+  meteo: Meteo | null | undefined,
+): { base: number; cobertura: number } | null | undefined {
+  if (!meteo?.capas) return undefined;
+  if (meteo.sinNubeBaja) return null;
+  const capa = meteo.capas[0];
+  if (!capa || capa.cantidad === "OVC") return null;
+  return { base: capa.baseM, cobertura: EN_PLANTA[capa.cantidad] };
+}
+
+/**
+ * **Si una térmica que llega a la base lleva su cúmulo** con esta cobertura
+ * en planta: con la probabilidad que hace que, de media, las nubes tapen esa
+ * fracción si todas las casillas tuvieran térmica —con las del agua y las que
+ * no llegan, menos—, y siempre la misma para la misma térmica. Lo que no
+ * lleva nube es una térmica azul, que sube igual.
+ */
+export function llevaCumulo(t: Termica, base: number | null, cobertura: number): boolean {
+  if (base === null || !haceCumulo(t, base)) return false;
+  if (cobertura >= 1) return true;
+  if (!(cobertura > 0)) return false;
+  const { ancho } = medidasDelCumulo(t, base);
+  return azar(t.x, t.z, 50) < (cobertura * CELDA * CELDA) / (PLANTA_POR_ANCHO2 * ancho * ancho);
 }
 
 /** Lo que guarda cada bola en `bolasDelCumulo`: x, y, z, semieje horizontal y vertical. */
@@ -110,13 +179,13 @@ export function bolasDelCumulo(c: Termica, base: number, salida: Float64Array, d
 /**
  * **Lo más lejos que llega una nube del eje de su térmica**, m, con la capa
  * más alta que da el calor: la bola de fuera más lejos, `0,4` del ancho, más
- * su propio radio, `0,34`; y el ancho más grande, con el radio de la térmica
- * de la capa más alta, a nueve décimas, y el grosor de kilómetro y medio.
+ * su propio radio, `0,34`; y el ancho más grande, el de la térmica más ancha
+ * de la capa más alta o el del grosor más grande.
  * Es hasta dónde hay que mirar casillas para saber si un punto está en una.
  */
 const ALCANCE = (() => {
   const zi = 1.1 * capaDeMezcla(1);
-  const ancho = 2.5 * radioDeLaTermica(0.9, zi) * 1.2 + 0.6 * 1400;
+  const ancho = Math.max(2 * radioDeLaTermica(0.9, zi) * 1.2, 1400) / DIAMETRO_POR_ANCHO;
   return 0.74 * ancho;
 })();
 
@@ -181,6 +250,8 @@ export class Cumulos {
   private readonly base = { value: 0 };
   private termicas: Termicas | null = null;
   private baseM: number | null = null;
+  /** Lo que tapan en planta, de 0 a 1. Ver `llevaCumulo`. */
+  private cobertura = 0;
   private readonly ultimo = new Vector3(Number.NaN, 0, Number.NaN);
   private readonly cerca: Termica[] = [];
   private readonly matriz = new Matrix4();
@@ -230,12 +301,15 @@ export class Cumulos {
   }
 
   /**
-   * **Las térmicas del día y la base de sus nubes**, m sobre el mar; `null`
-   * si no se sabe o no hay. Se llama cuando cambia la hora o el parte.
+   * **Las térmicas del día, la base de sus nubes**, m sobre el mar —`null`
+   * si no se sabe o no hay—, **y lo que tapan en planta**, de 0 a 1: lo que
+   * dice el parte, ver `cumulosDelParte`. Se llama cuando cambia la hora o el
+   * parte.
    */
-  poner(termicas: Termicas | null, base: number | null): void {
+  poner(termicas: Termicas | null, base: number | null, cobertura: number): void {
     this.termicas = termicas;
     this.baseM = base;
+    this.cobertura = cobertura;
     this.base.value = base ?? 0;
     this.ultimo.set(Number.NaN, 0, Number.NaN);
     this.malla.count = 0;
@@ -256,6 +330,16 @@ export class Cumulos {
   /** Las térmicas con nube que hay ahora alrededor del ojo. Para el banco. */
   get conNube(): readonly Termica[] {
     return this.cerca;
+  }
+
+  /** Si esta térmica lleva su cúmulo hoy. Para el banco. Ver `llevaCumulo`. */
+  llevaNube(t: Termica): boolean {
+    return llevaCumulo(t, this.baseM, this.cobertura);
+  }
+
+  /** Lo que tapan en planta, de 0 a 1. Para el banco. */
+  get loQueTapan(): number {
+    return this.cobertura;
   }
 
   /** Cuánto está el ojo dentro de un cúmulo, de 0 a 1, del último `paso`. Para el cielo. */
@@ -282,7 +366,7 @@ export class Cumulos {
     t.alrededor(x, z, ALCANCE + SE_VE_DENTRO, this.alLado);
     let d = Infinity;
     for (const c of this.alLado) {
-      if (!haceCumulo(c, base)) continue;
+      if (!llevaCumulo(c, base, this.cobertura)) continue;
       bolasDelCumulo(c, base, this.bolas);
       const esta = distanciaAlCumulo(this.bolas, 0, base, x, y, z);
       if (esta < SE_VE_DENTRO) this.aLaVista.push(c);
@@ -347,7 +431,7 @@ export class Cumulos {
     let n = 0;
     for (let i = 0; i < this.cerca.length; i++) {
       const c = this.cerca[i]!;
-      if (haceCumulo(c, base)) this.cerca[n++] = c;
+      if (llevaCumulo(c, base, this.cobertura)) this.cerca[n++] = c;
     }
     this.cerca.length = n;
     this.cerca.sort(

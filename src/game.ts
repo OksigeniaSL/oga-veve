@@ -1991,7 +1991,7 @@ import {
 } from "./flight/turbulencia";
 import { Rafagas } from "./flight/rafagas";
 import { nivelDeCondensacion, Termicas } from "./flight/termicas";
-import { Cumulos } from "./world/cumulos";
+import { Cumulos, cumulosDelParte } from "./world/cumulos";
 import { esAguaDeCasa } from "./world/agua-de-casa";
 import {
   categoriaDeEstela,
@@ -3471,14 +3471,21 @@ export class Game {
             semilla,
           )
         : null;
-    const condensa = nivelDeCondensacion(
-      meteo?.temp ?? 20,
-      meteo?.rocio,
-      this.techoDeNubes,
-    );
+    /*
+     * **Lo que se ve lo manda el parte**: su capa más baja, a su base y con
+     * sus octas, y con `CAVOK` ninguna. Sin parte, lo que ya había: la base de
+     * la temperatura y el rocío o la del cielo típico del campo, y lo que tapa
+     * esa capa típica (`tapaduraDeNubes`). Ver `cumulosDelParte`.
+     */
+    const delParte = cumulosDelParte(meteo);
+    const condensa =
+      delParte !== undefined
+        ? (delParte?.base ?? null)
+        : nivelDeCondensacion(meteo?.temp ?? 20, meteo?.rocio, this.techoDeNubes);
     this.cumulos.poner(
       this.termicas,
       condensa === null ? null : this.terrain.runwayElevation + condensa,
+      delParte !== undefined ? (delParte?.cobertura ?? 0) : this.tapaduraDeNubes,
     );
   }
 

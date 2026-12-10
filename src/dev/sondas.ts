@@ -3043,7 +3043,16 @@ export function abrirLaVentanaDePruebas(juego: Game): void {
         ojoEnElCumulo: juego.cumulos.enElOjo,
         ojoEnNube: juego.sky.enLaNube,
         meneo: juego.meneoParaBanco,
-        lista: lista.map((x) => ({ x: x.x, z: x.z, suelo: x.suelo, techo: x.techo, fuerza: x.fuerza })),
+        // Lo que tapan en planta, y si cada térmica lleva su cúmulo. Ver `llevaCumulo`.
+        cobertura: juego.cumulos.loQueTapan,
+        lista: lista.map((x) => ({
+          x: x.x,
+          z: x.z,
+          suelo: x.suelo,
+          techo: x.techo,
+          fuerza: x.fuerza,
+          conNube: juego.cumulos.llevaNube(x),
+        })),
       };
     },
     /**
