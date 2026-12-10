@@ -363,6 +363,8 @@ describe("el filtro, a través del borde de la tesela", () => {
 
   it("los dos lados del borde llegan a mitad y mitad, como dentro de la tesela", () => {
     // El peso de la vecina, el mismo que el sombreador: lo que se pasa del centro del último texel.
+    // Se comprueba que la cuenta es la suya; si cambia allí, esta prueba deja de valer y lo dice.
+    expect(c).toContain("vec2 peso = (abs(enTexeles - 128.0) - 127.5) * abs(haciaFuera);");
     const peso = (t: number) => Math.abs(t - 128) - 127.5;
     expect(peso(256)).toBeCloseTo(0.5);
     expect(peso(0)).toBeCloseTo(0.5);
