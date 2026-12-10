@@ -3579,3 +3579,45 @@ El vuelo entero de siempre (Tenerife Norte, Guyrami, JAZ 20), 71 de 71. El
 vitest entero no corrió: la máquina iba llena y no cabía antes de entregar.
 Las 25 pruebas de lo tocado, 401 de 401; la nueva, sin el cambio de
 `Practica`, falla en las cuatro del encadenado.
+
+**Los cuatro guiones, volados (H240).** Hasta aquí el banco miraba lo de
+`parabrisas-y-motor` con cualquier `OGA_GUION`, así que los otros tres fallaban
+por construcción. Ahora cada guion lo vuela el piloto de su avería suelta
+—`despues` el motor pasada V1 y el de la subida, este con el tren ya dentro y a
+la V2 y diez; `antes` el abortado— y se mira lo de ese modo; en todos, el
+tiempo (la capa, la llovizna y las rachas, si caben, nunca más de diez nudos
+sobre el viento), que no llegue otra avería detrás, lo de la H239 y el cierre
+que el juego da a cada uno (`cerrarElEjercicio`): «bien» si vuelve, «bien
+parado» si para, y el de dos averías solo si encadenó la segunda. Volados en
+Gran Canaria, Taguató Ruvichá, JAZ 90, con la tarjeta Intel y el piloto de la
+H239, con 20 nudos y rachas de 30:
+
+- `abortado`, **11 de 11**: el motor 1 a 94 nudos, el «stop» de cabina,
+  parado a 617 m del umbral de 3.104, los bomberos y «bien parado».
+- `motor-tras-v1`, **16 de 17**: el motor 1 a 128 nudos, entre la V1 (119) y
+  la Vr (129), con el «V one» dicho; asegurado, MAYDAY con el 7700 en ámbar,
+  prioridad, toca a 259 m del umbral, se para a 11 m del eje como mucho y
+  «bien». Lo que falla es lo de la H239: dos «stall, stall».
+- `motor-en-la-subida`, **17 de 17**: con el tren ya dentro, el motor 2 a
+  293 m —trescientos del campo—; asegurado, MAYDAY con el 7700, prioridad,
+  toca a 252 m del umbral, se para a 6 m del eje como mucho y «bien». Ningún
+  «stall, stall» ni «go around».
+- `parabrisas-y-motor` no se volvió a volar con estos cambios: el tiempo no
+  dio para otro banco.
+
+**El «stall, stall» con un motor y el tiempo del guion.** La primera tirada
+del motor pasada V1 dio doce. Seis subiendo con un motor, a 127-128 nudos
+indicados y 1,06 g: el banco volaba la V2 en velocidad verdadera, y la V2 es
+indicada —el juego la cuenta con el aire del nivel del mar, como la V1 y la
+Vr—; en Gando la verdadera iba tres o cuatro nudos por encima. Y seis en la
+final larga, a 134-137 nudos con los flaps de despegue y de 1,18 a 1,24 g, que
+es lo que el banco ya arreglaba en `reventon` volando a 1,35 Vref hasta los
+cuatro kilómetros. Con las dos cosas en el banco, de doce a dos; y como no
+llegó a cero, se miraron los dos con sus números. Uno a 41 m y 148 nudos con
+1,43 g: el banco tirando, con una racha, para bajar de la velocidad con que
+se fue del suelo a la V2. El otro a 314 m, a la V2 justa —132 nudos— con
+1,13 g de racha: es el margen que el ADR 0027 ya cuenta en «La segura de la
+ayuda y el viraje». Con la V2 a 1,13 veces la pérdida y el avisador a 1,07,
+a la V2 suena virando a 26°, o con 1,115 g, y la norma pide 30° sin aviso, o
+sea 1,155 g (14 CFR 25.143 h). No se toca aquí: es la V2 de todos los de
+transporte, y la decide el ADR 0027.
