@@ -640,7 +640,7 @@ const TRAS_LA_FOTO = "#include <map_fragment>";
 
 /**
  * La marca que dejan quienes sustituyen la lectura de la foto entera —el
- * fundido del vecino—: aquí acaba la foto. Ver `GLSL_DEL_FUNDIDO`.
+ * fundido del borde del mapa fino—: aquí acaba la foto. Ver `GLSL_DEL_FUNDIDO`.
  */
 export const FIN_DE_LA_FOTO = "// fin de la foto";
 

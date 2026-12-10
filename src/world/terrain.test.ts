@@ -8,8 +8,16 @@
  * entiende por qué.
  */
 
-import { describe, expect, it } from "vitest";
-import { ShaderMaterial, Vector4, type Mesh } from "three";
+import { describe, expect, it, vi } from "vitest";
+import {
+  ShaderMaterial,
+  Texture,
+  Vector4,
+  type Mesh,
+  type MeshLambertMaterial,
+  type Vector3,
+  type WebGLRenderer,
+} from "three";
 import {
   buildHeightfield,
   enLosDosTriangulos,
@@ -836,5 +844,186 @@ describe("las orillas que mira el agua", () => {
     (t.group.getObjectByName("agua") as Mesh).visible = false;
     t.llevarElAguaA(0, 0);
     expect(u.radioDelAgua.value).toBe(0);
+  });
+});
+
+describe("la foto del mapa fino, fundida con la de fuera junto a su borde", () => {
+  /*
+   * **La raya recta donde se acaba la foto del mapa fino.** Con el relieve ya
+   * fundido —ver «el borde del mapa fino, fundido con el de fuera»—, seguía
+   * en el suelo el paso de la foto fina, a ocho metros por píxel, a la de
+   * fuera: en Asunción, una diagonal clara cruzando el barrio. Ver
+   * `Terrain.fundirLaFotoCon`.
+   */
+  const MITAD = VALLE_CORDILLERA.size / 2;
+  const conHorizonte = (): Scenario => {
+    const resolucion = 33;
+    return {
+      ...VALLE_CORDILLERA,
+      relieve: { datos: Int16Array.from([500, 500, 500, 500]), resolucion: 2 },
+      relieveLejano: { datos: new Int16Array(resolucion * resolucion).fill(600), resolucion },
+      vecesLejos: 6,
+    };
+  };
+  /** Una foto con su proyección, que es afín como la de `ortofoto.ts`. */
+  const foto = (escala: number, u0 = 0.5, v0 = 0.5) => ({
+    textura: new Texture(),
+    uv: (x: number, z: number) => ({ u: u0 + x / escala, v: v0 - z / escala }),
+  });
+  /** El grano se pinta en un lienzo, y aquí no hay página: uno de mentira. */
+  const sinPagina = <T,>(hacer: () => T): T => {
+    vi.stubGlobal("document", {
+      createElement: () => ({
+        width: 0,
+        height: 0,
+        getContext: () => ({
+          createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4), width: w, height: h }),
+          putImageData: () => {},
+        }),
+      }),
+    });
+    try {
+      return hacer();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  };
+  /** El programa del terreno fino tal como lo compilaría la tarjeta. */
+  const programa = (t: Terrain) => {
+    const m = (t.group.getObjectByName("terreno") as Mesh).material as MeshLambertMaterial;
+    const s = {
+      uniforms: {} as Record<string, { value: unknown }>,
+      vertexShader: "void main() {\n#include <begin_vertex>\n}",
+      fragmentShader: "void main() {\n#include <map_fragment>\n#include <color_fragment>\n}",
+    };
+    m.onBeforeCompile(s as never, {} as WebGLRenderer);
+    return { m, s, u: (n: string) => s.uniforms[n]?.value };
+  };
+  const veces = (texto: string, trozo: string) => texto.split(trozo).length - 1;
+
+  it("el terreno fino lleva la foto del horizonte, su exposición y la franja", () => {
+    const t = new Terrain(conHorizonte());
+    const lejana = foto(400000);
+    sinPagina(() => t.ponerOrtofoto(foto(18000)));
+    t.ponerOrtofotoLejana(lejana, 0.8);
+    const { m, s, u } = programa(t);
+    expect(u("fotoHorizonte")).toBe(lejana.textura);
+    expect(u("ajusteHorizonte")).toBeCloseTo(0.8);
+    expect(u("medioLadoFino")).toBe(MITAD);
+    expect(u("fundidoFino")).toBe(Math.min(FRANJA_DEL_BORDE, MITAD / 2));
+    expect(veces(s.fragmentShader, "uniform sampler2D fotoHorizonte;")).toBe(1);
+    expect(veces(s.vertexShader, "varying vec2 vEnElMapaFino;")).toBe(1);
+    // La foto fina se lee una vez, dentro del fundido, y el grano va detrás.
+    expect(s.fragmentShader).not.toContain("#include <map_fragment>");
+    expect(s.fragmentShader.indexOf("// fin de la foto")).toBeLessThan(
+      s.fragmentShader.indexOf("uvGrano"),
+    );
+    expect(m.customProgramCacheKey()).toBe("grano-del-suelo+fundido");
+  });
+
+  it("y llegue antes o después que la foto fina, y con lo pintado encima, sigue puesto una vez", () => {
+    const t = new Terrain(conHorizonte());
+    const lejana = foto(400000);
+    t.ponerOrtofotoLejana(lejana, 0.8);
+    sinPagina(() => t.ponerOrtofoto(foto(18000)));
+    sinPagina(() =>
+      t.pintarEncima({ textura: new Texture(), x0: -100, z0: -100, x1: 100, z1: 100 }),
+    );
+    const { m, s, u } = programa(t);
+    expect(u("fotoHorizonte")).toBe(lejana.textura);
+    expect(veces(s.fragmentShader, "uniform sampler2D fotoHorizonte;")).toBe(1);
+    expect(s.fragmentShader).toContain("pinturaEncima");
+    expect(m.customProgramCacheKey()).toBe("grano-del-suelo+pintura+fundido");
+  });
+
+  it("con el anillo partido, la de la malla que linda: la de en medio", () => {
+    const t = new Terrain(conHorizonte());
+    sinPagina(() => t.ponerOrtofoto(foto(18000)));
+    expect(t.partirElHorizonte(MITAD * 3)).toBe(true);
+    const lejana = foto(400000);
+    const media = foto(60000);
+    t.ponerOrtofotoLejana(lejana, 0.8);
+    t.ponerOrtofotoLejana(media, 0.9, "horizonte-medio");
+    // Y la del horizonte otra vez, que llega tarde: no linda, no manda.
+    t.ponerOrtofotoLejana(lejana, 0.8);
+    const { u } = programa(t);
+    expect(u("fotoHorizonte")).toBe(media.textura);
+    expect(u("ajusteHorizonte")).toBeCloseTo(0.9);
+  });
+
+  it("en cada nudo del borde, la foto de fuera sale donde la pone la malla que linda", () => {
+    const t = new Terrain(conHorizonte());
+    sinPagina(() => t.ponerOrtofoto(foto(18000)));
+    t.partirElHorizonte(MITAD * 3);
+    // Una foto corrida y con otra escala, que no case por casualidad.
+    const media = foto(61234, 0.37, 0.61);
+    t.ponerOrtofotoLejana(media, 0.9, "horizonte-medio");
+    const { u } = programa(t);
+    const afinU = u("afinU") as Vector3;
+    const afinV = u("afinV") as Vector3;
+    /*
+     * Los cuadros del horizonte que pisan el borde siguen por debajo del mapa
+     * fino, así que cada nudo del borde cae dentro de un triángulo suyo: se
+     * busca y se interpola su foto, que es lo que la tarjeta pinta allí.
+     */
+    const malla = t.group.getObjectByName("horizonte-medio") as Mesh;
+    const pos = malla.geometry.getAttribute("position");
+    const uv = malla.geometry.getAttribute("uv");
+    const ind = malla.geometry.getIndex()!;
+    const enLaMalla = (x: number, z: number): { u: number; v: number } | null => {
+      for (let k = 0; k < ind.count; k += 3) {
+        const [a, b, c] = [ind.getX(k), ind.getX(k + 1), ind.getX(k + 2)];
+        const ax = pos.getX(a), az = pos.getZ(a);
+        const d = (pos.getX(b) - ax) * (pos.getZ(c) - az) - (pos.getX(c) - ax) * (pos.getZ(b) - az);
+        if (Math.abs(d) < 1e-9) continue;
+        const wb = ((x - ax) * (pos.getZ(c) - az) - (pos.getX(c) - ax) * (z - az)) / d;
+        const wc = ((pos.getX(b) - ax) * (z - az) - (x - ax) * (pos.getZ(b) - az)) / d;
+        const wa = 1 - wb - wc;
+        if (wa < -1e-9 || wb < -1e-9 || wc < -1e-9) continue;
+        return {
+          u: wa * uv.getX(a) + wb * uv.getX(b) + wc * uv.getX(c),
+          v: wa * uv.getY(a) + wb * uv.getY(b) + wc * uv.getY(c),
+        };
+      }
+      return null;
+    };
+    const fino = (t.group.getObjectByName("terreno") as Mesh).geometry.getAttribute("position");
+    let enElBorde = 0;
+    let fuera = 0;
+    let peor = 0;
+    for (let i = 0; i < fino.count; i++) {
+      const x = fino.getX(i);
+      const z = fino.getZ(i);
+      if (Math.abs(Math.max(Math.abs(x), Math.abs(z)) - MITAD) > 0.01) continue;
+      const allí = enLaMalla(x, z);
+      if (!allí) {
+        fuera++;
+        continue;
+      }
+      enElBorde++;
+      peor = Math.max(
+        peor,
+        Math.abs(afinU.x * x + afinU.y * z + afinU.z - allí.u),
+        Math.abs(afinV.x * x + afinV.y * z + afinV.z - allí.v),
+      );
+    }
+    expect(enElBorde).toBeGreaterThan(100);
+    expect(fuera).toBe(0);
+    // Una millonésima de la foto: menos de una décima de metro a sesenta kilómetros de lado.
+    expect(peor).toBeLessThan(1e-6);
+  });
+
+  it("y sin foto de fuera, o sin horizonte, el terreno fino queda como estaba", () => {
+    const solo = new Terrain(conHorizonte());
+    sinPagina(() => solo.ponerOrtofoto(foto(18000)));
+    expect(programa(solo).s.fragmentShader).not.toContain("fotoHorizonte");
+    expect(programa(solo).m.customProgramCacheKey()).toBe("grano-del-suelo");
+
+    const { relieveLejano: _sin, ...sinHorizonte } = conHorizonte();
+    const t = new Terrain(sinHorizonte);
+    sinPagina(() => t.ponerOrtofoto(foto(18000)));
+    t.ponerOrtofotoLejana(foto(400000), 0.8);
+    expect(programa(t).s.fragmentShader).not.toContain("fotoHorizonte");
+    expect(programa(t).m.customProgramCacheKey()).toBe("grano-del-suelo");
   });
 });

@@ -37,7 +37,7 @@ import {
   type Tesela,
 } from "./cobertura-de-teselas";
 import { mapasDeCanarias } from "./relieve-en-disco";
-import { GLSL_DEL_FUNDIDO } from "./mundo-vecino";
+import { GLSL_DEL_FUNDIDO } from "./terrain";
 import { GLSL_DEL_GRANO, ponerGrano } from "./grano";
 
 const fs = () =>
