@@ -176,6 +176,7 @@ import {
   conUnMotor,
   minimaConFlaps,
   minimaDelAutomatico,
+  subidaInicialConTodos,
   velocidadesDeDespegue,
   type VelocidadesDeDespegue,
 } from "./flight/velocidades-de-despegue";
@@ -41057,10 +41058,11 @@ export class Game {
        * En tierra, la de la subida inicial: la Vr y veinte nudos, la de subir
        * con todos los motores. En los de transporte cae de once a veinte nudos
        * por encima de su V2 (`conUnMotor`), que es la de uno parado. Es la que
-       * se lleva puesta al despegar.
+       * se lleva puesta al despegar. Y con la masa de hoy, nunca por debajo de
+       * la que deja virar cuarenta grados sin aviso (`subidaInicialConTodos`).
        */
       v = {
-        kt: Math.round(this.aircraft.rotationSpeed / NUDO + 20),
+        kt: Math.round(subidaInicialConTodos(this.avionConPeso()) / NUDO),
         mach: null,
         tramo: "subida",
         peldano: "subida",
