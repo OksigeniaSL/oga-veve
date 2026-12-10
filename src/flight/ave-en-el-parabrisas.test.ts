@@ -83,6 +83,8 @@ describe("el ejercicio del ave contra el parabrisas", () => {
     // El avión vuela igual y el cristal aguanta: ni MAYDAY ni PAN PAN, ni bomberos.
     expect(p.declaradaYa).toBe(false);
     expect(p.listaDelParabrisasHecha).toBe(true);
+    // Y cuándo, en el reloj del juego, que es lo que mira el banco: no antes de su plazo.
+    expect(p.segundosHastaLaLista).toBeGreaterThanOrEqual(ANTES_DE_LA_LISTA);
   });
 
   it("con el avión ladeado, la raja espera a que vaya sujeto", () => {
@@ -100,6 +102,7 @@ describe("el ejercicio del ave contra el parabrisas", () => {
     expect(p.listaDelParabrisasHecha).toBe(true);
     p.reiniciar();
     expect(p.fase).toBe("armada");
+    expect(p.segundosHastaLaLista).toBeNull();
     expect(p.listaDelParabrisasHecha).toBe(false);
   });
 });
