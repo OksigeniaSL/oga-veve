@@ -247,4 +247,9 @@ metros de la costura, no es este borde: con las teselas sale igual antes y despu
 mosaico de Sentinel-2 no tiene costura en ese sitio: sale de cómo se dibujan las teselas, no de las fotos de debajo.
 
 **Por fotograma no cuesta nada**: es el mismo mapa de alturas con otras cotas. La ladera deja de fundir nada por su
-cuenta (enmienda H246 del ADR 0011) y lee el suelo tal cual.
+cuenta (enmienda H246 del ADR 0011) y lee el suelo tal cual. **Al cargar**, una pasada por la franja: medida en Node
+en los diecinueve campos, de 2,6 a 6,3 ms (mediana de cinco), entre el 1 y el 3 % de lo que tarda en montarse el
+`Terrain` entero (de 161 a 491 ms).
+
+La franja depende de cómo se monte el campo —con su horizonte, con el de casa si es vecino—, y por eso la huella del
+pavimento horneado la deja fuera: ver la enmienda H247 del ADR 0028.
