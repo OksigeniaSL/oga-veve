@@ -1990,6 +1990,8 @@ import {
   type Aire,
 } from "./flight/turbulencia";
 import { Rafagas } from "./flight/rafagas";
+import { nivelDeCondensacion, Termicas } from "./flight/termicas";
+import { Cumulos } from "./world/cumulos";
 import { esAguaDeCasa } from "./world/agua-de-casa";
 import {
   categoriaDeEstela,
@@ -3437,6 +3439,49 @@ export class Game {
   /** Si en el paso anterior había aves de la final por delante. Para el banco. */
   private avesDelanteAntes = false;
 
+  /**
+   * **Las térmicas del día**, con el calor de la hora y del parte sobre
+   * tierra —sobre el agua y de noche no hay ninguna—, y el cúmulo encima de
+   * las que llegan al nivel de condensación: el de la temperatura y el rocío
+   * del parte o, sin rocío, la base de sus nubes. La semilla es la del
+   * escenario: las mismas térmicas en el mismo sitio cada vez.
+   */
+  private ponerLasTermicas(): void {
+    const meteo = this.scenario.meteo;
+    const calor =
+      this.sky.sunDirection.y < 0.03
+        ? 0
+        : calorDelSuelo(
+            this.horaDelVuelo,
+            meteo?.temp ?? 20,
+            meteo?.tapadura ?? (this.techoDeNubes === null ? 0 : 0.5),
+            false,
+          );
+    let semilla = 0;
+    for (const c of this.scenario.id) semilla = (semilla * 31 + c.charCodeAt(0)) >>> 0;
+    const nivel = this.scenario.waterLevel;
+    this.termicas =
+      calor > 0
+        ? new Termicas(
+            calor,
+            {
+              esAgua: (x, z) => esAguaDeCasa(this.terrain.sampleHeight(x, z), nivel),
+              suelo: (x, z) => this.terrain.sampleHeight(x, z),
+            },
+            semilla,
+          )
+        : null;
+    const condensa = nivelDeCondensacion(
+      meteo?.temp ?? 20,
+      meteo?.rocio,
+      this.techoDeNubes,
+    );
+    this.cumulos.poner(
+      this.termicas,
+      condensa === null ? null : this.terrain.runwayElevation + condensa,
+    );
+  }
+
   /** El reloj con el que vuelan las aves, s. Para el banco. */
   get relojDeLasAves(): number {
     return this.relojDeRuta;
@@ -3454,6 +3499,7 @@ export class Game {
     this.bandadas.quitar((b) => !b.enFinal);
     for (const f of this.faunaDeLosCampos) f.soltar();
     this.faunaDeLosCampos = [];
+    this.ponerLasTermicas();
     if (this.sky.sunDirection.y < 0.03) return;
     const meteo = this.scenario.meteo;
     const calor = calorDelSuelo(
@@ -3462,6 +3508,7 @@ export class Game {
       meteo?.tapadura ?? (this.techoDeNubes === null ? 0 : 0.5),
       false,
     );
+    const termicas = this.termicas;
     const mes = new Date().getMonth() + 1;
     const campos = [this.laCasa, ...this.vecinos.map((v) => v.campo)];
     for (const campo of campos) {
@@ -3491,6 +3538,10 @@ export class Game {
             calor,
             capa: capaDeMezcla(calor),
             mes,
+            // El corro, en la térmica de verdad. Ver `flight/termicas.ts`.
+            termica: termicas?.hay
+              ? (x, z) => termicas.cercana(x, z)?.termica ?? null
+              : undefined,
           },
         ),
       );
@@ -9032,6 +9083,7 @@ export class Game {
      * si es de día. Ver `poblarDeAves`.
      */
     this.scene.add(this.dibujoDeBandadas.grupo);
+    this.scene.add(this.cumulos.malla);
     this.poblarDeAves();
     this.scene.fog = this.sky.fog;
     // El agua con el mar del cielo: refleja el atardecer y casa con el que
@@ -21720,6 +21772,8 @@ export class Game {
     this.techoDeNubes = techoM;
     this.tapaduraDeNubes = tapadura;
     this.colocarLaCapa();
+    // Sin rocío, la base del parte es la del cúmulo. Ver `ponerLasTermicas`.
+    if (this.sky && this.terrain) this.ponerLasTermicas();
   }
 
   /**
@@ -24717,7 +24771,14 @@ export class Game {
     this.reventonAhora.x = reventon?.x ?? 0;
     this.reventonAhora.y = reventon?.y ?? 0;
     this.reventonAhora.z = reventon?.z ?? 0;
-    this.subeElAireAhora = racha.y + estela.vertical + this.reventonAhora.y;
+    /*
+     * **Y la térmica, que sube**: la columna de aire que asciende —y el
+     * anillo que baja— de donde está el avión, sumada al aire que vuela el
+     * modelo. Ver `flight/termicas.ts`.
+     */
+    this.subeLaTermica =
+      this.termicas?.vertical(s0.x, s0.z, sv.heightAboveGround) ?? 0;
+    this.subeElAireAhora = racha.y + estela.vertical + this.reventonAhora.y + this.subeLaTermica;
     this.rachaAhora.x = racha.x + this.reventonAhora.x;
     this.rachaAhora.z = racha.z + this.reventonAhora.z;
     this.flight.ponerRacha?.(
@@ -24766,6 +24827,8 @@ export class Game {
     this.syncAircraftMesh(dt);
     this.updateCamera(dt);
     updateSky(this.sky, this.camera.position);
+    // Los cúmulos de las térmicas, alrededor del ojo. Ver `world/cumulos.ts`.
+    this.cumulos.paso(this.camera.position);
     // El mar, con el ojo en el centro de sus anillos. Ver `discoDeAgua`.
     this.terrain.llevarElAguaA(this.camera.position.x, this.camera.position.z);
     for (const v of this.vecinos) {
@@ -46038,6 +46101,16 @@ export class Game {
 
   /** La hora solar del vuelo, para la térmica. Ver `calorDelSuelo`. */
   private horaDelVuelo = HORA_BUENA;
+  /**
+   * **Las térmicas del día**: las columnas que suben, ancladas al suelo que
+   * calienta. Se rehacen con la hora y el parte, junto con las aves. Ver
+   * `flight/termicas.ts` y `ponerLasTermicas`.
+   */
+  termicas: Termicas | null = null;
+  /** Y el cúmulo encima de cada una que llega a condensar. Ver `world/cumulos.ts`. */
+  readonly cumulos = new Cumulos();
+  /** Lo que sube el aire de la térmica ahora, m/s. Para el banco. */
+  subeLaTermica = 0;
   /** La rugosidad del terreno de barlovento. Ver `mirarElBarlovento`. */
   private rugosidadAqui = CAMPO_ABIERTO;
   /** Segundos desde que se miró el barlovento. */

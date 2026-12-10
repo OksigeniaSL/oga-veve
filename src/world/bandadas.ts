@@ -720,6 +720,13 @@ export interface Entorno {
   readonly calor: number;
   /** Hasta dónde llega la térmica, m sobre el suelo. Ver `capaDeMezcla`. */
   readonly capa: number;
+  /**
+   * **La térmica de verdad más cercana a un punto**: el sitio del suelo del
+   * que sale, o `null` si no hay ninguna. Con ella el corro gira en la
+   * columna que sube y no en un sitio cualquiera de tierra seca. Ver
+   * `flight/termicas.ts`.
+   */
+  termica?(x: number, z: number): { readonly x: number; readonly z: number } | null;
   /** El mes, de 1 a 12. */
   readonly mes: number;
 }
@@ -808,6 +815,22 @@ export function bandadasDelCampo(
     if (clase) sitios[clase].push([x, z]);
   }
 
+  /*
+   * **Y el corro, dentro de una térmica de verdad**: cada sitio seco se
+   * cambia por el de la térmica más cercana, que es donde sube el aire —el
+   * mismo que sube al avión—. Sin térmicas, los sitios de siempre.
+   */
+  const deTermica: [number, number][] = [];
+  for (const [x, z] of [...sitios.seco, ...sitios.campo]) {
+    if (!entorno.termica) {
+      deTermica.push([x, z]);
+      continue;
+    }
+    const t = entorno.termica(x, z);
+    if (!t || enElCorredor(campo, t.x, t.z)) continue;
+    if (!deTermica.some(([a, b]) => a === t.x && b === t.z)) deTermica.push([t.x, t.z]);
+  }
+
   const puestas: Bandada[] = [];
   const cogidos: [number, number][] = [];
   const libre = (x: number, z: number): boolean =>
@@ -820,7 +843,7 @@ export function bandadasDelCampo(
           : e.habitat === "mar"
             ? sitios.mar
             : e.habitat === "termica"
-              ? [...sitios.seco, ...sitios.campo]
+              ? deTermica
               : sitios.campo;
       const candidatos = deAqui.filter(([x, z]) => libre(x, z));
       if (!candidatos.length) break;

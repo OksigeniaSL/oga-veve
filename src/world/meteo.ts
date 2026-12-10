@@ -45,6 +45,13 @@ export interface Meteo {
   readonly qnh: number;
   /** Temperatura en el aeropuerto, °C. */
   readonly temp: number;
+  /**
+   * **El punto de rocío**, °C: el segundo número del grupo `21/18`. Se leía
+   * y se tiraba; hace falta para el nivel al que condensa una térmica, que es
+   * la base del cúmulo que se enciende encima. Sin parte, no se sabe. Ver
+   * `nivelDeCondensacion` en `flight/termicas.ts`.
+   */
+  readonly rocio?: number;
   /** Base de las nubes, m sobre el aeropuerto. `null` si está despejado. */
   readonly techoM: number | null;
   /** Visibilidad, m. Diez mil quiere decir «diez o más». */
@@ -198,6 +205,7 @@ export function leerMetar(crudo: string): Meteo | null {
   let vientoKt = TIEMPO_DE_CASA.vientoKt;
   let qnh = TIEMPO_DE_CASA.qnh;
   let temp = TIEMPO_DE_CASA.temp;
+  let rocio: number | undefined;
   let techoM: number | null = null;
   let tapadura: number | undefined;
   let visibilidadM = TIEMPO_DE_CASA.visibilidadM;
@@ -317,6 +325,7 @@ export function leerMetar(crudo: string): Meteo | null {
     const t = /^(M?\d{2})\/(M?\d{2})$/.exec(p);
     if (t) {
       temp = Number(t[1]!.replace("M", "-"));
+      rocio = Number(t[2]!.replace("M", "-"));
       continue;
     }
 
@@ -336,6 +345,7 @@ export function leerMetar(crudo: string): Meteo | null {
         vientoKt,
         qnh,
         temp,
+        ...(rocio !== undefined ? { rocio } : {}),
         techoM,
         visibilidadM,
         ...(tapadura !== undefined ? { tapadura } : {}),

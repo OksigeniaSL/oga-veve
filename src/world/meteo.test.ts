@@ -11,6 +11,9 @@ describe("leerMetar", () => {
     expect(m!.vientoKt).toBe(14);
     expect(m!.qnh).toBe(1021);
     expect(m!.temp).toBe(21);
+    // Y el rocío, que da el nivel al que condensa una térmica (#35).
+    expect(m!.rocio).toBe(18);
+    expect(leerMetar("METAR SGAS 011900Z 18012KT 9999 M02/M07 Q1016")!.rocio).toBe(-7);
     // BKN010 son mil pies: trescientos cinco metros. FEW no pone techo.
     expect(m!.techoM).toBe(305);
     expect(m!.visibilidadM).toBe(10000);

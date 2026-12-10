@@ -202,10 +202,69 @@ indicada bajó de 197 a 166 kt cruzándola. Las dos comprobaciones solo exigen l
 la moderada puesta en la subida, a ×16, la marca iba en 140 kt contra 171 y salieron como no medidas. El guion del juego,
 con la fecha y la hora del banco, mete una moderada en ese crucero en 8 de cada 300 vuelos.
 
+## Enmienda H243 (10-12-2026): las térmicas que suben, ancladas al suelo, con su cúmulo encima (#35)
+
+La térmica sacudía y no subía: `turbulencia.ts` daba el σ_w de Lenschow —cuánto se mueve el aire—, pero no había columnas de
+aire que asciende, y las aves «en corro dentro de las térmicas» y los cúmulos de la tarde no estaban encima de nada. La
+lección del #35 es justo esa: bajo cada cúmulo hay ascendencia y las aves que giran sin batir un ala la señalan.
+
+**El modelo** es el de Allen, NASA Dryden, *Updraft Model for Development of Autonomous Soaring Uninhabited Air Vehicles*
+(AIAA 2006-1510, NASA/TM-2006-213475), con las cuentas de Lenschow y Stephens (1980) que él usa, en `flight/termicas.ts`.
+Entran la `w*` y la `zi` que ya salían del calor del suelo —`velocidadConvectiva` y `capaDeMezcla`, ahora compartidas—, y la
+altura sobre el suelo. La subida media es la ec. (11), `w̄ = w*·(z/zi)^⅓·(1 − 1,1·z/zi)`; el radio, la (12),
+`r2 = 0,102·(z/zi)^⅓·(1 − 0,25·z/zi)·zi`; la forma, el trapecio de revolución de la (13) y la (15) suavizado con la campana de
+la (16); el anillo que baja, el toroide de la (17) y la (18) en la mitad de arriba de la capa; y el aire de alrededor baja lo
+que suben las columnas, la (21) con el estirado de la (23). Las constantes de la campana son las del código del apéndice B y
+no las de la tabla 3, que copia en `k4` la quinta columna del código; con las del código sale el caso de comprobación del
+propio informe: `r2` de 79,4 m y 2,74 m/s en el eje con `w*` 2,56 m/s, `zi` 1401 m y 280 m de altura.
+
+**Las cifras del juego.** En la tarde de verano —`w*` 2,53 m/s, `zi` 2000 m— el eje sube 2,1 m/s a cien metros, 2,55 a
+trescientos, 2,57 a quinientos, 2,28 a ochocientos y 0,86 a mil quinientos; el radio va de cien a ciento cincuenta metros;
+fuera, entre columnas, el aire baja de 0,04 a 0,17 m/s. Es lo que pedía el #35 («radio 100-300 m, ascenso de 2-4 m/s») y lo
+que cuenta el *Glider Flying Handbook* de la FAA (FAA-H-8083-13A, cap. 9 y 11): diámetros de 500 a 1000 pies, que se ensanchan
+al subir, y térmicas de 200 a 600 pies por minuto.
+
+**Dónde.** Una por casilla de 671,5 m, que es la densidad de Lenschow por Allen, ec. (19) y (20), con la capa de la tarde: una
+avioneta que vuela recto cruza una cada kilómetro y medio. Dentro de cada casilla, en un sitio fijo que sale de la casilla y
+de la semilla del escenario, **sin azar que cambie con el reloj**: el mismo vuelo tiene las mismas térmicas, y a otra hora
+salen en los mismos sitios con otra fuerza, porque una térmica nace donde el suelo calienta. Solo sobre tierra, y de noche
+ninguna, que es lo que ya decía `calorDelSuelo`. Cada una con su fuerza (0,7 a 1,3) y su anchura (0,8 a 1,2), las
+perturbaciones que Allen pide, y la que más empuja llega más alto (0,85 a 1,1 veces la capa).
+
+**Al modelo** llega sumada a la racha vertical y a la estela, por la misma puerta, `ponerRacha`, sin tocar el orden de lo que
+había: lo que sube la térmica se suma a `subeElAireAhora`, y el modelo completo la resta de la velocidad del avión como el
+resto del viento.
+
+**El cúmulo** se enciende sobre la térmica que pasa del **nivel de condensación**: 125 m por grado entre la temperatura y el
+rocío del parte (Lawrence, *BAMS* 86, 2005, ec. 24; el manual de la FAA da el enfriamiento en seco, tres grados por cada mil
+pies). El rocío se leía en el grupo `27/16` del METAR y se tiraba; ahora se guarda en `Meteo.rocio`. Sin rocío, la base de las
+nubes del parte, que en un día de convección es ese mismo nivel medido. La base es plana y la misma para todas, y por eso sobre
+el monte se encienden antes. Se dibujan como el cumulonimbo, bolas con la luz del sol, seis por nube en una sola malla con
+instancias, opacas y con la base aplastada en el sombreador; las 120 más cercanas, recolocadas cuando el ojo se mueve una
+casilla. **La capa del parte no se toca**: es una lámina de ruido que lleva también el mar de nubes del alisio, que no es de
+térmicas, y no hay cúmulos sueltos que mover.
+
+**Las aves** de térmica se ponen en la térmica de verdad más cercana a cada sitio sorteado, y giran en su eje.
+
+**Lo que no.** La térmica que se tumba con el viento, la que se junta con la de al lado y la que nace y muere en veinte minutos
+(Allen tampoco); la ladera, la brisa de valle, la cortante y el reventón; meterse en un cúmulo no funde a blanco, que eso lo
+hace solo la capa del parte. Y el meneo de `turbulencia.ts` sigue como estaba: lo que suma esto es la parte ordenada del aire
+que sube, no otro σ.
+
+**Lo medido.** La avioneta con el modelo completo, virando a 45° a su velocidad de aproximación a ochocientos metros —el
+círculo, de 116 m de radio, cabe en la térmica—, gana en dos minutos de altura de energía −1,18 m/s en aire quieto, −0,08
+encima de la térmica más fuerte del día y −1,32 con el eje a medio kilómetro, en el aire que baja (`termicas.test.ts`). Con
+los 25° del automático el círculo se va a casi un kilómetro y la térmica se cruza en vez de aprovecharse: para subir en una
+térmica hay que virar cerrado y despacio, que es lo que aprende quien vuela un velero. Ocho rectas de doscientos kilómetros
+cruzan `N·zi/L` = 1,09 de media, contra el 1,2 de Lenschow; con los sitios entre dos y ocho décimas de la casilla salían
+calles sin térmicas a lo largo de los bordes y una recta por ahí cruzaba la mitad, y por eso van ahora en cualquier sitio de
+la casilla. Las aserciones nuevas del corro en el eje de la térmica y del rocío del METAR, contra el código de antes: el
+corro, en ninguno de los cinco ejes; sin térmicas quedan cinco corros; el rocío, sin leer.
+
 ## Enmienda H244 (10-12-2026): el reventón de la tormenta, un término más del mismo aire (#35)
 
-El aire que vuela el modelo llevaba el viento del parte con su perfil (`ponerViento`), la ráfaga de Dryden y la estela
-(`ponerRacha`). Le faltaba lo que sí cambia de verdad a lo largo de una final: el **reventón** de una tormenta, la
+El aire que vuela el modelo llevaba el viento del parte con su perfil (`ponerViento`), la ráfaga de Dryden, la estela y,
+desde la enmienda H243, la térmica (`ponerRacha`). Le faltaba lo que sí cambia de verdad a lo largo de una final: el **reventón** de una tormenta, la
 microrráfaga que baja y se abre sobre el suelo. Entra como un término más de la racha, sumado a lo que hay y sin reordenar
 nada: `vientoDeLaMicrorrafaga` en `flight/microrrafaga.ts`, con el modelo de Oseguera y Bowles (NASA TM-100632, 1988), y
 en `game.ts` se suma a `rachaAhora` y a `subeElAireAhora` justo antes de `ponerRacha`. Así lo ven el modelo, el automático

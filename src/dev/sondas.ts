@@ -28,6 +28,7 @@ import { pendienteAlAterrizar, pendienteAlDespegar } from "../world/pendiente-de
 import { HelicopteroComoModelo } from "../flight/fdm-helicoptero";
 import { velocidadesEnTierra } from "../flight/velocidades-en-tierra";
 import { esDeChorro, propulsionDe } from "../flight/aircraft";
+import type { Termica } from "../flight/termicas";
 import { seSigueEnV1 } from "../flight/lo-que-se-dice-al-despegar";
 import { comoSeRecogen } from "../flight/flaps-de-despegue";
 import { codificarRejilla, ficheroDelPavimento } from "../world/pavimento-horneado";
@@ -3019,6 +3020,34 @@ export function abrirLaVentanaDePruebas(juego: Game): void {
           susto: juego.bandadas.sustoDe(b.id),
         };
       }),
+    /**
+     * **Las térmicas del día alrededor del avión**: cuánto suben, hasta dónde,
+     * dónde está la base de sus cúmulos y cuáles la pasan, y lo que sube el
+     * aire de la térmica ahora mismo donde está el avión. Ver
+     * `flight/termicas.ts` y `world/cumulos.ts`.
+     */
+    termicas: (radio = 6000) => {
+      const t = juego.termicas;
+      const p = juego.flight.state.position;
+      const lista: Termica[] = [];
+      if (t) t.alrededor(p.x, p.z, radio, lista);
+      return {
+        hay: !!t?.hay,
+        capa: t?.capa ?? 0,
+        wEstrella: t?.wEstrella ?? 0,
+        subeAhora: juego.subeLaTermica,
+        base: juego.cumulos.baseDeLasNubes,
+        cumulosPuestos: juego.cumulos.puestas,
+        conNube: juego.cumulos.conNube.length,
+        lista: lista.map((x) => ({ x: x.x, z: x.z, suelo: x.suelo, techo: x.techo, fuerza: x.fuerza })),
+      };
+    },
+    /**
+     * **Lo que sube el aire de la térmica en un punto**, m/s, a esa altura
+     * sobre el suelo, sin mover el avión. Para medir dentro y fuera.
+     */
+    subidaEn: (x: number, z: number, sobreElSuelo: number) =>
+      juego.termicas?.vertical(x, z, sobreElSuelo) ?? 0,
     /**
      * **Planta el avión a `metros` de una bandada y mirándola**, a su altura:
      * la más cercana, la primera de esa especie o de esa forma, o con
