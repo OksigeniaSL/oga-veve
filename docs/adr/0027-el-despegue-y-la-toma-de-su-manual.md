@@ -2767,6 +2767,10 @@ se ha tocado. Lo que haría falta, para proponerlo con sus números:
   mover el avisador de toda la flota: es la que habría que mirar con la V2 de
   cada uno.
 
+Se miró con la V2 de cada uno en la enmienda H241: la del E170 no cumplía, y
+ahora no baja de la velocidad que deja virar treinta grados sin aviso (14 CFR
+25.107 c 3).
+
 ### Las páginas del resumen de Regli
 
 La etiqueta de cada página del resumen va al pie, y en el texto extraído
@@ -14969,3 +14973,146 @@ Con la GPU (Iris Xe), en Gran Canaria:
 - **Que el aviso de configuración suene mientras dure**, como el de verdad: sigue siendo de una vez.
 - **El interruptor de corte de la bocina del tren** del 747: el juego no lo tiene.
 - **Los demás tipos**, hasta leer cómo suena el suyo.
+
+## Enmienda H241 (10-12-2026): la V2 no baja de la que deja virar treinta grados sin aviso
+
+### Lo que pasaba
+
+En la sesión de simulador con el motor parado pasada V1 (JAZ 90, Taguató Ruvichá), el banco oyó «stall, stall» a 314 m,
+a la V2 justa —132 nudos— con 1,13 g de racha (enmienda H238 del ADR 0014, H240). La V2 del E170 era el suelo de la
+norma, 1,13 veces su pérdida de un g con los flaps de despegue, y con el avisador al 1,07 de la pérdida a esa velocidad
+suena virando a 26°, o con 1,115 g. «La segura de la ayuda y el viraje» (H25c) lo dejó escrito y sin tocar: no era
+una cifra para mover el avisador de toda la flota, sino la que había que mirar con la V2 de cada uno. Quien aprenda
+aquí que a la V2 no se puede virar treinta grados sin aviso tendría que desaprenderlo.
+
+### La norma, y por dónde se cumple
+
+- **La tabla de la 14 CFR 25.143(h)**: en un viraje coordinado, sin aviso de pérdida, 30° a la V2 con los flaps de
+  despegue y un motor parado; 40° a la V2 y su incremento con todos los motores (la de subida inicial, «airspeed
+  approved for all-engines-operating initial climb», AC 25-7D, 7.3.1.4.3); 40° en ruta a la VFTO, limpio; y 40° a la
+  Vref con los de aterrizar. Se añadió con la enmienda 25-108, la de la pérdida de un g, porque los factores sobre ella
+  podían no bastar para maniobrar: «to require a minimum bank angle capability in a coordinated turn without
+  encountering stall warning» (FAA, AC 25-7D, 2018, 5.1.1).
+- **Y se cumple subiendo la velocidad, no bajando el avisador.** La V2 «may not be less than VR plus the speed
+  increment attained before reaching a height of 35 feet above the takeoff surface and a speed that provides the
+  maneuvering capability specified in § 25.143(h)» (14 CFR 25.107 c, en la AC 25-7D, 4.2.6.1). El avisador tiene sus
+  propias reglas: al menos cinco nudos o un cinco por ciento por encima de la pérdida identificada, y tres nudos o un tres
+  por ciento sobre la de referencia volando recto (25.207 c y d, en la AC 25-7D, 8.1.6.2.2), y la capacidad de la
+  25.143(h) se mide con él en su ajuste nominal (8.1.6.2.8).
+- **Boeing lo escribe en su manual de entrenamiento**: «V2 is the minimum takeoff safety speed and provides at least
+  30° bank capability (15° + 15° overshoot) for all takeoff flaps. […] V2 + 15 provides 40° bank capability (25° +
+  15° overshoot)» (*737 Flight Crew Training Manual*, 2008, «Reference Bugs», p. 1.20; igual en el del 737 NG de 2021).
+
+En el modelo la pérdida identificada y la de un g son la misma —no hay remonte dinámico—, así que el 1,07 del avisador
+cumple la 25.207 con dos puntos de holgura. Con la V2 en su mínimo, 1,13, la 25.143(h) le dejaría al avisador 1,0516
+como mucho: entre el cinco por ciento de la 25.207 y eso queda una décima y media de punto. Mover el avisador de la
+flota a esa rendija sería ajustar un instrumento a una velocidad; la norma hace lo contrario.
+
+### Avión por avión
+
+A la masa de la ficha, sin protección de pérdida (Taguató y Taguató Ruvichá; en Tukã el avisador va con la pérdida
+alargada y sobra), con el avisador al 1,07 en todos: ningún tipo tiene fuente de su ajuste. A qué alabeo suena:
+
+| | V2 del juego | De dónde | Sobre su pérdida con flaps de despegue | A la V2 | A su subida inicial | Limpio | A la Vref |
+|---|---|---|---|---|---|---|---|
+| JAZ 50 (Twin Otter 400) | 75,6 kt | Su manual, la «speed at 50 ft» (PSM 1-64-1A, en Horlings) | 1,200 | 37° | 58° | 47° | 47° |
+| JAZ 60 (1900D) | 108,3 kt | Su manual, 108 a 16.000 lb (TSB, A97C0229) | 1,208 | 38° | 52° | 47° | 47° |
+| JAZ 90 (E170) | 132,4 → **134,7 kt** | Sin cifra con su masa: la norma | 1,130 → **1,150** | 26° → **30°** | 45° | 47° | 41° |
+| JAZ 110 (787-9) | 150,0 kt | Su Vr (AAIB, *Bulletin* 11/2020); ver abajo | 1,199 | 37° | 52° | 47° | 47° |
+| JAZ 120 (747-100) | 153,4 kt | 1,1 Vmc del modelo; la de su tipo, 171 kt a 708.002 lb (NTSB, AAR-72-17), da 152,6 | 1,256 | 44° | 51° | 47° | 47° |
+
+(La subida inicial es la Vr y veinte, la que se pone en tierra; limpio, la más lenta que el juego da por buena sin
+flaps, la de maniobra, que hace de VFTO. La pérdida de la Vref es la de los flaps de aterrizar.)
+
+El Twin Otter y el 1900D no son de la parte 25 y la 25.143(h) no se les pide; se miran igual porque en el juego
+despegan con V2, y cumplen con su V2 de manual. A la masa de la ficha solo el E170 se quedaba corto, y es el único
+sin V2 de su tipo; con un quince por ciento más de masa, también el 787, que queda en su Vr y la Vr no crece con el peso.
+
+**El E170 sí tiene que cumplirla.** Su base de certificación en Brasil es la parte 25 «including amendments 25-1
+through 25-109» (EASA, TCDS IM.A.001, ed. 13, 2022, p. 4, la base de la ANAC del ERJ 170-100), que lleva dentro la
+25-108; y la europea, la JAR-25 con el NPA 25B215, «Stall/Stall Warning Speeds and Manoeuvre Capability» (p. 5), con
+una condición especial para su limitador de ángulo de ataque (CRI B-12). La de la FAA de 2003 iba hasta la 25-98
+(condiciones especiales 25-231-SC, 68 FR 19936), y la hoja A56NM, que diría la final, no se ha podido leer. Su
+avisador es el vibrador de palanca que activa el AFCS, con el limitador de ángulo de ataque detrás (AOM del E170 citado
+por la NTSB, DCA20IA014, *Operational Factors*, p. 24); su ajuste no está en nada de lo leído.
+
+**Lo que dice cada fabricante de su V2 y su avisador.** Boeing, en el manual de entrenamiento del 777 y el 787, lo
+mismo que en el del 737: «V2 is the minimum takeoff safety speed and provides at least 30° bank capability (15° + 15°
+overshoot) for all takeoff flaps» (*777/787 FCTM*, rev. 14, 2021, p. 1.20, leído en una copia de terceros). El 787-9
+del juego da 37° a la suya. Del 747-400, su FCOM pinta la velocidad de maniobra mínima («1.3g maneuver capability to
+stick shaker with flaps down», D6-30151-400, 2009, 10.10) solo desde la primera retracción de flaps; su base es la JAR
+25 del cambio 10 (EASA, TCDS IM.A.196), anterior a la 25-108, y el 747-100 del juego, más viejo, tampoco la tendría.
+Cumple igual, con 44°. Ningún documento leído da el ajuste del avisador de ninguno de los cinco sobre su pérdida: los
+cinco siguen con el 1,07 del juego, y donde no hay V2 de su tipo, la norma.
+
+**La V2 del 787-9 de Múnich, ya leída, y por qué no se pone.** El informe intermedio de la BFU (BFU26-0757-AX,
+VN-A867, 15-8-2026, p. 2) da «Take-off mass was 240,857 kg. […] The flaps were in position 5° […] V1 = 169 kt IAS, Vr =
+175 kt IAS and V2 = 180 kt IAS», con 33 °C. Con los mismos flaps, la Vr de la AAIB era 172 a 253.400 kg: llevadas a la
+misma masa, la de Múnich son ocho nudos más (179,5 frente a 172). Las velocidades de ese día no son las llanas de su
+masa, y el informe no dice por qué. Su V2 a la masa de la ficha serían 161 nudos, once por encima de la Vr que el juego
+saca de la AAIB; con la proporción de Múnich, 180 sobre 175, serían 154. Ninguna de las dos cambia el veredicto de la
+25.143(h), y mezclar una Vr de un informe con una V2 de otro día no es la V2 de su tipo: se queda en su Vr.
+
+### Lo que se cambió
+
+- `ALABEO_SIN_AVISO` y `avisaVirandoA` en `velocidades-de-despegue.ts`: la tabla de la 25.143(h) y la velocidad a la que
+  un viraje coordinado y nivelado de ese alabeo lleva el ala justo al avisador con unos flaps, la pérdida por
+  `MARGEN_DEL_AVISADOR` y por la raíz de la carga. Es la misma cuenta que hace el modelo con `anguloDeAviso`.
+- **`conUnMotor`, con el tercer suelo de la norma** (25.107 c 3): la V2 no baja de la que da los treinta grados con los
+  flaps de despegue. Con el avisador al 1,07, son 1,15 veces la pérdida con ellos. Solo mueve la del E170, de 132,4 a
+  134,7 nudos a la masa de la ficha, cinco y pico por encima de su Vr (el E175 de la AAIB, G-FBJK, despegó con dos). En
+  los demás manda lo de antes: su manual, su Vr o su Vmc. Con un quince por ciento más de masa también el 787 la toca
+  (151,6 → 154,2), porque su Vr no crece con el peso y la pérdida sí.
+- **La subida inicial con todos, `subidaInicialConTodos`**: la Vr y veinte nudos que se pone en tierra, y nunca por
+  debajo de la que da los cuarenta grados con los flaps de despegue (la fila «V2 + XX»), con la masa de hoy. A la masa de
+  la ficha no cambia en ningún avión; con un quince por ciento más, el E170 pasa de 149 a 154 nudos. Estaba en `game.ts`
+  como cuenta suelta; ahora es la función y `game.ts` la llama.
+- La Vref no se toca: ya cumple sus cuarenta grados en todos, el E170 con 41° (su Vref es la de la FAA, 1,23 veces la
+  pérdida con los de aterrizar). La 25.125 b 2 ii C le pide lo mismo que la 25.107 c 3 a la V2, y la prueba lo mira.
+
+### Lo que se mueve con ello
+
+Todo lo que enseña la V2 la saca de `conUnMotor`, por `velocidadesDeHoy`: la tarjeta, el rótulo del ejercicio del motor
+parado (`pedirLaVelocidadDeUnMotor`, que no dice la cifra en voz) y el banco de emergencias, que vuela la de la tarjeta.
+La cinta no pinta la V2. La escalera de velocidades no la usa. La V1 no depende de ella, ni la pista del hangar.
+
+### Las pruebas
+
+- `flight/maniobra-sin-aviso.test.ts`, nueva: la tabla de la 25.143(h) con el modelo, en los cinco que despegan con V2,
+  en Tukã, Taguató y Taguató Ruvichá, a la masa de la ficha y a un quince por ciento menos y más. A la V2 con los flaps de
+  despegue, 30°; a la subida inicial con todos, 40°; limpio, a la de maniobra, 40°; y a la Vref con los de aterrizar,
+  40°. El umbral del avisador se lee del modelo después de un paso, comprobando que es el de esos flaps, y el alabeo sale
+  de la curva de sustentación del modelo en ese peldaño. **Sin el arreglo de `conUnMotor` fallan 4 de 61**: el E170 en
+  Taguató y en Taguató Ruvichá a la masa de la ficha, y el 787 con un quince por ciento más de masa, los dos a 26,3°. En
+  Tukã pasan: la protección de pérdida alarga el ángulo, y el avisador va con ella. La de la subida inicial, con la Vr y
+  veinte de antes, daba 35,5° en el E170 con un quince por ciento más de masa.
+- `flight/motores.test.ts`, «el E170, sin cifra de su tipo, en el suelo de la norma»: comprobaba que su V2 era 1,13
+  veces su pérdida con los flaps de despegue, 132,4 nudos; ahora, que es la de los treinta grados, 134,7, y que queda por
+  encima de aquélla. Es la única prueba que cambia, y cambia porque cambia la V2; ningún umbral se ha movido.
+- Las dirigidas, trece ficheros con las de la V2, la Vr, la pista, el avisador en la final y en el circuito, la escalera
+  y la mínima del automático: 523 verdes.
+- El vitest entero: en marcha al escribir esto; lo cuenta el commit siguiente.
+
+### En el banco
+
+Con la GPU, en el 5693:
+
+- `verificar-emergencias.mjs despues gran-canaria jaz-90`, el motor parado pasada V1: 13 de 13. La tarjeta da «V1 119 Vr
+  129 V2 133 Vmc 109 kt»; en el mismo campo y con la masa del día, la H240 leía V2 131.
+- `verificar-vuelo-entero.mjs gran-canaria guyrami 3 jaz-90`: 72 de 72, cuatro sin medir. La subida inicial con todos
+  no cambia a esta masa. En Guyrami el modelo sencillo no entra en pérdida: este banco no mira el avisador, mira que lo
+  demás del vuelo sigue en pie.
+- `verificar-vuelo-entero.mjs tenerife-norte guyrami 3 jaz-20`, el de siempre: 71 de 71, cuatro sin medir.
+
+El «stall, stall» de la sesión de simulador en Taguató Ruvichá no se ha vuelto a volar aquí: el piloto del banco en esa
+subida lo arregla a la vez la H242, y con él volará la V2 nueva. A la V2 justa, la racha de 1,13 g de aquel vuelo ya no
+llega al avisador: con 1,15 veces la pérdida suena a 1,155 g, que es el viraje de treinta grados.
+
+### Lo que no
+
+- **El ajuste del avisador de cada tipo.** No se ha encontrado en una fuente el de ninguno de los cinco; los cinco siguen
+  con el 1,07. Si un día se lee el de uno, va en su ficha y la V2 de la norma se recalcula sola.
+- **La Vr con el incremento hasta los 35 ft** (25.107 c 2), que sigue sin contarse.
+- **El tope de alabeo de la ayuda** que propone «La segura de la ayuda y el viraje»: es otra capa en `fdm.ts`.
+- **La segura de la ayuda**, 1,13 veces la pérdida con los flaps que se lleven (nota H22b del ADR 0002), no es la V2 y no
+  se ha tocado.
