@@ -92,6 +92,28 @@ try {
         cuadro[alto] = { max, min, n, fuertes };
       }
       /*
+       * **La cumbre del cuadro** —el Teide desde Los Rodeos, el Roque de los Muchachos desde La Palma— y su
+       * ladera de cara al viento y de espaldas: a 2, 4 y 6 km de la cumbre, a 300 y 1000 m sobre el suelo.
+       */
+      let cima = { x: umbral.x, z: umbral.z, h: -Infinity };
+      for (let i = -48; i <= 48; i++)
+        for (let j = -48; j <= 48; j++) {
+          const x = umbral.x + i * 500;
+          const z = umbral.z + j * 500;
+          const h = o.suelo(x, z);
+          if (h > cima.h) cima = { x, z, h };
+        }
+      const ux = v.x / (fuerza || 1);
+      const uz = v.z / (fuerza || 1);
+      const ladera = [];
+      for (const lado of [-1, 1])
+        for (const d of [2000, 4000, 6000])
+          for (const alto of [300, 1000]) {
+            const x = cima.x + lado * ux * d;
+            const z = cima.z + lado * uz * d;
+            ladera.push({ lado: lado < 0 ? "barlovento" : "sotavento", d, alto, suelo: Math.round(o.suelo(x, z)), w: +o.laderaEn(x, z, alto).toFixed(2) });
+          }
+      /*
        * **Y la costura del mapa fino con el del horizonte**: si el suelo salta al cruzarla, la ladera vería un
        * escalón que no está en el monte. El salto más grande a lo largo de los cuatro bordes, y lo que sube ahí.
        */
@@ -107,7 +129,7 @@ try {
           const salto = Math.abs(o.suelo(x0 + dx * 2, z0 + dz * 2) - o.suelo(x0 - dx * 2, z0 - dz * 2));
           if (salto > costura.salto) costura = { salto: +salto.toFixed(1), w: +o.laderaEn(x0, z0, 150).toFixed(2), x: x0, z: z0 };
         }
-      return { fuerza: +fuerza.toFixed(1), de: Math.round(de), cabecera: umbral.cabecera, cota: Math.round(cota), final, cuadro, costura };
+      return { fuerza: +fuerza.toFixed(1), de: Math.round(de), cabecera: umbral.cabecera, cota: Math.round(cota), final, cuadro, costura, cima: { ...cima, h: Math.round(cima.h), este: Math.round(cima.x - umbral.x), sur: Math.round(cima.z - umbral.z) }, ladera };
     });
     console.log(`\n  ${escenario} · viento de ${r.de}° a ${r.fuerza} m/s · cabecera ${r.cabecera} a ${r.cota} m`);
     console.log(`    final (3°): ${r.final.map((f) => `${f.d} m → ${f.alto} m sobre el suelo: ${f.sube > 0 ? "+" : ""}${f.sube}`).join(" · ")}`);
@@ -116,6 +138,9 @@ try {
         `    a ${alto} m sobre el suelo, ${c.n} puntos en 48×48 km: sube hasta +${c.max.w} m/s (${c.max.este} m al este, ${c.max.sur} al sur, suelo ${c.max.suelo} m)` +
           ` · baja hasta ${c.min.w} (${c.min.este}, ${c.min.sur}, suelo ${c.min.suelo} m) · más de 1 m/s en ${c.fuertes}`,
       );
+    console.log(`    la cumbre del cuadro, ${r.cima.h} m, a ${r.cima.este} m al este y ${r.cima.sur} al sur del umbral:`);
+    for (const lado of ["barlovento", "sotavento"])
+      console.log(`      ${lado}: ${r.ladera.filter((q) => q.lado === lado).map((q) => `${q.d / 1000} km, ${q.alto} m (suelo ${q.suelo}): ${q.w > 0 ? "+" : ""}${q.w}`).join(" · ")}`);
     console.log(`    costura del mapa fino: el suelo salta hasta ${r.costura.salto} m en 4 m; la ladera ahí, a 150 m: ${r.costura.w} m/s`);
     await page.close();
   }
