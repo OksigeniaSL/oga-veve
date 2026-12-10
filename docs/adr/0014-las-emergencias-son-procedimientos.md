@@ -3627,3 +3627,42 @@ bien, 31 saltadas. Las nueve que leen el texto del banco (las mesas de la
 final y de la recogida, y `guion-del-simulador.test.ts`), 87 de 87 antes del
 arreglo, y dentro del entero después.
 El vuelo entero de siempre (Tenerife Norte, Guyrami, JAZ 20), 71 de 71.
+
+**La subida con un motor, el alabeo a la V2 y la toma con rachas (H242).**
+Las tres cosas que quedaban eran del piloto del banco, y el juego no cambia.
+El «stall, stall» a 41 m: con el motor parado a 128 nudos y la rotación a tres
+grados por segundo, el JAZ 90 se iba del suelo a 150, y el banco tiraba 1,43 g
+para bajar a la V2 a cuarenta metros del suelo. Ahora sube a la que lleva,
+entre la V2 y la V2 y veinte, como manda el *737 NG FCTM* («the flight
+director commands a minimum of V2, or the existing speed up to a maximum of
+V2 + 20», p. 3.39), y el lazo de velocidad empieza en la actitud que se lleva:
+con la velocidad ya en el objetivo pedía la nariz de su integral, cero, y en
+la primera tirada el avión volvió de diecisiete metros a once. El de 314 m
+no era un viraje —el alabeo iba entre 1° y −3°—, sino la V2 justa con rachas:
+1,11 g de margen hasta el avisador. Con la subida a la que se lleva no se
+vuela ahí, y además el circuito con un motor no pasa de quince grados de
+alabeo hasta la V2 y quince (FCTM, p. 3.40), que es lo que el juego dice de
+la V2; el banco viraba a veinte a la velocidad que trajera. Y la toma dura de
+`parabrisas-y-motor`: una racha de ocho metros por segundo a 45 m dejó el gas
+al ralentí, el motor tardó cinco segundos en volver y el avión bajó los
+últimos veinte metros a seis por segundo, en una descendente. Con las rachas
+del parte, el gas sube deprisa y baja despacio (pp. 1.16-1.17) una vez cogida
+la velocidad de la final, y la recogida es la del manual: con las ruedas a
+veinte pies, dos grados y medio más de nariz y el gas a ralentí poco a poco
+hasta tocar (p. 6.9). En la mesa de la final, 24 finales con rachas: la caída
+al tocar baja de 3,1 m/s de media y 5,2 la peor (11 por encima de 3) a 1,6 y
+2,5 (ninguna); tres de las 24 tocan a menos de 60 m del umbral. Sin rachas, la
+final es la de siempre. El banco mide ahora la vertical de la toma y la da por
+mala si el juego dice que fue dura, y apunta cada «stall, stall» con el
+alabeo, la g y la vertical del instante.
+
+Volado en Gran Canaria con la tarjeta Intel, con la subida a la que se lleva
+y el gas de las rachas, antes de la recogida y del arranque sin saltos:
+`motor-tras-v1`, **18 de 18** (las 17 de antes y la de la toma), ningún
+«stall, stall»; se fue del suelo a 148 nudos, subió a 147-152 y tocó a 402 m
+del umbral cayendo a 2,6 m/s («firme» para el juego, que la da por dura desde
+3,0). Con la recogida y el arranque sin saltos no se voló ningún guion, ni
+`despues` ni el vuelo entero: un trabajo de noche y los bancos de otros
+ocuparon la máquina hasta el cierre. La prueba que lee este texto
+(`la-final-con-un-motor.test.mjs`), corrida fuera de vitest con el mismo
+cálculo, 12 de 12; el vitest entero no corrió.

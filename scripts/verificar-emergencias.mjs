@@ -550,6 +550,18 @@ try {
       let tocoEn = null;
       /** La actitud que pide la rotación ahora, que crece a tres grados por segundo (H239). */
       let rotacion = null;
+      /** La indicada con que se sube con un motor parado: la que se llevaba, entre la V2 y la V2 y veinte (H242). */
+      let subidaConUno = null;
+      /**
+       * Cada «stall, stall» con lo que hacía el avión en ese instante —tramo,
+       * alabeo, cabeceo, g y vertical—, que la nota del juego no trae el
+       * alabeo y la traza de cada dos segundos no lo ve (H242).
+       */
+      const perdidasVistas = [];
+      let perdidasContadas = 0;
+      /** La vertical del último instante en el aire, y la de la toma (H242). */
+      let vsEnElAire = null;
+      let vsAlTocar = null;
       /**
        * Los «go around» del primer oficial oídos, y las frustradas con que se
        * le contestó: dónde, a qué altura y a cuánto del eje (H239).
@@ -730,6 +742,41 @@ try {
         const e = v - s.airspeed;
         deGas = acota(deGas + 0.02 * e * dt, 0, 1);
         return acota(deGas + 0.08 * e, 0, 1);
+      };
+      /*
+       * **Y con rachas, el gas sube deprisa y baja despacio** (H242), que es
+       * como lo lleva quien vuela con ellas: «the autothrottle is designed to
+       * adjust thrust rapidly when the airspeed drops below command speed while
+       * reducing thrust slowly when the airspeed exceeds command speed. In
+       * turbulence, the result is that average thrust is higher than necessary»,
+       * y a mano, el margen de la racha «should be maintained to touchdown»
+       * (*737 NG FCTM*, pp. 1.16-1.17). Con el lazo de siempre, una racha de
+       * ocho metros por segundo a 45 m del suelo en la final de la sesión de
+       * simulador dejó los gases al ralentí; al irse la racha el motor tardó
+       * cinco segundos en volver, con la nariz abajo de seguir la senda en el
+       * globo, y el avión bajó los últimos veinte metros a seis por segundo, en
+       * una descendente: «sink rate» a 30 m y toma dura.
+       */
+      const gasConRachas = (s, v, dt) => {
+        const e = v - s.airspeed;
+        const k = e >= 0 ? 1 : 0.25;
+        deGas = acota(deGas + 0.02 * k * e * dt, 0, 1);
+        return acota(deGas + 0.08 * k * e, 0, 1);
+      };
+      /** La recogida con rachas: la actitud y el gas con que empezó, y cuánto lleva (H242). */
+      let recogidaConRachas = null;
+      /**
+       * Si ya se llegó a la velocidad de la final: lo de las rachas es para
+       * las rachas, no para frenar desde la del circuito, que se frena como
+       * siempre. Frenando despacio, en la mesa llegaba a la senda con 150
+       * nudos a dos kilómetros y medio, bajaba con la nariz abajo y se
+       * quedaba corto (H242).
+       */
+      let enLaDeLaFinal = false;
+      /** Con un motor parado y el otro en marcha. */
+      const conUnoParado = (ej) => {
+        const m = ej?.motores ?? [];
+        return m.some((x) => x !== "marcha") && m.some((x) => x === "marcha");
       };
       const rumboA = (s, x, z) => Math.atan2(x - s.position.x, -(z - s.position.z));
       const alabear = (s, rumbo, tope) => {
@@ -1491,7 +1538,38 @@ try {
              * el ángulo de ataque, que va con la indicada.
              */
             const aVerdadera = s.airspeed / Math.max(1, o.indicada?.() ?? s.airspeed);
-            c.elevator = porVelocidad(s, v2 * aVerdadera, dt);
+            /*
+             * **Con un motor parado, la que se lleva, y no se tira para
+             * bajarla** (H242). «The flight director commands a minimum of V2,
+             * or the existing speed up to a maximum of V2 + 20. […] If an
+             * engine fails at an airspeed between V2 and V2 + 20, climb at the
+             * airspeed at which the failure occurred» (*737 NG FCTM*, p. 3.39,
+             * «Initial Climb - One Engine Inoperative»). El banco iba a por la
+             * V2 en cuanto pasaba de quince metros: con el motor parado a 128
+             * nudos y la rotación a tres grados por segundo, el JAZ 90 se iba
+             * del suelo a 150, y para quitarle diecinueve nudos a cuarenta
+             * metros del suelo tiraba 1,43 g, con una racha encima: «stall,
+             * stall» a 41 m. Y a la V2 justa no queda margen para las rachas
+             * del guion: el avisador salta a 1,07 veces la pérdida, la V2 está
+             * a 1,13, y eso es 1,11 g; a 314 m sonó otra vez con 1,13.
+             */
+            let objetivo = v2;
+            if (conUnoParado(ej) && vel.v2) {
+              /*
+               * Y desde la actitud que se lleva, sin saltos: el lazo de
+               * velocidad pide la nariz por lo que sobra o falta, y con la
+               * velocidad ya en el objetivo pedía la de su integral, cero. Así
+               * volado, el JAZ 90 bajó la nariz de 8,6° a nada a diecisiete
+               * metros del suelo y volvió a once (H242).
+               */
+              if (subidaConUno === null) {
+                subidaConUno = o.indicada?.() ?? s.airspeed;
+                const e0 = s.airspeed - acota(subidaConUno, vel.v2, vel.v2 + 20 * 0.514444) * aVerdadera;
+                lenta = acota(o.actitud().cabeceo - 0.02 * e0, -0.3, 0.3);
+              }
+              objetivo = acota(subidaConUno, vel.v2, vel.v2 + 20 * 0.514444);
+            }
+            c.elevator = porVelocidad(s, objetivo * aVerdadera, dt);
           }
           c.aileron = alabear(s, h, 0.15);
           if (sobre > alto - 40) {
@@ -1542,7 +1620,20 @@ try {
         if (tramo === "circuito") {
           const [pa, pc] = puntos[paso];
           const w = aMundo(pa, pc);
-          c.aileron = alabear(s, rumboA(s, w.x, w.z), (20 * Math.PI) / 180);
+          /*
+           * **Y con un motor parado, el alabeo que deja la velocidad** (H242):
+           * «Limit bank angle to 15° until V2 + 15 knots. Bank angles up to
+           * 30° are permitted at V2 + 15 knots with takeoff flaps» (*737 NG
+           * FCTM*, p. 3.40, «Immediate Turn after Takeoff - One Engine
+           * Inoperative»), porque la V2 da treinta de margen —quince y quince
+           * de propina— y la V2 y quince, cuarenta (p. 1.20). Es lo que dice el
+           * juego de la V2, que «se vuela recto y con quince grados de alabeo
+           * como mucho» (`MANIOBRA_SOBRE_LA_PERDIDA`). El banco viraba a veinte
+           * en cuanto llegaba al circuito, a la velocidad que trajera.
+           */
+          const despacioConUno =
+            conUnoParado(ej) && !deLineaAzul && vel.v2 && (o.indicada?.() ?? s.airspeed) < vel.v2 + 15 * 0.514444;
+          c.aileron = alabear(s, rumboA(s, w.x, w.z), ((despacioConUno ? 15 : 20) * Math.PI) / 180);
           if (modo === "radio") {
             if (sobre > 60) o.pedirFlaps(0);
             /*
@@ -1816,6 +1907,32 @@ try {
           if (sobre < 14) quiereVs = -0.9 - sobre * 0.07;
           c.elevator = porSubida(s, quiereVs, dt);
           /*
+           * **Y con rachas, la recogida del manual** (H242): «Initiate the
+           * flare when the main gear is approximately 20 feet above the runway
+           * by increasing pitch attitude approximately 2° - 3°. […] After the
+           * flare is initiated, smoothly retard the thrust levers to idle, and
+           * make small pitch attitude adjustments to maintain the desired
+           * descent rate to the runway. Ideally, main gear touchdown should
+           * occur simultaneously with thrust levers reaching idle» (*737 NG
+           * FCTM*, p. 6.9), y los tiempos de recogida, «from 4 to 8 seconds»
+           * (p. 6.10). La de siempre pedía una vertical con el lazo lento de la
+           * senda desde catorce metros y cortaba el gas de golpe a diez: con
+           * las descendentes de las rachas, en la mesa tocaba a 3 m/s de media
+           * y hasta a 5, y en el banco a 6.
+           */
+          const conRachas = (o.juegoParaTrazas?.()?.scenario?.meteo?.rachaKt ?? 0) > 0;
+          const ruedas = sobre - (aircraftById(avionId)?.gearHeight ?? 0);
+          if (!conRachas || ruedas > 9) recogidaConRachas = null;
+          else if (recogidaConRachas === null && ruedas < 20 * 0.3048)
+            recogidaConRachas = { cabeceo: o.actitud().cabeceo, gas: deGas, t: 0 };
+          if (recogidaConRachas) {
+            const r = recogidaConRachas;
+            r.t += dt;
+            const sube = Math.min((2.5 * Math.PI) / 180, ((1.5 * Math.PI) / 180) * r.t);
+            const ajuste = acota(0.02 * (-1 - s.verticalSpeed), -0.03, 0.045);
+            c.elevator = profundidad(s, Math.min(r.cabeceo + sube + ajuste, (8 * Math.PI) / 180), dt);
+          }
+          /*
            * **Y en `morro`, la recogida de su manual**: «Touch down at minimum
            * airspeed» (POH del Seneca III, p. 3-9), con la nariz arriba y no
            * plana. La de siempre del banco, hecha para los de línea, tocaba a
@@ -1875,7 +1992,16 @@ try {
            * todo el gas a 130 m, subió quince y la verde se apagó.
            */
           const tope = modo === "radio" ? 0.85 : 1;
-          c.throttle = sobre < 10 ? 0 : Math.min(tope, gasPara(s, enLaFinal, dt));
+          // Con las rachas del parte, como se lleva con rachas: ver `gasConRachas` y `recogidaConRachas` (H242).
+          if (u > 4200) enLaDeLaFinal = false;
+          else if (s.airspeed <= enLaFinal + 0.5) enLaDeLaFinal = true;
+          c.throttle = recogidaConRachas
+            ? recogidaConRachas.gas * Math.max(0, 1 - recogidaConRachas.t / 4)
+            : conRachas
+              ? Math.min(tope, (enLaDeLaFinal ? gasConRachas : gasPara)(s, enLaFinal, dt))
+              : sobre < 10
+                ? 0
+                : Math.min(tope, gasPara(s, enLaFinal, dt));
           bajo = Math.min(bajo, sobre);
         }
       };
@@ -1888,6 +2014,24 @@ try {
       let finaEn = -Infinity;
       const pilotoConTraza = (c) => {
         piloto(c);
+        if (simulador) {
+          // La vertical de la toma, la del último instante en el aire: en el suelo ya es cero (H242).
+          const enElAire = o.estado();
+          if (!enElAire.onGround) vsEnElAire = enElAire.verticalSpeed;
+          else if (tocoEn !== null && vsAlTocar === null) vsAlTocar = vsEnElAire;
+          const cantos = o.cantados();
+          for (; perdidasContadas < cantos.length; perdidasContadas++) {
+            if (!/^stall, stall/.test(String(cantos[perdidasContadas]))) continue;
+            const s = o.estado();
+            const g = (x) => Math.round((x * 180) / Math.PI);
+            perdidasVistas.push(
+              `${tramo} · ${Math.round(s.position.y - cota)} m · ${Math.round((o.indicada?.() ?? s.airspeed) * 1.943844)} kt IAS · ` +
+                `alabeo ${g(o.actitud().alabeo)}° (pide ${g(quiereAlabeo)}°) · cabeceo ${g(o.actitud().cabeceo)}° · ` +
+                `α ${g(s.alpha ?? 0)}° · n ${(s.loadFactor ?? 0).toFixed(2)} · vs ${s.verticalSpeed.toFixed(1)} · ` +
+                `objetivo ${subidaConUno === null ? "V2" : `${Math.round(subidaConUno * 1.943844)} kt`}`,
+            );
+          }
+        }
         if (tramo !== "final" && tramo !== "subida" && tramo !== "rotar" && tramo !== "alAire") return;
         const ahora = o.reloj();
         if (ahora - finaEn < (tramo === "rotar" ? 0.1 : 0.5)) return;
@@ -2002,6 +2146,9 @@ try {
         pb,
         sim,
         alAire,
+        perdidasVistas,
+        subidaConUno,
+        vsAlTocar,
         ultimaToma: o.inicio().ultimaToma,
         bajo,
         mandoAlAire,
@@ -3005,6 +3152,26 @@ try {
       perdidas.length === 0,
       perdidas.length === 0 ? "ninguno" : perdidas.join(" · "),
     );
+    for (const x of r.perdidasVistas ?? []) console.log(`    stall, stall: ${x}`);
+    /*
+     * **Y la toma, sin golpe** (H242): la vertical que midió el banco en el
+     * último instante en el aire y la del juego, y mala si el juego la da por
+     * dura. En la final de `parabrisas-y-motor` de la H239 tocó a seis metros
+     * por segundo, el juego dijo «tocaste duro» y el banco lo dio por bueno:
+     * solo miraba que tocara en la pista. El que para en ella no toca.
+     */
+    if (GUION !== "abortado") {
+      const t = r.tocoEn;
+      const dura = r.ultimaToma?.veredicto === "duro" || dice(r.todoInstructor, "vuelo.tocasteDuro");
+      comprobar(
+        "y toca sin golpe: el juego no la da por dura (H242)",
+        t !== null && !dura,
+        t
+          ? `cayendo ${r.vsAlTocar === null ? "—" : (-r.vsAlTocar).toFixed(1)} m/s · el juego, ${r.ultimaToma?.caida?.toFixed(1) ?? "—"} m/s ` +
+              `y «${r.ultimaToma?.veredicto ?? "sin veredicto"}» · dura desde ${t.duro === null ? "—" : t.duro.toFixed(1)} m/s`
+          : "no tocó",
+      );
+    }
   }
   if (GUION === "parabrisas-y-motor") {
     const pb = r.pb;
