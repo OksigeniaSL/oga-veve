@@ -12,8 +12,8 @@
  * Uso:
  *     OGA_PUERTO=5695 OGA_GPU=1 node scripts/ver-ladera.mjs [escenario …]
  *
- * Sin escenarios, La Palma, El Hierro, Los Rodeos, Tenerife Sur y la
- * Cordillera. Sin `OGA_METAR`, el alisio de un día normal en Canarias, del
+ * Sin escenarios, La Palma, El Hierro, Los Rodeos, Tenerife Sur, la
+ * Cordillera, Yvytu Rape y Asunción. Sin `OGA_METAR`, el alisio de un día normal en Canarias, del
  * nordeste a veinte nudos, y en Paraguay el norte a diez.
  */
 import { chromium } from "playwright";
@@ -24,7 +24,7 @@ const PUERTO = Number(process.env.OGA_PUERTO ?? 5695);
 const CON_GPU = process.env.OGA_GPU === "1";
 const ESCENARIOS = process.argv.slice(2).length
   ? process.argv.slice(2)
-  : ["la-palma", "el-hierro", "tenerife-norte", "tenerife-sur", "valle-cordillera"];
+  : ["la-palma", "el-hierro", "tenerife-norte", "tenerife-sur", "valle-cordillera", "yvytu-rape", "pettirossi"];
 const CANARIAS = "METAR GCXO 101400Z 03020KT 9999 FEW030 22/15 Q1018";
 const PARAGUAY = "METAR SGAS 101400Z 36010KT 9999 FEW040 30/18 Q1012";
 const metarDe = (e) =>
@@ -61,10 +61,12 @@ try {
       const fuerza = Math.hypot(v.x, v.z);
       // De dónde viene, en grados: norte es −Z, este +X.
       const de = ((Math.atan2(-v.x, v.z) * 180) / Math.PI + 360) % 360;
-      const umbral = o.puntoDeFinal(0);
+      // Sin cabeceras con su sitio —un campo sin pista dibujada—, desde donde está el avión.
+      const aqui = o.estado().position;
+      const umbral = o.puntoDeFinal(0) ?? { x: aqui.x, z: aqui.z, suelo: o.suelo(aqui.x, aqui.z), cabecera: null };
       const cota = umbral.suelo;
       // La final: la senda de 3° sobre el umbral, a 50 ft de él.
-      const final = [500, 1000, 2000, 3000, 5000, 8000].map((d) => {
+      const final = (umbral.cabecera === null ? [] : [500, 1000, 2000, 3000, 5000, 8000]).map((d) => {
         const p = o.puntoDeFinal(d);
         const alto = Math.max(5, cota + 15 + d * Math.tan((3 * Math.PI) / 180) - o.suelo(p.x, p.z));
         return { d, alto: Math.round(alto), sube: +o.laderaEn(p.x, p.z, alto).toFixed(2) };
@@ -89,7 +91,23 @@ try {
           }
         cuadro[alto] = { max, min, n, fuertes };
       }
-      return { fuerza: +fuerza.toFixed(1), de: Math.round(de), cabecera: umbral.cabecera, cota: Math.round(cota), final, cuadro };
+      /*
+       * **Y la costura del mapa fino con el del horizonte**: si el suelo salta al cruzarla, la ladera vería un
+       * escalón que no está en el monte. El salto más grande a lo largo de los cuatro bordes, y lo que sube ahí.
+       */
+      const mitad = o.escenario().size / 2;
+      let costura = { salto: 0, w: 0 };
+      for (let k = -mitad; k <= mitad; k += 250)
+        for (const [x0, z0, dx, dz] of [
+          [mitad, k, 1, 0],
+          [-mitad, k, -1, 0],
+          [k, mitad, 0, 1],
+          [k, -mitad, 0, -1],
+        ]) {
+          const salto = Math.abs(o.suelo(x0 + dx * 2, z0 + dz * 2) - o.suelo(x0 - dx * 2, z0 - dz * 2));
+          if (salto > costura.salto) costura = { salto: +salto.toFixed(1), w: +o.laderaEn(x0, z0, 150).toFixed(2), x: x0, z: z0 };
+        }
+      return { fuerza: +fuerza.toFixed(1), de: Math.round(de), cabecera: umbral.cabecera, cota: Math.round(cota), final, cuadro, costura };
     });
     console.log(`\n  ${escenario} · viento de ${r.de}° a ${r.fuerza} m/s · cabecera ${r.cabecera} a ${r.cota} m`);
     console.log(`    final (3°): ${r.final.map((f) => `${f.d} m → ${f.alto} m sobre el suelo: ${f.sube > 0 ? "+" : ""}${f.sube}`).join(" · ")}`);
@@ -98,6 +116,7 @@ try {
         `    a ${alto} m sobre el suelo, ${c.n} puntos en 48×48 km: sube hasta +${c.max.w} m/s (${c.max.este} m al este, ${c.max.sur} al sur, suelo ${c.max.suelo} m)` +
           ` · baja hasta ${c.min.w} (${c.min.este}, ${c.min.sur}, suelo ${c.min.suelo} m) · más de 1 m/s en ${c.fuertes}`,
       );
+    console.log(`    costura del mapa fino: el suelo salta hasta ${r.costura.salto} m en 4 m; la ladera ahí, a 150 m: ${r.costura.w} m/s`);
     await page.close();
   }
 } finally {

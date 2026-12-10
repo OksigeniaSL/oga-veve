@@ -5,6 +5,12 @@
  * con sol, bajan de noche y se callan cuando el parte sopla.
  */
 import { describe, expect, it } from "vitest";
+import { Vector3 } from "three";
+import { aircraftById } from "./aircraft";
+import { CoefficientFlightModel } from "./fdm";
+import { neutralControls } from "./model";
+import { TAGUATO } from "./tiers";
+import { bankAngleOf } from "../ui/actitud";
 import {
   AireDeLaLadera,
   ANILLOS_DEL_ALISADO,
@@ -125,6 +131,56 @@ describe("el viento de ladera", () => {
     const aire = new AireDeLaLadera((x) => cresta(x));
     const a = aire.paso(-600, 0, 0.5, true, U, 0, U, 0, 0);
     expect(a.x === 0 && a.y === 0 && a.z === 0).toBe(true);
+  });
+});
+
+describe("la avioneta a lo largo de la cresta", () => {
+  const avion = aircraftById("jaz-20");
+  if (!avion) throw new Error("no está el JAZ 20");
+  const DT = 1 / 60;
+
+  /**
+   * Un minuto recto hacia el norte, a lo largo de la cresta, a `x` metros de
+   * ella y a 450 m sobre el mar, con el viento del oeste: lo que gana de
+   * altura de energía por segundo. Solo la vertical de la ladera entra en el
+   * modelo, para que la deriva no la saque de su cara.
+   */
+  function volar(x: number, conLadera: boolean): number {
+    const m = new CoefficientFlightModel({ aircraft: avion!, ground: (px) => cresta(px), assist: TAGUATO.assists });
+    const v = avion!.approachSpeed;
+    m.reset({ position: new Vector3(x, 450, 0), heading: 0, airspeed: v, equilibrado: true });
+    const aire = new AireDeLaLadera((px) => cresta(px));
+    const c = neutralControls();
+    c.throttle = Math.min(1, m.gasPara(v) * 1.1);
+    const energia = (): number => m.state.position.y + m.state.airspeed ** 2 / (2 * 9.81);
+    let acumulado = 0;
+    let alabeoAntes = 0;
+    let alEmpezar = 0;
+    for (let i = 0, t = 0; t < 70; i++, t += DT) {
+      const s = m.state;
+      const sube = conLadera
+        ? aire.paso(s.position.x, s.position.z, s.heightAboveGround, s.onGround, U, 0, U, 0, 0).y
+        : 0;
+      m.ponerRacha(0, sube, 0, 0);
+      const alabeo = bankAngleOf(s.orientation);
+      const ritmo = i === 0 ? 0 : (alabeo - alabeoAntes) / DT;
+      alabeoAntes = alabeo;
+      c.aileron = Math.max(-1, Math.min(1, -alabeo * 2 - ritmo * 0.6));
+      acumulado = Math.max(-1, Math.min(1, acumulado + (s.airspeed - v) * 0.02 * DT));
+      c.elevator = Math.max(-1, Math.min(1, acumulado + (s.airspeed - v) * 0.05 - s.pitchRate * 0.5));
+      m.step(DT, c);
+      if (t >= 10 && t < 10 + DT) alEmpezar = energia();
+    }
+    return (energia() - alEmpezar) / 60;
+  }
+
+  it("por barlovento sube y por sotavento baja, con los mismos mandos", () => {
+    const quieto = volar(-600, false);
+    const barlovento = volar(-600, true);
+    const sotavento = volar(600, true);
+    // A 230 m del suelo la ladera sube 1,3 m/s, y a 300 m, 1,1: el avión se lleva casi todo.
+    expect(barlovento - quieto).toBeGreaterThan(0.8);
+    expect(sotavento - quieto).toBeLessThan(-0.8);
   });
 });
 
