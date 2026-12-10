@@ -114,19 +114,32 @@
  *
  * - `simulador`: la sesión de simulador con su guion (H238), en Taguató Ruvichá
  *   con el JAZ 90 y con el tiempo del guion, sin viento a mano. El guion, el de
- *   `OGA_GUION`, y si no `parabrisas-y-motor`: el ave contra el parabrisas
- *   subiendo, como en `parabrisas`, y ya de vuelta un motor que se para. El
- *   piloto del banco vuela lo de `parabrisas` y, con el motor parado, el pie
- *   del lado bueno y el gas que haga falta. Mira la presentación con el tiempo,
- *   la capa y la llovizna puestas, que el motor llegue después del aviso a la
- *   torre y no en la final, que nunca hablen dos averías a la vez, el MAYDAY con
- *   los bomberos, la marca del cristal todavía puesta y el cierre de dos
- *   averías. `OGA_FOTOS` y `OGA_MOTOR`, como en `reventon`. Y desde la H239,
- *   que no suene ningún «stall, stall» y que, si el primer oficial dice «go
- *   around», el piloto del banco se vaya y se le felicite. Con
- *   `OGA_CIRCUITO_CORTO=1` el reactor da el circuito de los de hélice, el que
- *   llevaba al JAZ 90 descolocado a la puerta de los quinientos pies: así se
- *   ve la frustrada que se le pide.
+ *   `OGA_GUION` —uno de los cuatro de `GUIONES`—, y si no `parabrisas-y-motor`.
+ *   En todos mira la presentación con el tiempo, la capa y la llovizna puestas
+ *   —y las rachas, si caben—, y cada guion lo vuela su piloto con lo que mira
+ *   la avería suelta (H240):
+ *   - `parabrisas-y-motor`: el ave contra el parabrisas subiendo, como en
+ *     `parabrisas`, y ya de vuelta un motor que se para; el piloto del banco
+ *     vuela lo de `parabrisas` y, con el motor parado, el pie del lado bueno y
+ *     el gas que haga falta. Mira que el motor llegue después del aviso a la
+ *     torre y no en la final, que nunca hablen dos averías a la vez, el MAYDAY
+ *     con los bomberos, la marca del cristal todavía puesta y el cierre de dos
+ *     averías.
+ *   - `motor-tras-v1`: el motor pasada V1, volado y mirado como `despues`, con
+ *     el «seguí» en V1 y el cierre de la vuelta.
+ *   - `abortado`: el motor antes de V1, volado y mirado como `antes`: parado
+ *     en la pista, con el «stop» de la cabina, los bomberos y el cierre de
+ *     quien para, que se felicita igual.
+ *   - `motor-en-la-subida`: el motor a trescientos metros, con el tren ya
+ *     dentro; el piloto de `despues`, que sube a la V2 y diez como un reactor
+ *     entero, y lo de `despues` mirado, con el cierre de la vuelta.
+ *   Y en los de una avería, que no llegue ninguna más. `OGA_FOTOS` y
+ *   `OGA_MOTOR`, como en `reventon`. Y desde la H239, en todos, que no suene
+ *   ningún «stall, stall» y que, si el primer oficial dice «go around», el
+ *   piloto del banco se vaya y se le felicite. Con `OGA_CIRCUITO_CORTO=1` el
+ *   reactor da el circuito de los de hélice, el que llevaba al JAZ 90
+ *   descolocado a la puerta de los quinientos pies: así se ve la frustrada
+ *   que se le pide.
  * - `parabrisas`: el ave contra el parabrisas (H227), en Taguató con el JAZ 90.
  *   Subiendo, a cien metros, un ave golpea el cristal de quien vuela: el piloto
  *   del banco sigue subiendo, da el circuito y aterriza como siempre. Mira el
@@ -151,7 +164,7 @@
  * lo que se mira aquí es que se **pidió**, grabado o no: lo dicho por la
  * instructora y lo callado por sin grabar.
  *
- * Uso: `node scripts/verificar-emergencias.mjs <antes|despues|carrera|tren|planeo|despres|carga|morro|radio|reventon|toma|ave|pesado|parabrisas|simulador>
+ * Uso: `node scripts/verificar-emergencias.mjs <antes|despues|carrera|tren|planeo|despres|carga|morro|radio|reventon|toma|ave|pesado|parabrisas|amerizaje|simulador>
  *        [escenario] [avion] [tramo]`
  *
  * Con `OGA_TRAZA=1` escribe la traza del vuelo aunque todo vaya bien. Con
@@ -205,10 +218,30 @@ const AMARRADA = MODO === "carga" && process.env.OGA_AMARRADA === "1";
 /** La hora del vuelo: a las doce si no se dice otra. Con `OGA_HORA=22`, de noche (H86). */
 const HORA = Number(process.env.OGA_HORA ?? 12);
 const DE_NOCHE = HORA >= 21 || HORA < 5;
+/** El guion de la sesión de simulador (H238). Ver `src/flight/guion-del-simulador.ts`. */
+const GUION = MODO === "simulador" ? (process.env.OGA_GUION ?? "parabrisas-y-motor") : null;
+/**
+ * **Quién vuela cada guion** (H240): el piloto de la avería suelta que lo
+ * hace igual. El del parabrisas sabe además seguir con el motor que se para
+ * de vuelta; el motor pasada V1 y el de la subida, el que sigue con uno; y el
+ * de la pista, el que para.
+ */
+const PILOTO_DEL_GUION = {
+  "parabrisas-y-motor": "parabrisas",
+  "motor-tras-v1": "despues",
+  abortado: "antes",
+  "motor-en-la-subida": "despues",
+};
+if (GUION && !PILOTO_DEL_GUION[GUION]) {
+  console.error(`OGA_GUION: uno de ${Object.keys(PILOTO_DEL_GUION).join(", ")}`);
+  process.exit(2);
+}
+/** El piloto del banco: el del modo, y en la sesión de simulador, el de su guion. */
+const PILOTO = GUION ? PILOTO_DEL_GUION[GUION] : MODO;
 /** Los que se paran en la pista: antes de V1, y el bimotor de pistón con el tren fuera. */
-const PARA = MODO === "antes" || MODO === "carrera";
+const PARA = PILOTO === "antes" || MODO === "carrera";
 /** Los que siguen volando con un motor. */
-const SIGUE = MODO === "despues" || MODO === "tren";
+const SIGUE = PILOTO === "despues" || MODO === "tren";
 /**
  * Con `OGA_SIN_TREN=1`, en `tren` nadie mete el tren hasta que falla el motor
  * (H37i): el ejercicio tiene que fallar igual a 650 ft, con el tren fuera, y
@@ -245,8 +278,6 @@ const FOTOS =
     ? process.env.OGA_FOTOS
     : undefined;
 const TRAMO = process.argv[5] ?? (MODO === "planeo" ? "tuka" : MODO === "simulador" ? "taguato-ruvicha" : "taguato");
-/** El guion de la sesión de simulador (H238). Ver `src/flight/guion-del-simulador.ts`. */
-const GUION = MODO === "simulador" ? (process.env.OGA_GUION ?? "parabrisas-y-motor") : null;
 /** El circuito de los de hélice aunque sea un reactor (H239): ver `esReactor`. */
 const CIRCUITO_CORTO = !!process.env.OGA_CIRCUITO_CORTO;
 // Uno propio, que otro banco puede estar corriendo a la vez: `OGA_PUERTO` para otro.
@@ -407,7 +438,7 @@ try {
   console.log(`  dibuja con: ${tarjeta}`);
 
   const r = await page.evaluate(
-    async ({ modo, simulador, tope, sinTren, pistaOcupada, parar, meteTren, deja, deNoche, avionId, peldano, circuitoCorto }) => {
+    async ({ modo, guion, simulador, tope, sinTren, pistaOcupada, parar, meteTren, deja, deNoche, avionId, peldano, circuitoCorto }) => {
       const o = globalThis.__oga;
       const { aircraftById } = await import("/src/flight/aircraft.ts");
       const { alabeoAFondo } = await import("/src/flight/mano.ts");
@@ -893,9 +924,14 @@ try {
            * de veinticuatro: con las frases grabadas, el «tampoco» llegaba con
            * el avión ya parado. Las voces no van más deprisa con el reloj.
            */
+          /*
+           * Y en la sesión de simulador, sea cual sea su guion (H240): con el
+           * motor que se para, lo que se dice —el fallo, la lista, el MAYDAY y
+           * la torre— tampoco va más deprisa con el reloj.
+           */
           if (
             modo === "morro" || modo === "reventon" || modo === "toma" || modo === "ave" || modo === "pesado" ||
-            modo === "parabrisas"
+            modo === "parabrisas" || simulador
           )
             o.acelerar?.(1);
           if (modo === "parabrisas") {
@@ -1352,7 +1388,8 @@ try {
               ? ej?.fase === "armada" && tramo !== "final"
             : modo === "reventon"
               ? meteTren && rev.sacadoEn === null && tramo !== "final"
-            : modo === "ave" || modo === "parabrisas"
+            // Y el motor de la subida llega con el tren ya dentro, como a cualquiera que despega (H240).
+            : modo === "ave" || modo === "parabrisas" || guion === "motor-en-la-subida"
               ? tramo !== "final"
             // Y en el regreso pesado, fuera desde la base: ver `enLaBase`.
             : modo === "pesado"
@@ -1421,7 +1458,10 @@ try {
           const v2 =
             modo === "carga" || modo === "radio"
               ? vref * 1.15
-              : (vel.v2 ?? vref * 1.2) + (modo === "reventon" || modo === "toma" || modo === "parabrisas" ? 10 * 0.514444 : 0);
+              : (vel.v2 ?? vref * 1.2) +
+                (modo === "reventon" || modo === "toma" || modo === "parabrisas" || guion === "motor-en-la-subida"
+                  ? 10 * 0.514444
+                  : 0);
           if (deLineaAzul && (ej?.fase !== "armada" || modo === "tren")) {
             /*
              * Sin bajar de la Vr, subiendo lo justo mientras le falte para la
@@ -1439,7 +1479,20 @@ try {
                   ? porVelocidad(s, vr + 1.5, dt)
                   : porSubida(s, 0.4, dt);
             if (s.airspeed > v2 - 5.1 && sobre > 15) o.pedirFlaps(0);
-          } else c.elevator = porVelocidad(s, v2, dt);
+          } else {
+            /*
+             * **La V2 es indicada, y `s.airspeed` es la verdadera** (H240). El
+             * juego la cuenta con el aire del nivel del mar, como sus V1 y Vr,
+             * que el ejercicio compara con la indicada. En Gando, con el calor,
+             * la verdadera va tres o cuatro nudos por encima: volando la
+             * verdadera a la V2, la indicada iba a 127 o 128 nudos con la V2 en
+             * 131, y con las rachas del guion sonó seis veces el «stall, stall»
+             * subiendo con un motor, a 12° de ataque y 1,06 g. El avisador mira
+             * el ángulo de ataque, que va con la indicada.
+             */
+            const aVerdadera = s.airspeed / Math.max(1, o.indicada?.() ?? s.airspeed);
+            c.elevator = porVelocidad(s, v2 * aVerdadera, dt);
+          }
           c.aileron = alabear(s, h, 0.15);
           if (sobre > alto - 40) {
             tramo = "circuito";
@@ -1797,9 +1850,12 @@ try {
             /*
              * Y en `reventon`, con los flaps de despegue hasta los cuatro mil
              * metros, a la del circuito: a 1,1 de la Vref con ellos el avisador
-             * de pérdida sonaba en la final larga.
+             * de pérdida sonaba en la final larga. Y en todos los guiones de la
+             * sesión de simulador (H240): con el motor pasada V1, volado con lo
+             * de `despues`, sonó seis veces entre 460 y 230 m, a 134-137 nudos
+             * con los flaps de despegue y las rachas del guion, de 1,18 a 1,24 g.
              */
-            (modo === "reventon" || modo === "toma" || modo === "ave" || modo === "parabrisas") && u > 4200
+            (modo === "reventon" || modo === "toma" || modo === "ave" || modo === "parabrisas" || simulador) && u > 4200
               ? vref * 1.35
             : modo === "morro" && ej?.fase !== "armada" && !ej?.morro?.extension ? 80 * 0.514444
             /*
@@ -2001,7 +2057,7 @@ try {
         descartadas: o.descartadas(),
       };
     },
-    { modo: MODO === "simulador" ? "parabrisas" : MODO, simulador: MODO === "simulador", tope: TOPE, sinTren: SIN_TREN, pistaOcupada: PISTA_OCUPADA, parar: PARAR, meteTren: METE_TREN, deja: DEJA, deNoche: DE_NOCHE, avionId: AVION, peldano: TRAMO, circuitoCorto: CIRCUITO_CORTO },
+    { modo: PILOTO, guion: GUION, simulador: MODO === "simulador", tope: TOPE, sinTren: SIN_TREN, pistaOcupada: PISTA_OCUPADA, parar: PARAR, meteTren: METE_TREN, deja: DEJA, deNoche: DE_NOCHE, avionId: AVION, peldano: TRAMO, circuitoCorto: CIRCUITO_CORTO },
   );
 
   if (process.env.OGA_TRAZA_FINA)
@@ -2051,6 +2107,20 @@ try {
           : MODO === "parabrisas"
             ? ej.averia?.que === "parabrisas" && ej.motorParado === null && !ej.parar && r.alFallar?.sobre > 80 &&
               r.alFallar.sobre < 160
+          /*
+           * En la sesión de simulador, el motor del guion donde lo pone (H240):
+           * en la carrera los dos del despegue —el banco mide desde la cota del
+           * umbral, con su margen como en `reventon`—, y el de la subida a los
+           * trescientos metros del campo, con el tren ya dentro. Desde la cota
+           * del umbral: en Gando son siete metros menos, como en `tren`.
+           */
+          : MODO === "simulador"
+            ? ej.averia?.que === "motor" && ej.motorParado !== null &&
+              (GUION === "motor-tras-v1" || GUION === "abortado"
+                ? r.alFallar?.sobre < 15
+                : GUION === "motor-en-la-subida"
+                  ? r.alFallar?.sobre >= 300 - 15 && r.alFallar.trenFuera === false
+                  : true)
           : MODO === "planeo"
             ? ej.motorParado === null
             : ej.motorParado !== null) &&
@@ -2059,6 +2129,7 @@ try {
     `fase ${ej?.fase} · motor ${ej?.motorParado} · se para ${ej?.parar ?? ej?.antesDeV1} · ` +
       `${r.alFallar ? `a ${Math.round(r.alFallar.sobre)} m · ` : ""}` +
       `${MODO === "reventon" ? `a ${nudos(r.rev.indicada)} kt indicados · ` : ""}` +
+      `${GUION === "motor-en-la-subida" && r.alFallar ? `tren ${r.alFallar.trenFuera ? "fuera" : "dentro"} · ` : ""}` +
       `V1 ${nudos(r.velocidades.v1)} Vr ${nudos(r.velocidades.vr)} V2 ${nudos(r.velocidades.v2)} Vmc ${nudos(r.velocidades.vmc)} kt`,
   );
   /*
@@ -2069,15 +2140,15 @@ try {
    * `carrera` no llega, que el tren no sube. Ver
    * `flight/lo-que-se-dice-al-despegar.ts`.
    */
-  if (MODO === "despues" || MODO === "carrera" || MODO === "tren") {
+  if (PILOTO === "despues" || MODO === "carrera" || MODO === "tren") {
     const enV1 = r.todoCantado.filter((c) => /^V one/.test(c));
     const dicho = enV1.some((c) => /^V one→/.test(c));
     const callado = enV1.some((c) => /no decide con V1/.test(c));
     comprobar(
-      MODO === "despues"
+      PILOTO === "despues"
         ? "en V1 se dice «seguí», que este avión decide con ella"
         : "en V1 no se dice «seguí»: su manual para a esa velocidad",
-      MODO === "despues" ? dicho && !callado : callado && !dicho,
+      PILOTO === "despues" ? dicho && !callado : callado && !dicho,
       enV1.join(" · ") || "nada apuntado en V1",
     );
   }
@@ -2185,7 +2256,7 @@ try {
      * Y hasta que para, por el eje con el pie: la reversa del motor que queda
      * tira hacia su lado (H80). Media pista y sobra pie.
      */
-    if (MODO === "despues")
+    if (PILOTO === "despues")
       comprobar(
         "se para por el eje, con el pie",
         r.enTierra.desvio < 20 && r.enTierra.pedal < 1,
@@ -2875,16 +2946,69 @@ try {
     if (FOTOS) console.log(`    fotos: ${fotosHechas.join(" · ") || "ninguna"}`);
   }
   if (MODO === "simulador") {
-    const pb = r.pb;
     const sim = r.sim;
     const m = sim.meteo;
+    // Las rachas, si las hay, por encima del viento y como mucho diez nudos: ver `tiempoDelGuion`.
     comprobar(
       "el guion pedido, con su tiempo: la capa baja, la llovizna y, si caben, las rachas",
       ej?.guion === GUION && m?.fuente === "mano" && m.lluvia === "llovizna" && m.techoM !== null && m.techoM >= 300 &&
-        sim.capa !== null,
+        sim.capa !== null && (m.rachaKt === null || (m.rachaKt > m.vientoKt && m.rachaKt <= m.vientoKt + 10)),
       `guion ${ej?.guion} · techo ${m?.techoM ?? "—"} m (capa ${sim.capa ?? "—"}) · ${m?.lluvia} · ` +
         `viento ${m?.vientoKt ?? "—"} kt, rachas ${m?.rachaKt ?? "ninguna"} · visibilidad ${m?.visibilidadM ?? "—"} m`,
     );
+    /*
+     * **Los de una avería, con una sola** (H240): lo que se mira de ella es lo
+     * de su modo suelto, arriba. Aquí, que no llegue otra detrás ni el ave
+     * del otro guion: una avería compleja se lleva hasta tocar tierra, y
+     * detrás de ella no se encadena nada (`resuelta` en `practica.ts`).
+     */
+    if (GUION !== "parabrisas-y-motor")
+      comprobar(
+        "una sola avería, la del guion: ni el parabrisas ni otra detrás",
+        ej?.averia?.que === "motor" && ej?.eslabon === 0 && sim.fallosALaVez === 0 &&
+          !dice(r.todoCantado, "golpe del ave en el parabrisas") && sim.marcaAlFinal !== true,
+        `avería ${ej?.averia?.que ?? "—"} · eslabón ${ej?.eslabon} · ` +
+          `${dice(r.todoCantado, "golpe del ave en el parabrisas") ? "con" : "sin"} golpe en el cristal`,
+      );
+    /*
+     * **Y lo que dice quien vigila se escucha** (H239), en todos los guiones
+     * (H240): cada «go around» del primer oficial, una frustrada, y la
+     * frustrada felicitada por haberle hecho caso. Si llega estabilizada a la
+     * puerta, no hace falta ninguna.
+     * En el peldaño de cabina la felicitación es la de quien vuela al lado,
+     * «going around. good decision» con `cabina.goAround`; abajo, la de la
+     * instructora, `primerOficial.escuchado`.
+     */
+    const llamadas = r.cantados.filter((k) => /^primer oficial, (primera|segunda): go around/.test(String(k)));
+    const escuchado = [...r.todoInstructor, ...r.cantados].filter(
+      (k) => /^going around\. good decision/.test(String(k)) || String(k).includes("primerOficial.escuchado"),
+    );
+    comprobar(
+      "si el primer oficial dice «go around», se va, y se le felicita: renunciar es ganar (H239)",
+      r.alAire.idas.length === llamadas.length && escuchado.length >= r.alAire.idas.length,
+      llamadas.length === 0
+        ? r.tocoEn
+          ? "no hizo falta: llegó estabilizada a la puerta"
+          : "ninguno: no hubo final"
+        : `${llamadas.length} «go around» · ` +
+            `${r.alAire.idas.map((x) => `se fue a ${x.sobre} m, a ${x.c} m del eje y ${x.kt} kt`).join(" · ") || "no se fue"} · ` +
+            `felicitada ${escuchado.length}`,
+    );
+    /*
+     * **Y el avisador de pérdida, callado** (H239): rotando a tres grados por
+     * segundo y en una final estabilizada, el JAZ 90 no se acerca a su ángulo
+     * de aviso, ni con las rachas del guion.
+     */
+    const perdidas = r.cantados.filter((k) => /^stall, stall/.test(String(k)));
+    comprobar(
+      "y ningún «stall, stall»: ni rotando ni en la final (H239)",
+      perdidas.length === 0,
+      perdidas.length === 0 ? "ninguno" : perdidas.join(" · "),
+    );
+  }
+  if (GUION === "parabrisas-y-motor") {
+    const pb = r.pb;
+    const sim = r.sim;
     comprobar(
       "primero el parabrisas, entero: el golpe, la raja con altura y el aviso a la torre",
       dice(r.todoCantado, "golpe del ave en el parabrisas") && pb.listaA !== null && pb.listaA.sobre >= 122 &&
@@ -2917,43 +3041,22 @@ try {
         ? `tocó ${r.tocoEn.enPista ? "en la pista" : "fuera"} a ${Math.round(r.tocoEn.a)} m del umbral · cierre ${ej?.cierre}`
         : `no llegó · lo más bajo ${Math.round(r.bajo)} m`,
     );
-    /*
-     * **Y lo que dice quien vigila se escucha** (H239): cada «go around» del
-     * primer oficial, una frustrada, y la frustrada felicitada por haberle
-     * hecho caso. Si llega estabilizada a la puerta, no hace falta ninguna.
-     * En el peldaño de cabina la felicitación es la de quien vuela al lado,
-     * «going around. good decision» con `cabina.goAround`; abajo, la de la
-     * instructora, `primerOficial.escuchado`.
-     */
-    const llamadas = r.cantados.filter((k) => /^primer oficial, (primera|segunda): go around/.test(String(k)));
-    const escuchado = [...r.todoInstructor, ...r.cantados].filter(
-      (k) => /^going around\. good decision/.test(String(k)) || String(k).includes("primerOficial.escuchado"),
-    );
-    comprobar(
-      "si el primer oficial dice «go around», se va, y se le felicita: renunciar es ganar (H239)",
-      r.alAire.idas.length === llamadas.length && escuchado.length >= r.alAire.idas.length,
-      llamadas.length === 0
-        ? "no hizo falta: llegó estabilizada a la puerta"
-        : `${llamadas.length} «go around» · ` +
-            `${r.alAire.idas.map((x) => `se fue a ${x.sobre} m, a ${x.c} m del eje y ${x.kt} kt`).join(" · ") || "no se fue"} · ` +
-            `felicitada ${escuchado.length}`,
-    );
-    /*
-     * **Y el avisador de pérdida, callado** (H239): rotando a tres grados por
-     * segundo y en una final estabilizada, el JAZ 90 no se acerca a su ángulo
-     * de aviso, ni con las rachas del guion.
-     */
-    const perdidas = r.cantados.filter((k) => /^stall, stall/.test(String(k)));
-    comprobar(
-      "y ningún «stall, stall»: ni rotando ni en la final (H239)",
-      perdidas.length === 0,
-      perdidas.length === 0 ? "ninguno" : perdidas.join(" · "),
-    );
     if (FOTOS) console.log(`    fotos: ${fotosHechas.join(" · ") || "ninguna"}`);
   }
+  /*
+   * **El cierre de cada guion, el que le da el juego** (H240): el de dos
+   * averías solo si encadenó la segunda; y si no, el de la avería suelta, el
+   * de quien para o el de quien vuelve. Ver `cerrarElEjercicio` en `game.ts`.
+   */
+  const CIERRE_DEL_GUION = {
+    "parabrisas-y-motor": "ejercicio.simulador.bienDos",
+    "motor-tras-v1": "ejercicio.bien",
+    abortado: "ejercicio.bienParado",
+    "motor-en-la-subida": "ejercicio.bien",
+  };
   const cierreQueToca =
     MODO === "simulador"
-      ? "ejercicio.simulador.bienDos"
+      ? CIERRE_DEL_GUION[GUION]
       : MODO === "carga" && !AMARRADA
       ? "ejercicio.carga.bien"
       : MODO === "morro"
@@ -2979,9 +3082,17 @@ try {
             : MODO === "parabrisas"
               ? "ejercicio.parabrisas.bien"
             : "ejercicio.bien";
+  /*
+   * La clave entera, no un trozo: «ejercicio.bien» va dentro de
+   * «ejercicio.bienParado», y en la sesión de simulador las dos son cierres
+   * de guiones distintos. Lo pedido es la clave sola o con lo que apunta el
+   * juego detrás: «: sin grabar, se calla», «[… kt]».
+   */
+  const diceLaClave = (lista, clave) =>
+    lista.some((k) => String(k) === clave || String(k).startsWith(`${clave}:`) || String(k).startsWith(`${clave} `));
   comprobar(
     "y la instructora lo cierra celebrándolo",
-    dice(pedido, cierreQueToca) &&
+    (MODO === "simulador" ? diceLaClave(pedido, cierreQueToca) : dice(pedido, cierreQueToca)) &&
       (MODO !== "ave" || NO_AGUANTA || !dice(pedido, "ejercicio.ave.bienParado")) &&
       (MODO !== "toma" || DEJA || !dice(pedido, "ejercicio.rueda.bienFuera")),
     pedido.filter((k) => /ejercicio\.(bien|bomberos|carga\.bien|morro\.bien|radio\.bien|reventon\.bien|rueda\.bien|ave\.bien|pesado\.bien|parabrisas\.bien|simulador\.bienDos)/.test(k)).join(" · ") || "no",

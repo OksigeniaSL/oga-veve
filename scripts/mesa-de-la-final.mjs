@@ -49,6 +49,8 @@ export function elPiloto(t) {
     "e",
     `
     const { o, pista, cota, h, vref, vfe, modo, esReactor, enPista, aMundo, error, acota, aircraftById, alabeoAFondo, TIERS, avionId, peldano } = e;
+    // La final de la sesión de simulador va como la del reventón (H240): sin decirlo, la de siempre.
+    const simulador = !!e.simulador;
     let lenta = 0, deActitud = 0, dePedal = 0, deGas = 0.5, quiereAlabeo = 0, pedalMaximo = 0;
     let tramo = "final", tocoEn = null, bajo = Infinity, recogida = null, paroEn = null;
     let enTierraDesvio = 0, enTierraPedal = 0, enTierraDonde = "", radioDesvio = 0, narizObjetivo = null, narizDesde = 0, narizSoltando = false, narizSoltadaA = null;
