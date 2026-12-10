@@ -1377,6 +1377,15 @@ export interface AircraftConfig {
    */
   modo4DelAvisador?: Modo4;
   /**
+   * **El modo 7 de su avisador**, la cortante de viento que detecta al entrar
+   * en ella: «windshear» tres veces cuando el aire le quita al avión más
+   * pendiente de la que puede recuperar. Sin él, ninguno: el avión sin
+   * avisador, y el que lo lleva sin una fuente que diga que el suyo lo tiene,
+   * que no todas las cajas lo traen. Ver `flight/modo-7.ts` y el ADR 0027,
+   * enmienda H244.
+   */
+  modo7DelAvisador?: true;
+  /**
    * **Cómo suenan su pérdida, su velocidad baja y su automático**, en el avión
    * que lleva cajas que hablan. Sin él, los de una avioneta. Ver
    * `AvisosDeABordo`.
@@ -4088,12 +4097,14 @@ export const ARAI: AircraftConfig = {
    * que es el 4A de la guía del MK V (060-4241-000, p. 16). Es otro aviso que
    * la voz «LANDING GEAR» de la caja del tren, y suenan los dos.
    *
-   * **Su modo 7, la cizalladura, no**: lo lleva —«Mode 7 WS alerts "Caution
-   * windshear" MC or 3x"windshear" MW, 10 .. 1500ft» (Regli, p. 1-57)—, pero
-   * el viento del juego no tiene cizalladura que lo dispare (#35). ADR 0027,
-   * enmienda H226.
+   * **Y su modo 7, la cortante de viento**: «Mode 7 WS alerts "Caution
+   * windshear" MC or 3x"windshear" MW, 10 .. 1500ft» (Regli, p. 1-57). Se
+   * puso cuando el viento del juego tuvo la microrráfaga de la tormenta que lo
+   * dispara (#35); la precaución, sin umbral leído, no. ADR 0027, enmiendas
+   * H226 y H244.
    */
   modo4DelAvisador: MODO_4_DEL_MK_V,
+  modo7DelAvisador: true,
   /*
    * **El automático se suelta diciendo «autopilot», no «autopilot
    * disconnect».** En el registrador del ERJ-170 de Shuttle America en
