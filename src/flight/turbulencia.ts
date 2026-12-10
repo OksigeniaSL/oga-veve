@@ -235,6 +235,20 @@ export function capaDeMezcla(calor: number): number {
 }
 
 /**
+ * **La velocidad convectiva de Deardorff**, `w*`, m/s, con este calor: la
+ * escala de todo lo que mueve la térmica. Se exporta para las columnas que
+ * suben —ver `termicas.ts`—, que salen del mismo `w*` que el meneo: donde el
+ * avión nota el bache es donde la columna sube.
+ */
+export function velocidadConvectiva(calor: number): number {
+  const c = Math.max(0, Math.min(1, calor));
+  if (!(c > 0)) return 0;
+  const flujo = FLUJO_MAXIMO * c;
+  // g/θ con treinta grados, y ρ·cp del aire de abajo.
+  return Math.cbrt((9.81 / 303) * (flujo / (1.2 * 1005)) * capaDeMezcla(c));
+}
+
+/**
  * **La térmica**, σ_w en m/s.
  *
  * La velocidad convectiva de Deardorff, `w* = (g/θ · H/(ρ·cp) · zi)^⅓`, con el
@@ -246,10 +260,8 @@ export function capaDeMezcla(calor: number): number {
 function termica(aire: Aire): number {
   const calor = Math.max(0, Math.min(1, aire.calor ?? 0));
   if (!(calor > 0)) return 0;
-  const flujo = FLUJO_MAXIMO * calor;
   const zi = capaDeMezcla(calor);
-  // g/θ con treinta grados, y ρ·cp del aire de abajo.
-  const wEstrella = Math.cbrt((9.81 / 303) * (flujo / (1.2 * 1005)) * zi);
+  const wEstrella = velocidadConvectiva(calor);
   const z = Math.max(0, aire.sobreElSuelo) / zi;
   if (z >= 1) return 0;
   return wEstrella * Math.sqrt(1.8 * Math.cbrt(z * z) * (1 - 0.8 * z) ** 2);
