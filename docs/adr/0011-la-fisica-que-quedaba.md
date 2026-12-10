@@ -492,3 +492,7 @@ el del aire en los siete campos. Es un cantil en la costura, que queda apuntado 
 en La Palma, en (−6200, −8000) del mundo a 949 m; el de Los Rodeos, de 139,4 m, en (−7100, 9000) a 1250 m; el de El
 Hierro, de 49,3 m, en (−8000, 6400) a 1160 m; el de Tenerife Sur, de 37 m, en (−8000, −1800) a 251 m; el de Asunción,
 de 35,9 m, en (11000, 7000) a 158 m; y el de Yvytu Rape, de 29,2 m, en (−6000, 2000) a 213 m.
+
+**Y lo cerró el suelo (H247).** El mapa fino se funde con el de fuera en los dos kilómetros junto a su borde, en lo que
+se pisa y en lo que se dibuja (`Terrain.fundirElBorde`, enmienda H247 del ADR 0022), y con eso `cotaSinCostura`,
+`cotaDeFuera` y `mitadDelMapaFino` sobran y se quitan: la ladera lee el suelo tal cual.
