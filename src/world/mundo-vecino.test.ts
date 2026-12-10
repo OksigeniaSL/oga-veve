@@ -244,7 +244,7 @@ describe("el suelo del vecino, vestido en el orden en que llegue", () => {
     // Y las teselas vuelven a vestirlo en su siguiente paso.
     vestir(v);
     const { m, s } = comoQuedo(v);
-    expect(veces(s.vertexShader, "varying vec2 vDelVecino;")).toBe(1);
+    expect(veces(s.vertexShader, "varying vec2 vEnElMapaFino;")).toBe(1);
     expect(veces(s.fragmentShader, "uniform sampler2D fotoHorizonte;")).toBe(1);
     expect(veces(s.vertexShader, "varying vec2 vTesela;")).toBe(1);
     expect(veces(s.fragmentShader, "uniform highp sampler2DArray teselasCapas;")).toBe(1);
@@ -267,10 +267,38 @@ describe("el suelo del vecino, vestido en el orden en que llegue", () => {
     v.fundirConElHorizonte({ ...foto(), exposicion: 1.2 });
     vestir(v);
     const { m, s } = comoQuedo(v);
-    expect(veces(s.vertexShader, "varying vec2 vDelVecino;")).toBe(1);
+    expect(veces(s.vertexShader, "varying vec2 vEnElMapaFino;")).toBe(1);
     expect(veces(s.fragmentShader, "uniform highp sampler2DArray teselasCapas;")).toBe(1);
     // La exposición, la de la última: el fundido de fuera manda sobre el de dentro.
     expect(ajuste(s) / antes).toBeCloseTo(1.2);
     expect(m.customProgramCacheKey()).toBe("grano-del-suelo+fundido+teselas");
+  });
+
+  it("la foto de casa se lee en las coordenadas de casa, con el vecino corrido, y su franja de siempre", () => {
+    const v = new MundoVecino(norte, sur);
+    ponerSuFoto(v);
+    const deCasa = foto();
+    v.fundirConElHorizonte({ ...deCasa, exposicion: 1 });
+    const { s } = comoQuedo(v);
+    const valor = (n: string) => (s.uniforms[n] as { value: unknown }).value;
+    const afinU = valor("afinU") as { x: number; y: number; z: number };
+    const afinV = valor("afinV") as { x: number; y: number; z: number };
+    // En la esquina de su mapa, lo que da la foto de casa en ese punto de casa.
+    const x = sur.size / 2;
+    const z = -sur.size / 2;
+    const allí = deCasa.uv(x + v.desplazamiento.x, z + v.desplazamiento.z);
+    expect(afinU.x * x + afinU.y * z + afinU.z).toBeCloseTo(allí.u, 9);
+    expect(afinV.x * x + afinV.y * z + afinV.z).toBeCloseTo(allí.v, 9);
+    expect(valor("fundidoFino")).toBe(3500);
+    expect(valor("medioLadoFino")).toBe(sur.size / 2);
+  });
+
+  it("y linda con la malla de en medio de casa solo si su mapa cae entero dentro de ella", () => {
+    const v = new MundoVecino(norte, sur);
+    const lejos = Math.max(Math.abs(v.desplazamiento.x), Math.abs(v.desplazamiento.z));
+    // La de en medio llega a veintisiete kilómetros, y Tenerife Sur cae a cincuenta y tantos.
+    expect(v.cabeEn(27000)).toBe(false);
+    expect(v.cabeEn(lejos + sur.size / 2)).toBe(true);
+    expect(v.cabeEn(lejos + sur.size / 2 - 1)).toBe(false);
   });
 });

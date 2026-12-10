@@ -21472,28 +21472,30 @@ export class Game {
         (anillos.medio.ficha.tamanoM ?? 0) / 2,
       );
     }
-    if (this.anilloHorizonte) {
+    if (this.anilloHorizonte)
       this.terrain.ponerOrtofotoLejana(
         this.anilloHorizonte,
         exposicionDe(this.anilloHorizonte.ficha),
       );
-      // Y el borde de la foto de cada vecino, fundido con esta. Ver
-      // `MundoVecino.fundirConElHorizonte`.
-      for (const v of this.vecinos) {
-        v.mundo.fundirConElHorizonte({
-          textura: this.anilloHorizonte.textura,
-          uv: this.anilloHorizonte.uv,
-          exposicion: exposicionDe(this.anilloHorizonte.ficha),
-        });
-        this.prepararElSuelo(v.mundo);
-      }
+    const medio = this.anilloPartido ? this.anilloMedio : undefined;
+    if (medio)
+      this.terrain.ponerOrtofotoLejana(medio, exposicionDe(medio.ficha), "horizonte-medio");
+    /*
+     * Y el borde de la foto de cada vecino, fundido con la de la malla de casa
+     * que linda con él: la de en medio si su mapa cae entero dentro, y si no
+     * la del horizonte. Ver `MundoVecino.fundirConElHorizonte`.
+     */
+    const mitadDelMedio = (medio?.ficha.tamanoM ?? 0) / 2;
+    for (const v of this.vecinos) {
+      const linde = medio && v.mundo.cabeEn(mitadDelMedio) ? medio : this.anilloHorizonte;
+      if (!linde) continue;
+      v.mundo.fundirConElHorizonte({
+        textura: linde.textura,
+        uv: linde.uv,
+        exposicion: exposicionDe(linde.ficha),
+      });
+      this.prepararElSuelo(v.mundo);
     }
-    if (this.anilloPartido && this.anilloMedio)
-      this.terrain.ponerOrtofotoLejana(
-        this.anilloMedio,
-        exposicionDe(this.anilloMedio.ficha),
-        "horizonte-medio",
-      );
   }
 
   private anilloHorizonte: Ortofoto | undefined;
