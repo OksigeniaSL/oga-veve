@@ -19,7 +19,9 @@ import {
   brisaDeLadera,
   CHORRO_DE_DIA,
   CHORRO_DE_NOCHE,
+  cotaSinCostura,
   formaDePrandtl,
+  FUNDIDO_DE_LA_COSTURA,
   frioDelSuelo,
   PENDIENTE_MAXIMA,
   pendienteAlisada,
@@ -181,6 +183,43 @@ describe("la avioneta a lo largo de la cresta", () => {
     // A doscientos metros del suelo la ladera sube y baja 1,3 m/s: el avión se lleva casi todo.
     expect(barlovento - quieto).toBeGreaterThan(0.8);
     expect(sotavento - quieto).toBeLessThan(-0.8);
+  });
+});
+
+describe("la costura entre el mapa fino y el de fuera", () => {
+  /*
+   * Un llano a 500 m en el mapa fino, de 16 km de lado, y el de fuera cien
+   * metros más alto: el escalón de la costura, sin monte ninguno. Medido en
+   * el juego sobre tierra, de 29 a 141 m en cuatro metros.
+   */
+  const MITAD = 8000;
+  const fina = (x: number, z: number): number =>
+    Math.max(Math.abs(x), Math.abs(z)) <= MITAD ? 500 : 600;
+  const deFuera = (): number => 600;
+  const sin = cotaSinCostura(fina, deFuera, () => MITAD);
+  const subeCon = (cota: (x: number, z: number) => number, alto: number): number =>
+    subidaDeLadera(pendienteAlisada(cota, MITAD, 0, alto, { x: 0, z: 0 }), U, 0);
+
+  it("con la cota de los dos mapas tal cual, el escalón hace subir el aire donde no hay monte", () => {
+    // Lo que miraba el término antes: casi el tope a 150 m sobre la costura.
+    expect(subeCon(fina, 150)).toBeGreaterThan(2);
+  });
+
+  it("fundidos junto al borde, el escalón se reparte y la ladera casi no lo ve", () => {
+    for (const alto of [40, 150, 300]) {
+      // Cien metros en dos kilómetros: como mucho 1,5·100/2000 de pendiente.
+      expect(Math.abs(subeCon(sin, alto))).toBeLessThan((1.5 * 100 * U) / FUNDIDO_DE_LA_COSTURA + 0.01);
+      expect(Math.abs(subeCon(sin, alto))).toBeLessThan(0.8);
+    }
+  });
+
+  it("sin saltos: en el borde da la de fuera y a dos kilómetros por dentro, la fina", () => {
+    expect(sin(MITAD, 0)).toBeCloseTo(600, 6);
+    expect(sin(MITAD + 1, 0)).toBeCloseTo(600, 6);
+    expect(sin(MITAD - FUNDIDO_DE_LA_COSTURA, 0)).toBeCloseTo(500, 6);
+    expect(sin(0, 0)).toBe(500);
+    // Sin mapa de fuera, la fina tal cual.
+    expect(cotaSinCostura(fina, () => null, () => MITAD)(MITAD - 10, 0)).toBe(500);
   });
 });
 

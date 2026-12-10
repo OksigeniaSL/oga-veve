@@ -1103,11 +1103,13 @@ export function abrirLaVentanaDePruebas(juego: Game): void {
     },
     /**
      * **Lo que subiría el viento de ladera en un punto**, m/s, a esa altura
-     * sobre el suelo y con el viento del parte, sin mover el avión ni tocar lo
-     * guardado. Para medir los sitios.
+     * sobre el suelo y con el viento del parte —o el que se le dé—, sin mover
+     * el avión ni tocar lo guardado. Para medir los sitios.
      */
-    laderaEn: (x: number, z: number, sobreElSuelo: number) =>
-      juego.aireDeLaLadera.subidaEn(x, z, sobreElSuelo, juego.vientoParaLaLadera()),
+    laderaEn: (x: number, z: number, sobreElSuelo: number, viento?: { x: number; z: number }) =>
+      juego.aireDeLaLadera.subidaEn(x, z, sobreElSuelo, viento ?? juego.vientoParaLaLadera()),
+    /** **La cota que ve el aire de la ladera**, m: la del terreno con el agua como lámina. */
+    cotaDelAire: (x: number, z: number) => juego.aireDeLaLadera.cotaEn(x, z),
     maquina: () => {
       const cero = BOCA.habladas[0]?.t ?? juego.maquina.oidas[0]?.t ?? 0;
       return juego.maquina.oidas.map(

@@ -1991,7 +1991,7 @@ import {
 } from "./flight/turbulencia";
 import { Rafagas } from "./flight/rafagas";
 import { nivelDeCondensacion, Termicas } from "./flight/termicas";
-import { AireDeLaLadera, frioDelSuelo } from "./flight/ladera";
+import { AireDeLaLadera, cotaSinCostura, frioDelSuelo } from "./flight/ladera";
 import { Cumulos } from "./world/cumulos";
 import { esAguaDeCasa } from "./world/agua-de-casa";
 import {
@@ -46143,11 +46143,25 @@ export class Game {
    * debajo con el agua como lámina plana —el fondo del mar hundido en la
    * orilla no es una ladera—. Ver `flight/ladera.ts`.
    */
-  readonly aireDeLaLadera = new AireDeLaLadera((x, z) => {
-    const h = this.terrain.sampleHeight(x, z);
-    const nivel = this.scenario.waterLevel;
-    return esAguaDeCasa(h, nivel) ? nivel : h;
-  });
+  readonly aireDeLaLadera = new AireDeLaLadera(
+    /*
+     * Y sin la costura entre el mapa fino y el de fuera, que para el aire era
+     * un acantilado a lo largo del borde. Ver `cotaSinCostura`.
+     */
+    cotaSinCostura(
+      (x, z) => {
+        const h = this.terrain.sampleHeight(x, z);
+        const nivel = this.scenario.waterLevel;
+        return esAguaDeCasa(h, nivel) ? nivel : h;
+      },
+      (x, z) => {
+        const h = this.terrain.cotaDeFuera(x, z);
+        const nivel = this.scenario.waterLevel;
+        return h === null ? null : esAguaDeCasa(h, nivel) ? nivel : h;
+      },
+      () => this.terrain.mitadDelMapaFino,
+    ),
+  );
   /** El viento del parte que sube por la ladera, m/s. Para el banco. */
   vientoParaLaLadera(): { readonly x: number; readonly z: number } {
     return this.vientoAqui?.aire ?? vientoComoVector(this.scenario.meteo ?? TIEMPO_DE_CASA);
