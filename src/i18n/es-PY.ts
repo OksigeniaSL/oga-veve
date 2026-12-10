@@ -3401,6 +3401,13 @@ export const ES_PY = {
   "vuelo.tooLowTerrain":
     "Eso que sonó es el avión: avisa que vas muy cerca del suelo y no estás aterrizando. Dejá de bajar y subí un poco.",
   /*
+   * **Y el del modo 7, la cortante de viento** (H244), detrás de los tres
+   * «windshear» de la caja: qué ha sonado y la maniobra de escape, gas a
+   * fondo y nariz arriba sin cambiar la configuración. Ver `flight/modo-7.ts`.
+   */
+  "vuelo.windshear":
+    "Eso que sonó es el avión: avisa de una cortante de viento. Gas a fondo y nariz arriba, sin tocar el tren ni los flaps.",
+  /*
    * **Y lo que se canta por la radio en un campo sin nadie en ella** (H230):
    * la llamada va en inglés, con su fraseología —ver `flight/autoinformacion.ts`—,
    * y esto es lo que la explica. En los peldaños de abajo la canta la
@@ -3779,6 +3786,7 @@ export const ES_PY = {
   "hangar.ejercicio.regreso-pesado": "Volver con el avión pesado",
   "hangar.ejercicio.parabrisas": "Un ave contra el parabrisas",
   "hangar.ejercicio.amerizaje": "Amerizar: tocar el agua sin pista",
+  "hangar.ejercicio.cortante": "Cortante de viento: la tormenta en la final",
   "ejercicio.planeo.antes":
     "Hoy practicamos el planeo. En un ratito el motor se va a parar, a propósito: bajamos la nariz, sostenemos la velocidad y llegamos planeando a la pista",
   "ejercicio.antes-de-v1.antes":
@@ -4359,6 +4367,14 @@ export const ES_PY = {
     "Tocamos contra las olas, y su cara frena de golpe. Se toca a lo largo de ellas. Probamos otra vez",
   "ejercicio.amerizaje.rapido":
     "Tocamos bajando rápido. Sobre el agua se toca lo más despacio posible. Probamos otra vez",
+  /*
+   * **La cortante de viento en la final** (#35, H244): la presentación, que
+   * cuenta antes qué va a pasar y qué se hace. El reventón, de Oseguera y
+   * Bowles (NASA TM-100632); el gas a fondo y la nariz arriba, de la
+   * *Windshear Training Aid* de la FAA. Ver el ADR 0027, enmienda H244.
+   */
+  "ejercicio.cortante.antes":
+    "Hoy aterrizamos con una tormenta cerca de la pista. Debajo, el aire baja y se abre: si el avión avisa de cortante, gas a fondo y arriba, sin dudar",
   // La nota del cierre, escrita y con cifras: no se dice.
   "ejercicio.amerizaje.nota": "Alas {alas}°, V/S {vs} ft/min, {olas}° de las olas",
   /**

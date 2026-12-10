@@ -172,9 +172,10 @@ export interface Hechos {
  * Por qué propone la instructora irse al aire: lo que falla en la puerta de
  * los quinientos pies, la pista que no se ve a los mínimos, o, donde contesta
  * un AFIS, uno que va a salir esperando en la calle por la que dejaríamos la
- * pista. Ver `flight/salida-tapada.ts`.
+ * pista. Ver `flight/salida-tapada.ts`. Y la cortante de viento, que no espera
+ * a ninguna altura: el avión la avisa y se sube. Ver `flight/modo-7.ts`.
  */
-export type MotivoDeIrse = MotivoDeLaPuerta | "sinPista" | "salidaTapada";
+export type MotivoDeIrse = MotivoDeLaPuerta | "sinPista" | "salidaTapada" | "cortante";
 
 /** Quien escucha un hecho. No devuelve nada: enterarse no contesta. */
 type Oyente<T> = (datos: T) => void;

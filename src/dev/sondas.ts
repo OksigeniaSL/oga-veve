@@ -1084,6 +1084,8 @@ export function abrirLaVentanaDePruebas(juego: Game): void {
      * que no la lleva. Ver `modos3y5ParaBanco` en `game.ts`.
      */
     modos3y5: () => juego.modos3y5ParaBanco,
+    /** La cortante de viento: el F medio de la caja del modo 7, el aviso y el reventón. Ver `cortanteParaBanco`. */
+    cortante: () => juego.cortanteParaBanco,
     maquina: () => {
       const cero = BOCA.habladas[0]?.t ?? juego.maquina.oidas[0]?.t ?? 0;
       return juego.maquina.oidas.map(

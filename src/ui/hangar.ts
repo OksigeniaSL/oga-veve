@@ -2192,6 +2192,27 @@ const EJ_AMERIZAJE = escena(`
   <g class="ejercicio__pedal">${dibujoEn("descenso", 74, 12, 38)}</g>
 `);
 
+/**
+ * **La cortante de viento en la final**: el cumulonimbo con su cortina de
+ * agua, el chorro que baja y se abre sobre el suelo hacia los dos lados, la
+ * pista al fondo y el avión que se va al aire por encima, con su estela que
+ * baja y sube. Sin palabras: debajo de esa nube, gas y arriba. Ver
+ * `flight/microrrafaga.ts`.
+ */
+const EJ_CORTANTE = escena(`
+  <path class="leccion__loma" d="M0 70 q22-6 40-1 q18 5 34-2 q16-6 46 1 v20 H0 Z" />
+  <path class="leccion__asfalto" d="M86 71 h30 l2 4 h-34 Z" />
+  <path class="ejercicio__nube"
+        d="M18 30 q-8 0 -8 -7 q0 -6 7 -7 q-1 -8 8 -10 q2 -6 9 -6 q8 0 10 7
+           q8 0 9 8 q7 1 7 8 q0 7 -8 7 Z" />
+  <path class="ejercicio__base" d="M14 26 h44 q2 4 -3 4 h-38 q-5 0 -3 -4 Z" />
+  <path class="ejercicio__lluvia" d="M24 33 l-1 9 M31 33 l-1 9 M44 33 l-1 9 M51 33 l-1 9" />
+  <path class="ejercicio__flecha" d="M37 34 v22 q0 8 -9 9 h-14 M14 65 l4 -3 M14 65 l4 3
+                                     M37 56 q0 8 9 9 h14 M60 65 l-4 -3 M60 65 l-4 3" />
+  <path class="leccion__estela" d="M4 44 q26 6 44 14 q16 6 30 -8" stroke-dasharray="4 4" />
+  ${AVION("translate(88 40) rotate(-24) scale(0.95)")}
+`);
+
 const DIBUJOS_EJERCICIO: Record<Ejercicio["id"], string> = {
   rumbo: EJ_RUMBO,
   deriva: EJ_DERIVA,
@@ -2247,6 +2268,8 @@ const DIBUJOS_EJERCICIO: Record<Ejercicio["id"], string> = {
   "regreso-pesado": EJ_REGRESO_PESADO,
   parabrisas: EJ_PARABRISAS,
   amerizaje: EJ_AMERIZAJE,
+  // La nube, el chorro que se abre y el avión que se va al aire. Ver el ADR 0027, enmienda H244.
+  cortante: EJ_CORTANTE,
 };
 
 function fichaDeEjercicio(e: Ejercicio, elegido: boolean): string {

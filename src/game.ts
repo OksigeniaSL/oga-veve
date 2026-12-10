@@ -991,6 +991,8 @@ const DIBUJO_DEL_EJERCICIO: Readonly<Record<Ejercicio["id"], DibujoDeSenal>> = {
   // El cristal de delante con su raja: lo que se ve. Ver el ADR 0014, enmienda H227.
   parabrisas: "parabrisas-con-ave",
   amerizaje: "nivelar",
+  // Irse al aire, que es lo que se practica. Ver el ADR 0027, enmienda H244.
+  cortante: "frustrada",
 };
 
 /**
@@ -1369,6 +1371,13 @@ import {
 } from "./flight/ils-con-agujas";
 import { ModosTresYCinco, type CantoDeLosModos } from "./flight/modos-3-y-5";
 import { ModoCuatro, type CantoDelModo4 } from "./flight/modo-4";
+import { ModoSiete, vientoDeCola } from "./flight/modo-7";
+import {
+  DE_LA_PRACTICA,
+  DEL_UMBRAL_EN_LA_PRACTICA,
+  vientoDeLaMicrorrafaga,
+  type Microrrafaga,
+} from "./flight/microrrafaga";
 import { PantallaDespierta } from "./ui/pantalla-despierta";
 import { ahoraEsTelefonoApaisado } from "./ui/telefono";
 import { PantallaDeAjustes } from "./ui/pantalla-ajustes";
@@ -4634,6 +4643,25 @@ export class Game {
   /** El ejercicio de la final con viento cruzado, hasta que se monta. */
   private cruzadoPedido: Ejercicio | null = null;
   /**
+   * **La final con el reventón de la tormenta**, si se eligió. El reventón se
+   * pone en su primer paso, con el avión ya en la final. Ver
+   * `practicarLaCortante`.
+   */
+  private cortanteDeHoy: Ejercicio | null = null;
+  /**
+   * **El reventón de la tormenta**: solo en el ejercicio que lo trae, y nunca
+   * de sorpresa en un vuelo sin él. Ver `flight/microrrafaga.ts`.
+   */
+  private microrrafaga: Microrrafaga | null = null;
+  /** Lo que sopla ahora el reventón donde está el avión, m/s; `y` hacia arriba. */
+  private readonly reventonAhora = { x: 0, y: 0, z: 0 };
+  /** **La caja del modo 7**, en el avión que la lleva. Ver `flight/modo-7.ts` y `mirarLaCortante`. */
+  private readonly modo7 = new ModoSiete();
+  /** Si ya se explicó el *windshear* en esta aproximación: la caja suena cada vez, la explicación una. */
+  private cortanteExplicada = false;
+  /** Cuántas veces ha cantado la caja del modo 7 en este vuelo. Para el banco. */
+  private vecesQueAvisoLaCortante = 0;
+  /**
    * **El despegue de pista corta**, si se eligió: los frenos, la de mejor
    * ángulo hasta el monte del final y la de mejor régimen después. Se monta
    * en el primer paso, con la pista y su monte. Ver `flight/pista-corta.ts` y
@@ -4729,6 +4757,7 @@ export class Game {
       this.deriva?.ejercicio ??
       this.finalConViento?.ejercicio ??
       this.cruzadoPedido ??
+      this.cortanteDeHoy ??
       this.pistaCorta?.ejercicio ??
       this.pistaCortaPedida ??
       this.rumboDeNoche?.ejercicio ??
@@ -7396,6 +7425,8 @@ export class Game {
      */
     this.modos3y5?.caja.reiniciar();
     this.modos3y5?.cuatro?.reiniciar();
+    // Y la del modo 7: el kilómetro de aire de antes es de otro sitio.
+    this.modo7.reiniciar();
     /*
      * Y la radio: la dependencia de antes del salto leída contra la de
      * después era un relevo que nadie voló. Ver `radioDeCero`.
@@ -8342,6 +8373,12 @@ export class Game {
          * la pista y el viento que haya de verdad. Ver `practicarElCruzado`.
          */
         this.cruzadoPedido = ejercicio;
+      } else if (ejercicio.escena === "cortante") {
+        /*
+         * **Ni la final con el reventón**: se pone en su primer paso, con el
+         * avión ya en la final. Ver `practicarLaCortante`.
+         */
+        this.cortanteDeHoy = ejercicio;
       } else if (ejercicio.escena === "pista-corta") {
         /*
          * **Ni la pista corta**: se monta en su primer paso, con la pista del
@@ -14432,6 +14469,12 @@ export class Game {
     this.hechos.on("proponenIrseAlAire", ({ motivo }) => {
       this.apuntarCanto(`propone irse: ${motivo}`);
       /*
+       * **La cortante no se propone: la canta el avión**, y su tarjeta y su
+       * explicación son las del aviso. Un suceso, una voz. Ver
+       * `cantarLaCortante`.
+       */
+      if (motivo === "cortante") return;
+      /*
        * **Y en el de cabina, en el avión de dos pilotos, lo dice el primer
        * oficial**, con las palabras de quien vigila: «go around». Espera a que
        * acabe la máquina, que a la puerta canta «five hundred». Ver
@@ -16781,6 +16824,9 @@ export class Game {
     this.dontSinkExplicado = false;
     this.glideslopeExplicado = false;
     this.modo4Explicado.clear();
+    // Y la caja del modo 7: el kilómetro de aire de antes ya no es de aquí.
+    this.modo7.reiniciar();
+    this.cortanteExplicada = false;
     this.alturaEnGrande.reiniciar();
     this.laRecogida.avisos.reiniciar();
     this.narizPedida = false;
@@ -23438,6 +23484,8 @@ export class Game {
     this.practicarLaDeriva(dt);
     // Y la final con viento cruzado. Ver `practicarElCruzado`.
     this.practicarElCruzado(dt);
+    // Y la del reventón de la tormenta. Ver `practicarLaCortante`.
+    this.practicarLaCortante();
     // Y el despegue de pista corta. Ver `practicarLaPistaCorta`.
     this.practicarLaPistaCorta(dt);
     // Y el rumbo de noche. Ver `practicarElRumbo`.
@@ -24658,15 +24706,27 @@ export class Game {
       viento.x,
       viento.z,
     );
-    this.subeElAireAhora = racha.y + estela.vertical;
-    this.rachaAhora.x = racha.x;
-    this.rachaAhora.z = racha.z;
+    /*
+     * **Y el reventón de la tormenta**, solo donde la hay: el chorro que baja y
+     * se abre sobre el suelo de debajo. Es aire que se mueve como el de la
+     * racha, y entra por la misma puerta. Ver `flight/microrrafaga.ts`.
+     */
+    const reventon = this.microrrafaga
+      ? vientoDeLaMicrorrafaga(this.microrrafaga, s0.x, s0.y, s0.z, s0.y - sv.heightAboveGround)
+      : null;
+    this.reventonAhora.x = reventon?.x ?? 0;
+    this.reventonAhora.y = reventon?.y ?? 0;
+    this.reventonAhora.z = reventon?.z ?? 0;
+    this.subeElAireAhora = racha.y + estela.vertical + this.reventonAhora.y;
+    this.rachaAhora.x = racha.x + this.reventonAhora.x;
+    this.rachaAhora.z = racha.z + this.reventonAhora.z;
     this.flight.ponerRacha?.(
-      racha.x,
+      this.rachaAhora.x,
       this.subeElAireAhora,
-      racha.z,
+      this.rachaAhora.z,
       racha.alabeo + estela.alabeo,
     );
+    this.mirarLaCortante(dt, viento);
     /*
      * Y el cartel del cinturón, que se apaga **con** el anuncio de la
      * comandante y no por su cuenta. Las banderas se consumen aquí: son
@@ -42124,6 +42184,114 @@ export class Game {
     } else if (canto) this.cantarElModo(canto);
   }
 
+  /**
+   * **El modo 7 del avisador, la cortante de viento**: la caja mira lo que el
+   * aire le quita al avión —el viento de cola que crece y la descendente— con
+   * la media de un kilómetro, y canta «windshear» al pasar del umbral. Lo que
+   * mira es el viento del parte con el reventón, sin la racha de Dryden, que es
+   * lo que su filtro quita. Ver `flight/modo-7.ts`.
+   *
+   * **Y es un motivo de irse al aire que no espera**: ni a los quinientos pies
+   * ni a los mínimos. Ver `porQueNoSeSigue` en `flight/minimos.ts`.
+   */
+  private mirarLaCortante(dt: number, parte: { readonly x: number; readonly z: number }): void {
+    if (!this.aircraft.modo7DelAvisador || !this.aircraft.avisosHablados || this.aircraft.helicoptero) return;
+    const s = this.flight.state;
+    if (s.onGround) this.cortanteExplicada = false;
+    const cuanto = perfilDeViento(s.heightAboveGround);
+    const canto = this.modo7.paso({
+      enTierra: s.onGround,
+      radioAltura: this.radioAltura ?? Math.max(0, this.ruedasSobreElSuelo(s)),
+      vientoDeCola: vientoDeCola(
+        parte.x * cuanto + this.reventonAhora.x,
+        parte.z * cuanto + this.reventonAhora.z,
+        s.velocity.x,
+        s.velocity.z,
+      ),
+      subeElAire: this.reventonAhora.y,
+      velocidad: s.airspeed,
+      respectoAlSuelo: Math.hypot(s.velocity.x, s.velocity.z),
+      dt,
+    });
+    if (!canto) return;
+    this.vecesQueAvisoLaCortante++;
+    this.apuntarCanto(
+      `modo 7: F medio ${(this.modo7.media ?? 0).toFixed(3)} a ${Math.round(
+        (this.radioAltura ?? s.heightAboveGround) / 0.3048,
+      )} ft, ${Math.round(s.airspeed * NUDOS)} kt`,
+    );
+    this.cantarLaCortante();
+    this.hechos.emit("proponenIrseAlAire", { motivo: "cortante" });
+  }
+
+  /**
+   * **El *windshear*, con su tarjeta y su explicación**, como el modo 4: la
+   * caja lo dice con su voz en los cuatro peldaños, cada vez que avisa; en los
+   * tres de abajo, detrás y la primera vez, la instructora cuenta qué ha
+   * sonado y qué se hace. La tarjeta es la de irse al aire, que es lo que se
+   * hace.
+   */
+  private cantarLaCortante(): void {
+    // Desde el asiento de pasaje la cabina de mando no se oye ni se ve. Ver `cantar`.
+    if (this.dePasaje) return;
+    this.hud.senal.mostrar("frustrada", this.rotulo("vuelo.windshear", "palabra.alAire"), null, {
+      segundos: 8,
+      prioridad: URGENTE,
+    });
+    this.avisar("attention");
+    if (this.cortanteExplicada) {
+      this.laCajaRepite("windshear, windshear, windshear");
+      return;
+    }
+    this.cortanteExplicada = true;
+    /*
+     * Sin la explicación grabada, la caja sola; sin la caja grabada, nada: ver
+     * `cantarLoGrabado`. Con el canto y la clave escritos, que es como los
+     * buscan `cabina.test.ts` y `por-grabar.test.ts`.
+     */
+    if (!this.cantarLoGrabado("windshear, windshear, windshear", "vuelo.windshear", "urgente"))
+      this.laCajaRepite("windshear, windshear, windshear");
+  }
+
+  /** **La final con el reventón**: lo pone delante del avión, ya en la final. Ver `cortanteDeHoy`. */
+  private practicarLaCortante(): void {
+    if (!this.cortanteDeHoy || this.microrrafaga) return;
+    const s = this.flight.state;
+    if (s.onGround) return;
+    const campo = this.elCampo();
+    const [ux, uz] = umbralEnUso(campo);
+    const dx = s.position.x - ux;
+    const dz = s.position.z - uz;
+    const lejos = Math.hypot(dx, dz);
+    // Con el reventón por delante y sitio para contarlo antes.
+    if (lejos < DEL_UMBRAL_EN_LA_PRACTICA + 2000) return;
+    this.microrrafaga = {
+      ...DE_LA_PRACTICA,
+      x: ux + (dx / lejos) * DEL_UMBRAL_EN_LA_PRACTICA,
+      z: uz + (dz / lejos) * DEL_UMBRAL_EN_LA_PRACTICA,
+      suelo: this.cotaDePistaEn(campo, ux, uz),
+    };
+    this.apuntarCanto(`reventón en la final, a ${DEL_UMBRAL_EN_LA_PRACTICA} m del umbral y a ${Math.round(lejos)} m del avión`);
+    this.presentarElEjercicio();
+  }
+
+  /** Cómo va la cortante, para el banco; `null` sin reventón ni caja. */
+  get cortanteParaBanco(): {
+    readonly media: number | null;
+    readonly puesta: boolean;
+    readonly avisos: number;
+    readonly reventon: { readonly x: number; readonly y: number; readonly z: number };
+    readonly centro: { readonly x: number; readonly z: number } | null;
+  } {
+    return {
+      media: this.modo7.media,
+      puesta: this.modo7.puestoAhora,
+      avisos: this.vecesQueAvisoLaCortante,
+      reventon: { ...this.reventonAhora },
+      centro: this.microrrafaga ? { x: this.microrrafaga.x, z: this.microrrafaga.z } : null,
+    };
+  }
+
   /** Lo último que miró la caja de los modos 3 y 5. Ver `modos3y5ParaBanco`. */
   private lecturaDeLosModos: { readonly pies: number; readonly puntosBajoLaSenda: number | null } | null = null;
 
@@ -42320,7 +42488,9 @@ export class Game {
    * (`ESPERAN_SU_TOMA`), y sin ella no se piden: la voz del navegador, en el
    * Brave de Enrique, es silencio. Mientras, quedan la tarjeta y el tono.
    */
-  private laCajaRepite(canto: Exclude<CantoDeLosModos, null> | CantoDelModo4): void {
+  private laCajaRepite(
+    canto: Exclude<CantoDeLosModos, null> | CantoDelModo4 | "windshear, windshear, windshear",
+  ): void {
     const clave = claveDeCabina(canto);
     if (clave && this.instructor.vozDe(clave) !== null) {
       const como = this.maquina.decir(clave);

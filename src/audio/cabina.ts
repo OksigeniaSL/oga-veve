@@ -212,6 +212,11 @@ export const CLAVE_DE_CABINA: Readonly<Record<string, string>> = {
   "too low terrain": "cabina.tooLowTerrain",
   "too low gear": "cabina.tooLowGear",
   "too low flaps": "cabina.tooLowFlaps",
+  /*
+   * **Y su modo 7**, la cortante de viento: tres veces «windshear», en una
+   * toma. Ver `DEL_MODO_7` y `flight/modo-7.ts`.
+   */
+  "windshear, windshear, windshear": "cabina.windshear",
 };
 
 /**
@@ -226,7 +231,10 @@ export const CLAVE_DE_CABINA: Readonly<Record<string, string>> = {
  * los modos 3 y 5 (enmienda H175) y «landing gear», la voz del aviso del tren
  * del E-Jet (enmienda H170).
  */
-export const ESPERAN_SU_TOMA: ReadonlySet<string> = new Set<string>([]);
+export const ESPERAN_SU_TOMA: ReadonlySet<string> = new Set<string>([
+  // El modo 7 del avisador, la cortante de viento (ADR 0027, enmienda H244).
+  "cabina.windshear",
+]);
 
 /**
  * **Los cantos de la carrera de aterrizaje de cada familia**: no los dice
@@ -455,6 +463,14 @@ export const DEL_MODO_4: ReadonlySet<string> = new Set([
 ]);
 
 /**
+ * **El canto del modo 7 del avisador**, la cortante de viento, que tampoco
+ * lleva cualquier caja: «EGPWS windshear is provided for certain (not all)
+ * aircraft types» (Honeywell, *MK V and MK VII EGPWS Pilot's Guide*, p. 25).
+ * Ver `modo7DelAvisador` en `flight/aircraft.ts`.
+ */
+export const DEL_MODO_7: ReadonlySet<string> = new Set(["cabina.windshear"]);
+
+/**
  * **Lo que la caja dice a media voz**: el aviso suave del modo 5, «the audio
  * message "GLIDESLOPE" is enunciated at half volume» (Honeywell, *MK V and MK
  * VII EGPWS Pilot's Guide*, 060-4241-000, p. 19). Media voz es la mitad de
@@ -526,6 +542,8 @@ export interface EquipoDeCabina {
   readonly modosDelAvisador?: { readonly modo3: unknown; readonly modo5: boolean };
   /** El modo 4 de su avisador. Ver `DEL_MODO_4`. */
   readonly modo4DelAvisador?: unknown;
+  /** El modo 7 de su avisador. Ver `DEL_MODO_7`. */
+  readonly modo7DelAvisador?: true;
 }
 
 /**
@@ -542,6 +560,7 @@ export function esDeUnaCaja(clave: string): boolean {
     clave === VOZ_DEL_TREN ||
     clave in DE_LOS_MODOS_3_Y_5 ||
     DEL_MODO_4.has(clave) ||
+    DEL_MODO_7.has(clave) ||
     DE_LA_PRESURIZACION.has(clave) ||
     clave === "cabina.traffic" ||
     DEL_RA.has(clave)
@@ -572,6 +591,7 @@ export function loDiceElAvion(clave: string, avion: EquipoDeCabina): boolean {
   if (modo === "modo3") return avion.avisosHablados && !!avion.modosDelAvisador?.modo3;
   if (modo === "modo5") return avion.avisosHablados && avion.modosDelAvisador?.modo5 === true;
   if (DEL_MODO_4.has(clave)) return avion.avisosHablados && !!avion.modo4DelAvisador;
+  if (DEL_MODO_7.has(clave)) return avion.avisosHablados && avion.modo7DelAvisador === true;
   // *Minimums*, solo en la caja que lo lleva en su menú: ver `cantaLosMinimos`.
   if (clave === "cabina.minimums") return avion.avisosHablados && avion.cantaLosMinimos === true;
   // Los de a bordo, solo con voz en el tipo que la tiene. Ver `DE_A_BORDO`.
