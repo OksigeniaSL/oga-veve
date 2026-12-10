@@ -3661,4 +3661,8 @@ y el gas de las rachas, antes de la recogida y del arranque sin saltos:
 `motor-tras-v1`, **18 de 18** (las 17 de antes y la de la toma), ningún
 «stall, stall»; se fue del suelo a 148 nudos, subió a 147-152 y tocó a 402 m
 del umbral cayendo a 2,6 m/s («firme» para el juego, que la da por dura desde
-3,0).
+3,0). Con la recogida y el arranque sin saltos no se voló ningún guion, ni
+`despues` ni el vuelo entero: un trabajo de noche y los bancos de otros
+ocuparon la máquina hasta el cierre. La prueba que lee este texto
+(`la-final-con-un-motor.test.mjs`), corrida fuera de vitest con el mismo
+cálculo, 12 de 12; el vitest entero no corrió.
