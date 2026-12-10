@@ -195,3 +195,40 @@ tienen río, y el fondo de profundidad hace la orilla.
   sitios cae en uno), y un parche no se pone sobre el mapa fino de un vecino.
   Un lago dentro del mapa fino de casa saldría con su lámina pero sin hundir
   el fondo. Hoy no hay ninguno.
+
+## Enmienda H247 (10-12-2026): el borde del mapa fino, fundido con el de fuera
+
+**Lo que pasaba.** Pasado el borde del mapa fino de casa, lo que se pisa y lo que se dibuja es el mapa de fuera: el
+horizonte, a trescientos metros por muestra, con sus parches donde los hay. En una ladera una muestra de trescientos
+metros yerra decenas, y al cruzar el borde el suelo saltaba. Medido sobre tierra a lo largo de toda la costura
+(`scripts/ver-costura.mjs`, enmienda H246 del ADR 0011): 141,5 m en cuatro metros en La Palma, 139,4 en Los Rodeos,
+49,3 en El Hierro, 37 en Tenerife Sur, 35,9 en Asunción y 29,2 en Yvytu Rape.
+
+**La decisión.** El mapa fino se funde con el de fuera en una franja de dos kilómetros por dentro de su borde
+(`Terrain.fundirElBorde`, `FRANJA_DEL_BORDE`): entero el fino a dos kilómetros del borde, entero el de fuera en el
+borde, con un paso suave que es llano en sus dos puntas, así que al cruzar el borde el suelo sigue con la pendiente del
+de fuera. Se escribe en el mapa de alturas antes de mallar: la malla, el agua y `sampleHeight` leen lo mismo, y lo que
+se pisa es lo que se dibuja a los dos lados de la costura. El mapa fino de una isla vecina, que no trae horizonte, se
+funde igual con el horizonte de casa, preguntado donde cae (`MundoVecino`, `cotaDelHorizonteEn`).
+
+**Lejos de las pistas.** La prueba (`terrain.test.ts`, «el borde del mapa fino») compara nudo a nudo, en los campos con
+horizonte, la malla fundida con la del mapa fino solo: ningún nudo cambiado puede estar fuera de la franja ni a menos de
+dos nudos de una pista, calle o plataforma, y la cota de la pista y la de cada umbral tienen que salir iguales al
+centímetro.
+
+**Lo que se pierde.** En la franja el detalle del mapa fino se va apagando hacia el de fuera: a un kilómetro del borde
+queda la mitad, y en el borde nada, que es lo que ya se veía pasado él. En la costa, donde el mapa de fuera pone la
+orilla en otro sitio que el fino —a trescientos metros por muestra puede caer un cuadro más allá—, la orilla de la
+franja se va hacia la suya.
+
+**Medido con el arreglo**, la misma costura con `ver-costura.mjs` en el juego (GPU Intel Iris Xe): el suelo salta como
+mucho 6,2 m en cuatro metros en La Palma (antes 141,5), 5,7 en Los Rodeos (139,4), 3,7 en El Hierro (49,3), 1,2 en
+Tenerife Sur (37), 0,1 en Asunción (35,9) y 0,2 en Yvytu Rape (29,2). Lo que queda es la pendiente del propio mapa de
+fuera en esos cuatro metros, no un escalón: los peores caen en la costa (a 96 m en La Palma, a 37 m en El Hierro), donde
+la cara que baja al mar hundido del horizonte pasa de uno en pendiente. Medido en el borde mismo, a un decímetro de cada
+lado y en cada nudo, la prueba lo pone por debajo de un metro en todos los campos con horizonte. En la foto, desde fuera
+y a novecientos metros de la costura de La Palma, la cuña de caras rectas que asomaba en el borde ya no está; queda el
+cambio de foto, de la del horizonte a la ortofoto fina, que es otro asunto.
+
+**Por fotograma no cuesta nada**: es el mismo mapa de alturas con otras cotas. La ladera deja de fundir nada por su
+cuenta (enmienda H246 del ADR 0011) y lee el suelo tal cual.

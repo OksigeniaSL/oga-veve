@@ -139,6 +139,12 @@ export class MundoVecino {
     foto?: { textura: Texture; uv(x: number, z: number): Punto2 } | undefined,
     /** El día del vuelo, para la luz cocida de su relieve. Ver `Terrain`. */
     fecha: Date = new Date(),
+    /**
+     * Lo que hay pasado el borde de su mapa fino, en coordenadas del mundo de
+     * salida: el horizonte de casa, que es lo que se pisa y se dibuja allí.
+     * Con él, su borde se funde con el de fuera. Ver `Terrain.fundirElBorde`.
+     */
+    deFuera?: (x: number, z: number) => number | null,
   ) {
     const aquí = salida.aerodrome?.origin;
     const allí = vecino.aerodrome?.origin;
@@ -148,7 +154,12 @@ export class MundoVecino {
       );
     this.desplazamiento = dondeCae(aquí, allí);
     this.medioLado = vecino.size / 2;
-    this.terreno = new Terrain(sinHorizonte(vecino), fecha);
+    const { x: dx, z: dz } = this.desplazamiento;
+    this.terreno = new Terrain(
+      sinHorizonte(vecino),
+      fecha,
+      deFuera ? (x, z) => deFuera(x + dx, z + dz) : undefined,
+    );
     this.exposicion = exposicionDelVecino(salida.id, vecino.id);
     if (foto) this.ponerFoto(foto);
     /*

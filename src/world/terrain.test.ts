@@ -13,6 +13,7 @@ import { ShaderMaterial, Vector4, type Mesh } from "three";
 import {
   buildHeightfield,
   enLosDosTriangulos,
+  FRANJA_DEL_BORDE,
   nudoDeOrillas,
   SIN_ORILLA,
   sobreElAguaEn,
@@ -323,7 +324,13 @@ describe("el suelo fuera del mapa fino", () => {
     // valiendo: es suelo que nadie va a pisar en un vuelo.
     const lado = VALLE_CORDILLERA.size * 6;
     const t = new Terrain(conHorizonte([100, 100, 100, 100], lado));
-    expect(t.sampleHeight(lado, 0)).not.toBeCloseTo(100, 0);
+    /*
+     * El borde del mapa fino, repetido. Ya no se distingue por la cota —el
+     * borde va fundido con el horizonte, ver «el borde del mapa fino»—, así
+     * que se mira que sea él: el último nudo, y no el horizonte de al lado.
+     */
+    const borde = VALLE_CORDILLERA.size / 2;
+    expect(t.sampleHeight(lado, 1234)).toBe(t.sampleHeight(borde, 1234));
   });
 
   it("y sin mapa del horizonte se comporta como siempre", () => {
@@ -335,6 +342,157 @@ describe("el suelo fuera del mapa fino", () => {
       1,
     );
   });
+});
+
+describe("el borde del mapa fino, fundido con el de fuera", () => {
+  /*
+   * **Al cruzar el borde del mapa fino el suelo saltaba**: fuera se pisa y se
+   * dibuja el horizonte, de trescientos metros por muestra, y en una ladera
+   * los dos mapas se separan decenas de metros. Medido con
+   * `scripts/ver-costura.mjs`, solo sobre tierra: hasta 141,5 m en cuatro
+   * metros en La Palma. Ver `Terrain.fundirElBorde`.
+   */
+  const MITAD = VALLE_CORDILLERA.size / 2;
+  /** Un llano a 500 m en el mapa fino y el horizonte cien metros más alto: el escalón sin monte. */
+  const escalon = (): Scenario => ({
+    ...VALLE_CORDILLERA,
+    relieve: { datos: Int16Array.from([500, 500, 500, 500]), resolucion: 2 },
+    relieveLejano: { datos: Int16Array.from([600, 600, 600, 600]), resolucion: 2 },
+    vecesLejos: 6,
+  });
+
+  it("no deja escalón en el borde: a dos metros de cada lado, la misma cota", () => {
+    const t = new Terrain(escalon());
+    let peor = 0;
+    for (let k = -MITAD; k <= MITAD; k += 250)
+      for (const [x, z, ex, ez] of [
+        [MITAD, k, 1, 0],
+        [-MITAD, k, -1, 0],
+        [k, MITAD, 0, 1],
+        [k, -MITAD, 0, -1],
+      ] as const)
+        peor = Math.max(peor, Math.abs(t.sampleHeight(x + 2 * ex, z + 2 * ez) - t.sampleHeight(x - 2 * ex, z - 2 * ez)));
+    // Antes, los cien metros enteros.
+    expect(peor).toBeLessThan(0.5);
+  });
+
+  it("y por dentro de la franja, el mapa fino tal cual", () => {
+    const t = new Terrain(escalon());
+    expect(t.sampleHeight(0, 0)).toBe(500);
+    expect(t.sampleHeight(MITAD - FRANJA_DEL_BORDE - 50, 0)).toBe(500);
+    expect(t.sampleHeight(0, -(MITAD - FRANJA_DEL_BORDE - 50))).toBe(500);
+    // Y la pista, a la suya.
+    expect(t.runwayElevation).toBe(500);
+  });
+
+  it("y lo dibujado es lo pisado: el borde de la malla fina, en el horizonte que sigue, sin rendija", () => {
+    const t = new Terrain(escalon());
+    const pos = (t.group.getObjectByName("terreno") as Mesh).geometry.getAttribute("position");
+    let enElBorde = 0;
+    let peorBorde = 0;
+    let peorPisado = 0;
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i);
+      const z = pos.getZ(i);
+      const y = pos.getY(i);
+      peorPisado = Math.max(peorPisado, Math.abs(t.sampleHeight(x, z) - y));
+      if (Math.max(Math.abs(x), Math.abs(z)) < MITAD - 0.01) continue;
+      enElBorde++;
+      peorBorde = Math.max(peorBorde, Math.abs(y - t.cotaDelHorizonteEn(x, z)!));
+    }
+    expect(enElBorde).toBeGreaterThan(1000);
+    expect(peorBorde).toBeLessThan(0.01);
+    expect(peorPisado).toBeLessThan(0.01);
+  });
+
+  it("y sin horizonte, el borde se queda como estaba", () => {
+    const { relieveLejano: _sin, ...sinHorizonte } = escalon();
+    const t = new Terrain(sinHorizonte);
+    expect(t.sampleHeight(MITAD - 1, 0)).toBe(500);
+  });
+
+  it("y con lo de fuera dado aparte —el horizonte de casa, para el mapa de un vecino—, con eso", () => {
+    const { relieveLejano: _sin, ...sinHorizonte } = escalon();
+    const t = new Terrain(sinHorizonte, new Date(), () => 777);
+    expect(t.sampleHeight(MITAD, 0)).toBeCloseTo(777, 3);
+    expect(t.sampleHeight(0, 0)).toBe(500);
+  });
+
+  /*
+   * **Y en los campos de verdad**, con sus dos mapas: el escalón medido en el
+   * juego, y que la franja no toque ni un centímetro de pista, calle ni
+   * plataforma.
+   */
+  const conSusDosMapas = (base: Scenario): Scenario | null => {
+    const fino = conSuRelieve(base);
+    const ruta = `data/terrain/${base.id}-lejos.bin`;
+    if (!fino || !fs.existsSync(ruta)) return null;
+    const datos = new Int16Array(Uint8Array.from(fs.readFileSync(ruta)).buffer);
+    return { ...fino, relieveLejano: { datos, resolucion: Math.round(Math.sqrt(datos.length)) } };
+  };
+  for (const base of SCENARIOS) {
+    const escenario = conSusDosMapas(base);
+    const aero = escenario?.aerodrome;
+    if (!escenario || !aero) continue;
+    it(`${escenario.id}: sin escalón sobre tierra al cruzar el borde, y la pista, las calles y la plataforma donde estaban`, () => {
+      const t = new Terrain(escenario);
+      const { relieveLejano: _sin, ...soloElFino } = escenario;
+      const antes = new Terrain(soloElFino);
+      const mitad = escenario.size / 2;
+      const nivel = escenario.waterLevel;
+      const paso = escenario.size / escenario.segments;
+
+      /*
+       * El escalón al cruzar el borde, sobre tierra, en cada nudo del borde: a
+       * un decímetro de cada lado, para que la pendiente del propio monte no
+       * cuente —en la costa, el mar del horizonte va hundido y la cara que
+       * baja a él pasa de 1 en pendiente: a dos metros de cada lado, como
+       * `ver-costura.mjs`, eso son ocho metros sin escalón ninguno—.
+       */
+      let peor = 0;
+      let puntos = 0;
+      for (let j = 5; j <= escenario.segments - 5; j++) {
+        const k = -mitad + j * paso;
+        for (const [x, z, ex, ez] of [
+          [mitad, k, 1, 0],
+          [-mitad, k, -1, 0],
+          [k, mitad, 0, 1],
+          [k, -mitad, 0, -1],
+        ] as const) {
+          const dentro = t.sampleHeight(x - 0.1 * ex, z - 0.1 * ez);
+          const fuera = t.sampleHeight(x + 0.1 * ex, z + 0.1 * ez);
+          if (esAguaDeCasa(dentro, nivel) || esAguaDeCasa(fuera, nivel)) continue;
+          puntos++;
+          peor = Math.max(peor, Math.abs(fuera - dentro));
+        }
+      }
+
+      // Lo que cambia la franja, nudo a nudo, contra el mapa fino solo.
+      const malla = (u: Terrain) => (u.group.getObjectByName("terreno") as Mesh).geometry.getAttribute("position");
+      const ahora = malla(t);
+      const sinFundir = malla(antes);
+      let cambiados = 0;
+      let fueraDeLaFranja = 0;
+      let enElPavimento = 0;
+      for (let i = 0; i < ahora.count; i++) {
+        if (ahora.getY(i) === sinFundir.getY(i)) continue;
+        cambiados++;
+        const x = ahora.getX(i);
+        const z = ahora.getZ(i);
+        if (mitad - Math.max(Math.abs(x), Math.abs(z)) >= FRANJA_DEL_BORDE) fueraDeLaFranja++;
+        // En los ejes del fichero del aeródromo: la Y apunta al norte.
+        if (cercaDelPavimento(aero, [x, -z], 2 * paso)) enElPavimento++;
+      }
+      console.log(`${escenario.id}: escalón sobre tierra ${peor.toFixed(2)} m en ${puntos} puntos; ${cambiados} nudos fundidos`);
+      expect(puntos).toBeGreaterThan(0);
+      expect(peor).toBeLessThan(1);
+      expect({ fueraDeLaFranja, enElPavimento }).toEqual({ fueraDeLaFranja: 0, enElPavimento: 0 });
+      expect(t.runwayElevation).toBe(antes.runwayElevation);
+      for (const pista of aero.runways)
+        for (const u of Object.values(pista.thresholds))
+          if (u?.xy) expect(t.cotaDeLaPista(u.xy[0], -u.xy[1])).toBe(antes.cotaDeLaPista(u.xy[0], -u.xy[1]));
+    });
+  }
 });
 
 describe("el mar abierto del mapa fino", () => {

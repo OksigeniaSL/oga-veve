@@ -1991,7 +1991,7 @@ import {
 } from "./flight/turbulencia";
 import { Rafagas } from "./flight/rafagas";
 import { nivelDeCondensacion, Termicas } from "./flight/termicas";
-import { AireDeLaLadera, cotaSinCostura, frioDelSuelo } from "./flight/ladera";
+import { AireDeLaLadera, frioDelSuelo } from "./flight/ladera";
 import { Cumulos, cumulosDelParte } from "./world/cumulos";
 import { esAguaDeCasa } from "./world/agua-de-casa";
 import {
@@ -8698,6 +8698,9 @@ export class Game {
         meteo ? conViento(quien, meteo) : quien,
         options.fotosVecinas?.[i],
         this.fechaDelVuelo(),
+        // Lo que hay pasado el borde de su mapa fino: el horizonte de casa.
+        // Ver `Terrain.fundirElBorde`.
+        (x, z) => this.terrain.cotaDelHorizonteEn(x, z),
       );
       /*
        * Y su aeródromo corrido igual, que es lo que le hace falta al plan
@@ -46178,22 +46181,14 @@ export class Game {
    */
   readonly aireDeLaLadera = new AireDeLaLadera(
     /*
-     * Y sin la costura entre el mapa fino y el de fuera, que para el aire era
-     * un acantilado a lo largo del borde. Ver `cotaSinCostura`.
+     * El suelo tal cual, sin la costura entre el mapa fino y el de fuera: el
+     * terreno ya los funde junto al borde. Ver `Terrain.fundirElBorde`.
      */
-    cotaSinCostura(
-      (x, z) => {
-        const h = this.terrain.sampleHeight(x, z);
-        const nivel = this.scenario.waterLevel;
-        return esAguaDeCasa(h, nivel) ? nivel : h;
-      },
-      (x, z) => {
-        const h = this.terrain.cotaDeFuera(x, z);
-        const nivel = this.scenario.waterLevel;
-        return h === null ? null : esAguaDeCasa(h, nivel) ? nivel : h;
-      },
-      () => this.terrain.mitadDelMapaFino,
-    ),
+    (x, z) => {
+      const h = this.terrain.sampleHeight(x, z);
+      const nivel = this.scenario.waterLevel;
+      return esAguaDeCasa(h, nivel) ? nivel : h;
+    },
   );
   /** El viento del parte que sube por la ladera, m/s. Para el banco. */
   vientoParaLaLadera(): { readonly x: number; readonly z: number } {

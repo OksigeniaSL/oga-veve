@@ -158,6 +158,21 @@ const RADIO_DE_LOS_MAPAS = 6371008;
 const HUNDIDO_LEJOS = 30;
 
 /**
+ * **La franja en la que el mapa fino se funde con el de fuera**, m por dentro
+ * de su borde. Ver `Terrain.fundirElBorde`.
+ *
+ * **Dos kilómetros**, los mismos con los que la ladera fundía los dos mapas
+ * para el aire antes de que lo hiciera el suelo: el escalón más alto medido en
+ * la costura, 141,5 m en La Palma, queda repartido en una pendiente de 0,11
+ * como mucho —seis grados—, y los cuadros del horizonte que pisan el borde por
+ * dentro, hasta uno y medio de trescientos metros, caen enteros en ella. Y
+ * lejos de los aeródromos: el pavimento más apartado del centro de su mapa,
+ * en todos los campos, queda a más de esta franja del borde —ver
+ * `terrain.test.ts`, «el borde del mapa fino»—.
+ */
+export const FRANJA_DEL_BORDE = 2000;
+
+/**
  * Cuánto puede apartarse un bloque del horizonte de sus muestras, m. Ver
  * `world/malla-lejana.ts`.
  *
@@ -401,8 +416,16 @@ export class Terrain {
   /**
    * `fecha` es el día del vuelo: el de quien juega, o el que se pida con
    * `?fecha=`. Ver `solDelRelieve`.
+   *
+   * `deFuera` es lo que hay pasado el borde del mapa fino, si no es el
+   * horizonte propio: el de la isla vecina, que no lo trae, lo pide al de
+   * casa. Ver `fundirElBorde` y `MundoVecino`.
    */
-  constructor(scenario: Scenario, fecha: Date = new Date()) {
+  constructor(
+    scenario: Scenario,
+    fecha: Date = new Date(),
+    deFuera?: (x: number, z: number) => number | null,
+  ) {
     this.scenario = scenario;
     this.fecha = fecha;
     this.resolution = scenario.segments + 1;
@@ -463,6 +486,9 @@ export class Terrain {
       flattenRunway(this.heights, scenario, this.runwayElevation);
     }
 
+    // Y el borde, con el mapa de fuera, antes de mallar nada. Ver `fundirElBorde`.
+    this.fundirElBorde(deFuera);
+
     // El horizonte primero: va detrás de todo y así el mapa fino lo tapa.
     const horizonte = this.buildFarMesh();
     if (horizonte) this.group.add(horizonte);
@@ -488,6 +514,54 @@ export class Terrain {
       );
     } else {
       this.group.add(this.buildRunway());
+    }
+  }
+
+  /**
+   * **El borde del mapa fino, fundido con el mapa de fuera.**
+   *
+   * Pasado el borde del mapa fino, lo que se pisa y lo que se dibuja es el
+   * mapa de fuera —el del horizonte, a trescientos metros por muestra—, y los
+   * dos no dicen lo mismo en una ladera: una muestra de trescientos metros
+   * yerra decenas. Al cruzar el borde, el suelo saltaba. Medido con
+   * `scripts/ver-costura.mjs`, solo sobre tierra: 141,5 m en cuatro metros en
+   * La Palma, 139,4 en Los Rodeos, 49,3 en El Hierro, 37 en Tenerife Sur, 35,9
+   * en Asunción y 29,2 en Yvytu Rape. En el dibujo era un cantil a lo largo
+   * del borde —o una rendija bajo el borde del fino, por la que se veía lo de
+   * detrás—, y en el suelo un escalón contra el que se choca.
+   *
+   * Así que en la franja de `FRANJA_DEL_BORDE` por dentro del borde, cada
+   * nudo pasa del fino al de fuera con un paso suave: entero el fino a dos
+   * kilómetros del borde, entero el de fuera en el borde, y con la pendiente
+   * del de fuera al cruzarlo, que el paso es llano en sus dos puntas. Se
+   * escribe en el mapa de alturas antes de mallar, así que la malla, el agua y
+   * `sampleHeight` lo leen igual: **lo que se pisa es lo que se dibuja**, a
+   * los dos lados de la costura. El mapa fino solo es más fino dentro; en la
+   * franja manda poco a poco lo que se ve fuera.
+   *
+   * Lo de fuera es el horizonte propio, o `deFuera` si se da: el de la isla
+   * vecina no trae horizonte —ver `sinHorizonte`— y lo que hay pasado su
+   * borde es el de casa.
+   *
+   * Cuesta una pasada por la franja al cargar, una vez.
+   */
+  private fundirElBorde(deFuera?: (x: number, z: number) => number | null): void {
+    if (!deFuera && !this.scenario.relieveLejano) return;
+    const fuera = deFuera ?? ((x: number, z: number) => this.cotaDelHorizonte(x, z));
+    const { resolution, step, half, heights } = this;
+    const franja = Math.min(FRANJA_DEL_BORDE, half / 2);
+    for (let fila = 0; fila < resolution; fila++) {
+      const z = -half + fila * step;
+      for (let col = 0; col < resolution; col++) {
+        const x = -half + col * step;
+        const borde = half - Math.max(Math.abs(x), Math.abs(z));
+        if (borde >= franja) continue;
+        const h = fuera(x, z);
+        if (h === null) continue;
+        const s = Math.max(0, borde / franja);
+        const i = fila * resolution + col;
+        heights[i] = h + (heights[i]! - h) * s * s * (3 - 2 * s);
+      }
     }
   }
 
@@ -1185,22 +1259,14 @@ export class Terrain {
     return enLosDosTriangulos(h, x0, z0, tx, tz);
   }
 
-  /** La mitad del lado del mapa fino, m: dónde está su borde. Ver `cotaDeFuera`. */
-  get mitadDelMapaFino(): number {
-    return this.half;
-  }
-
   /**
-   * **La cota del mapa de fuera** en un punto —el fino de un vecino o el del
-   * horizonte—, la misma que da `sampleHeight` al otro lado del borde del
-   * mapa fino, o `null` si no hay ninguno. No cambia lo que se pisa ni lo que
-   * se dibuja: es para el aire de la ladera, que funde los dos mapas junto a
-   * la costura para no ver en ella un escalón que el monte no tiene. Ver
-   * `cotaSinCostura` en `flight/ladera.ts`.
+   * **La cota del horizonte** en un punto, o `null` si no hay horizonte o si
+   * el punto no cabe en él: lo que se pisa y se dibuja donde no contesta
+   * ningún mapa fino. La pide el mapa fino de una isla vecina, que no trae
+   * horizonte, para fundir su borde con lo que hay al otro lado. Ver
+   * `fundirElBorde`.
    */
-  cotaDeFuera(x: number, z: number): number | null {
-    const fuera = this.sueloLejano?.(x, z) ?? null;
-    if (fuera !== null) return fuera;
+  cotaDelHorizonteEn(x: number, z: number): number | null {
     return this.cotaDelHorizonte(x, z);
   }
 
