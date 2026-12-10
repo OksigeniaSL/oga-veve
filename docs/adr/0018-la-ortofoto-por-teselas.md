@@ -179,6 +179,10 @@ sola textura da 0,26, y la mezcla coincide con la de una sola textura.
 
 **Lo que cuesta**: fuera de la franja, una comparación por fragmento; dentro,
 una o tres lecturas más del índice y de la capa, en una franja de medio texel
-—a lo lejos, menos de un píxel—. Ninguna textura ni tesela de más. Queda por
-medir con la tarjeta en `verificar-rendimiento.mjs`: el ring de trabajos estuvo
-lleno toda la tarde del encargo.
+—a lo lejos, menos de un píxel—. Ninguna textura ni tesela de más. Con la
+Intel del portátil, en Tenerife Norte a ×1, la tarjeta tarda por cuadro 1,94 ms
+en el puesto, 2,46 en el aire, 2,39 en crucero, 2,89 en nube y 2,03 con la
+bandada; la misma medida de por la mañana, sin el arreglo, daba 1,78, 2,08,
+2,09, 2,59 y 1,81. No es una comparación limpia: la de después se tomó con la
+máquina cargada —la mediana de CPU subió en la misma proporción— y a ×4 todo
+sigue dentro (mediana de 11,6 a 13,8 ms).
