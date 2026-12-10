@@ -84,9 +84,10 @@ const PLANTA_POR_ANCHO2 = 0.98;
  * **El ancho**, de la térmica que la alimenta: el diámetro de la columna en la
  * base (`2·r2` de Allen, con su anchura), y nunca más estrecha que alta. Es
  * lo que dice el *Atlas Internacional de Nubes* de la OMM de las dos especies
- * de buen tiempo: el *humilis*, «de poca extensión vertical, generalmente
- * aplastado», más ancho que alto; el *mediocris*, «de extensión vertical
- * moderada», que se dibuja tan ancho como alto. Hasta la H245 era el de la
+ * de buen tiempo: el *humilis*, «de solo una pequeña extensión vertical y, en
+ * general, como aplastado», más ancho que alto; el *mediocris*, «de extensión
+ * vertical moderada», que aquí se dibuja tan ancho como alto (eso último es
+ * una aproximación: el Atlas no da la proporción). Hasta la H245 era el de la
  * térmica por dos y medio más seis décimas del grosor: nubes de más de un
  * kilómetro sobre térmicas de trescientos metros, una por casilla de 671, y
  * el cielo tapado.

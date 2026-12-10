@@ -11,9 +11,10 @@
  * Uso:
  *     OGA_FOTOS=carpeta OGA_PUERTO=5693 node scripts/ver-termicas.mjs
  *
- * Sin `OGA_METAR`, una tarde de Los Rodeos con 27 °C y el rocío a 16: el
- * nivel de condensación a 1375 m sobre el campo, y sin capa del parte, para
- * que las únicas nubes sean las de las térmicas.
+ * Sin `OGA_METAR`, una tarde de Los Rodeos con 27 °C, el rocío a 16 y
+ * `FEW045`: los cúmulos a 1372 m sobre el campo, que es también su nivel de
+ * condensación, una octava en planta, y sin capa del parte, para que las
+ * únicas nubes sean las de las térmicas.
  */
 import { mkdirSync } from "node:fs";
 import { chromium } from "playwright";
@@ -88,7 +89,8 @@ try {
      * térmica cuyo centro es el de una térmica que pasa la base.
      */
     const bandadas = await page.evaluate(() => globalThis.__oga.bandadas());
-    const conNube = (t) => dia.base !== null && t.suelo + t.techo > dia.base;
+    // Las que llevan nube hoy, con lo que tapa el parte: ver `llevaCumulo` en `world/cumulos.ts`.
+    const conNube = (t) => t.conNube;
     let elegida = null;
     for (const b of bandadas.filter((x) => x.forma === "termica")) {
       const t = dia.lista.find((x) => Math.hypot(x.x - b.x, x.z - b.z) < 150);

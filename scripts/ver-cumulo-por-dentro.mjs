@@ -13,8 +13,9 @@
  *     OGA_FOTOS=carpeta OGA_PUERTO=5693 node scripts/ver-cumulo-por-dentro.mjs
  *
  * Sin `OGA_METAR`, la tarde de Los Rodeos de `ver-termicas.mjs`: 27 °C y el
- * rocío a 16, la base de los cúmulos a 1375 m sobre el campo y sin capa del
- * parte, para que la única nube sea la del cúmulo.
+ * rocío a 16, y `FEW045`, los cúmulos a 1372 m sobre el campo tapando una
+ * octava en planta, sin capa del parte, para que la única nube sea la del
+ * cúmulo.
  */
 import { mkdirSync } from "node:fs";
 import { chromium } from "playwright";
@@ -84,7 +85,8 @@ try {
      * Su centro, el de la bola de en medio, a 0,55 del grosor sobre la base;
      * se cruza a 0,4, que es donde se juntan las bolas de alrededor.
      */
-    const conNube = dia.lista.filter((t) => t.suelo + t.techo > dia.base);
+    // Las que llevan nube hoy, con lo que tapa el parte: ver `llevaCumulo`.
+    const conNube = dia.lista.filter((t) => t.conNube);
     conNube.sort((a, b) => b.suelo + b.techo - (a.suelo + a.techo));
     const t = conNube[0];
     if (!t) {

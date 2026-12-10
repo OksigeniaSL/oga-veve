@@ -239,7 +239,8 @@ resto del viento.
 rocío del parte (Lawrence, *BAMS* 86, 2005, ec. 24; el manual de la FAA da el enfriamiento en seco, tres grados por cada mil
 pies). El rocío se leía en el grupo `27/16` del METAR y se tiraba; ahora se guarda en `Meteo.rocio`. Sin rocío, la base de las
 nubes del parte, que en un día de convección es ese mismo nivel medido. La base es plana y la misma para todas, y por eso sobre
-el monte se encienden antes. Se dibujan como el cumulonimbo, bolas con la luz del sol, seis por nube en una sola malla con
+el monte se encienden antes. (Desde la enmienda H245 la base y lo que tapan los dice el parte, y no toda térmica que llega
+lleva nube: con estas reglas el campo tapaba el 97 % del cielo en planta con un parte en FEW.) Se dibujan como el cumulonimbo, bolas con la luz del sol, seis por nube en una sola malla con
 instancias, opacas y con la base aplastada en el sombreador; las 120 más cercanas, recolocadas cuando el ojo se mueve una
 casilla. **La capa del parte no se toca**: es una lámina de ruido que lleva también el mar de nubes del alisio, que no es de
 térmicas, y no hay cúmulos sueltos que mover.
@@ -303,18 +304,55 @@ al salir sin recolocar nada más; más allá, la niebla de la nube ya las tapa a
 señalan inestabilidad y turbulencia. Es la ligera del modelo (σ_w 0,8 m/s): no se ha inventado otra para los cúmulos. Lo
 ordenado del aire que sube dentro ya lo daba la térmica de la H243.
 
-**Lo que cuesta**, medido en Node con las térmicas de verdad, la tarde más caliente y la base a 1375 m: fuera de la franja
+**Lo que cuesta**, medido en Node con las térmicas de verdad, la tarde más caliente, la base a 1375 m y el campo de cúmulos de
+antes de corregir lo que tapa (abajo), que es el caso caro: fuera de la franja
 de alturas de las nubes, menos de 0,1 µs por llamada, porque no mira nada; dentro de la franja, unos 13 µs, porque mira solo
-las térmicas de las casillas que pueden llegar al punto (`Termicas.alrededor` a 1,2 km), no las ciento veinte que se pintan.
+las térmicas de las casillas que pueden llegar al punto (`Termicas.alrededor`, a 1,2 km con las nubes de antes y a menos de
+un kilómetro con las de ahora), no las ciento veinte que se pintan.
 Son dos llamadas por fotograma, el ojo y el avión. El `paso` de los cúmulos, volando diez minutos dentro del campo de
 cúmulos, pasa de 1 a 14 µs de media por fotograma; las recolocaciones cuestan lo mismo que antes, y quitar y poner nubes
 reescribe seis matrices por nube y sube la de instancias entera, 46 KB, solo cuando cambia qué nubes se quitan.
 
-**Lo que se vio al medirlo, y no se toca aquí.** Con la tarde más caliente (calor 1, capa de 2000 m) y la base a 1375 m,
-las nubes de la H243 tapan casi todo el plano en la franja de en medio: dentro de una nube el 46 % de los puntos a 50 m sobre
-la base, el 86 % a 150, el 95 % a 325, el 84 % a 600, el 47 % a 900 y el 11 % a 1200 (un cuadrado de 4 km cada 20 m). Es lo
-que sale de sus medidas: el ancho de una nube grande pasa del kilómetro y hay una por casilla de 671 m. Antes no se notaba
-porque dentro no pasaba nada; ahora, volar en esa franja con la tarde más caliente es volar en blanco casi todo el rato. Un
-campo de cúmulos de buen tiempo suele tapar de uno a cuatro octavos, y el METAR del banco dice FEW. El dibujo no entraba en
-este encargo.
+**Lo que tapa, lo dice el parte.** Con las reglas de la H243 —toda térmica que pasa de la base lleva nube, una por casilla
+de 671 m, y cada nube del ancho de su térmica por dos y medio más seis décimas del grosor— el campo tapaba en planta el 97 %
+del cielo la tarde más caliente con la base a 1375 m, fuera cual fuera el parte, y el 95 % a 325 m sobre la base. Con el
+blanco de dentro, cualquier vuelo de tarde por esa franja iba a ciegas, y con un parte en FEW. Era un fallo de la H243, y se
+arregla en tres sitios:
 
+- **El parte, entero.** `leerMetar` solo guardaba las capas que hacen techo, BKN y OVC. Ahora guarda todas en
+  `Meteo.capas`, con su base, y `sinNubeBaja` con `CAVOK`, `NSC`, `NCD`, `SKC` o `CLR`. Las palabras son las del Anexo 3 de
+  la OACI, apéndice 3, 4.5.4.3: `FEW` de una a dos octas, `SCT` de tres a cuatro, `BKN` de cinco a siete y `OVC` ocho; y
+  `CAVOK` y `NSC` dicen que no hay nube de importancia para las operaciones, que el Anexo define como la que tiene la base por
+  debajo de 1500 m (5000 ft) —o de la altitud mínima de sector más alta— o es un cumulonimbo o un cúmulo de torre. Los
+  cúmulos salen de la capa más baja (`cumulosDelParte` en `world/cumulos.ts`), a su base y con sus octas. Con la más baja
+  en OVC, ninguno: no hay sol que los haga ni forma de verlos. Con `CAVOK`, ninguno aunque el rocío diera condensación más
+  abajo: las térmicas son azules y suben igual. **Sin parte**, lo que ya había: la base de la temperatura y el rocío o la
+  del cielo típico del campo, y lo que tapa esa capa típica (`tapaduraDeNubes`, 0,45 por encima de 300 m). En ese caso la
+  capa del parte se pinta también, a la misma altura, como antes.
+- **De octas a planta.** Las octas las cuenta alguien desde el suelo mirando el cielo entero, y cerca del horizonte ve los
+  lados de las nubes además de sus bases: cuenta más de lo que tapan vistas desde arriba (lo dice el informe de la NASA
+  *Clouds and cloud cover* de 1971, y lo miden Kassianov, Long y Ovtchinnikov, *J. Appl. Meteor.* 44, 2005). Sin una cifra
+  de ese exceso para cada caso, en planta se toma **el extremo bajo** de cada cantidad (`EN_PLANTA`): FEW, 1/8; SCT, 3/8;
+  BKN, 5/8. Es una aproximación, y por el lado de tapar menos.
+- **Qué térmicas llevan nube, y de qué tamaño.** El ancho de una nube es el diámetro de su térmica en la base (`2·r2` de
+  Allen) y nunca menos que su grosor. Lo segundo sale del *Atlas Internacional de Nubes* de la OMM: el *humilis* es «de solo
+  una pequeña extensión vertical y, en general, como aplastado», más ancho que alto, y el *mediocris* «de extensión
+  vertical moderada»; dibujarlo tan ancho como alto es una aproximación, porque el Atlas no da la proporción. Una térmica que
+  llega a la base lleva nube con la probabilidad que hace que, de media, las nubes tapen en planta lo del parte si todas las
+  casillas tuvieran una (`llevaCumulo`): la cobertura por el área de la casilla, entre lo que tapa esa nube, que es 0,98
+  veces su `ancho` al cuadrado (medido sobre cuatrocientas nubes). Con las del agua y las que no llegan, tapa menos, nunca
+  más. Siempre la misma para la misma térmica, y la que no la lleva es una térmica azul.
+
+**Medido**, con la misma mesa (calor 1, suelo llano, base a 1375 m). Lo que tapa en planta (8 km cada 40 m) y la parte del
+plano que está dentro de una nube a cada altura sobre la base (4 km cada 20 m), con dos semillas:
+
+| | en planta | 50 m | 150 m | 325 m | 600 m | 900 m | 1200 m |
+|---|---|---|---|---|---|---|---|
+| antes (H243), con cualquier parte | 97 % | 43-46 % | 86-89 % | 95-96 % | 84-88 % | 47-55 % | 8-11 % |
+| CAVOK, NSC, NCD, SKC o CLR | 0 % | 0 % | 0 % | 0 % | 0 % | 0 % | 0 % |
+| FEW (1/8 en planta) | 9-15 % | 4-5 % | 7-16 % | 8-21 % | 4-15 % | 0-6 % | 0 % |
+| SCT (3/8) | 30-34 % | 7-10 % | 14-26 % | 16-33 % | 9-23 % | 2-8 % | 0 % |
+| BKN (5/8) | 48-54 % | 12-13 % | 28-33 % | 34-43 % | 21-30 % | 6-10 % | 1 % |
+
+La franja de en medio puede salir por encima de lo de planta en alguna semilla porque se cuenta en un cuadrado más pequeño.
+El BKN se queda por debajo de 5/8 porque las nubes se solapan. Y con BKN la capa del parte también se pinta, como antes.
