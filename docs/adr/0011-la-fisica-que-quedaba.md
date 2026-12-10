@@ -369,7 +369,36 @@ chorro, nada en el suelo ni encima de su capa, y se calla con tres metros por se
 tenerife-norte guyrami 3 jaz-20`) esperó su sitio en la máquina treinta y siete minutos y se paró a los diecisiete segundos
 de empezar, al llegar el tope de la tanda: no voló. Con el tiempo de casa —tres nudos del norte— la ladera es de décimas y
 la brisa, con calma, de unas décimas también: no se espera que mueva su recuento, pero no está medido. Tampoco el vitest
-entero. **La costura** entre el mapa fino y el del horizonte: el banco de los sitios mide saltos del suelo de 150 a 285 m
-en cuatro metros en las islas, pero con la cota en bruto, que bajo el agua lleva el fondo hundido de la orilla y no la
-lámina que ve el aire; donde salta más, la ladera a 150 m da de −0,3 a +0,5 m/s, que no es el escalón de tres metros por
-segundo que daría una costura en tierra. Medirla con la cota del aire queda por hacer.
+entero.
+
+**La costura entre el mapa fino y el de fuera inventaba ladera, y ya no.** El relieve sale de dos mapas: el fino de casa y,
+pasado su borde, el de fuera —el fino de un vecino o el del horizonte, de trescientos metros por muestra—, y al cruzar el
+borde el suelo salta. Medido con `scripts/ver-costura.mjs` a lo largo de toda la costura de siete campos, **solo sobre
+tierra** y con la cota que ve el término (el agua como lámina), el salto más grande en cuatro metros es de 141,5 m en La
+Palma, 139,4 en Los Rodeos, 49,3 en El Hierro, 37 en Tenerife Sur, 35,9 en Asunción, 29,2 en Yvytu Rape y 2 en la
+Cordillera. Para el aire eso es un acantilado: con el viento de través a veinte nudos, sobre la costura de La Palma la
+ladera daba −2,94 m/s a 150 m y −2,67 a 300 con el suelo saltando 47 y 59 m, cuando a un kilómetro por dentro y por fuera,
+por el mismo monte, daba +2,43 y +1,29, y +2,09 y +0,50; en Asunción, −2,81 a 40 m sobre un salto de 35 m, con +0,20 y
+−0,27 a cada lado. En una raya de control a tres kilómetros por dentro, sin costura, el monte se aparta así de sus vecinos
+a un kilómetro como mucho 2,15 y 1,09 m/s en La Palma y 1,01 en Asunción: la diferencia era la costura. **El arreglo**,
+en el término y sin tocar el dibujo: `cotaSinCostura` funde los dos mapas en la franja de dos kilómetros por dentro del
+borde (con un paso suave, de la fina a la de fuera, que en el borde es la misma que hay al otro lado), y el terreno da
+para eso dos lecturas nuevas, `mitadDelMapaFino` y `cotaDeFuera`, que no cambian lo que se pisa ni lo que se dibuja. Un
+escalón de cien metros queda repartido en una pendiente de 0,075 como mucho: la prueba lo pone con un llano a 500 m
+dentro y 600 fuera, donde la cota de antes daba más de 2 m/s a 150 m sobre la costura y la fundida menos de 0,8.
+
+**Medido otra vez con el arreglo**, la misma costura y el mismo viento: el suelo que ve el aire salta como mucho 4,3 m en
+cuatro metros (Los Rodeos), y en los demás campos de 0,1 a 4 m. En Asunción, donde a 40 m daba −2,81, ahora da +0,10 entre
+−0,29 y −0,26 a cada lado; en Yvytu Rape, de −1,92 a −0,56; en Tenerife Sur la costura se aparta de sus vecinos menos que
+la raya de control a las tres alturas.En La Palma y El Hierro el banco
+sigue marcando la costura —en La Palma, −2,46 m/s a 150 m entre +3,09 y +1,59 a cada lado—, pero ahí ya no hay escalón
+debajo (2,4 m) y el perfil lo explica: el borde oeste del mapa fino de La Palma cae sobre la ladera de poniente de una
+cresta de verdad, que sube de 1078 m a 1775 en kilómetro y medio y vuelve a bajar a 842; con el viento hacia el oeste,
+el aire baja por esa cara y sube por la otra, y la comparación con un kilómetro a cada lado cruza la cresta. Es el
+monte, no la costura: el bruto y el que ve el aire van a la par a lo largo del perfil, a menos de sesenta metros.
+
+**El escalón también está en el suelo dibujado**: lo que se pisa es lo que se dibuja, y el salto en bruto es el mismo que
+el del aire en los siete campos. Es un cantil en la costura, que queda apuntado para otro encargo: el más alto, de 141,5 m,
+en La Palma, en (−6200, −8000) del mundo a 949 m; el de Los Rodeos, de 139,4 m, en (−7100, 9000) a 1250 m; el de El
+Hierro, de 49,3 m, en (−8000, 6400) a 1160 m; el de Tenerife Sur, de 37 m, en (−8000, −1800) a 251 m; el de Asunción,
+de 35,9 m, en (11000, 7000) a 158 m; y el de Yvytu Rape, de 29,2 m, en (−6000, 2000) a 213 m.
