@@ -939,7 +939,7 @@ Hoy practicamos el tren de nariz que no sale. Despegamos y metemos el tren. Al b
 Bajó el tren, pero la rueda de adelante no salió: hay dos luces verdes y no tres, y la roja sigue prendida. Andá más despacio, que la compañera prueba la bajada de emergencia
 La compañera tira de la perilla de emergencia, y el tren cae por su peso. Esperamos un poquito
 Tampoco salió. No pasa nada: avisamos a la torre y aterrizamos sobre las ruedas de atrás, con la nariz arriba todo lo que aguante. Cuando ya no aguante, la bajamos despacito, y sin frenos
-Ejercicio hecho: primero la bajada de emergencia, después las ruedas de atrás y la nariz arriba todo lo que aguantó, y abajo despacito. Así sale bien casi siempre
+Ejercicio hecho: subir y bajar el tren, la bajada de emergencia, todo cortado antes de tocar, y la nariz arriba todo lo que aguantó. Así sale bien casi siempre
 Hoy practicamos quedarnos sin radio. Al subir se va a callar, a propósito. No pasa nada: ponemos un número en el transpondedor que se lo dice a la torre, volvemos al circuito y miramos la torre, que nos va a hablar con luces
 Se calló la radio: no oímos a la torre, y ella no nos oye. Todo bien: marco siete seis cero cero en el transpondedor, y con ese número la torre ya sabe que estamos sin radio. Seguimos el circuito, mirando la torre
 Mirá la torre: una luz verde que parpadea. Quiere decir que volvamos para aterrizar. Le contestamos moviendo las alas, de un lado al otro
@@ -1017,3 +1017,29 @@ A ese vidrio lo prueban disparándole un ave grande a toda velocidad, y no la de
 Ya tenemos altura, y miro la raja: le pongo la punta de un lápiz y muevo la cabeza. La raja se mueve, así que es la capa de afuera. La de adentro, que es la que aguanta, está entera
 Le aviso a la torre del ave, para que avise a los que vienen, y volvemos. Después de un ave, al avión lo revisan
 Ejercicio hecho: primero volaste, con calma, mirando por donde se veía. El vidrio aguantó, que para eso lo ensayan con aves. Ahora lo revisan, y le cambian el vidrio rajado
+traffic
+lining up for departure runway
+downwind runway
+base runway
+final runway
+clear of runway
+zero
+one
+two
+three
+four
+five
+six
+seven
+eight
+niner
+Ayolas
+Yvytu Rape
+Acá no hay torre, así que decimos por la radio dónde estamos, para que nos oiga quien ande cerca.
+Acá no hay torre: elegí qué decimos por la radio, según dónde estamos.
+Esa era. Así nos oye quien ande cerca.
+Era la del dibujo verde: la de donde estamos ahora.
+Antes, lo que pide su manual: la compañera sube el tren y lo vuelve a bajar. A veces, con eso sale
+La compañera corta la batería, los magnetos y el combustible. Vos, la nariz arriba
+Las hélices tocaron la pista y se doblaron: se cambian, y nadie se lastima. Para eso cortamos todo. Sin frenos, que ya para solo
+Ahora comprobala vos: tocá la ventanilla y mirá si dice lo mismo que la torre. Uno la pone y el otro la mira: si uno se equivoca, el otro lo ve.

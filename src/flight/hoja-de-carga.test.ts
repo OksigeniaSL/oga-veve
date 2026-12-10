@@ -53,11 +53,39 @@ describe("lo que pesa cada renglón", () => {
   });
 
   it("sin la masa en vacío leída, la carga de su ficha y nada que elegir", () => {
-    for (const id of ["jaz-25", "jaz-40", "jaz-110"]) {
+    for (const id of ["jaz-25"]) {
       const a = aircraftById(id);
       expect(cargaDeSuTipo(a), id).toBeNull();
       expect(masaSinCombustibleDeLaHoja(a, 50), id).toBe(a.masaSinCombustible);
     }
+  });
+
+  it("el Seneca II pesa lo de la pesada de fábrica de su manual, 3.112,8 lb, y quien pilota", () => {
+    // Figura 6-5 del POH del 34-7870066 (Piper, VB-1140); cinco plazas detrás
+    // de quien pilota, las de la figura 6-11 (VB-850).
+    const a = aircraftById("jaz-40");
+    const t = cargaDeSuTipo(a)!;
+    expect(t).not.toBeNull();
+    expect(t.vacio).toBe(Math.round(3112.8 * 0.45359237) + 84);
+    expect(t.plazas).toBe(5);
+    expect(t.porPersona).toBe(84);
+    // Con la masa de su ficha caben tres; con cinco pasa de sus 4.000 lb sin combustible.
+    expect(pasajerosDeSuFicha(a)).toBe(3);
+    expect(masaSinCombustibleDeLaHoja(a, 3)).toBeLessThanOrEqual(4000 * 0.45359237);
+    expect(masaSinCombustibleDeLaHoja(a, 5)).toBeGreaterThan(4000 * 0.45359237);
+  });
+
+  it("el 787-9 pesa vacío lo del manual de aeropuertos de Boeing, y su ficha sigue pesando lo mismo", () => {
+    // D6-58333, rev. L (2015), 2.1.2: 284.000 lb, 128.850 kg, con 290 en dos clases.
+    const a = aircraftById("jaz-110");
+    const t = cargaDeSuTipo(a)!;
+    expect(t).not.toBeNull();
+    expect(t.vacio).toBe(128850);
+    expect(t.plazas).toBe(290);
+    expect(pasajerosDeSuFicha(a)).toBe(290);
+    expect(masaSinCombustibleDeLaHoja(a, 290)).toBe(a.masaSinCombustible);
+    // Y por debajo de sus 400.000 lb sin combustible.
+    expect(masaSinCombustibleDeLaHoja(a, 290)).toBeLessThan(400000 * 0.45359237);
   });
 
   it.each(Object.keys(CARGA_DE_SU_TIPO))(

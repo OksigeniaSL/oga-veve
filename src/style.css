@@ -5937,6 +5937,40 @@ button.motor__tecla::after {
   stroke-width: 2.6;
 }
 
+/*
+ * **El aro suave de la altitud por comprobar** (H232): la puso el primer
+ * oficial o la instructora, y late despacio en blanco hasta que quien juega
+ * toca la ventanilla. Es el mismo latido lento del aro suave de la ventanilla
+ * de Ara, que dice «esto se puede tocar» y no es una alerta: ni ámbar ni
+ * parpadeo. Ver `flight/cruce-de-la-ventanilla.ts`.
+ */
+.tablero__mcp.cr__sel--comprobar:not(.cr__sel--fuera) rect {
+  stroke: var(--cabina-valor);
+  stroke-width: 2.4;
+  animation: mcp-por-comprobar 2.2s ease-in-out infinite;
+}
+
+@keyframes mcp-por-comprobar {
+  0%,
+  100% {
+    stroke-opacity: 0.35;
+  }
+
+  50% {
+    stroke-opacity: 1;
+  }
+}
+
+.sin-movimiento .tablero__mcp.cr__sel--comprobar rect {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tablero__mcp.cr__sel--comprobar rect {
+    animation: none;
+  }
+}
+
 /* ── Las esferas ── */
 
 .esfera__caja {
@@ -9503,7 +9537,8 @@ button.motor__tecla::after {
 }
 
 .hoja__fuselaje,
-.hoja__cola {
+.hoja__cola,
+.hoja__gondola {
   fill: rgb(228 226 218 / 0.1);
   stroke: rgb(228 226 218 / 0.55);
   stroke-width: 1.5;
@@ -18173,6 +18208,37 @@ oksigenia-access-panel::part(trigger):focus-visible {
   }
 
   /*
+   * Y la altura por comprobar (H232): el marco blanco latiendo despacio, como
+   * el aro suave de la visera, hasta que se toca la losa. Ver
+   * `flight/cruce-de-la-ventanilla.ts`.
+   */
+  .hud .tel__sel.tel__sel--comprobar {
+    outline: 2px solid var(--cabina-valor);
+    animation: tel-por-comprobar 2.2s ease-in-out infinite;
+  }
+
+  @keyframes tel-por-comprobar {
+    0%,
+    100% {
+      outline-color: rgba(255, 255, 255, 0.35);
+    }
+
+    50% {
+      outline-color: var(--cabina-valor);
+    }
+  }
+
+  .sin-movimiento .hud .tel__sel.tel__sel--comprobar {
+    animation: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .hud .tel__sel.tel__sel--comprobar {
+      animation: none;
+    }
+  }
+
+  /*
    * La altitud: el rótulo —o la montaña— a un lado, y a la derecha la cifra
    * con la altura pedida debajo. Apiladas las tres no cabían en el alto de
    * una losa.
@@ -24165,4 +24231,93 @@ path.kit-hueco__forma {
  */
 .torre.lee-recogida .torre__texto {
   display: none !important;
+}
+
+/*
+ * **Elegir qué se dice por la radio** en un campo sin nadie en ella, en el
+ * peldaño alto (H230). Arriba en el centro, debajo de la barra, que a la
+ * derecha va la tarjeta de señal y abajo el cuadro. Cada botón es el dibujo
+ * de su momento con la frase debajo: se elige mirando. Al responder, la buena
+ * en verde y la elegida con su borde, sin rojo. Ver `ui/eleccion-de-la-llamada.ts`.
+ */
+.llamada {
+  position: fixed;
+  z-index: 6;
+  top: calc(var(--arriba-alto, 80px) + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 10px;
+  padding: 10px;
+  border-radius: var(--r-l);
+  background: rgb(12 18 15 / 80%);
+  border: 1px solid var(--linea);
+  box-shadow: var(--poso);
+  pointer-events: auto;
+}
+
+.llamada__opcion {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-width: 96px;
+  min-height: 44px;
+  padding: 8px 10px;
+  border-radius: var(--r-s);
+  border: 2px solid var(--linea-fuerte);
+  background: var(--barro-claro);
+  color: var(--tinta);
+  font: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.llamada__dibujo svg {
+  width: 44px;
+  height: 44px;
+}
+
+.llamada__frase {
+  font-size: var(--voz-glosa);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.llamada__glosa {
+  font-size: 11px;
+  color: var(--tinta-suave);
+  white-space: nowrap;
+}
+
+.llamada__opcion--buena {
+  border-color: var(--ok);
+  box-shadow: 0 0 0 2px rgb(126 200 106 / 35%);
+}
+
+.llamada__opcion--elegida {
+  border-color: var(--ocre);
+  opacity: 0.75;
+}
+
+.llamada--respondida .llamada__opcion:not(.llamada__opcion--buena, .llamada__opcion--elegida) {
+  opacity: 0.45;
+}
+
+/* En el teléfono tumbado, más apretada, que la altura es poca. */
+@media (max-height: 480px) {
+  .llamada {
+    gap: 6px;
+    padding: 6px;
+  }
+
+  .llamada__opcion {
+    min-width: 80px;
+    padding: 4px 8px;
+  }
+
+  .llamada__dibujo svg {
+    width: 32px;
+    height: 32px;
+  }
 }

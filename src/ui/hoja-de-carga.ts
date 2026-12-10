@@ -515,8 +515,18 @@ let centroPintado: { readonly avion: string; readonly brazo: number; readonly ma
  * se ve y no se toca. Encima, la zona buena con la masa de hoy y el símbolo
  * del centro de gravedad, el de los manuales, que se corre al pasar a alguien
  * atrás.
+ *
+ * El ala va de su borde a su cuerda media, la del manual; en el avión cuyo
+ * manual no la da —el Seneca II—, con la cuerda del modelo, que es la que
+ * vuela: el dibujo no va a escala y solo dice qué asientos quedan sobre el
+ * ala. Y las hélices, donde están: una en el morro o una en cada ala.
  */
-function planta(c: Centro, x: (brazo: number) => number, desde: number | null): string {
+function planta(
+  c: Centro,
+  x: (brazo: number) => number,
+  desde: number | null,
+  avion: Pick<AircraftConfig, "chord" | "motores">,
+): string {
   const { tipo, reparto, cg } = c;
   const fuera = c.donde !== "dentro";
   const limites = limitesDelCentrado(tipo, cg.masa);
@@ -583,7 +593,22 @@ function planta(c: Centro, x: (brazo: number) => number, desde: number | null): 
        </button>`,
     );
   });
-  const ala = { de: x(tipo.cuerda.borde), a: x(tipo.cuerda.borde + tipo.cuerda.media) };
+  const ala = { de: x(tipo.cuerda.borde), a: x(tipo.cuerda.borde + (tipo.cuerda.media ?? avion.chord)) };
+  /*
+   * Con dos motores, una góndola en cada ala con su hélice delante, fuera del
+   * fuselaje; con uno, la hélice en el morro.
+   */
+  const helices =
+    avion.motores === 2
+      ? [12, 88]
+          .map((y) => {
+            const de = (ala.de - 3).toFixed(1);
+            return `<path class="hoja__gondola" vector-effect="non-scaling-stroke"
+                          d="M${de},${y - 4} L${(ala.de + 4).toFixed(1)},${y - 4} L${(ala.de + 4).toFixed(1)},${y + 4} L${de},${y + 4} Z" />
+                    <path class="hoja__helice" vector-effect="non-scaling-stroke" d="M${(ala.de - 4).toFixed(1)},${y - 9} L${(ala.de - 4).toFixed(1)},${y + 9}" />`;
+          })
+          .join("")
+      : `<path class="hoja__helice" vector-effect="non-scaling-stroke" d="M2,26 L2,74" />`;
   const aqui = x(cg.brazo);
   const mueve = desde !== null && Math.abs(desde - aqui) > 0.01;
   return `
@@ -595,7 +620,7 @@ function planta(c: Centro, x: (brazo: number) => number, desde: number | null): 
               d="M4,38 Q2.5,50 4,62 L13,74 L19,77 L84,75 L97,57 L97,43 L84,25 L19,23 L13,26 Z" />
         <path class="hoja__cola" vector-effect="non-scaling-stroke"
               d="M88,30 L93,22 L97,22 L97,78 L93,78 L88,70 Z" />
-        <path class="hoja__helice" vector-effect="non-scaling-stroke" d="M2,26 L2,74" />
+        ${helices}
       </svg>
       <i class="hoja__zona" style="left: ${x(limites.delante).toFixed(2)}%; width: ${(x(limites.detras) - x(limites.delante)).toFixed(2)}%"></i>
       ${piezas}
@@ -665,17 +690,22 @@ function vistaDelCentrado(v: VueloDeLaHoja, c: Centro): string {
   centroPintado = { avion: v.avion.id, brazo: c.cg.brazo, masa: c.cg.masa };
   const l = limitesDelCentrado(c.tipo, c.cg.masa);
   const cm = (b: number): string => `${Math.round(b * 100).toLocaleString(idioma())} cm`;
-  const mac = (b: number): string =>
-    `${(enLaCuerda(c.tipo, b) * 100).toLocaleString(idioma(), { maximumFractionDigits: 1, minimumFractionDigits: 1 })} %`;
+  // El % MAC solo donde el manual da la cuerda media: el del Seneca II lo da todo en pulgadas.
+  const mac = (b: number): string => {
+    const f = enLaCuerda(c.tipo, b);
+    return f === null
+      ? ""
+      : ` (${(f * 100).toLocaleString(idioma(), { maximumFractionDigits: 1, minimumFractionDigits: 1 })} % MAC)`;
+  };
   return `
     <div class="hoja__centrado" role="group" aria-label="${t("hoja.centro")}">
-      ${planta(c, x, antes ? x(antes.brazo) : null)}
+      ${planta(c, x, antes ? x(antes.brazo) : null, v.avion)}
       <div class="hoja__grafica">
         ${envolvente(c, antes)}
         ${
           canales.cifra
             ? `<div class="hoja__cifras">
-                <span>${canales.cabina ? "CG " : ""}<b>${cm(c.cg.brazo)}</b>${canales.cabina ? ` (${mac(c.cg.brazo)} MAC)` : ""}</span>
+                <span>${canales.cabina ? "CG " : ""}<b>${cm(c.cg.brazo)}</b>${canales.cabina ? mac(c.cg.brazo) : ""}</span>
                 <span>${Math.round(l.delante * 100).toLocaleString(idioma())}–${cm(l.detras)}</span>
               </div>`
             : ""

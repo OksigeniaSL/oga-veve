@@ -1850,6 +1850,15 @@ export interface AircraftConfig {
    */
   morroSinRueda?: number;
   /**
+   * **A qué cabeceo tocan la pista las palas** con la rueda de morro en su
+   * pozo, rad, negativo morro abajo: girando sobre las principales, una pala
+   * abajo llega al suelo antes que la panza en los que llevan las hélices
+   * por delante y bajas. Medido en su dibujo (`sin-rueda-de-morro.test.ts`).
+   * Lo mira el juego para doblarlas: ver `world/palas-dobladas.ts` y el ADR
+   * 0014, enmienda H233.
+   */
+  palasTocanA?: number;
+  /**
    * **Las ruedas del tren principal**: cuántas son, con freno cada una, y a
    * qué distancia del eje va el centro de cada pata, m —la media vía de su
    * dibujo, la `VIA` de su `.py`—. Solo la lleva el avión que tiene el
@@ -2468,9 +2477,11 @@ export const PANAMBI: AircraftConfig = {
   descriptionKey: "aircraft.panambi.description",
   mass: 2000,
   /*
-   * **Las 4.000 lb de masa máxima sin combustible del Seneca II**, la cabina
-   * llena: su ficha de tipo, la FAA A7SO, lo dice al revés —«all weight in
-   * excess of 4000 lb must be fuel»—. Con el vuelo más largo del juego llega
+   * **Las 4.000 lb de masa máxima sin combustible del Seneca II**: su ficha
+   * de tipo, la FAA A7SO, lo dice al revés —«all weight in excess of 4000 lb
+   * must be fuel»—. Con la pesada de fábrica de su manual, 3.112,8 lb vacío,
+   * caben quien pilota y tres más: es lo que lleva la hoja de carga de su
+   * ficha (`hoja-de-carga.ts`, H235). Con el vuelo más largo del juego llega
    * justo a sus 4.570 lb al despegue, 2.073 kg: el peso le deja 259 kg de
    * combustible donde el plan pide 315 (ver `loQueDejaElPeso` y la enmienda
    * H37h del ADR 0027).
@@ -2693,6 +2704,12 @@ export const PANAMBI: AircraftConfig = {
    * deja el modelo, quedan por encima. Ver el ADR 0014, enmienda H70.
    */
   morroSinRueda: -17.6 * (Math.PI / 180),
+  /*
+   * **Y las palas, a 10,8°**, medidas en su dibujo: con una abajo, su punta
+   * llega a la pista antes que la panza, como en los informes de verdad (AAIB,
+   * G-BTGV, p. 35). Ver el ADR 0014, enmienda H233.
+   */
+  palasTocanA: -10.8 * (Math.PI / 180),
   /*
    * **85 KIAS**: «Emergency gear extension must not be attempted at
    * airspeeds in excess of 85 KIAS» (POH del Seneca III, VB-1110, sección 7,
@@ -5050,8 +5067,9 @@ export const TIJERETA: AircraftConfig = {
   /*
    * **Por debajo de sus 181.436 kg de máximo sin combustible** (TCDS, 13): 290
    * personas (D6-58333, 2.1.2) a los 84 kg de un adulto en Europa más once de
-   * bodega, y la carga de la bodega de un vuelo así. Cuánto pesa vacío no lo da
-   * ni la hoja de tipo ni el D6-58333: **por verificar**. Con ellos, las 4.962
+   * bodega, y la carga de la bodega de un vuelo así. Vacío, 128.850 kg: lo da
+   * el D6-58333 en su revisión L (2015), y desde la M ya no; con eso la
+   * bodega lleva 18,6 t (`hoja-de-carga.ts`, H235). Con ellos, las 4.962
    * millas de Madrid a Asunción salen, a ojo en la gráfica de alcance de Boeing
    * (3.2.2), con unas 245 t al soltar frenos, por debajo de su máximo.
    */

@@ -2063,6 +2063,15 @@ export const ES_PY = {
    */
   "primerOficial.alAire": "Tu primer oficial dice «go around»",
   "primerOficial.otraVez": "Tu primer oficial lo dice otra vez: «go around»",
+  /*
+   * **La altitud que pone uno y comprueba el otro** (H232): la tarjeta de lo
+   * que anuncia el primer oficial al poner la altitud de la torre, y la de lo
+   * que dice si quien vuela la gira a otra. Ver
+   * `flight/cruce-de-la-ventanilla.ts`.
+   */
+  "primerOficial.altitudPuesta":
+    "Tu primer oficial puso la altura de la torre: «{dicho}». Tocá la ventanilla para comprobarla",
+  "primerOficial.otraAltitud": "Tu primer oficial te avisa: «{dicho}». La ventanilla marca {puesta}",
   "primerOficial.escuchado":
     "¡Bien hecho! Te fuiste al aire cuando tu primer oficial lo dijo. Responder por el avión también es escuchar a quien vuela a tu lado",
   /*
@@ -2418,6 +2427,12 @@ export const ES_PY = {
     "La torre nos dio hasta dónde subir. La puse en la ventanilla de la altura, en magenta: subimos hasta ahí y nos quedamos.",
   "vuelo.alturaDeLaTorreRaya": "La torre nos dice hasta dónde subir: hasta la raya de la altura.",
   "vuelo.otraAlturaDeLaTorre": "La torre nos deja subir otro poco. Ya puse la altura nueva.",
+  /*
+   * Y en Taguató, detrás, el porqué de mirarla entre dos (H232), hasta que
+   * se sabe. Ver `flight/cruce-de-la-ventanilla.ts`.
+   */
+  "vuelo.cruce.comprobala":
+    "Ahora comprobala vos: tocá la ventanilla y mirá si dice lo mismo que la torre. Uno la pone y el otro la mira: si uno se equivoca, el otro lo ve.",
   /*
    * **Y la velocidad, con la altura**, la primera vez: subir es ir a una
    * altura **a una velocidad**, y sin la segunda mitad no se sabe si se va
@@ -3385,6 +3400,26 @@ export const ES_PY = {
     "Eso que sonó es el avión: avisa que vas cerca del suelo sin los flaps de aterrizar. Si vamos a aterrizar, bajalos del todo; si no, subí.",
   "vuelo.tooLowTerrain":
     "Eso que sonó es el avión: avisa que vas muy cerca del suelo y no estás aterrizando. Dejá de bajar y subí un poco.",
+  /*
+   * **Y lo que se canta por la radio en un campo sin nadie en ella** (H230):
+   * la llamada va en inglés, con su fraseología —ver `flight/autoinformacion.ts`—,
+   * y esto es lo que la explica. En los peldaños de abajo la canta la
+   * instructora por quien vuela y cuenta por qué una vez por vuelo; en el alto
+   * elige quien vuela entre tres, y ella le dice si era la que tocaba, sin
+   * castigo: se ve cuál era y se sigue. Ver `cantarLaPosicion` en `game.ts`.
+   */
+  "vuelo.autoinfo.porque":
+    "Acá no hay torre, así que decimos por la radio dónde estamos, para que nos oiga quien ande cerca.",
+  "vuelo.autoinfo.elegi": "Acá no hay torre: elegí qué decimos por la radio, según dónde estamos.",
+  "vuelo.autoinfo.bien": "Esa era. Así nos oye quien ande cerca.",
+  "vuelo.autoinfo.otra": "Era la del dibujo verde: la de donde estamos ahora.",
+  // No se graban: son de la tarjeta de elegir. La frase va en inglés y esto es su glosa.
+  "autoinfo.titulo": "Qué decimos por la radio",
+  "autoinfo.glosa.alineando": "saliendo",
+  "autoinfo.glosa.encola": "viento en cola",
+  "autoinfo.glosa.base": "base",
+  "autoinfo.glosa.final": "final",
+  "autoinfo.glosa.libre": "pista libre",
   "palabra.tren": "Tren",
   "palabra.aerofrenos": "Aerofrenos",
   "palabra.terrInhibitApagado": "Apagado",
@@ -4162,10 +4197,30 @@ export const ES_PY = {
   "ejercicio.morro.noSale":
     "Bajó el tren, pero la rueda de adelante no salió: hay dos luces verdes y no tres, y la roja sigue prendida. Andá más despacio, que la compañera prueba la bajada de emergencia",
   "ejercicio.morro.emergencia": "La compañera tira de la perilla de emergencia, y el tren cae por su peso. Esperamos un poquito",
+  /*
+   * **El «recycle» de su manual** (H233): con la roja que sigue, antes de la
+   * perilla se sube el tren y se vuelve a bajar (POH del Seneca III, p. 3-8).
+   * Va detrás de `noSale`, que ya anuncia la de emergencia: por eso «antes».
+   */
+  "ejercicio.morro.recycle":
+    "Antes, lo que pide su manual: la compañera sube el tren y lo vuelve a bajar. A veces, con eso sale",
+  /*
+   * **Justo antes de tocar, todo cortado** (H233): la lista de su toma sin
+   * tren (POH del Seneca III, pp. 3-8 y 3-9). Corta, que quien vuela solo
+   * vuela; y en plural de cabina, sin cifras.
+   */
+  "ejercicio.morro.corta":
+    "La compañera corta la batería, los magnetos y el combustible. Vos, la nariz arriba",
+  /*
+   * **Las palas que tocan** (H233), cuando la nariz baja: se doblan y se
+   * cambian, como en los informes de la TAIC y de la AAIB, sin heridos.
+   */
+  "ejercicio.morro.palas":
+    "Las hélices tocaron la pista y se doblaron: se cambian, y nadie se lastima. Para eso cortamos todo. Sin frenos, que ya para solo",
   "ejercicio.morro.tampoco":
     "Tampoco salió. No pasa nada: avisamos a la torre y aterrizamos sobre las ruedas de atrás, con la nariz arriba todo lo que aguante. Cuando ya no aguante, la bajamos despacito, y sin frenos",
   "ejercicio.morro.bien":
-    "Ejercicio hecho: primero la bajada de emergencia, después las ruedas de atrás y la nariz arriba todo lo que aguantó, y abajo despacito. Así sale bien casi siempre",
+    "Ejercicio hecho: subir y bajar el tren, la bajada de emergencia, todo cortado antes de tocar, y la nariz arriba todo lo que aguantó. Así sale bien casi siempre",
   /*
    * **El reventón en la carrera** (#90, H74): la presentación, el golpe con el
    * pie que se pisa —una frase corta por lado, que quedan cinco segundos para

@@ -212,7 +212,8 @@ const VIENTO =
     : null;
 /** Dónde dejar las fotos de las tarjetas, si se piden. */
 const FOTOS =
-  MODO === "reventon" || MODO === "toma" || MODO === "ave" || MODO === "radio" || MODO === "pesado" || MODO === "parabrisas"
+  MODO === "reventon" || MODO === "toma" || MODO === "ave" || MODO === "radio" || MODO === "pesado" || MODO === "parabrisas" ||
+  MODO === "morro"
     ? process.env.OGA_FOTOS
     : undefined;
 const TRAMO = process.argv[5] ?? (MODO === "planeo" ? "tuka" : "taguato");
@@ -492,6 +493,11 @@ try {
       let centradoMaximo = -Infinity;
       // En el tren de nariz: a qué velocidad se probó la de emergencia, y cómo se sostiene la nariz al tocar.
       let alExtender = null;
+      /*
+       * Y lo de la H233: cuándo empieza y acaba el «recycle», a qué altura se
+       * corta todo y si ya había tocado, y cuándo tocan las palas.
+       */
+      const mr = { reciclaEn: null, reciclaHasta: null, extiendeEn: null, cortaA: null, cortaTocado: null, palasEn: null, palasA: null, posadoAntes: null };
       let narizObjetivo = null;
       let narizDesde = 0;
       let narizSoltando = false;
@@ -793,6 +799,31 @@ try {
         if (ej?.asegurado && aseguradoEn === null) aseguradoEn = ahora;
         // La indicada, que es la que pide su manual: en Gando la verdadera va dos nudos por encima.
         if (ej?.morro?.extension && alExtender === null) alExtender = o.indicada();
+        if (modo === "morro") {
+          if (ej?.morro?.reciclado && mr.reciclaEn === null) mr.reciclaEn = ahora;
+          if (mr.reciclaEn !== null && mr.reciclaHasta === null && !ej?.morro?.reciclando) mr.reciclaHasta = ahora;
+          if (ej?.morro?.extension && mr.extiendeEn === null) mr.extiendeEn = ahora;
+          if (ej?.morro?.cortado && mr.cortaA === null) {
+            mr.cortaA = sobre;
+            mr.cortaTocado = s.onGround;
+          }
+          if (ej?.morro?.palas && mr.palasEn === null) {
+            mr.palasEn = ahora;
+            mr.palasA = o.indicada();
+            mr.posadoAntes = !!ej?.morro?.posado;
+            /*
+             * Las palas, de frente —la vista `morro`— en la tablet y en el
+             * teléfono apaisado, y de lado; y de vuelta a la de siempre. El
+             * piloto del banco va por los mandos, y la vista le da igual.
+             */
+            globalThis.__oga.ponerVista("morro");
+            globalThis.setTimeout(() => globalThis.__foto?.("palas"), 1500);
+            globalThis.setTimeout(() => globalThis.__foto?.("palas-telefono"), 3000);
+            globalThis.setTimeout(() => globalThis.__oga.ponerVista("izquierda"), 4500);
+            globalThis.setTimeout(() => globalThis.__foto?.("palas-lado"), 6000);
+            globalThis.setTimeout(() => globalThis.__oga.ponerVista("chase"), 7500);
+          }
+        }
         if (modo === "radio") {
           const golpe = ej?.radio?.faros ?? null;
           if (golpe !== null && (faros.length === 0 || faros[faros.length - 1].golpe !== golpe)) {
@@ -1463,7 +1494,8 @@ try {
             o.pedirTren(true);
             if (s.airspeed < vfe) o.pedirFlaps(1);
           } else {
-            if (u < 5000) o.pedirTren(true);
+            // Y en `morro`, no mientras la compañera lo sube y lo baja: el «recycle» (H233).
+            if (u < 5000 && !(modo === "morro" && ej?.morro?.reciclando)) o.pedirTren(true);
             if (u < 4000 && s.airspeed < vfe * 1.05) o.pedirFlaps(u < 1800 ? 1 : 2 / 3);
           }
           const senda = (u + 350) * Math.tan((3 * Math.PI) / 180);
@@ -1655,6 +1687,7 @@ try {
         centradoAlFallar,
         centradoMaximo,
         alExtender,
+        mr,
         narizSoltadaA,
         calladaEn,
         devueltaEn,
@@ -1986,6 +2019,33 @@ try {
       posado
         ? `posada a ${kt(posado.indicada)}, bajando ${posado.bajada.toFixed(2)} m/s; soltada a ${kt(r.narizSoltadaA)}`
         : "no llegó a posarse",
+    );
+    /*
+     * **Lo de la H233**: el «recycle» antes de la de emergencia, el corte justo
+     * antes de tocar y las palas que tocan cuando la nariz baja, sin percance.
+     */
+    const mr = r.mr ?? {};
+    const s1 = (t) => (t === null || t === undefined ? "—" : `${t.toFixed(1)} s`);
+    comprobar(
+      "antes de la de emergencia, la compañera sube el tren y lo vuelve a bajar (el «recycle» de su manual)",
+      mr.reciclaEn !== null && mr.reciclaHasta !== null && mr.extiendeEn !== null && mr.reciclaHasta <= mr.extiendeEn + 0.5 &&
+        dice(pedido, "ejercicio.morro.recycle"),
+      `recycle de ${s1(mr.reciclaEn)} a ${s1(mr.reciclaHasta)} · la de emergencia a ${s1(mr.extiendeEn)} · ` +
+        `${pedido.filter((k) => /ejercicio\.morro\.recycle/.test(k)).join(" · ") || "no dicho"}`,
+    );
+    comprobar(
+      "justo antes de tocar se cortan batería, magnetos y combustible, y los motores se paran",
+      mr.cortaA !== null && mr.cortaTocado === false && mr.cortaA <= 10.5 && dice(pedido, "ejercicio.morro.corta") &&
+        (ej?.motores ?? []).every((m) => m !== "marcha"),
+      `cortado a ${mr.cortaA === null ? "—" : `${mr.cortaA.toFixed(1)} m`}${mr.cortaTocado ? ", ya en el suelo" : ""} · ` +
+        `motores ${(ej?.motores ?? []).join(", ")} · ` +
+        `${pedido.filter((k) => /ejercicio\.morro\.corta/.test(k)).join(" · ") || "no dicho"}`,
+    );
+    comprobar(
+      "al bajar la nariz, las palas tocan la pista y se doblan, y se cuenta; sin percance",
+      mr.palasEn !== null && dice(pedido, "ejercicio.morro.palas") && ej?.cierre === "vuelta",
+      `palas a ${kt(mr.palasA)}${mr.posadoAntes ? ", con la panza ya en la pista" : ", antes que la panza"} · ` +
+        `${pedido.filter((k) => /ejercicio\.morro\.palas/.test(k)).join(" · ") || "no dicho"} · cierre ${ej?.cierre}`,
     );
     const tiradas = r.descartadas.filter((k) => /ejercicio\./.test(String(k)));
     comprobar(

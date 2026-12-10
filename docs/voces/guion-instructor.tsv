@@ -939,7 +939,7 @@
 939	ejercicio.morro.noSale	Bajó el tren, pero la rueda de adelante no salió: hay dos luces verdes y no tres, y la roja sigue prendida. Andá más despacio, que la compañera prueba la bajada de emergencia
 940	ejercicio.morro.emergencia	La compañera tira de la perilla de emergencia, y el tren cae por su peso. Esperamos un poquito
 941	ejercicio.morro.tampoco	Tampoco salió. No pasa nada: avisamos a la torre y aterrizamos sobre las ruedas de atrás, con la nariz arriba todo lo que aguante. Cuando ya no aguante, la bajamos despacito, y sin frenos
-942	ejercicio.morro.bien	Ejercicio hecho: primero la bajada de emergencia, después las ruedas de atrás y la nariz arriba todo lo que aguantó, y abajo despacito. Así sale bien casi siempre
+942	ejercicio.morro.bien	Ejercicio hecho: subir y bajar el tren, la bajada de emergencia, todo cortado antes de tocar, y la nariz arriba todo lo que aguantó. Así sale bien casi siempre
 943	ejercicio.fallo-de-radio.antes	Hoy practicamos quedarnos sin radio. Al subir se va a callar, a propósito. No pasa nada: ponemos un número en el transpondedor que se lo dice a la torre, volvemos al circuito y miramos la torre, que nos va a hablar con luces
 944	ejercicio.radio.callada	Se calló la radio: no oímos a la torre, y ella no nos oye. Todo bien: marco siete seis cero cero en el transpondedor, y con ese número la torre ya sabe que estamos sin radio. Seguimos el circuito, mirando la torre
 945	ejercicio.radio.destellos	Mirá la torre: una luz verde que parpadea. Quiere decir que volvamos para aterrizar. Le contestamos moviendo las alas, de un lado al otro
@@ -1017,3 +1017,29 @@
 1017	ejercicio.parabrisas.lapiz	Ya tenemos altura, y miro la raja: le pongo la punta de un lápiz y muevo la cabeza. La raja se mueve, así que es la capa de afuera. La de adentro, que es la que aguanta, está entera
 1018	ejercicio.parabrisas.volver	Le aviso a la torre del ave, para que avise a los que vienen, y volvemos. Después de un ave, al avión lo revisan
 1019	ejercicio.parabrisas.bien	Ejercicio hecho: primero volaste, con calma, mirando por donde se veía. El vidrio aguantó, que para eso lo ensayan con aves. Ahora lo revisan, y le cambian el vidrio rajado
+1020	autoinfo.solo.traffic	traffic
+1021	autoinfo.solo.alineando	lining up for departure runway
+1022	autoinfo.solo.encola	downwind runway
+1023	autoinfo.solo.base	base runway
+1024	autoinfo.solo.final	final runway
+1025	autoinfo.solo.libre	clear of runway
+1026	cifra.0	zero
+1027	cifra.1	one
+1028	cifra.2	two
+1029	cifra.3	three
+1030	cifra.4	four
+1031	cifra.5	five
+1032	cifra.6	six
+1033	cifra.7	seven
+1034	cifra.8	eight
+1035	cifra.9	niner
+1036	destino.ayolas	Ayolas
+1037	destino.yvytu-rape	Yvytu Rape
+1038	vuelo.autoinfo.porque	Acá no hay torre, así que decimos por la radio dónde estamos, para que nos oiga quien ande cerca.
+1039	vuelo.autoinfo.elegi	Acá no hay torre: elegí qué decimos por la radio, según dónde estamos.
+1040	vuelo.autoinfo.bien	Esa era. Así nos oye quien ande cerca.
+1041	vuelo.autoinfo.otra	Era la del dibujo verde: la de donde estamos ahora.
+1042	ejercicio.morro.recycle	Antes, lo que pide su manual: la compañera sube el tren y lo vuelve a bajar. A veces, con eso sale
+1043	ejercicio.morro.corta	La compañera corta la batería, los magnetos y el combustible. Vos, la nariz arriba
+1044	ejercicio.morro.palas	Las hélices tocaron la pista y se doblaron: se cambian, y nadie se lastima. Para eso cortamos todo. Sin frenos, que ya para solo
+1045	vuelo.cruce.comprobala	Ahora comprobala vos: tocá la ventanilla y mirá si dice lo mismo que la torre. Uno la pone y el otro la mira: si uno se equivoca, el otro lo ve.

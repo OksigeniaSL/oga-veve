@@ -284,6 +284,10 @@ const LOS_EJERCICIOS = [
   "ejercicio.morro.emergencia",
   "ejercicio.morro.tampoco",
   "ejercicio.morro.bien",
+  // Y lo de la H233: el «recycle», el corte antes de tocar y las palas.
+  "ejercicio.morro.recycle",
+  "ejercicio.morro.corta",
+  "ejercicio.morro.palas",
   // El reventón en la carrera (H74): presentación, los pasos y los dos cierres.
   "ejercicio.reventon.antes",
   "ejercicio.reventon.izquierda",
@@ -402,6 +406,14 @@ export const CANTOS_QUE_SIGUEN: ReadonlySet<string> = new Set<string>([
   "cabina.speedbrakesNotUp",
   "cabina.reversersNormal",
   "cabina.sixtyKnots",
+  /*
+   * Y lo que dice el primer oficial de la ventanilla de altitud (H232): la
+   * pone y la anuncia, y si quien vuela la gira a otra, se lo dice. No es
+   * consejo: es la comprobación cruzada de dos pilotos. Ver
+   * `flight/cruce-de-la-ventanilla.ts`.
+   */
+  "cabina.altitudSet",
+  "cabina.clearedTo",
 ]);
 
 /**

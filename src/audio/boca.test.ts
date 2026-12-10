@@ -699,6 +699,10 @@ describe("y la megafonía va por el mismo turno", () => {
       "ejercicio.morro.noSale",
       "ejercicio.morro.emergencia",
       "ejercicio.morro.tampoco",
+      // Y los de la H233: el «recycle», el corte y las palas.
+      "ejercicio.morro.recycle",
+      "ejercicio.morro.corta",
+      "ejercicio.morro.palas",
       // El reventón (ADR 0014, H74): la presentación y sus pasos; la del golpe, no, que pide el pie en el instante.
       "ejercicio.reventon.antes",
       "ejercicio.reventon.tren",
@@ -2632,6 +2636,117 @@ describe("lo que la torre te da en vuelo no se pierde esperando turno (H205)", (
       expect(yaNoEsVerdad(k, { ...enElAire, suceso: "frustrada" }), k).toBe(true);
       expect(yaNoEsVerdad(k, { ...enElAire, enTierra: true }), k).toBe(true);
     }
+  });
+});
+
+/*
+ * **Lo que dice quien pone la altitud, en su turno y mientras sea verdad**
+ * (H236). Con las voces grabadas, el porqué de la instructora en Taguató va
+ * detrás de las dos capas de la torre y de lo que ella cuenta de la altura con
+ * su velocidad: unos veinte segundos. En ese rato la ventanilla late, y quien
+ * la toca ya la comprobó: «tocá la ventanilla» sería contar el pasado.
+ */
+describe("lo que dice quien pone la altitud, en su turno (H236)", () => {
+  const SUBIR = "torre.canario.subir@zp-torre.canario.solo.subir.6";
+  const CLIMB = "torre.canario.climbTo@zp-altura.miles.6 altura.feet";
+  const ALTURA = "vuelo.alturaDeLaTorreYMarca@vuelo.paso.velocidad.460";
+  const PORQUE = "vuelo.cruce.comprobala";
+  const ANUNCIO = "cabina.altitudSet@altura.altitude altura.miles.6";
+  const sinH = (d: string | undefined) => String(d).replace(/^[\d.]+s /, "").replace(/@[^:]*/, "");
+  const subiendo: LoQuePasa = {
+    enTierra: false,
+    automatico: true,
+    gasDelAvion: true,
+    fase: "subida",
+    consejoPendiente: false,
+    ventanillaPorComprobar: true,
+  };
+
+  /*
+   * Con lo que duran sus tomas, ms, de los manifiestos de `data/voces`: el
+   * JAZ 90 de Los Rodeos es ZP-ARI (zulu, papa, alfa, romeo, india: 2900 en la
+   * torre de Canarias), «suba a seis mil pies» 1356, y «climb to» 720, «six
+   * thousand» 884 y «feet» 855; abajo, la altura con su marca 7707 y «460
+   * km/h» 2310. Cada frase empieza cuando acaba la anterior y su silencio.
+   */
+  const DURA: Record<string, number> = {
+    suba: 2900 + 1356,
+    climb: 2900 + 720 + 884 + 855,
+    altura: 7707 + 2310,
+    anuncio: 742 + 1067 + 657,
+    porque: 7607,
+  };
+  /**
+   * Habla la cola entera con sus duraciones y devuelve cuándo empezó cada una,
+   * ms. La boca de la prueba no tiene temporizador —lo siguiente arranca al
+   * acabar lo de antes—, así que el silencio entre frases se suma a mano.
+   */
+  function hablarConSusTomas(b: Boca, c: ReturnType<typeof coro>): Record<string, number> {
+    const empezo: Record<string, number> = {};
+    while (c.dicho.length > Object.keys(empezo).length) {
+      const k = c.dicho.at(-1)!;
+      empezo[k] = reloj;
+      reloj += DURA[k]!;
+      c.acabar[k]!();
+      if (c.dicho.at(-1) !== k) reloj += SILENCIO;
+    }
+    expect(b.caducadas).toEqual([]);
+    return empezo;
+  }
+
+  it("en cabina, el anuncio del primer oficial suena detrás de la torre, a los once segundos", () => {
+    const b = boca();
+    const c = coro();
+    b.pedir("mando", c.frase("suba"), SUBIR);
+    b.pedir("mando", c.frase("climb"), CLIMB);
+    b.pedir("mando", c.frase("anuncio"), ANUNCIO);
+    const empezo = hablarConSusTomas(b, c);
+    expect(c.dicho).toEqual(["suba", "climb", "anuncio"]);
+    expect(empezo["anuncio"]).toBe(DURA.suba! + SILENCIO + DURA.climb! + SILENCIO);
+    expect(empezo["anuncio"]).toBeLessThan(12_000);
+  });
+
+  it("y en Taguató, el porqué detrás de la torre y de la altura, antes de los veinticinco", () => {
+    const b = boca();
+    const c = coro();
+    b.pedir("mando", c.frase("suba"), SUBIR);
+    b.pedir("mando", c.frase("climb"), CLIMB);
+    b.pedir("normal", c.frase("altura"), ALTURA);
+    b.pedir("normal", c.frase("porque"), PORQUE);
+    const empezo = hablarConSusTomas(b, c);
+    expect(c.dicho).toEqual(["suba", "climb", "altura", "porque"]);
+    expect(empezo["porque"]).toBeLessThan(25_000);
+  });
+
+  it("el porqué de comprobarla, tocada ya la ventanilla mientras esperaba, se retira sin sonar", () => {
+    const b = boca();
+    const { dicho, acabar, frase } = coro();
+    b.pedir("mando", frase("suba"), SUBIR);
+    b.pedir("mando", frase("climb"), CLIMB);
+    b.pedir("normal", frase("altura"), ALTURA);
+    b.pedir("normal", frase("porque"), PORQUE);
+    // Mientras la torre habla, nada que retirar: la ventanilla sigue por comprobar.
+    b.retirar((c) => yaNoEsVerdad(c, subiendo));
+    // Y quien juega la toca con la torre todavía hablando.
+    reloj += 2000;
+    b.retirar((c) => yaNoEsVerdad(c, { ...subiendo, ventanillaPorComprobar: false }));
+    for (const k of ["suba", "climb", "altura"]) {
+      acabar[k]!();
+      reloj += SILENCIO;
+    }
+    expect(dicho).toEqual(["suba", "climb", "altura"]);
+    expect(b.descartadas.map(sinH)).toEqual(["vuelo.cruce.comprobala: ya no es verdad"]);
+  });
+
+  it("lo demás de la altura sigue siendo verdad con la ventanilla comprobada", () => {
+    const comprobada = { ...subiendo, ventanillaPorComprobar: false };
+    for (const k of [SUBIR, CLIMB, ALTURA, ANUNCIO, "cabina.clearedTo@cabina.solo.weAreClearedTo-altura.miles.6"])
+      expect(yaNoEsVerdad(k, comprobada), k).toBe(false);
+    expect(yaNoEsVerdad(PORQUE, comprobada)).toBe(true);
+    expect(yaNoEsVerdad(PORQUE, subiendo)).toBe(false);
+    // Sin saberse cómo está la ventanilla, como hasta ahora.
+    const sinSaber: LoQuePasa = { enTierra: false, automatico: true, gasDelAvion: true, fase: "subida", consejoPendiente: false };
+    expect(yaNoEsVerdad(PORQUE, sinSaber)).toBe(false);
   });
 });
 

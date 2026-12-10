@@ -24067,9 +24067,9 @@
     "id": "ejercicio.morro.bien",
     "voz": "instructor",
     "idioma": "es-PY",
-    "texto": "Ejercicio hecho: primero la bajada de emergencia, después las ruedas de atrás y la nariz arriba todo lo que aguantó, y abajo despacito. Así sale bien casi siempre",
+    "texto": "Ejercicio hecho: subir y bajar el tren, la bajada de emergencia, todo cortado antes de tocar, y la nariz arriba todo lo que aguantó. Así sale bien casi siempre",
     "para": "el cierre del tren de nariz, parado en la pista",
-    "dicho": "Ejercicio hecho: primero la bajada de emergencia, después las ruedas de atrás y la nariz arriba todo lo que aguantó, y abajo despacito. Así sale bien casi siempre.",
+    "dicho": "Ejercicio hecho: subir y bajar el tren, la bajada de emergencia, todo cortado antes de tocar, y la nariz arriba todo lo que aguantó. Así sale bien casi siempre.",
     "ajustes": {
       "stability": 0.85,
       "similarity_boost": 0.75,
@@ -26320,6 +26320,427 @@
     "texto": "Ejercicio hecho: primero volaste, con calma, mirando por donde se veía. El vidrio aguantó, que para eso lo ensayan con aves. Ahora lo revisan, y le cambian el vidrio rajado",
     "para": "el cierre del ave contra el parabrisas, parado en la pista (H227)",
     "dicho": "Ejercicio hecho: primero volaste, con calma, mirando por donde se veía. El vidrio aguantó, que para eso lo ensayan con aves. Ahora lo revisan, y le cambian el vidrio rajado.",
+    "ajustes": {
+      "stability": 0.85,
+      "similarity_boost": 0.75,
+      "style": 0,
+      "use_speaker_boost": false,
+      "speed": 0.95
+    }
+  },
+  {
+    "id": "autoinfo.solo.traffic",
+    "voz": "comandante",
+    "idioma": "en",
+    "texto": "traffic",
+    "para": "quien vuela, en el peldaño alto: la autoinformación: detrás del nombre del campo, «Ayolas traffic»"
+  },
+  {
+    "id": "autoinfo.solo.alineando",
+    "voz": "comandante",
+    "idioma": "en",
+    "texto": "lining up for departure runway",
+    "para": "quien vuela, en el peldaño alto: la autoinformación al alinearse para salir, antes del número de pista"
+  },
+  {
+    "id": "autoinfo.solo.encola",
+    "voz": "comandante",
+    "idioma": "en",
+    "texto": "downwind runway",
+    "para": "quien vuela, en el peldaño alto: la autoinformación en el viento en cola, antes del número de pista"
+  },
+  {
+    "id": "autoinfo.solo.base",
+    "voz": "comandante",
+    "idioma": "en",
+    "texto": "base runway",
+    "para": "quien vuela, en el peldaño alto: la autoinformación en la base, antes del número de pista"
+  },
+  {
+    "id": "autoinfo.solo.final",
+    "voz": "comandante",
+    "idioma": "en",
+    "texto": "final runway",
+    "para": "quien vuela, en el peldaño alto: la autoinformación en final, antes del número de pista"
+  },
+  {
+    "id": "autoinfo.solo.libre",
+    "voz": "comandante",
+    "idioma": "en",
+    "texto": "clear of runway",
+    "para": "quien vuela, en el peldaño alto: la autoinformación con la pista ya libre, antes del número de pista"
+  },
+  {
+    "id": "autoinfo.solo.traffic",
+    "voz": "instructor",
+    "idioma": "en",
+    "texto": "traffic",
+    "para": "la instructora por quien vuela, en los de abajo: la autoinformación: detrás del nombre del campo, «Ayolas traffic»"
+  },
+  {
+    "id": "autoinfo.solo.alineando",
+    "voz": "instructor",
+    "idioma": "en",
+    "texto": "lining up for departure runway",
+    "para": "la instructora por quien vuela, en los de abajo: la autoinformación al alinearse para salir, antes del número de pista"
+  },
+  {
+    "id": "autoinfo.solo.encola",
+    "voz": "instructor",
+    "idioma": "en",
+    "texto": "downwind runway",
+    "para": "la instructora por quien vuela, en los de abajo: la autoinformación en el viento en cola, antes del número de pista"
+  },
+  {
+    "id": "autoinfo.solo.base",
+    "voz": "instructor",
+    "idioma": "en",
+    "texto": "base runway",
+    "para": "la instructora por quien vuela, en los de abajo: la autoinformación en la base, antes del número de pista"
+  },
+  {
+    "id": "autoinfo.solo.final",
+    "voz": "instructor",
+    "idioma": "en",
+    "texto": "final runway",
+    "para": "la instructora por quien vuela, en los de abajo: la autoinformación en final, antes del número de pista"
+  },
+  {
+    "id": "autoinfo.solo.libre",
+    "voz": "instructor",
+    "idioma": "en",
+    "texto": "clear of runway",
+    "para": "la instructora por quien vuela, en los de abajo: la autoinformación con la pista ya libre, antes del número de pista"
+  },
+  {
+    "id": "cifra.0",
+    "voz": "instructor",
+    "idioma": "en",
+    "texto": "zero",
+    "para": "la instructora por quien vuela, en la autoinformación: una cifra del número de pista"
+  },
+  {
+    "id": "cifra.1",
+    "voz": "instructor",
+    "idioma": "en",
+    "texto": "one",
+    "para": "la instructora por quien vuela, en la autoinformación: una cifra del número de pista"
+  },
+  {
+    "id": "cifra.2",
+    "voz": "instructor",
+    "idioma": "en",
+    "texto": "two",
+    "para": "la instructora por quien vuela, en la autoinformación: una cifra del número de pista"
+  },
+  {
+    "id": "cifra.3",
+    "voz": "instructor",
+    "idioma": "en",
+    "texto": "three",
+    "para": "la instructora por quien vuela, en la autoinformación: una cifra del número de pista"
+  },
+  {
+    "id": "cifra.4",
+    "voz": "instructor",
+    "idioma": "en",
+    "texto": "four",
+    "para": "la instructora por quien vuela, en la autoinformación: una cifra del número de pista"
+  },
+  {
+    "id": "cifra.5",
+    "voz": "instructor",
+    "idioma": "en",
+    "texto": "five",
+    "para": "la instructora por quien vuela, en la autoinformación: una cifra del número de pista"
+  },
+  {
+    "id": "cifra.6",
+    "voz": "instructor",
+    "idioma": "en",
+    "texto": "six",
+    "para": "la instructora por quien vuela, en la autoinformación: una cifra del número de pista"
+  },
+  {
+    "id": "cifra.7",
+    "voz": "instructor",
+    "idioma": "en",
+    "texto": "seven",
+    "para": "la instructora por quien vuela, en la autoinformación: una cifra del número de pista"
+  },
+  {
+    "id": "cifra.8",
+    "voz": "instructor",
+    "idioma": "en",
+    "texto": "eight",
+    "para": "la instructora por quien vuela, en la autoinformación: una cifra del número de pista"
+  },
+  {
+    "id": "cifra.9",
+    "voz": "instructor",
+    "idioma": "en",
+    "texto": "niner",
+    "para": "la instructora por quien vuela, en la autoinformación: una cifra del número de pista"
+  },
+  {
+    "id": "destino.ayolas",
+    "voz": "instructor",
+    "idioma": "en",
+    "texto": "Ayolas",
+    "para": "la instructora por quien vuela, en la autoinformación: el campo, al principio y al final"
+  },
+  {
+    "id": "destino.yvytu-rape",
+    "voz": "instructor",
+    "idioma": "en",
+    "texto": "Yvytu Rape",
+    "para": "la instructora por quien vuela, en la autoinformación: el campo, al principio y al final"
+  },
+  {
+    "id": "vuelo.autoinfo.porque",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "Acá no hay torre, así que decimos por la radio dónde estamos, para que nos oiga quien ande cerca.",
+    "para": "en un campo sin nadie en la radio, la primera vez de cada vuelo, detrás de la llamada que canta ella: por qué se dice dónde estamos (H230)",
+    "dicho": "Acá no hay torre, así que decimos por la radio dónde estamos, para que nos oiga quien ande cerca.",
+    "ajustes": {
+      "stability": 0.85,
+      "similarity_boost": 0.75,
+      "style": 0,
+      "use_speaker_boost": false,
+      "speed": 0.95
+    }
+  },
+  {
+    "id": "vuelo.autoinfo.elegi",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "Acá no hay torre: elegí qué decimos por la radio, según dónde estamos.",
+    "para": "en el peldaño alto, en un campo sin nadie en la radio, la primera vez que sale la tarjeta de elegir la llamada (H230)",
+    "dicho": "Acá no hay torre: elegí qué decimos por la radio, según dónde estamos.",
+    "ajustes": {
+      "stability": 0.85,
+      "similarity_boost": 0.75,
+      "style": 0,
+      "use_speaker_boost": false,
+      "speed": 0.95
+    }
+  },
+  {
+    "id": "vuelo.autoinfo.bien",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "Esa era. Así nos oye quien ande cerca.",
+    "para": "en el peldaño alto, la primera vez que se elige la llamada que tocaba (H230)",
+    "dicho": "Esa era. Así nos oye quien ande cerca.",
+    "ajustes": {
+      "stability": 0.85,
+      "similarity_boost": 0.75,
+      "style": 0,
+      "use_speaker_boost": false,
+      "speed": 0.95
+    }
+  },
+  {
+    "id": "vuelo.autoinfo.otra",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "Era la del dibujo verde: la de donde estamos ahora.",
+    "para": "en el peldaño alto, al elegir una llamada que no tocaba: cuál era, sin castigo, antes de que salga la buena (H230)",
+    "dicho": "Era la del dibujo verde: la de donde estamos ahora.",
+    "ajustes": {
+      "stability": 0.85,
+      "similarity_boost": 0.75,
+      "style": 0,
+      "use_speaker_boost": false,
+      "speed": 0.95
+    }
+  },
+  {
+    "id": "ejercicio.morro.recycle",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "Antes, lo que pide su manual: la compañera sube el tren y lo vuelve a bajar. A veces, con eso sale",
+    "para": "el tren de nariz: antes de la de emergencia, la compañera sube el tren y lo vuelve a bajar (H233)",
+    "dicho": "Antes, lo que pide su manual: la compañera sube el tren y lo vuelve a bajar. A veces, con eso sale.",
+    "ajustes": {
+      "stability": 0.85,
+      "similarity_boost": 0.75,
+      "style": 0,
+      "use_speaker_boost": false,
+      "speed": 0.95
+    }
+  },
+  {
+    "id": "ejercicio.morro.corta",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "La compañera corta la batería, los magnetos y el combustible. Vos, la nariz arriba",
+    "para": "el tren de nariz: justo antes de tocar, la compañera corta batería, magnetos y combustible (H233)",
+    "dicho": "La compañera corta la batería, los magnetos y el combustible. Vos, la nariz arriba.",
+    "ajustes": {
+      "stability": 0.85,
+      "similarity_boost": 0.75,
+      "style": 0,
+      "use_speaker_boost": false,
+      "speed": 0.95
+    }
+  },
+  {
+    "id": "ejercicio.morro.palas",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "Las hélices tocaron la pista y se doblaron: se cambian, y nadie se lastima. Para eso cortamos todo. Sin frenos, que ya para solo",
+    "para": "el tren de nariz: al bajar la nariz, las hélices tocan la pista y se doblan, sin heridos (H233)",
+    "dicho": "Las hélices tocaron la pista y se doblaron: se cambian, y nadie se lastima. Para eso cortamos todo. Sin frenos, que ya para solo.",
+    "ajustes": {
+      "stability": 0.85,
+      "similarity_boost": 0.75,
+      "style": 0,
+      "use_speaker_boost": false,
+      "speed": 0.95
+    }
+  },
+  {
+    "id": "cabina.solo.set",
+    "voz": "cabina",
+    "idioma": "en",
+    "texto": "set",
+    "para": "el primer oficial, detrás de la altitud que acaba de poner: «… set»"
+  },
+  {
+    "id": "cabina.solo.weAreClearedTo",
+    "voz": "cabina",
+    "idioma": "en",
+    "texto": "we are cleared to",
+    "para": "el primer oficial, si quien vuela gira la ventanilla a otra altitud: antes de la autorizada"
+  },
+  {
+    "id": "altura.altitude",
+    "voz": "cabina",
+    "idioma": "en",
+    "texto": "altitude",
+    "para": "el primer oficial, delante de los millares: «altitude six thousand set»"
+  },
+  {
+    "id": "altura.nivel",
+    "voz": "cabina",
+    "idioma": "en",
+    "texto": "flight level",
+    "para": "el primer oficial, delante de las tres cifras de un nivel"
+  },
+  {
+    "id": "cifra.0",
+    "voz": "cabina",
+    "idioma": "en",
+    "texto": "zero",
+    "para": "el primer oficial: una cifra del nivel de vuelo"
+  },
+  {
+    "id": "cifra.1",
+    "voz": "cabina",
+    "idioma": "en",
+    "texto": "one",
+    "para": "el primer oficial: una cifra del nivel de vuelo"
+  },
+  {
+    "id": "cifra.2",
+    "voz": "cabina",
+    "idioma": "en",
+    "texto": "two",
+    "para": "el primer oficial: una cifra del nivel de vuelo"
+  },
+  {
+    "id": "cifra.3",
+    "voz": "cabina",
+    "idioma": "en",
+    "texto": "three",
+    "para": "el primer oficial: una cifra del nivel de vuelo"
+  },
+  {
+    "id": "cifra.4",
+    "voz": "cabina",
+    "idioma": "en",
+    "texto": "four",
+    "para": "el primer oficial: una cifra del nivel de vuelo"
+  },
+  {
+    "id": "cifra.5",
+    "voz": "cabina",
+    "idioma": "en",
+    "texto": "five",
+    "para": "el primer oficial: una cifra del nivel de vuelo"
+  },
+  {
+    "id": "cifra.6",
+    "voz": "cabina",
+    "idioma": "en",
+    "texto": "six",
+    "para": "el primer oficial: una cifra del nivel de vuelo"
+  },
+  {
+    "id": "cifra.7",
+    "voz": "cabina",
+    "idioma": "en",
+    "texto": "seven",
+    "para": "el primer oficial: una cifra del nivel de vuelo"
+  },
+  {
+    "id": "cifra.8",
+    "voz": "cabina",
+    "idioma": "en",
+    "texto": "eight",
+    "para": "el primer oficial: una cifra del nivel de vuelo"
+  },
+  {
+    "id": "cifra.9",
+    "voz": "cabina",
+    "idioma": "en",
+    "texto": "niner",
+    "para": "el primer oficial: una cifra del nivel de vuelo"
+  },
+  {
+    "id": "altura.miles.2",
+    "voz": "cabina",
+    "idioma": "en",
+    "texto": "two thousand",
+    "para": "el primer oficial: una altitud por debajo de la transición, sin «feet»"
+  },
+  {
+    "id": "altura.miles.3",
+    "voz": "cabina",
+    "idioma": "en",
+    "texto": "three thousand",
+    "para": "el primer oficial: una altitud por debajo de la transición, sin «feet»"
+  },
+  {
+    "id": "altura.miles.4",
+    "voz": "cabina",
+    "idioma": "en",
+    "texto": "four thousand",
+    "para": "el primer oficial: una altitud por debajo de la transición, sin «feet»"
+  },
+  {
+    "id": "altura.miles.5",
+    "voz": "cabina",
+    "idioma": "en",
+    "texto": "five thousand",
+    "para": "el primer oficial: una altitud por debajo de la transición, sin «feet»"
+  },
+  {
+    "id": "altura.miles.6",
+    "voz": "cabina",
+    "idioma": "en",
+    "texto": "six thousand",
+    "para": "el primer oficial: una altitud por debajo de la transición, sin «feet»"
+  },
+  {
+    "id": "vuelo.cruce.comprobala",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "Ahora comprobala vos: tocá la ventanilla y mirá si dice lo mismo que la torre. Uno la pone y el otro la mira: si uno se equivoca, el otro lo ve.",
+    "para": "en Taguató, detrás de la altura de la torre que puso ella, una vez por vuelo y hasta que se sabe: el porqué de comprobarla entre dos (H232)",
+    "dicho": "Ahora comprobala vos: tocá la ventanilla y mirá si dice lo mismo que la torre. Uno la pone y el otro la mira: si uno se equivoca, el otro lo ve.",
     "ajustes": {
       "stability": 0.85,
       "similarity_boost": 0.75,

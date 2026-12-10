@@ -599,3 +599,9 @@
 599	piloto.solo.runway	runway
 600	lado.left	left
 601	lado.right	right
+602	autoinfo.solo.traffic	traffic
+603	autoinfo.solo.alineando	lining up for departure runway
+604	autoinfo.solo.encola	downwind runway
+605	autoinfo.solo.base	base runway
+606	autoinfo.solo.final	final runway
+607	autoinfo.solo.libre	clear of runway

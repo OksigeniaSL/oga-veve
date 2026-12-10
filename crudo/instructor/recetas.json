@@ -3164,5 +3164,148 @@
   ],
   "ejercicio.parabrisas.bien": [
     "ejercicio.parabrisas.bien"
+  ],
+  "autoinfo.solo.traffic": [
+    "autoinfo.solo.traffic"
+  ],
+  "autoinfo.solo.alineando": [
+    "autoinfo.solo.alineando"
+  ],
+  "autoinfo.solo.encola": [
+    "autoinfo.solo.encola"
+  ],
+  "autoinfo.solo.base": [
+    "autoinfo.solo.base"
+  ],
+  "autoinfo.solo.final": [
+    "autoinfo.solo.final"
+  ],
+  "autoinfo.solo.libre": [
+    "autoinfo.solo.libre"
+  ],
+  "cifra.0": [
+    "cifra.0"
+  ],
+  "cifra.1": [
+    "cifra.1"
+  ],
+  "cifra.2": [
+    "cifra.2"
+  ],
+  "cifra.3": [
+    "cifra.3"
+  ],
+  "cifra.4": [
+    "cifra.4"
+  ],
+  "cifra.5": [
+    "cifra.5"
+  ],
+  "cifra.6": [
+    "cifra.6"
+  ],
+  "cifra.7": [
+    "cifra.7"
+  ],
+  "cifra.8": [
+    "cifra.8"
+  ],
+  "cifra.9": [
+    "cifra.9"
+  ],
+  "destino.ayolas": [
+    "destino.ayolas"
+  ],
+  "destino.yvytu-rape": [
+    "destino.yvytu-rape"
+  ],
+  "vuelo.autoinfo.porque": [
+    "vuelo.autoinfo.porque"
+  ],
+  "vuelo.autoinfo.elegi": [
+    "vuelo.autoinfo.elegi"
+  ],
+  "vuelo.autoinfo.bien": [
+    "vuelo.autoinfo.bien"
+  ],
+  "vuelo.autoinfo.otra": [
+    "vuelo.autoinfo.otra"
+  ],
+  "autoinfo.instructora.alineando": [
+    "{campo}",
+    "autoinfo.solo.traffic",
+    "{c1}",
+    "{c2}",
+    "{c3}",
+    "{c4}",
+    "{c5}",
+    "autoinfo.solo.alineando",
+    "{r1}",
+    "{r2}",
+    "{campo}"
+  ],
+  "autoinfo.instructora.encola": [
+    "{campo}",
+    "autoinfo.solo.traffic",
+    "{c1}",
+    "{c2}",
+    "{c3}",
+    "{c4}",
+    "{c5}",
+    "autoinfo.solo.encola",
+    "{r1}",
+    "{r2}",
+    "{campo}"
+  ],
+  "autoinfo.instructora.base": [
+    "{campo}",
+    "autoinfo.solo.traffic",
+    "{c1}",
+    "{c2}",
+    "{c3}",
+    "{c4}",
+    "{c5}",
+    "autoinfo.solo.base",
+    "{r1}",
+    "{r2}",
+    "{campo}"
+  ],
+  "autoinfo.instructora.final": [
+    "{campo}",
+    "autoinfo.solo.traffic",
+    "{c1}",
+    "{c2}",
+    "{c3}",
+    "{c4}",
+    "{c5}",
+    "autoinfo.solo.final",
+    "{r1}",
+    "{r2}",
+    "{campo}"
+  ],
+  "autoinfo.instructora.libre": [
+    "{campo}",
+    "autoinfo.solo.traffic",
+    "{c1}",
+    "{c2}",
+    "{c3}",
+    "{c4}",
+    "{c5}",
+    "autoinfo.solo.libre",
+    "{r1}",
+    "{r2}",
+    "{campo}"
+  ],
+  "ejercicio.morro.recycle": [
+    "ejercicio.morro.recycle"
+  ],
+  "ejercicio.morro.corta": [
+    "ejercicio.morro.corta"
+  ],
+  "ejercicio.morro.palas": [
+    "ejercicio.morro.palas"
+  ],
+  "vuelo.cruce.comprobala": [
+    "vuelo.cruce.comprobala"
   ]
 }

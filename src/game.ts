@@ -108,6 +108,15 @@ import { conV1, segunElRadar, seOfrece, sinRadarPublicado, type Ejercicio } from
 import { SE_DICE_HASTA, seSigueEnV1, yaSeSigue } from "./flight/lo-que-se-dice-al-despegar";
 import { LosOchentaNudos } from "./flight/los-ochenta-nudos";
 import { ElPrimerOficial, quienProponeIrse } from "./flight/el-primer-oficial";
+import {
+  ANUNCIO_DE_LA_ALTITUD,
+  CruceDeLaVentanilla,
+  RECORDATORIO_DE_LA_ALTITUD,
+  anuncioDeLaAltitud,
+  quienPoneLaVentanilla,
+  recordatorioDeLaAltitud,
+  seComprueba,
+} from "./flight/cruce-de-la-ventanilla";
 import { faseQueVeLaTorre, loQueCallaElEjercicio, type LoQueCalla } from "./flight/lo-que-calla-el-ejercicio";
 import { LaFinalTrasIrse } from "./flight/la-final-tras-irse";
 import { CircuitoDeLaTorre } from "./flight/circuito-de-la-torre";
@@ -261,6 +270,7 @@ import {
   loPublicado,
   loQueQuedaDeCircuito,
   porDondeSigues,
+  TRAMOS,
   verticesDelCircuito,
   type Circuito,
   type Mano,
@@ -1461,6 +1471,19 @@ import {
   relevoQueSobra,
   type Sintonia,
 } from "./flight/relevo-de-frecuencia";
+import {
+  Autoinformacion,
+  dibujoDeLaPosicion,
+  eraLaQueTocaba,
+  laLlamada,
+  LO_QUE_SE_DICE,
+  opcionesDe,
+  posicionDeLaFase,
+  posicionDelTramo,
+  type Llamada,
+  type PosicionCantada,
+} from "./flight/autoinformacion";
+import { EleccionDeLaLlamada } from "./ui/eleccion-de-la-llamada";
 import { radioAlEmpezar } from "./flight/radio-al-empezar";
 import {
   AUTORIZACION_DE_BAJADA,
@@ -1524,7 +1547,7 @@ import {
   separacionEnTierra,
   type Vista,
 } from "./world/plan-de-vuelo";
-import { comoDibujo, dibujoDelCdi, dibujoDelIls, type ComoVaLaBarra, type DibujoDeSenal } from "./ui/senal";
+import { comoDibujo, DIBUJOS, dibujoDelCdi, dibujoDelIls, type ComoVaLaBarra, type DibujoDeSenal } from "./ui/senal";
 import { dibujoDeCierre } from "./ui/cierre-de-ejercicio";
 import { LeccionDelRotor, type SucesoDelRotor } from "./flight/lecciones-del-rotor";
 import { AL_LADO_DEL_POWER_BACK, Senalero } from "./world/senalero";
@@ -1970,6 +1993,7 @@ import {
   ritmoDeLaHelice,
   signoDelGiro,
 } from "./world/giro-de-las-helices";
+import { doblarLasPalas } from "./world/palas-dobladas";
 import { Llamarada } from "./world/llamarada";
 import { firmeDe } from "./world/firme";
 import { avionQueSuena, oidoDe } from "./audio/ruidos";
@@ -2216,6 +2240,7 @@ import {
   alturaEnRadio,
   altitudDeTransicion,
   escalonesDeSubida,
+  type LecturaDeLaSubida,
 } from "./flight/autorizacion-de-altitud";
 import { nivelMasTranquilo, ESPERA_CON_BACHES } from "./flight/nivel-tranquilo";
 import { ALTURA_DE_DECISION, PUERTA_ESTABILIZADA } from "./flight/minimos";
@@ -2598,6 +2623,21 @@ const YA_NO_BAJA = -0.3;
 /** Un campo del vuelo con su escenario, que es de donde sale su nombre. */
 interface CampoConNombre extends CampoDelVuelo {
   readonly escenario: Scenario;
+}
+
+/**
+ * **Cuánto hay que ir a lo largo de un tramo para estar volándolo**: el
+ * coseno del ángulo entre el rumbo y el tramo, a 45°. Ver `Game.cantarElTramo`.
+ */
+const A_LO_LARGO_DEL_TRAMO = Math.cos(Math.PI / 4);
+
+/** Tu circuito en un campo sin nadie en la radio. Ver `Game.circuitoParaCantar`. */
+interface CircuitoParaCantar {
+  readonly clave: string;
+  readonly vertices: readonly PuntoDeCircuito[];
+  readonly escala: number;
+  readonly altura: number;
+  readonly mano: Mano;
 }
 
 export interface GameOptions {
@@ -4732,6 +4772,24 @@ export class Game {
    */
   private morroAtascado = false;
   /**
+   * **Hasta cuándo, en el reloj del juego, la compañera tiene el tren subiendo
+   * y bajando**: el «recycle» del tren de nariz (H233). Mientras tanto, nadie
+   * pide el tren: lo está moviendo ella. Ver `reciclarElTren`.
+   */
+  private reciclandoHasta: number | null = null;
+  /**
+   * **Cómo enderezar las palas** que tocaron la pista al bajar la nariz sin su
+   * rueda, o `null` si están enteras (H233). Ver `world/palas-dobladas.ts`.
+   */
+  private enderezarLasPalas: (() => void) | null = null;
+  /**
+   * **Si la compañera ya cortó la batería** antes de tocar sin la rueda de
+   * morro (H233): desde ahí el avisador de pérdida no suena, que es eléctrico.
+   * «The stall warning system is inoperative with the battery switch OFF»
+   * (POH del Seneca III, VB-1110, 4.59, p. 4-38).
+   */
+  private bateriaCortada = false;
+  /**
    * **De qué lado va una rueda reventada**: −1 la izquierda, 1 la derecha, 0
    * ninguna. El ejercicio del reventón, desde que revienta hasta el vuelo
    * siguiente. Lo miran el modelo de vuelo y el traqueteo de la pista. Ver el
@@ -4817,6 +4875,11 @@ export class Game {
     /** El tren de nariz: si se quedó dentro, si se probó la de emergencia y cómo llegó la nariz a la pista. */
     readonly morro: {
       readonly dentro: boolean;
+      /** El «recycle», hecho y si sigue en marcha; el corte antes de tocar, y las palas dobladas (H233). */
+      readonly reciclado: boolean;
+      readonly reciclando: boolean;
+      readonly cortado: boolean;
+      readonly palas: boolean;
       readonly extension: boolean;
       readonly enLaPista: boolean;
       /** Indicada al posarse, m/s, y lo que bajaba la panza, m/s. */
@@ -4873,6 +4936,10 @@ export class Game {
       centrado: this.flight.centradoAhora?.() ?? this.centradoDeAhora(),
       morro: {
         dentro: this.morroAtascado,
+        reciclado: p.recicladoYa,
+        reciclando: this.reciclando,
+        cortado: p.cortadoYa,
+        palas: this.enderezarLasPalas !== null,
         extension: p.extensionProbada,
         enLaPista: this.flight.morroEnLaPista ?? false,
         posado: this.flight.morroPosado
@@ -6308,6 +6375,214 @@ export class Game {
   private seOiaElCampo = false;
 
   /** Lo que la instructora ya contó del relevo en este vuelo: salir y volver. */
+  /**
+   * **Cantar la posición propia donde no hay nadie en la radio** (H230, #177).
+   *
+   * En Ayolas o en la granja no contesta nadie, pero se vuela cantando: al
+   * alinearse para salir, en el viento en cola, en la base, en final y con la
+   * pista libre, quien vuela dice por la frecuencia dónde está, «Ayolas
+   * traffic, Zulu Papa…, downwind runway one three, Ayolas», para que lo oiga
+   * cualquiera que ande cerca. Una vez por momento, y lo rearma pasar a otro,
+   * no el reloj. La fraseología, su fuente y por qué en inglés, en
+   * `flight/autoinformacion.ts`.
+   *
+   * - **En los tres peldaños de abajo la canta la instructora por quien
+   *   vuela**, para que se oiga cómo suena, y la primera vez de cada vuelo
+   *   cuenta detrás por qué se dice. Con la tira en los que tienen texto.
+   * - **En el de cabina elige quien vuela** la frase entre tres, con el dibujo
+   *   de cada momento. Ver `ofrecerLaLlamada`.
+   *
+   * La llamada, solo con su grabación; sin ella, la tira. Va por la boca de
+   * todos, así que espera su turno detrás de lo que se esté diciendo.
+   */
+  private readonly autoinformacion = new Autoinformacion();
+  /** Lo que la instructora ya contó de la autoinformación en este vuelo. */
+  private autoinfoContada = { porque: false, elige: false, bien: false };
+  /** La tarjeta de elegir del peldaño de cabina, cuando sale. Ver `ofrecerLaLlamada`. */
+  private eleccionDeLaLlamada: EleccionDeLaLlamada | null = null;
+  /**
+   * **Tu circuito en un campo sin nadie**, para saber en qué tramo vas también
+   * en los peldaños que no lo dibujan, que no montan `circuito`. Es la misma
+   * cuenta que el de la torre —ver `ponerTrafico`—, y en un campo sin torre
+   * nadie la hacía. Se rehace al cambiar de campo o de cabecera.
+   */
+  private circuitoSinNadie: CircuitoParaCantar | null = null;
+
+  private circuitoParaCantar(campo: CampoEnElMundo): CircuitoParaCantar {
+    const cabecera = cabeceraEnUso(campo.escenario);
+    const clave = `${campo.id}:${cabecera ?? ""}:${this.aircraft.id}`;
+    if (this.circuitoSinNadie?.clave === clave) return this.circuitoSinNadie;
+    const pista = this.pistaDelCircuito(campo);
+    const escala = escalaDelCircuitoDe(this.aircraft, pista);
+    const cota = this.cotaDelCampo(campo);
+    const reactor = propulsionDe(this.aircraft) === "chorro";
+    const forma = formaDelCircuito(
+      pista,
+      cota,
+      (x: number, z: number) => this.terrain.sampleHeight(x, z),
+      escala,
+      loPublicado(campo.escenario, cabecera, escala, reactor),
+      this.aircraft.velocidadDeCircuito,
+    );
+    this.circuitoSinNadie = {
+      clave,
+      vertices: verticesDelCircuito(pista, cota, forma.mano, escala, forma.altura, forma.enLaBase),
+      escala,
+      altura: forma.altura,
+      mano: forma.mano,
+    };
+    return this.circuitoSinNadie;
+  }
+
+  /**
+   * **El tramo del circuito que se canta**, en cada fotograma: el viento en
+   * cola y la base, a la altura del circuito, **volando a lo largo del
+   * tramo** y sin estar ya en la final —donde el último trozo de la base queda
+   * al lado y se volvería a cantar—. `acercandose`, como en
+   * `LaAproximacion.paso`.
+   *
+   * Lo que dice que se vuela el circuito es el rumbo, y no el plan: en Ayolas
+   * el vuelo lleva siempre otro campo por destino (`haciaOtroCampo`), y con
+   * esa pregunta el banco no oyó ni un tramo. Quien sale hacia otro campo y
+   * cruza el viento en cola lo cruza de través, y eso no es volarlo.
+   */
+  private cantarElTramo(acercandose: boolean): void {
+    const campo = this.elCampo();
+    const aero = campo.escenario.aerodrome;
+    if (!aero || !sinTorre(aero) || this.aircraft.helicoptero) return;
+    const s = this.flight.state;
+    if (s.onGround || this.faseDeAhora === "final") return;
+    if (acercandose && enElEmbudoDeFinal(campo.pista, s.position.x, s.position.z) !== null) return;
+    const c = this.circuitoParaCantar(campo);
+    const alto = s.position.y - this.cotaDelCampo(campo);
+    if (alto < ALTO_PARA_EL_CIRCUITO || alto > 2 * c.altura) return;
+    const queda = loQueQuedaDeCircuito(c.vertices, s.position.x, s.position.z, 2 * c.escala);
+    if (!queda) return;
+    const i = TRAMOS.indexOf(queda.tramo);
+    const a = c.vertices[i];
+    const b = c.vertices[i + 1];
+    if (!a || !b) return;
+    const largo = Math.hypot(b.x - a.x, b.z - a.z) || 1;
+    const alLargo = (Math.sin(s.heading) * (b.x - a.x) - Math.cos(s.heading) * (b.z - a.z)) / largo;
+    if (alLargo < A_LO_LARGO_DEL_TRAMO) return;
+    this.cantarLaPosicion(posicionDelTramo(queda.tramo));
+  }
+
+  /** Lo que se canta en un momento, si toca. Ver la cabecera de `autoinformacion`. */
+  private cantarLaPosicion(posicion: PosicionCantada | null): void {
+    if (posicion === null) return;
+    const campo = this.elCampo();
+    const aero = campo.escenario.aerodrome;
+    // Sin aeródromo —el valle, el Chaco— no hay frecuencia que oír; sin radio, no se habla.
+    const sinNadie =
+      !!aero && sinTorre(aero) && !this.radioCallada && !this.inicio && !this.manoDeJazlyn;
+    const toca = this.autoinformacion.paso(posicion, sinNadie);
+    if (!toca) return;
+    const cantaLaInstructora = !canalesDe(this.tier.avisos).cabina;
+    const llamada = this.llamadaDe(toca, campo, cantaLaInstructora);
+    this.apuntarCanto(`autoinformación: ${toca}: «${llamada?.texto ?? "sin pista"}»`);
+    if (!llamada) return;
+    if (cantaLaInstructora) this.cantarPorQuienVuela(llamada);
+    else this.ofrecerLaLlamada(toca, campo);
+  }
+
+  /** La llamada de un momento en este campo, con la pista en uso. `null` sin número de pista. */
+  private llamadaDe(p: PosicionCantada, campo: CampoEnElMundo, porLaInstructora: boolean): Llamada | null {
+    const cabecera = cabeceraEnUso(campo.escenario);
+    const pista = pistaEnPiezas(cabecera);
+    if (!pista || !cabecera) return null;
+    const yo = this.miIndicativo;
+    const lugar = `lugar.${campo.id}`;
+    return laLlamada(
+      p,
+      {
+        campo: hayTexto(lugar) ? t(lugar as TranslationKey) : (campo.escenario.aerodrome?.name ?? campo.id),
+        campoId: campo.id,
+        indicativo: yo.dicho,
+        letras: rellenoDe(yo),
+        pista: { ...pista, numero: cabecera },
+      },
+      porLaInstructora ? "instructora" : "quienVuela",
+    );
+  }
+
+  /**
+   * **La instructora la canta por quien vuela**, en los tres peldaños de
+   * abajo, y la primera vez de cada vuelo cuenta detrás por qué. La tira, en
+   * los que tienen texto.
+   */
+  private cantarPorQuienVuela(llamada: Llamada): void {
+    const conTira = this.tier.instruments !== "none";
+    if (this.instructor.vozDe(llamada.clave, llamada.relleno))
+      this.instructor.decir(
+        llamada.dicho,
+        llamada.clave,
+        "normal",
+        llamada.relleno,
+        conTira ? this.alSonarEnLaTira(llamada.texto) : undefined,
+        true,
+      );
+    else if (conTira) this.hud.radio(llamada.texto, undefined, true);
+    if (!this.autoinfoContada.porque) this.autoinfoContada.porque = this.decirLoGrabado("vuelo.autoinfo.porque");
+  }
+
+  /**
+   * **En el peldaño de cabina elige quien vuela**: tres frases, cada una con
+   * el dibujo de su momento, y la primera vez de cada vuelo la instructora
+   * cuenta qué se elige. Lo que no se elige antes del momento siguiente se
+   * queda sin decir: ese tramo ya pasó.
+   */
+  private ofrecerLaLlamada(toca: PosicionCantada, campo: CampoEnElMundo): void {
+    const raiz = document.querySelector<HTMLElement>("#hud");
+    if (!raiz) return;
+    this.eleccionDeLaLlamada ??= new EleccionDeLaLlamada(raiz);
+    const derecha = this.circuitoParaCantar(campo).mano === "derecha";
+    const numero = cabeceraEnUso(campo.escenario) ?? "";
+    this.eleccionDeLaLlamada.mostrar(
+      opcionesDe(toca).map((p) => ({
+        posicion: p,
+        dibujo: DIBUJOS[comoDibujo(dibujoDeLaPosicion(p, derecha))] ?? "",
+        frase: `${LO_QUE_SE_DICE[p]} ${numero}`,
+        glosa: t(`autoinfo.glosa.${p}` as TranslationKey),
+      })),
+      t("autoinfo.titulo"),
+      (elegida) => this.elegirLaLlamada(toca, elegida),
+    );
+    if (!this.autoinfoContada.elige) this.autoinfoContada.elige = this.decirLoGrabado("vuelo.autoinfo.elegi");
+  }
+
+  /**
+   * **Lo elegido**: la buena en verde, y por la radio sale siempre la que
+   * toca —la frecuencia no se llena con una posición que no es—. Si era, la
+   * instructora lo dice la primera vez; si no, dice cuál era antes de que
+   * salga la buena. Sin castigo: se ve y se sigue.
+   */
+  private elegirLaLlamada(toca: PosicionCantada, elegida: PosicionCantada): void {
+    // Elegida tarde, cuando ya se canta otro momento: ese tramo pasó.
+    if (this.autoinformacion.dicha !== toca) {
+      this.eleccionDeLaLlamada?.quitar();
+      return;
+    }
+    const bien = eraLaQueTocaba(toca, elegida);
+    this.eleccionDeLaLlamada?.marcar(toca, elegida);
+    this.apuntarCanto(`autoinformación elegida: ${elegida}${bien ? "" : ` (tocaba ${toca})`}`);
+    if (!bien) this.decirLoGrabado("vuelo.autoinfo.otra");
+    const llamada = this.llamadaDe(toca, this.elCampo(), false);
+    if (llamada) {
+      if (this.quienVuela.vozDe(llamada.clave, llamada.relleno))
+        this.quienVuela.decir(
+          llamada.dicho,
+          llamada.clave,
+          "normal",
+          llamada.relleno,
+          this.alSonarEnLaTira(llamada.texto),
+          true,
+        );
+      else this.hud.radio(llamada.texto, undefined, true);
+    }
+    if (bien && !this.autoinfoContada.bien) this.autoinfoContada.bien = this.decirLoGrabado("vuelo.autoinfo.bien");
+  }
+
   private relevoContado = { fuera: false, dentro: false };
   /** La dependencia de este vuelo en el paso anterior. Ver `relevoDeFrecuencia`. */
   private dependenciaDelRelevo: Dependencia | null = null;
@@ -8160,6 +8435,8 @@ export class Game {
         // Y un toque en el paisaje no pulsa mandos de cabina: se está fuera.
         if (this.enLaVuelta) return;
         const [x, y] = enPantalla(e);
+        // Mientras Ara cuenta las filas, cada toque cuenta una con ella. Ver `MotorDelPasaje.contarConElDedo`.
+        if (this.inicio instanceof MotorDelPasaje && this.enElPasillo && this.inicio.contarConElDedo()) return;
         // En la escena de pasaje, lo que se ve por el cristal de Ara se cuenta. Ver `tocarLaVentanillaViva`.
         if (this.tocarLaVentanillaViva(x, y)) return;
         // En el pasaje, la ventanilla: su persiana o su botón.
@@ -9363,6 +9640,7 @@ export class Game {
     this.marcaDelMotorPuesta = undefined;
     this.hud.onPilotoAutomatico(() => this.ponerPilotoAutomatico());
     this.hud.onVentanillaAlt((pasos) => this.girarLaVentanillaAlt(pasos));
+    this.hud.onTocarLaVentanilla(() => this.tocarLaVentanillaAlt());
     // El mando de la radio en las esquinas de la pantalla de navegación.
     this.hud.onMandoDeRadio((mando, paso) =>
       mando === "qnh"
@@ -10545,8 +10823,8 @@ export class Game {
     if (inicio instanceof MotorDelPasaje) {
       const p = inicio.estado;
       this.ponerLaVentanitaDeLaEscena(p.dibujo);
-      // La mano de Ara en el respaldo que cuenta, asomada al pasillo. Ver `ponerLaCuentaDeFilas`.
-      this.ponerLaCuentaDeFilas(p.linea?.fila ?? null);
+      // La mano de Ara en el respaldo que cuenta, asomada al pasillo, y el aro en el que se puede tocar. Ver `ponerLaCuentaDeFilas`.
+      this.ponerLaCuentaDeFilas(p.linea?.fila ?? null, p.cuentaConElDedo.siguiente);
       // Antes que el kit, que se coloca con lo que la barra le deja libre.
       this.pintarLaConsola(inicio);
       // El kit, con la pieza de la que habla Ara brillando mientras lo dice.
@@ -11506,6 +11784,7 @@ export class Game {
     this.aroDelPapi.dispose();
     this.aroDeLoTocable.dispose();
     this.aroDeLoTocado.dispose();
+    this.aroDeLaFila.dispose();
     this.cumulonimbo?.dispose();
     this.sitios?.soltarTodo();
     this.renderer.dispose();
@@ -12022,7 +12301,11 @@ export class Game {
    * pide: la diría la voz del navegador, y donde no la hay —el Brave de
    * Enrique— es silencio. Lo que tenga que verse ya se ve en su tarjeta.
    */
-  private decirLoGrabado(clave: TranslationKey, urgencia: Urgencia = "normal"): boolean {
+  private decirLoGrabado(
+    clave: TranslationKey,
+    urgencia: Urgencia = "normal",
+    alSonar?: AlSonar,
+  ): boolean {
     /*
      * **Y lo que nombra algo que no se ve, no se pide**: así `explicarUnaVez` no
      * lo da por explicado y lo cuenta cuando se vea. Ver
@@ -12036,7 +12319,7 @@ export class Game {
      * Y con el pack todavía sin decir qué trae, se pide igual y espera a
      * saberlo: ver `decirGrabada`.
      */
-    if (!this.instructor.decirGrabada(t(clave), clave, urgencia)) {
+    if (!this.instructor.decirGrabada(t(clave), clave, urgencia, undefined, alSonar)) {
       /*
        * Apuntado una vez por vuelo: hay sucesos que se repiten en cada
        * fotograma —una curva del rodaje entera—, y el registro de cantos que
@@ -12095,6 +12378,7 @@ export class Game {
               ? "baja"
               : null
           : null,
+      ventanillaPorComprobar: this.cruceDeLaAltitud.pendiente,
       ...(suceso ? { suceso } : {}),
     };
     BOCA.retirar((c) => yaNoEsVerdad(c, lo));
@@ -16381,6 +16665,11 @@ export class Game {
     // Y la rueda de morro, en su sitio: el tren de un vuelo nuevo sale entero.
     this.morroAtascado = false;
     this.frasesDelTrenDeMorro.olvidar();
+    // Y las hélices, enteras: ver `tocanLasPalas`.
+    this.reciclandoHasta = null;
+    this.bateriaCortada = false;
+    this.enderezarLasPalas?.();
+    this.enderezarLasPalas = null;
     // Y las ruedas, enteras.
     this.ruedaReventada = 0;
     this.frasesDelReventon.olvidar();
@@ -16450,6 +16739,10 @@ export class Game {
     this.radioDeCero();
     this.relevoContado = { fuera: false, dentro: false };
     this.radioDeHablarContada = false;
+    // Y la autoinformación, de cero: otro vuelo. Ver `cantarLaPosicion`.
+    this.autoinformacion.olvidar();
+    this.autoinfoContada = { porque: false, elige: false, bien: false };
+    this.eleccionDeLaLlamada?.quitar();
     this.laQueNoEsContada = false;
     this.bajadaHablada.reiniciar();
     this.bajadaContada = false;
@@ -23998,6 +24291,8 @@ export class Game {
      * irse al aire ni propone hacerlo. En esa escena la instructora es ella, y
      * lo que se enseña es posarse. Ver `flight/inicio-aterrizar.ts`.
      */
+    // Y en un campo sin nadie en la radio, el tramo que se canta. Ver `cantarElTramo`.
+    this.cantarElTramo(acercandose);
     if (!this.manoDeJazlyn) {
       this.laAproximacion.paso({
         estado: this.flight.state,
@@ -24365,7 +24660,8 @@ export class Game {
     this.audio.update(
       this.flight.state,
       this.mandosQueSeOyen,
-      anguloDePerdida(this.aircraft, this.input.controls.flaps) * 0.85,
+      // Y con la batería cortada, callado: es eléctrico. Ver `bateriaCortada`.
+      this.bateriaCortada ? Infinity : anguloDePerdida(this.aircraft, this.input.controls.flaps) * 0.85,
       this.traqueteoAhora(),
       // Con uno parado, se oye la parte que va. Ver `enMarcha` en `audio.ts`.
       estados ? (enMarcha(estados) - this.loQueCallaElDelAve()) / Math.max(1, estados.length) : 1,
@@ -24605,6 +24901,8 @@ export class Game {
      * no cambia nada en la pantalla no parece un mando. Ver `world/patas.ts`.
      */
     this.aircraftMesh.patas?.poner(this.input.controls.tren, this.morroAtascado);
+    // Y las palas, si la nariz ya bajó hasta ellas. Ver `tocanLasPalas`.
+    this.tocanLasPalas();
     /*
      * Y el modelo de vuelo, sin la rueda de morro mientras siga en su pozo:
      * lo que para el morro en la pista es la panza. Ver `ponerSinRuedaDeMorro`.
@@ -28207,6 +28505,10 @@ export class Game {
         return;
       case "tampoco":
         return this.tampocoSaleElMorro();
+      case "reciclar":
+        return this.reciclarElTren();
+      case "cortar":
+        return this.cortarAntesDeTocar();
       case "senal":
         return this.contarLaLuz(suceso.luz, suceso.deNoche, suceso.enLaBaseOEnLaFinal);
       case "acuse":
@@ -28383,6 +28685,62 @@ export class Game {
     const dicho = this.avisoCon("ejercicio.morro.noSale", "palabra.tren");
     this.hud.senal.mostrar("tren", dicho.rotulo, null, { segundos: 8, prioridad: IMPORTANTE });
     this.frasesDelTrenDeMorro.pedir("ejercicio.morro.noSale");
+  }
+
+  /**
+   * **El «recycle» de su manual**, antes de la de emergencia: la compañera sube
+   * el tren y, subido, lo vuelve a bajar. «Red light indicates gear in transit.
+   * Recycle gear if indication continues» (POH del Seneca III, VB-1110, p.
+   * 3-8). Se ve: las principales entran y vuelven a salir, y la de morro sigue
+   * en su pozo. Con el selector de verdad, así que las luces y la bocina hacen
+   * lo que harían; lo que no se hace es pedir el tren mientras tanto, que lo
+   * está moviendo ella. Ver el ADR 0014, enmienda H233.
+   */
+  private reciclarElTren(): void {
+    const tarda = this.aircraft.tardaElTren ?? { entra: 7, sale: 7 };
+    this.reciclandoHasta = this.relojDelJuego + tarda.entra + tarda.sale;
+    if (this.input.trenQueSePide) this.input.alternarTren();
+    this.agenda.luego(tarda.entra, () => {
+      if (this.practica?.averia.que !== "morro" || this.practica.fase !== "fallo") return;
+      if (!this.input.trenQueSePide) this.input.alternarTren();
+    });
+    this.frasesDelTrenDeMorro.pedir("ejercicio.morro.recycle");
+  }
+
+  /** Si la compañera está con el «recycle»: subiendo o bajando el tren. */
+  private get reciclando(): boolean {
+    return this.reciclandoHasta !== null && this.relojDelJuego < this.reciclandoHasta;
+  }
+
+  /**
+   * **Justo antes de tocar, todo cortado**: la lista de su toma sin tren —«Battery
+   * switch — OFF · Fuel selector — OFF» (POH del Seneca III, pp. 3-8 y 3-9),
+   * y los magnetos con la batería (3.19, p. 3-20)—. Lo hace la compañera, y
+   * los motores se paran: las hélices quedan en molinete, que es como queda
+   * un motor al pararse. Lo eléctrico apagado no se dibuja aparte: se dice.
+   */
+  private cortarAntesDeTocar(): void {
+    for (let i = 0; i < this.aircraft.motoresA.length; i++) this.flight.pararMotor?.(i);
+    this.bateriaCortada = true;
+    this.frasesDelTrenDeMorro.pedir("ejercicio.morro.corta");
+  }
+
+  /**
+   * **Las palas que tocan la pista** al bajar la nariz sin su rueda (H233): en
+   * cuanto el cabeceo llega al de su ficha, cada hélice se para con la pala que
+   * toca abajo, y esa pala se dobla. Un golpe sordo, sin alarma ni chispas, y
+   * la instructora cuenta qué ha sido. Ver `world/palas-dobladas.ts`.
+   */
+  private tocanLasPalas(): void {
+    const tocanA = this.aircraft.palasTocanA;
+    if (!this.morroAtascado || this.enderezarLasPalas || tocanA === undefined) return;
+    const s = this.flight.state;
+    if (!s.onGround || pitchAngleOf(s.orientation) > tocanA) return;
+    this.enderezarLasPalas = doblarLasPalas(this.aircraftMesh.helices ?? [this.aircraftMesh.propeller]);
+    this.audio.golpeDeLasPalas();
+    this.apuntarCanto("las palas tocan la pista");
+    if (this.practica?.averia.que === "morro" && this.practica.fase === "fallo")
+      this.frasesDelTrenDeMorro.pedir("ejercicio.morro.palas");
   }
 
   /**
@@ -34227,8 +34585,9 @@ export class Game {
     // Y que se vea ahora: lo que ya se fue de la pantalla no se presenta.
     if (!sigueEnPantalla(e.id)) return false;
     const s = this.flight.state;
+    // Y no a quien se queda en la pista, que no va a rodar: ver `paraEnLaPista` (H233).
     if (e.id === "gs-rodaje")
-      return s.onGround && s.groundSpeed > 1 && s.groundSpeed < 12;
+      return !this.paraEnLaPista && s.onGround && s.groundSpeed > 1 && s.groundSpeed < 12;
     if (s.onGround || s.heightAboveGround < 300) return false;
     return Math.abs(s.verticalSpeed) < 15;
   }
@@ -34957,6 +35316,8 @@ export class Game {
         this.avisar("success");
         if (conLetras) this.hud.flash(t("vuelo.pistaLibre"), 3.2);
       }
+      // Alinearse para salir, entrar en final y dejar la pista: se canta. Ver `cantarLaPosicion`.
+      this.cantarLaPosicion(posicionDeLaFase(antes, vista.fase));
       /*
        * **La tarjeta de la fase, con el guion del campo donde se está**: qué
        * dice, cuánto se queda, qué tecla lleva y si lleva la letra de la
@@ -35846,8 +36207,12 @@ export class Game {
         ? helices.map((_, i) => (giros.giro(i) - 20) / 25)
         : (this.giroDeHelice - 20) / 25,
     );
-    // Todas las que haya, cada una sobre su eje. Ver `AircraftMesh.helices`.
-    for (let i = 0; i < helices.length; i++) {
+    /*
+     * Todas las que haya, cada una sobre su eje. Ver `AircraftMesh.helices`.
+     * Y con las palas dobladas, quietas donde tocaron: ver `tocanLasPalas`.
+     */
+    if (this.enderezarLasPalas) this.aircraftMesh.borrarHelices?.(0);
+    for (let i = 0; i < helices.length && !this.enderezarLasPalas; i++) {
       const h = helices[i]!;
       // Cada una hacia donde gira la suya: ver `signoDelGiro`. Y van de
       // izquierda a derecha, como los motores: ver `ejesDeHelice`.
@@ -37958,14 +38323,28 @@ export class Game {
    * `ui/cuenta-de-filas.ts`.
    */
   private readonly cuentaDeFilas = new CuentaDeFilas();
+  /**
+   * **Y el aro suave en el respaldo de la fila siguiente** (H231): el que dice
+   * «esto se puede tocar», el mismo de la ventanilla viva. Un toque en la
+   * pantalla cuenta esa fila con Ara. Ver `MotorDelPasaje.contarConElDedo`.
+   */
+  private readonly aroDeLaFila = new AroEnElMundo("suave");
   private readonly puntoDelRespaldo = new Vector3();
-  private ponerLaCuentaDeFilas(fila: number | null): void {
+  private ponerLaCuentaDeFilas(fila: number | null, siguiente: number | null): void {
+    const donde = this.respaldoEnLaPantalla(fila);
+    this.cuentaDeFilas.poner(donde, fila ?? 0);
+    this.aroDeLaFila.poner(this.respaldoEnLaPantalla(siguiente));
+  }
+
+  /**
+   * **Dónde cae en la pantalla el respaldo de la fila `fila`**, px CSS, y el
+   * ancho de la mano a esa distancia; `null` sin fila, fuera del pasillo o
+   * fuera de la vista. Con la cámara de este fotograma.
+   */
+  private respaldoEnLaPantalla(fila: number | null): { x: number; y: number; mano: number } | null {
     const p = fila && this.enElPasillo ? this.pasilloMontado?.pasillo : null;
     const r = p ? p.respaldos[fila! - 1] : undefined;
-    if (!p || !r || p.grupo.parent !== this.aircraftMesh.group) {
-      this.cuentaDeFilas.poner(null, 0);
-      return;
-    }
+    if (!p || !r || p.grupo.parent !== this.aircraftMesh.group) return null;
     const cam = this.camera;
     p.grupo.updateWorldMatrix(true, false);
     cam.updateMatrixWorld();
@@ -37973,13 +38352,8 @@ export class Game {
     const metros = q.distanceTo(cam.position);
     const enLaCamara = q.clone().applyMatrix4(cam.matrixWorldInverse);
     q.project(cam);
-    const fuera = enLaCamara.z >= 0 || Math.abs(q.x) > 1 || Math.abs(q.y) > 1;
-    this.cuentaDeFilas.poner(
-      fuera
-        ? null
-        : { x: ((q.x + 1) / 2) * window.innerWidth, y: ((1 - q.y) / 2) * window.innerHeight, mano: anchoDeLaMano(metros) },
-      fila!,
-    );
+    if (enLaCamara.z >= 0 || Math.abs(q.x) > 1 || Math.abs(q.y) > 1) return null;
+    return { x: ((q.x + 1) / 2) * window.innerWidth, y: ((1 - q.y) / 2) * window.innerHeight, mano: anchoDeLaMano(metros) };
   }
 
   /** Si lo que se ve ahora es el pasillo, en la escena de pasaje. */
@@ -38312,7 +38686,7 @@ export class Game {
     readonly fov: number;
     readonly letrero: { readonly entero: boolean; readonly tapado: boolean; readonly caja: { left: number; top: number; right: number; bottom: number } } | null;
     readonly tiras: { readonly vistas: number; readonly de: number };
-    readonly cuenta: { readonly filas: number | null; readonly respaldos: number; readonly mano: number };
+    readonly cuenta: { readonly filas: number | null; readonly respaldos: number; readonly mano: number; readonly aro: { x: number; y: number } | null };
   } | null {
     const p = this.pasilloMontado?.pasillo;
     if (!p) return null;
@@ -38370,7 +38744,7 @@ export class Game {
       letrero,
       tiras: { vistas, de: p.tiras.length },
       // Lo que cuenta Ara: las filas de la lectura, los respaldos montados y el número de la mano que se ve.
-      cuenta: { filas: this.filasDeAra(), respaldos: p.respaldos.length, mano: this.cuentaDeFilas.loQueSeVe },
+      cuenta: { filas: this.filasDeAra(), respaldos: p.respaldos.length, mano: this.cuentaDeFilas.loQueSeVe, aro: this.aroDeLaFila.donde },
     };
   }
 
@@ -38909,6 +39283,12 @@ export class Game {
   /** Lo que enseña el avisador ahora. Ver `atenderALaVentanilla`. */
   private alertaDeAltitud: Alerta = "nada";
   private readonly autorizacionDeSubida = new AutorizacionDeSubida();
+  /**
+   * **La altitud que pone uno y comprueba el otro** (H232): la ventanilla que
+   * pone el primer oficial o la instructora, y si quien juega la comprobó. Ver
+   * `flight/cruce-de-la-ventanilla.ts`.
+   */
+  private readonly cruceDeLaAltitud = new CruceDeLaVentanilla();
   /** Lo que se dice de la bajada por la radio. Ver `flight/autorizacion-de-bajada.ts`. */
   private readonly bajadaHablada = new BajadaHablada();
   /** Si la instructora ya contó en este vuelo la autorización de bajar con su QNH. */
@@ -38976,6 +39356,18 @@ export class Game {
     const desde = this.ventanillaAlt ?? aLaVentanilla(this.altitudIndicada());
     this.ventanillaAlt = girarLaVentanilla(desde, pasos, topeDeLaVentanilla(this.aircraft));
     this.avisar("compensador");
+    this.cruceDeLaAltitud.girar();
+  }
+
+  /**
+   * **Quien juega toca la ventanilla ALT**, sin girarla: la comprueba (H232).
+   * Es la contestación de quien vuela a lo que puso el otro, y la única que
+   * no depende de la compañía. Si no había nada que comprobar, no pasa nada.
+   * Ver `flight/cruce-de-la-ventanilla.ts`.
+   */
+  tocarLaVentanillaAlt(): void {
+    if (!this.llevaVentanillaAlt || !this.cruceDeLaAltitud.tocar()) return;
+    this.apuntarCanto(`ventanilla comprobada tocándola: ${this.ventanillaEnPies() ?? "-"} ft`);
   }
 
   /**
@@ -39004,6 +39396,7 @@ export class Game {
     pies: number;
     alerta: Alerta;
     enLaCinta: boolean;
+    porComprobar: boolean;
   } | null {
     const pies = this.ventanillaEnPies();
     if (pies === null) return null;
@@ -39035,7 +39428,7 @@ export class Game {
       this.desvioAhora?.modo === "final" ||
       (this.flight.state.onGround && RECIEN_LLEGADO.has(this.faseDeAhora));
     const enLaCinta = !llegando || canalesDe(this.tier.avisos).cifra;
-    return { pies, alerta: this.alertaDeAltitud, enLaCinta };
+    return { pies, alerta: this.alertaDeAltitud, enLaCinta, porComprobar: this.cruceDeLaAltitud.pendiente };
   }
 
   /** Vuelo nuevo: la ventanilla vacía y nada contado. */
@@ -39048,6 +39441,7 @@ export class Game {
     this.bachesEnCrucero = 0;
     this.pidioOtroNivel = false;
     this.subiendoPorBaches = null;
+    this.cruceDeLaAltitud.nuevoVuelo();
   }
 
   /**
@@ -39122,14 +39516,14 @@ export class Game {
      * en la subida y la cuenta lo daba al rozar su altura por debajo.
      */
     const enLaSalida = !this.navegacion.bajando && !enLaFinal;
-    const escalon = enLaSalida
-      ? this.autorizacionDeSubida.paso({
-          pies,
-          sobreElSuelo: s.heightAboveGround / PIE_EN_METROS,
-          enTierra: s.onGround,
-        })
-      : null;
+    const escalon = enLaSalida ? this.autorizacionDeSubida.paso(this.lecturaDeLaSubida()) : null;
     if (escalon !== null) this.autorizarAltura(escalon);
+    /*
+     * La comprobación de la altitud es de la subida y del crucero: al empezar
+     * a bajar, la ventanilla la pone la bajada y lo de antes se olvida.
+     */
+    if (enLaSalida) this.recordarLaAltitud();
+    else this.cruceDeLaAltitud.olvidar();
     this.vigilarLaTransicion(pies);
     this.autorizarLaAproximacion();
     /*
@@ -39151,6 +39545,19 @@ export class Game {
   }
 
   /**
+   * Lo que mira el control para dar un escalón: la de la ventanilla y la de
+   * la cadena, que tienen que ver lo mismo. Ver `AutorizacionDeSubida`.
+   */
+  private lecturaDeLaSubida(): LecturaDeLaSubida {
+    const s = this.flight.state;
+    return {
+      pies: this.altitudIndicada() / PIE_EN_METROS,
+      sobreElSuelo: s.heightAboveGround / PIE_EN_METROS,
+      enTierra: s.onGround,
+    };
+  }
+
+  /**
    * **El control autoriza una altura**: «ascienda a…», por radio.
    *
    * Como la autorización de la ruta, en dos capas: en castellano en los
@@ -39160,9 +39567,11 @@ export class Game {
    * zero». Ver `autorizarLaRuta` y `flight/autorizacion-de-altitud.ts`.
    *
    * Y la ventanilla: en los tres peldaños de abajo la pone la instructora y lo
-   * cuenta; en el de cabina la pone quien vuela, que es quien la pondría en un
-   * avión de verdad. Si no la pone, el avión sigue yendo a donde diga la
-   * ventanilla: la norma se muestra, no se impone.
+   * cuenta; en el de cabina, en el avión de dos pilotos la pone el primer
+   * oficial y lo anuncia, y quien juega la comprueba tocándola (H232); en el
+   * de un piloto, quien vuela. Si no la pone o no la comprueba, el avión sigue
+   * yendo a donde diga la ventanilla: la norma se muestra, no se impone. Ver
+   * `flight/cruce-de-la-ventanilla.ts`.
    */
   private autorizarAltura(pies: number): void {
     const campo = this.campoPorId(this.salidaId)?.escenario ?? this.elCampo().escenario;
@@ -39215,9 +39624,16 @@ export class Game {
         { ...rellenoDe(yo), altura: enRadio.piezas },
         this.alSonarEnLaTira(enIngles),
       );
+    const quien = quienPoneLaVentanilla(this.tier.avisos, this.aircraft);
+    if (quien === "primerOficial" && this.llevaVentanillaAlt && !this.dePasaje) {
+      this.queLaPongaElPrimerOficial(pies, transicion);
+      return;
+    }
     if (!laInstructoraLoExplica(this.tier.avisos)) return;
-    if (this.llevaVentanillaAlt)
+    if (this.llevaVentanillaAlt) {
       this.ventanillaAlt = Math.min(pies, topeDeLaVentanilla(this.aircraft));
+      this.cruceDeLaAltitud.poner(this.ventanillaAlt, quien, seComprueba(this.tier.avisos, quien));
+    }
     /*
      * **Y la primera vez, con la velocidad**: subir es ir a una altura a una
      * velocidad, y la de antes solo decía la altura. «No supe en ningún
@@ -39231,6 +39647,93 @@ export class Game {
     const cifra = dice.conMarca ? this.cifraDeLaVelocidad(this.laVelocidadQueToca().kt) : null;
     if (cifra) this.instructor.decir(`${t(dice.clave)} ${cifra.texto}`, dice.clave, "normal", cifra.relleno);
     else this.instructor.decir(t(dice.clave), dice.clave);
+    /*
+     * **Y en Taguató, detrás, el porqué de mirarla entre dos** (H232): uno la
+     * pone y el otro la mira, y quien juega la comprueba tocándola. Una vez
+     * por vuelo, y hasta que se sabe. Es la misma voz que acaba de hablar, del
+     * mismo suceso, y va detrás de la torre como lo demás que explica la
+     * altura: ver `LO_QUE_EXPLICA` en `audio/boca.ts`.
+     *
+     * **Y contado cuando suena, no cuando se pide** (H236): espera unos veinte
+     * segundos detrás de la torre y de la altura, y si en ese rato quien juega
+     * ya la tocó, se retira sin sonar —ver `yaNoEsVerdad`—; contado al
+     * pedirlo, el porqué no se oía en todo el vuelo.
+     */
+    if (this.cruceDeLaAltitud.pendiente && this.cruceDeLaAltitud.tocaExplicar)
+      this.decirLoGrabado("vuelo.cruce.comprobala", "normal", (que) => {
+        if (que === "empieza" || que === "no-suena") this.cruceDeLaAltitud.contada();
+      });
+  }
+
+  /**
+   * **El primer oficial pone la altitud de la torre y la anuncia** (H232), en
+   * el peldaño de cabina y en el avión de dos pilotos: «flight level one one
+   * zero set», como el «HEADING 170 SET» del FCTM del 737 (p. 1.44). La
+   * ventanilla late hasta que quien juega la toca para comprobarla.
+   *
+   * Con la voz de cabina, la de quien vuela a tu lado, detrás de la torre y
+   * solo con su grabación; la tarjeta la escribe igual cuando empieza a sonar
+   * o, sin voz, en el acto. Ningún canto es el único canal: la ventanilla
+   * cambia y late.
+   */
+  private queLaPongaElPrimerOficial(pies: number, transicion: number): void {
+    const puesta = Math.min(pies, topeDeLaVentanilla(this.aircraft));
+    this.ventanillaAlt = puesta;
+    this.cruceDeLaAltitud.poner(puesta, "primerOficial", true);
+    const a = anuncioDeLaAltitud(puesta, transicion);
+    const dicho = a?.dicho ?? `${puesta} ft`;
+    /*
+     * Importante, como la del paso: el de subir sale en el mismo fotograma,
+     * antes que la altura de la torre, y con menos peso esta no se veía nunca.
+     * Medido en el banco del JAZ 90.
+     */
+    const tarjeta = (): void => {
+      if (!canalesDe(this.tier.avisos).texto) return;
+      this.hud.senal.mostrar("nivelar", t("primerOficial.altitudPuesta", { dicho }), null, {
+        segundos: 6,
+        prioridad: IMPORTANTE,
+      });
+    };
+    if (a && this.instructor.vozDe(ANUNCIO_DE_LA_ALTITUD, a.relleno)) {
+      let escrita = false;
+      this.instructor.decir(a.dicho, ANUNCIO_DE_LA_ALTITUD, "mando", a.relleno, (que) => {
+        if (escrita || (que !== "empieza" && que !== "no-suena")) return;
+        escrita = true;
+        tarjeta();
+      });
+      this.apuntarCanto(`primer oficial: «${a.dicho}»`);
+    } else {
+      tarjeta();
+      this.apuntarCanto(`primer oficial: «${dicho}» (sin voz)`);
+    }
+  }
+
+  /**
+   * **Y si quien juega la gira a otra, el primer oficial se lo dice** (H232):
+   * «we are cleared to flight level one one zero». Quien ve que el otro hace
+   * algo distinto, se lo dice (AC 120-71B, 5.2.2.2), también al comandante.
+   * Una vez por autorización, con la rueda ya quieta, y sin tocar nada: la
+   * ventanilla es de quien vuela. Ver `CruceDeLaVentanilla.paso`.
+   */
+  private recordarLaAltitud(): void {
+    const autorizada = this.cruceDeLaAltitud.paso({
+      ventanilla: this.ventanillaEnPies(),
+      desdeLaMano: this.relojDelJuego - this.manoEnElAutomatico,
+    });
+    if (autorizada === null) return;
+    const campo = this.campoPorId(this.salidaId)?.escenario ?? this.elCampo().escenario;
+    const r = recordatorioDeLaAltitud(autorizada, altitudDeTransicion(oaciDe(campo)));
+    const dicho = r?.dicho ?? `we are cleared to ${autorizada} feet`;
+    if (canalesDe(this.tier.avisos).texto)
+      this.hud.senal.mostrar(
+        "nivelar",
+        t("primerOficial.otraAltitud", { dicho, puesta: String(this.ventanillaEnPies() ?? "") }),
+        null,
+        { segundos: 6, prioridad: IMPORTANTE },
+      );
+    const suena = !!r && this.instructor.vozDe(RECORDATORIO_DE_LA_ALTITUD, r.relleno) !== null;
+    if (r && suena) this.instructor.decir(r.dicho, RECORDATORIO_DE_LA_ALTITUD, "mando", r.relleno);
+    this.apuntarCanto(`primer oficial: «${dicho}»${suena ? "" : " (sin voz)"}`);
   }
 
   /**
@@ -43412,6 +43915,7 @@ export class Game {
     const plan = this.navegacion.plan;
     const v = this.laVelocidadQueToca();
     const crucero = plan ? aLaVentanilla(this.navegacion.cruceroPlaneado) : null;
+    const enLaFinal = plan !== null && this.navegacion.enLaFinal(this.lecturaDeRuta());
     return {
       enTierra: s.onGround,
       conPlan: plan !== null,
@@ -43423,9 +43927,19 @@ export class Game {
       peldano: v.peldano,
       // La raya: la ventanilla, o el crucero del plan si el avión no la lleva.
       hasta: this.ventanillaEnPies() ?? crucero,
+      /*
+       * Lo autorizado, con el escalón que la torre da en este fotograma: la
+       * cadena va antes que la ventanilla en el bucle, y el paso de subir
+       * salta a la vez que el primer escalón (H234). Con la condición de
+       * `atenderALaVentanilla`: solo se dan subiendo.
+       */
+      autorizada:
+        !this.navegacion.bajando && !enLaFinal
+          ? this.autorizacionDeSubida.autorizadaCon(this.lecturaDeLaSubida())
+          : this.autorizacionDeSubida.autorizada,
       crucero,
       bajando: this.navegacion.bajando,
-      enLaFinal: plan !== null && this.navegacion.enLaFinal(this.lecturaDeRuta()),
+      enLaFinal,
       // Lo pedido y no dónde están: lo que sale, ya se hizo.
       flaps: this.aircraft.llevaFlaps
         ? muescaMasCercana(this.input.palancaDeFlaps, this.input.muescasDeFlaps)
@@ -44360,6 +44874,12 @@ export class Game {
       this.dichoDelTren = null;
       this.bocinaLejosDicha = false;
     }
+    /*
+     * **Y con la compañera subiendo y bajando el tren**, el «recycle» del tren
+     * de nariz, no se pide ni se explica nada del tren: lo está moviendo ella,
+     * y ya se ha dicho por qué. Un suceso, una voz. Ver `reciclarElTren`.
+     */
+    if (this.reciclando) return;
 
     /*
      * **La bocina del tren, en el avión que la lleva.** Pita sola, por su vía

@@ -1036,7 +1036,12 @@ export class Hud {
       e.preventDefault();
       e.stopPropagation();
       const paso = Number(zona.dataset.mcpRueda) || 0;
+      /*
+       * Y la ventanilla tocada sin girarla es comprobarla: lo que puso el otro
+       * se mira (H232). Ver `onTocarLaVentanilla`.
+       */
       if (paso) this.ventanillaHandler?.(paso);
+      else if (zona.hasAttribute("data-mcp-alt")) this.tocarLaVentanillaHandler?.();
       this.arrastreDeLaRueda = { dedo: e.pointerId, y: e.clientY };
     });
     /*
@@ -1103,7 +1108,16 @@ export class Hud {
     alPulsarDentro(
       this.root,
       "[data-tel-grande]",
-      (losa) => this.ponerGrande((losa as HTMLElement).dataset.telGrande as Grande),
+      (losa) => {
+        const cual = (losa as HTMLElement).dataset.telGrande as Grande;
+        /*
+         * En el teléfono la cifra pedida va dentro de la losa de la altitud,
+         * que no lleva rueda: tocar la losa para verla en grande es mirarla, y
+         * eso comprueba lo que puso el otro (H232). Ver `onTocarLaVentanilla`.
+         */
+        if (losa.classList.contains("tel__losa--alt")) this.tocarLaVentanillaHandler?.();
+        this.ponerGrande(cual);
+      },
       laRueda,
     );
     alPulsarDentro(
@@ -5662,6 +5676,17 @@ export class Hud {
 
   onVentanillaAlt(fn: (pasos: number) => void): void {
     this.ventanillaHandler = fn;
+  }
+
+  /**
+   * Quién se entera de que se ha tocado la ventanilla ALT sin girar la rueda:
+   * es comprobar la altitud que puso el otro. Ver
+   * `flight/cruce-de-la-ventanilla.ts`.
+   */
+  private tocarLaVentanillaHandler: (() => void) | null = null;
+
+  onTocarLaVentanilla(fn: () => void): void {
+    this.tocarLaVentanillaHandler = fn;
   }
 
   /**

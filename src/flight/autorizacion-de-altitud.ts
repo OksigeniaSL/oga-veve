@@ -159,6 +159,13 @@ export const TRAS_DESPEGAR = 1500;
  */
 export const ANTES_DE_LLEGAR = 1000;
 
+/** Lo que se mira para dar un escalón: la altitud del altímetro y la del suelo, pies. */
+export interface LecturaDeLaSubida {
+  readonly pies: number;
+  readonly sobreElSuelo: number;
+  readonly enTierra: boolean;
+}
+
 /**
  * **Quién decide cuándo se da cada escalón.**
  *
@@ -195,18 +202,42 @@ export class AutorizacionDeSubida {
    * Un paso. Devuelve la altura que el control autoriza **ahora**, pies, o
    * `null` si ahora no toca ninguna.
    */
-  paso(l: { readonly pies: number; readonly sobreElSuelo: number; readonly enTierra: boolean }): number | null {
-    if (l.enTierra || this.quedan.length === 0) return null;
-    if (this.ultima === null) {
-      if (l.sobreElSuelo < TRAS_DESPEGAR) return null;
-      while (this.quedan.length > 1 && l.pies >= this.quedan[0]! - ANTES_DE_LLEGAR)
-        this.quedan.shift();
-      this.ultima = this.quedan.shift()!;
-      return this.ultima;
-    }
-    if (l.pies < this.ultima - ANTES_DE_LLEGAR) return null;
-    this.ultima = this.quedan.shift()!;
+  paso(l: LecturaDeLaSubida): number | null {
+    const n = this.cuantosAhora(l);
+    if (n === 0) return null;
+    this.ultima = this.quedan[n - 1]!;
+    this.quedan.splice(0, n);
     return this.ultima;
+  }
+
+  /**
+   * **A qué altura se está autorizado a subir con esta lectura**, pies, sin
+   * dar nada: la que da `paso` con ella si toca una, o la última dada. `null`
+   * si todavía ninguna.
+   *
+   * Es para el paso «subir» de la cadena (H234), que se dice en el mismo
+   * fotograma que el primer escalón —los dos saltan al pasar `TRAS_DESPEGAR`—
+   * y en el bucle va antes que la ventanilla: leyendo `autorizada` decía la
+   * de antes, y leyendo la ventanilla, el crucero que le puso el plan en
+   * tierra. Con la misma regla que `paso`, no lo que se cree que dará.
+   */
+  autorizadaCon(l: LecturaDeLaSubida): number | null {
+    const n = this.cuantosAhora(l);
+    return n === 0 ? this.ultima : this.quedan[n - 1]!;
+  }
+
+  /**
+   * **Cuántos escalones se dan con esta lectura**: ninguno, uno, o varios
+   * seguidos si el primero se pasa ya cerca de los de después —se salta y se
+   * da el último—. La regla de `paso` y de `autorizadaCon`, en un sitio.
+   */
+  private cuantosAhora(l: LecturaDeLaSubida): number {
+    if (l.enTierra || this.quedan.length === 0) return 0;
+    if (this.ultima !== null) return l.pies < this.ultima - ANTES_DE_LLEGAR ? 0 : 1;
+    if (l.sobreElSuelo < TRAS_DESPEGAR) return 0;
+    let n = 1;
+    while (n < this.quedan.length && l.pies >= this.quedan[n - 1]! - ANTES_DE_LLEGAR) n++;
+    return n;
   }
 
   /**

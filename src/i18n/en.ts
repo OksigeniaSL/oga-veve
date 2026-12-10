@@ -535,6 +535,8 @@ export const EN: Dictionary = {
     "There's a plane waiting to take off right where we'd leave the runway. If you like, we go around, let it go, and come back calmly",
   "primerOficial.alAire": "Your first officer calls “go around”",
   "primerOficial.otraVez": "Your first officer calls it again: “go around”",
+  "primerOficial.altitudPuesta": "Your first officer set the tower's altitude: “{dicho}”. Tap the window to check it",
+  "primerOficial.otraAltitud": "Your first officer reminds you: “{dicho}”. The window shows {puesta}",
   "primerOficial.escuchado":
     "Well done! You went around when your first officer called it. Answering for the aircraft also means listening to the pilot beside you",
   "vuelo.tomaLarga": "Not like this: we go around and try again",
@@ -837,6 +839,8 @@ export const EN: Dictionary = {
   "vuelo.alturaDeLaTorreRaya":
     "The tower tells us how high to climb: up to the line on the altitude.",
   "vuelo.otraAlturaDeLaTorre": "The tower lets us climb a bit more. The new altitude is already set.",
+  "vuelo.cruce.comprobala":
+    "Now you check it: tap the window and see if it says the same as the tower. One sets it and the other looks at it: if one gets it wrong, the other sees it.",
   "vuelo.alturaDeLaTorreRayaYMarca":
     "The tower tells us how high to climb: up to the line on the altitude. And the speed on the pink mark.",
   "vuelo.alturaDeLaTorreYMarca":
@@ -1379,6 +1383,17 @@ export const EN: Dictionary = {
     "That sound is the airplane: it's warning you that you're close to the ground without landing flaps. If we're landing, put them all the way down; if not, climb.",
   "vuelo.tooLowTerrain":
     "That sound is the airplane: it's warning you that you're very close to the ground and you're not landing. Stop descending and climb a little.",
+  "vuelo.autoinfo.porque":
+    "There's no tower here, so we say on the radio where we are, so anyone nearby can hear us.",
+  "vuelo.autoinfo.elegi": "There's no tower here: choose what we say on the radio, from where we are.",
+  "vuelo.autoinfo.bien": "That's the one. That's how anyone nearby hears us.",
+  "vuelo.autoinfo.otra": "It was the one with the green drawing: where we are now.",
+  "autoinfo.titulo": "What we say on the radio",
+  "autoinfo.glosa.alineando": "departing",
+  "autoinfo.glosa.encola": "downwind",
+  "autoinfo.glosa.base": "base",
+  "autoinfo.glosa.final": "final",
+  "autoinfo.glosa.libre": "runway vacated",
   "palabra.tren": "Gear",
   "palabra.aerofrenos": "Speed brakes",
   "palabra.terrInhibitApagado": "Off",
@@ -1943,10 +1958,15 @@ export const EN: Dictionary = {
   "ejercicio.morro.noSale":
     "The gear came down, but not the nose wheel: two green lights, not three, and the red one stays on. Slow down, and the other pilot will try the emergency extension",
   "ejercicio.morro.emergencia": "The other pilot pulls the emergency knob, and the gear falls under its own weight. We wait a moment",
+  "ejercicio.morro.recycle":
+    "First, what its manual asks: the other pilot raises the gear and lowers it again. Sometimes that does it",
+  "ejercicio.morro.corta": "The other pilot switches off the battery, the magnetos and the fuel. You keep the nose up",
+  "ejercicio.morro.palas":
+    "The propellers touched the runway and bent: they get replaced, and nobody gets hurt. That's why we switched everything off. No brakes, it stops by itself",
   "ejercicio.morro.tampoco":
     "It still didn't come. That's fine: we tell the tower and land on the main wheels, holding the nose up as long as it will stay. When it won't, we lower it gently, and no brakes",
   "ejercicio.morro.bien":
-    "Exercise done: first the emergency extension, then the main wheels with the nose held up as long as it would stay, and down gently. That way it almost always goes well",
+    "Exercise done: the gear up and down again, the emergency extension, everything switched off before touchdown, and the nose held up as long as it would stay. That way it almost always goes well",
   "ejercicio.reventon.antes":
     "Today we practise a tire that bursts on the runway, almost at takeoff speed. You'll hear a thump, and the airplane will pull to one side: you hold it on the centerline with the other foot. That fast, it's better to go on: we leave the gear down, tell the tower and come back with the whole runway ahead. And if you stop on the runway, that's fine too",
   "ejercicio.reventon.izquierda": "A left tire burst: right foot, and we go on",
