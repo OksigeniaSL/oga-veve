@@ -35,6 +35,19 @@
 import { AIRE_ESTANDAR, aireDelParte, type Aire } from "../flight/atmosphere";
 import { senalConPlazo } from "../navegador-viejo";
 
+/**
+ * **Una capa de nubes del parte**: cuánto tapa, en las palabras del METAR, y
+ * su base, m sobre el aeropuerto.
+ *
+ * Las palabras son las del Anexo 3 de la OACI (apéndice 3, 4.5.4.3) y del
+ * Manual de claves de la OMM: `FEW` de una a dos octas, `SCT` de tres a
+ * cuatro, `BKN` de cinco a siete y `OVC` ocho.
+ */
+export interface CapaDelParte {
+  readonly cantidad: "FEW" | "SCT" | "BKN" | "OVC";
+  readonly baseM: number;
+}
+
 /** El tiempo, reducido a lo que cambia el vuelo. */
 export interface Meteo {
   /** De dónde viene el viento, grados verdaderos. `null` si es variable o calma. */
@@ -63,6 +76,20 @@ export interface Meteo {
    * cubierto a mil pies salía como una capa rala. `undefined` si no lo sabe.
    */
   readonly tapadura?: number;
+  /**
+   * **Todas las capas del parte**, de abajo arriba: cuánto tapan y a qué
+   * altura, m sobre el aeropuerto. `techoM` es solo la más baja de las que
+   * tapan; aquí van también las sueltas, `FEW` y `SCT`, que no hacen techo
+   * pero son los cúmulos que se ven. Ver `cumulosDelParte` en
+   * `world/cumulos.ts`. Sin parte, no se sabe.
+   */
+  readonly capas?: readonly CapaDelParte[];
+  /**
+   * Si el parte dice que **no hay nube baja**: `CAVOK`, `NSC`, `NCD`, `SKC` o
+   * `CLR`. Ninguna por debajo de 1500 m (5000 ft) en los tres primeros, ni
+   * cumulonimbo ni cúmulo de torre; ninguna en los dos últimos.
+   */
+  readonly sinNubeBaja?: boolean;
   /**
    * Si llueve, y de qué manera.
    *
@@ -208,6 +235,8 @@ export function leerMetar(crudo: string): Meteo | null {
   let rocio: number | undefined;
   let techoM: number | null = null;
   let tapadura: number | undefined;
+  const capas: CapaDelParte[] = [];
+  let sinNubeBaja = false;
   let visibilidadM = TIEMPO_DE_CASA.visibilidadM;
   let lluvia: Lluvia = "nada";
   let fuerzaDeLluvia = 0;
@@ -226,6 +255,16 @@ export function leerMetar(crudo: string): Meteo | null {
   for (const p of partes) {
     if (p === "TEMPO" || p === "BECMG" || p === "NOSIG" || p === "RMK")
       enLaTendencia = true;
+    /*
+     * **Sin nube baja**: `CAVOK` —techo y visibilidad bien—, `NSC` —ninguna
+     * nube que importe—, `NCD` —la estación automática no ve ninguna— y los
+     * cielos despejados de otros países, `SKC` y `CLR`. Solo lo de ahora, no
+     * lo de la tendencia.
+     */
+    if (/^(CAVOK|NSC|NCD|SKC|CLR)$/.test(p)) {
+      if (!enLaTendencia) sinNubeBaja = true;
+      continue;
+    }
     // Viento: 29014KT, 18012G22KT, VRB03KT, 00000KT.
     const v = /^(\d{3}|VRB)(\d{2,3})(G\d{2,3})?(KT|MPS)$/.exec(p);
     if (v) {
@@ -310,6 +349,12 @@ export function leerMetar(crudo: string): Meteo | null {
       /^(FEW|SCT|BKN|OVC)(\d{3})(?:CB|TCU)?$/.exec(p) ??
       (/^VV(\d{3})$/.test(p) ? ["", "OVC", p.slice(2)] : null);
     if (n) {
+      // Todas, también las sueltas, y solo las de ahora: ver `Meteo.capas`.
+      if (!enLaTendencia)
+        capas.push({
+          cantidad: n[1] as CapaDelParte["cantidad"],
+          baseM: Math.round(Number(n[2]) * 100 * 0.3048),
+        });
       if (n[1] === "BKN" || n[1] === "OVC") {
         const pies = Number(n[2]) * 100;
         const m = Math.round(pies * 0.3048);
@@ -349,6 +394,8 @@ export function leerMetar(crudo: string): Meteo | null {
         techoM,
         visibilidadM,
         ...(tapadura !== undefined ? { tapadura } : {}),
+        capas: capas.sort((a, b) => a.baseM - b.baseM),
+        ...(sinNubeBaja ? { sinNubeBaja } : {}),
         lluvia,
         fuerzaDeLluvia,
         ...(granizo > 0 ? { granizo } : {}),

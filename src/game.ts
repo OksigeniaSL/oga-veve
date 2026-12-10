@@ -1991,7 +1991,7 @@ import {
 } from "./flight/turbulencia";
 import { Rafagas } from "./flight/rafagas";
 import { nivelDeCondensacion, Termicas } from "./flight/termicas";
-import { Cumulos } from "./world/cumulos";
+import { Cumulos, cumulosDelParte } from "./world/cumulos";
 import { esAguaDeCasa } from "./world/agua-de-casa";
 import {
   categoriaDeEstela,
@@ -3471,14 +3471,21 @@ export class Game {
             semilla,
           )
         : null;
-    const condensa = nivelDeCondensacion(
-      meteo?.temp ?? 20,
-      meteo?.rocio,
-      this.techoDeNubes,
-    );
+    /*
+     * **Lo que se ve lo manda el parte**: su capa más baja, a su base y con
+     * sus octas, y con `CAVOK` ninguna. Sin parte, lo que ya había: la base de
+     * la temperatura y el rocío o la del cielo típico del campo, y lo que tapa
+     * esa capa típica (`tapaduraDeNubes`). Ver `cumulosDelParte`.
+     */
+    const delParte = cumulosDelParte(meteo);
+    const condensa =
+      delParte !== undefined
+        ? (delParte?.base ?? null)
+        : nivelDeCondensacion(meteo?.temp ?? 20, meteo?.rocio, this.techoDeNubes);
     this.cumulos.poner(
       this.termicas,
       condensa === null ? null : this.terrain.runwayElevation + condensa,
+      delParte !== undefined ? (delParte?.cobertura ?? 0) : this.tapaduraDeNubes,
     );
   }
 
@@ -10896,6 +10903,18 @@ export class Game {
   }
 
   /**
+   * **El cielo desde donde está el ojo**, con la cámara ya puesta: los
+   * cúmulos de las térmicas alrededor de él y, **antes que el cielo**, cuánto
+   * está dentro de uno, que entra en el mismo blanco que la capa y la
+   * tormenta. Ver `world/cumulos.ts` y `enLaNube` en `world/sky.ts`.
+   */
+  private cieloDesdeElOjo(): void {
+    this.cumulos.paso(this.camera.position);
+    this.sky.ponerDentroDelCumulo(this.cumulos.enElOjo);
+    updateSky(this.sky, this.camera.position);
+  }
+
+  /**
    * **Con el mundo quieto**, solo se mira: el teclado, el dedo y el mando de
    * juego, que solo se entera de algo si se le pregunta. Nada se mueve. Ver
    * `InputManager.mirarSinMover`.
@@ -10911,7 +10930,7 @@ export class Game {
      */
     this.syncAircraftMesh(dt);
     this.updateCamera(dt);
-    updateSky(this.sky, this.camera.position);
+    this.cieloDesdeElOjo();
     this.terrain.llevarElAguaA(this.camera.position.x, this.camera.position.z);
   }
 
@@ -23189,7 +23208,7 @@ export class Game {
   private pasoConPercance(dt: number): void {
     this.syncAircraftMesh(dt);
     this.updateCamera(dt);
-    updateSky(this.sky, this.camera.position);
+    this.cieloDesdeElOjo();
     this.terrain.llevarElAguaA(this.camera.position.x, this.camera.position.z);
     this.hud.senal.update(dt);
     /*
@@ -24717,13 +24736,20 @@ export class Game {
       /*
        * Y la nube que se está cruzando, la misma que se pinta: se nota donde
        * se ve. Solo cerca de la capa, que fuera de ella no hay nada que mirar.
+       *
+       * Y el cúmulo de una térmica, en el sitio del avión y no del ojo: es
+       * aire que sube y se condensa, como la nube del modelo, y el manual de
+       * vuelo instrumental de la FAA lo pone entre las señales de turbulencia.
+       * Ver `Cumulos.cuantoDentro`.
        */
-      dentroDeNube:
+      dentroDeNube: Math.max(
         this.capaDeNubes &&
-        s0.y > this.capaDeNubes.base - 50 &&
-        s0.y < this.capaDeNubes.techo + 50
+          s0.y > this.capaDeNubes.base - 50 &&
+          s0.y < this.capaDeNubes.techo + 50
           ? cuantoDentro(this.sky.densidadEn(s0.x, s0.y, s0.z))
           : 0,
+        this.cumulos.cuantoDentro(s0.x, s0.y, s0.z),
+      ),
     };
     const viento =
       this.vientoAqui?.aire ?? vientoComoVector(meteo ?? TIEMPO_DE_CASA);
@@ -24826,9 +24852,7 @@ export class Game {
     this.atenderAntesDeVolar(dt);
     this.syncAircraftMesh(dt);
     this.updateCamera(dt);
-    updateSky(this.sky, this.camera.position);
-    // Los cúmulos de las térmicas, alrededor del ojo. Ver `world/cumulos.ts`.
-    this.cumulos.paso(this.camera.position);
+    this.cieloDesdeElOjo();
     // El mar, con el ojo en el centro de sus anillos. Ver `discoDeAgua`.
     this.terrain.llevarElAguaA(this.camera.position.x, this.camera.position.z);
     for (const v of this.vecinos) {
@@ -37962,6 +37986,10 @@ export class Game {
 
   /** Cuánto se mueve el aire ahora, σ en m/s: el meneo. Ver `cuantoSeMueve`. */
   private movimientoDelAire = 0;
+  /** El meneo de ahora, σ en m/s. Para el banco. */
+  get meneoParaBanco(): number {
+    return this.movimientoDelAire;
+  }
   /**
    * Lo que sube el aire donde está el avión, m/s: la racha vertical y la
    * estela del de delante, lo que se le da al modelo de vuelo. Lo lee el
