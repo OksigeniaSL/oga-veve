@@ -6611,6 +6611,27 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
     const s = o.estado();
     const fase = o.fase();
     /*
+     * **El aire de la ladera** (H246), medido en el juego: cada medio segundo en el aire, lo que sube el viento de
+     * ladera, la brisa y la altura, para el recuento del final. Ver `flight/ladera.ts`.
+     */
+    if (!s.onGround && o.ladera) {
+      const l = (globalThis.__laderaDelBanco ??= { muestras: [], ultimo: -Infinity });
+      if (t - l.ultimo >= 0.5) {
+        l.ultimo = t;
+        const a = o.ladera();
+        l.muestras.push({
+          t: +t.toFixed(1),
+          fase,
+          x: Math.round(s.position.x),
+          z: Math.round(s.position.z),
+          alto: Math.round(s.heightAboveGround),
+          sube: +a.subeAhora.toFixed(2),
+          brisa: +a.brisa.y.toFixed(2),
+          cotas: a.cotas,
+        });
+      }
+    }
+    /*
      * **El del banco** (H152): se le sienta si no se pudo al empezar, se le saca a su hora, y desde entonces se
      * apunta cada segundo dónde está él, si empuja, dónde estás tú, lo que te queda de raya, dónde se corta, la
      * barra roja y el coche. Ver `TRAFICO_PEDIDO`.
@@ -11219,6 +11240,30 @@ for (const [clave, toca, como] of [
   );
 }
 const ceroDelOido = frasesDelVuelo[0]?.t0 ?? 0;
+/*
+ * **Y el recuento del aire de la ladera** (H246): cuántas muestras en el aire, cuántas con la ladera subiendo o
+ * bajando más de medio metro por segundo, lo más fuerte de cada lado con su sitio, la brisa y lo que costó mirarlo.
+ * Informativo: no hay listón. Ver `flight/ladera.ts`.
+ */
+{
+  const l = await page.evaluate(() => ({ ...(globalThis.__laderaDelBanco ?? { muestras: [] }), viento: globalThis.__oga?.ladera?.().viento ?? null })).catch(() => null);
+  const m = l?.muestras ?? [];
+  if (m.length) {
+    const sube = m.filter((q) => q.sube > 0.5).length;
+    const baja = m.filter((q) => q.sube < -0.5).length;
+    const max = m.reduce((a, q) => (q.sube > a.sube ? q : a), m[0]);
+    const min = m.reduce((a, q) => (q.sube < a.sube ? q : a), m[0]);
+    const brisa = m.reduce((a, q) => (Math.abs(q.brisa) > Math.abs(a.brisa) ? q : a), m[0]);
+    const segundos = Math.max(1, m.at(-1).t - m[0].t);
+    const v = l.viento ? `${Math.hypot(l.viento.x, l.viento.z).toFixed(1)} m/s` : "—";
+    console.log(
+      `  ladera (H246), con el parte a ${v}: ${m.length} muestras en el aire · sube > 0,5 m/s en ${sube} · baja < −0,5 en ${baja}` +
+        ` · lo más fuerte +${max.sube} m/s a ${max.alto} m sobre el suelo (${max.fase}, ${max.x}, ${max.z})` +
+        ` y ${min.sube} m/s a ${min.alto} m (${min.fase}, ${min.x}, ${min.z})` +
+        ` · brisa ${brisa.brisa} m/s a ${brisa.alto} m · ${((m.at(-1).cotas - m[0].cotas) / segundos).toFixed(0)} cotas por segundo del banco`,
+    );
+  } else console.log("  ladera (H246): sin muestras en el aire");
+}
 const turbulenciaDelVuelo = await page
   .evaluate(() => globalThis.__oga?.turbulencia?.() ?? null)
   .catch(() => null);
