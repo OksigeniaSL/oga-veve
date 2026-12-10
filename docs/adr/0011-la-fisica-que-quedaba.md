@@ -250,3 +250,13 @@ térmicas, y no hay cúmulos sueltos que mover.
 (Allen tampoco); la ladera, la brisa de valle, la cortante y el reventón; meterse en un cúmulo no funde a blanco, que eso lo
 hace solo la capa del parte. Y el meneo de `turbulencia.ts` sigue como estaba: lo que suma esto es la parte ordenada del aire
 que sube, no otro σ.
+
+**Lo medido.** La avioneta con el modelo completo, virando a 45° a su velocidad de aproximación a ochocientos metros —el
+círculo, de 116 m de radio, cabe en la térmica—, gana en dos minutos de altura de energía −1,18 m/s en aire quieto, −0,08
+encima de la térmica más fuerte del día y −1,32 con el eje a medio kilómetro, en el aire que baja (`termicas.test.ts`). Con
+los 25° del automático el círculo se va a casi un kilómetro y la térmica se cruza en vez de aprovecharse: para subir en una
+térmica hay que virar cerrado y despacio, que es lo que aprende quien vuela un velero. Ocho rectas de doscientos kilómetros
+cruzan `N·zi/L` = 1,09 de media, contra el 1,2 de Lenschow; con los sitios entre dos y ocho décimas de la casilla salían
+calles sin térmicas a lo largo de los bordes y una recta por ahí cruzaba la mitad, y por eso van ahora en cualquier sitio de
+la casilla. Las aserciones nuevas del corro en el eje de la térmica y del rocío del METAR, contra el código de antes: el
+corro, en ninguno de los cinco ejes; sin térmicas quedan cinco corros; el rocío, sin leer.
