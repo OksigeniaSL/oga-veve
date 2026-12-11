@@ -610,10 +610,10 @@ viento a la térmica que menos puede tardar —cada factor de la cuenta en su ex
 más estrecha— y a la que más —la más floja, la de capa más alta y la más ancha—, así que no se queda fuera ninguna, y no la
 caja entera. Las nubes que pueden tocar un punto se guardan por cuadros de 250 m, los dos últimos —el del ojo y el
 del avión—, porque no se mueven; lo que cambia con la hora es su tamaño, y las ciento veinte puestas se vuelven a poner a
-su tamaño cada segundo de la hora del juego. Medido en Node, a lo largo de un camino como el del avión, con 20 kt y reloj
-contra sin viento ni reloj: `vertical` de 0,5-0,9 a 9 µs por llamada, las dos de `cuantoDentro` de un fotograma de 7 a
-9-12 µs, recolocar al cambiar de casilla de 0,8-0,9 a 1,4-1,8 ms, y el segundo de la hora, 0,36-0,44 ms una vez por
-segundo.
+su tamaño cada segundo de la hora del juego. Medido en Node en la primera vuelta, antes de quitar lo que señaló el
+perfil de más abajo, a lo largo de un camino como el del avión, con 20 kt y reloj contra sin viento ni reloj: `vertical`
+de 0,5-0,9 a 9 µs por llamada, las dos de `cuantoDentro` de un fotograma de 7 a 9-12 µs, recolocar al cambiar de casilla
+de 0,8-0,9 a 1,4-1,8 ms, y el segundo de la hora, 0,36-0,44 ms una vez por segundo.
 
 En el navegador, con la Intel del portátil y Tenerife Norte con `25020KT SCT045 27/16`, las dos primeras parejas de
 `verificar-rendimiento` daban el aire y el crucero a ×4 de dos a cuatro milisegundos y medio más lentos después. **Se
