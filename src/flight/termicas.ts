@@ -618,9 +618,20 @@ export const SE_TUMBA_HASTA = 0.8;
 export function factorDelEje(s: number, L: number): number {
   const r2 = Math.max(10, 0.102 * Math.cbrt(s) * (1 - 0.25 * s) * L);
   const q = r2 < 600 ? 0.0011 * r2 + 0.14 : 0.8;
-  const [, k1, k2, k3] = campana(q);
-  const forma = Math.max(0, 1 / (1 + Math.abs(k1 * k3) ** k2));
-  return (3 * (1 - q) * forma) / (1 - q * q * q);
+  return (3 * (1 - q) * formaEnElEje(q)) / (1 - q * q * q);
+}
+
+/**
+ * La campana de la ec. (16) en el eje, `1/(1 + |k1·k3|^k2)`, que solo
+ * depende de la fila de la campana: se cuenta una vez por fila y no en cada
+ * paso. Ver `campana`.
+ */
+const FORMA_EN_EL_EJE = CAMPANAS.map(([, k1, k2, k3]) => Math.max(0, 1 / (1 + Math.abs(k1 * k3) ** k2)));
+function formaEnElEje(r1r2: number): number {
+  for (let i = 0; i < CAMPANAS.length - 1; i++) {
+    if (r1r2 < 0.5 * (CAMPANAS[i]![0] + CAMPANAS[i + 1]![0])) return FORMA_EN_EL_EJE[i]!;
+  }
+  return FORMA_EN_EL_EJE[CAMPANAS.length - 1]!;
 }
 
 /**
