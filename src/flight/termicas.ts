@@ -70,16 +70,49 @@
  * plana y la misma para todas —el nivel lo pone el aire, no el sitio—, y por
  * eso sobre el monte se encienden antes: su térmica sale de más arriba.
  *
+ * ## Tumbada con el viento
+ *
+ * Allen pone las columnas rectas y quietas, y lo dice. El manual de
+ * planeadores de la FAA no: «thermal plumes also tilt in a steady wind»
+ * (cap. 9), y por eso hay que buscarlas **a barlovento de su cúmulo**, más
+ * lejos cuanto más viento, más floja la térmica y más abajo se va (cap. 10).
+ * Aquí la burbuja sube a su `w̄` de Allen —la media de la sección, por la
+ * fuerza de esa térmica— y la arrastra el viento de su altura, el de
+ * `perfilDeViento`, el mismo que vuela el modelo: **el eje a una altura está
+ * corrido a sotavento lo que el viento la llevó mientras subía hasta ahí**,
+ * `U·∫ perfil/w̄ dz` (`tiempoDeViento`). Con veinte nudos y la tarde de
+ * verano, cinco kilómetros y medio a un cuarto de la capa y diez a media
+ * capa: una pendiente de nueve a uno, la columna casi tumbada. El manual dice
+ * que el viento fuerte rompe las térmicas y las deja «difficult or impossible
+ * to work at all», sin una cifra: aquí no se rompen con un umbral inventado,
+ * se tumban, y quien vira dentro se sale por sotavento, que es lo mismo. De
+ * ocho décimas de la capa arriba, recta: ver `SE_TUMBA_HASTA`.
+ *
+ * El cúmulo va **encima de lo alto de su columna corrida**, y las aves giran
+ * en la columna a su altura.
+ *
+ * ## Nace, vive y se apaga
+ *
+ * Cada sitio tiene su fase, que sale del sitio, y con la hora del juego está
+ * en su punto de una vida de quince minutos, la mediana medida de los
+ * cúmulos de buen tiempo, que crecen y menguan como un seno de medio periodo
+ * (ver `VIDA_DE_LA_TERMICA`); en el mismo sitio nace la siguiente, como las
+ * «house thermals» del manual. El aire de cada altura es del rato en que
+ * salió del suelo: la vida sube por la columna, y el cúmulo de arriba crece y
+ * se deshace con el pulso que le llega. Sin azar que cambie con el reloj: la
+ * misma hora del mismo vuelo, las mismas térmicas en el mismo estado.
+ *
  * ## Lo que no se modela
  *
- * La térmica que se tumba con el viento, la que se junta con la de al lado
- * al subir y la que nace y se apaga en veinte minutos: Allen tampoco, y lo
- * dice. Las calles de nubes, la ladera y la brisa de valle, aparte (#35).
+ * La térmica que se junta con la de al lado al subir: Allen tampoco, y lo
+ * dice. Las calles de nubes, la brisa a lo largo del valle, las ondas de
+ * montaña y los rotores, aparte (#35).
  *
  * Sin three.js: entra el sitio y sale un número, para poder probarlo sin
  * volar. Unidades SI.
  */
 
+import { perfilDeViento } from "./fdm";
 import { capaDeMezcla, velocidadConvectiva } from "./turbulencia";
 
 /** Lo que hace falta saber del suelo para anclar las térmicas. */
@@ -106,6 +139,11 @@ export interface Termica {
   readonly anchura: number;
   /** Hasta dónde sube, m sobre su suelo: su capa de mezcla. */
   readonly techo: number;
+  /**
+   * En qué punto de su vida está a medianoche, de 0 a 1: sale del sitio, y
+   * con la hora del juego da en qué punto está ahora. Ver `vidaDeLaTermica`.
+   */
+  readonly fase?: number;
 }
 
 /**
@@ -154,6 +192,16 @@ function campana(r1r2: number): readonly [number, number, number, number, number
   return CAMPANAS[CAMPANAS.length - 1]!;
 }
 
+/**
+ * La fuerza de una térmica va de `FUERZA_MIN` a `FUERZA_MIN + FUERZA_MAS`, y
+ * su techo, a la par, de `TECHO_MIN` a `TECHO_MIN + TECHO_MAS` veces la capa:
+ * la que más empuja sube más. Ver `Termicas.casilla`.
+ */
+const FUERZA_MIN = 0.7;
+const FUERZA_MAS = 0.6;
+const TECHO_MIN = 0.85;
+const TECHO_MAS = 0.25;
+
 /** Un número de 0 a 1 que sale siempre igual de la casilla y la semilla. */
 function azar(semilla: number, i: number, j: number, k: number): number {
   let h = Math.imul(semilla | 0, 0x27d4eb2d) ^ Math.imul(i | 0, 0x165667b1);
@@ -179,6 +227,14 @@ export class Termicas {
   /** La velocidad convectiva, m/s. Ver `velocidadConvectiva`. */
   readonly wEstrella: number;
   private readonly casillas = new Map<number, Termica | null>();
+  /** El viento que lleva la burbuja, m/s hacia donde va. Ver `ponerViento`. */
+  private vientoX = 0;
+  private vientoZ = 0;
+  /** La hora del juego, s desde medianoche, o `null`. Ver `ponerReloj`. */
+  private reloj: number | null = null;
+  /** Las térmicas de la franja de barlovento, para no pedir memoria cada vez. Ver `enLaFranja`. */
+  private readonly franja: Termica[] = [];
+  private readonly punto: [number, number] = [0, 0];
 
   constructor(
     /** Cuánto calienta el suelo, de 0 a 1, sin contar el agua. Ver `calorDelSuelo`. */
@@ -194,6 +250,121 @@ export class Termicas {
   /** Si hay térmicas hoy: con el suelo frío no hay ninguna. */
   get hay(): boolean {
     return this.wEstrella > 0;
+  }
+
+  /**
+   * **El viento que tumba las columnas**, m/s, el vector hacia donde va el
+   * aire: el del parte por encima de los diez metros, que es el que lleva la
+   * burbuja casi todo el camino. Sin viento, rectas. Ver `tiempoDeViento`.
+   */
+  ponerViento(x: number, z: number): void {
+    this.vientoX = Number.isFinite(x) ? x : 0;
+    this.vientoZ = Number.isFinite(z) ? z : 0;
+  }
+
+  /**
+   * **La hora del juego**, s desde medianoche: con ella cada térmica está en
+   * su punto de la vida. Con `null`, todas en su mejor momento, que es como
+   * eran antes de tener vida. Ver `vidaDeLaTermica`.
+   */
+  ponerReloj(segundos: number | null): void {
+    this.reloj = segundos !== null && Number.isFinite(segundos) ? segundos : null;
+  }
+
+  /** La hora puesta, s desde medianoche, o `null`. */
+  get hora(): number | null {
+    return this.reloj;
+  }
+
+  /** Si hay viento que las tumbe. */
+  private get tumbadas(): boolean {
+    return this.vientoX !== 0 || this.vientoZ !== 0;
+  }
+
+  /**
+   * **Dónde está el eje de una térmica** a `alto` metros sobre su suelo, en
+   * `salida` como `[x, z]`: corrido a sotavento lo que el viento llevó a la
+   * burbuja mientras subía hasta ahí. Ver `tiempoDeViento`.
+   */
+  eje(t: Termica, alto: number, salida: [number, number] = [0, 0]): [number, number] {
+    const s = tiempoDeViento(t, alto, this.wEstrella);
+    salida[0] = t.x + this.vientoX * s;
+    salida[1] = t.z + this.vientoZ * s;
+    return salida;
+  }
+
+  /**
+   * **Cuánto sube ahora una térmica a `alto` metros sobre su suelo**, de 0 a
+   * 1 de lo que da en su mejor momento: el aire que está a esa altura salió
+   * del suelo hace lo que tardó en subir, y es de ese rato. Ver
+   * `vidaDeLaTermica`.
+   */
+  vida(t: Termica, alto: number): number {
+    if (this.reloj === null) return 1;
+    return vidaDeLaTermica(t, this.reloj - tiempoDeSubida(t, alto, this.wEstrella));
+  }
+
+  /**
+   * **Las térmicas que pueden estar a `radio` de un punto a una altura**, en
+   * `salida`: las de su suelo en la franja que va del punto contra el viento
+   * lo que lleva el viento en `segundos`, ensanchada `radio`. Se miran solo
+   * las casillas de la franja, no la caja entera.
+   */
+  private enLaFranja(
+    x: number,
+    z: number,
+    radio: number,
+    [desde, hasta]: readonly [number, number],
+    salida: Termica[],
+  ): void {
+    salida.length = 0;
+    const x0 = x - this.vientoX * desde;
+    const z0 = z - this.vientoZ * desde;
+    const dx = -this.vientoX * (hasta - desde);
+    const dz = -this.vientoZ * (hasta - desde);
+    const porX = Math.abs(dx) >= Math.abs(dz);
+    // Se recorre a lo largo del lado más largo de la franja, y de través solo lo que la toca.
+    const [a, b, da, db] = porX ? [x0, z0, dx, dz] : [z0, x0, dz, dx];
+    const i0 = Math.floor((Math.min(a, a + da) - radio) / CELDA);
+    const i1 = Math.floor((Math.max(a, a + da) + radio) / CELDA);
+    for (let i = i0; i <= i1; i++) {
+      let sa = 0;
+      let sb = 1;
+      if (da !== 0) {
+        const p = (i * CELDA - radio - a) / da;
+        const q = ((i + 1) * CELDA + radio - a) / da;
+        sa = Math.max(0, Math.min(p, q));
+        sb = Math.min(1, Math.max(p, q));
+      }
+      if (sa > sb) continue;
+      const ba = b + sa * db;
+      const bb = b + sb * db;
+      const j0 = Math.floor((Math.min(ba, bb) - radio) / CELDA);
+      const j1 = Math.floor((Math.max(ba, bb) + radio) / CELDA);
+      for (let j = j0; j <= j1; j++) {
+        const t = porX ? this.casilla(i, j) : this.casilla(j, i);
+        if (t) salida.push(t);
+      }
+    }
+  }
+
+  /**
+   * **Entre cuánto y cuánto rato lleva el viento el eje** de una térmica a
+   * `alto` sobre su suelo, s: la que más tarda es la más floja, que es
+   * también la de capa más baja, y la que menos, la más fuerte. Con `alto`
+   * desconocido, de nada a lo más alto que se tumba.
+   */
+  private tiemposDeLaFranja(alto: number | null): readonly [number, number] {
+    const floja = { fuerza: FUERZA_MIN, techo: TECHO_MIN * this.capa };
+    if (alto === null)
+      return [0, tiempoDeSubida(floja, SE_TUMBA_HASTA * floja.techo, this.wEstrella)];
+    const fuerte = { fuerza: FUERZA_MIN + FUERZA_MAS, techo: (TECHO_MIN + TECHO_MAS) * this.capa };
+    // Lo que frena el suelo, lo más que puede ser: así el extremo corto nunca se pasa.
+    const freno = (Math.cbrt(fuerte.techo) / (this.wEstrella * FUERZA_MIN)) * FRENO_ENTERO;
+    return [
+      Math.max(0, tiempoDeSubida(fuerte, alto, this.wEstrella) - freno),
+      tiempoDeSubida(floja, alto, this.wEstrella),
+    ];
   }
 
   /** La térmica de la casilla `(i, j)`, o `null` si cae en el agua o no hay calor. */
@@ -218,10 +389,11 @@ export class Termicas {
           x,
           z,
           suelo: this.tierra.suelo(x, z),
-          fuerza: 0.7 + 0.6 * a,
+          fuerza: FUERZA_MIN + FUERZA_MAS * a,
           anchura: 0.8 + 0.4 * azar(this.semilla, i, j, 4),
           // La que más empuja sube más: de 0,85 a 1,1 veces la capa.
-          techo: this.capa * (0.85 + 0.25 * a),
+          techo: this.capa * (TECHO_MIN + TECHO_MAS * a),
+          fase: azar(this.semilla, i, j, 5),
         };
       }
     }
@@ -230,8 +402,36 @@ export class Termicas {
   }
 
   /** La térmica más cercana a un punto, con su distancia, o `null`. */
-  cercana(x: number, z: number): { termica: Termica; distancia: number } | null {
+  cercana(
+    x: number,
+    z: number,
+    /**
+     * A qué altura sobre su suelo, m: con viento, la distancia es al eje
+     * corrido a esa altura. Sin ella, al sitio del suelo del que sale.
+     */
+    alto?: number,
+  ): { termica: Termica; distancia: number } | null {
     if (!this.hay) return null;
+    if (alto !== undefined && this.tumbadas) {
+      /*
+       * Con viento, el eje de cada una a esta altura está corrido lo suyo, y
+       * la más cercana puede salir de un suelo lejano contra el viento: se
+       * mira la franja, con dos casillas de ancho, que es lo que abarca el
+       * cuadrado de tres por tres de sin viento.
+       */
+      this.enLaFranja(x, z, 2 * CELDA, this.tiemposDeLaFranja(alto), this.franja);
+      let mejor: Termica | null = null;
+      let d2 = Infinity;
+      for (const t of this.franja) {
+        const [ex, ez] = this.eje(t, alto, this.punto);
+        const d = (ex - x) ** 2 + (ez - z) ** 2;
+        if (d < d2) {
+          d2 = d;
+          mejor = t;
+        }
+      }
+      return mejor ? { termica: mejor, distancia: Math.sqrt(d2) } : null;
+    }
     const ci = Math.floor(x / CELDA);
     const cj = Math.floor(z / CELDA);
     let mejor: Termica | null = null;
@@ -249,10 +449,29 @@ export class Termicas {
     return mejor ? { termica: mejor, distancia: Math.sqrt(d2) } : null;
   }
 
-  /** Las térmicas a menos de `radio` de un punto, en `salida`. Devuelve cuántas. */
-  alrededor(x: number, z: number, radio: number, salida: Termica[]): number {
+  /**
+   * Las térmicas a menos de `radio` de un punto, en `salida`. Devuelve
+   * cuántas. Con `alto` —un número o uno para cada térmica, m sobre su
+   * suelo— y viento, la distancia es la del eje corrido a esa altura; sin
+   * él, la del sitio del suelo del que sale.
+   */
+  alrededor(
+    x: number,
+    z: number,
+    radio: number,
+    salida: Termica[],
+    alto?: number | ((t: Termica) => number),
+  ): number {
     salida.length = 0;
     if (!this.hay) return 0;
+    if (alto !== undefined && this.tumbadas) {
+      this.enLaFranja(x, z, radio, this.tiemposDeLaFranja(typeof alto === "number" ? alto : null), this.franja);
+      for (const t of this.franja) {
+        const [ex, ez] = this.eje(t, typeof alto === "number" ? alto : alto(t), this.punto);
+        if ((ex - x) ** 2 + (ez - z) ** 2 <= radio * radio) salida.push(t);
+      }
+      return salida.length;
+    }
     const i0 = Math.floor((x - radio) / CELDA);
     const i1 = Math.floor((x + radio) / CELDA);
     const j0 = Math.floor((z - radio) / CELDA);
@@ -270,18 +489,154 @@ export class Termicas {
    * Allen con la térmica más cercana, como hace su código.
    *
    * `sobreElSuelo` es la altura del avión sobre el terreno, que es la `z` de
-   * Allen.
+   * Allen. Con viento, la térmica más cercana es la del eje corrido a esa
+   * altura, y con reloj, sube lo que le toca a esa altura en ese momento de
+   * su vida. Sin los dos, lo de antes.
    */
   vertical(x: number, z: number, sobreElSuelo: number): number {
-    const cerca = this.cercana(x, z);
+    const cerca = this.cercana(x, z, sobreElSuelo);
     if (!cerca) return 0;
-    return subidaDeAllen(
-      cerca.termica,
-      cerca.distancia,
-      sobreElSuelo,
-      this.wEstrella,
-    );
+    const w = subidaDeAllen(cerca.termica, cerca.distancia, sobreElSuelo, this.wEstrella);
+    return w * this.vida(cerca.termica, sobreElSuelo);
   }
+
+  /**
+   * **El eje de una térmica a una altura y cuánto sube ahora ahí**, en
+   * `salida` como `[x, z, vida, subeEnElEje]`, la última en m/s. Para el
+   * corro de las aves y el cúmulo.
+   */
+  columna(t: Termica, alto: number, salida: number[]): void {
+    this.eje(t, alto, this.punto);
+    const vida = this.vida(t, alto);
+    salida[0] = this.punto[0];
+    salida[1] = this.punto[1];
+    salida[2] = vida;
+    salida[3] = subidaDeAllen(t, 0, alto, this.wEstrella) * vida;
+  }
+}
+
+/**
+ * **Lo que dura la vida de una térmica**, s: quince minutos.
+ *
+ * Es la mediana de lo que viven los cúmulos de buen tiempo medidos por
+ * Romps, Öktem, Endo y Vogelmann (*On the lifecycle of a shallow cumulus
+ * cloud: is it a bubble or plume, active or forced?*, *J. Atmos. Sci.* 78,
+ * 2021): ciento cincuenta y ocho nubes de doce días en Oklahoma, seguidas con
+ * cámaras estereoscópicas cada veinte segundos, y la mediana sale en 15 ± 2
+ * minutos. El mismo trabajo da la forma: el radio de la base de la nube
+ * crece y mengua **como un seno de medio periodo**, sin meseta (sus
+ * percentiles 25, 50 y 75 del radio normalizado, 0,34, 0,68 y 0,90, contra
+ * 0,38, 0,71 y 0,92 del seno), y por eso dicen que esas nubes son más
+ * burbuja que penacho. El manual de planeadores de la FAA (FAA-H-8083-13A,
+ * cap. 10) da las fases —«the Cu forms, matures, and dissipates»— sin
+ * minutos, y que las térmicas vuelven a salir del mismo sitio una y otra vez
+ * —«house thermals»— cuando el sol vuelve a calentarlo.
+ */
+export const VIDA_DE_LA_TERMICA = 15 * 60;
+
+/**
+ * **En qué punto de su vida está una térmica**, de 0 a 1, en `segundos` de
+ * la hora del juego: un seno de medio periodo, que nace en cero, llega a uno
+ * a media vida y se apaga, y en el mismo sitio nace la siguiente. Sin azar
+ * que cambie con el reloj: la fase sale del sitio, y la misma hora da el
+ * mismo estado. Ver `VIDA_DE_LA_TERMICA`.
+ */
+export function vidaDeLaTermica(t: Pick<Termica, "fase">, segundos: number): number {
+  const f = segundos / VIDA_DE_LA_TERMICA + (t.fase ?? 0);
+  return Math.sin(Math.PI * (f - Math.floor(f)));
+}
+
+/**
+ * **Hasta qué parte de su capa se tumba el eje**: de ahí arriba, recto.
+ *
+ * La subida media de Allen, ec. (11), se hace cero a 0,91 de la capa, y el
+ * tiempo de subir hasta ahí, infinito: la integral de `1/w̄` diverge como un
+ * logaritmo. Una burbuja de verdad no se para ahí —se pasa y entra en la
+ * inversión, que es lo que hace la capa—, pero el modelo no dice cómo. Se
+ * corta a ocho décimas, donde la media aún es una cuarta parte de la del
+ * máximo.
+ */
+export const SE_TUMBA_HASTA = 0.8;
+
+/**
+ * `I(s) = ∫₀ˢ ds′ / (s′^⅓·(1 − 1,1·s′))`, la subida de Allen sin sus
+ * escalas, tabulada hasta `SE_TUMBA_HASTA`. Con `s = u³` no tiene la
+ * singularidad del suelo: `∫ 3u/(1 − 1,1·u³) du`.
+ */
+const TRAMOS = 256;
+const U_TOPE = Math.cbrt(SE_TUMBA_HASTA);
+const INTEGRAL = (() => {
+  const tabla = new Float64Array(TRAMOS + 1);
+  const du = U_TOPE / TRAMOS;
+  const f = (u: number): number => (3 * u) / (1 - 1.1 * u * u * u);
+  for (let k = 0; k < TRAMOS; k++) {
+    const u = k * du;
+    // Simpson en cada tramo: la tabla sale con siete cifras.
+    tabla[k + 1] = tabla[k]! + (du / 6) * (f(u) + 4 * f(u + du / 2) + f(u + du));
+  }
+  return tabla;
+})();
+
+/** `I(s)`, ver `INTEGRAL`, con `s` entre 0 y `SE_TUMBA_HASTA`. */
+export function integralDeSubida(s: number): number {
+  if (!(s > 0)) return 0;
+  const k = (Math.min(s, SE_TUMBA_HASTA) ** (1 / 3) / U_TOPE) * TRAMOS;
+  const i = Math.min(TRAMOS - 1, Math.floor(k));
+  const a = INTEGRAL[i]!;
+  return a + (INTEGRAL[i + 1]! - a) * (k - i);
+}
+
+/**
+ * **Lo que tarda el aire de una térmica en subir de su suelo a `alto`**, s:
+ * `∫ dz/w̄`, con la subida media de Allen de esa térmica, `w̄·fuerza`.
+ *
+ * Es la media sobre la sección de la columna, la de la ec. (11), y no la del
+ * eje, que sube más: la burbuja entera va a la media.
+ */
+export function tiempoDeSubida(
+  t: Pick<Termica, "fuerza" | "techo">,
+  alto: number,
+  wEstrella: number,
+): number {
+  if (!(alto > 0) || !(t.techo > 0) || !(wEstrella > 0)) return 0;
+  return (t.techo / (wEstrella * t.fuerza)) * integralDeSubida(alto / t.techo);
+}
+
+/**
+ * `∫₀ᵃ (1 − perfil(h))·h^(−⅓) dh`, lo que el suelo frena el viento por
+ * debajo de los diez metros, con `perfilDeViento` y `h = v³`.
+ */
+function frenoDelSuelo(a: number): number {
+  const tope = Math.cbrt(Math.max(0, a));
+  const n = 32;
+  let suma = 0;
+  for (let k = 0; k < n; k++) {
+    const v = ((k + 0.5) / n) * tope;
+    suma += 3 * v * (1 - perfilDeViento(v * v * v));
+  }
+  return (suma * tope) / n;
+}
+const FRENO_ENTERO = frenoDelSuelo(10);
+
+/**
+ * **Cuánto rato lleva el viento entero a la burbuja** hasta `alto`, s: el eje
+ * a esa altura está corrido el viento del parte por esto.
+ *
+ * `∫ perfil(z)/w̄(z) dz`: la burbuja sube a su `w̄` y la arrastra el viento
+ * de su altura, `perfilDeViento`, el mismo que vuela el modelo. Por encima de
+ * diez metros es entero; por debajo, el suelo lo frena, y eso se resta con la
+ * subida de Allen de ahí abajo, `w̄ ≈ w*·fuerza·(z/zi)^⅓` (lo que se deja,
+ * `1 − 1,1·z/zi`, es menos de una parte en cien).
+ */
+export function tiempoDeViento(
+  t: Pick<Termica, "fuerza" | "techo">,
+  alto: number,
+  wEstrella: number,
+): number {
+  const subida = tiempoDeSubida(t, alto, wEstrella);
+  if (!(subida > 0)) return 0;
+  const freno = alto >= 10 ? FRENO_ENTERO : frenoDelSuelo(alto);
+  return Math.max(0, subida - (Math.cbrt(t.techo) / (wEstrella * t.fuerza)) * freno);
 }
 
 /**

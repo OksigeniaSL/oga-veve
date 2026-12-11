@@ -3475,6 +3475,19 @@ export class Game {
           )
         : null;
     /*
+     * **Tumbadas con el viento del parte y con su vida a la hora del juego**:
+     * la burbuja la lleva el viento de arriba mientras sube, y cada sitio
+     * está en su punto de la vida. Ver `Termicas.ponerViento` y
+     * `vidaDeLaTermica`.
+     */
+    const termicas = this.termicas;
+    if (termicas) {
+      const viento = vientoComoVector(meteo ?? TIEMPO_DE_CASA);
+      termicas.ponerViento(viento.x, viento.z);
+      termicas.ponerReloj(this.horaDelJuegoEnSegundos);
+    }
+    this.bandadas.ponerColumnas(termicas ? (t, alto, s) => termicas.columna(t, alto, s) : null);
+    /*
      * **Lo que se ve lo manda el parte**: su capa más baja, a su base y con
      * sus octas; con `CAVOK` o `NSC`, solo por encima de 1500 m y de la MSA
      * más alta del campo. Sin parte, lo que ya había: la base de la
@@ -3495,6 +3508,15 @@ export class Game {
       condensa === null ? null : this.terrain.runwayElevation + condensa,
       delParte !== undefined ? (delParte?.cobertura ?? 0) : this.tapaduraDeNubes,
     );
+  }
+
+  /**
+   * **La hora del juego**, s desde medianoche: la del vuelo más lo que lleva
+   * volando. Con ella cada térmica está en su punto de la vida, y la misma
+   * hora del mismo vuelo da las mismas. Ver `vidaDeLaTermica`.
+   */
+  get horaDelJuegoEnSegundos(): number {
+    return this.horaDelVuelo * 3600 + this.relojDeRuta;
   }
 
   /** El reloj con el que vuelan las aves, s. Para el banco. */
@@ -24822,6 +24844,7 @@ export class Game {
      * anillo que baja— de donde está el avión, sumada al aire que vuela el
      * modelo. Ver `flight/termicas.ts`.
      */
+    this.termicas?.ponerReloj(this.horaDelJuegoEnSegundos);
     this.subeLaTermica =
       this.termicas?.vertical(s0.x, s0.z, sv.heightAboveGround) ?? 0;
     /*

@@ -38,6 +38,7 @@
 import { mulberry32 } from "./noise";
 import { delante, traves } from "./rumbo";
 import { separacionDeTorbellinos } from "../flight/estela";
+import type { Termica } from "../flight/termicas";
 import {
   ATRAS_EN_LA_UVE,
   RELEVO_EN_CABEZA,
@@ -76,7 +77,19 @@ export interface Bandada {
   readonly semilla: number;
   /** Si es la bandada de la final, puesta por el aviso. */
   readonly enFinal?: boolean;
+  /**
+   * En el corro, **la térmica en la que gira**: con viento su columna está
+   * corrida a sotavento, y cada ave gira en la columna a su altura. Ver
+   * `Bandadas.ponerColumnas`.
+   */
+  readonly fuente?: Termica;
 }
+
+/**
+ * **El eje de una térmica a `alto` metros sobre su suelo**, en `salida` como
+ * `[x, z, vida, subeEnElEje]`. Ver `Termicas.columna`.
+ */
+export type Columnas = (t: Termica, alto: number, salida: number[]) => void;
 
 /** Lo que hace falta de un ave para dibujarla en un instante. */
 export interface EstadoDeAve {
@@ -259,7 +272,52 @@ export class Bandadas {
     { turno: number; ahora: { atras: number; lado: number }[]; antes: { atras: number; lado: number }[] }
   >();
 
+  /** Dónde está ahora la columna de cada térmica, o `null` si las térmicas no se mueven. */
+  private columnas: Columnas | null = null;
+  private readonly corrida = [0, 0, 1, 0];
+
   constructor(private readonly suelo: (x: number, z: number) => number) {}
+
+  /**
+   * **Las columnas de las térmicas de verdad**, tumbadas con el viento y con
+   * su vida: con ellas el corro gira en la columna corrida a su altura y solo
+   * está mientras su térmica sube. Ver `flight/termicas.ts`.
+   */
+  ponerColumnas(columnas: Columnas | null): void {
+    this.columnas = columnas;
+  }
+
+  /**
+   * Lo que el viento ha corrido la térmica del corro a la altura `y` (m
+   * sobre el mar), en `[dx, dz, vida, subeEnElEje]`. Sin térmica o sin
+   * columnas, nada: el corro en su sitio y la térmica en su mejor momento.
+   */
+  private corridaDe(b: Bandada, y: number): number[] {
+    const c = this.corrida;
+    const f = b.fuente;
+    if (!f || !this.columnas) {
+      c[0] = 0;
+      c[1] = 0;
+      c[2] = 1;
+      c[3] = Infinity;
+      return c;
+    }
+    this.columnas(f, y - f.suelo, c);
+    c[0]! -= f.x;
+    c[1]! -= f.z;
+    return c;
+  }
+
+  /**
+   * **Si el corro está ahora**: las aves de térmica solo están en las que
+   * suben, y suben lo que sube el aire. Con el eje de su térmica a media
+   * altura del corro subiendo menos de lo que suben ellas, no hay corro.
+   */
+  hayCorro(b: Bandada): boolean {
+    if (b.especie.forma !== "termica" || !b.fuente || !this.columnas) return true;
+    const medio = b.suelo + (b.especie.alturas[0] + b.altura) / 2;
+    return this.corridaDe(b, medio)[3]! >= b.especie.trepa;
+  }
 
   get lista(): readonly Bandada[] {
     return this.vivas;
@@ -325,7 +383,8 @@ export class Bandadas {
     const e = b.especie;
     if (e.forma === "termica") {
       const g = this.corro(b, t);
-      return { x: g.x, y: g.y, z: g.z, radio: RADIO_DEL_CORRO + ALTO_DEL_CORRO };
+      const o = this.corridaDe(b, g.y);
+      return { x: g.x + o[0]!, y: g.y, z: g.z + o[1]!, radio: RADIO_DEL_CORRO + ALTO_DEL_CORRO };
     }
     if (e.forma === "cernido" || e.forma === "cetreria")
       return { x: b.x, y: b.suelo + b.altura, z: b.z, radio: b.radioLargo + 20 };
@@ -382,6 +441,8 @@ export class Bandadas {
    * cuántas.
    */
   aves(b: Bandada, t: number, salida: EstadoDeAve[]): number {
+    // Las de térmica, solo en la que sube ahora. Ver `hayCorro`.
+    if (!this.hayCorro(b)) return 0;
     while (salida.length < b.cuantas) salida.push(nuevaAve());
     switch (b.especie.forma) {
       case "uve":
@@ -591,6 +652,10 @@ export class Bandadas {
         s.rumbo = (b.giro * Math.PI) / 180;
         s.alabeo = 0;
       }
+      // Cada una, en la columna corrida a su altura: con viento, tumbada a sotavento.
+      const o = this.corridaDe(b, s.y);
+      s.x += o[0]!;
+      s.z += o[1]!;
       s.cabeceo = 0;
       s.aleteo = e.aleteo;
       s.fase = phi0;
@@ -726,7 +791,7 @@ export interface Entorno {
    * columna que sube y no en un sitio cualquiera de tierra seca. Ver
    * `flight/termicas.ts`.
    */
-  termica?(x: number, z: number): { readonly x: number; readonly z: number } | null;
+  termica?(x: number, z: number): Termica | null;
   /** El mes, de 1 a 12. */
   readonly mes: number;
 }
@@ -910,5 +975,9 @@ function unaBandada(
     suelo,
     sentido: rnd() < 0.5 ? 1 : -1,
     semilla: rnd(),
+    // El corro, en su térmica: el sitio es el de su suelo. Ver `Bandada.fuente`.
+    ...(e.forma === "termica" && entorno.termica
+      ? { fuente: entorno.termica(x, z) ?? undefined }
+      : {}),
   };
 }

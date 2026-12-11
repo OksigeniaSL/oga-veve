@@ -538,3 +538,65 @@ milisegundo de tarjeta de media, hasta 1,25 en una postura. Así que van en dos 
 (quinientas caras por bola), y las demás, que se ven pequeñas, con las ochenta de siempre. Medido igual, alternando dos
 veces sin el cambio y con él y con la Intel del portátil: unos treinta mil triángulos más y 0,03 ms de tarjeta por
 cuadro de media en las cinco posturas, de −0,01 a +0,09, menos que lo que varían entre sí dos tiradas del mismo código.
+
+## Enmienda H252 (11-12-2026): la térmica que se tumba con el viento, y la que nace y se apaga (#35)
+
+Hasta aquí cada columna era vertical, estaba quieta y vivía todo el día: con veinte nudos el cúmulo seguía en la vertical
+de su suelo, y el mismo cúmulo estaba en el mismo sitio de las doce a las cinco. Allen pone las columnas así y lo dice; el
+*Glider Flying Handbook* de la FAA (FAA-H-8083-13A) no: «Thermal plumes also tilt in a steady wind […] If vertical shear is
+strong enough, thermals can become very turbulent or become completely broken apart» (cap. 9, p. 9-7, con la fig. 9-10,
+la vida de una térmica con su cúmulo en el viento), y «in Cu-filled skies, glider pilots need to search upwind of the cloud
+to find a thermal. How far upwind depends on the strength of the wind, typical thermal strength on that day, and distance
+below cloud base» (cap. 10, p. 10-4).
+
+**Se tumba.** La burbuja sube a su `w̄` de Allen, ec. (11), por la fuerza de esa térmica —la media de la sección, que es a
+lo que va la burbuja entera; el eje sube más deprisa— y la arrastra el viento de su altura, `perfilDeViento`, el que ya
+vuela el modelo: el eje a una altura `z` sobre su suelo está corrido a sotavento `U·∫₀ᶻ perfil(z′)/w̄(z′) dz′`
+(`tiempoDeViento` en `flight/termicas.ts`). Con `s = z/zi` el tiempo de subir es `zi/(w*·fuerza)·I(s)`, con
+`I(s) = ∫₀ˢ ds′/(s′^⅓·(1 − 1,1·s′))`, que con `s = u³` pierde la singularidad del suelo y se tabula; lo que el suelo frena
+el viento por debajo de los diez metros se resta con la misma `w̄`. Las tres cosas que dice el manual que pesan —el viento,
+la fuerza de la térmica y lo que se está por debajo de la base— son las tres de la cuenta. Cifras con la tarde de verano
+(`zi` 2000 m, `w*` 2,53 m/s) y la térmica media:
+
+| altura | sube en | corrido con 10 kt | con 20 kt |
+|---|---|---|---|
+| 200 m (0,1 de la capa) | 4,5 min | 1,35 km | 2,7 km |
+| 500 m (un cuarto) | 8,9 min | 2,7 km | 5,4 km |
+| 1000 m (media capa) | 16,8 min | 5,2 km | 10,3 km |
+| 1240 m (la base de un `FEW045` en el llano) | 21,9 min | 6,7 km | 13,5 km |
+
+Con veinte nudos la pendiente es `U/w̄`, nueve a uno a un cuarto de la capa: la columna casi tumbada. El manual dice que el
+viento fuerte rompe las térmicas y las deja «difficult or impossible to work at all» (p. 10-4), pero no da la cifra a la
+que pasa, y no se inventa un umbral: la columna se tumba, y quien vira dentro sube más despacio que ella y se sale por
+sotavento a `U·(1 − subida/w̄)`. Deja de servir sola, que es lo que dice el manual. **Lo que no:** la `w̄` de Allen se hace
+cero a 0,91 de la capa y el tiempo de llegar ahí es infinito (la integral diverge como un logaritmo); una burbuja de
+verdad no se para —se pasa y entra en la inversión— pero el modelo no dice cómo, así que de ocho décimas arriba el eje
+sigue recto (`SE_TUMBA_HASTA`, donde la media aún es un cuarto de la del máximo). Y la altura es la de sobre el suelo de
+debajo, la `z` de Allen, como hasta ahora: sobre el monte, el avión y la nube la miden desde suelos distintos.
+
+**El cúmulo va encima de lo alto de su columna corrida**: el eje a la altura de la base. Con 20 kt, el de una térmica del
+llano está a trece kilómetros y medio a sotavento de su suelo. Cuánto se está dentro sale de las mismas bolas puestas ahí,
+así que funde a blanco donde se ve. **Las aves** giran en la columna corrida a su altura, cada una a la suya.
+
+**Nace, vive y se apaga.** Romps, Öktem, Endo y Vogelmann (*On the lifecycle of a shallow cumulus cloud: Is it a bubble or
+plume, active or forced?*, *J. Atmos. Sci.* 78, 2021) siguieron ciento cincuenta y ocho cúmulos de doce días en Oklahoma
+con cámaras estereoscópicas cada veinte segundos: la mediana de su vida es **15 ± 2 minutos**, y el radio de su base crece
+y mengua **como un seno de medio periodo, sin meseta** (percentiles 25, 50 y 75 del radio normalizado, 0,34, 0,68 y 0,90,
+contra 0,38, 0,71 y 0,92 del seno): más burbuja que penacho. El manual de la FAA da las fases sin minutos —«the Cu forms,
+matures, and dissipates», p. 10-2— y las «house thermals», las que salen una y otra vez del mismo sitio cuando el sol lo
+vuelve a calentar (p. 10-3). Así que cada sitio tiene su fase, de cero a uno, que sale de la casilla y la semilla, y con la
+hora del juego —la del vuelo más lo que se lleva volando— está en `sen(π·frac(t/15 min + fase))` de su vida; acabada una,
+en el mismo sitio nace la siguiente. **Sin azar que cambie con el reloj**: la misma hora del mismo vuelo da las mismas
+térmicas en el mismo estado. La vida sube por la columna: el aire de cada altura salió del suelo hace lo que tardó en
+subir, y es de ese rato. Lo que sube el aire a esa altura va por esa vida, el cúmulo crece y se deshace con la de la base
+—las bolas, a su tamaño de ahora contra la base plana, recolocadas cada segundo de la hora del juego—, y meterse en uno que
+se deshace funde a blanco lo que le queda. **Las aves**, solo en las que suben: el corro está mientras el eje de su térmica,
+a media altura del corro, sube al menos lo que suben ellas (`trepa`). Ninguna nace en el mar ni de noche, como antes: lo
+que se mueve es la columna, no el suelo del que sale.
+
+Una consecuencia, dicha: la `w̄` de Lenschow que Allen usa es la de las térmicas que se cruzaban, y aquí es la de una
+térmica en su mejor momento; de media sobre su vida sube `2/π` de eso. Sin viento la columna es recta, y sin reloj —las
+pruebas de antes— todas están en su mejor momento: lo de antes, igual.
+
+**Lo que no entra**, apuntado en el #35: la térmica que se junta con la de al lado, las calles de nubes, la brisa a lo largo
+del valle, las ondas de montaña y los rotores.

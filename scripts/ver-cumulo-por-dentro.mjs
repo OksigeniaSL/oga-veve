@@ -16,6 +16,11 @@
  * rocío a 16, y `FEW045`, los cúmulos a 1372 m sobre el campo tapando una
  * octava en planta, sin capa del parte, para que la única nube sea la del
  * cúmulo.
+ *
+ * Desde la H252 cada nube está **encima de lo alto de su columna**, corrida a
+ * sotavento con el viento, y **crece y se deshace con su térmica**: se cruza
+ * la que más nube tiene ahora —grosor por lo que le queda de vida—, por su
+ * centro de ahora y a cuatro décimas de su grosor de ahora.
  */
 import { mkdirSync } from "node:fs";
 import { chromium } from "playwright";
@@ -87,7 +92,8 @@ try {
      */
     // Las que llevan nube hoy, con lo que tapa el parte: ver `llevaCumulo`.
     const conNube = dia.lista.filter((t) => t.conNube);
-    conNube.sort((a, b) => b.suelo + b.techo - (a.suelo + a.techo));
+    const grosorDe = (t) => Math.max(120, Math.min(1400, 150 + 1.5 * (t.suelo + t.techo - dia.base)));
+    conNube.sort((a, b) => grosorDe(b) * b.nube.vida - grosorDe(a) * a.nube.vida);
     const t = conNube[0];
     if (!t) {
       console.log("  ✗ ninguna térmica llega a la base");
@@ -95,12 +101,15 @@ try {
       await page.close();
       continue;
     }
-    const grosor = Math.max(120, Math.min(1400, 150 + 1.5 * (t.suelo + t.techo - dia.base)));
+    // Su grosor de ahora: crece y se deshace con su térmica. Y su centro, encima de su columna corrida.
+    const grosor = grosorDe(t) * t.nube.vida;
     const y = dia.base + 0.4 * grosor;
-    const enElCentro = await page.evaluate(([x, y, z]) => globalThis.__oga.cumuloEn(x, y, z), [t.x, y, t.z]);
+    const c = { x: t.nube.x, z: t.nube.z };
+    const enElCentro = await page.evaluate(([x, y, z]) => globalThis.__oga.cumuloEn(x, y, z), [c.x, y, c.z]);
     console.log(
-      `  el cúmulo: base ${Math.round(dia.base)} m, grosor ${Math.round(grosor)} m; ` +
-        `se cruza a ${Math.round(y)} m por su eje · dentro en el centro: ${enElCentro.toFixed(2)}`,
+      `  el cúmulo: base ${Math.round(dia.base)} m, grosor ${Math.round(grosor)} m (vida ${t.nube.vida.toFixed(2)});` +
+        ` ${Math.round(Math.hypot(c.x - t.x, c.z - t.z))} m a sotavento del suelo de su térmica;` +
+        ` se cruza a ${Math.round(y)} m por su eje · dentro en el centro: ${enElCentro.toFixed(2)}`,
     );
     if (enElCentro !== 1) fallos++;
 
@@ -127,7 +136,7 @@ try {
         }
         return filas;
       },
-      [t.x, y, t.z, rumbo],
+      [c.x, y, c.z, rumbo],
     );
     let maxDentro = 0;
     let maxMeneoDentro = 0;
@@ -166,7 +175,7 @@ try {
         for (let dx = -2000; dx <= 2000; dx += 20) filas.push([dx, globalThis.__oga.cumuloEn(x + dx, y, z)]);
         return filas;
       },
-      [t.x, y, t.z],
+      [c.x, y, c.z],
     );
     const tocando = perfil.filter(([, c]) => c > 0);
     const entra = tocando[0]?.[0] ?? -600;
@@ -186,7 +195,7 @@ try {
             o.ponerVentanillaAlt?.(y / 0.3048);
             o.ponerVista(v);
           },
-          [t.x + dx, y, t.z, rumbo, vista],
+          [c.x + dx, y, c.z, rumbo, vista],
         );
         await page.waitForTimeout(2500);
         const ruta = `${FOTOS}/${p.nombre}-${cual}-${vista}.png`;
