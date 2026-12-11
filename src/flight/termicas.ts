@@ -306,9 +306,10 @@ export class Termicas {
 
   /**
    * **Las térmicas que pueden estar a `radio` de un punto a una altura**, en
-   * `salida`: las de su suelo en la franja que va del punto contra el viento
-   * lo que lleva el viento en `segundos`, ensanchada `radio`. Se miran solo
-   * las casillas de la franja, no la caja entera.
+   * `salida`: las de su suelo en la franja que va contra el viento desde lo
+   * que lleva el viento en `desde` segundos hasta lo que lleva en `hasta`,
+   * ensanchada `radio`. Se miran solo las casillas de la franja, no la caja
+   * entera.
    */
   private enLaFranja(
     x: number,
