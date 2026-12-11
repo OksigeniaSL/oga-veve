@@ -1733,6 +1733,7 @@ export class Boca {
     this.mirando = true;
     this.reloj.esperar(MIRAR_SI_ESTA_LISTA, () => {
       this.mirando = false;
+      this.yaTienenSuVoz();
       // Sin pisar a nadie ni saltarse el silencio de la frase anterior.
       if (!this.ocupada && this.reloj.ahora() >= this.calladaHasta)
         this.soltarLoQueEspera();
@@ -1752,8 +1753,37 @@ export class Boca {
    */
   mirarYa(): void {
     if (!this.cola.some((c) => c.lista)) return;
+    this.yaTienenSuVoz();
     if (!this.ocupada && this.reloj.ahora() >= this.calladaHasta) this.soltarLoQueEspera();
     else this.callarLaCharla();
+  }
+
+  /**
+   * **Lo que ya tiene su voz deja de esperarla en ese momento**, hable quien
+   * hable: entra en la cola como si acabara de llegar y su reloj de caducidad
+   * empieza ahí. Lo que tardó en bajar su grabación no es tiempo que haya
+   * pasado para lo que dice, pero lo que espera después, con su voz ya lista,
+   * sí.
+   *
+   * Se hacía solo al buscar la siguiente, que es al callarse la boca, y eso
+   * daba igual mientras esperar a la voz era cosa del arranque. Con el pack
+   * descodificado al pedir (H251) casi toda frase pasa por aquí unos
+   * milisegundos, y la que se pedía con la boca hablando se quedaba
+   * «esperando a su voz» hasta que la boca callaba: su reloj volvía a empezar
+   * entonces, lo viejo ya no caducaba y no ocupaba la frecuencia. En el banco
+   * del cruce, `vuelo.enVueloDestino` y `vuelo.modo.flchSube.sinVer`, pedidas
+   * antes de la autorización, sonaban después de la torre, entre su altura y
+   * la instructora que la pone: dos fallos de dos, y ninguno sin la H251.
+   */
+  private yaTienenSuVoz(): void {
+    const ahora = this.reloj.ahora();
+    for (const c of this.cola) {
+      if (!c.lista) continue;
+      if (c.lista() || ahora >= (c.hasta ?? Infinity)) {
+        c.lista = undefined;
+        c.desde = ahora;
+      }
+    }
   }
 
   /**
@@ -1899,15 +1929,10 @@ export class Boca {
      * **Lo que esperaba a su voz, primero**: si ya puede sonar —o se le acabó
      * la espera—, entra en la cola como si acabara de llegar. Su reloj de
      * caducidad empieza ahora: lo que tardó en bajar su grabación no es
-     * tiempo que haya pasado para lo que dice. Ver `AlPedir.lista`.
+     * tiempo que haya pasado para lo que dice. Ver `AlPedir.lista` y
+     * `yaTienenSuVoz`, que lo hace también en cuanto la tiene.
      */
-    for (const c of this.cola) {
-      if (!c.lista) continue;
-      if (c.lista() || ahora >= (c.hasta ?? Infinity)) {
-        c.lista = undefined;
-        c.desde = ahora;
-      }
-    }
+    this.yaTienenSuVoz();
     /*
      * Lo caducado no se dice: contar el pasado es peor que callarse.
      *
