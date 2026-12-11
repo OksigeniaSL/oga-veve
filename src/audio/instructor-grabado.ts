@@ -116,8 +116,20 @@ export interface BancoDeVoces {
    * fondo se guarda así y cada pieza se descodifica cuando una frase la pide
    * —ver `estaLista`—, que es lo que ya pasaba con lo que todavía no había
    * bajado. Lo de la máquina no: ver `SIEMPRE_DESCODIFICADAS`.
+   *
+   * **Y se quedan aunque se descodifiquen**: lo descodificado tiene tope
+   * (`TOPE_DESCODIFICADO`), y lo que se suelta se vuelve a descodificar de
+   * aquí, sin volver a la red.
    */
   readonly comprimidas: Map<string, ArrayBuffer>;
+  /**
+   * **Las piezas descodificadas que se pueden soltar**, con lo que ocupa cada
+   * una, bytes, de la que hace más que no suena a la última. Son las que
+   * tienen su copia en `comprimidas`: las de la máquina no se sueltan nunca.
+   */
+  readonly usadas: Map<string, number>;
+  /** Las piezas de la frase que se está preparando o tocando: esas no se sueltan. */
+  enUso: ReadonlySet<string>;
   /**
    * **Cómo va la bajada del pack**, que es lo que decide si una frase que
    * todavía no tiene su grabación la espera o se le pasa a la voz del
@@ -148,6 +160,8 @@ export function nuevoBancoDeVoces(): BancoDeVoces {
     manifiestos: [],
     piezas: new Map(),
     comprimidas: new Map(),
+    usadas: new Map(),
+    enUso: new Set(),
     estado: "sin-pack",
     pidiendo: new Map(),
   };
@@ -163,6 +177,54 @@ export function nuevoBancoDeVoces(): BancoDeVoces {
  * `BancoDeVoces.comprimidas`.
  */
 const SIEMPRE_DESCODIFICADAS: ReadonlySet<string> = new Set(["cabina"]);
+
+/**
+ * **Lo descodificado que se guarda como mucho**, bytes, sin contar la voz de
+ * la máquina: 64 MB, unos seis minutos de voz a 48 kHz. Un vuelo largo dice
+ * más que eso entre todas sus voces, y sin tope lo descodificado volvía a
+ * crecer hacia los 2,1 GB del pack entero (H251). Pasado el tope se suelta lo
+ * que hace más que no suena; si vuelve a sonar, se descodifica otra vez de su
+ * copia bajada, en milisegundos y sin red.
+ */
+export const TOPE_DESCODIFICADO = 64 * 1024 * 1024;
+
+/** Lo que ocupa una pieza descodificada, bytes: cuatro por muestra y canal. */
+function pesoDe(buffer: AudioBuffer): number {
+  return (buffer.length || 0) * (buffer.numberOfChannels || 1) * 4;
+}
+
+/** Que estas piezas acaban de usarse: pasan a las últimas y no se sueltan mientras sean de la frase. */
+function usar(b: BancoDeVoces, cuales: readonly string[]): void {
+  b.enUso = new Set(cuales);
+  for (const cual of cuales) {
+    const peso = b.usadas.get(cual);
+    if (peso === undefined) continue;
+    b.usadas.delete(cual);
+    b.usadas.set(cual, peso);
+  }
+}
+
+/**
+ * **Guarda una pieza descodificada** y, si lo descodificado pasa del tope,
+ * suelta lo que hace más que no suena, salvo la frase de ahora. Ver
+ * `TOPE_DESCODIFICADO`.
+ */
+function guardarDescodificada(b: BancoDeVoces, cual: string, buffer: AudioBuffer): void {
+  b.piezas.set(cual, buffer);
+  // Sin su copia bajada no se podría volver a descodificar: esa se queda. Es la de la máquina.
+  if (!b.comprimidas.has(cual)) return;
+  b.usadas.delete(cual);
+  b.usadas.set(cual, pesoDe(buffer));
+  let total = 0;
+  for (const peso of b.usadas.values()) total += peso;
+  for (const [otra, peso] of b.usadas) {
+    if (total <= TOPE_DESCODIFICADO) break;
+    if (otra === cual || b.enUso.has(otra)) continue;
+    b.usadas.delete(otra);
+    b.piezas.delete(otra);
+    total -= peso;
+  }
+}
 
 /** Las piezas bajadas, descodificadas o no, con la voz delante. */
 function bajadas(b: BancoDeVoces): string[] {
@@ -345,6 +407,7 @@ export class InstructorGrabado implements Instructor {
     const suena = this.quienLaDice(clave, relleno);
     // Sin receta en ningún manifiesto: no hay grabación que esperar.
     if (!suena) return true;
+    usar(b, suena.piezas.map((p) => `${suena.voz}/${p}`));
     const faltan = suena.piezas.filter((p) => !b.piezas.has(`${suena.voz}/${p}`));
     if (!faltan.length) return true;
     /*
@@ -362,6 +425,7 @@ export class InstructorGrabado implements Instructor {
 
   /** Las piezas de una frase ya bajadas, en orden, o `null` si falta alguna. */
   private cadenaDe(suena: { voz: string; piezas: readonly string[] }): AudioBuffer[] | null {
+    usar(this.banco, suena.piezas.map((p) => `${suena.voz}/${p}`));
     const cadena: AudioBuffer[] = [];
     for (const pieza of suena.piezas) {
       const buffer = this.banco.piezas.get(`${suena.voz}/${pieza}`);
@@ -536,6 +600,7 @@ export class InstructorGrabado implements Instructor {
   piezasDe(clave: string): AudioBuffer[] | null {
     const suena = this.quienLaDice(clave);
     if (!suena) return null;
+    usar(this.banco, suena.piezas.map((p) => `${suena.voz}/${p}`));
     const cadena: AudioBuffer[] = [];
     for (const pieza of suena.piezas) {
       const buffer = this.banco.piezas.get(`${suena.voz}/${pieza}`);
@@ -1282,13 +1347,12 @@ export class InstructorGrabado implements Instructor {
       const guardada = b.comprimidas.get(cual);
       if (guardada) {
         /*
-         * `decodeAudioData` se queda con lo que se le da, y no hace falta
-         * más: lo descodificado se queda. Y lo que no se deja descodificar
-         * falta de verdad, como antes. Ver `estaLista`.
+         * De la copia bajada, que se queda: el altavoz descodifica una copia
+         * suya (`decodeAudioData` se queda con lo que se le da). Lo que no se
+         * deja descodificar falta de verdad, como antes. Ver `estaLista`.
          */
         const buffer = await this.altavoz.decodificar(guardada);
-        b.comprimidas.delete(cual);
-        if (buffer) b.piezas.set(cual, buffer);
+        if (buffer) guardarDescodificada(b, cual, buffer);
         return;
       }
       /*
@@ -1312,12 +1376,11 @@ export class InstructorGrabado implements Instructor {
         `${ficheroDe(pieza, formato, manifiesto.voz, base)}?ms=${ms}${h ? `&h=${h}` : ""}`,
       );
       if (!bytes) return;
-      if (!descodificar) {
-        b.comprimidas.set(cual, bytes);
-        return;
-      }
+      // Salvo lo de la máquina, la copia bajada se queda siempre. Ver `BancoDeVoces.comprimidas`.
+      if (!SIEMPRE_DESCODIFICADAS.has(manifiesto.voz)) b.comprimidas.set(cual, bytes);
+      if (!descodificar) return;
       const buffer = await this.altavoz.decodificar(bytes);
-      if (buffer) b.piezas.set(cual, buffer);
+      if (buffer) guardarDescodificada(b, cual, buffer);
     })()
       .catch(() => undefined)
       .finally(() => b.pidiendo.delete(cual));

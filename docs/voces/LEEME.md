@@ -246,8 +246,14 @@ JavaScript no había creado.
 
 Descodificar una pieza al pedirla tarda unos milisegundos y la frase los espera
 por el camino que ya existía para lo que todavía no había bajado (`estaLista`);
-la boca mira en cuanto está, sin esperar a su vuelta siguiente. Lo descodificado
-se queda para la próxima vez. **La voz de cabina sí se descodifica al bajar**,
+la boca mira en cuanto está, sin esperar a su vuelta siguiente. **Lo
+descodificado tiene tope**: 64 MB, unos seis minutos de voz
+(`TOPE_DESCODIFICADO`). Pasado el tope se suelta lo que hace más que no suena,
+salvo las piezas de la frase que se está preparando, y la copia bajada se queda
+siempre, así que lo soltado se vuelve a descodificar de ella, sin red, si vuelve
+a sonar. Sin tope, un vuelo largo volvía a llenar la memoria con lo que se iba
+diciendo. El altavoz descodifica una copia, porque `decodeAudioData` se queda con
+lo que se le da y lo deja vacío. **La voz de cabina sí se descodifica al bajar**,
 porque es la de la máquina: la cuenta del radioaltímetro y los avisos de las
 cajas suenan en el instante en que pasa lo que avisan y no esperan a nada. Ver
 `SIEMPRE_DESCODIFICADAS` en `src/audio/instructor-grabado.ts`.
