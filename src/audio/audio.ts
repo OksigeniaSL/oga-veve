@@ -1960,7 +1960,10 @@ export class Audio {
   async decodificar(bytes: ArrayBuffer): Promise<AudioBuffer | null> {
     if (!this.context) return null;
     try {
-      return await this.context.decodeAudioData(bytes);
+      // De una copia: `decodeAudioData` se queda con lo que se le da y lo deja
+      // vacío, y el banco de voces guarda su copia bajada para volver a
+      // descodificarla (`TOPE_DESCODIFICADO` en `instructor-grabado.ts`).
+      return await this.context.decodeAudioData(bytes.slice(0));
     } catch {
       return null;
     }

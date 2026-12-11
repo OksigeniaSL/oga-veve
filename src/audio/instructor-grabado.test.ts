@@ -19,7 +19,7 @@ import { Boca } from "./boca";
  */
 const bocaDePrueba = (): Boca =>
   new Boca({ ahora: () => Date.now(), cancelar: () => {} });
-import { InstructorGrabado, turnoDe, type Altavoz } from "./instructor-grabado";
+import { InstructorGrabado, TOPE_DESCODIFICADO, turnoDe, type Altavoz } from "./instructor-grabado";
 import type { Instructor } from "./instructor";
 import type { Manifiesto } from "./banco-de-voz";
 import { suenaSinInstructora } from "../flight/sin-instructora";
@@ -115,7 +115,9 @@ async function conPack(porRadio = false): Promise<{
     }
     return new Response(new ArrayBuffer(64));
   }) as typeof fetch;
-  await instructor.cargar(["instructor"], "data/voces", () => "probably");
+  // Con sus piezas ya descodificadas: lo que se prueba aquí son los turnos.
+  // Lo que baja sin descodificar se prueba al final, en su bloque.
+  await instructor.cargar(["instructor"], "data/voces", () => "probably", true, new Set(["instructor"]));
   globalThis.fetch = antes;
   return { instructor, altavoz, suplente };
 }
@@ -707,5 +709,116 @@ describe("lo que se nombra", () => {
     altavoz.terminar();
     expect(altavoz.tocadas).toHaveLength(2);
     expect(p.senaladas).toEqual(["vuelo.rodando", "vuelo.coja"]);
+  });
+});
+
+/*
+ * **Lo que baja de fondo se guarda sin descodificar** (H251). El pack
+ * descodificado entero eran 2,1 GB de la página; un vuelo dice una parte
+ * pequeña. Cada pieza se descodifica cuando una frase la pide, salvo la voz de
+ * la máquina, que suena sin esperar a nadie.
+ */
+describe("el pack bajado y sin descodificar", () => {
+  beforeEach(() => {
+    // @ts-expect-error se quita a propósito, como arriba
+    globalThis.caches = undefined;
+  });
+
+  const CABINA: Manifiesto = {
+    version: 1,
+    voz: "cabina",
+    idioma: "en",
+    piezas: { "cabina.fifty": { ms: 400 }, "cabina.forty": { ms: 400 } },
+    recetas: { "cabina.fifty": ["cabina.fifty"], "cabina.forty": ["cabina.forty"] },
+  };
+
+  /** Un altavoz que cuenta lo que descodifica. */
+  class Contadora extends Grabadora {
+    descodificadas = 0;
+    override async decodificar(bytes: ArrayBuffer): Promise<AudioBuffer | null> {
+      this.descodificadas++;
+      return super.decodificar(bytes);
+    }
+  }
+
+  async function conLasDos(
+    altavoz = new Contadora(),
+    pack: Manifiesto = PACK,
+  ): Promise<{ instructor: InstructorGrabado; altavoz: Contadora }> {
+    const instructor = new InstructorGrabado(altavoz, new Suplente(), bocaDePrueba());
+    const antes = globalThis.fetch;
+    globalThis.fetch = vi.fn(async (ruta: unknown) => {
+      const nombre = String(ruta);
+      if (nombre.endsWith("instructor/manifiesto.json")) return new Response(JSON.stringify(pack));
+      if (nombre.endsWith("cabina/manifiesto.json")) return new Response(JSON.stringify(CABINA));
+      return new Response(new ArrayBuffer(64));
+    }) as typeof fetch;
+    await instructor.cargar(["instructor", "cabina"], "data/voces", () => "probably");
+    globalThis.fetch = antes;
+    return { instructor, altavoz };
+  }
+
+  it("baja todo, pero solo descodifica la voz de la máquina", async () => {
+    const { instructor, altavoz } = await conLasDos();
+    expect(instructor.cuantasPiezas).toBe(5);
+    expect(instructor.piezasPorVoz).toEqual({ instructor: 3, cabina: 2 });
+    expect(altavoz.descodificadas).toBe(2);
+    // Y la máquina la tiene ya, sin esperar.
+    expect(instructor.piezasDe("cabina.fifty")).toHaveLength(1);
+  });
+
+  it("y la frase que se pide descodifica sus piezas, sin volver a la red, y suena", async () => {
+    const { instructor, altavoz } = await conLasDos();
+    const red = vi.fn(async () => new Response(new ArrayBuffer(64)));
+    const antes = globalThis.fetch;
+    globalThis.fetch = red as typeof fetch;
+    instructor.decir("Seguí la raya verde", "vuelo.rodando");
+    await new Promise((r) => setTimeout(r, 0));
+    globalThis.fetch = antes;
+    expect(red).not.toHaveBeenCalled();
+    expect(altavoz.descodificadas).toBe(4);
+    expect(altavoz.tocadas).toHaveLength(1);
+    expect(altavoz.tocadas[0]).toHaveLength(2);
+  });
+
+  it("y lo descodificado tiene tope: suelta lo que hace más que no suena y lo vuelve a descodificar de lo bajado, sin red", async () => {
+    // Cada pieza, un poco más de un tercio del tope: caben dos y la tercera hace soltar la más vieja.
+    const muestras = Math.ceil(TOPE_DESCODIFICADO / 4 / 2.6);
+    class Gorda extends Contadora {
+      override async decodificar(bytes: ArrayBuffer): Promise<AudioBuffer | null> {
+        this.descodificadas++;
+        return { duration: bytes.byteLength / 1000, length: muestras, numberOfChannels: 1 } as AudioBuffer;
+      }
+    }
+    // Una frase más, que solo dice «la raya verde».
+    const conLaRaya: Manifiesto = { ...PACK, recetas: { ...PACK.recetas, "vuelo.laRaya": ["la-raya-verde"] } };
+    const { instructor, altavoz } = await conLasDos(new Gorda(), conLaRaya);
+    const red = vi.fn(async () => new Response(new ArrayBuffer(64)));
+    const antes = globalThis.fetch;
+    globalThis.fetch = red as typeof fetch;
+    // Descodificar va en varias vueltas: hasta que se cumpla, o un segundo.
+    const hasta = async (cumple: () => boolean) => {
+      for (let i = 0; i < 200 && !cumple(); i++) await new Promise((r) => setTimeout(r, 5));
+    };
+    // «Seguí la raya verde»: «seguí» y «la raya verde», dos piezas.
+    instructor.decir("Seguí la raya verde", "vuelo.rodando");
+    await hasta(() => altavoz.tocadas.length === 1);
+    expect(altavoz.descodificadas).toBe(4);
+    // Mientras suena, «Seguí la calle»: «seguí» otra vez y «la calle», la tercera, que hace soltar la que
+    // hace más que no suena, «la raya verde». Como en el juego, la siguiente se pide antes de que acabe la de delante.
+    instructor.decir("Seguí la calle", "vuelo.coja");
+    await hasta(() => altavoz.descodificadas === 5);
+    altavoz.terminar();
+    expect(altavoz.tocadas).toHaveLength(2);
+    expect(altavoz.tocadas[1]).toHaveLength(2);
+    // Y al volver a pedirla, se descodifica otra vez de lo bajado, sin red, y suena.
+    instructor.decir("La raya verde", "vuelo.laRaya");
+    await hasta(() => altavoz.descodificadas === 6);
+    altavoz.terminar();
+    globalThis.fetch = antes;
+    expect(red).not.toHaveBeenCalled();
+    expect(altavoz.descodificadas).toBe(6);
+    expect(altavoz.tocadas).toHaveLength(3);
+    expect(altavoz.tocadas[2]).toHaveLength(1);
   });
 });

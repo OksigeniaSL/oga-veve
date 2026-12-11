@@ -172,7 +172,8 @@ describe("lo que no se oye con la activa en otra", () => {
         : new Response(new ArrayBuffer(64))) as typeof fetch;
     // @ts-expect-error sin Cache API en las pruebas
     globalThis.caches = undefined;
-    await torre.cargar(["torre"], "data/voces", () => "probably");
+    // Con su pieza ya descodificada: lo que se prueba es el corte, no la carga.
+    await torre.cargar(["torre"], "data/voces", () => "probably", true, new Set(["torre"]));
     globalThis.fetch = antes;
     const oido: string[] = [];
     torre.decir("cleared to land", "torre.clearedToLand", "mando", undefined, (q) => oido.push(q));

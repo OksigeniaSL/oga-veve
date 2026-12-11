@@ -1743,6 +1743,20 @@ export class Boca {
   }
 
   /**
+   * **Y mira ya, sin esperar al reloj**, cuando quien la espera sabe que su voz
+   * acaba de quedar lista: una toma que se descodifica al pedirla tarda unos
+   * milisegundos, y esperar a la mirada siguiente le sumaba hasta doscientos.
+   * Ver `estaLista` en `audio/instructor-grabado.ts`. Hace lo mismo que la
+   * mirada del reloj: sin pisar a nadie ni saltarse el silencio de la frase
+   * anterior.
+   */
+  mirarYa(): void {
+    if (!this.cola.some((c) => c.lista)) return;
+    if (!this.ocupada && this.reloj.ahora() >= this.calladaHasta) this.soltarLoQueEspera();
+    else this.callarLaCharla();
+  }
+
+  /**
    * **Calla la charla para que hable la radio para ti que espera** (H215), y
    * apunta el corte. Si no habla la charla o no espera la radio, nada. Ver
    * `mandaSobreLaCharla`.
