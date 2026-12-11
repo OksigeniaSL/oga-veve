@@ -103,7 +103,21 @@ export interface Altavoz {
  */
 export interface BancoDeVoces {
   readonly manifiestos: Manifiesto[];
+  /** Las piezas descodificadas, listas para tocar. Ver `comprimidas`. */
   readonly piezas: Map<string, AudioBuffer>;
+  /**
+   * **Las piezas bajadas y sin descodificar**, tal como llegan: Opus o AAC.
+   *
+   * El pack entero son 2.594 piezas y tres horas y diez minutos de voz, y
+   * descodificado —`Float32`, una voz a 48 kHz, 188 KB por segundo— eran
+   * 2,1 GB de los 2,7 que ocupaba la página fuera del montón de JS (H251,
+   * medido con el volcado de memoria de Chrome el 11-12-2026). Comprimido son
+   * 41 MB. Un vuelo dice una parte pequeña de todo eso, así que lo que baja de
+   * fondo se guarda así y cada pieza se descodifica cuando una frase la pide
+   * —ver `estaLista`—, que es lo que ya pasaba con lo que todavía no había
+   * bajado. Lo de la máquina no: ver `SIEMPRE_DESCODIFICADAS`.
+   */
+  readonly comprimidas: Map<string, ArrayBuffer>;
   /**
    * **Cómo va la bajada del pack**, que es lo que decide si una frase que
    * todavía no tiene su grabación la espera o se le pasa a la voz del
@@ -130,7 +144,31 @@ export interface BancoDeVoces {
 
 /** Una bolsa vacía. Cada juego crea la suya y se la pasa a sus cuatro bocas. */
 export function nuevoBancoDeVoces(): BancoDeVoces {
-  return { manifiestos: [], piezas: new Map(), estado: "sin-pack", pidiendo: new Map() };
+  return {
+    manifiestos: [],
+    piezas: new Map(),
+    comprimidas: new Map(),
+    estado: "sin-pack",
+    pidiendo: new Map(),
+  };
+}
+
+/**
+ * **Las voces que se descodifican al bajar**, sin esperar a que las pida nadie.
+ *
+ * La de cabina es la de la máquina —la cuenta del radioaltímetro y los avisos
+ * de las cajas—, que no pide turno ni espera: suena en el instante en que pasa
+ * lo que avisa, y `piezasDe` no tiene a quién esperar. Son ochenta y ocho
+ * piezas y 16 MB descodificadas; las demás voces esperan a su frase. Ver
+ * `BancoDeVoces.comprimidas`.
+ */
+const SIEMPRE_DESCODIFICADAS: ReadonlySet<string> = new Set(["cabina"]);
+
+/** Las piezas bajadas, descodificadas o no, con la voz delante. */
+function bajadas(b: BancoDeVoces): string[] {
+  const todas = [...b.comprimidas.keys()];
+  for (const cual of b.piezas.keys()) if (!b.comprimidas.has(cual)) todas.push(cual);
+  return todas;
 }
 
 /**
@@ -262,7 +300,7 @@ export class InstructorGrabado implements Instructor {
    */
   get disponible(): boolean {
     const viene = this.banco.estado !== "sin-pack" && this.banco.estado !== "listo";
-    return this.banco.piezas.size > 0 || viene || this.suplente.disponible;
+    return bajadas(this.banco).length > 0 || viene || this.suplente.disponible;
   }
 
   /**
@@ -308,9 +346,17 @@ export class InstructorGrabado implements Instructor {
     // Sin receta en ningún manifiesto: no hay grabación que esperar.
     if (!suena) return true;
     const faltan = suena.piezas.filter((p) => !b.piezas.has(`${suena.voz}/${p}`));
-    if (!faltan.length || b.estado === "listo") return true;
+    if (!faltan.length) return true;
+    /*
+     * Con el pack bajado, lo que no está ni descodificado ni bajado falta de
+     * verdad. **Lo bajado y sin descodificar no falta**: se descodifica ahora
+     * y la frase espera esos milisegundos, y la boca mira en cuanto está en
+     * vez de a su vuelta siguiente. Ver `BancoDeVoces.comprimidas`.
+     */
+    if (b.estado === "listo" && faltan.some((p) => !b.comprimidas.has(`${suena.voz}/${p}`)))
+      return true;
     const m = b.manifiestos.find((x) => x.voz === suena.voz);
-    if (m) for (const p of faltan) void this.traerPieza(m, p);
+    if (m) for (const p of faltan) void this.traerPieza(m, p).then(() => this.boca.mirarYa());
     return false;
   }
 
@@ -331,7 +377,7 @@ export class InstructorGrabado implements Instructor {
 
   /** Cuántas piezas hay cargadas. Lo mira el banco de pruebas. */
   get cuantasPiezas(): number {
-    return this.banco.piezas.size;
+    return bajadas(this.banco).length;
   }
 
   /**
@@ -341,7 +387,7 @@ export class InstructorGrabado implements Instructor {
    */
   get piezasPorVoz(): Record<string, number> {
     const salida: Record<string, number> = {};
-    for (const cual of this.banco.piezas.keys()) {
+    for (const cual of bajadas(this.banco)) {
       const voz = cual.slice(0, cual.indexOf("/"));
       salida[voz] = (salida[voz] ?? 0) + 1;
     }
@@ -493,7 +539,15 @@ export class InstructorGrabado implements Instructor {
     const cadena: AudioBuffer[] = [];
     for (const pieza of suena.piezas) {
       const buffer = this.banco.piezas.get(`${suena.voz}/${pieza}`);
-      if (!buffer) return null;
+      if (!buffer) {
+        /*
+         * Lo de la máquina se descodifica al bajar (`SIEMPRE_DESCODIFICADAS`);
+         * si alguna vez pide otra voz, que la próxima vez la tenga.
+         */
+        const m = this.banco.manifiestos.find((x) => x.voz === suena.voz);
+        if (m && this.banco.comprimidas.has(`${suena.voz}/${pieza}`)) void this.traerPieza(m, pieza);
+        return null;
+      }
       cadena.push(buffer);
     }
     return cadena.length ? cadena : null;
@@ -1133,11 +1187,17 @@ export class InstructorGrabado implements Instructor {
      * Ver `audio/voz-del-hangar.ts`.
      */
     conFondo = true,
+    /**
+     * Las voces que se descodifican al bajar. Ver `SIEMPRE_DESCODIFICADAS`;
+     * las pruebas de turnos piden la suya para partir de piezas ya
+     * descodificadas, que es como está una pieza después de su primera frase.
+     */
+    descodificarYa: ReadonlySet<string> = SIEMPRE_DESCODIFICADAS,
   ): Promise<number> {
     const b = this.banco;
     // Una vez: el primer gesto y el arranque con gesto ya hecho llaman los dos.
     if (b.estado === "manifiestos" || b.estado === "bajando" || b.estado === "listo")
-      return b.piezas.size;
+      return bajadas(b).length;
     const formato = elegirFormato(puede);
     if (!formato) {
       b.estado = "sin-pack";
@@ -1175,7 +1235,7 @@ export class InstructorGrabado implements Instructor {
     );
     for (const m of manifiestos) if (m) b.manifiestos.push(m);
     b.estado = "bajando";
-    if (!conFondo) return b.piezas.size;
+    if (!conFondo) return bajadas(b).length;
     await this.antesDelFondo;
     /*
      * **Y las piezas, de fondo y de seis en seis**, en el orden de las voces.
@@ -1188,30 +1248,49 @@ export class InstructorGrabado implements Instructor {
     const deFondo = async (): Promise<void> => {
       while (siguiente < todas.length) {
         const [m, p] = todas[siguiente++]!;
-        await this.traerPieza(m, p);
+        // Bajada y sin descodificar, salvo lo de la máquina. Ver `BancoDeVoces.comprimidas`.
+        await this.traerPieza(m, p, descodificarYa.has(m.voz));
       }
     };
     await Promise.all(Array.from({ length: DE_FONDO }, deFondo));
     b.estado = "listo";
-    return b.piezas.size;
+    return bajadas(b).length;
   }
 
   /**
    * **Trae una pieza**, una sola vez aunque la pidan dos: la que baja de fondo
    * y la que pide una frase que la necesita ya comparten la misma petición.
+   *
+   * Con `descodificar` en falso —lo que baja de fondo— se queda bajada y sin
+   * descodificar; la frase que la pida después la descodifica de lo guardado,
+   * sin volver a la red. Ver `BancoDeVoces.comprimidas`.
    */
-  private traerPieza(manifiesto: Manifiesto, pieza: string): Promise<void> {
+  private traerPieza(manifiesto: Manifiesto, pieza: string, descodificar = true): Promise<void> {
     const b = this.banco;
     // Con la voz delante: cuatro packs distintos pueden traer una pieza que
     // se llame igual —«uno», «pista»— y la de la torre no es la del
     // instructor.
     const cual = `${manifiesto.voz}/${pieza}`;
     if (b.piezas.has(cual) || !b.formato) return Promise.resolve();
+    if (!descodificar && b.comprimidas.has(cual)) return Promise.resolve();
     const ya = b.pidiendo.get(cual);
-    if (ya) return ya;
+    // Lo que baja de fondo no se descodifica: quien la pide ya, detrás.
+    if (ya) return descodificar ? ya.then(() => this.traerPieza(manifiesto, pieza)) : ya;
     const formato = b.formato;
     const base = b.base ?? BASE;
     const trae = (async () => {
+      const guardada = b.comprimidas.get(cual);
+      if (guardada) {
+        /*
+         * `decodeAudioData` se queda con lo que se le da, y no hace falta
+         * más: lo descodificado se queda. Y lo que no se deja descodificar
+         * falta de verdad, como antes. Ver `estaLista`.
+         */
+        const buffer = await this.altavoz.decodificar(guardada);
+        b.comprimidas.delete(cual);
+        if (buffer) b.piezas.set(cual, buffer);
+        return;
+      }
       /*
        * **Con lo que dura en la dirección**, que hace de huella.
        *
@@ -1233,6 +1312,10 @@ export class InstructorGrabado implements Instructor {
         `${ficheroDe(pieza, formato, manifiesto.voz, base)}?ms=${ms}${h ? `&h=${h}` : ""}`,
       );
       if (!bytes) return;
+      if (!descodificar) {
+        b.comprimidas.set(cual, bytes);
+        return;
+      }
       const buffer = await this.altavoz.decodificar(bytes);
       if (buffer) b.piezas.set(cual, buffer);
     })()

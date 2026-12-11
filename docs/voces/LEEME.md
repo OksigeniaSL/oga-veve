@@ -232,6 +232,26 @@ y la primera carga del juego sigue pesando lo que pesaba. El service worker lo
 deja pasar a propósito para no guardar una segunda copia de lo mismo: ver
 `scripts/plantilla-sw.js`.
 
+### Y en memoria, sin descodificar
+
+Lo que baja de fondo se queda **tal como llega**, en Opus o AAC, y cada pieza se
+descodifica cuando una frase la pide. Hasta la tanda 117 se descodificaba todo
+al bajar, y eso era la mayor parte de lo que pesaba la página: el pack son
+2.594 piezas y tres horas y diez minutos de voz, y descodificado —coma flotante
+de 32 bits a 48 kHz, 188 KB por segundo— ocupaba **2,1 GB** de los 2,7 que la
+página tenía fuera del montón de JS, en una tablet de gama media que no los
+tiene. Comprimido son 41 MB. Lo midió el volcado de memoria de Chrome por
+asignador el 11-12-2026 (H251): 2,2 GB en la partición de los `ArrayBuffer`, que
+JavaScript no había creado.
+
+Descodificar una pieza al pedirla tarda unos milisegundos y la frase los espera
+por el camino que ya existía para lo que todavía no había bajado (`estaLista`);
+la boca mira en cuanto está, sin esperar a su vuelta siguiente. Lo descodificado
+se queda para la próxima vez. **La voz de cabina sí se descodifica al bajar**,
+porque es la de la máquina: la cuenta del radioaltímetro y los avisos de las
+cajas suenan en el instante en que pasa lo que avisan y no esperan a nada. Ver
+`SIEMPRE_DESCODIFICADAS` en `src/audio/instructor-grabado.ts`.
+
 ## El tratamiento, con ffmpeg
 
 Esto es lo que hace el guion de arriba. Está escrito aquí para poder repetirlo a

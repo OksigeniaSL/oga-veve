@@ -115,7 +115,9 @@ async function conPack(porRadio = false): Promise<{
     }
     return new Response(new ArrayBuffer(64));
   }) as typeof fetch;
-  await instructor.cargar(["instructor"], "data/voces", () => "probably");
+  // Con sus piezas ya descodificadas: lo que se prueba aquí son los turnos.
+  // Lo que baja sin descodificar se prueba al final, en su bloque.
+  await instructor.cargar(["instructor"], "data/voces", () => "probably", true, new Set(["instructor"]));
   globalThis.fetch = antes;
   return { instructor, altavoz, suplente };
 }
@@ -707,5 +709,73 @@ describe("lo que se nombra", () => {
     altavoz.terminar();
     expect(altavoz.tocadas).toHaveLength(2);
     expect(p.senaladas).toEqual(["vuelo.rodando", "vuelo.coja"]);
+  });
+});
+
+/*
+ * **Lo que baja de fondo se guarda sin descodificar** (H251). El pack
+ * descodificado entero eran 2,1 GB de la página; un vuelo dice una parte
+ * pequeña. Cada pieza se descodifica cuando una frase la pide, salvo la voz de
+ * la máquina, que suena sin esperar a nadie.
+ */
+describe("el pack bajado y sin descodificar", () => {
+  beforeEach(() => {
+    // @ts-expect-error se quita a propósito, como arriba
+    globalThis.caches = undefined;
+  });
+
+  const CABINA: Manifiesto = {
+    version: 1,
+    voz: "cabina",
+    idioma: "en",
+    piezas: { "cabina.fifty": { ms: 400 }, "cabina.forty": { ms: 400 } },
+    recetas: { "cabina.fifty": ["cabina.fifty"], "cabina.forty": ["cabina.forty"] },
+  };
+
+  /** Un altavoz que cuenta lo que descodifica. */
+  class Contadora extends Grabadora {
+    descodificadas = 0;
+    override async decodificar(bytes: ArrayBuffer): Promise<AudioBuffer | null> {
+      this.descodificadas++;
+      return super.decodificar(bytes);
+    }
+  }
+
+  async function conLasDos(): Promise<{ instructor: InstructorGrabado; altavoz: Contadora }> {
+    const altavoz = new Contadora();
+    const instructor = new InstructorGrabado(altavoz, new Suplente(), bocaDePrueba());
+    const antes = globalThis.fetch;
+    globalThis.fetch = vi.fn(async (ruta: unknown) => {
+      const nombre = String(ruta);
+      if (nombre.endsWith("instructor/manifiesto.json")) return new Response(JSON.stringify(PACK));
+      if (nombre.endsWith("cabina/manifiesto.json")) return new Response(JSON.stringify(CABINA));
+      return new Response(new ArrayBuffer(64));
+    }) as typeof fetch;
+    await instructor.cargar(["instructor", "cabina"], "data/voces", () => "probably");
+    globalThis.fetch = antes;
+    return { instructor, altavoz };
+  }
+
+  it("baja todo, pero solo descodifica la voz de la máquina", async () => {
+    const { instructor, altavoz } = await conLasDos();
+    expect(instructor.cuantasPiezas).toBe(5);
+    expect(instructor.piezasPorVoz).toEqual({ instructor: 3, cabina: 2 });
+    expect(altavoz.descodificadas).toBe(2);
+    // Y la máquina la tiene ya, sin esperar.
+    expect(instructor.piezasDe("cabina.fifty")).toHaveLength(1);
+  });
+
+  it("y la frase que se pide descodifica sus piezas, sin volver a la red, y suena", async () => {
+    const { instructor, altavoz } = await conLasDos();
+    const red = vi.fn(async () => new Response(new ArrayBuffer(64)));
+    const antes = globalThis.fetch;
+    globalThis.fetch = red as typeof fetch;
+    instructor.decir("Seguí la raya verde", "vuelo.rodando");
+    await new Promise((r) => setTimeout(r, 0));
+    globalThis.fetch = antes;
+    expect(red).not.toHaveBeenCalled();
+    expect(altavoz.descodificadas).toBe(4);
+    expect(altavoz.tocadas).toHaveLength(1);
+    expect(altavoz.tocadas[0]).toHaveLength(2);
   });
 });
