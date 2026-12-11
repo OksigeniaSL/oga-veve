@@ -44,6 +44,22 @@ export function oidoEnLaPagina() {
     return bytes;
   };
 
+  /*
+   * **Y las copias de esos bytes.** `decodeAudioData` se queda con lo que se
+   * le da y lo deja vacío, así que el juego que guarda la pieza bajada para
+   * volver a descodificarla (H251) descodifica una copia, `slice(0)`, y no los
+   * bytes que trajo la red. Sin seguir la copia, el oído no sabía de qué voz
+   * era nada de lo que sonaba y los bancos daban «0 frases oídas» con la voz
+   * sonando entera.
+   */
+  const cortar = ArrayBuffer.prototype.slice;
+  ArrayBuffer.prototype.slice = function (...a) {
+    const copia = cortar.apply(this, a);
+    const url = deLaRed.get(this);
+    if (url) deLaRed.set(copia, url);
+    return copia;
+  };
+
   const descodificar = BaseAudioContext.prototype.decodeAudioData;
   BaseAudioContext.prototype.decodeAudioData = function (bytes, ...resto) {
     // Antes de descodificar: después los bytes ya no son de nadie.
