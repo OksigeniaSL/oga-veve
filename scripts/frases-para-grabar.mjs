@@ -102,7 +102,7 @@ const HABLADOS = [
      * una frase muda. Ni el rótulo de la tarjeta del interfono, que se lee
      * y no se dice: lo que suena es la tripulación (H206).
      */
-    /^vuelo\.sinPermisoEnLosMinimos$|^vuelo\.tocaste(?:Largo|Duro)(?:Facil)?$|^vuelo\.(?:alturaDeLaTorre(?:Raya)?YMarca|paso\.cruceroSolo(?:\.sinVer|ConAutomatico)?|comoSeAterriza\.\w+)$|^vuelo\.(?:apapiBien|consejo\.\w+Apapi)$|^vuelo\.perdido(?:SinAutomatico|\.volvemos)?$|^vuelo\.tractorALaRaya(?:\.tarjeta)?$|^vuelo\.(?:flapsParaDespegar|flapsDeDespeguePuestos|recogeLosFlaps|losFlapsLosSubiYo|avisoDeConfiguracion)$|^vuelo\.(?:compensadorParaDespegar|compensadorDeDespeguePuesto|avisoDeConfiguracionCompensador)$|^vuelo\.terrInhibit\.\w+$|^vuelo\.anillo$|^vuelo\.rotorBajo(?:\.toma)?$|^vuelo\.altitudMaxima$|^vuelo\.sinRemontar(?:NoAlcanza)?$|^vuelo\.sinAutorizacion$|^vuelo\.(?:estacionado|enPuesto|cortaMotores)\.varios$|^vuelo\.remolque(?:HaciaDelante|DeEspaldas)$|^vuelo\.porque\.|^vuelo\.inicioDeLaAproximacion$|^vuelo\.llamaLaTripulacion$|^vuelo\.listaRetomada$|^vuelo\.pistaDeHoy$|^vuelo\.decidido(?:Antes|Cumplido)$|^vuelo\.modo\.|^vuelo\.zonaRestringida(?:ConCifras)?$|^vuelo\.dentroDeZona$|^vuelo\.tooLow(?:Gear|Flaps|Terrain)$|^vuelo\.autoinfo\.|^vuelo\.cruce\./,
+    /^vuelo\.sinPermisoEnLosMinimos$|^vuelo\.tocaste(?:Largo|Duro)(?:Facil)?$|^vuelo\.(?:alturaDeLaTorre(?:Raya)?YMarca|paso\.cruceroSolo(?:\.sinVer|ConAutomatico)?|comoSeAterriza\.\w+)$|^vuelo\.(?:apapiBien|consejo\.\w+Apapi)$|^vuelo\.perdido(?:SinAutomatico|\.volvemos)?$|^vuelo\.tractorALaRaya(?:\.tarjeta)?$|^vuelo\.(?:flapsParaDespegar|flapsDeDespeguePuestos|recogeLosFlaps|losFlapsLosSubiYo|avisoDeConfiguracion)$|^vuelo\.(?:compensadorParaDespegar|compensadorDeDespeguePuesto|avisoDeConfiguracionCompensador)$|^vuelo\.terrInhibit\.\w+$|^vuelo\.anillo$|^vuelo\.rotorBajo(?:\.toma)?$|^vuelo\.altitudMaxima$|^vuelo\.sinRemontar(?:NoAlcanza)?$|^vuelo\.sinAutorizacion$|^vuelo\.(?:estacionado|enPuesto|cortaMotores)\.varios$|^vuelo\.remolque(?:HaciaDelante|DeEspaldas)$|^vuelo\.porque\.|^vuelo\.inicioDeLaAproximacion$|^vuelo\.llamaLaTripulacion$|^vuelo\.listaRetomada$|^vuelo\.pistaDeHoy$|^vuelo\.decidido(?:Antes|Cumplido)$|^vuelo\.modo\.|^vuelo\.zonaRestringida(?:ConCifras)?$|^vuelo\.dentroDeZona$|^vuelo\.tooLow(?:Gear|Flaps|Terrain)$|^vuelo\.windshear$|^vuelo\.autoinfo\.|^vuelo\.cruce\./,
   ],
   ["circuito", "instructor", "los cuatro tramos del circuito de tráfico"],
   /*
@@ -145,7 +145,8 @@ const HABLADOS = [
     // Y la carga suelta, que es nueva: ver `DE_LA_CARGA_SUELTA`. Y el tren de nariz: `DEL_TREN_DE_NARIZ`.
     // Y el fallo de radio: `DEL_FALLO_DE_RADIO`. Y el ave en el motor: `DEL_AVE`. Y el reventón al tomar: `DE_LA_RUEDA`.
     // Y el ave contra el parabrisas: `DEL_PARABRISAS`. Y el amerizaje: `DEL_AMERIZAJE`. Y el guion del simulador: `DEL_GUION_DEL_SIMULADOR`.
-    /^ejercicio\.(?:tormenta|autorrotacion|estacionario|par|efecto-suelo|carga|morro|tren-de-morro|radio|fallo-de-radio|reventon|reventon-al-tomar|rueda|ave|parabrisas|amerizaje)\.|^ejercicio\.gps\.integOk$|^ejercicio\.simulador\.(?:conTiempo|bienDos)$/,
+    // Y la cortante de viento en la final: `DE_LA_CORTANTE`.
+    /^ejercicio\.(?:tormenta|autorrotacion|estacionario|par|efecto-suelo|carga|morro|tren-de-morro|radio|fallo-de-radio|reventon|reventon-al-tomar|rueda|ave|parabrisas|amerizaje|cortante)\.|^ejercicio\.gps\.integOk$|^ejercicio\.simulador\.(?:conTiempo|bienDos)$/,
   ],
   // Menos la de Teno, que es nueva y va al final: ver `DE_LA_MISION_DE_TENO`.
   ["mission", "instructor", "las misiones", /^mission\.teno\./],
@@ -4486,6 +4487,41 @@ const DEL_GUION_DEL_SIMULADOR = [
   ["ejercicio.simulador.bienDos", "el cierre de la sesión de simulador que encadenó dos averías, parado en la pista (H238)"],
 ];
 for (const [id, para] of DEL_GUION_DEL_SIMULADOR) {
+  const texto = es.get(id);
+  if (!texto || filas.some((f) => f.id === id)) continue;
+  filas.push({
+    id,
+    voz: "instructor",
+    idioma: "es-PY",
+    texto,
+    para,
+    dicho: /[.!?]$/.test(texto) ? texto : `${texto}.`,
+    ajustes: AJUSTES_EN_CALMA,
+  });
+  total += texto.length;
+}
+
+/*
+ * **Y la cortante de viento en la final** (10-12-2026, H244, #35 y #45): la
+ * voz de la caja del modo 7 del E170 —tres veces «windshear», en una toma—, la
+ * explicación de la instructora detrás, en los tres peldaños de abajo, y la
+ * presentación del ejercicio. Al final de la lista, detrás del guion del
+ * simulador: lo grabado no se renumera. Ver `src/flight/modo-7.ts`,
+ * `src/flight/microrrafaga.ts` y el ADR 0027, enmienda H244.
+ */
+const DE_LA_CORTANTE_EN_CABINA = [
+  ["cabina.windshear", "windshear, windshear, windshear", "el avión avisa de cortante de viento: el aire le quita más subida de la que puede recuperar"],
+];
+for (const [id, texto, para] of DE_LA_CORTANTE_EN_CABINA) {
+  if (filas.some((f) => f.id === id)) continue;
+  filas.push({ id, voz: "cabina", idioma: "en", texto, para });
+  total += texto.length;
+}
+const DE_LA_CORTANTE = [
+  ["vuelo.windshear", "detrás de «windshear», la primera vez: qué ha sonado y la maniobra de escape, gas a fondo y nariz arriba sin tocar el tren ni los flaps (H244)"],
+  ["ejercicio.cortante.antes", "la cortante de viento en la final, antes de empezar: la tormenta junto a la pista, el aire que baja y se abre, y qué se hace si el avión avisa (H244)"],
+];
+for (const [id, para] of DE_LA_CORTANTE) {
   const texto = es.get(id);
   if (!texto || filas.some((f) => f.id === id)) continue;
   filas.push({

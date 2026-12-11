@@ -37,7 +37,7 @@ import {
   type Tesela,
 } from "./cobertura-de-teselas";
 import { mapasDeCanarias } from "./relieve-en-disco";
-import { GLSL_DEL_FUNDIDO } from "./mundo-vecino";
+import { GLSL_DEL_FUNDIDO } from "./terrain";
 import { GLSL_DEL_GRANO, ponerGrano } from "./grano";
 
 const fs = () =>
@@ -335,6 +335,52 @@ describe("el sombreador, colgado detrás de la foto", () => {
     expect(c).toContain("dFdy(vTesela)");
     expect(c.indexOf("dFdx(vTesela)")).toBeLessThan(c.indexOf("if (celdaT"));
     expect(c.match(/dFd[xy]\(/g)?.length).toBe(2);
+  });
+});
+
+describe("el filtro, a través del borde de la tesela", () => {
+  /*
+   * H249: la raya recta de Asunción, a ciento veinte metros del suelo, era el
+   * borde entre dos teselas z14. Cada una es una capa y el filtro bilineal no
+   * pasa de una capa a otra: en el borde cada lado se quedaba con su última
+   * fila y el paso de un texel salía como un escalón de dos kilómetros.
+   */
+  const c = GLSL_DE_LAS_TESELAS.cuerpo;
+
+  it("en la media fila de texel junto al borde lee también la tesela de al lado, y la de la esquina", () => {
+    expect(GLSL_DE_LAS_TESELAS.cabecera).toContain("vec4 teselaDeAlLado(");
+    expect(c).toContain("enTexeles.x > 255.5");
+    expect(c).toContain("enTexeles.x < 0.5");
+    expect(c).toContain("enTexeles.y > 255.5");
+    expect(c).toContain("enTexeles.y < 0.5");
+    // La de al lado, la de arriba o abajo y la de la esquina.
+    expect(c.match(/teselaDeAlLado\(/g)?.length).toBe(3);
+    // Y se mezclan como el filtro bilineal: primero a lo ancho, luego a lo alto.
+    expect(c).toContain("mix(mix(fotoT, deLado, peso.x), mix(deArriba, deEsquina, peso.x), peso.y)");
+    // Con las mismas derivadas que la tesela, que no se cortan en el borde.
+    expect(c).toContain("vTesela, dxT, dyT, fotoT)");
+  });
+
+  it("los dos lados del borde llegan a mitad y mitad, como dentro de la tesela", () => {
+    // El peso de la vecina, el mismo que el sombreador: lo que se pasa del centro del último texel.
+    // Se comprueba que la cuenta es la suya; si cambia allí, esta prueba deja de valer y lo dice.
+    expect(c).toContain("vec2 peso = (abs(enTexeles - 128.0) - 127.5) * abs(haciaFuera);");
+    const peso = (t: number) => Math.abs(t - 128) - 127.5;
+    expect(peso(256)).toBeCloseTo(0.5);
+    expect(peso(0)).toBeCloseTo(0.5);
+    expect(peso(255.5)).toBeCloseTo(0);
+    expect(peso(0.5)).toBeCloseTo(0);
+    // A un cuarto de texel del borde, por los dos lados, la vecina pesa lo mismo que en un bilineal sin borde.
+    expect(peso(255.75)).toBeCloseTo(0.25);
+    expect(peso(0.25)).toBeCloseTo(0.25);
+  });
+
+  it("y la tesela de al lado se busca en el índice, sin tocar el que dice la celda propia", () => {
+    const cab = GLSL_DE_LAS_TESELAS.cabecera;
+    // Los muestreadores van como argumentos: el índice se lee una vez por celda en el cuerpo.
+    expect(c.split("texelFetch(teselasIndice").length).toBe(2);
+    expect(cab).toContain("texelFetch(indice, ivec2(celda), 0)");
+    expect(cab).toContain("textureGrad(capas, vec3(dentro, capa), dx * escala, dy * escala)");
   });
 });
 

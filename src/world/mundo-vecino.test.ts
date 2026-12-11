@@ -64,6 +64,31 @@ describe("el mundo de al lado", () => {
     expect(v.cota(x, z + medio + 1)).toBeNull();
   });
 
+  it("y su borde se funde con lo que hay pasado él, el horizonte de casa, preguntado donde cae", () => {
+    /*
+     * El mapa fino del vecino no trae horizonte, y pasado su borde se pisa y
+     * se dibuja el de casa: sin fundirlo, al cruzar su borde el suelo
+     * saltaba como en el de casa. Ver `Terrain.fundirElBorde`.
+     */
+    const preguntados: [number, number][] = [];
+    const deFuera = (x: number, z: number): number => {
+      preguntados.push([x, z]);
+      return 777;
+    };
+    const v = new MundoVecino(norte, sur, undefined, new Date(), deFuera);
+    const sinFundir = new MundoVecino(norte, sur);
+    const medio = sur.size / 2;
+    const { x, z } = v.desplazamiento;
+    expect(v.cota(x + medio, z)).toBeCloseTo(777, 3);
+    expect(v.cota(x, z - medio)).toBeCloseTo(777, 3);
+    // Su pista, donde estaba.
+    expect(v.cota(x + sur.runway.x, z + sur.runway.z)).toBe(sinFundir.cota(x + sur.runway.x, z + sur.runway.z));
+    // Y lo de fuera se pregunta en coordenadas del mundo de casa, no en las suyas.
+    const delCentro = preguntados.map(([px, pz]) => Math.max(Math.abs(px - x), Math.abs(pz - z)));
+    expect(delCentro.length).toBeGreaterThan(0);
+    expect(delCentro.every((d) => d > medio - 2100 && d < medio + 1)).toBe(true);
+  });
+
   it("y el vecino no trae su propio horizonte", () => {
     /*
      * Dos anillos de más de cien kilómetros, uno centrado a cincuenta y cuatro
@@ -219,7 +244,7 @@ describe("el suelo del vecino, vestido en el orden en que llegue", () => {
     // Y las teselas vuelven a vestirlo en su siguiente paso.
     vestir(v);
     const { m, s } = comoQuedo(v);
-    expect(veces(s.vertexShader, "varying vec2 vDelVecino;")).toBe(1);
+    expect(veces(s.vertexShader, "varying vec2 vEnElMapaFino;")).toBe(1);
     expect(veces(s.fragmentShader, "uniform sampler2D fotoHorizonte;")).toBe(1);
     expect(veces(s.vertexShader, "varying vec2 vTesela;")).toBe(1);
     expect(veces(s.fragmentShader, "uniform highp sampler2DArray teselasCapas;")).toBe(1);
@@ -242,10 +267,38 @@ describe("el suelo del vecino, vestido en el orden en que llegue", () => {
     v.fundirConElHorizonte({ ...foto(), exposicion: 1.2 });
     vestir(v);
     const { m, s } = comoQuedo(v);
-    expect(veces(s.vertexShader, "varying vec2 vDelVecino;")).toBe(1);
+    expect(veces(s.vertexShader, "varying vec2 vEnElMapaFino;")).toBe(1);
     expect(veces(s.fragmentShader, "uniform highp sampler2DArray teselasCapas;")).toBe(1);
     // La exposición, la de la última: el fundido de fuera manda sobre el de dentro.
     expect(ajuste(s) / antes).toBeCloseTo(1.2);
     expect(m.customProgramCacheKey()).toBe("grano-del-suelo+fundido+teselas");
+  });
+
+  it("la foto de casa se lee en las coordenadas de casa, con el vecino corrido, y su franja de siempre", () => {
+    const v = new MundoVecino(norte, sur);
+    ponerSuFoto(v);
+    const deCasa = foto();
+    v.fundirConElHorizonte({ ...deCasa, exposicion: 1 });
+    const { s } = comoQuedo(v);
+    const valor = (n: string) => (s.uniforms[n] as { value: unknown }).value;
+    const afinU = valor("afinU") as { x: number; y: number; z: number };
+    const afinV = valor("afinV") as { x: number; y: number; z: number };
+    // En la esquina de su mapa, lo que da la foto de casa en ese punto de casa.
+    const x = sur.size / 2;
+    const z = -sur.size / 2;
+    const allí = deCasa.uv(x + v.desplazamiento.x, z + v.desplazamiento.z);
+    expect(afinU.x * x + afinU.y * z + afinU.z).toBeCloseTo(allí.u, 9);
+    expect(afinV.x * x + afinV.y * z + afinV.z).toBeCloseTo(allí.v, 9);
+    expect(valor("fundidoFino")).toBe(3500);
+    expect(valor("medioLadoFino")).toBe(sur.size / 2);
+  });
+
+  it("y linda con la malla de en medio de casa solo si su mapa cae entero dentro de ella", () => {
+    const v = new MundoVecino(norte, sur);
+    const lejos = Math.max(Math.abs(v.desplazamiento.x), Math.abs(v.desplazamiento.z));
+    // La de en medio llega a veintisiete kilómetros, y Tenerife Sur cae a cincuenta y tantos.
+    expect(v.cabeEn(27000)).toBe(false);
+    expect(v.cabeEn(lejos + sur.size / 2)).toBe(true);
+    expect(v.cabeEn(lejos + sur.size / 2 - 1)).toBe(false);
   });
 });

@@ -31,9 +31,16 @@ import {
   PlaneGeometry,
   RedFormat,
   ShaderMaterial,
+  Vector3,
   Vector4,
 } from "three";
 import { ponerGrano, texturaDeGrano, type PinturaEncima } from "./grano";
+/*
+ * La marca de dónde acaba la lectura de la foto: el fundido sustituye la de
+ * three entera, y las teselas tienen que saber dónde colgarse detrás. Ver
+ * `vestirConTeselas`.
+ */
+import { debajoDeLasTeselas, FIN_DE_LA_FOTO } from "./teselas-de-ortofoto";
 import { ValueNoise2D } from "./noise";
 import { createRunwayMarkings } from "./runway-markings";
 import {
@@ -156,6 +163,70 @@ const RADIO_DE_LOS_MAPAS = 6371008;
 
 /** Cuánto se hunde el mar del mapa lejano bajo el agua, m. Ver `buildFarMesh`. */
 const HUNDIDO_LEJOS = 30;
+
+/**
+ * **La franja en la que el mapa fino se funde con el de fuera**, m por dentro
+ * de su borde. Ver `Terrain.fundirElBorde`.
+ *
+ * **Dos kilómetros**, los mismos con los que la ladera fundía los dos mapas
+ * para el aire antes de que lo hiciera el suelo: el escalón más alto medido en
+ * la costura, 141,5 m en La Palma, queda repartido en una pendiente de 0,11
+ * como mucho —seis grados—, y los cuadros del horizonte que pisan el borde por
+ * dentro, hasta uno y medio de trescientos metros, caen enteros en ella. Y
+ * lejos de los aeródromos: el pavimento más apartado del centro de su mapa,
+ * en todos los campos, queda a más de esta franja del borde —ver
+ * `terrain.test.ts`, «el borde del mapa fino»—.
+ */
+export const FRANJA_DEL_BORDE = 2000;
+
+/**
+ * La foto de lo que hay pasado el borde del mapa fino, con su exposición. Ver
+ * `Terrain.fundirLaFotoCon`.
+ */
+export interface FotoDeFuera {
+  readonly textura: Texture;
+  /** Sus coordenadas de textura en las del mapa fino. */
+  uv(x: number, z: number): { u: number; v: number };
+  /** Lo que multiplica a esa foto en la malla que la lleva. */
+  readonly exposicion: number;
+}
+
+/** Lo que deja escrito el fundido en el sombreador: con esto se sabe si ya está. */
+const MARCA_DEL_FUNDIDO = "uniform sampler2D fotoHorizonte;";
+
+/**
+ * El trozo de programa del fundido: la lectura de la foto del mapa fino, con
+ * la de fuera mezclada hacia el borde. Aparte para poder mirarlo en una
+ * prueba. Ver `Terrain.fundirLaFotoCon`.
+ */
+export const GLSL_DEL_FUNDIDO = {
+  cabecera: /* glsl */ `
+    uniform sampler2D fotoHorizonte;
+    uniform vec3 afinU;
+    uniform vec3 afinV;
+    uniform float ajusteHorizonte;
+    uniform float medioLadoFino;
+    uniform float fundidoFino;
+    varying vec2 vEnElMapaFino;
+  `,
+  mapa: /* glsl */ `
+    #ifdef USE_MAP
+      vec4 sampledDiffuseColor = texture2D(map, vMapUv);
+      float alBorde = medioLadoFino - max(abs(vEnElMapaFino.x), abs(vEnElMapaFino.y));
+      float gruesa = 1.0 - smoothstep(0.0, fundidoFino, alBorde);
+      if (gruesa > 0.0) {
+        vec3 p = vec3(vEnElMapaFino, 1.0);
+        vec4 deFuera = texture2D(fotoHorizonte, vec2(dot(afinU, p), dot(afinV, p)));
+        deFuera.rgb *= ajusteHorizonte;
+        sampledDiffuseColor = mix(sampledDiffuseColor, deFuera, gruesa);
+      }
+      diffuseColor *= sampledDiffuseColor;
+    #endif
+    ${FIN_DE_LA_FOTO}
+  `,
+  cabeceraDelVertice: /* glsl */ `varying vec2 vEnElMapaFino;`,
+  vertice: /* glsl */ `vEnElMapaFino = position.xz;`,
+} as const;
 
 /**
  * Cuánto puede apartarse un bloque del horizonte de sus muestras, m. Ver
@@ -401,8 +472,16 @@ export class Terrain {
   /**
    * `fecha` es el día del vuelo: el de quien juega, o el que se pida con
    * `?fecha=`. Ver `solDelRelieve`.
+   *
+   * `deFuera` es lo que hay pasado el borde del mapa fino, si no es el
+   * horizonte propio: el de la isla vecina, que no lo trae, lo pide al de
+   * casa. Ver `fundirElBorde` y `MundoVecino`.
    */
-  constructor(scenario: Scenario, fecha: Date = new Date()) {
+  constructor(
+    scenario: Scenario,
+    fecha: Date = new Date(),
+    deFuera?: (x: number, z: number) => number | null,
+  ) {
     this.scenario = scenario;
     this.fecha = fecha;
     this.resolution = scenario.segments + 1;
@@ -463,6 +542,9 @@ export class Terrain {
       flattenRunway(this.heights, scenario, this.runwayElevation);
     }
 
+    // Y el borde, con el mapa de fuera, antes de mallar nada. Ver `fundirElBorde`.
+    this.fundirElBorde(deFuera);
+
     // El horizonte primero: va detrás de todo y así el mapa fino lo tapa.
     const horizonte = this.buildFarMesh();
     if (horizonte) this.group.add(horizonte);
@@ -489,6 +571,68 @@ export class Terrain {
     } else {
       this.group.add(this.buildRunway());
     }
+  }
+
+  /**
+   * **El borde del mapa fino, fundido con el mapa de fuera.**
+   *
+   * Pasado el borde del mapa fino, lo que se pisa y lo que se dibuja es el
+   * mapa de fuera —el del horizonte, a trescientos metros por muestra—, y los
+   * dos no dicen lo mismo en una ladera: una muestra de trescientos metros
+   * yerra decenas. Al cruzar el borde, el suelo saltaba. Medido con
+   * `scripts/ver-costura.mjs`, solo sobre tierra: 141,5 m en cuatro metros en
+   * La Palma, 139,4 en Los Rodeos, 49,3 en El Hierro, 37 en Tenerife Sur, 35,9
+   * en Asunción y 29,2 en Yvytu Rape. En el dibujo era un cantil a lo largo
+   * del borde —o una rendija bajo el borde del fino, por la que se veía lo de
+   * detrás—, y en el suelo un escalón contra el que se choca.
+   *
+   * Así que en la franja de `FRANJA_DEL_BORDE` por dentro del borde, cada
+   * nudo pasa del fino al de fuera con un paso suave: entero el fino a dos
+   * kilómetros del borde, entero el de fuera en el borde, y con la pendiente
+   * del de fuera al cruzarlo, que el paso es llano en sus dos puntas. Se
+   * escribe en el mapa de alturas antes de mallar, así que la malla, el agua y
+   * `sampleHeight` lo leen igual: **lo que se pisa es lo que se dibuja**, a
+   * los dos lados de la costura. El mapa fino solo es más fino dentro; en la
+   * franja manda poco a poco lo que se ve fuera.
+   *
+   * Lo de fuera es el horizonte propio, o `deFuera` si se da: el de la isla
+   * vecina no trae horizonte —ver `sinHorizonte`— y lo que hay pasado su
+   * borde es el de casa.
+   *
+   * Cuesta una pasada por la franja al cargar, una vez.
+   */
+  private fundirElBorde(deFuera?: (x: number, z: number) => number | null): void {
+    if (!deFuera && !this.scenario.relieveLejano) return;
+    const fuera = deFuera ?? ((x: number, z: number) => this.cotaDelHorizonte(x, z));
+    const { resolution, step, half, heights } = this;
+    const franja = this.franjaDelBorde;
+    for (let fila = 0; fila < resolution; fila++) {
+      const z = -half + fila * step;
+      for (let col = 0; col < resolution; col++) {
+        const x = -half + col * step;
+        const borde = half - Math.max(Math.abs(x), Math.abs(z));
+        if (borde >= franja) continue;
+        const h = fuera(x, z);
+        if (h === null) continue;
+        const s = Math.max(0, borde / franja);
+        const i = fila * resolution + col;
+        heights[i] = h + (heights[i]! - h) * s * s * (3 - 2 * s);
+      }
+    }
+  }
+
+  /** La franja que funde `fundirElBorde`, m: la de siempre, o media mitad en un mapa pequeño. */
+  private get franjaDelBorde(): number {
+    return Math.min(FRANJA_DEL_BORDE, this.half / 2);
+  }
+
+  /**
+   * **El primer nudo, contado desde el borde, que `fundirElBorde` no toca
+   * nunca**, con uno de margen para que un redondeo en la cuenta de la
+   * distancia al borde no lo meta en la franja. Ver `rejillaDelPavimento`.
+   */
+  private get nudosDeLaFranja(): number {
+    return Math.floor(this.franjaDelBorde / this.step) + 1;
   }
 
   /**
@@ -1185,6 +1329,17 @@ export class Terrain {
     return enLosDosTriangulos(h, x0, z0, tx, tz);
   }
 
+  /**
+   * **La cota del horizonte** en un punto, o `null` si no hay horizonte o si
+   * el punto no cabe en él: lo que se pisa y se dibuja donde no contesta
+   * ningún mapa fino. La pide el mapa fino de una isla vecina, que no trae
+   * horizonte, para fundir su borde con lo que hay al otro lado. Ver
+   * `fundirElBorde`.
+   */
+  cotaDelHorizonteEn(x: number, z: number): number | null {
+    return this.cotaDelHorizonte(x, z);
+  }
+
   ponerSueloLejano(
     fuente: ((x: number, z: number) => number | null) | null,
   ): void {
@@ -1414,12 +1569,23 @@ export class Terrain {
    * mapa fino: fuera, la cota la contesta el vecino o el horizonte, y eso no
    * va en la huella. `viva` la hace aquí siempre: es lo que hornea y lo que
    * compara `scripts/hornear-pavimento.mjs`.
+   *
+   * **Y el mapa de alturas va en la huella sin la franja del borde.** Desde
+   * que el borde se funde con lo de fuera —ver `fundirElBorde`—, esa franja
+   * depende de cómo se monte el campo: de salida, con su horizonte; de vecino,
+   * con el de casa; y sin nada en las pruebas. Con la franja dentro, la huella
+   * de un campo montado de vecino no era nunca la del fichero, y la rejilla se
+   * hacía en el navegador sin avisar: lo vio `pavimento-de-los-vecinos.test.ts`
+   * en los diecinueve campos. Así que la huella lee solo los nudos que la
+   * franja no toca, y la horneada solo vale si cae entera dentro de ellos; el
+   * pavimento más apartado queda lejos de la franja en todos los campos —ver
+   * `terrain.test.ts`, «el borde del mapa fino»—.
    */
   rejillaDelPavimento(viva = false): {
     rejilla: RejillaDelPavimento | null;
     huella: string;
     horneada: boolean;
-    /** Si cae entera en el mapa fino, que es cuando se puede hornear. */
+    /** Si cae entera en el mapa fino y fuera de la franja del borde, que es cuando se puede hornear. */
     enElMapaFino: boolean;
   } {
     const aero = this.scenario.aerodrome;
@@ -1431,18 +1597,29 @@ export class Terrain {
           if (o instanceof Mesh && o.name.startsWith("pavimento:"))
             mallas.push(o);
         });
+    const { resolution, heights } = this;
+    const desde = this.nudosDeLaFranja;
+    const lado = Math.max(0, resolution - 2 * desde);
+    const dentro = new Float32Array(lado * lado);
+    for (let f = 0; f < lado; f++) {
+      const i = (desde + f) * resolution + desde;
+      dentro.set(heights.subarray(i, i + lado), f * lado);
+    }
     const huella = huellaDelPavimento(mallas, [
-      this.heights,
+      dentro,
+      desde,
       this.resolution,
       this.step,
       this.half,
     ]);
+    // Hasta el último nudo que va en la huella: más allá, la cuenta lee la franja.
+    const limite = this.half - desde * this.step;
     const enMapaFino = (r: RejillaDelPavimento | null): boolean =>
       !!r &&
-      r.x0 + r.celda / 2 >= -this.half &&
-      r.z0 + r.celda / 2 >= -this.half &&
-      r.x0 + (r.nx - 0.5) * r.celda <= this.half &&
-      r.z0 + (r.nz - 0.5) * r.celda <= this.half;
+      r.x0 + r.celda / 2 >= -limite &&
+      r.z0 + r.celda / 2 >= -limite &&
+      r.x0 + (r.nx - 0.5) * r.celda <= limite &&
+      r.z0 + (r.nz - 0.5) * r.celda <= limite;
     if (!viva && aero) {
       const horneada = pavimentoHorneado(aero.id, huella);
       if (horneada && enMapaFino(horneada))
@@ -1556,6 +1733,112 @@ export class Terrain {
      * `world/grano.ts`.
      */
     ponerGrano(mat, this.grano(), this.pintura);
+    this.exposicionDeLaFoto = exposicion;
+    // El grano rehace el programa, y con él se iría el fundido del borde.
+    this.fundirLaFoto();
+    mat.needsUpdate = true;
+  }
+
+  /** Lo que multiplica a la foto del mapa fino. Ver `ponerOrtofoto`. */
+  private exposicionDeLaFoto = 1;
+
+  /** La foto de pasado el borde y la franja en la que entra. */
+  private fotoDeFuera: { readonly foto: FotoDeFuera; readonly franja: number } | null = null;
+
+  /** Lo que puso el último fundido y lo que había debajo. Ver `fundirLaFoto`. */
+  private fundido: {
+    readonly envoltorio: MeshLambertMaterial["onBeforeCompile"];
+    readonly debajo: MeshLambertMaterial["onBeforeCompile"];
+    readonly llave: () => string;
+    readonly llaveDebajo: () => string;
+  } | null = null;
+
+  /**
+   * **El borde de la foto del mapa fino, fundido con la de fuera.**
+   *
+   * El mapa fino lleva su foto, a ocho metros por píxel; pasado su borde, la
+   * malla del horizonte lleva la suya, a diecisiete en la de en medio y a
+   * setenta en la del horizonte. El paso de una a otra era una raya recta en
+   * el suelo, a nueve kilómetros del campo, aunque el relieve ya casara —ver
+   * `fundirElBorde`—: en Asunción, una diagonal clara cruzando el barrio.
+   *
+   * Así que en la franja junto al borde la foto fina se va cambiando por la
+   * de fuera, **la misma que lleva la malla del otro lado** y con su misma
+   * exposición: al llegar al canto ya son iguales y no queda nada que se vea.
+   * Es una lectura más de textura en esa franja y ninguna en el resto; ni
+   * mallas nuevas ni transparencias, que debajo está el horizonte con otro
+   * relieve.
+   *
+   * La foto de fuera se lee con una cuenta afín de la posición: la proyección
+   * de la foto es una recta —ver `uv` en `ortofoto.ts`— y tres puntos la
+   * escriben entera, así que en cada punto del borde sale lo mismo que la
+   * malla de fuera pone allí.
+   *
+   * Lo que se pisa no cambia: esto es solo el color.
+   */
+  fundirLaFotoCon(foto: FotoDeFuera, franja: number = FRANJA_DEL_BORDE): void {
+    this.fotoDeFuera = { foto, franja };
+    this.fundirLaFoto();
+  }
+
+  private fundirLaFoto(): void {
+    const f = this.fotoDeFuera;
+    const malla = this.group.getObjectByName("terreno") as Mesh | undefined;
+    const mat = malla?.material as MeshLambertMaterial | undefined;
+    // Sin foto fina el terreno va con sus colores: no hay borde que fundir.
+    if (!f || !mat?.map) return;
+    const o = f.foto.uv(0, 0);
+    const ex = f.foto.uv(1000, 0);
+    const ez = f.foto.uv(0, 1000);
+    const afinU = new Vector3((ex.u - o.u) / 1000, (ez.u - o.u) / 1000, o.u);
+    const afinV = new Vector3((ex.v - o.v) / 1000, (ez.v - o.v) / 1000, o.v);
+    // El color del material ya multiplica por la exposición del mapa fino.
+    const ajuste = f.foto.exposicion / this.exposicionDeLaFoto;
+    const medioLado = this.half;
+    const franja = Math.min(f.franja, this.half / 2);
+    /*
+     * Lo que ya tuviera el material —el grano—, y no el fundido de una vez
+     * anterior: envolverlo dos veces declara los uniformes dos veces. **Ni
+     * las teselas**, que van por fuera y pueden haber llegado antes que la
+     * foto de fuera: envolviéndolas, el fundido de antes seguía dentro de
+     * ellas y el de ahora se ponía encima, con sus declaraciones dos veces.
+     * El programa no compilaba, el mapa fino de la isla no se dibujaba y el
+     * horizonte, recortado debajo, dejaba ver el cielo por el tajo: La Palma
+     * el 03-12 y la cuenca de La Laguna el 09-10 (H151). Las teselas vuelven
+     * a vestirlo por fuera en su siguiente paso. Ver `debajoDeLasTeselas`.
+     */
+    const { antes, llave } = debajoDeLasTeselas(mat);
+    const previo = antes === this.fundido?.envoltorio ? this.fundido.debajo : antes;
+    const llaveDebajo = llave === this.fundido?.llave ? this.fundido.llaveDebajo : llave;
+    const envoltorio: MeshLambertMaterial["onBeforeCompile"] = (shader, pintor) => {
+      previo.call(mat, shader, pintor);
+      mat.userData.fundido = true;
+      shader.uniforms.fotoHorizonte = { value: f.foto.textura };
+      shader.uniforms.afinU = { value: afinU };
+      shader.uniforms.afinV = { value: afinV };
+      shader.uniforms.ajusteHorizonte = { value: ajuste };
+      shader.uniforms.medioLadoFino = { value: medioLado };
+      shader.uniforms.fundidoFino = { value: franja };
+      // Y si ya está, por quien sea que lo envolviera antes, no se repite.
+      if (shader.fragmentShader.includes(MARCA_DEL_FUNDIDO)) return;
+      shader.vertexShader = shader.vertexShader
+        .replace("void main() {", GLSL_DEL_FUNDIDO.cabeceraDelVertice + "\nvoid main() {")
+        .replace(
+          "#include <begin_vertex>",
+          "#include <begin_vertex>\n" + GLSL_DEL_FUNDIDO.vertice,
+        );
+      shader.fragmentShader = shader.fragmentShader
+        .replace("void main() {", GLSL_DEL_FUNDIDO.cabecera + "\nvoid main() {")
+        .replace("#include <map_fragment>", GLSL_DEL_FUNDIDO.mapa);
+    };
+    /*
+     * Y la llave, la de debajo con el fundido: dos programas distintos con la
+     * misma llave se quedan con el primero. Ver `ponerGrano`.
+     */
+    const llaveNueva = () => llaveDebajo.call(mat) + "+fundido";
+    this.fundido = { envoltorio, debajo: previo, llave: llaveNueva, llaveDebajo };
+    mat.onBeforeCompile = envoltorio;
+    mat.customProgramCacheKey = llaveNueva;
     mat.needsUpdate = true;
   }
 
@@ -1577,6 +1860,7 @@ export class Terrain {
     const mat = malla?.material as MeshLambertMaterial | undefined;
     if (!mat?.map) return;
     ponerGrano(mat, this.grano(), pintura);
+    this.fundirLaFoto();
   }
 
   /**
@@ -1905,6 +2189,17 @@ export class Terrain {
     // El color multiplica a la textura, que es justo lo que hace falta.
     mat.color.setScalar(exposicion);
     mat.needsUpdate = true;
+    /*
+     * Y si es la malla que linda con el mapa fino —la de en medio, si el
+     * anillo está partido—, el borde de la foto fina se funde con esta. Ver
+     * `fundirLaFotoCon`.
+     */
+    if (cual === (this.medioDelHorizonte > 0 ? "horizonte-medio" : "horizonte"))
+      this.fundirLaFotoCon({
+        textura: orto.textura,
+        uv: (x, z) => orto.uv(x, z),
+        exposicion,
+      });
   }
 
   /**

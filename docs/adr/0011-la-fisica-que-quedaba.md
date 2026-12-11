@@ -201,3 +201,340 @@ las 271 muestras de dentro y volvió a 215 al salir. En la ligera, ni petición 
 indicada bajó de 197 a 166 kt cruzándola. Las dos comprobaciones solo exigen la petición donde había algo que bajar: con
 la moderada puesta en la subida, a ×16, la marca iba en 140 kt contra 171 y salieron como no medidas. El guion del juego,
 con la fecha y la hora del banco, mete una moderada en ese crucero en 8 de cada 300 vuelos.
+
+## Enmienda H243 (10-12-2026): las térmicas que suben, ancladas al suelo, con su cúmulo encima (#35)
+
+La térmica sacudía y no subía: `turbulencia.ts` daba el σ_w de Lenschow —cuánto se mueve el aire—, pero no había columnas de
+aire que asciende, y las aves «en corro dentro de las térmicas» y los cúmulos de la tarde no estaban encima de nada. La
+lección del #35 es justo esa: bajo cada cúmulo hay ascendencia y las aves que giran sin batir un ala la señalan.
+
+**El modelo** es el de Allen, NASA Dryden, *Updraft Model for Development of Autonomous Soaring Uninhabited Air Vehicles*
+(AIAA 2006-1510, NASA/TM-2006-213475), con las cuentas de Lenschow y Stephens (1980) que él usa, en `flight/termicas.ts`.
+Entran la `w*` y la `zi` que ya salían del calor del suelo —`velocidadConvectiva` y `capaDeMezcla`, ahora compartidas—, y la
+altura sobre el suelo. La subida media es la ec. (11), `w̄ = w*·(z/zi)^⅓·(1 − 1,1·z/zi)`; el radio, la (12),
+`r2 = 0,102·(z/zi)^⅓·(1 − 0,25·z/zi)·zi`; la forma, el trapecio de revolución de la (13) y la (15) suavizado con la campana de
+la (16); el anillo que baja, el toroide de la (17) y la (18) en la mitad de arriba de la capa; y el aire de alrededor baja lo
+que suben las columnas, la (21) con el estirado de la (23). Las constantes de la campana son las del código del apéndice B y
+no las de la tabla 3, que copia en `k4` la quinta columna del código; con las del código sale el caso de comprobación del
+propio informe: `r2` de 79,4 m y 2,74 m/s en el eje con `w*` 2,56 m/s, `zi` 1401 m y 280 m de altura.
+
+**Las cifras del juego.** En la tarde de verano —`w*` 2,53 m/s, `zi` 2000 m— el eje sube 2,1 m/s a cien metros, 2,55 a
+trescientos, 2,57 a quinientos, 2,28 a ochocientos y 0,86 a mil quinientos; el radio va de cien a ciento cincuenta metros;
+fuera, entre columnas, el aire baja de 0,04 a 0,17 m/s. Es lo que pedía el #35 («radio 100-300 m, ascenso de 2-4 m/s») y lo
+que cuenta el *Glider Flying Handbook* de la FAA (FAA-H-8083-13A, cap. 9 y 11): diámetros de 500 a 1000 pies, que se ensanchan
+al subir, y térmicas de 200 a 600 pies por minuto.
+
+**Dónde.** Una por casilla de 671,5 m, que es la densidad de Lenschow por Allen, ec. (19) y (20), con la capa de la tarde: una
+avioneta que vuela recto cruza una cada kilómetro y medio. Dentro de cada casilla, en un sitio fijo que sale de la casilla y
+de la semilla del escenario, **sin azar que cambie con el reloj**: el mismo vuelo tiene las mismas térmicas, y a otra hora
+salen en los mismos sitios con otra fuerza, porque una térmica nace donde el suelo calienta. Solo sobre tierra, y de noche
+ninguna, que es lo que ya decía `calorDelSuelo`. Cada una con su fuerza (0,7 a 1,3) y su anchura (0,8 a 1,2), las
+perturbaciones que Allen pide, y la que más empuja llega más alto (0,85 a 1,1 veces la capa).
+
+**Al modelo** llega sumada a la racha vertical y a la estela, por la misma puerta, `ponerRacha`, sin tocar el orden de lo que
+había: lo que sube la térmica se suma a `subeElAireAhora`, y el modelo completo la resta de la velocidad del avión como el
+resto del viento.
+
+**El cúmulo** se enciende sobre la térmica que pasa del **nivel de condensación**: 125 m por grado entre la temperatura y el
+rocío del parte (Lawrence, *BAMS* 86, 2005, ec. 24; el manual de la FAA da el enfriamiento en seco, tres grados por cada mil
+pies). El rocío se leía en el grupo `27/16` del METAR y se tiraba; ahora se guarda en `Meteo.rocio`. Sin rocío, la base de las
+nubes del parte, que en un día de convección es ese mismo nivel medido. La base es plana y la misma para todas, y por eso sobre
+el monte se encienden antes. (Desde la enmienda H245 la base y lo que tapan los dice el parte, y no toda térmica que llega
+lleva nube: con estas reglas el campo tapaba el 97 % del cielo en planta con un parte en FEW.) Se dibujan como el cumulonimbo, bolas con la luz del sol, seis por nube en una sola malla con
+instancias, opacas y con la base aplastada en el sombreador; las 120 más cercanas, recolocadas cuando el ojo se mueve una
+casilla. **La capa del parte no se toca**: es una lámina de ruido que lleva también el mar de nubes del alisio, que no es de
+térmicas, y no hay cúmulos sueltos que mover.
+
+**Las aves** de térmica se ponen en la térmica de verdad más cercana a cada sitio sorteado, y giran en su eje.
+
+**Lo que no.** La térmica que se tumba con el viento, la que se junta con la de al lado y la que nace y muere en veinte minutos
+(Allen tampoco); la ladera, la brisa de valle, la cortante y el reventón; meterse en un cúmulo no funde a blanco, que eso lo
+hace solo la capa del parte (lo hace desde la enmienda H245, abajo). Y el meneo de `turbulencia.ts` sigue como estaba: lo que suma esto es la parte ordenada del aire
+que sube, no otro σ.
+
+**Lo medido.** La avioneta con el modelo completo, virando a 45° a su velocidad de aproximación a ochocientos metros —el
+círculo, de 116 m de radio, cabe en la térmica—, gana en dos minutos de altura de energía −1,18 m/s en aire quieto, −0,08
+encima de la térmica más fuerte del día y −1,32 con el eje a medio kilómetro, en el aire que baja (`termicas.test.ts`). Con
+los 25° del automático el círculo se va a casi un kilómetro y la térmica se cruza en vez de aprovecharse: para subir en una
+térmica hay que virar cerrado y despacio, que es lo que aprende quien vuela un velero. Ocho rectas de doscientos kilómetros
+cruzan `N·zi/L` = 1,09 de media, contra el 1,2 de Lenschow; con los sitios entre dos y ocho décimas de la casilla salían
+calles sin térmicas a lo largo de los bordes y una recta por ahí cruzaba la mitad, y por eso van ahora en cualquier sitio de
+la casilla. Las aserciones nuevas del corro en el eje de la térmica y del rocío del METAR, contra el código de antes: el
+corro, en ninguno de los cinco ejes; sin térmicas quedan cinco corros; el rocío, sin leer.
+
+## Enmienda H244 (10-12-2026): el reventón de la tormenta, un término más del mismo aire (#35)
+
+El aire que vuela el modelo llevaba el viento del parte con su perfil (`ponerViento`), la ráfaga de Dryden, la estela y,
+desde la enmienda H243, la térmica (`ponerRacha`). Le faltaba lo que sí cambia de verdad a lo largo de una final: el **reventón** de una tormenta, la
+microrráfaga que baja y se abre sobre el suelo. Entra como un término más de la racha, sumado a lo que hay y sin reordenar
+nada: `vientoDeLaMicrorrafaga` en `flight/microrrafaga.ts`, con el modelo de Oseguera y Bowles (NASA TM-100632, 1988), y
+en `game.ts` se suma a `rachaAhora` y a `subeElAireAhora` justo antes de `ponerRacha`. Así lo ven el modelo, el automático
+(el término `w/V`, ver la nota de `piloto-automatico.ts`) y el triángulo del viento de la final (`elVientoQueEmpuja`).
+
+**Solo donde hay tormenta, y nunca de sorpresa**: hoy, solo en el ejercicio de la cortante, que lo cuenta antes de
+empezar. Sin reventón el término es cero y las cuentas son las de antes. El modelo, la práctica y el aviso que lo detecta
+están en el ADR 0027, enmienda H244.
+
+## Enmienda H245 (10-12-2026): meterse en un cúmulo funde a blanco, y se nota (#35)
+
+La H243 dejó los cúmulos como bolas opacas y escrito que meterse en uno no fundía a blanco: con la cámara dentro de una bola
+no se pintan sus caras, y se veía el paisaje como si no hubiera nube. El #35 lo pide con todas las letras —«nunca
+volumétrico: entrar en una nube funde a blanco, y esa es la lección»—, y la capa del parte y la tormenta ya lo hacían.
+
+**Cuánto se está dentro** sale de la misma forma que se pinta. Las bolas de cada nube se calculan en un solo sitio,
+`bolasDelCumulo` en `world/cumulos.ts`, y de ahí salen las matrices de la malla y la medida, de modo que no pueden
+separarse. La nube es la unión de sus elipsoides cortada por la base plana, que es lo que hace el sombreador al aplastar;
+la distancia a cada elipsoide es la aproximada de Íñigo Quílez, que da el signo exacto. El blanco es entero desde la
+forma hacia dentro y se abre en un borde de 50 m **por fuera**: al cruzarla, la bola deja de pintarse, y si el blanco no
+estuviera ya entero ahí se vería el paisaje de golpe. Debajo de la base no hay nube aunque la bola sin aplastar llegara.
+
+**Por dónde entra.** En el cielo, por `ponerDentroDelCumulo`, al mismo `enLaNube` que la capa y la tormenta (el máximo de
+los tres), y con él la niebla, el color de la bruma, el cielo, el mar, las estrellas y el cristal mojado, que ya colgaban de
+ese número. Se mide con la cámara, así que vale desde la cabina y desde fuera: con la persecución, el avión se mete en la
+nube y se ve entrar, y el blanco llega cuando entra la cámara. `cieloDesdeElOjo` en `game.ts` pone los cúmulos y su blanco
+**antes** que `updateSky`, en los tres sitios donde se pinta el cielo; antes los cúmulos iban detrás. Y **desde dentro, las
+nubes de alrededor del ojo no se pintan**: las caras de las otras bolas de la misma nube —y las de la de al lado, que en una
+tarde de cúmulos se tocan— quedaban a veinte metros, sin niebla que las velara, como manchas en medio del blanco. Con el ojo
+dentro de una nube, las que están a menos de lo que se ve dentro (`SE_VE_DENTRO`, 200 m) se ponen a escala cero, y vuelven
+al salir sin recolocar nada más; más allá, la niebla de la nube ya las tapa al noventa y cinco por ciento.
+
+**En la turbulencia**, en `dentroDeNube`, con el avión y no con el ojo: el máximo de la capa y del cúmulo. El modelo de
+`turbulencia.ts` vale tal cual, porque su nube es «aire que sube y se condensa», que es la definición de un cúmulo, y el
+*Instrument Flying Handbook* de la FAA (FAA-H-8083-15B, cap. 10) pone el cúmulo entre las nubes de desarrollo vertical que
+señalan inestabilidad y turbulencia. Es la ligera del modelo (σ_w 0,8 m/s): no se ha inventado otra para los cúmulos. Lo
+ordenado del aire que sube dentro ya lo daba la térmica de la H243.
+
+**Lo que cuesta**, medido en Node con las térmicas de verdad, la tarde más caliente, la base a 1375 m y el campo de cúmulos de
+antes de corregir lo que tapa (abajo), que es el caso caro: fuera de la franja
+de alturas de las nubes, menos de 0,1 µs por llamada, porque no mira nada; dentro de la franja, unos 13 µs, porque mira solo
+las térmicas de las casillas que pueden llegar al punto (`Termicas.alrededor`, a 1,2 km con las nubes de antes y a menos de
+un kilómetro con las de ahora), no las ciento veinte que se pintan.
+Son dos llamadas por fotograma, el ojo y el avión. El `paso` de los cúmulos, volando diez minutos dentro del campo de
+cúmulos, pasa de 1 a 14 µs de media por fotograma; las recolocaciones cuestan lo mismo que antes, y quitar y poner nubes
+reescribe seis matrices por nube y sube la de instancias entera, 46 KB, solo cuando cambia qué nubes se quitan.
+
+**Lo que tapa, lo dice el parte.** Con las reglas de la H243 —toda térmica que pasa de la base lleva nube, una por casilla
+de 671 m, y cada nube del ancho de su térmica por dos y medio más seis décimas del grosor— el campo tapaba en planta el 97 %
+del cielo la tarde más caliente con la base a 1375 m, fuera cual fuera el parte, y el 95 % a 325 m sobre la base. Con el
+blanco de dentro, cualquier vuelo de tarde por esa franja iba a ciegas, y con un parte en FEW. Era un fallo de la H243, y se
+arregla en tres sitios:
+
+- **El parte, entero.** `leerMetar` solo guardaba las capas que hacen techo, BKN y OVC. Ahora guarda todas en
+  `Meteo.capas`, con su base, y `sinNubeBaja` con `CAVOK`, `NSC`, `NCD`, `SKC` o `CLR`. Las palabras son las del Anexo 3 de
+  la OACI, apéndice 3, 4.5.4.3: `FEW` de una a dos octas, `SCT` de tres a cuatro, `BKN` de cinco a siete y `OVC` ocho; y
+  `CAVOK` y `NSC` dicen que no hay nube de importancia para las operaciones, que el Anexo define como la que tiene la base por
+  debajo de 1500 m (5000 ft) —o de la altitud mínima de sector más alta— o es un cumulonimbo o un cúmulo de torre. Los
+  cúmulos salen de la capa más baja (`cumulosDelParte` en `world/cumulos.ts`), a su base y con sus octas, salvo que quede
+  por debajo de la mitad del nivel de condensación de la temperatura y el rocío: el `FEW002` de un `FEW002 BKN010 21/18` es
+  un jirón de estrato, no el cúmulo de una térmica, y los cúmulos van al BKN de mil pies. Más cerca, manda la base medida:
+  el `FEW040` de una tarde a 31/18, con la cuenta en 1625 m, va a sus 1219. Con una capa en OVC antes de llegar, ninguno: no
+  hay sol que los haga ni forma de verlos. Con `NCD`, `SKC` o `CLR`, ninguno: las térmicas son azules y suben igual.
+  Con `CAVOK` o `NSC`, que solo callan la nube que importa, **por encima de lo que callan sí**: si la temperatura y el
+  rocío condensan por encima de 1500 m sobre el campo y de la MSA más alta de sus cartas (`msaMasAlta`), los cúmulos
+  salen ahí, con lo menos que es una capa, `FEW`, porque el parte no dice cuánto tapan; por debajo, ninguno. Una tarde
+  seca de verano en Paraguay (31/10, condensa a 2625 m; MSA de 3000 ft) los tiene; en Los Rodeos, con su MSA de
+  14.500 ft, no salen nunca con `CAVOK`. **Sin parte**, lo que ya había: la base de la temperatura y el rocío o la
+  del cielo típico del campo, y lo que tapa esa capa típica (`tapaduraDeNubes`, 0,45 por encima de 300 m). En ese caso la
+  capa del parte se pinta también, a la misma altura, como antes.
+- **De octas a planta.** Las octas las cuenta alguien desde el suelo mirando el cielo entero, y cerca del horizonte ve los
+  lados de las nubes además de sus bases: cuenta más de lo que tapan vistas desde arriba (lo dice el informe de la NASA
+  *Clouds and cloud cover* de 1971, y lo miden Kassianov, Long y Ovtchinnikov, *J. Appl. Meteor.* 44, 2005). Sin una cifra
+  de ese exceso para cada caso, en planta se toma **el extremo bajo** de cada cantidad (`EN_PLANTA`): FEW, 1/8; SCT, 3/8;
+  BKN, 5/8. Es una aproximación, y por el lado de tapar menos.
+- **Qué térmicas llevan nube, y de qué tamaño.** El ancho de una nube es el diámetro de su térmica en la base (`2·r2` de
+  Allen) y nunca menos que su grosor. Lo segundo sale del *Atlas Internacional de Nubes* de la OMM: el *humilis* es «de solo
+  una pequeña extensión vertical y, en general, como aplastado», más ancho que alto, y el *mediocris* «de extensión
+  vertical moderada»; dibujarlo tan ancho como alto es una aproximación, porque el Atlas no da la proporción. Una térmica que
+  llega a la base lleva nube con la probabilidad que hace que, de media, las nubes tapen en planta lo del parte si todas las
+  casillas tuvieran una (`llevaCumulo`): la cobertura por el área de la casilla, entre lo que tapa esa nube, que es 0,98
+  veces su `ancho` al cuadrado (medido sobre cuatrocientas nubes). Con las del agua y las que no llegan, tapa menos, nunca
+  más. Siempre la misma para la misma térmica, y la que no la lleva es una térmica azul.
+
+**Medido**, con la misma mesa (calor 1, suelo llano, base a 1375 m). Lo que tapa en planta (8 km cada 40 m) y la parte del
+plano que está dentro de una nube a cada altura sobre la base (4 km cada 20 m), con dos semillas:
+
+| | en planta | 50 m | 150 m | 325 m | 600 m | 900 m | 1200 m |
+|---|---|---|---|---|---|---|---|
+| antes (H243), con cualquier parte | 97 % | 43-46 % | 86-89 % | 95-96 % | 84-88 % | 47-55 % | 8-11 % |
+| CAVOK o NSC con la base a 1375 m (por debajo de los 1500 que callan), NCD, SKC o CLR | 0 % | 0 % | 0 % | 0 % | 0 % | 0 % | 0 % |
+| FEW (1/8 en planta) | 9-15 % | 4-5 % | 7-16 % | 8-21 % | 4-15 % | 0-6 % | 0 % |
+| SCT (3/8) | 30-34 % | 7-10 % | 14-26 % | 16-33 % | 9-23 % | 2-8 % | 0 % |
+| BKN (5/8) | 48-54 % | 12-13 % | 28-33 % | 34-43 % | 21-30 % | 6-10 % | 1 % |
+
+La franja de en medio puede salir por encima de lo de planta en alguna semilla porque se cuenta en un cuadrado más pequeño.
+El BKN se queda por debajo de 5/8 porque las nubes se solapan. Y con BKN la capa del parte también se pinta, como antes.
+
+## Enmienda H246 (10-12-2026): el aire de la ladera, el viento de ladera y las brisas (#35)
+
+Los dos últimos términos del campo de viento del #35: **el viento de ladera** («producto escalar del viento con la normal
+del terreno») y **la brisa**, anabática de día y catabática de noche. Los dos salen del relieve que ya había
+(`sampleHeight`), en `flight/ladera.ts`, y se suman a la racha en `game.ts` justo detrás de la térmica, antes de
+`ponerRacha`, sin reordenar nada: la vertical a `subeElAireAhora` y la horizontal de la brisa a `rachaAhora`.
+
+**El viento de ladera.** El producto escalar del #35 es la condición de contorno del flujo sobre una colina: a ras de
+suelo el aire va paralelo al suelo, así que sube `w = U·∇h`. Cómo se apaga hacia arriba lo da la región exterior, no
+viscosa, de la teoría lineal (Jackson y Hunt, *QJRMS* 101, 1975; Smith, *Tellus* 32, 1980, con `N = 0`): el
+desplazamiento de las líneas de corriente es la continuación armónica hacia arriba del relieve, cada ondulación de número
+de onda `k` se apaga como `e^{−|k|z}`, y a la altura `z` el aire ve el relieve alisado con el núcleo de Poisson
+`K = z/(2π(r² + z²)^{3/2})`. Se integra por anillos —siete, de radio que se dobla hasta cuarenta alturas, ocho rumbos
+cada uno, con el peso del núcleo en cada tramo—, cincuenta y seis cotas. Contra la solución analítica de la cresta de
+Agnesi (300 m de alto, un kilómetro de semianchura, diez metros por segundo de cara): 1,85 contra 1,87 m/s a 20 m del
+suelo, 1,61 contra 1,60 a 100 m, 1,10 contra 1,10 a 300 m y 0,48 contra 0,48 a un kilómetro. Sube por barlovento, baja
+por sotavento, lo más fuerte está delante de la cresta y se aleja hacia barlovento al subir, a `(a + z)/√3`, y se apaga
+como `(a/(a + z))²`: a una semianchura por encima, la cuarta parte. Es la ascendencia de ladera que cuentan los manuales
+de vuelo a vela —delante de la ladera, no encima— y la bajada a sotavento. El *Glider Flying Handbook* de la FAA
+(FAA-H-8083-13A) no se pudo leer en esta tanda: faa.gov devolvió 403 a la herramienta de lectura, y sus cifras no se
+citan.
+
+**No se recorre más terreno del que hace falta**: la pendiente alisada se recalcula cuando el avión se ha movido un
+cuarto de la escala a la que se alisa (diez metros como poco) o la altura un sexto. A setenta metros por segundo y
+trescientos de altura es una vez por segundo; en la corta final, a treinta metros, unas siete.
+
+**Lo que no entra, y por qué no aparece a medias.** *Las ondas de montaña*: con el aire estable los montes anchos levantan
+ondas que suben y se propagan a sotavento (Smith 1980 con `N > 0`); la cuenta se hace con `N = 0`, el flujo potencial, que
+no las tiene, y lo que se suma es solo la parte que se apaga con la altura. *La separación y los rotores*: con pendiente
+fuerte el flujo se despega a sotavento (Wood, *BLM* 76, 1995, lo pone en función de la anchura del monte y de su
+rugosidad; lo resume Vosper, *QJRMS* 132, 2006) y la teoría lineal deja de valer; por eso la pendiente alisada se recorta
+en 0,3 (Britter, Hunt y Richards, *QJRMS* 107, 1981, midieron el régimen lineal en una colina de 0,26): ni la bajada de
+acantilado que daría la cuenta lineal ni el remolino que la sustituye. Con veinte nudos, el tope son tres metros por
+segundo. *El bloqueo bajo la inversión del alisio*, que desvía buena parte del aire por los lados de las islas altas en
+vez de subirlo: el juego no tiene inversión ni viento por capas, y la ladera sube con el mismo viento que el juego sopla
+a esa altura. *La aceleración en la cresta*, la componente horizontal de la perturbación: solo se suma la vertical.
+*El agua*: la cota que ve el aire es la lámina, no el fondo hundido de la orilla, que si no sería un escalón en cada
+costa. *En tierra*, nada.
+
+**Las brisas de ladera.** La forma es la de Prandtl (1942), `u ∝ e^{−n/λ}·sen(n/λ)`, nula en el suelo, máxima a `πλ/4` y
+nula a `πλ`, a lo largo de la ladera. Las cifras, las de Zardi y Whiteman («Diurnal mountain wind systems», *Mountain
+Weather Research and Forecasting*, Springer, 2013, sección 2.2, adaptadas de Whiteman, *Mountain Meteorology*, 2000):
+la de subida, de 1 a 5 m/s con el máximo a 10–50 m del suelo y una capa de 20 a 200 m; la de bajada, de 1 a 4 m/s con
+el máximo a 1–15 m y una capa de 3 a 100 m. Se toma el centro de cada horquilla: 3 m/s a 30 m de día (capa de 120 m) y
+2,5 m/s a 8 m de noche (capa de 32 m), por el calor del suelo (`calorDelSuelo`) y por el frío de la noche
+(`frioDelSuelo`, la otra mitad del mismo reloj, con la nubosidad que devuelve el calor). En una ladera de diez grados, la
+subida de la tarde es de medio metro por segundo en vertical. **Y se callan cuando el parte manda**: «background flows
+with strengths of only 2–3 m s⁻¹ can have far reaching effects on the structure of the downslope flows and even their
+existence» (2.2.5.3): enteras con menos de un metro por segundo, nada desde tres. Por debajo de una pendiente de 0,02 no
+hay brisa, entera desde 0,05: es una rampa de costura, no de libro.
+
+**La brisa a lo largo del valle no está.** La mueve la diferencia de presión entre el aire del valle y el de la llanura
+de al lado (2.3: de 3 a 10 m/s en el centro del valle), y para eso hay que saber qué es un valle, hacia dónde se abre y
+cuánto aire cabe: no sale de mirar la pendiente bajo el avión. Queda escrita la de ladera.
+
+**El modo 7 mira lo que miraba**, el viento del parte con el reventón (`mirarLaCortante`). La caja de verdad ve todo el
+aire, pero lo que pone esto no llega a su umbral: el F de la caja es `ẇx/g − w/V`, y la bajada de ladera, recortada, es
+como mucho tres décimas del viento; a la velocidad de aproximación de un reactor (setenta metros por segundo) haría
+falta un viento de más de cincuenta y cinco nudos para llegar a 0,13 con ella sola.
+
+**Dónde se nota, medido en el juego** (`scripts/ver-ladera.mjs`, la sonda `laderaEn` con el relieve y el viento del avión;
+el alisio de un día normal, del 030 a veinte nudos, 10,3 m/s, a las dos de la tarde). **En las finales, poco**: en la de
+La Palma por la 36, +0,39 m/s a un kilómetro del umbral (99 m sobre el suelo) y +0,31 a dos; en la de El Hierro por la 34,
++0,11 como mucho; en la de Los Rodeos por la 12, de +0,27 a +0,37 m/s entre dos y cinco kilómetros, que es el alisio
+subiendo por la ladera del norte hacia el campo; y en la de Tenerife Sur por la 07, a sotavento de la isla, de −0,28 a
+−0,36. **En el monte, mucho**: en un cuadro de 48 km alrededor de cada campo, a 150 m del suelo, la ladera pasa de un
+metro por segundo en el 17 % de los puntos de La Palma, el 13 % de Los Rodeos y el 6 % de El Hierro, y llega al tope de
+tres metros por segundo en las caras de barlovento y a −3 en las de sotavento; a mil metros del suelo quedan dos.
+**Junto a las cumbres**, a dos, cuatro y seis kilómetros de la más alta de cada cuadro, por la línea del viento: en el
+Roque de los Muchachos, de cara al alisio, +2,7, +1,9 y +2,3 m/s a 300 m del suelo y de +1,3 a +1,7 a mil; de espaldas, de
+−0,6 a −1,7. En la cumbre de El Hierro, +2,7 a dos kilómetros por barlovento y −3,0 por sotavento, que a seis, ya en la costa, se quedan en
+dos décimas. En las cumbres de Las Cañadas, en el borde del cuadro de Tenerife Sur, +2,7 a cuatro y seis kilómetros por
+barlovento y hasta −1,8 por sotavento; la que el cuadro de Los Rodeos alcanza, a 2441 m, de +0,6 a +1,8. **En
+Paraguay**, con el norte a diez nudos: la Cordillera de los Altos da +1,2 y −1,1 m/s a 150 m del suelo en sus faldas, y
+nada de más de un metro por segundo a 300; en Yvytu Rape y en Asunción, menos de medio metro en todo el cuadro, y en
+sus finales, menos de dos décimas. Donde no hay monte, no hay ladera.
+
+**En vuelo, con el banco del vuelo entero** (`verificar-vuelo-entero.mjs`, que ahora cuenta lo que sube la ladera cada
+medio segundo en el aire): La Palma con el alisio a quince nudos, la avioneta, 67 de 67 comprobaciones; 754 muestras en
+el aire, ninguna de más de medio metro por segundo, lo más fuerte +0,49 m/s en la final a 119 m del suelo y −0,31 a 49 m;
+la brisa, cero, porque con ese viento no la hay. El circuito de La Palma va por la costa y el mar, lejos de la cumbre: el
+avión no se encuentra en el circuito nada que no se encontraría allí.
+
+**Las pruebas** (`ladera.test.ts`): la cresta de Agnesi contra su solución analítica a cuatro alturas y seis distancias;
+barlovento sube, sotavento baja y encima de la cresta nada; el máximo se apaga como `(a/(a + z))²` y se aleja hacia
+barlovento; sin relieve, sin viento o con el viento a lo largo de la cresta, cero; el recorte de la pendiente; lo que
+cuesta (menos de una cota por fotograma a trescientos metros); en tierra, nada; la avioneta compensada que vuela un
+minuto a lo largo de la cresta a doscientos metros del suelo gana 0,92 m/s de altura de energía por barlovento y pierde
+1,20 por sotavento respecto al aire quieto; y la brisa, que sube de día y baja de noche con la fuerza y la altura de su
+chorro, nada en el suelo ni encima de su capa, y se calla con tres metros por segundo de parte o en el llano.
+
+**Lo que no se pudo comprobar en esta tanda.** El banco de siempre en Los Rodeos (`verificar-vuelo-entero.mjs
+tenerife-norte guyrami 3 jaz-20`) esperó su sitio en la máquina treinta y siete minutos y se paró a los diecisiete segundos
+de empezar, al llegar el tope de la tanda: no voló. Con el tiempo de casa —tres nudos del norte— la ladera es de décimas y
+la brisa, con calma, de unas décimas también: no se espera que mueva su recuento, pero no está medido. Tampoco el vitest
+entero.
+
+**La costura entre el mapa fino y el de fuera inventaba ladera, y ya no.** El relieve sale de dos mapas: el fino de casa y,
+pasado su borde, el de fuera —el fino de un vecino o el del horizonte, de trescientos metros por muestra—, y al cruzar el
+borde el suelo salta. Medido con `scripts/ver-costura.mjs` a lo largo de toda la costura de siete campos, **solo sobre
+tierra** y con la cota que ve el término (el agua como lámina), el salto más grande en cuatro metros es de 141,5 m en La
+Palma, 139,4 en Los Rodeos, 49,3 en El Hierro, 37 en Tenerife Sur, 35,9 en Asunción, 29,2 en Yvytu Rape y 2 en la
+Cordillera. Para el aire eso es un acantilado: con el viento de través a veinte nudos, sobre la costura de La Palma la
+ladera daba −2,94 m/s a 150 m y −2,67 a 300 con el suelo saltando 47 y 59 m, cuando a un kilómetro por dentro y por fuera,
+por el mismo monte, daba +2,43 y +1,29, y +2,09 y +0,50; en Asunción, −2,81 a 40 m sobre un salto de 35 m, con +0,20 y
+−0,27 a cada lado. En una raya de control a tres kilómetros por dentro, sin costura, el monte se aparta así de sus vecinos
+a un kilómetro como mucho 2,15 y 1,09 m/s en La Palma y 1,01 en Asunción: la diferencia era la costura. **El arreglo**,
+en el término y sin tocar el dibujo: `cotaSinCostura` funde los dos mapas en la franja de dos kilómetros por dentro del
+borde (con un paso suave, de la fina a la de fuera, que en el borde es la misma que hay al otro lado), y el terreno da
+para eso dos lecturas nuevas, `mitadDelMapaFino` y `cotaDeFuera`, que no cambian lo que se pisa ni lo que se dibuja. Un
+escalón de cien metros queda repartido en una pendiente de 0,075 como mucho: la prueba lo pone con un llano a 500 m
+dentro y 600 fuera, donde la cota de antes daba más de 2 m/s a 150 m sobre la costura y la fundida menos de 0,8.
+
+**Medido otra vez con el arreglo**, la misma costura y el mismo viento: el suelo que ve el aire salta como mucho 4,3 m en
+cuatro metros (Los Rodeos), y en los demás campos de 0,1 a 4 m. En Asunción, donde a 40 m daba −2,81, ahora da +0,10 entre
+−0,29 y −0,26 a cada lado; en Yvytu Rape, de −1,92 a −0,56; en Tenerife Sur la costura se aparta de sus vecinos menos que
+la raya de control a las tres alturas. En La Palma y El Hierro el banco
+sigue marcando la costura —en La Palma, −2,46 m/s a 150 m entre +3,09 y +1,59 a cada lado—, pero ahí ya no hay escalón
+debajo (2,4 m) y el perfil lo explica: el borde oeste del mapa fino de La Palma cae sobre la ladera de poniente de una
+cresta de verdad, que sube de 1078 m a 1775 en kilómetro y medio y vuelve a bajar a 842; con el viento hacia el oeste,
+el aire baja por esa cara y sube por la otra, y la comparación con un kilómetro a cada lado cruza la cresta. Es el
+monte, no la costura: el bruto y el que ve el aire van a la par a lo largo del perfil, a menos de sesenta metros.
+
+**El escalón también está en el suelo dibujado**: lo que se pisa es lo que se dibuja, y el salto en bruto es el mismo que
+el del aire en los siete campos. Es un cantil en la costura, que queda apuntado para otro encargo: el más alto, de 141,5 m,
+en La Palma, en (−6200, −8000) del mundo a 949 m; el de Los Rodeos, de 139,4 m, en (−7100, 9000) a 1250 m; el de El
+Hierro, de 49,3 m, en (−8000, 6400) a 1160 m; el de Tenerife Sur, de 37 m, en (−8000, −1800) a 251 m; el de Asunción,
+de 35,9 m, en (11000, 7000) a 158 m; y el de Yvytu Rape, de 29,2 m, en (−6000, 2000) a 213 m.
+
+**Y lo cerró el suelo (H247).** El mapa fino se funde con el de fuera en los dos kilómetros junto a su borde, en lo que
+se pisa y en lo que se dibuja (`Terrain.fundirElBorde`, enmienda H247 del ADR 0022), y con eso `cotaSinCostura`,
+`cotaDeFuera` y `mitadDelMapaFino` sobran y se quitan: la ladera lee el suelo tal cual.
+
+## Enmienda H250 (11-12-2026): la base del cúmulo, plana entera
+
+En las fotos del banco de térmicas de la ronda de cierre de la tanda 117, desde 450 m por debajo de la base, los cúmulos
+salían como montones de bolas sueltas con el fondo redondo. La forma ya se cortaba por la base plana (el sombreador
+aplasta contra ella lo que queda por debajo, y `distanciaAlCumulo` hace lo mismo), pero solo se aplastaba lo que llegaba:
+la bola del centro acababa siete centésimas del grosor por encima de la base, y de las de alrededor, cuya altura se
+sorteaba entre 0,25 y 0,45 del grosor con 0,32 de semieje, la mitad no bajaba hasta ella. Un cúmulo tiene la base plana
+de punta a punta, porque es la altura a la que condensa el aire que sube y es la misma debajo de toda la nube, y es lo
+primero que se aprende a leer de él.
+
+**Lo que cambia**, solo en lo vertical de `bolasDelCumulo`: la del centro va a media altura del grosor con 0,53 de
+semieje, de modo que su cima sigue en 1,03 veces el grosor (`CIMA` no cambia), y las de alrededor se sortean entre 0,2 y
+0,3 del grosor con el mismo semieje. Todas bajan por debajo de la base y quedan aplastadas contra ella. Lo horizontal
+—dónde va cada bola y su ancho— no se toca, así que lo que tapa en planta (`PLANTA_POR_ANCHO2`, `DIAMETRO_POR_ANCHO` y la
+mesa de arriba en su primera columna) sigue igual. Una prueba lo fija: en doscientas térmicas de todos los tamaños, cada
+bola baja de la base, y justo encima de la base se está dentro de la nube debajo de cada una.
+
+**Lo que se mueve en la mesa** es la parte del plano dentro de una nube a cada altura sobre la base. Medido con la misma
+cuenta para las dos formas, en un cuadrado de 4 km cada 20 m, calor 1, suelo llano, base a 1375 m, semillas 7 y 13:
+
+| | 50 m | 150 m | 325 m | 600 m | 900 m | 1200 m |
+|---|---|---|---|---|---|---|
+| FEW, antes | 1-4 % | 4-7 % | 5-8 % | 3-4 % | 0-1 % | 0 % |
+| FEW, ahora | 4-7 % | 5-8 % | 5-7 % | 3-4 % | 0-1 % | 0 % |
+| SCT, antes | 6-12 % | 14-27 % | 16-34 % | 9-25 % | 2-10 % | 0-1 % |
+| SCT, ahora | 13-27 % | 16-33 % | 15-33 % | 8-20 % | 2-9 % | 0-1 % |
+| BKN, antes | 12-18 % | 29-40 % | 34-49 % | 21-36 % | 6-14 % | 1 % |
+| BKN, ahora | 28-40 % | 34-48 % | 32-48 % | 18-30 % | 5-13 % | 1 % |
+
+Justo encima de la base la nube tapa ahora lo que tapa entera, que es lo que se ve desde abajo, y a media altura algo
+menos, porque las bolas de alrededor quedan más bajas. La cima y lo de arriba, igual.
+
+**Y las caras, de cerca.** En las fotos del banco del cúmulo por dentro, al acercarse a una nube desde fuera se veía un
+poliedro: cada bola era un icosaedro de detalle 1, ochenta caras, y en una bola de cientos de metros cada cara sale de
+doscientos. Con el detalle 3 (320 caras) en las ciento veinte nubes la silueta sale redonda, pero el banco de rendimiento,
+en Tenerife Norte a las cuatro de la tarde con el cielo en BKN045, daba de 45.000 a 128.000 triángulos más y medio
+milisegundo de tarjeta de media, hasta 1,25 en una postura. Así que van en dos mallas con el mismo material
+(`CERCANAS`): las doce nubes más cercanas al ojo, que ya se ordenaban por distancia al recolocarlas, con el detalle 4
+(quinientas caras por bola), y las demás, que se ven pequeñas, con las ochenta de siempre. Medido igual, alternando dos
+veces sin el cambio y con él y con la Intel del portátil: unos treinta mil triángulos más y 0,03 ms de tarjeta por
+cuadro de media en las cinco posturas, de −0,01 a +0,09, menos que lo que varían entre sí dos tiradas del mismo código.

@@ -71,6 +71,13 @@ describe("la huella del pavimento no depende de cómo se monte el campo", async 
       const deSalida = huella(conViento(campo, deFrente));
       // De vecino: sin horizonte y con el tiempo de su sitio, que le da la vuelta a la pista. Ver `MundoVecino`.
       expect(huella(sinHorizonte(conViento(campo, deCola))), "de vecino").toBe(deSalida);
+      /*
+       * Y como lo monta el juego: con el borde fundido con el horizonte de
+       * casa, que no es el suyo. Aquí, un mar llano a cero. Ver
+       * `Terrain.fundirElBorde` y `rejillaDelPavimento`.
+       */
+      const conLoDeFuera = new Terrain(sinHorizonte(conViento(campo, deCola)), undefined, () => 0);
+      expect(conLoDeFuera.rejillaDelPavimento(true).huella, "de vecino, con lo de fuera").toBe(deSalida);
       // Tras el salto: con horizonte y con el tiempo de la llegada. Ver `ponerElMundo`.
       expect(huella(conViento(campo, deCola)), "tras un salto").toBe(deSalida);
     },

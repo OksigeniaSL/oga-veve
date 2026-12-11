@@ -53,6 +53,13 @@ import { DE_LA_CUENTA } from "./cabina";
  */
 export const PRIORIDAD: Readonly<Record<string, number>> = {
   "cabina.stall": 90,
+  /*
+   * **La cortante de viento, por delante del terreno**: mientras suena, la
+   * caja calla lo demás —«WINDSHEAR alert is occurring • all other GPWS
+   * alerts inhibited» (Boeing, *747-400 Differences Training*, 2011)—. Ver
+   * `flight/modo-7.ts`.
+   */
+  "cabina.windshear": 85,
   // Las vueltas bajas del rotor son la pérdida del helicóptero: tampoco esperan a nadie.
   "tono.rotorBajo": 90,
   "cabina.terrainPullUp": 80,

@@ -28,6 +28,7 @@ import { pendienteAlAterrizar, pendienteAlDespegar } from "../world/pendiente-de
 import { HelicopteroComoModelo } from "../flight/fdm-helicoptero";
 import { velocidadesEnTierra } from "../flight/velocidades-en-tierra";
 import { esDeChorro, propulsionDe } from "../flight/aircraft";
+import type { Termica } from "../flight/termicas";
 import { seSigueEnV1 } from "../flight/lo-que-se-dice-al-despegar";
 import { comoSeRecogen } from "../flight/flaps-de-despegue";
 import { codificarRejilla, ficheroDelPavimento } from "../world/pavimento-horneado";
@@ -1084,6 +1085,31 @@ export function abrirLaVentanaDePruebas(juego: Game): void {
      * que no la lleva. Ver `modos3y5ParaBanco` en `game.ts`.
      */
     modos3y5: () => juego.modos3y5ParaBanco,
+    /** La cortante de viento: el F medio de la caja del modo 7, el aviso y el reventón. Ver `cortanteParaBanco`. */
+    cortante: () => juego.cortanteParaBanco,
+    /**
+     * **El aire de la ladera ahora**: lo que sube el viento de ladera, la
+     * brisa y cuántas cotas lleva pedidas, con el viento del parte. Ver
+     * `flight/ladera.ts`.
+     */
+    ladera: () => {
+      const l = juego.aireDeLaLadera;
+      return {
+        subeAhora: l.subeLaLadera,
+        brisa: { ...l.brisa },
+        cotas: l.cotasPedidas,
+        viento: juego.vientoParaLaLadera(),
+      };
+    },
+    /**
+     * **Lo que subiría el viento de ladera en un punto**, m/s, a esa altura
+     * sobre el suelo y con el viento del parte —o el que se le dé—, sin mover
+     * el avión ni tocar lo guardado. Para medir los sitios.
+     */
+    laderaEn: (x: number, z: number, sobreElSuelo: number, viento?: { x: number; z: number }) =>
+      juego.aireDeLaLadera.subidaEn(x, z, sobreElSuelo, viento ?? juego.vientoParaLaLadera()),
+    /** **La cota que ve el aire de la ladera**, m: la del terreno con el agua como lámina. */
+    cotaDelAire: (x: number, z: number) => juego.aireDeLaLadera.cotaEn(x, z),
     maquina: () => {
       const cero = BOCA.habladas[0]?.t ?? juego.maquina.oidas[0]?.t ?? 0;
       return juego.maquina.oidas.map(
@@ -3017,6 +3043,49 @@ export function abrirLaVentanaDePruebas(juego: Game): void {
           susto: juego.bandadas.sustoDe(b.id),
         };
       }),
+    /**
+     * **Las térmicas del día alrededor del avión**: cuánto suben, hasta dónde,
+     * dónde está la base de sus cúmulos y cuáles la pasan, y lo que sube el
+     * aire de la térmica ahora mismo donde está el avión. Ver
+     * `flight/termicas.ts` y `world/cumulos.ts`.
+     */
+    termicas: (radio = 6000) => {
+      const t = juego.termicas;
+      const p = juego.flight.state.position;
+      const lista: Termica[] = [];
+      if (t) t.alrededor(p.x, p.z, radio, lista);
+      return {
+        hay: !!t?.hay,
+        capa: t?.capa ?? 0,
+        wEstrella: t?.wEstrella ?? 0,
+        subeAhora: juego.subeLaTermica,
+        base: juego.cumulos.baseDeLasNubes,
+        cumulosPuestos: juego.cumulos.puestas,
+        conNube: juego.cumulos.conNube.length,
+        // Cuánto está el ojo dentro de un cúmulo, y el blanco que pinta el cielo. Ver `Cumulos.cuantoDentro`.
+        ojoEnElCumulo: juego.cumulos.enElOjo,
+        ojoEnNube: juego.sky.enLaNube,
+        meneo: juego.meneoParaBanco,
+        // Lo que tapan en planta, y si cada térmica lleva su cúmulo. Ver `llevaCumulo`.
+        cobertura: juego.cumulos.loQueTapan,
+        lista: lista.map((x) => ({
+          x: x.x,
+          z: x.z,
+          suelo: x.suelo,
+          techo: x.techo,
+          fuerza: x.fuerza,
+          conNube: juego.cumulos.llevaNube(x),
+        })),
+      };
+    },
+    /**
+     * **Lo que sube el aire de la térmica en un punto**, m/s, a esa altura
+     * sobre el suelo, sin mover el avión. Para medir dentro y fuera.
+     */
+    subidaEn: (x: number, z: number, sobreElSuelo: number) =>
+      juego.termicas?.vertical(x, z, sobreElSuelo) ?? 0,
+    /** **Cuánto se está dentro de un cúmulo en un punto**, de 0 a 1. Ver `Cumulos.cuantoDentro`. */
+    cumuloEn: (x: number, y: number, z: number) => juego.cumulos.cuantoDentro(x, y, z),
     /**
      * **Planta el avión a `metros` de una bandada y mirándola**, a su altura:
      * la más cercana, la primera de esa especie o de esa forma, o con

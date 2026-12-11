@@ -53,7 +53,7 @@ const FIRMA = 0x5650564f;
  * lo horneado antes deja de valer de golpe. Y si se olvida, lo ve
  * `--comprobar`, que compara celda a celda con la cuenta del navegador.
  */
-export const VERSION_DEL_HORNEADO = 1;
+export const VERSION_DEL_HORNEADO = 2;
 
 const CABECERA = 48;
 

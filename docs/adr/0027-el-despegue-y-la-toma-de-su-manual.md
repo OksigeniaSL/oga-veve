@@ -15116,3 +15116,136 @@ llega al avisador: con 1,15 veces la pérdida suena a 1,155 g, que es el viraje 
 - **El tope de alabeo de la ayuda** que propone «La segura de la ayuda y el viraje»: es otra capa en `fdm.ts`.
 - **La segura de la ayuda**, 1,13 veces la pérdida con los flaps que se lleven (nota H22b del ADR 0002), no es la V2 y no
   se ha tocado.
+
+## Enmienda H244 (10-12-2026): el modo 7 del avisador, la cortante de viento del reventón y su frustrada (#35, #45)
+
+La H226 dejó fuera el modo 7 porque el juego no tenía cizalladura que lo disparase: «Un aviso que no puede dispararse no se
+pone». Ahora el viento tiene el reventón de la tormenta (ADR 0011, enmienda H244), y con él llegan el aviso, la frustrada
+que no espera a los mínimos y un ejercicio para volarlo.
+
+### El reventón, con su modelo
+
+`flight/microrrafaga.ts`. El de Oseguera y Bowles (*A Simple, Analytic 3-Dimensional Downburst Model Based on Boundary
+Layer Stagnation Flow*, NASA TM-100632, 1988), hecho para los simuladores de la NASA que estudiaron cómo escapar de uno: un
+flujo de punto de remanso axisimétrico, ajustado al modelo meteorológico TASS y a los datos de JAWS y NIMROD, que cumple la
+continuidad. Con `r` la distancia al centro y `z` la altura sobre el suelo:
+
+- hacia fuera, `u = (λR²/2r)·(1 − e^{−(r/R)²})·(e^{−z/z*} − e^{−z/ε})` (su ecuación 5);
+- hacia abajo, lo que sale de integrar la continuidad: `w = −λ·e^{−(r/R)²}·[z*(1 − e^{−z/z*}) − ε(1 − e^{−z/ε})]`;
+- con las dos proporciones del TASS, `z_m/z* = 0,22` y `z*/ε = 12,5`, el máximo hacia fuera está a `1,1212·R` y vale
+  `0,2357·λ·R` (p. 4). Las cuatro cosas que lo fijan son las del informe: el radio de la columna, el viento más fuerte, la
+  altura a la que sopla y la hondura del chorro.
+
+**El de la práctica** (`DE_LA_PRACTICA`): un kilómetro de columna, doce metros por segundo hacia fuera —veintitrés nudos de
+cara al entrar y de cola al salir— a 99 m del suelo. Por debajo de los topes que el AIM da como posibles (columna «typically
+less than 1 mile in diameter», vientos «as strong as 45 knots», descendentes «as strong as 6,000 feet per minute»; FAA, AIM,
+cap. 7, sección 1, *Microbursts*, el 7-1-24 en la copia que se leyó): uno que un bimotor de reacción a fondo atraviesa
+subiendo, que es lo que se practica. Su descendente no pasa de `0,92·λ·z*`, unos 21 m/s, y eso solo en el centro y por
+encima de la hondura del chorro.
+
+Lo que se simplifica: el reventón está **quieto en el tiempo**, como en el informe («frozen in time»); uno de verdad sopla
+más los cinco primeros minutos y rara vez dura más de quince (el mismo AIM), más de lo que dura una final.
+
+### El aviso, con su criterio
+
+`flight/modo-7.ts`. La caja mira **lo que el aire le quita al avión**, el factor F de Bowles: `F = (dU/dt)/g − w/V`, con `U`
+el viento a lo largo de la trayectoria, positivo de cola, tal como lo encuentra el avión, `w` lo que sube el aire y `V` la
+velocidad respecto a él. Un F de 0,1 es un 10 % de pendiente de subida que se pierde (F. H. Proctor, D. A. Hinton y R. L.
+Bowles, *A Windshear Hazard Index*, NASA, 2000, ecuaciones 2 y 3).
+
+- **La media de un kilómetro**: el F de un instante sube y baja con cada bache, y la FAA tomó «the 1-km average F-factor»
+  como medida (Proctor, Hinton y Bowles, apartado 4). A la velocidad de una final son unos quince segundos.
+- **Avisa desde 0,13**: la FAA «considers windshear hazardous for F > 0.1, and a must alert threshold at 0.13» (el mismo,
+  por Hinton, 1994). La circular de certificación pide un umbral que mire el empuje disponible y no pase de un 15 % de
+  pendiente perdida (FAA, AC 25-12, 1987, 6.d(1)(ii)).
+- **Entre 10 y 1.500 ft** de radioaltímetro: «Mode 7 WS alerts "Caution windshear" MC or 3x"windshear" MW, 10 .. 1500ft»
+  (C. Regli, *Embraer EMB190 – Summary*, 2025, p. 1-57). La AC 25-12 pide como poco de 1.000 a 50 ft en la aproximación
+  (6.f(1)).
+- **Tres veces «windshear»**, y puesto mientras siga por encima: «"windshear" should be annunciated for a minimum of 3 aural
+  cycles», y lo rojo «should remain on at least until the alert drops below the warning threshold level» (AC 25-12, 6.f(2) y
+  (3)). Se quita por debajo de 0,1, donde la FAA deja de llamarla peligrosa: con un solo borde, una media que ronda el umbral
+  lo encendería y apagaría a cada bache. El margen es del juego, con los dos números de la FAA.
+- **Manda sobre el terreno**, por debajo de la pérdida (`PRIORIDAD`, 85): «WINDSHEAR alert is occurring • all other GPWS
+  alerts inhibited» (Boeing, *747-400 Differences Training*, 2011).
+- **Lo que mira es el viento del parte y el del reventón, sin la ráfaga de Dryden**: la caja de verdad filtra los baches
+  —«reactive systems must rely on real-time calculations of F-factor and apply gust rejection filters» (Proctor, Hinton y
+  Bowles, 4.3)— y aquí el juego sabe qué parte del aire es bache.
+
+### Avión por avión
+
+| Avión | Modo 7 | Fuente | Se puso |
+|---|---|---|---|
+| JAZ 90 (E170) | Lo lleva: «"Caution windshear" MC or 3x"windshear" MW, 10 .. 1500ft», con guía de escape y el automático que se suelta | Regli, pp. 1-12, 1-14 y 1-57 | **Sí**, el aviso; la precaución no |
+| JAZ 120 (747, cabina de -400) | El rojo WINDSHEAR del PFD está en sus diferencias, pero no qué caja lo da ni cómo suena | *747-400 Differences Training* | **No** |
+| JAZ 110 (787-9) | No leído en su caja | — | **No** |
+| JAZ 50 (Twin Otter -400) | Su MK VI no lo lleva | LMM, hoja 14 (H226) | **No** |
+| JAZ 60 (1900D) y los de pistón | No leído, o sin avisador | — | **No** |
+
+En el que no lo lleva no suena: `loDiceElAvion` con la ficha (`modo7DelAvisador`), como el modo 4. Y el ejercicio solo se le
+ofrece al que lo lleva: lo que se aprende es a irse por el aviso.
+
+### La frustrada que no espera
+
+**La cortante es el primer motivo de `porQueNoSeSigue`**, antes que no ver la pista: «el aviso salta y se sube: no se negocia
+con eso» (#35). No espera a la altura de decisión ni a la puerta de los quinientos pies: al cantar la caja, el juego emite
+`proponenIrseAlAire` con `cortante`, y quien lo escucha no dice nada más —la tarjeta y la voz son las del aviso: un suceso,
+una voz—. Lo que se hace es la **maniobra de escape**: gas a fondo y la nariz hacia los quince grados, «apply maximum thrust
+and rotate the aircraft to an initial pitch target angle of 15°» (la *Windshear Training Aid* de la FAA, 1987, como la cita
+S. S. Mulgund, *Target Pitch Angle for the Microburst Escape Maneuver*, NASA NTRS 19920008754; y la AC 120-50A, 1996, 3.b:
+«pitching toward an initial target attitude while using necessary thrust»), **sin tocar el tren ni los flaps**: «Do not
+change gear or flap configuration until windshear is no longer a factor» (Boeing 787 QRH, *Windshear Escape Maneuver*, en
+la copia de ManualsLib). Se felicita como toda frustrada, con el detector de siempre (`flight/frustrada.ts`).
+
+### Cómo se vuela
+
+El ejercicio **«Cortante de viento: la tormenta en la final»** (`cortante`), en Taguató y Taguató-Ruvichá, con el avión que
+lleva el modo 7. Empieza en una final larga a la altura de una senda de tres grados (la colocación del de un motor); en el
+primer paso en el aire pone el reventón a tres kilómetros del umbral en uso, por la prolongación de la pista
+(`DEL_UMBRAL_EN_LA_PRACTICA`), y la instructora lo presenta. Bajando por la senda se nota el viento de cara que sube y
+acelera el avión, después la descendente y el viento de cola; la caja avisa a unos 3,1 km del umbral y unos 175 m de alto
+(`modo-7.test.ts`). En el hangar, el dibujo de la nube con el chorro que se abre y el avión que se va.
+
+Los peldaños de abajo no lo tienen: allí la lección de la frustrada es decidir con calma a los quinientos pies y a los
+mínimos, y esta la contradice a propósito; y su caja solo canta en inglés.
+
+### Frases nuevas
+
+Al final de la lista de grabar, sin renumerar nada, y esperando su toma (`ESPERAN_SU_TOMA` en `audio/cabina.ts` y en
+`por-grabar.test.ts`):
+
+| Clave | Voz | Texto | Caracteres |
+|---|---|---|---|
+| `cabina.windshear` | cabina | windshear, windshear, windshear | 31 |
+| `vuelo.windshear` | instructor | Eso que sonó es el avión: avisa de una cortante de viento. Gas a fondo y nariz arriba, sin tocar el tren ni los flaps. | 118 |
+| `ejercicio.cortante.antes` | instructor | Hoy aterrizamos con una tormenta cerca de la pista. Debajo, el aire baja y se abre: si el avión avisa de cortante, gas a fondo y arriba, sin dudar | 146 |
+
+A dieciséis caracteres por segundo, el paso de la instructora en calma, son 7,4 y 9,1 s; no se han grabado, y la cuenta de
+verdad se hace con la toma.
+
+### Las pruebas
+
+`flight/microrrafaga.test.ts`: las escalas del TASS, el máximo hacia fuera a 1,1212 radios y a su altura con el valor
+pedido, la fórmula en un punto, cero en el suelo y en el eje, la descendente con su tope y por debajo de los 6.000 ft/min,
+la continuidad en cuatro puntos, la simetría y el orden de cara, descendente y cola en una senda. `flight/modo-7.test.ts`:
+el factor F, el viento de cola, nada con aire quieto o viento constante, un aviso en la final de la práctica entre 10 y
+1.500 ft y antes del centro, que la descendente cuenta, un bache de ±1 en F que no avisa, nada fuera de sus alturas ni sin
+un kilómetro de aire, la histéresis entre 0,13 y 0,1, quién lo lleva, de qué caja es su canto, su prioridad, que espera su
+toma, y la cortante como primer motivo de `porQueNoSeSigue`.
+
+### Lo que no
+
+- **La precaución, *caution windshear***, con viento de cara que crece o ascendente: la caja del E170 la lleva, pero su
+  umbral no se ha leído, y la AC 25-12 no lo fija («although not specifically required», 6.d(1)(i)).
+- **Lo que el E170 hace al avisar**: soltar el automático, poner TO/GA y la guía de escape del director de vuelo, con la
+  nariz limitada al ángulo del sacudidor (Regli, pp. 1-12 y 1-14). Aquí avisa, y la maniobra la vuela quien vuela.
+- **El 747 y el 787**: hasta leer qué caja lo da en el suyo y cómo suena.
+- **La nube encima del reventón**: el ejercicio no pinta el cumulonimbo sobre la final ni lo pone en el radar; el reventón se
+  nota y se avisa, pero no se ve venir. Pintarlo sin su eco enseñaría una nube que el radar no ve.
+- **La cortante predictiva por radar**, el frente de racha lejos del reventón, el viento de ladera, la brisa de valle y las
+  térmicas (estas, de la H243, en el mismo vector).
+- **Sin volar en el navegador**: el banco `scripts/oir-la-cortante.mjs` (la final del JAZ 90 en Gran Canaria que se mete en el
+  reventón, el aviso, el escape sin tocar el tren ni los flaps y la felicitación, con su recuento) está escrito y no llegó a
+  volar: en las dos tiradas el ring de trabajos no tuvo sitio en cuarenta y en dieciocho minutos. Tampoco el vuelo entero de
+  Los Rodeos con el JAZ 20 ni el vitest entero. Las pruebas dirigidas encontraron dos fallos de la primera versión —el canto y
+  la clave del *windshear* se pedían con una variable, y `cabina.test.ts` y `por-grabar.test.ts` los buscan escritos—,
+  arreglados antes de commitear el ejercicio y sin volver a pasar.

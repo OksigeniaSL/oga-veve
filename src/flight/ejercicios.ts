@@ -273,7 +273,8 @@ export type EjercicioId =
   | "ave"
   | "regreso-pesado"
   | "parabrisas"
-  | "amerizaje";
+  | "amerizaje"
+  | "cortante";
 
 /**
  * **Cuándo falla**, contado por lo que pasa y no por un reloj de fondo: un
@@ -355,7 +356,12 @@ export interface Averia {
 
 /** Lo que hace falta saber de un avión para ofrecerle un ejercicio. */
 export type AvionDelEjercicio = Pick<AircraftConfig, "id" | "motores" | "presurizacion" | "sound" | "helicoptero"> &
-  Partial<Pick<AircraftConfig, "trenRetractil" | "morroSinRueda" | "extensionDeEmergenciaHasta" | "ruedasPrincipales">>;
+  Partial<
+    Pick<
+      AircraftConfig,
+      "trenRetractil" | "morroSinRueda" | "extensionDeEmergenciaHasta" | "ruedasPrincipales" | "modo7DelAvisador"
+    >
+  >;
 
 export interface Ejercicio {
   readonly id: EjercicioId;
@@ -415,7 +421,7 @@ export interface Ejercicio {
    * lecciones del ala rotatoria, `rotor`, que enseñan lo que hace un
    * helicóptero y no un avión (ver `lecciones-del-rotor.ts`).
    */
-  readonly escena?: "tormenta" | "rotor" | "radio" | "navegacion" | "cruzado" | "pista-corta" | "agua";
+  readonly escena?: "tormenta" | "rotor" | "radio" | "navegacion" | "cruzado" | "pista-corta" | "agua" | "cortante";
   /** Lo que enseña, en una línea: para quien lea esto, no para el juego. */
   readonly ensena: string;
   /**
@@ -1480,6 +1486,36 @@ export const EJERCICIOS: readonly Ejercicio[] = [
     acabaEnElAire: true,
     ensena:
       "sin pista, el agua: se vira hasta ir a lo largo de las olas y no contra ellas, aunque el viento quede de costado; alas niveladas y lo más despacio posible; el chaleco puesto, y se infla al salir, nunca adentro",
+  },
+  /*
+   * **La cortante de viento en la final** (#35, #45, H244): una tormenta
+   * junto a la pista, y su reventón —el chorro que baja y se abre— en mitad de
+   * la final. Primero viento de cara, después la descendente y el de cola. El
+   * avión avisa, «windshear», y se sube: gas a fondo, morro arriba y sin tocar
+   * el tren ni los flaps. No espera a los mínimos ni se negocia. Ver
+   * `flight/microrrafaga.ts`, `flight/modo-7.ts` y el ADR 0027, enmienda H244.
+   */
+  {
+    id: "cortante",
+    /*
+     * **En los dos de arriba**: es la frustrada que no se decide, la que se
+     * hace al oír la caja, y la caja solo canta en inglés. Abajo la lección
+     * de la frustrada es otra —decidir con calma a los quinientos pies y a los
+     * mínimos—, y esta la contradice a propósito.
+     */
+    peldanos: DESDE_TAGUATO,
+    /*
+     * **Solo en el avión que avisa**: el que lleva el modo 7 en su caja. En
+     * los demás el reventón no se anunciaría, y se aprende a irse por el aviso.
+     */
+    valePara: (a) => a.modo7DelAvisador === true,
+    leccion: "aterrizaje",
+    // En una final larga, a la altura de una senda de tres grados, como la de un motor.
+    colocacion: "un-motor",
+    averias: [],
+    escena: "cortante",
+    ensena:
+      "debajo de una tormenta el aire baja y se abre: primero viento de cara y después de cola, y el avión se hunde. Si el avión avisa de cortante, gas a fondo y morro arriba, sin tocar el tren ni los flaps, y se felicita igual que cualquier frustrada",
   },
 ];
 

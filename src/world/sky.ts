@@ -1141,6 +1141,13 @@ export interface SkyRig {
    */
   ponerDentroDeLaTormenta(cuanto: number): void;
   /**
+   * **Cuánto está el ojo dentro de un cúmulo de térmica**, de 0 a 1: los de
+   * buen tiempo, que no son la capa ni la tormenta. Dentro, blanco, como en
+   * cualquier nube. Se pone antes de `updateSky`. Ver `Cumulos.cuantoDentro`
+   * en `world/cumulos.ts`.
+   */
+  ponerDentroDelCumulo(cuanto: number): void;
+  /**
    * La niebla, en dos partes: la bruma del aire, que se queda abajo, y un
    * mínimo que no depende de la altura —lo que diga el parte o la lluvia—.
    * Ver `brumaALaAltura` y `updateSky`, que es quien las junta.
@@ -1746,6 +1753,8 @@ export function createSky(scenario: Scenario): SkyRig {
   const niebla = { bruma: scenario.fog.density, minimo: 0 };
   /** Cuánto se está dentro de la tormenta del ejercicio. Ver `ponerDentroDeLaTormenta`. */
   let enLaTormenta = 0;
+  /** Y en un cúmulo de térmica. Ver `ponerDentroDelCumulo`. */
+  let enElCumulo = 0;
   /**
    * Lo que pone la hora, antes de lo que le quita la capa: la fuerza del sol,
    * el color de la bruma y la luz de las nubes. Ver `alPaso`.
@@ -1958,6 +1967,9 @@ export function createSky(scenario: Scenario): SkyRig {
     ponerDentroDeLaTormenta(cuanto: number) {
       enLaTormenta = Math.max(0, Math.min(1, cuanto));
     },
+    ponerDentroDelCumulo(cuanto: number) {
+      enElCumulo = Math.max(0, Math.min(1, cuanto));
+    },
     ponerDeslumbre(cuanto: number) {
       deslumbre = Math.max(0, Math.min(1, cuanto));
       // Se vuelve a poner la hora que ya había: es lo que recalcula el halo, y
@@ -1985,6 +1997,8 @@ export function createSky(scenario: Scenario): SkyRig {
       capa && dibujo ? cuantoDentro(densidadEnLaCapa(dibujo, ojo.x, ojo.y, ojo.z)) : 0,
       // Y dentro de la tormenta, también: es una nube, y con agua dentro.
       enLaTormenta,
+      // Y en un cúmulo de los de las térmicas: entrar en una nube funde a blanco.
+      enElCumulo,
     );
     /*
      * **Debajo de una capa que tapa, sin sol.** Con el cielo cubierto no hay

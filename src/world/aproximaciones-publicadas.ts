@@ -1004,6 +1004,19 @@ export const APROXIMACIONES: Readonly<Record<string, Readonly<Record<string, Car
  */
 export const PENDIENTES: Readonly<Record<string, Readonly<Record<string, string>>>> = {};
 
+/**
+ * **La altitud mínima de sector más alta del campo**, ft, de todas sus cartas;
+ * `null` sin carta. Es la que cuenta para `CAVOK` y `NSC`: ver
+ * `cumulosDelParte` en `world/cumulos.ts`.
+ */
+export function msaMasAlta(oaci: string | null | undefined): number | null {
+  const cartas = oaci ? APROXIMACIONES[oaci.toUpperCase()] : undefined;
+  let mas: number | null = null;
+  for (const carta of Object.values(cartas ?? {}))
+    for (const s of carta.msa.sectores) if (mas === null || s.pies > mas) mas = s.pies;
+  return mas;
+}
+
 /** La carta de aproximación transcrita de esa cabecera, o ninguna. */
 export function cartaDeAproximacion(
   oaci: string | null | undefined,

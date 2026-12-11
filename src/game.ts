@@ -991,6 +991,8 @@ const DIBUJO_DEL_EJERCICIO: Readonly<Record<Ejercicio["id"], DibujoDeSenal>> = {
   // El cristal de delante con su raja: lo que se ve. Ver el ADR 0014, enmienda H227.
   parabrisas: "parabrisas-con-ave",
   amerizaje: "nivelar",
+  // Irse al aire, que es lo que se practica. Ver el ADR 0027, enmienda H244.
+  cortante: "frustrada",
 };
 
 /**
@@ -1215,7 +1217,7 @@ import { AroEnElMundo } from "./ui/aro-en-el-mundo";
 import type { ComoSeDice } from "./ui/carta/tocar-la-carta";
 import { ponerRadioDeLaCarta } from "./ui/carta/tocar-la-carta";
 import { millasAlPunto, sitiosDelPerfil, type SitiosDelPerfil } from "./ui/carta/perfil-en-vuelo";
-import { cartaDeAproximacion } from "./world/aproximaciones-publicadas";
+import { cartaDeAproximacion, msaMasAlta } from "./world/aproximaciones-publicadas";
 import {
   RadioDeCabina,
   anguloDeLaSenda,
@@ -1369,6 +1371,13 @@ import {
 } from "./flight/ils-con-agujas";
 import { ModosTresYCinco, type CantoDeLosModos } from "./flight/modos-3-y-5";
 import { ModoCuatro, type CantoDelModo4 } from "./flight/modo-4";
+import { ModoSiete, vientoDeCola } from "./flight/modo-7";
+import {
+  DE_LA_PRACTICA,
+  DEL_UMBRAL_EN_LA_PRACTICA,
+  vientoDeLaMicrorrafaga,
+  type Microrrafaga,
+} from "./flight/microrrafaga";
 import { PantallaDespierta } from "./ui/pantalla-despierta";
 import { ahoraEsTelefonoApaisado } from "./ui/telefono";
 import { PantallaDeAjustes } from "./ui/pantalla-ajustes";
@@ -1981,6 +1990,9 @@ import {
   type Aire,
 } from "./flight/turbulencia";
 import { Rafagas } from "./flight/rafagas";
+import { nivelDeCondensacion, Termicas } from "./flight/termicas";
+import { AireDeLaLadera, frioDelSuelo } from "./flight/ladera";
+import { Cumulos, cumulosDelParte } from "./world/cumulos";
 import { esAguaDeCasa } from "./world/agua-de-casa";
 import {
   categoriaDeEstela,
@@ -3428,6 +3440,63 @@ export class Game {
   /** Si en el paso anterior había aves de la final por delante. Para el banco. */
   private avesDelanteAntes = false;
 
+  /**
+   * **Las térmicas del día**, con el calor de la hora y del parte sobre
+   * tierra —sobre el agua y de noche no hay ninguna—, y el cúmulo encima de
+   * las que llegan al nivel de condensación: el de la temperatura y el rocío
+   * del parte o, sin rocío, la base de sus nubes. La semilla es la del
+   * escenario: las mismas térmicas en el mismo sitio cada vez.
+   */
+  private ponerLasTermicas(): void {
+    // El suelo de la ladera puede ser otro: se vuelve a mirar. Ver `flight/ladera.ts`.
+    this.aireDeLaLadera.olvidar();
+    const meteo = this.scenario.meteo;
+    const calor =
+      this.sky.sunDirection.y < 0.03
+        ? 0
+        : calorDelSuelo(
+            this.horaDelVuelo,
+            meteo?.temp ?? 20,
+            meteo?.tapadura ?? (this.techoDeNubes === null ? 0 : 0.5),
+            false,
+          );
+    let semilla = 0;
+    for (const c of this.scenario.id) semilla = (semilla * 31 + c.charCodeAt(0)) >>> 0;
+    const nivel = this.scenario.waterLevel;
+    this.termicas =
+      calor > 0
+        ? new Termicas(
+            calor,
+            {
+              esAgua: (x, z) => esAguaDeCasa(this.terrain.sampleHeight(x, z), nivel),
+              suelo: (x, z) => this.terrain.sampleHeight(x, z),
+            },
+            semilla,
+          )
+        : null;
+    /*
+     * **Lo que se ve lo manda el parte**: su capa más baja, a su base y con
+     * sus octas; con `CAVOK` o `NSC`, solo por encima de 1500 m y de la MSA
+     * más alta del campo. Sin parte, lo que ya había: la base de la
+     * temperatura y el rocío o la del cielo típico del campo, y lo que tapa
+     * esa capa típica (`tapaduraDeNubes`). Ver `cumulosDelParte`.
+     */
+    const msa = msaMasAlta(oaciDe(this.scenario));
+    const delParte = cumulosDelParte(
+      meteo,
+      msa === null ? 0 : msa * 0.3048 - this.terrain.runwayElevation,
+    );
+    const condensa =
+      delParte !== undefined
+        ? (delParte?.base ?? null)
+        : nivelDeCondensacion(meteo?.temp ?? 20, meteo?.rocio, this.techoDeNubes);
+    this.cumulos.poner(
+      this.termicas,
+      condensa === null ? null : this.terrain.runwayElevation + condensa,
+      delParte !== undefined ? (delParte?.cobertura ?? 0) : this.tapaduraDeNubes,
+    );
+  }
+
   /** El reloj con el que vuelan las aves, s. Para el banco. */
   get relojDeLasAves(): number {
     return this.relojDeRuta;
@@ -3445,6 +3514,7 @@ export class Game {
     this.bandadas.quitar((b) => !b.enFinal);
     for (const f of this.faunaDeLosCampos) f.soltar();
     this.faunaDeLosCampos = [];
+    this.ponerLasTermicas();
     if (this.sky.sunDirection.y < 0.03) return;
     const meteo = this.scenario.meteo;
     const calor = calorDelSuelo(
@@ -3453,6 +3523,7 @@ export class Game {
       meteo?.tapadura ?? (this.techoDeNubes === null ? 0 : 0.5),
       false,
     );
+    const termicas = this.termicas;
     const mes = new Date().getMonth() + 1;
     const campos = [this.laCasa, ...this.vecinos.map((v) => v.campo)];
     for (const campo of campos) {
@@ -3482,6 +3553,10 @@ export class Game {
             calor,
             capa: capaDeMezcla(calor),
             mes,
+            // El corro, en la térmica de verdad. Ver `flight/termicas.ts`.
+            termica: termicas?.hay
+              ? (x, z) => termicas.cercana(x, z)?.termica ?? null
+              : undefined,
           },
         ),
       );
@@ -4634,6 +4709,25 @@ export class Game {
   /** El ejercicio de la final con viento cruzado, hasta que se monta. */
   private cruzadoPedido: Ejercicio | null = null;
   /**
+   * **La final con el reventón de la tormenta**, si se eligió. El reventón se
+   * pone en su primer paso, con el avión ya en la final. Ver
+   * `practicarLaCortante`.
+   */
+  private cortanteDeHoy: Ejercicio | null = null;
+  /**
+   * **El reventón de la tormenta**: solo en el ejercicio que lo trae, y nunca
+   * de sorpresa en un vuelo sin él. Ver `flight/microrrafaga.ts`.
+   */
+  private microrrafaga: Microrrafaga | null = null;
+  /** Lo que sopla ahora el reventón donde está el avión, m/s; `y` hacia arriba. */
+  private readonly reventonAhora = { x: 0, y: 0, z: 0 };
+  /** **La caja del modo 7**, en el avión que la lleva. Ver `flight/modo-7.ts` y `mirarLaCortante`. */
+  private readonly modo7 = new ModoSiete();
+  /** Si ya se explicó el *windshear* en esta aproximación: la caja suena cada vez, la explicación una. */
+  private cortanteExplicada = false;
+  /** Cuántas veces ha cantado la caja del modo 7 en este vuelo. Para el banco. */
+  private vecesQueAvisoLaCortante = 0;
+  /**
    * **El despegue de pista corta**, si se eligió: los frenos, la de mejor
    * ángulo hasta el monte del final y la de mejor régimen después. Se monta
    * en el primer paso, con la pista y su monte. Ver `flight/pista-corta.ts` y
@@ -4729,6 +4823,7 @@ export class Game {
       this.deriva?.ejercicio ??
       this.finalConViento?.ejercicio ??
       this.cruzadoPedido ??
+      this.cortanteDeHoy ??
       this.pistaCorta?.ejercicio ??
       this.pistaCortaPedida ??
       this.rumboDeNoche?.ejercicio ??
@@ -7403,6 +7498,8 @@ export class Game {
      */
     this.modos3y5?.caja.reiniciar();
     this.modos3y5?.cuatro?.reiniciar();
+    // Y la del modo 7: el kilómetro de aire de antes es de otro sitio.
+    this.modo7.reiniciar();
     /*
      * Y la radio: la dependencia de antes del salto leída contra la de
      * después era un relevo que nadie voló. Ver `radioDeCero`.
@@ -8349,6 +8446,12 @@ export class Game {
          * la pista y el viento que haya de verdad. Ver `practicarElCruzado`.
          */
         this.cruzadoPedido = ejercicio;
+      } else if (ejercicio.escena === "cortante") {
+        /*
+         * **Ni la final con el reventón**: se pone en su primer paso, con el
+         * avión ya en la final. Ver `practicarLaCortante`.
+         */
+        this.cortanteDeHoy = ejercicio;
       } else if (ejercicio.escena === "pista-corta") {
         /*
          * **Ni la pista corta**: se monta en su primer paso, con la pista del
@@ -8602,6 +8705,9 @@ export class Game {
         meteo ? conViento(quien, meteo) : quien,
         options.fotosVecinas?.[i],
         this.fechaDelVuelo(),
+        // Lo que hay pasado el borde de su mapa fino: el horizonte de casa.
+        // Ver `Terrain.fundirElBorde`.
+        (x, z) => this.terrain.cotaDelHorizonteEn(x, z),
       );
       /*
        * Y su aeródromo corrido igual, que es lo que le hace falta al plan
@@ -9002,6 +9108,7 @@ export class Game {
      * si es de día. Ver `poblarDeAves`.
      */
     this.scene.add(this.dibujoDeBandadas.grupo);
+    this.scene.add(this.cumulos.malla, this.cumulos.mallaCerca);
     this.poblarDeAves();
     this.scene.fog = this.sky.fog;
     // El agua con el mar del cielo: refleja el atardecer y casa con el que
@@ -10814,6 +10921,18 @@ export class Game {
   }
 
   /**
+   * **El cielo desde donde está el ojo**, con la cámara ya puesta: los
+   * cúmulos de las térmicas alrededor de él y, **antes que el cielo**, cuánto
+   * está dentro de uno, que entra en el mismo blanco que la capa y la
+   * tormenta. Ver `world/cumulos.ts` y `enLaNube` en `world/sky.ts`.
+   */
+  private cieloDesdeElOjo(): void {
+    this.cumulos.paso(this.camera.position);
+    this.sky.ponerDentroDelCumulo(this.cumulos.enElOjo);
+    updateSky(this.sky, this.camera.position);
+  }
+
+  /**
    * **Con el mundo quieto**, solo se mira: el teclado, el dedo y el mando de
    * juego, que solo se entera de algo si se le pregunta. Nada se mueve. Ver
    * `InputManager.mirarSinMover`.
@@ -10829,7 +10948,7 @@ export class Game {
      */
     this.syncAircraftMesh(dt);
     this.updateCamera(dt);
-    updateSky(this.sky, this.camera.position);
+    this.cieloDesdeElOjo();
     this.terrain.llevarElAguaA(this.camera.position.x, this.camera.position.z);
   }
 
@@ -14439,6 +14558,12 @@ export class Game {
     this.hechos.on("proponenIrseAlAire", ({ motivo }) => {
       this.apuntarCanto(`propone irse: ${motivo}`);
       /*
+       * **La cortante no se propone: la canta el avión**, y su tarjeta y su
+       * explicación son las del aviso. Un suceso, una voz. Ver
+       * `cantarLaCortante`.
+       */
+      if (motivo === "cortante") return;
+      /*
        * **Y en el de cabina, en el avión de dos pilotos, lo dice el primer
        * oficial**, con las palabras de quien vigila: «go around». Espera a que
        * acabe la máquina, que a la puerta canta «five hundred». Ver
@@ -16788,6 +16913,9 @@ export class Game {
     this.dontSinkExplicado = false;
     this.glideslopeExplicado = false;
     this.modo4Explicado.clear();
+    // Y la caja del modo 7: el kilómetro de aire de antes ya no es de aquí.
+    this.modo7.reiniciar();
+    this.cortanteExplicada = false;
     this.alturaEnGrande.reiniciar();
     this.laRecogida.avisos.reiniciar();
     this.narizPedida = false;
@@ -21351,28 +21479,30 @@ export class Game {
         (anillos.medio.ficha.tamanoM ?? 0) / 2,
       );
     }
-    if (this.anilloHorizonte) {
+    if (this.anilloHorizonte)
       this.terrain.ponerOrtofotoLejana(
         this.anilloHorizonte,
         exposicionDe(this.anilloHorizonte.ficha),
       );
-      // Y el borde de la foto de cada vecino, fundido con esta. Ver
-      // `MundoVecino.fundirConElHorizonte`.
-      for (const v of this.vecinos) {
-        v.mundo.fundirConElHorizonte({
-          textura: this.anilloHorizonte.textura,
-          uv: this.anilloHorizonte.uv,
-          exposicion: exposicionDe(this.anilloHorizonte.ficha),
-        });
-        this.prepararElSuelo(v.mundo);
-      }
+    const medio = this.anilloPartido ? this.anilloMedio : undefined;
+    if (medio)
+      this.terrain.ponerOrtofotoLejana(medio, exposicionDe(medio.ficha), "horizonte-medio");
+    /*
+     * Y el borde de la foto de cada vecino, fundido con la de la malla de casa
+     * que linda con él: la de en medio si su mapa cae entero dentro, y si no
+     * la del horizonte. Ver `MundoVecino.fundirConElHorizonte`.
+     */
+    const mitadDelMedio = (medio?.ficha.tamanoM ?? 0) / 2;
+    for (const v of this.vecinos) {
+      const linde = medio && v.mundo.cabeEn(mitadDelMedio) ? medio : this.anilloHorizonte;
+      if (!linde) continue;
+      v.mundo.fundirConElHorizonte({
+        textura: linde.textura,
+        uv: linde.uv,
+        exposicion: exposicionDe(linde.ficha),
+      });
+      this.prepararElSuelo(v.mundo);
     }
-    if (this.anilloPartido && this.anilloMedio)
-      this.terrain.ponerOrtofotoLejana(
-        this.anilloMedio,
-        exposicionDe(this.anilloMedio.ficha),
-        "horizonte-medio",
-      );
   }
 
   private anilloHorizonte: Ortofoto | undefined;
@@ -21681,6 +21811,8 @@ export class Game {
     this.techoDeNubes = techoM;
     this.tapaduraDeNubes = tapadura;
     this.colocarLaCapa();
+    // Sin rocío, la base del parte es la del cúmulo. Ver `ponerLasTermicas`.
+    if (this.sky && this.terrain) this.ponerLasTermicas();
   }
 
   /**
@@ -23096,7 +23228,7 @@ export class Game {
   private pasoConPercance(dt: number): void {
     this.syncAircraftMesh(dt);
     this.updateCamera(dt);
-    updateSky(this.sky, this.camera.position);
+    this.cieloDesdeElOjo();
     this.terrain.llevarElAguaA(this.camera.position.x, this.camera.position.z);
     this.hud.senal.update(dt);
     /*
@@ -23445,6 +23577,8 @@ export class Game {
     this.practicarLaDeriva(dt);
     // Y la final con viento cruzado. Ver `practicarElCruzado`.
     this.practicarElCruzado(dt);
+    // Y la del reventón de la tormenta. Ver `practicarLaCortante`.
+    this.practicarLaCortante();
     // Y el despegue de pista corta. Ver `practicarLaPistaCorta`.
     this.practicarLaPistaCorta(dt);
     // Y el rumbo de noche. Ver `practicarElRumbo`.
@@ -24622,13 +24756,20 @@ export class Game {
       /*
        * Y la nube que se está cruzando, la misma que se pinta: se nota donde
        * se ve. Solo cerca de la capa, que fuera de ella no hay nada que mirar.
+       *
+       * Y el cúmulo de una térmica, en el sitio del avión y no del ojo: es
+       * aire que sube y se condensa, como la nube del modelo, y el manual de
+       * vuelo instrumental de la FAA lo pone entre las señales de turbulencia.
+       * Ver `Cumulos.cuantoDentro`.
        */
-      dentroDeNube:
+      dentroDeNube: Math.max(
         this.capaDeNubes &&
-        s0.y > this.capaDeNubes.base - 50 &&
-        s0.y < this.capaDeNubes.techo + 50
+          s0.y > this.capaDeNubes.base - 50 &&
+          s0.y < this.capaDeNubes.techo + 50
           ? cuantoDentro(this.sky.densidadEn(s0.x, s0.y, s0.z))
           : 0,
+        this.cumulos.cuantoDentro(s0.x, s0.y, s0.z),
+      ),
     };
     const viento =
       this.vientoAqui?.aire ?? vientoComoVector(meteo ?? TIEMPO_DE_CASA);
@@ -24665,15 +24806,58 @@ export class Game {
       viento.x,
       viento.z,
     );
-    this.subeElAireAhora = racha.y + estela.vertical;
-    this.rachaAhora.x = racha.x;
-    this.rachaAhora.z = racha.z;
+    /*
+     * **Y el reventón de la tormenta**, solo donde la hay: el chorro que baja y
+     * se abre sobre el suelo de debajo. Es aire que se mueve como el de la
+     * racha, y entra por la misma puerta. Ver `flight/microrrafaga.ts`.
+     */
+    const reventon = this.microrrafaga
+      ? vientoDeLaMicrorrafaga(this.microrrafaga, s0.x, s0.y, s0.z, s0.y - sv.heightAboveGround)
+      : null;
+    this.reventonAhora.x = reventon?.x ?? 0;
+    this.reventonAhora.y = reventon?.y ?? 0;
+    this.reventonAhora.z = reventon?.z ?? 0;
+    /*
+     * **Y la térmica, que sube**: la columna de aire que asciende —y el
+     * anillo que baja— de donde está el avión, sumada al aire que vuela el
+     * modelo. Ver `flight/termicas.ts`.
+     */
+    this.subeLaTermica =
+      this.termicas?.vertical(s0.x, s0.z, sv.heightAboveGround) ?? 0;
+    /*
+     * **Y la ladera**: el viento del parte que sube por la cara de barlovento
+     * y baja por la de sotavento, alisado con la altura, y la brisa que sube
+     * por la ladera con sol y baja de noche cuando el parte no sopla. Ver
+     * `flight/ladera.ts`. El viento es el del parte a esta altura, con su
+     * perfil, como lo ve el modelo.
+     */
+    const aEstaAltura = perfilDeViento(sv.heightAboveGround);
+    const ladera = this.aireDeLaLadera.paso(
+      s0.x,
+      s0.z,
+      sv.heightAboveGround,
+      sv.onGround,
+      viento.x * aEstaAltura,
+      viento.z * aEstaAltura,
+      Math.hypot(viento.x, viento.z),
+      aire.calor ?? 0,
+      frioDelSuelo(
+        this.horaDelVuelo,
+        meteo?.tapadura ?? (this.techoDeNubes === null ? 0 : 0.5),
+        esAguaDeCasa(this.terrain.sampleHeight(s0.x, s0.z), this.scenario.waterLevel),
+      ),
+    );
+    this.subeElAireAhora =
+      racha.y + estela.vertical + this.reventonAhora.y + this.subeLaTermica + ladera.y;
+    this.rachaAhora.x = racha.x + this.reventonAhora.x + ladera.x;
+    this.rachaAhora.z = racha.z + this.reventonAhora.z + ladera.z;
     this.flight.ponerRacha?.(
-      racha.x,
+      this.rachaAhora.x,
       this.subeElAireAhora,
-      racha.z,
+      this.rachaAhora.z,
       racha.alabeo + estela.alabeo,
     );
+    this.mirarLaCortante(dt, viento);
     /*
      * Y el cartel del cinturón, que se apaga **con** el anuncio de la
      * comandante y no por su cuenta. Las banderas se consumen aquí: son
@@ -24712,7 +24896,7 @@ export class Game {
     this.atenderAntesDeVolar(dt);
     this.syncAircraftMesh(dt);
     this.updateCamera(dt);
-    updateSky(this.sky, this.camera.position);
+    this.cieloDesdeElOjo();
     // El mar, con el ojo en el centro de sus anillos. Ver `discoDeAgua`.
     this.terrain.llevarElAguaA(this.camera.position.x, this.camera.position.z);
     for (const v of this.vecinos) {
@@ -37846,6 +38030,10 @@ export class Game {
 
   /** Cuánto se mueve el aire ahora, σ en m/s: el meneo. Ver `cuantoSeMueve`. */
   private movimientoDelAire = 0;
+  /** El meneo de ahora, σ en m/s. Para el banco. */
+  get meneoParaBanco(): number {
+    return this.movimientoDelAire;
+  }
   /**
    * Lo que sube el aire donde está el avión, m/s: la racha vertical y la
    * estela del de delante, lo que se le da al modelo de vuelo. Lo lee el
@@ -42131,6 +42319,114 @@ export class Game {
     } else if (canto) this.cantarElModo(canto);
   }
 
+  /**
+   * **El modo 7 del avisador, la cortante de viento**: la caja mira lo que el
+   * aire le quita al avión —el viento de cola que crece y la descendente— con
+   * la media de un kilómetro, y canta «windshear» al pasar del umbral. Lo que
+   * mira es el viento del parte con el reventón, sin la racha de Dryden, que es
+   * lo que su filtro quita. Ver `flight/modo-7.ts`.
+   *
+   * **Y es un motivo de irse al aire que no espera**: ni a los quinientos pies
+   * ni a los mínimos. Ver `porQueNoSeSigue` en `flight/minimos.ts`.
+   */
+  private mirarLaCortante(dt: number, parte: { readonly x: number; readonly z: number }): void {
+    if (!this.aircraft.modo7DelAvisador || !this.aircraft.avisosHablados || this.aircraft.helicoptero) return;
+    const s = this.flight.state;
+    if (s.onGround) this.cortanteExplicada = false;
+    const cuanto = perfilDeViento(s.heightAboveGround);
+    const canto = this.modo7.paso({
+      enTierra: s.onGround,
+      radioAltura: this.radioAltura ?? Math.max(0, this.ruedasSobreElSuelo(s)),
+      vientoDeCola: vientoDeCola(
+        parte.x * cuanto + this.reventonAhora.x,
+        parte.z * cuanto + this.reventonAhora.z,
+        s.velocity.x,
+        s.velocity.z,
+      ),
+      subeElAire: this.reventonAhora.y,
+      velocidad: s.airspeed,
+      respectoAlSuelo: Math.hypot(s.velocity.x, s.velocity.z),
+      dt,
+    });
+    if (!canto) return;
+    this.vecesQueAvisoLaCortante++;
+    this.apuntarCanto(
+      `modo 7: F medio ${(this.modo7.media ?? 0).toFixed(3)} a ${Math.round(
+        (this.radioAltura ?? s.heightAboveGround) / 0.3048,
+      )} ft, ${Math.round(s.airspeed * NUDOS)} kt`,
+    );
+    this.cantarLaCortante();
+    this.hechos.emit("proponenIrseAlAire", { motivo: "cortante" });
+  }
+
+  /**
+   * **El *windshear*, con su tarjeta y su explicación**, como el modo 4: la
+   * caja lo dice con su voz en los cuatro peldaños, cada vez que avisa; en los
+   * tres de abajo, detrás y la primera vez, la instructora cuenta qué ha
+   * sonado y qué se hace. La tarjeta es la de irse al aire, que es lo que se
+   * hace.
+   */
+  private cantarLaCortante(): void {
+    // Desde el asiento de pasaje la cabina de mando no se oye ni se ve. Ver `cantar`.
+    if (this.dePasaje) return;
+    this.hud.senal.mostrar("frustrada", this.rotulo("vuelo.windshear", "palabra.alAire"), null, {
+      segundos: 8,
+      prioridad: URGENTE,
+    });
+    this.avisar("attention");
+    if (this.cortanteExplicada) {
+      this.laCajaRepite("windshear, windshear, windshear");
+      return;
+    }
+    this.cortanteExplicada = true;
+    /*
+     * Sin la explicación grabada, la caja sola; sin la caja grabada, nada: ver
+     * `cantarLoGrabado`. Con el canto y la clave escritos, que es como los
+     * buscan `cabina.test.ts` y `por-grabar.test.ts`.
+     */
+    if (!this.cantarLoGrabado("windshear, windshear, windshear", "vuelo.windshear", "urgente"))
+      this.laCajaRepite("windshear, windshear, windshear");
+  }
+
+  /** **La final con el reventón**: lo pone delante del avión, ya en la final. Ver `cortanteDeHoy`. */
+  private practicarLaCortante(): void {
+    if (!this.cortanteDeHoy || this.microrrafaga) return;
+    const s = this.flight.state;
+    if (s.onGround) return;
+    const campo = this.elCampo();
+    const [ux, uz] = umbralEnUso(campo);
+    const dx = s.position.x - ux;
+    const dz = s.position.z - uz;
+    const lejos = Math.hypot(dx, dz);
+    // Con el reventón por delante y sitio para contarlo antes.
+    if (lejos < DEL_UMBRAL_EN_LA_PRACTICA + 2000) return;
+    this.microrrafaga = {
+      ...DE_LA_PRACTICA,
+      x: ux + (dx / lejos) * DEL_UMBRAL_EN_LA_PRACTICA,
+      z: uz + (dz / lejos) * DEL_UMBRAL_EN_LA_PRACTICA,
+      suelo: this.cotaDePistaEn(campo, ux, uz),
+    };
+    this.apuntarCanto(`reventón en la final, a ${DEL_UMBRAL_EN_LA_PRACTICA} m del umbral y a ${Math.round(lejos)} m del avión`);
+    this.presentarElEjercicio();
+  }
+
+  /** Cómo va la cortante, para el banco; `null` sin reventón ni caja. */
+  get cortanteParaBanco(): {
+    readonly media: number | null;
+    readonly puesta: boolean;
+    readonly avisos: number;
+    readonly reventon: { readonly x: number; readonly y: number; readonly z: number };
+    readonly centro: { readonly x: number; readonly z: number } | null;
+  } {
+    return {
+      media: this.modo7.media,
+      puesta: this.modo7.puestoAhora,
+      avisos: this.vecesQueAvisoLaCortante,
+      reventon: { ...this.reventonAhora },
+      centro: this.microrrafaga ? { x: this.microrrafaga.x, z: this.microrrafaga.z } : null,
+    };
+  }
+
   /** Lo último que miró la caja de los modos 3 y 5. Ver `modos3y5ParaBanco`. */
   private lecturaDeLosModos: { readonly pies: number; readonly puntosBajoLaSenda: number | null } | null = null;
 
@@ -42327,7 +42623,9 @@ export class Game {
    * (`ESPERAN_SU_TOMA`), y sin ella no se piden: la voz del navegador, en el
    * Brave de Enrique, es silencio. Mientras, quedan la tarjeta y el tono.
    */
-  private laCajaRepite(canto: Exclude<CantoDeLosModos, null> | CantoDelModo4): void {
+  private laCajaRepite(
+    canto: Exclude<CantoDeLosModos, null> | CantoDelModo4 | "windshear, windshear, windshear",
+  ): void {
     const clave = claveDeCabina(canto);
     if (clave && this.instructor.vozDe(clave) !== null) {
       const como = this.maquina.decir(clave);
@@ -45875,6 +46173,36 @@ export class Game {
 
   /** La hora solar del vuelo, para la térmica. Ver `calorDelSuelo`. */
   private horaDelVuelo = HORA_BUENA;
+  /**
+   * **Las térmicas del día**: las columnas que suben, ancladas al suelo que
+   * calienta. Se rehacen con la hora y el parte, junto con las aves. Ver
+   * `flight/termicas.ts` y `ponerLasTermicas`.
+   */
+  termicas: Termicas | null = null;
+  /** Y el cúmulo encima de cada una que llega a condensar. Ver `world/cumulos.ts`. */
+  readonly cumulos = new Cumulos();
+  /** Lo que sube el aire de la térmica ahora, m/s. Para el banco. */
+  subeLaTermica = 0;
+  /**
+   * **El aire de la ladera**: el viento de ladera y las brisas, del relieve de
+   * debajo con el agua como lámina plana —el fondo del mar hundido en la
+   * orilla no es una ladera—. Ver `flight/ladera.ts`.
+   */
+  readonly aireDeLaLadera = new AireDeLaLadera(
+    /*
+     * El suelo tal cual, sin la costura entre el mapa fino y el de fuera: el
+     * terreno ya los funde junto al borde. Ver `Terrain.fundirElBorde`.
+     */
+    (x, z) => {
+      const h = this.terrain.sampleHeight(x, z);
+      const nivel = this.scenario.waterLevel;
+      return esAguaDeCasa(h, nivel) ? nivel : h;
+    },
+  );
+  /** El viento del parte que sube por la ladera, m/s. Para el banco. */
+  vientoParaLaLadera(): { readonly x: number; readonly z: number } {
+    return this.vientoAqui?.aire ?? vientoComoVector(this.scenario.meteo ?? TIEMPO_DE_CASA);
+  }
   /** La rugosidad del terreno de barlovento. Ver `mirarElBarlovento`. */
   private rugosidadAqui = CAMPO_ABIERTO;
   /** Segundos desde que se miró el barlovento. */

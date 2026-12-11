@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { destelloDelFaro, sitiosDelAerodromoLejano } from "./aerodromo-lejano";
-import { GLSL_DEL_FUNDIDO } from "./mundo-vecino";
+import { GLSL_DEL_FUNDIDO } from "./terrain";
 
 const PISTA = { x: 0, z: 0, heading: 90, length: 3000, width: 45 };
 

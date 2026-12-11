@@ -11,6 +11,9 @@ describe("leerMetar", () => {
     expect(m!.vientoKt).toBe(14);
     expect(m!.qnh).toBe(1021);
     expect(m!.temp).toBe(21);
+    // Y el rocío, que da el nivel al que condensa una térmica (#35).
+    expect(m!.rocio).toBe(18);
+    expect(leerMetar("METAR SGAS 011900Z 18012KT 9999 M02/M07 Q1016")!.rocio).toBe(-7);
     // BKN010 son mil pies: trescientos cinco metros. FEW no pone techo.
     expect(m!.techoM).toBe(305);
     expect(m!.visibilidadM).toBe(10000);
@@ -188,5 +191,39 @@ describe("el granizo del parte", () => {
     expect(atisEnGrupos("GCXO", "30", m)).toContain("GR");
     const sin = leerMetar("METAR GCXO 021300Z 31012KT 3000 TSRA BKN010CB 19/17 Q1017")!;
     expect(atisEnGrupos("GCXO", "30", sin)).not.toContain("GR");
+  });
+});
+
+describe("las capas sueltas del parte (H245)", () => {
+  it("lee FEW y SCT con su base, que no hacen techo, de abajo arriba", () => {
+    const m = leerMetar("METAR GCXO 101400Z 36008KT 9999 SCT060 FEW045 27/16 Q1018")!;
+    expect(m.techoM).toBeNull();
+    expect(m.capas).toEqual([
+      { cantidad: "FEW", baseM: 1372 },
+      { cantidad: "SCT", baseM: 1829 },
+    ]);
+    expect(m.sinNubeBaja).toBeUndefined();
+  });
+
+  it("con una capa que tapa, también las de debajo", () => {
+    const m = leerMetar("METAR GCXO 011930Z 29014KT 250V320 9999 FEW002 BKN010 21/18 Q1021 NOSIG")!;
+    expect(m.techoM).toBe(305);
+    expect(m.capas?.map((c) => c.cantidad)).toEqual(["FEW", "BKN"]);
+  });
+
+  it("CAVOK, NSC, NCD, SKC y CLR: sin nube baja y sin capas", () => {
+    for (const cielo of ["CAVOK", "9999 NSC", "9999 NCD", "9999 SKC", "9999 CLR"]) {
+      const m = leerMetar(`METAR SGAS 101400Z 18012KT ${cielo} 31/18 Q1012`)!;
+      expect(m.sinNubeBaja).toBe(true);
+      expect(m.capas).toEqual([]);
+      // CAVOK y NSC solo callan la nube que importa; los otros tres, toda.
+      expect(m.puedeHaberEncima, cielo).toBe(cielo === "CAVOK" || cielo === "9999 NSC" ? true : undefined);
+    }
+  });
+
+  it("lo de la tendencia no es lo que hay", () => {
+    const m = leerMetar("METAR SGAS 101400Z 18012KT 9999 FEW040 31/18 Q1012 TEMPO SCT030 NSC")!;
+    expect(m.capas).toEqual([{ cantidad: "FEW", baseM: 1219 }]);
+    expect(m.sinNubeBaja).toBeUndefined();
   });
 });

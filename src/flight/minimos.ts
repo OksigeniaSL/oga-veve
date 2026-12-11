@@ -57,12 +57,24 @@ export interface Aproximacion {
   readonly delEje: number;
   /** Y cuántos grados torcido respecto al rumbo de la pista. */
   readonly torcido: number;
+  /**
+   * **Si el avión avisa de cortante de viento**: el modo 7 de su avisador
+   * tiene puesto el *windshear*. Ver `flight/modo-7.ts`.
+   */
+  readonly cortante?: boolean;
 }
 
 /** Por qué no se puede seguir, o `null` si se puede. */
 export type Motivo =
+  /** El avión avisa de cortante de viento: se sube, y no se negocia. */
+  | "cortante"
   /** Ni siquiera se ve la pista: se llegó a mínimos dentro de la nube. */
-  "sinPista" | "rapido" | "lento" | "cayendo" | "torcido" | "descolocado";
+  | "sinPista"
+  | "rapido"
+  | "lento"
+  | "cayendo"
+  | "torcido"
+  | "descolocado";
 
 /**
  * ¿Se ve la pista desde la altura de decisión?
@@ -117,7 +129,16 @@ export function porQueNoSeSigue(
   a: Aproximacion,
   techoM: number | null = null,
 ): Motivo | null {
-  // Lo primero de todo: si no se ve la pista, lo demás da igual. Se puede
+  /*
+   * **Lo primero, la cortante**, y a cualquier altura: «el aviso salta y se
+   * sube: no se negocia con eso» (#35). No espera a la altura de decisión ni
+   * mira si se ve la pista: la maniobra de escape es gas a fondo y morro
+   * arriba en cuanto suena (la *Windshear Training Aid* de la FAA, 1987, como
+   * la cita S. S. Mulgund, *Target Pitch Angle for the Microburst Escape
+   * Maneuver*, NASA NTRS 19920008754). Ver `flight/modo-7.ts`.
+   */
+  if (a.cortante) return "cortante";
+  // Después: si no se ve la pista, lo demás da igual. Se puede
   // llegar perfectamente estabilizado a una nube, y sigue sin haber pista.
   if (!seVeLaPista(techoM)) return "sinPista";
   if (a.velocidad < a.referencia * MARGENES.lento) return "lento";
