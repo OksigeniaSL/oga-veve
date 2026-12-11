@@ -480,7 +480,7 @@ dentro y 600 fuera, donde la cota de antes daba más de 2 m/s a 150 m sobre la c
 **Medido otra vez con el arreglo**, la misma costura y el mismo viento: el suelo que ve el aire salta como mucho 4,3 m en
 cuatro metros (Los Rodeos), y en los demás campos de 0,1 a 4 m. En Asunción, donde a 40 m daba −2,81, ahora da +0,10 entre
 −0,29 y −0,26 a cada lado; en Yvytu Rape, de −1,92 a −0,56; en Tenerife Sur la costura se aparta de sus vecinos menos que
-la raya de control a las tres alturas.En La Palma y El Hierro el banco
+la raya de control a las tres alturas. En La Palma y El Hierro el banco
 sigue marcando la costura —en La Palma, −2,46 m/s a 150 m entre +3,09 y +1,59 a cada lado—, pero ahí ya no hay escalón
 debajo (2,4 m) y el perfil lo explica: el borde oeste del mapa fino de La Palma cae sobre la ladera de poniente de una
 cresta de verdad, que sube de 1078 m a 1775 en kilómetro y medio y vuelve a bajar a 842; con el viento hacia el oeste,
