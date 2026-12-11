@@ -207,6 +207,10 @@ const TECHO_MAS = 0.25;
 const ANCHURA_MIN = 0.8;
 const ANCHURA_MAS = 0.4;
 
+/** Lo que se puede mover el avión, m de lado y m de alto, sin volver a buscar su franja. Ver `Termicas.cercana`. */
+const GUARDA_LADO = 200;
+const GUARDA_ALTO = 25;
+
 /** Un número de 0 a 1 que sale siempre igual de la casilla y la semilla. */
 function azar(semilla: number, i: number, j: number, k: number): number {
   let h = Math.imul(semilla | 0, 0x27d4eb2d) ^ Math.imul(i | 0, 0x165667b1);
@@ -240,6 +244,13 @@ export class Termicas {
   /** Las térmicas de la franja de barlovento, para no pedir memoria cada vez. Ver `enLaFranja`. */
   private readonly franja: Termica[] = [];
   private readonly punto: [number, number] = [0, 0];
+  /**
+   * **La franja del avión, guardada**: las térmicas que pueden ser la más
+   * cercana a un punto, para todo punto a menos de `GUARDA_LADO` de él y toda
+   * altura a menos de `GUARDA_ALTO` de la suya. El avión la cruza en
+   * segundos, y no hay que recorrer las casillas cada paso. Ver `cercana`.
+   */
+  private readonly guardada = { x: Number.NaN, z: Number.NaN, alto: Number.NaN, lista: [] as Termica[] };
 
   constructor(
     /** Cuánto calienta el suelo, de 0 a 1, sin contar el agua. Ver `calorDelSuelo`. */
@@ -265,6 +276,7 @@ export class Termicas {
   ponerViento(x: number, z: number): void {
     this.vientoX = Number.isFinite(x) ? x : 0;
     this.vientoZ = Number.isFinite(z) ? z : 0;
+    this.guardada.x = Number.NaN;
   }
 
   /**
@@ -434,10 +446,23 @@ export class Termicas {
        * mira la franja, con dos casillas de ancho, que es lo que abarca el
        * cuadrado de tres por tres de sin viento.
        */
-      this.enLaFranja(x, z, 2 * CELDA, this.tiemposDeLaFranja(alto), this.franja);
+      const g = this.guardada;
+      if (!(Math.abs(x - g.x) <= GUARDA_LADO && Math.abs(z - g.z) <= GUARDA_LADO && Math.abs(alto - g.alto) <= GUARDA_ALTO)) {
+        /*
+         * La de todas las alturas de `alto ± GUARDA_ALTO` —los dos extremos
+         * de la franja crecen con la altura—, ensanchada lo que se puede
+         * mover el punto sin salirse de ella.
+         */
+        const [desde] = this.tiemposDeLaFranja(Math.max(0, alto - GUARDA_ALTO));
+        const [, hasta] = this.tiemposDeLaFranja(alto + GUARDA_ALTO);
+        this.enLaFranja(x, z, 2 * CELDA + GUARDA_LADO * Math.SQRT2, [desde, hasta], g.lista);
+        g.x = x;
+        g.z = z;
+        g.alto = alto;
+      }
       let mejor: Termica | null = null;
       let d2 = Infinity;
-      for (const t of this.franja) {
+      for (const t of g.lista) {
         const [ex, ez] = this.eje(t, alto, this.punto);
         const d = (ex - x) ** 2 + (ez - z) ** 2;
         if (d < d2) {

@@ -101,6 +101,22 @@ describe("la térmica que se tumba con el viento (H252)", () => {
     expect(cerca.termica === c && cerca.distancia < 100).toBe(false);
   });
 
+  it("la franja guardada del avión da lo mismo que buscarla cada vez", () => {
+    const seguida = new Termicas(1, LLANO, 7);
+    seguida.ponerViento(VEINTE_NUDOS, -0.4 * VEINTE_NUDOS);
+    seguida.ponerReloj(16 * 3600);
+    // Un avión que vuela y sube: cada paso, a un metro y pico, y la otra sin guardar nada.
+    for (let k = 0; k < 3000; k++) {
+      const x = k * 1.7;
+      const z = -k * 0.9;
+      const alto = 150 + k * 0.4;
+      const suelta = new Termicas(1, LLANO, 7);
+      suelta.ponerViento(VEINTE_NUDOS, -0.4 * VEINTE_NUDOS);
+      suelta.ponerReloj(16 * 3600);
+      expect(seguida.vertical(x, z, alto)).toBe(suelta.vertical(x, z, alto));
+    }
+  });
+
   it("el cúmulo está encima de lo alto de su columna corrida, y lo que funde a blanco es ahí", () => {
     const base = 1300;
     const t = new Termicas(1, LLANO, 7);

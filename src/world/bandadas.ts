@@ -274,6 +274,8 @@ export class Bandadas {
 
   /** Dónde está ahora la columna de cada térmica, o `null` si las térmicas no se mueven. */
   private columnas: Columnas | null = null;
+  /** Dónde estaba cada corro la última vez que se preguntó, y a qué hora. Ver `dondeEsta`. */
+  private dondeDelCorro = new WeakMap<Bandada, { t: number; donde: { x: number; y: number; z: number; radio: number } }>();
   private readonly corrida = [0, 0, 1, 0];
 
   constructor(private readonly suelo: (x: number, z: number) => number) {}
@@ -285,6 +287,7 @@ export class Bandadas {
    */
   ponerColumnas(columnas: Columnas | null): void {
     this.columnas = columnas;
+    this.dondeDelCorro = new WeakMap();
   }
 
   /**
@@ -382,9 +385,18 @@ export class Bandadas {
   ): { x: number; y: number; z: number; radio: number } {
     const e = b.especie;
     if (e.forma === "termica") {
+      /*
+       * Se pregunta dos veces por fotograma —el susto y el dibujo— con el
+       * mismo reloj, y la columna corrida no es gratis: la segunda, la de la
+       * primera.
+       */
+      const ya = this.dondeDelCorro.get(b);
+      if (ya && ya.t === t) return ya.donde;
       const g = this.corro(b, t);
       const o = this.corridaDe(b, g.y);
-      return { x: g.x + o[0]!, y: g.y, z: g.z + o[1]!, radio: RADIO_DEL_CORRO + ALTO_DEL_CORRO };
+      const donde = { x: g.x + o[0]!, y: g.y, z: g.z + o[1]!, radio: RADIO_DEL_CORRO + ALTO_DEL_CORRO };
+      this.dondeDelCorro.set(b, { t, donde });
+      return donde;
     }
     if (e.forma === "cernido" || e.forma === "cetreria")
       return { x: b.x, y: b.suelo + b.altura, z: b.z, radio: b.radioLargo + 20 };
