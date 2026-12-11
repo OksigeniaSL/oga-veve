@@ -528,3 +528,13 @@ cuenta para las dos formas, en un cuadrado de 4 km cada 20 m, calor 1, suelo lla
 
 Justo encima de la base la nube tapa ahora lo que tapa entera, que es lo que se ve desde abajo, y a media altura algo
 menos, porque las bolas de alrededor quedan más bajas. La cima y lo de arriba, igual.
+
+**Y las caras, de cerca.** En las fotos del banco del cúmulo por dentro, al acercarse a una nube desde fuera se veía un
+poliedro: cada bola era un icosaedro de detalle 1, ochenta caras, y en una bola de cientos de metros cada cara sale de
+doscientos. Con el detalle 3 (320 caras) en las ciento veinte nubes la silueta sale redonda, pero el banco de rendimiento,
+en Tenerife Norte a las cuatro de la tarde con el cielo en BKN045, daba de 45.000 a 128.000 triángulos más y medio
+milisegundo de tarjeta de media, hasta 1,25 en una postura. Así que van en dos mallas con el mismo material
+(`CERCANAS`): las doce nubes más cercanas al ojo, que ya se ordenaban por distancia al recolocarlas, con el detalle 4
+(quinientas caras por bola), y las demás, que se ven pequeñas, con las ochenta de siempre. Medido igual, alternando dos
+veces sin el cambio y con él y con la Intel del portátil: unos treinta mil triángulos más y 0,03 ms de tarjeta por
+cuadro de media en las cinco posturas, de −0,01 a +0,09, menos que lo que varían entre sí dos tiradas del mismo código.

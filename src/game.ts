@@ -9108,7 +9108,7 @@ export class Game {
      * si es de día. Ver `poblarDeAves`.
      */
     this.scene.add(this.dibujoDeBandadas.grupo);
-    this.scene.add(this.cumulos.malla);
+    this.scene.add(this.cumulos.malla, this.cumulos.mallaCerca);
     this.poblarDeAves();
     this.scene.fog = this.sky.fog;
     // El agua con el mar del cielo: refleja el atardecer y casa con el que

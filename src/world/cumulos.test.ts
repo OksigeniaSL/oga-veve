@@ -4,6 +4,7 @@ import { type Termica, Termicas } from "../flight/termicas";
 import {
   BOLAS,
   BORDE_DEL_CUMULO,
+  CERCANAS,
   bolasDelCumulo,
   Cumulos,
   cuantoDentroDelCumulo,
@@ -146,7 +147,7 @@ describe("lo que se nota es lo que se pinta (H245)", () => {
     const sitio = new Vector3();
     const escala = new Vector3();
     bolas(t).forEach((b, i) => {
-      nubes.malla.getMatrixAt(i, m);
+      nubes.matrizDeBola(i, m);
       m.decompose(sitio, new Quaternion(), escala);
       expect(sitio.x).toBeCloseTo(b.x, 3);
       expect(sitio.y).toBeCloseTo(b.y, 3);
@@ -154,6 +155,27 @@ describe("lo que se nota es lo que se pinta (H245)", () => {
       expect(escala.x).toBeCloseTo(b.a, 3);
       expect(escala.y).toBeCloseTo(b.v, 3);
     });
+  });
+
+  it("las más cercanas, en la malla de más caras, y de la más cercana a la más lejana (H250)", () => {
+    // Quince nubes en fila, a setecientos metros una de otra —todas a menos de lo que se mira—, y el ojo junto a la primera.
+    const fila = Array.from({ length: 15 }, (_, i) => termica(i * 700, 0));
+    const nubes = puestos(fila);
+    nubes.paso(new Vector3(-500, 0, 0));
+    expect(nubes.puestas).toBe(15);
+    expect(nubes.mallaCerca.count).toBe(CERCANAS * BOLAS);
+    expect(nubes.malla.count).toBe((15 - CERCANAS) * BOLAS);
+    // Las de cerca, con más caras que las de lejos.
+    const vertices = (m: { geometry: { getAttribute(n: string): { count: number } } }) => m.geometry.getAttribute("position").count;
+    expect(vertices(nubes.mallaCerca)).toBeGreaterThan(4 * vertices(nubes.malla));
+    // Y cada bola donde le toca, en la malla que le toca: la última cercana y la primera lejana.
+    const m = new Matrix4();
+    const sitio = new Vector3();
+    for (const n of [CERCANAS - 1, CERCANAS]) {
+      const b = bolas(fila[n]!)[0]!;
+      nubes.matrizDeBola(n * BOLAS, m).decompose(sitio, new Quaternion(), new Vector3());
+      expect(sitio.x, `nube ${n}`).toBeCloseTo(b.x, 3);
+    }
   });
 
   it("con el ojo dentro, el cielo sabe que está en la nube y esa nube no se pinta; al salir, vuelve", () => {
@@ -164,7 +186,7 @@ describe("lo que se nota es lo que se pinta (H245)", () => {
     const escala = new Vector3();
     const m = new Matrix4();
     const escalaDe = (i: number): number => {
-      nubes.malla.getMatrixAt(i, m);
+      nubes.matrizDeBola(i, m);
       m.decompose(new Vector3(), new Quaternion(), escala);
       return escala.x;
     };
@@ -192,7 +214,7 @@ describe("lo que se nota es lo que se pinta (H245)", () => {
     const m = new Matrix4();
     const escala = new Vector3();
     const escalaDe = (i: number): number => {
-      nubes.malla.getMatrixAt(i, m);
+      nubes.matrizDeBola(i, m);
       m.decompose(new Vector3(), new Quaternion(), escala);
       return escala.x;
     };

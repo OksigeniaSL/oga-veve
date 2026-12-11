@@ -54,6 +54,19 @@ import { SE_VE_DENTRO } from "./capa-de-nubes";
 
 /** Cuántas nubes como mucho, las más cercanas. */
 export const CUANTAS = 120;
+
+/**
+ * **Las nubes más cercanas, con más caras.** Una bola de cúmulo mide cientos
+ * de metros: con las ochenta caras del icosaedro de detalle 1, cada una sale
+ * de doscientos, y al acercarse a una nube se veía un poliedro de caras
+ * planas. Las doce más cercanas al ojo van en otra malla con quinientas caras
+ * por bola (detalle 4), y las demás, que se ven pequeñas, con las ochenta de
+ * siempre. Con el detalle alto en las ciento veinte, el banco de rendimiento
+ * daba de 45.000 a 128.000 triángulos más y medio milisegundo de tarjeta de
+ * media con el cielo en BKN; así son unos treinta mil. Ver la enmienda H250
+ * del ADR 0011.
+ */
+export const CERCANAS = 12;
 /** Bolas por nube. */
 export const BOLAS = 6;
 /** Hasta dónde se buscan, m: más allá, la bruma ya se las come. */
@@ -289,7 +302,10 @@ export function cuantoDentroDelCumulo(distancia: number): number {
 }
 
 export class Cumulos {
+  /** Las nubes lejanas, de la `CERCANAS`-ésima en adelante, con ochenta caras por bola. */
   readonly malla: InstancedMesh;
+  /** Las `CERCANAS` más cercanas al ojo, con quinientas caras por bola. */
+  readonly mallaCerca: InstancedMesh;
   /** La base común, m sobre el mar: lo que el sombreador aplasta. */
   private readonly base = { value: 0 };
   private termicas: Termicas | null = null;
@@ -342,6 +358,10 @@ export class Cumulos {
     this.malla.count = 0;
     this.malla.frustumCulled = false;
     this.malla.name = "cumulos";
+    this.mallaCerca = new InstancedMesh(new IcosahedronGeometry(1, 4), material, CERCANAS * BOLAS);
+    this.mallaCerca.count = 0;
+    this.mallaCerca.frustumCulled = false;
+    this.mallaCerca.name = "cumulos-cerca";
   }
 
   /**
@@ -357,6 +377,7 @@ export class Cumulos {
     this.base.value = base ?? 0;
     this.ultimo.set(Number.NaN, 0, Number.NaN);
     this.malla.count = 0;
+    this.mallaCerca.count = 0;
     this.ocultas.length = 0;
     this.enElOjoAhora = 0;
   }
@@ -368,7 +389,19 @@ export class Cumulos {
 
   /** Cuántas nubes hay puestas ahora. Para el banco. */
   get puestas(): number {
-    return this.malla.count / BOLAS;
+    return (this.mallaCerca.count + this.malla.count) / BOLAS;
+  }
+
+  /**
+   * La matriz de la bola `i` —la `i % BOLAS` de la nube `⌊i / BOLAS⌋` de las
+   * puestas, de la más cercana a la más lejana—, de la malla que la lleva.
+   * Para las pruebas.
+   */
+  matrizDeBola(i: number, salida: Matrix4): Matrix4 {
+    const nube = Math.floor(i / BOLAS);
+    if (nube < CERCANAS) this.mallaCerca.getMatrixAt(i, salida);
+    else this.malla.getMatrixAt(i - CERCANAS * BOLAS, salida);
+    return salida;
   }
 
   /** Las térmicas con nube que hay ahora alrededor del ojo. Para el banco. */
@@ -439,6 +472,7 @@ export class Cumulos {
     const base = this.baseM;
     if (!t || base === null) {
       this.malla.count = 0;
+      this.mallaCerca.count = 0;
       this.enElOjoAhora = 0;
       return;
     }
@@ -466,6 +500,7 @@ export class Cumulos {
     this.nuevas = this.ocultas;
     this.ocultas = nuevas;
     this.malla.instanceMatrix.needsUpdate = true;
+    this.mallaCerca.instanceMatrix.needsUpdate = true;
   }
 
   /** Las nubes alrededor del ojo, las más cercanas, todas a la vista. */
@@ -484,8 +519,10 @@ export class Cumulos {
     if (this.cerca.length > CUANTAS) this.cerca.length = CUANTAS;
     for (let i = 0; i < this.cerca.length; i++) this.ponerNube(i, base, true);
     this.ocultas.length = 0;
-    this.malla.count = this.cerca.length * BOLAS;
+    this.mallaCerca.count = Math.min(this.cerca.length, CERCANAS) * BOLAS;
+    this.malla.count = Math.max(0, this.cerca.length - CERCANAS) * BOLAS;
     this.malla.instanceMatrix.needsUpdate = true;
+    this.mallaCerca.instanceMatrix.needsUpdate = true;
   }
 
   /** Las bolas de la nube `i` de `cerca`, en su sitio o a escala cero. */
@@ -499,7 +536,9 @@ export class Cumulos {
       const ancha = aLaVista ? this.bolas[k + 3]! : 0;
       this.escala.set(ancha, aLaVista ? this.bolas[k + 4]! : 0, ancha);
       this.matriz.compose(this.sitio, this.giro, this.escala);
-      this.malla.setMatrixAt(i * BOLAS + b, this.matriz);
+      // Las más cercanas, en la malla de más caras: ver `CERCANAS`.
+      if (i < CERCANAS) this.mallaCerca.setMatrixAt(i * BOLAS + b, this.matriz);
+      else this.malla.setMatrixAt((i - CERCANAS) * BOLAS + b, this.matriz);
     }
   }
 }
