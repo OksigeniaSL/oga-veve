@@ -15,6 +15,14 @@
  * `FEW045`: los cúmulos a 1372 m sobre el campo, que es también su nivel de
  * condensación, una octava en planta, y sin capa del parte, para que las
  * únicas nubes sean las de las térmicas.
+ *
+ * **Con viento, las columnas se tumban** y cada térmica está en su punto de la
+ * vida (H252): lo que sube se mide en el eje corrido a esa altura y en una
+ * térmica viva —la que más sube ahora de las que llevan nube—, el corro se
+ * busca por el suelo de su térmica, y sale además una foto desde encima del
+ * suelo de la térmica mirando a sotavento, donde está su cúmulo. Con
+ * `OGA_METAR="METAR GCXO 101600Z 25020KT 9999 SCT045 27/16 Q1018"`, veinte
+ * nudos.
  */
 import { mkdirSync } from "node:fs";
 import { chromium } from "playwright";
@@ -91,40 +99,70 @@ try {
     const bandadas = await page.evaluate(() => globalThis.__oga.bandadas());
     // Las que llevan nube hoy, con lo que tapa el parte: ver `llevaCumulo` en `world/cumulos.ts`.
     const conNube = (t) => t.conNube;
+    // La térmica de un corro es la de su suelo: con viento, el corro gira en la columna corrida.
+    const suTermica = (b) =>
+      b.fuente ? dia.lista.find((x) => Math.hypot(x.x - b.fuente.x, x.z - b.fuente.z) < 1) : null;
     let elegida = null;
-    for (const b of bandadas.filter((x) => x.forma === "termica")) {
-      const t = dia.lista.find((x) => Math.hypot(x.x - b.x, x.z - b.z) < 150);
-      if (t && conNube(t)) {
+    for (const b of bandadas.filter((x) => x.forma === "termica" && x.hayCorro)) {
+      const t = suTermica(b);
+      if (t && conNube(t) && t.nube.vida > 0.5) {
         elegida = { b, t };
         break;
       }
     }
+    /*
+     * Con viento la nube de un corro está a kilómetros a sotavento de él, y no
+     * caben las dos cosas en una foto de cerca: si ningún corro de ahora
+     * tiene la suya, la foto de las aves sale de cualquier corro que gire
+     * ahora en su térmica, y la del cúmulo, desde el suelo de su térmica.
+     */
+    if (!elegida) {
+      const b = bandadas.find((x) => x.forma === "termica" && x.hayCorro && x.fuente);
+      if (b) elegida = { b, t: suTermica(b) };
+    }
     const enTermica = bandadas.filter((x) => x.forma === "termica");
-    const ancladas = enTermica.filter((b) =>
-      dia.lista.some((t) => Math.hypot(t.x - b.x, t.z - b.z) < 150),
-    ).length;
+    const ancladas = enTermica.filter((b) => suTermica(b)).length;
+    const ahora = enTermica.filter((b) => b.hayCorro).length;
     console.log(
-      `  aves en térmica: ${enTermica.length} corros, ${ancladas} encima de una térmica ahora` +
-        ` (los demás llegando o saliendo)`,
+      `  aves en térmica: ${enTermica.length} corros, ${ancladas} en una térmica de verdad,` +
+        ` ${ahora} con su térmica subiendo ahora (los demás, sin corro hasta que vuelva a subir)`,
     );
-    const t = elegida?.t ?? dia.lista.find(conNube) ?? dia.lista[0];
+
+    /*
+     * **Lo que sube el aire**, en el juego: a lo largo de una recta desde el
+     * eje de la térmica a un tercio de la capa —corrido con el viento—, en la
+     * que más sube ahora de las que llevan nube: cada una está en su punto de
+     * la vida, y una que se apaga no sube.
+     */
+    const alto = Math.round(dia.capa * 0.35);
+    const candidatas = dia.lista.filter(conNube).length ? dia.lista.filter(conNube) : dia.lista;
+    const ejes = await page.evaluate(
+      ([lista, alto]) => lista.map((t) => globalThis.__oga.ejeDeLaTermica(t.x, t.z, alto)),
+      [candidatas.map((t) => ({ x: t.x, z: t.z })), alto],
+    );
+    let iMejor = -1;
+    for (let i = 0; i < ejes.length; i++)
+      if (ejes[i] && (iMejor < 0 || ejes[i].subeEnElEje > ejes[iMejor].subeEnElEje)) iMejor = i;
+    const t = iMejor >= 0 ? candidatas[iMejor] : null;
     if (!t) {
       fallos++;
       continue;
     }
-
-    /*
-     * **Lo que sube el aire**, en el juego: a lo largo de una recta desde el
-     * eje de la térmica, a un tercio de la capa.
-     */
-    const alto = Math.round(dia.capa * 0.35);
+    const eje = ejes[iMejor];
+    console.log(
+      `  la térmica: suelo en (${Math.round(t.x)}, ${Math.round(t.z)}) · a ${alto} m su eje está corrido` +
+        ` ${Math.round(Math.hypot(eje.x - t.x, eje.z - t.z))} m · vida ${eje.vida.toFixed(2)}` +
+        (t.conNube
+          ? ` · su cúmulo, ${Math.round(Math.hypot(t.nube.x - t.x, t.nube.z - t.z))} m a sotavento de su suelo, vida ${t.nube.vida.toFixed(2)}`
+          : ""),
+    );
     const perfil = await page.evaluate(
       ([x, z, alto]) =>
         [0, 40, 80, 120, 160, 200, 260, 330, 400, 500].map((r) => [
           r,
           globalThis.__oga.subidaEn(x + r, z, alto),
         ]),
-      [t.x, t.z, alto],
+      [eje.x, eje.z, alto],
     );
     console.log(
       `  a ${alto} m sobre el suelo, del eje hacia fuera: ` +
@@ -147,10 +185,15 @@ try {
       ["dentro", 0],
       ["fuera", 330],
     ]) {
-      const y = t.suelo + alto;
+      /*
+       * A `alto` sobre el suelo de debajo, que es la altura con la que el juego
+       * mira la térmica (la `z` de Allen): con viento el eje está lejos de su
+       * suelo, y el de debajo puede ser otro.
+       */
       const leido = await page.evaluate(
-        async ([x, y, z]) => {
+        async ([x, alto, z]) => {
           const o = globalThis.__oga;
+          const y = o.suelo(x, z) + alto;
           o.colocar(x, y, z, 40, Math.PI / 2);
           o.pilotoAutomatico(false);
           const muestras = [];
@@ -160,7 +203,7 @@ try {
           }
           return muestras;
         },
-        [t.x + dx, y, t.z],
+        [eje.x + dx, alto, eje.z],
       );
       const media = (k) => leido.reduce((s, m) => s + m[k], 0) / leido.length;
       console.log(
@@ -175,6 +218,10 @@ try {
      * capa si no hay corro.
      */
     const corroY = elegida ? elegida.b.y : t.suelo + dia.capa * 0.6;
+    // A las aves si hay corro (con viento, en su columna corrida), y si no, al eje de la térmica a esa altura.
+    const mira = elegida
+      ? { x: elegida.b.x, z: elegida.b.z }
+      : await page.evaluate(([x, z, a]) => globalThis.__oga.ejeDeLaTermica(x, z, a), [t.x, t.z, corroY - t.suelo]);
     for (const metros of [450, 1100]) {
       for (const vista of ["cockpit", "chase"]) {
         await page.evaluate(
@@ -182,12 +229,14 @@ try {
             const o = globalThis.__oga;
             const desde = { x: x - m * 0.7, z: z + m * 0.7 };
             const rumbo = Math.atan2(x - desde.x, -(z - desde.z));
+            // Nunca a menos de 150 m del suelo de debajo.
+            y = Math.max(y, o.suelo(desde.x, desde.z) + 150);
             o.colocar(desde.x, y, desde.z, 40, rumbo);
             o.pilotoAutomatico(true);
             o.ponerVentanillaAlt?.(y / 0.3048);
             o.ponerVista(v);
           },
-          [t.x, t.z, Math.max(corroY - 100, t.suelo + 150), metros, vista],
+          [mira.x, mira.z, corroY - 100, metros, vista],
         );
         await page.waitForTimeout(2500);
         const ruta = `${FOTOS}/${p.nombre}-${metros}m-${vista}.png`;
@@ -196,10 +245,39 @@ try {
         console.log(`  foto ${ruta} · ${ahora.cumulosPuestos} cúmulos puestos`);
       }
     }
+    /*
+     * **Y el cúmulo corrido de su suelo**: desde encima del suelo de la
+     * térmica, a trescientos metros, mirando hacia su nube. Con viento está a
+     * sotavento, lejos; sin viento, encima.
+     */
+    if (t.conNube) {
+      for (const vista of ["cockpit", "chase"]) {
+        await page.evaluate(
+          ([x, z, y, nx, nz, v]) => {
+            const o = globalThis.__oga;
+            const rumbo = Math.hypot(nx - x, nz - z) > 50 ? Math.atan2(nx - x, -(nz - z)) : 0;
+            o.colocar(x, y, z, 40, rumbo);
+            o.pilotoAutomatico(true);
+            o.ponerVentanillaAlt?.(y / 0.3048);
+            o.ponerVista(v);
+          },
+          [t.x, t.z, t.suelo + 300, t.nube.x, t.nube.z, vista],
+        );
+        await page.waitForTimeout(2500);
+        const ruta = `${FOTOS}/${p.nombre}-desde-su-suelo-${vista}.png`;
+        await page.screenshot({ path: ruta });
+        console.log(
+          `  foto ${ruta} · su cúmulo a ${Math.round(Math.hypot(t.nube.x - t.x, t.nube.z - t.z))} m por delante`,
+        );
+      }
+    }
     if (elegida)
       console.log(
-        `  el corro: ${elegida.b.especie}, ${elegida.b.cuantas} aves a ${Math.round(elegida.b.y)} m;` +
-          ` la térmica sube hasta ${Math.round(t.suelo + t.techo)} m y la base está a ${Math.round(dia.base)} m`,
+        `  el corro: ${elegida.b.especie}, ${elegida.b.cuantas} aves a ${Math.round(elegida.b.y)} m,` +
+          ` ${Math.round(Math.hypot(elegida.b.x - elegida.b.fuente.x, elegida.b.z - elegida.b.fuente.z))} m a sotavento del suelo de su térmica` +
+          (elegida.t
+            ? `; la térmica sube hasta ${Math.round(elegida.t.suelo + elegida.t.techo)} m y la base está a ${Math.round(dia.base)} m`
+            : ""),
       );
     // No es un fallo y no cuenta: las aves suben también por las térmicas azules, y los corros van llegando y saliendo.
     // La foto sale entonces de una térmica con nube, sin aves; con una cruz parecía un fallo que el banco no contaba.

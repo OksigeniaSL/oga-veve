@@ -3,9 +3,11 @@
  * que llega a su nivel de condensación.
  *
  * Es la otra mitad de la lección del #35: **bajo cada cúmulo hay
- * ascendencia**. La térmica es la de `flight/termicas.ts`, en el mismo sitio y
- * con el mismo techo, así que la nube está justo encima del aire que sube y
- * sale solo donde ese aire llega a condensar: con el aire seco, térmicas sin
+ * ascendencia**. La térmica es la de `flight/termicas.ts`, con el mismo
+ * techo, y la nube va encima de lo alto de su columna —que con viento está
+ * corrida a sotavento de su suelo— y crece y se deshace con ella, así que
+ * está justo encima del aire que sube y sale solo donde ese aire llega a
+ * condensar: con el aire seco, térmicas sin
  * nube —las «azules» del manual de planeadores de la FAA—, y sobre el monte
  * antes que sobre el llano, porque la térmica del monte sale de más arriba.
  *
@@ -71,6 +73,9 @@ export const CERCANAS = 12;
 export const BOLAS = 6;
 /** Hasta dónde se buscan, m: más allá, la bruma ya se las come. */
 export const HASTA = 14000;
+
+/** El lado del cuadro con el que se guardan las nubes que tocan un punto, m. Ver `Cumulos.cuantoDentro`. */
+const CUADRO = 250;
 
 /** Un número de 0 a 1 que sale siempre igual de la nube y la bola. */
 function azar(x: number, z: number, k: number): number {
@@ -206,9 +211,25 @@ const POR_BOLA = 5;
  * una, su centro y sus dos semiejes, m. Es la única cuenta de la forma: la
  * usan el dibujo (`Cumulos.paso`) y lo de estar dentro (`distanciaAlCumulo`),
  * y así la nube que se nota es la misma que se ve.
+ *
+ * `cx` y `cz` son el centro de la nube: **encima de lo alto de su columna**,
+ * que con viento está corrida a sotavento de su suelo (`Termicas.eje` a la
+ * altura de la base). Y `vida`, cuánto de su tamaño tiene ahora: crece y se
+ * deshace con su térmica, sin moverse de la base plana (`Termicas.vida`).
  */
-export function bolasDelCumulo(c: Termica, base: number, salida: Float64Array, desde = 0): void {
-  const { grosor, ancho } = medidasDelCumulo(c, base);
+export function bolasDelCumulo(
+  c: Termica,
+  base: number,
+  salida: Float64Array,
+  desde = 0,
+  cx = c.x,
+  cz = c.z,
+  vida = 1,
+): void {
+  const { grosor: entero, ancho: todo } = medidasDelCumulo(c, base);
+  const v = Math.max(0, Math.min(1, vida));
+  const grosor = entero * v;
+  const ancho = todo * v;
   for (let b = 0; b < BOLAS; b++) {
     // La primera, la del centro y la más alta; las demás alrededor y más bajas.
     const lejos = b === 0 ? 0 : 0.22 + 0.18 * azar(c.x, c.z, b);
@@ -225,9 +246,9 @@ export function bolasDelCumulo(c: Termica, base: number, salida: Float64Array, d
      */
     const alto = b === 0 ? 0.5 : 0.2 + 0.1 * azar(c.x, c.z, b + 20);
     const k = desde + b * POR_BOLA;
-    salida[k] = c.x + Math.cos(angulo) * lejos * ancho;
+    salida[k] = cx + Math.cos(angulo) * lejos * ancho;
     salida[k + 1] = base + alto * grosor;
-    salida[k + 2] = c.z + Math.sin(angulo) * lejos * ancho;
+    salida[k + 2] = cz + Math.sin(angulo) * lejos * ancho;
     salida[k + 3] = ancho * (b === 0 ? 0.42 : 0.26 + 0.08 * azar(c.x, c.z, b + 30));
     salida[k + 4] = grosor * (b === 0 ? 0.53 : 0.32);
   }
@@ -331,6 +352,23 @@ export class Cumulos {
   private nuevas: number[] = [];
   /** Cuánto está el ojo dentro de un cúmulo, de 0 a 1. Ver `paso`. */
   private enElOjoAhora = 0;
+  /** El centro de una nube y su vida: `[x, z, vida]`. Ver `Termicas.columna`. */
+  private readonly columna = [0, 0, 1];
+  /** La hora del juego con la que se pusieron las nubes, s. Ver `paso`. */
+  private horaPuesta: number | null = null;
+  /**
+   * **Las nubes que pueden tocar un cuadro de `CUADRO` metros**, guardadas
+   * para los dos últimos cuadros: el del ojo y el del avión, que se miden
+   * cada fotograma. Con viento hay que buscarlas por una franja larga contra
+   * él (ver `Termicas.alrededor`), y eso no se hace cada vez. Las nubes no se
+   * mueven —el viento es el del parte—: lo que cambia con la hora es su
+   * tamaño, y eso se mira cada vez.
+   */
+  private readonly guardadas = [
+    { i: Number.NaN, j: Number.NaN, lista: [] as Termica[] },
+    { i: Number.NaN, j: Number.NaN, lista: [] as Termica[] },
+  ];
+  private turno = 0;
 
   constructor() {
     const material = new MeshLambertMaterial({ color: new Color(0xffffff) });
@@ -380,6 +418,26 @@ export class Cumulos {
     this.mallaCerca.count = 0;
     this.ocultas.length = 0;
     this.enElOjoAhora = 0;
+    this.horaPuesta = null;
+    for (const g of this.guardadas) g.i = Number.NaN;
+  }
+
+  /**
+   * **Dónde está la nube de una térmica y cuánto de ella hay ahora**, en
+   * `salida` como `[x, z, vida]`: encima de su columna a la altura de la
+   * base. Para el banco y las pruebas.
+   */
+  nubeDe(c: Termica, salida: number[] = [0, 0, 1]): number[] {
+    const t = this.termicas;
+    const base = this.baseM;
+    if (!t || base === null) {
+      salida[0] = c.x;
+      salida[1] = c.z;
+      salida[2] = 0;
+      return salida;
+    }
+    t.columna(c, base - c.suelo, salida);
+    return salida;
   }
 
   /** La base de las nubes, m sobre el mar, o `null`. Para el banco. */
@@ -440,11 +498,32 @@ export class Cumulos {
     const base = this.baseM;
     if (!t || base === null) return 0;
     if (y < base - BORDE_DEL_CUMULO || y > base + CIMA + BORDE_DEL_CUMULO) return 0;
-    t.alrededor(x, z, ALCANCE + SE_VE_DENTRO, this.alLado);
+    const i = Math.floor(x / CUADRO);
+    const j = Math.floor(z / CUADRO);
+    let g = this.guardadas.find((h) => h.i === i && h.j === j);
+    if (!g) {
+      g = this.guardadas[this.turno]!;
+      this.turno = 1 - this.turno;
+      g.i = i;
+      g.j = j;
+      // Con viento, cada nube encima de su columna corrida: se busca por ahí. Ver `Termicas.alrededor`.
+      t.alrededor(
+        (i + 0.5) * CUADRO,
+        (j + 0.5) * CUADRO,
+        ALCANCE + SE_VE_DENTRO + CUADRO * Math.SQRT1_2,
+        this.alLado,
+        (c) => base - c.suelo,
+      );
+      g.lista.length = 0;
+      for (const c of this.alLado) if (llevaCumulo(c, base, this.cobertura)) g.lista.push(c);
+    }
     let d = Infinity;
-    for (const c of this.alLado) {
-      if (!llevaCumulo(c, base, this.cobertura)) continue;
-      bolasDelCumulo(c, base, this.bolas);
+    const col = this.columna;
+    for (const c of g.lista) {
+      t.columna(c, base - c.suelo, col);
+      // La que se ha deshecho ya no está: y la que se deshace, solo lo que le queda.
+      if (!(col[2]! > 0)) continue;
+      bolasDelCumulo(c, base, this.bolas, 0, col[0], col[1], col[2]);
       const esta = distanciaAlCumulo(this.bolas, 0, base, x, y, z);
       if (esta < SE_VE_DENTRO) this.aLaVista.push(c);
       if (esta < d) d = esta;
@@ -477,6 +556,17 @@ export class Cumulos {
       return;
     }
     if (!(Math.hypot(ojo.x - this.ultimo.x, ojo.z - this.ultimo.z) < CELDA)) this.recolocar(ojo, t, base);
+    else if (t.hora !== null && !(Math.abs(t.hora - (this.horaPuesta ?? Number.NaN)) < 1)) {
+      /*
+       * **Y crecen y se deshacen con su térmica**: cada segundo de la hora
+       * del juego se vuelven a poner a su tamaño de ahora. Una nube vive un
+       * cuarto de hora, y un segundo de eso no se ve.
+       */
+      this.horaPuesta = t.hora;
+      for (let i = 0; i < this.cerca.length; i++) this.ponerNube(i, base, !this.ocultas.includes(i));
+      this.malla.instanceMatrix.needsUpdate = true;
+      this.mallaCerca.instanceMatrix.needsUpdate = true;
+    }
     this.enElOjoAhora = this.cuantoDentro(ojo.x, ojo.y, ojo.z);
     const nuevas = this.nuevas;
     nuevas.length = 0;
@@ -506,16 +596,20 @@ export class Cumulos {
   /** Las nubes alrededor del ojo, las más cercanas, todas a la vista. */
   private recolocar(ojo: Vector3, t: Termicas, base: number): void {
     this.ultimo.copy(ojo);
-    t.alrededor(ojo.x, ojo.z, HASTA, this.cerca);
+    this.horaPuesta = t.hora;
+    // Las nubes, encima de su columna corrida: por su sitio en el cielo, no por su suelo.
+    t.alrededor(ojo.x, ojo.z, HASTA, this.cerca, (c) => base - c.suelo);
+    const lejos = new Map<Termica, number>();
     let n = 0;
     for (let i = 0; i < this.cerca.length; i++) {
       const c = this.cerca[i]!;
-      if (llevaCumulo(c, base, this.cobertura)) this.cerca[n++] = c;
+      if (!llevaCumulo(c, base, this.cobertura)) continue;
+      this.cerca[n++] = c;
+      t.columna(c, base - c.suelo, this.columna);
+      lejos.set(c, (this.columna[0]! - ojo.x) ** 2 + (this.columna[1]! - ojo.z) ** 2);
     }
     this.cerca.length = n;
-    this.cerca.sort(
-      (a, b) => (a.x - ojo.x) ** 2 + (a.z - ojo.z) ** 2 - ((b.x - ojo.x) ** 2 + (b.z - ojo.z) ** 2),
-    );
+    this.cerca.sort((a, b) => lejos.get(a)! - lejos.get(b)!);
     if (this.cerca.length > CUANTAS) this.cerca.length = CUANTAS;
     for (let i = 0; i < this.cerca.length; i++) this.ponerNube(i, base, true);
     this.ocultas.length = 0;
@@ -528,8 +622,10 @@ export class Cumulos {
   /** Las bolas de la nube `i` de `cerca`, en su sitio o a escala cero. */
   private ponerNube(i: number, base: number, aLaVista: boolean): void {
     const c = this.cerca[i];
-    if (!c) return;
-    bolasDelCumulo(c, base, this.bolas);
+    if (!c || !this.termicas) return;
+    this.termicas.columna(c, base - c.suelo, this.columna);
+    const [cx, cz, vida] = this.columna as [number, number, number];
+    bolasDelCumulo(c, base, this.bolas, 0, cx, cz, vida);
     for (let b = 0; b < BOLAS; b++) {
       const k = b * POR_BOLA;
       this.sitio.set(this.bolas[k]!, this.bolas[k + 1]!, this.bolas[k + 2]!);

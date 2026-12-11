@@ -3041,6 +3041,9 @@ export function abrirLaVentanaDePruebas(juego: Game): void {
           sobreElSuelo: b.altura,
           enFinal: !!b.enFinal,
           susto: juego.bandadas.sustoDe(b.id),
+          // El corro: el suelo de su térmica, y si está ahora, que solo está en la que sube.
+          fuente: b.fuente ? { x: b.fuente.x, z: b.fuente.z } : null,
+          hayCorro: juego.bandadas.hayCorro(b),
         };
       }),
     /**
@@ -3068,14 +3071,21 @@ export function abrirLaVentanaDePruebas(juego: Game): void {
         meneo: juego.meneoParaBanco,
         // Lo que tapan en planta, y si cada térmica lleva su cúmulo. Ver `llevaCumulo`.
         cobertura: juego.cumulos.loQueTapan,
-        lista: lista.map((x) => ({
-          x: x.x,
-          z: x.z,
-          suelo: x.suelo,
-          techo: x.techo,
-          fuerza: x.fuerza,
-          conNube: juego.cumulos.llevaNube(x),
-        })),
+        // La hora con la que viven, s desde medianoche. Ver `vidaDeLaTermica`.
+        hora: t?.hora ?? null,
+        lista: lista.map((x) => {
+          // Su nube, encima de lo alto de su columna corrida, y cuánto de ella hay ahora.
+          const [nx, nz, nv] = juego.cumulos.nubeDe(x);
+          return {
+            x: x.x,
+            z: x.z,
+            suelo: x.suelo,
+            techo: x.techo,
+            fuerza: x.fuerza,
+            conNube: juego.cumulos.llevaNube(x),
+            nube: { x: nx!, z: nz!, vida: nv! },
+          };
+        }),
       };
     },
     /**
@@ -3084,6 +3094,19 @@ export function abrirLaVentanaDePruebas(juego: Game): void {
      */
     subidaEn: (x: number, z: number, sobreElSuelo: number) =>
       juego.termicas?.vertical(x, z, sobreElSuelo) ?? 0,
+    /**
+     * **El eje de la térmica que sale de un suelo**, a esa altura sobre él:
+     * `{ x, z, vida, subeEnElEje }`, con el viento y la hora de ahora, o
+     * `null` si ahí no sale ninguna. Ver `Termicas.columna`.
+     */
+    ejeDeLaTermica: (x: number, z: number, alto: number) => {
+      const t = juego.termicas;
+      const c = t?.cercana(x, z);
+      if (!t || !c || c.distancia > 1) return null;
+      const s = [0, 0, 0, 0];
+      t.columna(c.termica, alto, s);
+      return { x: s[0]!, z: s[1]!, vida: s[2]!, subeEnElEje: s[3]! };
+    },
     /** **Cuánto se está dentro de un cúmulo en un punto**, de 0 a 1. Ver `Cumulos.cuantoDentro`. */
     cumuloEn: (x: number, y: number, z: number) => juego.cumulos.cuantoDentro(x, y, z),
     /**
