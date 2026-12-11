@@ -509,6 +509,13 @@ export class Termicas {
    * su vida. Sin los dos, lo de antes.
    */
   vertical(x: number, z: number, sobreElSuelo: number): number {
+    /*
+     * Por encima de lo que sube la térmica de capa más alta no sube ninguna
+     * —la media de Allen, ec. (11), se acaba a `zi/1,1`—, y no hay que buscar
+     * cuál está más cerca: en crucero, la búsqueda por la franja de
+     * barlovento era lo más caro de las térmicas en cada paso, para nada.
+     */
+    if (!(sobreElSuelo * 1.1 < (TECHO_MIN + TECHO_MAS) * this.capa)) return 0;
     const cerca = this.cercana(x, z, sobreElSuelo);
     if (!cerca) return 0;
     const w = subidaDeAllen(cerca.termica, cerca.distancia, sobreElSuelo, this.wEstrella);
@@ -521,10 +528,12 @@ export class Termicas {
    * corro de las aves y el cúmulo.
    */
   columna(t: Termica, alto: number, salida: number[]): void {
-    this.eje(t, alto, this.punto);
-    const vida = this.vida(t, alto);
-    salida[0] = this.punto[0];
-    salida[1] = this.punto[1];
+    // El tiempo de subir, una vez para las dos cosas: el eje y la vida.
+    const subida = tiempoDeSubida(t, alto, this.wEstrella);
+    const s = tiempoDeViento(t, alto, this.wEstrella, subida);
+    const vida = this.reloj === null ? 1 : vidaDeLaTermica(t, this.reloj - subida);
+    salida[0] = t.x + this.vientoX * s;
+    salida[1] = t.z + this.vientoZ * s;
     salida[2] = vida;
     salida[3] = subidaDeAllen(t, 0, alto, this.wEstrella) * vida;
   }
@@ -690,8 +699,9 @@ export function tiempoDeViento(
   t: Pick<Termica, "fuerza" | "techo" | "anchura">,
   alto: number,
   wEstrella: number,
+  /** Lo que tarda en subir por el eje hasta `alto`, si ya se sabe. Ver `tiempoDeSubida`. */
+  subida = tiempoDeSubida(t, alto, wEstrella),
 ): number {
-  const subida = tiempoDeSubida(t, alto, wEstrella);
   if (!(subida > 0)) return 0;
   const abajo = Math.min(alto, 10);
   const freno = alto >= 10 ? FRENO_ENTERO : frenoDelSuelo(alto);
