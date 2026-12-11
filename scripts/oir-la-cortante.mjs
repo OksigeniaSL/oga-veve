@@ -120,12 +120,21 @@ try {
       const quiero = acota(0.03 + 0.04 * (ritmo - s.verticalSpeed), -0.12, 0.15);
       c.elevator = acota(3 * (quiero - at.cabeceo) - 1.2 * s.pitchRate, -1, 1);
     };
-    for (let i = 0; i < 3; i++) {
+    /*
+     * **Configurado de verdad antes de soltarlo**: el tren y los flaps tardan
+     * en salir, y el avión se sujeta en su sitio mientras tanto. Soltado a la
+     * de aproximación con los flaps aún a 0,07 —tres colocaciones de 400 ms—,
+     * el JAZ 90 iba casi limpio a 114 nudos: «caution terrain», «stall, stall»
+     * y la bocina del tren en los primeros doce segundos, que el juego no da
+     * nunca, porque su ejercicio empieza limpio y a la del circuito.
+     */
+    for (let i = 0; i < 300; i++) {
       o.pedirTren(true);
       o.pedirFlaps(1);
       o.pilotar(piloto);
       o.colocar(t.x, cota + 6000 * TRES + 15, t.z, vapp, t.h);
       await espera(400);
+      if (i >= 2 && o.controles().tren >= 0.99 && o.controles().flaps >= 0.99) break;
     }
     o.colocar(t.x, cota + 6000 * TRES + 15, t.z, vapp, t.h);
     const desde = o.cantados().length;
@@ -210,7 +219,8 @@ try {
     );
     comprobar(
       "es un motivo de irse al aire, sin esperar a los mínimos",
-      vuelo.cantados.includes("propone irse: cortante") && aviso && aviso.pies > 200,
+      // El registro lleva detrás el estado del avión entre corchetes: «propone irse: cortante [114 kt IAS · …]».
+      vuelo.cantados.some((c) => c.startsWith("propone irse: cortante ")) && aviso && aviso.pies > 200,
       aviso ? `a ${aviso.pies} ft` : "",
     );
     const fel = vuelo.cantados.filter((c) => /^going around/.test(c));
