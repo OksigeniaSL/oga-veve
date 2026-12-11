@@ -200,13 +200,23 @@ export function bolasDelCumulo(c: Termica, base: number, salida: Float64Array, d
     // La primera, la del centro y la más alta; las demás alrededor y más bajas.
     const lejos = b === 0 ? 0 : 0.22 + 0.18 * azar(c.x, c.z, b);
     const angulo = (b / BOLAS) * Math.PI * 2 + azar(c.x, c.z, b + 10);
-    const alto = b === 0 ? 0.55 : 0.25 + 0.2 * azar(c.x, c.z, b + 20);
+    /*
+     * **Y todas bajan hasta la base**, para que el sombreador las aplaste
+     * contra ella y la nube entera tenga **la base plana**: es la altura a la
+     * que condensa el aire que sube, la misma bajo toda la nube, y lo primero
+     * que se aprende a leer de un cúmulo. Hasta aquí la del centro se quedaba
+     * a siete centésimas del grosor por encima de ella, y de las de alrededor
+     * la mitad no llegaba: desde abajo se veían bolas sueltas con el fondo
+     * redondo, como palomitas. La cima no cambia (`CIMA`): la del centro
+     * acaba donde acababa, a 1,03 veces el grosor.
+     */
+    const alto = b === 0 ? 0.5 : 0.2 + 0.1 * azar(c.x, c.z, b + 20);
     const k = desde + b * POR_BOLA;
     salida[k] = c.x + Math.cos(angulo) * lejos * ancho;
     salida[k + 1] = base + alto * grosor;
     salida[k + 2] = c.z + Math.sin(angulo) * lejos * ancho;
     salida[k + 3] = ancho * (b === 0 ? 0.42 : 0.26 + 0.08 * azar(c.x, c.z, b + 30));
-    salida[k + 4] = grosor * (b === 0 ? 0.48 : 0.32);
+    salida[k + 4] = grosor * (b === 0 ? 0.53 : 0.32);
   }
 }
 
@@ -224,7 +234,7 @@ const ALCANCE = (() => {
 })();
 
 /** Lo más alta que llega una nube sobre su base, m: la bola del centro del grosor más grande. */
-const CIMA = (0.55 + 0.48) * 1400;
+const CIMA = (0.5 + 0.53) * 1400;
 
 /**
  * **El borde de la nube**, m: lo que tarda en fundirse a blanco al entrar.

@@ -496,3 +496,35 @@ de 35,9 m, en (11000, 7000) a 158 m; y el de Yvytu Rape, de 29,2 m, en (−6000,
 **Y lo cerró el suelo (H247).** El mapa fino se funde con el de fuera en los dos kilómetros junto a su borde, en lo que
 se pisa y en lo que se dibuja (`Terrain.fundirElBorde`, enmienda H247 del ADR 0022), y con eso `cotaSinCostura`,
 `cotaDeFuera` y `mitadDelMapaFino` sobran y se quitan: la ladera lee el suelo tal cual.
+
+## Enmienda H250 (11-12-2026): la base del cúmulo, plana entera
+
+En las fotos del banco de térmicas de la ronda de cierre de la tanda 117, desde 450 m por debajo de la base, los cúmulos
+salían como montones de bolas sueltas con el fondo redondo. La forma ya se cortaba por la base plana (el sombreador
+aplasta contra ella lo que queda por debajo, y `distanciaAlCumulo` hace lo mismo), pero solo se aplastaba lo que llegaba:
+la bola del centro acababa siete centésimas del grosor por encima de la base, y de las de alrededor, cuya altura se
+sorteaba entre 0,25 y 0,45 del grosor con 0,32 de semieje, la mitad no bajaba hasta ella. Un cúmulo tiene la base plana
+de punta a punta, porque es la altura a la que condensa el aire que sube y es la misma debajo de toda la nube, y es lo
+primero que se aprende a leer de él.
+
+**Lo que cambia**, solo en lo vertical de `bolasDelCumulo`: la del centro va a media altura del grosor con 0,53 de
+semieje, de modo que su cima sigue en 1,03 veces el grosor (`CIMA` no cambia), y las de alrededor se sortean entre 0,2 y
+0,3 del grosor con el mismo semieje. Todas bajan por debajo de la base y quedan aplastadas contra ella. Lo horizontal
+—dónde va cada bola y su ancho— no se toca, así que lo que tapa en planta (`PLANTA_POR_ANCHO2`, `DIAMETRO_POR_ANCHO` y la
+mesa de arriba en su primera columna) sigue igual. Una prueba lo fija: en doscientas térmicas de todos los tamaños, cada
+bola baja de la base, y justo encima de la base se está dentro de la nube debajo de cada una.
+
+**Lo que se mueve en la mesa** es la parte del plano dentro de una nube a cada altura sobre la base. Medido con la misma
+cuenta para las dos formas, en un cuadrado de 4 km cada 20 m, calor 1, suelo llano, base a 1375 m, semillas 7 y 13:
+
+| | 50 m | 150 m | 325 m | 600 m | 900 m | 1200 m |
+|---|---|---|---|---|---|---|
+| FEW, antes | 1-4 % | 4-7 % | 5-8 % | 3-4 % | 0-1 % | 0 % |
+| FEW, ahora | 4-7 % | 5-8 % | 5-7 % | 3-4 % | 0-1 % | 0 % |
+| SCT, antes | 6-12 % | 14-27 % | 16-34 % | 9-25 % | 2-10 % | 0-1 % |
+| SCT, ahora | 13-27 % | 16-33 % | 15-33 % | 8-20 % | 2-9 % | 0-1 % |
+| BKN, antes | 12-18 % | 29-40 % | 34-49 % | 21-36 % | 6-14 % | 1 % |
+| BKN, ahora | 28-40 % | 34-48 % | 32-48 % | 18-30 % | 5-13 % | 1 % |
+
+Justo encima de la base la nube tapa ahora lo que tapa entera, que es lo que se ve desde abajo, y a media altura algo
+menos, porque las bolas de alrededor quedan más bajas. La cima y lo de arriba, igual.

@@ -109,6 +109,18 @@ describe("dentro de un cúmulo, blanco (H245)", () => {
     expect(nubes.cuantoDentro(baja.x, BASE + 1, baja.z)).toBe(1);
   });
 
+  it("la base es plana: todas las bolas bajan hasta ella, y justo encima de la base se está dentro bajo cada una", () => {
+    // Térmicas de todos los tamaños y en muchos sitios: la forma sale del azar de cada sitio.
+    for (let i = 0; i < 200; i++) {
+      const t: Termica = { x: i * 977, z: i * 613, suelo: 0, fuerza: 0.4 + (i % 9) * 0.1, anchura: 0.6 + (i % 5) * 0.15, techo: 1100 + (i % 7) * 150 };
+      const n = puestos([t]);
+      for (const b of bolas(t)) {
+        expect(b.y - b.v, `bola de la térmica ${i}`).toBeLessThan(BASE);
+        expect(n.cuantoDentro(b.x, BASE + 1, b.z), `bajo la bola de la térmica ${i}`).toBe(1);
+      }
+    }
+  });
+
   it("sin cúmulos, nada: sin térmicas, sin base o con la base por encima de lo que suben", () => {
     expect(new Cumulos().cuantoDentro(0, centro!.y, 0)).toBe(0);
     expect(puestos([t], null).cuantoDentro(0, centro!.y, 0)).toBe(0);
