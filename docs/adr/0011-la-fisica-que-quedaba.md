@@ -608,5 +608,14 @@ contra sin viento ni reloj: `vertical` de 0,5-0,9 a 9 µs por llamada, las dos d
 9-12 µs, recolocar al cambiar de casilla de 0,8-0,9 a 1,4-1,8 ms, y el segundo de la hora, 0,36-0,44 ms una vez por
 segundo.
 
+En el navegador, con la Intel del portátil, Tenerife Norte con `25020KT SCT045 27/16` y dos parejas alternadas (después
+y antes, antes y después), todo dentro de lo exigido a ×4, la mediana ≤ 33,3 ms. Puesto y la bandada, sin dirección
+(×4: 21,8 → 19,8 y 18,0 → 22,0; 22,4 → 22,3 y 21,6 → 19,0 ms). **En el aire y en crucero, a ×4, más lento en las dos
+parejas**: el aire de 18,0 y 15,9 a 20,1 y 20,5 ms, el crucero de 16,5 y 16,5 a 19,9 y 20,1; a ×1, sin dirección (crucero
+5,2 → 4,6 y 4,1 → 5,8). La tarjeta, igual (de 3 a 5 ms en todas). Lo que esta enmienda añade por fotograma, medido en
+Node, son unas decenas de microsegundos, y no explica tres milisegundos y medio a ×4; con el viento las nubes que se ven
+desde cada postura son otras, y eso tampoco está medido. Queda sin explicar, y se apunta así: hay que instrumentar el
+fotograma, no razonar otra causa.
+
 **Lo que no entra**, apuntado en el #35: la térmica que se junta con la de al lado, las calles de nubes, la brisa a lo largo
 del valle, las ondas de montaña y los rotores.
