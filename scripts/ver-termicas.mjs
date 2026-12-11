@@ -110,6 +110,16 @@ try {
         break;
       }
     }
+    /*
+     * Con viento la nube de un corro está a kilómetros a sotavento de él, y no
+     * caben las dos cosas en una foto de cerca: si ningún corro de ahora
+     * tiene la suya, la foto de las aves sale de cualquier corro que gire
+     * ahora en su térmica, y la del cúmulo, desde el suelo de su térmica.
+     */
+    if (!elegida) {
+      const b = bandadas.find((x) => x.forma === "termica" && x.hayCorro && x.fuente);
+      if (b) elegida = { b, t: suTermica(b) };
+    }
     const enTermica = bandadas.filter((x) => x.forma === "termica");
     const ancladas = enTermica.filter((b) => suTermica(b)).length;
     const ahora = enTermica.filter((b) => b.hayCorro).length;
@@ -175,10 +185,15 @@ try {
       ["dentro", 0],
       ["fuera", 330],
     ]) {
-      const y = t.suelo + alto;
+      /*
+       * A `alto` sobre el suelo de debajo, que es la altura con la que el juego
+       * mira la térmica (la `z` de Allen): con viento el eje está lejos de su
+       * suelo, y el de debajo puede ser otro.
+       */
       const leido = await page.evaluate(
-        async ([x, y, z]) => {
+        async ([x, alto, z]) => {
           const o = globalThis.__oga;
+          const y = o.suelo(x, z) + alto;
           o.colocar(x, y, z, 40, Math.PI / 2);
           o.pilotoAutomatico(false);
           const muestras = [];
@@ -188,7 +203,7 @@ try {
           }
           return muestras;
         },
-        [eje.x + dx, y, eje.z],
+        [eje.x + dx, alto, eje.z],
       );
       const media = (k) => leido.reduce((s, m) => s + m[k], 0) / leido.length;
       console.log(
@@ -214,12 +229,14 @@ try {
             const o = globalThis.__oga;
             const desde = { x: x - m * 0.7, z: z + m * 0.7 };
             const rumbo = Math.atan2(x - desde.x, -(z - desde.z));
+            // Nunca a menos de 150 m del suelo de debajo.
+            y = Math.max(y, o.suelo(desde.x, desde.z) + 150);
             o.colocar(desde.x, y, desde.z, 40, rumbo);
             o.pilotoAutomatico(true);
             o.ponerVentanillaAlt?.(y / 0.3048);
             o.ponerVista(v);
           },
-          [mira.x, mira.z, Math.max(corroY - 100, (elegida?.t ?? t).suelo + 150), metros, vista],
+          [mira.x, mira.z, corroY - 100, metros, vista],
         );
         await page.waitForTimeout(2500);
         const ruta = `${FOTOS}/${p.nombre}-${metros}m-${vista}.png`;
@@ -256,8 +273,11 @@ try {
     }
     if (elegida)
       console.log(
-        `  el corro: ${elegida.b.especie}, ${elegida.b.cuantas} aves a ${Math.round(elegida.b.y)} m;` +
-          ` la térmica sube hasta ${Math.round(elegida.t.suelo + elegida.t.techo)} m y la base está a ${Math.round(dia.base)} m`,
+        `  el corro: ${elegida.b.especie}, ${elegida.b.cuantas} aves a ${Math.round(elegida.b.y)} m,` +
+          ` ${Math.round(Math.hypot(elegida.b.x - elegida.b.fuente.x, elegida.b.z - elegida.b.fuente.z))} m a sotavento del suelo de su térmica` +
+          (elegida.t
+            ? `; la térmica sube hasta ${Math.round(elegida.t.suelo + elegida.t.techo)} m y la base está a ${Math.round(dia.base)} m`
+            : ""),
       );
     // No es un fallo y no cuenta: las aves suben también por las térmicas azules, y los corros van llegando y saliendo.
     // La foto sale entonces de una térmica con nube, sin aves; con una cruz parecía un fallo que el banco no contaba.
