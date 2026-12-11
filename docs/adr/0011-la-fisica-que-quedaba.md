@@ -615,14 +615,30 @@ contra sin viento ni reloj: `vertical` de 0,5-0,9 a 9 µs por llamada, las dos d
 9-12 µs, recolocar al cambiar de casilla de 0,8-0,9 a 1,4-1,8 ms, y el segundo de la hora, 0,36-0,44 ms una vez por
 segundo.
 
-En el navegador, con la Intel del portátil, Tenerife Norte con `25020KT SCT045 27/16` y dos parejas alternadas (después
-y antes, antes y después), todo dentro de lo exigido a ×4, la mediana ≤ 33,3 ms. Puesto y la bandada, sin dirección
-(×4: 21,8 → 19,8 y 18,0 → 22,0; 22,4 → 22,3 y 21,6 → 19,0 ms). **En el aire y en crucero, a ×4, más lento en las dos
-parejas**: el aire de 18,0 y 15,9 a 20,1 y 20,5 ms, el crucero de 16,5 y 16,5 a 19,9 y 20,1; a ×1, sin dirección (crucero
-5,2 → 4,6 y 4,1 → 5,8). La tarjeta, igual (de 3 a 5 ms en todas). Lo que esta enmienda añade por fotograma, medido en
-Node, son unas decenas de microsegundos, y no explica tres milisegundos y medio a ×4; con el viento las nubes que se ven
-desde cada postura son otras, y eso tampoco está medido. Queda sin explicar, y se apunta así: hay que instrumentar el
-fotograma, no razonar otra causa.
+En el navegador, con la Intel del portátil y Tenerife Norte con `25020KT SCT045 27/16`, las dos primeras parejas de
+`verificar-rendimiento` daban el aire y el crucero a ×4 de dos a cuatro milisegundos y medio más lentos después. **Se
+perfiló** (CDP `Profiler`, muestras cada 200 µs, crucero y aire a ×4, seis segundos cada uno) en tres árboles: antes
+(`c484ac3b`), después y después con las térmicas sin viento, que pone las mismas nubes que antes; dos vueltas
+alternadas. Lo que dice el perfil:
+
+- **La diferencia no está en el código de las térmicas.** Lo que pasa en `termicas.ts`, `cumulos.ts` y las bandadas, en
+  tiempo propio, va de 0,25 a 0,31 ms por cuadro antes y de 0,31 a 0,50 después: una o dos décimas de milisegundo a ×4.
+- **Lo que cambia es el tiempo nativo sin pila de JS, `(program)`**, que va de 6 a 25 ms por cuadro entre tiradas del
+  **mismo** árbol: el crucero de antes dio medianas de 21,8 y 21,1 ms; el de después, 17,0 y 24,0; el de las mismas
+  nubes, 17,8 y 28,3. El aire, 28,0 y 21,5 antes, 14,3 y 24,7 después. Con la máquina cargada por otras sesiones, lo
+  que se mide de una tirada a otra es eso, y en esa medida las dos primeras parejas salieron las dos del mismo lado.
+- Con las mismas nubes, lo mismo: no son las nubes que se ven (120 contra 117 cúmulos puestos, los mismos dibujos).
+
+Lo que el perfil sí señalaba de este código se quitó en la raíz: en crucero, por encima de lo que sube la térmica de capa
+más alta, ya no se busca la más cercana (era la franja entera cada paso, para nada, y en el perfil del árbol final
+`enLaFranja` y `cercana` ya no salen en crucero); la franja del avión se guarda mientras no se mueve doscientos metros ni
+veinticinco de alto; el sitio de cada corro se cuenta una vez por fotograma y no dos, y la columna cuenta el tiempo de
+subir una vez para el eje y la vida. Después de medir, y con las mismas cifras, la campana del eje se cuenta una vez por
+fila y no con una potencia en cada paso. Lo que queda de las térmicas, las nubes y las aves en el perfil del árbol final,
+0,35 ms por cuadro en crucero y 0,46 en el aire a ×4, está dentro de lo que va de una tirada a otra. Vuelto a medir el
+árbol final (`8ecbfd29`) con dos parejas alternadas (después y antes, antes y después), medianas a ×4 antes → después: puesto 20,1 → 21,7 y
+24,7 → 24,7; aire 31,8 → 25,5 y 27,9 → 25,9; crucero 22,1 → 24,7 y 20,2 → 20,0; la bandada 21,0 → 24,8 y 26,8 → 16,1 ms.
+Sin dirección, y todo dentro de lo exigido.
 
 **Lo que no entra**, apuntado en el #35: la térmica que se junta con la de al lado, las calles de nubes, la brisa a lo largo
 del valle, las ondas de montaña y los rotores.
