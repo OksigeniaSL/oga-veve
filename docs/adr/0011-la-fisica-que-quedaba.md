@@ -598,5 +598,15 @@ Una consecuencia, dicha: la `w̄` de Lenschow que Allen usa es la de las térmic
 térmica en su mejor momento; de media sobre su vida sube `2/π` de eso. Sin viento la columna es recta, y sin reloj —las
 pruebas de antes— todas están en su mejor momento: lo de antes, igual.
 
+**Lo que cuesta.** Con viento, la térmica de un punto puede salir de un suelo lejano contra el viento, y no vale mirar el
+cuadrado de tres por tres casillas de antes: se miran las casillas de **la franja de barlovento**, entre lo que lleva el
+viento a la térmica que menos tarda —la más fuerte, que es también la de capa más alta— y a la que más —la más floja—, y
+no la caja entera. Las nubes que pueden tocar un punto se guardan por cuadros de 250 m, los dos últimos —el del ojo y el
+del avión—, porque no se mueven; lo que cambia con la hora es su tamaño, y las ciento veinte puestas se vuelven a poner a
+su tamaño cada segundo de la hora del juego. Medido en Node, a lo largo de un camino como el del avión, con 20 kt y reloj
+contra sin viento ni reloj: `vertical` de 0,5-0,9 a 9 µs por llamada, las dos de `cuantoDentro` de un fotograma de 7 a
+9-12 µs, recolocar al cambiar de casilla de 0,8-0,9 a 1,4-1,8 ms, y el segundo de la hora, 0,36-0,44 ms una vez por
+segundo.
+
 **Lo que no entra**, apuntado en el #35: la térmica que se junta con la de al lado, las calles de nubes, la brisa a lo largo
 del valle, las ondas de montaña y los rotores.
