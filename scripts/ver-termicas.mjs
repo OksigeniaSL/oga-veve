@@ -201,7 +201,9 @@ try {
         `  el corro: ${elegida.b.especie}, ${elegida.b.cuantas} aves a ${Math.round(elegida.b.y)} m;` +
           ` la térmica sube hasta ${Math.round(t.suelo + t.techo)} m y la base está a ${Math.round(dia.base)} m`,
       );
-    else console.log("  ✗ ningún corro estaba ahora en una térmica con nube");
+    // No es un fallo y no cuenta: las aves suben también por las térmicas azules, y los corros van llegando y saliendo.
+    // La foto sale entonces de una térmica con nube, sin aves; con una cruz parecía un fallo que el banco no contaba.
+    else console.log("  (sin aves en la foto: ningún corro estaba ahora en una térmica con nube)");
     await page.close();
   }
 } finally {
