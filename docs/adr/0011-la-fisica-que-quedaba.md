@@ -549,34 +549,40 @@ la vida de una térmica con su cúmulo en el viento), y «in Cu-filled skies, gl
 to find a thermal. How far upwind depends on the strength of the wind, typical thermal strength on that day, and distance
 below cloud base» (cap. 10, p. 10-4).
 
-**Se tumba.** La burbuja sube a su `w̄` de Allen, ec. (11), por la fuerza de esa térmica —la media de la sección, que es a
-lo que va la burbuja entera; el eje sube más deprisa— y la arrastra el viento de su altura, `perfilDeViento`, el que ya
-vuela el modelo: el eje a una altura `z` sobre su suelo está corrido a sotavento `U·∫₀ᶻ perfil(z′)/w̄(z′) dz′`
-(`tiempoDeViento` en `flight/termicas.ts`). Con `s = z/zi` el tiempo de subir es `zi/(w*·fuerza)·I(s)`, con
-`I(s) = ∫₀ˢ ds′/(s′^⅓·(1 − 1,1·s′))`, que con `s = u³` pierde la singularidad del suelo y se tabula; lo que el suelo frena
-el viento por debajo de los diez metros se resta con la misma `w̄`. Las tres cosas que dice el manual que pesan —el viento,
-la fuerza de la térmica y lo que se está por debajo de la base— son las tres de la cuenta. Cifras con la tarde de verano
-(`zi` 2000 m, `w*` 2,53 m/s) y la térmica media:
+**Se tumba.** El eje de una columna que el viento dobla lo sigue el aire que sube por él: cada parcela del eje va con el
+viento en horizontal y a la velocidad del eje en vertical, así que `dx/dz = U(z)/w_eje(z)`. La velocidad del eje es la
+subida de Allen en `r = 0`: la media de la sección, ec. (11), por la fuerza de la térmica, por el pico de la (15),
+`3·(1 − q)/(1 − q³)` con `q = r1/r2` de la (13), y por la campana de la (16) en el centro, que es uno a menos de una parte
+en diez mil (`factorDelEje`). Ese factor va de 2,5 con la columna estrecha a 2,0 con la ancha, y depende de `zi·anchura` en
+metros, así que el eje a una altura `z` sobre su suelo está corrido a sotavento `U·∫₀ᶻ perfil(z′)/w_eje(z′) dz′`
+(`tiempoDeViento` en `flight/termicas.ts`), con `perfilDeViento`, el viento que ya vuela el modelo. Con `s = z/zi` el
+tiempo de subir por el eje es `zi/(w*·fuerza)·J(s, zi·anchura)`, con `J = ∫₀ˢ ds′/(s′^⅓·(1 − 1,1·s′)·factorDelEje)`; con
+`s = u³` pierde la singularidad del suelo, y se tabula en `u` y en `zi·anchura` en escala logarítmica, con interpolación
+bilineal: contra la integral directa de `1/subidaDeAllen(t, 0, z)` sale a una parte en diez mil. Lo que el suelo frena el
+viento por debajo de los diez metros se resta con la misma velocidad del eje, y la vida y la franja de barlovento usan el
+mismo tiempo. Las tres cosas que dice el manual que pesan —el viento, la fuerza de la térmica y lo que se está por debajo de
+la base— son las tres de la cuenta. Cifras con la tarde de verano (`zi` 2000 m, `w*` 2,53 m/s) y la térmica media:
 
-| altura | sube en | corrido con 10 kt | con 20 kt |
-|---|---|---|---|
-| 200 m (0,1 de la capa) | 4,5 min | 1,35 km | 2,7 km |
-| 500 m (un cuarto) | 8,9 min | 2,7 km | 5,4 km |
-| 1000 m (media capa) | 16,8 min | 5,2 km | 10,3 km |
-| 1240 m (la base de un `FEW045` en el llano) | 21,9 min | 6,7 km | 13,5 km |
+| altura | sube por el eje en | velocidad del eje | corrido con 10 kt | con 20 kt |
+|---|---|---|---|---|
+| 500 m (un cuarto de la capa) | 3,8 min | 2,57 m/s (2,23 veces la media) | 1,17 km | 2,34 km |
+| 1000 m (media capa) | 7,4 min | 1,96 m/s (2,17) | 2,29 km | 4,57 km |
+| 1240 m (la base de un `FEW045` en el llano) | 9,8 min | 1,48 m/s (2,15) | 3,01 km | 6,02 km |
 
-Con veinte nudos la pendiente es `U/w̄`, nueve a uno a un cuarto de la capa: la columna casi tumbada. El manual dice que el
-viento fuerte rompe las térmicas y las deja «difficult or impossible to work at all» (p. 10-4), pero no da la cifra a la
-que pasa, y no se inventa un umbral: la columna se tumba, y quien vira dentro sube más despacio que ella y se sale por
-sotavento a `U·(1 − subida/w̄)`. Deja de servir sola, que es lo que dice el manual. **Lo que no:** la `w̄` de Allen se hace
-cero a 0,91 de la capa y el tiempo de llegar ahí es infinito (la integral diverge como un logaritmo); una burbuja de
-verdad no se para —se pasa y entra en la inversión— pero el modelo no dice cómo, así que de ocho décimas arriba el eje
-sigue recto (`SE_TUMBA_HASTA`, donde la media aún es un cuarto de la del máximo). Y la altura es la de sobre el suelo de
-debajo, la `z` de Allen, como hasta ahora: sobre el monte, el avión y la nube la miden desde suelos distintos.
+Con veinte nudos la pendiente es `U/w_eje`, cuatro a uno a un cuarto de la capa y cinco a uno a media capa. Hasta la
+primera vuelta de esta enmienda se tumbaba con la media de la sección, y salía entre dos y tres veces más tumbada —trece
+kilómetros y medio a la base con 20 kt—: era el error, y la prueba de la cuenta, con la velocidad del eje, falla con ella.
+El manual dice que el viento fuerte rompe las térmicas y las deja «difficult or impossible to work at all» (p. 10-4), pero
+no da la cifra a la que pasa, y no se inventa un umbral: la columna se tumba, y quien vira dentro sube más despacio que su
+eje y se sale por sotavento. **Lo que no:** la subida de Allen se hace cero a 0,91 de la capa y el tiempo de llegar ahí es
+infinito (la integral diverge como un logaritmo); una burbuja de verdad no se para —se pasa y entra en la inversión— pero
+el modelo no dice cómo, así que de ocho décimas arriba el eje sigue recto (`SE_TUMBA_HASTA`, donde la media aún es un
+cuarto de la del máximo). Y la altura es la de sobre el suelo de debajo, la `z` de Allen, como hasta ahora: sobre el
+monte, el avión y la nube la miden desde suelos distintos.
 
-**El cúmulo va encima de lo alto de su columna corrida**: el eje a la altura de la base. Con 20 kt, el de una térmica del
-llano está a trece kilómetros y medio a sotavento de su suelo. Cuánto se está dentro sale de las mismas bolas puestas ahí,
-así que funde a blanco donde se ve. **Las aves** giran en la columna corrida a su altura, cada una a la suya.
+**El cúmulo va encima de lo alto de su columna corrida**: el eje a la altura de la base. Con 20 kt, el de una térmica media
+del llano está a seis kilómetros a sotavento de su suelo. Cuánto se está dentro sale de las mismas bolas puestas ahí, así
+que funde a blanco donde se ve. **Las aves** giran en la columna corrida a su altura, cada una a la suya.
 
 **Nace, vive y se apaga.** Romps, Öktem, Endo y Vogelmann (*On the lifecycle of a shallow cumulus cloud: Is it a bubble or
 plume, active or forced?*, *J. Atmos. Sci.* 78, 2021) siguieron ciento cincuenta y ocho cúmulos de doce días en Oklahoma
@@ -600,8 +606,9 @@ pruebas de antes— todas están en su mejor momento: lo de antes, igual.
 
 **Lo que cuesta.** Con viento, la térmica de un punto puede salir de un suelo lejano contra el viento, y no vale mirar el
 cuadrado de tres por tres casillas de antes: se miran las casillas de **la franja de barlovento**, entre lo que lleva el
-viento a la térmica que menos tarda —la más fuerte, que es también la de capa más alta— y a la que más —la más floja—, y
-no la caja entera. Las nubes que pueden tocar un punto se guardan por cuadros de 250 m, los dos últimos —el del ojo y el
+viento a la térmica que menos puede tardar —cada factor de la cuenta en su extremo: la más fuerte, la de capa más baja y la
+más estrecha— y a la que más —la más floja, la de capa más alta y la más ancha—, así que no se queda fuera ninguna, y no la
+caja entera. Las nubes que pueden tocar un punto se guardan por cuadros de 250 m, los dos últimos —el del ojo y el
 del avión—, porque no se mueven; lo que cambia con la hora es su tamaño, y las ciento veinte puestas se vuelven a poner a
 su tamaño cada segundo de la hora del juego. Medido en Node, a lo largo de un camino como el del avión, con 20 kt y reloj
 contra sin viento ni reloj: `vertical` de 0,5-0,9 a 9 µs por llamada, las dos de `cuantoDentro` de un fotograma de 7 a

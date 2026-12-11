@@ -31,18 +31,17 @@ function deAlrededor(t: Termicas, x = 0, z = 0, radio = 4000): Termica[] {
 }
 
 /**
- * **Lo que dice la cuenta**, sin la tabla que se prueba: `U·∫ perfil(z)/w̄(z) dz`
- * a pasos de un milímetro de capa, con la `w̄` de Allen, ec. (11), por la
- * fuerza de la térmica, y el viento de cada altura de `perfilDeViento`.
+ * **Lo que dice la cuenta**, sin la tabla que se prueba: `U·∫ perfil(z)/w_eje(z) dz`
+ * a pasos de un milímetro de capa, con la subida de Allen **en el eje** de esa
+ * térmica —el aire que sube por el eje es el que lo dobla—, y el viento de
+ * cada altura de `perfilDeViento`.
  */
 function corridoALaCuenta(t: Termica, alto: number, wEstrella: number, viento: number): number {
   const n = 400000;
   let s = 0;
   for (let k = 0; k < n; k++) {
     const z = ((k + 0.5) / n) * alto;
-    const zzi = z / t.techo;
-    const media = wEstrella * t.fuerza * Math.cbrt(zzi) * (1 - 1.1 * zzi);
-    s += perfilDeViento(z) / media;
+    s += perfilDeViento(z) / subidaDeAllen(t, 0, z, wEstrella);
   }
   return viento * s * (alto / n);
 }
@@ -82,9 +81,10 @@ describe("la térmica que se tumba con el viento (H252)", () => {
       expect(x - c.x).toBeGreaterThan(0);
       expect((x - c.x) / cuenta).toBeCloseTo(1, 2);
     }
-    // Con la media de la tarde, más de diez kilómetros a media capa: la columna, casi tumbada.
-    const media = { ...lista[0]!, fuerza: 1, techo: t.capa };
-    expect(t.eje(media, t.capa / 2)[0] - media.x).toBeGreaterThan(10000);
+    // Con la media de la tarde, cuatro kilómetros y medio a media capa: casi cinco a uno.
+    const media = { ...lista[0]!, fuerza: 1, anchura: 1, techo: t.capa };
+    expect(t.eje(media, t.capa / 2)[0] - media.x).toBeGreaterThan(4400);
+    expect(t.eje(media, t.capa / 2)[0] - media.x).toBeLessThan(4800);
   });
 
   it("con viento, sube el aire en el eje corrido y no encima de su suelo", () => {
@@ -112,7 +112,7 @@ describe("la térmica que se tumba con el viento (H252)", () => {
     const [nx, nz] = nubes.nubeDe(c);
     expect(nx).toBe(x);
     expect(nz).toBe(z);
-    expect(x - c.x).toBeGreaterThan(5000);
+    expect(x - c.x).toBeGreaterThan(3000);
     // Dentro, encima de la columna corrida; encima de su suelo, nada de esta nube.
     expect(nubes.cuantoDentro(x, base + 100, z)).toBe(1);
     // Y la que se pinta, ahí: la bola del centro de la más cercana al ojo.

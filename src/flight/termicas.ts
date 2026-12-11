@@ -76,16 +76,18 @@
  * planeadores de la FAA no: «thermal plumes also tilt in a steady wind»
  * (cap. 9), y por eso hay que buscarlas **a barlovento de su cúmulo**, más
  * lejos cuanto más viento, más floja la térmica y más abajo se va (cap. 10).
- * Aquí la burbuja sube a su `w̄` de Allen —la media de la sección, por la
- * fuerza de esa térmica— y la arrastra el viento de su altura, el de
- * `perfilDeViento`, el mismo que vuela el modelo: **el eje a una altura está
- * corrido a sotavento lo que el viento la llevó mientras subía hasta ahí**,
- * `U·∫ perfil/w̄ dz` (`tiempoDeViento`). Con veinte nudos y la tarde de
- * verano, cinco kilómetros y medio a un cuarto de la capa y diez a media
- * capa: una pendiente de nueve a uno, la columna casi tumbada. El manual dice
- * que el viento fuerte rompe las térmicas y las deja «difficult or impossible
- * to work at all», sin una cifra: aquí no se rompen con un umbral inventado,
- * se tumban, y quien vira dentro se sale por sotavento, que es lo mismo. De
+ * Aquí el eje lo sigue el aire que sube por él: cada parcela del eje sube a
+ * la velocidad del eje de Allen —el pico de la ec. (15) con la campana de la
+ * (16) en el centro, de dos a dos veces y media la media de la sección— y la
+ * arrastra el viento de su altura, el de `perfilDeViento`, el mismo que vuela
+ * el modelo: **el eje a una altura está corrido a sotavento lo que el viento
+ * llevó a ese aire mientras subía hasta ahí**, `U·∫ perfil/w_eje dz`
+ * (`tiempoDeViento`). Con veinte nudos y la tarde de verano, dos kilómetros
+ * y tercio a quinientos metros, cuatro y medio a media capa y seis a la base
+ * de los cúmulos del llano: una pendiente de cuatro a cinco a uno. El manual dice que
+ * el viento fuerte rompe las térmicas y las deja «difficult or impossible to
+ * work at all», sin una cifra: aquí no se rompen con un umbral inventado, se
+ * tumban, y quien vira dentro se sale por sotavento, que es lo mismo. De
  * ocho décimas de la capa arriba, recta: ver `SE_TUMBA_HASTA`.
  *
  * El cúmulo va **encima de lo alto de su columna corrida**, y las aves giran
@@ -201,6 +203,9 @@ const FUERZA_MIN = 0.7;
 const FUERZA_MAS = 0.6;
 const TECHO_MIN = 0.85;
 const TECHO_MAS = 0.25;
+/** Y su anchura, el `rgain` de Allen, de `ANCHURA_MIN` a `ANCHURA_MIN + ANCHURA_MAS`. */
+const ANCHURA_MIN = 0.8;
+const ANCHURA_MAS = 0.4;
 
 /** Un número de 0 a 1 que sale siempre igual de la casilla y la semilla. */
 function azar(semilla: number, i: number, j: number, k: number): number {
@@ -356,16 +361,25 @@ export class Termicas {
    * desconocido, de nada a lo más alto que se tumba.
    */
   private tiemposDeLaFranja(alto: number | null): readonly [number, number] {
-    const floja = { fuerza: FUERZA_MIN, techo: TECHO_MIN * this.capa };
-    if (alto === null)
-      return [0, tiempoDeSubida(floja, SE_TUMBA_HASTA * floja.techo, this.wEstrella)];
-    const fuerte = { fuerza: FUERZA_MIN + FUERZA_MAS, techo: (TECHO_MIN + TECHO_MAS) * this.capa };
+    /*
+     * El tiempo es `zi/(w*·fuerza)·J(alto/zi, zi·anchura)`, y `J` crece con
+     * los dos: cada factor se toma en su extremo, y así no se queda fuera
+     * ninguna. La más lenta, la más floja con la capa más alta, la más baja
+     * para el `alto/zi` y la más ancha; la más rápida, al revés.
+     */
+    const ziMin = TECHO_MIN * this.capa;
+    const ziMax = (TECHO_MIN + TECHO_MAS) * this.capa;
+    const fMin = FUERZA_MIN;
+    const fMax = FUERZA_MIN + FUERZA_MAS;
+    const lMin = ziMin * ANCHURA_MIN;
+    const lMax = ziMax * (ANCHURA_MIN + ANCHURA_MAS);
+    const w = this.wEstrella;
+    const lenta = (ziMax / (w * fMin)) * integralDelEje(alto === null ? SE_TUMBA_HASTA : alto / ziMin, lMax);
+    if (alto === null) return [0, lenta];
     // Lo que frena el suelo, lo más que puede ser: así el extremo corto nunca se pasa.
-    const freno = (Math.cbrt(fuerte.techo) / (this.wEstrella * FUERZA_MIN)) * FRENO_ENTERO;
-    return [
-      Math.max(0, tiempoDeSubida(fuerte, alto, this.wEstrella) - freno),
-      tiempoDeSubida(floja, alto, this.wEstrella),
-    ];
+    const freno = (Math.cbrt(ziMax) / (w * fMin * FACTOR_MINIMO)) * FRENO_ENTERO;
+    const rapida = (ziMin / (w * fMax)) * integralDelEje(alto / ziMax, lMin);
+    return [Math.max(0, rapida - freno), lenta];
   }
 
   /** La térmica de la casilla `(i, j)`, o `null` si cae en el agua o no hay calor. */
@@ -391,7 +405,7 @@ export class Termicas {
           z,
           suelo: this.tierra.suelo(x, z),
           fuerza: FUERZA_MIN + FUERZA_MAS * a,
-          anchura: 0.8 + 0.4 * azar(this.semilla, i, j, 4),
+          anchura: ANCHURA_MIN + ANCHURA_MAS * azar(this.semilla, i, j, 4),
           // La que más empuja sube más: de 0,85 a 1,1 veces la capa.
           techo: this.capa * (TECHO_MIN + TECHO_MAS * a),
           fase: azar(this.semilla, i, j, 5),
@@ -550,8 +564,8 @@ export function vidaDeLaTermica(t: Pick<Termica, "fase">, segundos: number): num
 /**
  * **Hasta qué parte de su capa se tumba el eje**: de ahí arriba, recto.
  *
- * La subida media de Allen, ec. (11), se hace cero a 0,91 de la capa, y el
- * tiempo de subir hasta ahí, infinito: la integral de `1/w̄` diverge como un
+ * La subida de Allen, ec. (11), se hace cero a 0,91 de la capa, y el tiempo
+ * de subir hasta ahí, infinito: la integral de `1/w` diverge como un
  * logaritmo. Una burbuja de verdad no se para ahí —se pasa y entra en la
  * inversión, que es lo que hace la capa—, pero el modelo no dice cómo. Se
  * corta a ocho décimas, donde la media aún es una cuarta parte de la del
@@ -560,47 +574,85 @@ export function vidaDeLaTermica(t: Pick<Termica, "fase">, segundos: number): num
 export const SE_TUMBA_HASTA = 0.8;
 
 /**
- * `I(s) = ∫₀ˢ ds′ / (s′^⅓·(1 − 1,1·s′))`, la subida de Allen sin sus
- * escalas, tabulada hasta `SE_TUMBA_HASTA`. Con `s = u³` no tiene la
- * singularidad del suelo: `∫ 3u/(1 − 1,1·u³) du`.
+ * **Cuánto más sube el eje que la media de la sección**, `w_eje/w̄`, a `s` de
+ * la capa en una térmica con `zi·anchura = L` metros: el pico de la ec. (15),
+ * `3·(1 − q)/(1 − q³)` con `q = r1/r2` de la (13), por la campana de la (16)
+ * en el eje. Es lo mismo que `subidaDeAllen` en `r = 0` dividido por
+ * `w̄·fuerza`, y va de 2,6 con la columna estrecha a 1,2 con la de seiscientos
+ * metros de radio.
  */
-const TRAMOS = 256;
+export function factorDelEje(s: number, L: number): number {
+  const r2 = Math.max(10, 0.102 * Math.cbrt(s) * (1 - 0.25 * s) * L);
+  const q = r2 < 600 ? 0.0011 * r2 + 0.14 : 0.8;
+  const [, k1, k2, k3] = campana(q);
+  const forma = Math.max(0, 1 / (1 + Math.abs(k1 * k3) ** k2));
+  return (3 * (1 - q) * forma) / (1 - q * q * q);
+}
+
+/**
+ * `J(s, L) = ∫₀ˢ ds′ / (s′^⅓·(1 − 1,1·s′)·factorDelEje(s′, L))`: la subida
+ * por el eje sin sus escalas, `w*·fuerza` y `zi`. Con `s = u³` no tiene la
+ * singularidad del suelo, `∫ 3u/((1 − 1,1·u³)·factorDelEje(u³, L)) du`, y se
+ * tabula en `u` hasta `SE_TUMBA_HASTA` y en `L` en escala logarítmica, con
+ * Simpson en cada tramo de `u`; entre nodos, bilineal. Contra la integral
+ * directa de `1/subidaDeAllen(t, 0, z)` sale a menos de una parte en mil (ver
+ * `termicas-tumbadas.test.ts`).
+ */
+const NU = 160;
+const NL = 72;
+const L_MIN = 50;
+const L_MAX = 8000;
 const U_TOPE = Math.cbrt(SE_TUMBA_HASTA);
-const INTEGRAL = (() => {
-  const tabla = new Float64Array(TRAMOS + 1);
-  const du = U_TOPE / TRAMOS;
-  const f = (u: number): number => (3 * u) / (1 - 1.1 * u * u * u);
-  for (let k = 0; k < TRAMOS; k++) {
-    const u = k * du;
-    // Simpson en cada tramo: la tabla sale con siete cifras.
-    tabla[k + 1] = tabla[k]! + (du / 6) * (f(u) + 4 * f(u + du / 2) + f(u + du));
+const LOG_L = Math.log(L_MAX / L_MIN);
+const TABLA_DEL_EJE = (() => {
+  const tabla = new Float64Array((NU + 1) * (NL + 1));
+  const du = U_TOPE / NU;
+  for (let j = 0; j <= NL; j++) {
+    const L = L_MIN * Math.exp((LOG_L * j) / NL);
+    const f = (u: number): number => (3 * u) / ((1 - 1.1 * u * u * u) * factorDelEje(u * u * u, L));
+    let a = 0;
+    for (let k = 0; k < NU; k++) {
+      const u = k * du;
+      a += (du / 6) * (f(u) + 4 * f(u + du / 2) + f(u + du));
+      tabla[(k + 1) * (NL + 1) + j] = a;
+    }
   }
   return tabla;
 })();
 
-/** `I(s)`, ver `INTEGRAL`, con `s` entre 0 y `SE_TUMBA_HASTA`. */
-export function integralDeSubida(s: number): number {
+/** `J(s, L)`, ver `TABLA_DEL_EJE`, con `s` hasta `SE_TUMBA_HASTA`. */
+export function integralDelEje(s: number, L: number): number {
   if (!(s > 0)) return 0;
-  const k = (Math.min(s, SE_TUMBA_HASTA) ** (1 / 3) / U_TOPE) * TRAMOS;
-  const i = Math.min(TRAMOS - 1, Math.floor(k));
-  const a = INTEGRAL[i]!;
-  return a + (INTEGRAL[i + 1]! - a) * (k - i);
+  const ku = (Math.cbrt(Math.min(s, SE_TUMBA_HASTA)) / U_TOPE) * NU;
+  const i = Math.min(NU - 1, Math.floor(ku));
+  const fu = ku - i;
+  const kl = Math.max(0, Math.min(NL, (Math.log(Math.max(L, 1) / L_MIN) / LOG_L) * NL));
+  const j = Math.min(NL - 1, Math.floor(kl));
+  const fl = kl - j;
+  const a = i * (NL + 1) + j;
+  const b = a + NL + 1;
+  const abajo = TABLA_DEL_EJE[a]! + (TABLA_DEL_EJE[a + 1]! - TABLA_DEL_EJE[a]!) * fl;
+  const arriba = TABLA_DEL_EJE[b]! + (TABLA_DEL_EJE[b + 1]! - TABLA_DEL_EJE[b]!) * fl;
+  return abajo + (arriba - abajo) * fu;
 }
 
 /**
- * **Lo que tarda el aire de una térmica en subir de su suelo a `alto`**, s:
- * `∫ dz/w̄`, con la subida media de Allen de esa térmica, `w̄·fuerza`.
+ * **Lo que tarda el aire de una térmica en subir de su suelo a `alto` por su
+ * eje**, s: `∫ dz/w_eje`, con la subida de Allen en el eje de esa térmica
+ * (`subidaDeAllen` en `r = 0`).
  *
- * Es la media sobre la sección de la columna, la de la ec. (11), y no la del
- * eje, que sube más: la burbuja entera va a la media.
+ * El eje de una columna que el viento dobla lo sigue el aire que sube por él:
+ * cada parcela del eje va con el viento en horizontal y a la velocidad del
+ * eje en vertical, así que `dx/dz = U/w_eje`. No la media de la sección, que
+ * es entre dos y tres veces más lenta.
  */
 export function tiempoDeSubida(
-  t: Pick<Termica, "fuerza" | "techo">,
+  t: Pick<Termica, "fuerza" | "techo" | "anchura">,
   alto: number,
   wEstrella: number,
 ): number {
   if (!(alto > 0) || !(t.techo > 0) || !(wEstrella > 0)) return 0;
-  return (t.techo / (wEstrella * t.fuerza)) * integralDeSubida(alto / t.techo);
+  return (t.techo / (wEstrella * t.fuerza)) * integralDelEje(alto / t.techo, t.techo * t.anchura);
 }
 
 /**
@@ -619,25 +671,32 @@ function frenoDelSuelo(a: number): number {
 }
 const FRENO_ENTERO = frenoDelSuelo(10);
 
+/** El factor del eje más pequeño que puede salir, el de la columna más ancha. Ver `factorDelEje`. */
+const FACTOR_MINIMO = factorDelEje(SE_TUMBA_HASTA, 1e9);
+
 /**
  * **Cuánto rato lleva el viento entero a la burbuja** hasta `alto`, s: el eje
  * a esa altura está corrido el viento del parte por esto.
  *
- * `∫ perfil(z)/w̄(z) dz`: la burbuja sube a su `w̄` y la arrastra el viento
- * de su altura, `perfilDeViento`, el mismo que vuela el modelo. Por encima de
- * diez metros es entero; por debajo, el suelo lo frena, y eso se resta con la
- * subida de Allen de ahí abajo, `w̄ ≈ w*·fuerza·(z/zi)^⅓` (lo que se deja,
- * `1 − 1,1·z/zi`, es menos de una parte en cien).
+ * `∫ perfil(z)/w_eje(z) dz`: el aire del eje sube a la velocidad del eje y lo
+ * arrastra el viento de su altura, `perfilDeViento`, el mismo que vuela el
+ * modelo. Por encima de diez metros es entero; por debajo, el suelo lo frena,
+ * y eso se resta con la subida del eje de ahí abajo,
+ * `w_eje ≈ w*·fuerza·(z/zi)^⅓·factorDelEje`, con el factor a media altura de
+ * esos diez metros (en ellos cambia un 3 %) y sin el `1 − 1,1·z/zi`, que es
+ * menos de una parte en cien.
  */
 export function tiempoDeViento(
-  t: Pick<Termica, "fuerza" | "techo">,
+  t: Pick<Termica, "fuerza" | "techo" | "anchura">,
   alto: number,
   wEstrella: number,
 ): number {
   const subida = tiempoDeSubida(t, alto, wEstrella);
   if (!(subida > 0)) return 0;
+  const abajo = Math.min(alto, 10);
   const freno = alto >= 10 ? FRENO_ENTERO : frenoDelSuelo(alto);
-  return Math.max(0, subida - (Math.cbrt(t.techo) / (wEstrella * t.fuerza)) * freno);
+  const factor = factorDelEje(abajo / 2 / t.techo, t.techo * t.anchura);
+  return Math.max(0, subida - (Math.cbrt(t.techo) / (wEstrella * t.fuerza * factor)) * freno);
 }
 
 /**
