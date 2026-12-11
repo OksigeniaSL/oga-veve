@@ -809,7 +809,9 @@ export class InstructorGrabado implements Instructor {
      * toque hasta que esté lista o se le acabe el tope. Ver `estaLista`.
      */
     if (!this.estaLista(clave, relleno)) {
-      this.boca.pedir(urgencia ?? "normal", hablar, turno, {
+      const hablarDespues = (listo: (noSono?: boolean) => void) =>
+        this.hablarYa(texto, clave, urgencia, relleno, alSonar, listo, soloGrabada, true);
+      this.boca.pedir(urgencia ?? "normal", hablarDespues, turno, {
         lista: () => this.estaLista(clave, relleno),
         tope: ESPERA_A_SU_VOZ,
         alCaer,
@@ -861,6 +863,8 @@ export class InstructorGrabado implements Instructor {
     alSonar: AlSonar | undefined,
     listo: (noSono?: boolean) => void,
     soloGrabada = false,
+    /** Si ya esperó a su voz en la cola. Ver «lo bajado que no está descodificado». */
+    yaEspero = false,
   ): (() => void) | void {
     /*
      * Con la radio en otra frecuencia, no llega: se guarda entera. Ver
@@ -902,6 +906,37 @@ export class InstructorGrabado implements Instructor {
     }
     const suena = this.quienLaDice(clave ?? null, relleno);
     const cadena = suena ? this.cadenaDe(suena) : null;
+    /*
+     * **Y lo bajado que no está descodificado espera a estarlo**, también
+     * aquí, cuando ya le toca: una vez, con su tope, en la cola, como al
+     * pedirla. Lo que se mira al pedir es la frase pedida, y la que suena
+     * puede ser otra: la gemela de lo que se fue de la vista se elige ahora
+     * —ver `loNombrado`—, y con el pack descodificado al pedir (H251) sus
+     * piezas no tienen por qué estarlo. Sin esto pasaba a la voz del
+     * navegador, que en Brave para Linux es muda: en el banco de relevos,
+     * «frenar» de llegada a La Palma, dicha con la gemela `tutor.slow`, no
+     * sonó en dos rondas de dos.
+     *
+     * Vuelve a la cola sin contar como dicha, que la boca la apuntó al darle
+     * el turno. `estaLista` pide lo que falta; si no hay con qué —sin receta,
+     * o una pieza que no está ni bajada—, sigue como siempre.
+     */
+    if (suena && !cadena && !yaEspero && !this.estaLista(clave, relleno)) {
+      const turno = turnoDe(clave, relleno);
+      if (turno) this.boca.olvidarQueSeDijo(turno);
+      this.boca.pedir(
+        urgencia ?? "normal",
+        (l) => this.hablarYa(texto, clave, urgencia, relleno, alSonar, l, soloGrabada, true),
+        turno,
+        {
+          lista: () => this.estaLista(clave, relleno),
+          tope: ESPERA_A_SU_VOZ,
+          alCaer: alSonar ? (porque) => alSonar("se-cae", porque) : undefined,
+        },
+      );
+      listo(true);
+      return;
+    }
     /*
      * **Y lo que solo va con su grabación, sin ella se calla**: esperó a saber
      * si la tenía y no la tiene, o se le acabó el tope esperándola. Suelta la

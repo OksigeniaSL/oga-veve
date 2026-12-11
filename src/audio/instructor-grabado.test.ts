@@ -876,4 +876,55 @@ describe("el pack bajado y sin descodificar", () => {
     for (let i = 0; i < 5; i++) await vueltas();
     expect(altavoz.tocadas).toHaveLength(3);
   });
+
+  it("y la gemela que suena en lugar de lo que se fue de la vista espera a su voz, y suena con ella", async () => {
+    // «Despacio», la gemela de «seguí la calle», con una pieza que no lleva la frase pedida.
+    const conGemela: Manifiesto = {
+      ...PACK,
+      piezas: { ...PACK.piezas, despacio: { ms: 450 } },
+      recetas: { ...PACK.recetas, "vuelo.despacio": ["despacio"] },
+    };
+    const altavoz = new Contadora();
+    // Sin voz del navegador, como en Brave para Linux; y con reloj, que mira solo lo que espera.
+    const suplente = new Suplente();
+    suplente.disponible = false;
+    const boca = new Boca({
+      ahora: () => Date.now(),
+      cancelar: () => {},
+      esperar: (ms, hacer) => void setTimeout(hacer, ms),
+    });
+    const instructor = new InstructorGrabado(altavoz, suplente, boca);
+    const antes = globalThis.fetch;
+    globalThis.fetch = vi.fn(async (ruta: unknown) => {
+      const nombre = String(ruta);
+      if (nombre.endsWith("instructor/manifiesto.json")) return new Response(JSON.stringify(conGemela));
+      if (nombre.endsWith("cabina/manifiesto.json")) return new Response(JSON.stringify(CABINA));
+      return new Response(new ArrayBuffer(64));
+    }) as typeof fetch;
+    await instructor.cargar(["instructor", "cabina"], "data/voces", () => "probably");
+    globalThis.fetch = antes;
+    let seVe = true;
+    instructor.loNombrado = {
+      nombraLoQueNoSeVe: (clave) => clave === "vuelo.coja" && !seVe,
+      enSuLugar: (clave) => (clave === "vuelo.coja" ? { texto: "Despacio", clave: "vuelo.despacio" } : null),
+      senalar: () => {},
+    };
+    const hasta = async (cumple: () => boolean) => {
+      for (let i = 0; i < 600 && !cumple(); i++) await new Promise((r) => setTimeout(r, 5));
+    };
+    const oido: string[] = [];
+    instructor.decir("Seguí la raya verde", "vuelo.rodando");
+    await hasta(() => altavoz.tocadas.length === 1);
+    instructor.decir("Seguí la calle", "vuelo.coja", "normal", undefined, (q) => oido.push(q));
+    // La pedida tiene ya su voz: la cabina, «seguí», «la raya verde» y «la calle».
+    await hasta(() => altavoz.descodificadas === 5);
+    expect(altavoz.descodificadas).toBe(5);
+    // Y cuando le toca, lo que nombra ya no se ve: suena su gemela, que todavía no está descodificada.
+    seVe = false;
+    altavoz.terminar();
+    await hasta(() => altavoz.tocadas.length === 2);
+    expect(oido).toEqual(["empieza"]);
+    expect(altavoz.tocadas[1]).toHaveLength(1);
+    expect(instructor.dichasEnSuLugar).toEqual(["vuelo.coja → vuelo.despacio"]);
+  });
 });
