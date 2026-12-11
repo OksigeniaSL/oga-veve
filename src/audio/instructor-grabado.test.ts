@@ -821,4 +821,59 @@ describe("el pack bajado y sin descodificar", () => {
     expect(altavoz.tocadas).toHaveLength(3);
     expect(altavoz.tocadas[2]).toHaveLength(1);
   });
+
+  it("y lo que espera a su voz con otra hablando avisa una vez por pieza, por muchas veces que se pregunte", async () => {
+    // Lo que descodifica se queda a medias hasta soltarlo, como en un navegador con trabajo.
+    class Paciente extends Contadora {
+      retener = false;
+      pendientes: (() => void)[] = [];
+      override decodificar(bytes: ArrayBuffer): Promise<AudioBuffer | null> {
+        if (!this.retener) return super.decodificar(bytes);
+        return new Promise((r) => this.pendientes.push(() => void super.decodificar(bytes).then(r)));
+      }
+    }
+    const conLaPista: Manifiesto = {
+      ...PACK,
+      piezas: { ...PACK.piezas, "la-pista": { ms: 500 } },
+      recetas: { ...PACK.recetas, "vuelo.pista": ["segui", "la-pista"] },
+    };
+    const altavoz = new Paciente();
+    const boca = bocaDePrueba();
+    const instructor = new InstructorGrabado(altavoz, new Suplente(), boca);
+    const antes = globalThis.fetch;
+    globalThis.fetch = vi.fn(async (ruta: unknown) => {
+      const nombre = String(ruta);
+      if (nombre.endsWith("instructor/manifiesto.json")) return new Response(JSON.stringify(conLaPista));
+      if (nombre.endsWith("cabina/manifiesto.json")) return new Response(JSON.stringify(CABINA));
+      return new Response(new ArrayBuffer(64));
+    }) as typeof fetch;
+    await instructor.cargar(["instructor", "cabina"], "data/voces", () => "probably");
+    globalThis.fetch = antes;
+    const vueltas = () => new Promise((r) => setTimeout(r, 5));
+    // Una hablando, que tiene la boca mientras las otras dos esperan a su voz.
+    instructor.decir("Seguí la raya verde", "vuelo.rodando");
+    for (let i = 0; i < 200 && altavoz.tocadas.length < 1; i++) await vueltas();
+    expect(altavoz.tocadas).toHaveLength(1);
+    altavoz.retener = true;
+    instructor.decir("Seguí la calle", "vuelo.coja");
+    instructor.decir("Seguí la pista", "vuelo.pista");
+    expect(altavoz.pendientes).toHaveLength(2);
+    // Y se pregunta muchas veces, que es lo que hace la boca en cada vuelta mientras esperan.
+    for (let i = 0; i < 20; i++) boca.mirarYa();
+    expect(altavoz.pendientes).toHaveLength(2);
+    const avisos = vi.spyOn(boca, "mirarYa");
+    altavoz.pendientes.shift()!();
+    for (let i = 0; i < 5; i++) await vueltas();
+    expect(avisos).toHaveBeenCalledTimes(1);
+    altavoz.pendientes.shift()!();
+    for (let i = 0; i < 5; i++) await vueltas();
+    expect(avisos).toHaveBeenCalledTimes(2);
+    expect(altavoz.pendientes).toHaveLength(0);
+    // Y las dos suenan, cada una en su turno.
+    altavoz.terminar();
+    for (let i = 0; i < 5; i++) await vueltas();
+    altavoz.terminar();
+    for (let i = 0; i < 5; i++) await vueltas();
+    expect(altavoz.tocadas).toHaveLength(3);
+  });
 });

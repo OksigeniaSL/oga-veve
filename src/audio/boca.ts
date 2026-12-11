@@ -1774,6 +1774,10 @@ export class Boca {
    * del cruce, `vuelo.enVueloDestino` y `vuelo.modo.flchSube.sinVer`, pedidas
    * antes de la autorización, sonaban después de la torre, entre su altura y
    * la instructora que la pone: dos fallos de dos, y ninguno sin la H251.
+   *
+   * Así que `lista` se pregunta en cada mirada, también con la boca hablando,
+   * y quien la da tiene que aguantar que se le pregunte mucho: ver el aviso
+   * por pieza de `estaLista`.
    */
   private yaTienenSuVoz(): void {
     const ahora = this.reloj.ahora();

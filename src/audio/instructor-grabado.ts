@@ -316,6 +316,8 @@ export class InstructorGrabado implements Instructor {
   private sonando = false;
   /** Lo último dicho, para no repetirlo mientras siga siendo lo mismo. */
   private ultima = "";
+  /** Las piezas que ya avisarán a la boca al llegar. Ver `estaLista`. */
+  private readonly avisaran = new Set<string>();
 
   /**
    * Y por dónde pide la palabra.
@@ -419,7 +421,29 @@ export class InstructorGrabado implements Instructor {
     if (b.estado === "listo" && faltan.some((p) => !b.comprimidas.has(`${suena.voz}/${p}`)))
       return true;
     const m = b.manifiestos.find((x) => x.voz === suena.voz);
-    if (m) for (const p of faltan) void this.traerPieza(m, p).then(() => this.boca.mirarYa());
+    if (!m) return false;
+    /*
+     * **Y un aviso por pieza**, por muchas veces que se pregunte. La boca
+     * pregunta en cada vuelta mientras la frase espera, también con otra
+     * hablando, y cada aviso que llega la hace preguntar por todas las que
+     * esperan: con un aviso nuevo por pregunta, los avisos de la pieza
+     * siguiente se multiplicaban por los de la anterior. En el banco del
+     * cruce la página se quedó 34 s sin contestar y pasó de 300 MB a 2,5 GB
+     * de montón, y los bancos murieron por el tope de 4 GB.
+     *
+     * Y solo si llegó: lo que no se pudo traer o descodificar se vuelve a
+     * pedir en la siguiente vuelta de la boca, no en el acto, que eso es
+     * pedirlo en bucle mientras dure la espera.
+     */
+    for (const p of faltan) {
+      const cual = `${suena.voz}/${p}`;
+      if (this.avisaran.has(cual)) continue;
+      this.avisaran.add(cual);
+      void this.traerPieza(m, p).then(() => {
+        this.avisaran.delete(cual);
+        if (b.piezas.has(cual)) this.boca.mirarYa();
+      });
+    }
     return false;
   }
 
