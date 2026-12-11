@@ -219,7 +219,7 @@ try {
             o.ponerVentanillaAlt?.(y / 0.3048);
             o.ponerVista(v);
           },
-          [mira.x, mira.z, Math.max(corroY - 100, t.suelo + 150), metros, vista],
+          [mira.x, mira.z, Math.max(corroY - 100, (elegida?.t ?? t).suelo + 150), metros, vista],
         );
         await page.waitForTimeout(2500);
         const ruta = `${FOTOS}/${p.nombre}-${metros}m-${vista}.png`;
@@ -257,7 +257,7 @@ try {
     if (elegida)
       console.log(
         `  el corro: ${elegida.b.especie}, ${elegida.b.cuantas} aves a ${Math.round(elegida.b.y)} m;` +
-          ` la térmica sube hasta ${Math.round(t.suelo + t.techo)} m y la base está a ${Math.round(dia.base)} m`,
+          ` la térmica sube hasta ${Math.round(elegida.t.suelo + elegida.t.techo)} m y la base está a ${Math.round(dia.base)} m`,
       );
     // No es un fallo y no cuenta: las aves suben también por las térmicas azules, y los corros van llegando y saliendo.
     // La foto sale entonces de una térmica con nube, sin aves; con una cruz parecía un fallo que el banco no contaba.
