@@ -1946,8 +1946,29 @@ export class Boca {
       const b = this.cola[mejor]!;
       const pa = pesoDe(a.clave, a.urgencia);
       const pb = pesoDe(b.clave, b.urgencia);
-      // Manda el peso; entre iguales, la que llegó antes: se dicen en orden.
-      if (pa > pb || (pa === pb && a.desde < b.desde)) mejor = i;
+      // Manda el peso.
+      if (pa !== pb) {
+        if (pa > pb) mejor = i;
+        continue;
+      }
+      /*
+       * **Entre iguales, primero lo que explica una autorización que ya
+       * sonó** (H236): lo que la instructora cuenta de lo que acaba de decir
+       * la torre va detrás de esa frase, no detrás de lo que se pidió antes
+       * y no contesta a nada. Medido en el banco del cruce, en Taguató a ×4
+       * (12-12-2026): el automático pasó a subir con el motor fijo y la
+       * instructora pidió contarlo; la radio estaba ocupada con el saludo de
+       * otro avión, llegó la autorización, la torre pasó delante y el
+       * «comprobala vos» esperó detrás de esa explicación seis segundos más,
+       * a diecisiete de la torre: lo que se compara con la torre se oía
+       * después de otra cosa. Main lo perdía igual, siempre que algo viejo
+       * esperaba al llegar la autorización. Lo de antes espera un turno más,
+       * mientras sea verdad y con su caducidad. Ver `explicaUnaAutorizacion`.
+       */
+      const ea = explicaUnaAutorizacion(a.clave);
+      const eb = explicaUnaAutorizacion(b.clave);
+      // Y si no, la que llegó antes: se dicen en orden.
+      if (ea !== eb ? ea : a.desde < b.desde) mejor = i;
     }
     if (mejor < 0) return undefined;
     return this.cola.splice(mejor, 1)[0];
