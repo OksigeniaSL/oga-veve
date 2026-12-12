@@ -188,6 +188,15 @@ const SIEMPRE_DESCODIFICADAS: ReadonlySet<string> = new Set(["cabina"]);
  */
 export const TOPE_DESCODIFICADO = 64 * 1024 * 1024;
 
+/**
+ * **Lo más que una frase guarda su turno descodificando**, ms. Descodificar
+ * una frase tarda de cuatro a seis milisegundos de mediana y setenta y dos el
+ * peor, medido en el banco del cruce; esto es solo la salida de una espera
+ * que no acaba, con holgura para una máquina cargada. Pasado, la frase sigue
+ * con lo que haya. Ver «lo bajado que no está descodificado» en `hablarYa`.
+ */
+export const TOPE_AL_DESCODIFICAR = 3000;
+
 /** Lo que ocupa una pieza descodificada, bytes: cuatro por muestra y canal. */
 function pesoDe(buffer: AudioBuffer): number {
   return (buffer.length || 0) * (buffer.numberOfChannels || 1) * 4;
@@ -412,30 +421,40 @@ export class InstructorGrabado implements Instructor {
     usar(b, suena.piezas.map((p) => `${suena.voz}/${p}`));
     const faltan = suena.piezas.filter((p) => !b.piezas.has(`${suena.voz}/${p}`));
     if (!faltan.length) return true;
-    /*
-     * Con el pack bajado, lo que no está ni descodificado ni bajado falta de
-     * verdad. **Lo bajado y sin descodificar no falta**: se descodifica ahora
-     * y la frase espera esos milisegundos, y la boca mira en cuanto está en
-     * vez de a su vuelta siguiente. Ver `BancoDeVoces.comprimidas`.
-     */
-    if (b.estado === "listo" && faltan.some((p) => !b.comprimidas.has(`${suena.voz}/${p}`)))
-      return true;
     const m = b.manifiestos.find((x) => x.voz === suena.voz);
+    /*
+     * **Lo bajado y sin descodificar no falta**: la frase está lista, sus
+     * piezas se mandan descodificar ya y, si le toca antes de que acaben,
+     * guarda su turno esos milisegundos —ver «lo bajado que no está
+     * descodificado» en `hablarYa`—.
+     *
+     * Esperaba en la cola como lo que no ha bajado, y con el pack guardado
+     * sin descodificar (H251) eso era casi toda frase: el tiempo de
+     * descodificar se veía en la cola, en el orden y en la caducidad. Lo
+     * pedido antes de la autorización sonaba detrás de la torre, la gemela de
+     * lo que se fue de la vista pasaba a la voz del navegador, muda en Brave
+     * para Linux, y cada parche que lo tapaba destapaba otro banco. Así la
+     * cola espera solo a lo que no ha bajado, como antes de la H251.
+     */
+    const sinBajar = faltan.filter((p) => !b.comprimidas.has(`${suena.voz}/${p}`));
+    if (m) for (const p of faltan) if (!sinBajar.includes(p)) void this.traerPieza(m, p);
+    // Con el pack bajado, lo que no está ni descodificado ni bajado falta de verdad.
+    if (!sinBajar.length || b.estado === "listo") return true;
     if (!m) return false;
     /*
      * **Y un aviso por pieza**, por muchas veces que se pregunte. La boca
-     * pregunta en cada vuelta mientras la frase espera, también con otra
-     * hablando, y cada aviso que llega la hace preguntar por todas las que
-     * esperan: con un aviso nuevo por pregunta, los avisos de la pieza
-     * siguiente se multiplicaban por los de la anterior. En el banco del
-     * cruce la página se quedó 34 s sin contestar y pasó de 300 MB a 2,5 GB
-     * de montón, y los bancos murieron por el tope de 4 GB.
+     * pregunta en cada vuelta mientras la frase espera, y cada aviso que
+     * llega la hace preguntar por todas las que esperan: con un aviso nuevo
+     * por pregunta, los avisos de la pieza siguiente se multiplicaban por los
+     * de la anterior. En el banco del cruce la página se quedó 34 s sin
+     * contestar y pasó de 300 MB a 2,5 GB de montón, y los bancos murieron
+     * por el tope de 4 GB.
      *
      * Y solo si llegó: lo que no se pudo traer o descodificar se vuelve a
      * pedir en la siguiente vuelta de la boca, no en el acto, que eso es
      * pedirlo en bucle mientras dure la espera.
      */
-    for (const p of faltan) {
+    for (const p of sinBajar) {
       const cual = `${suena.voz}/${p}`;
       if (this.avisaran.has(cual)) continue;
       this.avisaran.add(cual);
@@ -457,6 +476,30 @@ export class InstructorGrabado implements Instructor {
       cadena.push(buffer);
     }
     return cadena.length ? cadena : null;
+  }
+
+  /** Si todas las piezas de una frase están bajadas, descodificadas o no. */
+  private bajada(suena: { voz: string; piezas: readonly string[] }): boolean {
+    const b = this.banco;
+    return suena.piezas.every((p) => {
+      const cual = `${suena.voz}/${p}`;
+      return b.piezas.has(cual) || b.comprimidas.has(cual);
+    });
+  }
+
+  /**
+   * **Descodifica lo que le falta a una frase**, si todo lo que le falta está
+   * bajado: la promesa acaba cuando lo está, haya salido bien o no. `null` si
+   * no tiene con qué, porque alguna pieza no está ni bajada. Ver «lo bajado
+   * que no está descodificado» en `hablarYa`.
+   */
+  private descodificarLoBajado(suena: { voz: string; piezas: readonly string[] }): Promise<unknown> | null {
+    const b = this.banco;
+    const m = b.manifiestos.find((x) => x.voz === suena.voz);
+    if (!m) return null;
+    const faltan = suena.piezas.filter((p) => !b.piezas.has(`${suena.voz}/${p}`));
+    if (!faltan.length || faltan.some((p) => !b.comprimidas.has(`${suena.voz}/${p}`))) return null;
+    return Promise.all(faltan.map((p) => this.traerPieza(m, p)));
   }
 
   get hablando(): boolean {
@@ -809,9 +852,7 @@ export class InstructorGrabado implements Instructor {
      * toque hasta que esté lista o se le acabe el tope. Ver `estaLista`.
      */
     if (!this.estaLista(clave, relleno)) {
-      const hablarDespues = (listo: (noSono?: boolean) => void) =>
-        this.hablarYa(texto, clave, urgencia, relleno, alSonar, listo, soloGrabada, true);
-      this.boca.pedir(urgencia ?? "normal", hablarDespues, turno, {
+      this.boca.pedir(urgencia ?? "normal", hablar, turno, {
         lista: () => this.estaLista(clave, relleno),
         tope: ESPERA_A_SU_VOZ,
         alCaer,
@@ -822,9 +863,10 @@ export class InstructorGrabado implements Instructor {
     /*
      * Sin receta grabada, o con una pieza que el manifiesto promete y no está
      * cargada —media frase es peor que ninguna—, la dice el navegador entera,
-     * **pidiendo la palabra**. Ver `porElSuplente`.
+     * **pidiendo la palabra**. Ver `porElSuplente`. Bajada y sin descodificar
+     * sí está: se descodifica antes de sonar. Ver `hablarYa`.
      */
-    if (!suena || !this.cadenaDe(suena)) {
+    if (!suena || !this.bajada(suena)) {
       // Lo que solo va con su grabación no pasa al navegador. Ver `decirGrabada`.
       if (soloGrabada) {
         alSonar?.("se-cae", "sin-grabar");
@@ -863,8 +905,8 @@ export class InstructorGrabado implements Instructor {
     alSonar: AlSonar | undefined,
     listo: (noSono?: boolean) => void,
     soloGrabada = false,
-    /** Si ya esperó a su voz en la cola. Ver «lo bajado que no está descodificado». */
-    yaEspero = false,
+    /** Si ya guardó su turno descodificando. Ver «lo bajado que no está descodificado». */
+    yaDescodifico = false,
   ): (() => void) | void {
     /*
      * Con la radio en otra frecuencia, no llega: se guarda entera. Ver
@@ -907,35 +949,60 @@ export class InstructorGrabado implements Instructor {
     const suena = this.quienLaDice(clave ?? null, relleno);
     const cadena = suena ? this.cadenaDe(suena) : null;
     /*
-     * **Y lo bajado que no está descodificado espera a estarlo**, también
-     * aquí, cuando ya le toca: una vez, con su tope, en la cola, como al
-     * pedirla. Lo que se mira al pedir es la frase pedida, y la que suena
-     * puede ser otra: la gemela de lo que se fue de la vista se elige ahora
-     * —ver `loNombrado`—, y con el pack descodificado al pedir (H251) sus
-     * piezas no tienen por qué estarlo. Sin esto pasaba a la voz del
-     * navegador, que en Brave para Linux es muda: en el banco de relevos,
-     * «frenar» de llegada a La Palma, dicha con la gemela `tutor.slow`, no
-     * sonó en dos rondas de dos.
+     * **Y lo bajado que no está descodificado se descodifica ahora, con el
+     * turno guardado**: la boca la tiene por hablando, sin que suene nada,
+     * los milisegundos que tarda —de cuatro a seis de mediana, setenta y dos
+     * el peor, medido en el banco del cruce—, y luego suena como si nada.
      *
-     * Vuelve a la cola sin contar como dicha, que la boca la apuntó al darle
-     * el turno. `estaLista` pide lo que falta; si no hay con qué —sin receta,
-     * o una pieza que no está ni bajada—, sigue como siempre.
+     * Lo normal es que no haga falta: `estaLista` las manda descodificar al
+     * pedirla, y lo que espera turno llega con ellas hechas. Hace falta
+     * cuando le toca en el acto, al soltar lo descodificado por el tope
+     * (`TOPE_DESCODIFICADO`) y cuando la que suena no es la pedida: la gemela
+     * de lo que se fue de la vista se elige ahora —ver `loNombrado`—. Sin
+     * esto pasaba a la voz del navegador, que en Brave para Linux es muda: en
+     * el banco de relevos, «frenar» de llegada a La Palma, dicha con la
+     * gemela `tutor.slow`, no sonó en dos rondas de dos.
+     *
+     * Volver a la cola a esperar no vale: ahí se pierde el sitio, se cuenta
+     * la caducidad y pasa otra delante. Y la espera tiene salida: si no
+     * acaba en `TOPE_AL_DESCODIFICAR`, sigue con lo que haya.
      */
-    if (suena && !cadena && !yaEspero && !this.estaLista(clave, relleno)) {
-      const turno = turnoDe(clave, relleno);
-      if (turno) this.boca.olvidarQueSeDijo(turno);
-      this.boca.pedir(
-        urgencia ?? "normal",
-        (l) => this.hablarYa(texto, clave, urgencia, relleno, alSonar, l, soloGrabada, true),
-        turno,
-        {
-          lista: () => this.estaLista(clave, relleno),
-          tope: ESPERA_A_SU_VOZ,
-          alCaer: alSonar ? (porque) => alSonar("se-cae", porque) : undefined,
-        },
-      );
-      listo(true);
-      return;
+    if (suena && !cadena && !yaDescodifico) {
+      const descodifica = this.descodificarLoBajado(suena);
+      if (descodifica) {
+        this.suplente.callar();
+        this.callarLoGrabado();
+        let esperando = true;
+        let luego: (() => void) | void;
+        const cortarLaEspera = (): void => {
+          if (!esperando) return;
+          esperando = false;
+          clearTimeout(tope);
+          if (this.loQueSuena === otraVez) this.loQueSuena = null;
+          // Le tocó y se cortó: como lo cortado a media frase. Ver `callarLoGrabado`.
+          if (!this.guardando) alSonar?.("cortada");
+          listo();
+        };
+        const seguir = (): void => {
+          if (!esperando) return;
+          esperando = false;
+          clearTimeout(tope);
+          if (this.cortar === cortarLaEspera) this.cortar = null;
+          if (this.loQueSuena === otraVez) this.loQueSuena = null;
+          this.sonando = false;
+          luego = this.hablarYa(texto, clave, urgencia, relleno, alSonar, listo, soloGrabada, true);
+        };
+        const tope = setTimeout(seguir, TOPE_AL_DESCODIFICAR);
+        // Callarla mientras descodifica es como callarla sonando, y cambiar de radio la guarda entera.
+        this.sonando = true;
+        this.cortar = cortarLaEspera;
+        this.loQueSuena = otraVez;
+        void descodifica.then(seguir);
+        return () => {
+          if (esperando) this.callarLoGrabado();
+          else luego?.();
+        };
+      }
     }
     /*
      * **Y lo que solo va con su grabación, sin ella se calla**: esperó a saber

@@ -1744,8 +1744,8 @@ export class Boca {
 
   /**
    * **Y mira ya, sin esperar al reloj**, cuando quien la espera sabe que su voz
-   * acaba de quedar lista: una toma que se descodifica al pedirla tarda unos
-   * milisegundos, y esperar a la mirada siguiente le sumaba hasta doscientos.
+   * acaba de quedar lista: una toma que todavía no había bajado llega cuando
+   * llega, y esperar a la mirada siguiente le sumaba hasta doscientos.
    * Ver `estaLista` en `audio/instructor-grabado.ts`. Hace lo mismo que la
    * mirada del reloj: sin pisar a nadie ni saltarse el silencio de la frase
    * anterior.
