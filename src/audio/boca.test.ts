@@ -823,31 +823,6 @@ describe("lo que espera a su voz", () => {
     expect(dicho).toEqual(["arrancá"]);
   });
 
-  it("pero lo que espera después de tenerla, sí: con otra hablando, caduca igual que si la hubiera tenido desde el principio", () => {
-    // El mismo aviso de cuatro segundos detrás de una frase de diez: con su voz al pedirlo, y a los 50 ms.
-    const detras = (aLos: number | null) => {
-      const { b, correr } = conReloj();
-      const { dicho, acabar, frase } = coro();
-      b.pedir("normal", frase("hablando"), "hablando");
-      let lista = aLos === null;
-      b.pedir("normal", frase("vuelo.rapido"), "vuelo.rapido", {
-        lista: () => lista,
-        tope: 25000,
-      });
-      if (aLos !== null) {
-        correr(aLos);
-        lista = true;
-      }
-      correr(10000);
-      acabar["hablando"]!();
-      correr(3000);
-      return { dicho, descartadas: b.descartadas.map(sinHora) };
-    };
-    const loDeSiempre = { dicho: ["hablando"], descartadas: ["vuelo.rapido: caducó esperando"] };
-    expect(detras(null)).toEqual(loDeSiempre);
-    expect(detras(50)).toEqual(loDeSiempre);
-  });
-
   it("y con su tope cumplido le toca como esté: la espera tiene salida", () => {
     const { b, correr } = conReloj();
     const { dicho, frase } = coro();

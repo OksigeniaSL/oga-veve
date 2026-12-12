@@ -244,9 +244,15 @@ tiene. Comprimido son 41 MB. Lo midió el volcado de memoria de Chrome por
 asignador el 11-12-2026 (H251): 2,2 GB en la partición de los `ArrayBuffer`, que
 JavaScript no había creado.
 
-Descodificar una pieza al pedirla tarda unos milisegundos y la frase los espera
-por el camino que ya existía para lo que todavía no había bajado (`estaLista`);
-la boca mira en cuanto está, sin esperar a su vuelta siguiente. **Lo
+Descodificar una frase tarda de cuatro a seis milisegundos de mediana, y lo
+bajado **no espera en la cola** por eso: al pedirla cuenta como lista y sus
+piezas se mandan descodificar, y si le toca antes de que acaben guarda su turno
+esos milisegundos, sin sonar, y luego suena (`hablarYa`). La primera versión la
+hacía esperar en la cola como a lo que todavía no ha bajado (`estaLista`), y el
+tiempo de descodificar se veía en el orden, en la caducidad y en la gemela de
+lo que se fue de la vista, que pasaba a la voz del navegador: cada banco
+arreglado destapaba otro. La cola sigue esperando solo a lo que no ha bajado, y
+la boca mira en cuanto llega, sin esperar a su vuelta siguiente. **Lo
 descodificado tiene tope**: 64 MB, unos seis minutos de voz
 (`TOPE_DESCODIFICADO`). Pasado el tope se suelta lo que hace más que no suena,
 salvo las piezas de la frase que se está preparando, y la copia bajada se queda
