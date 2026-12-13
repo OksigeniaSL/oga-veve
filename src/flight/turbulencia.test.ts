@@ -160,3 +160,39 @@ describe("dentro de la nube y cuánto del rato", () => {
     expect(sola({})).toBe(0);
   });
 });
+
+/**
+ * **El rotor** (H255): sacude σ_w de 2,6 en su núcleo, severa, y no se suma a
+ * la mecánica ni a la del camino, que dentro de él son la misma turbulencia:
+ * juntas sacuden lo que la más fuerte. Ver «El rotor» en `ondas.ts`.
+ */
+describe("el rotor", () => {
+  const BAJO_EL_ROTOR: Aire = { ...CALMA, vientoKt: 20, sobreElSuelo: 200, rugosidad: 0.5 };
+  const NUCLEO = Math.sqrt((2 / 3) * 10);
+
+  it("dentro sacude lo suyo, severa; fuera, lo de antes", () => {
+    const fuera = cuantoSeMueve(BAJO_EL_ROTOR);
+    expect(cuantoSeMueve({ ...BAJO_EL_ROTOR, rotor: 0 })).toBe(fuera);
+    const dentro = cuantoSeMueve({ ...BAJO_EL_ROTOR, rotor: NUCLEO });
+    expect(dentro).toBeCloseTo(NUCLEO, 6);
+    expect(nivelDe(dentro)).toBe("severa");
+    expect(nivelDe(fuera)).not.toBe("severa");
+  });
+
+  it("sin contar dos veces: con la mecánica y la del camino, lo de la más fuerte, no la suma", () => {
+    const conCamino = { ...BAJO_EL_ROTOR, sobreElSuelo: 400, camino: 1.5 };
+    const c = causasDe(conCamino);
+    const antes = Math.hypot(c.mecanica, c.camino);
+    // El rotor más flojo que ellas no añade nada.
+    expect(cuantoSeMueve({ ...conCamino, rotor: 0.8 * antes })).toBeCloseTo(cuantoSeMueve(conCamino), 9);
+    // Y el más fuerte deja el total en el suyo.
+    expect(cuantoSeMueve({ ...conCamino, rotor: NUCLEO })).toBeCloseTo(NUCLEO, 6);
+    // Con la térmica, que es otra cosa, sí se suma en cuadratura.
+    const conCalor = { ...conCamino, calor: 1, rotor: NUCLEO };
+    expect(cuantoSeMueve(conCalor)).toBeCloseTo(Math.hypot(NUCLEO, causasDe(conCalor).termica), 6);
+  });
+
+  it("y continua, como la tormenta", () => {
+    expect(constanciaDe({ mecanica: 0, termica: 0, nube: 0, tormenta: 0, camino: 0, rotor: 2 })).toBeCloseTo(0.85, 9);
+  });
+});

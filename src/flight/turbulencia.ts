@@ -40,6 +40,15 @@
  * todo el viaje—, que no salen de una cuenta de libro sino del tiempo del día
  * y de la variedad de lo real. Ver `turbulencia-del-vuelo.ts`.
  *
+ * Y **el rotor**, el aire que da vueltas bajo la cresta de la onda de montaña,
+ * a sotavento y por debajo de la cumbre: ver «El rotor» en `ondas.ts`. No se
+ * suma en cuadratura como las demás. Lo que mide su fuente es **toda** la
+ * turbulencia que hay dentro, y ahí ya están el viento que roza el suelo —la
+ * capa que se despega es la que hace el rotor— y la zona de sotavento del
+ * camino, que es la misma turbulencia contada por el guion. Así que entra solo
+ * lo que les falta para llegar a la suya: juntas, la mecánica, la del camino y
+ * el rotor sacuden lo que la más fuerte de las dos cuentas, nunca la suma.
+ *
  * Lo que no se modela, y queda en #82: la cortante de viento. Y la estela de
  * otro avión, en su fichero.
  *
@@ -87,6 +96,11 @@ export interface Aire {
    * esté cruzando, prevista o de aire claro. Ver `turbulencia-del-vuelo.ts`.
    */
   readonly camino?: number;
+  /**
+   * **El rotor**, σ_w en m/s: lo que sacude el de la onda de montaña donde
+   * está el avión. Ver `rotor` en `ondas.ts`.
+   */
+  readonly rotor?: number;
 }
 
 /** Nudos a metros por segundo. Aquí dentro todo va en SI. */
@@ -336,15 +350,24 @@ export interface Causas {
   readonly tormenta: number;
   /** La del camino: ver `Aire.camino`. */
   readonly camino: number;
+  /**
+   * El rotor: **lo que añade** a la mecánica y a la del camino para que las
+   * tres sacudan lo que él, si sacude más que ellas. Ver la cabecera.
+   */
+  readonly rotor?: number;
 }
 
 export function causasDe(aire: Aire): Causas {
+  const m = mecanica(aire);
+  const camino = Math.max(0, aire.camino ?? 0);
+  const rotor = Math.max(0, aire.rotor ?? 0);
   return {
-    mecanica: mecanica(aire),
+    mecanica: m,
     termica: termica(aire),
     nube: nube(aire),
     tormenta: POR_ECO * Math.max(0, Math.min(1, aire.tormenta ?? 0)),
-    camino: Math.max(0, aire.camino ?? 0),
+    camino,
+    rotor: Math.sqrt(Math.max(0, rotor * rotor - m * m - camino * camino)),
   };
 }
 
@@ -359,7 +382,7 @@ export function causasDe(aire: Aire): Causas {
  */
 export function cuantoSeMueve(aire: Aire): number {
   const c = causasDe(aire);
-  return Math.hypot(c.mecanica, c.termica, c.nube, c.tormenta, c.camino);
+  return Math.hypot(c.mecanica, c.termica, c.nube, c.tormenta, c.camino, c.rotor ?? 0);
 }
 
 /**
@@ -377,7 +400,11 @@ export function cuantoSeMueve(aire: Aire): number {
  * - **la nube**, intermitente;
  * - **la tormenta**, continua: dentro de la célula no hay respiro;
  * - **la del camino**, de ocasional a intermitente según su fuerza: la
- *   ligera va a ratos, la fuerte casi todo el rato.
+ *   ligera va a ratos, la fuerte casi todo el rato;
+ * - **el rotor**, continua como la tormenta: bajo la cresta la turbulencia es
+ *   «rather uniformly» (Hertenstein y Kuettner, *Tellus* 57A, 2005), y el
+ *   *Glider Flying Handbook* la da «uniformly rough everywhere below the
+ *   smooth wave flow».
  *
  * Mezcladas, cada una pesa lo que sacude.
  */
@@ -389,6 +416,7 @@ export function constanciaDe(c: Causas): number {
     [c.nube, 0.5],
     [c.tormenta, 0.85],
     [c.camino, camino],
+    [c.rotor ?? 0, 0.85],
   ];
   let peso = 0;
   let suma = 0;

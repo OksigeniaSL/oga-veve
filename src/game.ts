@@ -1994,7 +1994,7 @@ import {
 import { Rafagas } from "./flight/rafagas";
 import { nivelDeCondensacion, Termicas } from "./flight/termicas";
 import { AireDeLaLadera, frioDelSuelo } from "./flight/ladera";
-import { OndasDeMontana } from "./flight/ondas";
+import { inversionDelDia, OndasDeMontana, type Inversion } from "./flight/ondas";
 import { Cumulos, cumulosDelParte } from "./world/cumulos";
 import {
   buscandoLenticulares,
@@ -24802,6 +24802,18 @@ export class Game {
       // Y la del camino de este vuelo. Ver `flight/turbulencia-del-vuelo.ts`.
       camino: this.turbulenciaDelVuelo.sacude(s0.y, this.flight.state.heightAboveGround),
       /*
+       * Y el rotor de la onda de montaña, del campo que ya está hecho: bajo la
+       * primera cresta a sotavento y por debajo de la cumbre. Es aire, no
+       * viento del parte: la manga y la torre siguen con el suyo. Ver «El
+       * rotor» en `flight/ondas.ts`.
+       */
+      rotor: (this.rotorAhora = this.ondas.rotor(
+        s0.x,
+        s0.z,
+        s0.y - this.scenario.waterLevel,
+        this.flight.state.heightAboveGround,
+      )),
+      /*
        * Y la nube que se está cruzando, la misma que se pinta: se nota donde
        * se ve. Solo cerca de la capa, que fuera de ella no hay nada que mirar.
        *
@@ -24912,6 +24924,7 @@ export class Game {
       viento.x,
       viento.z,
       this.nDeLaOnda(),
+      this.inversionDeLaOnda(),
     );
     this.subeElAireAhora =
       racha.y + estela.vertical + this.reventonAhora.y + this.subeLaTermica + ladera.y + onda;
@@ -38107,6 +38120,8 @@ export class Game {
 
   /** Cuánto se mueve el aire ahora, σ en m/s: el meneo. Ver `cuantoSeMueve`. */
   private movimientoDelAire = 0;
+  /** Lo que sacude el rotor de la onda aquí, σ_w en m/s. Para el banco. */
+  rotorAhora = 0;
   /** El meneo de ahora, σ en m/s. Para el banco. */
   get meneoParaBanco(): number {
     return this.movimientoDelAire;
@@ -46343,6 +46358,25 @@ export class Game {
   nDeLaOnda(): number {
     return frecuenciaDeFlotabilidad(3000, this.vientoAqui?.delDia ?? this.aireDeCasa());
   }
+  /**
+   * **La inversión del día que atrapa la onda**: en Canarias, el techo del mar
+   * de nubes si el parte lo trae, y si no la de los sondeos de ese mes; donde
+   * no hay inversión del alisio, ninguna. Ver `inversionDelDia`.
+   */
+  inversionDeLaOnda(): Inversion | null {
+    const capa = this.capaDeNubes;
+    const nivel = this.scenario.waterLevel;
+    // El mar de nubes es el estratocúmulo sin lluvia: su techo es la base de la inversión.
+    const techo = capa && capa.techo - capa.base < 600 ? capa.techo - nivel : null;
+    const clave = `${oaciDe(this.scenario)}|${this.fechaDelVuelo().getUTCMonth()}|${techo}`;
+    if (clave !== this.inversionGuardada.clave)
+      this.inversionGuardada = {
+        clave,
+        inv: inversionDelDia(oaciDe(this.scenario), this.fechaDelVuelo().getUTCMonth() + 1, techo),
+      };
+    return this.inversionGuardada.inv;
+  }
+  private inversionGuardada: { clave: string; inv: Inversion | null } = { clave: "", inv: null };
   /** El viento del parte que sube por la ladera, m/s. Para el banco. */
   vientoParaLaLadera(): { readonly x: number; readonly z: number } {
     return this.vientoAqui?.aire ?? vientoComoVector(this.scenario.meteo ?? TIEMPO_DE_CASA);
