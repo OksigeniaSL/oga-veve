@@ -944,7 +944,7 @@ Teide, con el alisio y por debajo de la cumbre, a 2669 m, de cuatro a treinta y 
 262 muestras: el rotor tampoco sacude en ninguna (el campo del juego, a 0,19 de la crítica). Lo que sacude ahí es la
 mecánica detrás del relieve, de 1,0 a 1,8 m/s de 4 a 6,5 km, a quinientos metros del suelo de Las Cañadas, y de 0,5 a 1,0
 hasta los nueve; a partir de los doce, nada. La onda, de −0,26 a 0,70 m/s, y la ladera, de −2,3 a −0,05, que es la bajada
-por la ladera de sotavento. Si hubiera rotor, ahí sería donde la mecánica dejaría de sumar y mandaría él.
+por la ladera de sotavento. Si hubiera rotor, ahí la mecánica dejaría de sumar y sacudiría lo suyo el rotor.
 
 **Lo que cuesta.** Una FFT inversa más y una pasada por la rejilla, una vez por campo y en un trozo propio, el segundo:
 en Node, con la rejilla del juego y el monte de las pruebas, la cuenta entera pasa de 41–44 ms en 21 trozos a 42–46 ms en
