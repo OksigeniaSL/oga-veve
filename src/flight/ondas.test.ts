@@ -60,6 +60,32 @@ describe("la onda sobre la cresta de campana", () => {
     }
   });
 
+  it("y la línea de corriente sube lo que dice Queney: η, con la onda tumbada hacia barlovento", () => {
+    /*
+     * `η` pesa más que `w` las ondulaciones largas, y la cresta de la rejilla
+     * no es infinita: se funde hacia el borde. Esa diferencia se mide y se
+     * parte por dos cada vez que se dobla la rejilla —a media onda, 62, 33 y
+     * 15 m con 256, 512 y 1024 km de lado—: con 512, dentro del 8 %.
+     */
+    const o = new OndasDeMontana((x) => cresta(x), { ...REJILLA_DE_PRUEBA, lado: 512, niveles: 13 }, true);
+    o.calcularYa(0, 0, U, 0, N);
+    /** `η = h₀·a·(a·cos ℓz − x·sen ℓz)/(x² + a²)`. */
+    const eta = (x: number, z: number): number =>
+      (H * A * (A * Math.cos(L * z) - x * Math.sin(L * z))) / (x * x + A * A);
+    for (const z of [REJILLA_DE_PRUEBA.entreNiveles, ...ALTURAS]) {
+      let peor = 0;
+      for (let x = -40000; x <= 40000; x += 1000) {
+        peor = Math.max(peor, Math.abs(o.desplazamiento(x, 0, z) - eta(x, z)));
+      }
+      expect(peor, `a ${z.toFixed(0)} m`).toBeLessThan(0.08 * H);
+    }
+    // A un cuarto de onda, encima de la cresta, ni sube ni baja; sube a barlovento y baja a sotavento.
+    const cuarto = ALTURAS[0]!;
+    expect(Math.abs(o.desplazamiento(0, 0, cuarto))).toBeLessThan(10);
+    expect(Math.abs(o.desplazamiento(-A, 0, cuarto) - H / 2)).toBeLessThan(10);
+    expect(Math.abs(o.desplazamiento(A, 0, cuarto) + H / 2)).toBeLessThan(10);
+  });
+
   it("con la relación entera, la del juego, casi lo mismo: el monte es ancho frente a U/N", () => {
     const o = conLaCresta(false);
     for (const z of ALTURAS) {
@@ -95,7 +121,11 @@ describe("la onda sobre la cresta de campana", () => {
     const o = new OndasDeMontana((x) => cresta(x), REJILLA_DE_PRUEBA);
     o.calcularYa(0, 0, U, 0, 0);
     for (const z of ALTURAS) {
-      for (let x = -40000; x <= 40000; x += 5000) expect(o.vertical(x, 0, z)).toBe(0);
+      for (let x = -40000; x <= 40000; x += 5000) {
+        expect(o.vertical(x, 0, z)).toBe(0);
+        // Y sin estabilidad no hay onda que suba la línea de corriente: nada que haga nube.
+        expect(o.desplazamiento(x, 0, z)).toBe(0);
+      }
     }
     expect(o.paso(5000, 0, 3000, 3000, false, U, 0, 0)).toBe(0);
   });
