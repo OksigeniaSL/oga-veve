@@ -144,38 +144,46 @@ try {
 
     /*
      * **Las fotos**: encima de una fila cerca del campo, cinco kilómetros a
-     * barlovento, por debajo de la base y por encima de los cúmulos, mirando a
-     * lo largo de la calle y de través.
+     * barlovento, mirando a lo largo de la calle y de través: por debajo, a
+     * cuatrocientos metros del suelo y con la mirada levantada, como se ven
+     * las calles desde abajo, y por encima, a dos kilómetros y medio sobre la
+     * base.
      */
     const b0 = p0.x * travesX + p0.z * travesZ;
     const aFila = -((((b0 - filaEn) % separacion) + separacion) % separacion);
     const sitio = { x: p0.x + travesX * aFila - ux * 5000, z: p0.z + travesZ * aFila - uz * 5000 };
     const tomas = [
-      ["debajo", "a-lo-largo", -350, 0],
-      ["debajo", "de-traves", -350, Math.PI / 2],
-      ["encima", "a-lo-largo", 1500, 0],
-      ["encima", "de-traves", 1500, Math.PI / 2],
+      ["debajo", "a-lo-largo", null, 0],
+      ["debajo", "de-traves", null, Math.PI / 2],
+      ["encima", "a-lo-largo", 2500, 0],
+      ["encima", "de-traves", 2500, Math.PI / 2],
     ];
     for (const [donde, como, sobreLaBase, giro] of tomas) {
       for (const vista of ["cockpit", "chase"]) {
-        if (!p.todas && !(como === "a-lo-largo" && ((donde === "debajo" && vista === "cockpit") || (donde === "encima" && vista === "chase"))))
+        if (!p.todas && !(como === "a-lo-largo" && ((donde === "debajo" && vista === "chase") || (donde === "encima" && vista === "chase"))))
           continue;
         const y = await page.evaluate(
           ([x, z, y, ux, uz, giro, v]) => {
             const o = globalThis.__oga;
             const rumbo = Math.atan2(ux, -uz) + giro;
-            y = Math.max(y, o.suelo(x, z) + 250);
+            y = y === null ? o.suelo(x, z) + 400 : Math.max(y, o.suelo(x, z) + 250);
             o.colocar(x, y, z, 45, rumbo);
             o.pilotoAutomatico(true);
             o.ponerVentanillaAlt?.(y / 0.3048);
             o.ponerVista(v);
             return y;
           },
-          [sitio.x, sitio.z, dia.base + sobreLaBase, ux, uz, giro, vista],
+          [sitio.x, sitio.z, sobreLaBase === null ? null : dia.base + sobreLaBase, ux, uz, giro, vista],
         );
-        await page.waitForTimeout(3000);
+        await page.waitForTimeout(2500);
+        // Por debajo, la mirada levantada: las nubes de la calle quedan por encima del morro.
+        if (donde === "debajo") {
+          await page.evaluate(() => globalThis.__oga.arrastrarLaMirada(0, 160, false));
+          await page.waitForTimeout(600);
+        }
         const ruta = `${FOTOS}/${ESCENARIO}-${p.nombre}-${donde}-${como}-${vista}.png`;
         await page.screenshot({ path: ruta });
+        if (donde === "debajo") await page.evaluate(() => globalThis.__oga.arrastrarLaMirada(0, 0, true));
         const ahora = await page.evaluate(() => globalThis.__oga.termicas(10));
         console.log(`  foto ${ruta} · a ${Math.round(y)} m · ${ahora.cumulosPuestos} cúmulos puestos`);
       }
