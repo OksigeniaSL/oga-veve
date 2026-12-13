@@ -122,18 +122,20 @@ describe("a sotavento de un monte ancho", () => {
   const conOnda = (x: number, alto: number): number =>
     ladera(x, alto) + onda.aire(x, 0, alto, alto - monte(x, 0), U, 0, nTipo);
 
-  it("a la altura de crucero de la avioneta, a sotavento, sube donde la ladera sola solo bajaba", () => {
+  it("a la altura de crucero de la avioneta, a sotavento, sube donde la ladera sola solo bajaba, y luego baja", () => {
     const cerca = linea.filter((x) => x >= 3000 && x <= 15000);
     // Antes: a sotavento, el aire de la ladera solo baja.
     expect(Math.max(...cerca.map((x) => ladera(x, alto)))).toBeLessThanOrEqual(0);
     // Ahora: la onda lo levanta, más de medio metro por segundo.
     expect(Math.max(...cerca.map((x) => conOnda(x, alto)))).toBeGreaterThan(0.5);
+    // Y detrás de la subida, la bajada de la onda, que se suma a la de la ladera.
+    const detras = linea.filter((x) => x >= 9000 && x <= 15000);
+    expect(Math.min(...detras.map((x) => onda.aire(x, 0, alto, alto - monte(x, 0), U, 0, nTipo)))).toBeLessThan(-0.3);
   });
 
-  it("y más allá, donde la ladera ya casi no llega, la onda baja", () => {
-    const lejos = linea.filter((x) => x >= 18000 && x <= 30000);
-    expect(Math.max(...lejos.map((x) => Math.abs(ladera(x, alto))))).toBeLessThan(0.3);
-    expect(Math.min(...lejos.map((x) => onda.aire(x, 0, alto, alto - monte(x, 0), U, 0, nTipo)))).toBeLessThan(-0.2);
+  it("y lejos, a más de treinta kilómetros, casi nada: el monte redondo reparte la onda hacia los lados", () => {
+    const lejos = linea.filter((x) => x >= 30000);
+    expect(Math.max(...lejos.map((x) => Math.abs(onda.aire(x, 0, alto, alto - monte(x, 0), U, 0, nTipo))))).toBeLessThan(0.15);
   });
 
   it("pegado a la ladera de barlovento sigue mandando la ladera: sube", () => {
@@ -142,8 +144,13 @@ describe("a sotavento de un monte ancho", () => {
     const alto = monte(x, 0) + 100;
     expect(ladera(x, alto)).toBeGreaterThan(1);
     expect(conOnda(x, alto)).toBeGreaterThan(0.9 * ladera(x, alto));
-    // Sin el fundido, la cuenta lineal daría ahí una bajada: fuera de su validez, N·h/U ≈ 2.
-    expect(ladera(x, alto) + onda.vertical(x, 0, alto)).toBeLessThan(0);
+    /*
+     * Y ni sin el fundido baja: a esa altura se está en la capa que rodea el
+     * monte, por debajo de lo que levanta la onda. Sin esa capa, la cuenta
+     * lineal daba ahí una bajada (medido, de 1,6 a −0,5 m/s): N·h/U ≈ 2.
+     */
+    expect(Math.abs(onda.vertical(x, 0, alto))).toBeLessThan(0.3);
+    expect(ladera(x, alto) + onda.vertical(x, 0, alto)).toBeGreaterThan(0);
   });
 
   it("sin viento no hay onda, ni en tierra", () => {

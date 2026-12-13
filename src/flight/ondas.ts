@@ -63,16 +63,27 @@
  * diferencia es cero idéntico y la ladera queda como estaba; y a ras de
  * suelo también, porque ahí las dos cuentas dan `U·∇h`.
  *
+ * ## El monte que levanta la onda
+ *
+ * La cuenta lineal pide `N·h/U` pequeño, y con el Teide y veinte nudos es de
+ * dos a cuatro. Con el monte así de alto frente a `U/N`, el aire de abajo no
+ * tiene fuerza para subirlo: se frena y lo rodea, y solo pasa por encima el
+ * de la capa de arriba, `U/N` por debajo de la cumbre —la línea de corriente
+ * que divide, de Sheppard («Airflow over mountains», *QJRMS* 82, 1956)—. Es lo
+ * que hacen los modelos de tiempo con el relieve que no ven (Lott y Miller,
+ * *QJRMS* 123, 1997): la onda la levanta solo **lo que asoma por encima de esa
+ * base**, y su altura se cuenta desde ella. Aquí la base de cada sitio es la
+ * cumbre más alta en quince kilómetros alrededor menos `U/N`, suavizada; con
+ * un monte más bajo que `U/N`, cero, y la cuenta es la de siempre. El resto
+ * del bloqueo —el aire que se frena delante y rodea la isla— no está.
+ *
  * ## Pegado al suelo, la ladera
  *
  * La onda se suma entera a partir de `U/N` sobre el suelo de debajo —un
- * kilómetro con veinte nudos— y se funde a cero hacia él. Abajo manda la
- * ladera, por dos razones. La cuenta lineal pide `N·h/U` pequeño, y con el
- * Teide y veinte nudos es de dos a cuatro: pegado a la ladera de barlovento,
- * a la altura del propio monte, daría una bajada donde todo piloto de vuelo a
- * vela encuentra la ascendencia de ladera, porque ahí el aire de verdad no
- * sube por encima del monte sino que se frena y lo rodea (el bloqueo, que no
- * está). Y el manual lo separa así: «Slope soaring occurs on the upwind side
+ * kilómetro con veinte nudos— y se funde a cero hacia él: abajo manda la
+ * ladera. Sin la base de arriba ni este fundido, pegado a la ladera de
+ * barlovento la cuenta lineal daba una bajada donde todo piloto de vuelo a
+ * vela encuentra la ascendencia de ladera. Y el manual lo separa así: «Slope soaring occurs on the upwind side
  * of a ridge or mountain, while mountain wave soaring occurs on the downwind
  * side» (FAA-H-8083-13A, cap. 9). Por encima de las cumbres, y a sotavento a
  * la altura del crucero, la onda va entera.
@@ -104,8 +115,8 @@
  * - **Las ondas atrapadas** bajo la inversión del alisio: el juego no tiene
  *   la atmósfera por capas, y con `N` y `U` iguales a todas las alturas toda
  *   onda que sube sigue subiendo.
- * - **El bloqueo**: con `N·h/U` mayor que uno, buena parte del aire rodea el
- *   monte en vez de subirlo, y la onda que queda es menor que la lineal.
+ * - **El resto del bloqueo**: el aire que se frena delante del monte y lo
+ *   rodea por los lados; solo está la base de arriba de la capa que lo rodea.
  * - **La amplitud que crece con la altura** por la densidad (FAA-H-8083-28,
  *   16.2.3): la cuenta es de Boussinesq, con la densidad igual arriba y abajo.
  * - **La tropopausa**: la `N` es la de la troposfera hasta arriba.
@@ -113,6 +124,46 @@
  * Sin three.js: entra el relieve y el viento, sale el aire. Unidades SI.
  * Norte es −Z y este +X, como en el resto del juego.
  */
+
+/**
+ * **Hasta dónde se busca la cumbre** que pone la base de la capa que levanta
+ * la onda, m: la semianchura de un macizo como el del Teide y Las Cañadas.
+ */
+const RADIO_DE_LA_CUMBRE = 15000;
+
+/** El máximo de cada nudo en el cuadrado de `radio` nudos alrededor, filas y columnas. */
+function maximoAlrededor(de: Float64Array, a: Float32Array, tmp: Float64Array, n: number, radio: number): void {
+  for (let j = 0; j < n; j++)
+    for (let i = 0; i < n; i++) {
+      let m = 0;
+      for (let k = Math.max(0, i - radio); k <= Math.min(n - 1, i + radio); k++) m = Math.max(m, de[j * n + k]!);
+      tmp[j * n + i] = m;
+    }
+  for (let j = 0; j < n; j++)
+    for (let i = 0; i < n; i++) {
+      let m = 0;
+      for (let k = Math.max(0, j - radio); k <= Math.min(n - 1, j + radio); k++) m = Math.max(m, tmp[k * n + i]!);
+      a[j * n + i] = m;
+    }
+}
+
+/** La media de cada nudo en el cuadrado de `radio` nudos alrededor, en el sitio. */
+function mediaAlrededor(a: Float32Array, tmp: Float64Array, n: number, radio: number): void {
+  for (let j = 0; j < n; j++)
+    for (let i = 0; i < n; i++) {
+      let s = 0;
+      let c = 0;
+      for (let k = Math.max(0, i - radio); k <= Math.min(n - 1, i + radio); k++, c++) s += a[j * n + k]!;
+      tmp[j * n + i] = s / c;
+    }
+  for (let j = 0; j < n; j++)
+    for (let i = 0; i < n; i++) {
+      let s = 0;
+      let c = 0;
+      for (let k = Math.max(0, j - radio); k <= Math.min(n - 1, j + radio); k++, c++) s += tmp[k * n + i]!;
+      a[j * n + i] = s / c;
+    }
+}
 
 /** Cómo es la rejilla de la cuenta. */
 export interface RejillaDeOndas {
@@ -238,6 +289,8 @@ export class OndasDeMontana {
 
   /** El campo listo: `niveles × lado × lado`, o nada. */
   private campo: Float32Array | null = null;
+  /** Y la base de su capa en cada nudo, m sobre el agua. */
+  private base: Float32Array | null = null;
   /** Dónde y con qué se hizo el listo. */
   private hecho = { x: 0, z: 0, u: 0, v: 0, n: 0 };
 
@@ -252,6 +305,8 @@ export class OndasDeMontana {
     ms: number;
     preparada: boolean;
     readonly campo: Float32Array;
+    /** La base de la capa que levanta la onda, m sobre el agua, en cada nudo. */
+    readonly base: Float32Array;
   } | null = null;
 
   // El espectro del relieve y lo de cada número de onda.
@@ -412,6 +467,7 @@ export class OndasDeMontana {
     obra.ms += t1 - t0;
     if (obra.nivel >= r.niveles) {
       this.campo = obra.campo;
+      this.base = obra.base;
       this.hecho = { x: obra.x, z: obra.z, u: obra.u, v: obra.v, n: obra.n };
       this.ultimaCuentaMs = obra.ms;
       this.cuentas++;
@@ -432,9 +488,20 @@ export class OndasDeMontana {
     const gx = (x - this.hecho.x) / r.paso + n / 2;
     const gz = (z - this.hecho.z) / r.paso + n / 2;
     if (!(gx >= 0 && gz >= 0 && gx <= n - 1 && gz <= n - 1)) return 0;
-    const gy = Math.min(altura / r.entreNiveles, r.niveles - 1);
     const i0 = Math.min(Math.floor(gx), n - 2);
     const j0 = Math.min(Math.floor(gz), n - 2);
+    // La onda cuenta su altura desde la base de la capa que la levanta.
+    const b = this.base;
+    let sobreLaBase = altura;
+    if (b) {
+      const q = j0 * n + i0;
+      const fx = gx - i0;
+      const b0 = b[q]! + (b[q + 1]! - b[q]!) * fx;
+      const b1 = b[q + n]! + (b[q + n + 1]! - b[q + n]!) * fx;
+      sobreLaBase -= b0 + (b1 - b0) * (gz - j0);
+    }
+    if (!(sobreLaBase > 0)) return 0;
+    const gy = Math.min(sobreLaBase / r.entreNiveles, r.niveles - 1);
     const k0 = Math.min(Math.floor(gy), r.niveles - 2);
     const tx = gx - i0;
     const tz = gz - j0;
@@ -490,16 +557,37 @@ export class OndasDeMontana {
   private prepararElEspectro(obra: NonNullable<OndasDeMontana["obra"]>): void {
     const r = this.rejilla;
     const n = r.lado;
+    const crudo = this.bufRe;
     for (let j = 0; j < n; j++) {
       const z = obra.z + (j - n / 2) * r.paso;
-      const fz = fundidoDelBorde(j, n);
       for (let i = 0; i < n; i++) {
         const x = obra.x + (i - n / 2) * r.paso;
         const h = this.relieve(x, z);
-        this.hRe[j * n + i] = (Number.isFinite(h) ? Math.max(0, h) : 0) * fz * fundidoDelBorde(i, n);
-        this.hIm[j * n + i] = 0;
+        crudo[j * n + i] = Number.isFinite(h) ? Math.max(0, h) : 0;
       }
     }
+    /*
+     * **La capa que rodea el monte**: lo que sube por encima y levanta la
+     * onda es solo lo de arriba, `U/N` por debajo de la cumbre de alrededor.
+     * Ver «El monte que levanta la onda» arriba.
+     */
+    const base = obra.base;
+    const alcance = Math.hypot(obra.u, obra.v) / obra.n;
+    if (Number.isFinite(alcance)) {
+      const radio = Math.max(1, Math.round(RADIO_DE_LA_CUMBRE / r.paso));
+      maximoAlrededor(crudo, base, this.bufIm, n, radio);
+      for (let i = 0; i < this.celdas; i++) base[i] = Math.max(0, base[i]! - alcance);
+      const suave = Math.max(1, Math.round(RADIO_DE_LA_CUMBRE / (2 * r.paso)));
+      for (let k = 0; k < 2; k++) mediaAlrededor(base, this.bufIm, n, suave);
+    } else base.fill(0);
+    for (let j = 0; j < n; j++) {
+      const fz = fundidoDelBorde(j, n);
+      for (let i = 0; i < n; i++) {
+        const idx = j * n + i;
+        this.hRe[idx] = Math.max(0, crudo[idx]! - base[idx]!) * fz * fundidoDelBorde(i, n);
+      }
+    }
+    this.hIm.fill(0);
     fft2(this.hRe, this.hIm, n, false);
     const dk = (2 * Math.PI) / (n * r.paso);
     const dz = r.entreNiveles;
@@ -557,6 +645,7 @@ export class OndasDeMontana {
       ms: 0,
       preparada: false,
       campo: new Float32Array(r.niveles * this.celdas),
+      base: new Float32Array(this.celdas),
     };
   }
 }

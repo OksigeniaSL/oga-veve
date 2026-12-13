@@ -2,8 +2,8 @@
  * **La onda de montaña a sotavento del Teide**, medida en el juego y mirada
  * con la tarjeta de verdad (#35, H253): lo que sube y baja el aire a lo largo
  * de la línea del viento que pasa por la cima, a tres y a cuatro mil metros, y
- * la avioneta volándola con el piloto automático a 3500 m, con lo que el
- * juego le suma en cada muestra. Y una foto desde la avioneta en la tablet y
+ * la avioneta volándola con el piloto automático, con lo que el
+ * juego le suma en cada muestra; a 4000 m, por encima de la cima (3718 m). Y una foto desde la avioneta en la tablet y
  * en el teléfono apaisado, en lo más fuerte de la subida, mirando al Teide.
  *
  * Primero se comparan dos vientos con la misma `N` —el alisio del nordeste y
@@ -70,6 +70,24 @@ const abrir = async (p, metar) => {
     timeout: 180000,
   });
   await page.waitForTimeout(10000);
+  /*
+   * **La tarjeta del tiempo, si sale sola**: con veinte nudos de través a la
+   * pista el tiempo pasa de lo que admite la avioneta, el juego la abre en el
+   * puesto y para el mundo hasta que se decide. Se sale igual, como en
+   * `verificar-despegue.mjs`, y se dice con sus motivos: si no, el vuelo del
+   * banco no se mueve y la onda no se calcula nunca.
+   */
+  const motivos = await page.evaluate(() => {
+    const o = globalThis.__oga;
+    const salgo = document.querySelector('[data-parte-accion="salir-igual"]');
+    if (!salgo || salgo.getClientRects().length === 0) return null;
+    const m = (o.antesDeVolar?.()?.motivos ?? []).map((x) => `${x.motivo} en la ${x.papel}`);
+    salgo.click();
+    return m;
+  });
+  if (motivos)
+    console.log(`  (la tarjeta del tiempo salió sola: ${motivos.join(", ") || "sin motivo dicho"}; se sale igual)`);
+  await page.waitForTimeout(1000);
   return page;
 };
 
@@ -165,20 +183,20 @@ try {
   if (/swiftshader/i.test(tarjeta)) console.log("  (SwiftShader: las fotos no valen para juzgar la imagen)");
 
   /*
-   * **El vuelo**: la avioneta a 3500 m, por la línea del viento, desde 10 km a
-   * barlovento de la cima hasta 40 km a sotavento, con el piloto automático y
+   * **El vuelo**: la avioneta a 4000 m, por la línea del viento, desde la
+   * cima hasta 40 km a sotavento, con el piloto automático y
    * el reloj a ×8. Cada cuarto de segundo, lo que suma la onda, lo que suma la
    * ladera y la velocidad vertical del avión.
    */
   const v = vector(vientoDe(metar));
   const u = Math.hypot(v.x, v.z);
   const d = { x: v.x / u, z: v.z / u };
-  const ALTO = 3500;
+  const ALTO = 4000;
   const vuelo = await page.evaluate(
     async ([cx, cz, dx, dz, alto]) => {
       const o = globalThis.__oga;
       const rumbo = Math.atan2(dx, -dz);
-      o.colocar(cx - dx * 10000, alto, cz - dz * 10000, 50, rumbo);
+      o.colocar(cx, alto, cz, 50, rumbo);
       o.pilotoAutomatico(true);
       o.ponerVentanillaAlt?.(alto / 0.3048);
       o.acelerar(8);
@@ -212,7 +230,7 @@ try {
       `la cuenta del juego tardó ${(listas.at(-1)?.ms ?? NaN).toFixed(1)} ms, repartida en trozos`,
   );
   // El perfil, por tramos de cinco kilómetros.
-  for (let a = -10000; a < 40000; a += 5000) {
+  for (let a = 0; a < 40000; a += 5000) {
     const tramo = listas.filter((m) => m.s >= a && m.s < a + 5000);
     if (!tramo.length) continue;
     const max = (k) => Math.max(...tramo.map((m) => m[k]));
@@ -242,7 +260,7 @@ try {
   }
 
   /*
-   * **Las fotos**, en lo más fuerte de la subida, a 3500 m, mirando al
+   * **Las fotos**, en lo más fuerte de la subida, a 4000 m, mirando al
    * Teide: desde el asiento.
    */
   for (const p of PANTALLAS) {
