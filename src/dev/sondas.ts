@@ -3143,6 +3143,10 @@ export function abrirLaVentanaDePruebas(juego: Game): void {
         cobertura: juego.cumulos.loQueTapan,
         // La hora con la que viven, s desde medianoche. Ver `vidaDeLaTermica`.
         hora: t?.hora ?? null,
+        // Cuánto se ordenan en calles, de 0 a 1, y cómo van las filas. Ver `ordenEnCalles`.
+        calles: t?.calles ?? 0,
+        filas: t?.filas ?? null,
+        menosZiSobreL: t?.menosZiSobreL ?? null,
         lista: lista.map((x) => {
           // Su nube, encima de lo alto de su columna corrida, y cuánto de ella hay ahora.
           const [nx, nz, nv] = juego.cumulos.nubeDe(x);

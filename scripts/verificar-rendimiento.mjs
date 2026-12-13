@@ -248,6 +248,33 @@ for (const escenario of ESCENARIOS) {
     console.log(`  ${escenario}: arranque ×${APRIETE_DEL_ARRANQUE} ${arranque.toFixed(1)} s · ${migas.join(" · ")}`);
   }
   await page.waitForTimeout(14000);
+  /*
+   * **La tarjeta del tiempo, si sale sola**: con viento fuerte de través a la
+   * pista, el juego la abre en el puesto y para el mundo hasta que se decide.
+   * Sin contestarla el banco medía una escena quieta y la daba por buena: 0,4
+   * ms por cuadro, con Tenerife Norte a cuarenta nudos (H254) y Asunción a
+   * veinte y a veinticinco (H257), justo los partes que había que medir. Se
+   * sale igual, como en `ver-ondas.mjs`, y se dice con sus motivos. Y se
+   * vuelve a mirar antes de cada medida, porque colocar el avión puede
+   * abrirla otra vez.
+   */
+  const salirSiLaTarjeta = async () => {
+    const motivos = await page.evaluate(() => {
+      const salgo = document.querySelector('[data-parte-accion="salir-igual"]');
+      if (!salgo || salgo.getClientRects().length === 0) return null;
+      const m = (globalThis.__oga.antesDeVolar?.()?.motivos ?? []).map(
+        (x) => `${x.motivo} en la ${x.papel}`,
+      );
+      salgo.click();
+      return m;
+    });
+    if (!motivos) return;
+    console.log(
+      `  (la tarjeta del tiempo salió sola: ${motivos.join(", ") || "sin motivo dicho"}; se sale igual)`,
+    );
+    await page.waitForTimeout(1000);
+  };
+  await salirSiLaTarjeta();
 
   if (!tarjeta) tarjeta = await page.evaluate(() => {
     const gl = globalThis.__oga.pintor().getContext();
@@ -435,6 +462,7 @@ for (const escenario of ESCENARIOS) {
       if (sitio === "bandada") await aLaBandada();
       if (sitio === "teno") await aTeno();
       if (deLaTormenta && sitio !== "lejos") await dondeLaTormenta(sitio);
+      await salirSiLaTarjeta();
       await cdp.send("Emulation.setCPUThrottlingRate", { rate: veces });
       // Un respiro para que se estabilice antes de contar.
       await page.waitForTimeout(1200);
