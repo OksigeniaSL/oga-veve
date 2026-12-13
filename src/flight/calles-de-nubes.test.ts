@@ -108,6 +108,7 @@ describe("las calles de nubes", () => {
   it("entre fila y fila el aire baja, más que sin calles, y la masa se conserva", () => {
     const calles = new Termicas(CALOR, LLANO, 7);
     calles.ponerViento(VX, VZ);
+    expect(calles.calles).toBe(1);
     // El mismo día con el viento justo por debajo de lo que ordena: sueltas.
     const sueltas = new Termicas(CALOR, LLANO, 7);
     sueltas.ponerViento((VX * 2.9) / VEINTE, (VZ * 2.9) / VEINTE);
@@ -116,34 +117,33 @@ describe("las calles de nubes", () => {
     const ux = VX / VEINTE;
     const uz = VZ / VEINTE;
     const alto = 0.3 * calles.capa;
-    /** La media de la vertical a lo largo de una línea a favor del viento, a `b` de través. */
-    const media = (t: Termicas, b: number): number => {
-      let s = 0;
-      const n = 2000;
-      for (let k = 0; k < n; k++) {
-        const a = -30000 + (60000 * k) / n;
-        s += t.vertical(travesX * b + ux * a, travesZ * b + uz * a, alto);
+    /** La vertical en una franja a favor del viento de `ancho` de través, centrada a `b`: nueve líneas de 80 km. */
+    const franja = (t: Termicas, b: number, ancho: number): number[] => {
+      const out: number[] = [];
+      for (let l = 0; l < 9; l++) {
+        const bl = b + ancho * (l / 8 - 0.5);
+        for (let k = 0; k < 1500; k++) {
+          const a = -40000 + (80000 * k) / 1500;
+          out.push(t.vertical(travesX * bl + ux * a, travesZ * bl + uz * a, alto));
+        }
       }
-      return s / n;
+      return out;
     };
-    const fila = filaEn;
-    const enMedio = filaEn + separacion / 2;
-    const bajaSuelta = (media(sueltas, fila) + media(sueltas, enMedio)) / 2;
-    // A media calle, baja: y más que de media sin calles («sink between streets may be stronger»).
-    expect(media(calles, enMedio)).toBeLessThan(0);
-    expect(media(calles, enMedio)).toBeLessThan(1.5 * bajaSuelta);
-    // Encima de la fila, sube.
-    expect(media(calles, fila)).toBeGreaterThan(0);
+    const media = (v: number[]): number => v.reduce((s, w) => s + w, 0) / v.length;
+    const mediana = (v: number[]): number => [...v].sort((p, q) => p - q)[Math.floor(v.length / 2)]!;
+    // Lo que baja el aire lejos de las térmicas sin calles: la mediana, que es el aire de alrededor de Allen.
+    const bajaSuelta = mediana(franja(sueltas, filaEn, separacion));
+    expect(bajaSuelta).toBeLessThan(0);
+    // A media calle, baja más («sink between streets may be stronger than typically found away from cumulus»).
+    const enMedio = franja(calles, filaEn + separacion / 2, separacion / 4);
+    expect(media(enMedio)).toBeLessThan(0);
+    expect(mediana(enMedio)).toBeLessThan(1.5 * bajaSuelta);
+    // Encima de la fila, de media sube.
+    expect(media(franja(calles, filaEn, separacion / 4))).toBeGreaterThan(-bajaSuelta);
     // De través, la media de una separación entera: lo que sube es lo que baja, como sin calles.
-    let conCalles = 0;
-    let sinCalles = 0;
-    const pasos = 24;
-    for (let k = 0; k < pasos; k++) {
-      const b = filaEn + (separacion * (k + 0.5)) / pasos;
-      conCalles += media(calles, b) / pasos;
-      sinCalles += media(sueltas, b) / pasos;
-    }
-    expect(Math.abs(conCalles - sinCalles)).toBeLessThan(0.05);
+    const conCalles = media(franja(calles, filaEn + separacion / 2, separacion));
+    const sinCalles = media(franja(sueltas, filaEn + separacion / 2, separacion));
+    expect(Math.abs(conCalles - sinCalles)).toBeLessThan(0.2 * Math.abs(bajaSuelta));
   });
 
   it("la misma hora del mismo vuelo da las mismas filas", () => {
@@ -156,6 +156,7 @@ describe("las calles de nubes", () => {
     for (let i = 20; i >= -20; i--) for (let j = -20; j <= 20; j++) otra.casilla(j, i);
     otra.ponerViento(VX, VZ);
     otra.ponerReloj(15 * 3600);
+    expect(una.calles).toBe(1);
     expect(otra.filas).toEqual(una.filas);
     for (let i = -20; i <= 20; i++)
       for (let j = -20; j <= 20; j++) expect(otra.casilla(i, j)).toEqual(una.casilla(i, j));
