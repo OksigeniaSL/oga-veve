@@ -361,6 +361,20 @@ describe("las ondas atrapadas en la inversión", () => {
     expect(Math.abs(medida / analitica - 1)).toBeLessThan(0.03);
   });
 
+  it("y la del día de las Desertas: λ ≈ 4,4 km medida en la foto del satélite, con su sondeo", () => {
+    /*
+     * Madeira, 24-12-2013: nueve crestas en cuarenta kilómetros en la imagen
+     * MODIS, con Δθ = 8 K a 1100 m, 150 m de grosor, N = 0,010 s⁻¹ encima y
+     * U = 10 m/s (Sachsperger, Serafin y Grubišić, *Front. Earth Sci.* 3:70,
+     * 2015). Medido: 4,52 km.
+     */
+    const desertas: Inversion = { base: 1100, grosor: 150, salto: 8 };
+    const o = conLaInversion(desertas, 0.01);
+    const cruces = crucesHaciaArriba(o, desertas.base, 15000, 85000);
+    const medida = (cruces[cruces.length - 1]! - cruces[0]!) / (cruces.length - 1);
+    expect(Math.abs(medida / 4400 - 1)).toBeLessThan(0.1);
+  });
+
   it("con inversión, el tren a sotavento llega mucho más lejos que sin ella", () => {
     const con = conLaInversion(FINA);
     const sin = conLaInversion(null);
