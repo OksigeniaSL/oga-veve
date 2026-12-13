@@ -188,13 +188,18 @@
  *   `η·s/(s + η)`, y lo que sube el aire, con la derivada. Lo pequeño no
  *   cambia: el tren de lejos, de decenas de metros, es el de antes.
  * - **Hasta dónde llega la capa, `E = H + U²/2g'`**: el relieve más alto no lo
- *   sube, lo rodea. Lo que sube la inversión delante de él —a lo largo del
- *   viento, hasta `RADIO_DE_LA_CUMBRE`, sin otro igual detrás— es la capa
- *   amontonada contra la ladera, el mar de nubes contra el norte de la isla, y
- *   no una onda: una onda quieta no se queda a barlovento, porque su energía va
- *   más despacio que el viento y se la lleva a sotavento (Scorer, 1949). Su
- *   nube es la de la capa, no una lenticular, así que `desplazamiento`, del
- *   que salen las lenticulares, no la cuenta; `subidaDeLaInversion` sí.
+ *   sube, lo rodea. Y el que pasa de la altura crítica `h_c` (abajo) no lo
+ *   cruza tal cual: lo cruza en crítico y manda aguas arriba un resalto que la
+ *   engorda. Lo que sube la inversión delante de ese relieve y a sus lados
+ *   —delante, hasta `RADIO_DE_LA_CUMBRE` estirado por `1/√(1 − F²)`, lo que
+ *   estira la capa somera subcrítica a lo largo del viento; a los lados, hasta
+ *   `RADIO_DE_LA_CUMBRE`— y sin nada más alto detrás es la capa amontonada
+ *   contra la ladera, el mar de nubes contra el norte de la isla, o la que la
+ *   rodea, y no una onda: una onda quieta no se queda a barlovento, porque su
+ *   energía va más despacio que el viento y se la lleva a sotavento (Scorer,
+ *   1949). Su nube es la de la capa, no una lenticular, así que
+ *   `desplazamiento`, del que salen las lenticulares, no la cuenta;
+ *   `subidaDeLaInversion` sí.
  * - **Lo que levanta la onda de la inversión** sigue siendo el relieve hasta
  *   su techo: donde la isla asoma, la capa no está, y su huella es lo que la
  *   capa rodea. No se recorta a la altura crítica de los pasos: lo que la
