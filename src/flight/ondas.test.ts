@@ -17,7 +17,9 @@ import {
   OndasDeMontana,
   REJILLA_DEL_JUEGO,
   SACUDE_EL_ROTOR,
+  capaDeAbajo,
   inversionDelDia,
+  saltoHidraulico,
   type Inversion,
   type RejillaDeOndas,
 } from "./ondas";
@@ -446,5 +448,112 @@ describe("la inversión del día", () => {
     expect(inversionDelDia("SGAS", 7, null)).toBeNull();
     expect(inversionDelDia("SGAS", 7, 1200)).toBeNull();
     expect(inversionDelDia(null, 7, null)).toBeNull();
+  });
+});
+
+/*
+ * **El bloqueo de la capa de abajo** (H261): la capa bajo la inversión es agua
+ * somera con `g' = g·Δθ/θ₀`; con `F < 1` y una isla que asoma por encima, la
+ * capa la rodea, la inversión sube contra ella como mucho `U²/2g'` y eso no es
+ * una onda; y tras un paso que la capa cruza en crítico, el salto hidráulico.
+ */
+/** La inversión de diciembre en Güímar, y veinte nudos del alisio. */
+const DICIEMBRE: Inversion = { base: 1379, grosor: 235, salto: 5.5 };
+const VEINTE_NUDOS = 20 * 0.514444;
+/** Una isla como Tenerife: una meseta de 2500 m, con la falda hasta el mar a unos veinte kilómetros. */
+const meseta = (x: number, z: number): number => 2500 * Math.exp(-(((x * x + z * z) / (15000 * 15000)) ** 2));
+
+describe("el bloqueo de la capa de abajo", () => {
+  const capa = capaDeAbajo(DICIEMBRE, VEINTE_NUDOS);
+  const isla = new OndasDeMontana(meseta);
+  isla.calcularYa(0, 0, VEINTE_NUDOS, 0, 0.0102, DICIEMBRE);
+
+  it("la capa del alisio de diciembre con veinte nudos: subcrítica, y la inversión sube contra la isla 289 m como mucho", () => {
+    // g' = 9,807·5,5/295 = 0,183 m/s²; F = 10,29/√(0,183·1379) = 0,65; U²/2g' = 289 m.
+    expect(capa.gReducida).toBeCloseTo(0.1828, 3);
+    expect(capa.froude).toBeCloseTo(0.648, 2);
+    expect(capa.subida).toBeCloseTo(289.5, 0);
+    expect(capa.llega).toBeCloseTo(1379 + 289.5, 0);
+    // La altura crítica de Long: 1379·(1 + 0,21 − 1,5·0,749) = 120 m.
+    expect(capa.critica).toBeCloseTo(119.6, 0);
+    // Con treinta nudos, casi crítica: cualquier paso la pone en crítico.
+    const treinta = capaDeAbajo(DICIEMBRE, 30 * 0.514444);
+    expect(treinta.froude).toBeGreaterThan(0.95);
+    expect(treinta.froude).toBeLessThan(1);
+    expect(treinta.critica).toBeLessThan(5);
+  });
+
+  it("con F < 1 y la isla por encima de la inversión, la inversión no sube más de U²/2g' en ningún sitio", () => {
+    // La cuenta lineal sola daba 401 m a 21 km delante de la meseta.
+    let mas = 0;
+    for (let z = -30000; z <= 30000; z += 1500)
+      for (let x = -60000; x <= 60000; x += 500) mas = Math.max(mas, isla.subidaDeLaInversion(x, z, DICIEMBRE.base));
+    expect(mas).toBeLessThan(capa.subida);
+    // Y del orden de eso: medido, 168 m.
+    expect(mas).toBeGreaterThan(0.3 * capa.subida);
+  });
+
+  it("delante de la isla que la capa rodea, lo que sube es la capa amontonada y no una onda: ninguna lente", () => {
+    // Lo que la capa rodea: la meseta por encima de E, hasta 12 km de la cima.
+    const orilla = 15000 * Math.log(2500 / capa.llega) ** 0.25;
+    let amontonada = 0;
+    let onda = 0;
+    for (let x = -orilla - 12000; x <= -orilla - 1500; x += 250) {
+      amontonada = Math.max(amontonada, isla.subidaDeLaInversion(x, 0, DICIEMBRE.base));
+      onda = Math.max(onda, Math.abs(isla.desplazamiento(x, 0, DICIEMBRE.base)));
+    }
+    // Medido: sube de 100 a 140 m, lo bastante para saturar la capa húmeda del banco (112 m).
+    expect(amontonada).toBeGreaterThan(50);
+    expect(onda).toBeLessThan(1);
+    // A sotavento el tren sigue: la onda de la inversión es la de siempre.
+    let tren = 0;
+    for (let x = 30000; x <= 60000; x += 250) tren = Math.max(tren, Math.abs(isla.desplazamiento(x, 0, DICIEMBRE.base)));
+    expect(tren).toBeGreaterThan(5);
+  });
+
+  it("sin inversión, la cuenta número a número la del árbol de antes", () => {
+    // Medidos en el árbol de la H256, con el monte de las pruebas y diez metros por segundo.
+    const o = new OndasDeMontana(monte);
+    o.calcularYa(0, 0, 10, 0, 0.0109, null);
+    expect(o.vertical(-20000, 0, 1000)).toBe(0.009232617985891313);
+    expect(o.desplazamiento(-20000, 0, 1000)).toBe(9.757993127464871);
+    expect(o.vertical(5000, 0, 3000)).toBe(1.6522208822185487);
+    expect(o.desplazamiento(5000, 0, 3000)).toBe(-359.2086293091549);
+    expect(o.vertical(12000, 0, 2500)).toBe(0.16346276017983946);
+    expect(o.desplazamiento(12000, 0, 2500)).toBe(204.66808840518198);
+    expect(o.vertical(30000, 0, 4500)).toBe(-0.07592127625946432);
+    expect(o.desplazamiento(30000, 0, 4500)).toBe(5.3757283999693755);
+    expect(o.capa).toBeNull();
+    expect(o.saltoMasFuerte.froude).toBe(0);
+  });
+
+  it("el salto: un paso entre la altura crítica y donde llega la capa lo cruza en crítico y baja supercrítica", () => {
+    // Justo bajo la cresta, crítica.
+    const cresta = saltoHidraulico(capa, 900, 899)!;
+    expect(cresta.froude).toBeGreaterThan(0.9);
+    expect(cresta.froude).toBeLessThan(1.15);
+    // Al pie, a ras del mar: una lámina de 215 m con F = 3,7, y su conjugada, 1016 m, no llega a la capa
+    // de lejos (1379): el salto no se va al mar, se queda en la ladera.
+    const pie = saltoHidraulico(capa, 900, 0)!;
+    expect(pie.alto).toBeCloseTo(215, -1);
+    expect(pie.froude).toBeCloseTo(3.68, 1);
+    expect(pie.conjugada).toBeLessThan(DICIEMBRE.base);
+    // A 600 m, todavía supercrítica frente a lo que hay de capa: el salto, entre 600 m y el mar.
+    const ladera = saltoHidraulico(capa, 900, 600)!;
+    expect(ladera.conjugada).toBeGreaterThan(DICIEMBRE.base - 600);
+    // Un paso por debajo de la altura crítica lo cruza subcrítica, y uno por encima de E no lo cruza.
+    expect(saltoHidraulico(capa, 100, 0)).toBeNull();
+    expect(saltoHidraulico(capa, 1700, 0)).toBeNull();
+  });
+
+  it("y alrededor de la meseta, el salto sale en los flancos, por donde la capa cruza la falda en crítico", () => {
+    const j = isla.saltoMasFuerte;
+    expect(j.froude).toBeGreaterThan(1);
+    expect(j.cresta).toBeGreaterThan(capa.critica);
+    expect(j.cresta).toBeLessThan(capa.llega);
+    // A sotavento de la cresta que cruza: más allá de la cima a lo largo del viento.
+    expect(j.x).toBeGreaterThan(0);
+    // Sin inversión, ninguno: no hay capa somera.
+    expect(new OndasDeMontana(meseta).saltoMasFuerte.froude).toBe(0);
   });
 });
