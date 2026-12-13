@@ -103,6 +103,63 @@
  * side» (FAA-H-8083-13A, cap. 9). Por encima de las cumbres, y a sotavento a
  * la altura del crucero, la onda va entera.
  *
+ * ## El rotor
+ *
+ * Bajo las crestas de la onda, a sotavento y del suelo a más o menos la
+ * cumbre, el aire da vueltas: el viento del suelo va al revés y la turbulencia
+ * es «usually moderate to severe» (FAA-H-8083-13B, cap. 9; FAA-H-8083-28,
+ * 16.2.5: «near or below ridge level on the downwind side of the mountain,
+ * under a wave crest»). Hay dos (Hertenstein y Kuettner, *Tellus* 57A, 2005):
+ * el de **tipo 1**, bajo cada cresta de un tren de ondas atrapadas, y el de
+ * **tipo 2**, el del salto hidráulico al final de la tormenta de ladera, que
+ * sube mucho más y sacude más.
+ *
+ * **Cuándo**: la capa de abajo, frenada por el suelo, se despega bajo la
+ * presión que sube debajo de la cresta (Doyle y Durran, *J. Atmos. Sci.* 59,
+ * 2002). Vosper, Sheridan y Brown (*QJRMS* 132, 2006) lo dejan en un número:
+ * hay rotor cuando la amplitud de la presión de la onda a ras de suelo, `Δp`
+ * —la mitad de lo que sube del valle a la cresta—, partida por `u*²`, pasa de
+ * una crítica que depende de `λ/z0` (su fig. 7, de 130 a 268; ver
+ * `amplitudCriticaDelRotor`). Aquí:
+ *
+ * - **la presión de la onda en su suelo**, de la misma cuenta, por las
+ *   relaciones de polarización de Smith: `p̂/ρ = i·m·σ²·ĥ/K²` —con `m = i·μ`
+ *   donde se apaga—, que es la del flujo potencial con `N = 0` y la de Queney
+ *   en la cresta de campana. Como la onda, cuenta desde la base de la capa
+ *   que rodea el monte; por debajo, quieta, la presión baja tal cual;
+ * - **`Δp`**, lo que sube desde lo más bajo de la media onda de barlovento,
+ *   con `λ = 2π·U/N`;
+ * - **`u*`**, de la ley logarítmica con el viento del parte y la rugosidad de
+ *   campo abierto, la del suelo y no la del relieve, que cae dentro de lo que
+ *   simuló Vosper;
+ * - **a sotavento**: lo más alto de lo que asoma sobre la base, en la onda de
+ *   barlovento, más alto que aquí y que lo de delante. A barlovento la presión
+ *   también sube, al llegar al monte, y eso no es un rotor;
+ * - **sobre tierra**: sobre el mar `λ/z0` queda muy por encima de lo simulado;
+ * - **con viento**: de quince nudos a veinte, lo que pide la onda en la cumbre
+ *   (FAA-H-8083-13B, cap. 9); por debajo, nada.
+ *
+ * Lo que sacude es la energía turbulenta de los rotores de tipo 1 de
+ * Hertenstein y Kuettner, «del orden de 10 m²/s²», en `σ_w` = 2,6 m/s,
+ * entero de la crítica a vez y media (el manual: «the intensity of rotor
+ * turbulence increases with the amplitude of lee waves»), del suelo a tres
+ * cuartos de la cumbre que lo hace y a cero en ella. Entra en `turbulencia.ts`
+ * sin sumarse a la mecánica ni a la del camino. Se busca **una vez por
+ * campo**, en un trozo propio: una FFT inversa y una pasada por la rejilla.
+ *
+ * **Lo que da con honradez.** Esta onda es de una sola capa, con `U` y `N`
+ * iguales a todas las alturas: **no tiene ondas atrapadas**, así que no da el
+ * tren de rotores de tipo 1, uno bajo cada cresta, ni **el salto** del tipo 2,
+ * que es de la onda que rompe. Lo que da es la primera cresta de la presión a
+ * sotavento que pone la parte no hidrostática de la onda donde el relieve que
+ * asoma es estrecho y empinado frente a `U/N`, y el rotor debajo si llega a la
+ * crítica. Bajo un monte ancho y redondo la presión se recobra despacio a
+ * sotavento y no llega: con el monte de las pruebas, de quince a cuarenta
+ * nudos, se queda entre 0,12 y 0,18 de la crítica. El viento al revés del rotor (hasta 8 m/s en Hertenstein y
+ * Kuettner; de 20 a 30 nudos y hasta 180° en menos de un minuto en el
+ * manual) no sale de una cuenta lineal, y no está: la manga y la torre siguen
+ * con el viento del parte.
+ *
  * ## Lo que cuesta
  *
  * Se hace **una vez por escenario, por viento y por sitio**, no por fotograma:
@@ -117,8 +174,9 @@
  * 3,4 ms, y los otros, de 1 a 1,4 (la primera vez, sin compilar, 68 ms y un
  * primero de 28). En el navegador, la del juego, 36 ms. Con `η`, que pide una
  * FFT inversa más por cada dos niveles, de 39 a 49 ms en los mismos 21 trozos,
- * de 1,7 a 2 ms cada uno y de 4 a 6 el primero (H254). Lo de cada fotograma
- * es una interpolación de ocho números. El campo se hace también en tierra,
+ * de 1,7 a 2 ms cada uno y de 4 a 6 el primero (H254). El rotor, un trozo
+ * más, de unos 2,2 ms: de 42 a 45 ms en 22 trozos (H255). Lo de cada fotograma
+ * es una interpolación de ocho números, y la del rotor, de dos. El campo se hace también en tierra,
  * para que la nube de la onda se vea antes de despegar. Se
  * rehace cuando el viento cambia más de un metro y medio por segundo, la `N`
  * más de un diez por ciento, o el avión se aleja más de un cuarto de la
@@ -132,8 +190,9 @@
  *
  * ## Lo que no está
  *
- * - **Los rotores y la separación** bajo las crestas. Las lenticulares ya están
- *   (H254, `world/lenticulares.ts`).
+ * - **Los rotores de las ondas atrapadas y el del salto**, ni el viento al
+ *   revés del rotor, ni su nube: ver «El rotor» arriba. Las lenticulares ya
+ *   están (H254, `world/lenticulares.ts`).
  * - **Las ondas atrapadas** bajo la inversión del alisio: el juego no tiene
  *   la atmósfera por capas, y con `N` y `U` iguales a todas las alturas toda
  *   onda que sube sigue subiendo.
@@ -883,7 +942,8 @@ export class OndasDeMontana {
     const porViento = suave(
       (viento - VIENTO_DEL_ROTOR_MIN) / (VIENTO_DEL_ROTOR_ENTERO - VIENTO_DEL_ROTOR_MIN),
     );
-    if (!(obra.n > 0) || !(porViento > 0)) return;
+    // Sin viento de onda se mira igual, para el banco, y no se pone ninguno.
+    if (!(obra.n > 0) || !(viento > 0)) return;
     fft2(this.presRe, this.presIm, n, true);
     const p = this.presRe;
     for (let i = 0; i < c; i++) p[i] = p[i]! / c;

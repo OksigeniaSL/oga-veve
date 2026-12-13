@@ -4,11 +4,15 @@
  * queda nada que sumar a la ladera; a sotavento de un monte ancho, a la altura
  * de crucero de la avioneta, hay una subida y una bajada que la ladera sola no
  * tiene; sin viento, nada; y la cuenta se hace una vez, no cada fotograma.
+ * Y el rotor (H255): bajo la primera cresta a sotavento de una cresta empinada,
+ * no a barlovento; sin estabilidad, sin viento o con menos de quince nudos,
+ * ninguno; y bajo un monte ancho y redondo, tampoco, porque le falta la onda
+ * atrapada.
  */
 import { describe, expect, it } from "vitest";
 import { AIRE_ESTANDAR, aireDelParte, frecuenciaDeFlotabilidad } from "./atmosphere";
 import { pendienteAlisada, subidaDeLadera } from "./ladera";
-import { NIVELES_POR_PASO, OndasDeMontana, REJILLA_DEL_JUEGO, type RejillaDeOndas } from "./ondas";
+import { NIVELES_POR_PASO, OndasDeMontana, REJILLA_DEL_JUEGO, SACUDE_EL_ROTOR, type RejillaDeOndas } from "./ondas";
 
 /** La cresta de campana, norte-sur: medio kilómetro de alto y diez de semianchura. */
 const H = 500;
@@ -220,5 +224,67 @@ describe("lo que cuesta", () => {
     expect(o.vertical(5000, 0, 3000)).toBe(antes);
     for (let k = 0; k < pasos; k++) o.paso(5000, 0, 3000, 3000, false, 0, U, 0.011);
     expect(o.cuentas).toBe(2);
+  });
+});
+
+/**
+ * **El rotor** (H255): una cresta de campana estrecha y empinada, de un
+ * kilómetro de alto y medio de semianchura, con `N·a/U` = 0,5: la onda no
+ * hidrostática le pone a sotavento, a ras de suelo, la primera cresta de la
+ * presión, y debajo se despega el aire. Ver «El rotor» en `ondas.ts`.
+ */
+const ALTO_EMPINADA = 1000;
+const ANCHO_EMPINADA = 500;
+const empinada = (x: number): number =>
+  (ALTO_EMPINADA * ANCHO_EMPINADA * ANCHO_EMPINADA) / (x * x + ANCHO_EMPINADA * ANCHO_EMPINADA);
+const REJILLA_DEL_ROTOR: RejillaDeOndas = { lado: 512, paso: 100, entreNiveles: 300, niveles: 3 };
+const conEmpinada = (u: number, n: number): OndasDeMontana => {
+  const o = new OndasDeMontana((x) => empinada(x), REJILLA_DEL_ROTOR);
+  o.calcularYa(0, 0, u, 0, n);
+  return o;
+};
+/** Lo que sacude a treinta metros del suelo, de `desde` a `hasta` cada cien metros. */
+const sacudeEntre = (o: OndasDeMontana, desde: number, hasta: number): number[] => {
+  const s: number[] = [];
+  for (let x = desde; x <= hasta; x += 100) s.push(o.rotor(x, 0, empinada(x) + 30, 30));
+  return s;
+};
+
+describe("el rotor", () => {
+  it("bajo la primera cresta a sotavento, entre el pie del monte y tres kilómetros, y no a barlovento ni lejos", () => {
+    const o = conEmpinada(U, N);
+    const lee = sacudeEntre(o, 100, 3000);
+    // Severa: σ_w de 2,6 en el núcleo, la de Hertenstein y Kuettner.
+    expect(Math.max(...lee)).toBeGreaterThan(2);
+    expect(Math.max(...lee)).toBeLessThanOrEqual(SACUDE_EL_ROTOR);
+    // A barlovento la presión también sube, pero no hay relieve detrás que lo haga.
+    expect(Math.max(...sacudeEntre(o, -8000, 0))).toBe(0);
+    expect(Math.max(...sacudeEntre(o, 6000, 20000))).toBe(0);
+  });
+
+  it("del suelo a la cumbre que lo hace: por encima de ella, nada", () => {
+    const o = conEmpinada(U, N);
+    const x = 1000;
+    const suelo = empinada(x);
+    expect(o.rotor(x, 0, suelo + 300, 300)).toBeGreaterThan(2);
+    expect(o.rotor(x, 0, ALTO_EMPINADA + 50, ALTO_EMPINADA + 50 - suelo)).toBe(0);
+  });
+
+  it("sin estabilidad o sin viento, ninguno", () => {
+    expect(Math.max(...sacudeEntre(conEmpinada(U, 0), -8000, 20000))).toBe(0);
+    expect(Math.max(...sacudeEntre(conEmpinada(0, N), -8000, 20000))).toBe(0);
+  });
+
+  it("con menos de quince nudos, ninguno, aunque la presión de la onda llegue a la crítica", () => {
+    const o = conEmpinada(7, N);
+    expect(o.rotorMasFuerte.cuanto).toBeGreaterThan(1);
+    expect(Math.max(...sacudeEntre(o, -8000, 20000))).toBe(0);
+  });
+
+  it("bajo el monte ancho y redondo, con veinte nudos, ninguno: sin onda atrapada, la presión se recobra despacio", () => {
+    const o = new OndasDeMontana(monte);
+    o.calcularYa(0, 0, 10.3, 0, frecuenciaDeFlotabilidad(3000));
+    expect(o.rotorMasFuerte.cuanto).toBeLessThan(1);
+    for (let x = -20000; x <= 40000; x += 500) expect(o.rotor(x, 0, monte(x, 0) + 100, 100)).toBe(0);
   });
 });
