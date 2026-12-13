@@ -981,8 +981,9 @@ la raya, nadie te paró al arrancar, nadie se fue al aire por la toma larga).
 - **El aire medio del rotor**: el viento al revés bajo él —hasta 8 m/s en Hertenstein y Kuettner; de 20 a 30 nudos y
   hasta 180° en menos de un minuto en el *Glider Flying Handbook*— no sale de una cuenta lineal, que solo llega hasta que
   el aire se despega.
-- **La nube del rotor**, el rollo bajo la primera cresta con aire húmedo abajo (FAA-H-8083-13B, p. 9-20): no entra en este
-  encargo.
+- **La nube del rotor**, el rollo bajo la primera cresta cuando el aire de abajo está húmedo (FAA-H-8083-13B, p. 9-20;
+  FAA-H-8083-28, 16.2.5): no cupo en el tiempo, y con esta onda no tendría dónde ponerse en Canarias, porque no hay rotor.
+  Pedirá la humedad de las capas del parte, como las lenticulares.
 - **La manga de un campo bajo un rotor**: de verdad se vería girar —el manual habla de cambios de 180° en menos de un minuto
   en el suelo bajo los rotores—, pero el viento del parte y el de la torre no cambian, y sin el aire medio del rotor no hay
   qué enseñar en ella.
