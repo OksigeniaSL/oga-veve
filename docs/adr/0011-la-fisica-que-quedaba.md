@@ -939,7 +939,12 @@ parte, lo más cerca, a 0,28 de la crítica, está a sotavento de La Gomera, a 5
 La avioneta, con el automático y el reloj a ×8, a 1500 m por la línea del viento del parte que pasa por ese punto, de
 cuatro kilómetros antes a veintiséis después, 308 muestras: el rotor no sacude en ninguna; el meneo, de 0 a 0,68 m/s, es
 el de la mecánica y se acaba a los seis kilómetros; la onda, de −0,93 a 0,84 m/s, y la ladera, de −0,84 a 0,76. En el
-campo del juego, centrado en la avioneta, lo más cerca de hacer rotor llegó a 0,51 de la crítica.
+campo del juego, centrado en la avioneta, lo más cerca de hacer rotor llegó a 0,51 de la crítica. Y a sotavento del
+Teide, con el alisio y por debajo de la cumbre, a 2669 m, de cuatro a treinta y un kilómetros de la cima por su línea,
+262 muestras: el rotor tampoco sacude en ninguna (el campo del juego, a 0,19 de la crítica). Lo que sacude ahí es la
+mecánica detrás del relieve, de 1,0 a 1,8 m/s de 4 a 6,5 km, a quinientos metros del suelo de Las Cañadas, y de 0,5 a 1,0
+hasta los nueve; a partir de los doce, nada. La onda, de −0,13 a 0,70 m/s, y la ladera, de −2,3 a 0, que es la bajada
+por la ladera de sotavento. Si hubiera rotor, ahí sería donde la mecánica dejaría de sumar y mandaría él.
 
 **Lo que cuesta.** Una FFT inversa más y una pasada por la rejilla, una vez por campo y en un trozo propio, el segundo:
 en Node, con la rejilla del juego y el monte de las pruebas, la cuenta entera pasa de 41–44 ms en 21 trozos a 42–46 ms en
