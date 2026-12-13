@@ -1203,6 +1203,8 @@ export function abrirLaVentanaDePruebas(juego: Game): void {
         subida: puntos.map(([x, z, h]) => o.subidaDeLaInversion(x, z, h)),
         capa: o.capa,
         salto: { ...o.saltoMasFuerte },
+        // Y lo que sacude el salto de la capa de abajo en cada punto, σ_w en m/s. Ver `salto` en `ondas.ts`.
+        sacudeElSalto: puntos.map(([x, z, h, s]) => o.salto(x, z, h, s)),
         masFuerte: { ...o.rotorMasFuerte },
       };
     },

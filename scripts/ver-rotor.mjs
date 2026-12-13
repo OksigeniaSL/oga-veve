@@ -196,6 +196,20 @@ try {
                 `con el suelo a ${Math.round(await page.evaluate(([x, z]) => globalThis.__oga.suelo(x, z), [j.x, j.z]))} m`
             : "    ningún salto: ningún paso entre la altura crítica y donde llega la capa",
         );
+        /*
+         * **Lo que sacude** (H262): el del salto más alto, σ_w y lo largo que
+         * es, y en la línea del viento por la cima, cuántos puntos sacude el
+         * salto y lo más fuerte. Ver `sacudeElSalto` en `src/flight/ondas.ts`.
+         */
+        const sacuden = r.sacudeElSalto.map((sg, i) => ({ sg, alto: pts[i][2], s: pts[i][3] })).filter((p) => p.sg > 0);
+        console.log(
+          `    lo que sacude: el salto más alto, σ_w ${(j.sacude ?? 0).toFixed(2)} m/s a lo largo de ${((j.largo ?? 0) / 1000).toFixed(1)} km · ` +
+            `en la línea por la cima, ${sacuden.length} de ${pts.length} puntos` +
+            (sacuden.length
+              ? `, hasta σ_w ${Math.max(...sacuden.map((p) => p.sg)).toFixed(2)} m/s, de ${(Math.min(...sacuden.map((p) => p.s)) / 1000).toFixed(1)} a ` +
+                `${(Math.max(...sacuden.map((p) => p.s)) / 1000).toFixed(1)} km a lo largo del viento, a ${[...new Set(sacuden.map((p) => p.alto))].join(", ")} m`
+              : ""),
+        );
       }
       /*
        * **Por qué no sale el rotor**: la amplitud de la presión de la onda en
