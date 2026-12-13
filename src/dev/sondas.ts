@@ -1150,9 +1150,13 @@ export function abrirLaVentanaDePruebas(juego: Game): void {
       const o = new OndasDeMontana((x, z) =>
         Math.max(0, juego.aireDeLaLadera.cotaEn(x, z) - juego.scenario.waterLevel),
       );
+      o.medirElRotorSobreElMar = true;
       o.calcularYa(cx, cz, u, v, n, inv === undefined ? juego.inversionDeLaOnda() : inv);
       return {
         sigma: puntos.map(([x, z, h, s]) => o.rotor(x, z, h, s)),
+        // La amplitud de la presión partida por la crítica, en tierra y en el mar, y la crítica, m²/s².
+        cerca: puntos.map(([x, z]) => o.cercaDelRotorEn(x, z)),
+        critica: o.criticaDelRotor,
         masFuerte: { ...o.rotorMasFuerte },
       };
     },

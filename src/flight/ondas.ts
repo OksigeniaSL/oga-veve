@@ -512,6 +512,15 @@ export class OndasDeMontana {
    * sotavento, y su sitio, m. Para el banco.
    */
   rotorMasFuerte = { cuanto: 0, x: 0, z: 0 };
+  /**
+   * **Para el banco**: con `medirElRotorSobreElMar`, la amplitud de la presión
+   * partida por la crítica en cada nudo a sotavento, de tierra o de mar —en
+   * el juego solo cuenta en tierra—, para ver por qué no sale el rotor.
+   */
+  medirElRotorSobreElMar = false;
+  cercaDelRotor: Float32Array | null = null;
+  /** Y la crítica con la que se partió, `Δp/ρ` en m²/s². */
+  criticaDelRotor = 0;
 
   readonly rejilla: RejillaDeOndas;
   private readonly relieve: RelieveDeLaOnda;
@@ -527,6 +536,8 @@ export class OndasDeMontana {
   private eta: Float32Array | null = null;
   /** Y la base de su capa en cada nudo, m sobre el agua. */
   private base: Float32Array | null = null;
+  /** Y el suelo de cada nudo, m sobre el agua: la onda de la inversión se funde hacia él. */
+  private suelo: Float32Array | null = null;
   /**
    * **El rotor**: en cada nudo, cuánto del rotor hay a ras de suelo, de 0 a 1,
    * y hasta dónde llega, m sobre el agua. Ver «El rotor» arriba.
@@ -820,6 +831,7 @@ export class OndasDeMontana {
       this.campoInv = obra.campoInv;
       this.etaInv = obra.etaInv;
       this.base = obra.base;
+      this.suelo = obra.suelo;
       this.rotorDe = obra.rotor;
       this.techoDelRotor = obra.techo;
       this.hecho = { x: obra.x, z: obra.z, u: obra.u, v: obra.v, n: obra.n, inv: obra.inv };
@@ -847,7 +859,32 @@ export class OndasDeMontana {
    * de la capa que levanta la onda.
    */
   desplazamiento(x: number, z: number, altura: number): number {
-    return this.leer(this.eta, x, z, altura) + this.leerSobreElAgua(this.etaInv, x, z, altura);
+    const inv = this.leerSobreElAgua(this.etaInv, x, z, altura);
+    if (inv === 0) return this.leer(this.eta, x, z, altura);
+    /*
+     * La de la inversión, fundida hacia el suelo como la onda en `aire`: donde
+     * la isla asoma por encima de la inversión, la inversión no está, y la
+     * cuenta lineal de lo que la isla le hace por debajo de su techo no vale
+     * pegada a ella. Ver «Las ondas atrapadas» arriba.
+     */
+    const r = this.rejilla;
+    const n = r.lado;
+    const gx = (x - this.hecho.x) / r.paso + n / 2;
+    const gz = (z - this.hecho.z) / r.paso + n / 2;
+    const suelo = this.suelo ? bilineal(this.suelo, n, gx, gz) : 0;
+    const funde = fundidoDelSuelo(altura - suelo, Math.hypot(this.hecho.u, this.hecho.v), this.hecho.n);
+    return this.leer(this.eta, x, z, altura) + inv * funde;
+  }
+
+  /** **Para el banco**: lo que guarda `cercaDelRotor` en el nudo más cercano a `(x, z)`. */
+  cercaDelRotorEn(x: number, z: number): number {
+    const c = this.cercaDelRotor;
+    if (!c) return Number.NaN;
+    const r = this.rejilla;
+    const n = r.lado;
+    const i = Math.round((x - this.hecho.x) / r.paso + n / 2);
+    const j = Math.round((z - this.hecho.z) / r.paso + n / 2);
+    return i >= 0 && j >= 0 && i < n && j < n ? c[j * n + i]! : Number.NaN;
   }
 
   /** Lo que lleva una rejilla de la onda de la inversión, por la altura sobre el agua. */
@@ -1349,6 +1386,8 @@ export class OndasDeMontana {
     );
     // Sin viento de onda se mira igual, para el banco, y no se pone ninguno.
     if (!(obra.n > 0) || !(viento > 0)) return;
+    const medir = this.medirElRotorSobreElMar ? new Float32Array(c).fill(Number.NaN) : null;
+    this.cercaDelRotor = medir;
     fft2(this.presRe, this.presIm, n, true);
     const p = this.presRe;
     for (let i = 0; i < c; i++) p[i] = p[i]! / c;
@@ -1377,7 +1416,8 @@ export class OndasDeMontana {
       for (let i = 0; i < n; i++) {
         const idx = j * n + i;
         // Solo sobre tierra: sobre el mar, λ/z0 queda muy fuera de lo simulado.
-        if (!(obra.suelo[idx]! > 0)) continue;
+        const enTierra = obra.suelo[idx]! > 0;
+        if (!enTierra && !medir) continue;
         const aqui = asoma[idx]!;
         let minimo = p[idx]!;
         let subeArriba = 0;
@@ -1403,6 +1443,8 @@ export class OndasDeMontana {
         // A sotavento: lo más alto del relieve está a barlovento, no aquí ni delante.
         if (!(subeArriba > aqui && subeArriba > subeAbajo)) continue;
         const amplitud = 0.5 * (p[idx]! - minimo);
+        if (medir) medir[idx] = amplitud / critica;
+        if (!enTierra) continue;
         if (amplitud / critica > mas.cuanto)
           mas = { cuanto: amplitud / critica, x: obra.x + (i - n / 2) * r.paso, z: obra.z + (j - n / 2) * r.paso };
         const cuanto = suave((amplitud / critica - 1) / 0.5) * porViento;
@@ -1411,6 +1453,7 @@ export class OndasDeMontana {
         obra.techo[idx] = cumbre;
       }
     this.rotorMasFuerte = mas;
+    this.criticaDelRotor = critica;
   }
 }
 

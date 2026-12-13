@@ -173,6 +173,33 @@ try {
         `  ${c.nombre}, ${nombre}: la cuenta, ${r.ms.toFixed(0)} ms · lo más cerca de hacer rotor, ${r.masFuerte.cuanto.toFixed(2)} de la crítica, ` +
           `a ${((((r.masFuerte.x - cima.x) * c.d.x + (r.masFuerte.z - cima.z) * c.d.z)) / 1000).toFixed(1)} km a lo largo del viento`,
       );
+      /*
+       * **Por qué no sale el rotor**: la amplitud de la presión de la onda en
+       * el suelo partida por la crítica, en cada punto a sotavento de la
+       * línea, en tierra y en el mar (en el juego solo cuenta en tierra).
+       */
+      const suelo = [];
+      for (let s = -20000; s <= 120000; s += 500) suelo.push([cima.x + c.d.x * s, cima.z + c.d.z * s, s]);
+      const rr = await page.evaluate(
+        ([cx, cz, vx, vz, nn, pts, conInv]) => {
+          const o = globalThis.__oga;
+          const con = pts.map(([x, z]) => [x, z, o.suelo(x, z) + 10, 10]);
+          const r = o.rotorConViento(cx, cz, vx, vz, nn, con, conInv);
+          const nivel = o.lenticulares().nivel;
+          return { cerca: r.cerca, critica: r.critica, tierra: pts.map(([x, z]) => o.suelo(x, z) > nivel + 0.5) };
+        },
+        [cima.x, cima.z, v.x, v.z, n, suelo, conInv],
+      );
+      const porTramo = [];
+      for (let a = -20000; a < 120000; a += 20000) {
+        const idx = suelo.map((p, i) => i).filter((i) => suelo[i][2] >= a && suelo[i][2] < a + 20000 && Number.isFinite(rr.cerca[i]));
+        const m = (f) => {
+          const v = idx.filter(f).map((i) => rr.cerca[i]);
+          return v.length ? Math.max(...v).toFixed(2) : "—";
+        };
+        porTramo.push(`${a / 1000}…${(a + 20000) / 1000}: tierra ${m((i) => rr.tierra[i])} mar ${m((i) => !rr.tierra[i])}`);
+      }
+      console.log(`    rotor, Δp/ρ partida por la crítica (${rr.critica.toFixed(1)} m²/s²) a sotavento en la línea: ${porTramo.join(" · ")}`);
       for (const alto of alturas) {
         // Sin fundir hacia el suelo: el tren entero, también sobre la isla.
         const fila = pts.map((p, i) => ({ s: p[3], w: r.w[i], eta: r.eta[i] })).filter((_, i) => pts[i][2] === alto);
