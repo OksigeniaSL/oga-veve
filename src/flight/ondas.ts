@@ -103,6 +103,70 @@
  * side» (FAA-H-8083-13A, cap. 9). Por encima de las cumbres, y a sotavento a
  * la altura del crucero, la onda va entera.
  *
+ * ## Las ondas atrapadas
+ *
+ * En Canarias el aire casi nunca es de una capa: abajo va la del alisio,
+ * húmeda y mezclada; encima, la inversión, que es el techo del mar de nubes; y
+ * por encima, el aire seco y estable. La onda que se queda atrapada en la
+ * inversión deja trenes de nubes a sotavento de las islas. Con una sola `N`
+ * toda onda que sube sigue subiendo y se va; con la inversión, no (H256).
+ *
+ * **La cuenta.** En la misma FFT, cada ondulación cumple `η'' + m²·η = 0` en
+ * tres capas empalmadas (Scorer, «Theory of waves in the lee of mountains»,
+ * *QJRMS* 75, 1949):
+ *
+ * - del agua a la base de la inversión `H`, la capa del alisio, mezclada:
+ *   `N = 0`, y `η = A·e^{K·z} + B·e^{−K·z}`;
+ * - la inversión, de `H` a `H + d`, con `N_i² = g·Δθ/(θ₀·d)`;
+ * - y encima, la `N` del día, con la condición de radiación: la onda se apaga
+ *   hacia arriba o lleva su energía hacia arriba.
+ *
+ * En las juntas siguen `η` y `η'`: la presión, `p̂/ρ = σ²·η'/K²`, no salta en
+ * una inversión con grosor; con `d → 0` es el salto de Scorer y de Vosper,
+ * `g' = g·Δθ/θ₀ = N_i²·d`. Se integra de arriba abajo y se normaliza con
+ * `η(0) = ĥ`. Con la inversión fina, el modo atrapado es el de la relación de
+ * dispersión de dos capas, `k·coth(k·H) + √(k² − ℓ²) = g'/U²` con `ℓ = N/U`
+ * (Vosper, «Inversion effects on mountain lee waves», *QJRMS* 130, 2004;
+ * Sachsperger, Serafin y Grubišić, «Lee waves on the boundary-layer inversion
+ * and their dependence on free-atmospheric stability», *Front. Earth Sci.* 3,
+ * 2015, su ec. 7). La prueba la compara con la cresta de campana, y con el día
+ * de las Desertas de Madeira, con su sondeo: 4,4 km en la foto del satélite,
+ * 4,5 en la cuenta.
+ *
+ * **El relieve se reparte**, sin contar nada dos veces: la onda de la
+ * inversión la levanta el relieve hasta el techo de la inversión; la de una
+ * capa, lo que asoma por encima de la base de la capa que rodea el monte o del
+ * techo de la inversión, lo más alto, y su altura se cuenta desde ahí. Y como
+ * en la de una capa, se guarda **lo que añade al flujo potencial** del mismo
+ * relieve, que es la ladera: `w` y `η` de la inversión menos los de `N = 0`.
+ * Se guardan aparte, por la altura sobre el agua, y se suman al leer. La `η`
+ * de la inversión se funde hacia el suelo como su viento: donde la isla asoma
+ * por encima de la inversión, la inversión no está.
+ *
+ * **Los polos.** Los modos atrapados son ceros de `η(0)` del problema sin
+ * relieve: polos de `ĥ/η(0)` en el eje real cuando arriba la onda se apaga.
+ * En la integral de Fourier se resuelven con un rozamiento de Rayleigh que se
+ * hace tender a cero, que es lo que pone el tren a sotavento y no a barlovento
+ * (Lyra, 1943; Queney, 1948). En una rejilla periódica no se puede tender a
+ * cero: se deja pequeño, `σ → σ − i·ε` en las tres capas con `ε` = 1/3600 s⁻¹
+ * (`ROZAMIENTO_DE_LAS_ATRAPADAS`). Aparta los polos del eje: la respuesta queda
+ * acotada y nunca es cero, y no es un umbral. El tren sale a sotavento y pierde
+ * del 18 al 27 % de su amplitud en cada longitud de onda, medido con vientos
+ * de 8 a 12 m/s; lo que se mide en las simulaciones con el rozamiento del
+ * suelo va del 10,8 al 24 % (Hills, Durran y Blossey, *J. Atmos. Sci.* 73,
+ * 2016; Jiang, Doyle y Smith, *J. Atmos. Sci.* 63, 2006: la amplitud de las
+ * atrapadas cae exponencial a sotavento por la capa límite). Así, lo que da la
+ * vuelta a la rejilla por el borde llega casi apagado. Teixeira y Argaín
+ * (*QJRMS* 148, 2022) usan un rozamiento así, y avisan de que muy pequeño la
+ * cuenta se va al polo. Donde arriba la onda sube, el modo ya pierde energía
+ * hacia arriba sin `ε` —la fuga de Sachsperger y otros— y `ε` casi no cambia
+ * nada. La cuenta de una capa no tiene polos y no lleva `ε`.
+ *
+ * **La inversión del día** (`inversionDelDia`): en Canarias, la de los sondeos
+ * de Güímar de ese mes (Carrillo y otros, *Boundary-Layer Meteorology* 158,
+ * 2016), o con el mar de nubes del parte, su techo; en Paraguay, ninguna, y la
+ * onda es la de una capa de siempre.
+ *
  * ## El rotor
  *
  * Bajo las crestas de la onda, a sotavento y del suelo a más o menos la
@@ -147,10 +211,13 @@
  * sin sumarse a la mecánica ni a la del camino. Se busca **una vez por
  * campo**, en un trozo propio: una FFT inversa y una pasada por la rejilla.
  *
- * **Lo que da con honradez.** Esta onda es de una sola capa, con `U` y `N`
- * iguales a todas las alturas: **no tiene ondas atrapadas**, así que no da el
- * tren de rotores de tipo 1, uno bajo cada cresta, ni **el salto** del tipo 2,
- * que es de la onda que rompe. Lo que da es la primera cresta de la presión a
+ * Con inversión, la presión en el suelo es la de las dos cuentas, y «a
+ * sotavento» mira el relieve que levanta las dos. El criterio es el mismo.
+ *
+ * **Lo que da con honradez.** Sin inversión, la onda es de una sola capa, con
+ * `U` y `N` iguales a todas las alturas: **no tiene ondas atrapadas**, así que
+ * no da el tren de rotores de tipo 1, uno bajo cada cresta, ni **el salto** del
+ * tipo 2, que es de la onda que rompe y no sale de ninguna cuenta lineal. Lo que da es la primera cresta de la presión a
  * sotavento que pone la parte no hidrostática de la onda donde el relieve que
  * asoma es estrecho y empinado frente a `U/N`, y el rotor debajo si llega a la
  * crítica. Bajo un monte ancho y redondo la presión se recobra despacio a
@@ -176,7 +243,12 @@
  * FFT inversa más por cada dos niveles, de 39 a 49 ms en los mismos 21 trozos,
  * de 1,7 a 2 ms cada uno y de 4 a 6 el primero (H254). El rotor, un trozo
  * más, de unos 2,2 ms: de 42 a 45 ms en 22 trozos (H255). Lo de cada fotograma
- * es una interpolación de ocho números, y la del rotor, de dos. El campo se hace también en tierra,
+ * es una interpolación de ocho números, y la del rotor, de dos. Con inversión
+ * (H256), un trozo más para prepararla, de 5,5 ms, y otros veintiuno para sus
+ * niveles, de unos 2,6 ms, con dos FFT inversas cada dos niveles: de 105 a 110
+ * ms en 43 trozos en Node con una isla como Tenerife, contra 44 a 50 en 22 sin
+ * ella; en el navegador, con el relieve de Tenerife, de 109 a 115 ms contra 48
+ * a 55. En cada fotograma, ocho números más. El campo se hace también en tierra,
  * para que la nube de la onda se vea antes de despegar. Se
  * rehace cuando el viento cambia más de un metro y medio por segundo, la `N`
  * más de un diez por ciento, o el avión se aleja más de un cuarto de la
@@ -190,12 +262,14 @@
  *
  * ## Lo que no está
  *
- * - **Los rotores de las ondas atrapadas y el del salto**, ni el viento al
- *   revés del rotor, ni su nube: ver «El rotor» arriba. Las lenticulares ya
- *   están (H254, `world/lenticulares.ts`).
- * - **Las ondas atrapadas** bajo la inversión del alisio: el juego no tiene
- *   la atmósfera por capas, y con `N` y `U` iguales a todas las alturas toda
- *   onda que sube sigue subiendo.
+ * - **El rotor del salto**, ni el viento al revés del rotor, ni su nube: ver
+ *   «El rotor» arriba. Las lenticulares ya están (H254, `world/lenticulares.ts`).
+ * - **Con inversión, lo que no es lineal**: la isla asoma muy por encima de la
+ *   inversión y el aire de abajo la rodea; la cuenta lineal pegada a la isla
+ *   no vale, y por eso se funde hacia el suelo. El viento que cambia con la
+ *   altura tampoco: `U` es la misma en las tres capas.
+ * - **El viento de los campos y la torre** bajo las ondas atrapadas, y frases
+ *   nuevas: no entraron (H256).
  * - **El resto del bloqueo**: el aire que se frena delante del monte y lo
  *   rodea por los lados; solo está la base de arriba de la capa que lo rodea.
  * - **La amplitud que crece con la altura** por la densidad (FAA-H-8083-28,
