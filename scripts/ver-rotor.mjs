@@ -7,7 +7,7 @@
  * onda y la ladera al lado. Ver «El rotor» en `src/flight/ondas.ts`.
  *
  * Se comparan el viento del parte y el alisio del nordeste con la misma fuerza,
- * y se vuela con el que más se acerca a hacer rotor.
+ * y se vuela con el que más se acerca a hacer rotor a sotavento del Teide.
  *
  * Uso:
  *     OGA_PUERTO=5693 node scripts/ver-rotor.mjs
@@ -128,7 +128,9 @@ try {
         (conRotor.length ? `, hasta σ_w ${Math.max(...conRotor.map((p) => p.sigma)).toFixed(2)} m/s` : ""),
     );
   }
-  const elegido = comparados.reduce((a, b) => (b.cuanto > a.cuanto ? b : a));
+  // A sotavento del Teide: el viento cuyo punto más cercano a hacer rotor cae en su estela; si ninguno, el más cercano.
+  const delTeide = comparados.filter((c) => c.s >= 0 && c.s <= 30000 && Math.abs(c.lado) <= 5000);
+  const elegido = (delTeide.length ? delTeide : comparados).reduce((a, b) => (b.cuanto > a.cuanto ? b : a));
   console.log(`  se vuela con ${elegido.nombre}`);
   if (elegido.metar !== PARTE) {
     await page.close();
@@ -136,15 +138,15 @@ try {
   }
 
   /*
-   * **El vuelo**: la avioneta por la línea del viento que pasa por donde más se
-   * acerca a hacer rotor, desde cuatro kilómetros antes, por debajo de la
+   * **El vuelo**: la avioneta por la línea del viento que pasa por la cima,
+   * a sotavento del Teide, de cuatro a treinta kilómetros, por debajo de la
    * cumbre y trescientos metros por encima de lo más alto del suelo de la
    * línea, con el piloto automático y el reloj a ×8.
    */
   const d = elegido.d;
-  const centro = { x: cima.x + d.x * elegido.s - d.z * elegido.lado, z: cima.z + d.z * elegido.s + d.x * elegido.lado };
-  const desde = -4000;
-  const hasta = 26000;
+  const centro = { x: cima.x, z: cima.z };
+  const desde = 4000;
+  const hasta = 30000;
   const alto = await page.evaluate(
     ([cx, cz, dx, dz, desde, hasta]) => {
       const o = globalThis.__oga;
