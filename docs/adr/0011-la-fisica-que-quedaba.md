@@ -1431,15 +1431,16 @@ la cima, 3629 m en la rejilla de 500 m; las lenticulares, con `buscandoLenticula
   `M` = 0,67 también pasa de `h_c/H` = 0,34. Con `F` = 0,65, `h_c/H` es 0,09, y casi cualquier ladera de Tenerife la
   pasa.
 
-**En el navegador, con la tarjeta de verdad** (la Intel; los bancos de antes, con el árbol de `d2740cf4` en una copia
-fija). Las lenticulares (`ver-lenticulares.mjs`, con el campo del juego):
+**En el navegador, con la tarjeta de verdad** (la Intel), solo el árbol de después: los bancos de antes esperaron 35
+minutos sin sitio en la máquina y se dejaron. Lo de antes es lo de Node, que da las mismas siete lentes que la H256 midió
+en el navegador. Las lenticulares (`ver-lenticulares.mjs`, con el campo del juego):
 - con el parte de la capa húmeda, **ninguna**. El banco da su `✗` de «con este parte no sale ninguna lenticular», que
   está escrito para el parte del sombrero;
 - con treinta nudos, tres, que son tres de las cinco de Node: a 42 y 49 km de la cima, al 67° y al 62°, a sotavento de
   Anaga, y la de 90 km al 104°, junto a Gran Canaria. Pasan de lo que satura por 8, 2 y 26 m.
 
 El tren y la inversión (`ver-rotor.mjs` con `OGA_SOLO_TREN=1`, por la línea del viento por la cima, a 1379 m), con veinte
-nudos (antes, sin medir en el navegador: el banco no tuvo turno; lo de antes es el de Node, arriba):
+nudos:
 - la capa de abajo, `F` = 0,65, `U²/2g'` = 291 m, y llega a 1670 m;
 - de 20 km a barlovento a la cima, la onda que hace nubes ±10 m, y con la capa amontonada, de −205 a +136;
 - de la cima a 20 km a sotavento, −688 m; de 20 a 40, de −281 a +49; y el tren, ±41 m de 40 a 60 km y ±34 de 60 a 80,
@@ -1474,7 +1475,7 @@ después, con algún pico de 9 a 20 en los dos, de la máquina cargada. En cada 
 Iris(R) Xe Graphics (RPL-P), OpenGL 4.6)`) y el parte de la capa húmeda, después. Todo dentro del límite (33,3 ms) y sin
 `✗`: ninguna función repetida en un refresco, ningún material recompilado. Medianas a ×4: puesto 10,3 ms, aire 12,5,
 crucero 10,7 y la bandada 12,3; p95 a ×4: 13,2, 17,0, 14,6 y 17,0. Ninguna lenticular en el campo del juego. La cuenta
-del campo del juego, repartida en sus trozos y con el relieve catado en el navegador, 121,9 ms. Antes, con el mismo parte: sin medir, el banco no tuvo turno.
+del campo del juego, repartida en sus trozos y con el relieve catado en el navegador, 121,9 ms. Antes, con el mismo parte, no se midió: el banco de antes esperó 35 minutos sin sitio en la máquina y se dejó.
 
 **Las pruebas.** Las nuevas van en `ondas.test.ts` («el bloqueo de la capa de abajo»):
 
@@ -1504,6 +1505,9 @@ pista al llegar a la raya, nadie te paró al arrancar, nadie se fue al aire por 
   Tenerife. El diagrama de Schär y Smith, que dice cuándo en tres dimensiones, no se pudo leer. Ponerlo en el meneo pide
   ese diagrama, y la intensidad del rotor de tipo 2 de Hertenstein y Kuettner en función del salto.
 - **El mar de nubes amontonado** no se pinta: el juego pinta la capa del parte, plana.
+- **Con treinta nudos, dos lentes sin explicar**, la de 90 km junto a Gran Canaria y, en Node, una a 43 km por el lado
+  sureste de Tenerife: con `F` = 0,98 la capa está casi en crítico, que es donde la cuenta lineal vale menos, y lo que
+  no cruza tal cual se mira solo delante, a los lados y detrás por la línea del viento.
 - **La estela de vórtices** a sotavento de las islas, y lo que baja la inversión en los flancos más allá de lo lineal.
 - **El viento que cambia con la altura**, los tirones de #198 y la racha del parte no entraron.
 - **Frases**: ninguna nueva.
