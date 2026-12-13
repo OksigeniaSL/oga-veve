@@ -292,9 +292,9 @@ import {
   type Trafico,
 } from "./world/trafico";
 import {
-  sueloDelTrafico,
   type SueloDelTrafico,
 } from "./world/suelo-del-trafico";
+import { SuelosDelTrafico, anchoDeLaPistaEnUso } from "./world/suelos-del-trafico";
 import { MILLA, rangoConMemoria, siQuedaCamino, type Mapa, type RangoElegido, type ZonaDeLaCarta } from "./ui/carta";
 import { AL_ALCANCE, hayRelieveQueVigilar, llevaLosTres, PiezasVistas } from "./flight/puntos-ciegos";
 import { pixelesPorRadian, ponerTamanoMinimo } from "./world/se-ve-de-lejos";
@@ -11674,6 +11674,8 @@ export class Game {
     this.audio.setActive(true);
     this.bucle.arrancar();
     this.empezarMisionElegida();
+    // Lo que la radio y el tráfico calculan al llegar a un vecino, ya. Ver `prepararLosSuelosDeLosVecinos`.
+    this.prepararLosSuelosDeLosVecinos();
   }
 
   /**
@@ -18308,6 +18310,53 @@ export class Game {
    * Y no lo lleva quien lo dibuja, lo lleva quien lo oye: si un día la radio
    * calla en este campo —una pista privada—, aquí no aparece nadie.
    */
+  /**
+   * **El suelo del tráfico de cada campo, uno por aeródromo y pista en uso**, y no
+   * uno cada vez que se monta el tráfico (ADR 0028, enmienda H263). Ver
+   * `world/suelos-del-trafico.ts`.
+   */
+  private readonly suelosDelTrafico = new SuelosDelTrafico(() => this.alturaDelSolParaLosPuestos());
+
+  /** Los vecinos cuyo suelo del tráfico falta preparar. Ver `prepararLosSuelosDeLosVecinos`. */
+  private readonly suelosPorPreparar = new Set<(typeof this.vecinos)[number]>();
+
+  /**
+   * **El suelo del tráfico de cada campo vecino, preparado antes de llegar**
+   * (ADR 0028, enmienda H263).
+   *
+   * Al cambiar de campo —al cruzar a la isla de enfrente, o al saltar encima
+   * de ella— el juego monta su tráfico y la radio pregunta en ese mismo
+   * fotograma si allí hay una sola calle: el grafo de sus calles y una búsqueda
+   * de ruta de cada boca de la pista a cada puesto. Medido saltando de El
+   * Hierro a encima de La Gomera, con la CPU ×4 y la Intel: 50 ms la calle
+   * única y 15 quién le tapa la salida a quién, en un cuadro de 300.
+   *
+   * Es la misma cuenta para el mismo aeródromo con la misma pista en uso, así
+   * que se hace antes, en un rato libre del navegador, un vecino por rato y
+   * con la pista con la que se montaría ahora: al arrancar y cada vez que a un
+   * vecino le llega su parte, que puede cambiarle la cabecera. Si al llegar la
+   * pista es otra, se arma entonces, como antes. Sin `requestIdleCallback`
+   * —las pruebas— no se adelanta nada.
+   */
+  private prepararLosSuelosDeLosVecinos(): void {
+    if (typeof requestIdleCallback !== "function") return;
+    const enMarcha = this.suelosPorPreparar.size > 0;
+    for (const v of this.vecinos) this.suelosPorPreparar.add(v);
+    if (enMarcha || this.suelosPorPreparar.size === 0) return;
+    const uno = (): void => {
+      const [v] = this.suelosPorPreparar;
+      if (!v) return;
+      this.suelosPorPreparar.delete(v);
+      const aerodromo = v.campo.aerodromo;
+      if (this.vecinos.includes(v) && aerodromo) {
+        const pista = this.pistaDelCircuito(v.campo);
+        this.suelosDelTrafico.de(aerodromo, pista, anchoDeLaPistaEnUso(aerodromo, pista))?.unaSolaCalle();
+      }
+      if (this.suelosPorPreparar.size > 0) requestIdleCallback(uno, { timeout: 5000 });
+    };
+    requestIdleCallback(uno, { timeout: 5000 });
+  }
+
   private ponerTrafico(): void {
     if (this.trafico) {
       this.scene.remove(this.trafico.grupo);
@@ -18396,23 +18445,13 @@ export class Game {
     const aerodromo = campo.aerodromo;
     // Con su senda, que el tráfico entra en final por la misma que tú.
     const pista = pistaConSenda;
-    const ancho =
-      aerodromo?.runways
-        .map((r) => {
-          const a = r.centerline[0] ?? [0, 0];
-          const b = r.centerline[r.centerline.length - 1] ?? a;
-          const cx = (a[0] + b[0]) / 2;
-          const cz = -(a[1] + b[1]) / 2;
-          return { r, d: Math.hypot(cx - pista.x, cz - pista.z) };
-        })
-        .sort((p, q) => p.d - q.d)[0]?.r.widthM ?? 45;
+    const ancho = anchoDeLaPistaEnUso(aerodromo, pista);
     let sueloDelCampo: SueloDelTrafico | null | undefined;
     // Y si entre la plataforma y la pista hay una sola calle, con la misma
     // cuenta de calles que rueda el tráfico. Ver `unaSolaCalle`.
     this.calleUnicaDelCampo = () => {
       if (!aerodromo) return false;
-      if (sueloDelCampo === undefined)
-        sueloDelCampo = sueloDelTrafico(aerodromo, pista, ancho, undefined, () => this.alturaDelSolParaLosPuestos());
+      if (sueloDelCampo === undefined) sueloDelCampo = this.suelosDelTrafico.de(aerodromo, pista, ancho);
       return sueloDelCampo?.unaSolaCalle() ?? false;
     };
     this.trafico = crearTrafico(
@@ -18435,8 +18474,7 @@ export class Game {
         quienJuega: () => this.tuLlegada(),
         tierra: () => {
           if (!aerodromo) return null;
-          if (sueloDelCampo === undefined)
-            sueloDelCampo = sueloDelTrafico(aerodromo, pista, ancho, undefined, () => this.alturaDelSolParaLosPuestos());
+          if (sueloDelCampo === undefined) sueloDelCampo = this.suelosDelTrafico.de(aerodromo, pista, ancho);
           if (!sueloDelCampo) return null;
           const yo = this.flight.state.position;
           const ruta = this.plan?.rutaVisible() ?? [];
@@ -20399,6 +20437,8 @@ export class Game {
     if (cambiaLaPista && this.plan && v.aerodromo === this.plan.aerodromoActual)
       this.rehacerPlanDeVuelo();
     this.desdeElViento = Infinity;
+    // Con su parte puede haber cambiado de cabecera: su suelo del tráfico, con la de ahora.
+    this.prepararLosSuelosDeLosVecinos();
   }
 
   /**
