@@ -45,7 +45,8 @@
  *
  * **Cuántas**: las de Lenschow por Allen, ec. (19) y (20): `N = 0,6·X·Y /
  * (zi·r2)`, con el radio a cuatro décimas de la capa. Se reparten por una
- * rejilla con una por casilla, de lado `CELDA`, y dentro de cada casilla en un
+ * rejilla con una por casilla —con calles, una de media: ver «En calles»—,
+ * de lado `CELDA`, y dentro de cada casilla en un
  * sitio fijo que sale del sitio: **la misma térmica en el mismo vuelo**, sin
  * azar que cambie con el reloj. La casilla se mide con la capa de la tarde de
  * verano; las mañanas tienen las mismas, más estrechas y más flojas, porque
@@ -104,18 +105,52 @@
  * se deshace con el pulso que le llega. Sin azar que cambie con el reloj: la
  * misma hora del mismo vuelo, las mismas térmicas en el mismo estado.
  *
+ * ## En calles
+ *
+ * Con viento y una capa poco inestable, las térmicas se ordenan en **filas a
+ * lo largo del viento**, con sus cúmulos en hilera, y entre fila y fila baja
+ * el aire: las calles de nubes del manual de la FAA (cap. 9, p. 9-9), «cumulus
+ * can become aligned in long bands … aligned parallel to the wind
+ * direction», con «updrafts under the clouds and downdrafts in between» y la
+ * descendencia entre calles «stronger than typically found away from
+ * cumulus».
+ *
+ * **Cuándo**, con lo que ya se calcula aquí: la inestabilidad `−zi/L =
+ * κ·(w* / u*)³`, con `u*` del viento del parte, y el viento mismo. Enteras con
+ * `−zi/L` hasta 4,5 (Deardorff, 1972) y ninguna desde 25 (Weckwerth y otros,
+ * 1999); ninguna con menos de 3 m/s y enteras desde 5,5 (Weckwerth y otros,
+ * 1997 y 1999). Entre medias, a medias, y un nudo de más no salta de sueltas
+ * a calles: ver `ordenEnCalles`. Por eso la tarde de verano con diez nudos no
+ * las tiene —es convección libre, celdas— y una tarde templada con veinte sí,
+ * como dice el manual: «brisk surface winds», el aire frío de detrás de un
+ * frente.
+ *
+ * **Cómo**: de fila a fila, tres veces la capa (`SEPARACION_DE_CALLES`,
+ * Kuettner, 1971, y el manual). Cada casilla lleva dos sitios posibles y cada
+ * uno se queda según el seno de través del rollo (`Termicas.rollo`): de
+ * media sigue saliendo una por casilla, la cuenta de Lenschow, y encima de
+ * las filas hay el doble y a media calle ninguna. El aire de alrededor de
+ * Allen, el que baja lo que suben las columnas, va por el seno contrario: nada
+ * encima de las filas y el doble a media calle, con media uno, así que la masa
+ * se conserva. Las filas caen donde dice la semilla: el mismo día, las mismas
+ * calles. Sin calles, la térmica de siempre en su sitio de siempre.
+ *
  * ## Lo que no se modela
  *
  * La térmica que se junta con la de al lado al subir: Allen tampoco, y lo
- * dice. Las calles de nubes, la brisa a lo largo del valle, las ondas de
- * montaña y los rotores, aparte (#35).
+ * dice; Lenschow y Stephens cuentan cuántas hay a cada altura, pero no cuáles
+ * se juntan ni cómo sube la que queda. La separación de las calles que crece
+ * con `−zi/L` (Weckwerth y otros, 1997, sin una cifra que valga aquí), la
+ * cortante de diez a veinte nudos que pide el manual —el viento del juego no
+ * crece por encima de los diez metros—, la brisa a lo largo del valle y los
+ * rotores, aparte (#35).
  *
  * Sin three.js: entra el sitio y sale un número, para poder probarlo sin
  * volar. Unidades SI.
  */
 
 import { perfilDeViento } from "./fdm";
-import { capaDeMezcla, velocidadConvectiva } from "./turbulencia";
+import { CAMPO_ABIERTO, capaDeMezcla, velocidadConvectiva } from "./turbulencia";
 
 /** Lo que hace falta saber del suelo para anclar las térmicas. */
 export interface SueloDeTermicas {
@@ -211,6 +246,84 @@ const ANCHURA_MAS = 0.4;
 const GUARDA_LADO = 200;
 const GUARDA_ALTO = 25;
 
+/** Una casilla sin térmica: la misma lista vacía para todas. */
+const NINGUNA: readonly Termica[] = [];
+
+/**
+ * **La separación de fila a fila de las calles de nubes**, en veces el grosor
+ * de la capa de mezcla: tres.
+ *
+ * Kuettner (*Cloud bands in the earth's atmosphere*, *Tellus* 23, 1971) da
+ * para las calles de cúmulos «width-to-height ratio = 2 to 4», con capas de
+ * 0,8 a 2 km y calles de 2 a 8 km; el *Glider Flying Handbook* de la FAA
+ * (FAA-H-8083-13A, cap. 9, p. 9-9), «the spacing between streets is
+ * typically three times the height of the clouds». Tres es el centro de la
+ * franja de Kuettner y lo típico del manual. Weckwerth y otros (*Mon. Wea.
+ * Rev.* 125, 1997) ven que crece con `−zi/L`, sin una cifra que se pueda
+ * usar aquí: no se modela.
+ */
+export const SEPARACION_DE_CALLES = 3;
+
+/**
+ * **Las dos franjas que deciden si hay calles**, con sus fuentes:
+ *
+ * - **la inestabilidad**, `−zi/L`: los torbellinos salen alargados con
+ *   `−zi/L` de 1,5 y 4,5 y no con 45 (Deardorff, *J. Atmos. Sci.* 29, 1972),
+ *   y los rollos solo están bien definidos con menos de unos 25 (Weckwerth,
+ *   Horst y Wilson, *Mon. Wea. Rev.* 127, 1999, «consistent with previous
+ *   studies»). Enteras hasta 4,5 y ninguna desde 25;
+ * - **el viento medio de la capa**, m/s: por debajo de 3 los rollos se hacen
+ *   celdas abiertas (Weckwerth y otros, 1999), y hacen falta 5,5 o más
+ *   (Weckwerth, Wilson, Wakimoto y Crook, *Mon. Wea. Rev.* 125, 1997, según
+ *   el resumen de Santellanes y otros, *Mon. Wea. Rev.* 2021). Ninguna con 3
+ *   y enteras con 5,5.
+ */
+const CALLES_ENTERAS_HASTA = 4.5;
+const CALLES_NINGUNA_DESDE = 25;
+const CALLES_SIN_VIENTO = 3;
+const CALLES_CON_VIENTO = 5.5;
+
+/**
+ * **La inestabilidad de la capa de mezcla**, `−zi/L`, con `L` la longitud de
+ * Monin-Obukhov: `κ·(w* / u*)³`, que es la definición de las dos escalas
+ * (`w*³ = g/θ·flujo·zi` y `L = −u*³/(κ·g/θ·flujo)`). `w*` y `zi` son los de
+ * la térmica (`velocidadConvectiva`, `capaDeMezcla`), y `u*`, la velocidad de
+ * fricción del viento del parte con la rugosidad de campo abierto, la misma
+ * cuenta de la turbulencia mecánica (`turbulencia.ts`). Sin viento, infinita:
+ * convección libre.
+ */
+export function inestabilidadDeLaCapa(wEstrella: number, capa: number, viento: number): number {
+  if (!(wEstrella > 0) || !(capa > 0)) return 0;
+  const friccion = (0.4 * viento) / Math.log(10 / CAMPO_ABIERTO);
+  if (!(friccion > 0)) return Infinity;
+  return 0.4 * (wEstrella / friccion) ** 3;
+}
+
+/**
+ * **Cuánto se ordenan las térmicas en calles**, de 0 a 1, con el viento
+ * medio de la capa, m/s, y su `−zi/L`: el producto de las dos franjas de
+ * arriba. En la del viento, lineal; en la de la inestabilidad, lineal en
+ * `ln(−zi/L)`, que es un cubo de `w* / u*`: así el paso es parejo en la razón
+ * de las dos velocidades. Los extremos son de las fuentes; la forma del paso
+ * entre ellos, no, y por eso un nudo de más no salta de sueltas a calles.
+ *
+ * La cortante no entra aparte: Weckwerth y otros (1997) ven calles con la de
+ * la capa muy baja, `2·10⁻³ s⁻¹`, y que la de los doscientos metros de abajo
+ * es la que cuenta; en el juego toda la cortante está pegada al suelo, y de
+ * cero a doscientos metros es `U/200`, que con tres a cinco y medio metros
+ * por segundo ya da eso. Y el viento del juego no gira con la altura, que es
+ * lo otro que pide el manual de la FAA.
+ */
+export function ordenEnCalles(viento: number, menosZiSobreL: number): number {
+  if (!(viento > CALLES_SIN_VIENTO) || !(menosZiSobreL < CALLES_NINGUNA_DESDE)) return 0;
+  const porViento = Math.min(1, (viento - CALLES_SIN_VIENTO) / (CALLES_CON_VIENTO - CALLES_SIN_VIENTO));
+  const porCalor =
+    menosZiSobreL <= CALLES_ENTERAS_HASTA
+      ? 1
+      : Math.log(CALLES_NINGUNA_DESDE / menosZiSobreL) / Math.log(CALLES_NINGUNA_DESDE / CALLES_ENTERAS_HASTA);
+  return porViento * porCalor;
+}
+
 /** Un número de 0 a 1 que sale siempre igual de la casilla y la semilla. */
 function azar(semilla: number, i: number, j: number, k: number): number {
   let h = Math.imul(semilla | 0, 0x27d4eb2d) ^ Math.imul(i | 0, 0x165667b1);
@@ -235,12 +348,23 @@ export class Termicas {
   readonly capa: number;
   /** La velocidad convectiva, m/s. Ver `velocidadConvectiva`. */
   readonly wEstrella: number;
-  private readonly casillas = new Map<number, Termica | null>();
+  private readonly casillas = new Map<number, readonly Termica[]>();
   /** El viento que lleva la burbuja, m/s hacia donde va. Ver `ponerViento`. */
   private vientoX = 0;
   private vientoZ = 0;
   /** La hora del juego, s desde medianoche, o `null`. Ver `ponerReloj`. */
   private reloj: number | null = null;
+  /**
+   * **Cuánto se ordenan en calles**, de 0 a 1, y cómo: la dirección de
+   * través —unitaria, a la izquierda del viento—, la separación de fila a
+   * fila, m, y dónde cae una fila, m de través desde el origen del mundo. Ver
+   * `ordenEnCalles` y `ponerViento`.
+   */
+  private orden = 0;
+  private travesX = 0;
+  private travesZ = 0;
+  private separacion = 1;
+  private filaEn = 0;
   /** Las térmicas de la franja de barlovento, para no pedir memoria cada vez. Ver `enLaFranja`. */
   private readonly franja: Termica[] = [];
   private readonly punto: [number, number] = [0, 0];
@@ -277,6 +401,52 @@ export class Termicas {
     this.vientoX = Number.isFinite(x) ? x : 0;
     this.vientoZ = Number.isFinite(z) ? z : 0;
     this.guardada.x = Number.NaN;
+    /*
+     * **Y las calles**: con este viento y este calor, cuánto se ordenan en
+     * filas a lo largo del viento. Qué térmica hay en cada casilla depende de
+     * eso, así que las guardadas se olvidan.
+     */
+    const u = Math.hypot(this.vientoX, this.vientoZ);
+    const orden = this.hay ? ordenEnCalles(u, inestabilidadDeLaCapa(this.wEstrella, this.capa, u)) : 0;
+    const travesX = u > 0 ? -this.vientoZ / u : 0;
+    const travesZ = u > 0 ? this.vientoX / u : 0;
+    if (orden === this.orden && travesX === this.travesX && travesZ === this.travesZ) return;
+    this.orden = orden;
+    this.travesX = travesX;
+    this.travesZ = travesZ;
+    this.separacion = SEPARACION_DE_CALLES * this.capa;
+    // Dónde caen las filas sale de la semilla: el mismo día, las mismas calles.
+    this.filaEn = azar(this.semilla, 0, 0, 7) * this.separacion;
+    this.casillas.clear();
+  }
+
+  /**
+   * **Cuánto se ordenan hoy en calles**, de 0 a 1: 0 sueltas, como siempre;
+   * 1, en filas. Ver `ordenEnCalles`.
+   */
+  get calles(): number {
+    return this.orden;
+  }
+
+  /** La inestabilidad de la capa con el viento puesto, `−zi/L`. Ver `inestabilidadDeLaCapa`. */
+  get menosZiSobreL(): number {
+    return inestabilidadDeLaCapa(this.wEstrella, this.capa, Math.hypot(this.vientoX, this.vientoZ));
+  }
+
+  /** La separación de fila a fila, m, y la dirección de través, unitaria. Para el banco y las pruebas. */
+  get filas(): { separacion: number; travesX: number; travesZ: number; filaEn: number } {
+    return { separacion: this.separacion, travesX: this.travesX, travesZ: this.travesZ, filaEn: this.filaEn };
+  }
+
+  /**
+   * **Cuánto hay de rollo aquí**, de −1 a 1: el seno de través de la teoría
+   * lineal, uno encima de una fila y menos uno a media calle de ella. Por él
+   * van las térmicas que nacen y el aire que baja. Ver `ordenEnCalles`.
+   */
+  rollo(x: number, z: number): number {
+    if (this.orden === 0) return 0;
+    const b = x * this.travesX + z * this.travesZ - this.filaEn;
+    return Math.cos((2 * Math.PI * b) / this.separacion);
   }
 
   /**
@@ -360,8 +530,7 @@ export class Termicas {
       const j0 = Math.floor((Math.min(ba, bb) - radio) / CELDA);
       const j1 = Math.floor((Math.max(ba, bb) + radio) / CELDA);
       for (let j = j0; j <= j1; j++) {
-        const t = porX ? this.casilla(i, j) : this.casilla(j, i);
-        if (t) salida.push(t);
+        for (const t of porX ? this.casilla(i, j) : this.casilla(j, i)) salida.push(t);
       }
     }
   }
@@ -394,12 +563,15 @@ export class Termicas {
     return [Math.max(0, rapida - freno), lenta];
   }
 
-  /** La térmica de la casilla `(i, j)`, o `null` si cae en el agua o no hay calor. */
-  casilla(i: number, j: number): Termica | null {
+  /**
+   * **Las térmicas de la casilla `(i, j)`**: ninguna si cae en el agua o no
+   * hay calor; sin calles, una; con calles, de ninguna a dos.
+   */
+  casilla(i: number, j: number): readonly Termica[] {
     const clave = (i + 32768) * 65536 + (j + 32768);
     const ya = this.casillas.get(clave);
     if (ya !== undefined) return ya;
-    let t: Termica | null = null;
+    let estas: Termica[] | null = null;
     if (this.hay) {
       /*
        * En cualquier sitio de la casilla, como pide Allen («randomly
@@ -408,24 +580,42 @@ export class Termicas {
        * térmicas a lo largo de los bordes, y una recta por ahí cruzaba la
        * mitad de las que dice Lenschow.
        */
-      const x = (i + 0.05 + 0.9 * azar(this.semilla, i, j, 1)) * CELDA;
-      const z = (j + 0.05 + 0.9 * azar(this.semilla, i, j, 2)) * CELDA;
-      if (!this.tierra.esAgua(x, z)) {
-        const a = azar(this.semilla, i, j, 3);
-        t = {
+      const ux = azar(this.semilla, i, j, 1);
+      const uz = azar(this.semilla, i, j, 2);
+      /*
+       * **Con calles, dos sitios posibles por casilla**, y cada uno se queda
+       * según el rollo de través: el de siempre con `1 − orden + orden·(1 +
+       * rollo)/2`, y el otro, a media casilla de él, con `orden·(1 +
+       * rollo)/2`. De media sale una por casilla con cualquier orden, que es
+       * la cuenta de Lenschow, y la masa que suben es la misma; con orden 1,
+       * el doble encima de las filas y ninguna a media calle. Sin calles, la
+       * de siempre y en su sitio de siempre.
+       */
+      for (let k = 0; k < (this.orden > 0 ? 2 : 1); k++) {
+        const x = (i + 0.05 + 0.9 * (k === 0 ? ux : (ux + 0.5) % 1)) * CELDA;
+        const z = (j + 0.05 + 0.9 * (k === 0 ? uz : (uz + 0.5) % 1)) * CELDA;
+        if (this.orden > 0) {
+          const enFila = (this.orden * (1 + this.rollo(x, z))) / 2;
+          const queda = k === 0 ? 1 - this.orden + enFila : enFila;
+          if (!(azar(this.semilla, i, j, 6 + 10 * k) < queda)) continue;
+        }
+        if (this.tierra.esAgua(x, z)) continue;
+        const a = azar(this.semilla, i, j, 3 + 10 * k);
+        (estas ??= []).push({
           x,
           z,
           suelo: this.tierra.suelo(x, z),
           fuerza: FUERZA_MIN + FUERZA_MAS * a,
-          anchura: ANCHURA_MIN + ANCHURA_MAS * azar(this.semilla, i, j, 4),
+          anchura: ANCHURA_MIN + ANCHURA_MAS * azar(this.semilla, i, j, 4 + 10 * k),
           // La que más empuja sube más: de 0,85 a 1,1 veces la capa.
           techo: this.capa * (TECHO_MIN + TECHO_MAS * a),
-          fase: azar(this.semilla, i, j, 5),
-        };
+          fase: azar(this.semilla, i, j, 5 + 10 * k),
+        });
       }
     }
-    this.casillas.set(clave, t);
-    return t;
+    const lista = estas ?? NINGUNA;
+    this.casillas.set(clave, lista);
+    return lista;
   }
 
   /** La térmica más cercana a un punto, con su distancia, o `null`. */
@@ -477,15 +667,14 @@ export class Termicas {
     let mejor: Termica | null = null;
     let d2 = Infinity;
     for (let di = -1; di <= 1; di++)
-      for (let dj = -1; dj <= 1; dj++) {
-        const t = this.casilla(ci + di, cj + dj);
-        if (!t) continue;
-        const d = (t.x - x) ** 2 + (t.z - z) ** 2;
-        if (d < d2) {
-          d2 = d;
-          mejor = t;
+      for (let dj = -1; dj <= 1; dj++)
+        for (const t of this.casilla(ci + di, cj + dj)) {
+          const d = (t.x - x) ** 2 + (t.z - z) ** 2;
+          if (d < d2) {
+            d2 = d;
+            mejor = t;
+          }
         }
-      }
     return mejor ? { termica: mejor, distancia: Math.sqrt(d2) } : null;
   }
 
@@ -517,10 +706,8 @@ export class Termicas {
     const j0 = Math.floor((z - radio) / CELDA);
     const j1 = Math.floor((z + radio) / CELDA);
     for (let i = i0; i <= i1; i++)
-      for (let j = j0; j <= j1; j++) {
-        const t = this.casilla(i, j);
-        if (t && (t.x - x) ** 2 + (t.z - z) ** 2 <= radio * radio) salida.push(t);
-      }
+      for (let j = j0; j <= j1; j++)
+        for (const t of this.casilla(i, j)) if ((t.x - x) ** 2 + (t.z - z) ** 2 <= radio * radio) salida.push(t);
     return salida.length;
   }
 
@@ -543,7 +730,14 @@ export class Termicas {
     if (!(sobreElSuelo * 1.1 < (TECHO_MIN + TECHO_MAS) * this.capa)) return 0;
     const cerca = this.cercana(x, z, sobreElSuelo);
     if (!cerca) return 0;
-    const w = subidaDeAllen(cerca.termica, cerca.distancia, sobreElSuelo, this.wEstrella);
+    /*
+     * Con calles, el aire de alrededor baja por el seno del rollo: nada
+     * encima de las filas y el doble a media calle, con media uno, así que la
+     * masa se conserva igual que en Allen. El eje se tumba a lo largo del
+     * viento, y la distancia de través a la fila es la misma a toda altura.
+     */
+    const baja = 1 - this.orden * this.rollo(x, z);
+    const w = subidaDeAllen(cerca.termica, cerca.distancia, sobreElSuelo, this.wEstrella, baja);
     return w * this.vida(cerca.termica, sobreElSuelo);
   }
 
@@ -755,6 +949,11 @@ export function subidaDeAllen(
   r: number,
   alto: number,
   wEstrella: number,
+  /**
+   * Cuánto del aire de alrededor baja aquí, en veces lo que baja de media:
+   * uno sin calles, y con ellas el del rollo de través. Ver `Termicas.rollo`.
+   */
+  baja = 1,
 ): number {
   const zi = t.techo;
   if (!(zi > 0) || !(wEstrella > 0) || !(alto > 0)) return 0;
@@ -782,7 +981,7 @@ export function subidaDeAllen(
    * parte del suelo que ocupan es la de una por casilla con el radio medio.
    */
   const ocupan = (Math.PI * rMedio * rMedio) / (CELDA * CELDA);
-  const alrededor = Math.min(0, -(ocupan * media * (1 - swd)) / (1 - ocupan));
+  const alrededor = Math.min(0, -(ocupan * media * (1 - swd)) / (1 - ocupan)) * baja;
   // Ec. (23): la campana se estira para llegar a ese descenso en el borde.
   return r > r1 ? w2 * (1 - alrededor / pico) + alrededor : w2;
 }
