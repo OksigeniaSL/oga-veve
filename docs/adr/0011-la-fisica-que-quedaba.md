@@ -1136,8 +1136,8 @@ Las de lo tocado —`ondas`, `lenticulares`, `ladera`, `atmosphere`, `turbulenci
 
 **Y el vuelo entero**, `verificar-vuelo-entero.mjs tenerife-norte guyrami 3 jaz-20` con la tarjeta de verdad: 71 de 71 comprobaciones y
 las mismas 4 sin medir que en la H253, la H254 y la H255 (ninguna historia contada, nadie en la pista al llegar a la raya,
-nadie te paró al arrancar, nadie se fue al aire por la toma larga). Se voló sobre el árbol de antes de fundir la `η` de
-la inversión hacia el suelo, que solo cambia lo que leen las lenticulares, y de lo que el banco del rotor pide aparte.
+nadie te paró al arrancar, nadie se fue al aire por la toma larga), sobre el árbol de antes de los fundidos y sobre el
+último, igual en los dos.
 
 **Lo que no está**, y queda apuntado en el #35:
 
