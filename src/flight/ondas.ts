@@ -1338,7 +1338,8 @@ export class OndasDeMontana {
   salto(x: number, z: number, altura: number, sobreElSuelo: number): number {
     const de = this.saltoDe;
     const inv = this.inversionDelSalto;
-    if (!de || !inv || !(sobreElSuelo >= 0)) return 0;
+    // Donde el suelo llega a la base de la inversión no hay capa que salte.
+    if (!de || !inv || !(sobreElSuelo >= 0) || altura - sobreElSuelo >= inv.base) return 0;
     const r = this.rejilla;
     const n = r.lado;
     const gx = (x - this.hecho.x) / r.paso + n / 2;
@@ -1943,15 +1944,34 @@ export class OndasDeMontana {
       const lado = this.bufIm;
       maximoPorElViento(obra.suelo, n, ex, ez, alcance, masDelante, tmp);
       for (let q = 0; q < this.celdas; q++) masDelante[q] = Math.max(masDelante[q]!, obra.suelo[q]!);
-      maximoPorElViento(masDelante, n, -ez, ex, radio, lado, tmp);
-      maximoPorElViento(masDelante, n, ez, -ex, radio, masDetras, tmp);
+      /*
+       * A los lados, la semianchura estirada por `1/√(1 − F²)`: es lo que
+       * llega de lado la respuesta de la capa somera subcrítica, la de
+       * Prandtl y Glauert, y cerca de crítico la región de fuera de Esler,
+       * Rump y Johnson (2007, p. 214), «the cross-stream scale on which the
+       * leading-order free-surface height and streamwise velocity vary», a
+       * `|y| ~ ε^{−1/2}`. Con treinta nudos, `F` = 0,97, unos 64 km.
+       */
+      const deLado = estira > 0 ? Math.min(n, Math.round(radio / Math.sqrt(estira))) : n;
+      maximoPorElViento(masDelante, n, -ez, ex, deLado, lado, tmp);
+      maximoPorElViento(masDelante, n, ez, -ex, deLado, masDetras, tmp);
       for (let q = 0; q < this.celdas; q++) masDelante[q] = Math.max(masDelante[q]!, lado[q]!, masDetras[q]!);
       maximoPorElViento(obra.suelo, n, -ex, -ez, radio, masDetras, tmp);
       for (let q = 0; q < this.celdas; q++) {
         const aqui = obra.suelo[q]!;
-        // Algo más alto que aquí que la capa no cruza tal cual: delante, la capa amontonada; detrás, sotavento.
+        /*
+         * Algo más alto que aquí que la capa no cruza tal cual: delante, la
+         * capa amontonada; detrás, sotavento. Y **sotavento de lo que manda**:
+         * solo si lo de detrás es por lo menos tan alto como lo de delante. Una
+         * punta de costa de cuarenta metros detrás no hace una onda de cien
+         * delante de un macizo de mil quinientos: lo que sube ahí es la capa
+         * amontonada contra el macizo. La cota sigue siendo la de una
+         * dimensión, la más baja: con la de tres, lo que se tapa delante de la
+         * isla empezaría un kilómetro más cerca de ella.
+         */
         const cota = Math.max(capa.critica, aqui);
-        delante[q] = aqui < capa.llega && masDelante[q]! > cota && !(masDetras[q]! > cota) ? 1 : 0;
+        const detras = masDetras[q]! > cota && masDetras[q]! >= masDelante[q]!;
+        delante[q] = aqui < capa.llega && masDelante[q]! > cota && !detras ? 1 : 0;
       }
       mediaAlrededor(delante, this.bufIm, n, 1);
     }
