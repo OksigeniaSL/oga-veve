@@ -709,6 +709,27 @@ export class RuidosEnElAire {
   }
   private readonly analizadores = new Map<string, AnalyserNode>();
 
+  /**
+   * **Para el banco**: el espectro de una capa ahora mismo, en decibelios por
+   * banda de `fs/2048` hercios, del mismo analizador que `medir`. Es lo que
+   * deja decir a qué suena una capa, y no solo cuánto. Jugando no se llama
+   * nunca.
+   */
+  espectro(nombre: string): { fs: number; db: number[] } | null {
+    const nodo = this.capas[nombre];
+    if (!nodo) return null;
+    let a = this.analizadores.get(nombre);
+    if (!a) {
+      a = this.ctx.createAnalyser();
+      a.fftSize = 2048;
+      nodo.connect(a);
+      this.analizadores.set(nombre, a);
+    }
+    const datos = new Float32Array(a.frequencyBinCount);
+    a.getFloatFrequencyData(datos);
+    return { fs: this.ctx.sampleRate, db: Array.from(datos) };
+  }
+
   /** Cuántas capas hay enchufadas ahora. Para el banco de coste. */
   get enchufadas(): number {
     return Object.values(this.enchufes).filter((e) => e.enchufado).length;

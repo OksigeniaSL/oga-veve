@@ -1915,6 +1915,8 @@ export function abrirLaVentanaDePruebas(juego: Game): void {
     ruidos: () => juego.audio.medirLosRuidos(),
     /** Los golpes sueltos que han sonado desde la última vez: `toque`, `tren:fuera`… */
     ruidosTocados: () => juego.audio.ruidosTocados(),
+    /** Y el espectro de una capa, en dB por banda. Ver `RuidosEnElAire.espectro`. */
+    ruidosEspectro: (nombre: string) => juego.audio.espectroDeLosRuidos(nombre),
     /**
      * Vuelve a armar la senda desde donde está el avión.
      *

@@ -1245,6 +1245,11 @@ export class Audio {
     return { oido: this.oido, medida: this.ruidos.medir(), niveles: this.ultimosNiveles };
   }
 
+  /** El espectro de una capa de los ruidos, para el banco. Ver `RuidosEnElAire.espectro`. */
+  espectroDeLosRuidos(nombre: string): { fs: number; db: number[] } | null {
+    return this.ruidos?.espectro(nombre) ?? null;
+  }
+
   /** Y los golpes sueltos que han sonado desde la última vez. Para el banco. */
   ruidosTocados(): string[] {
     return this.ruidos?.sacarTocados() ?? [];
