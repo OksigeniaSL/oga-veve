@@ -24911,6 +24911,17 @@ export class Game {
       this.rachaAhora.z,
       racha.alabeo + estela.alabeo,
     );
+    /*
+     * **Y lo que se oye, de los mismos números**: el viento que sopla contra el
+     * avión, con el perfil de su altura como lo ve el modelo de vuelo y la
+     * ráfaga dentro, y la ráfaga sola, la que lo sacude. Ver «El viento fuerte
+     * y sus rachas» en `audio/ruidos.ts`.
+     */
+    this.audio.ponerElViento(
+      aEstaAltura *
+        Math.hypot(viento.x + this.rachaAhora.x, viento.z + this.rachaAhora.z),
+      Math.hypot(racha.x, racha.y, racha.z),
+    );
     this.mirarLaCortante(dt, viento);
     /*
      * Y el cartel del cinturón, que se apaga **con** el anuncio de la
