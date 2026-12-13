@@ -228,6 +228,29 @@ export function pedirLaLlamada(boca: Pick<Boca, "pedir">, l: LaLlamada): void {
   );
 }
 
+/**
+ * **Lo que la boca olvidó al callarse, se vuelve a pedir.**
+ *
+ * Al congelar el mundo —la tarjeta del tiempo que sale sola, un panel— la
+ * boca se calla entera y vacía su cola sin avisar a nadie (`Boca.callar`). Una
+ * llamada de cabina que esperaba turno se quedaba así dada por pedida y sin
+ * pedir: nadie la tocaba, no caducaba —el crosscheck tiene su momento, el
+ * puesto con el motor parado— y la megafonía ya la contaba como dicha. Con
+ * `03018G30KT` en Gran Canaria, la tarjeta sale a los dos segundos y medio
+ * con la llamada del crosscheck en la cola: después de «salgo igual», cuarenta
+ * segundos en el puesto sin que la comandante armara los toboganes, y el
+ * vuelo entero sin su anuncio.
+ *
+ * Con el mundo parado su momento no ha pasado, así que lo que no ha sonado
+ * vuelve a pedir turno al soltarlo. Lo que ya sonó sigue su camino: su voz va
+ * por su propio reloj.
+ */
+export function volverAPedirLasLlamadas(
+  llamadas: readonly { readonly sono: number | null; pedida?: boolean }[],
+): void {
+  for (const l of llamadas) if (l.sono === null) l.pedida = false;
+}
+
 /** Lo que necesita una llamada para pedir turno. Ver `pedirLaLlamada`. */
 export interface LaLlamada {
   readonly tono: TonoDeCabina;

@@ -1905,6 +1905,7 @@ import {
   pedirLaLlamada,
   sinLaLlamada,
   type TonoDeCabina,
+  volverAPedirLasLlamadas,
 } from "./audio/tonos-de-cabina";
 import { LoQueCambia, type Resaltes } from "./flight/lo-que-cambia";
 import { glosaDeLosGases, glosaDelModo } from "./ui/glosas-del-fma";
@@ -11963,6 +11964,8 @@ export class Game {
     this.instructor.callar();
     this.otroAvion.callar();
     callar();
+    // Y las llamadas de cabina que esperaban turno, a pedirlo otra vez al soltarlo. Ver `volverAPedirLasLlamadas`.
+    volverAPedirLasLlamadas(this.llamadas);
   }
 
   /** Y lo suelta otra vez: el `exit` de la congelación. */
