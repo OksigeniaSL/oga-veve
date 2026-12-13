@@ -12,6 +12,7 @@
  * el color para no tener que escribir.
  */
 
+import { UNA_PASADA } from "./una-pasada";
 import {
   Color,
   CylinderGeometry,
@@ -72,6 +73,7 @@ export class MissionMarker {
         opacity: 0.3,
         depthWrite: false,
         side: DoubleSide,
+        ...UNA_PASADA,
       }),
     );
     beam.position.y = BEAM_HEIGHT / 2;

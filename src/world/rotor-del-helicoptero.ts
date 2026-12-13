@@ -15,6 +15,7 @@
  * también desde abajo, por el techo de la cabina.
  */
 
+import { UNA_PASADA } from "./una-pasada";
 import {
   CanvasTexture,
   CircleGeometry,
@@ -211,7 +212,7 @@ export function montarRotor(eje: Object3D, o: OpcionesDelRotor): RotorMontado | 
   }
   // Con luz, como el resto del helicóptero: al anochecer se apaga con él.
   const capa = (textura: CanvasTexture | null, nombre: string, z: number): Mesh => {
-    const mat = new MeshLambertMaterial({ map: textura, transparent: true, opacity: 0, depthWrite: false, side: DoubleSide });
+    const mat = new MeshLambertMaterial({ map: textura, transparent: true, opacity: 0, depthWrite: false, side: DoubleSide, ...UNA_PASADA });
     const malla = new Mesh(new CircleGeometry(radio, 64), mat);
     malla.name = nombre;
     malla.position.z = z;

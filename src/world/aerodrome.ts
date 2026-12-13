@@ -22,6 +22,7 @@
  * dos umbrales en vez de tumbarlo todo a una cota.
  */
 
+import { UNA_PASADA } from "./una-pasada";
 import type { DelAip } from "./puestos-del-aip";
 import { encogerConLaDistancia, lucesDeDosCaras } from "./material-de-luces";
 import { queSeVeaDeLejos, segarLaPista } from "./pista-de-hierba";
@@ -2263,6 +2264,7 @@ function letreros(
       side: DoubleSide,
       // Las letras van encima de todo: son lo que hay que leer.
       ...ENCIMA_LETRAS,
+      ...UNA_PASADA,
     }),
   );
   malla.name = "letreros";
@@ -3692,6 +3694,7 @@ function marcas(
         transparent: true,
         side: DoubleSide,
         ...ENCIMA_LETRAS,
+        ...UNA_PASADA,
       }),
     );
     // Con nombre, para poder apagarlo: sobre la fotografía el número de la

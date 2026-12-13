@@ -137,6 +137,13 @@
  * viva, y al salir igual se arrancaba otra al lado. Dos bucles, cada
  * fotograma hecho dos veces; el perfil no lo dice, porque reparte el doble
  * por igual entre todo. Ver `Bucle` en `src/bucle.ts`.
+ *
+ * Y lo mismo con **un material que cambia de versión en cada cuadro**: three
+ * vuelve a mirar en cada uno qué programa le toca. Lo hacía todo lo
+ * transparente de doble cara, que three pinta en dos pasadas y marca como
+ * cambiado dos veces por fotograma: los letreros de las calles, la sombra
+ * del avión, una zona del cielo, el número de la pista. Ver `UNA_PASADA` en
+ * `src/world/una-pasada.ts`.
  */
 import { chromium } from "playwright";
 import { createServer } from "vite";
@@ -556,6 +563,12 @@ for (const [carga, escenario] of ESCENARIOS.entries()) {
           globalThis.__bucles.porRefresco = [];
           globalThis.__bucles.quien = {};
         }
+        // La versión de cada material al empezar: la que sube en cada cuadro se recompila en cada cuadro.
+        const versiones = new Map();
+        globalThis.__oga.escena().traverse((o) => {
+          const ms = Array.isArray(o.material) ? o.material : o.material ? [o.material] : [];
+          for (const m of ms) if (!versiones.has(m)) versiones.set(m, { v: m.version, de: o.name || o.parent?.name || o.type });
+        });
         /*
          * El reloj de la tarjeta: cada `render` entre dos marcas. Los
          * resultados llegan unos cuadros tarde, así que se recogen al final y
@@ -613,6 +626,11 @@ for (const [carga, escenario] of ESCENARIOS.entries()) {
         if (lienzo)
           window.dispatchEvent(new PointerEvent("pointerup", { pointerId: 77, pointerType: "touch" }));
         const pintadas = (globalThis.__oga.tarjetaDelAvion?.().pintadas ?? 0) - antes;
+        const recompilados = [];
+        for (const [m, a] of versiones) {
+          const porCuadro = (m.version - a.v) / Math.max(1, tiempos.length);
+          if (porCuadro >= 1) recompilados.push(`${m.type} en ${a.de}: ${porCuadro.toFixed(1)} por cuadro`);
+        }
         tiempos.sort((a, b) => a - b);
         const en = (p) => tiempos[Math.floor(tiempos.length * p)] ?? 0;
         /*
@@ -670,6 +688,7 @@ for (const [carga, escenario] of ESCENARIOS.entries()) {
             return r.length ? r[Math.floor(r.length / 2)] : null;
           })(),
           repetidas: globalThis.__bucles?.quien ?? {},
+          recompilados,
           texturasMB: bytesDeTexturas / 1048576,
           pintadas,
           mediana: en(0.5),
@@ -723,7 +742,8 @@ for (const f of filas) {
   const fps = f.mediana > 0 ? 1000 / f.mediana : 0;
   const exige = f.veces === 4;
   // Un bucle de más es un fallo a cualquier apriete: cada fotograma se hace dos veces.
-  const bien = (!exige || f.mediana <= CUADRO_MAXIMO) && !(f.bucles > 1);
+  // Y un material que se recompila en cada cuadro, también.
+  const bien = (!exige || f.mediana <= CUADRO_MAXIMO) && !(f.bucles > 1) && !f.recompilados?.length;
   if (!bien) fallos++;
   console.log(
     `  ${bien ? "✓" : "✗"} ${f.escenario.padEnd(15)} ${f.sitio.padEnd(8)} ` +
@@ -741,9 +761,10 @@ for (const f of filas) {
         ? ` · tarjeta ${Math.round((f.pintadas * 1000) / MIDE)}/s`
         : "") +
       (f.bucles > 1 ? ` · ${f.bucles} BUCLES (cada fotograma, ${f.bucles} veces)` : "") +
+      (f.recompilados?.length ? ` · ${f.recompilados.length} MATERIALES QUE SE RECOMPILAN` : "") +
       (exige ? `  ← ${f.nombre}` : ""),
   );
-  console.log(`      ${JSON.stringify({ ...f.situacion, repetidas: f.repetidas })}`);
+  console.log(`      ${JSON.stringify({ ...f.situacion, repetidas: f.repetidas, recompilados: f.recompilados })}`);
 }
 // Y las filas en crudo, para hacer tablas sin copiar a mano.
 if (process.env.OGA_JSON) (await import("node:fs")).writeFileSync(process.env.OGA_JSON, JSON.stringify(filas, null, 1));

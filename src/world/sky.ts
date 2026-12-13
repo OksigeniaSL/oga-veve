@@ -45,6 +45,7 @@
  * el agua y el mar de la cúpula. Ver `niebla.ts`.
  */
 
+import { UNA_PASADA } from "./una-pasada";
 import {
   BackSide,
   CanvasTexture,
@@ -1432,16 +1433,16 @@ export function materialDeNube(
       opacity: 0.5,
       depthWrite: false,
       side: DoubleSide,
+      /*
+       * Una pasada y no dos: three pinta lo transparente de doble cara dos
+       * veces, primero la de atrás y luego la de delante, para que un objeto
+       * cerrado se vea por dentro. Una lámina plana se ve de un lado cada vez,
+       * y la segunda llamada no pintaba nada: eran cinco dibujos de más.
+       */
+      ...UNA_PASADA,
       fog: true,
     }),
   );
-  /*
-   * Una pasada y no dos: three pinta lo transparente de doble cara dos
-   * veces, primero la de atrás y luego la de delante, para que un objeto
-   * cerrado se vea por dentro. Una lámina plana se ve de un lado cada vez, y
-   * la segunda llamada no pintaba nada: eran cinco dibujos de más.
-   */
-  material.forceSinglePass = true;
   material.onBeforeCompile = (programa) => {
     programa.uniforms.umbralDeLaNube = umbral;
     programa.fragmentShader = programa.fragmentShader

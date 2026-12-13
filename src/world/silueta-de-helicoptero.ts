@@ -15,6 +15,7 @@
  * hacia −Z, la derecha hacia +X y arriba +Y.
  */
 
+import { UNA_PASADA } from "./una-pasada";
 import {
   BoxGeometry,
   CircleGeometry,
@@ -151,6 +152,7 @@ export function crearSiluetaDeHelicoptero(aircraft: AircraftConfig, f: FichaDeHe
     opacity: 0,
     depthWrite: false,
     side: DoubleSide,
+    ...UNA_PASADA,
   });
   const disco = new Mesh(new CircleGeometry(radio, 48), materialDelDisco);
   disco.rotation.x = -Math.PI / 2;

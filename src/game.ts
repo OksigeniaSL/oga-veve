@@ -18,6 +18,7 @@
  * (docs/adr/0002-modelo-de-vuelo-propio.md).
  */
 
+import { UNA_PASADA } from "./world/una-pasada";
 import { delAipEn, puestoEn } from "./world/puestos-del-aip";
 import {
   Box3,
@@ -49316,6 +49317,7 @@ function createBlobShadow(wingSpan: number): Mesh {
       opacity: 0,
       depthWrite: false,
       side: DoubleSide,
+      ...UNA_PASADA,
     }),
   );
   mesh.name = "sombra";
