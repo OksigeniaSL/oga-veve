@@ -115,12 +115,28 @@
  * `OGA_SITIOS=crucero` mide solo esos sitios (lista con comas), para repetir
  * muchas cargas de uno sin pagar los demás. Y `OGA_PERFIL=<prefijo>` saca un
  * **perfil de CPU** de cada medida —el `Profiler` de CDP, muestreando cada
- * cien microsegundos, u `OGA_PERFIL_CADA`— y lo deja en `<prefijo>-<n>-<escenario>-<sitio>-x<veces>
- * .cpuprofile` (n, la carga: el mismo escenario se puede pedir varias veces),
- * que abre Chrome en Rendimiento y lee
- * `scripts/leer-perfil.mjs`. Sirve para contestar *qué* se lleva el tiempo de
- * una tirada mala sin suponerlo: con viento fuerte en crucero, una carga de
- * cada dos daba 12 ms a ×1 en vez de 2,4, y solo el perfil dijo de dónde.
+ * cien microsegundos, u `OGA_PERFIL_CADA`— y lo deja en
+ * `<prefijo>-<n>-<escenario>-<sitio>-x<veces>.cpuprofile` (n, la carga: el
+ * mismo escenario se puede pedir varias veces), que abre Chrome en
+ * Rendimiento y lee `scripts/leer-perfil.mjs`. Sirve para contestar *qué* se
+ * lleva el tiempo de una tirada mala sin suponerlo.
+ *
+ * Cada medida apunta además **cómo estaba el avión** —dónde, a qué altura,
+ * si había percance, las cuentas de la onda de montaña y las lenticulares
+ * puestas—, para separar una tirada mala de una buena por algo más que el
+ * número.
+ *
+ * ## Y un solo bucle
+ *
+ * Cada medida cuenta **cuántas veces se llama la misma función en un mismo
+ * refresco de pantalla**, y más de una es un ✗ a cualquier apriete. Con viento
+ * fuerte de través, Tenerife Norte iba al doble de lo que cuesta (puesto a ×1
+ * en 4,6 ms frente a 2,5 con veinte nudos, la misma CPU, la misma escena):
+ * la tarjeta del tiempo, abierta por el juego desde dentro del fotograma,
+ * paraba el bucle de three.js desde dentro, la cadena de refrescos seguía
+ * viva, y al salir igual se arrancaba otra al lado. Dos bucles, cada
+ * fotograma hecho dos veces; el perfil no lo dice, porque reparte el doble
+ * por igual entre todo. Ver `Bucle` en `src/bucle.ts`.
  */
 import { chromium } from "playwright";
 import { createServer } from "vite";
@@ -203,6 +219,28 @@ for (const [carga, escenario] of ESCENARIOS.entries()) {
   });
   await page.addInitScript(() => {
     localStorage.setItem("oga-veve:teclas-vistas", "1");
+    /*
+     * **Cuántos bucles**: cuántas veces se llama la misma función en un mismo
+     * refresco. Todas las de un refresco reciben la misma marca de tiempo; la
+     * que se vuelve a pedir a sí misma cae en el siguiente. Ver «Y un solo
+     * bucle» arriba.
+     */
+    const pedir = window.requestAnimationFrame.bind(window);
+    const veces = new Map();
+    let marca = -1;
+    const sonda = { max: 1 };
+    globalThis.__bucles = sonda;
+    window.requestAnimationFrame = (cb) =>
+      pedir((t) => {
+        if (t !== marca) {
+          marca = t;
+          veces.clear();
+        }
+        const n = (veces.get(cb) ?? 0) + 1;
+        veces.set(cb, n);
+        if (n > sonda.max) sonda.max = n;
+        return cb(t);
+      });
   });
   const cdp = await page.context().newCDPSession(page);
   /*
@@ -504,6 +542,7 @@ for (const [carga, escenario] of ESCENARIOS.entries()) {
           );
         const antes = globalThis.__oga.tarjetaDelAvion?.().pintadas ?? 0;
         const cuentasAntes = globalThis.__oga.onda?.().cuentas ?? 0;
+        if (globalThis.__bucles) globalThis.__bucles.max = 1;
         /*
          * El reloj de la tarjeta: cada `render` entre dos marcas. Los
          * resultados llegan unos cuadros tarde, así que se recogen al final y
@@ -612,6 +651,7 @@ for (const [carga, escenario] of ESCENARIOS.entries()) {
         };
         return {
           situacion,
+          bucles: globalThis.__bucles?.max ?? null,
           texturasMB: bytesDeTexturas / 1048576,
           pintadas,
           mediana: en(0.5),
@@ -664,7 +704,8 @@ let fallos = 0;
 for (const f of filas) {
   const fps = f.mediana > 0 ? 1000 / f.mediana : 0;
   const exige = f.veces === 4;
-  const bien = !exige || f.mediana <= CUADRO_MAXIMO;
+  // Un bucle de más es un fallo a cualquier apriete: cada fotograma se hace dos veces.
+  const bien = (!exige || f.mediana <= CUADRO_MAXIMO) && !(f.bucles > 1);
   if (!bien) fallos++;
   console.log(
     `  ${bien ? "✓" : "✗"} ${f.escenario.padEnd(15)} ${f.sitio.padEnd(8)} ` +
@@ -681,9 +722,10 @@ for (const f of filas) {
       (f.sitio === "tarjeta" || f.sitio === "girando"
         ? ` · tarjeta ${Math.round((f.pintadas * 1000) / MIDE)}/s`
         : "") +
+      (f.bucles > 1 ? ` · ${f.bucles} BUCLES (cada fotograma, ${f.bucles} veces)` : "") +
       (exige ? `  ← ${f.nombre}` : ""),
   );
-  if (PERFIL || SITIOS) console.log(`      ${JSON.stringify(f.situacion)}`);
+  console.log(`      ${JSON.stringify(f.situacion)}`);
 }
 // Y las filas en crudo, para hacer tablas sin copiar a mano.
 if (process.env.OGA_JSON) (await import("node:fs")).writeFileSync(process.env.OGA_JSON, JSON.stringify(filas, null, 1));
@@ -693,6 +735,6 @@ for (const m of motores) {
 }
 console.log(
   `\n  Se exige a ×4 (tablet de gama media): mediana ≤ ${CUADRO_MAXIMO} ms.` +
-    `  ${fallos ? `${fallos} por encima` : "todo dentro"}\n`,
+    `  ${fallos ? `${fallos} con ✗` : "todo dentro"}\n`,
 );
 process.exit(fallos ? 1 : 0);
