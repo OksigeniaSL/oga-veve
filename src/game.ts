@@ -11676,6 +11676,70 @@ export class Game {
     this.empezarMisionElegida();
     // Lo que la radio y el tráfico calculan al llegar a un vecino, ya. Ver `prepararLosSuelosDeLosVecinos`.
     this.prepararLosSuelosDeLosVecinos();
+    // Y los programas de lo que todavía no ha entrado en el cuadro. Ver `compilarLoQueNoSeHaVisto`.
+    this.compilarLoQueNoSeHaVisto();
+  }
+
+  /** Si ya hay pedida una vuelta de `compilarLoQueNoSeHaVisto`. */
+  private compilacionPedida = false;
+
+  /**
+   * **Los programas de lo que hay en la escena y todavía no ha entrado en el
+   * cuadro, pedidos mientras se vuela** (ADR 0028, enmienda H263).
+   *
+   * three compila el programa de un material la primera vez que algo que lo
+   * lleva entra en el cuadro, y ahí espera a que la tarjeta lo enlace, en
+   * mitad del fotograma. Lo que no se ve desde el puesto —los árboles que
+   * quedan detrás, lo que está fuera del encuadre— se estrenaba al saltar a
+   * crucero: dos programas de Lambert con instancias, medidos con la CPU ×4 y
+   * la Intel en El Hierro, de 17 a 29 ms de un cuadro de 150 a 190.
+   *
+   * Es lo mismo que `prepararElSuelo` hace con el suelo de cada isla vecina,
+   * para todo lo demás: en un rato libre, se busca lo que lleva un material sin
+   * programa todavía y se le pide a three con `compile`, con las luces y la
+   * niebla de la escena —la llave de la caché de programas es la del dibujo—.
+   * La tarjeta lo enlaza por su cuenta y nadie pregunta hasta que se dibuja. Lo
+   * ya compilado ni se toca: solo se recorre la escena para mirarlo. Y se vuelve
+   * a mirar cada cinco segundos mientras se juega, porque hay cosas que llegan
+   * después de arrancar —la ciudad, las fotos, los sitios con modelo—. Sin
+   * `requestIdleCallback` —las pruebas— no se hace nada.
+   */
+  private compilarLoQueNoSeHaVisto(): void {
+    if (typeof requestIdleCallback !== "function" || this.compilacionPedida) return;
+    this.compilacionPedida = true;
+    requestIdleCallback(
+      () => {
+        this.compilacionPedida = false;
+        if (!this.running) return;
+        const propiedades = this.renderer.properties;
+        const sinPrograma: Object3D[] = [];
+        this.scene.traverse((o) => {
+          const cosa = o as Object3D & {
+            isMesh?: boolean;
+            isPoints?: boolean;
+            isLine?: boolean;
+            isSprite?: boolean;
+            material?: Material | Material[];
+          };
+          if (!(cosa.isMesh || cosa.isPoints || cosa.isLine || cosa.isSprite) || !cosa.material) return;
+          const materiales = Array.isArray(cosa.material) ? cosa.material : [cosa.material];
+          if (
+            materiales.some(
+              (m) => !propiedades.has(m) || !(propiedades.get(m) as { programs?: unknown }).programs,
+            )
+          )
+            sinPrograma.push(o);
+        });
+        if (sinPrograma.length) {
+          // Un lote que los recorre sin ser su padre: `compile` solo mira sus materiales.
+          const lote = new Group();
+          lote.children = sinPrograma;
+          this.renderer.compile(lote, this.camera, this.scene);
+        }
+        setTimeout(() => this.compilarLoQueNoSeHaVisto(), 5000);
+      },
+      { timeout: 5000 },
+    );
   }
 
   /**
