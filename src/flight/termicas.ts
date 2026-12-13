@@ -45,7 +45,8 @@
  *
  * **Cuántas**: las de Lenschow por Allen, ec. (19) y (20): `N = 0,6·X·Y /
  * (zi·r2)`, con el radio a cuatro décimas de la capa. Se reparten por una
- * rejilla con una por casilla, de lado `CELDA`, y dentro de cada casilla en un
+ * rejilla con una por casilla —con calles, una de media: ver «En calles»—,
+ * de lado `CELDA`, y dentro de cada casilla en un
  * sitio fijo que sale del sitio: **la misma térmica en el mismo vuelo**, sin
  * azar que cambie con el reloj. La casilla se mide con la capa de la tarde de
  * verano; las mañanas tienen las mismas, más estrechas y más flojas, porque
@@ -104,11 +105,45 @@
  * se deshace con el pulso que le llega. Sin azar que cambie con el reloj: la
  * misma hora del mismo vuelo, las mismas térmicas en el mismo estado.
  *
+ * ## En calles
+ *
+ * Con viento y una capa poco inestable, las térmicas se ordenan en **filas a
+ * lo largo del viento**, con sus cúmulos en hilera, y entre fila y fila baja
+ * el aire: las calles de nubes del manual de la FAA (cap. 9, p. 9-9), «cumulus
+ * can become aligned in long bands … aligned parallel to the wind
+ * direction», con «updrafts under the clouds and downdrafts in between» y la
+ * descendencia entre calles «stronger than typically found away from
+ * cumulus».
+ *
+ * **Cuándo**, con lo que ya se calcula aquí: la inestabilidad `−zi/L =
+ * κ·(w* / u*)³`, con `u*` del viento del parte, y el viento mismo. Enteras con
+ * `−zi/L` hasta 4,5 (Deardorff, 1972) y ninguna desde 25 (Weckwerth y otros,
+ * 1999); ninguna con menos de 3 m/s y enteras desde 5,5 (Weckwerth y otros,
+ * 1997 y 1999). Entre medias, a medias, y un nudo de más no salta de sueltas
+ * a calles: ver `ordenEnCalles`. Por eso la tarde de verano con diez nudos no
+ * las tiene —es convección libre, celdas— y una tarde templada con veinte sí,
+ * como dice el manual: «brisk surface winds», el aire frío de detrás de un
+ * frente.
+ *
+ * **Cómo**: de fila a fila, tres veces la capa (`SEPARACION_DE_CALLES`,
+ * Kuettner, 1971, y el manual). Cada casilla lleva dos sitios posibles y cada
+ * uno se queda según el seno de través del rollo (`Termicas.rollo`): de
+ * media sigue saliendo una por casilla, la cuenta de Lenschow, y encima de
+ * las filas hay el doble y a media calle ninguna. El aire de alrededor de
+ * Allen, el que baja lo que suben las columnas, va por el seno contrario: nada
+ * encima de las filas y el doble a media calle, con media uno, así que la masa
+ * se conserva. Las filas caen donde dice la semilla: el mismo día, las mismas
+ * calles. Sin calles, la térmica de siempre en su sitio de siempre.
+ *
  * ## Lo que no se modela
  *
  * La térmica que se junta con la de al lado al subir: Allen tampoco, y lo
- * dice. Las calles de nubes, la brisa a lo largo del valle, las ondas de
- * montaña y los rotores, aparte (#35).
+ * dice; Lenschow y Stephens cuentan cuántas hay a cada altura, pero no cuáles
+ * se juntan ni cómo sube la que queda. La separación de las calles que crece
+ * con `−zi/L` (Weckwerth y otros, 1997, sin una cifra que valga aquí), la
+ * cortante de diez a veinte nudos que pide el manual —el viento del juego no
+ * crece por encima de los diez metros—, la brisa a lo largo del valle y los
+ * rotores, aparte (#35).
  *
  * Sin three.js: entra el sitio y sale un número, para poder probarlo sin
  * volar. Unidades SI.

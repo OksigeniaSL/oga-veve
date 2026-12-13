@@ -61,6 +61,12 @@ try {
     );
     await page.waitForFunction(() => !!globalThis.__oga?.estado, null, { timeout: 180000 });
     await page.waitForTimeout(8000);
+    // La tarjeta del tiempo, si sale sola: se sale igual. Ver `ver-ondas.mjs`.
+    await page.evaluate(() => {
+      const salgo = document.querySelector('[data-parte-accion="salir-igual"]');
+      if (salgo && salgo.getClientRects().length > 0) salgo.click();
+    });
+    await page.waitForTimeout(1000);
     const tarjeta = await page.evaluate(() => {
       const gl = globalThis.__oga.pintor().getContext();
       const dbg = gl.getExtension("WEBGL_debug_renderer_info");
