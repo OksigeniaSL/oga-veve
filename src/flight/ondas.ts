@@ -154,7 +154,7 @@
  * sotavento que pone la parte no hidrostática de la onda donde el relieve que
  * asoma es estrecho y empinado frente a `U/N`, y el rotor debajo si llega a la
  * crítica. Bajo un monte ancho y redondo la presión se recobra despacio a
- * sotavento y no llega: con el monte de las pruebas, de quince a cuarenta
+ * sotavento y no llega: con el monte de las pruebas, de veinte a cuarenta
  * nudos, se queda entre 0,12 y 0,18 de la crítica. El viento al revés del rotor (hasta 8 m/s en Hertenstein y
  * Kuettner; de 20 a 30 nudos y hasta 180° en menos de un minuto en el
  * manual) no sale de una cuenta lineal, y no está: la manga y la torre siguen

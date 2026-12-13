@@ -928,7 +928,7 @@ la crítica. Con la cresta de campana de un kilómetro de alto y medio de semian
 libro, llega a 1,6 veces la crítica a 700 m de la cima por sotavento: rotor de σ_w 2,5 m/s desde el pie del monte, entero
 hasta 1,2 km y a la mitad a 2 km; a barlovento y a más de seis kilómetros, nada. Bajo un monte ancho y redondo, en cambio,
 la onda sube sin atrapar y la presión se recobra despacio a sotavento: con el monte de las pruebas (dos kilómetros de alto
-y diez de radio) se queda entre 0,12 y 0,18 de la crítica de quince a cuarenta nudos, y no hay rotor.
+y diez de radio) se queda entre 0,12 y 0,18 de la crítica de veinte a cuarenta nudos, y no hay rotor.
 
 **Medido en el juego**, con la Intel del portátil (`scripts/ver-rotor.mjs`, Tenerife Norte, el parte del sombrero con
 veinte nudos, `25020KT … FEW020 FEW100 15/10`, y el alisio del nordeste con la misma fuerza y el mismo aire; la `N` del
@@ -963,6 +963,10 @@ del camino. Las de lo tocado —`ondas`, `turbulencia`, `rafagas`, `termicas`, `
 sin tocar ningún umbral, y ninguna cambia: en ningún escenario de las pruebas hay rotor.
 Las nuevas no pasan en el árbol de la H254: `rotor` no existe, y con el aire de dentro la turbulencia daba 1,72 m/s en
 vez de 2,58, y la constancia, 0 en vez de 0,85.
+
+**Y el vuelo entero**, `verificar-vuelo-entero.mjs tenerife-norte guyrami 3 jaz-20` con la tarjeta de verdad: 71 de 71
+comprobaciones y las mismas 4 sin medir que en la H253 y la H254 (ninguna historia contada, nadie en la pista al llegar a
+la raya, nadie te paró al arrancar, nadie se fue al aire por la toma larga).
 
 **Lo que no está**, y queda apuntado en el #35:
 
