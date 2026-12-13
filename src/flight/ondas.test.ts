@@ -12,7 +12,14 @@
 import { describe, expect, it } from "vitest";
 import { AIRE_ESTANDAR, aireDelParte, frecuenciaDeFlotabilidad } from "./atmosphere";
 import { pendienteAlisada, subidaDeLadera } from "./ladera";
-import { NIVELES_POR_PASO, OndasDeMontana, REJILLA_DEL_JUEGO, SACUDE_EL_ROTOR, type RejillaDeOndas } from "./ondas";
+import {
+  NIVELES_POR_PASO,
+  OndasDeMontana,
+  REJILLA_DEL_JUEGO,
+  SACUDE_EL_ROTOR,
+  type Inversion,
+  type RejillaDeOndas,
+} from "./ondas";
 
 /** La cresta de campana, norte-sur: medio kilómetro de alto y diez de semianchura. */
 const H = 500;
@@ -286,5 +293,120 @@ describe("el rotor", () => {
     o.calcularYa(0, 0, 10.3, 0, frecuenciaDeFlotabilidad(3000));
     expect(o.rotorMasFuerte.cuanto).toBeLessThan(1);
     for (let x = -20000; x <= 40000; x += 500) expect(o.rotor(x, 0, monte(x, 0) + 100, 100)).toBe(0);
+  });
+});
+
+/*
+ * **Las ondas atrapadas en la inversión** (H256): la capa de abajo neutra, la
+ * inversión fina y el aire estable encima. La cresta norte-sur, estrecha para
+ * que tenga de todas las longitudes de onda, con el viento del oeste.
+ */
+const ALTO_BAJA = 300;
+const ANCHO_BAJA = 3000;
+const crestaBaja = (x: number): number => (ALTO_BAJA * ANCHO_BAJA * ANCHO_BAJA) / (x * x + ANCHO_BAJA * ANCHO_BAJA);
+/** Una inversión casi sin grosor a 1200 m, con cinco grados de salto: el caso de Vosper (2004). */
+const FINA: Inversion = { base: 1200, grosor: 50, salto: 5 };
+const N_ARRIBA = 0.0109;
+/** 256 km a un kilómetro, y un nivel cada cien metros hasta los cuatro kilómetros. */
+const REJILLA_DE_LA_INVERSION: RejillaDeOndas = { lado: 256, paso: 1000, entreNiveles: 100, niveles: 41 };
+const conLaInversion = (inv: Inversion | null, n = N_ARRIBA, u = U): OndasDeMontana => {
+  const o = new OndasDeMontana((x) => crestaBaja(x), REJILLA_DE_LA_INVERSION);
+  o.calcularYa(0, 0, u, 0, n, inv);
+  return o;
+};
+
+/**
+ * **La longitud de onda atrapada de dos capas**, m: la capa neutra de alto
+ * `H` bajo el salto `g'` y el aire de `ℓ = N/U` encima, con la relación de
+ * dispersión `k·coth(k·H) + √(k² − ℓ²) = g'/U²` (Scorer, *QJRMS* 75, 1949, con
+ * la capa de abajo neutra; Vosper, *QJRMS* 130, 2004). Por bisección.
+ */
+const atrapadaDeScorer = (H: number, salto: number, u: number, n: number): number => {
+  const gp = (9.80665 * salto) / 295;
+  const l = n / u;
+  const f = (k: number): number => k / Math.tanh(k * H) + Math.sqrt(Math.max(0, k * k - l * l)) - gp / (u * u);
+  let lo = l * (1 + 1e-9);
+  let hi = 1;
+  for (let i = 0; i < 200; i++) {
+    const m = (lo + hi) / 2;
+    if (f(m) < 0) lo = m;
+    else hi = m;
+  }
+  return (2 * Math.PI) / lo;
+};
+
+/** Dónde cruza `w` hacia arriba por cero, de `desde` a `hasta` a sotavento, a `z`. */
+const crucesHaciaArriba = (o: OndasDeMontana, z: number, desde: number, hasta: number): number[] => {
+  const cruces: number[] = [];
+  let antes = o.vertical(desde, 0, z);
+  for (let x = desde + 100; x <= hasta; x += 100) {
+    const w = o.vertical(x, 0, z);
+    if (antes < 0 && w >= 0) cruces.push(x - 100 + (100 * -antes) / (w - antes));
+    antes = w;
+  }
+  return cruces;
+};
+
+describe("las ondas atrapadas en la inversión", () => {
+  it("el tren a sotavento tiene la longitud de onda atrapada de dos capas de Scorer", () => {
+    const o = conLaInversion(FINA);
+    const cruces = crucesHaciaArriba(o, FINA.base, 15000, 85000);
+    expect(cruces.length).toBeGreaterThan(8);
+    const medida = (cruces[cruces.length - 1]! - cruces[0]!) / (cruces.length - 1);
+    const analitica = atrapadaDeScorer(FINA.base, FINA.salto, U, N_ARRIBA);
+    // Con este caso, 5,5 km; la inversión de la cuenta tiene cincuenta metros y no cero.
+    expect(analitica).toBeGreaterThan(5000);
+    expect(analitica).toBeLessThan(6000);
+    expect(Math.abs(medida / analitica - 1)).toBeLessThan(0.03);
+  });
+
+  it("con inversión, el tren a sotavento llega mucho más lejos que sin ella", () => {
+    const con = conLaInversion(FINA);
+    const sin = conLaInversion(null);
+    const lejos = (o: OndasDeMontana): number => {
+      let m = 0;
+      for (let x = 30000; x <= 60000; x += 250) m = Math.max(m, Math.abs(o.vertical(x, 0, FINA.base)));
+      return m;
+    };
+    // Medido: 0,077 m/s con ella y 0,015 sin ella, lo que queda de la onda que sube y se abre.
+    expect(lejos(con)).toBeGreaterThan(0.03);
+    expect(lejos(con)).toBeGreaterThan(3 * lejos(sin));
+    // Y en η, lo que enfría el aire en la inversión: crestas de metros a cuarenta kilómetros.
+    let eta = 0;
+    for (let x = 30000; x <= 60000; x += 250) eta = Math.max(eta, Math.abs(con.desplazamiento(x, 0, FINA.base)));
+    expect(eta).toBeGreaterThan(2);
+  });
+
+  it("no crece sin fin: el rozamiento la apaga a sotavento, y a barlovento casi no llega", () => {
+    const o = conLaInversion(FINA);
+    const tramo = (a: number, b: number): number => {
+      let m = 0;
+      for (let x = a; x <= b; x += 250) m = Math.max(m, Math.abs(o.vertical(x, 0, FINA.base)));
+      return m;
+    };
+    expect(tramo(60000, 80000)).toBeLessThan(tramo(15000, 35000));
+    expect(tramo(-60000, -20000)).toBeLessThan(0.25 * tramo(15000, 35000));
+  });
+
+  it("sin inversión, la cuenta de una capa de siempre: con un salto de cero, idéntica", () => {
+    const sin = conLaInversion(null);
+    const cero = conLaInversion({ ...FINA, salto: 0 });
+    for (let x = -20000; x <= 60000; x += 1000)
+      for (const z of [500, 1200, 2500, 3900]) {
+        expect(cero.vertical(x, 0, z)).toBe(sin.vertical(x, 0, z));
+        expect(cero.desplazamiento(x, 0, z)).toBe(sin.desplazamiento(x, 0, z));
+      }
+  });
+
+  it("con N = 0 o sin viento, nada, aunque haya inversión", () => {
+    const o = new OndasDeMontana((x) => crestaBaja(x), REJILLA_DE_LA_INVERSION);
+    expect(o.paso(20000, 0, 1200, 1200, false, U, 0, 0, FINA)).toBe(0);
+    expect(o.paso(20000, 0, 1200, 1200, false, 0, 0, N_ARRIBA, FINA)).toBe(0);
+    expect(o.listo).toBe(false);
+    const quieta = conLaInversion(FINA, 0);
+    for (let x = -20000; x <= 60000; x += 1000) {
+      expect(quieta.vertical(x, 0, 1200)).toBe(0);
+      expect(quieta.desplazamiento(x, 0, 1200)).toBe(0);
+    }
   });
 });
