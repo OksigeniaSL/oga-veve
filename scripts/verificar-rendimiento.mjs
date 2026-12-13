@@ -115,7 +115,7 @@
  * `OGA_SITIOS=crucero` mide solo esos sitios (lista con comas), para repetir
  * muchas cargas de uno sin pagar los demás. Y `OGA_PERFIL=<prefijo>` saca un
  * **perfil de CPU** de cada medida —el `Profiler` de CDP, muestreando cada
- * cien microsegundos— y lo deja en `<prefijo>-<n>-<escenario>-<sitio>-x<veces>
+ * cien microsegundos, u `OGA_PERFIL_CADA`— y lo deja en `<prefijo>-<n>-<escenario>-<sitio>-x<veces>
  * .cpuprofile` (n, la carga: el mismo escenario se puede pedir varias veces),
  * que abre Chrome en Rendimiento y lee
  * `scripts/leer-perfil.mjs`. Sirve para contestar *qué* se lleva el tiempo de
@@ -148,6 +148,8 @@ const MISION = process.env.OGA_MISION ?? "";
 const SITIOS = process.env.OGA_SITIOS ? process.env.OGA_SITIOS.split(",") : null;
 /** El prefijo de los perfiles de CPU, si se piden. */
 const PERFIL = process.env.OGA_PERFIL ?? "";
+/** Cada cuánto muestrea el perfil, µs: más fino estorba más a lo que mide. */
+const PERFIL_CADA = Number(process.env.OGA_PERFIL_CADA ?? 100);
 /** El faro de Teno, el de `content/missions.ts`. */
 const FARO_DE_TENO = { x: -56863.6, z: 15668.9 };
 
@@ -484,7 +486,7 @@ for (const [carga, escenario] of ESCENARIOS.entries()) {
       await page.waitForTimeout(1200);
       if (PERFIL) {
         await cdp.send("Profiler.enable");
-        await cdp.send("Profiler.setSamplingInterval", { interval: 100 });
+        await cdp.send("Profiler.setSamplingInterval", { interval: PERFIL_CADA });
         await cdp.send("Profiler.start");
       }
       const medida = await page.evaluate(async ({ ms, conGpu, girando }) => {
@@ -501,6 +503,7 @@ for (const [carga, escenario] of ESCENARIOS.entries()) {
             new PointerEvent("pointerdown", { bubbles: true, pointerId: 77, clientX: x, clientY: 200, button: 0, pointerType: "touch" }),
           );
         const antes = globalThis.__oga.tarjetaDelAvion?.().pintadas ?? 0;
+        const cuentasAntes = globalThis.__oga.onda?.().cuentas ?? 0;
         /*
          * El reloj de la tarjeta: cada `render` entre dos marcas. Los
          * resultados llegan unos cuadros tarde, así que se recogen al final y
@@ -587,7 +590,28 @@ for (const [carga, escenario] of ESCENARIOS.entries()) {
             for (const u of Object.values(m.uniforms ?? {})) mirar(u?.value);
           }
         });
+        /*
+         * **Cómo estaba el avión al acabar**, para poder separar una tirada
+         * mala de una buena por algo más que el número: dónde, a qué altura,
+         * hacia dónde y si había percance o fin de vuelo.
+         */
+        const o = globalThis.__oga;
+        const st = o.estado();
+        const situacion = {
+          y: Math.round(st.position.y),
+          sobre: Math.round(st.position.y - o.suelo(st.position.x, st.position.z)),
+          rumbo: Math.round(((st.heading * 180) / Math.PI + 360) % 360),
+          ias: Math.round(st.airspeed ?? 0),
+          tierra: !!st.onGround,
+          fase: o.fase?.() ?? null,
+          percance: o.percance?.() ? String(o.percance().tipo ?? o.percance().causa ?? "sí") : null,
+          fin: !!o.finDeVuelo?.(),
+          // Las cuentas enteras de la onda de montaña mientras se medía, y las lenticulares puestas.
+          onda: o.onda ? { listo: o.onda().listo, cuentas: o.onda().cuentas - cuentasAntes, ms: +o.onda().ultimaCuentaMs.toFixed(1) } : null,
+          lenticulares: o.lenticulares?.().dibujadas ?? null,
+        };
         return {
+          situacion,
           texturasMB: bytesDeTexturas / 1048576,
           pintadas,
           mediana: en(0.5),
@@ -659,6 +683,7 @@ for (const f of filas) {
         : "") +
       (exige ? `  ← ${f.nombre}` : ""),
   );
+  if (PERFIL || SITIOS) console.log(`      ${JSON.stringify(f.situacion)}`);
 }
 // Y las filas en crudo, para hacer tablas sin copiar a mano.
 if (process.env.OGA_JSON) (await import("node:fs")).writeFileSync(process.env.OGA_JSON, JSON.stringify(filas, null, 1));
