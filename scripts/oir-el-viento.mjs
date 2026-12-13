@@ -6,9 +6,9 @@
  * un día de alisio duro— y con calma, deja el avión parado en el puesto con
  * los motores parados, y escucha la capa `rachas` desde fuera, desde la cabina
  * y desde el pasaje: su valor eficaz cada cincuenta milisegundos al lado del
- * viento que le llega al avión (la indicada, que parado es el viento con la
- * ráfaga dentro), y su espectro. Ver «El viento fuerte y sus rachas» en
- * `src/audio/ruidos.ts`.
+ * viento que le llega al avión —sacado del tono del silbido, que parado en el
+ * puesto la indicada sale cero—, y su espectro. Ver «El viento fuerte y sus
+ * rachas» en `src/audio/ruidos.ts`.
  *
  * Lo que se mide, y por qué así:
  *
@@ -176,6 +176,13 @@ function leerEspectro(esp, fs) {
 function conLaRafaga(serie) {
   const s = serie.filter((x) => Number.isFinite(x.rachas) && x.suelo);
   if (s.length < 20) return null;
+  /*
+   * Por el viento que le llega a la capa, que es el que cuenta: parado en el
+   * puesto el modelo de vuelo no corre y la indicada sale cero. El silbido es
+   * `0,2·U/0,008` (ver `rachasQueSuenan`), así que el viento es su tono entre
+   * veinticinco.
+   */
+  for (const x of s) x.aire = x.silbidoHz / 25;
   const orden = [...s].sort((a, b) => a.aire - b.aire);
   const n = Math.max(3, Math.floor(orden.length / 10));
   const flojos = orden.slice(0, n);
@@ -322,7 +329,7 @@ try {
     .filter((c) => c.parte === "calma")
     .every((c) => !(c.rachasDb > CALLA));
   const suena = informe.casos
-    .filter((c) => c.parte === "viento")
+    .filter((c) => c.parte === "viento" && !c.vista.endsWith("en vuelo"))
     .every((c) => c.rachasDb > -60);
   console.log(`con calma, calla: ${calla ? "sí" : "NO"}; con viento, suena en las tres vistas: ${suena ? "sí" : "NO"}`);
   informe.coste = await medirElCoste();

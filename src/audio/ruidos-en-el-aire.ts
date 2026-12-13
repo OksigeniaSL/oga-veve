@@ -117,7 +117,14 @@ export const ESCALA = {
   flaps: 0.12,
   apu: 0.22,
   aire: 0.28,
-  rachas: 1,
+  /*
+   * El viento fuerte, medido en Los Rodeos con `27030G45KT`, parado en el
+   * puesto con la APU en marcha (`scripts/oir-el-viento.mjs`): a uno quedaba
+   * treinta decibelios por debajo de la APU desde fuera y no se oía. A cinco,
+   * se oye claro debajo de ella y en la cabina a la par de lo demás, y con
+   * alguien hablando queda treinta por debajo de la voz.
+   */
+  rachas: 5,
   chirrido: 0.35,
   golpe: 0.6,
   /*

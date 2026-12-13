@@ -90,6 +90,9 @@
  * dentro, el mismo que el modelo de vuelo empuja contra el avión; y la ráfaga
  * del golpe en vuelo es la misma que lo sacude. Ver `rachasQueSuenan`.
  *
+ * Y no es el único canal: el viento se ve en la manga —la del HUD y la de la
+ * pista, tiesas desde quince nudos— y se lee en el parte.
+ *
  * Y **acompaña, no avisa**: va por la pared y el bus de ambiente, que se agacha
  * cuando habla alguien, nunca por el de avisos. Desde fuera se oye entero;
  * desde la cabina, por la pared y con algo de silbido —el parabrisas y las
