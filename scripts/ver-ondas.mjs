@@ -20,6 +20,7 @@ import { mkdirSync } from "node:fs";
 import { chromium } from "playwright";
 import { createServer } from "vite";
 import { baseDe } from "./servidor.mjs";
+import { gasQueSostiene, ponerEnMarcha } from "./motor-del-banco.mjs";
 
 const PUERTO = Number(process.env.OGA_PUERTO ?? 5693);
 const FOTOS = process.env.OGA_FOTOS ?? "fotos-ondas";
@@ -192,13 +193,21 @@ try {
   const u = Math.hypot(v.x, v.z);
   const d = { x: v.x / u, z: v.z / u };
   const ALTO = 4000;
-  const vuelo = await page.evaluate(
-    async ([cx, cz, dx, dz, alto]) => {
+  // Con el motor en marcha y el gas que sostiene: sin él, la avioneta planea y no guarda la altura.
+  await ponerEnMarcha(page);
+  await page.evaluate(
+    ([cx, cz, dx, dz, alto]) => {
       const o = globalThis.__oga;
-      const rumbo = Math.atan2(dx, -dz);
-      o.colocar(cx, alto, cz, 50, rumbo);
+      o.colocar(cx, alto, cz, 50, Math.atan2(dx, -dz));
       o.pilotoAutomatico(true);
       o.ponerVentanillaAlt?.(alto / 0.3048);
+    },
+    [cima.x, cima.z, d.x, d.z, ALTO],
+  );
+  await gasQueSostiene(page);
+  const vuelo = await page.evaluate(
+    async ([cx, cz, dx, dz]) => {
+      const o = globalThis.__oga;
       o.acelerar(8);
       const muestras = [];
       for (let i = 0; i < 1200; i++) {
@@ -267,6 +276,7 @@ try {
     if (p !== PANTALLAS[0]) {
       await page.close();
       page = await abrir(p, metar);
+      await ponerEnMarcha(page);
     }
     await page.evaluate(
       ([x, z, y, cx, cz]) => {
@@ -279,6 +289,7 @@ try {
       },
       [cima.x + d.x * masSube.s, cima.z + d.z * masSube.s, ALTO, cima.x, cima.z],
     );
+    await gasQueSostiene(page);
     await page.waitForTimeout(4000);
     const ruta = `${FOTOS}/${p.nombre}-onda-mirando-al-teide.png`;
     await page.screenshot({ path: ruta });
