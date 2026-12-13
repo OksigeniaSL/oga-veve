@@ -28,6 +28,13 @@ function termicasDe(lista: readonly Termica[]): Termicas {
       for (const t of lista) if ((t.x - x) ** 2 + (t.z - z) ** 2 <= radio * radio) salida.push(t);
       return salida.length;
     },
+    // Sin viento ni reloj: la columna recta y en su mejor momento, como la de verdad sin ellos.
+    hora: null,
+    columna(t: Termica, _alto: number, salida: number[]): void {
+      salida[0] = t.x;
+      salida[1] = t.z;
+      salida[2] = 1;
+    },
   } as unknown as Termicas;
 }
 
