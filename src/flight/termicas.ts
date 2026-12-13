@@ -393,6 +393,11 @@ export class Termicas {
     return this.orden;
   }
 
+  /** La inestabilidad de la capa con el viento puesto, `−zi/L`. Ver `inestabilidadDeLaCapa`. */
+  get menosZiSobreL(): number {
+    return inestabilidadDeLaCapa(this.wEstrella, this.capa, Math.hypot(this.vientoX, this.vientoZ));
+  }
+
   /** La separación de fila a fila, m, y la dirección de través, unitaria. Para el banco y las pruebas. */
   get filas(): { separacion: number; travesX: number; travesZ: number; filaEn: number } {
     return { separacion: this.separacion, travesX: this.travesX, travesZ: this.travesZ, filaEn: this.filaEn };
