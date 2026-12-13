@@ -956,7 +956,12 @@ export class OndasDeMontana {
     // Hacia dónde va el viento, en nudos de la rejilla por metro.
     const ex = obra.u / viento / r.paso;
     const ez = obra.v / viento / r.paso;
-    const pasos = Math.max(1, Math.round(lambda / r.paso));
+    /*
+     * Como mucho un octavo de la rejilla, lo que funde su borde: con la `N` muy
+     * floja `λ` se va a cientos de kilómetros, y la pasada, a segundos en un
+     * fotograma. Con la del juego son de cuatro a seis nudos.
+     */
+    const pasos = Math.max(1, Math.min(n / 8, Math.round(lambda / r.paso)));
     const media = Math.max(1, Math.round(pasos / 2));
     let mas = { cuanto: 0, x: 0, z: 0 };
     for (let j = 0; j < n; j++)
