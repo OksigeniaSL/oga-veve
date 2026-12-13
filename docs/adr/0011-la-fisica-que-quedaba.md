@@ -859,3 +859,120 @@ sotavento, porque el juego no tiene la atmósfera por capas; **la humedad por ca
 no da: la capa húmeda es la de cada capa del parte, del mismo grosor y la misma humedad en toda la rejilla; **la nube de
 capa que baja por la ladera de sotavento** (el muro de Foehn), que la cuenta lineal no da; **las lenticulares de cirro**,
 que piden capas por encima de lo que da un parte; y **frases** para la nube, ninguna nueva.
+
+## Enmienda H257 (13-12-2026): las calles de nubes (#35)
+
+Hasta aquí, con cualquier viento, las térmicas salían sueltas por la rejilla, una por casilla en un sitio fijo. El *Glider
+Flying Handbook* de la FAA (FAA-H-8083-13A, cap. 9, p. 9-9) cuenta otra cosa: «Under the right conditions, however,
+cumulus can become aligned in long bands, called cloud streets. […] The spacing between streets is typically three times
+the height of the clouds. Cloud streets are aligned parallel to the wind direction», con «updrafts under the clouds and
+downdrafts in between. Due to the circulation, sink between streets may be stronger than typically found away from
+cumulus»; y quien vuela a favor o contra el viento en descendencia continua tiene que cambiar de rumbo de través «to
+avoid inadvertently flying along a line of sink between thermal streets». Bajo una calle se vuela casi sin virar, en
+delfín (cap. 11, fig. 11-15).
+
+**Cuándo.** Con lo que el juego ya calcula para la capa de mezcla: `w*` y `zi` de `turbulencia.ts`, y la velocidad de
+fricción del viento del parte con la rugosidad de campo abierto, `u* = κ·U/ln(10/z0)`, la misma de la turbulencia
+mecánica. Su cociente da la inestabilidad, `−zi/L = κ·(w*/u*)³`, que es la definición de las dos escalas. Las fuentes:
+
+- **La inestabilidad.** Deardorff (*J. Atmos. Sci.* 29, 1972) ve torbellinos de `w` «distinctly elongated» con `−zi/L`
+  de 1,5 y 4,5, y no con 45; Weckwerth, Horst y Wilson (*Mon. Wea. Rev.* 127, 1999), rollos bien definidos «only while
+  −zi/L […] was less than ∼25, which is consistent with previous studies», y al crecer `−zi/L` por la tarde, celdas o
+  convección sin orden. **Enteras hasta 4,5 y ninguna desde 25.**
+- **El viento.** Weckwerth y otros (1999): con el viento medio de la capa por debajo de 3 m/s (o 2 m/s a diez metros), los
+  rollos se vuelven celdas abiertas; Weckwerth, Wilson, Wakimoto y Crook (*Mon. Wea. Rev.* 125, 1997), según el resumen
+  de Santellanes y otros (*Mon. Wea. Rev.*, 2021): hace falta viento medio de la capa de 5,5 m/s o más (cifra de segunda
+  mano: el artículo no se pudo leer entero). **Ninguna con 3 m/s y enteras desde 5,5.** En el juego el viento por encima
+  de diez metros es el del parte (`perfilDeViento`), así que la media de la capa es ese.
+- **La cortante, sin umbral aparte.** Weckwerth y otros (1997): «a moderate surface sensible heat flux and some vertical
+  wind shear are necessary», pero hubo rollos con la de la capa muy baja, `~2·10⁻³ s⁻¹`, y la de los doscientos metros de
+  abajo pesa más que la de toda la capa. En el juego toda la cortante está pegada al suelo, y de cero a doscientos metros
+  es `U/200`: con 3 a 5,5 m/s, de 1,5 a 2,75·10⁻³ s⁻¹. La condición del viento ya la cumple.
+- **El giro del viento con la altura y la inversión de arriba**, que pide el manual («a wind direction remaining nearly
+  constant up to cloud base», «capped by a notable inversion»), se cumplen siempre: el viento del juego no gira, y la
+  capa de mezcla tiene su techo.
+
+Entre los extremos de cada franja el paso es mío y está dicho: lineal en el viento, y lineal en `ln(−zi/L)`, que es un
+cubo de `w*/u*`, para que el paso sea parejo en la razón de las dos velocidades. El orden es el producto de los dos
+(`ordenEnCalles`). Un nudo de más mueve el orden como mucho una quinta parte, y la prueba lo mira cada cuarto de nudo
+de 0 a 40 con tres calores. Lo que sale, con las tardes de los bancos (a las cuatro, con las capas que el juego dio en
+cada sitio) y la de verano entera, en `−zi/L` y orden:
+
+| tarde | capa | `w*` | 10 kt | 15 kt | 20 kt | 25 kt | 30 kt |
+|---|---|---|---|---|---|---|---|
+| Los Rodeos, `SCT045 27/16` | 1174 m | 1,69 m/s | 44 · 0 | 13 · 0,38 | 5,5 · 0,89 | 2,8 · 1 | 1,6 · 1 |
+| Asunción, `SCT040 33/20` | 1482 m | 2,02 m/s | 75 · 0 | 22 · 0,07 | 9,3 · 0,57 | 4,8 · 0,96 | 2,8 · 1 |
+| la de verano entera | 2000 m | 2,53 m/s | 145 · 0 | 43 · 0 | 18 · 0,19 | 9,3 · 0,58 | 5,4 · 0,90 |
+
+Es lo que dice el manual: calles con «brisk surface winds», típicas del aire frío de detrás de un frente («cold air
+outbreaks»), y no en la tarde más caliente con poco viento, que es convección libre, en celdas.
+
+**Cómo son.**
+
+- **A lo largo del viento**: el manual, Kuettner (*Tellus* 23, 1971: «along the mean wind of the convective layer») y
+  Weckwerth y otros (1999: «governed primarily by the mean CBL wind direction»). LeMone (*J. Atmos. Sci.* 30, 1973) las
+  mide de 10 a 20° a la izquierda del viento en la base de la inversión, por la espiral de Ekman, que el viento del juego no
+  tiene.
+- **Tres veces la capa de fila a fila** (`SEPARACION_DE_CALLES`): Kuettner da «width-to-height ratio = 2 to 4», con calles
+  de 2 a 8 km sobre capas de 0,8 a 2 km, y el manual, tres veces la altura de las nubes. Tres es el centro de Kuettner y lo
+  típico del manual.
+- **De través, un seno**: el rollo de la teoría lineal (los modos longitudinales de Kuettner). Cada casilla lleva **dos
+  sitios posibles**, el de siempre y otro a media casilla de él, y cada uno se queda según `rollo = cos(2π·b/λ)`, con `b`
+  lo que está de través: el de siempre con `1 − orden + orden·(1 + rollo)/2` y el otro con `orden·(1 + rollo)/2`. De media
+  sigue saliendo **una por casilla con cualquier orden**, que es la cuenta de Lenschow de la H243 y lo que suben entre
+  todas; con orden uno hay el doble encima de las filas y ninguna a media calle. Si se quedan o no lo decide un número
+  que sale de la casilla y la semilla, y dónde caen las filas, la semilla: **el mismo día, las mismas calles**.
+- **El aire que baja entre filas.** El aire de alrededor de Allen, ec. (21), el que baja lo que suben las columnas, va por
+  el seno contrario, `1 − orden·rollo`: nada encima de las filas y el doble a media calle, con media uno. La masa se
+  conserva igual que antes, y la prueba lo mide: la media de través de una separación entera, con calles y sin ellas,
+  cambia menos de una quinta parte de lo que baja el aire lejos de las térmicas. Con el día de Los Rodeos y veinte nudos, a
+  un tercio de la capa, el aire de alrededor sin calles baja 0,015 m/s, y con calles la media a lo largo del viento va de
+  +0,027 encima de una fila a −0,027 a media calle. Es poco, y es lo que da Allen: las columnas ocupan un dos por ciento
+  del suelo, y lo que sube por ellas es lo que baja por el resto.
+- **Sin calles, lo de antes**: un solo sitio por casilla, el de siempre, con la fuerza, la anchura y la fase de siempre.
+  La prueba lo clava con los números que daba el árbol de la H254.
+
+**Lo que cuesta.** El sitio de cada casilla se cuenta una vez y se guarda, como antes: con calles, dos sitios y un coseno
+por casilla al ponerla. Cada fotograma, un coseno más en `vertical`. En la franja del avión y en la de las nubes hay las
+mismas térmicas de media: más encima de las filas y menos entre ellas.
+
+**Medido en el juego**, con la Intel del portátil (`scripts/ver-calles.mjs`). En Asunción a las cuatro con
+`36025KT SCT040 33/20`: capa de 1482 m, `w*` de 2,02 m/s, `−zi/L` 4,8 y orden 0,96; filas cada 4446 m hacia el sur. La media
+del coseno de través de las nubes que salen a menos de quince kilómetros es 0,49 (1380 nubes; sueltas darían cero y en
+filas enteras un medio), y a 445 m del suelo, la media a lo largo del viento va de +0,05 a +0,06 m/s encima de las filas a
+−0,066 a media calle. En Los Rodeos con `25020KT SCT045 27/16`: capa de 1174 m, `−zi/L` 5,5, orden 0,89, filas cada 3521 m
+hacia el 070, y de +0,034 a −0,035 m/s de través. Las fotos, en la tablet y en el teléfono apaisado: por debajo, a
+cuatrocientos metros del suelo y con la mirada levantada, la calle de encima se va en hilera hasta el punto de fuga y la de
+al lado corre paralela; de través, la calle siguiente es una banda de cúmulos a la misma altura de punta a punta del cuadro,
+como en las fotos de calles desde el suelo (la fig. 10-4 del manual). Con `SCT` las nubes de las calles se tocan y se leen
+peor que con `FEW`. **Lo que se ve, limitado**: se pintan las ciento veinte nubes más cercanas (`CUANTAS`, H250), y con
+`SCT` en una calle de verdad eso son las de unos cinco kilómetros alrededor: las filas no llegan al horizonte como en las
+fotos de verdad. Con `FEW` llegan algo más lejos.
+
+**Las pruebas.** `calles-de-nubes.test.ts`: con el día de Los Rodeos y veinte nudos hacia el 060 (ni a lo largo de la
+rejilla ni de través), la media del coseno de través de las térmicas en 80 km de lado pasa de 0,45, y con 0,7 y 1,5 veces la
+separación, y a lo largo del viento, se queda por debajo de 0,05; sin viento o con menos de 3 m/s, los sitios, fuerzas,
+anchuras y fases que daba el árbol de la H254, clavados; a media calle baja más de vez y media lo que baja el aire lejos de
+las térmicas sin calles, encima de la fila sube, y la media de una separación entera cambia menos de una quinta parte de
+eso; la misma hora da las mismas filas, mirada en otro orden y con el viento puesto dos veces; y el orden no salta más de
+una vigésima por cuarto de nudo. Con las calles apagadas (el orden a cero) fallan las de las filas (0,45 pedido, −0,002
+medido), la del aire que baja (a media calle, +0,001 de media) y la de la misma hora, que pide que haya calles. Las de lo
+tocado —`termicas`, `termicas-tumbadas`, `cumulos`, `bandadas` y las cuatro que leen `dev/sondas.ts`—, nueve ficheros y
+126 pruebas, pasan sin tocar ningún umbral; ninguna cambia de número, porque las que usan viento lo hacen con la tarde de
+verano y veinte nudos, orden 0,19, y miran una térmica, no el reparto.
+
+**Lo que no está**, y queda apuntado en el #35:
+
+- **La térmica que se junta con la de al lado.** Allen toma la cuenta de Lenschow y Stephens a una sola altura, cuatro
+  décimas de la capa (ec. 19), y deja lo que se junta para después sin una cifra: «naturally occurring updrafts merge
+  together to form larger and stronger updrafts as height increases» (*Future Work*). Lenschow y Stephens (1980) cuentan
+  las que hay a varias alturas, pero aquí no se pudo leer el artículo, y ni ellos ni Allen dicen cuál se junta con cuál ni
+  cuánto sube la que queda. Con eso inventado no entra.
+- **La separación que crece con `−zi/L`**: Weckwerth y otros (1997) la ven proporcional, sin una cifra que se pueda usar.
+- **La cortante de diez a veinte nudos** entre el suelo y la base que pide el manual: el viento del juego no crece por
+  encima de los diez metros. No se usa como condición; con un perfil de viento en altura, entraría.
+- **El giro de las filas** de 10 a 20° a la izquierda del viento de arriba (LeMone, 1973), que viene de la espiral de Ekman,
+  que el juego no tiene.
+- **Las ondas de las calles** («cloud street waves», el manual, cap. 9), que piden viento de través por encima de la capa.
+- **Las nubes más allá de las ciento veinte** que se pintan.
+- **La brisa a lo largo del valle**, y **frases**: ninguna nueva.
