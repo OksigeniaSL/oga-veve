@@ -186,7 +186,7 @@ try {
           const con = pts.map(([x, z]) => [x, z, o.suelo(x, z) + 10, 10]);
           const r = o.rotorConViento(cx, cz, vx, vz, nn, con, conInv);
           const nivel = o.lenticulares().nivel;
-          return { cerca: r.cerca, critica: r.critica, tierra: pts.map(([x, z]) => o.suelo(x, z) > nivel + 0.5) };
+          return { cerca: r.cerca, presion: r.presion, critica: r.critica, tierra: pts.map(([x, z]) => o.suelo(x, z) > nivel + 0.5) };
         },
         [cima.x, cima.z, v.x, v.z, n, suelo, conInv],
       );
@@ -200,6 +200,22 @@ try {
         porTramo.push(`${a / 1000}…${(a + 20000) / 1000}: tierra ${m((i) => rr.tierra[i])} mar ${m((i) => !rr.tierra[i])}`);
       }
       console.log(`    rotor, Δp/ρ partida por la crítica (${rr.critica.toFixed(1)} m²/s²) a sotavento en la línea: ${porTramo.join(" · ")}`);
+      /*
+       * Y bajo el tren, también en el mar y lejos de la isla, donde el criterio
+       * no mira: la mitad de lo que va del valle a la cresta de la presión de
+       * la onda en el suelo, en ventanas de seis kilómetros, partida por la
+       * misma crítica.
+       */
+      const bajoElTren = [];
+      for (let a = -20000; a < 120000; a += 20000) {
+        let m = 0;
+        for (let b = a; b < a + 20000; b += 1000) {
+          const v = suelo.map((p, i) => i).filter((i) => suelo[i][2] >= b && suelo[i][2] < b + 6000).map((i) => rr.presion[i]).filter(Number.isFinite);
+          if (v.length > 2) m = Math.max(m, (Math.max(...v) - Math.min(...v)) / 2);
+        }
+        bajoElTren.push(`${a / 1000}…${(a + 20000) / 1000}: ${(m / rr.critica).toFixed(2)}`);
+      }
+      console.log(`    bajo el tren, la mitad de valle a cresta de la presión en el suelo, partida por la crítica: ${bajoElTren.join(" · ")}`);
       for (const alto of alturas) {
         // Sin fundir hacia el suelo: el tren entero, también sobre la isla.
         const fila = pts.map((p, i) => ({ s: p[3], w: r.w[i], eta: r.eta[i] })).filter((_, i) => pts[i][2] === alto);

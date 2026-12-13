@@ -593,8 +593,9 @@ export class OndasDeMontana {
    */
   medirElRotorSobreElMar = false;
   cercaDelRotor: Float32Array | null = null;
-  /** Y la crítica con la que se partió, `Δp/ρ` en m²/s². */
+  /** Y la crítica con la que se partió, `Δp/ρ` en m²/s², y la presión de la onda en el suelo, `p/ρ`. */
   criticaDelRotor = 0;
+  presionDelSuelo: Float32Array | null = null;
 
   readonly rejilla: RejillaDeOndas;
   private readonly relieve: RelieveDeLaOnda;
@@ -950,9 +951,9 @@ export class OndasDeMontana {
     return this.leer(this.eta, x, z, altura) + inv * funde;
   }
 
-  /** **Para el banco**: lo que guarda `cercaDelRotor` en el nudo más cercano a `(x, z)`. */
-  cercaDelRotorEn(x: number, z: number): number {
-    const c = this.cercaDelRotor;
+  /** **Para el banco**: lo que guarda `cercaDelRotor`, o `presionDelSuelo`, en el nudo más cercano a `(x, z)`. */
+  cercaDelRotorEn(x: number, z: number, presion = false): number {
+    const c = presion ? this.presionDelSuelo : this.cercaDelRotor;
     if (!c) return Number.NaN;
     const r = this.rejilla;
     const n = r.lado;
@@ -1465,6 +1466,7 @@ export class OndasDeMontana {
     fft2(this.presRe, this.presIm, n, true);
     const p = this.presRe;
     for (let i = 0; i < c; i++) p[i] = p[i]! / c;
+    this.presionDelSuelo = medir ? Float32Array.from(p) : null;
     /*
      * Lo que asoma del relieve sobre la base, a ras de la base: `η` del nivel
      * del agua. Con inversión, lo que levanta las dos cuentas, y la cumbre es

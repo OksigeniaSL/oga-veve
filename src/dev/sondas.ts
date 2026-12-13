@@ -1156,6 +1156,7 @@ export function abrirLaVentanaDePruebas(juego: Game): void {
         sigma: puntos.map(([x, z, h, s]) => o.rotor(x, z, h, s)),
         // La amplitud de la presión partida por la crítica, en tierra y en el mar, y la crítica, m²/s².
         cerca: puntos.map(([x, z]) => o.cercaDelRotorEn(x, z)),
+        presion: puntos.map(([x, z]) => o.cercaDelRotorEn(x, z, true)),
         critica: o.criticaDelRotor,
         masFuerte: { ...o.rotorMasFuerte },
       };
