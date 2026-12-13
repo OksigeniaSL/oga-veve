@@ -934,7 +934,10 @@ outbreaks»), y no en la tarde más caliente con poco viento, que es convección
 
 **Lo que cuesta.** El sitio de cada casilla se cuenta una vez y se guarda, como antes: con calles, dos sitios y un coseno
 por casilla al ponerla. Cada fotograma, un coseno más en `vertical`. En la franja del avión y en la de las nubes hay las
-mismas térmicas de media: más encima de las filas y menos entre ellas.
+mismas térmicas de media: más encima de las filas y menos entre ellas. Medido en Node con la tarde de Asunción y veinte
+nudos, el árbol de la H254 contra este, tres vueltas: poner una casilla, de 0,22-0,23 a 0,41-0,74 µs, con las mismas
+preguntas al suelo (40 000 contra 40 245 en doscientas por doscientas casillas: se pregunta solo por el sitio que se
+queda); `vertical` a lo largo de un camino de cuarenta kilómetros, 7,18-7,19 µs antes y 7,17-7,35 después.
 
 **Medido en el juego**, con la Intel del portátil (`scripts/ver-calles.mjs`). En Asunción a las cuatro con
 `36025KT SCT040 33/20`: capa de 1482 m, `w*` de 2,02 m/s, `−zi/L` 4,8 y orden 0,96; filas cada 4446 m hacia el sur. La media
@@ -948,6 +951,19 @@ como en las fotos de calles desde el suelo (la fig. 10-4 del manual). Con `SCT` 
 peor que con `FEW`. **Lo que se ve, limitado**: se pintan las ciento veinte nubes más cercanas (`CUANTAS`, H250), y con
 `SCT` en una calle de verdad eso son las de unos cinco kilómetros alrededor: las filas no llegan al horizonte como en las
 fotos de verdad. Con `FEW` llegan algo más lejos.
+
+**Lo que cuesta, en el navegador.** `verificar-rendimiento.mjs` con `OGA_GPU=1`, a ×1 y ×4. En Tenerife Norte con
+`25020KT SCT045 27/16` (orden 0,89), medianas a ×4 antes (el árbol de la H254) → después: puesto 10,0 → 10,0 ms, aire
+11,2 → 11,0, crucero 9,7 → 10,0 y la bandada 12,5 → 13,1; una segunda pareja, después y antes alternados: 10,0 y 10,6,
+11,4 y 12,3, 10,4 y 11,0, 13,9 y 13,7. El p95 de la bandada salió 16,3 antes y 28,4 después en la primera pareja, y 31,6
+después y 32,4 antes en la segunda: es de la tirada, no del árbol. En Asunción con el parte de verano del banco
+(`16015KT SCT040 34/20`, orden 0,03: las dos térmicas por casilla ya se cuentan), 10,0 → 10,2, 11,8 → 11,5, 10,4 → 10,2
+y 12,3 → 12,0. El límite es 33. **Lo que no se pudo medir:** Asunción con calles enteras. Con 20 y 25 nudos la tarjeta del
+tiempo para el mundo en el banco de rendimiento, como con los cuarenta de la H254, y salen 0,4 ms a ×1 con los mismos 156
+dibujos en los cuatro sitios, antes y después: esa medida no vale.
+
+**El vuelo entero**, `verificar-vuelo-entero.mjs tenerife-norte guyrami 3 jaz-20` con la tarjeta de verdad: 71 de 71
+comprobaciones y las mismas 4 sin medir que en la H254.
 
 **Las pruebas.** `calles-de-nubes.test.ts`: con el día de Los Rodeos y veinte nudos hacia el 060 (ni a lo largo de la
 rejilla ni de través), la media del coseno de través de las térmicas en 80 km de lado pasa de 0,45, y con 0,7 y 1,5 veces la
