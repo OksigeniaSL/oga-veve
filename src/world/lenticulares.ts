@@ -30,10 +30,30 @@
  *
  * Cuánta humedad tiene la capa sale de cuánto tapa, con la relación entre la
  * nube que hay en una caja y la humedad media de la caja de los modelos de
- * tiempo (Sundqvist, Berge y Kristjánsson, *Mon. Wea. Rev.* 117, 1989):
+ * tiempo (Sundqvist, Berge y Kristjánsson, *Mon. Wea. Rev.* 117, 1989; la
+ * resume Tompkins, *The parametrization of cloud cover*, ECMWF, 2005):
  * `C = 1 − √((1 − HR)/(1 − HRc))`, vuelta del revés. Con `FEW`, `SCT` y
- * `BKN` en planta (`EN_PLANTA`) y su `HRc`, la subida que satura es de unos
- * pocos cientos de metros con `FEW` a unas decenas con `BKN`.
+ * `BKN` en planta (`EN_PLANTA`) y `HRc` = 0,85, la de 700 hPa, la capa tiene
+ * de media el 88, el 94 y el 98 %, y a cero grados hay que subirla 210, 110 y
+ * 40 m para que sature. El día de sombrero del 28-11-2017, el sondeo de
+ * Güímar daba a la altura de la cima el 83 % y 2,6 K entre la temperatura y
+ * el rocío, 325 m de subida, con el viento de 253° a 21 m/s.
+ *
+ * Y lo dicen los dos manuales de la FAA: la onda puede estar entera sin una
+ * nube, y si hay nube depende de la humedad a cada altura (FAA-H-8083-13B,
+ * p. 9-20; FAA-H-8083-28, 16.2.7 y A.2.1.1).
+ *
+ * ## El aire que llega
+ *
+ * Lejos del monte la línea de corriente no ha subido: es el aire que llega,
+ * con la humedad que dice el parte. En la rejilla de la onda, que da la vuelta
+ * por el borde, ahí queda algo —la isla, sus vecinas y sus imágenes al otro
+ * lado del borde, en las ondulaciones más largas, lo que peor sale en la
+ * prueba de Queney de `ondas.test.ts`—, así que se mide como la mediana de lo
+ * mirado, que es casi todo mar, y se quita. Medido con el sombrero del Teide
+ * (`scripts/ver-lenticulares.mjs`): sin quitarla, el aire sobre el mar salía
+ * subido de 100 a 300 m a 3666 m, y había una nube de casi cien kilómetros
+ * encima del mar.
  *
  * **Qué capas cuentan**: las que no son la de los cúmulos (`cumulosDelParte`),
  * que es aire de la capa de mezcla y ya tiene su nube; y no la `OVC`, que es
@@ -78,18 +98,25 @@ export const SUBIDA_POR_GRADO = 125;
 
 /**
  * **La humedad relativa a la que empieza a haber nube** en una caja de un
- * modelo de tiempo, `HRc` de Sundqvist y otros (1989). Ver la cabecera.
+ * modelo de tiempo, `HRc` de Sundqvist y otros (1989): la de 700 hPa, a la
+ * altura de la cima del Teide, de Liu y otros (*Geosci. Model Dev.* 14,
+ * 2021, ec. 3), que la ponen en 0,95 en el suelo, 0,85 a 700 hPa y 0,99 a
+ * 200 hPa. Ver la cabecera.
  */
-export const HUMEDAD_CRITICA = 0.8;
+export const HUMEDAD_CRITICA = 0.85;
 
 /**
  * **El grosor de la capa húmeda** alrededor de la base que da el parte, m: el
- * de una capa de altocúmulos. Ver la enmienda H254 del ADR 0011.
+ * de un altocúmulo lenticular, que según el *Atlas Internacional de Nubes* de
+ * la OMM (2.5.2.4.3) «no suele pasar de 200 m», aunque el orográfico puede
+ * ser mucho más grueso.
  */
-export const GROSOR_DE_LA_CAPA = 500;
+export const GROSOR_DE_LA_CAPA = 200;
 
 /** Cuántas lentes como mucho: las más grandes. */
-export const CUANTAS_LENTICULARES = 24;
+export const CUANTAS_LENTICULARES = 32;
+/** El lado de lo que se dibuja como una lente, m: más ancha, la mancha va en varias. */
+const TESELA = 8000;
 /** Hasta dónde se buscan desde el centro de la onda, m, y cada cuánto. */
 const RADIO_DE_BUSQUEDA = 60000;
 const PASO_DE_BUSQUEDA = 1000;
@@ -178,8 +205,8 @@ export interface Lenticular {
 
 /**
  * **Las lenticulares de un campo de la onda**: donde el aire de cada capa
- * húmeda sube lo que lo satura. `subeLaLinea` es `desplazamiento` de la onda,
- * m, a cada altura sobre el agua. Cada mancha de la rejilla donde satura es
+ * húmeda sube, sobre el aire que llega, lo que lo satura. `subeLaLinea` es
+ * `desplazamiento` de la onda, m, a cada altura sobre el agua. Cada mancha de la rejilla donde satura es
  * una nube; su sitio, su tamaño y su giro salen de los momentos de la mancha,
  * y su altura, de donde quedan el aire de abajo y el de arriba de la capa
  * después de subir.
@@ -218,7 +245,56 @@ export function* buscandoLenticulares(
   const bajo = new Float32Array(celdas);
   const marca = new Int32Array(celdas);
   const cola = new Int32Array(celdas);
+  const etas = new Float32Array(celdas);
+  const orden = new Float32Array(celdas);
   const todas: Lenticular[] = [];
+  /** Una lente con las celdas `lista[desde..hasta)`: su sitio, sus ejes y su giro, de sus momentos. */
+  const lente = (lista: ArrayLike<number>, desde: number, hasta: number): void => {
+    let n = 0;
+    let sx = 0;
+    let sz = 0;
+    let sxx = 0;
+    let szz = 0;
+    let sxz = 0;
+    let arriba = -Infinity;
+    let abajo = Infinity;
+    let mas = 0;
+    for (let p = desde; p < hasta; p++) {
+      const q = lista[p]!;
+      const i = q % lado;
+      const j = (q - i) / lado;
+      n++;
+      sx += i;
+      sz += j;
+      sxx += i * i;
+      szz += j * j;
+      sxz += i * j;
+      arriba = Math.max(arriba, alto[q]!);
+      abajo = Math.min(abajo, bajo[q]!);
+      mas = Math.max(mas, sobra[q]!);
+    }
+    const mx = sx / n;
+    const mz = sz / n;
+    const cxx = sxx / n - mx * mx;
+    const czz = szz / n - mz * mz;
+    const cxz = sxz / n - mx * mz;
+    // Los ejes: para una elipse llena, la varianza es el semieje al cuadrado entre cuatro.
+    const media = (cxx + czz) / 2;
+    const raiz = Math.sqrt(Math.max(0, ((cxx - czz) / 2) ** 2 + cxz * cxz));
+    const l1 = media + raiz;
+    const l2 = Math.max(0, media - raiz);
+    const angulo = 0.5 * Math.atan2(2 * cxz, cxx - czz);
+    todas.push({
+      x: x0 + mx * paso,
+      z: z0 + mz * paso,
+      y: (arriba + abajo) / 2,
+      largo: (2 * Math.sqrt(l1) + 0.5) * paso,
+      ancho: (2 * Math.sqrt(l2) + 0.5) * paso,
+      grosor: Math.max(GROSOR_MINIMO, arriba - abajo) / 2,
+      giro: -angulo,
+      sobra: mas,
+    });
+  };
   for (const capa of capas) {
     sobra.fill(-Infinity);
     alto.fill(-Infinity);
@@ -228,9 +304,20 @@ export function* buscandoLenticulares(
       const h = capa.abajo + ((k + 0.5) / SUBNIVELES) * (capa.arriba - capa.abajo);
       for (let j = 0; j < lado; j++) {
         const z = z0 + j * paso;
+        for (let i = 0; i < lado; i++) etas[j * lado + i] = subeLaLinea(x0 + i * paso, z, h);
+      }
+      /*
+       * **El aire que llega, de referencia**: lejos del monte la línea de
+       * corriente no ha subido, y la mayor parte de lo que se mira es mar sin
+       * monte debajo. Ver «El aire que llega» en la cabecera.
+       */
+      orden.set(etas);
+      orden.sort();
+      const fondo = orden[orden.length >> 1]!;
+      for (let j = 0; j < lado; j++) {
         for (let i = 0; i < lado; i++) {
           const q = j * lado + i;
-          const eta = subeLaLinea(x0 + i * paso, z, h);
+          const eta = etas[q]! - fondo;
           const s = eta - capa.subida;
           if (!(s > 0)) continue;
           if (s > sobra[q]!) sobra[q] = s;
@@ -248,28 +335,10 @@ export function* buscandoLenticulares(
       let fin = 0;
       cola[fin++] = q0;
       marca[q0] = etiqueta;
-      let n = 0;
-      let sx = 0;
-      let sz = 0;
-      let sxx = 0;
-      let szz = 0;
-      let sxz = 0;
-      let arriba = -Infinity;
-      let abajo = Infinity;
-      let mas = 0;
       for (let p = 0; p < fin; p++) {
         const q = cola[p]!;
         const i = q % lado;
         const j = (q - i) / lado;
-        n++;
-        sx += i;
-        sz += j;
-        sxx += i * i;
-        szz += j * j;
-        sxz += i * j;
-        arriba = Math.max(arriba, alto[q]!);
-        abajo = Math.min(abajo, bajo[q]!);
-        mas = Math.max(mas, sobra[q]!);
         const vecinos = [i > 0 ? q - 1 : -1, i < lado - 1 ? q + 1 : -1, j > 0 ? q - lado : -1, j < lado - 1 ? q + lado : -1];
         for (const v of vecinos) {
           if (v < 0 || marca[v] || !(sobra[v]! > 0)) continue;
@@ -277,28 +346,43 @@ export function* buscandoLenticulares(
           cola[fin++] = v;
         }
       }
-      if (n < 2) continue;
-      const mx = sx / n;
-      const mz = sz / n;
-      const cxx = sxx / n - mx * mx;
-      const czz = szz / n - mz * mz;
-      const cxz = sxz / n - mx * mz;
-      // Los ejes de la mancha: para una elipse llena, la varianza es el semieje al cuadrado entre cuatro.
-      const media = (cxx + czz) / 2;
-      const raiz = Math.sqrt(Math.max(0, ((cxx - czz) / 2) ** 2 + cxz * cxz));
-      const l1 = media + raiz;
-      const l2 = Math.max(0, media - raiz);
-      const angulo = 0.5 * Math.atan2(2 * cxz, cxx - czz);
-      todas.push({
-        x: x0 + mx * paso,
-        z: z0 + mz * paso,
-        y: (arriba + abajo) / 2,
-        largo: (2 * Math.sqrt(l1) + 0.5) * paso,
-        ancho: (2 * Math.sqrt(l2) + 0.5) * paso,
-        grosor: Math.max(GROSOR_MINIMO, arriba - abajo) / 2,
-        giro: -angulo,
-        sobra: mas,
-      });
+      if (fin < 2) continue;
+      /*
+       * **Una mancha más ancha que una lente se dibuja en lentes**, una por
+       * cuadro de `TESELA`: el *Atlas Internacional de Nubes* de la OMM dice
+       * del altocúmulo lenticular que es «una sola pieza, en general lisa» o
+       * «elementos pequeños, muy juntos» (2.3.4.2.2). Una lente de cuarenta
+       * kilómetros encima de media isla no se reconoce como lenticular.
+       */
+      let iMin = lado;
+      let iMax = 0;
+      let jMin = lado;
+      let jMax = 0;
+      for (let p = 0; p < fin; p++) {
+        const q = cola[p]!;
+        const i = q % lado;
+        const j = (q - i) / lado;
+        iMin = Math.min(iMin, i);
+        iMax = Math.max(iMax, i);
+        jMin = Math.min(jMin, j);
+        jMax = Math.max(jMax, j);
+      }
+      const t = Math.max(2, Math.round(TESELA / paso));
+      if (iMax - iMin < t && jMax - jMin < t) {
+        lente(cola, 0, fin);
+        continue;
+      }
+      const grupos = new Map<number, number[]>();
+      for (let p = 0; p < fin; p++) {
+        const q = cola[p]!;
+        const i = q % lado;
+        const j = (q - i) / lado;
+        const k = Math.floor((j - jMin) / t) * lado + Math.floor((i - iMin) / t);
+        const g = grupos.get(k);
+        if (g) g.push(q);
+        else grupos.set(k, [q]);
+      }
+      for (const g of grupos.values()) if (g.length >= 2) lente(g, 0, g.length);
     }
   }
   todas.sort((a, b) => b.largo * b.ancho - a.largo * a.ancho);
@@ -341,7 +425,12 @@ export class Lenticulares {
   private nivel = 0;
 
   constructor() {
-    const material = new MeshLambertMaterial({ color: new Color(0xffffff) });
+    /*
+     * Con algo de luz propia, la del cielo que la rodea: vista desde debajo
+     * una lenticular es «blanca, o blanca y gris» (OMM), no la panza negra
+     * que deja la luz del sol sola en una lente tan plana.
+     */
+    const material = new MeshLambertMaterial({ color: new Color(0xffffff), emissive: new Color(0x5a6470) });
     this.malla = new InstancedMesh(geometriaDeLaLente(), material, CUANTAS_LENTICULARES);
     this.malla.count = 0;
     this.malla.frustumCulled = false;
@@ -368,7 +457,7 @@ export class Lenticulares {
 
   /**
    * **Cuánto está el ojo dentro de una**, de 0 a 1: entra en el mismo blanco
-   * que los cúmulos y la capa. Cada fotograma, con las veinticuatro como mucho.
+   * que los cúmulos y la capa. Cada fotograma, con las treinta y dos como mucho.
    */
   paso(ojo: { readonly x: number; readonly y: number; readonly z: number }): void {
     let dentro = 0;

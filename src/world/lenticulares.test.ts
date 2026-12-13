@@ -93,9 +93,9 @@ describe("la humedad de arriba, de las capas del parte", () => {
   const temperatura = (h: number): number => 15 - 0.0065 * h;
 
   it("cuanto más tapa la capa, más húmeda y menos hay que subirla", () => {
-    expect(humedadDeLaCapa(1 / 8)).toBeCloseTo(0.847, 3);
-    expect(humedadDeLaCapa(3 / 8)).toBeCloseTo(0.922, 3);
-    expect(humedadDeLaCapa(5 / 8)).toBeCloseTo(0.972, 3);
+    expect(humedadDeLaCapa(1 / 8)).toBeCloseTo(0.885, 3);
+    expect(humedadDeLaCapa(3 / 8)).toBeCloseTo(0.941, 3);
+    expect(humedadDeLaCapa(5 / 8)).toBeCloseTo(0.979, 3);
     // Con 85 % a cero grados, 2,2 grados entre la temperatura y el rocío.
     expect(depresionDelRocio(0, 0.85)).toBeCloseTo(2.22, 2);
     expect(depresionDelRocio(0, 1)).toBe(0);
@@ -108,8 +108,9 @@ describe("la humedad de arriba, de las capas del parte", () => {
     expect(capas.length).toBe(1);
     expect(capas[0]!.abajo).toBeLessThan(632 + 3353);
     expect(capas[0]!.arriba).toBeGreaterThan(632 + 3353);
-    expect(capas[0]!.subida).toBeGreaterThan(100);
-    expect(capas[0]!.subida).toBeLessThan(160);
+    // A −11 °C, con el 94 % de SCT: un grado escaso, unos cien metros.
+    expect(capas[0]!.subida).toBeGreaterThan(80);
+    expect(capas[0]!.subida).toBeLessThan(120);
     for (const seco of [
       "METAR GCXN 131200Z 25030KT CAVOK 14/09 Q1012",
       "METAR GCXN 131200Z 25030KT 9999 SCT045 27/16 Q1018",

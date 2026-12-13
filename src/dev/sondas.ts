@@ -1173,6 +1173,10 @@ export function abrirLaVentanaDePruebas(juego: Game): void {
       dibujadas: juego.lenticulares.malla.count,
       nivel: juego.scenario.waterLevel,
     }),
+    /** Enseñar o esconder las lenticulares, para medir lo que cuestan. */
+    verLasLenticulares: (si: boolean) => {
+      juego.lenticulares.malla.visible = si;
+    },
     /** Cuánto sube la línea de corriente en `(x, z)` a `altura` sobre el agua, m. */
     desplazamientoDeLaOnda: (x: number, z: number, altura: number) =>
       juego.ondas.desplazamiento(x, z, altura),
