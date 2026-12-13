@@ -49,6 +49,13 @@
  * lo que les falta para llegar a la suya: juntas, la mecánica, la del camino y
  * el rotor sacuden lo que la más fuerte de las dos cuentas, nunca la suma.
  *
+ * Y **el salto de la capa de abajo**, el rotor del otro tipo: donde el aire
+ * del alisio baja deprisa por la ladera de sotavento y vuelve a su capa de
+ * golpe, la inversión se vuelca y se mezcla. Ver «El bloqueo de la capa de
+ * abajo» en `ondas.ts`. Lo que mide su fuente también es toda la turbulencia
+ * de dentro, así que entra igual: solo lo que les falta a la mecánica, a la
+ * del camino y al rotor. Juntos sacuden lo que el más fuerte.
+ *
  * Lo que no se modela, y queda en #82: la cortante de viento. Y la estela de
  * otro avión, en su fichero.
  *
@@ -101,6 +108,11 @@ export interface Aire {
    * está el avión. Ver `rotor` en `ondas.ts`.
    */
   readonly rotor?: number;
+  /**
+   * **El salto de la capa de abajo**, σ_w en m/s: lo que sacude donde está el
+   * avión. Ver `salto` en `ondas.ts`.
+   */
+  readonly salto?: number;
 }
 
 /** Nudos a metros por segundo. Aquí dentro todo va en SI. */
@@ -355,19 +367,29 @@ export interface Causas {
    * tres sacudan lo que él, si sacude más que ellas. Ver la cabecera.
    */
   readonly rotor?: number;
+  /**
+   * El salto de la capa de abajo: **lo que añade** a la mecánica, a la del
+   * camino y al rotor para que sacudan lo que él, si sacude más. Ver la
+   * cabecera.
+   */
+  readonly salto?: number;
 }
 
 export function causasDe(aire: Aire): Causas {
   const m = mecanica(aire);
   const camino = Math.max(0, aire.camino ?? 0);
   const rotor = Math.max(0, aire.rotor ?? 0);
+  const salto = Math.max(0, aire.salto ?? 0);
+  const juntas = m * m + camino * camino;
+  const conRotor = Math.max(juntas, rotor * rotor);
   return {
     mecanica: m,
     termica: termica(aire),
     nube: nube(aire),
     tormenta: POR_ECO * Math.max(0, Math.min(1, aire.tormenta ?? 0)),
     camino,
-    rotor: Math.sqrt(Math.max(0, rotor * rotor - m * m - camino * camino)),
+    rotor: Math.sqrt(Math.max(0, rotor * rotor - juntas)),
+    salto: Math.sqrt(Math.max(0, salto * salto - conRotor)),
   };
 }
 
@@ -382,7 +404,7 @@ export function causasDe(aire: Aire): Causas {
  */
 export function cuantoSeMueve(aire: Aire): number {
   const c = causasDe(aire);
-  return Math.hypot(c.mecanica, c.termica, c.nube, c.tormenta, c.camino, c.rotor ?? 0);
+  return Math.hypot(c.mecanica, c.termica, c.nube, c.tormenta, c.camino, c.rotor ?? 0, c.salto ?? 0);
 }
 
 /**
@@ -404,7 +426,10 @@ export function cuantoSeMueve(aire: Aire): number {
  * - **el rotor**, continua como la tormenta: bajo la cresta la turbulencia es
  *   «rather uniformly» (Hertenstein y Kuettner, *Tellus* 57A, 2005), y el
  *   *Glider Flying Handbook* la da «uniformly rough everywhere below the
- *   smooth wave flow».
+ *   smooth wave flow»;
+ * - **el salto**, continua también: «a statistically stationary turbulent
+ *   motion in an overturning wave» (Rotunno y Bryan, *J. Atmos. Sci.* 75,
+ *   2018).
  *
  * Mezcladas, cada una pesa lo que sacude.
  */
@@ -417,6 +442,7 @@ export function constanciaDe(c: Causas): number {
     [c.tormenta, 0.85],
     [c.camino, camino],
     [c.rotor ?? 0, 0.85],
+    [c.salto ?? 0, 0.85],
   ];
   let peso = 0;
   let suma = 0;

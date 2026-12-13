@@ -24813,6 +24813,8 @@ export class Game {
         s0.y - this.scenario.waterLevel,
         this.flight.state.heightAboveGround,
       )),
+      // Y el salto de la capa de abajo, el rotor del otro tipo. Ver «El bloqueo de la capa de abajo» en `flight/ondas.ts`.
+      salto: this.ondas.salto(s0.x, s0.z, s0.y - this.scenario.waterLevel, this.flight.state.heightAboveGround),
       /*
        * Y la nube que se está cruzando, la misma que se pinta: se nota donde
        * se ve. Solo cerca de la capa, que fuera de ella no hay nada que mirar.

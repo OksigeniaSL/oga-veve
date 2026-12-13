@@ -626,9 +626,30 @@ export interface CapaDeAbajo {
   readonly gReducida: number;
   readonly froude: number;
   readonly subida: number;
+  /** La altura crítica de Long, la de una dimensión, m. */
   readonly critica: number;
+  /**
+   * **Desde qué altura salta de verdad**, m: la de tres dimensiones, la del
+   * diagrama de regímenes (ver `SALTO_EN_TRES_D`), y nunca menos que la de una.
+   */
+  readonly saltaDesde: number;
   readonly llega: number;
 }
+
+/**
+ * **Γ₋, la frontera del salto en tres dimensiones**: el número de semejanza
+ * transcrítico `Γ = (F − 1)·M^{−2/3}` en el que aparecen el salto y la zona
+ * supercrítica sobre un monte aislado (Esler, Rump y Johnson, «Non-dispersive
+ * and weakly dispersive single-layer flow over an axisymmetric obstacle»,
+ * *J. Fluid Mech.* 574, 2007, ec. 2.21 y tabla 2, p. 234: de −1,208 a −1,237
+ * en sus cinco montes, la campana de Agnesi, la gaussiana, el cono, el
+ * semielipsoide y el paraboloide; «the drag becomes non-zero when a hydraulic
+ * jump and supercritical region first appear at Γ = Γ₋ ≈ −1.2», p. 223). Es el
+ * diagrama de regímenes de Schär y Smith (1993a) en `(M, F)`, su fig. 6, con la
+ * curva de una dimensión al lado: en tres, el salto pide un monte más alto,
+ * porque la capa también se va por los lados. Se toma la media, −1,22.
+ */
+const SALTO_EN_TRES_D = -1.22;
 
 /** La capa de abajo de esta inversión con este viento: ver `CapaDeAbajo`. */
 export function capaDeAbajo(inv: Inversion, viento: number): CapaDeAbajo {
@@ -637,7 +658,68 @@ export function capaDeAbajo(inv: Inversion, viento: number): CapaDeAbajo {
   const froude = viento / Math.sqrt(Math.max(1e-9, gReducida * H));
   const subida = (viento * viento) / (2 * Math.max(1e-9, gReducida));
   const critica = H * Math.max(0, 1 + (froude * froude) / 2 - 1.5 * Math.cbrt(froude * froude));
-  return { gReducida, froude, subida, critica, llega: H + subida };
+  /*
+   * **El salto en tres dimensiones**: `M = ((1 − F)/|Γ₋|)^{3/2}`. Es teoría
+   * de monte bajo, y se comprobó con lo que se pudo leer de Schär y Smith: en
+   * San Vicente, con `F` = 0,33, un monte de `M` = 0,4 no da estela y uno de
+   * 0,67 da el salto (Smith y otros, *J. Atmos. Sci.* 54, 1997, 7a.1, p. 617;
+   * «According to the regime diagram in Schär and Smith (1993a), these
+   * parameters will allow hydraulic jump formation»). Con `F` = 0,33 sale 0,41,
+   * entre las dos; la de una dimensión, 0,34, pondría salto con 0,4. Con `F`
+   * muy pequeño la teoría ya no vale y la de tres quedaría por debajo de la de
+   * una: se toma la mayor, porque rodear el monte nunca lo pone antes.
+   */
+  const tresD = froude < 1 ? H * Math.pow((1 - froude) / -SALTO_EN_TRES_D, 1.5) : 0;
+  return { gReducida, froude, subida, critica, saltaDesde: Math.max(critica, tresD), llega: H + subida };
+}
+
+/**
+ * **La energía turbulenta del salto** partida por el cuadrado del viento
+ * medio en él: «the layer-average tke ≈ 10 m² s⁻² (near x = 1 km), while
+ * Fig. 7a suggests ⟨u⟩ ≈ 10 m s⁻¹; the ratio tke/⟨u⟩² ≈ 0.1, which is
+ * comparable to observed values (Townsend 1976, their Fig. 6.6a)» (Rotunno y
+ * Bryan, «Numerical simulations of two-layer flow past topography. Part I: The
+ * leeside hydraulic jump», *J. Atmos. Sci.* 75, 2018, p. 1237). Es su salto a
+ * sotavento de un monte de mil metros en una capa de 1500, con la inversión.
+ */
+const TKE_DEL_SALTO_POR_U2 = 0.1;
+
+/**
+ * **Lo largo que es el salto**, en veces la capa de después: de unas cuatro en
+ * los débiles a unas 6,2 en los estables y fuertes (Peterka, *Hydraulic design
+ * of stilling basins and energy dissipators*, USBR, 1958; Chow, *Open-channel
+ * hydraulics*, 1959). Y por el Froude de la lámina que llega: hasta 1,7 el
+ * salto es ondulado, sin rodillo y con menos del 5 % de la energía perdida; de
+ * 1,7 a 2,5, débil; de 2,5 a 4,5, oscilante; desde 4,5, estable (la misma
+ * clasificación).
+ */
+const SALTO_ONDULADO = 1.7;
+const SALTO_DEBIL = 2.5;
+const SALTO_ESTABLE = 4.5;
+const LARGO_DEL_SALTO_DEBIL = 4;
+const LARGO_DEL_SALTO_ESTABLE = 6.2;
+
+/**
+ * **Lo que sacude un salto**, σ_w en m/s, y lo largo que es, m: la energía
+ * turbulenta de Rotunno y Bryan con el viento medio en el salto, el caudal
+ * partido por la capa media entre la lámina y la conjugada, `2q/(h₁ + h₂)`,
+ * repartida igual en las tres direcciones, `σ_w = √(⅔·tke)`, como el rotor.
+ * Con su caso (`U` = 5 m/s, 1500 m de capa, `g'` = 0,34 m/s² y el monte de
+ * mil metros), la cuenta da un viento medio en el salto de 8,6 m/s contra los
+ * 10 de su fig. 7a, y 7,4 m²/s² contra sus 10. El ondulado, sin rodillo, no
+ * sacude; del ondulado al débil, repartido.
+ */
+export function sacudeElSalto(salto: { readonly alto: number; readonly froude: number; readonly conjugada: number; readonly caudal: number }): {
+  readonly sigma: number;
+  readonly largo: number;
+} {
+  const medio = (2 * salto.caudal) / Math.max(1, salto.alto + salto.conjugada);
+  const rodillo = suave((salto.froude - SALTO_ONDULADO) / (SALTO_DEBIL - SALTO_ONDULADO));
+  const t = Math.max(0, Math.min(1, (salto.froude - SALTO_DEBIL) / (SALTO_ESTABLE - SALTO_DEBIL)));
+  return {
+    sigma: Math.sqrt((2 / 3) * TKE_DEL_SALTO_POR_U2 * medio * medio) * rodillo,
+    largo: salto.conjugada * (LARGO_DEL_SALTO_DEBIL + (LARGO_DEL_SALTO_ESTABLE - LARGO_DEL_SALTO_DEBIL) * t),
+  };
 }
 
 /**
@@ -657,8 +739,9 @@ export function saltoHidraulico(
   capa: CapaDeAbajo,
   cresta: number,
   suelo: number,
-): { readonly alto: number; readonly froude: number; readonly conjugada: number } | null {
-  if (!(cresta > capa.critica && cresta < capa.llega && suelo < cresta)) return null;
+): { readonly alto: number; readonly froude: number; readonly conjugada: number; readonly caudal: number } | null {
+  // Solo donde el diagrama de tres dimensiones pone salto: por debajo, la capa lo cruza subcrítica o lo rodea.
+  if (!(cresta > capa.saltaDesde && cresta < capa.llega && suelo < cresta)) return null;
   const gp = capa.gReducida;
   const dc = (2 / 3) * (capa.llega - cresta);
   const q2 = gp * dc * dc * dc;
@@ -674,7 +757,7 @@ export function saltoHidraulico(
   const fi = Math.acos(Math.max(-1, Math.min(1, ((3 * r) / (p * m)))));
   const alto = m * Math.cos(fi / 3 - (2 * Math.PI) / 3) + e / 3;
   const froude = Math.sqrt(q2 / (gp * alto * alto * alto));
-  return { alto, froude, conjugada: (alto * (Math.sqrt(1 + 8 * froude * froude) - 1)) / 2 };
+  return { alto, froude, conjugada: (alto * (Math.sqrt(1 + 8 * froude * froude) - 1)) / 2, caudal: Math.sqrt(q2) };
 }
 
 /** Si dos inversiones son la misma para la cuenta. */
@@ -742,7 +825,8 @@ export class OndasDeMontana {
    * conjugada, m, y su sitio). Ver `capaDeAbajo` y `saltoHidraulico`.
    */
   capa: CapaDeAbajo | null = null;
-  saltoMasFuerte = { froude: 0, alto: 0, conjugada: 0, cresta: 0, x: 0, z: 0 };
+  /** Y lo que sacude ese salto, σ_w en m/s, y lo largo que es, m: ver `sacudeElSalto`. */
+  saltoMasFuerte = { froude: 0, alto: 0, conjugada: 0, cresta: 0, x: 0, z: 0, sacude: 0, largo: 0 };
 
   readonly rejilla: RejillaDeOndas;
   private readonly relieve: RelieveDeLaOnda;
@@ -766,6 +850,13 @@ export class OndasDeMontana {
    */
   private rotorDe: Float32Array | null = null;
   private techoDelRotor: Float32Array | null = null;
+  /**
+   * **El salto de la capa de abajo**: en cada nudo, lo que sacude, σ_w en
+   * m/s, del suelo a la base de la inversión, y a cero en su techo. Ver
+   * `buscarElSalto` y `salto`.
+   */
+  private saltoDe: Float32Array | null = null;
+  private inversionDelSalto: Inversion | null = null;
   /**
    * **La onda de la inversión**: lo que sube el aire y `η`, m/s y m, por la
    * altura sobre el agua y no sobre la base. Ver «Las ondas atrapadas» arriba.
@@ -824,6 +915,8 @@ export class OndasDeMontana {
     readonly suelo: Float32Array;
     readonly rotor: Float32Array;
     readonly techo: Float32Array;
+    /** Lo que sacude el salto de la capa de abajo en cada nudo: solo con inversión. */
+    readonly salto: Float32Array | null;
   } | null = null;
 
   // El espectro del relieve y lo de cada número de onda.
@@ -899,6 +992,8 @@ export class OndasDeMontana {
     this.barlovento = null;
     this.rotorDe = null;
     this.techoDelRotor = null;
+    this.saltoDe = null;
+    this.inversionDelSalto = null;
     this.obra = null;
     this.subeLaOnda = 0;
   }
@@ -1079,6 +1174,8 @@ export class OndasDeMontana {
       this.suelo = obra.suelo;
       this.rotorDe = obra.rotor;
       this.techoDelRotor = obra.techo;
+      this.saltoDe = obra.salto;
+      this.inversionDelSalto = obra.inv;
       this.hecho = { x: obra.x, z: obra.z, u: obra.u, v: obra.v, n: obra.n, inv: obra.inv };
       this.ultimaCuentaMs = obra.ms;
       this.cuentas++;
@@ -1228,6 +1325,29 @@ export class OndasDeMontana {
     if (!(alto > 0) || sobreElSuelo >= alto) return 0;
     const t = sobreElSuelo / alto;
     return SACUDE_EL_ROTOR * cuanto * (t <= 0.75 ? 1 : 1 - suave((t - 0.75) / 0.25));
+  }
+
+  /**
+   * **Lo que sacude el salto de la capa de abajo** en `(x, z)` a `altura`
+   * metros sobre el agua y `sobreElSuelo` sobre el suelo, σ_w en m/s: entero
+   * del suelo a la base de la inversión, y a cero en su techo, porque el salto
+   * es la inversión que se vuelca y se mezcla («overturning of the density
+   * interface and a transition to turbulence», Rotunno y Bryan, 2018). Cero
+   * sin inversión, sin campo o fuera del salto. Ver `buscarElSalto`.
+   */
+  salto(x: number, z: number, altura: number, sobreElSuelo: number): number {
+    const de = this.saltoDe;
+    const inv = this.inversionDelSalto;
+    if (!de || !inv || !(sobreElSuelo >= 0)) return 0;
+    const r = this.rejilla;
+    const n = r.lado;
+    const gx = (x - this.hecho.x) / r.paso + n / 2;
+    const gz = (z - this.hecho.z) / r.paso + n / 2;
+    if (!(gx >= 0 && gz >= 0 && gx <= n - 1 && gz <= n - 1)) return 0;
+    const sigma = bilineal(de, n, gx, gz);
+    if (!(sigma > 0)) return 0;
+    if (altura <= inv.base) return sigma;
+    return sigma * (1 - suave((altura - inv.base) / Math.max(GROSOR_MINIMO, inv.grosor)));
   }
 
   /**
@@ -1663,7 +1783,7 @@ export class OndasDeMontana {
     const conInv = inv && n > 0 && inv.salto > 0 ? inv : null;
     // Lo del banco de la capa de abajo, de cero: sin inversión no hay capa somera ni salto.
     this.capa = null;
-    this.saltoMasFuerte = { froude: 0, alto: 0, conjugada: 0, cresta: 0, x: 0, z: 0 };
+    this.saltoMasFuerte = { froude: 0, alto: 0, conjugada: 0, cresta: 0, x: 0, z: 0, sacude: 0, largo: 0 };
     this.obra = {
       x,
       z,
@@ -1689,6 +1809,7 @@ export class OndasDeMontana {
       suelo: new Float32Array(this.celdas),
       rotor: new Float32Array(this.celdas),
       techo: new Float32Array(this.celdas),
+      salto: conInv ? new Float32Array(this.celdas) : null,
     };
   }
 
@@ -1839,25 +1960,36 @@ export class OndasDeMontana {
   /**
    * **El salto hidráulico de la capa de abajo**: en cada nudo, la cresta más
    * alta a barlovento por la línea del viento, hasta `RADIO_DE_LA_CUMBRE`; si
-   * la capa la cruza en crítico (`saltoHidraulico`), baja supercrítica, y el
-   * salto se queda donde su conjugada todavía llega a la capa de lejos. Lo
-   * más fuerte, para el banco. Ver «El bloqueo de la capa de abajo» arriba.
+   * la capa la cruza en crítico (`saltoHidraulico`, solo donde el diagrama de
+   * tres dimensiones pone salto), baja supercrítica, y el salto se queda donde
+   * su conjugada deja de llegar a la capa de lejos: detrás del último nudo de
+   * la lámina, por la línea del viento. Desde ahí sacude lo que dice
+   * `sacudeElSalto` a lo largo del salto, de cuatro a seis veces la capa de
+   * después. Lo más fuerte, para el banco. Ver «El bloqueo de la capa de
+   * abajo» arriba.
    */
   private buscarElSalto(obra: NonNullable<OndasDeMontana["obra"]>): void {
     this.capa = obra.capa;
-    this.saltoMasFuerte = { froude: 0, alto: 0, conjugada: 0, cresta: 0, x: 0, z: 0 };
+    this.saltoMasFuerte = { froude: 0, alto: 0, conjugada: 0, cresta: 0, x: 0, z: 0, sacude: 0, largo: 0 };
     const capa = obra.capa;
     const inv = obra.inv;
+    const sacude = obra.salto;
     const viento = Math.hypot(obra.u, obra.v);
-    if (!capa || !inv || !(viento > 0)) return;
+    if (!capa || !inv || !sacude || !(viento > 0)) return;
+    sacude.fill(0);
     const r = this.rejilla;
     const n = r.lado;
     const ex = obra.u / viento;
     const ez = obra.v / viento;
     const radio = Math.max(1, Math.round(RADIO_DE_LA_CUMBRE / r.paso));
+    // Lo que sacudiría el salto detrás de cada nudo de la lámina, y lo largo que es; cero fuera de ella.
+    const sigma = this.bufRe;
+    const largo = this.bufIm;
+    sigma.fill(0);
+    largo.fill(0);
     let mas = this.saltoMasFuerte;
-    // Solo cerca de lo que sube por encima de la altura crítica: lo demás no tiene paso que cruzar en crítico.
-    const caja = cajaDe(obra.suelo, n, capa.critica, radio);
+    // Solo cerca de lo que sube por encima de donde salta: lo demás no tiene paso que cruzar en crítico.
+    const caja = cajaDe(obra.suelo, n, capa.saltaDesde, radio);
     for (let j = caja.j0; j <= caja.j1; j++)
       for (let i = caja.i0; i <= caja.i1; i++) {
         const aqui = obra.suelo[j * n + i]!;
@@ -1870,9 +2002,44 @@ export class OndasDeMontana {
         const s = saltoHidraulico(capa, cresta, aqui);
         // Supercrítica todavía: su conjugada llega a la capa de lejos y el salto no la ha alcanzado.
         if (!s || s.conjugada < inv.base - aqui) continue;
+        const fuerza = sacudeElSalto(s);
+        sigma[j * n + i] = fuerza.sigma;
+        largo[j * n + i] = fuerza.largo;
         // Lo fuerte de un salto es lo que sube la capa en él, de la lámina a su conjugada.
         if (s.conjugada - s.alto > mas.conjugada - mas.alto)
-          mas = { ...s, cresta, x: obra.x + (i - n / 2) * r.paso, z: obra.z + (j - n / 2) * r.paso };
+          mas = {
+            froude: s.froude,
+            alto: s.alto,
+            conjugada: s.conjugada,
+            cresta,
+            x: obra.x + (i - n / 2) * r.paso,
+            z: obra.z + (j - n / 2) * r.paso,
+            sacude: fuerza.sigma,
+            largo: fuerza.largo,
+          };
+      }
+    /*
+     * **Dónde está el salto**: detrás del último nudo de la lámina por la línea
+     * del viento, donde el siguiente ya no es supercrítico, y a lo largo del
+     * salto desde ahí. Si dos se pisan, el más fuerte.
+     */
+    for (let j = caja.j0; j <= caja.j1; j++)
+      for (let i = caja.i0; i <= caja.i1; i++) {
+        const q = j * n + i;
+        if (!(largo[q]! > 0) || !(sigma[q]! > 0)) continue;
+        const a = Math.round(i + ex);
+        const b = Math.round(j + ez);
+        if (a >= 0 && b >= 0 && a < n && b < n && largo[b * n + a]! > 0) continue;
+        const pasos = Math.max(1, Math.round(largo[q]! / r.paso));
+        for (let k = 1; k <= pasos; k++) {
+          const c = Math.round(i + ex * k);
+          const d = Math.round(j + ez * k);
+          if (!(c >= 0 && d >= 0 && c < n && d < n)) break;
+          const t = d * n + c;
+          // Por debajo de la base de la inversión: donde el suelo llega a ella, no hay capa que salte.
+          if (obra.suelo[t]! >= inv.base) break;
+          if (sigma[q]! > sacude[t]!) sacude[t] = sigma[q]!;
+        }
       }
     this.saltoMasFuerte = mas;
   }
