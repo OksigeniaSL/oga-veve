@@ -222,23 +222,33 @@ for (const [carga, escenario] of ESCENARIOS.entries()) {
     /*
      * **Cuántos bucles**: cuántas veces se llama la misma función en un mismo
      * refresco. Todas las de un refresco reciben la misma marca de tiempo; la
-     * que se vuelve a pedir a sí misma cae en el siguiente. Ver «Y un solo
-     * bucle» arriba.
+     * que se vuelve a pedir a sí misma cae en el siguiente. Se guarda lo más
+     * repetido de cada refresco y cuenta la mediana: un bucle doble se repite
+     * en todos, y una función suelta pedida dos veces en un mismo refresco
+     * —eso pasa, y no cuesta— en uno. Y quién se repite, para buscarlo. Ver
+     * «Y un solo bucle» arriba.
      */
     const pedir = window.requestAnimationFrame.bind(window);
     const veces = new Map();
     let marca = -1;
-    const sonda = { max: 1 };
+    let lomas = 0;
+    const sonda = { porRefresco: [], quien: {} };
     globalThis.__bucles = sonda;
     window.requestAnimationFrame = (cb) =>
       pedir((t) => {
         if (t !== marca) {
+          if (marca >= 0) sonda.porRefresco.push(lomas);
           marca = t;
           veces.clear();
+          lomas = 0;
         }
         const n = (veces.get(cb) ?? 0) + 1;
         veces.set(cb, n);
-        if (n > sonda.max) sonda.max = n;
+        if (n > lomas) lomas = n;
+        if (n === 2) {
+          const k = cb.name || "(anónima)";
+          sonda.quien[k] = (sonda.quien[k] ?? 0) + 1;
+        }
         return cb(t);
       });
   });
@@ -542,7 +552,10 @@ for (const [carga, escenario] of ESCENARIOS.entries()) {
           );
         const antes = globalThis.__oga.tarjetaDelAvion?.().pintadas ?? 0;
         const cuentasAntes = globalThis.__oga.onda?.().cuentas ?? 0;
-        if (globalThis.__bucles) globalThis.__bucles.max = 1;
+        if (globalThis.__bucles) {
+          globalThis.__bucles.porRefresco = [];
+          globalThis.__bucles.quien = {};
+        }
         /*
          * El reloj de la tarjeta: cada `render` entre dos marcas. Los
          * resultados llegan unos cuadros tarde, así que se recogen al final y
@@ -651,7 +664,12 @@ for (const [carga, escenario] of ESCENARIOS.entries()) {
         };
         return {
           situacion,
-          bucles: globalThis.__bucles?.max ?? null,
+          // La mediana de lo más repetido de cada refresco: 1 es un solo bucle.
+          bucles: (() => {
+            const r = [...(globalThis.__bucles?.porRefresco ?? [])].sort((x, y) => x - y);
+            return r.length ? r[Math.floor(r.length / 2)] : null;
+          })(),
+          repetidas: globalThis.__bucles?.quien ?? {},
           texturasMB: bytesDeTexturas / 1048576,
           pintadas,
           mediana: en(0.5),
@@ -725,7 +743,7 @@ for (const f of filas) {
       (f.bucles > 1 ? ` · ${f.bucles} BUCLES (cada fotograma, ${f.bucles} veces)` : "") +
       (exige ? `  ← ${f.nombre}` : ""),
   );
-  console.log(`      ${JSON.stringify(f.situacion)}`);
+  console.log(`      ${JSON.stringify({ ...f.situacion, repetidas: f.repetidas })}`);
 }
 // Y las filas en crudo, para hacer tablas sin copiar a mano.
 if (process.env.OGA_JSON) (await import("node:fs")).writeFileSync(process.env.OGA_JSON, JSON.stringify(filas, null, 1));
