@@ -642,3 +642,106 @@ Sin dirección, y todo dentro de lo exigido.
 
 **Lo que no entra**, apuntado en el #35: la térmica que se junta con la de al lado, las calles de nubes, la brisa a lo largo
 del valle, las ondas de montaña y los rotores.
+
+## Enmienda H253 (13-12-2026): las ondas de montaña (#35)
+
+Lo que la enmienda H246 dejó fuera por hacer la cuenta con `N = 0`: con el aire estable y un monte ancho frente a `U/N`,
+el aire no se queda quieto a sotavento, sino que sube y baja en una onda que se levanta muy por encima de la cima. Hasta
+aquí, a tres mil metros a sotavento del Teide con veinte nudos, el aire estaba quieto. Va en `flight/ondas.ts`, y se suma
+a `subeElAireAhora` en `game.ts` detrás de la ladera.
+
+**La cuenta.** La teoría lineal del flujo estratificado sobre el relieve en tres dimensiones, por la transformada de
+Fourier del relieve (Smith, «Linear theory of stratified hydrostatic flow past an isolated mountain», *Tellus* 32, 1980;
+su forma no hidrostática, con la misma relación de dispersión, en Smith y Barstad, *J. Atmos. Sci.* 61, 2004): cada
+ondulación `(k, l)` del suelo desplaza las líneas de corriente como `η̂ = ĥ·e^{i·m·z}`, con `m² = K²·(N²/σ² − 1)`,
+`K² = k² + l²` y `σ = U·k + V·l`. Donde `N² > σ²`, `m` es real, con el signo de `σ` —la energía sube—, y la onda no se
+apaga; donde no, decae, y con `N = 0` decae como `e^{−K·z}`, el flujo potencial de la ladera. Lo que sube el aire es
+`ŵ = i·σ·η̂`. Comprobado contra la solución de Queney (*BAMS* 29, 1948; la resume Smith, *Adv. Geophys.* 21, 1979) para la
+cresta de campana hidrostática de 500 m de alto y 10 km de semianchura, con 10 m/s y `N` = 0,01: lo peor, 0,017 m/s sobre
+una amplitud de 0,5 a tres cuartos de onda, y la bajada más fuerte que pasa de `a/√3` a sotavento junto al suelo, a
+encima de la cresta a un cuarto de onda —con `U·h₀/a`, medio metro por segundo— y a barlovento a media onda: **la onda se
+tumba hacia barlovento al subir**, como dicen el *Glider Flying Handbook* (FAA-H-8083-13A, cap. 9: «mountain wave lift
+sometimes tilts upwind with height») y el *Aviation Weather Handbook* (FAA-H-8083-28, 16.2.3). Con la relación entera, la
+del juego, lo peor es 0,066: la diferencia es la dispersión no hidrostática, que con `N·a/U` = 10 es pequeña.
+
+**La `N`, de la atmósfera del juego** (`frecuenciaDeFlotabilidad` en `flight/atmosphere.ts`): `N² = (g/T)·(g/c_p − Γ)`,
+con `c_p` = 3,5·R = 1004,7 J/(kg·K) y el adiabático seco en 9,76 K/km. Con la atmósfera tipo a tres mil metros,
+`T` = 268,65 K y `Γ` = 6,5 K/km: `N² = 0,0365 × 0,00326 = 1,19·10⁻⁴ s⁻²`, **`N` = 0,0109 s⁻¹** (0,0105 al nivel del mar).
+Con el parte del banco, 27 °C en Los Rodeos, el gradiente del día del juego sube a 8,05 K/km y `N` baja a 0,0077: con veinte
+nudos, `U/N` = 1,3 km y la onda vertical mide `2π·U/N` = 8,4 km. Con un gradiente adiabático o mayor, cero: el manual lo
+dice así, «a sounding showing a DALR, or nearly so, near the mountaintop would not likely produce lee waves even with
+adequate winds». La `N` del juego es la del aire del día a tres mil metros, la altura de las cumbres de Canarias y del
+crucero de la avioneta; entre el suelo y nueve kilómetros cambia un 12 %, por la temperatura.
+
+**Las cifras de vuelo**, del *Glider Flying Handbook*, cap. 9 (p. 9-16 a 9-18) y 10 (p. 10-17 y 10-20), que esta vez sí
+se pudo bajar: hace falta viento de 15 a 20 nudos a la altura de la cima, a menos de unos 30° de la perpendicular, y aire
+estable; las longitudes de onda van de 2 a 20 millas; en la onda el variómetro puede ir «pegged at 1,000 fpm» (5 m/s) y
+la bajada del lado malo es de «2,000 fpm or more» (10 m/s). El monte que la levanta tiene que ser ancho frente a `U/N`
+—un kilómetro con veinte nudos—: el Teide y Las Cañadas, de diez a quince kilómetros de semianchura, lo son de sobra.
+
+**Sin contar dos veces la ladera.** Se suma solo la diferencia entre la solución con la `N` del día y la de `N = 0` en la
+misma rejilla gruesa; la ladera sigue con su alisado fino bajo el avión, sin tocarla. Con `N = 0` la diferencia es cero
+idéntico, y las pruebas de la ladera, la cresta de Agnesi incluida, pasan sin tocarlas. A ras del agua las dos cuentas
+dan `U·∇h` y la diferencia también es cero.
+
+**El monte que levanta la onda, y la capa que lo rodea.** La cuenta lineal pide `N·h/U` pequeño, y con el Teide y
+veinte nudos es de dos a cuatro. Hecha tal cual, en el banco con el alisio a 3179 m, kilómetro y medio por encima de la
+ladera de barlovento del Teide, la onda restaba de 1,3 a 2,4 m/s a una ladera que subía de 0,9 a 1,5: el aire bajaba
+donde todo piloto de vuelo a vela encuentra la ascendencia; y en la prueba, en un monte de dos kilómetros a seis de la
+cima y a cien metros del suelo, la ladera subía 1,6 m/s y la suma bajaba 0,5. Con el monte así de alto frente a `U/N`
+el aire de abajo no tiene fuerza para subirlo: se frena y lo rodea, y solo pasa por encima el de la capa de arriba,
+`U/N` por debajo de la cumbre —la línea de corriente que divide, de Sheppard (*QJRMS* 82, 1956)—. Es lo que hacen los
+modelos de tiempo con el relieve que no ven (Lott y Miller, *QJRMS* 123, 1997): la onda la levanta solo **lo que asoma
+por encima de esa base**, y su altura se cuenta desde ella. La base de cada sitio es la cumbre más alta en quince
+kilómetros alrededor menos `U/N`, suavizada dos veces con una media de 7,5 km para que no haga escalones; con un monte
+más bajo que `U/N` es cero y la cuenta es la de Smith tal cual (la cresta de Queney no la nota). Esto no es el bloqueo:
+del bloqueo es solo la base de arriba. Y además, **pegado al suelo, la ladera**: la onda se suma entera a partir de `U/N`
+sobre el suelo de debajo y se funde a cero hacia él, con un paso suave. El manual separa las dos cosas así: «Slope
+soaring occurs on the upwind side of a ridge or mountain, while mountain wave soaring occurs on the downwind side». Por
+encima de las cumbres, y a sotavento a la altura del crucero, la onda va entera.
+
+**Lo que cuesta.** Una vez por escenario, por viento y por sitio: el relieve sobre el agua en una rejilla de 128 × 128
+nudos a 1,5 km —192 km de lado, centrada en el avión—, con el borde fundido a cero en su octavo de fuera para que la FFT no
+meta por un lado la isla del otro; su FFT; y por cada nivel, cada 300 m hasta 12 km, una FFT inversa. Los campos son
+reales, así que cada inversa da dos niveles. Se reparte en trozos de dos niveles por fotograma, 21 en total, y el campo
+nuevo sustituye al viejo cuando está entero; mientras, sigue el viejo. Se rehace cuando el viento cambia más de un metro
+y medio por segundo, la `N` más de un 10 % o el avión se aleja más de un cuarto de la rejilla de su centro. En Node, con
+la base de la capa incluida, la cuenta entera tarda unos 24 ms: el primer trozo, el del relieve, sus dos filtros y su
+FFT, 3,4 ms, y los otros veinte, de 1,0 a 1,4 ms. La primera vez, con el código sin compilar, 68 ms, con un primer trozo
+de 28. En cada fotograma, una interpolación de ocho números. Los 2,7 MB del campo van en un `Float32Array`.
+
+**Medido en el juego**, con la Intel del portátil (`scripts/ver-ondas.mjs`, Tenerife Norte, `27/16`, veinte nudos, `N` del
+día a 3000 m = 0,00775 s⁻¹). El Teide del juego tiene 3693 m, a 29,4 km al oeste y 23,4 al sur del campo. Con la onda
+calculada por la sonda para dos vientos con la misma fuerza y el mismo aire, lo más fuerte a sotavento, de la cima a 40 km:
+con el del parte, `250/20`, a 3000 m sube 1,46 m/s a 7 km y baja 0,59 a 12; a 4000 m, 2,27 a 6 km y 1,39 a 11. Con el
+alisio del nordeste, `030/20`, a 3000 m sube 1,58 m/s a 7 km y baja 0,57 a 28; a 4000 m, 2,94 a 6 km y baja 1,54 a 2 km
+de la cima. Se vuela con el alisio, que es el que más la levanta y el viento de un día normal en Canarias. La cuenta de
+la sonda, de una vez y en el navegador, de 27 a 50 ms; la del juego, repartida en sus 21 trozos, 36 ms.
+
+**La avioneta volándola**, con el motor en marcha, el piloto automático a 4000 m y el reloj a ×8, por la línea del alisio
+que pasa por la cima, de la cima a 40 km a sotavento (rumbo 210°): 407 muestras, todas con el campo listo. Lo que suma la
+onda, por tramos de cinco kilómetros: de 0 a 5, de −1,69 a +2,00 m/s; **de 5 a 10, de −0,94 a +2,89**, con lo más fuerte a
+6 km de la cima; de 10 a 15, de −0,95 a +0,76; y de ahí a 40 km, ondas de ±0,3 a ±0,6 que se van apagando (de −0,12 a
++0,18 entre 35 y 40). La ladera, en los mismos tramos, solo baja: de −1,74 a −0,02. El avión, con el automático guardando
+la altura, sube 1,19 m/s de media entre 5 y 10 km y baja 0,87 entre 10 y 15. Son cifras de manual: en la onda el
+variómetro llega a 5 m/s y la bajada del lado malo a 10, con montes y vientos que pueden ser mayores que estos.
+
+**Y el vuelo entero**, `verificar-vuelo-entero.mjs tenerife-norte guyrami 3 jaz-20` con la tarjeta de verdad: 71 de 71
+comprobaciones, 4 sin medir por no darse en ese vuelo (ninguna historia contada, nadie en la pista al llegar a la raya,
+nadie te paró al arrancar, nadie se fue al aire por la toma larga). La ladera del vuelo, con el parte a 6,2 m/s: lo más
+fuerte, +0,9 y −0,2 m/s.
+
+**Lo que cuesta, en el navegador.** `verificar-rendimiento.mjs tenerife-norte` con `OGA_GPU=1` y el parte
+`25020KT SCT045 27/16`, medianas a ×4 antes → después: puesto 10,0 → 10,0 ms, aire 10,6 → 11,0, crucero 10,4 → 10,3 y la
+bandada 12,0 → 12,3; p95 a ×4: 12,9 → 11,6, 12,2 → 12,5, 14,3 → 15,0 y 16,0 → 15,7. Dentro de lo que va de una tirada a
+otra. Ojo con lo que eso mide: el banco espera unos segundos en cada sitio antes de medir, y la cuenta se reparte en los
+21 primeros fotogramas en el aire, así que la ventana medida es la del campo ya hecho; lo de los trozos se midió aparte,
+arriba.
+
+**Lo que no está**, y queda apuntado en el #35: **los rotores** y la separación bajo las crestas de la onda, y **las nubes
+lenticulares**, que van detrás, en otro encargo; **las ondas atrapadas** bajo la inversión del alisio, porque el juego no
+tiene la atmósfera por capas y con `N` y `U` iguales a todas las alturas toda onda que sube sigue subiendo; **el resto del
+bloqueo**, con `N·h/U` mayor que uno: el aire que se frena delante de las islas altas y las rodea por los lados (de él
+solo está la base de la capa de arriba, y la ladera sigue subiendo con el viento entero por debajo de ella); **la amplitud que crece con la
+altura** por la densidad (FAA-H-8083-28, 16.2.3), porque la cuenta es de Boussinesq; **la tropopausa**, porque la `N` es la
+de la troposfera hasta arriba; y **frases** para la onda, ninguna nueva.
