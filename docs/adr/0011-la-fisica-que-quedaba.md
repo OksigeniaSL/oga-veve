@@ -859,3 +859,74 @@ sotavento, porque el juego no tiene la atmósfera por capas; **la humedad por ca
 no da: la capa húmeda es la de cada capa del parte, del mismo grosor y la misma humedad en toda la rejilla; **la nube de
 capa que baja por la ladera de sotavento** (el muro de Foehn), que la cuenta lineal no da; **las lenticulares de cirro**,
 que piden capas por encima de lo que da un parte; y **frases** para la nube, ninguna nueva.
+
+## Enmienda H255 (13-12-2026): el rotor de la onda de montaña (#35)
+
+Bajo las crestas de la onda, a sotavento y del suelo a más o menos la cumbre, el aire da vueltas: el viento del suelo va
+al revés y la turbulencia es «usually moderate to severe, can occasionally become extreme» (FAA-H-8083-13B, p. 9-19). Es
+lo más peligroso de un día de onda para quien vuela bajo a sotavento: el *Aviation Weather Handbook* lo pone «near or
+below ridge level on the downwind side of the mountain, under a wave crest», con lo peor en su lado de barlovento, y
+«especially dangerous at low altitudes, particularly during takeoff and landing» (FAA-H-8083-28, 16.2.5). Va en
+`flight/ondas.ts` («El rotor») y sacude por `flight/turbulencia.ts`.
+
+**Los dos rotores.** Hertenstein y Kuettner (*Tellus* 57A, 117–135, 2005) separan dos, como ya hicieron Lester y
+Fingerhut (1974) con los vuelos de Colorado: el de **tipo 1**, una circulación bien definida bajo las crestas de un tren
+de ondas resonantes —atrapadas—, con turbulencia moderada o severa, «confined below the height of a frequently-observed
+upstream, near-mountain-top inversion», de una altura que «approximates that of the mountain top»; y el de **tipo 2**, el
+del salto hidráulico al final de la tormenta de ladera (Kuettner, 1959), que sube muy por encima de esa inversión y es
+severo o extremo. En sus simulaciones la energía turbulenta del tipo 1 se queda «of the order of 10 m² s⁻²»; la del tipo
+2 va de 10 a 48.
+
+**Cuándo se forma.** Doyle y Durran (*J. Atmos. Sci.* 59, 186–201, 2002): la capa de abajo, frenada por el suelo, se
+despega bajo el gradiente de presión adverso que pone la onda debajo de su cresta; sin rozamiento no sale un rotor como
+los de verdad, y lo fuerte que es el flujo al revés va con lo fuerte que es ese gradiente. Vosper, Sheridan y Brown
+(*QJRMS* 132, 2415–2438, 2006) lo dejan en un número: hay rotor cuando la amplitud de la presión de la onda en la capa de
+abajo, `Δp` —la mitad de lo que va del valle a la cresta—, partida por `u*²`, pasa de una crítica que depende de `λ/z0`,
+la longitud de la onda contra la rugosidad del suelo (su fig. 7: en sus simulaciones, 130 con `λ/z0` = 2,2·10⁵, 150 con
+3·10⁵, 205 con 1,2·10⁶, 250 con 2,2·10⁶ y 268 con 3·10⁶). Es lo mismo que mirar el viento de la onda a ras de suelo
+frente al del parte —su deceleración fraccional `s = (U_min − U)/U` llega a −1 donde el aire se da la vuelta—, pero la
+teoría lineal sin capa de abajo se queda corta en esa deceleración justo antes de separarse (su sec. 4), y por eso se
+usa su criterio de presión, que sí se puede sacar de la cuenta lineal: el `Δp` del aire libre justo encima de la capa de
+abajo es el que hay dentro (su fig. 8).
+
+**Lo que se hace.** La presión de la onda en su suelo sale de la misma cuenta, por las relaciones de polarización de
+Smith: `p̂/ρ = i·m·σ²·ĥ/K²`, con `m = i·μ` donde se apaga. Con `N = 0` es la del flujo potencial —baja encima de la
+cresta— y con la cresta de campana hidrostática, la de Queney, `−ρ·N·U·h₀·a·x/(x² + a²)`. Como la onda, cuenta desde la
+base de la capa que rodea el monte, y por debajo de ella, en el aire quieto que rodea el monte, la presión baja tal cual.
+En cada nudo de la rejilla, una vez por campo:
+
+- `Δp`, lo que sube la presión desde lo más bajo de la media onda de barlovento, con `λ = 2π·U/N`;
+- `u* = κ·U/ln(10/z0)` con el viento del parte y la rugosidad de campo abierto, tres centímetros: la del suelo y no la
+  del relieve, que en el juego infla la mecánica detrás de los montes, y dentro de lo que simuló Vosper (de 0,005 a
+  0,05 m). La crítica, la recta en lo logarítmico por sus simulaciones, sin extrapolar fuera de ellas;
+- **a sotavento**: lo más alto de lo que asoma sobre la base, en la onda de barlovento, más alto que aquí y que lo que
+  queda delante. Al llegar al monte la presión también sube, y eso no es un rotor;
+- **sobre tierra**: sobre el mar `λ/z0` pasa de 10⁷, muy fuera de lo simulado, y ninguna de las fuentes pone el rotor ahí;
+- **con viento**: de quince a veinte nudos, lo que pide la onda en la cumbre («at least 15 to 20 knots at mountaintop
+  level», FAA-H-8083-13B, p. 9-21). Por debajo de quince, ninguno, aunque la presión llegue a la crítica: es el umbral
+  de la fuente, no uno puesto a mano.
+
+**Lo que sacude.** `σ_w = √(⅔·10)` = 2,6 m/s en su núcleo, la energía del tipo 1 de Hertenstein y Kuettner repartida
+igual en las tres direcciones: severa en `nivelDe`, como el «moderate to severe» del manual. Entero desde vez y media la
+crítica y a cero en ella —el manual: «the intensity of rotor turbulence increases with the amplitude of lee waves»—, del
+suelo a tres cuartos de la cumbre que lo hace, y a cero en ella. Continuo en `constanciaDe`, como la tormenta: «a rather
+uniformly turbulent region primarily below wave crests» (Hertenstein y Kuettner).
+
+**Sin contar dos veces.** Las demás causas de `turbulencia.ts` se suman en cuadratura, porque no dependen unas de otras.
+El rotor no: lo que mide su fuente es **toda** la turbulencia que hay dentro, y ahí ya están la mecánica —el viento que
+roza el suelo, que detrás de un relieve dobla, y cuya capa es la que se despega y hace el rotor— y la zona de sotavento
+del guion del camino (`guion-de-turbulencia.ts`, «a sotavento de las islas altas»), que es la misma turbulencia contada
+por el guion. Así que `causasDe` le da al rotor solo lo que les falta: `√(máx(0, rotor² − mecánica² − camino²))`, y las
+tres juntas sacuden lo que la más fuerte de las dos cuentas, nunca la suma. La térmica, la nube y la tormenta se siguen
+sumando en cuadratura.
+
+**Lo que da con honradez esta onda.** Es de una sola capa, con `U` y `N` iguales a todas las alturas: **no tiene ondas
+atrapadas**, así que no da el tren de rotores de tipo 1, uno bajo cada cresta, ni **el salto** del tipo 2, que es de la
+onda que rompe y no sale de una cuenta lineal. Lo que da es la primera cresta de la presión a sotavento que pone la parte
+no hidrostática de la onda donde el relieve que asoma es estrecho y empinado frente a `U/N`, y el rotor debajo si llega a
+la crítica. Con la cresta de campana de un kilómetro de alto y medio de semianchura, diez metros por segundo y la `N` de
+libro, llega a 1,6 veces la crítica a 700 m de la cima por sotavento: rotor de σ_w 2,5 m/s desde el pie del monte, entero
+hasta 1,2 km y a la mitad a 2 km; a barlovento y a más de seis kilómetros, nada. Bajo un monte ancho y redondo, en cambio,
+la onda sube sin atrapar y la presión se recobra despacio a sotavento: con el monte de las pruebas (dos kilómetros de alto
+y diez de radio) se queda entre 0,12 y 0,18 de la crítica de quince a cuarenta nudos, y no hay rotor.
+
