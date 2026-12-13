@@ -1546,6 +1546,7 @@ import { comoIba, neutralControls } from "./flight/model";
 import { conElVueloRecto } from "./flight/vuelo-recto";
 import {
   aireDelParte,
+  frecuenciaDeFlotabilidad,
   airDensity,
   type Aire as AireDelDia,
   indicadaDe,
@@ -1992,6 +1993,7 @@ import {
 import { Rafagas } from "./flight/rafagas";
 import { nivelDeCondensacion, Termicas } from "./flight/termicas";
 import { AireDeLaLadera, frioDelSuelo } from "./flight/ladera";
+import { OndasDeMontana } from "./flight/ondas";
 import { Cumulos, cumulosDelParte } from "./world/cumulos";
 import { esAguaDeCasa } from "./world/agua-de-casa";
 import {
@@ -3450,6 +3452,8 @@ export class Game {
   private ponerLasTermicas(): void {
     // El suelo de la ladera puede ser otro: se vuelve a mirar. Ver `flight/ladera.ts`.
     this.aireDeLaLadera.olvidar();
+    // Y el de la onda: se vuelve a calcular. Ver `flight/ondas.ts`.
+    this.ondas.olvidar();
     const meteo = this.scenario.meteo;
     const calor =
       this.sky.sunDirection.y < 0.03
@@ -24870,8 +24874,25 @@ export class Game {
         esAguaDeCasa(this.terrain.sampleHeight(s0.x, s0.z), this.scenario.waterLevel),
       ),
     );
+    /*
+     * **Y la onda de montaña**: lo que el aire estable añade, por encima de
+     * la ladera, a sotavento de los montes anchos y por encima de ellos. Con
+     * el viento del parte, sin perfil —a partir de diez metros es entero, y
+     * pegado al suelo la onda no está—, y la `N` del aire del día. Ver
+     * `flight/ondas.ts`.
+     */
+    const onda = this.ondas.paso(
+      s0.x,
+      s0.z,
+      s0.y - this.scenario.waterLevel,
+      sv.heightAboveGround,
+      sv.onGround,
+      viento.x,
+      viento.z,
+      this.nDeLaOnda(),
+    );
     this.subeElAireAhora =
-      racha.y + estela.vertical + this.reventonAhora.y + this.subeLaTermica + ladera.y;
+      racha.y + estela.vertical + this.reventonAhora.y + this.subeLaTermica + ladera.y + onda;
     this.rachaAhora.x = racha.x + this.reventonAhora.x + ladera.x;
     this.rachaAhora.z = racha.z + this.reventonAhora.z + ladera.z;
     this.flight.ponerRacha?.(
@@ -46222,6 +46243,22 @@ export class Game {
       return esAguaDeCasa(h, nivel) ? nivel : h;
     },
   );
+  /**
+   * **Las ondas de montaña**: lo que el aire estable añade a la ladera, del
+   * relieve sobre el agua en una rejilla gruesa alrededor del avión. Ver
+   * `flight/ondas.ts`.
+   */
+  readonly ondas = new OndasDeMontana((x, z) =>
+    Math.max(0, this.aireDeLaLadera.cotaEn(x, z) - this.scenario.waterLevel),
+  );
+  /**
+   * **La `N` con la que se calcula la onda**, s⁻¹: la del aire del día a
+   * tres mil metros, la altura de las cumbres de Canarias y del crucero de la
+   * avioneta. Con la tipo, 0,0109. Ver `frecuenciaDeFlotabilidad`.
+   */
+  nDeLaOnda(): number {
+    return frecuenciaDeFlotabilidad(3000, this.vientoAqui?.delDia ?? this.aireDeCasa());
+  }
   /** El viento del parte que sube por la ladera, m/s. Para el banco. */
   vientoParaLaLadera(): { readonly x: number; readonly z: number } {
     return this.vientoAqui?.aire ?? vientoComoVector(this.scenario.meteo ?? TIEMPO_DE_CASA);

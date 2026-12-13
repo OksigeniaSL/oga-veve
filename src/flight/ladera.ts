@@ -34,18 +34,26 @@
  * Es lo que cuenta cualquier manual de vuelo a vela: la ascendencia está
  * delante de la ladera, no encima, y sube más cuanto más ancho es el monte.
  *
+ * **Las ondas de montaña están en otro sitio** (H253, `flight/ondas.ts`): con
+ * el aire estable, los montes anchos frente a `U/N` levantan ondas que no se
+ * apagan, sino que suben y se van a sotavento (Smith 1980, con `N > 0`). Aquí
+ * la cuenta sigue con `N = 0`, el flujo potencial, a la resolución fina del
+ * mapa de alturas y bajo el avión; la onda es otra cuenta, por FFT en una
+ * rejilla gruesa, que suma **solo la diferencia** entre la solución con la `N`
+ * del día y la de `N = 0` en esa misma rejilla. Así lo que se apaga con la
+ * altura no se cuenta dos veces, y con `N = 0` la ladera da lo de siempre.
+ * Pegado al suelo manda esto: la onda se funde a cero en los primeros `U/N`
+ * metros sobre el suelo.
+ *
  * **Lo que la teoría lineal no da, y aquí no entra:**
  *
- * - **Las ondas de montaña**: con el aire estable, los montes anchos levantan
- *   ondas que se propagan hacia arriba y a sotavento (Smith 1980, con `N > 0`).
- *   Se dejan fuera haciendo la cuenta con `N = 0`, el flujo potencial, que no
- *   las tiene: lo que se suma es solo la parte que se apaga con la altura.
  * - **La separación y los rotores**: con pendientes fuertes el flujo se
  *   despega a sotavento (Wood, *BLM* 76, 1995: depende de la anchura y de la
  *   rugosidad; lo resume Vosper, *QJRMS* 132, 2006) y la teoría lineal deja de
  *   valer. Por eso la pendiente alisada se recorta en `PENDIENTE_MAXIMA`: más
  *   allá, el juego no pone la bajada ni la subida que la cuenta lineal daría
- *   en un acantilado, y no pone el remolino que la sustituye.
+ *   en un acantilado, y no pone el remolino que la sustituye. Tampoco están los
+ *   rotores bajo las crestas de la onda ni las nubes lenticulares encima.
  * - **El bloqueo**: con el alisio debajo de su inversión, las islas altas
  *   desvían buena parte del aire por los lados en vez de subirlo (el número de
  *   Froude bajo). El juego no tiene la inversión ni el viento por capas, así
