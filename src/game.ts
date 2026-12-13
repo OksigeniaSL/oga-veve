@@ -24775,6 +24775,8 @@ export class Game {
       sobreElSuelo: this.flight.state.heightAboveGround,
       // El que sopla aquí, no el de casa: ver `seguirElViento`.
       vientoKt: this.vientoAqui?.vientoKt ?? meteo?.vientoKt ?? 0,
+      // Y sus rachas, las del parte. Ver `mecanica` en `flight/turbulencia.ts`.
+      rachaKt: (this.vientoAqui ? this.vientoAqui.rachaKt : meteo?.rachaKt) ?? undefined,
       baseDeNubes:
         this.techoDeNubes === null
           ? null

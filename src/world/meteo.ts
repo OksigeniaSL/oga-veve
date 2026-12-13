@@ -558,6 +558,14 @@ export function tiempoEntreCampos(
   readonly vientoDe: number | null;
   /** Con qué fuerza, nudos. */
   readonly vientoKt: number;
+  /**
+   * **Y sus rachas**, nudos, o `null` si ningún parte de cerca las da. Se
+   * reparte lo que cada parte pone **por encima de su viento** —el `G` menos
+   * el viento medio—, con los mismos pesos que el viento: entre un campo con
+   * rachas y otro sin ellas, la mitad. Ver `mecanica` en
+   * `flight/turbulencia.ts`.
+   */
+  readonly rachaKt: number | null;
   /** La presión al nivel del mar aquí, hPa. */
   readonly qnh: number;
   /**
@@ -572,12 +580,14 @@ export function tiempoEntreCampos(
   let az = 0;
   let qnh = 0;
   let desviacion = 0;
+  let racha = 0;
   for (const c of campos) {
     const d2 = (c.x - x) ** 2 + (c.z - z) ** 2;
     const w = 1 / (d2 + RADIO_DEL_CAMPO ** 2);
     const v = vientoComoVector(c.meteo);
     ax += v.x * w;
     az += v.z * w;
+    racha += Math.max(0, (c.meteo.rachaKt ?? 0) - c.meteo.vientoKt) * w;
     qnh += c.meteo.qnh * w;
     /*
      * La temperatura se mezcla como **desviación al nivel del mar**, no en
@@ -594,18 +604,21 @@ export function tiempoEntreCampos(
       aire: { x: 0, z: 0 },
       vientoDe: null,
       vientoKt: 0,
+      rachaKt: null,
       qnh: TIEMPO_DE_CASA.qnh,
       delDia: AIRE_ESTANDAR,
     };
   ax /= pesos;
   az /= pesos;
   const kt = Math.hypot(ax, az) / 0.514444;
+  racha /= pesos;
   // De dónde viene es lo contrario de a dónde va: norte es −Z, este +X.
   const de = ((Math.atan2(-ax, az) * 180) / Math.PI + 360) % 360;
   return {
     aire: { x: ax, z: az },
     vientoDe: kt < 0.5 ? null : de,
     vientoKt: kt,
+    rachaKt: racha < 0.5 ? null : kt + racha,
     qnh: qnh / pesos,
     delDia: { desviacion: desviacion / pesos, qnh: qnh / pesos },
   };

@@ -18,7 +18,7 @@
  *   el mar casi nada, sobre campo abierto lo del manual de vuelo —el σ_w de una
  *   décima del viento de MIL-F-8785C— y detrás de un relieve como el de Anaga
  *   o las cumbres de Gran Canaria, el doble. Es la de Los Rodeos y la de Gando
- *   con alisio fuerte.
+ *   con alisio fuerte. Y si el parte da rachas, como poco las suyas.
  * - **Térmica**: el suelo caliente empuja el aire hacia arriba en columnas. Sale
  *   de la velocidad convectiva de Deardorff con el perfil medido por Lenschow,
  *   y la mueven el sol, la hora —la tarde, que es cuando el suelo ya lleva
@@ -55,6 +55,12 @@ export interface Aire {
   readonly sobreElSuelo: number;
   /** Viento del parte, en nudos. */
   readonly vientoKt: number;
+  /**
+   * **La racha del parte**, nudos: el `G` del grupo del viento, la más fuerte
+   * de las medias de tres segundos en los diez minutos de antes. Sin poner, el
+   * parte no da rachas y manda la cuenta de la rugosidad. Ver `mecanica`.
+   */
+  readonly rachaKt?: number;
   /** Altura de la base de las nubes sobre el mar, o `null` si no hay. */
   readonly baseDeNubes: number | null;
   /** Altura del avión sobre el mar. */
@@ -188,12 +194,35 @@ const MECANICA_ENTERA = 300;
 const MECANICA_HASTA = 1000;
 
 /**
+ * **Cuánto pasa la racha del viento medio por cada unidad de σ_w**, m/s: lo
+ * que da este modelo de ráfagas a diez metros, medido como mide la racha un
+ * parte —la más fuerte de las medias de tres segundos de diez minutos (OACI,
+ * Anexo 3, 4.1.5.2; OMM n.º 8)—.
+ *
+ * No es una constante del aire sino de cómo llega la ráfaga aquí: los filtros
+ * de Dryden a diez metros, con sus escalas, y los tramos de racha y calma de
+ * la mecánica (`constanciaDe`). Medido con `Rafagas`, a la mediana de muchos
+ * ratos de diez minutos: 4,07 a treinta nudos y 3,67 de doce a veinte, así
+ * que con 3,9 la racha sale a un nudo de la del parte en todo ese tramo. Lo
+ * comprueba `racha-del-parte.test.ts`.
+ */
+const PICO_DE_LA_RACHA = 3.9;
+
+/**
  * **La mecánica**, σ_w en m/s: el viento que roza el suelo.
  *
  * `u* = κ·U / ln(10/z0)` es la velocidad de fricción que sale del viento a
  * diez metros —el del METAR— y de la rugosidad; `σ_w = 1,25·u*`. Con la de campo
  * abierto, una décima del viento, que es lo del manual; con el relieve de
  * barlovento, más.
+ *
+ * **Y si el parte da rachas, como poco las del parte.** La cuenta de la
+ * rugosidad es una estimación; la racha del parte está medida en el campo. Con
+ * `27030G45KT` la cuenta daba rachas de cuarenta nudos a diez metros, y el
+ * parte dice cuarenta y cinco: se toma el σ_w que da esa racha con este
+ * modelo de ráfagas, `(G − U)/PICO_DE_LA_RACHA`, si es mayor. Si es menor, la
+ * cuenta: el parte se mide en un sitio y el relieve de barlovento cambia de un
+ * sitio a otro.
  */
 function mecanica(aire: Aire): number {
   const u = Math.max(0, Math.min(aire.vientoKt, 60)) * KT;
@@ -205,7 +234,8 @@ function mecanica(aire: Aire): number {
     h <= MECANICA_ENTERA
       ? 1
       : Math.max(0, 1 - (h - MECANICA_ENTERA) / (MECANICA_HASTA - MECANICA_ENTERA));
-  return SIGMA_W_POR_U * friccion * cuanto;
+  const racha = Math.max(0, Math.min(aire.rachaKt ?? 0, 100) - aire.vientoKt) * KT;
+  return Math.max(SIGMA_W_POR_U * friccion, racha / PICO_DE_LA_RACHA) * cuanto;
 }
 
 /**
