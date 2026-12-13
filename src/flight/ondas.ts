@@ -193,9 +193,10 @@
  *   sube, lo rodea. Y el que pasa de la altura crítica `h_c` (abajo) no lo
  *   cruza tal cual: lo cruza en crítico y manda aguas arriba un resalto que la
  *   engorda. Lo que sube la inversión delante de ese relieve y a sus lados
- *   —delante, hasta `RADIO_DE_LA_CUMBRE` estirado por `1/√(1 − F²)`, lo que
- *   estira la capa somera subcrítica a lo largo del viento; a los lados, hasta
- *   `RADIO_DE_LA_CUMBRE`— y sin nada más alto detrás es la capa amontonada
+ *   —delante y a los lados, hasta `RADIO_DE_LA_CUMBRE` estirado por
+ *   `1/√(1 − F²)` (H261 delante; H262 a los lados, que es hacia donde lo
+ *   estira la capa somera subcrítica, la de Prandtl y Glauert)— y sin nada
+ *   detrás que sea más alto que lo de delante (H262) es la capa amontonada
  *   contra la ladera, el mar de nubes contra el norte de la isla, o la que la
  *   rodea, y no una onda: una onda quieta no se queda a barlovento, porque su
  *   energía va más despacio que el viento y se la lleva a sotavento (Scorer,
@@ -216,8 +217,18 @@
  *   fluid parcels eventually decelerate when they pass through a turbulent
  *   hydraulic jump», Durran 2002, p. 6–7): `saltoHidraulico`, por la línea
  *   del viento de cada nudo. Es el del rotor de tipo 2, el que la cuenta
- *   lineal no da. Se mide (`saltoMasFuerte`) y no sacude: ver «Lo que no
- *   está».
+ *   lineal no da.
+ * - **El salto en tres dimensiones** (H262): solo donde lo pone el diagrama de
+ *   regímenes, `saltaDesde`, porque alrededor de un monte aislado la capa
+ *   también se va por los lados y el salto pide un monte más alto que en una
+ *   dimensión (Esler, Rump y Johnson, *J. Fluid Mech.* 574, 2007, Γ₋ ≈ −1,2,
+ *   con Schär y Smith, 1993a). Y **sacude** (`salto`), con la energía
+ *   turbulenta de Rotunno y Bryan (*J. Atmos. Sci.* 75, 2018), `tke ≈
+ *   0,1·⟨u⟩²` con el viento medio en el salto, a lo largo de cuatro a seis
+ *   veces la capa de después (Peterka, 1958; Chow, 1959), del suelo a la base
+ *   de la inversión y a cero en su techo. Entra en `turbulencia.ts` como el
+ *   rotor, sin sumarse a la mecánica, al camino ni al rotor: ver
+ *   `sacudeElSalto`.
  *
  * **La inversión del día** (`inversionDelDia`): en Canarias, la de los sondeos
  * de Güímar de ese mes (Carrillo y otros, *Boundary-Layer Meteorology* 158,
@@ -309,7 +320,10 @@
  * abajo (H261), los niveles de la inversión por encima de su techo más `U/N`,
  * que son cero, no se calculan: en Node, con una meseta como Tenerife y una
  * vecina, de 70 a 71 ms en 30 trozos, contra 101 a 110 en 43; el trozo más
- * caro, el de preparar la inversión, 5 ms, y el del rotor con el salto, 3. El campo se hace también en tierra,
+ * caro, el de preparar la inversión, 5 ms, y el del rotor con el salto, 3. Con
+ * lo que sacude el salto (H262), el trozo de lo que rodea la capa y el salto
+ * pasa de 4,0–4,5 ms a 4,0–5,1 con el relieve de Tenerife, y en cada fotograma
+ * se lee un número más. El campo se hace también en tierra,
  * para que la nube de la onda se vea antes de despegar. Se
  * rehace cuando el viento cambia más de un metro y medio por segundo, la `N`
  * más de un diez por ciento, o el avión se aleja más de un cuarto de la
@@ -328,11 +342,11 @@
  * - **Con inversión, lo que no es lineal**: la capa que rodea la isla se mide
  *   con Bernoulli y la capa somera (ver «El bloqueo de la capa de abajo»),
  *   pero no se resuelve: ni la estela de vórtices a sotavento, ni lo que baja
- *   la inversión en los flancos más allá de lo lineal, ni el salto en el
- *   meneo, que solo se mide (la teoría es de una dimensión, por la línea del
- *   viento, y alrededor de una isla la capa también se va por los lados). El
- *   viento que cambia con la altura tampoco: `U` es la misma en las tres
- *   capas.
+ *   la inversión en los flancos más allá de lo lineal. El salto se busca por
+ *   la línea del viento, en una dimensión, y solo cuenta donde el diagrama de
+ *   tres lo pone; el viento al revés bajo él y el que acelera la lámina no
+ *   están. El viento que cambia con la altura tampoco: `U` es la misma en las
+ *   tres capas.
  * - **El viento de los campos y la torre** bajo las ondas atrapadas, y frases
  *   nuevas: no entraron (H256).
  * - **El resto del bloqueo**: el aire que se frena delante del monte y lo
@@ -1921,11 +1935,10 @@ export class OndasDeMontana {
      * with a dip in the upper surface»). Lo que queda delante a lo largo del
      * viento y a sus lados, sin él detrás, es la capa amontonada o la que lo
      * rodea, y no una onda: la capa somera subcrítica responde alrededor del
-     * obstáculo, y la onda quieta solo a sotavento. Hasta dónde llega delante:
-     * la semianchura del macizo, `RADIO_DE_LA_CUMBRE`, estirada por
-     * `1/√(1 − F²)`, que es lo que estira la capa somera subcrítica a lo largo
-     * del viento (`(1 − F²)·∂²/∂x² + ∂²/∂y²`); con `F` de uno o más, toda la
-     * rejilla. A los lados y detrás, `RADIO_DE_LA_CUMBRE`. Ver «El bloqueo de la
+     * obstáculo, y la onda quieta solo a sotavento. Hasta dónde llega delante
+     * y a los lados: la semianchura del macizo, `RADIO_DE_LA_CUMBRE`, estirada
+     * por `1/√(1 − F²)` (`(1 − F²)·∂²/∂x² + ∂²/∂y²`); con `F` de uno o más,
+     * toda la rejilla. Detrás, `RADIO_DE_LA_CUMBRE`. Ver «El bloqueo de la
      * capa de abajo» arriba.
      */
     const viento = Math.hypot(obra.u, obra.v);
@@ -1937,7 +1950,7 @@ export class OndasDeMontana {
       const radio = Math.max(1, Math.round(RADIO_DE_LA_CUMBRE / r.paso));
       const estira = 1 - capa.froude * capa.froude;
       const alcance = estira > 0 ? Math.min(n, Math.round(radio / Math.sqrt(estira))) : n;
-      // Lo más alto delante, de aquí a `alcance`, y a los lados, hasta `radio`; y detrás, por la línea del viento.
+      // Lo más alto delante, de aquí a `alcance`, y a los lados, hasta `deLado`; y detrás, por la línea del viento.
       const masDelante = this.etaRe;
       const masDetras = this.etaIm;
       const tmp = this.bufRe;
