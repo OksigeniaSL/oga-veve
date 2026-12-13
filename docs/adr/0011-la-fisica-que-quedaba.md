@@ -728,8 +728,10 @@ variómetro llega a 5 m/s y la bajada del lado malo a 10, con montes y vientos q
 
 **Y el vuelo entero**, `verificar-vuelo-entero.mjs tenerife-norte guyrami 3 jaz-20` con la tarjeta de verdad: 71 de 71
 comprobaciones, 4 sin medir por no darse en ese vuelo (ninguna historia contada, nadie en la pista al llegar a la raya,
-nadie te paró al arrancar, nadie se fue al aire por la toma larga). La ladera del vuelo, con el parte a 6,2 m/s: lo más
-fuerte, +0,9 y −0,2 m/s.
+nadie te paró al arrancar, nadie se fue al aire por la toma larga). Antes, en el árbol de la tanda 119: 72 de 72 y 3 sin
+medir; la que pasa a sin medir es «esperando en la roja por alguien», porque esta vez nadie ocupaba la pista al llegar a
+la raya, que es cosa del tráfico de cada tirada. La ladera del vuelo, con el parte a 6,2 m/s: lo más fuerte, +0,9 y
+−0,2 m/s antes y después.
 
 **Lo que cuesta, en el navegador.** `verificar-rendimiento.mjs tenerife-norte` con `OGA_GPU=1` y el parte
 `25020KT SCT045 27/16`, medianas a ×4 antes → después: puesto 10,0 → 10,0 ms, aire 10,6 → 11,0, crucero 10,4 → 10,3 y la
