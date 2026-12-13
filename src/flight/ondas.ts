@@ -97,8 +97,11 @@
  * los doce kilómetros, una FFT inversa. Los niveles se reparten entre
  * fotogramas, unos pocos en cada uno, y el campo nuevo sustituye al viejo
  * cuando está entero; los campos son reales, así que cada FFT inversa da dos
- * niveles. Medido en Node: unos 21 ms la cuenta entera, en 21 trozos de 1 a
- * 2 ms. Lo de cada fotograma es una interpolación de ocho números. Se
+ * niveles. Medido en Node: unos 24 ms la cuenta entera, en 21 trozos; el
+ * primero, el del relieve con la base de su capa y su FFT, 3,4 ms, y los
+ * otros, de 1 a 1,4 (la primera vez, sin compilar, 68 ms y un primero de 28).
+ * En el navegador, la del juego, 36 ms. Lo de cada fotograma es una
+ * interpolación de ocho números. Se
  * rehace cuando el viento cambia más de un metro y medio por segundo, la `N`
  * más de un diez por ciento, o el avión se aleja más de un cuarto de la
  * rejilla de donde se centró.
