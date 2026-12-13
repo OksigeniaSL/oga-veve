@@ -141,7 +141,10 @@
  * relieve, que es la ladera: `w` y `η` de la inversión menos los de `N = 0`.
  * Se guardan aparte, por la altura sobre el agua, y se suman al leer. La `η`
  * de la inversión se funde hacia el suelo como su viento: donde la isla asoma
- * por encima de la inversión, la inversión no está.
+ * por encima de la inversión, la inversión no está. Y por encima del techo de
+ * la inversión, las dos se funden a cero a lo largo de `U/N`: lo que sube lo
+ * pone la cuenta de una capa, con su capa que rodea el monte, y la isla entera
+ * hasta la inversión no levanta arriba la onda de un monte ancho que no pasa.
  *
  * **Los polos.** Los modos atrapados son ceros de `η(0)` del problema sin
  * relieve: polos de `ĥ/η(0)` en el eje real cuando arriba la onda se apaga.

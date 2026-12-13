@@ -989,3 +989,166 @@ la raya, nadie te paró al arrancar, nadie se fue al aire por la toma larga).
   qué enseñar en ella.
 - **Sobre el mar**, ninguno: `λ/z0` queda muy fuera de lo simulado por Vosper.
 - **Frases**: ninguna nueva. El rotor sube el meneo, y con él el cartel del cinturón y lo que ya se dice de los baches.
+
+## Enmienda H256 (13-12-2026): las ondas atrapadas bajo la inversión del alisio (#35)
+
+En Canarias el aire casi nunca es de una capa: abajo va la del alisio, húmeda y mezclada; encima, la inversión, que es el
+techo del mar de nubes; y por encima de todo, el aire seco y estable. La onda de la H253 tenía una sola `N` y toda onda
+que subía seguía subiendo y se iba: no había ondas atrapadas, y por eso la H255 no encontraba rotor en Canarias. Va en
+`flight/ondas.ts` («Las ondas atrapadas»).
+
+**La cuenta.** En la misma FFT del relieve y la misma rejilla, cada ondulación cumple `η'' + m²·η = 0`, con
+`m² = K²·(N²/σ² − 1)`, en tres capas empalmadas: del agua a la base de la inversión `H`, la capa del alisio, mezclada, con
+`N = 0`; la inversión, de `H` a `H + d`, con `N_i² = g·Δθ/(θ₀·d)`; y encima, la `N` del aire del día, con la condición de
+radiación. En las juntas siguen `η` y `η'`, porque la presión, `p̂/ρ = σ²·η'/K²`, no salta en una inversión con grosor;
+con `d → 0` es el salto de Scorer («Theory of waves in the lee of mountains», *QJRMS* 75, 41–56, 1949: «With two layers,
+the lower of depth h, these waves can occur if l₁² – l₂² > π²/4h²») y el de Vosper («Inversion effects on mountain lee
+waves», *QJRMS* 130, 1723–1748, 2004). Se integra de arriba abajo y se normaliza con `η(0) = ĥ`. Con la inversión fina, el
+modo atrapado es el de la relación de dispersión de Sachsperger, Serafin y Grubišić («Lee waves on the boundary-layer
+inversion and their dependence on free-atmospheric stability», *Front. Earth Sci.* 3:70, 2015, su ec. 7),
+`U² = g'/(k·coth(k·H) + √(k² − ℓ²))` con `ℓ = N/U`, la general de la que la de Vosper es el límite de onda corta. Vosper:
+«both the critical Froude-number value and the wavelength of the lee wave are accurately predicted by linear theory». En
+una sola cuenta salen la onda que sube y la que se queda atrapada y se va lejos a sotavento.
+
+**El relieve se reparte, sin contar nada dos veces.** La onda de la inversión la levanta el relieve hasta el techo de la
+inversión; la de una capa, lo que asoma por encima de la base de la capa que rodea el monte o del techo de la inversión,
+lo más alto, y su altura se cuenta desde ahí. De las dos se guarda lo que añaden al flujo potencial del mismo relieve, que
+es la ladera: con `N = 0` y sin inversión, cero, y la ladera queda como estaba. La de la inversión se guarda aparte, por
+la altura sobre el agua, y se suma al leer; su `η` se funde hacia el suelo como su viento en `aire`, porque donde la isla
+asoma por encima de la inversión la inversión no está. Y **por encima del techo de la inversión se funde a cero a lo largo
+de `U/N`**: lo que sube de ahí lo pone la cuenta de una capa, con su capa que rodea el monte. Sin ese fundido, la isla
+entera hasta la inversión, una meseta de 1600 m, levantaba arriba la onda de un monte ancho que la H253 ya dice que no
+pasa por encima: medido, la línea de corriente a 2993 m sobre el Teide pasaba de ±600 m a ±1700, y las tres lentes de
+la H254 con el parte del banco se iban todas (en el banco de rendimiento, con ese parte, un dibujo y 3500 triángulos
+menos, los de las tres). Con el fundido quedan dos: **el sombrero**, a 2,6 km de la cima por barlovento y a 3835 m, más
+pequeño (4,1 × 2,8 km en vez de 6,2 × 4,1), y la de la primera cresta a 7,3 km por sotavento, igual (4,3 × 1,0 km); la
+de 63 km ya no sale. Es lo que cambia de verdad arriba: la falda de la isla por debajo del techo de la inversión ya no
+levanta la onda de arriba, porque el aire de arriba no la ve; solo la ve la inversión. **Sin inversión —o con un salto de cero— la cuenta de la H253 es
+la misma, número a número** (prueba).
+
+**Los polos.** Los modos atrapados son ceros de `η(0)` sin relieve: polos de `ĥ/η(0)` en el eje real cuando arriba la
+onda se apaga. En la integral de Fourier se resuelven con un rozamiento de Rayleigh que se hace tender a cero, que es lo
+que escoge el tren a sotavento (Lyra, 1943; Queney, 1948). En una rejilla periódica no se puede tender a cero, y quitar el
+polo a mano sería un umbral: se deja **un rozamiento pequeño, `σ → σ − i·ε` en las tres capas, con `ε` = 1/3600 s⁻¹**.
+Aparta los polos del eje, así que la respuesta queda acotada y nunca es cero; el tren sale a sotavento y se apaga a lo
+largo de él. Lo que pierde, medido en la cresta de las pruebas con vientos de 8 a 12 m/s y las inversiones de Güímar: del
+18 al 27 % de su amplitud en cada longitud de onda. Lo que pierden los trenes atrapados por el rozamiento del suelo en las
+simulaciones de Hills, Durran y Blossey (*J. Atmos. Sci.* 73, 943–955, 2016) va del 10,8 al 24 % («a 24% loss per
+wavelength when z0 = 0.1 m»); Jiang, Doyle y Smith (*J. Atmos. Sci.* 63, 617–633, 2006): «the amplitude of trapped waves
+decays exponentially with downstream distance». Con eso, lo que da la vuelta a la rejilla por el borde, a 96 km, llega
+casi apagado. Teixeira y Argaín (*QJRMS* 148, 3211–3230, 2022) usan un rozamiento así en su cuenta lineal y avisan de que
+no puede ser muy pequeño, o la integral se concentra en la singularidad. Donde arriba la onda sube (`k < N/U`), el modo ya
+pierde energía hacia arriba sin `ε` —la fuga de Sachsperger y otros— y `ε` casi no cambia nada. La cuenta de una capa no
+tiene polos y no lleva `ε`.
+
+**La inversión del día** (`inversionDelDia`).
+
+- **Canarias** (los aeródromos `GC…`): las medianas de los días con una sola inversión de los sondeos de Güímar, de 2003 a
+  2013 (Carrillo, Guerra, Cuevas y Barrancos, *Boundary-Layer Meteorology* 158, 311–330, 2016; las tablas, en la tesis de
+  Carrillo, Universidad de La Laguna, 2017, tabla 3.3): en invierno, de enero a marzo, la base a 1522 m, 210 m de grosor y
+  2,7 °C de salto; en verano, de julio a septiembre, a 949 m, 308 m y 4,6 °C. Las tablas dan el salto de la temperatura;
+  el de la potencial es ese más `g/c_p` por el grosor: 4,8 y 7,6 K. Entre medias, por un coseno con el invierno en febrero
+  y el verano en agosto: en diciembre, la base a 1379 m, 235 m y 5,5 K. Está en el 92,4 % de los sondeos de Güímar
+  (tabla 3.1), así que se pone siempre. Si el parte trae el mar de nubes —una capa sin lluvia, el estratocúmulo de 450 m
+  de la capa del parte, con el techo entre 300 y 2500 m sobre el agua—, su techo es la base de la inversión, con el grosor
+  y el salto del mes.
+- **Paraguay**: ninguna. No hay alisio, y no se ha encontrado ninguna medida de una inversión elevada que dure como la
+  suya: el archivo de sondeos de Wyoming no tiene los de Asunción (86218) en las fechas probadas, y lo medido allí es el
+  chorro de capas bajas, con el máximo de 500 m a 3 km (Vera y otros, *BAMS* 87, 63–77, 2006), que no es una inversión. La
+  onda es la de la H253, idéntica.
+- **La `N` de arriba**, la del aire del día a 3000 m, como en la H253. En Funchal el día de las Desertas, 0,010 s⁻¹.
+
+**Comparado con lo de verdad.** De Canarias no se ha encontrado ninguna longitud de onda medida publicada (los trenes que
+Barton y otros ven en el radar de apertura sintética de Gran Canaria, *JGR* 105, 2000, y *Sci. Mar.* 65, 2001, no se
+pudieron abrir). Lo más cerca es Madeira: a sotavento de las Desertas, el 24-12-2013, la imagen MODIS da «approximately
+nine wave crests, hence λ ≈ 4.4 km», con su sondeo de Funchal: Δθ = 8 K a 1100 m, 150 m de grosor, `N` = 0,010 s⁻¹
+encima y 10 m/s del oeste (Sachsperger y otros, 2015). Con eso, la cuenta del juego da 4,5 km en la cresta de las pruebas.
+Con la inversión de Güímar y 10 m/s, de 5,0 km en verano a 5,8 en invierno; con 8 m/s y la de verano, 3,5; con 12 y la de
+invierno, 7,2. Es lo que da la relación de dispersión: la onda atrapada tiene que ser más corta que `2π·U/N`, 6,3 km con
+10 m/s.
+
+**Medido a sotavento de Tenerife**, con la Intel del portátil (`scripts/ver-rotor.mjs`, que ahora mide también el tren;
+Tenerife Norte, el parte del banco de las lenticulares con veinte nudos, `25020KT … FEW020 FEW100 15/10`, y el alisio
+del nordeste con la misma fuerza y el mismo aire; la `N` del día, 0,0102 s⁻¹; la inversión de diciembre, la base a 1379 m,
+235 m de grosor y 5,5 K de salto). A lo largo de la línea del viento por la cima, de 20 km a barlovento a 120 a sotavento,
+con la inversión y sin ella:
+
+- **El tren.** Con el alisio y la inversión, catorce crestas de 5 a 100 km a sotavento, con **λ = 5,8 km** de mediana
+  (de 5,4 a 6,5 entre crestas seguidas) a 1079, 1379 y 1496 m —por debajo de la inversión, en su base y en medio— y 5,9
+  a 2993, por debajo de la cumbre. Lo que sube el aire a 1379 m, por tramos de veinte kilómetros: ±1,6 m/s de 20 a 40 km,
+  ±0,15 de 40 a 60, ±0,09 de 60 a 80 y ±0,05 de 80 a 100; la línea de corriente, de ±280 m a ±43, ±35 y ±34. Sin la
+  inversión, doce crestas con 6,2 km —la onda de una capa que sube y se abre, más cerca de `2π·U/N` = 6,3 km—, y a 1379
+  m ±0,08, ±0,11, ±0,04 y ±0,03 m/s en los mismos tramos: con la inversión el tren llega el doble de fuerte de 60 a 100
+  km. Con el del parte, del suroeste, catorce crestas con 6,1 km, y de 40 a 60 km ±0,47 m/s contra ±0,06 sin ella.
+  La onda de arriba, a 2993 m, no cambia junto al Teide: ±2,8 m/s de la cima a 20 km con la inversión y sin ella, y la
+  línea de corriente, ±600 y ±588 m. Lejos, sobre el mar, sí: la de una capa cuenta ahora su altura desde el techo de la
+  inversión y no desde el agua, y de 40 a 100 km a 2993 m se queda en ±0,11 a ±0,03 m/s con el alisio, contra ±0,19 a
+  ±0,08 sin la inversión.
+- **Comparado con lo de verdad**: los 5,8 km caen entre los 4,4 de la foto de las Desertas, con una inversión más fuerte
+  y más baja, y los 6,3 que son el techo de una onda atrapada con 10 m/s y esta `N`.
+- **Pegado a la isla la cuenta no es lineal.** De la cima a 40 km, la línea de corriente de la inversión sube y baja de
+  ±200 a ±700 m frente a la costa: el relieve que la levanta es la isla entera hasta el techo de la inversión, una meseta
+  de 1600 m en una capa de 1400. De verdad el aire de abajo rodea la isla y la inversión baja a sotavento, pero no tanto
+  como dice una cuenta lineal. Por eso su `η` se funde hacia el suelo; lo de lejos, el tren sobre el mar, es lo que la
+  cuenta da bien.
+- **El rotor no sale**, ni con el alisio ni con el del parte, en toda la rejilla. Lo instrumentado (el banco pide a la
+  cuenta la presión de la onda en el suelo y, en cada nudo a sotavento, su amplitud partida por la crítica, también en el
+  mar): la crítica, con `λ/z0` = 2,1·10⁵ y `u*` = 0,71 m/s, es `Δp/ρ` = 65,2 m²/s². En tierra a sotavento del Teide, en
+  su línea, la inversión dobla lo que llega: de 0,19 a 0,37 de la crítica con el alisio y de 0,21 a 0,38 con el del
+  parte; en toda la rejilla, de 0,19 a 0,43 y de 0,28 a 0,45, y lo más cerca está en La Gomera. En el mar, el criterio
+  solo mira hasta una `λ` detrás del relieve: frente a la costa, de 0,05 a 0,12. Y bajo el tren, lejos de la isla, donde
+  el criterio no mira, la mitad de lo que va del valle a la cresta de la presión en el suelo, en ventanas de seis
+  kilómetros, se queda de 40 a 100 km entre 0,01 y 0,05 de la crítica con los dos vientos (de 0,7 a 3,3 m²/s²): la onda
+  de la inversión sube y baja la inversión unas decenas de metros, y en el suelo llega menos, partida por `cosh(k·H)`,
+  más de dos con 5,8 km y 1379 m. **Lo que falta es amplitud**: de veinte a cien veces la del tren que da la cuenta
+  lineal sobre el mar, y algo más del doble en tierra a sotavento.
+- **Las lenticulares en tren no salen.** Con el alisio y una capa húmeda en la inversión (`03020KT … FEW020 SCT025
+  15/10`: la `FEW020` es la de los cúmulos y la `SCT025` queda a 1280–1480 m, y satura subiendo 112 m), el tren sobre el
+  mar sube la línea de corriente de 35 a 45 m, menos de la mitad de lo que pide la capa. Salen siete lentes, pero **a
+  barlovento**, sobre la ladera norte, de 15 a 22 km de la cima y del 322° al 26°, a 1500–1525 m, de 8 a 11 km de largo
+  y 150–190 m de grueso: es la inversión que sube delante de la isla en la cuenta lineal, la parte de junto a la isla que
+  no es un tren (ver abajo). De verdad, ahí el alisio amontona el mar de nubes contra la ladera norte. Con el parte del
+  banco, del suroeste, y la capa húmeda a la altura de la cima, la onda de la inversión ya no llega arriba: lo de esa
+  altura es lo de la onda de una capa (ver «El relieve se reparte»).
+
+**Lo que cuesta.** Una vez por campo, por trozos como hasta ahora: un trozo más para preparar la onda de la inversión
+(su relieve, su FFT y la estructura de cada número de onda, con raíces y exponenciales complejas) y otros veintiuno para
+sus niveles, con dos FFT inversas cada dos niveles, `w` y `η`. En Node, con la rejilla del juego y una isla como Tenerife,
+compilado: de 105 a 110 ms en 43 trozos, contra 44 a 50 en 22 sin inversión; el trozo más caro, 5,5 ms (el de preparar),
+y los de los niveles, de unos 2,6 (sin ella, 1,9). En el navegador, con el relieve de Tenerife, de 109 a 117 ms con
+la inversión contra 47 a 55 sin ella. En cada fotograma, ocho números más que interpolar. Sin inversión —Paraguay—, nada.
+`verificar-rendimiento.mjs tenerife-norte` con `OGA_GPU=1` y el parte de las lenticulares, antes (el árbol de la H255) y
+después, medianas a ×4: puesto 10,7 → 10,2 ms, aire 12,7 → 11,1, crucero 11,0 → 10,2 y la bandada 13,5 → 12,5; p95 a
+×4: 14,8 → 12,1, 23,9 → 12,6, 15,8 → 14,0 y 30,7 → 16,3. Los mismos dibujos en el aire y en crucero, y unos 1300
+triángulos menos, los de la lente de 63 km que ya no sale. Lo que baja cabe en lo que cambia de una tirada a otra con la
+máquina cargada: la cuenta va en trozos de 2,6 ms como mucho, salvo el de prepararla, de 5,5, una vez por campo. El
+límite es 33.
+
+**Las pruebas.** Las nuevas, en `ondas.test.ts`: el tren a sotavento de la cresta con la inversión fina tiene la
+longitud de onda de dos capas de Scorer, 5,48 km, con menos del 3 %; la del día de las Desertas, 4,4 km, con menos del
+10 %; con inversión el tren llega a 30–60 km a sotavento con 0,077 m/s y sin ella con 0,015; no crece sin fin (se apaga a
+sotavento y a barlovento no llega ni a un cuarto); sin inversión o con un salto de cero, la cuenta de la H253 número a
+número; con `N = 0` o sin viento, nada; y la inversión del día, la de Güímar del mes y el techo del mar de nubes en
+Canarias y ninguna en Paraguay. En el árbol de la H255 fallan las cinco que piden la onda de la inversión y la del día;
+pasan las que guardan lo de antes —sin inversión, idéntica; con `N = 0`, nada; no crece—, que es lo que tienen que hacer.
+Las de lo tocado —`ondas`, `lenticulares`, `ladera`, `atmosphere`, `turbulencia`, `aire-del-dia` y las que leen
+`game.ts` o `dev/sondas.ts`—, 8 ficheros y 117 pruebas, pasan, sin tocar ningún umbral; ninguna cambia, porque ninguna lleva inversión.
+
+**Y el vuelo entero**, `verificar-vuelo-entero.mjs tenerife-norte guyrami 3 jaz-20` con la tarjeta de verdad: 71 de 71 comprobaciones y
+las mismas 4 sin medir que en la H253, la H254 y la H255 (ninguna historia contada, nadie en la pista al llegar a la raya,
+nadie te paró al arrancar, nadie se fue al aire por la toma larga). Se voló sobre el árbol de antes de fundir la `η` de
+la inversión hacia el suelo, que solo cambia lo que leen las lenticulares, y de lo que el banco del rotor pide aparte.
+
+**Lo que no está**, y queda apuntado en el #35:
+
+- **Lo que no es lineal junto a la isla**: la isla asoma muy por encima de la inversión y el aire de abajo la rodea, y la
+  inversión baja a sotavento; la cuenta lineal da ahí cientos de metros que no valen, y por eso se funde hacia el suelo y
+  por encima de la inversión. Aun así, a 1,4 km frente a la costa la línea de corriente sube y baja de 200 a 700 m, y con
+  una capa húmeda en la inversión pone lentes sobre la ladera norte con el alisio. Pedirá el bloqueo de la capa de
+  abajo, como la H253 tiene el de arriba: cuánto de la isla ve de verdad la inversión.
+- **El viento que cambia con la altura**: `U` es la misma en las tres capas. El alisio que se frena por encima de la
+  inversión es otra forma de atrapar la onda (el `U''/U` del parámetro de Scorer).
+- **El rotor del salto** y el viento al revés bajo el rotor: no salen de una cuenta lineal.
+- **El viento de los campos y la torre** bajo las ondas atrapadas: no entró.
+- **La nube del rotor**: no entró, y no hay rotor donde ponerla.
+- **Frases**: ninguna nueva.
