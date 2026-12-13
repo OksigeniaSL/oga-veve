@@ -217,6 +217,52 @@ const CAMBIO_DE_N = 0.1;
 /** Con menos viento que esto no hay onda que calcular, m/s. */
 const SIN_VIENTO = 0.3;
 
+/** Nudos a metros por segundo. */
+const KT = 0.514444;
+
+/**
+ * **El viento que pide la onda para que haya rotor**, m/s: «at least 15 to 20
+ * knots at mountaintop level» (FAA-H-8083-13B, cap. 9). Por debajo de quince
+ * nudos no hay rotor; desde veinte, entero; entre medias, repartido. Ver «El
+ * rotor» arriba.
+ */
+const VIENTO_DEL_ROTOR_MIN = 15 * KT;
+const VIENTO_DEL_ROTOR_ENTERO = 20 * KT;
+
+/**
+ * **Lo que sacude el rotor en su núcleo**, σ_w en m/s: la energía turbulenta
+ * de los rotores de tipo 1 simulados por Hertenstein y Kuettner (*Tellus* 57A,
+ * 2005), «del orden de 10 m²/s²», repartida igual en las tres direcciones:
+ * `σ_w = √(⅔·10)` = 2,6. Es severa en `nivelDe`, y el *Glider Flying Handbook*
+ * la da «usually moderate to severe».
+ */
+export const SACUDE_EL_ROTOR = Math.sqrt((2 / 3) * 10);
+
+/**
+ * **La rugosidad del suelo bajo el rotor**, m: la de campo abierto, tres
+ * centímetros, que es la del suelo y no la del relieve, y cae dentro de las que
+ * simularon Vosper y otros (de 0,005 a 0,05 m).
+ */
+const RUGOSIDAD_DEL_ROTOR = 0.03;
+
+/**
+ * **La amplitud crítica de Vosper**: la presión de la onda bajo su cresta,
+ * partida por `u*²`, a partir de la cual la capa de abajo se despega y hay
+ * rotor, según `λ/z0` (Vosper, Sheridan y Brown, *QJRMS* 132, 2006, fig. 7).
+ * La recta, en lo logarítmico, por sus simulaciones: 130 con `λ/z0` = 2,2·10⁵
+ * y 268 con 3·10⁶. Fuera de lo simulado no se extrapola: el del borde.
+ */
+export function amplitudCriticaDelRotor(lambdaPorZ0: number): number {
+  const d = Math.log10(Math.max(2.2e5, Math.min(3e6, lambdaPorZ0)));
+  return 130 + 121 * (d - Math.log10(2.2e5));
+}
+
+/** Un paso suave de 0 a 1. */
+function suave(t: number): number {
+  const c = Math.max(0, Math.min(1, t));
+  return c * c * (3 - 2 * c);
+}
+
 /** El relieve que ve la onda: metros sobre el agua, nunca negativo. */
 export type RelieveDeLaOnda = (x: number, z: number) => number;
 
@@ -304,6 +350,12 @@ export class OndasDeMontana {
   ultimaCuentaMs = 0;
   /** Cuántas cuentas enteras se han hecho. Para la prueba de lo que cuesta. */
   cuentas = 0;
+  /**
+   * **Dónde la onda más se acerca a hacer rotor**: la amplitud de su presión
+   * partida por la crítica (1 es el rotor que empieza), en tierra a
+   * sotavento, y su sitio, m. Para el banco.
+   */
+  rotorMasFuerte = { cuanto: 0, x: 0, z: 0 };
 
   readonly rejilla: RejillaDeOndas;
   private readonly relieve: RelieveDeLaOnda;
@@ -319,6 +371,12 @@ export class OndasDeMontana {
   private eta: Float32Array | null = null;
   /** Y la base de su capa en cada nudo, m sobre el agua. */
   private base: Float32Array | null = null;
+  /**
+   * **El rotor**: en cada nudo, cuánto del rotor hay a ras de suelo, de 0 a 1,
+   * y hasta dónde llega, m sobre el agua. Ver «El rotor» arriba.
+   */
+  private rotorDe: Float32Array | null = null;
+  private techoDelRotor: Float32Array | null = null;
   /** Dónde y con qué se hizo el listo. */
   private hecho = { x: 0, z: 0, u: 0, v: 0, n: 0 };
 
@@ -337,6 +395,12 @@ export class OndasDeMontana {
     readonly eta: Float32Array;
     /** La base de la capa que levanta la onda, m sobre el agua, en cada nudo. */
     readonly base: Float32Array;
+    /** Si ya se buscó el rotor, en su trozo. */
+    rotorBuscado: boolean;
+    /** El suelo de cada nudo, m sobre el agua, y el rotor y su techo. */
+    readonly suelo: Float32Array;
+    readonly rotor: Float32Array;
+    readonly techo: Float32Array;
   } | null = null;
 
   // El espectro del relieve y lo de cada número de onda.
@@ -356,6 +420,9 @@ export class OndasDeMontana {
   /** Los de `η`, con su FFT aparte. */
   private readonly etaRe: Float64Array;
   private readonly etaIm: Float64Array;
+  /** La presión de la onda en su suelo, `p/ρ`, para el rotor. */
+  private readonly presRe: Float64Array;
+  private readonly presIm: Float64Array;
 
   /**
    * `hidrostatica` deja la relación de dispersión en `m² = K²·N²/σ²`, la de
@@ -386,6 +453,8 @@ export class OndasDeMontana {
     this.bufIm = new Float64Array(c);
     this.etaRe = new Float64Array(c);
     this.etaIm = new Float64Array(c);
+    this.presRe = new Float64Array(c);
+    this.presIm = new Float64Array(c);
   }
 
   /** Si hay campo listo. */
@@ -402,6 +471,8 @@ export class OndasDeMontana {
   olvidar(): void {
     this.campo = null;
     this.eta = null;
+    this.rotorDe = null;
+    this.techoDelRotor = null;
     this.obra = null;
     this.subeLaOnda = 0;
   }
@@ -445,6 +516,15 @@ export class OndasDeMontana {
       // El relieve y su FFT, en un trozo propio cuando la cuenta va por trozos.
       this.prepararElEspectro(obra);
       obra.preparada = true;
+      if (cuantos < r.niveles) {
+        obra.ms += (typeof performance !== "undefined" ? performance.now() : Date.now()) - t0;
+        return;
+      }
+    }
+    if (!obra.rotorBuscado) {
+      // El rotor, en otro trozo propio: una FFT inversa y una pasada por la rejilla.
+      this.buscarElRotor(obra);
+      obra.rotorBuscado = true;
       if (cuantos < r.niveles) {
         obra.ms += (typeof performance !== "undefined" ? performance.now() : Date.now()) - t0;
         return;
@@ -540,6 +620,8 @@ export class OndasDeMontana {
       this.campo = obra.campo;
       this.eta = obra.eta;
       this.base = obra.base;
+      this.rotorDe = obra.rotor;
+      this.techoDelRotor = obra.techo;
       this.hecho = { x: obra.x, z: obra.z, u: obra.u, v: obra.v, n: obra.n };
       this.ultimaCuentaMs = obra.ms;
       this.cuentas++;
@@ -606,6 +688,29 @@ export class OndasDeMontana {
   }
 
   /**
+   * **Lo que sacude el rotor** en `(x, z)` a `altura` metros sobre el agua y
+   * `sobreElSuelo` sobre el suelo de debajo, σ_w en m/s: entero desde el suelo
+   * hasta tres cuartos de su alto, y a cero en su techo, la cumbre que lo hace.
+   * Cero sin campo, fuera del rotor o por encima. Ver «El rotor» arriba.
+   */
+  rotor(x: number, z: number, altura: number, sobreElSuelo: number): number {
+    const de = this.rotorDe;
+    const techo = this.techoDelRotor;
+    if (!de || !techo || !(sobreElSuelo >= 0)) return 0;
+    const r = this.rejilla;
+    const n = r.lado;
+    const gx = (x - this.hecho.x) / r.paso + n / 2;
+    const gz = (z - this.hecho.z) / r.paso + n / 2;
+    if (!(gx >= 0 && gz >= 0 && gx <= n - 1 && gz <= n - 1)) return 0;
+    const cuanto = bilineal(de, n, gx, gz);
+    if (!(cuanto > 0)) return 0;
+    const alto = bilineal(techo, n, gx, gz) - (altura - sobreElSuelo);
+    if (!(alto > 0) || sobreElSuelo >= alto) return 0;
+    const t = sobreElSuelo / alto;
+    return SACUDE_EL_ROTOR * cuanto * (t <= 0.75 ? 1 : 1 - suave((t - 0.75) / 0.25));
+  }
+
+  /**
    * **Lo que sube el aire de la onda donde vuela el avión**, m/s: `vertical`
    * fundida a cero hacia el suelo de debajo, a lo largo de `U/N` de altura.
    * Ver «Pegado al suelo, la ladera» arriba.
@@ -656,6 +761,7 @@ export class OndasDeMontana {
         const x = obra.x + (i - n / 2) * r.paso;
         const h = this.relieve(x, z);
         crudo[j * n + i] = Number.isFinite(h) ? Math.max(0, h) : 0;
+        obra.suelo[j * n + i] = crudo[j * n + i]!;
       }
     }
     /*
@@ -698,6 +804,8 @@ export class OndasDeMontana {
         this.faseIm[idx] = 0;
         this.faseCero[idx] = 1;
         // Lo de Nyquist no tiene pareja con la que dar un aire real: fuera.
+        this.presRe[idx] = 0;
+        this.presIm[idx] = 0;
         if (i === n / 2 || j === n / 2) {
           this.sigma[idx] = 0;
           this.pasoRe[idx] = 1;
@@ -715,10 +823,19 @@ export class OndasDeMontana {
           const m = Math.sign(s) * K * Math.sqrt(N2 / s2 - (this.hidrostatica ? 0 : 1));
           this.pasoRe[idx] = Math.cos(m * dz);
           this.pasoIm[idx] = Math.sin(m * dz);
+          // La presión en el suelo de la onda: p̂/ρ = i·m·σ²·ĥ/K². Ver «El rotor».
+          const q = (m * s2) / (K * K);
+          this.presRe[idx] = -q * this.hIm[idx]!;
+          this.presIm[idx] = q * this.hRe[idx]!;
         } else if (s2 > 0) {
           // Se apaga: m = i·K·√(1 − N²/σ²).
-          this.pasoRe[idx] = Math.exp(-K * Math.sqrt(1 - N2 / s2) * dz);
+          const mu = K * Math.sqrt(1 - N2 / s2);
+          this.pasoRe[idx] = Math.exp(-mu * dz);
           this.pasoIm[idx] = 0;
+          // Y su presión, con m = i·μ: p̂/ρ = −μ·σ²·ĥ/K².
+          const q = (-mu * s2) / (K * K);
+          this.presRe[idx] = q * this.hRe[idx]!;
+          this.presIm[idx] = q * this.hIm[idx]!;
         } else {
           // σ = 0: el viento no pasa por encima de esta ondulación; no sube nada.
           this.pasoRe[idx] = 1;
@@ -742,6 +859,107 @@ export class OndasDeMontana {
       campo: new Float32Array(r.niveles * this.celdas),
       eta: new Float32Array(r.niveles * this.celdas),
       base: new Float32Array(this.celdas),
+      rotorBuscado: false,
+      suelo: new Float32Array(this.celdas),
+      rotor: new Float32Array(this.celdas),
+      techo: new Float32Array(this.celdas),
     };
   }
+
+  /**
+   * **Busca el rotor**: la presión de la onda en su suelo, y en cada nudo de
+   * tierra a sotavento del relieve, lo que sube desde el mínimo de la media
+   * onda de barlovento contra la amplitud crítica de Vosper. Ver «El rotor»
+   * arriba.
+   */
+  private buscarElRotor(obra: NonNullable<OndasDeMontana["obra"]>): void {
+    const r = this.rejilla;
+    const n = r.lado;
+    const c = this.celdas;
+    obra.rotor.fill(0);
+    obra.techo.fill(0);
+    this.rotorMasFuerte = { cuanto: 0, x: 0, z: 0 };
+    const viento = Math.hypot(obra.u, obra.v);
+    const porViento = suave(
+      (viento - VIENTO_DEL_ROTOR_MIN) / (VIENTO_DEL_ROTOR_ENTERO - VIENTO_DEL_ROTOR_MIN),
+    );
+    if (!(obra.n > 0) || !(porViento > 0)) return;
+    fft2(this.presRe, this.presIm, n, true);
+    const p = this.presRe;
+    for (let i = 0; i < c; i++) p[i] = p[i]! / c;
+    // Lo que asoma del relieve sobre la base, a ras de la base: `η` del nivel del agua.
+    const asoma = obra.eta;
+    const base = obra.base;
+    const lambda = (2 * Math.PI * viento) / obra.n;
+    const friccion = (0.4 * viento) / Math.log(10 / RUGOSIDAD_DEL_ROTOR);
+    const critica = amplitudCriticaDelRotor(lambda / RUGOSIDAD_DEL_ROTOR) * friccion * friccion;
+    // Hacia dónde va el viento, en nudos de la rejilla por metro.
+    const ex = obra.u / viento / r.paso;
+    const ez = obra.v / viento / r.paso;
+    const pasos = Math.max(1, Math.round(lambda / r.paso));
+    const media = Math.max(1, Math.round(pasos / 2));
+    let mas = { cuanto: 0, x: 0, z: 0 };
+    for (let j = 0; j < n; j++)
+      for (let i = 0; i < n; i++) {
+        const idx = j * n + i;
+        // Solo sobre tierra: sobre el mar, λ/z0 queda muy fuera de lo simulado.
+        if (!(obra.suelo[idx]! > 0)) continue;
+        const aqui = asoma[idx]!;
+        let minimo = p[idx]!;
+        let subeArriba = 0;
+        let cumbre = 0;
+        let subeAbajo = 0;
+        for (let k = 1; k <= pasos; k++) {
+          const d = k * r.paso;
+          const ax = i - ex * d;
+          const az = j - ez * d;
+          if (ax >= 0 && az >= 0 && ax <= n - 1 && az <= n - 1) {
+            if (k <= media) minimo = Math.min(minimo, bilineal64(p, n, ax, az));
+            const a = bilineal(asoma, n, ax, az);
+            if (a > subeArriba) {
+              subeArriba = a;
+              cumbre = a + bilineal(base, n, ax, az);
+            }
+          }
+          const bx = i + ex * d;
+          const bz = j + ez * d;
+          if (bx >= 0 && bz >= 0 && bx <= n - 1 && bz <= n - 1)
+            subeAbajo = Math.max(subeAbajo, bilineal(asoma, n, bx, bz));
+        }
+        // A sotavento: lo más alto del relieve está a barlovento, no aquí ni delante.
+        if (!(subeArriba > aqui && subeArriba > subeAbajo)) continue;
+        const amplitud = 0.5 * (p[idx]! - minimo);
+        if (amplitud / critica > mas.cuanto)
+          mas = { cuanto: amplitud / critica, x: obra.x + (i - n / 2) * r.paso, z: obra.z + (j - n / 2) * r.paso };
+        const cuanto = suave((amplitud / critica - 1) / 0.5) * porViento;
+        if (!(cuanto > 0)) continue;
+        obra.rotor[idx] = cuanto;
+        obra.techo[idx] = cumbre;
+      }
+    this.rotorMasFuerte = mas;
+  }
+}
+
+/** Lo que vale una rejilla `n × n` en el punto `(gx, gz)` de nudos, dentro. */
+function bilineal(a: Float32Array, n: number, gx: number, gz: number): number {
+  const i0 = Math.min(Math.floor(gx), n - 2);
+  const j0 = Math.min(Math.floor(gz), n - 2);
+  const tx = gx - i0;
+  const tz = gz - j0;
+  const q = j0 * n + i0;
+  const a0 = a[q]! + (a[q + 1]! - a[q]!) * tx;
+  const a1 = a[q + n]! + (a[q + n + 1]! - a[q + n]!) * tx;
+  return a0 + (a1 - a0) * tz;
+}
+
+/** Lo mismo, con números dobles. */
+function bilineal64(a: Float64Array, n: number, gx: number, gz: number): number {
+  const i0 = Math.min(Math.floor(gx), n - 2);
+  const j0 = Math.min(Math.floor(gz), n - 2);
+  const tx = gx - i0;
+  const tz = gz - j0;
+  const q = j0 * n + i0;
+  const a0 = a[q]! + (a[q + 1]! - a[q]!) * tx;
+  const a1 = a[q + n]! + (a[q + n + 1]! - a[q + n]!) * tx;
+  return a0 + (a1 - a0) * tz;
 }

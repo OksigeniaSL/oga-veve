@@ -1,0 +1,228 @@
+/**
+ * **El rotor a sotavento del Teide**, medido en el juego con la tarjeta de
+ * verdad (#35, H255): dónde la presión de la onda más se acerca a la amplitud
+ * crítica de Vosper, lo que sacude el rotor a lo largo de la línea del viento
+ * que pasa por la cima, por debajo de la cumbre, y la avioneta volándola con el
+ * piloto automático, con lo que sacude el aire en cada muestra, el rotor, la
+ * onda y la ladera al lado. Ver «El rotor» en `src/flight/ondas.ts`.
+ *
+ * Se comparan el viento del parte y el alisio del nordeste con la misma fuerza,
+ * y se vuela con el que más se acerca a hacer rotor.
+ *
+ * Uso:
+ *     OGA_PUERTO=5693 node scripts/ver-rotor.mjs
+ *
+ * Sin `OGA_METAR`, el del banco de las lenticulares:
+ * `METAR GCXO 281200Z 25020KT 9999 FEW020 FEW100 15/10 Q1012`.
+ */
+import { chromium } from "playwright";
+import { createServer } from "vite";
+import { baseDe } from "./servidor.mjs";
+import { gasQueSostiene, ponerEnMarcha } from "./motor-del-banco.mjs";
+
+const PUERTO = Number(process.env.OGA_PUERTO ?? 5693);
+const PARTE = process.env.OGA_METAR ?? "METAR GCXO 281200Z 25020KT 9999 FEW020 FEW100 15/10 Q1012";
+const ALISIO = PARTE.replace(/\b\d{3}(\d{2})KT\b/, "030$1KT");
+const ESCENARIO = "tenerife-norte";
+
+const vientoDe = (metar) => {
+  const m = /\b(\d{3})(\d{2})KT\b/.exec(metar);
+  return m ? { de: Number(m[1]), kt: Number(m[2]) } : null;
+};
+const vector = ({ de, kt }) => {
+  const r = (de * Math.PI) / 180;
+  const ms = kt * 0.514444;
+  return { x: -Math.sin(r) * ms, z: Math.cos(r) * ms };
+};
+
+const server = await createServer({ root: process.cwd(), server: { port: PUERTO, hmr: false, strictPort: true } });
+let navegador;
+let fallos = 0;
+const errores = [];
+
+const abrir = async (metar) => {
+  const page = await navegador.newPage({ viewport: { width: 1280, height: 800 }, hasTouch: true, isMobile: true, locale: "es-PY" });
+  page.on("pageerror", (e) => errores.push(e.message.slice(0, 160)));
+  await page.addInitScript(() => localStorage.setItem("oga-veve:teclas-vistas", "1"));
+  await page.goto(
+    `${BASE}/?escenario=${ESCENARIO}&hora=14&leccion=despegue&tramo=guyrami&avion=jaz-20` +
+      `&metar=${encodeURIComponent(metar)}`,
+  );
+  await page.waitForFunction(() => !!globalThis.__oga?.estado && !!globalThis.__oga?.onda, null, { timeout: 180000 });
+  await page.waitForTimeout(10000);
+  // La tarjeta del tiempo, si sale sola: se sale igual, como en `ver-ondas.mjs`.
+  await page.evaluate(() => {
+    const salgo = document.querySelector('[data-parte-accion="salir-igual"]');
+    if (salgo && salgo.getClientRects().length) salgo.click();
+  });
+  await page.waitForTimeout(1000);
+  return page;
+};
+
+let BASE;
+try {
+  await server.listen();
+  BASE = baseDe(server, PUERTO);
+  navegador = await chromium.launch({
+    executablePath: "/usr/bin/google-chrome",
+    args: ["--headless=new", "--enable-gpu", "--ignore-gpu-blocklist", "--use-angle=gl"],
+  });
+  let page = await abrir(PARTE);
+  const tarjeta = await page.evaluate(() => {
+    const gl = globalThis.__oga.pintor().getContext();
+    const dbg = gl.getExtension("WEBGL_debug_renderer_info");
+    return dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : "?";
+  });
+  console.log(`  tarjeta: ${tarjeta}`);
+  const cima = await page.evaluate(() => {
+    const o = globalThis.__oga;
+    let mejor = { x: 0, z: 0, h: -Infinity };
+    for (let x = -60000; x <= 10000; x += 1000)
+      for (let z = -10000; z <= 60000; z += 1000) {
+        const h = o.suelo(x, z);
+        if (h > mejor.h) mejor = { x, z, h };
+      }
+    const c = mejor;
+    for (let x = c.x - 1000; x <= c.x + 1000; x += 100)
+      for (let z = c.z - 1000; z <= c.z + 1000; z += 100) {
+        const h = o.suelo(x, z);
+        if (h > mejor.h) mejor = { x, z, h };
+      }
+    return mejor;
+  });
+  const n = (await page.evaluate(() => globalThis.__oga.onda())).n;
+  console.log(`  el Teide: ${Math.round(cima.h)} m · la N del aire del día: ${n.toFixed(5)} s⁻¹`);
+
+  /*
+   * **Dónde se acerca a hacer rotor**, con los dos vientos: lo más cerca de la
+   * amplitud crítica (1 es el rotor que empieza), y lo que sacude a lo largo de
+   * la línea del viento por la cima, de la cima a treinta kilómetros, a cada
+   * altura por debajo de la cumbre.
+   */
+  const comparados = [];
+  for (const [nombre, metar] of [["el del parte", PARTE], ["el alisio del nordeste", ALISIO]]) {
+    const w = vientoDe(metar);
+    const v = vector(w);
+    const u = Math.hypot(v.x, v.z);
+    const d = { x: v.x / u, z: v.z / u };
+    const pts = [];
+    for (const alto of [1000, 1500, 2000, 2500, 3000, 3500])
+      for (let s = 0; s <= 30000; s += 500) pts.push([cima.x + d.x * s, cima.z + d.z * s, alto, s]);
+    const r = await page.evaluate(
+      ([cx, cz, vx, vz, nn, pts]) => {
+        const o = globalThis.__oga;
+        const con = pts.map(([x, z, h]) => [x, z, h, h - o.suelo(x, z)]);
+        return o.rotorConViento(cx, cz, vx, vz, nn, con);
+      },
+      [cima.x, cima.z, v.x, v.z, n, pts],
+    );
+    const m = r.masFuerte;
+    const s = (m.x - cima.x) * d.x + (m.z - cima.z) * d.z;
+    const lado = -(m.x - cima.x) * d.z + (m.z - cima.z) * d.x;
+    const conRotor = pts.map((p, i) => ({ alto: p[2], s: p[3], sigma: r.sigma[i] })).filter((p) => p.sigma > 0);
+    comparados.push({ nombre, metar, d, cuanto: m.cuanto, s, lado, conRotor });
+    console.log(
+      `  ${nombre} (${String(w.de).padStart(3, "0")}/${w.kt} kt): lo más cerca de hacer rotor, ` +
+        `${m.cuanto.toFixed(2)} de la amplitud crítica, a ${(s / 1000).toFixed(1)} km de la cima a lo largo del viento ` +
+        `y ${(lado / 1000).toFixed(1)} km de lado · en la línea por la cima, ${conRotor.length} de ${pts.length} puntos con rotor` +
+        (conRotor.length ? `, hasta σ_w ${Math.max(...conRotor.map((p) => p.sigma)).toFixed(2)} m/s` : ""),
+    );
+  }
+  const elegido = comparados.reduce((a, b) => (b.cuanto > a.cuanto ? b : a));
+  console.log(`  se vuela con ${elegido.nombre}`);
+  if (elegido.metar !== PARTE) {
+    await page.close();
+    page = await abrir(elegido.metar);
+  }
+
+  /*
+   * **El vuelo**: la avioneta por la línea del viento que pasa por donde más se
+   * acerca a hacer rotor, desde cuatro kilómetros antes, por debajo de la
+   * cumbre y trescientos metros por encima de lo más alto del suelo de la
+   * línea, con el piloto automático y el reloj a ×8.
+   */
+  const d = elegido.d;
+  const centro = { x: cima.x + d.x * elegido.s - d.z * elegido.lado, z: cima.z + d.z * elegido.s + d.x * elegido.lado };
+  const desde = -4000;
+  const hasta = 26000;
+  const alto = await page.evaluate(
+    ([cx, cz, dx, dz, desde, hasta]) => {
+      const o = globalThis.__oga;
+      let max = 0;
+      for (let s = desde; s <= hasta; s += 250) max = Math.max(max, o.suelo(cx + dx * s, cz + dz * s));
+      return max;
+    },
+    [centro.x, centro.z, d.x, d.z, desde, hasta],
+  );
+  const ALTO = Math.min(cima.h - 200, Math.max(1500, Math.round(alto + 300)));
+  console.log(`  el vuelo, a ${ALTO} m (lo más alto del suelo en la línea: ${Math.round(alto)} m)`);
+  await ponerEnMarcha(page);
+  await page.evaluate(
+    ([x, z, dx, dz, a]) => {
+      const o = globalThis.__oga;
+      o.colocar(x, a, z, 50, Math.atan2(dx, -dz));
+      o.pilotoAutomatico(true);
+      o.ponerVentanillaAlt?.(a / 0.3048);
+    },
+    [centro.x + d.x * desde, centro.z + d.z * desde, d.x, d.z, ALTO],
+  );
+  await gasQueSostiene(page);
+  const vuelo = await page.evaluate(
+    async ([cx, cz, dx, dz, hasta]) => {
+      const o = globalThis.__oga;
+      o.acelerar(8);
+      const muestras = [];
+      for (let i = 0; i < 1400; i++) {
+        await new Promise((r) => setTimeout(r, 250));
+        const e = o.estado();
+        const p = e.position;
+        const s = (p.x - cx) * dx + (p.z - cz) * dz;
+        const onda = o.onda();
+        muestras.push({
+          s,
+          y: p.y,
+          sobre: p.y - o.suelo(p.x, p.z),
+          rotor: onda.rotorAhora,
+          meneo: onda.meneo,
+          onda: onda.subeAhora,
+          ladera: o.ladera().subeAhora,
+          vs: e.velocity.y,
+          listo: onda.listo,
+          cuanto: onda.rotorMasFuerte.cuanto,
+        });
+        if (s > hasta) break;
+      }
+      o.acelerar(1);
+      return muestras;
+    },
+    [centro.x, centro.z, d.x, d.z, hasta],
+  );
+  const listas = vuelo.filter((m) => m.listo);
+  console.log(`  ${vuelo.length} muestras, ${listas.length} con la onda lista; lo más cerca del rotor en el campo del juego: ${(listas.at(-1)?.cuanto ?? 0).toFixed(2)}`);
+  for (let a = desde; a < hasta; a += 2500) {
+    const t = listas.filter((m) => m.s >= a && m.s < a + 2500);
+    if (!t.length) continue;
+    const max = (k) => Math.max(...t.map((m) => m[k]));
+    const min = (k) => Math.min(...t.map((m) => m[k]));
+    const media = (k) => t.reduce((x, m) => x + m[k], 0) / t.length;
+    const dt = Math.sqrt(t.reduce((x, m) => x + (m.vs - media("vs")) ** 2, 0) / t.length);
+    console.log(
+      `    ${(a / 1000).toFixed(1).padStart(5)} a ${((a + 2500) / 1000).toFixed(1).padStart(4)} km: ` +
+        `rotor σ_w ${max("rotor").toFixed(2)} · meneo ${min("meneo").toFixed(2)} a ${max("meneo").toFixed(2)} m/s · ` +
+        `onda ${min("onda").toFixed(2)} a ${max("onda").toFixed(2)} · ladera ${min("ladera").toFixed(2)} a ${max("ladera").toFixed(2)} · ` +
+        `avión ${media("vs").toFixed(2)} ± ${dt.toFixed(2)} m/s en vertical · ${Math.round(media("sobre"))} m sobre el suelo`,
+    );
+  }
+  if (!listas.length) {
+    console.log("  ✗ la onda no llegó a estar lista");
+    fallos++;
+  }
+  await page.close();
+} finally {
+  await navegador?.close();
+  await server.close();
+}
+for (const e of errores) console.log(`  ERROR: ${e}`);
+if (errores.length) fallos++;
+console.log(fallos ? `\n  ${fallos} fallos\n` : "\n  ✓ hecho\n");
+process.exit(fallos ? 1 : 0);

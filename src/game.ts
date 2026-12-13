@@ -24790,6 +24790,18 @@ export class Game {
       // Y la del camino de este vuelo. Ver `flight/turbulencia-del-vuelo.ts`.
       camino: this.turbulenciaDelVuelo.sacude(s0.y, this.flight.state.heightAboveGround),
       /*
+       * Y el rotor de la onda de montaña, del campo que ya está hecho: bajo la
+       * primera cresta a sotavento y por debajo de la cumbre. Es aire, no
+       * viento del parte: la manga y la torre siguen con el suyo. Ver «El
+       * rotor» en `flight/ondas.ts`.
+       */
+      rotor: (this.rotorAhora = this.ondas.rotor(
+        s0.x,
+        s0.z,
+        s0.y - this.scenario.waterLevel,
+        this.flight.state.heightAboveGround,
+      )),
+      /*
        * Y la nube que se está cruzando, la misma que se pinta: se nota donde
        * se ve. Solo cerca de la capa, que fuera de ella no hay nada que mirar.
        *
@@ -38084,6 +38096,8 @@ export class Game {
 
   /** Cuánto se mueve el aire ahora, σ en m/s: el meneo. Ver `cuantoSeMueve`. */
   private movimientoDelAire = 0;
+  /** Lo que sacude el rotor de la onda aquí, σ_w en m/s. Para el banco. */
+  rotorAhora = 0;
   /** El meneo de ahora, σ en m/s. Para el banco. */
   get meneoParaBanco(): number {
     return this.movimientoDelAire;

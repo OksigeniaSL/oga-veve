@@ -1124,6 +1124,33 @@ export function abrirLaVentanaDePruebas(juego: Game): void {
         ultimaCuentaMs: o.ultimaCuentaMs,
         n: juego.nDeLaOnda(),
         viento: juego.vientoParaLaLadera(),
+        // El rotor aquí y el meneo entero, σ_w en m/s. Ver «El rotor» en `flight/ondas.ts`.
+        rotorAhora: juego.rotorAhora,
+        meneo: juego.meneoParaBanco,
+        rotorMasFuerte: { ...o.rotorMasFuerte },
+      };
+    },
+    /**
+     * **El rotor con otro viento**, sin tocar el del juego: un campo nuevo
+     * como `ondaConViento`, y lo que sacude el rotor en cada punto
+     * `[x, z, altura sobre el agua, sobre el suelo]`, con el sitio donde la
+     * presión de la onda más se acerca a la amplitud crítica.
+     */
+    rotorConViento: (
+      cx: number,
+      cz: number,
+      u: number,
+      v: number,
+      n: number,
+      puntos: readonly (readonly [number, number, number, number])[],
+    ) => {
+      const o = new OndasDeMontana((x, z) =>
+        Math.max(0, juego.aireDeLaLadera.cotaEn(x, z) - juego.scenario.waterLevel),
+      );
+      o.calcularYa(cx, cz, u, v, n);
+      return {
+        sigma: puntos.map(([x, z, h, s]) => o.rotor(x, z, h, s)),
+        masFuerte: { ...o.rotorMasFuerte },
       };
     },
     /**
