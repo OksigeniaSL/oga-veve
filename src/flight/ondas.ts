@@ -184,9 +184,11 @@
  *   2002, p. 6), exacto en la capa somera; donde el aire se para contra la
  *   isla, sube eso, y en ningún sitio más. La cuenta lineal lo pasaba de largo
  *   junto a la costa —de 200 a 700 m con veinte nudos, cuando `U²/2g'` es
- *   289—, así que lo que sube la onda de la inversión se queda en eso, como
- *   `η·s/(s + η)`, y lo que sube el aire, con la derivada. Lo pequeño no
- *   cambia: el tren de lejos, de decenas de metros, es el de antes.
+ *   289—. Lo que sube la onda de la inversión es ahora el Bernoulli entero
+ *   con la velocidad de la cuenta lineal, `ζₗ − ζₗ²/4s` con `s = U²/2g'`,
+ *   que llega a `s` donde el aire se para y no pasa de ahí; y lo que sube el
+ *   aire, con su derivada. Lo pequeño casi no cambia: el tren de lejos, de
+ *   cuarenta metros, un 3 %.
  * - **Hasta dónde llega la capa, `E = H + U²/2g'`**: el relieve más alto no lo
  *   sube, lo rodea. Y el que pasa de la altura crítica `h_c` (abajo) no lo
  *   cruza tal cual: lo cruza en crítico y manda aguas arriba un resalto que la
@@ -1617,20 +1619,24 @@ export class OndasDeMontana {
     /*
      * **Lo que sube no pasa de `U²/2g'`**: es Bernoulli por la línea de arriba
      * de la capa, exacto en la capa somera, y la cuenta lineal lo pasa junto a
-     * una isla que asoma muy por encima de la inversión. Donde la subida es
-     * pequeña frente a eso, la de siempre; al acercarse, se queda en eso, como
-     * `η·s/(s + η)`, y lo que sube el aire, por la derivada, `s²/(s + η)²`,
-     * para que siga siendo el viento por la pendiente de la línea. Lo que baja
-     * no tiene ese tope. Ver «El bloqueo de la capa de abajo» arriba.
+     * una isla que asoma muy por encima de la inversión. La lineal es
+     * Bernoulli con `ζₗ = −U·u'/g'`; el entero, con la misma `u'`, es
+     * `ζ = (U² − (U + u')²)/2g' = ζₗ − ζₗ²/4s`, con `s = U²/2g'`, y llega a `s`
+     * donde el aire se para, `ζₗ = 2s`, `u' = −U`; de ahí no pasa. Lo que sube
+     * el aire, por la derivada, `1 − ζₗ/2s`, para que siga siendo el viento
+     * por la pendiente de la línea. Lo que baja se queda en la lineal: a
+     * sotavento la `u'` lineal no es la de la estela. Ver «El bloqueo de la
+     * capa de abajo» arriba.
      */
     const s = obra.capa?.subida;
     for (let i = 0; i < c; i++) {
       let e = this.etaRe[i]! * escala;
       let w = this.bufRe[i]! * escala;
       if (e > 0 && s !== undefined) {
-        const t = s / (s + e);
-        e *= t;
-        w *= t * t;
+        // ζ = ζₗ − ζₗ²/4s hasta la parada, ζₗ = 2s, donde vale s; y w, por la derivada, 1 − ζₗ/2s.
+        const t = Math.min(1, e / (2 * s));
+        w *= 1 - t;
+        e = t < 1 ? e - (e * e) / (4 * s) : s;
       }
       campo[base + i] = w * fa;
       eta[base + i] = e * fa;
@@ -1640,9 +1646,10 @@ export class OndasDeMontana {
         let e = this.etaIm[i]! * escala;
         let w = this.bufIm[i]! * escala;
         if (e > 0 && s !== undefined) {
-          const t = s / (s + e);
-          e *= t;
-          w *= t * t;
+          // ζ = ζₗ − ζₗ²/4s hasta la parada, ζₗ = 2s, donde vale s; y w, por la derivada, 1 − ζₗ/2s.
+          const t = Math.min(1, e / (2 * s));
+          w *= 1 - t;
+          e = t < 1 ? e - (e * e) / (4 * s) : s;
         }
         campo[base + c + i] = w * fb;
         eta[base + c + i] = e * fb;

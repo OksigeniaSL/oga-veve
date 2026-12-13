@@ -489,7 +489,7 @@ describe("el bloqueo de la capa de abajo", () => {
     for (let z = -30000; z <= 30000; z += 1500)
       for (let x = -60000; x <= 60000; x += 500) mas = Math.max(mas, isla.subidaDeLaInversion(x, z, DICIEMBRE.base));
     expect(mas).toBeLessThan(capa.subida);
-    // Y del orden de eso: medido, 168 m.
+    // Y del orden de eso: medido, 261 m.
     expect(mas).toBeGreaterThan(0.3 * capa.subida);
   });
 
@@ -502,7 +502,7 @@ describe("el bloqueo de la capa de abajo", () => {
       amontonada = Math.max(amontonada, isla.subidaDeLaInversion(x, 0, DICIEMBRE.base));
       onda = Math.max(onda, Math.abs(isla.desplazamiento(x, 0, DICIEMBRE.base)));
     }
-    // Medido: sube de 100 a 140 m, lo bastante para saturar la capa húmeda del banco (112 m).
+    // Medido: hasta 261 m, lo bastante para saturar la capa húmeda del banco (112 m).
     expect(amontonada).toBeGreaterThan(50);
     expect(onda).toBeLessThan(1);
     // A sotavento el tren sigue: la onda de la inversión es la de siempre.
