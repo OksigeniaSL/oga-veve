@@ -1399,16 +1399,29 @@ export class OndasDeMontana {
     }
     fft2(this.bufRe, this.bufIm, n, true);
     fft2(this.etaRe, this.etaIm, n, true);
+    /*
+     * **Por encima de la inversión, se funde a cero a lo largo de `U/N`**: lo
+     * que sube de ahí lo pone la cuenta de una capa, con la capa que rodea el
+     * monte. Sin esto, la isla entera hasta el techo de la inversión levantaba
+     * arriba la onda de un monte ancho de mil seiscientos metros, que la H253
+     * ya dice que no pasa por encima: medido, la línea de corriente a 3000 m
+     * sobre el Teide pasaba de ±600 m a ±1700 y el sombrero de la H254 se iba.
+     * Ver «El relieve se reparte» arriba.
+     */
+    const alcance = Math.hypot(obra.u, obra.v) / Math.max(obra.n, 1e-6);
+    const funde = (z: number): number => (z <= techo ? 1 : 1 - suave((z - techo) / alcance));
+    const fa = funde(nivel * dz);
+    const fb = funde((nivel + 1) * dz);
     const escala = 1 / c;
     const base = nivel * c;
     for (let i = 0; i < c; i++) {
-      campo[base + i] = this.bufRe[i]! * escala;
-      eta[base + i] = this.etaRe[i]! * escala;
+      campo[base + i] = this.bufRe[i]! * escala * fa;
+      eta[base + i] = this.etaRe[i]! * escala * fa;
     }
     if (dos)
       for (let i = 0; i < c; i++) {
-        campo[base + c + i] = this.bufIm[i]! * escala;
-        eta[base + c + i] = this.etaIm[i]! * escala;
+        campo[base + c + i] = this.bufIm[i]! * escala * fb;
+        eta[base + c + i] = this.etaIm[i]! * escala * fb;
       }
     return dos ? 2 : 1;
   }
