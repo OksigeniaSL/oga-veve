@@ -37,6 +37,21 @@
  * líneas de corriente. A ras de suelo es `U·∇h` con cualquier `N`, la misma
  * condición de contorno de la ladera.
  *
+ * ## Lo que sube la línea de corriente
+ *
+ * Y se guarda también `η`, **entera** (H254): cuánto ha subido sobre el nivel
+ * al que venía el aire que está a cada altura. Es lo que lo enfría y hace la
+ * nube de la onda (`world/lenticulares.ts`), y lo que pedirán los rotores. No
+ * es la diferencia con la cuenta sin estabilidad, como `w`: ninguna otra
+ * parte del juego pone una `η`. Con `N = 0` se queda a cero —sin aire estable
+ * no hay onda ni nube de onda— y en el nivel del agua es el relieve que asoma
+ * por encima de la base. Lo medio del relieve, el número de onda cero, no
+ * tiene `σ`: sube como `cos(N·z/U)`, el límite de las ondulaciones largas a lo
+ * largo del viento, y las demás con `σ = 0` no suben nada. La prueba la
+ * compara con la `η` de Queney; lo que queda es la cresta fundida al borde de
+ * la rejilla, que pesa más en `η` que en `w` porque `η` no lleva el `σ` que
+ * apaga lo largo, y se parte por dos cada vez que la rejilla se dobla.
+ *
  * Comprobado contra la solución de Queney («The problem of air flow over
  * mountains», *BAMS* 29, 1948; la resume Smith, «The influence of mountains
  * on the atmosphere», *Adv. Geophys.* 21, 1979) para la cresta de campana con
@@ -97,11 +112,14 @@
  * los doce kilómetros, una FFT inversa. Los niveles se reparten entre
  * fotogramas, unos pocos en cada uno, y el campo nuevo sustituye al viejo
  * cuando está entero; los campos son reales, así que cada FFT inversa da dos
- * niveles. Medido en Node: unos 24 ms la cuenta entera, en 21 trozos; el
- * primero, el del relieve con la base de su capa y su FFT, 3,4 ms, y los
- * otros, de 1 a 1,4 (la primera vez, sin compilar, 68 ms y un primero de 28).
- * En el navegador, la del juego, 36 ms. Lo de cada fotograma es una
- * interpolación de ocho números. Se
+ * niveles. Medido en Node antes de guardar `η`: unos 24 ms la cuenta entera,
+ * en 21 trozos; el primero, el del relieve con la base de su capa y su FFT,
+ * 3,4 ms, y los otros, de 1 a 1,4 (la primera vez, sin compilar, 68 ms y un
+ * primero de 28). En el navegador, la del juego, 36 ms. Con `η`, que pide una
+ * FFT inversa más por cada dos niveles, de 39 a 49 ms en los mismos 21 trozos,
+ * de 1,7 a 2 ms cada uno y de 4 a 6 el primero (H254). Lo de cada fotograma
+ * es una interpolación de ocho números. El campo se hace también en tierra,
+ * para que la nube de la onda se vea antes de despegar. Se
  * rehace cuando el viento cambia más de un metro y medio por segundo, la `N`
  * más de un diez por ciento, o el avión se aleja más de un cuarto de la
  * rejilla de donde se centró.
@@ -114,7 +132,8 @@
  *
  * ## Lo que no está
  *
- * - **Los rotores y la separación** bajo las crestas, y las nubes lenticulares.
+ * - **Los rotores y la separación** bajo las crestas. Las lenticulares ya están
+ *   (H254, `world/lenticulares.ts`).
  * - **Las ondas atrapadas** bajo la inversión del alisio: el juego no tiene
  *   la atmósfera por capas, y con `N` y `U` iguales a todas las alturas toda
  *   onda que sube sigue subiendo.
@@ -292,6 +311,12 @@ export class OndasDeMontana {
 
   /** El campo listo: `niveles × lado × lado`, o nada. */
   private campo: Float32Array | null = null;
+  /**
+   * **Y cuánto ha subido el aire**: el desplazamiento de las líneas de
+   * corriente `η`, m, en la misma rejilla. Ver «Lo que sube la línea de
+   * corriente» arriba.
+   */
+  private eta: Float32Array | null = null;
   /** Y la base de su capa en cada nudo, m sobre el agua. */
   private base: Float32Array | null = null;
   /** Dónde y con qué se hizo el listo. */
@@ -308,6 +333,8 @@ export class OndasDeMontana {
     ms: number;
     preparada: boolean;
     readonly campo: Float32Array;
+    /** El desplazamiento de las líneas de corriente, m: `niveles × lado × lado`. */
+    readonly eta: Float32Array;
     /** La base de la capa que levanta la onda, m sobre el agua, en cada nudo. */
     readonly base: Float32Array;
   } | null = null;
@@ -326,6 +353,9 @@ export class OndasDeMontana {
   private readonly faseCero: Float64Array;
   private readonly bufRe: Float64Array;
   private readonly bufIm: Float64Array;
+  /** Los de `η`, con su FFT aparte. */
+  private readonly etaRe: Float64Array;
+  private readonly etaIm: Float64Array;
 
   /**
    * `hidrostatica` deja la relación de dispersión en `m² = K²·N²/σ²`, la de
@@ -354,6 +384,8 @@ export class OndasDeMontana {
     this.faseCero = new Float64Array(c);
     this.bufRe = new Float64Array(c);
     this.bufIm = new Float64Array(c);
+    this.etaRe = new Float64Array(c);
+    this.etaIm = new Float64Array(c);
   }
 
   /** Si hay campo listo. */
@@ -361,9 +393,15 @@ export class OndasDeMontana {
     return this.campo !== null;
   }
 
+  /** Dónde está centrado el campo listo, m. */
+  get centro(): { readonly x: number; readonly z: number } {
+    return this.hecho;
+  }
+
   /** Se olvida todo: al cambiar de escenario, el relieve es otro. */
   olvidar(): void {
     this.campo = null;
+    this.eta = null;
     this.obra = null;
     this.subeLaOnda = 0;
   }
@@ -418,6 +456,8 @@ export class OndasDeMontana {
       if (nivel === 0 || obra.n <= 0) {
         // A ras del agua, y sin estabilidad, las dos cuentas son la misma.
         obra.campo.fill(0, nivel * c, (nivel + 1) * c);
+        // Y `η`: en el agua, el relieve, ya puesto; sin estabilidad, nada.
+        if (nivel > 0) obra.eta.fill(0, nivel * c, (nivel + 1) * c);
         obra.nivel++;
         hechos++;
         continue;
@@ -440,8 +480,14 @@ export class OndasDeMontana {
         let dr = fr - f0;
         const aRe = -s * (hr * fi + hi * dr);
         const aIm = s * (hr * dr - hi * fi);
+        // η̂ = ĥ·e^{imz}, entera: lo que sube la línea de corriente. Con σ = 0, nada.
+        const sube = s !== 0;
+        const eaRe = sube ? hr * fr - hi * fi : 0;
+        const eaIm = sube ? hr * fi + hi * fr : 0;
         let bRe = 0;
         let bIm = 0;
+        let ebRe = 0;
+        let ebIm = 0;
         if (dos) {
           const gr = fr * this.pasoRe[i]! - fi * this.pasoIm[i]!;
           fi = fr * this.pasoIm[i]! + fi * this.pasoRe[i]!;
@@ -450,6 +496,10 @@ export class OndasDeMontana {
           dr = fr - f0;
           bRe = -s * (hr * fi + hi * dr);
           bIm = s * (hr * dr - hi * fi);
+          if (sube) {
+            ebRe = hr * fr - hi * fi;
+            ebIm = hr * fi + hi * fr;
+          }
         }
         this.faseRe[i] = fr;
         this.faseIm[i] = fi;
@@ -457,12 +507,30 @@ export class OndasDeMontana {
         // El de abajo, tal cual; el de arriba, por i.
         this.bufRe[i] = aRe - bIm;
         this.bufIm[i] = aIm + bRe;
+        this.etaRe[i] = eaRe - ebIm;
+        this.etaIm[i] = eaIm + ebRe;
       }
       fft2(this.bufRe, this.bufIm, n, true);
+      fft2(this.etaRe, this.etaIm, n, true);
       const escala = 1 / c;
       const base = nivel * c;
       for (let i = 0; i < c; i++) obra.campo[base + i] = this.bufRe[i]! * escala;
       if (dos) for (let i = 0; i < c; i++) obra.campo[base + c + i] = this.bufIm[i]! * escala;
+      /*
+       * **Lo medio del relieve**, el número de onda cero, no tiene `σ`: es el
+       * límite de las ondulaciones largas a lo largo del viento, que suben
+       * como `cos(N·z/U)` (la mitad con `m = +N/U` y la otra con `−N/U`).
+       * Con la cresta de campana de la prueba son cincuenta metros; con una
+       * isla en su rejilla, dos o tres.
+       */
+      const medio = this.hRe[0]! * escala;
+      const l = obra.n / Math.max(Math.hypot(obra.u, obra.v), SIN_VIENTO);
+      const ea = medio * Math.cos(l * nivel * r.entreNiveles);
+      for (let i = 0; i < c; i++) obra.eta[base + i] = this.etaRe[i]! * escala + ea;
+      if (dos) {
+        const eb = medio * Math.cos(l * (nivel + 1) * r.entreNiveles);
+        for (let i = 0; i < c; i++) obra.eta[base + c + i] = this.etaIm[i]! * escala + eb;
+      }
       obra.nivel += dos ? 2 : 1;
       hechos += dos ? 2 : 1;
     }
@@ -470,6 +538,7 @@ export class OndasDeMontana {
     obra.ms += t1 - t0;
     if (obra.nivel >= r.niveles) {
       this.campo = obra.campo;
+      this.eta = obra.eta;
       this.base = obra.base;
       this.hecho = { x: obra.x, z: obra.z, u: obra.u, v: obra.v, n: obra.n };
       this.ultimaCuentaMs = obra.ms;
@@ -484,7 +553,23 @@ export class OndasDeMontana {
    * del último nivel, el del último nivel: la onda que sube no se apaga.
    */
   vertical(x: number, z: number, altura: number): number {
-    const campo = this.campo;
+    return this.leer(this.campo, x, z, altura);
+  }
+
+  /**
+   * **Cuánto ha subido la línea de corriente** que pasa por `(x, z)` a
+   * `altura` metros sobre el agua, m: lo que el aire que está ahí se ha
+   * levantado sobre el nivel al que venía —negativo si ha bajado—. Es lo que
+   * enfría el aire y hace la nube de la onda (`flight/lenticulares.ts`). Cero
+   * sin campo, sin estabilidad, fuera de la rejilla o por debajo de la base
+   * de la capa que levanta la onda.
+   */
+  desplazamiento(x: number, z: number, altura: number): number {
+    return this.leer(this.eta, x, z, altura);
+  }
+
+  /** Lo que lleva la rejilla, de `vertical` o de `desplazamiento`, en un punto. */
+  private leer(campo: Float32Array | null, x: number, z: number, altura: number): number {
     if (!campo || !(altura > 0)) return 0;
     const r = this.rejilla;
     const n = r.lado;
@@ -549,9 +634,13 @@ export class OndasDeMontana {
       this.olvidar();
       return 0;
     }
-    if (enTierra) return 0;
+    /*
+     * En tierra no sopla, pero el campo se hace igual: las nubes de la onda se
+     * ven desde el suelo, y antes de despegar. Ver `flight/lenticulares.ts`.
+     */
     this.pedir(x, z, vientoX, vientoZ, n);
     this.trabajar(NIVELES_POR_PASO);
+    if (enTierra) return 0;
     this.subeLaOnda = this.aire(x, z, altura, sobreElSuelo, vientoX, vientoZ, n);
     return this.subeLaOnda;
   }
@@ -590,6 +679,9 @@ export class OndasDeMontana {
         this.hRe[idx] = Math.max(0, crudo[idx]! - base[idx]!) * fz * fundidoDelBorde(i, n);
       }
     }
+    // A ras de la base, la línea de corriente sigue el relieve que asoma.
+    if (obra.n > 0) for (let i = 0; i < this.celdas; i++) obra.eta[i] = this.hRe[i]!;
+    else obra.eta.fill(0, 0, this.celdas);
     this.hIm.fill(0);
     fft2(this.hRe, this.hIm, n, false);
     const dk = (2 * Math.PI) / (n * r.paso);
@@ -648,6 +740,7 @@ export class OndasDeMontana {
       ms: 0,
       preparada: false,
       campo: new Float32Array(r.niveles * this.celdas),
+      eta: new Float32Array(r.niveles * this.celdas),
       base: new Float32Array(this.celdas),
     };
   }

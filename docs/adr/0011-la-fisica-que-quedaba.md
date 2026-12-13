@@ -747,3 +747,115 @@ bloqueo**, con `N·h/U` mayor que uno: el aire que se frena delante de las islas
 solo está la base de la capa de arriba, y la ladera sigue subiendo con el viento entero por debajo de ella); **la amplitud que crece con la
 altura** por la densidad (FAA-H-8083-28, 16.2.3), porque la cuenta es de Boussinesq; **la tropopausa**, porque la `N` es la
 de la troposfera hasta arriba; y **frases** para la onda, ninguna nueva.
+
+## Enmienda H254 (13-12-2026): las nubes lenticulares de la onda de montaña (#35)
+
+Desde la H253 la onda solo existía como viento vertical: no se veía. El piloto de vuelo a vela la encuentra por sus
+nubes, las lenticulares, quietas encima de las crestas de la onda mientras el viento pasa a través de ellas, y desde toda
+Tenerife se ve la del Teide, el «sombrero». Van en `world/lenticulares.ts`; lo que piden a la onda, en `flight/ondas.ts`.
+
+**Lo que sube la línea de corriente, `η`.** La cuenta de la H253 pasaba por `η̂ = ĥ·e^{i·m·z}` para sacar `ŵ = i·σ·η̂` y
+no la guardaba. Ahora se guarda en la misma rejilla, por los mismos trozos y una vez por campo, **entera**: cuánto ha
+subido sobre el nivel al que venía el aire que está a cada altura. No es la diferencia con la cuenta sin estabilidad, como
+`w`, porque ninguna otra parte del juego pone una `η`; con `N = 0` se queda a cero, porque sin aire estable no hay onda
+ni nube de onda. El número de onda cero, lo medio del relieve, no tiene `σ`: sube como `cos(N·z/U)`, el límite de las
+ondulaciones largas a lo largo del viento (la mitad con `m = +N/U` y la otra con `−N/U`), y las demás con `σ = 0` no
+suben nada. Comprobada contra la `η` de Queney para la cresta de campana, `η = h₀·a·(a·cos ℓz − x·sen ℓz)/(x² + a²)`:
+lo que queda es la cresta fundida al borde de la rejilla, que pesa más en `η` que en `w` porque `η` no lleva el `σ` que
+apaga lo largo; se mide y se parte por dos cada vez que la rejilla se dobla (a media onda, 62, 33 y 15 m con 256, 512 y
+1024 km de lado), así que la prueba usa 512 km y queda dentro del 8 % de `h₀`. A un cuarto de onda, encima de la cresta,
+la línea ni sube ni baja, y sube `h₀/2` a barlovento y baja `h₀/2` a sotavento a una semianchura: la onda tumbada. Cuesta
+una FFT inversa más por cada dos niveles: en Node, la cuenta entera pasa de 22–25 ms a 39–49 ms en los mismos 21 trozos,
+cada uno de 1,0 a 1,9 ms de mediana y el primero de 4 a 6. Y el campo se hace también en tierra —antes solo en vuelo—,
+para que la nube se vea desde la pista. Servirá también para los rotores.
+
+**Dónde se forma la nube.** Donde el aire que la onda sube se satura: el que sube se enfría por la adiabática seca, 9,8
+K/km, y su rocío baja 1,8, así que la diferencia entre los dos se cierra a 8 K/km, **125 m de subida por grado**, la misma
+cuenta de `nivelDeCondensacion`. Hay nube donde `η ≥ 125·(T − Td)` del aire de la capa: en las crestas de la onda, y no en
+sus valles, donde el aire ha bajado y se ha secado.
+
+**La humedad de arriba, y de dónde sale.** El parte da la temperatura y el rocío en el suelo: dicen cuánta agua lleva el
+aire de la capa de mezcla hasta la base de los cúmulos, que ya tienen su nube, y del de encima nada; no se extrapolan. Lo
+que sí dice del aire de arriba son **sus capas** (`Meteo.capas`): cada `FEW`, `SCT` o `BKN` a su base es aire que a esa
+altura satura en parte del cielo. Es, además, como sale una lenticular en un parte de verdad: una capa más, y en los de
+Estados Unidos con `ACSL` y su dirección en las observaciones (FAA-H-8083-28, 24.4.3.13.19.3). Cuánta humedad media tiene
+la capa sale de cuánto tapa, con la relación de Sundqvist, Berge y Kristjánsson (*Mon. Wea. Rev.* 117, 1989; la resume
+Tompkins, *The parametrization of cloud cover*, ECMWF, 2005), `C = 1 − √((1 − HR)/(1 − HRc))`, despejada, con `C` lo que
+tapa en planta (`EN_PLANTA`) y `HRc` = 0,85, la de 700 hPa en Liu y otros (*Geosci. Model Dev.* 14, 2021, ec. 3), que la
+ponen en 0,95 en el suelo, 0,85 a 700 hPa y 0,99 a 200 hPa: `FEW` da el 88 %, `SCT` el 94 % y `BKN` el 98 %. La diferencia
+con el rocío, por Magnus con los coeficientes de Alduchov y Eskridge (*J. Appl. Meteor.* 35, 1996), a la temperatura del
+aire del día a esa altura: a 0 °C hay que subirla 210, 110 y 40 m. La capa húmeda tiene 200 m, centrada en la base del
+parte: el *Atlas Internacional de Nubes* de la OMM dice del altocúmulo lenticular que su grosor «no suele pasar de 200 m»,
+aunque el orográfico puede ser mucho mayor (2.5.2.4.3). **Cuentan** todas las capas menos la de los cúmulos
+(`cumulosDelParte`), que es aire de la capa de mezcla con su nube, y la `OVC`, que es el cielo tapado de la capa del parte.
+**No sale ninguna** con un parte sin capas por encima —seco, o con `CAVOK` o `NSC`, que callan lo de arriba—, con solo la
+capa de los cúmulos, ni con `N = 0`. Lo dicen los dos manuales de la FAA: la onda puede estar entera sin una nube, y si hay
+nube depende de la humedad a cada altura (FAA-H-8083-13B, p. 9-20: «The entire mountain wave system can form in completely
+dry conditions without clouds»; FAA-H-8083-28, 16.2.7 y A.2.1.1).
+
+**El aire que llega, de referencia.** Lejos del monte la línea de corriente no ha subido: es el aire que llega, con la
+humedad del parte. En la rejilla de la onda, que da la vuelta por el borde, ahí queda algo —la isla, sus vecinas y sus
+imágenes, en las ondulaciones más largas, lo mismo que se ve en la prueba de Queney—: con el sombrero y cuarenta nudos, a
+3666 m, el mar de alrededor del Teide salía subido de 100 a 300 m, y había una nube de casi cien kilómetros sobre el mar.
+Se mide como la mediana de lo mirado, 120 km de lado alrededor del centro de la onda y casi todo mar, y se quita.
+
+**El sombrero del Teide.** Llega con un frente o una vaguada, con viento fuerte del suroeste al oeste en altura (Bullón,
+«Las lenticulares del Teide», *Tiempo y Clima* 5, 2003: «indicando la llegada de un frente para las inmediatas 24-48
+horas»; AEMET, Centro de Investigación Atmosférica de Izaña, 2009: «an intense southwest atmospheric circulation at mean
+levels»; Santana, 2020: «vientos intensos con algunas componentes en el sector suroeste a oeste»; el refrán, «cuando el
+Teide tiene toca, recoge niña la ropa»). El 28-11-2017, día de sombrero en la prensa, el sondeo de Güímar (60018, 12 UTC,
+Universidad de Wyoming) daba a la altura de la cima 250–255° a 20–22 m/s, del 77 al 83 % (a 3700 m, −0,1 °C y rocío de
+−2,7: 2,6 K, 325 m de subida) y aire muy seco encima de 4000 m. Con el parte `25020KT … FEW020 FEW100 15/10`, la capa
+húmeda a 3566–3766 m satura con 199 m, y salen tres: **una de 6,2 × 4,1 km a 2,7 km de la cima, por barlovento y a
+3844 m, que es el sombrero**, otra de 4,3 × 1,0 km a 7,3 km por sotavento, en la primera cresta, y una tercera a 63 km. Con
+los cuarenta nudos del sondeo (`25040KT`) la base de la capa que rodea el monte baja a 1760 m, todo el oeste de la isla
+levanta el aire y salen treinta y dos lentes sobre el oeste y el norte de la isla, a 3900–4100 m: sin partir la mancha en
+lentes, una lámina de 46 por 31 km encima de media isla. Con cuarenta nudos en el parte, además, la tarjeta del tiempo para el mundo en el banco de
+rendimiento (lo medido así, medianas de 1,7 ms con los mismos 154 dibujos en todos los sitios, no vale), y por eso el banco
+vuela con veinte, lo menos que pide la onda en la cima según el manual (de 15 a 20 kt, FAA-H-8083-13B, p. 9-21).
+
+**Cómo es.** Una lente por nube (`LatheGeometry`, de perfil `(1 − r²)^¾`, un poco más plana por abajo, 1280 triángulos),
+blanca y con la luz del sol como los cúmulos, y algo de la del cielo para que la panza sea gris y no negra: opaca, lisa y
+con el borde nítido, «en forma de lente o de almendra, a menudo muy alargada y con el contorno bien definido» (OMM,
+2.3.4.2.2). Sus ejes y su giro salen de los momentos de la mancha donde satura, en una rejilla de 1 km, así que va
+alargada a lo largo de la cresta; su altura, de donde queda el aire de abajo y el de arriba de la capa después de subir; y
+va quieta, porque la onda está quieta respecto al suelo («The cloud as a whole is usually stationary or slow moving»,
+FAA-H-8083-28, A.2.1.1). Una mancha más ancha de 8 km se dibuja en varias lentes, una por cuadro: la OMM dice que el
+altocúmulo lenticular es «una sola pieza, en general lisa» o «elementos pequeños, muy juntos». Con varias capas húmedas,
+varias lentes una encima de otra, la «pila de platos». Entrar en una funde a blanco como en un cúmulo. Las fotos de verdad
+con las que se compararon: el Teide desde el ferry con su sombrero y dos lentes a un lado
+(commons.wikimedia.org/wiki/File:Blick_von_einer_Fähre_zum_Teide_mit_orografischer_Wolke.jpg), la tormenta en el Teide con
+una lenticular de varias capas al lado (File:Tormenta_en_el_Teide.jpg) y las lenticulares apiladas sobre un aeródromo de
+vuelo a vela (File:Mountain_Lee_Wave_Clouds_-_geograph.org.uk_-_7588438.jpg).
+
+**Lo que cuesta.** Se buscan una vez por campo de la onda, cuando se acaba de hacer, a trozos de una altura de la capa por
+fotograma: en Node, unos 2,2 ms cada trozo y 7 ms una capa entera. En cada fotograma, solo cuánto está el ojo dentro de
+una. Dibujadas, como mucho 32 lentes en una llamada.
+
+**Medido en el juego**, con la Intel del portátil (`scripts/ver-lenticulares.mjs`, Tenerife Norte, el parte del sombrero
+con veinte nudos). Las tres lentes de arriba; desde la avioneta a quince kilómetros a sotavento y a 3500 m, mirando al
+Teide, se ven las dos de la cima: la de la primera cresta, a 3909 m, desde debajo, como un plato gris, y el sombrero detrás,
+de canto, como una raya encima de la cumbre; desde treinta, el sombrero solo. Desde la pista de Los Rodeos, con veinte
+nudos, no se ve: está a 37 km, a 5° sobre el horizonte, justo a la altura de la dorsal; con cuarenta, sí, las del norte y
+el oeste de la cima, más cerca del campo. Donde se ven, con ellas y sin ellas (escondiéndolas), la mediana entre
+fotogramas no cambia (16,7 y 16,3 ms, con la pantalla a 60 Hz) y hay 3840 triángulos más, los de tres lentes.
+
+**Lo que cuesta, en el navegador.** `verificar-rendimiento.mjs tenerife-norte` con `OGA_GPU=1` y el parte del sombrero con
+veinte nudos (`25020KT 9999 FEW020 FEW100 15/10 Q1012`), antes (el árbol de la H253) → después, medianas a ×4: puesto
+10,3 → 10,1 ms, aire 11,2 → 11,1, crucero 9,9 → 10,1 y la bandada 12,4 → 12,6; p95 a ×4: 12,7 → 12,9, 13,1 → 13,8,
+13,4 → 14,0 y 16,3 → 17,7; la tarjeta, 3,59 → 3,70, 3,93 → 3,95, 3,68 → 4,39 y 4,38 → 4,34 ms. Un dibujo y unos 4000
+triángulos más donde entran en el cuadro. El límite es 33. Con el parte de cuarenta nudos el banco no vale: la tarjeta del
+tiempo para el mundo y salen 1,7 ms con los mismos 154 dibujos en los cuatro sitios.
+
+**Y el vuelo entero**, `verificar-vuelo-entero.mjs tenerife-norte guyrami 3 jaz-20` con la tarjeta de verdad: 71 de 71
+comprobaciones y las mismas 4 sin medir que en la H253 (ninguna historia contada, nadie en la pista al llegar a la raya,
+nadie te paró al arrancar, nadie se fue al aire por la toma larga). Las pruebas de lo tocado —`ondas`, `lenticulares`,
+`cumulos` y las 38 que leen `game.ts` o `dev/sondas.ts`—, 41 ficheros y 1039 pruebas, pasan sin tocar ningún umbral; las
+nuevas fallan en el árbol de la H253 (`desplazamiento` no existe, y `world/lenticulares.ts` tampoco).
+
+**Lo que no está**, y queda apuntado en el #35: **los rotores** y su nube bajo las crestas, que van en otro encargo y
+tienen ya la `η` que piden; **las ondas atrapadas** bajo la inversión del alisio, con su tren de lenticulares en fila a
+sotavento, porque el juego no tiene la atmósfera por capas; **la humedad por capas** de verdad —un sondeo—, que el parte
+no da: la capa húmeda es la de cada capa del parte, del mismo grosor y la misma humedad en toda la rejilla; **la nube de
+capa que baja por la ladera de sotavento** (el muro de Foehn), que la cuenta lineal no da; **las lenticulares de cirro**,
+que piden capas por encima de lo que da un parte; y **frases** para la nube, ninguna nueva.

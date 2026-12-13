@@ -1995,6 +1995,12 @@ import { nivelDeCondensacion, Termicas } from "./flight/termicas";
 import { AireDeLaLadera, frioDelSuelo } from "./flight/ladera";
 import { OndasDeMontana } from "./flight/ondas";
 import { Cumulos, cumulosDelParte } from "./world/cumulos";
+import {
+  buscandoLenticulares,
+  capasHumedasDelParte,
+  type Lenticular,
+  Lenticulares,
+} from "./world/lenticulares";
 import { esAguaDeCasa } from "./world/agua-de-casa";
 import {
   categoriaDeEstela,
@@ -9135,6 +9141,8 @@ export class Game {
      */
     this.scene.add(this.dibujoDeBandadas.grupo);
     this.scene.add(this.cumulos.malla, this.cumulos.mallaCerca);
+    // Y las nubes de la onda de montaña. Ver `world/lenticulares.ts`.
+    this.scene.add(this.lenticulares.malla);
     this.poblarDeAves();
     this.scene.fog = this.sky.fog;
     // El agua con el mar del cielo: refleja el atardecer y casa con el que
@@ -10954,7 +10962,9 @@ export class Game {
    */
   private cieloDesdeElOjo(): void {
     this.cumulos.paso(this.camera.position);
-    this.sky.ponerDentroDelCumulo(this.cumulos.enElOjo);
+    this.mirarLasLenticulares();
+    this.lenticulares.paso(this.camera.position);
+    this.sky.ponerDentroDelCumulo(Math.max(this.cumulos.enElOjo, this.lenticulares.enElOjo));
     updateSky(this.sky, this.camera.position);
   }
 
@@ -46225,6 +46235,57 @@ export class Game {
   termicas: Termicas | null = null;
   /** Y el cúmulo encima de cada una que llega a condensar. Ver `world/cumulos.ts`. */
   readonly cumulos = new Cumulos();
+  /**
+   * **Las nubes de la onda**: las lenticulares, donde la onda sube el aire
+   * húmedo de las capas del parte hasta saturarlo. Ver `world/lenticulares.ts`.
+   */
+  readonly lenticulares = new Lenticulares();
+  /** La cuenta de la onda con la que se buscaron, y la búsqueda en marcha. */
+  private lenticularesDeLaCuenta = -1;
+  private buscandoLasLenticulares: Generator<void, Lenticular[]> | null = null;
+
+  /**
+   * **Las lenticulares del campo de la onda**: se buscan una vez por campo,
+   * cuando se acaba de hacer, a trozos de una altura por fotograma; sin campo,
+   * ninguna. Ver `buscandoLenticulares`.
+   */
+  private mirarLasLenticulares(): void {
+    const ondas = this.ondas;
+    const nivel = this.scenario.waterLevel;
+    if (!ondas.listo) {
+      if (this.lenticulares.lista.length > 0) this.lenticulares.poner([], nivel);
+      this.buscandoLasLenticulares = null;
+      this.lenticularesDeLaCuenta = -1;
+      return;
+    }
+    if (ondas.cuentas !== this.lenticularesDeLaCuenta) {
+      this.lenticularesDeLaCuenta = ondas.cuentas;
+      const aire = this.vientoAqui?.delDia ?? this.aireDeCasa();
+      const msa = msaMasAlta(oaciDe(this.scenario));
+      const capas = capasHumedasDelParte(
+        this.scenario.meteo,
+        this.terrain.runwayElevation - nivel,
+        (h) => temperaturaExterior(h, aire),
+        msa === null ? 0 : msa * 0.3048 - this.terrain.runwayElevation,
+      );
+      this.capasHumedasAhora = capas;
+      const centro = { ...ondas.centro };
+      this.buscandoLasLenticulares =
+        capas.length > 0
+          ? buscandoLenticulares((x, z, h) => ondas.desplazamiento(x, z, h), centro, capas)
+          : null;
+      if (capas.length === 0) this.lenticulares.poner([], nivel);
+    }
+    const busca = this.buscandoLasLenticulares;
+    if (!busca) return;
+    const r = busca.next();
+    if (r.done) {
+      this.lenticulares.poner(r.value, nivel);
+      this.buscandoLasLenticulares = null;
+    }
+  }
+  /** Las capas húmedas del parte con las que se buscaron. Para el banco. */
+  capasHumedasAhora: readonly { abajo: number; arriba: number; subida: number }[] = [];
   /** Lo que sube el aire de la térmica ahora, m/s. Para el banco. */
   subeLaTermica = 0;
   /**
