@@ -2675,6 +2675,9 @@ describe("lo que dice quien pone la altitud, en su turno (H236)", () => {
     altura: 7707 + 2310,
     anuncio: 742 + 1067 + 657,
     porque: 7607,
+    // Y lo de antes, en la medida del banco: el saludo de otro avión y el modo de subir.
+    saludo: 3000,
+    modo: 6000,
   };
   /**
    * Habla la cola entera con sus duraciones y devuelve cuándo empezó cada una,
@@ -2716,6 +2719,27 @@ describe("lo que dice quien pone la altitud, en su turno (H236)", () => {
     const empezo = hablarConSusTomas(b, c);
     expect(c.dicho).toEqual(["suba", "climb", "altura", "porque"]);
     expect(empezo["porque"]).toBeLessThan(25_000);
+  });
+
+  /*
+   * Medido en el banco del cruce (12-12-2026): la radio ocupada con el saludo
+   * de otro avión, la explicación del modo de subir esperando, y la
+   * autorización que llega detrás. La torre pasa delante, y lo que explica de
+   * ella la instructora va detrás de la torre, no detrás de lo de antes.
+   */
+  it("con algo de antes esperando, lo que explica la altura va detrás de la torre y no detrás de eso", () => {
+    const b = boca();
+    const c = coro();
+    b.pedir("baja", c.frase("saludo"), "otro.buenosDias@fonetico.echo");
+    b.pedir("normal", c.frase("modo"), "vuelo.modo.flchSube.sinVer");
+    reloj += 500;
+    b.pedir("mando", c.frase("suba"), SUBIR);
+    b.pedir("mando", c.frase("climb"), CLIMB);
+    b.pedir("normal", c.frase("altura"), ALTURA);
+    b.pedir("normal", c.frase("porque"), PORQUE);
+    const empezo = hablarConSusTomas(b, c);
+    expect(c.dicho).toEqual(["saludo", "suba", "climb", "altura", "porque", "modo"]);
+    expect(empezo["porque"]).toBeLessThan(empezo["modo"]!);
   });
 
   it("el porqué de comprobarla, tocada ya la ventanilla mientras esperaba, se retira sin sonar", () => {

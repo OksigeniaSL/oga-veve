@@ -35,6 +35,10 @@
  *    - **Y de lo que es para ti, primero la respuesta a una emergencia**: ver
  *      `PESO_DE_LA_EMERGENCIA`.
  * 4. **La instructora** (`normal`): lo que enseña ahora mismo.
+ *    - **Y de lo suyo, primero lo que explica la autorización que acaba de
+ *      sonar** —la altura, el QNH de la bajada, la radio del relevo—, delante
+ *      de lo que se pidió antes y no contesta a nada. Ver `siguienteViva` en
+ *      `audio/boca.ts`.
  *    - **Y lo que explica un mando la primera vez que se usa** —los pedales,
  *      la palanca que se queda—, que es suyo y puede esperar a otro rato:
  *      cede ante lo que pasa ahora, y de lo suyo es lo primero que se cae de
@@ -99,7 +103,8 @@ export function esperaComoLaMegafonia(clave: string | undefined): boolean {
 
 /**
  * El peso con que espera turno una frase: manda el más alto, y entre iguales
- * la que llegó antes. Ver el orden de la cabecera.
+ * lo que explica una autorización y luego la que llegó antes. Ver el orden de
+ * la cabecera.
  *
  * La megafonía va con la urgencia de un comentario —`baja`, que es como la
  * piden sus bocas— y aquí se le da su sitio: por encima de la frecuencia de
