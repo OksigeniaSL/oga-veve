@@ -689,6 +689,9 @@ export class Audio {
   private firme: Firme = FIRME_LISO;
   /** Cuánto graniza donde está el avión, de 0 a 1. */
   private granizoAqui = 0;
+  /** El viento de aquí con la ráfaga, y la ráfaga sola, m/s. Ver `ponerElViento`. */
+  private vientoAqui = 0;
+  private rachaAqui = 0;
   /** La lluvia que hay, puesta por `ponerLluvia`. */
   private lluviaAhora: { clase: Lluvia; fuerza: number; aqui: number } = {
     clase: "nada",
@@ -814,6 +817,17 @@ export class Audio {
   /** Cuánto graniza donde está el avión, de 0 a 1. Ver `granizoAqui` en `game.ts`. */
   ponerGranizo(cuanto: number): void {
     this.granizoAqui = Math.max(0, Math.min(1, cuanto));
+  }
+
+  /**
+   * **El viento que sopla donde está el avión**, m/s, con la ráfaga dentro, y
+   * la ráfaga sola: los mismos números que empujan y sacuden el avión en el
+   * modelo de vuelo. Lo pone `game.ts` en cada fotograma, al lado de
+   * `ponerRacha`. Ver «El viento fuerte y sus rachas» en `audio/ruidos.ts`.
+   */
+  ponerElViento(vientoAqui: number, racha: number): void {
+    this.vientoAqui = Number.isFinite(vientoAqui) ? Math.max(0, vientoAqui) : 0;
+    this.rachaAqui = Number.isFinite(racha) ? Math.max(0, racha) : 0;
   }
 
   /**
@@ -1025,6 +1039,8 @@ export class Audio {
       granizo: this.granizoAqui,
       firme: this.firme,
       traqueteo,
+      vientoAqui: this.vientoAqui,
+      racha: this.rachaAqui,
     });
     const n = decidido?.niveles ?? null;
     this.ultimosNiveles = n;
@@ -1227,6 +1243,11 @@ export class Audio {
   medirLosRuidos(): { oido: Oido; medida: Medida; niveles: Niveles | null } | null {
     if (!this.ruidos) return null;
     return { oido: this.oido, medida: this.ruidos.medir(), niveles: this.ultimosNiveles };
+  }
+
+  /** El espectro de una capa de los ruidos, para el banco. Ver `RuidosEnElAire.espectro`. */
+  espectroDeLosRuidos(nombre: string): { fs: number; db: number[] } | null {
+    return this.ruidos?.espectro(nombre) ?? null;
   }
 
   /** Y los golpes sueltos que han sonado desde la última vez. Para el banco. */

@@ -41,6 +41,63 @@
  *   va a su fuerza de verdad, no a más.
  * - **Los ruidos no pisan una voz.** Van todos por el bus de ambiente, que se
  *   agacha diez decibelios cuando habla alguien. Ver `audio/mezcla.ts`.
+ *
+ * ## El viento fuerte y sus rachas (#66)
+ *
+ * El viento que sonaba era solo el de la velocidad del avión. Lo que suena de
+ * verdad con un día de viento depende de si el avión va con el aire o no:
+ *
+ * - **En vuelo, el viento del parte no se oye.** El avión va dentro de la masa
+ *   de aire y se mueve con ella: lo que pasa por el fuselaje es la velocidad
+ *   respecto al aire, la indicada, y eso ya suena en la capa de siempre —ver
+ *   `curvaDelViento`—, con la ráfaga dentro, porque el modelo de vuelo la suma
+ *   al viento antes de sacar la indicada (`respectoAlAire` en `flight/fdm.ts`).
+ *   Lo que añade la racha es **el golpe**: un cambio brusco del aire que carga
+ *   el ala de repente —la ráfaga discreta de 14 CFR 25.341 y la carga de Pratt
+ *   y Walker, ver `flight/rafagas.ts`— y hace sonar la estructura: un empujón
+ *   grave y la chapa, sin silbido. Suena la parte del aire que cambia, `2·U/V`
+ *   del ruido de siempre —una ráfaga fuerte a ciento cincuenta nudos, doce
+ *   decibelios por debajo de él—, desde la ráfaga ligera de AMDAR (2 m/s), el
+ *   mismo umbral con el que se sacude el avión. Se oye dentro, que es donde
+ *   cruje la chapa, y desde fuera casi nada.
+ * - **En tierra, parado o rodando, el viento sí se oye**, porque el avión no
+ *   va con él: el aire rompe contra el fuselaje, el parabrisas, el tren y las
+ *   superficies. Dos cosas: un **cuerpo** grave, la presión del viento
+ *   golpeando un cuerpo romo, y un **silbido**, los tonos eólicos de los
+ *   remolinos que se desprenden de antenas, sondas y juntas, a `f = St·U/d`
+ *   con un Strouhal de 0,2 (Phillips, «The intensity of Aeolian tones»,
+ *   *J. Fluid Mech.* 1, 1956): sube con el viento. Es sonido de dipolo —fuerzas
+ *   que fluctúan sobre un sólido—, y su intensidad crece con la **sexta
+ *   potencia** de la velocidad (Curle, *Proc. R. Soc. A* 231, 1955); en
+ *   amplitud, el cubo. Por eso la racha se oye tan clara en tierra: de treinta
+ *   nudos a cuarenta y cinco son diez decibelios y medio. Y en el aire esa
+ *   misma racha apenas mueve la indicada: a ciento cuarenta nudos, quince más
+ *   son un decibelio y medio en la capa de siempre (que va con `q`, el cuadrado:
+ *   la presión de pared bajo la capa límite turbulenta es una fracción fija de
+ *   la presión dinámica; Bull, *J. Sound Vib.* 190, 1996).
+ *
+ * Con viento flojo, nada: por debajo de doce nudos no se añade nada, y la capa
+ * se abre del todo a los diecinueve. Doce es el borde de la brisa moderada de
+ * Beaufort, y las rachas de un METAR —la `G` de `27030G45KT`— son, según el
+ * manual de observación de superficie de EE. UU. (FMH-1, cap. 5) y el de
+ * meteorología aeronáutica de la FAA (FAA-H-8083-28), variaciones de diez
+ * nudos o más entre picos y valles: cosa de días de viento, no de brisa.
+ * Corriendo de verdad —la carrera de despegue o la de aterrizaje— se apaga,
+ * porque ahí lo que pasa por el avión es ya el aire de la carrera, y eso es la
+ * capa de siempre.
+ *
+ * **Lo que se oye y lo que se nota salen del mismo número**: el viento de aquí
+ * es el del parte a la altura del avión con la ráfaga de `flight/rafagas.ts`
+ * dentro, el mismo que el modelo de vuelo empuja contra el avión; y la ráfaga
+ * del golpe en vuelo es la misma que lo sacude. Ver `rachasQueSuenan`.
+ *
+ * Y no es el único canal: el viento se ve en la manga —la del HUD y la de la
+ * pista, tiesas desde quince nudos— y se lee en el parte.
+ *
+ * Y **acompaña, no avisa**: va por la pared y el bus de ambiente, que se agacha
+ * cuando habla alguien, nunca por el de avisos. Desde fuera se oye entero;
+ * desde la cabina, por la pared y con algo de silbido —el parabrisas y las
+ * sondas están ahí—; desde el pasaje, un rumor grave que sube y baja.
  */
 
 import {
@@ -50,6 +107,7 @@ import {
   type RuidosDelAvion,
 } from "../flight/aircraft";
 import { GAS_DE_REVERSA } from "../flight/reversa";
+import { UDE_DE_CADA } from "../flight/rafagas";
 import type { CameraMode } from "../cameras";
 import type { Lluvia } from "../world/meteo";
 import { FIRME_LISO, type Firme } from "../world/firme";
@@ -140,6 +198,14 @@ export interface LoQuePasa {
   readonly firme: Firme;
   /** El traqueteo de la superficie: asfalto 1, hierba 1,8, campo 3. */
   readonly traqueteo: number;
+  /**
+   * **El viento que sopla aquí**, m/s, horizontal y respecto al suelo: el del
+   * parte a la altura del avión con la ráfaga dentro, el mismo que empuja el
+   * modelo de vuelo. Sin él, calma. Ver «El viento fuerte y sus rachas».
+   */
+  readonly vientoAqui?: number;
+  /** **La ráfaga sola**, m/s, con la vertical: la de `flight/rafagas.ts`. */
+  readonly racha?: number;
 }
 
 /**
@@ -196,6 +262,14 @@ export interface Niveles {
     readonly silbido: number;
     readonly silbidoHz: number;
     readonly cuerpoHz: number;
+  };
+  /** El viento fuerte con sus rachas: ver `rachasQueSuenan`. */
+  readonly rachas: {
+    readonly nivel: number;
+    /** Cuánto silba, en decibelios del realce: en tierra y fuera, mucho. */
+    readonly silbido: number;
+    /** Y a qué altura, Hz: el tono eólico, que sube con el viento. */
+    readonly silbidoHz: number;
   };
   readonly tren: {
     /** El aire en las patas fuera. */
@@ -332,6 +406,104 @@ export function fuerzaDelCinturon(oido: Oido): number {
 /** Por vista, en el orden fuera, cabina, pasaje. */
 const porVista = (oido: Oido, fuera: number, cabina: number, pasaje: number): number =>
   oido === "fuera" ? fuera : oido === "cabina" ? cabina : pasaje;
+
+/**
+ * Hasta aquí el viento no añade nada, m/s: doce nudos, el borde de la brisa
+ * moderada de Beaufort. Ver «El viento fuerte y sus rachas».
+ */
+export const VIENTO_FLOJO = 12 * 0.514444;
+/** Y desde aquí la capa está abierta del todo, m/s: diecinueve nudos. */
+const VIENTO_ABIERTO = 19 * 0.514444;
+/** El viento al que la capa suena a uno, m/s: cuarenta y cinco nudos. */
+export const VIENTO_FUERTE = 45 * 0.514444;
+/**
+ * Lo más que sube, en veces lo de `VIENTO_FUERTE`: con la ley del cubo, un
+ * temporal de sesenta nudos pasaría de dos, y un ruido de fondo no se come la
+ * mezcla por fuerte que sople.
+ */
+const TOPE_DEL_VIENTO = 2;
+/**
+ * Lo que corre el avión sobre el suelo, m/s, a partir de lo cual el aire de la
+ * carrera empieza a mandar, y lo que corre cuando ya manda del todo: de unos
+ * treinta nudos a setenta, la carrera de despegue o la de aterrizaje.
+ */
+const CORRE_DESDE = 15;
+const CORRE_DEL_TODO = 35;
+/**
+ * Lo que silba: antenas, sondas y juntas de unos ocho milímetros. Con el
+ * Strouhal de un cilindro, 0,2, el tono sale a `0,2·U/d`: unos cuatrocientos
+ * hercios con treinta nudos y casi seiscientos con cuarenta y cinco.
+ */
+const LO_QUE_SILBA = 0.008;
+const STROUHAL = 0.2;
+
+/**
+ * **Lo que suena el viento de cuarenta y cinco nudos contra el avión parado**,
+ * en las mismas unidades que el viento de siempre: 0,8, algo más que los 0,34
+ * del aire a ciento cuarenta y cinco nudos en vuelo.
+ *
+ * La cuenta: en vuelo el aire va pegado al fuselaje, y la presión que tiembla
+ * bajo la capa límite turbulenta es menos del uno por ciento de la presión
+ * dinámica (Bull, 1996); contra un cuerpo romo parado el aire se despega, y lo
+ * que tiembla es del orden de una a tres décimas de ella. Veinticinco veces
+ * más presión que tiembla con diez veces menos presión dinámica —cuarenta y
+ * cinco nudos contra ciento cuarenta y cinco— son unos ocho decibelios más:
+ * dos veces y media.
+ */
+const NIVEL_DEL_VIENTO_FUERTE = 0.8;
+
+const RACHAS_CALLADAS: Niveles["rachas"] = { nivel: 0, silbido: 0, silbidoHz: 300 };
+
+/**
+ * **El viento fuerte con sus rachas**: cuánto suena, con qué silbido y a qué
+ * altura. Ver «El viento fuerte y sus rachas», arriba.
+ *
+ * En tierra, el viento de aquí —con la ráfaga dentro— a la ley del cubo; en
+ * vuelo, solo la ráfaga, que es lo que cambia el aire de golpe. Las dos, con
+ * viento de verdad: por debajo de `VIENTO_FLOJO`, nada.
+ *
+ * @param dentro lo que pasa de fuera a dentro, ver `loQuePasaDentro`
+ */
+export function rachasQueSuenan(p: LoQuePasa, dentro: number): Niveles["rachas"] {
+  const o = p.oido;
+  const v = Math.max(0, p.vientoAqui ?? 0);
+  const abre = entre0y1((v - VIENTO_FLOJO) / (VIENTO_ABIERTO - VIENTO_FLOJO));
+  if (!(abre > 0)) return RACHAS_CALLADAS;
+  if (p.enElSuelo) {
+    const fuerza = Math.min(TOPE_DEL_VIENTO, (v / VIENTO_FUERTE) ** 3);
+    const corre =
+      1 - entre0y1((Math.max(0, p.gs) - CORRE_DESDE) / (CORRE_DEL_TODO - CORRE_DESDE));
+    return {
+      nivel: NIVEL_DEL_VIENTO_FUERTE * abre * fuerza * corre * dentro * porVista(o, 1, 0.9, 0.7),
+      silbido: porVista(o, 12, 6, 1.5),
+      silbidoHz: Math.min(1200, Math.max(120, (STROUHAL * v) / LO_QUE_SILBA)),
+    };
+  }
+  /*
+   * En vuelo, el golpe: **la parte del aire que cambia de golpe**. Una ráfaga
+   * de `U` a la velocidad `V` cambia la presión dinámica en `2·U/V`, y lo que
+   * suena del golpe es esa parte del ruido del aire de siempre: a ciento
+   * cincuenta nudos, una ráfaga fuerte —nueve metros por segundo— queda doce
+   * decibelios por debajo del viento, y una ligera, veinte. Empieza en la
+   * ráfaga ligera, el umbral con el que el avión informa de turbulencia, y en
+   * dos metros por segundo más está entera. Sin silbido: el aire va pegado al
+   * fuselaje, no rompe contra él. Y desde fuera casi nada: la chapa que cruje
+   * es la de dentro.
+   *
+   * Medido con la proporción a pelo, en el pasaje y con turbulencia, sonaba
+   * doce decibelios **por encima** del viento de siempre en los picos: un
+   * golpe que tapaba el aire que lo trae.
+   */
+  const r = Math.max(0, p.racha ?? 0);
+  const desde = entre0y1((r - UDE_DE_CADA.ligera) / UDE_DE_CADA.ligera);
+  const ias = Math.max(30, p.ias);
+  const parte = Math.min(0.5, (2 * r) / ias);
+  return {
+    nivel: curvaDelViento(ias) * 0.34 * dentro * abre * desde * parte * porVista(o, 0.15, 1, 1),
+    silbido: 0,
+    silbidoHz: 300,
+  };
+}
 
 /**
  * **El oído del vuelo**: lo que tiene memoria.
@@ -647,6 +819,8 @@ export class OidoDelVuelo {
       silbidoHz: 600 + v75 * 1900,
       cuerpoHz: 420 + deLado * 340,
     };
+    // Y el viento fuerte con sus rachas: ver `rachasQueSuenan`.
+    const rachas = rachasQueSuenan(p, dentro);
 
     // ── El tren ────────────────────────────────────────────────────────
     const q80 = Math.min(1.5, Math.pow(Math.max(0, p.ias) / 80, 2));
@@ -725,6 +899,7 @@ export class OidoDelVuelo {
       granizo,
       rodadura,
       viento,
+      rachas,
       tren,
       reversa,
       gasDelMotor,

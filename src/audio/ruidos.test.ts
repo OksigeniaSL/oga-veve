@@ -583,6 +583,95 @@ describe("la APU y el aire de la cabina", () => {
   });
 });
 
+describe("el viento fuerte con sus rachas", () => {
+  const KT = 0.514444;
+  /** Parado en la plataforma, motores parados: lo que se oye es el tiempo. */
+  const PARADO: LoQuePasa = { ...NADA_PASA, motor: false, gas: 0, tren: 1 };
+  /** El nivel de la capa, con viento y ráfaga dados, en tierra o en vuelo. */
+  const rachas = (
+    p: Partial<LoQuePasa>,
+    base: LoQuePasa = PARADO,
+    avion = YVAGA,
+  ): Niveles["rachas"] => uno(avion, { ...base, ...p }).rachas;
+  const dB = (a: number, b: number): number => 20 * Math.log10(a / b);
+
+  it("en tierra, con treinta nudos, suena; sin viento no", () => {
+    expect(rachas({ vientoAqui: 30 * KT }).nivel).toBeGreaterThan(0.05);
+    expect(rachas({ vientoAqui: 0 }).nivel).toBe(0);
+    // Y sin dato, que es lo de antes: calma.
+    expect(rachas({}).nivel).toBe(0);
+  });
+
+  it("con viento flojo, nada nuevo: ni con diez nudos ni rodando con ellos", () => {
+    expect(rachas({ vientoAqui: 10 * KT }).nivel).toBe(0);
+    expect(rachas({ vientoAqui: 10 * KT, gs: 8, motor: true, gas: 0.2 }).nivel).toBe(0);
+    // Y rodar sin viento no es viento, aunque el aire pase por el avión.
+    expect(rachas({ vientoAqui: 0, gs: 12, motor: true, gas: 0.3 }).nivel).toBe(0);
+  });
+
+  it("la ráfaga lo sube como el cubo del viento: de treinta a cuarenta y cinco, diez decibelios y medio", () => {
+    const media = rachas({ vientoAqui: 30 * KT }).nivel;
+    const racha = rachas({ vientoAqui: 45 * KT, racha: 15 * KT }).nivel;
+    expect(dB(racha, media)).toBeCloseTo(60 * Math.log10(45 / 30), 1);
+    // Y el silbido eólico sube de tono con ella: St·U/d.
+    expect(rachas({ vientoAqui: 45 * KT }).silbidoHz).toBeGreaterThan(
+      rachas({ vientoAqui: 30 * KT }).silbidoHz * 1.4,
+    );
+  });
+
+  it("un temporal no se come la mezcla: tiene tope", () => {
+    const fuerte = rachas({ vientoAqui: 45 * KT }).nivel;
+    expect(rachas({ vientoAqui: 90 * KT }).nivel).toBeLessThanOrEqual(fuerte * 2 + 1e-9);
+  });
+
+  it("en vuelo, el viento del parte solo no suena: el avión va con el aire", () => {
+    expect(rachas({ vientoAqui: 40 * KT, racha: 0 }, EN_VUELO).nivel).toBe(0);
+    expect(rachas({ vientoAqui: 40 * KT, racha: 1 }, EN_VUELO).nivel).toBe(0);
+  });
+
+  it("en vuelo, la ráfaga sí: el golpe crece de la ligera a la fuerte, sin silbido", () => {
+    const ligera = rachas({ vientoAqui: 40 * KT, racha: 4 }, { ...EN_VUELO, oido: "pasaje" });
+    const fuerte = rachas({ vientoAqui: 40 * KT, racha: 9 }, { ...EN_VUELO, oido: "pasaje" });
+    expect(ligera.nivel).toBeGreaterThan(0);
+    expect(fuerte.nivel).toBeGreaterThan(ligera.nivel * 2);
+    expect(fuerte.silbido).toBe(0);
+    // Y con brisa, ni la ráfaga: la capa es la del viento fuerte.
+    expect(rachas({ vientoAqui: 8 * KT, racha: 9 }, EN_VUELO).nivel).toBe(0);
+  });
+
+  it("en vuelo, el golpe queda por debajo del aire que lo trae: la fuerte, doce decibelios", () => {
+    const base = { ...EN_VUELO, oido: "pasaje" as const, ias: 77 };
+    const n = uno(YVAGA, { ...base, vientoAqui: 40 * KT, racha: 9 });
+    expect(n.rachas.nivel).toBeLessThan(n.viento.nivel / 3);
+    expect(dB(n.rachas.nivel, n.viento.nivel)).toBeCloseTo(20 * Math.log10((2 * 9) / 77), 0);
+  });
+
+  it("en tierra se oye entero fuera, por la pared en la cabina y más apagado en el pasaje", () => {
+    const v = { vientoAqui: 35 * KT };
+    const fuera = rachas({ ...v, oido: "fuera" });
+    const cabina = rachas({ ...v, oido: "cabina" });
+    const pasaje = rachas({ ...v, oido: "pasaje" });
+    expect(fuera.nivel).toBeGreaterThan(cabina.nivel);
+    expect(cabina.nivel).toBeGreaterThan(pasaje.nivel);
+    expect(fuera.silbido).toBeGreaterThan(cabina.silbido);
+    expect(cabina.silbido).toBeGreaterThan(pasaje.silbido);
+  });
+
+  it("en vuelo, el golpe se oye más en el pasaje que fuera", () => {
+    const p = { vientoAqui: 40 * KT, racha: 7 };
+    expect(rachas({ ...p, oido: "pasaje" }, EN_VUELO).nivel).toBeGreaterThan(
+      rachas({ ...p, oido: "fuera" }, EN_VUELO).nivel * 2,
+    );
+  });
+
+  it("en la carrera manda el aire de la carrera: corriendo a setenta nudos, nada", () => {
+    const rodando = rachas({ vientoAqui: 35 * KT, gs: 8, motor: true, gas: 0.3 });
+    const corriendo = rachas({ vientoAqui: 35 * KT, gs: 70 * KT, motor: true, gas: 1 });
+    expect(rodando.nivel).toBeGreaterThan(0);
+    expect(corriendo.nivel).toBe(0);
+  });
+});
+
 describe("el ding del cinturón", () => {
   it("suena a tope en el pasaje, que es donde está, y nunca se calla del todo", () => {
     expect(fuerzaDelCinturon("pasaje")).toBe(1);

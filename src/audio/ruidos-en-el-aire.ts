@@ -31,6 +31,17 @@
  * detrás decide a qué suenan: un tic de cristal, un tamborileo grave, o tres
  * resonancias de chapa para el granizo. Ver `gananciaDeGranos`.
  *
+ * ## El viento fuerte: el mismo ruido, con su cuerpo y su silbido
+ *
+ * Lo que se decide —cuánto, en tierra o en vuelo, desde dónde— está en
+ * `ruidos.ts`, «El viento fuerte y sus rachas», con sus fuentes. Aquí suena con
+ * tres nodos sobre el ruido que ya corre para el resto: una ganancia, un paso
+ * banda grave —el viento rompiendo contra el fuselaje— y un realce estrecho
+ * que es el silbido eólico, movido al tono que toca. Entra por la pared, como
+ * todo lo de fuera, y se desenchufa cuando calla: sin viento no cuesta nada.
+ * Las rachas no tienen nodo propio: son la ganancia siguiendo al viento de
+ * cada fotograma, que ya lleva la ráfaga del modelo dentro.
+ *
  * ## Juntas: un golpe que se repite con la velocidad
  *
  * El «trocotó» es un golpe corto en bucle. El bucle dura lo que se tarda en
@@ -106,6 +117,12 @@ export const ESCALA = {
   flaps: 0.12,
   apu: 0.22,
   aire: 0.28,
+  /*
+   * El viento fuerte va en las mismas unidades que el viento de siempre —ver
+   * `NIVEL_DEL_VIENTO_FUERTE` en `ruidos.ts`— y sus nodos dan lo mismo a uno:
+   * medidos en el juego, el uno de cada cadena sale a −16 y a −17,6 dB.
+   */
+  rachas: 1,
   chirrido: 0.35,
   golpe: 0.6,
   /*
@@ -221,6 +238,9 @@ export class RuidosEnElAire {
   private readonly apu: GainNode;
   private readonly apuSilbido: OscillatorNode;
   private readonly aire: GainNode;
+  // El viento fuerte con sus rachas.
+  private readonly rachas: GainNode;
+  private readonly rachasSilbido: BiquadFilterNode;
   // Los golpes sueltos, ya hechos.
   private readonly golpeGrabado: AudioBuffer;
   private readonly chirridoGrabado: AudioBuffer;
@@ -451,6 +471,22 @@ export class RuidosEnElAire {
       .connect(aireFiltro);
     this.capa("aire", aireFiltro, salida, 3);
 
+    // ── El viento fuerte: el cuerpo grave y el silbido eólico ───────────
+    /*
+     * Ruido por un paso banda ancho y grave, en doscientos cincuenta hercios:
+     * el viento golpeando un cuerpo romo, lo bastante arriba para que lo dé
+     * un altavoz pequeño. Detrás, un realce estrecho que es el tono de lo que
+     * silba, movido con el viento. Ver `rachasQueSuenan` en `ruidos.ts`.
+     */
+    this.rachas = this.ganancia(0);
+    this.rachasSilbido = this.filtro("peaking", 400, 5);
+    this.rachasSilbido.gain.value = 0;
+    ruidoDelResto
+      .connect(this.rachas)
+      .connect(this.filtro("bandpass", 250, 0.6))
+      .connect(this.rachasSilbido);
+    this.capa("rachas", this.rachasSilbido, this.pared, 2);
+
     // ── Los golpes sueltos, generados una vez ───────────────────────────
     this.golpeGrabado = this.hacerGolpe();
     this.chirridoGrabado = this.hacerChirrido();
@@ -544,6 +580,16 @@ export class RuidosEnElAire {
     } else this.cabezaDeBaches.avanzar(ahora);
 
     // El viento lo mueve `audio.ts`, que es donde están sus nodos.
+
+    /*
+     * El viento fuerte. La constante es corta porque lo que sube y baja aquí
+     * es la racha, que tarda segundos: cada fotograma se escribe el viento de
+     * ese momento y la ganancia lo sigue sin escalones.
+     */
+    this.fijar(this.rachas.gain, n.rachas.nivel * ESCALA.rachas, 0.15);
+    this.fijar(this.rachasSilbido.gain, n.rachas.silbido, 0.3);
+    this.fijar(this.rachasSilbido.frequency, n.rachas.silbidoHz, 0.3);
+    this.enchufar("rachas", n.rachas.nivel, ahora);
 
     // El tren.
     this.fijar(this.patas.gain, n.tren.patas * ESCALA.patas, 0.2);
@@ -667,6 +713,27 @@ export class RuidosEnElAire {
     return fuera;
   }
   private readonly analizadores = new Map<string, AnalyserNode>();
+
+  /**
+   * **Para el banco**: el espectro de una capa ahora mismo, en decibelios por
+   * banda de `fs/2048` hercios, del mismo analizador que `medir`. Es lo que
+   * deja decir a qué suena una capa, y no solo cuánto. Jugando no se llama
+   * nunca.
+   */
+  espectro(nombre: string): { fs: number; db: number[] } | null {
+    const nodo = this.capas[nombre];
+    if (!nodo) return null;
+    let a = this.analizadores.get(nombre);
+    if (!a) {
+      a = this.ctx.createAnalyser();
+      a.fftSize = 2048;
+      nodo.connect(a);
+      this.analizadores.set(nombre, a);
+    }
+    const datos = new Float32Array(a.frequencyBinCount);
+    a.getFloatFrequencyData(datos);
+    return { fs: this.ctx.sampleRate, db: Array.from(datos) };
+  }
 
   /** Cuántas capas hay enchufadas ahora. Para el banco de coste. */
   get enchufadas(): number {
