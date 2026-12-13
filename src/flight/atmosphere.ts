@@ -348,6 +348,32 @@ export function aireDelParte(
 }
 
 /**
+ * El calor específico del aire seco a presión constante, J/(kg·K): siete
+ * medios de su constante, la del gas diatómico, 1004,7. Con él, el gradiente
+ * adiabático seco `g/c_p` sale en 9,76 K/km.
+ */
+const CP_AIRE = 3.5 * R_AIRE;
+
+/**
+ * **La frecuencia de flotabilidad** (de Brunt-Väisälä) a esa altura con ese
+ * aire, s⁻¹: lo deprisa que vuelve a su sitio el aire que se sube o se baja,
+ * `N² = (g/T)·(g/c_p − Γ)`. Cuanto más se queda el gradiente del día `Γ` por
+ * debajo del adiabático, más estable es el aire y más onda levanta un monte.
+ *
+ * Con la atmósfera tipo, a tres mil metros: `T` = 268,65 K y `Γ` = 6,5 K/km,
+ * `N² = 0,0365 × 0,00326 = 1,19·10⁻⁴ s⁻²`, `N` = 0,0109 s⁻¹. En la
+ * estratosfera, quieta en temperatura, `Γ` = 0. Con un gradiente adiabático o
+ * mayor, cero: ahí el aire que sube sigue subiendo y no hay onda. Ver
+ * `flight/ondas.ts`.
+ */
+export function frecuenciaDeFlotabilidad(altura: number, aire: Aire = AIRE_ESTANDAR): number {
+  const h = enRango(altura);
+  const gradiente = h >= TROPOPAUSA ? 0 : gradienteDe(aire);
+  const n2 = (GRAVITY / temperaturaK(h, aire)) * (GRAVITY / CP_AIRE - gradiente);
+  return n2 > 0 ? Math.sqrt(n2) : 0;
+}
+
+/**
  * **La presión estática a esa altura con ese aire**, Pa: la que entra por la
  * toma del costado. Hace falta para el pitot que se hiela, que encierra una
  * presión y la compara con esta. Ver `flight/pitot-helado.ts`.

@@ -1,0 +1,562 @@
+/**
+ * **Las ondas de montaña**: el aire estable que el viento pasa por encima de
+ * un monte ancho no se queda quieto a sotavento, sino que sube y baja en una
+ * onda que se levanta hasta muy por encima de la cima y se tumba hacia
+ * barlovento al subir. Es lo que vuelan los veleros a sotavento de la sierra,
+ * y lo que menea a un avión de línea a once mil metros encima de una
+ * cordillera (#35).
+ *
+ * ## La cuenta
+ *
+ * La teoría lineal del flujo estratificado sobre el relieve, en tres
+ * dimensiones y por la transformada de Fourier del relieve (Smith, «Linear
+ * theory of stratified hydrostatic flow past an isolated mountain», *Tellus*
+ * 32, 1980; la forma no hidrostática, con la misma relación de dispersión, en
+ * Smith y Barstad, «A linear theory of orographic precipitation», *J. Atmos.
+ * Sci.* 61, 2004). Cada ondulación del suelo de números de onda `(k, l)`
+ * desplaza las líneas de corriente a la altura `z` como
+ *
+ *     η̂(k, l, z) = ĥ(k, l)·e^{i·m·z},   m² = K²·(N²/σ² − 1),
+ *
+ * con `K² = k² + l²` y `σ = U·k + V·l` la frecuencia con la que el viento
+ * `(U, V)` pasa por encima de esa ondulación. Una sola cuenta da los dos
+ * comportamientos:
+ *
+ * - **Donde `N² > σ²`, la onda sube**: `m` es real y la ondulación no se
+ *   apaga con la altura. El signo es el de `σ` —la condición de radiación: la
+ *   energía va hacia arriba, no baja del cielo—, y con él las crestas de la
+ *   onda **se tumban hacia barlovento** al subir, como dicen el *Glider Flying
+ *   Handbook* de la FAA (FAA-H-8083-13A, cap. 9: «mountain wave lift sometimes
+ *   tilts upwind with height») y el *Aviation Weather Handbook*
+ *   (FAA-H-8083-28, 16.2.3).
+ * - **Donde `N² < σ²`, se apaga**: `m` es imaginario, `e^{i·m·z}` decae, y con
+ *   `N = 0` decae como `e^{−K·z}`, que es exactamente el flujo potencial del
+ *   viento de ladera (`flight/ladera.ts`).
+ *
+ * Lo que sube el aire es `ŵ = i·σ·η̂`: el viento por la pendiente de las
+ * líneas de corriente. A ras de suelo es `U·∇h` con cualquier `N`, la misma
+ * condición de contorno de la ladera.
+ *
+ * Comprobado contra la solución de Queney («The problem of air flow over
+ * mountains», *BAMS* 29, 1948; la resume Smith, «The influence of mountains
+ * on the atmosphere», *Adv. Geophys.* 21, 1979) para la cresta de campana con
+ * el aire hidrostático: `η = h₀·a·(a·cos ℓz − x·sen ℓz)/(x² + a²)`, con
+ * `ℓ = N/U`. Ver la prueba.
+ *
+ * ## La `N`, de la atmósfera del juego
+ *
+ * `N² = (g/T)·(g/c_p − Γ)`: lo que le cuesta al aire subir, por lo que el
+ * gradiente del día `Γ` se queda por debajo del adiabático seco, `g/c_p`
+ * = 9,76 K/km. Con la atmósfera tipo, `Γ` = 6,5 K/km y a tres mil metros
+ * `T` = 268,65 K: `N² = 0,0365 × 0,00326 = 1,19·10⁻⁴ s⁻²`, **`N` = 0,0109 s⁻¹**.
+ * Con un día caliente el gradiente del juego se acerca al adiabático y la `N`
+ * baja —con 27 °C en Los Rodeos, 0,0077 s⁻¹—, que es lo que dice el manual:
+ * con el aire casi adiabático no hay onda. Ver `frecuenciaDeFlotabilidad` en
+ * `flight/atmosphere.ts`.
+ *
+ * ## Sin contar dos veces la ladera
+ *
+ * Lo que se guarda y se suma es **la diferencia entre la onda con `N` y la
+ * misma cuenta con `N = 0`**, en la misma rejilla. Lo que se apaga con la
+ * altura ya lo pone la ladera, con su alisado de alta resolución bajo el
+ * avión; aquí solo entra lo que la estabilidad le añade. Con `N = 0` la
+ * diferencia es cero idéntico y la ladera queda como estaba; y a ras de
+ * suelo también, porque ahí las dos cuentas dan `U·∇h`.
+ *
+ * ## Pegado al suelo, la ladera
+ *
+ * La onda se suma entera a partir de `U/N` sobre el suelo de debajo —un
+ * kilómetro con veinte nudos— y se funde a cero hacia él. Abajo manda la
+ * ladera, por dos razones. La cuenta lineal pide `N·h/U` pequeño, y con el
+ * Teide y veinte nudos es de dos a cuatro: pegado a la ladera de barlovento,
+ * a la altura del propio monte, daría una bajada donde todo piloto de vuelo a
+ * vela encuentra la ascendencia de ladera, porque ahí el aire de verdad no
+ * sube por encima del monte sino que se frena y lo rodea (el bloqueo, que no
+ * está). Y el manual lo separa así: «Slope soaring occurs on the upwind side
+ * of a ridge or mountain, while mountain wave soaring occurs on the downwind
+ * side» (FAA-H-8083-13A, cap. 9). Por encima de las cumbres, y a sotavento a
+ * la altura del crucero, la onda va entera.
+ *
+ * ## Lo que cuesta
+ *
+ * Se hace **una vez por escenario, por viento y por sitio**, no por fotograma:
+ * el relieve se muestrea en una rejilla gruesa de 128 × 128 nudos a 1,5 km
+ * —ciento noventa y dos kilómetros de lado, una isla entera y su mar—, se le
+ * hace una FFT, y para cada nivel de altura, cada trescientos metros hasta
+ * los doce kilómetros, una FFT inversa. Los niveles se reparten entre
+ * fotogramas, unos pocos en cada uno, y el campo nuevo sustituye al viejo
+ * cuando está entero; los campos son reales, así que cada FFT inversa da dos
+ * niveles. Medido en Node: unos 21 ms la cuenta entera, en 21 trozos de 1 a
+ * 2 ms. Lo de cada fotograma es una interpolación de ocho números. Se
+ * rehace cuando el viento cambia más de un metro y medio por segundo, la `N`
+ * más de un diez por ciento, o el avión se aleja más de un cuarto de la
+ * rejilla de donde se centró.
+ *
+ * La rejilla gruesa no pierde nada que importe: una ondulación más corta que
+ * `2π·U/N` —seis kilómetros con veinte nudos— se apaga igual con `N` que sin
+ * ella, y la diferencia que queda es pequeña; lo fino ya lo pone la ladera.
+ * El borde de la rejilla se funde a cero, para que la FFT, que da la vuelta
+ * al mundo por el borde, no meta la isla de un lado por el otro.
+ *
+ * ## Lo que no está
+ *
+ * - **Los rotores y la separación** bajo las crestas, y las nubes lenticulares.
+ * - **Las ondas atrapadas** bajo la inversión del alisio: el juego no tiene
+ *   la atmósfera por capas, y con `N` y `U` iguales a todas las alturas toda
+ *   onda que sube sigue subiendo.
+ * - **El bloqueo**: con `N·h/U` mayor que uno, buena parte del aire rodea el
+ *   monte en vez de subirlo, y la onda que queda es menor que la lineal.
+ * - **La amplitud que crece con la altura** por la densidad (FAA-H-8083-28,
+ *   16.2.3): la cuenta es de Boussinesq, con la densidad igual arriba y abajo.
+ * - **La tropopausa**: la `N` es la de la troposfera hasta arriba.
+ *
+ * Sin three.js: entra el relieve y el viento, sale el aire. Unidades SI.
+ * Norte es −Z y este +X, como en el resto del juego.
+ */
+
+/** Cómo es la rejilla de la cuenta. */
+export interface RejillaDeOndas {
+  /** Nudos por lado: una potencia de dos. */
+  readonly lado: number;
+  /** Metros entre nudos. */
+  readonly paso: number;
+  /** Metros entre niveles de altura. */
+  readonly entreNiveles: number;
+  /** Cuántos niveles, desde el del agua: el último está a `(niveles − 1)·entreNiveles`. */
+  readonly niveles: number;
+}
+
+/** La del juego: 192 km de lado a 1,5 km, y de 0 a 12 km cada 300 m. */
+export const REJILLA_DEL_JUEGO: RejillaDeOndas = Object.freeze({
+  lado: 128,
+  paso: 1500,
+  entreNiveles: 300,
+  niveles: 41,
+});
+
+/** Cuántos niveles se calculan en cada paso: ver «Lo que cuesta». */
+export const NIVELES_POR_PASO = 2;
+
+/** Con qué cambio de viento se rehace el campo, m/s. */
+const CAMBIO_DE_VIENTO = 1.5;
+/** Con qué cambio relativo de la `N`. */
+const CAMBIO_DE_N = 0.1;
+/** Con menos viento que esto no hay onda que calcular, m/s. */
+const SIN_VIENTO = 0.3;
+
+/** El relieve que ve la onda: metros sobre el agua, nunca negativo. */
+export type RelieveDeLaOnda = (x: number, z: number) => number;
+
+/**
+ * La FFT compleja en el sitio, de base dos. `inversa` usa `e^{+i}` y no
+ * divide: eso lo hace quien la llama.
+ */
+function fft(re: Float64Array, im: Float64Array, inicio: number, salto: number, n: number, inversa: boolean): void {
+  // El orden de bits al revés.
+  for (let i = 1, j = 0; i < n; i++) {
+    let bit = n >> 1;
+    for (; j & bit; bit >>= 1) j ^= bit;
+    j ^= bit;
+    if (i < j) {
+      const a = inicio + i * salto;
+      const b = inicio + j * salto;
+      const tr = re[a]!;
+      const ti = im[a]!;
+      re[a] = re[b]!;
+      im[a] = im[b]!;
+      re[b] = tr;
+      im[b] = ti;
+    }
+  }
+  for (let largo = 2; largo <= n; largo <<= 1) {
+    const ang = ((inversa ? 2 : -2) * Math.PI) / largo;
+    const wr = Math.cos(ang);
+    const wi = Math.sin(ang);
+    const mitad = largo >> 1;
+    for (let i = 0; i < n; i += largo) {
+      let cr = 1;
+      let ci = 0;
+      for (let k = 0; k < mitad; k++) {
+        const a = inicio + (i + k) * salto;
+        const b = inicio + (i + k + mitad) * salto;
+        const xr = re[b]! * cr - im[b]! * ci;
+        const xi = re[b]! * ci + im[b]! * cr;
+        re[b] = re[a]! - xr;
+        im[b] = im[a]! - xi;
+        re[a] = re[a]! + xr;
+        im[a] = im[a]! + xi;
+        const t = cr * wr - ci * wi;
+        ci = cr * wi + ci * wr;
+        cr = t;
+      }
+    }
+  }
+}
+
+/** La FFT de dos dimensiones, filas y columnas, de una rejilla `n × n`. */
+function fft2(re: Float64Array, im: Float64Array, n: number, inversa: boolean): void {
+  for (let f = 0; f < n; f++) fft(re, im, f * n, 1, n, inversa);
+  for (let c = 0; c < n; c++) fft(re, im, c, n, n, inversa);
+}
+
+/**
+ * **Cuánto se funde el relieve hacia el borde de la rejilla**, de 0 a 1: entero
+ * en los tres cuartos de dentro y a cero en el borde, con medio coseno.
+ */
+function fundidoDelBorde(i: number, n: number): number {
+  const d = Math.min(i, n - 1 - i) / (n / 8);
+  return d >= 1 ? 1 : 0.5 - 0.5 * Math.cos(Math.PI * d);
+}
+
+/**
+ * **Cuánto de la onda llega a esta altura sobre el suelo**, de 0 a 1: nada en
+ * el suelo, entera a `U/N` de él, con la forma de un paso suave. Ver «Pegado
+ * al suelo, la ladera» arriba.
+ */
+export function fundidoDelSuelo(sobreElSuelo: number, viento: number, n: number): number {
+  if (!(sobreElSuelo > 0) || !(n > 0)) return 0;
+  const t = Math.min(1, (sobreElSuelo * n) / Math.max(viento, SIN_VIENTO));
+  return t * t * (3 - 2 * t);
+}
+
+/**
+ * **El campo de la onda**: lo que sube el aire por la estabilidad, m/s, a
+ * cada nivel de la rejilla. Se rehace por trozos (`trabajar`) y se lee con
+ * `vertical`.
+ */
+export class OndasDeMontana {
+  /** Lo que sube la onda ahora, m/s. Para el banco. */
+  subeLaOnda = 0;
+  /** Lo que tardó la última cuenta entera, ms, sumando sus trozos. Para el banco. */
+  ultimaCuentaMs = 0;
+  /** Cuántas cuentas enteras se han hecho. Para la prueba de lo que cuesta. */
+  cuentas = 0;
+
+  readonly rejilla: RejillaDeOndas;
+  private readonly relieve: RelieveDeLaOnda;
+  private readonly celdas: number;
+
+  /** El campo listo: `niveles × lado × lado`, o nada. */
+  private campo: Float32Array | null = null;
+  /** Dónde y con qué se hizo el listo. */
+  private hecho = { x: 0, z: 0, u: 0, v: 0, n: 0 };
+
+  /** La cuenta en marcha. */
+  private obra: {
+    readonly x: number;
+    readonly z: number;
+    readonly u: number;
+    readonly v: number;
+    readonly n: number;
+    nivel: number;
+    ms: number;
+    preparada: boolean;
+    readonly campo: Float32Array;
+  } | null = null;
+
+  // El espectro del relieve y lo de cada número de onda.
+  private readonly hRe: Float64Array;
+  private readonly hIm: Float64Array;
+  private readonly sigma: Float64Array;
+  /** `e^{i·m·Δz}` y `e^{−K·Δz}`, el paso de un nivel al siguiente. */
+  private readonly pasoRe: Float64Array;
+  private readonly pasoIm: Float64Array;
+  private readonly pasoCero: Float64Array;
+  /** `e^{i·m·z}` y `e^{−K·z}` en el nivel en que va la obra. */
+  private readonly faseRe: Float64Array;
+  private readonly faseIm: Float64Array;
+  private readonly faseCero: Float64Array;
+  private readonly bufRe: Float64Array;
+  private readonly bufIm: Float64Array;
+
+  /**
+   * `hidrostatica` deja la relación de dispersión en `m² = K²·N²/σ²`, la de
+   * Smith (1980), con la que la cresta de campana tiene la solución exacta de
+   * Queney. El juego usa la entera.
+   */
+  constructor(
+    relieve: RelieveDeLaOnda,
+    rejilla: RejillaDeOndas = REJILLA_DEL_JUEGO,
+    private readonly hidrostatica = false,
+  ) {
+    this.relieve = relieve;
+    this.rejilla = rejilla;
+    const n = rejilla.lado;
+    if (n < 4 || (n & (n - 1)) !== 0) throw new Error("el lado de la rejilla va en potencias de dos");
+    this.celdas = n * n;
+    const c = this.celdas;
+    this.hRe = new Float64Array(c);
+    this.hIm = new Float64Array(c);
+    this.sigma = new Float64Array(c);
+    this.pasoRe = new Float64Array(c);
+    this.pasoIm = new Float64Array(c);
+    this.pasoCero = new Float64Array(c);
+    this.faseRe = new Float64Array(c);
+    this.faseIm = new Float64Array(c);
+    this.faseCero = new Float64Array(c);
+    this.bufRe = new Float64Array(c);
+    this.bufIm = new Float64Array(c);
+  }
+
+  /** Si hay campo listo. */
+  get listo(): boolean {
+    return this.campo !== null;
+  }
+
+  /** Se olvida todo: al cambiar de escenario, el relieve es otro. */
+  olvidar(): void {
+    this.campo = null;
+    this.obra = null;
+    this.subeLaOnda = 0;
+  }
+
+  /**
+   * **Pide el campo** para este sitio, este viento (hacia donde va, m/s) y
+   * esta `N`. Si el listo vale, no hace nada; si no, empieza una cuenta nueva
+   * (o sigue con la que va, si es para lo mismo).
+   */
+  pedir(x: number, z: number, u: number, v: number, n: number): void {
+    const vale = (h: { x: number; z: number; u: number; v: number; n: number }): boolean =>
+      Math.hypot(u - h.u, v - h.v) < CAMBIO_DE_VIENTO &&
+      Math.abs(n - h.n) <= CAMBIO_DE_N * Math.max(h.n, 1e-6) &&
+      Math.max(Math.abs(x - h.x), Math.abs(z - h.z)) <
+        (this.rejilla.lado * this.rejilla.paso) / 4;
+    if (this.campo && vale(this.hecho)) return;
+    if (this.obra && vale(this.obra)) return;
+    // Centrada en un nudo de la rejilla, para que el mismo sitio dé la misma.
+    const p = this.rejilla.paso;
+    this.empezar(Math.round(x / p) * p, Math.round(z / p) * p, u, v, n);
+  }
+
+  /** Hace la cuenta entera de una vez. Para las pruebas y el banco. */
+  calcularYa(x: number, z: number, u: number, v: number, n: number): void {
+    this.pedir(x, z, u, v, n);
+    while (this.obra) this.trabajar(this.rejilla.niveles);
+  }
+
+  /**
+   * **Sigue con la cuenta**: hasta `cuantos` niveles. El primer trozo, además,
+   * muestrea el relieve y le hace la FFT.
+   */
+  trabajar(cuantos: number = NIVELES_POR_PASO): void {
+    const obra = this.obra;
+    if (!obra) return;
+    const t0 = typeof performance !== "undefined" ? performance.now() : Date.now();
+    const r = this.rejilla;
+    const n = r.lado;
+    const c = this.celdas;
+    if (!obra.preparada) {
+      // El relieve y su FFT, en un trozo propio cuando la cuenta va por trozos.
+      this.prepararElEspectro(obra);
+      obra.preparada = true;
+      if (cuantos < r.niveles) {
+        obra.ms += (typeof performance !== "undefined" ? performance.now() : Date.now()) - t0;
+        return;
+      }
+    }
+    let hechos = 0;
+    while (obra.nivel < r.niveles && hechos < cuantos) {
+      const nivel = obra.nivel;
+      if (nivel === 0 || obra.n <= 0) {
+        // A ras del agua, y sin estabilidad, las dos cuentas son la misma.
+        obra.campo.fill(0, nivel * c, (nivel + 1) * c);
+        obra.nivel++;
+        hechos++;
+        continue;
+      }
+      /*
+       * **Dos niveles con una FFT**: los dos campos son reales, así que el de
+       * arriba va en la parte imaginaria del de abajo y la inversa los
+       * devuelve separados. La mitad de trabajo.
+       */
+      const dos = nivel + 1 < r.niveles;
+      for (let i = 0; i < c; i++) {
+        const s = this.sigma[i]!;
+        const hr = this.hRe[i]!;
+        const hi = this.hIm[i]!;
+        // Un nivel más arriba: cada fase avanza su paso.
+        let fr = this.faseRe[i]! * this.pasoRe[i]! - this.faseIm[i]! * this.pasoIm[i]!;
+        let fi = this.faseRe[i]! * this.pasoIm[i]! + this.faseIm[i]! * this.pasoRe[i]!;
+        let f0 = this.faseCero[i]! * this.pasoCero[i]!;
+        // ŵ = i·σ·ĥ·(e^{imz} − e^{−Kz})
+        let dr = fr - f0;
+        const aRe = -s * (hr * fi + hi * dr);
+        const aIm = s * (hr * dr - hi * fi);
+        let bRe = 0;
+        let bIm = 0;
+        if (dos) {
+          const gr = fr * this.pasoRe[i]! - fi * this.pasoIm[i]!;
+          fi = fr * this.pasoIm[i]! + fi * this.pasoRe[i]!;
+          fr = gr;
+          f0 *= this.pasoCero[i]!;
+          dr = fr - f0;
+          bRe = -s * (hr * fi + hi * dr);
+          bIm = s * (hr * dr - hi * fi);
+        }
+        this.faseRe[i] = fr;
+        this.faseIm[i] = fi;
+        this.faseCero[i] = f0;
+        // El de abajo, tal cual; el de arriba, por i.
+        this.bufRe[i] = aRe - bIm;
+        this.bufIm[i] = aIm + bRe;
+      }
+      fft2(this.bufRe, this.bufIm, n, true);
+      const escala = 1 / c;
+      const base = nivel * c;
+      for (let i = 0; i < c; i++) obra.campo[base + i] = this.bufRe[i]! * escala;
+      if (dos) for (let i = 0; i < c; i++) obra.campo[base + c + i] = this.bufIm[i]! * escala;
+      obra.nivel += dos ? 2 : 1;
+      hechos += dos ? 2 : 1;
+    }
+    const t1 = typeof performance !== "undefined" ? performance.now() : Date.now();
+    obra.ms += t1 - t0;
+    if (obra.nivel >= r.niveles) {
+      this.campo = obra.campo;
+      this.hecho = { x: obra.x, z: obra.z, u: obra.u, v: obra.v, n: obra.n };
+      this.ultimaCuentaMs = obra.ms;
+      this.cuentas++;
+      this.obra = null;
+    }
+  }
+
+  /**
+   * **Lo que sube el aire de la onda** en `(x, z)` a `altura` metros sobre el
+   * agua, m/s. Cero sin campo, fuera de la rejilla o bajo el agua; por encima
+   * del último nivel, el del último nivel: la onda que sube no se apaga.
+   */
+  vertical(x: number, z: number, altura: number): number {
+    const campo = this.campo;
+    if (!campo || !(altura > 0)) return 0;
+    const r = this.rejilla;
+    const n = r.lado;
+    const gx = (x - this.hecho.x) / r.paso + n / 2;
+    const gz = (z - this.hecho.z) / r.paso + n / 2;
+    if (!(gx >= 0 && gz >= 0 && gx <= n - 1 && gz <= n - 1)) return 0;
+    const gy = Math.min(altura / r.entreNiveles, r.niveles - 1);
+    const i0 = Math.min(Math.floor(gx), n - 2);
+    const j0 = Math.min(Math.floor(gz), n - 2);
+    const k0 = Math.min(Math.floor(gy), r.niveles - 2);
+    const tx = gx - i0;
+    const tz = gz - j0;
+    const ty = gy - k0;
+    const c = this.celdas;
+    const en = (k: number): number => {
+      const b = k * c + j0 * n + i0;
+      const a0 = campo[b]! + (campo[b + 1]! - campo[b]!) * tx;
+      const a1 = campo[b + n]! + (campo[b + n + 1]! - campo[b + n]!) * tx;
+      return a0 + (a1 - a0) * tz;
+    };
+    const abajo = en(k0);
+    return abajo + (en(k0 + 1) - abajo) * ty;
+  }
+
+  /**
+   * **Lo que sube el aire de la onda donde vuela el avión**, m/s: `vertical`
+   * fundida a cero hacia el suelo de debajo, a lo largo de `U/N` de altura.
+   * Ver «Pegado al suelo, la ladera» arriba.
+   */
+  aire(x: number, z: number, altura: number, sobreElSuelo: number, u: number, v: number, n: number): number {
+    return this.vertical(x, z, altura) * fundidoDelSuelo(sobreElSuelo, Math.hypot(u, v), n);
+  }
+
+  /**
+   * **Un paso**: pide el campo para aquí, avanza la cuenta un trozo y devuelve
+   * lo que sube la onda. En tierra no sopla, como la ladera. `altura` es sobre
+   * el agua y `sobreElSuelo`, sobre el suelo de debajo.
+   */
+  paso(
+    x: number,
+    z: number,
+    altura: number,
+    sobreElSuelo: number,
+    enTierra: boolean,
+    vientoX: number,
+    vientoZ: number,
+    n: number,
+  ): number {
+    this.subeLaOnda = 0;
+    if (!(n > 0) || !(Math.hypot(vientoX, vientoZ) >= SIN_VIENTO)) {
+      this.olvidar();
+      return 0;
+    }
+    if (enTierra) return 0;
+    this.pedir(x, z, vientoX, vientoZ, n);
+    this.trabajar(NIVELES_POR_PASO);
+    this.subeLaOnda = this.aire(x, z, altura, sobreElSuelo, vientoX, vientoZ, n);
+    return this.subeLaOnda;
+  }
+
+  /** Muestrea el relieve, le hace la FFT y prepara lo de cada número de onda. */
+  private prepararElEspectro(obra: NonNullable<OndasDeMontana["obra"]>): void {
+    const r = this.rejilla;
+    const n = r.lado;
+    for (let j = 0; j < n; j++) {
+      const z = obra.z + (j - n / 2) * r.paso;
+      const fz = fundidoDelBorde(j, n);
+      for (let i = 0; i < n; i++) {
+        const x = obra.x + (i - n / 2) * r.paso;
+        const h = this.relieve(x, z);
+        this.hRe[j * n + i] = (Number.isFinite(h) ? Math.max(0, h) : 0) * fz * fundidoDelBorde(i, n);
+        this.hIm[j * n + i] = 0;
+      }
+    }
+    fft2(this.hRe, this.hIm, n, false);
+    const dk = (2 * Math.PI) / (n * r.paso);
+    const dz = r.entreNiveles;
+    const N2 = obra.n * obra.n;
+    for (let j = 0; j < n; j++) {
+      const jj = j < n / 2 ? j : j - n;
+      const l = jj * dk;
+      for (let i = 0; i < n; i++) {
+        const ii = i < n / 2 ? i : i - n;
+        const k = ii * dk;
+        const idx = j * n + i;
+        this.faseRe[idx] = 1;
+        this.faseIm[idx] = 0;
+        this.faseCero[idx] = 1;
+        // Lo de Nyquist no tiene pareja con la que dar un aire real: fuera.
+        if (i === n / 2 || j === n / 2) {
+          this.sigma[idx] = 0;
+          this.pasoRe[idx] = 1;
+          this.pasoIm[idx] = 0;
+          this.pasoCero[idx] = 1;
+          continue;
+        }
+        const K = Math.hypot(k, l);
+        const s = obra.u * k + obra.v * l;
+        this.sigma[idx] = s;
+        this.pasoCero[idx] = Math.exp(-K * dz);
+        const s2 = s * s;
+        if (s2 > 0 && (N2 > s2 || (this.hidrostatica && N2 > 0))) {
+          // Sube: m real, con el signo de σ.
+          const m = Math.sign(s) * K * Math.sqrt(N2 / s2 - (this.hidrostatica ? 0 : 1));
+          this.pasoRe[idx] = Math.cos(m * dz);
+          this.pasoIm[idx] = Math.sin(m * dz);
+        } else if (s2 > 0) {
+          // Se apaga: m = i·K·√(1 − N²/σ²).
+          this.pasoRe[idx] = Math.exp(-K * Math.sqrt(1 - N2 / s2) * dz);
+          this.pasoIm[idx] = 0;
+        } else {
+          // σ = 0: el viento no pasa por encima de esta ondulación; no sube nada.
+          this.pasoRe[idx] = 1;
+          this.pasoIm[idx] = 0;
+        }
+      }
+    }
+  }
+
+  private empezar(x: number, z: number, u: number, v: number, n: number): void {
+    const r = this.rejilla;
+    this.obra = {
+      x,
+      z,
+      u,
+      v,
+      n,
+      nivel: 0,
+      ms: 0,
+      preparada: false,
+      campo: new Float32Array(r.niveles * this.celdas),
+    };
+  }
+}
