@@ -165,6 +165,53 @@
  * hacia arriba sin `ε` —la fuga de Sachsperger y otros— y `ε` casi no cambia
  * nada. La cuenta de una capa no tiene polos y no lleva `ε`.
  *
+ * ## El bloqueo de la capa de abajo
+ *
+ * Tenerife asoma muy por encima de la inversión, y junto a ella la cuenta
+ * lineal no vale (H261). Bajo la inversión, la capa del alisio es agua somera
+ * con la gravedad reducida `g' = g·Δθ/θ₀` y el alto `H` de la base, con su
+ * número de Froude `F = U/√(g'·H)`: así la tratan Smith y otros con el alisio
+ * de San Vicente («The wake of St. Vincent», *J. Atmos. Sci.* 54, 1997, 7a.1)
+ * y el diagrama de regímenes de Schär y Smith (*J. Atmos. Sci.* 50, 1993).
+ * Con veinte nudos y la inversión de diciembre, `F` = 0,65. Cuando la isla
+ * asoma, la capa no pasa por encima: se parte delante y la rodea («the
+ * obstacle pierces the fluid surface, causing the flow to split on the
+ * upstream face», Rotunno y Bryan, *J. Atmos. Sci.* 77, 2020, fig. 1, tras
+ * Schär y Smith). Lo que sale de la cuenta (`capaDeAbajo`):
+ *
+ * - **Lo más que sube la inversión es `U²/2g'`**: Bernoulli, `½·|u|² +
+ *   g'·(D + h)` igual por la línea de corriente (Durran, «Downslope winds»,
+ *   2002, p. 6), exacto en la capa somera; donde el aire se para contra la
+ *   isla, sube eso, y en ningún sitio más. La cuenta lineal lo pasaba de largo
+ *   junto a la costa —de 200 a 700 m con veinte nudos, cuando `U²/2g'` es
+ *   289—, así que lo que sube la onda de la inversión se queda en eso, como
+ *   `η·s/(s + η)`, y lo que sube el aire, con la derivada. Lo pequeño no
+ *   cambia: el tren de lejos, de decenas de metros, es el de antes.
+ * - **Hasta dónde llega la capa, `E = H + U²/2g'`**: el relieve más alto no lo
+ *   sube, lo rodea. Lo que sube la inversión delante de él —a lo largo del
+ *   viento, hasta `RADIO_DE_LA_CUMBRE`, sin otro igual detrás— es la capa
+ *   amontonada contra la ladera, el mar de nubes contra el norte de la isla, y
+ *   no una onda: una onda quieta no se queda a barlovento, porque su energía va
+ *   más despacio que el viento y se la lleva a sotavento (Scorer, 1949). Su
+ *   nube es la de la capa, no una lenticular, así que `desplazamiento`, del
+ *   que salen las lenticulares, no la cuenta; `subidaDeLaInversion` sí.
+ * - **Lo que levanta la onda de la inversión** sigue siendo el relieve hasta
+ *   su techo: donde la isla asoma, la capa no está, y su huella es lo que la
+ *   capa rodea. No se recorta a la altura crítica de los pasos: lo que la
+ *   capa le hace a la inversión al rodear una isla es del orden de `U²/2g'`
+ *   (Bernoulli en el punto de parada), no de esa altura, que con `F` cerca de
+ *   uno va a cero.
+ * - **Los pasos y el salto**: la altura crítica `h_c = H·(1 + F²/2 −
+ *   (3/2)·F^{2/3})` (Pratt y Whitehead, *Rotating Hydraulics*, ec. 1.6.1, por
+ *   Long, 1954). Un paso entre `h_c` y `E` la capa lo cruza en crítico, baja
+ *   supercrítica y vuelve con un salto hidráulico («a transition from
+ *   subcritical to supercritical flow occurs at the top of the obstacle […]
+ *   fluid parcels eventually decelerate when they pass through a turbulent
+ *   hydraulic jump», Durran 2002, p. 6–7): `saltoHidraulico`, por la línea
+ *   del viento de cada nudo. Es el del rotor de tipo 2, el que la cuenta
+ *   lineal no da. Se mide (`saltoMasFuerte`) y no sacude: ver «Lo que no
+ *   está».
+ *
  * **La inversión del día** (`inversionDelDia`): en Canarias, la de los sondeos
  * de Güímar de ese mes (Carrillo y otros, *Boundary-Layer Meteorology* 158,
  * 2016), o con el mar de nubes del parte, su techo; en Paraguay, ninguna, y la
@@ -267,10 +314,14 @@
  *
  * - **El rotor del salto**, ni el viento al revés del rotor, ni su nube: ver
  *   «El rotor» arriba. Las lenticulares ya están (H254, `world/lenticulares.ts`).
- * - **Con inversión, lo que no es lineal**: la isla asoma muy por encima de la
- *   inversión y el aire de abajo la rodea; la cuenta lineal pegada a la isla
- *   no vale, y por eso se funde hacia el suelo. El viento que cambia con la
- *   altura tampoco: `U` es la misma en las tres capas.
+ * - **Con inversión, lo que no es lineal**: la capa que rodea la isla se mide
+ *   con Bernoulli y la capa somera (ver «El bloqueo de la capa de abajo»),
+ *   pero no se resuelve: ni la estela de vórtices a sotavento, ni lo que baja
+ *   la inversión en los flancos más allá de lo lineal, ni el salto en el
+ *   meneo, que solo se mide (la teoría es de una dimensión, por la línea del
+ *   viento, y alrededor de una isla la capa también se va por los lados). El
+ *   viento que cambia con la altura tampoco: `U` es la misma en las tres
+ *   capas.
  * - **El viento de los campos y la torre** bajo las ondas atrapadas, y frases
  *   nuevas: no entraron (H256).
  * - **El resto del bloqueo**: el aire que se frena delante del monte y lo
@@ -541,6 +592,79 @@ export function inversionDelDia(oaci: string | null, mes: number, techoDelMarDeN
   return delMes;
 }
 
+/**
+ * **La capa de abajo como agua somera**: bajo la inversión, la capa del
+ * alisio es una lámina de agua somera con la gravedad reducida
+ * `g' = g·Δθ/θ₀` y el alto `H` de la base de la inversión (Smith, *Adv.
+ * Geophys.* 31, 1989; Schär y Smith, *J. Atmos. Sci.* 50, 1993). De ella
+ * salen:
+ *
+ * - su **número de Froude**, `F = U/√(g'·H)`: con `F < 1` es subcrítica;
+ * - **lo más que sube la inversión**, `U²/2g'`: Bernoulli por la línea de
+ *   corriente de arriba de la capa, `½·|u|² + g'·zᵢ` igual en toda ella, así
+ *   que donde el aire se para contra la isla la inversión sube eso y en
+ *   ningún sitio sube más;
+ * - **hasta dónde llega la capa**, `E = H + U²/2g'`: el relieve más alto lo
+ *   rodea, porque la capa no tiene con qué subirlo;
+ * - **la altura crítica del obstáculo**, `h_c = H·(1 + F²/2 − (3/2)·F^{2/3})`
+ *   (Long, *Tellus* 6, 1954; la frontera de los regímenes de Schär y Smith):
+ *   un paso más bajo lo cruza subcrítica; uno entre `h_c` y `E` lo cruza en
+ *   crítico, baja supercrítica por el otro lado y vuelve con un salto.
+ */
+export interface CapaDeAbajo {
+  readonly gReducida: number;
+  readonly froude: number;
+  readonly subida: number;
+  readonly critica: number;
+  readonly llega: number;
+}
+
+/** La capa de abajo de esta inversión con este viento: ver `CapaDeAbajo`. */
+export function capaDeAbajo(inv: Inversion, viento: number): CapaDeAbajo {
+  const H = Math.max(1, inv.base);
+  const gReducida = (G * Math.max(0, inv.salto)) / THETA_DE_REFERENCIA;
+  const froude = viento / Math.sqrt(Math.max(1e-9, gReducida * H));
+  const subida = (viento * viento) / (2 * Math.max(1e-9, gReducida));
+  const critica = H * Math.max(0, 1 + (froude * froude) / 2 - 1.5 * Math.cbrt(froude * froude));
+  return { gReducida, froude, subida, critica, llega: H + subida };
+}
+
+/**
+ * **El salto hidráulico a sotavento de un paso**, por la teoría de la capa
+ * somera (Long, 1954; Baines, *Topographic Effects in Stratified Flows*,
+ * 1995, cap. 2): si la cresta del paso está entre `h_c` y `E`, la capa la
+ * cruza en crítico, con el alto `D_c = ⅔·(E − cresta)` y el caudal
+ * `q = √(g'·D_c³)`, y baja por la ladera de sotavento supercrítica, delgada
+ * y deprisa: a la cota `suelo`, la raíz supercrítica de
+ * `D + q²/(2g'·D²) = E − suelo`. De ahí vuelve a la capa de lejos con un
+ * salto, cuya profundidad conjugada es `D₃ = D·(√(1 + 8F²) − 1)/2`. El salto
+ * se queda donde esa conjugada llega a lo que hay de capa lejos, `H − suelo`:
+ * más arriba la ladera lo empuja hacia abajo. Devuelve el alto supercrítico,
+ * su Froude y la conjugada, m, o nada si la capa no cruza en crítico.
+ */
+export function saltoHidraulico(
+  capa: CapaDeAbajo,
+  cresta: number,
+  suelo: number,
+): { readonly alto: number; readonly froude: number; readonly conjugada: number } | null {
+  if (!(cresta > capa.critica && cresta < capa.llega && suelo < cresta)) return null;
+  const gp = capa.gReducida;
+  const dc = (2 / 3) * (capa.llega - cresta);
+  const q2 = gp * dc * dc * dc;
+  const energia = capa.llega - suelo;
+  // La raíz supercrítica: entre cero y el alto crítico, por bisección.
+  let lo = 1e-3;
+  let hi = dc;
+  for (let i = 0; i < 60; i++) {
+    const m = (lo + hi) / 2;
+    if (m + q2 / (2 * gp * m * m) > energia) lo = m;
+    else hi = m;
+  }
+  const alto = (lo + hi) / 2;
+  const froude = Math.sqrt(q2 / (gp * alto * alto * alto));
+  return { alto, froude, conjugada: (alto * (Math.sqrt(1 + 8 * froude * froude) - 1)) / 2 };
+}
+
 /** Si dos inversiones son la misma para la cuenta. */
 function mismaInversion(a: Inversion | null, b: Inversion | null): boolean {
   if (!a || !b) return a === b;
@@ -599,6 +723,14 @@ export class OndasDeMontana {
   /** Y la crítica con la que se partió, `Δp/ρ` en m²/s², y la presión de la onda en el suelo, `p/ρ`. */
   criticaDelRotor = 0;
   presionDelSuelo: Float32Array | null = null;
+  /**
+   * **Para el banco**: la capa de abajo del último campo con inversión, y el
+   * salto hidráulico más fuerte que se queda de pie a sotavento de un paso que
+   * la capa cruza en crítico (Froude de la lámina que baja, su alto y su
+   * conjugada, m, y su sitio). Ver `capaDeAbajo` y `saltoHidraulico`.
+   */
+  capa: CapaDeAbajo | null = null;
+  saltoMasFuerte = { froude: 0, alto: 0, conjugada: 0, cresta: 0, x: 0, z: 0 };
 
   readonly rejilla: RejillaDeOndas;
   private readonly relieve: RelieveDeLaOnda;
@@ -628,6 +760,12 @@ export class OndasDeMontana {
    */
   private campoInv: Float32Array | null = null;
   private etaInv: Float32Array | null = null;
+  /**
+   * **Lo que tiene delante una isla que la capa rodea**, de 0 a 1 en cada
+   * nudo: ahí lo que sube la inversión es la capa amontonada contra la isla y
+   * no una onda. Ver «El bloqueo de la capa de abajo» arriba.
+   */
+  private barlovento: Float32Array | null = null;
   /** Dónde y con qué se hizo el listo. */
   private hecho: { x: number; z: number; u: number; v: number; n: number; inv: Inversion | null } = {
     x: 0,
@@ -657,6 +795,9 @@ export class OndasDeMontana {
     nivelInv: number;
     readonly campoInv: Float32Array | null;
     readonly etaInv: Float32Array | null;
+    /** Lo que tiene delante una isla que la capa rodea, y la capa de abajo. */
+    readonly barlovento: Float32Array | null;
+    capa: CapaDeAbajo | null;
     /** Lo que levanta la onda entre las dos cuentas, m, para el rotor: ver `buscarElRotor`. */
     readonly forzado: Float32Array | null;
     readonly campo: Float32Array;
@@ -742,6 +883,7 @@ export class OndasDeMontana {
     this.eta = null;
     this.campoInv = null;
     this.etaInv = null;
+    this.barlovento = null;
     this.rotorDe = null;
     this.techoDelRotor = null;
     this.obra = null;
@@ -908,6 +1050,8 @@ export class OndasDeMontana {
       this.eta = obra.eta;
       this.campoInv = obra.campoInv;
       this.etaInv = obra.etaInv;
+      this.barlovento = obra.barlovento;
+      this.capa = obra.capa;
       this.base = obra.base;
       this.suelo = obra.suelo;
       this.rotorDe = obra.rotor;
@@ -934,9 +1078,23 @@ export class OndasDeMontana {
    * levantado sobre el nivel al que venía —negativo si ha bajado—. Es lo que
    * enfría el aire y hace la nube de la onda (`flight/lenticulares.ts`). Cero
    * sin campo, sin estabilidad, fuera de la rejilla o por debajo de la base
-   * de la capa que levanta la onda.
+   * de la capa que levanta la onda. Sin la capa de abajo amontonada delante de
+   * la isla que rodea, que no es onda: ver `subidaDeLaInversion`.
    */
   desplazamiento(x: number, z: number, altura: number): number {
+    return this.desplazado(x, z, altura, true);
+  }
+
+  /**
+   * **Cuánto sube la línea de corriente, también contra la isla**: como
+   * `desplazamiento`, con lo que la capa de abajo se amontona a barlovento de
+   * la isla que rodea. Para el banco. Ver «El bloqueo de la capa de abajo».
+   */
+  subidaDeLaInversion(x: number, z: number, altura: number): number {
+    return this.desplazado(x, z, altura, false);
+  }
+
+  private desplazado(x: number, z: number, altura: number, soloLaOnda: boolean): number {
     const inv = this.leerSobreElAgua(this.etaInv, x, z, altura);
     if (inv === 0) return this.leer(this.eta, x, z, altura);
     /*
@@ -951,7 +1109,15 @@ export class OndasDeMontana {
     const gz = (z - this.hecho.z) / r.paso + n / 2;
     const suelo = this.suelo ? bilineal(this.suelo, n, gx, gz) : 0;
     const funde = fundidoDelSuelo(altura - suelo, Math.hypot(this.hecho.u, this.hecho.v), this.hecho.n);
-    return this.leer(this.eta, x, z, altura) + inv * funde;
+    /*
+     * **Delante de la isla que la capa rodea no hay onda**: lo que sube ahí es
+     * la capa amontonada, el mar de nubes contra la ladera, y su nube es la de
+     * la capa, no una lenticular. Una onda quieta no se queda a barlovento: su
+     * energía va más despacio que el viento y se la lleva a sotavento (Scorer,
+     * 1949). Ver «El bloqueo de la capa de abajo» arriba.
+     */
+    const delante = soloLaOnda && this.barlovento ? bilineal(this.barlovento, n, gx, gz) : 0;
+    return this.leer(this.eta, x, z, altura) + inv * funde * (1 - delante);
   }
 
   /** **Para el banco**: lo que guarda `cercaDelRotor`, o `presionDelSuelo`, en el nudo más cercano a `(x, z)`. */
@@ -1215,6 +1381,36 @@ export class OndasDeMontana {
       }
     }
     fft2(a.hlRe, a.hlIm, n, false);
+    /*
+     * **La capa de abajo y la isla que rodea**: el relieve más alto que lo que
+     * llega la capa, `E = H + U²/2g'`, no lo sube: lo rodea. Lo que queda
+     * delante de él a lo largo del viento, y sin él detrás, es barlovento de
+     * una isla rodeada. Hasta `RADIO_DE_LA_CUMBRE`, la semianchura del macizo,
+     * lo mismo que mira la base de la capa de arriba. Ver «El bloqueo de la
+     * capa de abajo» arriba.
+     */
+    const viento = Math.hypot(obra.u, obra.v);
+    const capa = capaDeAbajo(inv, viento);
+    obra.capa = capa;
+    const delante = obra.barlovento;
+    if (delante && viento > 0) {
+      const ex = obra.u / viento;
+      const ez = obra.v / viento;
+      const radio = Math.max(1, Math.round(RADIO_DE_LA_CUMBRE / r.paso));
+      const rodea = (i: number, j: number): boolean =>
+        i >= 0 && j >= 0 && i < n && j < n && obra.suelo[j * n + i]! >= capa.llega;
+      for (let j = 0; j < n; j++)
+        for (let i = 0; i < n; i++) {
+          let ve = false;
+          let tras = false;
+          for (let k = 1; k <= radio && !tras; k++) {
+            if (!ve && rodea(Math.round(i + ex * k), Math.round(j + ez * k))) ve = true;
+            if (rodea(Math.round(i - ex * k), Math.round(j - ez * k))) tras = true;
+          }
+          delante[j * n + i] = ve && !tras && obra.suelo[j * n + i]! < capa.llega ? 1 : 0;
+        }
+      mediaAlrededor(delante, this.bufIm, n, 1);
+    }
     const Ni2 = (G * inv.salto) / (THETA_DE_REFERENCIA * d);
     const N2 = obra.n * obra.n;
     const eps = ROZAMIENTO_DE_LAS_ATRAPADAS;
@@ -1417,14 +1613,38 @@ export class OndasDeMontana {
     const fb = funde((nivel + 1) * dz);
     const escala = 1 / c;
     const base = nivel * c;
+    /*
+     * **Lo que sube no pasa de `U²/2g'`**: es Bernoulli por la línea de arriba
+     * de la capa, exacto en la capa somera, y la cuenta lineal lo pasa junto a
+     * una isla que asoma muy por encima de la inversión. Donde la subida es
+     * pequeña frente a eso, la de siempre; al acercarse, se queda en eso, como
+     * `η·s/(s + η)`, y lo que sube el aire, por la derivada, `s²/(s + η)²`,
+     * para que siga siendo el viento por la pendiente de la línea. Lo que baja
+     * no tiene ese tope. Ver «El bloqueo de la capa de abajo» arriba.
+     */
+    const s = obra.capa?.subida;
     for (let i = 0; i < c; i++) {
-      campo[base + i] = this.bufRe[i]! * escala * fa;
-      eta[base + i] = this.etaRe[i]! * escala * fa;
+      let e = this.etaRe[i]! * escala;
+      let w = this.bufRe[i]! * escala;
+      if (e > 0 && s !== undefined) {
+        const t = s / (s + e);
+        e *= t;
+        w *= t * t;
+      }
+      campo[base + i] = w * fa;
+      eta[base + i] = e * fa;
     }
     if (dos)
       for (let i = 0; i < c; i++) {
-        campo[base + c + i] = this.bufIm[i]! * escala * fb;
-        eta[base + c + i] = this.etaIm[i]! * escala * fb;
+        let e = this.etaIm[i]! * escala;
+        let w = this.bufIm[i]! * escala;
+        if (e > 0 && s !== undefined) {
+          const t = s / (s + e);
+          e *= t;
+          w *= t * t;
+        }
+        campo[base + c + i] = w * fb;
+        eta[base + c + i] = e * fb;
       }
     return dos ? 2 : 1;
   }
@@ -1444,6 +1664,8 @@ export class OndasDeMontana {
       nivelInv: 0,
       campoInv: conInv ? new Float32Array(r.niveles * this.celdas) : null,
       etaInv: conInv ? new Float32Array(r.niveles * this.celdas) : null,
+      barlovento: conInv ? new Float32Array(this.celdas) : null,
+      capa: null,
       forzado: conInv ? new Float32Array(this.celdas) : null,
       nivel: 0,
       ms: 0,
@@ -1546,6 +1768,46 @@ export class OndasDeMontana {
       }
     this.rotorMasFuerte = mas;
     this.criticaDelRotor = critica;
+    this.buscarElSalto(obra);
+  }
+
+  /**
+   * **El salto hidráulico de la capa de abajo**: en cada nudo, la cresta más
+   * alta a barlovento por la línea del viento, hasta `RADIO_DE_LA_CUMBRE`; si
+   * la capa la cruza en crítico (`saltoHidraulico`), baja supercrítica, y el
+   * salto se queda donde su conjugada todavía llega a la capa de lejos. Lo
+   * más fuerte, para el banco. Ver «El bloqueo de la capa de abajo» arriba.
+   */
+  private buscarElSalto(obra: NonNullable<OndasDeMontana["obra"]>): void {
+    this.capa = obra.capa;
+    this.saltoMasFuerte = { froude: 0, alto: 0, conjugada: 0, cresta: 0, x: 0, z: 0 };
+    const capa = obra.capa;
+    const inv = obra.inv;
+    const viento = Math.hypot(obra.u, obra.v);
+    if (!capa || !inv || !(viento > 0)) return;
+    const r = this.rejilla;
+    const n = r.lado;
+    const ex = obra.u / viento;
+    const ez = obra.v / viento;
+    const radio = Math.max(1, Math.round(RADIO_DE_LA_CUMBRE / r.paso));
+    let mas = this.saltoMasFuerte;
+    for (let j = 0; j < n; j++)
+      for (let i = 0; i < n; i++) {
+        const aqui = obra.suelo[j * n + i]!;
+        let cresta = 0;
+        for (let k = 1; k <= radio; k++) {
+          const a = Math.round(i - ex * k);
+          const b = Math.round(j - ez * k);
+          if (a >= 0 && b >= 0 && a < n && b < n) cresta = Math.max(cresta, obra.suelo[b * n + a]!);
+        }
+        const s = saltoHidraulico(capa, cresta, aqui);
+        // Supercrítica todavía: su conjugada llega a la capa de lejos y el salto no la ha alcanzado.
+        if (!s || s.conjugada < inv.base - aqui) continue;
+        // Lo fuerte de un salto es lo que sube la capa en él, de la lámina a su conjugada.
+        if (s.conjugada - s.alto > mas.conjugada - mas.alto)
+          mas = { ...s, cresta, x: obra.x + (i - n / 2) * r.paso, z: obra.z + (j - n / 2) * r.paso };
+      }
+    this.saltoMasFuerte = mas;
   }
 }
 

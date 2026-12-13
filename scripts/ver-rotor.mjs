@@ -174,6 +174,30 @@ try {
           `a ${((((r.masFuerte.x - cima.x) * c.d.x + (r.masFuerte.z - cima.z) * c.d.z)) / 1000).toFixed(1)} km a lo largo del viento`,
       );
       /*
+       * **La capa de abajo** (H261): su Froude, lo más que sube la inversión
+       * contra la isla, `U²/2g'`, hasta dónde llega y la altura crítica de
+       * los pasos; y el salto hidráulico más alto que se queda de pie a
+       * sotavento de un paso que cruza en crítico. Ver «El bloqueo de la capa
+       * de abajo» en `src/flight/ondas.ts`.
+       */
+      if (r.capa) {
+        const k = r.capa;
+        console.log(
+          `    la capa de abajo: F = ${k.froude.toFixed(2)} · U²/2g' = ${Math.round(k.subida)} m · llega a ${Math.round(k.llega)} m · ` +
+            `pasos en crítico de ${Math.round(k.critica)} a ${Math.round(k.llega)} m`,
+        );
+        const j = r.salto;
+        const sj = (j.x - cima.x) * c.d.x + (j.z - cima.z) * c.d.z;
+        const lj = -(j.x - cima.x) * c.d.z + (j.z - cima.z) * c.d.x;
+        console.log(
+          j.froude > 0
+            ? `    el salto más alto: de ${Math.round(j.alto)} m a ${Math.round(j.conjugada)} m de capa, la lámina con F = ${j.froude.toFixed(2)}, ` +
+                `tras un paso de ${Math.round(j.cresta)} m, a ${(sj / 1000).toFixed(1)} km de la cima a lo largo del viento y ${(lj / 1000).toFixed(1)} de lado, ` +
+                `con el suelo a ${Math.round(await page.evaluate(([x, z]) => globalThis.__oga.suelo(x, z), [j.x, j.z]))} m`
+            : "    ningún salto: ningún paso entre la altura crítica y donde llega la capa",
+        );
+      }
+      /*
        * **Por qué no sale el rotor**: la amplitud de la presión de la onda en
        * el suelo partida por la crítica, en cada punto a sotavento de la
        * línea, en tierra y en el mar (en el juego solo cuenta en tierra).
@@ -218,7 +242,9 @@ try {
       console.log(`    bajo el tren, la mitad de valle a cresta de la presión en el suelo, partida por la crítica: ${bajoElTren.join(" · ")}`);
       for (const alto of alturas) {
         // Sin fundir hacia el suelo: el tren entero, también sobre la isla.
-        const fila = pts.map((p, i) => ({ s: p[3], w: r.w[i], eta: r.eta[i] })).filter((_, i) => pts[i][2] === alto);
+        const fila = pts
+          .map((p, i) => ({ s: p[3], w: r.w[i], eta: r.eta[i], sube: r.subida?.[i] ?? r.eta[i] }))
+          .filter((_, i) => pts[i][2] === alto);
         const cruces = [];
         for (let i = 1; i < fila.length; i++) {
           const a = fila[i - 1];
@@ -231,7 +257,8 @@ try {
         for (let a = -20000; a < 120000; a += 20000) {
           const t = fila.filter((f) => f.s >= a && f.s < a + 20000);
           tramos.push(
-            `${a / 1000}…${(a + 20000) / 1000}: w ±${Math.max(...t.map((f) => Math.abs(f.w))).toFixed(2)} η ±${Math.round(Math.max(...t.map((f) => Math.abs(f.eta))))}`,
+            `${a / 1000}…${(a + 20000) / 1000}: w ±${Math.max(...t.map((f) => Math.abs(f.w))).toFixed(2)} η ±${Math.round(Math.max(...t.map((f) => Math.abs(f.eta))))}` +
+              ` (con la capa amontonada, de ${Math.round(Math.min(...t.map((f) => f.sube)))} a +${Math.round(Math.max(...t.map((f) => f.sube)))})`,
           );
         }
         console.log(

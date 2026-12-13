@@ -1199,6 +1199,10 @@ export function abrirLaVentanaDePruebas(juego: Game): void {
         w: puntos.map(([x, z, h, s]) => o.aire(x, z, h, s, u, v, n)),
         // Y cuánto sube la línea de corriente en cada punto, m.
         eta: puntos.map(([x, z, h]) => o.desplazamiento(x, z, h)),
+        // Y con la capa de abajo amontonada contra la isla. Ver «El bloqueo de la capa de abajo».
+        subida: puntos.map(([x, z, h]) => o.subidaDeLaInversion(x, z, h)),
+        capa: o.capa,
+        salto: { ...o.saltoMasFuerte },
         masFuerte: { ...o.rotorMasFuerte },
       };
     },
