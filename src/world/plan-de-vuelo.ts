@@ -16,6 +16,7 @@
  * cinco métodos.
  */
 
+import { UNA_PASADA } from "./una-pasada";
 import {
   BufferGeometry,
   Color,
@@ -8940,6 +8941,7 @@ export class PlanDeVuelo {
       new MeshBasicMaterial({
         color,
         side: DoubleSide,
+        ...UNA_PASADA,
         transparent: true,
         depthWrite: false,
         polygonOffset: true,

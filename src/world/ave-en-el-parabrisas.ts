@@ -26,6 +26,7 @@
  * Una sola llamada de dibujo, un cuadrado con un lienzo que se pinta una vez.
  */
 
+import { UNA_PASADA } from "./una-pasada";
 import {
   CanvasTexture,
   DoubleSide,
@@ -228,6 +229,7 @@ export function crearAveEnElParabrisas(azar: () => number = Math.random): AveEnE
     // Con la profundidad, que es lo que deja la visera y los montantes por delante.
     depthTest: true,
     side: DoubleSide,
+    ...UNA_PASADA,
     toneMapped: false,
   });
   const malla = new Mesh(geo, material);

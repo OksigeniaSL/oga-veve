@@ -19,6 +19,7 @@
  * Ver AGENTS.md, regla 2: lo esencial no puede depender de leer.
  */
 
+import { UNA_PASADA } from "./una-pasada";
 import {
   BufferGeometry,
   Color,
@@ -1257,6 +1258,7 @@ function beacon(x: number, y: number, z: number): Mesh {
       // Por las dos caras: el haz es un cilindro hueco y con una sola cara
       // se ve como una chapa plana según desde dónde se mire.
       side: DoubleSide,
+      ...UNA_PASADA,
     }),
   );
   mesh.position.set(x, y + height / 2, z);

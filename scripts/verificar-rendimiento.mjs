@@ -109,6 +109,41 @@
  * sitio más, **llegando al faro**: a cien metros del suelo y a un kilómetro de
  * él, de frente, que es donde se juntan el faro, la gente, los acantilados y el
  * mar. Ver `TENO` en `content/missions.ts`.
+ *
+ * ## Y solo un sitio, con su perfil
+ *
+ * `OGA_SITIOS=crucero` mide solo esos sitios (lista con comas), para repetir
+ * muchas cargas de uno sin pagar los demás. Y `OGA_PERFIL=<prefijo>` saca un
+ * **perfil de CPU** de cada medida —el `Profiler` de CDP, muestreando cada
+ * cien microsegundos, u `OGA_PERFIL_CADA`— y lo deja en
+ * `<prefijo>-<n>-<escenario>-<sitio>-x<veces>.cpuprofile` (n, la carga: el
+ * mismo escenario se puede pedir varias veces), que abre Chrome en
+ * Rendimiento y lee `scripts/leer-perfil.mjs`. Sirve para contestar *qué* se
+ * lleva el tiempo de una tirada mala sin suponerlo.
+ *
+ * Cada medida apunta además **cómo estaba el avión** —dónde, a qué altura,
+ * si había percance, las cuentas de la onda de montaña y las lenticulares
+ * puestas—, para separar una tirada mala de una buena por algo más que el
+ * número.
+ *
+ * ## Y un solo bucle
+ *
+ * Cada medida cuenta **cuántas veces se llama la misma función en un mismo
+ * refresco de pantalla**, y más de una es un ✗ a cualquier apriete. Con viento
+ * fuerte de través, Tenerife Norte iba al doble de lo que cuesta (puesto a ×1
+ * en 4,6 ms frente a 2,5 con veinte nudos, la misma CPU, la misma escena):
+ * la tarjeta del tiempo, abierta por el juego desde dentro del fotograma,
+ * paraba el bucle de three.js desde dentro, la cadena de refrescos seguía
+ * viva, y al salir igual se arrancaba otra al lado. Dos bucles, cada
+ * fotograma hecho dos veces; el perfil no lo dice, porque reparte el doble
+ * por igual entre todo. Ver `Bucle` en `src/bucle.ts`.
+ *
+ * Y lo mismo con **un material que cambia de versión en cada cuadro**: three
+ * vuelve a mirar en cada uno qué programa le toca. Lo hacía todo lo
+ * transparente de doble cara, que three pinta en dos pasadas y marca como
+ * cambiado dos veces por fotograma: los letreros de las calles, la sombra
+ * del avión, una zona del cielo, el número de la pista. Ver `UNA_PASADA` en
+ * `src/world/una-pasada.ts`.
  */
 import { chromium } from "playwright";
 import { createServer } from "vite";
@@ -132,6 +167,12 @@ const APRIETES = process.env.OGA_APRIETES
 /** Cuánto se estrangula el arranque; 1 es sin estrangular, como siempre. */
 const APRIETE_DEL_ARRANQUE = Number(process.env.OGA_ARRANQUE_APRIETE ?? 1);
 const MISION = process.env.OGA_MISION ?? "";
+/** Solo estos sitios, si se piden; todos los que tocan si no. */
+const SITIOS = process.env.OGA_SITIOS ? process.env.OGA_SITIOS.split(",") : null;
+/** El prefijo de los perfiles de CPU, si se piden. */
+const PERFIL = process.env.OGA_PERFIL ?? "";
+/** Cada cuánto muestrea el perfil, µs: más fino estorba más a lo que mide. */
+const PERFIL_CADA = Number(process.env.OGA_PERFIL_CADA ?? 100);
 /** El faro de Teno, el de `content/missions.ts`. */
 const FARO_DE_TENO = { x: -56863.6, z: 15668.9 };
 
@@ -178,13 +219,45 @@ const motores = [];
 /** Qué tarjeta contestó, para saber qué se ha medido. */
 let tarjeta = "";
 
-for (const escenario of ESCENARIOS) {
+for (const [carga, escenario] of ESCENARIOS.entries()) {
   let vigilado = false;
   const page = await navegador.newPage({
     viewport: { width: 1280, height: 720 },
   });
   await page.addInitScript(() => {
     localStorage.setItem("oga-veve:teclas-vistas", "1");
+    /*
+     * **Cuántos bucles**: cuántas veces se llama la misma función en un mismo
+     * refresco. Todas las de un refresco reciben la misma marca de tiempo; la
+     * que se vuelve a pedir a sí misma cae en el siguiente. Se guarda lo más
+     * repetido de cada refresco y cuenta la mediana: un bucle doble se repite
+     * en todos, y una función suelta pedida dos veces en un mismo refresco
+     * —eso pasa, y no cuesta— en uno. Y quién se repite, para buscarlo. Ver
+     * «Y un solo bucle» arriba.
+     */
+    const pedir = window.requestAnimationFrame.bind(window);
+    const veces = new Map();
+    let marca = -1;
+    let lomas = 0;
+    const sonda = { porRefresco: [], quien: {} };
+    globalThis.__bucles = sonda;
+    window.requestAnimationFrame = (cb) =>
+      pedir((t) => {
+        if (t !== marca) {
+          if (marca >= 0) sonda.porRefresco.push(lomas);
+          marca = t;
+          veces.clear();
+          lomas = 0;
+        }
+        const n = (veces.get(cb) ?? 0) + 1;
+        veces.set(cb, n);
+        if (n > lomas) lomas = n;
+        if (n === 2) {
+          const k = cb.name || "(anónima)";
+          sonda.quien[k] = (sonda.quien[k] ?? 0) + 1;
+        }
+        return cb(t);
+      });
   });
   const cdp = await page.context().newCDPSession(page);
   /*
@@ -349,7 +422,7 @@ for (const escenario of ESCENARIOS) {
     ...(hayCapa ? ["nube"] : []),
     ...(hayBandadas ? ["bandada"] : []),
     ...(MISION === "teno" ? ["teno"] : []),
-  ]) {
+  ].filter((s) => !SITIOS || SITIOS.includes(s))) {
     const deLaTormenta = ["lejos", "cerca", "sinNube", "dentro"].includes(sitio);
     /*
      * **En el aire, con el motor en marcha** (H99): se medía un avión que
@@ -466,6 +539,11 @@ for (const escenario of ESCENARIOS) {
       await cdp.send("Emulation.setCPUThrottlingRate", { rate: veces });
       // Un respiro para que se estabilice antes de contar.
       await page.waitForTimeout(1200);
+      if (PERFIL) {
+        await cdp.send("Profiler.enable");
+        await cdp.send("Profiler.setSamplingInterval", { interval: PERFIL_CADA });
+        await cdp.send("Profiler.start");
+      }
       const medida = await page.evaluate(async ({ ms, conGpu, girando }) => {
         const tiempos = [];
         /*
@@ -480,6 +558,17 @@ for (const escenario of ESCENARIOS) {
             new PointerEvent("pointerdown", { bubbles: true, pointerId: 77, clientX: x, clientY: 200, button: 0, pointerType: "touch" }),
           );
         const antes = globalThis.__oga.tarjetaDelAvion?.().pintadas ?? 0;
+        const cuentasAntes = globalThis.__oga.onda?.().cuentas ?? 0;
+        if (globalThis.__bucles) {
+          globalThis.__bucles.porRefresco = [];
+          globalThis.__bucles.quien = {};
+        }
+        // La versión de cada material al empezar: la que sube en cada cuadro se recompila en cada cuadro.
+        const versiones = new Map();
+        globalThis.__oga.escena().traverse((o) => {
+          const ms = Array.isArray(o.material) ? o.material : o.material ? [o.material] : [];
+          for (const m of ms) if (!versiones.has(m)) versiones.set(m, { v: m.version, de: o.name || o.parent?.name || o.type });
+        });
         /*
          * El reloj de la tarjeta: cada `render` entre dos marcas. Los
          * resultados llegan unos cuadros tarde, así que se recogen al final y
@@ -537,6 +626,11 @@ for (const escenario of ESCENARIOS) {
         if (lienzo)
           window.dispatchEvent(new PointerEvent("pointerup", { pointerId: 77, pointerType: "touch" }));
         const pintadas = (globalThis.__oga.tarjetaDelAvion?.().pintadas ?? 0) - antes;
+        const recompilados = [];
+        for (const [m, a] of versiones) {
+          const porCuadro = (m.version - a.v) / Math.max(1, tiempos.length);
+          if (porCuadro >= 1) recompilados.push(`${m.type} en ${a.de}: ${porCuadro.toFixed(1)} por cuadro`);
+        }
         tiempos.sort((a, b) => a - b);
         const en = (p) => tiempos[Math.floor(tiempos.length * p)] ?? 0;
         /*
@@ -566,7 +660,35 @@ for (const escenario of ESCENARIOS) {
             for (const u of Object.values(m.uniforms ?? {})) mirar(u?.value);
           }
         });
+        /*
+         * **Cómo estaba el avión al acabar**, para poder separar una tirada
+         * mala de una buena por algo más que el número: dónde, a qué altura,
+         * hacia dónde y si había percance o fin de vuelo.
+         */
+        const o = globalThis.__oga;
+        const st = o.estado();
+        const situacion = {
+          y: Math.round(st.position.y),
+          sobre: Math.round(st.position.y - o.suelo(st.position.x, st.position.z)),
+          rumbo: Math.round(((st.heading * 180) / Math.PI + 360) % 360),
+          ias: Math.round(st.airspeed ?? 0),
+          tierra: !!st.onGround,
+          fase: o.fase?.() ?? null,
+          percance: o.percance?.() ? String(o.percance().tipo ?? o.percance().causa ?? "sí") : null,
+          fin: !!o.finDeVuelo?.(),
+          // Las cuentas enteras de la onda de montaña mientras se medía, y las lenticulares puestas.
+          onda: o.onda ? { listo: o.onda().listo, cuentas: o.onda().cuentas - cuentasAntes, ms: +o.onda().ultimaCuentaMs.toFixed(1) } : null,
+          lenticulares: o.lenticulares?.().dibujadas ?? null,
+        };
         return {
+          situacion,
+          // La mediana de lo más repetido de cada refresco: 1 es un solo bucle.
+          bucles: (() => {
+            const r = [...(globalThis.__bucles?.porRefresco ?? [])].sort((x, y) => x - y);
+            return r.length ? r[Math.floor(r.length / 2)] : null;
+          })(),
+          repetidas: globalThis.__bucles?.quien ?? {},
+          recompilados,
           texturasMB: bytesDeTexturas / 1048576,
           pintadas,
           mediana: en(0.5),
@@ -576,6 +698,12 @@ for (const escenario of ESCENARIOS) {
           ...globalThis.__oga.coste(),
         };
       }, { ms: MIDE, conGpu: CON_GPU, girando: sitio === "girando" });
+      if (PERFIL) {
+        const { profile } = await cdp.send("Profiler.stop");
+        const fichero = `${PERFIL}-${carga + 1}-${escenario}-${sitio}-x${veces}.cpuprofile`;
+        (await import("node:fs")).writeFileSync(fichero, JSON.stringify(profile));
+        console.log(`  perfil ${sitio} ×${veces}: ${fichero}`);
+      }
       filas.push({
         escenario,
         sitio,
@@ -613,7 +741,9 @@ let fallos = 0;
 for (const f of filas) {
   const fps = f.mediana > 0 ? 1000 / f.mediana : 0;
   const exige = f.veces === 4;
-  const bien = !exige || f.mediana <= CUADRO_MAXIMO;
+  // Un bucle de más es un fallo a cualquier apriete: cada fotograma se hace dos veces.
+  // Y un material que se recompila en cada cuadro, también.
+  const bien = (!exige || f.mediana <= CUADRO_MAXIMO) && !(f.bucles > 1) && !f.recompilados?.length;
   if (!bien) fallos++;
   console.log(
     `  ${bien ? "✓" : "✗"} ${f.escenario.padEnd(15)} ${f.sitio.padEnd(8)} ` +
@@ -630,8 +760,11 @@ for (const f of filas) {
       (f.sitio === "tarjeta" || f.sitio === "girando"
         ? ` · tarjeta ${Math.round((f.pintadas * 1000) / MIDE)}/s`
         : "") +
+      (f.bucles > 1 ? ` · ${f.bucles} BUCLES (cada fotograma, ${f.bucles} veces)` : "") +
+      (f.recompilados?.length ? ` · ${f.recompilados.length} MATERIALES QUE SE RECOMPILAN` : "") +
       (exige ? `  ← ${f.nombre}` : ""),
   );
+  console.log(`      ${JSON.stringify({ ...f.situacion, repetidas: f.repetidas, recompilados: f.recompilados })}`);
 }
 // Y las filas en crudo, para hacer tablas sin copiar a mano.
 if (process.env.OGA_JSON) (await import("node:fs")).writeFileSync(process.env.OGA_JSON, JSON.stringify(filas, null, 1));
@@ -641,6 +774,6 @@ for (const m of motores) {
 }
 console.log(
   `\n  Se exige a ×4 (tablet de gama media): mediana ≤ ${CUADRO_MAXIMO} ms.` +
-    `  ${fallos ? `${fallos} por encima` : "todo dentro"}\n`,
+    `  ${fallos ? `${fallos} con ✗` : "todo dentro"}\n`,
 );
 process.exit(fallos ? 1 : 0);

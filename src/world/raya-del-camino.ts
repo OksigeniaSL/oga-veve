@@ -23,6 +23,7 @@
  * entre dos muestras, y en Asunción el suelo es una mesa.
  */
 
+import { UNA_PASADA } from "./una-pasada";
 import {
   BufferAttribute,
   BufferGeometry,
@@ -81,6 +82,7 @@ export class CintaEnElSuelo {
       opacity: 0.92,
       depthWrite: false,
       side: DoubleSide,
+      ...UNA_PASADA,
       // Por delante del suelo que tiene debajo, sin pelearse con él.
       polygonOffset: true,
       polygonOffsetFactor: -4,

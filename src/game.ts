@@ -18,6 +18,7 @@
  * (docs/adr/0002-modelo-de-vuelo-propio.md).
  */
 
+import { UNA_PASADA } from "./world/una-pasada";
 import { delAipEn, puestoEn } from "./world/puestos-del-aip";
 import {
   Box3,
@@ -2416,6 +2417,7 @@ import {
 } from "./flight/explicacion-al-abrir";
 import { aLaRuta, apuntaAUnCampo, MAR_ADENTRO, margenDeLaRuta, Perdido, rumboDeVuelta } from "./flight/perdido";
 import { daLaVueltaEnElInicio } from "./flight/inicio-de-la-aproximacion";
+import { Bucle } from "./bucle";
 
 /** Un punto por el que se mira un sitio del paisaje, y si es el suelo mismo. Ver `casiTodo`. */
 type PuntoDeUnSitio = PuntoDelMundo & { readonly deSuelo?: boolean };
@@ -11670,9 +11672,17 @@ export class Game {
     this.despierta.ponerse(true);
     this.clock.start();
     this.audio.setActive(true);
-    this.renderer.setAnimationLoop(this.frame);
+    this.bucle.arrancar();
     this.empezarMisionElegida();
   }
+
+  /**
+   * **El bucle, propio y no el de three.js**: el de three.js, parado desde
+   * dentro de un fotograma —el juego se congela al abrir él solo la tarjeta
+   * del tiempo—, dejaba la cadena de refrescos viva, y al soltar el mundo se
+   * arrancaba otra al lado: cada fotograma, dos veces. Ver `bucle.ts`.
+   */
+  private readonly bucle = new Bucle(() => this.frame());
 
   /**
    * Arranca la misión que se eligió en el hangar, si se eligió alguna.
@@ -11763,7 +11773,7 @@ export class Game {
   stop(): void {
     this.running = false;
     this.despierta.ponerse(false);
-    this.renderer.setAnimationLoop(null);
+    this.bucle.parar();
     this.audio.setActive(false);
   }
 
@@ -11939,7 +11949,7 @@ export class Game {
   private congelarElMundo(): void {
     this.running = false;
     this.despierta.ponerse(false);
-    this.renderer.setAnimationLoop(null);
+    this.bucle.parar();
     /*
      * Y se calla **el mundo**, no el sonido entero.
      *
@@ -49307,6 +49317,7 @@ function createBlobShadow(wingSpan: number): Mesh {
       opacity: 0,
       depthWrite: false,
       side: DoubleSide,
+      ...UNA_PASADA,
     }),
   );
   mesh.name = "sombra";

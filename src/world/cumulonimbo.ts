@@ -40,6 +40,7 @@
  * lo pide el juego por la luz de siempre.
  */
 
+import { UNA_PASADA } from "./una-pasada";
 import {
   BufferAttribute,
   BufferGeometry,
@@ -471,6 +472,7 @@ export function crearCumulonimbo(
     transparent: true,
     depthWrite: false,
     side: DoubleSide,
+    ...UNA_PASADA,
     ...(rayas ? { map: rayas } : { opacity: 0.6 }),
   });
   conSuNiebla(materialDeLaCortina, nieblaDeLaNube, "cumulonimbo-cortina");
@@ -494,6 +496,7 @@ export function crearCumulonimbo(
     depthWrite: false,
     blending: AdditiveBlending,
     side: DoubleSide,
+    ...UNA_PASADA,
     fog: false,
   });
   const cinta = new Mesh(rayoGeo, materialDelRayo);

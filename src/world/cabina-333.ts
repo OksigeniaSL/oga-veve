@@ -68,6 +68,7 @@
  * devuelve; a 60 fps con la CPU a un cuarto en las dos.
  */
 
+import { UNA_PASADA } from "./una-pasada";
 import {
   BufferAttribute,
   BufferGeometry,
@@ -885,6 +886,7 @@ export function montarLaCabina333(
     opacity: 0,
     depthWrite: false,
     side: DoubleSide,
+    ...UNA_PASADA,
     blending: NormalBlending,
     toneMapped: false,
   });

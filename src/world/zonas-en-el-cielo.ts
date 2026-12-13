@@ -25,6 +25,7 @@
  * repite por metros para que siga a cuarenta y cinco grados.
  */
 
+import { UNA_PASADA } from "./una-pasada";
 import {
   BufferAttribute,
   BufferGeometry,
@@ -201,6 +202,7 @@ export class ZonasEnElCielo {
         opacity: 0,
         depthWrite: false,
         side: DoubleSide,
+        ...UNA_PASADA,
       });
       const malla = new Mesh(cortina(zona), material);
       malla.visible = false;

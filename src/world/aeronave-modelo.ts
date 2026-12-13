@@ -35,6 +35,7 @@
  *    Pykasu y 1,80 el Mainumby, medidos con el avión parado en la pista.
  */
 
+import { UNA_PASADA } from "./una-pasada";
 import { rotoresDelModelo } from "./rotor-del-helicoptero";
 import { puntosDelAvion } from "./puntos-del-avion";
 import { puntosDeLaVuelta } from "./puntos-de-la-vuelta";
@@ -654,6 +655,7 @@ export function discoDeHelice(
       opacity: 0,
       depthWrite: false,
       side: DoubleSide,
+      ...UNA_PASADA,
     });
     const malla = new Mesh(new CircleGeometry(radio, 40), disco);
     malla.name = "disco-de-helice";

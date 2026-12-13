@@ -25,6 +25,7 @@
  * se dibujan en un lienzo al arrancar. Ver la dirección de arte.
  */
 
+import { UNA_PASADA } from "./una-pasada";
 import {
   CanvasTexture,
   DoubleSide,
@@ -123,6 +124,7 @@ function addThreshold(
       color: texture ? 0xffffff : PAINT,
       transparent: true,
       side: DoubleSide,
+      ...UNA_PASADA,
     }),
   );
   plate.rotation.x = -Math.PI / 2;
