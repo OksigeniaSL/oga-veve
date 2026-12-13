@@ -720,7 +720,7 @@ const LARGO_DEL_SALTO_ESTABLE = 6.2;
  * repartida igual en las tres direcciones, `σ_w = √(⅔·tke)`, como el rotor.
  * Con su caso (`U` = 5 m/s, 1500 m de capa, `g'` = 0,34 m/s² y el monte de
  * mil metros), la cuenta da un viento medio en el salto de 8,6 m/s contra los
- * 10 de su fig. 7a, y 7,4 m²/s² contra sus 10. El ondulado, sin rodillo, no
+ * 10 de su fig. 7a, y 7,5 m²/s² contra sus 10. El ondulado, sin rodillo, no
  * sacude; del ondulado al débil, repartido.
  */
 export function sacudeElSalto(salto: { readonly alto: number; readonly froude: number; readonly conjugada: number; readonly caudal: number }): {
