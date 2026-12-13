@@ -101,6 +101,7 @@ import { conUnMotor, maniobraCon, perdidaCon } from "../flight/velocidades-de-de
 import { muescasDeLaPalanca } from "../flight/flaps";
 import { esSelloDelViaje } from "../flight/lo-que-se-toca";
 import { gasDeSubida } from "../flight/gases-automaticos";
+import { OndasDeMontana } from "../flight/ondas";
 
 /**
  * **El campo en el que el banco aterriza por la otra punta**, o `null`.
@@ -1110,6 +1111,54 @@ export function abrirLaVentanaDePruebas(juego: Game): void {
       juego.aireDeLaLadera.subidaEn(x, z, sobreElSuelo, viento ?? juego.vientoParaLaLadera()),
     /** **La cota que ve el aire de la ladera**, m: la del terreno con el agua como lámina. */
     cotaDelAire: (x: number, z: number) => juego.aireDeLaLadera.cotaEn(x, z),
+    /**
+     * **La onda de montaña ahora**: lo que sube en el avión, si el campo está
+     * listo, lo que tardó su cuenta y con qué `N`. Ver `flight/ondas.ts`.
+     */
+    onda: () => {
+      const o = juego.ondas;
+      return {
+        subeAhora: o.subeLaOnda,
+        listo: o.listo,
+        cuentas: o.cuentas,
+        ultimaCuentaMs: o.ultimaCuentaMs,
+        n: juego.nDeLaOnda(),
+        viento: juego.vientoParaLaLadera(),
+      };
+    },
+    /**
+     * **Lo que sube la onda en un punto**, m/s, a `altura` sobre el agua y
+     * `sobreElSuelo` sobre el suelo, con el campo que tiene el juego. Sin
+     * `sobreElSuelo`, sin fundir hacia el suelo.
+     */
+    ondaEn: (x: number, z: number, altura: number, sobreElSuelo?: number) => {
+      const o = juego.ondas;
+      if (sobreElSuelo === undefined) return o.vertical(x, z, altura);
+      const v = juego.vientoParaLaLadera();
+      return o.aire(x, z, altura, sobreElSuelo, v.x, v.z, juego.nDeLaOnda());
+    },
+    /**
+     * **La onda con otro viento**, sin tocar la del juego: un campo nuevo con
+     * el relieve del escenario centrado en `(cx, cz)`, y lo que sube en cada
+     * punto `[x, z, altura sobre el agua, sobre el suelo]`. Para comparar
+     * vientos en el banco. Devuelve también lo que tardó la cuenta.
+     */
+    ondaConViento: (
+      cx: number,
+      cz: number,
+      u: number,
+      v: number,
+      n: number,
+      puntos: readonly (readonly [number, number, number, number])[],
+    ) => {
+      const o = new OndasDeMontana((x, z) =>
+        Math.max(0, juego.aireDeLaLadera.cotaEn(x, z) - juego.scenario.waterLevel),
+      );
+      const t0 = performance.now();
+      o.calcularYa(cx, cz, u, v, n);
+      const ms = performance.now() - t0;
+      return { ms, w: puntos.map(([x, z, h, s]) => o.aire(x, z, h, s, u, v, n)) };
+    },
     maquina: () => {
       const cero = BOCA.habladas[0]?.t ?? juego.maquina.oidas[0]?.t ?? 0;
       return juego.maquina.oidas.map(

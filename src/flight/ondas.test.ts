@@ -1,0 +1,194 @@
+/**
+ * **Las ondas de montaña** (#35, H253): la cresta de campana da la solución de
+ * Queney, con la onda que se tumba hacia barlovento al subir; con `N = 0` no
+ * queda nada que sumar a la ladera; a sotavento de un monte ancho, a la altura
+ * de crucero de la avioneta, hay una subida y una bajada que la ladera sola no
+ * tiene; sin viento, nada; y la cuenta se hace una vez, no cada fotograma.
+ */
+import { describe, expect, it } from "vitest";
+import { AIRE_ESTANDAR, aireDelParte, frecuenciaDeFlotabilidad } from "./atmosphere";
+import { pendienteAlisada, subidaDeLadera } from "./ladera";
+import { NIVELES_POR_PASO, OndasDeMontana, REJILLA_DEL_JUEGO, type RejillaDeOndas } from "./ondas";
+
+/** La cresta de campana, norte-sur: medio kilómetro de alto y diez de semianchura. */
+const H = 500;
+const A = 10000;
+const cresta = (x: number): number => (H * A * A) / (x * x + A * A);
+/** Del oeste al este, diez metros por segundo, con la `N` de libro. */
+const U = 10;
+const N = 0.01;
+const L = N / U;
+
+/**
+ * **Queney (1948)**, lo que sube el aire hidrostático sobre la cresta de
+ * campana: `w = U·∂η/∂x` con `η = h₀·a·(a·cos ℓz − x·sen ℓz)/(x² + a²)`.
+ */
+const queney = (x: number, z: number): number =>
+  (-U * H * A * ((A * A - x * x) * Math.sin(L * z) + 2 * A * x * Math.cos(L * z))) /
+  (x * x + A * A) ** 2;
+/** Lo mismo con `N = 0`, el flujo potencial: la cresta ensanchada en `z`. Ver `ladera.test.ts`. */
+const potencial = (x: number, z: number): number =>
+  (-2 * U * H * A * (A + z) * x) / (x * x + (A + z) ** 2) ** 2;
+
+/** Una rejilla para la cresta: 256 km de lado a un kilómetro, y un nivel cada octavo de onda. */
+const REJILLA_DE_PRUEBA: RejillaDeOndas = {
+  lado: 256,
+  paso: 1000,
+  entreNiveles: Math.PI / (8 * L),
+  niveles: 41,
+};
+/** Las alturas de un cuarto, media y tres cuartos de onda: `ℓz` = π/2, π y 3π/2. */
+const ALTURAS = [4, 8, 12].map((k) => k * REJILLA_DE_PRUEBA.entreNiveles);
+
+const conLaCresta = (hidrostatica: boolean): OndasDeMontana => {
+  const o = new OndasDeMontana((x) => cresta(x), REJILLA_DE_PRUEBA, hidrostatica);
+  o.calcularYa(0, 0, U, 0, N);
+  return o;
+};
+
+describe("la onda sobre la cresta de campana", () => {
+  it("da la solución de Queney con el aire hidrostático, a un cuarto, media y tres cuartos de onda", () => {
+    const o = conLaCresta(true);
+    for (const z of ALTURAS) {
+      let peor = 0;
+      for (let x = -40000; x <= 40000; x += 1000) {
+        // Lo que se guarda es lo que la estabilidad añade a la ladera.
+        peor = Math.max(peor, Math.abs(o.vertical(x, 0, z) - (queney(x, z) - potencial(x, z))));
+      }
+      // La amplitud es U·h₀/a = 0,5 m/s: dentro del 6 %.
+      expect(peor, `a ${z.toFixed(0)} m`).toBeLessThan(0.03);
+    }
+  });
+
+  it("con la relación entera, la del juego, casi lo mismo: el monte es ancho frente a U/N", () => {
+    const o = conLaCresta(false);
+    for (const z of ALTURAS) {
+      for (let x = -40000; x <= 40000; x += 1000) {
+        expect(Math.abs(o.vertical(x, 0, z) - (queney(x, z) - potencial(x, z)))).toBeLessThan(0.08);
+      }
+    }
+  });
+
+  it("se tumba hacia barlovento al subir: la bajada más fuerte pasa de sotavento a encima y a barlovento", () => {
+    const o = conLaCresta(false);
+    const dondeBajaMas = (z: number): { x: number; w: number } => {
+      let mejor = { x: 0, w: Infinity };
+      for (let x = -30000; x <= 30000; x += 1000) {
+        // La onda entera: lo que suma la estabilidad más lo de la ladera.
+        const w = o.vertical(x, 0, z) + potencial(x, z);
+        if (w < mejor.w) mejor = { x, w };
+      }
+      return mejor;
+    };
+    // A ras de suelo, a sotavento: x = a/√3 en Queney.
+    const abajo = dondeBajaMas(REJILLA_DE_PRUEBA.entreNiveles);
+    const medio = dondeBajaMas(ALTURAS[0]!);
+    const arriba = dondeBajaMas(ALTURAS[1]!);
+    expect(abajo.x).toBeGreaterThan(3000);
+    expect(Math.abs(medio.x)).toBeLessThanOrEqual(1000);
+    expect(arriba.x).toBeLessThan(-3000);
+    // Y a un cuarto de onda, encima de la cresta, baja U·h₀/a: medio metro por segundo.
+    expect(medio.w).toBeCloseTo(-(U * H) / A, 1);
+  });
+
+  it("con N = 0 no hay nada que sumar: la ladera es la de siempre", () => {
+    const o = new OndasDeMontana((x) => cresta(x), REJILLA_DE_PRUEBA);
+    o.calcularYa(0, 0, U, 0, 0);
+    for (const z of ALTURAS) {
+      for (let x = -40000; x <= 40000; x += 5000) expect(o.vertical(x, 0, z)).toBe(0);
+    }
+    expect(o.paso(5000, 0, 3000, 3000, false, U, 0, 0)).toBe(0);
+  });
+});
+
+/** Un monte ancho y redondo como el del Teide: dos kilómetros de alto y diez de radio. */
+const ALTO_DEL_MONTE = 2000;
+const RADIO_DEL_MONTE = 10000;
+const monte = (x: number, z: number): number =>
+  ALTO_DEL_MONTE * Math.exp(-(x * x + z * z) / (RADIO_DEL_MONTE * RADIO_DEL_MONTE));
+
+describe("a sotavento de un monte ancho", () => {
+  const nTipo = frecuenciaDeFlotabilidad(3000);
+  const onda = new OndasDeMontana(monte);
+  onda.calcularYa(0, 0, U, 0, nTipo);
+  /** A lo largo del viento, de la cima a cuarenta kilómetros a sotavento, a tres mil metros. */
+  const linea = Array.from({ length: 41 }, (_, i) => i * 1000);
+  const alto = 3000;
+
+  const ladera = (x: number, alto: number): number => {
+    const g = pendienteAlisada((a, b) => monte(a, b), x, 0, alto - monte(x, 0), { x: 0, z: 0 });
+    return subidaDeLadera(g, U, 0);
+  };
+  const conOnda = (x: number, alto: number): number =>
+    ladera(x, alto) + onda.aire(x, 0, alto, alto - monte(x, 0), U, 0, nTipo);
+
+  it("a la altura de crucero de la avioneta, a sotavento, sube donde la ladera sola solo bajaba, y luego baja", () => {
+    const cerca = linea.filter((x) => x >= 3000 && x <= 15000);
+    // Antes: a sotavento, el aire de la ladera solo baja.
+    expect(Math.max(...cerca.map((x) => ladera(x, alto)))).toBeLessThanOrEqual(0);
+    // Ahora: la onda lo levanta, más de medio metro por segundo.
+    expect(Math.max(...cerca.map((x) => conOnda(x, alto)))).toBeGreaterThan(0.5);
+    // Y detrás de la subida, la bajada de la onda, que se suma a la de la ladera.
+    const detras = linea.filter((x) => x >= 9000 && x <= 15000);
+    expect(Math.min(...detras.map((x) => onda.aire(x, 0, alto, alto - monte(x, 0), U, 0, nTipo)))).toBeLessThan(-0.3);
+  });
+
+  it("y lejos, a más de treinta kilómetros, casi nada: el monte redondo reparte la onda hacia los lados", () => {
+    const lejos = linea.filter((x) => x >= 30000);
+    expect(Math.max(...lejos.map((x) => Math.abs(onda.aire(x, 0, alto, alto - monte(x, 0), U, 0, nTipo))))).toBeLessThan(0.15);
+  });
+
+  it("pegado a la ladera de barlovento sigue mandando la ladera: sube", () => {
+    // A cien metros del suelo, a seis kilómetros de la cima por barlovento.
+    const x = -6000;
+    const alto = monte(x, 0) + 100;
+    expect(ladera(x, alto)).toBeGreaterThan(1);
+    expect(conOnda(x, alto)).toBeGreaterThan(0.9 * ladera(x, alto));
+    /*
+     * Y ni sin el fundido baja: a esa altura se está en la capa que rodea el
+     * monte, por debajo de lo que levanta la onda. Sin esa capa, la cuenta
+     * lineal daba ahí una bajada (medido, de 1,6 a −0,5 m/s): N·h/U ≈ 2.
+     */
+    expect(Math.abs(onda.vertical(x, 0, alto))).toBeLessThan(0.3);
+    expect(ladera(x, alto) + onda.vertical(x, 0, alto)).toBeGreaterThan(0);
+  });
+
+  it("sin viento no hay onda, ni en tierra", () => {
+    const o = new OndasDeMontana(monte);
+    expect(o.paso(5000, 0, 3000, 3000, false, 0, 0, nTipo)).toBe(0);
+    expect(o.listo).toBe(false);
+    for (let k = 0; k < 40; k++) o.paso(5000, 0, 3000, 3000, false, U, 0, nTipo);
+    expect(o.listo).toBe(true);
+    expect(o.paso(5000, 0, 3000, 3000, true, U, 0, nTipo)).toBe(0);
+    expect(o.paso(5000, 0, 3000, 3000, false, 0, 0, nTipo)).toBe(0);
+  });
+});
+
+describe("la N de la atmósfera del juego", () => {
+  it("con la tipo, 0,0109 s⁻¹ a tres mil metros; con un día caliente, menos; con el gradiente adiabático, nada", () => {
+    expect(frecuenciaDeFlotabilidad(3000, AIRE_ESTANDAR)).toBeCloseTo(0.0109, 4);
+    expect(frecuenciaDeFlotabilidad(0)).toBeCloseTo(0.0105, 4);
+    // 27 °C en Los Rodeos, a 632 m: el gradiente del día pasa a 8,05 K/km.
+    expect(frecuenciaDeFlotabilidad(3000, aireDelParte(27, 632, 1018))).toBeCloseTo(0.0077, 4);
+    expect(frecuenciaDeFlotabilidad(3000, { desviacion: 50, qnh: 1013 })).toBe(0);
+  });
+});
+
+describe("lo que cuesta", () => {
+  it("se calcula una vez por sitio y por viento, en trozos, y no por fotograma", () => {
+    const o = new OndasDeMontana(monte);
+    const pasos = Math.ceil(REJILLA_DEL_JUEGO.niveles / NIVELES_POR_PASO) + 2;
+    for (let k = 0; k < pasos; k++) o.paso(1000 * k, 0, 3000, 3000, false, U, 0, 0.011);
+    expect(o.listo).toBe(true);
+    expect(o.cuentas).toBe(1);
+    // Cien fotogramas más, moviéndose y con el viento casi igual: ni una cuenta más.
+    for (let k = 0; k < 100; k++) o.paso(20000 + 100 * k, 500, 3000, 3000, false, U + 0.5, 0.3, 0.0112);
+    expect(o.cuentas).toBe(1);
+    // Con el viento cambiado, otra; y mientras se hace, se sigue con la de antes.
+    const antes = o.vertical(5000, 0, 3000);
+    o.paso(5000, 0, 3000, 3000, false, 0, U, 0.011);
+    expect(o.vertical(5000, 0, 3000)).toBe(antes);
+    for (let k = 0; k < pasos; k++) o.paso(5000, 0, 3000, 3000, false, 0, U, 0.011);
+    expect(o.cuentas).toBe(2);
+  });
+});
