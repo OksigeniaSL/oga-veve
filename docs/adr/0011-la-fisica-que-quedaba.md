@@ -930,3 +930,52 @@ hasta 1,2 km y a la mitad a 2 km; a barlovento y a más de seis kilómetros, nad
 la onda sube sin atrapar y la presión se recobra despacio a sotavento: con el monte de las pruebas (dos kilómetros de alto
 y diez de radio) se queda entre 0,12 y 0,18 de la crítica de quince a cuarenta nudos, y no hay rotor.
 
+**Medido en el juego**, con la Intel del portátil (`scripts/ver-rotor.mjs`, Tenerife Norte, el parte del sombrero con
+veinte nudos, `25020KT … FEW020 FEW100 15/10`, y el alisio del nordeste con la misma fuerza y el mismo aire; la `N` del
+día, 0,0102 s⁻¹). Con la rejilla centrada en la cima, **ningún rotor en toda la rejilla**, 192 km de lado: con el del
+parte, lo más cerca, a 0,28 de la crítica, está a sotavento de La Gomera, a 57 km de la cima; con el alisio, a 0,19, a
+7,5 km de la cima por sotavento, en su línea. En la línea del viento por la cima, de la cima a treinta kilómetros y de
+1000 a 3500 m, ni un punto de 366 con rotor con ninguno de los dos.
+La avioneta, con el automático y el reloj a ×8, a 1500 m por la línea del viento del parte que pasa por ese punto, de
+cuatro kilómetros antes a veintiséis después, 308 muestras: el rotor no sacude en ninguna; el meneo, de 0 a 0,68 m/s, es
+el de la mecánica y se acaba a los seis kilómetros; la onda, de −0,93 a 0,84 m/s, y la ladera, de −0,84 a 0,76. En el
+campo del juego, centrado en la avioneta, lo más cerca de hacer rotor llegó a 0,51 de la crítica.
+
+**Lo que cuesta.** Una FFT inversa más y una pasada por la rejilla, una vez por campo y en un trozo propio, el segundo:
+en Node, con la rejilla del juego y el monte de las pruebas, la cuenta entera pasa de 41–44 ms en 21 trozos a 42–46 ms en
+22, y el trozo del rotor tarda 2,1–2,2 ms (la primera vez, sin compilar, 13). En cada fotograma, dos interpolaciones en la
+rejilla. La presión de la onda se comprobó contra la de Queney con la cresta de campana hidrostática (512 km a un
+kilómetro): lo peor, 0,29 m²/s² sobre una amplitud de 25.
+
+**Lo que cuesta, en el navegador.** `verificar-rendimiento.mjs tenerife-norte` con `OGA_GPU=1` y el parte del sombrero
+con veinte nudos, antes —el de la H254, sobre el mismo código, que desde entonces solo cambió comentarios— y después,
+medianas a ×4: puesto 10,1 → 10,6 ms, aire 11,1 → 11,9, crucero 10,1 → 10,5 y la bandada 12,6 → 12,7; p95 a ×4: 12,9 →
+13,4, 13,8 → 13,3, 14,0 → 14,1 y 17,7 → 16,5; los mismos dibujos y triángulos. Lo que se mueve va en los dos sentidos y
+cabe en lo que cambia de una tirada a otra con la máquina cargada: el trozo del rotor es uno de veintidós y se hace una
+vez por campo. El límite es 33.
+
+**Las pruebas.** Las nuevas, en `ondas.test.ts` («el rotor») y `turbulencia.test.ts` («el rotor»): bajo la primera
+cresta a sotavento de la cresta empinada y no a barlovento ni lejos; del suelo a la cumbre que lo hace; ninguno sin
+estabilidad ni sin viento; ninguno con siete metros por segundo aunque la presión llegue a 1,6 veces la crítica; ninguno
+bajo el monte ancho de las pruebas; y lo que sacude, dentro severa y fuera lo de antes, sin sumarse a la mecánica ni a la
+del camino. Las de lo tocado —`ondas`, `turbulencia`, `rafagas`, `termicas`, `lenticulares`, `turbulencia-del-vuelo`,
+`nivel-tranquilo`, `parado-con-viento` y las que leen `game.ts` o `dev/sondas.ts`—, 40 ficheros y 1182 pruebas, pasan
+sin tocar ningún umbral, y ninguna cambia: en ningún escenario de las pruebas hay rotor.
+Las nuevas no pasan en el árbol de la H254: `rotor` no existe, y con el aire de dentro la turbulencia daba 1,72 m/s en
+vez de 2,58, y la constancia, 0 en vez de 0,85.
+
+**Lo que no está**, y queda apuntado en el #35:
+
+- **Los rotores de las ondas atrapadas**, el tren de tipo 1 bajo cada cresta, y **el del salto**, el de tipo 2: piden la
+  atmósfera por capas —la inversión del alisio, el viento que crece con la altura— y la onda que rompe, que esta cuenta
+  lineal de una sola capa no da. Es lo que haría falta para que el Teide tuviera rotor con el alisio.
+- **El aire medio del rotor**: el viento al revés bajo él —hasta 8 m/s en Hertenstein y Kuettner; de 20 a 30 nudos y
+  hasta 180° en menos de un minuto en el *Glider Flying Handbook*— no sale de una cuenta lineal, que solo llega hasta que
+  el aire se despega.
+- **La nube del rotor**, el rollo bajo la primera cresta con aire húmedo abajo (FAA-H-8083-13B, p. 9-20): no entra en este
+  encargo.
+- **La manga de un campo bajo un rotor**: de verdad se vería girar —el manual habla de cambios de 180° en menos de un minuto
+  en el suelo bajo los rotores—, pero el viento del parte y el de la torre no cambian, y sin el aire medio del rotor no hay
+  qué enseñar en ella.
+- **Sobre el mar**, ninguno: `λ/z0` queda muy fuera de lo simulado por Vosper.
+- **Frases**: ninguna nueva. El rotor sube el meneo, y con él el cartel del cinturón y lo que ya se dice de los baches.
