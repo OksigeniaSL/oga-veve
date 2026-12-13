@@ -810,8 +810,9 @@ export class OndasDeMontana {
     readonly eta: Float32Array;
     /** La base de la capa que levanta la onda, m sobre el agua, en cada nudo. */
     readonly base: Float32Array;
-    /** Si ya se buscó el rotor, en su trozo. */
+    /** Si ya se buscó el rotor, en su trozo, y lo que rodea la capa de abajo y el salto, en el suyo. */
     rotorBuscado: boolean;
+    rodeaMirado: boolean;
     /** El suelo de cada nudo, m sobre el agua, y el rotor y su techo. */
     readonly suelo: Float32Array;
     readonly rotor: Float32Array;
@@ -953,6 +954,16 @@ export class OndasDeMontana {
       // El rotor, en otro trozo propio: una FFT inversa y una pasada por la rejilla.
       this.buscarElRotor(obra);
       obra.rotorBuscado = true;
+      if (cuantos < r.niveles) {
+        obra.ms += (typeof performance !== "undefined" ? performance.now() : Date.now()) - t0;
+        return;
+      }
+    }
+    if (obra.inv && !obra.rodeaMirado) {
+      // Lo que la capa de abajo no cruza y lo que tiene delante, y el salto, en otro trozo.
+      this.mirarLoQueRodea(obra);
+      this.buscarElSalto(obra);
+      obra.rodeaMirado = true;
       if (cuantos < r.niveles) {
         obra.ms += (typeof performance !== "undefined" ? performance.now() : Date.now()) - t0;
         return;
@@ -1386,39 +1397,8 @@ export class OndasDeMontana {
       }
     }
     fft2(a.hlRe, a.hlIm, n, false);
-    /*
-     * **La capa de abajo y la isla que rodea**: el relieve más alto que lo que
-     * llega la capa, `E = H + U²/2g'`, no lo sube: lo rodea. Lo que queda
-     * delante de él a lo largo del viento, y sin él detrás, es barlovento de
-     * una isla rodeada. Hasta `RADIO_DE_LA_CUMBRE`, la semianchura del macizo,
-     * lo mismo que mira la base de la capa de arriba. Ver «El bloqueo de la
-     * capa de abajo» arriba.
-     */
-    const viento = Math.hypot(obra.u, obra.v);
-    const capa = capaDeAbajo(inv, viento);
-    obra.capa = capa;
-    const delante = obra.barlovento;
-    if (delante && viento > 0) {
-      const ex = obra.u / viento;
-      const ez = obra.v / viento;
-      const radio = Math.max(1, Math.round(RADIO_DE_LA_CUMBRE / r.paso));
-      const rodea = (i: number, j: number): boolean =>
-        i >= 0 && j >= 0 && i < n && j < n && obra.suelo[j * n + i]! >= capa.llega;
-      // Solo cerca de lo que la capa rodea: lo de más lejos no tiene nada delante ni detrás.
-      const caja = cajaDe(obra.suelo, n, capa.llega, radio);
-      delante.fill(0);
-      for (let j = caja.j0; j <= caja.j1; j++)
-        for (let i = caja.i0; i <= caja.i1; i++) {
-          let ve = false;
-          let tras = false;
-          for (let k = 1; k <= radio && !tras; k++) {
-            if (!ve && rodea(Math.round(i + ex * k), Math.round(j + ez * k))) ve = true;
-            if (rodea(Math.round(i - ex * k), Math.round(j - ez * k))) tras = true;
-          }
-          delante[j * n + i] = ve && !tras && obra.suelo[j * n + i]! < capa.llega ? 1 : 0;
-        }
-      mediaAlrededor(delante, this.bufIm, n, 1);
-    }
+    // La capa de abajo: lo que tiene delante la isla que no cruza va en el trozo del rotor. Ver `mirarLoQueRodea`.
+    obra.capa = capaDeAbajo(inv, Math.hypot(obra.u, obra.v));
     const Ni2 = (G * inv.salto) / (THETA_DE_REFERENCIA * d);
     const N2 = obra.n * obra.n;
     const eps = ROZAMIENTO_DE_LAS_ATRAPADAS;
@@ -1669,6 +1649,9 @@ export class OndasDeMontana {
     const r = this.rejilla;
     // Sin estabilidad arriba no se cuenta onda ninguna, tampoco la de la inversión: ver `paso`.
     const conInv = inv && n > 0 && inv.salto > 0 ? inv : null;
+    // Lo del banco de la capa de abajo, de cero: sin inversión no hay capa somera ni salto.
+    this.capa = null;
+    this.saltoMasFuerte = { froude: 0, alto: 0, conjugada: 0, cresta: 0, x: 0, z: 0 };
     this.obra = {
       x,
       z,
@@ -1690,6 +1673,7 @@ export class OndasDeMontana {
       eta: new Float32Array(r.niveles * this.celdas),
       base: new Float32Array(this.celdas),
       rotorBuscado: false,
+      rodeaMirado: false,
       suelo: new Float32Array(this.celdas),
       rotor: new Float32Array(this.celdas),
       techo: new Float32Array(this.celdas),
@@ -1784,7 +1768,60 @@ export class OndasDeMontana {
       }
     this.rotorMasFuerte = mas;
     this.criticaDelRotor = critica;
-    this.buscarElSalto(obra);
+  }
+
+  /**
+   * **Lo que tiene delante la isla que la capa no cruza tal cual**, en
+   * `obra.barlovento`, en el trozo del rotor: el de preparar la inversión ya
+   * es el más caro. Ver «El bloqueo de la capa de abajo» arriba.
+   */
+  private mirarLoQueRodea(obra: NonNullable<OndasDeMontana["obra"]>): void {
+    const r = this.rejilla;
+    const n = r.lado;
+    /*
+     * **Lo que la capa no cruza tal cual, y lo que tiene delante**: el relieve
+     * más alto que la altura crítica `h_c` no lo cruza sin cambiar lo que le
+     * llega: por encima, lo cruza en crítico y manda aguas arriba un resalto
+     * que la engorda, y si pasa de `E = H + U²/2g'` no lo sube y lo rodea
+     * (Pratt y Whitehead, sec. 1.6; por debajo, «a subcritical steady state
+     * with a dip in the upper surface»). Lo que queda delante a lo largo del
+     * viento y a sus lados, sin él detrás, es la capa amontonada o la que lo
+     * rodea, y no una onda: la capa somera subcrítica responde alrededor del
+     * obstáculo, y la onda quieta solo a sotavento. Hasta dónde llega delante:
+     * la semianchura del macizo, `RADIO_DE_LA_CUMBRE`, estirada por
+     * `1/√(1 − F²)`, que es lo que estira la capa somera subcrítica a lo largo
+     * del viento (`(1 − F²)·∂²/∂x² + ∂²/∂y²`); con `F` de uno o más, toda la
+     * rejilla. A los lados y detrás, `RADIO_DE_LA_CUMBRE`. Ver «El bloqueo de la
+     * capa de abajo» arriba.
+     */
+    const viento = Math.hypot(obra.u, obra.v);
+    const capa = obra.capa;
+    const delante = obra.barlovento;
+    if (capa && delante && viento > 0) {
+      const ex = obra.u / viento;
+      const ez = obra.v / viento;
+      const radio = Math.max(1, Math.round(RADIO_DE_LA_CUMBRE / r.paso));
+      const estira = 1 - capa.froude * capa.froude;
+      const alcance = estira > 0 ? Math.min(n, Math.round(radio / Math.sqrt(estira))) : n;
+      // Lo más alto delante, de aquí a `alcance`, y a los lados, hasta `radio`; y detrás, por la línea del viento.
+      const masDelante = this.etaRe;
+      const masDetras = this.etaIm;
+      const tmp = this.bufRe;
+      const lado = this.bufIm;
+      maximoPorElViento(obra.suelo, n, ex, ez, alcance, masDelante, tmp);
+      for (let q = 0; q < this.celdas; q++) masDelante[q] = Math.max(masDelante[q]!, obra.suelo[q]!);
+      maximoPorElViento(masDelante, n, -ez, ex, radio, lado, tmp);
+      maximoPorElViento(masDelante, n, ez, -ex, radio, masDetras, tmp);
+      for (let q = 0; q < this.celdas; q++) masDelante[q] = Math.max(masDelante[q]!, lado[q]!, masDetras[q]!);
+      maximoPorElViento(obra.suelo, n, -ex, -ez, radio, masDetras, tmp);
+      for (let q = 0; q < this.celdas; q++) {
+        const aqui = obra.suelo[q]!;
+        // Algo más alto que aquí que la capa no cruza tal cual: delante, la capa amontonada; detrás, sotavento.
+        const cota = Math.max(capa.critica, aqui);
+        delante[q] = aqui < capa.llega && masDelante[q]! > cota && !(masDetras[q]! > cota) ? 1 : 0;
+      }
+      mediaAlrededor(delante, this.bufIm, n, 1);
+    }
   }
 
   /**
@@ -1889,6 +1926,41 @@ function nuevasAtrapadas(c: number): Atrapadas {
     ftIm: f(),
     activo: new Uint8Array(c),
   };
+}
+
+/**
+ * **Lo más alto de `suelo` por la línea `(ex, ez)`**, de uno a `pasos` nudos
+ * de cada nudo, en `a`; fuera de la rejilla, cero. Por duplicación: con
+ * ventanas de 1, 2, 4… nudos, `log₂(pasos)` pasadas por la rejilla en vez de
+ * `pasos`, y la ventana que falta, con dos que se solapan.
+ */
+function maximoPorElViento(
+  suelo: ArrayLike<number>,
+  n: number,
+  ex: number,
+  ez: number,
+  pasos: number,
+  a: Float64Array,
+  tmp: Float64Array,
+): void {
+  const en = (de: ArrayLike<number>, i: number, j: number, m: number): number => {
+    const x = Math.round(i + ex * m);
+    const z = Math.round(j + ez * m);
+    return x >= 0 && z >= 0 && x < n && z < n ? de[z * n + x]! : 0;
+  };
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) a[j * n + i] = en(suelo, i, j, 1);
+  let ancho = 1;
+  while (ancho * 2 <= pasos) {
+    for (let j = 0; j < n; j++)
+      for (let i = 0; i < n; i++) tmp[j * n + i] = Math.max(a[j * n + i]!, en(a, i, j, ancho));
+    a.set(tmp);
+    ancho *= 2;
+  }
+  if (ancho < pasos) {
+    for (let j = 0; j < n; j++)
+      for (let i = 0; i < n; i++) tmp[j * n + i] = Math.max(a[j * n + i]!, en(a, i, j, pasos - ancho));
+    a.set(tmp);
+  }
 }
 
 /**
