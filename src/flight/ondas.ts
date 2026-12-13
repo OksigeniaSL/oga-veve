@@ -37,6 +37,21 @@
  * líneas de corriente. A ras de suelo es `U·∇h` con cualquier `N`, la misma
  * condición de contorno de la ladera.
  *
+ * ## Lo que sube la línea de corriente
+ *
+ * Y se guarda también `η`, **entera** (H254): cuánto ha subido sobre el nivel
+ * al que venía el aire que está a cada altura. Es lo que lo enfría y hace la
+ * nube de la onda (`world/lenticulares.ts`), y lo que pedirán los rotores. No
+ * es la diferencia con la cuenta sin estabilidad, como `w`: ninguna otra
+ * parte del juego pone una `η`. Con `N = 0` se queda a cero —sin aire estable
+ * no hay onda ni nube de onda— y en el nivel del agua es el relieve que asoma
+ * por encima de la base. Lo medio del relieve, el número de onda cero, no
+ * tiene `σ`: sube como `cos(N·z/U)`, el límite de las ondulaciones largas a lo
+ * largo del viento, y las demás con `σ = 0` no suben nada. La prueba la
+ * compara con la `η` de Queney; lo que queda es la cresta fundida al borde de
+ * la rejilla, que pesa más en `η` que en `w` porque `η` no lleva el `σ` que
+ * apaga lo largo, y se parte por dos cada vez que la rejilla se dobla.
+ *
  * Comprobado contra la solución de Queney («The problem of air flow over
  * mountains», *BAMS* 29, 1948; la resume Smith, «The influence of mountains
  * on the atmosphere», *Adv. Geophys.* 21, 1979) para la cresta de campana con
@@ -97,11 +112,14 @@
  * los doce kilómetros, una FFT inversa. Los niveles se reparten entre
  * fotogramas, unos pocos en cada uno, y el campo nuevo sustituye al viejo
  * cuando está entero; los campos son reales, así que cada FFT inversa da dos
- * niveles. Medido en Node: unos 24 ms la cuenta entera, en 21 trozos; el
- * primero, el del relieve con la base de su capa y su FFT, 3,4 ms, y los
- * otros, de 1 a 1,4 (la primera vez, sin compilar, 68 ms y un primero de 28).
- * En el navegador, la del juego, 36 ms. Lo de cada fotograma es una
- * interpolación de ocho números. Se
+ * niveles. Medido en Node antes de guardar `η`: unos 24 ms la cuenta entera,
+ * en 21 trozos; el primero, el del relieve con la base de su capa y su FFT,
+ * 3,4 ms, y los otros, de 1 a 1,4 (la primera vez, sin compilar, 68 ms y un
+ * primero de 28). En el navegador, la del juego, 36 ms. Con `η`, que pide una
+ * FFT inversa más por cada dos niveles, de 39 a 49 ms en los mismos 21 trozos,
+ * de 1,7 a 2 ms cada uno y de 4 a 6 el primero (H254). Lo de cada fotograma
+ * es una interpolación de ocho números. El campo se hace también en tierra,
+ * para que la nube de la onda se vea antes de despegar. Se
  * rehace cuando el viento cambia más de un metro y medio por segundo, la `N`
  * más de un diez por ciento, o el avión se aleja más de un cuarto de la
  * rejilla de donde se centró.
@@ -114,7 +132,8 @@
  *
  * ## Lo que no está
  *
- * - **Los rotores y la separación** bajo las crestas, y las nubes lenticulares.
+ * - **Los rotores y la separación** bajo las crestas. Las lenticulares ya están
+ *   (H254, `world/lenticulares.ts`).
  * - **Las ondas atrapadas** bajo la inversión del alisio: el juego no tiene
  *   la atmósfera por capas, y con `N` y `U` iguales a todas las alturas toda
  *   onda que sube sigue subiendo.

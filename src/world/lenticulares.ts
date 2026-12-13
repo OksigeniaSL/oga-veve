@@ -63,17 +63,26 @@
  *
  * ## Cómo es
  *
- * Una lente por nube, blanca y con la luz del sol de la
- * escena, como los cúmulos: opaca, lisa y con el borde nítido. Alargada a lo
- * largo de la cresta y con el grosor de la capa húmeda que sube, y quieta:
- * la onda está quieta respecto al suelo, así que la nube también. Con varias
- * capas húmedas, varias lentes una encima de otra, la «pila de platos».
+ * Una lente por nube, blanca y con la luz del sol de la escena, como los
+ * cúmulos, y algo de la del cielo para que la panza sea gris y no negra:
+ * opaca, lisa y con el borde nítido —«en forma de lente o de almendra, a
+ * menudo muy alargada y con el contorno bien definido», el *Atlas
+ * Internacional de Nubes* de la OMM—. Alargada a lo largo de la cresta, con
+ * el grosor de la capa húmeda que sube, y quieta: la onda está quieta
+ * respecto al suelo, así que la nube también, y el aire pasa a través de ella
+ * (FAA-H-8083-28, A.2.1.1). Una mancha más ancha de ocho kilómetros va en
+ * varias lentes, una por cuadro. Con varias capas húmedas, varias lentes una
+ * encima de otra, la «pila de platos».
  *
  * ## Lo que cuesta
  *
  * Se buscan **una vez por campo de la onda**, cuando se acaba de hacer, en
- * una rejilla de un kilómetro alrededor de su centro. En cada fotograma, solo
- * cuánto está el ojo dentro de una, como con los cúmulos.
+ * una rejilla de un kilómetro y 120 de lado alrededor de su centro, a trozos
+ * de una altura de la capa por fotograma: medido en Node, unos 2,2 ms cada
+ * trozo y 7 ms una capa entera (la primera vez, sin compilar, 6,5 el primer
+ * trozo). En cada fotograma, solo cuánto está el ojo dentro de una, como con
+ * los cúmulos. Dibujadas, treinta y dos lentes como mucho de 1280 triángulos,
+ * en una llamada.
  */
 
 import {

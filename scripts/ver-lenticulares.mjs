@@ -8,11 +8,14 @@
  * Uso:
  *     OGA_FOTOS=carpeta OGA_PUERTO=5693 node scripts/ver-lenticulares.mjs
  *
- * Sin `OGA_METAR`, el parte de un día de sombrero en el Teide, el del
- * 28-11-2017: el viento de 250° a cuarenta nudos que daba el sondeo de Güímar
- * a la altura de la cima, y aire húmedo ahí —el 83 %, que el parte cuenta
- * como la capa `FEW100`, a 3680 m—, por debajo de aire seco. La `FEW020` es
- * la de los cúmulos. Ver la enmienda H254 del ADR 0011.
+ * Sin `OGA_METAR`, el parte de un día de sombrero en el Teide: viento del
+ * suroeste fuerte por delante de una vaguada y aire húmedo a la altura de la
+ * cima, que el parte cuenta como la capa `FEW100`, a 3680 m; la `FEW020` es
+ * la de los cúmulos. El 28-11-2017 el sondeo de Güímar daba ahí 250° a
+ * cuarenta nudos y el 83 %; con cuarenta nudos en el parte la tarjeta del
+ * tiempo para el mundo en el banco de rendimiento, y se vuela con veinte, lo
+ * menos que pide la onda según el manual de vuelo a vela de la FAA (de 15 a
+ * 20 kt en la cima). Ver la enmienda H254 del ADR 0011.
  */
 import { mkdirSync } from "node:fs";
 import { chromium } from "playwright";
@@ -22,7 +25,7 @@ import { gasQueSostiene, ponerEnMarcha } from "./motor-del-banco.mjs";
 
 const PUERTO = Number(process.env.OGA_PUERTO ?? 5693);
 const FOTOS = process.env.OGA_FOTOS ?? "fotos-lenticulares";
-const PARTE = process.env.OGA_METAR ?? "METAR GCXO 281200Z 25040KT 9999 FEW020 FEW100 15/10 Q1012";
+const PARTE = process.env.OGA_METAR ?? "METAR GCXO 281200Z 25020KT 9999 FEW020 FEW100 15/10 Q1012";
 const ESCENARIO = "tenerife-norte";
 mkdirSync(FOTOS, { recursive: true });
 
