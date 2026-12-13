@@ -109,6 +109,18 @@
  * sitio más, **llegando al faro**: a cien metros del suelo y a un kilómetro de
  * él, de frente, que es donde se juntan el faro, la gente, los acantilados y el
  * mar. Ver `TENO` en `content/missions.ts`.
+ *
+ * ## Y solo un sitio, con su perfil
+ *
+ * `OGA_SITIOS=crucero` mide solo esos sitios (lista con comas), para repetir
+ * muchas cargas de uno sin pagar los demás. Y `OGA_PERFIL=<prefijo>` saca un
+ * **perfil de CPU** de cada medida —el `Profiler` de CDP, muestreando cada
+ * cien microsegundos— y lo deja en `<prefijo>-<n>-<escenario>-<sitio>-x<veces>
+ * .cpuprofile` (n, la carga: el mismo escenario se puede pedir varias veces),
+ * que abre Chrome en Rendimiento y lee
+ * `scripts/leer-perfil.mjs`. Sirve para contestar *qué* se lleva el tiempo de
+ * una tirada mala sin suponerlo: con viento fuerte en crucero, una carga de
+ * cada dos daba 12 ms a ×1 en vez de 2,4, y solo el perfil dijo de dónde.
  */
 import { chromium } from "playwright";
 import { createServer } from "vite";
@@ -132,6 +144,10 @@ const APRIETES = process.env.OGA_APRIETES
 /** Cuánto se estrangula el arranque; 1 es sin estrangular, como siempre. */
 const APRIETE_DEL_ARRANQUE = Number(process.env.OGA_ARRANQUE_APRIETE ?? 1);
 const MISION = process.env.OGA_MISION ?? "";
+/** Solo estos sitios, si se piden; todos los que tocan si no. */
+const SITIOS = process.env.OGA_SITIOS ? process.env.OGA_SITIOS.split(",") : null;
+/** El prefijo de los perfiles de CPU, si se piden. */
+const PERFIL = process.env.OGA_PERFIL ?? "";
 /** El faro de Teno, el de `content/missions.ts`. */
 const FARO_DE_TENO = { x: -56863.6, z: 15668.9 };
 
@@ -178,7 +194,7 @@ const motores = [];
 /** Qué tarjeta contestó, para saber qué se ha medido. */
 let tarjeta = "";
 
-for (const escenario of ESCENARIOS) {
+for (const [carga, escenario] of ESCENARIOS.entries()) {
   let vigilado = false;
   const page = await navegador.newPage({
     viewport: { width: 1280, height: 720 },
@@ -349,7 +365,7 @@ for (const escenario of ESCENARIOS) {
     ...(hayCapa ? ["nube"] : []),
     ...(hayBandadas ? ["bandada"] : []),
     ...(MISION === "teno" ? ["teno"] : []),
-  ]) {
+  ].filter((s) => !SITIOS || SITIOS.includes(s))) {
     const deLaTormenta = ["lejos", "cerca", "sinNube", "dentro"].includes(sitio);
     /*
      * **En el aire, con el motor en marcha** (H99): se medía un avión que
@@ -466,6 +482,11 @@ for (const escenario of ESCENARIOS) {
       await cdp.send("Emulation.setCPUThrottlingRate", { rate: veces });
       // Un respiro para que se estabilice antes de contar.
       await page.waitForTimeout(1200);
+      if (PERFIL) {
+        await cdp.send("Profiler.enable");
+        await cdp.send("Profiler.setSamplingInterval", { interval: 100 });
+        await cdp.send("Profiler.start");
+      }
       const medida = await page.evaluate(async ({ ms, conGpu, girando }) => {
         const tiempos = [];
         /*
@@ -576,6 +597,12 @@ for (const escenario of ESCENARIOS) {
           ...globalThis.__oga.coste(),
         };
       }, { ms: MIDE, conGpu: CON_GPU, girando: sitio === "girando" });
+      if (PERFIL) {
+        const { profile } = await cdp.send("Profiler.stop");
+        const fichero = `${PERFIL}-${carga + 1}-${escenario}-${sitio}-x${veces}.cpuprofile`;
+        (await import("node:fs")).writeFileSync(fichero, JSON.stringify(profile));
+        console.log(`  perfil ${sitio} ×${veces}: ${fichero}`);
+      }
       filas.push({
         escenario,
         sitio,
