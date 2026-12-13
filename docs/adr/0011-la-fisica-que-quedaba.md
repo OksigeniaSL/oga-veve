@@ -1511,3 +1511,276 @@ pista al llegar a la raya, nadie te paró al arrancar, nadie se fue al aire por 
 - **La estela de vórtices** a sotavento de las islas, y lo que baja la inversión en los flancos más allá de lo lineal.
 - **El viento que cambia con la altura**, los tirones de #198 y la racha del parte no entraron.
 - **Frases**: ninguna nueva.
+
+## Enmienda H262 (13-12-2026): el salto de la capa de abajo, en el meneo (#35)
+
+La H261 dejó el salto hidráulico de la capa del alisio medido y sin sacudir: la teoría era de una dimensión, por la línea
+del viento, y con `F` = 0,65 la altura crítica de Long es de 120 m, así que saldría salto detrás de casi cualquier ladera.
+Faltaba el diagrama de regímenes en tres dimensiones, que dice cuándo, y una fuente para lo que sacude. Va en
+`flight/ondas.ts` («El bloqueo de la capa de abajo», `capaDeAbajo`, `sacudeElSalto` y `salto`) y en `flight/turbulencia.ts`.
+
+**Las fuentes, leídas.**
+
+- **Esler, Rump y Johnson**, «Non-dispersive and weakly dispersive single-layer flow over an axisymmetric obstacle: the
+  equivalent aerofoil formulation» (*J. Fluid Mech.* 574, 209–237, 2007; en abierto en UCL Discovery, 13829). El PDF que
+  se tenía apuntado, el de UCL Discovery 85361, es otro trabajo suyo del mismo año, «Transcritical rotating flow over
+  topography», y Cloudflare lo bloquea (403). Este es el del monte aislado y el diagrama de Schär y Smith:
+  - ec. 2.21 (p. 214): la frontera entre el flujo subcrítico y el que tiene un trozo supercrítico, en `F = 1 + Γ₋·M^{2/3}`;
+  - p. 223: «the drag becomes non-zero when a hydraulic jump and supercritical region first appear at Γ = Γ₋ ≈ −1.2»;
+  - tabla 2 (p. 234): `Γ₋` vale −1,236 en la campana de Agnesi, −1,225 en la gaussiana, −1,237 en el cono, −1,208 en el
+    semielipsoide y −1,214 en el paraboloide;
+  - fig. 6 (p. 228): el diagrama en `(M, F)`, con las curvas de dos dimensiones de Baines (1995) al lado, y la advertencia
+    de que es teoría de monte bajo: los saltos calculados «diverge somewhat from the transcritical theory […] for values
+    of M approaching 0.5»;
+  - p. 214, la región de fuera: «the variable Y = ε^{1/2}·y is introduced to capture the cross-stream scale on which the
+    leading-order free-surface height and streamwise velocity vary in the direction perpendicular to the oncoming flow»,
+    a `|y| ~ ε^{−1/2}`: cerca de crítico la respuesta de la capa se abre de lado.
+- **Schär y Smith** (*J. Atmos. Sci.* 50, 1373–1400, 1993a): el texto sigue cerrado (OpenAlex: «closed»; la AMS, 403).
+  Se leyó el resumen. Hay tres regímenes:
+  - «fore–aft symmetry, essentially inviscid dynamics, and entirely subcritical conditions (regime I)»;
+  - «transition to supercritical flow and the occurrence of a hydraulic jump over the lee slope (regime II)»;
+  - «the inability of the flow to climb the mountain top resulting in flow separation (regime III)».
+- **Smith, Gleason, Gluhosky y Grubišić**, «The wake of St. Vincent» (*J. Atmos. Sci.* 54, 1997). Es lo único publicado
+  que se pudo leer con números del diagrama de Schär y Smith en un caso de alisio:
+  - sec. 5: con `M` = 0,67 y `Fr` = 0,4, «suggest that supercritical acceleration and a hydraulic jump will occur
+    (SS93a)», y con `M` = 0,4, «rendering it less likely that supercritical flow could occur»;
+  - sec. 7a.1 (pp. 617–618), con `Fr` = 0,33 y el modelo de una capa: el monte de 1000 m da «hydraulic jump formation
+    and a weak straight wake»; el de 600 m, «no wake was formed»; el de 1400 m, «a strong wake […] that exhibited eddy
+    shedding».
+- **Rotunno y Bryan**, «Numerical simulations of two-layer flow past topography. Part I: The leeside hydraulic jump»
+  (*J. Atmos. Sci.* 75, 2018):
+  - p. 1233: el caso, con `U` = 5 m/s, la capa de 1500 m, una cresta de 1000 m, de dos dimensiones, y `g'` = 0,34 m/s².
+    Es decir, `F` = 0,22 y `M` = 0,67, «a stationary leeside hydraulic jump»;
+  - el resumen: el salto es la inversión que se vuelca, «overturning of the density interface and a transition to
+    turbulence», y «a statistically stationary turbulent motion in an overturning wave»;
+  - p. 1237: «the layer-average tke ≈ 10 m² s⁻² (near x = 1 km), while Fig. 7a suggests ⟨u⟩ ≈ 10 m s⁻¹; the ratio
+    tke/⟨u⟩² ≈ 0.1, which is comparable to observed values (Townsend 1976, their Fig. 6.6a)».
+- **Pratt y Whitehead**, *Rotating Hydraulics*, ec. 1.6.6: lo que disipa el salto, `g·Q·(d_d − d_u)³/(4·d_d·d_u)`.
+- **Peterka** (*Hydraulic design of stilling basins and energy dissipators*, USBR, 1958) y **Chow** (*Open-channel
+  hydraulics*, 1959), por la entrada «Hydraulic jump» de la Wikipedia inglesa (los libros no se abrieron):
+  - el largo del salto, de unas 4 veces la capa de después en los débiles a unas 6,2 en los estables y fuertes;
+  - por el Froude de la lámina, el ondulado va de 1 a 1,7 (menos del 5 % de la energía perdida), el débil de 1,7 a 2,5 (5
+    a 15 %), el oscilante de 2,5 a 4,5 (15 a 45 %) y el estable de 4,5 a 9 (45 a 70 %).
+- **Los aeropuertos**:
+  - el AIP de ENAIRE: GCXO AD 2.23, 23.3 (AMDT 413/26); GCTS AD 2.23, 23.2 (AIRAC AMDT 10/26); GCGM AD 2.23, 23.1
+    (AMDT 408/26);
+  - las guías de aeródromo de AEMET de Tenerife Norte (Fernández González y Méndez Frades, 2021) y de Tenerife Sur
+    (Méndez Frades, Robles González y Molina Molina, 2021);
+  - el «Clip de Seguridad 020» de ENAIRE (28-12-2021).
+- **No se leyó** lo medido en rotores de salto de verdad: Grubišić y otros (*BAMS*, 2008, T-REX), Doyle y Durran ni
+  Strauss y otros. La fuerza sale de Rotunno y Bryan.
+
+**Lo que se cambió.**
+
+1. **El salto, solo donde lo pone el diagrama** (`capaDeAbajo().saltaDesde`): `M = ((1 − F)/1,22)^{3/2}`, con la media
+   de los cinco `Γ₋` de Esler y otros, y nunca por debajo de la de una dimensión (con `F` muy pequeño la teoría de monte
+   bajo no vale y quedaría por debajo, y rodear el monte nunca pone el salto antes).
+   - **Con el alisio de diciembre**: con veinte nudos, salta desde 214 m y no desde los 120 de una dimensión; con
+     treinta, desde 5 m, y no desde 1.
+   - **Comprobado con San Vicente**: con `F` = 0,33 sale `M` = 0,41, entre el monte de 600 m sin estela (0,4) y el de
+     1000 m con salto (0,67). La de una dimensión, 0,34, pondría salto en el de 600.
+   - **Dónde se mira**: `saltoHidraulico` lo mira para cada cresta por la línea del viento. Una cresta que pasa de `E`
+     no la cruza y la capa solo rodea; una entre `saltaDesde` y `E` la cruza en crítico y salta. Es el régimen II por
+     cada línea, y alrededor de una isla que asoma, el salto de los flancos de la fig. 1c,d de Rotunno y Bryan (2020).
+2. **Lo que sacude** (`sacudeElSalto`): la energía turbulenta de Rotunno y Bryan, `tke = 0,1·⟨u⟩²`, con el viento medio
+   en el salto, el caudal partido por la capa media entre la lámina y la conjugada, `2q/(h₁ + h₂)`. Repartida igual en
+   las tres direcciones, como el rotor de la H255: `σ_w = √(⅔·tke)`.
+   - **Con su caso**, la cuenta da un viento medio de 8,6 m/s contra sus 10, y 7,5 m²/s² contra sus 10.
+   - **El salto ondulado**, sin rodillo, no sacude. Del ondulado al débil, de 1,7 a 2,5 de Froude en la lámina, se
+     reparte.
+   - **Dónde**: detrás del último nudo de la lámina supercrítica por la línea del viento, a lo largo del salto. Son 4
+     veces la conjugada hasta 2,5 de Froude y 6,2 desde 4,5, repartido entre medias.
+   - **A qué altura**: del suelo a la base de la inversión, entero, y a cero en su techo, porque el salto es la inversión
+     que se vuelca. Donde el suelo llega a la base, nada.
+3. **En el meneo, sin contar dos veces** (`turbulencia.ts`, `Aire.salto`). Lo que mide la fuente es toda la turbulencia
+   de dentro, como en el rotor, así que entra `√máx(0, salto² − máx(mecánica² + camino², rotor²))`. Juntos sacuden lo
+   que el más fuerte de los cuatro, nunca la suma; la térmica, la nube y la tormenta se siguen sumando en cuadratura.
+   Continua en `constanciaDe` (0,85, como el rotor).
+4. **Las lentes de la capa que rodea la isla** (`mirarLoQueRodea`; ver abajo).
+
+**Medido en Tenerife**, con la inversión de diciembre (base a 1379 m, 235 m de grosor y 5,5 K) y la `N` del día, 0,0102
+s⁻¹. Se usan el relieve del juego en Node (la rejilla centrada en Los Rodeos) y `ver-rotor.mjs` en el navegador con la
+Intel. Los partes son el de la capa húmeda, `METAR GCXO 101600Z 03020KT 9999 FEW020 SCT025 15/10 Q1018`, y el mismo
+con `03030KT`.
+
+- **Veinte nudos** (`F` = 0,648).
+  - **El salto más alto**, el de la H261: en la falda de Anaga, a 8,1 km al 68° de Los Rodeos, de 410 a 1037 m de capa
+    con `F` = 2,11 en la lámina. Sacude σ_w 1,40 m/s a lo largo de 4,1 km. El navegador da lo mismo: 1,39 y 4,2 km.
+  - **En toda la rejilla**, a cien metros del suelo y cada 500 m, sacude en 561 km²: 1115 puntos de menos de 0,4 m/s,
+    872 de ligera, 235 de moderada y 20 de severa.
+  - **Lo más fuerte**: a sotavento de La Gomera (a 103 km al 240° de Los Rodeos, hasta 2,17), de Gran Canaria (a 84 y
+    108 km, hasta 2,06), del lado de Güímar (a 18,8 km al 209°, 2,03) y al pie de Anaga, hacia Santa Cruz y el mar (a
+    7,7 km al 79°, 2,01).
+  - **En la línea del viento por la cima**, ni un punto de 2244 en el navegador: el Teide pasa de `E` y la capa lo
+    rodea.
+- **Treinta nudos** (`F` = 0,972).
+  - **El salto más alto**: frente a la costa del suroeste, a 65,8 km al 227° de Los Rodeos, de 420 a 1448 m con `F` =
+    2,77. Sacude 2,82 m/s a lo largo de 6,2 km, en el borde de la extrema (2,8). El navegador da 2,81. Leído cada 500 m
+    a cien metros del agua, hasta 2,76.
+  - **En toda la rejilla**: 838 km², con 1066 puntos de ligera, 748 de moderada y 506 de severa. Casi en crítico la
+    lámina llega más lejos y el salto se va al mar, lejos de las islas.
+- **Lo nota quien aterriza o despega**, a quince kilómetros del campo y por la prolongación de la pista con una senda
+  de 3°, hasta doce kilómetros por cada lado:
+  - **Los Rodeos, con veinte nudos**: por la senda de 3°, σ_w 0,97, ligera, a 6,8 km por el sureste (la llegada a la
+    30), a 829 m del suelo; a 3 km, 0,22; en la corta final, en la pista y en la subida, nada. Pero más bajo, a 300 m
+    del suelo, de 3 a 6 km al sureste del campo —el tramo base y la final de la 30 de un circuito—, de 1,0 a 1,7. A
+    quince kilómetros, lo más, 2,01, severa, a 9,5 km al 72°, sobre Santa Cruz.
+  - **Los Rodeos, con treinta nudos**: nada (0,24 como mucho).
+  - **Tenerife Sur, con veinte nudos**: nada en la senda; 1,67, moderada, a 13,5 km al nordeste, en la falda.
+  - **Tenerife Sur, con treinta nudos**: nada en la senda; 0,55 a 14 km.
+  - **La Gomera**, leída en la rejilla de Los Rodeos, a cien kilómetros, junto a su borde: con veinte nudos, 2,05 a
+    3,1 km al oeste del campo y 1,99 en la prolongación de la pista por el oeste, a 4,5 km y 459 m del suelo; con
+    treinta, 2,36 y 2,09.
+
+**Comparado con lo de verdad.**
+
+- **Los Rodeos.** El AIP pone la turbulencia en la corta final, que es donde el salto no llega. AD 2.23, 23.3: «With
+  northerly winds (between 320º and 360º) with an intensity of more than 12 kt, there is the possibility of strong
+  turbulence and windshear on the approach (short final position) and THR 30». En el campo el alisio del nordeste llega
+  del noroeste, encauzado entre Anaga y la Dorsal (guía de AEMET, pp. 9 y 13). ENAIRE le pone nombre, el «Chupón de
+  Machado», «una interacción del viento y la orografía en el final de la pista 30 que provoca una turbulencia» (Clip
+  020). En el juego, en la corta final sacude la mecánica de un relieve muy rugoso: 1,72, moderada, con veinte nudos, y
+  2,58, severa, con treinta. El salto llega antes, al tramo base y a la final de la 30 a 300 m del suelo, con 1,0 a
+  1,7: es el lado y el viento del aviso, aunque no la corta final. La cortante no está (#82).
+- **Tenerife Sur.** AD 2.23, 23.2: con el alisio del NE-E de unos 15 kt, «orographical wind shear» en la final de la 07
+  por debajo de 1600 ft, de 15 a 35 kt. Y «With wind intensities over 25 kt, occurrence of mechanical turbulence is
+  usually more frequent than wind shear on final approach». La guía de AEMET (p. 15) lo explica con la aceleración del
+  alisio en la costa sureste y su frenazo a sotavento, en la costa suroeste: una línea de convergencia en la llegada. El
+  salto no pone nada en la senda. Lo que hay es cortante, que no está, y con treinta nudos la mecánica, moderada o
+  severa, como dice el AIP.
+- **La Gomera.** AD 2.23, 23.1: «En condiciones de alisio intenso suelen aparecer turbulencias en la cabecera 27», y
+  «Se recomienda no efectuar la aproximación con vientos de dirección entre 300º y 060º […] y con intensidades
+  superiores a 15 kt». Con veinte nudos, el salto pone turbulencia severa junto al campo y en su llegada. El AIP la pone
+  en la cabecera 27, al este, y el salto al oeste: con una rejilla de 1,5 km y La Gomera en el borde de la de Los
+  Rodeos, el lado no se puede afinar.
+
+**Las dos lentes sin explicar**, con treinta nudos (Node, la cuenta del juego; se desarmó cada una por la línea del
+viento y de lado, separando la onda de una capa de la de la inversión):
+
+- **La de 91 km al 103°, junto a Gran Canaria.** Toda su subida, 132 m, es de la inversión: la capa amontonada delante
+  del macizo del oeste de Gran Canaria.
+  - **Delante**, la subida crece de 57 m a 60 km a 178 m a 10 km, y ahí está tapada.
+  - **A 7,5 y 10 km detrás** hay una punta de costa de 32 a 46 m, la del noroeste de la isla. Con `F` = 0,97 la altura
+    crítica es de un metro, así que la punta contaba como «algo detrás que la capa no cruza tal cual», y desde ella la
+    subida pasaba como onda.
+  - **Es falsa**: una punta de cuarenta metros no hace una onda de cien delante de un macizo de mil quinientos.
+- **La de 43 km al 106°, frente a Güímar.** Por la línea del viento no tiene relieve ni delante ni detrás, y su subida,
+  116 m, tampoco es una onda: es una meseta lisa, de 88 a 116 m a lo largo de cincuenta kilómetros, sin crestas.
+  - **De lado**, a 25 o 45 km por el oeste, está la ladera sureste de Tenerife.
+  - **La tapa** llegaba de lado solo a 15 km.
+  - **Cerca de crítico la capa somera se abre de lado**: la ecuación `(1 − F²)·∂²/∂x² + ∂²/∂y²` la estira por
+    `1/√(1 − F²)` a lo ancho, como en Prandtl y Glauert, y es la región de fuera de Esler y otros. Con treinta nudos son
+    64 km.
+  - **Es falsa**: en ese flanco el alisio acelera (AEMET, guía de GCTS, p. 15), y en la capa somera lo que acelera
+    adelgaza, no sube.
+
+Las dos se quitan en su causa, en `mirarLoQueRodea`:
+
+- a los lados, la tapa llega a `RADIO_DE_LA_CUMBRE/√(1 − F²)`;
+- lo de detrás cuenta como sotavento solo si es por lo menos tan alto como lo que hay delante y a los lados.
+
+Medido por separado, cada cambio quita la suya:
+
+- lo de lado quita la de Güímar;
+- lo de detrás quita la de Gran Canaria y las tres pequeñas a sotavento de Anaga que la H261 daba por explicadas.
+  Las tres están entre la punta de Anaga, detrás, y la costa este, más alta, delante, que es el flanco por el que la capa
+  rodea la isla y acelera.
+
+**Con treinta nudos, de cinco lentes a ninguna; con veinte, ninguna antes y después.** La cota de la tapa sigue siendo
+la de una dimensión. Con la de tres no cambiaba nada en Tenerife, pero en la meseta de las pruebas, con veinte nudos,
+destapaba la capa amontonada a 38 km delante (de 22 a 89 m).
+
+**En el navegador**, `ver-lenticulares.mjs` con la Intel y el campo del juego: con treinta nudos, **ninguna** (en la
+H261, tres: las de 42 y 49 km a sotavento de Anaga y la de 90 km junto a Gran Canaria); con veinte, ninguna, como en la
+H261. Los dos dan el `✗` de «con este parte no sale ninguna lenticular», que está escrito para el parte del sombrero.
+
+**Lo que cuesta.**
+
+- **Una vez por campo**: el trozo de lo que rodea la capa y el salto hace ahora dos cosas más. Los máximos de lado llegan
+  más lejos, por duplicación, y hay una pasada por la caja del relieve para poner el salto.
+- **En Node, con el relieve de Tenerife**, tres tiradas alternas de ocho cuentas: el trozo pasa de 4,0–4,5 ms a 4,0–5,1
+  (el más, con treinta nudos), y la cuenta entera, de 66–109 ms a 70–99 en 29 a 31 trozos. Lo que se mueve cabe en lo
+  que cambia de una tirada a otra.
+- **En cada fotograma**, una lectura más en la rejilla: un millón de lecturas del rotor pasan de 45–46 ms a 61–62 con
+  el salto, unos 15 ns por fotograma.
+
+**En el navegador**, `verificar-rendimiento.mjs tenerife-norte` con `OGA_GPU=1` (la Intel) y el parte de veinte nudos,
+después: todo dentro del límite (33,3 ms) y sin `✗`, sin funciones repetidas en un refresco ni materiales
+recompilados, y ninguna lenticular. Medianas a ×4: puesto 10,8 ms, aire 12,7, crucero 11,5 y la bandada 12,7. Los p95 a
+×4: 13,7, 15,7, 28,4 y 17,6. En la H261 eran 10,3, 12,5, 10,7 y 12,3, y de p95 13,2, 17,0, 14,6 y 17,0. Lo que sube
+cabe en lo que cambia con la máquina cargada, y el p95 de crucero es un pico de esa tirada: en el crucero el salto no
+lee más que en el puesto. La cuenta del campo del juego, repartida en sus trozos, 143,8 ms (en la H261, 121,9). En Node,
+alternando los dos árboles, no se mueve fuera de lo que cambia de una tirada a otra, así que la diferencia es de la
+máquina.
+
+**Las pruebas.** Las nuevas van en `salto-de-la-capa.test.ts`:
+
+- **El diagrama en sus esquinas**:
+  - San Vicente: con `F` = 0,33, ni salto ni estela con el monte de 600 m, y salto con el de 1000;
+  - con veinte nudos salta desde 214 m: una loma de 180 m, no; la de Anaga, sí;
+  - casi en crítico, cualquier relieve; con `F` muy pequeño, nunca antes que en una dimensión.
+- **Lo que sacude**:
+  - con el caso de Rotunno y Bryan, su viento medio y su energía;
+  - el ondulado no sacude;
+  - alrededor de la meseta, a sotavento de la falda y no delante ni sobre la meseta; entero hasta la base de la
+    inversión y a cero en su techo;
+  - sin inversión, ningún salto y la onda número a número la de antes.
+- **En el meneo**:
+  - sin salto, número a número lo de antes, con tres aires sacados del árbol de la H261;
+  - sin sumarse a la mecánica, al camino ni al rotor;
+  - continua.
+- **Las lentes**: a los lados de la meseta con treinta nudos, nada de onda, y la capa sí sube; con una punta de costa de
+  50 m detrás, nada de onda delante de la meseta.
+
+En el árbol de la H261 fallan 13 de las 14. La que pasa guarda lo de antes, que es lo que tiene que hacer. De las 13:
+
+- las lentes: 30,1 m de onda al lado y 191,7 m delante de la punta, contra menos de uno;
+- el diagrama: `saltaDesde` no existe, y el de una dimensión pone salto en el monte de 600 m;
+- lo que sacude: `sacudeElSalto` y `salto` no existen;
+- en el meneo, el salto no cuenta: 1,78 y 2,0 en vez de 2,2.
+
+Las de lo tocado —las que leen `ondas`, `turbulencia`, `game.ts` o `dev/sondas.ts`— pasan sin tocar ningún umbral: 52
+ficheros y 1185 pruebas.
+
+**Y el vuelo entero**, `verificar-vuelo-entero.mjs tenerife-norte guyrami 3 jaz-20` con la tarjeta de verdad:
+
+- **Sin parte** (el del día, 040/12 kt con el techo a 900 m): 71 de 71 comprobaciones y las mismas 4 sin medir que
+  desde la H253.
+- **Con el parte de veinte nudos** (`03020KT … SCT025`), **70 de 71** en el árbol de esta enmienda. Repetido, **73 de
+  74**: esa vez alguien se fue al aire y se midió una más. Falla las dos veces «la final llega estabilizada a su
+  puerta»: a 500 ft, bajando a 5,1 m/s de media la primera, y a 6,5 m/s y 5,9° cruzado la segunda. El límite del banco
+  es 5,08.
+- **El mismo vuelo con el mismo parte en el árbol de la H261**: 71 de 71, bajando a 4,8 m/s.
+
+La causa, por descarte y no instrumentada en el navegador (el banco no apunta el meneo): lo único del aire que cambia es
+el salto. En Node, con veinte nudos, a 300 m del suelo y de 3 a 6 km al sureste del campo —el tramo base y la final de
+la 30— el salto sacude de 1,0 a 1,7 m/s. A esa altura la mecánica es de 1,12 con una rugosidad de 0,1 y de 1,72 con la
+muy rugosa: donde el suelo es menos rugoso, el salto pasa la ligera a moderada. Es el sitio y el viento del AIP, «strong
+turbulence and windshear on the approach (short final position) and THR 30», y del «Chupón de Machado». El banco pide la
+final estabilizada con ayuda, y con esto no llega. No se ha tocado.
+
+**Lo que no está**, y queda apuntado en el #35:
+
+- **Lo fuerte de un salto débil.** La proporción de Rotunno y Bryan es la de un salto estable tras una cresta de dos
+  dimensiones, y aquí se usa alrededor de islas. Con esta cuenta, la lámina de su salto llega con `F` = 4,7 y pierde el
+  46 % de su energía; la del de Anaga, con 2,1, pierde el 11 %. Aquí solo los separa el reparto del ondulado al débil.
+  Si lo que sacude fuera con lo que disipa, `g'·ΔH`, con la misma proporción que en su caso, el de Anaga sacudiría
+  0,85 m/s en vez de 1,40. Ninguna fuente leída lo decide, y es lo que decide el `✗` del vuelo entero: con esas seis
+  décimas, el 1,7 del tramo base de la 30 se quedaría en 1,03, por debajo de la mecánica, y no añadiría nada.
+- **El diagrama, de monte bajo.** El `Γ₋` de Esler y otros es teoría de `M` pequeño. Se comprobó con los tres montes de
+  San Vicente y no con el diagrama de Schär y Smith, que sigue sin poderse leer.
+- **El salto, por la línea del viento.** Se busca en una dimensión y vale solo donde el diagrama lo pone. Los saltos de
+  los flancos de la isla que asoma salen de las líneas que cruzan sus faldas más bajas, no de una cuenta de dos
+  dimensiones.
+- **El viento bajo el salto**: ni el de la lámina que baja deprisa por la ladera ni el que va al revés en el rodillo.
+  La manga y la torre siguen con el del parte.
+- **La cortante**: la de la línea de convergencia de Tenerife Sur y la de la corta final de Los Rodeos (#82).
+- **Sobre el mar** el salto también sacude: la fuente es de capa somera y de un fondo sin rozamiento, y no pide el
+  suelo.
+- **La Gomera**, medida desde la rejilla de Los Rodeos, cerca de su borde; en su propio escenario la rejilla se centra
+  en ella.
+- **Lo de delante de la isla, a lo largo del viento**, sigue estirado por `1/√(1 − F²)` como en la H261, aunque la
+  capa somera se estira de lado y no a lo largo. Lo que tapa ahí es la capa amontonada de todas formas.
+- **Lo que no entró** (fuera del encargo): la racha del parte, los tirones de #198 y el viento que cambia con la
+  altura.
+- **Frases**: ninguna nueva. El salto sube el meneo, y con él el cartel del cinturón y lo que ya se dice de los baches.
