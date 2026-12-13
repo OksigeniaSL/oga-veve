@@ -1159,6 +1159,23 @@ export function abrirLaVentanaDePruebas(juego: Game): void {
       const ms = performance.now() - t0;
       return { ms, w: puntos.map(([x, z, h, s]) => o.aire(x, z, h, s, u, v, n)) };
     },
+    /**
+     * **Las nubes de la onda**: las lenticulares puestas, las capas húmedas del
+     * parte con las que se buscaron y el campo de la onda en el que están. Ver
+     * `world/lenticulares.ts`.
+     */
+    lenticulares: () => ({
+      listo: juego.ondas.listo,
+      cuentas: juego.ondas.cuentas,
+      centro: { ...juego.ondas.centro },
+      capas: juego.capasHumedasAhora,
+      nubes: juego.lenticulares.lista.map((l) => ({ ...l })),
+      dibujadas: juego.lenticulares.malla.count,
+      nivel: juego.scenario.waterLevel,
+    }),
+    /** Cuánto sube la línea de corriente en `(x, z)` a `altura` sobre el agua, m. */
+    desplazamientoDeLaOnda: (x: number, z: number, altura: number) =>
+      juego.ondas.desplazamiento(x, z, altura),
     maquina: () => {
       const cero = BOCA.habladas[0]?.t ?? juego.maquina.oidas[0]?.t ?? 0;
       return juego.maquina.oidas.map(
