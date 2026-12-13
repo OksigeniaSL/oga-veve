@@ -651,16 +651,17 @@ export function saltoHidraulico(
   const gp = capa.gReducida;
   const dc = (2 / 3) * (capa.llega - cresta);
   const q2 = gp * dc * dc * dc;
-  const energia = capa.llega - suelo;
-  // La raíz supercrítica: entre cero y el alto crítico, por bisección.
-  let lo = 1e-3;
-  let hi = dc;
-  for (let i = 0; i < 60; i++) {
-    const m = (lo + hi) / 2;
-    if (m + q2 / (2 * gp * m * m) > energia) lo = m;
-    else hi = m;
-  }
-  const alto = (lo + hi) / 2;
+  const e = capa.llega - suelo;
+  /*
+   * La raíz supercrítica de `D³ − e·D² + q²/2g' = 0`, la menor de las dos
+   * positivas, por la fórmula trigonométrica de la cúbica (con `D = y + e/3`,
+   * `y³ + p·y + r = 0`).
+   */
+  const p = (-e * e) / 3;
+  const r = (-2 * e * e * e) / 27 + q2 / (2 * gp);
+  const m = 2 * Math.sqrt(-p / 3);
+  const fi = Math.acos(Math.max(-1, Math.min(1, ((3 * r) / (p * m)))));
+  const alto = m * Math.cos(fi / 3 - (2 * Math.PI) / 3) + e / 3;
   const froude = Math.sqrt(q2 / (gp * alto * alto * alto));
   return { alto, froude, conjugada: (alto * (Math.sqrt(1 + 8 * froude * froude) - 1)) / 2 };
 }
@@ -1399,8 +1400,11 @@ export class OndasDeMontana {
       const radio = Math.max(1, Math.round(RADIO_DE_LA_CUMBRE / r.paso));
       const rodea = (i: number, j: number): boolean =>
         i >= 0 && j >= 0 && i < n && j < n && obra.suelo[j * n + i]! >= capa.llega;
-      for (let j = 0; j < n; j++)
-        for (let i = 0; i < n; i++) {
+      // Solo cerca de lo que la capa rodea: lo de más lejos no tiene nada delante ni detrás.
+      const caja = cajaDe(obra.suelo, n, capa.llega, radio);
+      delante.fill(0);
+      for (let j = caja.j0; j <= caja.j1; j++)
+        for (let i = caja.i0; i <= caja.i1; i++) {
           let ve = false;
           let tras = false;
           for (let k = 1; k <= radio && !tras; k++) {
@@ -1570,6 +1574,15 @@ export class OndasDeMontana {
     const dz = r.entreNiveles;
     const H = Math.max(0, inv.base);
     const techo = H + Math.max(inv.grosor, GROSOR_MINIMO);
+    /*
+     * **Por encima de `techo + U/N` la onda de la inversión es cero** (ver el
+     * fundido de abajo): esos niveles se quedan en el cero con el que nacen,
+     * sin hacerles las FFT. Con la inversión de diciembre y veinte nudos, de
+     * cuarenta niveles quedan nueve, y la cuenta con inversión vuelve casi a
+     * lo que costaba sin ella.
+     */
+    const alcance = Math.hypot(obra.u, obra.v) / Math.max(obra.n, 1e-6);
+    if (nivel * dz >= techo + alcance) return r.niveles - nivel;
     const dos = nivel + 1 < r.niveles;
     for (let i = 0; i < c; i++) {
       if (!a.activo[i]) {
@@ -1607,7 +1620,6 @@ export class OndasDeMontana {
      * sobre el Teide pasaba de ±600 m a ±1700 y el sombrero de la H254 se iba.
      * Ver «El relieve se reparte» arriba.
      */
-    const alcance = Math.hypot(obra.u, obra.v) / Math.max(obra.n, 1e-6);
     const funde = (z: number): number => (z <= techo ? 1 : 1 - suave((z - techo) / alcance));
     const fa = funde(nivel * dz);
     const fb = funde((nivel + 1) * dz);
@@ -1791,8 +1803,10 @@ export class OndasDeMontana {
     const ez = obra.v / viento;
     const radio = Math.max(1, Math.round(RADIO_DE_LA_CUMBRE / r.paso));
     let mas = this.saltoMasFuerte;
-    for (let j = 0; j < n; j++)
-      for (let i = 0; i < n; i++) {
+    // Solo cerca de lo que sube por encima de la altura crítica: lo demás no tiene paso que cruzar en crítico.
+    const caja = cajaDe(obra.suelo, n, capa.critica, radio);
+    for (let j = caja.j0; j <= caja.j1; j++)
+      for (let i = caja.i0; i <= caja.i1; i++) {
         const aqui = obra.suelo[j * n + i]!;
         let cresta = 0;
         for (let k = 1; k <= radio; k++) {
@@ -1871,6 +1885,28 @@ function nuevasAtrapadas(c: number): Atrapadas {
     ftIm: f(),
     activo: new Uint8Array(c),
   };
+}
+
+/**
+ * **La caja de nudos donde el suelo pasa de `cota`**, ensanchada `radio`
+ * nudos por cada lado y dentro de la rejilla; vacía (`i0 > i1`) si no pasa en
+ * ninguno.
+ */
+function cajaDe(suelo: Float32Array, n: number, cota: number, radio: number): { i0: number; i1: number; j0: number; j1: number } {
+  let i0 = n;
+  let i1 = -1;
+  let j0 = n;
+  let j1 = -1;
+  for (let j = 0; j < n; j++)
+    for (let i = 0; i < n; i++)
+      if (suelo[j * n + i]! >= cota) {
+        if (i < i0) i0 = i;
+        if (i > i1) i1 = i;
+        if (j < j0) j0 = j;
+        if (j > j1) j1 = j;
+      }
+  if (i1 < 0) return { i0: 0, i1: -1, j0: 0, j1: -1 };
+  return { i0: Math.max(0, i0 - radio), i1: Math.min(n - 1, i1 + radio), j0: Math.max(0, j0 - radio), j1: Math.min(n - 1, j1 + radio) };
 }
 
 /** Lo que vale una rejilla `n × n` en el punto `(gx, gz)` de nudos, dentro. */
