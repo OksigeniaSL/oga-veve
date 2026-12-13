@@ -101,7 +101,7 @@ import { conUnMotor, maniobraCon, perdidaCon } from "../flight/velocidades-de-de
 import { muescasDeLaPalanca } from "../flight/flaps";
 import { esSelloDelViaje } from "../flight/lo-que-se-toca";
 import { gasDeSubida } from "../flight/gases-automaticos";
-import { OndasDeMontana } from "../flight/ondas";
+import { OndasDeMontana, type Inversion } from "../flight/ondas";
 
 /**
  * **El campo en el que el banco aterriza por la otra punta**, o `null`.
@@ -1128,6 +1128,7 @@ export function abrirLaVentanaDePruebas(juego: Game): void {
         rotorAhora: juego.rotorAhora,
         meneo: juego.meneoParaBanco,
         rotorMasFuerte: { ...o.rotorMasFuerte },
+        inversion: juego.inversionDeLaOnda(),
       };
     },
     /**
@@ -1143,11 +1144,13 @@ export function abrirLaVentanaDePruebas(juego: Game): void {
       v: number,
       n: number,
       puntos: readonly (readonly [number, number, number, number])[],
+      // La inversión: la del día si no se da, ninguna con `null`. Ver «Las ondas atrapadas».
+      inv?: Inversion | null,
     ) => {
       const o = new OndasDeMontana((x, z) =>
         Math.max(0, juego.aireDeLaLadera.cotaEn(x, z) - juego.scenario.waterLevel),
       );
-      o.calcularYa(cx, cz, u, v, n);
+      o.calcularYa(cx, cz, u, v, n, inv === undefined ? juego.inversionDeLaOnda() : inv);
       return {
         sigma: puntos.map(([x, z, h, s]) => o.rotor(x, z, h, s)),
         masFuerte: { ...o.rotorMasFuerte },
@@ -1177,14 +1180,22 @@ export function abrirLaVentanaDePruebas(juego: Game): void {
       v: number,
       n: number,
       puntos: readonly (readonly [number, number, number, number])[],
+      // La inversión: la del día si no se da, ninguna con `null`. Ver «Las ondas atrapadas».
+      inv?: Inversion | null,
     ) => {
       const o = new OndasDeMontana((x, z) =>
         Math.max(0, juego.aireDeLaLadera.cotaEn(x, z) - juego.scenario.waterLevel),
       );
       const t0 = performance.now();
-      o.calcularYa(cx, cz, u, v, n);
+      o.calcularYa(cx, cz, u, v, n, inv === undefined ? juego.inversionDeLaOnda() : inv);
       const ms = performance.now() - t0;
-      return { ms, w: puntos.map(([x, z, h, s]) => o.aire(x, z, h, s, u, v, n)) };
+      return {
+        ms,
+        w: puntos.map(([x, z, h, s]) => o.aire(x, z, h, s, u, v, n)),
+        // Y cuánto sube la línea de corriente en cada punto, m.
+        eta: puntos.map(([x, z, h]) => o.desplazamiento(x, z, h)),
+        masFuerte: { ...o.rotorMasFuerte },
+      };
     },
     /**
      * **Las nubes de la onda**: las lenticulares puestas, las capas húmedas del

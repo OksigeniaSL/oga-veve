@@ -17,6 +17,7 @@ import {
   OndasDeMontana,
   REJILLA_DEL_JUEGO,
   SACUDE_EL_ROTOR,
+  inversionDelDia,
   type Inversion,
   type RejillaDeOndas,
 } from "./ondas";
@@ -408,5 +409,28 @@ describe("las ondas atrapadas en la inversión", () => {
       expect(quieta.vertical(x, 0, 1200)).toBe(0);
       expect(quieta.desplazamiento(x, 0, 1200)).toBe(0);
     }
+  });
+});
+
+describe("la inversión del día", () => {
+  it("en Canarias, la de los sondeos de Güímar del mes; con el mar de nubes en el parte, en su techo", () => {
+    const febrero = inversionDelDia("GCXO", 2, null)!;
+    expect(febrero.base).toBeCloseTo(1522, 0);
+    expect(febrero.grosor).toBeCloseTo(210, 0);
+    expect(febrero.salto).toBeCloseTo(4.75, 1);
+    const agosto = inversionDelDia("GCLP", 8, null)!;
+    expect(agosto.base).toBeCloseTo(949, 0);
+    expect(agosto.salto).toBeCloseTo(7.6, 1);
+    const mayo = inversionDelDia("GCXO", 5, null)!;
+    expect(mayo.base).toBeGreaterThan(agosto.base);
+    expect(mayo.base).toBeLessThan(febrero.base);
+    expect(inversionDelDia("GCXO", 2, 1300)!.base).toBe(1300);
+    expect(inversionDelDia("GCXO", 2, 1300)!.salto).toBe(febrero.salto);
+  });
+
+  it("en Paraguay, ninguna: la onda de una capa", () => {
+    expect(inversionDelDia("SGAS", 7, null)).toBeNull();
+    expect(inversionDelDia("SGAS", 7, 1200)).toBeNull();
+    expect(inversionDelDia(null, 7, null)).toBeNull();
   });
 });

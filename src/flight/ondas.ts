@@ -422,6 +422,48 @@ const GROSOR_MINIMO = 50;
  */
 export const ROZAMIENTO_DE_LAS_ATRAPADAS = 1 / 3600;
 
+/**
+ * **La inversión del alisio en los sondeos de Güímar**, la mediana de los días
+ * con una sola inversión de 2003 a 2013 (Carrillo, Guerra, Cuevas y Barrancos,
+ * *Boundary-Layer Meteorology* 158, 2016; las tablas, en la tesis de Carrillo,
+ * Universidad de La Laguna, 2017, tabla 3.3): en invierno, de enero a marzo, la
+ * base a 1522 m, 210 m de grosor y 2,7 °C de salto; en verano, de julio a
+ * septiembre, a 949 m, 308 m y 4,6 °C. El salto de la temperatura potencial es
+ * el de la temperatura más lo que se habría enfriado subiendo seca por el
+ * grosor, `g/c_p` = 9,76 K/km: 4,8 y 7,6 K.
+ */
+const INVIERNO_EN_GUIMAR: Inversion = Object.freeze({ base: 1522, grosor: 210, salto: 2.7 + 9.76 * 0.21 });
+const VERANO_EN_GUIMAR: Inversion = Object.freeze({ base: 949, grosor: 308, salto: 4.6 + 9.76 * 0.308 });
+
+/**
+ * **La inversión del día**, o ninguna.
+ *
+ * - **En Canarias** (los aeródromos `GC…`), la de los sondeos de Güímar del
+ *   mes: la de invierno en febrero, la de verano en agosto y entre medias por
+ *   un coseno. Está en el 92 % de los sondeos de Güímar. Si el parte trae el
+ *   mar de nubes, su techo, `techoDelMarDeNubes` m sobre el agua, es la base
+ *   de la inversión: el estratocúmulo del alisio crece hasta ella y no pasa.
+ * - **En Paraguay, y en el resto**, ninguna: allí no hay alisio, y no se ha
+ *   encontrado ninguna medida de una inversión elevada que dure como la suya
+ *   (el archivo de sondeos de Wyoming no tiene los de Asunción; lo medido es
+ *   el chorro de capas bajas, de 500 m a 3 km, Vera y otros, *BAMS* 87, 2006,
+ *   que no es una inversión). La onda es la de una capa de siempre.
+ */
+export function inversionDelDia(oaci: string | null, mes: number, techoDelMarDeNubes: number | null): Inversion | null {
+  if (!oaci?.startsWith("GC")) return null;
+  const peso = 0.5 + 0.5 * Math.cos((2 * Math.PI * (mes - 2)) / 12);
+  const v = VERANO_EN_GUIMAR;
+  const i = INVIERNO_EN_GUIMAR;
+  const delMes = {
+    base: v.base + (i.base - v.base) * peso,
+    grosor: v.grosor + (i.grosor - v.grosor) * peso,
+    salto: v.salto + (i.salto - v.salto) * peso,
+  };
+  if (techoDelMarDeNubes !== null && techoDelMarDeNubes > 300 && techoDelMarDeNubes < 2500)
+    return { ...delMes, base: techoDelMarDeNubes };
+  return delMes;
+}
+
 /** Si dos inversiones son la misma para la cuenta. */
 function mismaInversion(a: Inversion | null, b: Inversion | null): boolean {
   if (!a || !b) return a === b;

@@ -14,6 +14,15 @@
  *
  * Sin `OGA_METAR`, el del banco de las lenticulares:
  * `METAR GCXO 281200Z 25020KT 9999 FEW020 FEW100 15/10 Q1012`.
+ *
+ * **Y el tren de ondas atrapadas en la inversión** (H256): con la inversión del
+ * día y sin ella, a lo largo de la línea del viento por la cima, de veinte
+ * kilómetros a barlovento a ciento veinte a sotavento, a la altura de la
+ * inversión, por debajo de ella y por debajo de la cumbre: lo que sube el aire
+ * y la línea de corriente, la longitud de onda del tren por los cruces de cero
+ * y lo más cerca de hacer rotor, con los dos vientos. Ver «Las ondas
+ * atrapadas» en `src/flight/ondas.ts`. Con `OGA_SOLO_TREN=1`, solo eso, sin el
+ * vuelo.
  */
 import { chromium } from "playwright";
 import { createServer } from "vite";
@@ -128,6 +137,73 @@ try {
         (conRotor.length ? `, hasta σ_w ${Math.max(...conRotor.map((p) => p.sigma)).toFixed(2)} m/s` : ""),
     );
   }
+  /*
+   * **El tren de ondas atrapadas**, con la inversión del día y sin ella. Los
+   * cruces de cero hacia arriba de `w`, de cinco a cien kilómetros a
+   * sotavento, dan la longitud de onda; y lo más fuerte de cada tramo de veinte
+   * kilómetros, hasta dónde llega.
+   */
+  const inv = (await page.evaluate(() => globalThis.__oga.onda())).inversion;
+  console.log(
+    inv
+      ? `  la inversión del día: base a ${Math.round(inv.base)} m, ${Math.round(inv.grosor)} m de grosor, ${inv.salto.toFixed(1)} K de salto`
+      : "  la inversión del día: ninguna",
+  );
+  for (const c of comparados) {
+    const w = vientoDe(c.metar);
+    const v = vector(w);
+    const alturas = inv
+      ? [Math.round(inv.base - 300), Math.round(inv.base), Math.round(inv.base + inv.grosor / 2), Math.round(cima.h - 700)]
+      : [1200, Math.round(cima.h - 700)];
+    for (const [nombre, conInv] of [["con la inversión", inv], ["sin inversión", null]]) {
+      if (!inv && conInv === null && nombre === "con la inversión") continue;
+      const pts = [];
+      for (const alto of alturas) for (let s = -20000; s <= 120000; s += 250) pts.push([cima.x + c.d.x * s, cima.z + c.d.z * s, alto, s]);
+      const r = await page.evaluate(
+        ([cx, cz, vx, vz, nn, pts, conInv]) => {
+          const o = globalThis.__oga;
+          const con = pts.map(([x, z, h]) => [x, z, h, h - o.suelo(x, z)]);
+          const onda = o.ondaConViento(cx, cz, vx, vz, nn, con, conInv);
+          const sinFundir = o.ondaConViento(cx, cz, vx, vz, nn, con.map(([x, z, h]) => [x, z, h, 1e6]), conInv);
+          return { ...onda, w: sinFundir.w };
+        },
+        [cima.x, cima.z, v.x, v.z, n, pts, conInv],
+      );
+      console.log(
+        `  ${c.nombre}, ${nombre}: la cuenta, ${r.ms.toFixed(0)} ms · lo más cerca de hacer rotor, ${r.masFuerte.cuanto.toFixed(2)} de la crítica, ` +
+          `a ${((((r.masFuerte.x - cima.x) * c.d.x + (r.masFuerte.z - cima.z) * c.d.z)) / 1000).toFixed(1)} km a lo largo del viento`,
+      );
+      for (const alto of alturas) {
+        // Sin fundir hacia el suelo: el tren entero, también sobre la isla.
+        const fila = pts.map((p, i) => ({ s: p[3], w: r.w[i], eta: r.eta[i] })).filter((_, i) => pts[i][2] === alto);
+        const cruces = [];
+        for (let i = 1; i < fila.length; i++) {
+          const a = fila[i - 1];
+          const b = fila[i];
+          if (a.s >= 5000 && b.s <= 100000 && a.w < 0 && b.w >= 0) cruces.push(a.s + ((b.s - a.s) * -a.w) / (b.w - a.w));
+        }
+        const lambdas = cruces.slice(1).map((x, i) => x - cruces[i]);
+        const mediana = lambdas.length ? lambdas.slice().sort((x, y) => x - y)[lambdas.length >> 1] : NaN;
+        const tramos = [];
+        for (let a = -20000; a < 120000; a += 20000) {
+          const t = fila.filter((f) => f.s >= a && f.s < a + 20000);
+          tramos.push(
+            `${a / 1000}…${(a + 20000) / 1000}: w ±${Math.max(...t.map((f) => Math.abs(f.w))).toFixed(2)} η ±${Math.round(Math.max(...t.map((f) => Math.abs(f.eta))))}`,
+          );
+        }
+        console.log(
+          `    a ${alto} m: ${cruces.length} crestas de 5 a 100 km, λ mediana ${(mediana / 1000).toFixed(1)} km` +
+            (lambdas.length ? ` (de ${(Math.min(...lambdas) / 1000).toFixed(1)} a ${(Math.max(...lambdas) / 1000).toFixed(1)})` : "") +
+            `\n      ${tramos.join(" · ")}`,
+        );
+      }
+    }
+  }
+  if (process.env.OGA_SOLO_TREN) {
+    await page.close();
+    throw new Error("solo el tren");
+  }
+
   // A sotavento del Teide: el viento cuyo punto más cercano a hacer rotor cae en su estela; si ninguno, el más cercano.
   const delTeide = comparados.filter((c) => c.s >= 0 && c.s <= 30000 && Math.abs(c.lado) <= 5000);
   const elegido = (delTeide.length ? delTeide : comparados).reduce((a, b) => (b.cuanto > a.cuanto ? b : a));
@@ -220,6 +296,8 @@ try {
     fallos++;
   }
   await page.close();
+} catch (e) {
+  if (!(e instanceof Error && e.message === "solo el tren")) throw e;
 } finally {
   await navegador?.close();
   await server.close();
