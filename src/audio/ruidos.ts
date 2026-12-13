@@ -55,10 +55,11 @@
  *   Lo que añade la racha es **el golpe**: un cambio brusco del aire que carga
  *   el ala de repente —la ráfaga discreta de 14 CFR 25.341 y la carga de Pratt
  *   y Walker, ver `flight/rafagas.ts`— y hace sonar la estructura: un empujón
- *   grave y la chapa, sin silbido. Empieza en la ráfaga ligera de AMDAR (2 m/s)
- *   y está entero en la fuerte (9 m/s), los mismos umbrales que sacuden el
- *   avión. Se oye más en el pasaje, que es una caja larga que cruje, que desde
- *   fuera, donde el avión es un punto en el cielo.
+ *   grave y la chapa, sin silbido. Suena la parte del aire que cambia, `2·U/V`
+ *   del ruido de siempre —una ráfaga fuerte a ciento cincuenta nudos, doce
+ *   decibelios por debajo de él—, desde la ráfaga ligera de AMDAR (2 m/s), el
+ *   mismo umbral con el que se sacude el avión. Se oye dentro, que es donde
+ *   cruje la chapa, y desde fuera casi nada.
  * - **En tierra, parado o rodando, el viento sí se oye**, porque el avión no
  *   va con él: el aire rompe contra el fuselaje, el parabrisas, el tren y las
  *   superficies. Dos cosas: un **cuerpo** grave, la presión del viento
@@ -436,6 +437,21 @@ const CORRE_DEL_TODO = 35;
 const LO_QUE_SILBA = 0.008;
 const STROUHAL = 0.2;
 
+/**
+ * **Lo que suena el viento de cuarenta y cinco nudos contra el avión parado**,
+ * en las mismas unidades que el viento de siempre: 0,8, algo más que los 0,34
+ * del aire a ciento cuarenta y cinco nudos en vuelo.
+ *
+ * La cuenta: en vuelo el aire va pegado al fuselaje, y la presión que tiembla
+ * bajo la capa límite turbulenta es menos del uno por ciento de la presión
+ * dinámica (Bull, 1996); contra un cuerpo romo parado el aire se despega, y lo
+ * que tiembla es del orden de una a tres décimas de ella. Veinticinco veces
+ * más presión que tiembla con diez veces menos presión dinámica —cuarenta y
+ * cinco nudos contra ciento cuarenta y cinco— son unos ocho decibelios más:
+ * dos veces y media.
+ */
+const NIVEL_DEL_VIENTO_FUERTE = 0.8;
+
 const RACHAS_CALLADAS: Niveles["rachas"] = { nivel: 0, silbido: 0, silbidoHz: 300 };
 
 /**
@@ -458,20 +474,32 @@ export function rachasQueSuenan(p: LoQuePasa, dentro: number): Niveles["rachas"]
     const corre =
       1 - entre0y1((Math.max(0, p.gs) - CORRE_DESDE) / (CORRE_DEL_TODO - CORRE_DESDE));
     return {
-      nivel: 0.3 * abre * fuerza * corre * dentro * porVista(o, 1, 0.9, 0.7),
+      nivel: NIVEL_DEL_VIENTO_FUERTE * abre * fuerza * corre * dentro * porVista(o, 1, 0.9, 0.7),
       silbido: porVista(o, 12, 6, 1.5),
       silbidoHz: Math.min(1200, Math.max(120, (STROUHAL * v) / LO_QUE_SILBA)),
     };
   }
   /*
-   * En vuelo, el golpe: desde la ráfaga ligera hasta la fuerte, los umbrales
-   * con los que el avión informa de turbulencia y con los que se le sacude.
-   * Sin silbido: el aire va pegado al fuselaje, no rompe contra él.
+   * En vuelo, el golpe: **la parte del aire que cambia de golpe**. Una ráfaga
+   * de `U` a la velocidad `V` cambia la presión dinámica en `2·U/V`, y lo que
+   * suena del golpe es esa parte del ruido del aire de siempre: a ciento
+   * cincuenta nudos, una ráfaga fuerte —nueve metros por segundo— queda doce
+   * decibelios por debajo del viento, y una ligera, veinte. Empieza en la
+   * ráfaga ligera, el umbral con el que el avión informa de turbulencia, y en
+   * dos metros por segundo más está entera. Sin silbido: el aire va pegado al
+   * fuselaje, no rompe contra él. Y desde fuera casi nada: la chapa que cruje
+   * es la de dentro.
+   *
+   * Medido con la proporción a pelo, en el pasaje y con turbulencia, sonaba
+   * doce decibelios **por encima** del viento de siempre en los picos: un
+   * golpe que tapaba el aire que lo trae.
    */
   const r = Math.max(0, p.racha ?? 0);
-  const golpe = entre0y1((r - UDE_DE_CADA.ligera) / (UDE_DE_CADA.severa - UDE_DE_CADA.ligera));
+  const desde = entre0y1((r - UDE_DE_CADA.ligera) / UDE_DE_CADA.ligera);
+  const ias = Math.max(30, p.ias);
+  const parte = Math.min(0.5, (2 * r) / ias);
   return {
-    nivel: 0.3 * abre * golpe * porVista(o, 0.35, 0.8, 1),
+    nivel: curvaDelViento(ias) * 0.34 * dentro * abre * desde * parte * porVista(o, 0.15, 1, 1),
     silbido: 0,
     silbidoHz: 300,
   };

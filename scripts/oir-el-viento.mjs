@@ -108,9 +108,11 @@ async function escuchar(page, vista, segundos) {
           rachas: r.medida.rachas,
           viento: r.medida.viento,
           todo: r.medida.todo,
+          apu: r.medida.apu,
+          aire: r.medida.aire,
           nivel: r.niveles?.rachas?.nivel ?? null,
           silbidoHz: r.niveles?.rachas?.silbidoHz ?? null,
-          aire: e.airspeed,
+          indicada: e.airspeed,
           suelo: e.onGround,
           enRacha: raf?.enRacha ?? null,
         });
@@ -182,22 +184,22 @@ function conLaRafaga(serie) {
    * `0,2·U/0,008` (ver `rachasQueSuenan`), así que el viento es su tono entre
    * veinticinco.
    */
-  for (const x of s) x.aire = x.silbidoHz / 25;
-  const orden = [...s].sort((a, b) => a.aire - b.aire);
+  for (const x of s) x.vms = x.silbidoHz / 25;
+  const orden = [...s].sort((a, b) => a.vms - b.vms);
   const n = Math.max(3, Math.floor(orden.length / 10));
   const flojos = orden.slice(0, n);
   const fuertes = orden.slice(-n);
   const kt = (v) => Math.round((v / KT) * 10) / 10;
   const media = (xs, k) => xs.reduce((a, x) => a + x[k], 0) / xs.length;
   return {
-    flojoKt: kt(media(flojos, "aire")),
-    fuerteKt: kt(media(fuertes, "aire")),
+    flojoKt: kt(media(flojos, "vms")),
+    fuerteKt: kt(media(fuertes, "vms")),
     flojoDb: Math.round(potenciaMedia(flojos.map((x) => x.rachas)) * 10) / 10,
     fuerteDb: Math.round(potenciaMedia(fuertes.map((x) => x.rachas)) * 10) / 10,
     silbidoFlojoHz: Math.round(media(flojos, "silbidoHz")),
     silbidoFuerteHz: Math.round(media(fuertes, "silbidoHz")),
-    minKt: kt(orden[0].aire),
-    maxKt: kt(orden[orden.length - 1].aire),
+    minKt: kt(orden[0].vms),
+    maxKt: kt(orden[orden.length - 1].vms),
     enRacha: Math.round((100 * s.filter((x) => x.enRacha).length) / s.length),
   };
 }
@@ -292,6 +294,13 @@ try {
         rachasDb: Math.round(potenciaMedia(r.serie.map((x) => x.rachas)) * 10) / 10,
         vientoDb: Math.round(potenciaMedia(r.serie.map((x) => x.viento)) * 10) / 10,
         todoDb: Math.round(potenciaMedia(r.serie.map((x) => x.todo)) * 10) / 10,
+        /*
+         * Y las capas que suenan con él en el puesto, leídas igual —antes del
+         * bus, que es el mismo para todas—: la APU y el aire de la cabina. Es
+         * contra eso contra lo que se oye o no se oye.
+         */
+        apuDb: Math.round(potenciaMedia(r.serie.map((x) => x.apu)) * 10) / 10,
+        aireDb: Math.round(potenciaMedia(r.serie.map((x) => x.aire)) * 10) / 10,
         conLaRafaga: conLaRafaga(r.serie),
         espectro: leerEspectro(r.espectro, r.fs),
       };

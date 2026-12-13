@@ -639,6 +639,13 @@ describe("el viento fuerte con sus rachas", () => {
     expect(rachas({ vientoAqui: 8 * KT, racha: 9 }, EN_VUELO).nivel).toBe(0);
   });
 
+  it("en vuelo, el golpe queda por debajo del aire que lo trae: la fuerte, doce decibelios", () => {
+    const base = { ...EN_VUELO, oido: "pasaje" as const, ias: 77 };
+    const n = uno(YVAGA, { ...base, vientoAqui: 40 * KT, racha: 9 });
+    expect(n.rachas.nivel).toBeLessThan(n.viento.nivel / 3);
+    expect(dB(n.rachas.nivel, n.viento.nivel)).toBeCloseTo(20 * Math.log10((2 * 9) / 77), 0);
+  });
+
   it("en tierra se oye entero fuera, por la pared en la cabina y más apagado en el pasaje", () => {
     const v = { vientoAqui: 35 * KT };
     const fuera = rachas({ ...v, oido: "fuera" });

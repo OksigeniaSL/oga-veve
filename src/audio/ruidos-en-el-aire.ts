@@ -118,13 +118,11 @@ export const ESCALA = {
   apu: 0.22,
   aire: 0.28,
   /*
-   * El viento fuerte, medido en Los Rodeos con `27030G45KT`, parado en el
-   * puesto con la APU en marcha (`scripts/oir-el-viento.mjs`): a uno quedaba
-   * treinta decibelios por debajo de la APU desde fuera y no se oía. A cinco,
-   * se oye claro debajo de ella y en la cabina a la par de lo demás, y con
-   * alguien hablando queda treinta por debajo de la voz.
+   * El viento fuerte va en las mismas unidades que el viento de siempre —ver
+   * `NIVEL_DEL_VIENTO_FUERTE` en `ruidos.ts`— y sus nodos dan lo mismo a uno:
+   * medidos en el juego, el uno de cada cadena sale a −16 y a −17,6 dB.
    */
-  rachas: 5,
+  rachas: 1,
   chirrido: 0.35,
   golpe: 0.6,
   /*
