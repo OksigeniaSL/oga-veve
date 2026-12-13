@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 import { MOTIVOS } from "./audio";
 import {
   AGUDA,
+  volverAPedirLasLlamadas,
   GRAVE,
   HASTA_QUE_LLEGAN,
   LLAMA_DESDE,
@@ -179,5 +180,17 @@ describe("la voz de la tripulación desde cada vista", () => {
 
   it("y desde fuera, como hasta ahora: acompaña a la tira", () => {
     expect(comoSeOyeLaTripulacion("fuera")).toEqual({ fuerza: 1, corte: SIN_CORTE });
+  });
+});
+
+describe("lo que la boca olvidó al callarse", () => {
+  it("la llamada que esperaba turno vuelve a pedirlo; la que ya sonó, no", () => {
+    const esperando = { sono: null, pedida: true };
+    const sonada = { sono: 12, pedida: true };
+    const sinPedir = { sono: null, pedida: false };
+    volverAPedirLasLlamadas([esperando, sonada, sinPedir]);
+    expect(esperando.pedida).toBe(false);
+    expect(sonada.pedida).toBe(true);
+    expect(sinPedir.pedida).toBe(false);
   });
 });

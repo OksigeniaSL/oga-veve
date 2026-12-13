@@ -5740,6 +5740,8 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
   let masAltoEnFinal = 0;
   /** Lo que se bajaba en los últimos segundos de final. Ver `enLaPuerta`. */
   const bajadaReciente = [];
+  // Y la velocidad, igual: ver «la puerta de la final estabilizada».
+  const velocidadReciente = [];
   /** Cómo se pasó por la puerta, o `null` si no se ha pasado. */
   let enLaPuerta = null;
   /**
@@ -8384,6 +8386,7 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
       empezoLaRecogida = null;
       sendaSencilla = 0;
       bajadaReciente.length = 0;
+      velocidadReciente.length = 0;
     }
     if (etapa === "arrancar") {
       /*
@@ -10155,6 +10158,18 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
       while (bajadaReciente.length && t - bajadaReciente[0].t > 5)
         bajadaReciente.shift();
       /*
+       * **Y la velocidad, también de media en los últimos cinco segundos**, por
+       * lo mismo: con rachas la indicada sube y baja con cada una, y para eso
+       * es el margen de la racha que se suma a la Vref (`margenDeLaFinal`).
+       * Medida en un instante, con `03018G30KT` en Gran Canaria el JAZ 90
+       * volando su Vref más veinte —el tope del margen, que es justo el borde
+       * de la puerta— daba 140 o 143 según cayera la muestra, y en `main`
+       * igual.
+       */
+      velocidadReciente.push({ t, kt: o.velocidadDeCabina?.() ?? s.airspeed * 1.94384 });
+      while (velocidadReciente.length && t - velocidadReciente[0].t > 5)
+        velocidadReciente.shift();
+      /*
        * La de mil pies, solo en la final larga de un destino: en el circuito
        * se entra en final más alto que eso en algunos campos, pero virando
        * desde la base, y eso es visual — quinientos. Ver `PUERTA_ALTA`.
@@ -10169,7 +10184,9 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
         enLaPuerta = {
           pies: Math.round(puerta / 0.3048),
           empezoPorDebajo: masAltoEnFinal < puerta + 1,
-          nudos: Math.round(o.velocidadDeCabina?.() ?? s.airspeed * 1.94384),
+          nudos: Math.round(
+            velocidadReciente.reduce((a, b) => a + b.kt, 0) / Math.max(1, velocidadReciente.length),
+          ),
           vref: Math.round(deAproximacion * 1.94384),
           flaps: +(mandosAhora.flaps ?? 0).toFixed(2),
           tren: +(mandosAhora.tren ?? 1).toFixed(2),
