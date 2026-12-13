@@ -298,7 +298,11 @@
  * niveles, de unos 2,6 ms, con dos FFT inversas cada dos niveles: de 105 a 110
  * ms en 43 trozos en Node con una isla como Tenerife, contra 44 a 50 en 22 sin
  * ella; en el navegador, con el relieve de Tenerife, de 109 a 115 ms contra 48
- * a 55. En cada fotograma, ocho números más. El campo se hace también en tierra,
+ * a 55. En cada fotograma, ocho números más. Con el bloqueo de la capa de
+ * abajo (H261), los niveles de la inversión por encima de su techo más `U/N`,
+ * que son cero, no se calculan: en Node, con una meseta como Tenerife y una
+ * vecina, de 70 a 71 ms en 30 trozos, contra 101 a 110 en 43; el trozo más
+ * caro, el de preparar la inversión, 5 ms, y el del rotor con el salto, 3. El campo se hace también en tierra,
  * para que la nube de la onda se vea antes de despegar. Se
  * rehace cuando el viento cambia más de un metro y medio por segundo, la `N`
  * más de un diez por ciento, o el avión se aleja más de un cuarto de la
