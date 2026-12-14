@@ -101,7 +101,7 @@ import { conUnMotor, maniobraCon, perdidaCon } from "../flight/velocidades-de-de
 import { muescasDeLaPalanca } from "../flight/flaps";
 import { esSelloDelViaje } from "../flight/lo-que-se-toca";
 import { gasDeSubida } from "../flight/gases-automaticos";
-import { OndasDeMontana } from "../flight/ondas";
+import { OndasDeMontana, type Inversion } from "../flight/ondas";
 
 /**
  * **El campo en el que el banco aterriza por la otra punta**, o `null`.
@@ -1124,6 +1124,41 @@ export function abrirLaVentanaDePruebas(juego: Game): void {
         ultimaCuentaMs: o.ultimaCuentaMs,
         n: juego.nDeLaOnda(),
         viento: juego.vientoParaLaLadera(),
+        // El rotor aquí y el meneo entero, σ_w en m/s. Ver «El rotor» en `flight/ondas.ts`.
+        rotorAhora: juego.rotorAhora,
+        meneo: juego.meneoParaBanco,
+        rotorMasFuerte: { ...o.rotorMasFuerte },
+        inversion: juego.inversionDeLaOnda(),
+      };
+    },
+    /**
+     * **El rotor con otro viento**, sin tocar el del juego: un campo nuevo
+     * como `ondaConViento`, y lo que sacude el rotor en cada punto
+     * `[x, z, altura sobre el agua, sobre el suelo]`, con el sitio donde la
+     * presión de la onda más se acerca a la amplitud crítica.
+     */
+    rotorConViento: (
+      cx: number,
+      cz: number,
+      u: number,
+      v: number,
+      n: number,
+      puntos: readonly (readonly [number, number, number, number])[],
+      // La inversión: la del día si no se da, ninguna con `null`. Ver «Las ondas atrapadas».
+      inv?: Inversion | null,
+    ) => {
+      const o = new OndasDeMontana((x, z) =>
+        Math.max(0, juego.aireDeLaLadera.cotaEn(x, z) - juego.scenario.waterLevel),
+      );
+      o.medirElRotorSobreElMar = true;
+      o.calcularYa(cx, cz, u, v, n, inv === undefined ? juego.inversionDeLaOnda() : inv);
+      return {
+        sigma: puntos.map(([x, z, h, s]) => o.rotor(x, z, h, s)),
+        // La amplitud de la presión partida por la crítica, en tierra y en el mar, y la crítica, m²/s².
+        cerca: puntos.map(([x, z]) => o.cercaDelRotorEn(x, z)),
+        presion: puntos.map(([x, z]) => o.cercaDelRotorEn(x, z, true)),
+        critica: o.criticaDelRotor,
+        masFuerte: { ...o.rotorMasFuerte },
       };
     },
     /**
@@ -1150,14 +1185,28 @@ export function abrirLaVentanaDePruebas(juego: Game): void {
       v: number,
       n: number,
       puntos: readonly (readonly [number, number, number, number])[],
+      // La inversión: la del día si no se da, ninguna con `null`. Ver «Las ondas atrapadas».
+      inv?: Inversion | null,
     ) => {
       const o = new OndasDeMontana((x, z) =>
         Math.max(0, juego.aireDeLaLadera.cotaEn(x, z) - juego.scenario.waterLevel),
       );
       const t0 = performance.now();
-      o.calcularYa(cx, cz, u, v, n);
+      o.calcularYa(cx, cz, u, v, n, inv === undefined ? juego.inversionDeLaOnda() : inv);
       const ms = performance.now() - t0;
-      return { ms, w: puntos.map(([x, z, h, s]) => o.aire(x, z, h, s, u, v, n)) };
+      return {
+        ms,
+        w: puntos.map(([x, z, h, s]) => o.aire(x, z, h, s, u, v, n)),
+        // Y cuánto sube la línea de corriente en cada punto, m.
+        eta: puntos.map(([x, z, h]) => o.desplazamiento(x, z, h)),
+        // Y con la capa de abajo amontonada contra la isla. Ver «El bloqueo de la capa de abajo».
+        subida: puntos.map(([x, z, h]) => o.subidaDeLaInversion(x, z, h)),
+        capa: o.capa,
+        salto: { ...o.saltoMasFuerte },
+        // Y lo que sacude el salto de la capa de abajo en cada punto, σ_w en m/s. Ver `salto` en `ondas.ts`.
+        sacudeElSalto: puntos.map(([x, z, h, s]) => o.salto(x, z, h, s)),
+        masFuerte: { ...o.rotorMasFuerte },
+      };
     },
     /**
      * **Las nubes de la onda**: las lenticulares puestas, las capas húmedas del
