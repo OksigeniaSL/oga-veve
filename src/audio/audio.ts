@@ -77,6 +77,7 @@ import { bucleDe, ficheroDe, type Musica } from "./hilo-musical";
 import { ficheroDeLaCancion, type Cancion, type PedidoDeCancion } from "./cancion";
 import { suenaLaCarta, tocarRuidoDeLaCarta, type RuidoDeLaCarta } from "./ruidos-de-la-carta";
 import { tocarMorse, type Golpe } from "./morse";
+import { cualTrueno, ficheroDelTrueno, TRUENOS, velocidadDelTrueno, volumenDelTrueno, type Trueno } from "./truenos";
 import {
   Agachado,
   BUSES,
@@ -661,6 +662,10 @@ export class Audio {
   private rainBodyGain: GainNode | null = null;
   /** Y el trueno, que es un golpe de ruido muy grave con cola. */
   private thunderGain: GainNode | null = null;
+  /** Por donde suena el trueno: la pared de la vista, como la lluvia. Ver `trueno`. */
+  private paredDelTrueno: AudioNode | null = null;
+  /** Los truenos grabados, bajados la primera vez que hacen falta. Ver `truenos.ts`. */
+  private readonly truenos = new Map<Trueno, AudioBuffer | "bajando" | "no-llega">();
   private buffetGain: GainNode | null = null;
   private buffetOscillator: OscillatorNode | null = null;
 
@@ -812,6 +817,35 @@ export class Audio {
     aqui = 1,
   ): void {
     this.lluviaAhora = { clase: clase as Lluvia, fuerza, aqui };
+    // Con lluvia puede haber tormenta: los truenos, bajados antes del primero.
+    if (fuerza > 0) this.bajarLosTruenos();
+  }
+
+  /**
+   * **Los truenos grabados, una vez.** Si no llegan —sin red y sin copia—,
+   * suena el sintetizado de siempre: un trueno no es nada que haga falta para
+   * volar. Ver `truenos.ts`.
+   */
+  private bajarLosTruenos(): void {
+    const ctx = this.context;
+    if (!ctx || this.truenos.size > 0) return;
+    const formato = elegirFormato(puedeTocar);
+    for (const t of TRUENOS) {
+      const url = formato ? ficheroDelTrueno(t, formato) : null;
+      if (!url) {
+        this.truenos.set(t, "no-llega");
+        continue;
+      }
+      this.truenos.set(t, "bajando");
+      void fetch(url)
+        .then((r) => {
+          if (!r.ok) throw new Error(`${r.status}`);
+          return r.arrayBuffer();
+        })
+        .then((b) => ctx.decodeAudioData(b))
+        .then((buffer) => this.truenos.set(t, buffer))
+        .catch(() => this.truenos.set(t, "no-llega"));
+    }
   }
 
   /** Cuánto graniza donde está el avión, de 0 a 1. Ver `granizoAqui` en `game.ts`. */
@@ -872,15 +906,33 @@ export class Audio {
   }
 
   /**
-   * Un trueno, ahora.
+   * Un trueno, ahora. `fuerza` es lo cerca que cayó, de 0 a 1.
    *
-   * Un golpe de ruido muy grave que se abre en cincuenta milisegundos y tarda
-   * dos segundos y medio en irse: es literalmente lo que es un trueno —aire
-   * reventando y el eco tardando en volver—. `fuerza` es lo cerca que cayó.
+   * **El grabado, si ya está bajado** (#66): el de cerca, el de en medio o el
+   * de lejos según la fuerza (`cualTrueno`), cada uno un poco más grave o más
+   * agudo (`velocidadDelTrueno`), por la misma pared que la lluvia —entero
+   * fuera, apagado dentro— y en el bus de ambiente, que se agacha cuando
+   * habla alguien: un trueno no es una orden.
+   *
+   * **Y si no, el sintetizado**: un golpe de ruido muy grave que se abre en
+   * cincuenta milisegundos y tarda dos segundos y medio en irse.
    */
   trueno(fuerza = 1): void {
     if (!this.thunderGain || !this.context) return;
+    this.bajarLosTruenos();
     const ahora = this.context.currentTime;
+    const grabado = this.truenos.get(cualTrueno(fuerza));
+    if (grabado instanceof AudioBuffer && this.paredDelTrueno) {
+      const fuente = this.context.createBufferSource();
+      fuente.buffer = grabado;
+      fuente.playbackRate.value = velocidadDelTrueno(Math.random());
+      const volumen = this.context.createGain();
+      volumen.gain.value = volumenDelTrueno(fuerza);
+      fuente.connect(volumen).connect(this.paredDelTrueno);
+      fuente.addEventListener("ended", () => volumen.disconnect());
+      fuente.start(ahora);
+      return;
+    }
     const pico = 0.5 + 0.5 * Math.max(0, Math.min(1, fuerza));
     this.enchufeDelTrueno?.seguir(true, ahora);
     const g = this.thunderGain.gain;
@@ -1790,10 +1842,10 @@ export class Audio {
       .connect(this.rainGain);
 
     /*
-     * **Y el trueno.** Un golpe de ruido muy grave con una cola larga: es
-     * literalmente lo que es —aire reventando y el eco tardando en volver— y
-     * suena mejor que cualquier muestra de cinco kilobytes. Va al bus de
-     * ambiente, no al de avisos: un trueno no es una orden.
+     * **Y el trueno sintetizado**, para cuando el grabado no ha llegado: un
+     * golpe de ruido muy grave con una cola larga. Va al bus de ambiente, no
+     * al de avisos: un trueno no es una orden. El grabado va por la misma
+     * pared (`paredDelTrueno`). Ver `trueno` y `truenos.ts`.
      */
     const thunderFilter = ctx.createBiquadFilter();
     thunderFilter.type = "lowpass";
@@ -1806,6 +1858,7 @@ export class Audio {
       .connect(this.thunderGain);
     // Lo que dura un trueno y un poco más: ver `trueno`.
     this.enchufeDelTrueno = new Enchufe(this.thunderGain, pared, 3);
+    this.paredDelTrueno = pared;
 
     // ── Rodadura ────────────────────────────────────────────────────────
     const rollFilter = ctx.createBiquadFilter();
