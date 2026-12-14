@@ -17,21 +17,20 @@
  */
 
 import { describe, expect, it } from "vitest";
-import { AIRCRAFT, vueltasDelMotor, type AircraftConfig } from "../flight/aircraft";
+import { AIRCRAFT, type AircraftConfig } from "../flight/aircraft";
+import { sonidoDelMotor } from "./receta-del-motor";
 
 /**
- * La nota del motor, en hercios. **La misma cuenta que hace `audio.ts`**.
+ * La nota del motor, en hercios: **la de `audio.ts`**, que desde el #62 vive
+ * en `receta-del-motor.ts` y se puede leer sin un `AudioContext`. Aquí había
+ * una copia de la cuenta, que se iba el día que se separase; se separó.
  *
- * Está repetida aquí y no importada porque la de allí vive dentro de un método
- * que necesita un `AudioContext`, y montar Web Audio para leer un número sería
- * cambiar lo que se mide. Si un día se separa, esta copia se va.
+ * **En tierra**, que es donde el gas mueve la nota de todos: en vuelo, la
+ * hélice de un turbohélice gira a las vueltas de su regulador y su nota no se
+ * mueve con el gas. Eso lo vigila `receta-del-motor.test.ts`.
  */
 function nota(a: AircraftConfig, gas: number): number {
-  const s = a.sound;
-  const rpm = vueltasDelMotor(s, gas);
-  return s.palasDeFan
-    ? (rpm / 60) * s.palasDeFan
-    : (rpm / 60) * (s.cylinders / 2);
+  return sonidoDelMotor(a.sound, { gas, enMarcha: true, enElSuelo: true, altura: 0 }).notaHz;
 }
 
 describe("el motor de cada avión", () => {

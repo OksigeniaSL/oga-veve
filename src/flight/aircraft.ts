@@ -269,6 +269,14 @@ export interface AircraftSound {
    * el número que corresponde.
    */
   palasDeFan?: number;
+  /**
+   * **El diámetro del fan**, en metros, en un turbofán.
+   *
+   * Con él y las vueltas sale lo deprisa que va la punta de la pala, y por
+   * encima de la velocidad del sonido el fan suena a sierra: el *buzz-saw* del
+   * despegue. Ver `machDeLaPunta` en `audio/receta-del-motor.ts`.
+   */
+  diametroDelFan?: number;
   idleRpm: number;
   maxRpm: number;
   /**
@@ -3307,11 +3315,16 @@ export const JAZ_50: AircraftConfig = {
     cylinders: 0,
     palasDeFan: 3,
     /*
-     * Las vueltas de la hélice del JAZ 60, que es la misma familia de motor,
-     * hasta que se grabe o se mida el suyo: el sonido es de su paso.
+     * Las vueltas de la hélice: **2110 a tope**, las del despegue y las máximas
+     * continuas de la hélice del Twin Otter con el PT6A-27, que son el 96 % de
+     * su escala (EASA, TCDS IM.A.575, DHC-6, límites de la hélice). Eran 2200,
+     * el cien por cien de la escala, al que la hélice no llega nunca. En vuelo
+     * el regulador la tiene ahí y su nota no se mueve con el gas: ver
+     * `vueltasDeLaHelice` en `audio/receta-del-motor.ts`. Las de ralentí en
+     * tierra, sin fuente todavía.
      */
     idleRpm: 900,
-    maxRpm: 2200,
+    maxRpm: 2110,
     growlHz: 420,
     growlRise: 260,
     /*
@@ -3820,8 +3833,15 @@ export const ARASUNU: AircraftConfig = {
     cylinders: 0,
     // Las cuatro palas de su hélice, que es lo que canta en un turbohélice.
     palasDeFan: 4,
+    /*
+     * **1700 vueltas de hélice a tope**: las del PT6A-67D, que es el motor del
+     * 1900D (EASA, TCDS IM.E.008, «Speed Limits»: 1700 rpm, el 100 %). Estaban
+     * en 2000, sin fuente. En vuelo el regulador la tiene ahí y su nota no se
+     * mueve con el gas: ver `vueltasDeLaHelice` en `audio/receta-del-motor.ts`.
+     * Las de ralentí en tierra, sin fuente todavía.
+     */
     idleRpm: 900,
-    maxRpm: 2000,
+    maxRpm: 1700,
     growlHz: 420,
     growlRise: 260,
     /*
@@ -4441,10 +4461,17 @@ export const ARAI: AircraftConfig = {
      * cuatrocientas al despegue. Con veintiocho palas eso son de 560 a 3.450
      * hercios, que es exactamente la banda en la que se oye el silbido de un
      * regional. Estaban en 2.000 y 9.000, que no son de ningún motor, y con
-     * ellas el tono se iba por encima de los cuatro mil.
+     * ellas el tono se iba por encima de los cuatro mil. Las 7.400 son el 100 %
+     * de N1 del CF34-8 (EASA, TCDS IM.E.053).
      */
     idleRpm: 1200,
     maxRpm: 7400,
+    /*
+     * **El fan del CF34-8C mide 46,2 pulgadas**, 1,173 m (GE, hoja del CF34-8C).
+     * Con él, la punta pasa de la velocidad del sonido hacia el 75 % de N1 a
+     * nivel del mar, y de ahí arriba suena el buzz-saw: ver `machDeLaPunta`.
+     */
+    diametroDelFan: 46.2 * 0.0254,
     growlHz: 520,
     growlRise: 700,
     /*
@@ -5003,6 +5030,9 @@ export const YVAGA: AircraftConfig = {
      * despegue. Con cuarenta y seis palas, de 767 a 2.760 hercios: el silbido
      * grave y lleno de un cuatrimotor grande. Con las 9.500 que había puestas,
      * el tono llegaba a 7.283 y eso no es un avión, es un chillido.
+     *
+     * **Sin `diametroDelFan`, y por eso sin buzz-saw**: el del JT9D-7 solo está
+     * en fuentes de segunda mano, y una cifra sin fuente no se pone.
      */
     idleRpm: 1000,
     maxRpm: 3600,
@@ -5407,14 +5437,20 @@ export const TIJERETA: AircraftConfig = {
     cylinders: 0,
     /*
      * **Dos turbofanes grandes de mucho flujo secundario, más graves y más callados
-     * por dentro que los cuatro del grande.** Veinte palas y unas dos mil setecientas
-     * vueltas de fan a fondo, las de un Trent 1000: **por verificar**. De 200 a 900
-     * hercios: un fan enorme que gira despacio, donde el JT9D del grande va de 767 a
-     * 2.760.
+     * por dentro que los cuatro del grande.** Veinte palas, las de un Trent 1000, y
+     * **2683 vueltas de fan** al 100 % (EASA, TCDS E.036, «Reference speeds», LP).
+     * De 200 a 900 hercios: un fan enorme que gira despacio, donde el JT9D del
+     * grande va de 767 a 2.760.
      */
     palasDeFan: 20,
     idleRpm: 600,
-    maxRpm: 2700,
+    maxRpm: 2683,
+    /*
+     * **El fan del Trent 1000 mide 2,85 m** (EASA, TCDS E.036). Con él, la punta
+     * pasa de la velocidad del sonido hacia el 85 % de N1 a nivel del mar: ver
+     * `machDeLaPunta`.
+     */
+    diametroDelFan: 2.85,
     growlHz: 300,
     growlRise: 520,
     /*

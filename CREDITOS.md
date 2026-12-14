@@ -1163,19 +1163,35 @@ vive con los papeles de Oksigenia.
 
 ## Los ruidos
 
-**Ni una muestra grabada.** Todo lo que suena en el juego y no es una voz ni
-la música —la de embarque y el trozo de la canción— se sintetiza en el navegador al arrancar, con la Web Audio API: osciladores,
-ruido blanco generado en memoria con `Math.random`, filtros y unos pocos
-golpes cortos calculados muestra a muestra en `src/audio/`. No hay ficheros de
-audio de terceros en el repositorio ni en el paquete, y por eso no hay
-licencias que anotar aquí más que la nuestra.
+**Una sola muestra grabada de fuera: el trueno.** Todo lo demás que suena en
+el juego y no es una voz ni la música —la de embarque y el trozo de la
+canción— se sintetiza en el navegador al arrancar, con la Web Audio API:
+osciladores, ruido blanco generado en memoria con `Math.random`, filtros y
+unos pocos golpes cortos calculados muestra a muestra en `src/audio/`.
+
+**Los tres truenos** (`src/audio/truenos.ts`, desde el 14-12-2026, #66), de
+**dominio público**, bajados de Wikimedia Commons el 14-12-2026. De cada uno,
+seis segundos: entrada de 20 ms, salida de 1,8 s, en mono a 48 kHz y llevados
+a tres decibelios del tope con una ganancia fija, sin comprimir; en Opus a
+32 kbit/s y en AAC a 48.
+
+| Fichero | Grabación | Autor | Licencia | Corte |
+|---|---|---|---|---|
+| `src/assets/truenos/cerca.ogg` y `.m4a` | `https://commons.wikimedia.org/wiki/File:Storm_thunderbolts.ogg`, «Storm, Thunderbolts», 6-6-2007, de pdsounds.org | stephan | Dominio público (`PD-author`, `PD-pdsounds.org`) | de 88,15 s a 94,15 s |
+| `src/assets/truenos/medio.ogg` y `.m4a` | `https://commons.wikimedia.org/wiki/File:Rain_and_thunder.ogg`, lluvia y trueno en Sundbyberg (Estocolmo), 27-8-2006 | Caesar (Wikimedia Commons) | Dominio público (`PD-self`) | de 2,7 s a 8,7 s |
+| `src/assets/truenos/lejos.ogg` y `.m4a` | `https://commons.wikimedia.org/wiki/File:Tonitrus.ogg`, trueno en el sur de Finlandia, 15-8-2007, grabado en MiniDisc | Mysid (Wikimedia Commons) | Dominio público (`PD-self`) | de 0,9 s a 6,9 s |
+
+Sin red, suena el trueno sintetizado de antes, en `audio.ts`.
 
 Lo que está hecho así:
 
 - **El motor y la hélice**, el **viento** con su silbido, la **bocina** y el
   **bataneo** de la pérdida, los **motivos** de la interfaz y el
-  **chasquido** del pulsador de la radio — `src/audio/audio.ts`.
-- **La lluvia** de fuera y **el trueno** — `audio.ts`.
+  **chasquido** del pulsador de la radio — `src/audio/audio.ts`. Lo que
+  distingue el motor de cada familia —las líneas del ciclo del radial, la nota
+  quieta del turbohélice, el chorro y el *buzz-saw* del turbofán— lo cuenta
+  `src/audio/receta-del-motor.ts`, con la fuente de cada número.
+- **La lluvia** de fuera y **el trueno** cuando no han llegado los grabados — `audio.ts`.
 - **Los ruidos del vuelo** — `src/audio/ruidos.ts` decide y
   `src/audio/ruidos-en-el-aire.ts` suena —: la lluvia contra el parabrisas y
   sobre el pasaje, los **limpias**, el **granizo**, la rodadura con sus
@@ -1190,10 +1206,11 @@ Lo que está hecho así:
   calculadas igual, en `src/audio/gente-del-pasaje.ts`, y tocadas por
   `ruidos-en-el-aire.ts`.
 
-**Si algún día entra un sonido grabado** —un trueno, un motor de verdad—,
-entra con licencia verificable y nada más: **CC0 o CC BY**, con la dirección
-de donde se bajó, el autor, la licencia y la fecha anotados aquí antes de
-subirlo. «Estaba para descargar» no es una licencia, igual que con el arte.
+**Si entra otro sonido grabado** —un motor de verdad—, entra como los
+truenos, con licencia verificable y nada más: **dominio público, CC0 o CC
+BY**, con la dirección de donde se bajó, el autor, la licencia y la fecha
+anotados aquí antes de subirlo. «Estaba para descargar» no es una licencia,
+igual que con el arte.
 
 ## Los iconos de las redes
 

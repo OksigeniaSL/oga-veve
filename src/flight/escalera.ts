@@ -270,3 +270,34 @@ export const EN_GRANDE_EN_PIES: readonly Escalon[] = [
   { metros: 30.48, dice: "100" },
   { metros: 15.24, dice: "50" },
 ];
+
+/**
+ * **Cuánto tiembla el mando** en cada peldaño: el bataneo de la pérdida y el
+ * toque de las ruedas, en los mandos que vibran. Ver `flight/vibracion.ts`.
+ *
+ * Es un canal más —el tacto—, nunca el único: el dibujo sigue en los cuatro,
+ * y quien vuela con teclado o con el dedo no se pierde nada. Y crece como los
+ * demás avisos: **suave y corto abajo**, unos golpecitos sueltos que dicen
+ * «algo pasa» sin asustar; **el de verdad arriba**, el bataneo seguido y el
+ * golpe de la toma con su fuerza entera, que es lo que se siente en un avión.
+ */
+export interface Temblor {
+  /** Lo más fuerte que tiembla, de 0 a 1. */
+  readonly tope: number;
+  /** El bataneo: cuánto dura cada golpe y cuánto calla entre dos, ms. Sin pausa, seguido. */
+  readonly golpe: number;
+  readonly pausa: number;
+  /** Lo más que dura el toque de las ruedas, ms: el de una toma dura. */
+  readonly toque: number;
+}
+
+const TEMBLOR: Readonly<Record<Peldano, Temblor>> = {
+  dibujo: { tope: 0.3, golpe: 120, pausa: 480, toque: 120 },
+  palabra: { tope: 0.45, golpe: 150, pausa: 350, toque: 160 },
+  cifra: { tope: 0.7, golpe: 200, pausa: 150, toque: 220 },
+  cabina: { tope: 1, golpe: 250, pausa: 0, toque: 300 },
+};
+
+export function temblorDe(peldano: Peldano): Temblor {
+  return TEMBLOR[peldano];
+}
