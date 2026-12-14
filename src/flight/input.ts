@@ -266,7 +266,6 @@ export class InputManager {
       ? "dedo"
       : "teclado";
 
-
   /** Lo que ha pasado con los mandos desde que se miró. Ver `sucesosDeLosMandos`. */
   private readonly sucesos: SucesoDeLosMandos[] = [];
 
