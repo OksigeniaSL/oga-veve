@@ -16,6 +16,14 @@
  *   cosa suena más grave o más aguda que otra, y las bandas de octava, que
  *   dicen dónde está la energía.
  *
+ * El centroide va dos veces: entero y **sin la primera banda**, la de por
+ * debajo de veinte hercios. Las líneas del ciclo de un radial empiezan en
+ * cuatro o cinco hercios, que no se oyen ni salen por ningún altavoz, y el
+ * centroide entero las cuenta: baja aunque lo que se oye no haya cambiado. Y
+ * la **planitud** entre 50 y 4000 Hz —la media geométrica de la potencia entre
+ * la aritmética—, que dice si el espectro son líneas sueltas o muchas juntas:
+ * es lo que separa un motor que enciende siempre igual de uno que no.
+ *
  * Se mide antes del bus, así que no cuenta el agachado de la mezcla cuando
  * habla alguien. Lo que importa son las **diferencias** entre familias y entre
  * ralentí y fondo, no el número absoluto, que depende de la calibración.
@@ -110,10 +118,26 @@ async function medir(page, gas, velocidad) {
       let pesada = 0;
       let pico = 0;
       let picoP = 0;
+      // Y lo mismo sin la primera banda, la de por debajo de veinte hercios: lo que no se oye.
+      let sumaOida = 0;
+      let pesadaOida = 0;
+      // La planitud entre 50 y 4000 Hz: líneas sueltas, cerca de cero; muchas líneas juntas, más arriba.
+      let logs = 0;
+      let lineal = 0;
+      let enBanda = 0;
       potencia.forEach((p, i) => {
         const f = (i + 0.5) * ancho;
         suma += p;
         pesada += p * f;
+        if (i > 0) {
+          sumaOida += p;
+          pesadaOida += p * f;
+        }
+        if (f >= 50 && f <= 4000 && p > 0) {
+          logs += Math.log(p);
+          lineal += p;
+          enBanda++;
+        }
         if (p > picoP) {
           picoP = p;
           pico = f;
@@ -130,6 +154,8 @@ async function medir(page, gas, velocidad) {
       }
       return {
         centroide: suma > 0 ? Math.round(pesada / suma) : null,
+        centroideOido: sumaOida > 0 ? Math.round(pesadaOida / sumaOida) : null,
+        planitud: enBanda > 0 ? Math.round((1000 * Math.exp(logs / enBanda)) / (lineal / enBanda)) / 1000 : null,
         eficaz: eficaz > 0 ? Math.round(100 * Math.log10(eficaz / n)) / 10 : null,
         pico: Math.round(pico),
         octavas,
@@ -174,6 +200,7 @@ try {
       filas.push({ avion: a.id, familia: a.familia, gas: g.nombre, ...r, errores: errores.length });
       console.log(
         `${a.id} ${a.familia.padEnd(12)} ${g.nombre.padEnd(8)} centroide ${String(r.centroide).padStart(5)} Hz` +
+          ` (sin lo de bajo 20 Hz ${String(r.centroideOido).padStart(5)} Hz)  planitud ${r.planitud}` +
           `  eficaz ${String(r.eficaz).padStart(6)} dB  pico ${String(r.pico).padStart(5)} Hz` +
           `  gas visto ${r.gasVisto.join("–")}  ${r.mundoCallado ? "¡MUNDO CALLADO!" : ""}${r.enElSuelo ? " ¡EN EL SUELO!" : ""}`,
       );
