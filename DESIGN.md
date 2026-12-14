@@ -730,12 +730,14 @@ ponga alguien que lo hable.
 - **El lector de pantalla oye lo que cantaría un piloto**, no cuatrocientos rótulos: una línea con velocidad, altitud
   y rumbo; el aviso como `role="alert"`, que solo se escribe cuando cambia; en Guyrami, el título de la explicación
   solo para él.
-- **Seis ajustes, y los seis porque sin ellos alguien no puede jugar**: movimiento, cabeceo invertido, unidades,
-  tamaño (0,82 / 1 / 1,18), sonido (normal, bajo, sin sonido) y contraste. Todos se aplican al momento, sin
-  reiniciar el vuelo.
+- **Siete ajustes, y los siete porque sin ellos alguien no puede jugar**: movimiento, cabeceo invertido, unidades,
+  tamaño (0,82 / 1 / 1,18), sonido (normal, bajo, sin sonido), contraste y la vibración del mando, que **solo sale con
+  un mando que vibra puesto** —sin él no manda sobre nada—. Todos se aplican al momento, sin reiniciar el vuelo.
+- **El tacto es un canal más, nunca el único**: en el mando que vibra, el bataneo de la pérdida y el toque de las
+  ruedas, suaves y cortos en los peldaños de abajo y enteros en el de cabina (`temblorDe` en `src/flight/escalera.ts`).
 - **Y el panel de accesibilidad de Oksigenia** (`<oksigenia-access-panel>`, `src/ui/panel-de-acceso.ts`), el de todas
   las webs de la casa, arriba a la derecha en la pantalla de pilotos y en el hangar, y en ninguna pantalla de vuelo.
-  Ofrece lo que los seis ajustes no tienen —letra legible o para dislexia, interlineado, espaciado, alineado, enlaces,
+  Ofrece lo que los siete ajustes no tienen —letra legible o para dislexia, interlineado, espaciado, alineado, enlaces,
   cursor y dianas grandes, foco— y no lo que ya tienen; sus efectos se quedan en esas dos pantallas, porque el HUD está
   medido al píxel. Vendorizado y sin ninguna petición fuera.
 - Sin registro, sin datos personales y sin analítica de terceros.
