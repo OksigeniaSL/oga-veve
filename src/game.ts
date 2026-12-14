@@ -9049,6 +9049,9 @@ export class Game {
       this.plan.enCola = () => this.paradosEnLasCalles(true);
       this.plan.colaQueHay = () => this.paradosEnLasCalles(true, true);
       this.plan.tramosDeOtros = () => this.trafico?.tramosQueTienen() ?? [];
+      // Si el sígame te guía ahora: con él delante, la espera por el tramo de otro es detrás de él.
+      this.plan.conCocheDelante = () =>
+        this.sigueme.donde !== null && !this.sigueme.enBici && !this.sigueme.yaSeAparto;
       this.plan.puestosDelTrafico = () => this.puestosDelTrafico();
       this.plan.diaDeDespegue = () => this.diaDeDespegue();
       // Y la hora, para los puestos que cierran de noche (H154). Ver `PlanDeVuelo.alturaDelSol`.
@@ -19357,6 +19360,9 @@ export class Game {
     this.plan.enCola = () => this.paradosEnLasCalles(true);
     this.plan.colaQueHay = () => this.paradosEnLasCalles(true, true);
     this.plan.tramosDeOtros = () => this.trafico?.tramosQueTienen() ?? [];
+    // Si el sígame te guía ahora. Ver `conCocheDelante` en `plan-de-vuelo.ts`.
+    this.plan.conCocheDelante = () =>
+      this.sigueme.donde !== null && !this.sigueme.enBici && !this.sigueme.yaSeAparto;
     this.plan.puestosDelTrafico = () => this.puestosDelTrafico();
     this.plan.diaDeDespegue = () => this.diaDeDespegue();
     this.plan.alturaDelSol = () => this.alturaDelSolParaLosPuestos();

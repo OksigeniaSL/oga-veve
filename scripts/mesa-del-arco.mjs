@@ -103,6 +103,7 @@ export function elPilotoDelBanco(texto, { antesDeH89 = false } = {}) {
     ${constante(t, "MIL_PIES_POR_MINUTO")}
     ${constante(t, "CORRECCION_EN_FINAL")}
     ${constante(t, "SE_QUITA_EL_MARGEN_DESDE")}
+    ${constante(t, "BANDA_DEL_GAS")}
     ${constante(t, "SIN_PERSEGUIR_LA_SENDA")}
     ${constante(t, "SEGUNDOS_DE_RECOGIDA")}
     ${constante(t, "RITMO_AL_TOCAR")}

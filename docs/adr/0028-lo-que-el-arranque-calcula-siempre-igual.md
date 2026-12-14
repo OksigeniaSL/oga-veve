@@ -1013,3 +1013,44 @@ rendimiento no la ve.
   de una pieza de cada sitio, que se sube al llegar con el avión en el puesto (`subirLaFotoYa`, H9c: unos 229 ms a ×4
   por foto, de ellos la decodificación del JPEG). Sacarla del hilo principal con `createImageBitmap` costaría unos
   ciento cincuenta megas más en la tablet con El Hierro y sus dos vecinas (H9c), y no toca los saltos.
+
+## Enmienda de la tanda 131 (14-12-2026): la barra del HUD, medida entera antes de escribir (#198)
+
+### Lo hecho
+
+`medirLaBarra` (en `ui/hud.ts`) medía la barra, escribía su alto en la hoja, medía la columna de mandos, escribía sus
+tres variables, medía las vistas y escribía las suyas. Cada medida detrás de una escritura le hacía al navegador
+rehacer la maquetación del HUD entero. Ahora mide todo de una vez (`medir`) y escribe después (`escribirTodo`).
+
+Eso solo vale si lo que se mide no lee lo que se escribe, y se ha mirado regla a regla en la hoja. Las variables
+escritas (`--alto-de-la-barra`, `--columna-*`, `--vistas-*`) y las que se arman con ellas en `.hud` (`--franja`,
+`--lee-izquierda`, `--lee-derecha`, `--debajo-del-rincon`, `--aparte-arriba`) las leen el rincón, el cuadro, el mapa,
+el tutor y lo que se lee. Ninguna regla de la barra, la columna, las vistas o los botones de antes de arrancar lee
+ninguna de ellas. La columna sí baja con el alto del rincón (`--rincon-alto`), pero ese lo escribe `reservarArriba`,
+que sigue midiendo después, porque el rincón se coloca con lo escrito. `medir-antes-de-escribir.test.ts` lo comprueba
+contra la hoja, siguiendo también las variables derivadas, y falla si una regla nueva de lo medido lee una de ellas.
+
+### Lo medido
+
+Con la sonda de los saltos (`medir-saltos.mjs`, de H263), la CPU ×4 y la Intel. Se compararon dos compilaciones de
+desarrollo de la misma rama, sin y con el cambio, alternadas, en tres cargas de cada salto. Tres de las doce cargas
+salieron con la máquina ocupada (la mediana de los cuadros de alrededor, al doble) y no se cuentan. En las otras, la
+llamada del `ResizeObserver` de la barra en el cuadro largo:
+
+| | Antes | Después |
+|---|---|---|
+| Lo que tarda | 40 a 58 ms (media 47) | 28 a 36 ms (media 31) |
+| De ello, maquetación forzada | 32 a 49 ms (media 39) | 21 a 28 ms (media 24) |
+
+Es un tercio menos, no los dos tercios que se esperaban de quitar dos de las tres lecturas. Lo que queda es la
+maquetación del propio cuadro, que la primera medida tiene que hacer igual, y la de `reservarArriba` detrás de
+escribir. El cuadro largo entero baila demasiado con la máquina compartida para decir más (a crucero, 152-188 ms
+antes y 123-160 después).
+
+### Lo que queda
+
+- **`reservarArriba`**, que mide el rincón ya colocado con lo escrito: es la que queda forzada, y es de verdad
+  posterior. Solo se quitaría sabiendo el sitio del rincón sin medirlo.
+- **El repartidor** (`ui/reparto.ts`), de 14 a 21 ms forzados por salto en su propio `requestAnimationFrame`. Prueba
+  sitios y mide cada prueba: es su forma de trabajar y no un orden que se pueda cambiar.
+- Lo demás de «Lo que queda de #198» de H263 sigue como estaba.
