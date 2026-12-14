@@ -9,12 +9,13 @@
  * ninguno; y bajo un monte ancho y redondo, tampoco, porque le falta la onda
  * atrapada.
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { AIRE_ESTANDAR, aireDelParte, frecuenciaDeFlotabilidad } from "./atmosphere";
 import { pendienteAlisada, subidaDeLadera } from "./ladera";
 import {
   NIVELES_POR_PASO,
   OndasDeMontana,
+  TROZOS_DEL_ESPECTRO,
   REJILLA_DEL_JUEGO,
   SACUDE_EL_ROTOR,
   capaDeAbajo,
@@ -221,7 +222,8 @@ describe("la N de la atmósfera del juego", () => {
 describe("lo que cuesta", () => {
   it("se calcula una vez por sitio y por viento, en trozos, y no por fotograma", () => {
     const o = new OndasDeMontana(monte);
-    const pasos = Math.ceil(REJILLA_DEL_JUEGO.niveles / NIVELES_POR_PASO) + 2;
+    // Los niveles, los trozos del espectro y el del rotor.
+    const pasos = Math.ceil(REJILLA_DEL_JUEGO.niveles / NIVELES_POR_PASO) + TROZOS_DEL_ESPECTRO + 1;
     for (let k = 0; k < pasos; k++) o.paso(1000 * k, 0, 3000, 3000, false, U, 0, 0.011);
     expect(o.listo).toBe(true);
     expect(o.cuentas).toBe(1);
@@ -234,6 +236,57 @@ describe("lo que cuesta", () => {
     expect(o.vertical(5000, 0, 3000)).toBe(antes);
     for (let k = 0; k < pasos; k++) o.paso(5000, 0, 3000, 3000, false, 0, U, 0.011);
     expect(o.cuentas).toBe(2);
+  });
+
+  /**
+   * **El espectro del relieve, partido** (H266): muestrear el relieve, el
+   * máximo alrededor, la base, la FFT y lo de cada número de onda iban en el
+   * primer trozo, de 31 a 45 ms en el cuadro del salto a La Gomera con la CPU
+   * ×4. Cada pieza va ahora en su paso del juego, y la cuenta da lo mismo que
+   * hecha de una vez, número a número, con inversión y sin ella.
+   */
+  it("el espectro del relieve, una pieza por paso, y lo mismo que de una vez", () => {
+    const piezas = [
+      "muestrearElRelieve",
+      "buscarLaCumbre",
+      "ponerLaBase",
+      "hacerLaFFTDelRelieve",
+      "prepararLosNumerosDeOnda",
+    ] as const;
+    expect(piezas.length).toBe(TROZOS_DEL_ESPECTRO);
+    const proto = OndasDeMontana.prototype as unknown as Record<(typeof piezas)[number], () => void>;
+    for (const inv of [null, { base: 1200, grosor: 50, salto: 5 }] as const) {
+      const espias = piezas.map((p) => vi.spyOn(proto, p));
+      try {
+        const porTrozos = new OndasDeMontana(monte);
+        const enCadaPaso: number[] = [];
+        for (let k = 0; k < 200 && porTrozos.cuentas === 0; k++) {
+          const antes = espias.reduce((s, e) => s + e.mock.calls.length, 0);
+          porTrozos.paso(0, 0, 3000, 3000, false, U, 0, 0.011, inv);
+          enCadaPaso.push(espias.reduce((s, e) => s + e.mock.calls.length, 0) - antes);
+        }
+        expect(porTrozos.cuentas).toBe(1);
+        // Cada pieza una vez, y nunca dos en el mismo paso.
+        for (const e of espias) expect(e.mock.calls.length).toBe(1);
+        expect(Math.max(...enCadaPaso)).toBe(1);
+        const deUnaVez = new OndasDeMontana(monte);
+        deUnaVez.calcularYa(0, 0, U, 0, 0.011, inv);
+        for (let x = -60000; x <= 60000; x += 2500)
+          for (let z = -30000; z <= 30000; z += 7500) {
+            const suelo = monte(x, z);
+            for (const alto of [300, 1100, 2500, 4000, 7000]) {
+              const y = suelo + alto;
+              expect(porTrozos.vertical(x, z, y)).toBe(deUnaVez.vertical(x, z, y));
+              expect(porTrozos.desplazamiento(x, z, y)).toBe(deUnaVez.desplazamiento(x, z, y));
+              expect(porTrozos.rotor(x, z, y, alto)).toBe(deUnaVez.rotor(x, z, y, alto));
+              expect(porTrozos.salto(x, z, y, alto)).toBe(deUnaVez.salto(x, z, y, alto));
+            }
+          }
+        expect(porTrozos.rotorMasFuerte).toEqual(deUnaVez.rotorMasFuerte);
+      } finally {
+        for (const e of espias) e.mockRestore();
+      }
+    }
   });
 });
 
