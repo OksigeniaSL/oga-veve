@@ -23372,10 +23372,11 @@ export class Game {
     const [fx, fz] = delante((this.flight.state.heading * 180) / Math.PI);
     const [rx, rz] = delante(r.heading);
     const avance = fx * rx + fz * rz >= 0 ? ejes.along : -ejes.along;
+    // Rodando sobre el suelo, no por el aire: parado al final con el viento de cara no se sale nadie. Ver `ROCE`.
     if (
       this.flight.state.onGround &&
       this.vistaActual?.fase === "aterrizado" &&
-      this.flight.state.airspeed > ROCE &&
+      this.flight.state.groundSpeed > ROCE &&
       avance > r.length / 2 + FINAL_DE_PISTA
     ) {
       this.sufrirPercance("pasada");
@@ -34048,9 +34049,16 @@ export class Game {
        * llegado a la boca de tu puesto, ha parado y se ha echado once metros
        * a un lado ya no te guía — está aparcado. Ver `yaSeAparto`.
        */
+      /*
+       * **Y por lo que se mueve sobre el suelo, no por el aire**, como en un
+       * edificio (`ROCE`). Esto miraba la velocidad indicada, que en tierra y
+       * con viento no es la del avión: con `30015G28KT` en Los Rodeos, parado
+       * detrás del coche, la avioneta lleva de 8 a 14 m/s de indicada sin
+       * moverse un palmo, y arrimarse parado no es atropellar a nadie.
+       */
       const coche =
         enBici || this.sigueme.yaSeAparto ? null : this.sigueme.donde;
-      if (coche && s.onGround && s.airspeed > ROCE) {
+      if (coche && s.onGround && s.groundSpeed > ROCE) {
         const d = Math.hypot(coche.x - s.position.x, coche.z - s.position.z);
         if (d < ATROPELLO) this.sufrirPercance("coche");
       }
