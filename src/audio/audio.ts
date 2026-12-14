@@ -27,7 +27,14 @@
 
 import type { LoQueSuenaElRotor } from "./rotor";
 import type { ControlInputs, FlightState } from "../flight/model";
-import { vueltasDelMotor, type AircraftSound } from "../flight/aircraft";
+import type { AircraftSound } from "../flight/aircraft";
+import {
+  capasDe,
+  sonidoDelMotor,
+  type CapaPropia,
+  type Familia,
+  type LoQueSuenaElMotor,
+} from "./receta-del-motor";
 import {
   BOCINA_DE_BOEING,
   BOCINA_DEL_TREN,
@@ -545,6 +552,32 @@ function puedeTocar(mime: string): string {
   }
 }
 
+/**
+ * **Las capas propias montadas** de la familia que suena. Las de las demás
+ * familias no existen: ver `montarLaReceta`.
+ */
+interface RecetaMontada {
+  readonly familia: Familia;
+  readonly capas: readonly CapaPropia[];
+  /** Todo lo montado, para desmontarlo al cambiar de familia. */
+  readonly nodos: AudioNode[];
+  readonly osciladores: OscillatorNode[];
+  ciclo?: { readonly ciclo: OscillatorNode; readonly fuerza: GainNode };
+  sierra?: { readonly sierra: OscillatorNode; readonly hasta: BiquadFilterNode; readonly fuerza: GainNode };
+}
+
+/**
+ * **Cuánto pesa cada capa propia en la mezcla del motor.** No son datos del
+ * motor sino de la mezcla, como el 0,14 de la nota o el 0,075 de la hélice: se
+ * ajustan midiendo con `scripts/oir-los-motores.mjs`, no se sacan de un manual.
+ */
+const MEZCLA_DEL_MOTOR = {
+  /** Las líneas del ciclo del radial, contra la nota, que entra a uno. */
+  ciclo: 0.5,
+  /** El buzz-saw a tope. */
+  sierra: 0.06,
+} as const;
+
 function clamp(value: number, min: number, max: number): number {
   return value < min ? min : value > max ? max : value;
 }
@@ -651,6 +684,17 @@ export class Audio {
   private engineHarmonic: OscillatorNode | null = null;
   private propGain: GainNode | null = null;
   private propFilter: BiquadFilterNode | null = null;
+  /**
+   * **Por donde sale el motor entero**, todas sus capas juntas, hacia su bus.
+   * Es también donde el banco le pone el oído: ver `scripts/oir-los-motores.mjs`.
+   */
+  private salidaDelMotor: GainNode | null = null;
+  /**
+   * **Las capas propias de la familia del motor**, montadas para la que suena:
+   * ver `CAPAS_DE` en `receta-del-motor.ts`. Se montan al cambiar de familia y
+   * se desmontan al dejarla, así que un avión solo paga las suyas.
+   */
+  private receta: RecetaMontada | null = null;
 
   // Viento
   private windBody: BiquadFilterNode | null = null;
@@ -1110,25 +1154,24 @@ export class Audio {
     // rato, cada vez más despacio, y ese sonido es el que marca el final de
     // un vuelo. Y con la reversa, las que pida la reversa: ver `gasDelMotor`.
     const gas = n ? n.gasDelMotor : controls.engineOn ? controls.throttle : 0;
-    // La misma cuenta que la aguja del cuadro: ver `vueltasDelMotor`.
-    const rpm = controls.engineOn ? vueltasDelMotor(spec, gas) : 0;
     /*
-     * La nota del motor: cuántas cosas pasan por segundo.
+     * **La receta de su familia**: qué suena y a cuánto. Ver
+     * `receta-del-motor.ts`, que es quien sabe en qué se distingue un radial de
+     * un turbofán; aquí solo se monta y se escribe.
      *
-     * En un motor de pistón es la frecuencia de encendido —vueltas por
-     * segundo, por cilindros, entre dos—, y un radial de siete suena a otra
-     * cosa que un cuatro cilindros porque este número es otro, no por magia.
-     *
-     * **Y en una turbina no hay cilindros**, así que los tres aviones de la
-     * flota que la llevan tenían `cylinders: 0` y esta cuenta les daba **cero
-     * hercios**. Un oscilador a cero hercios no suena: el turbohélice y los dos
-     * reactores volaban sin tono de motor. Lo que canta ahí es el paso de las
-     * palas —las del fan, o las de la hélice en un turbohélice—, que es un dato
-     * real del motor y la misma cuenta con el número que toca.
+     * La nota es la frecuencia de encendido en un pistón y el paso de las palas
+     * en una turbina, con las vueltas de la misma cuenta que la aguja del
+     * cuadro —ver `vueltasDelMotor`—, salvo la hélice de un turbohélice en
+     * vuelo, que gira a las del regulador.
      */
-    const firing = spec.palasDeFan
-      ? (rpm / 60) * spec.palasDeFan
-      : (rpm / 60) * (spec.cylinders / 2);
+    const motor = sonidoDelMotor(spec, {
+      gas,
+      enMarcha: controls.engineOn,
+      enElSuelo: state.onGround,
+      altura: state.position.y,
+    });
+    const receta = this.montarLaReceta(ctx, spec.engine);
+    const firing = motor.notaHz;
 
     /*
      * **El viraje se oye.**
@@ -1186,20 +1229,16 @@ export class Audio {
     const parte = clamp(enMarcha, 0, 1);
     // Con el helicóptero, el motor de avión calla: suenan su rotor y sus turbinas.
     const deAvion = this.sonidoDelRotor ? 0 : 1;
-    this.engineGain?.gain.setTargetAtTime(
+    const nota =
       ((controls.engineOn ? 0.1 : 0) + gas * 0.14 + load * 0.03 + carga * 0.02) *
-        parte *
-        deAvion,
-      now,
-      0.1,
-    );
-    this.propGain?.gain.setTargetAtTime(
-      ((controls.engineOn ? 0.03 : 0) + gas * 0.075) * parte * deAvion,
-      now,
-      1.4,
-    );
+      parte *
+      deAvion;
+    this.engineGain?.gain.setTargetAtTime(nota, now, 0.1);
+    // La capa de aire: la hélice, o el chorro de un turbofán. Ver `aire` en la receta.
+    this.propGain?.gain.setTargetAtTime(motor.aire.fuerza * parte * deAvion, now, 1.4);
     this.sonarElRotor(now);
-    this.propFilter?.frequency.setTargetAtTime(120 + rpm * 0.08, now, 0.1);
+    this.propFilter?.frequency.setTargetAtTime(motor.aire.hz, now, 0.1);
+    if (receta) this.sonarLaReceta(receta, motor, parte * deAvion, now);
 
     // ── Viento ──────────────────────────────────────────────────────────
     // El viento sube con la velocidad y además con el derrape: volar de lado
@@ -1636,7 +1675,9 @@ export class Audio {
     this.engineFilter.Q.value = 1.1;
     this.engineGain = ctx.createGain();
     this.engineGain.gain.value = 0;
-    this.engineFilter.connect(this.engineGain).connect(this.bus("motor"));
+    this.salidaDelMotor = ctx.createGain();
+    this.salidaDelMotor.connect(this.bus("motor"));
+    this.engineFilter.connect(this.engineGain).connect(this.salidaDelMotor);
 
     // Resonancia en la banda en la que el oído sitúa un motor. Sin ella, en
     // un altavoz pequeño el motor se oye como un soplido sin carácter.
@@ -1671,7 +1712,8 @@ export class Audio {
     this.loopNoise(noise)
       .connect(this.propFilter)
       .connect(this.propGain)
-      .connect(this.bus("motor"));
+      .connect(this.salidaDelMotor);
+    this.receta = null;
 
     // ── Viento: cuerpo grave y silbido agudo ────────────────────────────
     this.windGain = ctx.createGain();
@@ -1873,7 +1915,10 @@ export class Audio {
     this.ruidos?.anotar("viento", this.windGain);
     this.ruidos?.anotar("lluvia", this.rainGain);
     this.ruidos?.anotar("rumor", this.rollGain);
-    this.ruidos?.anotar("motor", this.engineGain);
+    // El motor entero, y sus dos capas comunes por separado: la nota y el aire.
+    this.ruidos?.anotar("motor", this.salidaDelMotor);
+    this.ruidos?.anotar("motorNota", this.engineGain);
+    this.ruidos?.anotar("motorAire", this.propGain);
     this.ruidos?.anotar("todo", limitador);
   }
 
@@ -1967,6 +2012,88 @@ export class Audio {
     turbina.connect(turbinaGain).connect(motor);
     turbina.start();
     return { soplido, golpe, latido, cola, colaGain, turbina, turbinaGain };
+  }
+
+  /**
+   * **Monta las capas propias de la familia del motor**, si no son ya las que
+   * hay: las de `CAPAS_DE` en `receta-del-motor.ts`. Al cambiar de avión a otra
+   * familia se desmontan las de la anterior —sus osciladores se paran—, así que
+   * cada avión paga solo lo suyo.
+   */
+  private montarLaReceta(ctx: BaseAudioContext, familia: Familia): RecetaMontada | null {
+    if (this.receta?.familia === familia) return this.receta;
+    const salida = this.salidaDelMotor;
+    if (!salida || !this.engineGain || !this.engineFilter || !this.propFilter) return null;
+    if (this.receta) {
+      for (const o of this.receta.osciladores) o.stop();
+      for (const n of this.receta.nodos) n.disconnect();
+    }
+    const capas = capasDe({ engine: familia });
+    const nodos: AudioNode[] = [];
+    const osciladores: OscillatorNode[] = [];
+    const oscilador = (tipo: OscillatorType): OscillatorNode => {
+      const o = ctx.createOscillator();
+      o.type = tipo;
+      o.frequency.value = 1;
+      o.start();
+      osciladores.push(o);
+      nodos.push(o);
+      return o;
+    };
+    const ganancia = (): GainNode => {
+      const g = ctx.createGain();
+      g.gain.value = 0;
+      nodos.push(g);
+      return g;
+    };
+    const filtro = (tipo: BiquadFilterType, q: number): BiquadFilterNode => {
+      const f = ctx.createBiquadFilter();
+      f.type = tipo;
+      f.Q.value = q;
+      nodos.push(f);
+      return f;
+    };
+    const r: RecetaMontada = { familia, capas, nodos, osciladores };
+
+    /*
+     * La capa de aire cambia de forma con la familia: una banda alrededor de
+     * la frecuencia de la hélice, o el chorro, que es ruido que cae por encima
+     * de su pico. Es el mismo filtro con otra forma, sin un nodo más.
+     */
+    this.propFilter.type = familia === "turbofan" ? "lowpass" : "bandpass";
+    this.propFilter.Q.value = familia === "turbofan" ? 0.7 : 1.6;
+
+    if (capas.includes("ciclo")) {
+      // Las líneas del ciclo: una sierra a la mitad de las vueltas, por el mismo timbre que la nota.
+      const ciclo = oscilador("sawtooth");
+      const fuerza = ganancia();
+      ciclo.connect(fuerza).connect(this.engineFilter);
+      r.ciclo = { ciclo, fuerza };
+    }
+    if (capas.includes("sierra")) {
+      // El buzz-saw: una sierra al giro del fan, que lleva todos sus múltiplos, hasta el paso de pala.
+      const sierra = oscilador("sawtooth");
+      const hasta = filtro("lowpass", 0.7);
+      const fuerza = ganancia();
+      sierra.connect(hasta).connect(fuerza).connect(salida);
+      r.sierra = { sierra, hasta, fuerza };
+    }
+    this.receta = r;
+    return r;
+  }
+
+  /** Escribe lo que pide la receta en las capas propias montadas. */
+  private sonarLaReceta(r: RecetaMontada, m: LoQueSuenaElMotor, cuanto: number, now: number): void {
+    if (r.ciclo) {
+      r.ciclo.ciclo.frequency.setTargetAtTime(Math.max(0.1, m.ciclo.hz), now, 0.14);
+      // Entra antes de la ganancia de la nota: sube y baja con ella, y calla con ella.
+      r.ciclo.fuerza.gain.setTargetAtTime(m.ciclo.fuerza * MEZCLA_DEL_MOTOR.ciclo, now, 0.1);
+    }
+    if (r.sierra) {
+      r.sierra.sierra.frequency.setTargetAtTime(Math.max(1, m.sierra.hz), now, 0.14);
+      r.sierra.hasta.frequency.setTargetAtTime(Math.max(20, m.sierra.hastaHz), now, 0.14);
+      r.sierra.fuerza.gain.setTargetAtTime(m.sierra.fuerza * MEZCLA_DEL_MOTOR.sierra * cuanto, now, 0.2);
+    }
   }
 
   /** Dos segundos de ruido blanco generados en memoria. Cero bytes de red. */
