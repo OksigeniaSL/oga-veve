@@ -1054,3 +1054,125 @@ antes y 123-160 después).
 - **El repartidor** (`ui/reparto.ts`), de 14 a 21 ms forzados por salto en su propio `requestAnimationFrame`. Prueba
   sitios y mide cada prueba: es su forma de trabajar y no un orden que se pueda cambiar.
 - Lo demás de «Lo que queda de #198» de H263 sigue como estaba.
+
+## Enmienda H266 (14-12-2026): lo que queda del salto a La Gomera, en trozos y hecho antes (#198)
+
+Lo que quedaba de #198 en el paso del juego, en el cuadro de saltar de El Hierro a encima de La Gomera: el espectro
+de las ondas de montaña, elegir el puesto de salida de allí la primera vez y quién le tapa la salida a quién en el
+tráfico.
+
+### Lo medido antes, y repartido
+
+Con la sonda de los saltos de H263, la compilación de desarrollo de `6575f701`, la CPU ×4 y la Intel, tres cargas de
+cada salto, todas con los cuadros de alrededor por debajo de 15 ms:
+
+| ×4, `6575f701` | Cuadro largo | Cuadros de alrededor |
+|---|---:|---:|
+| Encima de La Gomera | 219,1 · 236,1 · 254,1 ms | 12,2 · 12,1 · 12,0 ms |
+| A crucero | 154,2 · 136,2 · 133,9 ms | 13,0 · 12,5 · 12,9 ms |
+
+Repartido el de La Gomera, en las tres cargas:
+
+- **Las ondas de montaña** (`prepararElEspectro`), 31 a 45 ms: muestrear el relieve con la ladera, 8; el máximo de
+  alrededor de cada nudo, de 6 a 9; las dos medias de la base, de 4 a 12; la FFT, de 4 a 5; y lo de cada número de
+  onda, de 6 a 8. Los demás trozos de la cuenta son de 1,7 a 2,6 ms en Node (H254 a H256), del orden de 7 a 10 a ×4.
+- **Elegir el puesto de salida de La Gomera** (`mudarElPlanSiCambiaDeCampo` → `colocarSenalero` → `puestoDeSalida`
+  → `parDeSalida`), 22 a 28: las búsquedas de ruta (`rodajesDesde` y las de cada puesto a cada espera), de 16 a 22, y
+  lo que se remonta en cada espera (`pistaParaRemontar`), de 4,5 a 5,5.
+- **Quién le tapa la salida a quién** (`retenidos` → `quienTapaSuSalida`), 16 a 18: trazar los caminos del primer
+  tipo del tráfico de allí, 14 —la salida, 10; la llegada, 3—, y la forma de su circuito, 2.
+- Montar el campo, 6; el dibujo, unos 13; y fuera del paso del juego la maquetación del HUD, unos 45, que no entraba.
+
+A crucero no sale ninguna de las tres: es el testigo.
+
+### Lo hecho
+
+**El espectro de las ondas, en cinco trozos** (`prepararElEspectro`, en `flight/ondas.ts`). Era el primer trozo de
+la cuenta, y el más caro: muestrear el relieve con la ladera, el máximo de alrededor de cada nudo, la base de la capa
+con sus dos medias, la FFT del relieve y lo de cada número de onda, todo en el cuadro en que la cuenta empieza, que
+al saltar es el del salto. Ahora cada pieza va en su paso del juego (`TROZOS_DEL_ESPECTRO`), la más cara de unos 8 a
+12 ms a ×4, como un trozo de niveles. Es la misma cuenta en el mismo orden y con los mismos números: lo que pasa de
+un trozo al siguiente vive en la obra (`suelo`, `base`) y en los búferes del relieve crudo y su espectro, que nadie
+más toca hasta que la obra acaba o se tira por otra. La cuenta tarda cuatro cuadros más en estar lista —de 22 a 26
+trozos sin inversión—, unos 70 ms a 60 cuadros por segundo, y mientras tanto se sigue leyendo el campo de antes,
+como siempre. La prueba de lo que cuesta cuenta esos trozos con la constante y no con un dos fijo.
+
+**Las rutas del puesto de salida de cada vecino, buscadas antes de llegar** (`prepararLaSalidaEn`, en
+`world/plan-de-vuelo.ts`). Al mudarse el plan a la isla de enfrente, el señalero se coloca en el puesto de salida de
+allí, que se elegía en ese fotograma: unas decenas de búsquedas de camino, de cada puesto a cada espera y la vuelta
+desde donde se para quien aterriza. Ahora el juego se las pide a un plan gemelo, que no se ve, en un rato libre del
+navegador, detrás del suelo del tráfico de ese vecino (`prepararLosSuelosDeLosVecinos`, en `game.ts`): al arrancar,
+cada vez que a un vecino le llega su parte y cada vez que el plan se rehace.
+
+No se guarda el par elegido sino las rutas, porque lo demás no es de la pista ni de la hora: lo que se remonta y las
+vueltas de la entrada dependen de la pista que hace falta hoy (`pistaNecesariaHoy`), y esa cambia con el aire, el
+viento del campo en que se está y lo que pesa el avión, que quema combustible por el camino. Eso se cuenta al llegar,
+con el día de entonces, y con ello se elige como siempre (`elegirSalida`). Las rutas preparadas se usan solo si al
+llegar son iguales la pista en uso, si se sale empujado (`deContacto`), los puestos posibles —que cambian con la hora,
+y en una plataforma pequeña con el tráfico que hay aparcado— y las esperas; si no, se buscan entonces, como antes. Lo
+que leen las búsquedas se ha mirado siguiendo las llamadas del plan: de lo que cambia, solo `deContacto` y, por los
+puestos, la hora y el tráfico aparcado. `salida-preparada.test.ts` compara, en La Gomera, La Palma y Tenerife Sur, con
+la avioneta, el turbohélice y el reactor de pasarela, el puesto, los pares que se miraron y la raya de un plan que se
+muda con ellas contra uno que se muda sin ellas; con un día distinto al prepararlas y al llegar; y que con otra pista
+o con otro `deContacto` no se usan.
+
+**Quién le tapa la salida a quién** (`retenidos` → `quienTapaSuSalida`), no se ha tocado: depende de dónde estás tú
+en ese instante.
+
+
+Y lo que hace falta para que no se pueda hacer antes, con sus números. Los caminos de un tipo del tráfico se trazan la
+primera vez que alguien los pregunta, y en el salto los pregunta la radio en el mismo fotograma en que se monta el
+tráfico de La Gomera: son 14 de sus 16 a 19 ms. Se trazan con lo que el juego le da como tierra (`tierra`, en
+`ponerTrafico`): los sitios que evitar —dónde está tu avión, dónde acaba tu raya y tu puesto—, tu raya entera, tu
+puesto con tus alas y, en tierra, tu avión como ocupado. El tráfico aparca lejos de esos sitios (`lejosDe`, en
+`world/suelo-del-trafico.ts`), así que el camino que sale depende de dónde estás tú en ese instante: hecho antes, desde
+El Hierro, saldría con otro avión en otro sitio. Lo único que no depende de ti es la forma del circuito, unos 2 ms, y
+no compensa una caché para eso.
+
+### Lo medido después
+
+Con la misma sonda, la compilación de `6575f701` y la de esta rama (`c017396e`), alternando antes y después en cada
+vuelta y en orden cambiado, tres vueltas de cada salto, el 14-12-2026 a las 23 h, con las pruebas de vitest de otra
+tirada corriendo al lado —en todas las cargas los cuadros de alrededor se quedan entre 11,8 y 13,7 ms—:
+
+| ×4 | Antes | Después |
+|---|---:|---:|
+| Encima de La Gomera: cuadro largo | 234,5 · 236,1 · 253,3 ms | **185,3 · 184,6 · 168,2 ms** |
+| · las ondas, en el perfil | 40,7 · 42,9 · 44,4 ms | **6,1 · 6,4 · 6,8 ms** |
+| · elegir el puesto de salida | 23,2 · 23,8 · 23,1 ms | **7,2 · 7,8 · 7,0 ms** |
+| · quién le tapa la salida a quién | 16,7 · 16,2 · 18,8 ms | 17,1 · 18,3 · 17,1 ms |
+| · el segundo cuadro | 164,2 · 169,0 · 185,3 ms | 126,5 · 157,9 · 140,7 ms |
+| · cuadros de alrededor | 11,8 · 11,8 · 12,1 ms | 12,0 · 11,9 · 12,3 ms |
+| A crucero: cuadro largo | 139,2 · 135,8 · 136,6 ms | 136,0 · 136,2 · 137,1 ms |
+
+En mediana, el cuadro largo encima de La Gomera baja **de 236 a 185 ms**, los 50 que se esperaban: unos 36 de las
+ondas y unos 16 del puesto. A crucero no cambia, que es lo que tiene que pasar: allí no estaba ninguna de las dos. De
+las ondas, en el cuadro del salto queda solo el primer trozo, muestrear el relieve; los otros cuatro caen en los
+cuadros siguientes, y no alargan ninguno: del tercero al duodécimo tras el salto, el más largo pasa de 98 ms a 67. Del
+puesto queda lo que depende del día, lo que se remonta en cada espera, de 5 a 6 ms. El segundo cuadro también baja, sin
+perfilar.
+
+**Que no cambia lo que se ve.** Las ondas son la misma cuenta en el mismo orden, y la prueba lo mira número a número
+contra la hecha de una vez; solo cambia en qué cuadros se hace, y mientras dura se sigue leyendo el campo de antes,
+como cuando cambia el viento. El puesto es el mismo, con la misma raya: las rutas son las mismas búsquedas con los
+mismos datos, hechas antes, y lo que depende del día se cuenta al llegar, como siempre; la prueba lo compara con el de
+un plan que no las tenía preparadas.
+
+**El banco de rendimiento**, con la Intel (`OGA_GPU=1 verificar-rendimiento.mjs tenerife-norte`), con esta rama: todo
+dentro y sin un `✗` —a ×4, el puesto en 10,2 ms de mediana, en el aire 11,9, en crucero 10,8, en la nube 10,9 y
+mirando a la bandada 11,9—, y ningún material recompilado en ninguno de los cinco sitios.
+
+**El vuelo entero** de Tenerife Norte a La Palma con el JAZ 60, el que cambia de isla en vuelo y se muda con las rutas
+preparadas: PLACEHOLDER_VUELO
+
+### Lo que queda de #198
+
+- **Quién le tapa la salida a quién**, de 16 a 19 ms en el cuadro de la isla vecina: depende de dónde estás tú al
+  llegar, ver arriba.
+- **Lo que se remonta en cada espera**, de 5 a 6 ms al elegir el puesto de llegada, porque depende del día.
+- **El primer trozo de las ondas**, muestrear el relieve, de 6 a 7 ms: se podría partir por filas si hiciera falta.
+- **Montar el campo**, unos 6 ms, y el dibujo, de 13 a 15.
+- **La maquetación del HUD en cada salto**: `reservarArriba`, de 16 a 31 ms, y el repartidor, de 20 a 23, fuera del
+  paso del juego (enmienda de la tanda 131).
+- **El segundo cuadro tras el salto**, de 127 a 158 ms encima de La Gomera y de 101 a 119 a crucero, sin perfilar.
+- **El `Worker` de las fotos** y el montaje de Barajas, como estaban.
