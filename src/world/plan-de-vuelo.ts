@@ -3665,9 +3665,11 @@ export class PlanDeVuelo {
     if (!p || p.deContacto !== this.deContacto || !mismaPistaDelPlan(p.pista, this.pista)) return undefined;
     if (p.puestos.length !== puestos.length || p.puestos.some((q, i) => q.ref !== puestos[i]!.ref)) return undefined;
     if (!mismosPuntos(p.puestos.map((q) => q.xy), puestos.map((q) => q.xy))) return undefined;
-    if (!mismosPuntos(p.esperas, this.esperasPosibles())) return undefined;
+    const esperas = this.esperasPosibles();
+    if (!mismosPuntos(p.esperas, esperas)) return undefined;
     this.salidasPreparadasUsadas++;
-    return p;
+    // Con las esperas de aquí, que son las mismas: el par lleva los puntos de este plan y no los del gemelo.
+    return { ...p, esperas };
   }
 
   /**
