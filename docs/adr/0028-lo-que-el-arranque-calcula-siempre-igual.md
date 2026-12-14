@@ -1119,8 +1119,7 @@ o con otro `deContacto` no se usan.
 **Quién le tapa la salida a quién** (`retenidos` → `quienTapaSuSalida`), no se ha tocado: depende de dónde estás tú
 en ese instante.
 
-
-Y lo que hace falta para que no se pueda hacer antes, con sus números. Los caminos de un tipo del tráfico se trazan la
+Por qué no se puede hacer antes, con sus números. Los caminos de un tipo del tráfico se trazan la
 primera vez que alguien los pregunta, y en el salto los pregunta la radio en el mismo fotograma en que se monta el
 tráfico de La Gomera: son 14 de sus 16 a 19 ms. Se trazan con lo que el juego le da como tierra (`tierra`, en
 `ponerTrafico`): los sitios que evitar —dónde está tu avión, dónde acaba tu raya y tu puesto—, tu raya entera, tu
@@ -1132,8 +1131,8 @@ no compensa una caché para eso.
 ### Lo medido después
 
 Con la misma sonda, la compilación de `6575f701` y la de esta rama (`c017396e`), alternando antes y después en cada
-vuelta y en orden cambiado, tres vueltas de cada salto, el 14-12-2026 a las 23 h, con las pruebas de vitest de otra
-tirada corriendo al lado —en todas las cargas los cuadros de alrededor se quedan entre 11,8 y 13,7 ms—:
+vuelta y en orden cambiado, tres vueltas de cada salto, el 14-12-2026 a las 23 h, con una tirada de vitest de este
+encargo corriendo al lado —en todas las cargas los cuadros de alrededor se quedan entre 11,8 y 13,7 ms—:
 
 | ×4 | Antes | Después |
 |---|---:|---:|
