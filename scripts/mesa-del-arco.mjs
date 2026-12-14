@@ -92,7 +92,7 @@ export function elPilotoDelBanco(texto, { antesDeH89 = false } = {}) {
     ${constante(t, "LO_QUE_TARDA_LA_TRAYECTORIA")}
     const pistaAhora = () => o.pistaDeAhora();
     const finalAhora = (d) => o.puntoDeFinalDe(d);
-    const velocidadesDeFinal = [], bajadaReciente = [], velocidadReciente = [], trazaDeLaFinal = [];
+    const velocidadesDeFinal = [], bajadaReciente = [], velocidadReciente = [], rumboReciente = [], trazaDeLaFinal = [];
     let ultimoRenglonDeLaFinal = -Infinity, errorDeGasAntes = null, sendaSinPerseguir = null;
     let aLaVista = null, masAltoEnFinal = 0, enLaPuerta = null, manoDeLaFinal = false;
     let senda = null, memoriaDeSenda = null, relojDeSenda = null, gasDeLaSubida = null, picadoEnLaSenda = 0, palancaQueLleva = null;

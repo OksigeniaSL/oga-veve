@@ -98,6 +98,7 @@ import { colacionesDelVuelo, sinRelleno } from "./colaciones-perdidas.mjs";
 import { laTorreDelVuelo } from "./torre-perdida.mjs";
 import { destinoQueNoVale } from "./destino-del-banco.mjs";
 import { CRUZA_ANTES_DE_LA_FINAL, faltaParaLaFinalDelPlan } from "./cruce-de-la-ruta.mjs";
+import { fallosDeLaPuerta, seVaPorLaPuerta } from "./la-puerta-estabilizada.mjs";
 
 const ESCENARIO = process.argv[2] ?? "tenerife-norte";
 const TRAMO = process.argv[3] ?? "guyrami";
@@ -1103,6 +1104,13 @@ await page.addScriptTag({
  */
 await page.addScriptTag({
   content: `globalThis.__alAirePorLarga = ${alAirePorLarga.toString()}; globalThis.__aguantaHastaPasarLaZona = ${aguantaHastaPasarLaZona.toString()}; globalThis.__laTomaLargaSeFrena = ${laTomaLargaSeFrena.toString()};`,
+});
+/*
+ * **Y si se va al aire por no llegar estabilizado a la puerta, desde su
+ * módulo**, que lo prueba `la-puerta-estabilizada.test.mjs`.
+ */
+await page.addScriptTag({
+  content: `globalThis.__fallosDeLaPuerta = ${fallosDeLaPuerta.toString()}; globalThis.__seVaPorLaPuerta = ${seVaPorLaPuerta.toString()};`,
 });
 /*
  * **Y los flaps hasta el viento en cola, por la de maniobra de cada muesca,
@@ -5345,6 +5353,12 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
   let frustradasPorTuSalida = 0;
   /** Y cuántas se fue porque el juego ya había dado la frustrada. */
   let frustradasPorElJuego = 0;
+  /**
+   * **Y cuántas por no llegar estabilizado a la puerta**, con lo que falló en
+   * cada una. Ver `la-puerta-estabilizada.mjs`.
+   */
+  let frustradasPorLaPuerta = 0;
+  const idasPorLaPuerta = [];
   /** Y cuántas se fue por pasarse la zona de toma sin tocar (H108). */
   let frustradasPorLaToma = 0;
   /**
@@ -5742,6 +5756,8 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
   const bajadaReciente = [];
   // Y la velocidad, igual: ver «la puerta de la final estabilizada».
   const velocidadReciente = [];
+  // Y el rumbo por el suelo contra el de la pista, rad, con su signo: igual.
+  const rumboReciente = [];
   /** Cómo se pasó por la puerta, o `null` si no se ha pasado. */
   let enLaPuerta = null;
   /**
@@ -6324,7 +6340,11 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
    */
   const CIRCUITO_DE_MAS = 600;
   const frustradasHastaAhora = () =>
-    frustradasPorLaPista + frustradasPorTuSalida + frustradasPorElJuego + frustradasPorLaToma;
+    frustradasPorLaPista +
+    frustradasPorTuSalida +
+    frustradasPorElJuego +
+    frustradasPorLaToma +
+    frustradasPorLaPuerta;
   const tope = () => TOPE + (frustradasHastaAhora() >= 2 ? CIRCUITO_DE_MAS : 0);
   /*
    * Y el tiempo se lee del juego, no se cuenta por vueltas.
@@ -8346,6 +8366,34 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
       }
     }
     /*
+     * **Y si no se llega estabilizado a la puerta, al aire** (ver
+     * `la-puerta-estabilizada.mjs`): a quinientos pies en visual y a mil en
+     * instrumental, «requires an immediate go-around». Una vez por final, en
+     * cuanto se pasa la puerta, y dos veces como mucho. El obediente no: hace
+     * lo que le dice el juego.
+     */
+    if (etapa === "final" && !s.onGround && !obedienteEnElBanco && enLaPuerta && !enLaPuerta.juzgada) {
+      enLaPuerta.juzgada = true;
+      const fallos = globalThis.__fallosDeLaPuerta(enLaPuerta, {
+        llevaFlaps: !!suyas.llevaFlaps,
+        trenRetractil: !!suyas.trenRetractil,
+      });
+      if (
+        globalThis.__seVaPorLaPuerta({
+          fallos,
+          empezoPorDebajo: enLaPuerta.empezoPorDebajo,
+          yaSeFue: frustradasPorLaPuerta,
+        })
+      ) {
+        frustradasPorLaPuerta++;
+        idasPorLaPuerta.push({ t: +t.toFixed(1), pies: enLaPuerta.pies, fallos });
+        rumboDeSalida = porDelante()?.h ?? rumboDeSalida;
+        aDonde = 1;
+        etapa = "subir";
+        irseConFlaps(s);
+      }
+    }
+    /*
      * **Y una final que se deja es una final que no cuenta.** Al irse al aire
      * se olvidan la recogida y la puerta: lo que se mide es la final que
      * acabó tocando.
@@ -8387,6 +8435,7 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
       sendaSencilla = 0;
       bajadaReciente.length = 0;
       velocidadReciente.length = 0;
+      rumboReciente.length = 0;
     }
     if (etapa === "arrancar") {
       /*
@@ -10170,6 +10219,16 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
       while (velocidadReciente.length && t - velocidadReciente[0].t > 5)
         velocidadReciente.shift();
       /*
+       * **Y el rumbo por el suelo, también de media**, con su signo: con
+       * `03018G30KT` en Gran Canaria, una ráfaga de través de un segundo le
+       * mueve al JAZ 90 la trayectoria ocho o nueve grados y la deja volver,
+       * y la puerta, mirada en un instante, lo daba por «cruzado» con el avión
+       * en el eje. Lo que dice el criterio es ir por el eje, no que el aire
+       * no te mueva. La trayectoria por el suelo, no la nariz: ver abajo.
+       */
+      rumboReciente.push({ t, e: error(Math.atan2(s.velocity.x, -s.velocity.z), hp) });
+      while (rumboReciente.length && t - rumboReciente[0].t > 5) rumboReciente.shift();
+      /*
        * La de mil pies, solo en la final larga de un destino: en el circuito
        * se entra en final más alto que eso en algunos campos, pero virando
        * desde la base, y eso es visual — quinientos. Ver `PUERTA_ALTA`.
@@ -10208,7 +10267,12 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
            * que con viento cruzado la nariz metida al viento, que es la
            * corrección de deriva de verdad, no cuenta como «cruzado».
            */
-          rumbo: +((Math.abs(error(trayectoria, hp)) * 180) / Math.PI).toFixed(1),
+          rumbo: +(
+            (Math.abs(rumboReciente.reduce((a, b) => a + b.e, 0) / Math.max(1, rumboReciente.length)) * 180) /
+            Math.PI
+          ).toFixed(1),
+          // Y el del instante, para la traza.
+          rumboAhora: +((Math.abs(error(trayectoria, hp)) * 180) / Math.PI).toFixed(1),
           // Con qué radio se planeó el viraje a final, y de cuántas medidas sale. Ver `medirElViraje`.
           radio: Math.round(elArcoHastaElEje(s).radio / MARGEN_DEL_VIRAJE),
           medidas: medidasDelViraje,
@@ -10918,6 +10982,8 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
     sinAnularAlDartela,
     frustradasPorLaPista,
     frustradasPorElJuego,
+    frustradasPorLaPuerta,
+    idasPorLaPuerta,
     frustradasPorLaToma,
     tomasLargasFrenadas,
     idaPorLaToma,
@@ -13394,29 +13460,23 @@ comprobarSiVolo(
  * décimas de la Vref y alineando en el último kilómetro.
  */
 {
+  /*
+   * La de la final que acabó tocando: las que no se estabilizaron se dejaron
+   * en la puerta y se dicen detrás (`la-puerta-estabilizada.mjs`).
+   */
   const p = vuelo.enLaPuerta;
-  const a = vuelo.avion ?? {};
-  const fallos = [];
-  if (p) {
-    if (a.llevaFlaps && p.flaps < 0.95) fallos.push(`flaps ${p.flaps}`);
-    if (a.trenRetractil && p.tren < 0.99) fallos.push("sin tren");
-    if (p.nudos < p.vref || p.nudos > p.vref + 20)
-      fallos.push(`${p.nudos} kt con Vref ${p.vref}`);
-    if (Math.abs(p.senda) > p.tolSenda)
-      fallos.push(`${p.senda} m de la senda (±${p.tolSenda})`);
-    if (Math.abs(p.eje) > p.tolEje)
-      fallos.push(`${p.eje} m del eje (±${p.tolEje})`);
-    if (p.rumbo > 5) fallos.push(`${p.rumbo}° cruzado`);
-    if (p.baja > 5.08) fallos.push(`bajando a ${p.baja} m/s de media`);
-  }
+  const fallos = p ? fallosDeLaPuerta(p, vuelo.avion ?? {}) : [];
+  const idas = (vuelo.idasPorLaPuerta ?? [])
+    .map((x) => ` · a los ${x.t} s, al aire en la puerta de ${x.pies} ft: ${x.fallos.join(", ")}`)
+    .join("");
   comprobarSiVolo(
     "la final llega estabilizada a su puerta",
     !!p && fallos.length === 0,
-    p
-      ? `${p.pies} ft${p.empezoPorDebajo ? " (la final empezó por debajo)" : ""} · ${p.nudos} kt (Vref ${p.vref}) · flaps ${p.flaps} · senda ${p.senda} m · eje ${p.eje} m · ${p.rumbo}° · bajando ${p.baja} m/s` +
-          ` · vira en ${p.radio} m (${p.medidas} medidas)` +
-          (fallos.length ? ` · ✗ ${fallos.join(", ")}` : "")
-      : "no pasó por la puerta",
+    (p
+      ? `${p.pies} ft${p.empezoPorDebajo ? " (la final empezó por debajo)" : ""} · ${p.nudos} kt (Vref ${p.vref}) · flaps ${p.flaps} · senda ${p.senda} m · eje ${p.eje} m · ${p.rumbo}° (${p.rumboAhora}° en el instante) · bajando ${p.baja} m/s` +
+        ` · vira en ${p.radio} m (${p.medidas} medidas)` +
+        (fallos.length ? ` · ✗ ${fallos.join(", ")}` : "")
+      : "no pasó por la puerta") + idas,
     "«que vuele como un piloto de verdad: final estabilizada a mil pies»",
   );
 }
