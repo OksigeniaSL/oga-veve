@@ -403,9 +403,10 @@ const FRENO_DE_PIE = 0.4;
  * que dice qué es cada uno cuando no hay fuente que lo diga. Ver la cabecera.
  *
  * Un eje que lleva `QUIETO` lecturas sin moverse se apunta como lo que es: a
- * tope, un freno de pie suelto; en el centro, el timón; lejos del centro, una
- * palanca de gases. Lo apuntado no se olvida mientras el aparato siga puesto,
- * como `GasDelHotas`: un freno pisado no deja de ser un freno.
+ * tope, un freno de pie suelto; lejos del centro, una palanca de gases. El
+ * timón no, que en el centro hay también ejes que no existen: es el que se
+ * mueve sin ser freno. Lo apuntado no se olvida mientras el aparato siga
+ * puesto, como `GasDelHotas`: un freno pisado no deja de ser un freno.
  */
 export class ComoSeQuedan {
   /** Lecturas seguidas sin moverse, y dónde empezó la quietud. */

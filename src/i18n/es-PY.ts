@@ -34,7 +34,7 @@ export const ES_PY = {
   "ajustes.cabeceo.normal": "Normal",
   "ajustes.cabeceo.invertido": "Al revés",
   "ajustes.vibracion": "Vibración del mando",
-  "ajustes.vibracion.si": "Que vibre",
+  "ajustes.vibracion.si": "Con vibración",
   "ajustes.vibracion.no": "Sin vibración",
   "ajustes.unidades": "Unidades",
   "ajustes.unidades.peldano": "Las del peldaño",
