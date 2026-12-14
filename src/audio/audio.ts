@@ -2069,6 +2069,7 @@ export class Audio {
       const fuerza = ganancia();
       ciclo.connect(fuerza).connect(this.engineFilter);
       r.ciclo = { ciclo, fuerza };
+      this.ruidos?.anotar("motorCiclo", fuerza);
     }
     if (capas.includes("sierra")) {
       // El buzz-saw: una sierra al giro del fan, que lleva todos sus múltiplos, hasta el paso de pala.
@@ -2077,6 +2078,7 @@ export class Audio {
       const fuerza = ganancia();
       sierra.connect(hasta).connect(fuerza).connect(salida);
       r.sierra = { sierra, hasta, fuerza };
+      this.ruidos?.anotar("motorSierra", fuerza);
     }
     this.receta = r;
     return r;

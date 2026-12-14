@@ -83,7 +83,7 @@ async function medir(page, gas, velocidad) {
       // Lo que tarda en asentarse: las vueltas y las ganancias van con constantes de décimas.
       await espera(3000);
       const potencia = [];
-      // Y las dos capas comunes por separado, donde las hay: la nota y el aire.
+      // Y cada capa por separado, donde las hay: la nota, el aire y las propias de la familia.
       const capas = {};
       let eficaz = 0;
       let n = 0;
@@ -94,7 +94,7 @@ async function medir(page, gas, velocidad) {
         const medida = o.ruidos().medida;
         const m = medida.motor;
         eficaz += Number.isFinite(m) ? Math.pow(10, m / 10) : 0;
-        for (const k of ["motorNota", "motorAire"])
+        for (const k of ["motorNota", "motorAire", "motorCiclo", "motorSierra"])
           if (k in medida) capas[k] = (capas[k] ?? 0) + (Number.isFinite(medida[k]) ? Math.pow(10, medida[k] / 10) : 0);
         const esp = o.ruidosEspectro("motor");
         fs = esp.fs;

@@ -1187,7 +1187,10 @@ Lo que está hecho así:
 
 - **El motor y la hélice**, el **viento** con su silbido, la **bocina** y el
   **bataneo** de la pérdida, los **motivos** de la interfaz y el
-  **chasquido** del pulsador de la radio — `src/audio/audio.ts`.
+  **chasquido** del pulsador de la radio — `src/audio/audio.ts`. Lo que
+  distingue el motor de cada familia —las líneas del ciclo del radial, la nota
+  quieta del turbohélice, el chorro y el *buzz-saw* del turbofán— lo cuenta
+  `src/audio/receta-del-motor.ts`, con la fuente de cada número.
 - **La lluvia** de fuera y **el trueno** cuando no han llegado los grabados — `audio.ts`.
 - **Los ruidos del vuelo** — `src/audio/ruidos.ts` decide y
   `src/audio/ruidos-en-el-aire.ts` suena —: la lluvia contra el parabrisas y
