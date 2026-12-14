@@ -126,4 +126,20 @@ describe("el régimen que marcan", () => {
   it("y a tope llega al tope", () => {
     expect(regimen(PYKASU, 1, true)).toBeCloseTo(1, 2);
   });
+
+  /*
+   * La aguja de un turbohélice dice TRQ, y el par es la potencia a las vueltas
+   * del regulador, no las vueltas: marcaba un 53 % a ralentí en el JAZ 60.
+   */
+  it("en un turbohélice marca el par: casi nada a ralentí y el cien por cien a fondo", () => {
+    for (const id of ["jaz-50", "jaz-60"]) {
+      const a = aircraftById(id);
+      expect(a.sound.engine).toBe("turboprop");
+      expect(cuadroDe(a).rotulo).toBe("TRQ");
+      expect(regimen(a, 0, true)).toBeLessThan(0.05);
+      expect(regimen(a, 0.5, true)).toBeCloseTo(0.5, 2);
+      expect(regimen(a, 1, true)).toBeCloseTo(1, 2);
+      expect(regimen(a, 1, false)).toBe(0);
+    }
+  });
 });
