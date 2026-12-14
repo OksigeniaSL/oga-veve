@@ -2071,7 +2071,15 @@ export class Audio {
       // Las líneas del ciclo: una sierra a la mitad de las vueltas, por el mismo timbre que la nota.
       const ciclo = oscilador("sawtooth");
       const fuerza = ganancia();
-      ciclo.connect(fuerza).connect(this.engineFilter);
+      /*
+       * **Sin lo de debajo de veinte hercios**, que es el suelo de lo que oye una
+       * persona (ver `motor.test.ts`): la sierra empieza en cuatro o cinco
+       * hercios a ralentí, y eso no sale por ningún altavoz; solo gastaría margen
+       * del compresor del bus y engordaría la medida sin que se oyera nada.
+       */
+      const oible = filtro("highpass", 0.7);
+      oible.frequency.value = 20;
+      ciclo.connect(fuerza).connect(oible).connect(this.engineFilter);
       r.ciclo = { ciclo, fuerza };
       this.ruidos?.anotar("motorCiclo", fuerza);
     }
