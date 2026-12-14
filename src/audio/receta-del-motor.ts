@@ -107,11 +107,12 @@ export interface ParaElMotor {
 /**
  * Lo que pesa el chorro a fondo en la mezcla del motor. Es mezcla y no dato,
  * como el 0,075 de la hélice: ajustado con `scripts/oir-los-motores.mjs` para
- * que a fondo suene **por debajo del fan**, que es lo que dicen las medidas de
- * un turbofán de mucho flujo secundario: el fan es lo que más suena en el
- * despegue y el chorro va detrás.
+ * que a fondo suene **por debajo del fan**, unos seis decibelios, que es el
+ * orden que dicen las medidas de un turbofán de mucho flujo secundario: el fan
+ * es lo que más suena en el despegue y el chorro va detrás. Con 0,05 quedaba
+ * veintisiete decibelios por debajo: no se oía.
  */
-export const CHORRO_A_TOPE = 0.05;
+export const CHORRO_A_TOPE = 0.55;
 
 const clamp = (v: number, lo: number, hi: number): number => Math.max(lo, Math.min(hi, v));
 

@@ -572,10 +572,14 @@ interface RecetaMontada {
  * ajustan midiendo con `scripts/oir-los-motores.mjs`, no se sacan de un manual.
  */
 const MEZCLA_DEL_MOTOR = {
-  /** Las líneas del ciclo del radial, contra la nota, que entra a uno. */
-  ciclo: 0.5,
-  /** El buzz-saw a tope. */
-  sierra: 0.06,
+  /**
+   * Las líneas del ciclo del radial, contra la nota, que entra a uno. A la par:
+   * con la mitad, medidas en el banco quedaban catorce decibelios por debajo de
+   * las de encendido y el radial seguía midiendo casi lo mismo que el pistón.
+   */
+  ciclo: 1,
+  /** El buzz-saw a tope: medido, unos nueve decibelios por debajo del silbido del fan. */
+  sierra: 0.1,
 } as const;
 
 function clamp(value: number, min: number, max: number): number {
