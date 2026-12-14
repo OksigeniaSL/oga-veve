@@ -860,3 +860,156 @@ y la horneada solo vale si cae entera dentro de ellos. La versión del horneado 
 han vuelto a hornear: fuera de la cabecera, las diecinueve rejillas salen idénticas byte a byte a las de antes, o sea
 que fundir el borde no ha movido ni un centímetro de pavimento. La prueba monta además cada campo como lo monta el
 juego de vecino, con el borde fundido con lo de fuera, y pide la misma huella.
+
+## Enmienda H263 (13-12-2026): los dos tirones al saltar, repartidos, y dos cosas hechas antes (#198)
+
+Lo que quedaba de #190 y pasó a #198: el cuadro largo al saltar encima de una isla vecina, sin repartir, y el otro
+programa de esa isla; el primer cuadro tras saltar a crucero, con el guion «sin nada mayor de 8 ms» y lo demás sin
+repartir; y el `Worker` de las fotos y los reescalados.
+
+### Lo medido otra vez, y repartido
+
+Desde H23c ha cambiado mucho —las ondas de montaña, las lenticulares, las calles de nubes, el bucle propio, lo
+transparente en una pasada—, así que se midió antes de tocar nada. Una sonda nueva (`medir-saltos.mjs`, en el
+directorio de trabajo del encargo), sobre la de H23c: la compilación con `NODE_ENV=development vite build`, servida
+como ficheros quietos con las teselas, Chrome sin cabeza con la Intel —`ANGLE (Intel, Mesa Intel(R) Iris(R) Xe
+Graphics (RPL-P), OpenGL 4.6)`—, un contexto nuevo por carga. El Hierro con `leccion=despegue`, catorce segundos
+quieto a ×1, la CPU ×4 y el salto dentro de un `requestAnimationFrame`: **a crucero**, tres mil metros sobre la pista,
+a 120 m/s y con el automático, el de H23c; y **encima de La Gomera**, a 3.500 m sobre su pista, con su rumbo. Se
+cuentan los cuadros desde un segundo antes hasta tres después, con el perfil de V8 cada 0,2 ms —casado con
+`performance.now` por una marca: un bucle ocupado con nombre—, las llamadas de WebGL cronometradas, los programas que
+aparecen y se van, y lo que el navegador da del cuadro como `long-animation-frame`.
+
+| ×4, `b8d9b3c9` | Cuadro largo | Cuadros de alrededor |
+|---|---:|---:|
+| A crucero | 187,5 · 151,6 · 151,0 ms | 12,0 · 11,5 · 11,7 ms |
+| Encima de La Gomera | 307,0 · 321,4 · 289,5 ms | 11,7 · 11,4 · 11,3 ms |
+
+El de crucero está donde lo dejó H23e (133–154). El de la isla vecina ha crecido desde los 230 de H23c, y el perfil
+dice por qué. Repartidos, de la primera carga de cada uno —las otras dos dan lo mismo con diez milisegundos arriba o
+abajo—:
+
+**A crucero, 188 ms.**
+
+- El fotograma del juego, 103: dos pasos del juego, 68, sin nada mayor de 10 —la radio, anunciar, el plan, las
+  teclas, el piloto automático—; y el dibujo, 35, de los que casi 30 son **dos programas que se estrenan**: dos de
+  Lambert con instancias —una con color por instancia— que desde el puesto no habían entrado nunca en el cuadro.
+- **La maquetación del HUD, fuera del fotograma del juego**, 61: la llamada del `ResizeObserver` de la barra
+  (`medirLaBarra`), 34, con tres `getBoundingClientRect` de 10 u 11 ms cada uno —el navegador la da como forzada
+  entera, 33 de 35—, y el repartidor del HUD (`ui/reparto.ts`), 27, en su propio `requestAnimationFrame`, 24 de ellos
+  forzados.
+- Lo que no es guion —estilo, maquetación, el resto—, unos 20.
+
+Eso es lo que H23e dejó «sin repartir»: no estaba en el paso del juego.
+
+**Encima de La Gomera, 307 ms.**
+
+- **El cambio de campo**, unos 105: al llegar a la isla de enfrente el juego monta allí su tráfico y su plan, y la
+  radio lo pregunta en ese mismo fotograma. Si allí hay una sola calle (`unaSolaCalle`, una búsqueda de ruta de cada
+  boca de la pista a cada puesto, con el grafo de sus calles armado de nuevo), 50; quién le tapa la salida a quién,
+  15; elegir el puesto de salida en La Gomera por primera vez (`paresDeSalida`, desde el señalero), 22 a 25; montar
+  el campo, 7.
+- **Las ondas de montaña**, 36 a 51 (`prepararElEspectro`, en `flight/ondas.ts`), al cambiar de sitio. No entraba en
+  el encargo.
+- El dibujo, 33, de los que unos 18 son dos programas de `MeshBasicMaterial` —el «otro programa» de H23c, que eran
+  dos—: de cosas que ya estaban en la escena y no habían entrado nunca en el cuadro, una de ellas con textura. Uno
+  tiene la misma llave que otro que three suelta en el mismo salto —lo sueltan los dos saltos, cuatro programas cada
+  vez—.
+- La maquetación del HUD, 48 —la barra, 32; el repartidor, 16—.
+
+No es la subida de la malla de la isla —`bufferData`, 1,3 MB en 1 ms— ni las fotos: en ninguno de los dos cuadros
+hay `texImage2D`, y las teselas ya se decodifican y se reescalan fuera del hilo principal con `createImageBitmap`
+desde el punto 166. Lo que queda de ese punto de #198 es la foto de una pieza de cada sitio, que se sube al llegar,
+con el avión en el puesto (`subirLaFotoYa`, H9c), y no al saltar.
+
+### Lo hecho
+
+Dos cosas que se calculan siempre igual y se pueden hacer antes, sin cambiar lo que se ve.
+
+**El suelo del tráfico de cada campo, uno por aeródromo y por pista en uso** (`SuelosDelTrafico`, en
+`world/suelos-del-trafico.ts`). `sueloDelTrafico` arma el grafo de las calles y apunta sus cuentas la primera vez que
+se le preguntan; el juego lo armaba otra vez cada vez que montaba el tráfico de un campo. Ahora se guarda uno por
+aeródromo y por lo único que lee de la pista —el centro, el rumbo, el largo y el umbral desplazado— y el ancho; la
+altura del sol se le sigue preguntando cada vez, que es lo único que cambia con la hora. Y el de cada vecino se arma,
+y se le pregunta la calle única, **en un rato libre del navegador** (`requestIdleCallback`), un vecino por rato: al
+arrancar y cada vez que a un vecino le llega su parte, que puede cambiarle la cabecera; si al llegar la cabecera es
+otra, se arma entonces, como antes. Es la misma cuenta con los mismos datos, así que da lo mismo hacerla antes:
+`suelos-del-trafico.test.ts` lo compara con uno recién armado en La Gomera, El Hierro y Tenerife Norte, por las dos
+cabeceras, y mira que la misma pista en otro objeto —el juego le añade la senda— no lo vuelve a armar.
+
+**Los programas de lo que aún no ha entrado en el cuadro, pedidos en un rato libre** (`compilarLoQueNoSeHaVisto`, en
+`game.ts`). Es lo que H23c hizo con el suelo de la isla vecina, para todo lo demás: se recorre la escena, se apartan
+las cosas que llevan un material sin programa todavía —three apunta en sus propiedades los programas de cada
+material— y se le piden a three con `compile`, con las luces y la niebla de la escena, que es la llave del dibujo de
+verdad. Lo ya compilado ni se toca. Se mira al arrancar y cada cinco segundos mientras se juega, porque hay cosas que
+llegan después —la ciudad, los sitios con modelo—, y cuesta un recorrido de la escena.
+
+### Lo medido después
+
+Con la misma sonda, el paquete de `b8d9b3c9` y el de esta rama, alternando antes y después en cada vuelta y en orden
+cambiado, tres vueltas de cada salto, el 13-12-2026 a medianoche, con otros bancos de navegador en la máquina antes y
+después de la tanda —no a la vez: hay un candado— y una carga de 6 a 7.
+
+| ×4 | Antes | Después |
+|---|---:|---:|
+| A crucero: cuadro largo | 169,4 · 169,4 · 176,4 ms | **171,3 · 153,0 · 139,7 ms** |
+| · programas que se estrenan en él | 2 · 2 · 2 | **0 · 0 · 0** |
+| · el dibujo, en el perfil | 36 · 31 · 27 ms | **16 · 14 · 10 ms** |
+| · cuadros de alrededor | 11,8 · 12,5 · 14,6 ms | 14,4 · 12,1 · 13,9 ms |
+| Encima de La Gomera: cuadro largo | 344,9 · 305,9 · 321,7 ms | **271,0 · 306,9 · 253,7 ms** |
+| · la calle única, en el perfil | 53 · 52 · 55 ms | **0 · 0 · 0 ms** |
+| · programas que se estrenan en él | 2 · 2 · 2 | **0 · 1 · 0** |
+| · el dibujo, en el perfil | 32 · 24 · 25 ms | **16 · 16 · 14 ms** |
+| · cuadros de alrededor | 14,0 · 13,9 · 12,6 ms | 11,8 · 13,0 · 12,5 ms |
+
+Lo que se quitó se ha ido entero y en las seis cargas: la calle única ya no está en el cuadro de la isla vecina, y los
+dos programas de cada salto tampoco. El programa que queda en una carga de La Gomera es otro, de puntos, que en las
+otras dos no sale: algo que no tenía programa todavía en la última vuelta de mirar —son cada cinco segundos— o que se
+crea en el mismo salto. En mediana, el cuadro largo baja **de 322 a 271 ms encima de La Gomera** y **de 169 a 153
+a crucero**. El primero es lo que se esperaba —50 de la calle única y unos 15 de los programas, menos el ruido—; el
+segundo, algo menos que los 15 a 25 que se le quitan al dibujo, porque en esta máquina dos cargas de lo mismo se
+llevan veinte milisegundos en lo demás del cuadro —la maquetación del HUD, de 31 a 41—. Los cuadros de alrededor no
+cambian: lo que se hace en ratos libres no se ve en la mediana.
+
+**Que no cambia lo que se ve.** La calle única es la misma cuenta con los mismos datos, hecha antes; la prueba la
+compara con la de un suelo recién armado. Y `compile` es lo que el dibujo haría con ese material la primera vez que
+entrase en el cuadro, con la misma llave: no cambia el programa, cambia cuándo se pide.
+
+**El banco de rendimiento**, con la Intel (`OGA_GPU=1 verificar-rendimiento.mjs tenerife-norte`), con esta rama:
+todo dentro y sin un `✗` —a ×4, el puesto en 10,3 ms de mediana, en el aire 13,1, en crucero 10,6, en la nube 10,7 y
+mirando a la bandada 11,9—, y ningún material recompilado en ninguno de los cinco sitios.
+
+**Lo que no se ha comprobado.** El vuelo entero de Tenerife Norte a La Palma con el JAZ 60 —el que cambia de isla en
+vuelo— se paró a los dos minutos, en la lista de antes de despegar, porque hacía falta la máquina para otra cosa: no
+hay vuelo entero con esta rama. Tampoco han corrido las pruebas de vitest que tocan el tráfico y la radio
+(`turno-de-pista`, `salida-tapada`, `secuencia-de-llegadas` y las demás que miran `ponerTrafico` o la calle única):
+se quedaron esperando sitio en la máquina; solo `suelos-del-trafico.test.ts`, que pasa entera. Y no se ha medido
+aparte lo que cuesta la primera vuelta de `compilarLoQueNoSeHaVisto` en el puesto, más allá de que el banco de
+rendimiento no la ve.
+
+### Lo que queda de #198
+
+- **La maquetación del HUD en cada salto**, la parte más grande que queda en los dos: 45 a 60 ms a ×4. La llamada del
+  `ResizeObserver` de la barra (`medirLaBarra`) lee una caja, escribe una variable de la hoja y lee la siguiente, y
+  cada lectura detrás de una escritura rehace la maquetación del HUD entero: tres veces, de 10 a 13 ms cada una. No es
+  un orden que se pueda cambiar sin más: el rincón se coloca con el alto de la barra (`.rincon`, `top`) y con el ancho
+  de la columna (`right`), y `reservarArriba` lo mide después. Reordenarlo pide repasar regla a regla qué lee cada
+  medida; leer todas las cajas antes de escribir quitaría dos de las tres. Y el repartidor (`ui/reparto.ts`), 15 a
+  27 ms en su propio `requestAnimationFrame`, casi todo maquetación forzada.
+- **Las ondas de montaña al cambiar de sitio** (`prepararElEspectro`, en `flight/ondas.ts`): 31 a 51 ms en el cuadro
+  de la isla vecina. No entraba en este encargo.
+- **El resto del cambio de campo**: elegir el puesto de salida del vecino la primera vez (`paresDeSalida`, desde el
+  señalero), 22 a 39 ms; quién le tapa la salida a quién en el tráfico (`retenidos` → `quienTapaSuSalida`), 17 a
+  27 ms, que con el suelo ya armado sigue buscando sus rutas; montar el campo, 7. Lo primero se puede preparar como la
+  calle única —es el par puesto y espera del plan del vecino, y depende de la pista en uso y de la hora—; lo segundo
+  depende de dónde están los demás en ese momento.
+- **El segundo cuadro tras el salto**, que también es largo: 92 a 116 ms a crucero y 143 encima de La Gomera, sin
+  perfilar.
+- **Lo que se crea en el mismo salto** —las luces del vecino se montan al acercarse (`ponerLucesDelVecino`)— no
+  puede tener el programa pedido antes, porque su material no existe hasta entonces. Si su llave ya la tiene otro, no
+  cuesta nada; si no, como los puntos de una carga de La Gomera, se compila en el cuadro.
+- **El `Worker` de las fotos y los reescalados**: en los cuadros de los dos saltos no hay ni una subida de foto
+  —ningún `texImage2D`—, y las teselas ya se decodifican y reescalan fuera del hilo principal. Lo que queda es la foto
+  de una pieza de cada sitio, que se sube al llegar con el avión en el puesto (`subirLaFotoYa`, H9c: unos 229 ms a ×4
+  por foto, de ellos la decodificación del JPEG). Sacarla del hilo principal con `createImageBitmap` costaría unos
+  ciento cincuenta megas más en la tablet con El Hierro y sus dos vecinas (H9c), y no toca los saltos.
