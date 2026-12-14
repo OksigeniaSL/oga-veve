@@ -9,7 +9,8 @@
  * reconocerlos por cómo se quedan. Ver la cabecera de `mandos-fisicos.ts`.
  */
 
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { InputManager } from "./input";
 import {
   ComoSeQuedan,
   JuntaDeMandos,
@@ -253,5 +254,69 @@ describe("dos palancas: manda la que se está usando", () => {
     junta.leer([consola(0)]);
     expect(junta.leer([consola(0.6)]).lectura?.throttle).toBeCloseTo(0.6, 6);
     expect(junta.leer([consola(0)]).lectura?.throttle).toBeUndefined();
+  });
+});
+
+describe("del navegador al control del juego", () => {
+  /*
+   * El camino entero, con `navigator.getGamepads` de mentira: lo que fallaba
+   * era `readGamepad`, que cogía el primero. Con la palanca en el 0, los
+   * pedales no llegaban al timón ni el cuadrante al gas.
+   */
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  function conMandos(pads: () => readonly unknown[]): InputManager {
+    vi.stubGlobal("window", { addEventListener() {}, removeEventListener() {} });
+    vi.stubGlobal("navigator", { getGamepads: () => pads().map((p) => ({ connected: true, ...(p as object) })) });
+    return new InputManager({ querySelector: () => null } as unknown as HTMLElement, {} as never);
+  }
+
+  it("la palanca, el gas del cuadrante y el timón de los pedales llegan los tres", () => {
+    let timon = 0;
+    let gas = 1;
+    const input = conMandos(() => [
+      mando(0, PALANCA, [0.6, 0, 0, 0]),
+      mando(1, CUADRANTE, [gas, 1, 1]),
+      mando(2, SAITEK_PEDALES, [-1, -1, timon]),
+    ]);
+    for (let i = 0; i < QUIETO + 2; i++) input.update(1 / 60);
+    timon = 0.8;
+    gas = -1;
+    input.update(1 / 60);
+    expect(input.pide.alabeo).toBeGreaterThan(0.5);
+    expect(input.pide.timon).toBeGreaterThan(0.7);
+    expect(input.controls.throttle).toBeCloseTo(1, 6);
+    expect(input.ultimoMando).toBe("joystick");
+  });
+
+  it("la vibración se pide al mando que vibra, no a los pedales, y nada con el ajuste apagado", () => {
+    const pedidas: string[] = [];
+    const conMotores = {
+      ...mando(0, "Xbox Wireless Controller", [0, 0, 0, 0], [], "standard"),
+      vibrationActuator: {
+        type: "dual-rumble",
+        playEffect: () => {
+          pedidas.push("consola");
+          return Promise.resolve("complete");
+        },
+      },
+    };
+    const pedales = { ...mando(1, SAITEK_PEDALES, [-1, -1, 0]), vibrationActuator: null };
+    const input = conMandos(() => [conMotores, pedales]);
+    input.update(1 / 60);
+    expect(input.hayMandoQueVibra()).toBe(true);
+    input.vibrar({ fuerte: 0.5, debil: 0.5, ms: 100 });
+    expect(pedidas).toEqual(["consola"]);
+    input.ponerVibracion(false);
+    input.vibrar({ fuerte: 0.5, debil: 0.5, ms: 100 });
+    expect(pedidas).toEqual(["consola"]);
+  });
+
+  it("y sin mando que vibre, la fila del ajuste no tiene a quién mandar", () => {
+    const input = conMandos(() => [mando(0, SAITEK_PEDALES, [-1, -1, 0])]);
+    input.update(1 / 60);
+    expect(input.hayMandoQueVibra()).toBe(false);
   });
 });
