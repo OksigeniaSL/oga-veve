@@ -578,6 +578,9 @@ export interface LoJuntado {
   readonly aparecen: readonly ClaseDeMando[];
 }
 
+/** Lo que sale sin ningún mando: uno solo, que no se reserva en cada fotograma. */
+const SIN_MANDOS: LoJuntado = { lectura: null, usado: null, aparecen: [] };
+
 type Canal = "palanca" | "timon" | "gas";
 const CANALES: readonly Canal[] = ["palanca", "timon", "gas"];
 
@@ -628,6 +631,8 @@ export class JuntaDeMandos {
   private clases = new Set<ClaseDeMando>();
 
   leer(mandos: readonly MandoConectado[]): LoJuntado {
+    // Sin mandos, ni antes ni ahora —una tablet, casi siempre—: nada que reservar.
+    if (mandos.length === 0 && this.aparatos.size === 0 && this.clases.size === 0) return SIN_MANDOS;
     // Los que se han ido, o que en su sitio hay otro, se olvidan.
     for (const [i, a] of this.aparatos)
       if (!mandos.some((m) => m.index === i && m.id === a.id)) this.aparatos.delete(i);
@@ -659,13 +664,19 @@ export class JuntaDeMandos {
       if (seUsa || !a.uso) a.uso = { botones, ejes: Array.from(m.axes) };
       else a.uso.botones = botones;
       if (seUsa) usado = claseDe(lectura.aparato);
+      /*
+       * Un aparato que solo da un mando —unos pedales, un cuadrante— se queda
+       * con él al enchufarlo: quien enchufa pedales quiere el timón en los
+       * pies, y no tener que pisar a fondo para quitárselo al giro del mango.
+       */
+      const soloUno = Number(lectura.da.palanca) + Number(lectura.da.timon) + Number(lectura.da.gas) === 1;
       for (const c of CANALES) {
         const v = valorDe(lectura, c);
         const ref = a.ref[c];
         if (v === null) a.ref[c] = null;
         else if (this.dueno[c] === m.index) a.ref[c] = v;
-        else if (nuevo) a.ref[c] = v;
-        else if (ref === null || cuantoSeFue(v, ref) > SE_LO_QUEDA[c]) {
+        else if (nuevo && !soloUno) a.ref[c] = v;
+        else if (nuevo || ref === null || cuantoSeFue(v, ref) > SE_LO_QUEDA[c]) {
           this.dueno[c] = m.index;
           a.ref[c] = v;
         }

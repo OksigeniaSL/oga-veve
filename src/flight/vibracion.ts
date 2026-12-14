@@ -76,13 +76,17 @@ export function pedirSacudida(
   for (const pad of pads) {
     const v = vibradorDe(pad);
     if (!v) continue;
-    v.playEffect("dual-rumble", {
-      duration: s.ms,
-      startDelay: 0,
-      strongMagnitude: s.fuerte,
-      weakMagnitude: s.debil,
-    }).catch(() => undefined);
-    pedidas++;
+    try {
+      v.playEffect("dual-rumble", {
+        duration: s.ms,
+        startDelay: 0,
+        strongMagnitude: s.fuerte,
+        weakMagnitude: s.debil,
+      }).catch(() => undefined);
+      pedidas++;
+    } catch {
+      // Uno que no entiende lo pedido no tiembla, y el vuelo sigue.
+    }
   }
   return pedidas;
 }

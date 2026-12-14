@@ -233,6 +233,16 @@ describe("dos palancas: manda la que se está usando", () => {
     expect(alabeando?.rudder).toBeGreaterThan(0.6);
   });
 
+  it("unos pedales que se enchufan se quedan con el timón: no hay que pisar a fondo para quitárselo a la palanca", () => {
+    const junta = new JuntaDeMandos();
+    const palanca = mando(0, PALANCA, [0, 0, 0, 0]);
+    leerVeces(junta, [palanca], 5);
+    leerVeces(junta, [palanca, mando(1, SAITEK_PEDALES, [-1, -1, 0])]);
+    // Un toque suave del pedal, menos de lo que hace falta para quitarle un mando a otro.
+    const suave = junta.leer([palanca, mando(1, SAITEK_PEDALES, [-1, -1, 0.15])]).lectura;
+    expect(suave?.rudder).toBeGreaterThan(0.1);
+  });
+
   it("los botones, de cualquiera: el gatillo de uno frena aunque la palanca sea del otro", () => {
     const junta = new JuntaDeMandos();
     const l = junta.leer([
