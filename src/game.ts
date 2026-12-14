@@ -72,6 +72,7 @@ import { HELICOPTERO_DESDE_ARRIBA } from "./ui/dibujos-del-helicoptero";
 import { nombreCorto } from "./ui/nombre-del-campo";
 import { InputManager } from "./flight/input";
 import type { LoQueVeLaMano } from "./flight/mano";
+import { Vibracion } from "./flight/vibracion";
 import {
   AL_QUE_REMONTA,
   claveDeTorre,
@@ -9559,6 +9560,7 @@ export class Game {
           { cual: "tractor", explicacion: this.explicacionDelTractor },
           { cual: "aCasa", explicacion: this.explicacionDeVolverACasa },
         ],
+        () => this.input.hayMandoQueVibra(),
       );
     }
     const pausaRoot = document.getElementById("pausa");
@@ -19401,6 +19403,7 @@ export class Game {
       this.reducedMotion,
     );
     this.input.ponerSignoDeCabeceo(signoDeCabeceo(ajustes));
+    this.input.ponerVibracion(ajustes.vibracion === "si");
     // Y si el avión de hoy mete las patas, que decide si hay palanca de tren,
     // y lo que tardan sus flaps. Ver `flight/flaps.ts`.
     this.input.ponerAeronave(
@@ -25290,6 +25293,7 @@ export class Game {
     this.advanceMission(dt);
     this.moverALaGente(dt);
     this.announce(this.flight.state);
+    this.sacudirElMando();
     /*
      * **Y desde dónde se escucha**, que es la vista: fuera, la cabina de mando
      * o el pasaje no oyen lo mismo. Ver `oidoDe`.
@@ -47667,6 +47671,26 @@ export class Game {
   }
 
   /**
+   * **El mando que tiembla**: el bataneo de la pérdida mientras dura y el
+   * toque de las ruedas con su fuerza, en los mandos que vibran y con el
+   * ajuste puesto. Cuánto, según el peldaño. Ver `flight/vibracion.ts`.
+   */
+  private sacudirElMando(): void {
+    const sacudida = this.vibracion.paso(performance.now(), {
+      enPerdida: this.flight.state.stalled,
+      toque: this.toqueParaElMando,
+      peldano: this.tier.avisos,
+    });
+    this.toqueParaElMando = null;
+    if (sacudida) this.input.vibrar(sacudida);
+  }
+
+  /** Cuándo tiembla el mando. Ver `sacudirElMando`. */
+  private readonly vibracion = new Vibracion();
+  /** La bajada al tocar tierra en este paso, para el mando; `null` si no se ha tocado. */
+  private toqueParaElMando: number | null = null;
+
+  /**
    * Convierte cambios de estado en sonido.
    *
    * Se hace comparando con el fotograma anterior y no dentro del modelo de
@@ -47679,6 +47703,8 @@ export class Game {
       // Toque de ruedas. Una toma dura suena distinto de una suave, que es lo
       // que enseña a aterrizar sin necesidad de puntuación ninguna.
       this.avisar(state.touchdownSinkRate > 2.5 ? "error" : "touchdown");
+      // Y en las manos, con su fuerza: ver `sacudirElMando`.
+      this.toqueParaElMando = state.touchdownSinkRate;
       /*
        * **Y lo que decía la senda se retira al tocar.** En la recogida todo
        * avión va por debajo del PAPI —se está posando—, y la tarjeta que salía

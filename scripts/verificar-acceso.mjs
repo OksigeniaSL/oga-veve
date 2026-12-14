@@ -749,6 +749,24 @@ for (const { id: boton, caja } of paneles) {
  * de debajo. Sin pila de paneles ganaba el que se hubiera registrado antes:
  * Escape cerraba la pausa y dejaba los ajustes flotando sobre el vuelo.
  */
+/*
+ * **Con un mando que vibra puesto**, que la fila de la vibración solo sale
+ * con él: sin esto, este banco no la vería nunca. Quieto y sin botones, para
+ * que no mueva nada; y se quita al salir de los ajustes.
+ */
+await page.evaluate(() => {
+  globalThis.__getGamepadsDeVerdad = navigator.getGamepads?.bind(navigator);
+  const pad = {
+    id: "Mando de banco (STANDARD GAMEPAD)",
+    index: 0,
+    mapping: "standard",
+    connected: true,
+    axes: [0, 0, 0, 0],
+    buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })),
+    vibrationActuator: { type: "dual-rumble", playEffect: () => Promise.resolve("complete") },
+  };
+  navigator.getGamepads = () => [pad];
+});
 await page.click('[data-hud="pausa"]');
 await page.waitForTimeout(500);
 await page.click('[data-pausa="ajustes"]');
@@ -757,6 +775,16 @@ const ajustesAbiertos = await page.evaluate(
   () => document.querySelector("#ajustes")?.hidden === false,
 );
 if (ajustesAbiertos) {
+  const vibracion = await page.evaluate(
+    () => document.querySelectorAll('#ajustes [data-ajuste="vibracion"]').length,
+  );
+  comprobar(
+    "ajustes: con un mando que vibra, sale la fila de la vibración",
+    vibracion === 2,
+    `${vibracion} opciones`,
+  );
+  if (process.env.OGA_FOTOS)
+    await page.screenshot({ path: `${process.env.OGA_FOTOS}/ajustes-con-mando-que-vibra.png` });
   peores = peores.concat(await auditar(page, "ajustes", "#ajustes"));
   peores = peores.concat(await tambienEnAlto(page, "ajustes"));
   await page.keyboard.press("Escape");
@@ -777,6 +805,10 @@ if (ajustesAbiertos) {
 } else {
   comprobar("ajustes: se abren desde la pausa", false, "no se abrieron");
 }
+await page.evaluate(() => {
+  const deVerdad = globalThis.__getGamepadsDeVerdad;
+  navigator.getGamepads = deVerdad ?? (() => []);
+});
 
 /*
  * **Y cada juego se cierra antes de abrir el siguiente.** Una pestaña con el
