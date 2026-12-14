@@ -323,7 +323,10 @@
  * caro, el de preparar la inversión, 5 ms, y el del rotor con el salto, 3. Con
  * lo que sacude el salto (H262), el trozo de lo que rodea la capa y el salto
  * pasa de 4,0–4,5 ms a 4,0–5,1 con el relieve de Tenerife, y en cada fotograma
- * se lee un número más. El campo se hace también en tierra,
+ * se lee un número más. El primer trozo, el del relieve y su FFT, era el más
+ * caro en el navegador —de 31 a 45 ms con la CPU ×4, en el cuadro de saltar a
+ * otra isla— y va desde H266 en cinco (`TROZOS_DEL_ESPECTRO`), cuatro cuadros
+ * más de cuenta. El campo se hace también en tierra,
  * para que la nube de la onda se vea antes de despegar. Se
  * rehace cuando el viento cambia más de un metro y medio por segundo, la `N`
  * más de un diez por ciento, o el avión se aleja más de un cuarto de la
@@ -421,6 +424,13 @@ export const REJILLA_DEL_JUEGO: RejillaDeOndas = Object.freeze({
 
 /** Cuántos niveles se calculan en cada paso: ver «Lo que cuesta». */
 export const NIVELES_POR_PASO = 2;
+
+/**
+ * **En cuántos trozos se prepara el espectro del relieve** (H266): muestrear el
+ * relieve, el máximo alrededor de cada nudo, la base de la capa con sus dos
+ * medias, la FFT, y lo de cada número de onda. Ver «Lo que cuesta».
+ */
+export const TROZOS_DEL_ESPECTRO = 5;
 
 /** Con qué cambio de viento se rehace el campo, m/s. */
 const CAMBIO_DE_VIENTO = 1.5;
@@ -906,7 +916,8 @@ export class OndasDeMontana {
     readonly inv: Inversion | null;
     nivel: number;
     ms: number;
-    preparada: boolean;
+    /** Cuántos trozos del espectro van hechos, de `TROZOS_DEL_ESPECTRO`: ver `prepararElEspectro`. */
+    preparada: number;
     /** Si ya se preparó la onda de la inversión, en su trozo, y por qué nivel va. */
     invPreparada: boolean;
     nivelInv: number;
@@ -1048,10 +1059,10 @@ export class OndasDeMontana {
     const r = this.rejilla;
     const n = r.lado;
     const c = this.celdas;
-    if (!obra.preparada) {
-      // El relieve y su FFT, en un trozo propio cuando la cuenta va por trozos.
-      this.prepararElEspectro(obra);
-      obra.preparada = true;
+    while (obra.preparada < TROZOS_DEL_ESPECTRO) {
+      // El relieve y su FFT, en trozos propios cuando la cuenta va por trozos.
+      this.prepararElEspectro(obra, obra.preparada);
+      obra.preparada++;
       if (cuantos < r.niveles) {
         obra.ms += (typeof performance !== "undefined" ? performance.now() : Date.now()) - t0;
         return;
@@ -1406,8 +1417,33 @@ export class OndasDeMontana {
     return this.subeLaOnda;
   }
 
-  /** Muestrea el relieve, le hace la FFT y prepara lo de cada número de onda. */
-  private prepararElEspectro(obra: NonNullable<OndasDeMontana["obra"]>): void {
+  /**
+   * **Muestrea el relieve, le hace la FFT y prepara lo de cada número de onda**,
+   * en `TROZOS_DEL_ESPECTRO` trozos, uno por llamada: `trozo` dice cuál.
+   *
+   * Iba de una vez, y era el trozo más caro de la cuenta: al saltar de El Hierro
+   * a encima de La Gomera, con la CPU ×4 y la Intel, de 31 a 45 ms en el cuadro
+   * del salto —muestrear el relieve con la ladera, 8; el máximo alrededor, de 6
+   * a 9; las dos medias, de 4 a 12; la FFT, 5; y lo de cada número de onda, de
+   * 6 a 8— cuando los demás trozos se quedan en 7 a 10 (H266). Partido por sus
+   * costuras, ninguno pasa de lo que pasa uno de los niveles.
+   *
+   * Es la misma cuenta, en el mismo orden y con los mismos números: lo que
+   * pasa de un trozo al siguiente vive en la obra (`suelo`, `base`) y en
+   * `bufRe` —el relieve crudo—, `hRe` y `hIm`, que nadie más toca hasta que la
+   * obra acaba o se tira por otra (`empezar`). `bufIm` es de paso dentro de
+   * cada trozo.
+   */
+  private prepararElEspectro(obra: NonNullable<OndasDeMontana["obra"]>, trozo: number): void {
+    if (trozo === 0) this.muestrearElRelieve(obra);
+    else if (trozo === 1) this.buscarLaCumbre(obra);
+    else if (trozo === 2) this.ponerLaBase(obra);
+    else if (trozo === 3) this.hacerLaFFTDelRelieve(obra);
+    else this.prepararLosNumerosDeOnda(obra);
+  }
+
+  /** El relieve crudo en `bufRe` y en el suelo de la obra. Ver `prepararElEspectro`. */
+  private muestrearElRelieve(obra: NonNullable<OndasDeMontana["obra"]>): void {
     const r = this.rejilla;
     const n = r.lado;
     const crudo = this.bufRe;
@@ -1420,16 +1456,32 @@ export class OndasDeMontana {
         obra.suelo[j * n + i] = crudo[j * n + i]!;
       }
     }
-    /*
-     * **La capa que rodea el monte**: lo que sube por encima y levanta la
-     * onda es solo lo de arriba, `U/N` por debajo de la cumbre de alrededor.
-     * Ver «El monte que levanta la onda» arriba.
-     */
+  }
+
+  /**
+   * **La capa que rodea el monte**: lo que sube por encima y levanta la
+   * onda es solo lo de arriba, `U/N` por debajo de la cumbre de alrededor.
+   * Ver «El monte que levanta la onda» arriba.
+   */
+  private alcanceDeLaCapa(obra: NonNullable<OndasDeMontana["obra"]>): number {
+    return Math.hypot(obra.u, obra.v) / obra.n;
+  }
+
+  /** La cumbre de alrededor de cada nudo, en la base de la obra. Ver `prepararElEspectro`. */
+  private buscarLaCumbre(obra: NonNullable<OndasDeMontana["obra"]>): void {
+    if (!Number.isFinite(this.alcanceDeLaCapa(obra))) return;
+    const r = this.rejilla;
+    const radio = Math.max(1, Math.round(RADIO_DE_LA_CUMBRE / r.paso));
+    maximoAlrededor(this.bufRe, obra.base, this.bufIm, r.lado, radio);
+  }
+
+  /** La base de la capa que levanta la onda, de la cumbre de alrededor. Ver `prepararElEspectro`. */
+  private ponerLaBase(obra: NonNullable<OndasDeMontana["obra"]>): void {
+    const r = this.rejilla;
+    const n = r.lado;
     const base = obra.base;
-    const alcance = Math.hypot(obra.u, obra.v) / obra.n;
+    const alcance = this.alcanceDeLaCapa(obra);
     if (Number.isFinite(alcance)) {
-      const radio = Math.max(1, Math.round(RADIO_DE_LA_CUMBRE / r.paso));
-      maximoAlrededor(crudo, base, this.bufIm, n, radio);
       for (let i = 0; i < this.celdas; i++) base[i] = Math.max(0, base[i]! - alcance);
       const suave = Math.max(1, Math.round(RADIO_DE_LA_CUMBRE / (2 * r.paso)));
       for (let k = 0; k < 2; k++) mediaAlrededor(base, this.bufIm, n, suave);
@@ -1443,6 +1495,13 @@ export class OndasDeMontana {
       const techo = obra.inv.base + Math.max(obra.inv.grosor, GROSOR_MINIMO);
       for (let i = 0; i < this.celdas; i++) base[i] = Math.max(base[i]!, techo);
     }
+  }
+
+  /** Lo que asoma por encima de la base, fundido al borde, y su FFT. Ver `prepararElEspectro`. */
+  private hacerLaFFTDelRelieve(obra: NonNullable<OndasDeMontana["obra"]>): void {
+    const n = this.rejilla.lado;
+    const crudo = this.bufRe;
+    const base = obra.base;
     for (let j = 0; j < n; j++) {
       const fz = fundidoDelBorde(j, n);
       for (let i = 0; i < n; i++) {
@@ -1455,6 +1514,12 @@ export class OndasDeMontana {
     else obra.eta.fill(0, 0, this.celdas);
     this.hIm.fill(0);
     fft2(this.hRe, this.hIm, n, false);
+  }
+
+  /** Para cada número de onda, `σ`, el paso de un nivel al siguiente y la presión en el suelo. Ver `prepararElEspectro`. */
+  private prepararLosNumerosDeOnda(obra: NonNullable<OndasDeMontana["obra"]>): void {
+    const r = this.rejilla;
+    const n = r.lado;
     const dk = (2 * Math.PI) / (n * r.paso);
     const dz = r.entreNiveles;
     const N2 = obra.n * obra.n;
@@ -1815,7 +1880,7 @@ export class OndasDeMontana {
       forzado: conInv ? new Float32Array(this.celdas) : null,
       nivel: 0,
       ms: 0,
-      preparada: false,
+      preparada: 0,
       campo: new Float32Array(r.niveles * this.celdas),
       eta: new Float32Array(r.niveles * this.celdas),
       base: new Float32Array(this.celdas),
