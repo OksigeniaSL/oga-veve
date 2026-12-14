@@ -740,9 +740,22 @@ export class RuidosEnElAire {
     return Object.values(this.enchufes).filter((e) => e.enchufado).length;
   }
 
-  /** Y una capa de fuera de aquí —el viento, el motor— para medirla igual. */
+  /**
+   * Y una capa de fuera de aquí —el viento, el motor— para medirla igual.
+   *
+   * Si la capa cambia de nodo —las propias de cada familia de motor se montan
+   * de nuevo al cambiar de avión—, su analizador viejo se suelta: seguiría
+   * oyendo el nodo desmontado, que ya no suena.
+   */
   anotar(nombre: string, nodo: AudioNode | null): void {
-    if (nodo) this.capas[nombre] = nodo;
+    if (!nodo) return;
+    const viejo = this.capas[nombre];
+    const oido = this.analizadores.get(nombre);
+    if (viejo !== nodo && oido) {
+      viejo?.disconnect(oido);
+      this.analizadores.delete(nombre);
+    }
+    this.capas[nombre] = nodo;
   }
 
   // ── Piezas ──────────────────────────────────────────────────────────────
