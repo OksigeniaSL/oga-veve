@@ -2175,6 +2175,12 @@ export class PlanDeVuelo {
   tramosDeOtros: () => readonly QuienTieneElTramo[] = () => [];
 
   /**
+   * **Si el coche del sígame te va guiando ahora**: delante y sin apartarse.
+   * Lo pone el juego, que es quien lo lleva. Ver `paradaPorElTramo`.
+   */
+  conCocheDelante: () => boolean = () => false;
+
+  /**
    * El de la cola detrás del que se está parado ahora, en los ejes del
    * fichero, y cuánto hace que no se avanza detrás de él. Ver
    * `PACIENCIA_EN_LA_COLA`.
@@ -5218,7 +5224,19 @@ export class PlanDeVuelo {
    * llega a cero. `Infinity` si nada lo impide.
    */
   private paradaPorElTramo(): number {
-    return this.paradasPorElTramo().avion;
+    const { avion, coche } = this.paradasPorElTramo();
+    /*
+     * **Y con el coche del sígame delante, detrás de él** a lo que se aparta
+     * un coche, como al entrar en el puesto (`antesDeEntrar`, H148). El coche
+     * espera antes de la calle del otro a su distancia (`EL_COCHE_SE_APARTA`)
+     * y el avión a la suya, que en la avioneta es menos: con `30015G28KT` en
+     * Los Rodeos, saliendo por la 30 con un tráfico en la calle de enfrente, el
+     * coche se paró a siete metros del punto donde se paraba el JAZ 20, y el
+     * avión, a diez metros por segundo a treinta del coche, frenó hasta él. Un
+     * coche de verdad se para delante del avión que lleva, y el avión, detrás.
+     */
+    if (!this.conCocheDelante() || !Number.isFinite(coche)) return avion;
+    return Math.min(avion, coche - this.avion.batalla - MORRO_A_LA_BARRA - EL_COCHE_SE_APARTA);
   }
 
   /**

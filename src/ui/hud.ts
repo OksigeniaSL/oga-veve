@@ -74,7 +74,7 @@ import {
 } from "./manga-de-viento";
 import { matriculaDe } from "../flight/matricula";
 import { reconocer } from "../flight/reconocimiento";
-import { aPxDelHud, escribirRincon } from "./escala";
+import { aPxDelHud, escalaDe, escribirRincon } from "./escala";
 import { escribir, esconder, poner } from "./si-cambia";
 import {
   TELEFONO_APAISADO,
@@ -4459,14 +4459,6 @@ export class Hud {
   private medirLaBarra(): void {
     const barra = this.root.querySelector<HTMLElement>(".hud__arriba");
     if (!barra) return;
-    const escribir = (): void => {
-      const alto = Math.round(
-        aPxDelHud(this.root, barra.getBoundingClientRect().height),
-      );
-      if (alto > 0) {
-        this.root.style.setProperty("--alto-de-la-barra", `${alto}px`);
-      }
-    };
     /*
      * **Y lo ancha que es la columna de mandos**, para que el rincón de avisos
      * se ponga a su lado en las pantallas bajas. Se había escrito a mano —los
@@ -4476,39 +4468,6 @@ export class Hud {
      * así que se observa.
      */
     const columna = this.root.querySelector<HTMLElement>(".hud__derecha");
-    const escribirColumna = (): void => {
-      if (!columna) return;
-      const caja = columna.getBoundingClientRect();
-      const ancho = Math.round(aPxDelHud(this.root, caja.width));
-      this.root.style.setProperty("--columna-ancho", `${ancho}px`);
-      /*
-       * **Y dónde empieza por la izquierda**, para que en cabina la lámpara
-       * y el subtítulo acaben antes de la tarjeta del gas y del freno: iban
-       * de lado a lado y les pasaban por encima. El ancho no basta, que en el
-       * teléfono la columna no llega al borde —le queda a la derecha la
-       * palanca del gas—.
-       */
-      if (caja.width > 2)
-        this.root.style.setProperty(
-          "--columna-izquierda",
-          `${Math.round(aPxDelHud(this.root, caja.left))}px`,
-        );
-      else this.root.style.removeProperty("--columna-izquierda");
-      /*
-       * **Y dónde acaba por abajo**, para que de pie, en cabina, lo que se lee
-       * empiece debajo de ella (ver «De pie, lo que se lee va debajo de la
-       * columna de mandos» en la hoja). Lo de dentro y no la caja, que en dos
-       * de fondo las tarjetas se salen de ella.
-       */
-      const abajo = [...columna.children]
-        .map((c) => c.getBoundingClientRect())
-        .filter((c) => c.width > 0 && c.height > 0)
-        .reduce((max, c) => Math.max(max, c.bottom), caja.height > 2 ? caja.bottom : 0);
-      this.root.style.setProperty(
-        "--columna-abajo",
-        `${Math.round(aPxDelHud(this.root, abajo))}px`,
-      );
-    };
     /*
      * **Y dónde acaba la columna de la pausa**, para la tarjeta de quien habla
      * del pasaje, que de pie va de lado a lado y empieza debajo de ella —ver
@@ -4526,21 +4485,41 @@ export class Hud {
      * pantalla se comía la pausa. Ver `--vistas-derecha` en la hoja.
      */
     const antes = this.root.querySelector<HTMLElement>(".antes");
-    const escribirVistas = (): void => {
-      const caja = vistas?.getBoundingClientRect();
-      if (caja && caja.height > 0)
-        document.documentElement.style.setProperty(
-          "--vistas-abajo",
-          `${Math.round(caja.bottom)}px`,
-        );
-      const cajas = [vistas, antes]
+    /*
+     * **Primero se mide todo y después se escribe** (#198). Se medía la barra,
+     * se escribía su alto, se medía la columna, se escribía, y lo mismo con
+     * las vistas: cada medida detrás de una escritura le hacía rehacer al
+     * navegador la maquetación del HUD entero, de 10 a 13 ms cada vez a ×4,
+     * tres veces en cada salto de un campo a otro (ADR 0028, enmienda H263).
+     * Nada de lo que se mide aquí —la barra, la columna y lo que lleva dentro,
+     * las vistas, los botones de antes de arrancar— lee ninguna de las
+     * variables que se escriben: las leen el rincón, el cuadro, el mapa y los
+     * subtítulos. Así que medidas todas de una vez salen igual, y la
+     * maquetación se hace una.
+     */
+    const medir = () => {
+      const escala = escalaDe(this.root);
+      const alPx = (px: number): number => Math.round(px / escala);
+      const alto = alPx(barra.getBoundingClientRect().height);
+      const caja = columna?.getBoundingClientRect();
+      /*
+       * **Y dónde acaba la columna por abajo**, para que de pie, en cabina, lo
+       * que se lee empiece debajo de ella (ver «De pie, lo que se lee va
+       * debajo de la columna de mandos» en la hoja). Lo de dentro y no la
+       * caja, que en dos de fondo las tarjetas se salen de ella.
+       */
+      const columnaAbajo =
+        columna && caja
+          ? [...columna.children]
+              .map((c) => c.getBoundingClientRect())
+              .filter((c) => c.width > 0 && c.height > 0)
+              .reduce((max, c) => Math.max(max, c.bottom), caja.height > 2 ? caja.bottom : 0)
+          : 0;
+      const cajaDeVistas = vistas?.getBoundingClientRect();
+      const derecha = [vistas, antes]
         .map((e) => e?.getBoundingClientRect())
-        .filter((c): c is DOMRect => !!c && c.width > 0 && c.height > 0);
-      const derecha = cajas.reduce((max, c) => Math.max(max, c.right), 0);
-      this.root.style.setProperty(
-        "--vistas-derecha",
-        `${Math.round(aPxDelHud(this.root, derecha))}px`,
-      );
+        .filter((c): c is DOMRect => !!c && c.width > 0 && c.height > 0)
+        .reduce((max, c) => Math.max(max, c.right), 0);
       /*
        * **Y hasta dónde bajan**, para apartarse de ellos solo donde llegan.
        * En una tablet de 900 × 600 la barra se parte en dos filas y los
@@ -4550,26 +4529,52 @@ export class Hud {
        * botones y no sus cajas: medidas las cajas, en esa tablet bajaban
        * hasta el subtítulo y los botones no. Ver `--aparte-arriba`.
        */
-      const abajo = [vistas, antes]
+      const bajan = [vistas, antes]
         .flatMap((e) => (e ? [...e.querySelectorAll("button")] : []))
         .map((b) => b.getBoundingClientRect())
         .filter((c) => c.width > 0 && c.height > 0)
         .reduce((max, c) => Math.max(max, c.bottom), 0);
-      this.root.style.setProperty(
-        "--vistas-bajan",
-        `${Math.round(aPxDelHud(this.root, abajo))}px`,
-      );
+      return {
+        alto,
+        columna: caja
+          ? {
+              ancho: alPx(caja.width),
+              /*
+               * **Y dónde empieza por la izquierda**, para que en cabina la
+               * lámpara y el subtítulo acaben antes de la tarjeta del gas y
+               * del freno: iban de lado a lado y les pasaban por encima. El
+               * ancho no basta, que en el teléfono la columna no llega al
+               * borde —le queda a la derecha la palanca del gas—.
+               */
+              izquierda: caja.width > 2 ? alPx(caja.left) : null,
+              abajo: alPx(columnaAbajo),
+            }
+          : null,
+        vistasAbajo: cajaDeVistas && cajaDeVistas.height > 0 ? Math.round(cajaDeVistas.bottom) : null,
+        derecha: alPx(derecha),
+        bajan: alPx(bajan),
+      };
     };
-    escribir();
-    escribirColumna();
-    escribirVistas();
+    const escribirTodo = (m: ReturnType<typeof medir>): void => {
+      const hoja = this.root.style;
+      if (m.alto > 0) hoja.setProperty("--alto-de-la-barra", `${m.alto}px`);
+      if (m.columna) {
+        hoja.setProperty("--columna-ancho", `${m.columna.ancho}px`);
+        if (m.columna.izquierda !== null) hoja.setProperty("--columna-izquierda", `${m.columna.izquierda}px`);
+        else hoja.removeProperty("--columna-izquierda");
+        hoja.setProperty("--columna-abajo", `${m.columna.abajo}px`);
+      }
+      if (m.vistasAbajo !== null)
+        document.documentElement.style.setProperty("--vistas-abajo", `${m.vistasAbajo}px`);
+      hoja.setProperty("--vistas-derecha", `${m.derecha}px`);
+      hoja.setProperty("--vistas-bajan", `${m.bajan}px`);
+    };
+    escribirTodo(medir());
     this.barraObservada?.disconnect();
     if (typeof ResizeObserver === "undefined") return;
     const rincon = this.root.querySelector(".rincon");
     this.barraObservada = new ResizeObserver(() => {
-      escribir();
-      escribirColumna();
-      escribirVistas();
+      escribirTodo(medir());
       /*
        * Y lo que ocupa todo lo de arriba, que también cambia: se medía una
        * sola vez al pintar, y los botones que se encienden después —el

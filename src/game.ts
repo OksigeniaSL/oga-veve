@@ -292,9 +292,9 @@ import {
   type Trafico,
 } from "./world/trafico";
 import {
-  sueloDelTrafico,
   type SueloDelTrafico,
 } from "./world/suelo-del-trafico";
+import { SuelosDelTrafico, anchoDeLaPistaEnUso } from "./world/suelos-del-trafico";
 import { MILLA, rangoConMemoria, siQuedaCamino, type Mapa, type RangoElegido, type ZonaDeLaCarta } from "./ui/carta";
 import { AL_ALCANCE, hayRelieveQueVigilar, llevaLosTres, PiezasVistas } from "./flight/puntos-ciegos";
 import { pixelesPorRadian, ponerTamanoMinimo } from "./world/se-ve-de-lejos";
@@ -1995,7 +1995,7 @@ import {
 import { Rafagas } from "./flight/rafagas";
 import { nivelDeCondensacion, Termicas } from "./flight/termicas";
 import { AireDeLaLadera, frioDelSuelo } from "./flight/ladera";
-import { OndasDeMontana } from "./flight/ondas";
+import { inversionDelDia, OndasDeMontana, type Inversion } from "./flight/ondas";
 import { Cumulos, cumulosDelParte } from "./world/cumulos";
 import {
   buscandoLenticulares,
@@ -9048,6 +9048,9 @@ export class Game {
       this.plan.enCola = () => this.paradosEnLasCalles(true);
       this.plan.colaQueHay = () => this.paradosEnLasCalles(true, true);
       this.plan.tramosDeOtros = () => this.trafico?.tramosQueTienen() ?? [];
+      // Si el sígame te guía ahora: con él delante, la espera por el tramo de otro es detrás de él.
+      this.plan.conCocheDelante = () =>
+        this.sigueme.donde !== null && !this.sigueme.enBici && !this.sigueme.yaSeAparto;
       this.plan.puestosDelTrafico = () => this.puestosDelTrafico();
       this.plan.diaDeDespegue = () => this.diaDeDespegue();
       // Y la hora, para los puestos que cierran de noche (H154). Ver `PlanDeVuelo.alturaDelSol`.
@@ -11675,6 +11678,72 @@ export class Game {
     this.audio.setActive(true);
     this.bucle.arrancar();
     this.empezarMisionElegida();
+    // Lo que la radio y el tráfico calculan al llegar a un vecino, ya. Ver `prepararLosSuelosDeLosVecinos`.
+    this.prepararLosSuelosDeLosVecinos();
+    // Y los programas de lo que todavía no ha entrado en el cuadro. Ver `compilarLoQueNoSeHaVisto`.
+    this.compilarLoQueNoSeHaVisto();
+  }
+
+  /** Si ya hay pedida una vuelta de `compilarLoQueNoSeHaVisto`. */
+  private compilacionPedida = false;
+
+  /**
+   * **Los programas de lo que hay en la escena y todavía no ha entrado en el
+   * cuadro, pedidos mientras se vuela** (ADR 0028, enmienda H263).
+   *
+   * three compila el programa de un material la primera vez que algo que lo
+   * lleva entra en el cuadro, y ahí espera a que la tarjeta lo enlace, en
+   * mitad del fotograma. Lo que no se ve desde el puesto —los árboles que
+   * quedan detrás, lo que está fuera del encuadre— se estrenaba al saltar a
+   * crucero: dos programas de Lambert con instancias, medidos con la CPU ×4 y
+   * la Intel en El Hierro, de 17 a 29 ms de un cuadro de 150 a 190.
+   *
+   * Es lo mismo que `prepararElSuelo` hace con el suelo de cada isla vecina,
+   * para todo lo demás: en un rato libre, se busca lo que lleva un material sin
+   * programa todavía y se le pide a three con `compile`, con las luces y la
+   * niebla de la escena —la llave de la caché de programas es la del dibujo—.
+   * La tarjeta lo enlaza por su cuenta y nadie pregunta hasta que se dibuja. Lo
+   * ya compilado ni se toca: solo se recorre la escena para mirarlo. Y se vuelve
+   * a mirar cada cinco segundos mientras se juega, porque hay cosas que llegan
+   * después de arrancar —la ciudad, las fotos, los sitios con modelo—. Sin
+   * `requestIdleCallback` —las pruebas— no se hace nada.
+   */
+  private compilarLoQueNoSeHaVisto(): void {
+    if (typeof requestIdleCallback !== "function" || this.compilacionPedida) return;
+    this.compilacionPedida = true;
+    requestIdleCallback(
+      () => {
+        this.compilacionPedida = false;
+        if (!this.running) return;
+        const propiedades = this.renderer.properties;
+        const sinPrograma: Object3D[] = [];
+        this.scene.traverse((o) => {
+          const cosa = o as Object3D & {
+            isMesh?: boolean;
+            isPoints?: boolean;
+            isLine?: boolean;
+            isSprite?: boolean;
+            material?: Material | Material[];
+          };
+          if (!(cosa.isMesh || cosa.isPoints || cosa.isLine || cosa.isSprite) || !cosa.material) return;
+          const materiales = Array.isArray(cosa.material) ? cosa.material : [cosa.material];
+          if (
+            materiales.some(
+              (m) => !propiedades.has(m) || !(propiedades.get(m) as { programs?: unknown }).programs,
+            )
+          )
+            sinPrograma.push(o);
+        });
+        if (sinPrograma.length) {
+          // Un lote que los recorre sin ser su padre: `compile` solo mira sus materiales.
+          const lote = new Group();
+          lote.children = sinPrograma;
+          this.renderer.compile(lote, this.camera, this.scene);
+        }
+        setTimeout(() => this.compilarLoQueNoSeHaVisto(), 5000);
+      },
+      { timeout: 5000 },
+    );
   }
 
   /**
@@ -18311,6 +18380,53 @@ export class Game {
    * Y no lo lleva quien lo dibuja, lo lleva quien lo oye: si un día la radio
    * calla en este campo —una pista privada—, aquí no aparece nadie.
    */
+  /**
+   * **El suelo del tráfico de cada campo, uno por aeródromo y pista en uso**, y no
+   * uno cada vez que se monta el tráfico (ADR 0028, enmienda H263). Ver
+   * `world/suelos-del-trafico.ts`.
+   */
+  private readonly suelosDelTrafico = new SuelosDelTrafico(() => this.alturaDelSolParaLosPuestos());
+
+  /** Los vecinos cuyo suelo del tráfico falta preparar. Ver `prepararLosSuelosDeLosVecinos`. */
+  private readonly suelosPorPreparar = new Set<(typeof this.vecinos)[number]>();
+
+  /**
+   * **El suelo del tráfico de cada campo vecino, preparado antes de llegar**
+   * (ADR 0028, enmienda H263).
+   *
+   * Al cambiar de campo —al cruzar a la isla de enfrente, o al saltar encima
+   * de ella— el juego monta su tráfico y la radio pregunta en ese mismo
+   * fotograma si allí hay una sola calle: el grafo de sus calles y una búsqueda
+   * de ruta de cada boca de la pista a cada puesto. Medido saltando de El
+   * Hierro a encima de La Gomera, con la CPU ×4 y la Intel: 50 ms la calle
+   * única y 15 quién le tapa la salida a quién, en un cuadro de 300.
+   *
+   * Es la misma cuenta para el mismo aeródromo con la misma pista en uso, así
+   * que se hace antes, en un rato libre del navegador, un vecino por rato y
+   * con la pista con la que se montaría ahora: al arrancar y cada vez que a un
+   * vecino le llega su parte, que puede cambiarle la cabecera. Si al llegar la
+   * pista es otra, se arma entonces, como antes. Sin `requestIdleCallback`
+   * —las pruebas— no se adelanta nada.
+   */
+  private prepararLosSuelosDeLosVecinos(): void {
+    if (typeof requestIdleCallback !== "function") return;
+    const enMarcha = this.suelosPorPreparar.size > 0;
+    for (const v of this.vecinos) this.suelosPorPreparar.add(v);
+    if (enMarcha || this.suelosPorPreparar.size === 0) return;
+    const uno = (): void => {
+      const [v] = this.suelosPorPreparar;
+      if (!v) return;
+      this.suelosPorPreparar.delete(v);
+      const aerodromo = v.campo.aerodromo;
+      if (this.vecinos.includes(v) && aerodromo) {
+        const pista = this.pistaDelCircuito(v.campo);
+        this.suelosDelTrafico.de(aerodromo, pista, anchoDeLaPistaEnUso(aerodromo, pista))?.unaSolaCalle();
+      }
+      if (this.suelosPorPreparar.size > 0) requestIdleCallback(uno, { timeout: 5000 });
+    };
+    requestIdleCallback(uno, { timeout: 5000 });
+  }
+
   private ponerTrafico(): void {
     if (this.trafico) {
       this.scene.remove(this.trafico.grupo);
@@ -18399,23 +18515,13 @@ export class Game {
     const aerodromo = campo.aerodromo;
     // Con su senda, que el tráfico entra en final por la misma que tú.
     const pista = pistaConSenda;
-    const ancho =
-      aerodromo?.runways
-        .map((r) => {
-          const a = r.centerline[0] ?? [0, 0];
-          const b = r.centerline[r.centerline.length - 1] ?? a;
-          const cx = (a[0] + b[0]) / 2;
-          const cz = -(a[1] + b[1]) / 2;
-          return { r, d: Math.hypot(cx - pista.x, cz - pista.z) };
-        })
-        .sort((p, q) => p.d - q.d)[0]?.r.widthM ?? 45;
+    const ancho = anchoDeLaPistaEnUso(aerodromo, pista);
     let sueloDelCampo: SueloDelTrafico | null | undefined;
     // Y si entre la plataforma y la pista hay una sola calle, con la misma
     // cuenta de calles que rueda el tráfico. Ver `unaSolaCalle`.
     this.calleUnicaDelCampo = () => {
       if (!aerodromo) return false;
-      if (sueloDelCampo === undefined)
-        sueloDelCampo = sueloDelTrafico(aerodromo, pista, ancho, undefined, () => this.alturaDelSolParaLosPuestos());
+      if (sueloDelCampo === undefined) sueloDelCampo = this.suelosDelTrafico.de(aerodromo, pista, ancho);
       return sueloDelCampo?.unaSolaCalle() ?? false;
     };
     this.trafico = crearTrafico(
@@ -18438,8 +18544,7 @@ export class Game {
         quienJuega: () => this.tuLlegada(),
         tierra: () => {
           if (!aerodromo) return null;
-          if (sueloDelCampo === undefined)
-            sueloDelCampo = sueloDelTrafico(aerodromo, pista, ancho, undefined, () => this.alturaDelSolParaLosPuestos());
+          if (sueloDelCampo === undefined) sueloDelCampo = this.suelosDelTrafico.de(aerodromo, pista, ancho);
           if (!sueloDelCampo) return null;
           const yo = this.flight.state.position;
           const ruta = this.plan?.rutaVisible() ?? [];
@@ -19253,6 +19358,9 @@ export class Game {
     this.plan.enCola = () => this.paradosEnLasCalles(true);
     this.plan.colaQueHay = () => this.paradosEnLasCalles(true, true);
     this.plan.tramosDeOtros = () => this.trafico?.tramosQueTienen() ?? [];
+    // Si el sígame te guía ahora. Ver `conCocheDelante` en `plan-de-vuelo.ts`.
+    this.plan.conCocheDelante = () =>
+      this.sigueme.donde !== null && !this.sigueme.enBici && !this.sigueme.yaSeAparto;
     this.plan.puestosDelTrafico = () => this.puestosDelTrafico();
     this.plan.diaDeDespegue = () => this.diaDeDespegue();
     this.plan.alturaDelSol = () => this.alturaDelSolParaLosPuestos();
@@ -20402,6 +20510,8 @@ export class Game {
     if (cambiaLaPista && this.plan && v.aerodromo === this.plan.aerodromoActual)
       this.rehacerPlanDeVuelo();
     this.desdeElViento = Infinity;
+    // Con su parte puede haber cambiado de cabecera: su suelo del tráfico, con la de ahora.
+    this.prepararLosSuelosDeLosVecinos();
   }
 
   /**
@@ -23372,10 +23482,11 @@ export class Game {
     const [fx, fz] = delante((this.flight.state.heading * 180) / Math.PI);
     const [rx, rz] = delante(r.heading);
     const avance = fx * rx + fz * rz >= 0 ? ejes.along : -ejes.along;
+    // Rodando sobre el suelo, no por el aire: parado al final con el viento de cara no se sale nadie. Ver `ROCE`.
     if (
       this.flight.state.onGround &&
       this.vistaActual?.fase === "aterrizado" &&
-      this.flight.state.airspeed > ROCE &&
+      this.flight.state.groundSpeed > ROCE &&
       avance > r.length / 2 + FINAL_DE_PISTA
     ) {
       this.sufrirPercance("pasada");
@@ -24805,6 +24916,20 @@ export class Game {
       // Y la del camino de este vuelo. Ver `flight/turbulencia-del-vuelo.ts`.
       camino: this.turbulenciaDelVuelo.sacude(s0.y, this.flight.state.heightAboveGround),
       /*
+       * Y el rotor de la onda de montaña, del campo que ya está hecho: bajo la
+       * primera cresta a sotavento y por debajo de la cumbre. Es aire, no
+       * viento del parte: la manga y la torre siguen con el suyo. Ver «El
+       * rotor» en `flight/ondas.ts`.
+       */
+      rotor: (this.rotorAhora = this.ondas.rotor(
+        s0.x,
+        s0.z,
+        s0.y - this.scenario.waterLevel,
+        this.flight.state.heightAboveGround,
+      )),
+      // Y el salto de la capa de abajo, el rotor del otro tipo. Ver «El bloqueo de la capa de abajo» en `flight/ondas.ts`.
+      salto: this.ondas.salto(s0.x, s0.z, s0.y - this.scenario.waterLevel, this.flight.state.heightAboveGround),
+      /*
        * Y la nube que se está cruzando, la misma que se pinta: se nota donde
        * se ve. Solo cerca de la capa, que fuera de ella no hay nada que mirar.
        *
@@ -24915,6 +25040,7 @@ export class Game {
       viento.x,
       viento.z,
       this.nDeLaOnda(),
+      this.inversionDeLaOnda(),
     );
     this.subeElAireAhora =
       racha.y + estela.vertical + this.reventonAhora.y + this.subeLaTermica + ladera.y + onda;
@@ -34048,9 +34174,16 @@ export class Game {
        * llegado a la boca de tu puesto, ha parado y se ha echado once metros
        * a un lado ya no te guía — está aparcado. Ver `yaSeAparto`.
        */
+      /*
+       * **Y por lo que se mueve sobre el suelo, no por el aire**, como en un
+       * edificio (`ROCE`). Esto miraba la velocidad indicada, que en tierra y
+       * con viento no es la del avión: con `30015G28KT` en Los Rodeos, parado
+       * detrás del coche, la avioneta lleva de 8 a 14 m/s de indicada sin
+       * moverse un palmo, y arrimarse parado no es atropellar a nadie.
+       */
       const coche =
         enBici || this.sigueme.yaSeAparto ? null : this.sigueme.donde;
-      if (coche && s.onGround && s.airspeed > ROCE) {
+      if (coche && s.onGround && s.groundSpeed > ROCE) {
         const d = Math.hypot(coche.x - s.position.x, coche.z - s.position.z);
         if (d < ATROPELLO) this.sufrirPercance("coche");
       }
@@ -38110,6 +38243,8 @@ export class Game {
 
   /** Cuánto se mueve el aire ahora, σ en m/s: el meneo. Ver `cuantoSeMueve`. */
   private movimientoDelAire = 0;
+  /** Lo que sacude el rotor de la onda aquí, σ_w en m/s. Para el banco. */
+  rotorAhora = 0;
   /** El meneo de ahora, σ en m/s. Para el banco. */
   get meneoParaBanco(): number {
     return this.movimientoDelAire;
@@ -46346,6 +46481,25 @@ export class Game {
   nDeLaOnda(): number {
     return frecuenciaDeFlotabilidad(3000, this.vientoAqui?.delDia ?? this.aireDeCasa());
   }
+  /**
+   * **La inversión del día que atrapa la onda**: en Canarias, el techo del mar
+   * de nubes si el parte lo trae, y si no la de los sondeos de ese mes; donde
+   * no hay inversión del alisio, ninguna. Ver `inversionDelDia`.
+   */
+  inversionDeLaOnda(): Inversion | null {
+    const capa = this.capaDeNubes;
+    const nivel = this.scenario.waterLevel;
+    // El mar de nubes es el estratocúmulo sin lluvia: su techo es la base de la inversión.
+    const techo = capa && capa.techo - capa.base < 600 ? capa.techo - nivel : null;
+    const clave = `${oaciDe(this.scenario)}|${this.fechaDelVuelo().getUTCMonth()}|${techo}`;
+    if (clave !== this.inversionGuardada.clave)
+      this.inversionGuardada = {
+        clave,
+        inv: inversionDelDia(oaciDe(this.scenario), this.fechaDelVuelo().getUTCMonth() + 1, techo),
+      };
+    return this.inversionGuardada.inv;
+  }
+  private inversionGuardada: { clave: string; inv: Inversion | null } = { clave: "", inv: null };
   /** El viento del parte que sube por la ladera, m/s. Para el banco. */
   vientoParaLaLadera(): { readonly x: number; readonly z: number } {
     return this.vientoAqui?.aire ?? vientoComoVector(this.scenario.meteo ?? TIEMPO_DE_CASA);
