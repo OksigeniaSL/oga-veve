@@ -34,7 +34,7 @@ import {
  * Las siete filas, con sus opciones y su clave de traducción.
  *
  * **El sonido va el primero** porque es el que se viene a buscar. Los otros
- * cinco se cambian una vez y no se vuelven a tocar; el volumen se toca al
+ * seis se cambian una vez y no se vuelven a tocar; el volumen se toca al
  * entrar en un aula, al llegar alguien, al querer oír el instructor. Lo que
  * más se usa, arriba.
  */
@@ -228,7 +228,7 @@ export class PantallaDeAjustes {
 
   /**
    * **Y las teclas que se aprendieron, para volver a verlas.** No es una fila
-   * más —las seis de arriba están porque sin ellas alguien no puede jugar—:
+   * más —las siete de arriba están porque sin ellas alguien no puede jugar—:
    * es una línea que solo sale si hay alguna retirada, como la de añadir a
    * inicio. Quien pulsó «ya me lo aprendí» de más, o un hermano que hereda la
    * tablet, las recupera todas de una vez.

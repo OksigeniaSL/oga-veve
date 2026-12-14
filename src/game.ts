@@ -47671,14 +47671,6 @@ export class Game {
   }
 
   /**
-   * Convierte cambios de estado en sonido.
-   *
-   * Se hace comparando con el fotograma anterior y no dentro del modelo de
-   * vuelo a propósito: el FDM no sabe que existe el audio y no tiene por qué
-   * saberlo. Cuando entre el bus de eventos, esto se suscribirá a él y esta
-   * función desaparecerá.
-   */
-  /**
    * **El mando que tiembla**: el bataneo de la pérdida mientras dura y el
    * toque de las ruedas con su fuerza, en los mandos que vibran y con el
    * ajuste puesto. Cuánto, según el peldaño. Ver `flight/vibracion.ts`.
@@ -47698,6 +47690,14 @@ export class Game {
   /** La bajada al tocar tierra en este paso, para el mando; `null` si no se ha tocado. */
   private toqueParaElMando: number | null = null;
 
+  /**
+   * Convierte cambios de estado en sonido.
+   *
+   * Se hace comparando con el fotograma anterior y no dentro del modelo de
+   * vuelo a propósito: el FDM no sabe que existe el audio y no tiene por qué
+   * saberlo. Cuando entre el bus de eventos, esto se suscribirá a él y esta
+   * función desaparecerá.
+   */
   private announce(state: FlightState): void {
     if (state.onGround && !this.wasOnGround) {
       // Toque de ruedas. Una toma dura suena distinto de una suave, que es lo
