@@ -1163,7 +1163,18 @@ dentro y sin un `✗` —a ×4, el puesto en 10,2 ms de mediana, en el aire 11,9
 mirando a la bandada 11,9—, y ningún material recompilado en ninguno de los cinco sitios.
 
 **El vuelo entero** de Tenerife Norte a La Palma con el JAZ 60, el que cambia de isla en vuelo y se muda con las rutas
-preparadas: PLACEHOLDER_VUELO
+preparadas: 81 de 81, y 4 sin medir porque en ese vuelo no pasó lo que miran —ninguna historia contada, nadie en
+la pista al llegar a la raya, nadie que parase al arrancar y nadie que se fuera al aire por la toma larga—. Acabó en
+«apagar» a los 640 s, en el puesto de La Palma.
+
+**Lo que no se ha comprobado.** Que en el vuelo entero el plan se mudase a La Palma con las rutas preparadas y no
+buscándolas al llegar: el banco no lo cuenta, y la sonda de los saltos lo ve solo por el perfil —las búsquedas de ruta
+ya no están en el cuadro—.
+
+**Lo que cuesta el gemelo**, medido aparte en Node, sin estrangular, seis veces desde El Hierro: el de La Gomera, de
+4,6 a 7,2 ms en un rato libre (23 la primera vez, sin compilar), y al llegar, elegir el puesto pasa de 5,7 a 11 ms a
+1,3 a 2,6. El de La Palma, de 1,5 a 2,9 ms, y al llegar de 3,4 a 6,8 a 3,0 a 4,2: allí casi todo es lo que se remonta,
+que se sigue contando al llegar.
 
 ### Lo que queda de #198
 
