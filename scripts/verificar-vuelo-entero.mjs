@@ -2776,12 +2776,26 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
    */
   let vertices;
   let verticesDe = "";
+  let verticesDelJuego = null;
+  /** Con cuántas medidas del viraje se alargó por última vez. Ver `alargarElVientoEnCola`. */
+  let medidasAlAlargar = -1;
   const circuito = () => {
     const r = pistaAhora();
     const de = r ? `${Math.round(r.x)},${Math.round(r.z)},${Math.round(r.heading)}` : "";
     if (vertices === undefined || de !== verticesDe) {
       verticesDe = de;
-      vertices = alargarElVientoEnCola(o.circuito?.() ?? null);
+      verticesDelJuego = o.circuito?.() ?? null;
+      medidasAlAlargar = -1;
+    }
+    /*
+     * **Y se vuelve a alargar con el viraje que se va midiendo**, mientras no
+     * se haya llegado a la esquina de la base: moverla hacia atrás con el
+     * avión en el viento en cola es la misma recta, más larga. Desde la base,
+     * ya no se toca.
+     */
+    if (medidasAlAlargar < 0 || (aDonde <= 3 && medidasDelViraje >= medidasAlAlargar + 20)) {
+      medidasAlAlargar = medidasDelViraje;
+      vertices = alargarElVientoEnCola(verticesDelJuego);
       // Y a la traza del ala, en ejes de pista: para ver el circuito volado
       // contra el dibujado.
       if (globalThis.__trazaAla && vertices)
@@ -2839,9 +2853,28 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
     const entrada = Math.hypot(v[4].x - u.x, v[4].z - u.z);
     const toma = Math.min(250, (r.length - (r.desplazado ?? 0)) * 0.2);
     const hastaLaPuerta = PUERTA_BAJA / SENDA - toma;
-    // Y el viraje a final entero: se sale de él un radio más cerca.
-    const radio =
-      (DE_BASE * DE_BASE) / (9.81 * Math.tan(TOPE_DE_INCLINACION_EN_LA_BASE));
+    /*
+     * Y el viraje a final entero: se sale de él un radio más cerca.
+     *
+     * **El radio, el que el avión vira de verdad** si es más que el de
+     * treinta grados a la velocidad de la base: el medido en los virajes de
+     * antes (`medirElViraje`) a la velocidad de la final con el margen del
+     * juego y lo que deja subir el gas, que es a la que se vira a final. Con
+     * `03018G30KT` en Gran Canaria, en Guyrami, el JAZ 90 viraba a final con
+     * 1.295 m de radio a 140-149 nudos y la cuenta suponía 826: salía del
+     * viraje cruzando el eje a 2,9 km del umbral y llegaba a la puerta, a
+     * 2,67, todavía con 9° de cruce, las tres finales. Sin el margen con el
+     * que se planea el arco (`MARGEN_DEL_VIRAJE`): con él, el circuito de todos
+     * los del modelo completo crecía casi un kilómetro, y en calma llegan a la
+     * puerta alineados con el de siempre. Antes de medir nada, el de siempre.
+     */
+    const delViraje = (suyas.aproximacion ?? 33) + margenDeLaFinal() + BANDA_DEL_GAS;
+    const radio = Math.max(
+      (DE_BASE * DE_BASE) / (9.81 * Math.tan(TOPE_DE_INCLINACION_EN_LA_BASE)),
+      medidasDelViraje > 0
+        ? Math.max((delViraje * delViraje) / Math.max(1, deLadoAFondo), delViraje / Math.max(0.01, giroAFondo))
+        : 0,
+    );
     const hace = hastaLaPuerta + 10 * DE_BASE + radio - entrada;
     const mas = Math.max(0, Math.min(2000, hace));
     if (mas <= 0) return v;
@@ -3366,6 +3399,13 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
    * entero. Lo que queda encima en el umbral es solo lo del viento.
    */
   const SE_QUITA_EL_MARGEN_DESDE = 1500;
+  /**
+   * **Lo que deja subir la velocidad el gas a mano antes de quitar**, m/s:
+   * tres, seis nudos. Por debajo de lo pedido mete, por encima de esto quita,
+   * y en medio el gas lleva la senda. Ver «Y el gas lleva la velocidad, y
+   * también la senda por debajo» y `techoDeLaFinal`.
+   */
+  const BANDA_DEL_GAS = 3;
   /**
    * **Y en los últimos treinta metros, la senda ya no se persigue**, m de
    * ruedas.
@@ -9840,8 +9880,24 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
           : 0;
       const enElUmbral = Math.min(aditivo, deCara / 2 + rachaDelParte);
       const margenQueQueda = Math.max(0, Math.min(1, falta / SE_QUITA_EL_MARGEN_DESDE));
-      const pedidaEnIndicada =
-        deAproximacion + enElUmbral + (aditivo - enElUmbral) * margenQueQueda;
+      /*
+       * **Y nunca tan alta que lo que va y viene el gas pase de la Vref más
+       * veinte**, que es el borde de la puerta (`la-puerta-estabilizada.mjs`).
+       * En Guyrami el gas solo quita cuando se va `BANDA_DEL_GAS` por encima
+       * de lo pedido, y con `03018G30KT` en Gran Canaria el margen del juego
+       * llegaba a su tope de veinte nudos: el JAZ 90 pedía 138 con la Vref en
+       * 118 y volaba la final a 143, cinco por encima, de un banco a otro. Lo
+       * que pide el juego es lo más rápido que se vuela —«the maximum approach
+       * speed should not exceed VREF + 20 knots» (Boeing, *737 FCTM*,
+       * «Approach Speed»)—, así que quien lleva el gas a mano apunta debajo,
+       * a que su vaivén quepa. Con el automático (el modelo completo) el gas
+       * se queda en lo pedido y no hace falta.
+       */
+      const techoDeLaFinal = deAproximacion + 20 * 0.514444 - (CON_EL_AUTOMATICO ? 0 : BANDA_DEL_GAS);
+      const pedidaEnIndicada = Math.min(
+        techoDeLaFinal,
+        deAproximacion + enElUmbral + (aditivo - enElUmbral) * margenQueQueda,
+      );
       const quiere = enVerdadera(s, pedidaEnIndicada);
       /*
        * **Y el gas lleva la velocidad, y también la senda por debajo.**
@@ -9861,7 +9917,7 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
        * y bajo, morro arriba y el gas quieto.
        */
       const porVelocidad =
-        s.airspeed < quiere ? 0.05 : s.airspeed > quiere + 3 ? -0.05 : 0;
+        s.airspeed < quiere ? 0.05 : s.airspeed > quiere + BANDA_DEL_GAS ? -0.05 : 0;
       const bajoLaSenda = objetivo - alto(s);
       const porSenda =
         falta <= 0
