@@ -82,6 +82,69 @@
  * cualquiera busca para eso. Y no tiene peligro en el aire: la llave solo
  * responde parado en el suelo (ver `toggleEngine` en `game.ts`). Lo pidió el
  * modo inicio, que enseña a arrancar con el mando que se tenga en la mano.
+ *
+ * ## Todos a la vez: palanca, cuadrante de gases y pedales
+ *
+ * Quien vuela en serio no tiene un aparato sino tres —la palanca, el cuadrante
+ * de gases y los pedales—, y el navegador los da como tres mandos sueltos. Se
+ * leían solo el primero, así que con pedales el timón no hacía nada. Ahora se
+ * leen **todos los conectados** y se juntan en una sola lectura: ver
+ * `JuntaDeMandos`.
+ *
+ * Cada mando de vuelo —la palanca (alabeo y cabeceo), el timón y el gas— es de
+ * **quien lo movió el último**: si hay dos que lo dan —dos palancas, o el giro
+ * del mango del HOTAS y unos pedales—, manda el que se mueve, igual que entre
+ * el teclado y el mando (`mandaQuienSeMueve` en `input.ts`). Es por mando y no
+ * por aparato a propósito: la palanca del HOTAS se mueve todo el rato, y si
+ * ganara el aparato que se usa, el giro de su mango le quitaría el timón a los
+ * pedales en cuanto se alabeara. Los botones no se reparten: cualquier aparato
+ * que apriete el freno, frena.
+ *
+ * ## Los pedales y los cuadrantes, y lo que se ha escrito sin ellos delante
+ *
+ * **Qué aparato es**, por su número USB, que sí tiene fuente: la lista pública
+ * de números USB (`usb.ids`, linux-usb.org) da 044f:b678 a los Thrustmaster
+ * T.Flight Rudder Pedals (TFRP), 044f:b679 a los T-Rudder, 06a3:0763 a los
+ * Saitek —hoy Logitech— Pro Flight Rudder Pedals, 06a3:0764 a los Saitek
+ * Combat Rudder; y de cuadrantes de gases, 06a3:0c2d al Saitek Pro Flight
+ * Quadrant, 044f:b687 al TWCS Throttle, 044f:0404 al Throttle del HOTAS
+ * Warthog y 0738:a215 al Throttle del X-55. Y si el nombre que da el aparato
+ * dice «rudder» o «pedals», o «throttle» o «quadrant», también: es lo que el
+ * fabricante grabó en él.
+ *
+ * **Qué eje es cuál, no**: no se ha encontrado ni un manual ni un descriptor
+ * USB publicado que lo diga. Los foros de simuladores ponen los frenos de los
+ * Saitek en X e Y y el timón unos en Rz y otros en Z; los del TFRP cambian con
+ * el adaptador y con por dónde se enchufen. Así que no se escribe como dato:
+ * **se reconoce por cómo se comporta**, como el gas del HOTAS X. Ver
+ * `ComoSeQuedan`:
+ *
+ * - **En los pedales, un freno de pie descansa en un extremo** —suelto, a
+ *   tope— y **el timón en el centro**, que tiene muelle. Quietos al
+ *   enchufarlos, los frenos se ven enseguida, y cuánto se pisa uno es lo que
+ *   se ha ido de su extremo. El timón no se ve quieto, porque en el centro
+ *   hay también ejes que no existen —los que Chrome en Windows pone a cero al
+ *   numerar por código—: es **el eje que se mueve sin ser un freno**. Se ha
+ *   supuesto que el pedal derecho adelante da timón a la derecha —positivo,
+ *   como el giro del mango—; si sale al revés, es `TIMON_DE_LOS_PEDALES`. Y
+ *   los dos frenos frenan igual, que el modelo de vuelo no sabe de frenada
+ *   diferencial.
+ * - **En un cuadrante, una palanca de gases se queda donde se deja** —casi
+ *   siempre atrás, al ralentí—; un balancín o una seta con muelle vuelven al
+ *   centro. Las palancas son los ejes que se ven quietos lejos del centro, y
+ *   el gas es **la palanca que se movió la última**, que con tres palancas en
+ *   un avión de un motor es la que quien juega ha elegido para el gas. Hacia
+ *   dónde da más gas se ha supuesto igual que en el HOTAS X:
+ *   `GAS_HACIA_DELANTE`.
+ *
+ * Cómo se notará si algo sale mal: unos pedales que no mueven el timón, o que
+ *   lo mueven al revés; un freno que frena sin pisarlo; una palanca de gases
+ *   que hay que mover dos veces o que da gas al revés. Todo se arregla aquí.
+ *   Lo de verdad será la pantalla de asignación del issue #22, que le pregunta
+ *   a quien juega en vez de suponer.
+ *
+ * Un aparato que no es ninguno de éstos se lee como hasta ahora: con el
+ * reparto de consola.
  */
 
 /**
@@ -90,6 +153,19 @@
  * apunta `InputManager.ultimoMando` y lo dibuja el modo inicio.
  */
 export type Mando = "teclado" | "dedo" | "consola" | "joystick";
+
+/**
+ * **Qué aparato es**: el mando de consola, el HOTAS X, unos pedales o un
+ * cuadrante de gases. Cualquiera que no se conoce es «consola».
+ */
+export type Aparato = "consola" | "hotas-x" | "pedales" | "cuadrante";
+
+/** Qué mandos de vuelo da un aparato: unos pedales no dan palanca ni gas. */
+export interface LoQueDa {
+  readonly palanca: boolean;
+  readonly timon: boolean;
+  readonly gas: boolean;
+}
 
 /** Lo que se lee de un mando: lo mínimo de `Gamepad`, para poder probarlo. */
 export interface MandoLeible {
@@ -102,7 +178,9 @@ export interface MandoLeible {
 /** Lo que dice un mando en este fotograma, ya con su reparto. */
 export interface LecturaDelMando {
   /** Qué aparato es. */
-  readonly aparato: "consola" | "hotas-x";
+  readonly aparato: Aparato;
+  /** Qué mandos de vuelo da. Ver `JuntaDeMandos`. */
+  readonly da: LoQueDa;
   /** −1 a 1, ya sin zona muerta. Cabeceo positivo morro arriba. */
   readonly roll: number;
   readonly pitch: number;
@@ -141,6 +219,45 @@ export function esHotasX(id: string): boolean {
   // Por el nombre, que es como lo enseñan Chrome y Firefox, o por el
   // fabricante y el modelo USB: 044f es Thrustmaster y b108 este joystick.
   return /t\.?\s*flight\s*hotas\s*x/i.test(id) || /044f.{0,12}b108/i.test(id);
+}
+
+/**
+ * Si el nombre lleva este fabricante y este modelo USB. Chrome los pone como
+ * «Vendor: 06a3 Product: 0763» y Firefox como «06a3-0763-…».
+ */
+const esUsb = (id: string, fabricante: string, modelo: string): boolean =>
+  new RegExp(`${fabricante}.{0,12}${modelo}`, "i").test(id);
+
+/** Los pedales con número USB en `usb.ids`. Ver la cabecera. */
+const PEDALES_USB: readonly (readonly [string, string])[] = [
+  ["044f", "b678"], // Thrustmaster T.Flight Rudder Pedals (TFRP)
+  ["044f", "b679"], // Thrustmaster T-Rudder
+  ["06a3", "0763"], // Saitek (Logitech) Pro Flight Rudder Pedals
+  ["06a3", "0764"], // Saitek Combat Rudder Pedals
+];
+
+/** Y los cuadrantes de gases. */
+const CUADRANTES_USB: readonly (readonly [string, string])[] = [
+  ["06a3", "0c2d"], // Saitek (Logitech) Pro Flight Quadrant
+  ["044f", "b687"], // Thrustmaster TWCS Throttle
+  ["044f", "0404"], // Thrustmaster HOTAS Warthog Throttle
+  ["0738", "a215"], // Saitek X-55 Rhino Throttle
+];
+
+/**
+ * **Qué aparato es**, por su número USB o por lo que dice su nombre. Uno que
+ * se declara con el reparto estándar es un mando de consola, se llame como se
+ * llame; y un volante con pedales no son unos pedales de timón.
+ */
+export function queAparato(m: Pick<MandoLeible, "id" | "mapping">): Aparato {
+  if (esHotasX(m.id)) return "hotas-x";
+  if (m.mapping === "standard") return "consola";
+  if (PEDALES_USB.some(([f, p]) => esUsb(m.id, f, p))) return "pedales";
+  if (CUADRANTES_USB.some(([f, p]) => esUsb(m.id, f, p))) return "cuadrante";
+  if (/wheel|volante|racing/i.test(m.id)) return "consola";
+  if (/rudder|pedals?\b/i.test(m.id)) return "pedales";
+  if (/\b(throttle|quadrant)\b/i.test(m.id) && !/joystick|stick/i.test(m.id)) return "cuadrante";
+  return "consola";
 }
 
 export function aplicarZonaMuerta(v: number, zona: number): number {
@@ -185,8 +302,15 @@ function setaEnUnEje(v: number): { arriba: boolean; abajo: boolean } {
 }
 
 /** Lee un mando con el reparto de su aparato. */
-export function leerMando(m: MandoLeible, gas: GasDelHotas = new GasDelHotas()): LecturaDelMando {
-  if (esHotasX(m.id)) return leerHotasX(m, gas);
+export function leerMando(
+  m: MandoLeible,
+  gas: GasDelHotas = new GasDelHotas(),
+  reposo: ComoSeQuedan = new ComoSeQuedan(),
+): LecturaDelMando {
+  const aparato = queAparato(m);
+  if (aparato === "hotas-x") return leerHotasX(m, gas);
+  if (aparato === "pedales") return leerPedales(m, reposo);
+  if (aparato === "cuadrante") return leerCuadrante(m, reposo);
   return leerConsola(m);
 }
 
@@ -198,6 +322,7 @@ function leerConsola(m: MandoLeible): LecturaDelMando {
   const izquierdo = m.buttons[6]?.value ?? 0;
   return {
     aparato: "consola",
+    da: DA_TODO,
     roll: z(0),
     pitch: -z(1),
     rudder: z(2),
@@ -235,6 +360,7 @@ function leerHotasX(m: MandoLeible, gas: GasDelHotas): LecturaDelMando {
   const z = (i: number): number => aplicarZonaMuerta(eje(m, i), ZONA_MUERTA_DEL_JOYSTICK);
   return {
     aparato: "hotas-x",
+    da: DA_TODO,
     roll: z(0),
     /*
      * **Atrás es morro arriba**, como en cualquier avión con palanca. Estaba
@@ -257,6 +383,143 @@ function leerHotasX(m: MandoLeible, gas: GasDelHotas): LecturaDelMando {
     reversa: boton(m, 7),
     // El ST de la base de gases, que es el décimo del aparato: ver la cabecera.
     motor: boton(m, 9),
+  };
+}
+
+const DA_TODO: LoQueDa = { palanca: true, timon: true, gas: true };
+
+/**
+ * Hacia dónde da timón a la derecha el eje de los pedales: +1 si el pedal
+ * derecho adelante lee positivo, como el giro del mango. **Sin probar con el
+ * aparato**: si sale al revés, aquí se cambia el signo.
+ */
+export const TIMON_DE_LOS_PEDALES = 1;
+
+/** Cuánto hay que pisar un freno de pie para que frene: lo del gatillo de consola. */
+const FRENO_DE_PIE = 0.4;
+
+/**
+ * **Cómo se quedan los ejes de un aparato cuando nadie los toca**, que es lo
+ * que dice qué es cada uno cuando no hay fuente que lo diga. Ver la cabecera.
+ *
+ * Un eje que lleva `QUIETO` lecturas sin moverse se apunta como lo que es: a
+ * tope, un freno de pie suelto; en el centro, el timón; lejos del centro, una
+ * palanca de gases. Lo apuntado no se olvida mientras el aparato siga puesto,
+ * como `GasDelHotas`: un freno pisado no deja de ser un freno.
+ */
+export class ComoSeQuedan {
+  /** Lecturas seguidas sin moverse, y dónde empezó la quietud. */
+  private quieto: number[] = [];
+  private desde: number[] = [];
+  /** Los frenos de pie: el extremo donde descansan, +1 o −1. */
+  readonly frenos = new Map<number, number>();
+  /** El eje del timón, en cuanto se ha visto moverse uno que no es freno. */
+  timon: number | null = null;
+  /** Dónde se vio cada eje por primera vez, para ver cuál se mueve. */
+  private primero: number[] = [];
+  /** Las palancas que se quedan donde se dejan, y la que se movió la última. */
+  readonly palancas = new Set<number>();
+  gas: number | null = null;
+  private refGas: number[] = [];
+
+  mirar(ejes: readonly number[], que: "pedales" | "cuadrante"): void {
+    for (let i = 0; i < ejes.length; i++) {
+      const v = ejes[i] ?? 0;
+      if (!Number.isFinite(v)) continue;
+      if (Math.abs(v - (this.desde[i] ?? v)) > 0.02 || this.quieto[i] === undefined) {
+        this.desde[i] = v;
+        this.quieto[i] = 0;
+      } else this.quieto[i] = (this.quieto[i] ?? 0) + 1;
+      if ((this.quieto[i] ?? 0) >= QUIETO) this.apuntar(i, v, que);
+      /*
+       * El timón no se reconoce quieto: en el centro hay también ejes que no
+       * existen. Chrome en Windows numera por código, y unos pedales con X, Y
+       * y Rz dan seis ejes, tres de ellos siempre a cero. El timón es **el
+       * que se mueve** sin ser un freno.
+       */
+      if (que === "pedales") {
+        this.primero[i] ??= v;
+        if (!this.frenos.has(i) && Math.abs(v - (this.primero[i] ?? v)) > 0.1) this.timon = i;
+      }
+      if (que === "cuadrante" && this.palancas.has(i)) {
+        // La palanca que se mueve se queda con el gas; la que lo tiene lo
+        // sigue, y las otras se miden contra donde se quedaron.
+        const ref = this.refGas[i];
+        if (ref === undefined) {
+          this.refGas[i] = v;
+          if (this.gas === null) this.gas = i;
+        } else if (Math.abs(v - ref) > 0.05) {
+          this.gas = i;
+          this.refGas[i] = v;
+        } else if (this.gas === i) this.refGas[i] = v;
+      }
+    }
+  }
+
+  private apuntar(i: number, v: number, que: "pedales" | "cuadrante"): void {
+    if (que === "pedales") {
+      if (this.frenos.has(i) || Math.abs(v) <= 0.85) return;
+      this.frenos.set(i, Math.sign(v));
+      // Un freno pisado al enchufar pudo pasar por timón: ya se sabe que no.
+      if (this.timon === i) this.timon = null;
+    } else if (Math.abs(v) > 0.3) {
+      // Una palanca al ralentí o a fondo se ve en cuanto se enchufa; una que
+      // se dejó a medias, en cuanto se mueva y se suelte lejos del centro.
+      this.palancas.add(i);
+    }
+  }
+}
+
+/**
+ * Cuántas lecturas tiene que estar quieto un eje para saber qué es: medio
+ * segundo a sesenta por segundo. Un pie no se queda tan quieto en un freno a
+ * medio pisar sin querer, y al enchufar los pedales se sabe enseguida.
+ */
+export const QUIETO = 30;
+
+const NADA_DE_BOTONES = {
+  brakes: false,
+  trimArriba: false,
+  trimAbajo: false,
+  flapsArriba: false,
+  flapsAbajo: false,
+  tren: false,
+  aerofrenos: false,
+  reversa: false,
+  motor: false,
+} as const;
+
+/** Los pedales: timón y frenos de pie, reconocidos por cómo se quedan. */
+function leerPedales(m: MandoLeible, reposo: ComoSeQuedan): LecturaDelMando {
+  reposo.mirar(m.axes, "pedales");
+  let pisado = 0;
+  for (const [i, extremo] of reposo.frenos)
+    pisado = Math.max(pisado, Math.abs(eje(m, i) - extremo) / 2);
+  const timon = reposo.timon === null ? 0 : TIMON_DE_LOS_PEDALES * eje(m, reposo.timon);
+  return {
+    ...NADA_DE_BOTONES,
+    aparato: "pedales",
+    da: { palanca: false, timon: true, gas: false },
+    roll: 0,
+    pitch: 0,
+    rudder: aplicarZonaMuerta(timon, ZONA_MUERTA_DEL_JOYSTICK),
+    throttle: undefined,
+    brakes: pisado > FRENO_DE_PIE,
+  };
+}
+
+/** El cuadrante: el gas es la palanca que se movió la última. */
+function leerCuadrante(m: MandoLeible, reposo: ComoSeQuedan): LecturaDelMando {
+  reposo.mirar(m.axes, "cuadrante");
+  const v = reposo.gas === null ? null : eje(m, reposo.gas);
+  return {
+    ...NADA_DE_BOTONES,
+    aparato: "cuadrante",
+    da: { palanca: false, timon: false, gas: true },
+    roll: 0,
+    pitch: 0,
+    rudder: 0,
+    throttle: v === null ? undefined : Math.max(0, Math.min(1, (1 + GAS_HACIA_DELANTE * v) / 2)),
   };
 }
 
@@ -294,3 +557,167 @@ export function seEstaUsando(
  * palanca de consola suelta, menos que un gesto.
  */
 const SE_MUEVE = 0.2;
+
+/** Un mando conectado, con su sitio en la lista del navegador. */
+export interface MandoConectado extends MandoLeible {
+  readonly index: number;
+}
+
+/** Qué clase de mando se dibuja: el de consola o el de vuelo. Ver `Mando`. */
+export type ClaseDeMando = "consola" | "joystick";
+
+export const claseDe = (a: Aparato): ClaseDeMando => (a === "consola" ? "consola" : "joystick");
+
+/** Lo que sale de juntar todos los mandos en un fotograma. */
+export interface LoJuntado {
+  /** La lectura de todos juntos, o `null` si no hay ninguno. */
+  readonly lectura: LecturaDelMando | null;
+  /** La clase del último aparato que se usó en este fotograma, si alguno. */
+  readonly usado: ClaseDeMando | null;
+  /** Las clases de mando que aparecen ahora y no estaban. */
+  readonly aparecen: readonly ClaseDeMando[];
+}
+
+type Canal = "palanca" | "timon" | "gas";
+const CANALES: readonly Canal[] = ["palanca", "timon", "gas"];
+
+/** Lo que se sabe de cada aparato puesto. */
+interface UnAparato {
+  readonly id: string;
+  readonly gas: GasDelHotas;
+  readonly reposo: ComoSeQuedan;
+  uso: { botones: boolean[]; ejes: number[] } | null;
+  /** Dónde estaba cada mando la última vez que se miró contra él. */
+  readonly ref: Record<Canal, readonly number[] | null>;
+}
+
+/** Lo que da cada mando de vuelo en una lectura, o `null` si no lo da. */
+function valorDe(l: LecturaDelMando, c: Canal): readonly number[] | null {
+  if (c === "palanca") return l.da.palanca ? [l.roll, l.pitch] : null;
+  if (c === "timon") return l.da.timon ? [l.rudder] : null;
+  return l.throttle === undefined ? null : [l.throttle];
+}
+
+function cuantoSeFue(a: readonly number[], b: readonly number[]): number {
+  let mas = 0;
+  for (let i = 0; i < a.length; i++) mas = Math.max(mas, Math.abs((a[i] ?? 0) - (b[i] ?? 0)));
+  return mas;
+}
+
+/**
+ * Lo que tiene que irse cada mando para quitárselo a otro aparato: en la
+ * palanca y el timón, un gesto, como `SE_MUEVE`; en el gas, un poco de
+ * recorrido, que una palanca de gases no tiembla y un 20 % de gas es mucho
+ * mover antes de que responda.
+ */
+const SE_LO_QUEDA: Record<Canal, number> = { palanca: SE_MUEVE, timon: SE_MUEVE, gas: 0.05 };
+
+/**
+ * **Todos los mandos a la vez**, juntos en una lectura. Ver la cabecera.
+ *
+ * Cada mando de vuelo tiene dueño: el aparato que lo movió el último. Un
+ * aparato se lo queda cuando lo suyo se va más de `SE_MUEVE` de donde estaba
+ * —medido contra donde se quedó, no contra el fotograma anterior, que una
+ * palanca movida despacio cambia poco de uno a otro—, o cuando empieza a
+ * darlo —el gatillo de gas de una consola que se aprieta—. Sin dueño, el
+ * primero que lo da. Los botones, de cualquiera.
+ */
+export class JuntaDeMandos {
+  private readonly aparatos = new Map<number, UnAparato>();
+  private readonly dueno: Record<Canal, number | null> = { palanca: null, timon: null, gas: null };
+  private clases = new Set<ClaseDeMando>();
+
+  leer(mandos: readonly MandoConectado[]): LoJuntado {
+    // Los que se han ido, o que en su sitio hay otro, se olvidan.
+    for (const [i, a] of this.aparatos)
+      if (!mandos.some((m) => m.index === i && m.id === a.id)) this.aparatos.delete(i);
+    for (const c of CANALES) {
+      const d = this.dueno[c];
+      if (d !== null && !this.aparatos.has(d)) this.dueno[c] = null;
+    }
+
+    let usado: ClaseDeMando | null = null;
+    const lecturas: { index: number; lectura: LecturaDelMando }[] = [];
+    for (const m of mandos) {
+      let a = this.aparatos.get(m.index);
+      const nuevo = !a;
+      if (!a) {
+        a = {
+          id: m.id,
+          gas: new GasDelHotas(),
+          reposo: new ComoSeQuedan(),
+          uso: null,
+          ref: { palanca: null, timon: null, gas: null },
+        };
+        this.aparatos.set(m.index, a);
+      }
+      const lectura = leerMando(m, a.gas, a.reposo);
+      lecturas.push({ index: m.index, lectura });
+      // Si se está usando, para el dibujo del modo inicio. Ver `seEstaUsando`.
+      const seUsa = seEstaUsando(a.uso, m);
+      const botones = Array.from(m.buttons, (b) => b.pressed);
+      if (seUsa || !a.uso) a.uso = { botones, ejes: Array.from(m.axes) };
+      else a.uso.botones = botones;
+      if (seUsa) usado = claseDe(lectura.aparato);
+      for (const c of CANALES) {
+        const v = valorDe(lectura, c);
+        const ref = a.ref[c];
+        if (v === null) a.ref[c] = null;
+        else if (this.dueno[c] === m.index) a.ref[c] = v;
+        else if (nuevo) a.ref[c] = v;
+        else if (ref === null || cuantoSeFue(v, ref) > SE_LO_QUEDA[c]) {
+          this.dueno[c] = m.index;
+          a.ref[c] = v;
+        }
+      }
+    }
+
+    const ahora = new Set(lecturas.map(({ lectura }) => claseDe(lectura.aparato)));
+    const aparecen = [...ahora].filter((c) => !this.clases.has(c));
+    this.clases = ahora;
+    if (lecturas.length === 0) return { lectura: null, usado: null, aparecen };
+
+    /*
+     * Sin dueño, el primero que lo da. Y un dueño que ahora no lo da —el
+     * gatillo de gas de la consola, suelto— no lo pasa a otro: el gas se queda
+     * donde estaba, como antes, hasta que alguien mueva otra palanca.
+     */
+    const de = (c: Canal): LecturaDelMando | null => {
+      if (this.dueno[c] === null)
+        this.dueno[c] = lecturas.find(({ lectura }) => valorDe(lectura, c) !== null)?.index ?? null;
+      const suya = lecturas.find(({ index }) => index === this.dueno[c]);
+      return suya && valorDe(suya.lectura, c) !== null ? suya.lectura : null;
+    };
+    const palanca = de("palanca");
+    const timon = de("timon");
+    const gas = de("gas");
+    const alguno = (k: keyof typeof NADA_DE_BOTONES): boolean =>
+      lecturas.some(({ lectura }) => lectura[k]);
+    const primera = lecturas[0]!.lectura;
+    return {
+      usado,
+      aparecen,
+      lectura: {
+        aparato: (palanca ?? primera).aparato,
+        da: {
+          palanca: palanca !== null,
+          timon: timon !== null,
+          gas: lecturas.some(({ lectura }) => lectura.da.gas),
+        },
+        roll: palanca?.roll ?? 0,
+        pitch: palanca?.pitch ?? 0,
+        rudder: timon?.rudder ?? 0,
+        throttle: gas?.throttle,
+        brakes: alguno("brakes"),
+        trimArriba: alguno("trimArriba"),
+        trimAbajo: alguno("trimAbajo"),
+        flapsArriba: alguno("flapsArriba"),
+        flapsAbajo: alguno("flapsAbajo"),
+        tren: alguno("tren"),
+        aerofrenos: alguno("aerofrenos"),
+        reversa: alguno("reversa"),
+        motor: alguno("motor"),
+      },
+    };
+  }
+}

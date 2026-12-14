@@ -1,5 +1,6 @@
 /**
- * La pantalla de ajustes: seis filas y ninguna más.
+ * La pantalla de ajustes: siete filas y ninguna más, y la de la vibración
+ * solo con un mando que vibre puesto.
  *
  * Se abre desde el menú de pausa, que es donde se busca. Y es corta a
  * propósito: cada fila está porque sin ella alguien no puede jugar, no porque
@@ -22,6 +23,7 @@ import {
   MOVIMIENTOS,
   TAMANOS,
   UNIDADES,
+  VIBRACIONES,
   VOLUMENES,
   guardarAjuste,
   leerAjustes,
@@ -29,7 +31,7 @@ import {
 } from "./ajustes";
 
 /**
- * Las seis filas, con sus opciones y su clave de traducción.
+ * Las siete filas, con sus opciones y su clave de traducción.
  *
  * **El sonido va el primero** porque es el que se viene a buscar. Los otros
  * cinco se cambian una vez y no se vuelven a tocar; el volumen se toca al
@@ -41,6 +43,8 @@ const FILAS = [
   { cual: "contraste", opciones: CONTRASTES },
   { cual: "movimiento", opciones: MOVIMIENTOS },
   { cual: "cabeceo", opciones: CABECEOS },
+  // Junto al cabeceo, que es lo otro del mando. Ver `hayMandoQueVibra`.
+  { cual: "vibracion", opciones: VIBRACIONES },
   { cual: "unidades", opciones: UNIDADES },
   { cual: "tamano", opciones: TAMANOS },
 ] as const;
@@ -121,6 +125,8 @@ export class PantallaDeAjustes {
     alCambiar: (a: Ajustes) => void,
     private readonly teclas: TeclasRetiradas | null = null,
     private readonly explicaciones: readonly ExplicacionQuitada[] = [],
+    /** Si hay puesto un mando que vibre: sin él, la fila de la vibración no sale. */
+    private readonly hayMandoQueVibra: () => boolean = () => false,
   ) {
     this.root = root;
     this.alCambiar = alCambiar;
@@ -194,7 +200,7 @@ export class PantallaDeAjustes {
       titulo: t("ajustes.titulo"),
       clase: "ajustes__panel",
       acciones: [CERRAR("ajustes.listo")],
-      cuerpo: FILAS.map(({ cual, opciones }) => {
+      cuerpo: FILAS.filter(({ cual }) => cual !== "vibracion" || this.hayMandoQueVibra()).map(({ cual, opciones }) => {
         const etiqueta = t(`ajustes.${cual}` as never);
         return `
           <div class="ajustes__fila">

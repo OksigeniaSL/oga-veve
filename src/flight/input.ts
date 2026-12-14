@@ -31,12 +31,12 @@ import {
 } from "./palanca-de-mando";
 import { ManoQueSostiene, type LoQuePide, type LoQueVeLaMano } from "./mano";
 import {
-  GasDelHotas,
-  leerMando,
-  seEstaUsando,
+  JuntaDeMandos,
   type LecturaDelMando,
   type Mando,
+  type MandoConectado,
 } from "./mandos-fisicos";
+import { pedirSacudida, vibradorDe, type Sacudida } from "./vibracion";
 import {
   DETENTES,
   TARDAN_LOS_FLAPS,
@@ -266,8 +266,6 @@ export class InputManager {
       ? "dedo"
       : "teclado";
 
-  /** Los botones del mando en la lectura anterior y sus ejes al usarlo. Ver `seEstaUsando`. */
-  private usoDelMando: { botones: boolean[]; ejes: number[] } | null = null;
 
   /** Lo que ha pasado con los mandos desde que se miró. Ver `sucesosDeLosMandos`. */
   private readonly sucesos: SucesoDeLosMandos[] = [];
@@ -336,8 +334,12 @@ export class InputManager {
   /** Si la mano llevaba cada eje en el fotograma anterior. */
   private manoAntes = { alabeo: false, cabeceo: false };
 
-  /** Qué reparto tiene el mando conectado y cuál es su palanca de gases. */
-  private readonly gasDelHotas = new GasDelHotas();
+  /** Todos los mandos conectados, juntos. Ver `flight/mandos-fisicos.ts`. */
+  private readonly junta = new JuntaDeMandos();
+  /** Los mandos que había en la última lectura, para hacerlos vibrar. */
+  private padsPuestos: readonly Gamepad[] = [];
+  /** Si el mando vibra: lo pone el juego desde los ajustes. */
+  private conVibracion = true;
   /** Los botones del mando en el fotograma anterior, para ver el golpe. */
   private botonesAntes = {
     flapsArriba: false,
@@ -1559,36 +1561,43 @@ export class InputManager {
    * `flight/mandos-fisicos.ts`, que dice cuál es cuál y qué hace cada botón.
    */
   private readGamepad(): LecturaDelMando | null {
-    const pads = navigator.getGamepads?.() ?? [];
-    const pad = Array.from(pads).find(
+    /*
+     * **Todos los conectados, no el primero**: la palanca, el cuadrante de
+     * gases y los pedales son tres aparatos, y se juntan en una lectura. Ver
+     * `JuntaDeMandos`.
+     */
+    const pads = Array.from(navigator.getGamepads?.() ?? []).filter(
       (p): p is Gamepad => p !== null && p.connected,
     );
-    if (!pad) {
-      this.gasDelHotas.olvidar();
-      this.mandoDeAhora = null;
-      this.usoDelMando = null;
-      return null;
-    }
-    const antes = this.mandoDeAhora;
-    this.mandoDeAhora = leerMando(pad, this.gasDelHotas);
-    /*
-     * **Y si se está usando, es el mando de ahora**: ver `ultimoMando`. Los
-     * ejes se recuerdan donde estaban al usarlo, y los botones, del fotograma
-     * anterior. Ver `seEstaUsando`.
-     */
-    const usado = seEstaUsando(this.usoDelMando, pad);
-    const botones = Array.from(pad.buttons, (b) => b.pressed);
-    if (usado || !this.usoDelMando) {
-      this.usoDelMando = { botones, ejes: Array.from(pad.axes) };
-      if (usado)
-        this.ultimoMando = this.mandoDeAhora.aparato === "hotas-x" ? "joystick" : "consola";
-    } else this.usoDelMando.botones = botones;
+    this.padsPuestos = pads;
+    const juntos = this.junta.leer(pads as readonly MandoConectado[]);
+    this.mandoDeAhora = juntos.lectura;
+    // **Y si se está usando, es el mando de ahora**: ver `ultimoMando`.
+    if (juntos.usado) this.ultimoMando = juntos.usado;
     // Uno que aparece: lo cuenta la instructora, la primera vez.
-    if (antes?.aparato !== this.mandoDeAhora.aparato)
-      this.apuntar(
-        this.mandoDeAhora.aparato === "hotas-x" ? "joystickConectado" : "mandoConectado",
-      );
+    for (const clase of juntos.aparecen)
+      this.apuntar(clase === "joystick" ? "joystickConectado" : "mandoConectado");
     return this.mandoDeAhora;
+  }
+
+  /** Si el mando vibra o no. Ver `ui/ajustes.ts`. */
+  ponerVibracion(si: boolean): void {
+    this.conVibracion = si;
+  }
+
+  /**
+   * **Una sacudida en los mandos que vibran**: el bataneo de la pérdida o el
+   * toque de las ruedas. Un canal más, nunca el único. Ver `flight/vibracion.ts`.
+   */
+  vibrar(sacudida: Sacudida): void {
+    pedirSacudida(this.padsPuestos, sacudida, this.conVibracion);
+  }
+
+  /** Si hay puesto algún mando que vibre: sin él, la fila de los ajustes no sale. */
+  hayMandoQueVibra(): boolean {
+    return Array.from(navigator.getGamepads?.() ?? []).some(
+      (p) => p !== null && p.connected && vibradorDe(p) !== null,
+    );
   }
 
   /**

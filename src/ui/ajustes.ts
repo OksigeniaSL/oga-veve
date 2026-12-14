@@ -2,7 +2,7 @@
  * Los ajustes: lo poco que se puede cambiar, y por qué es poco.
  *
  * Un panel de ajustes largo es una forma elegante de no decidir. Aquí hay
- * seis cosas, y las seis están porque **sin ellas alguien no puede jugar**,
+ * siete cosas, y las siete están porque **sin ellas alguien no puede jugar**,
  * no porque estuviera bien tenerlas:
  *
  * - **El movimiento**, para quien se marea. La preferencia del sistema ya se
@@ -20,6 +20,11 @@
  *   que hay que descubrir pulsándolo. Quien busca el volumen lo busca en los
  *   ajustes, y ahí no estaba. Es el mismo estado, no otro — ver `audio.ts`.
  * - **El contraste**, que es el que faltaba de #36.
+ * - **La vibración del mando**, para quien no la aguanta: hay a quien una
+ *   sacudida en las manos le saca del juego en vez de avisarle. Va junto al
+ *   cabeceo, que es lo otro del mando, y **solo sale con un mando que vibra
+ *   puesto**: sin él no manda sobre nada, y un mando que no manda sobre nada
+ *   enseña que el ajuste está roto. Ver `flight/vibracion.ts`.
  *
  * ## Por qué aquí el sonido son tres pasos, si abajo hay un deslizador
  *
@@ -52,6 +57,7 @@ export const CONTRASTES = ["normal", "alto"] as const;
 export const CABECEOS = ["normal", "invertido"] as const;
 export const UNIDADES = ["peldano", "metrico", "aeronautico"] as const;
 export const TAMANOS = ["pequeno", "normal", "grande"] as const;
+export const VIBRACIONES = ["si", "no"] as const;
 
 export type Movimiento = (typeof MOVIMIENTOS)[number];
 export type Volumen = (typeof VOLUMENES)[number];
@@ -59,6 +65,7 @@ export type Contraste = (typeof CONTRASTES)[number];
 export type Cabeceo = (typeof CABECEOS)[number];
 export type Unidades = (typeof UNIDADES)[number];
 export type Tamano = (typeof TAMANOS)[number];
+export type Vibracion = (typeof VIBRACIONES)[number];
 
 export interface Ajustes {
   readonly movimiento: Movimiento;
@@ -67,6 +74,7 @@ export interface Ajustes {
   readonly tamano: Tamano;
   readonly volumen: Volumen;
   readonly contraste: Contraste;
+  readonly vibracion: Vibracion;
 }
 
 /**
@@ -84,6 +92,8 @@ export const POR_DEFECTO: Ajustes = {
   // Bajo de partida: lo que suena la primera vez en un aula. Ver `audio/volumen.ts`.
   volumen: "bajo",
   contraste: "normal",
+  // El mando que vibra, vibra: es un canal más de aviso, y se apaga a mano.
+  vibracion: "si",
 };
 
 /** Cuánto se escala el HUD con cada tamaño. */
@@ -99,6 +109,7 @@ const CLAVES = {
   unidades: "ajuste.unidades",
   tamano: "ajuste.tamano",
   contraste: "ajuste.contraste",
+  vibracion: "ajuste.vibracion",
 } as const;
 
 /** Uno de la lista, o el de fábrica. Lo guardado puede ser cualquier cosa. */
@@ -127,6 +138,7 @@ export function leerAjustes(): Ajustes {
       leerTexto(CLAVES.contraste),
       POR_DEFECTO.contraste,
     ),
+    vibracion: unoDe(VIBRACIONES, leerTexto(CLAVES.vibracion), POR_DEFECTO.vibracion),
   };
 }
 
