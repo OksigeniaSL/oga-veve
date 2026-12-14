@@ -44,8 +44,10 @@ export interface Red {
 
 /**
  * Las redes de Oksigenia, **en el orden de la norma**: GitHub, YouTube, Nostr,
- * X, Instagram y Telegram. Una red nueva la añade la norma primero; aquí se
- * copia después, y el `<noscript>` con ella.
+ * X, LinkedIn, Instagram y Telegram. Una red nueva la añade la norma primero;
+ * aquí se copia después, y el `<noscript>` con ella. LinkedIn entró en la
+ * norma el 26-11-2026 y aquí faltó hasta la tanda 131: su icono es el de
+ * Font Awesome Free, como en el pie de jepyso.com (ver `CREDITOS.md`).
  */
 export const REDES: readonly Red[] = [
   {
@@ -71,6 +73,12 @@ export const REDES: readonly Red[] = [
     url: "https://x.com/oksigeniaX",
     viewBox: "0 0 24 24",
     d: "M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z",
+  },
+  {
+    nombre: "LinkedIn",
+    url: "https://www.linkedin.com/company/oksigenia",
+    viewBox: "0 0 448 512",
+    d: "M100.28 448H7.4V148.9h92.88zM53.79 108.1C24.09 108.1 0 83.5 0 53.8a53.79 53.79 0 0 1 107.58 0c0 29.7-24.1 54.3-53.79 54.3zM447.9 448h-92.68V302.4c0-34.7-.7-79.2-48.29-79.2-48.29 0-55.69 37.7-55.69 76.7V448h-92.78V148.9h89.08v40.8h1.3c12.4-23.5 42.69-48.3 87.88-48.3 94 0 111.28 61.9 111.28 142.3V448z",
   },
   {
     nombre: "Instagram",

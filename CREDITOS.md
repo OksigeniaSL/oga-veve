@@ -1195,6 +1195,16 @@ entra con licencia verificable y nada más: **CC0 o CC BY**, con la dirección
 de donde se bajó, el autor, la licencia y la fecha anotados aquí antes de
 subirlo. «Estaba para descargar» no es una licencia, igual que con el arte.
 
+## Los iconos de las redes
+
+Los iconos de las redes de Oksigenia, en el pie de la página y de los
+créditos, son los del pie común de las webs de Oksigenia (el de jepyso.com).
+El de LinkedIn es «linkedin-in» de **Font Awesome Free** (© Fonticons, Inc.),
+con licencia **CC BY 4.0** (`https://fontawesome.com/license/free`), copiado
+en línea en `src/ui/pie-de-oksigenia.ts` y en el `<noscript>` de `index.html`,
+sin pedirlo a ninguna CDN. Cada logotipo es marca de su red y se usa solo para
+enlazar a la cuenta de Oksigenia en ella.
+
 ## Nombres de aeronaves y marcas registradas
 
 Las aeronaves del juego son **diseños genéricos originales con nombres

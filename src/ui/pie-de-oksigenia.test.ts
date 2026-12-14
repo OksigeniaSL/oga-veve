@@ -21,12 +21,13 @@ afterEach(() => {
 });
 
 describe("el pie de Oksigenia", () => {
-  it("lleva las seis redes de la norma y en su orden", () => {
+  it("lleva las siete redes de la norma y en su orden", () => {
     expect(REDES.map((red) => red.nombre)).toEqual([
       "GitHub",
       "YouTube",
       "Nostr",
       "X",
+      "LinkedIn",
       "Instagram",
       "Telegram",
     ]);
