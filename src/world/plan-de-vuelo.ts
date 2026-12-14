@@ -2024,6 +2024,47 @@ interface ParDeSalida {
 }
 
 /**
+ * **Las rutas de salida de un campo**, de cada puesto a cada espera, y lo que se
+ * rueda de vuelta a cada puesto desde donde se para quien aterriza. Ver
+ * `rutasDeSalida` en `PlanDeVuelo`.
+ */
+interface RutasDeSalida {
+  readonly puestos: readonly { readonly ref: string | null; readonly xy: Punto }[];
+  readonly esperas: Punto[];
+  /** Metros de vuelta a cada puesto. */
+  readonly casa: readonly number[];
+  /** La ruta de cada puesto a cada espera, por el orden de los dos, o nada si no se deja rodar. */
+  readonly rutas: readonly (readonly (Ruta | null)[])[];
+}
+
+/** La pista con la que trabaja el plan. Ver el constructor de `PlanDeVuelo`. */
+interface PistaDelPlan {
+  x: number;
+  z: number;
+  heading: number;
+  width: number;
+  length: number;
+  desplazado?: number;
+}
+
+/** Si las dos pistas son la misma para el plan, número a número. */
+function mismaPistaDelPlan(a: PistaDelPlan, b: PistaDelPlan): boolean {
+  return (
+    a.x === b.x &&
+    a.z === b.z &&
+    a.heading === b.heading &&
+    a.width === b.width &&
+    a.length === b.length &&
+    (a.desplazado ?? 0) === (b.desplazado ?? 0)
+  );
+}
+
+/** Si las dos listas de puntos son la misma, punto a punto y en el mismo orden. */
+function mismosPuntos(a: readonly Punto[], b: readonly Punto[]): boolean {
+  return a.length === b.length && a.every((p, i) => p[0] === b[i]![0] && p[1] === b[i]![1]);
+}
+
+/**
  * Lo que se deja fuera de la cuenta de medias vueltas al salir de un puesto,
  * m: salir de él puede ser dar la vuelta entera, que para eso se aparca de
  * morro a la terminal.
@@ -3566,6 +3607,70 @@ export class PlanDeVuelo {
   }
 
   /**
+   * **Las rutas de salida de cada campo vecino, buscadas antes de llegar** (ADR
+   * 0028, enmienda H266), por aeródromo.
+   *
+   * Al cambiar de campo en el aire —al cruzar a la isla de enfrente, o al
+   * saltar encima de ella— el plan se muda y el señalero se coloca en el
+   * puesto de salida de allí, que se elige en ese mismo fotograma con unas
+   * decenas de búsquedas de camino: de 22 a 28 ms en el cuadro del salto de El
+   * Hierro a La Gomera, con la CPU ×4 y la Intel. Son las mismas búsquedas
+   * para el mismo campo con la misma pista en uso, así que se hacen antes, en
+   * un rato libre, con un plan gemelo que no se ve (`prepararLaSalidaEn`).
+   */
+  private readonly salidasPreparadas = new Map<
+    Aerodrome,
+    RutasDeSalida & { readonly pista: PistaDelPlan; readonly deContacto: boolean }
+  >();
+  /** Cuántas veces se eligió el par de salida con rutas preparadas. Para el banco y las pruebas. */
+  salidasPreparadasUsadas = 0;
+
+  /**
+   * **Busca ya las rutas de salida de otro campo**, para cuando el plan se mude
+   * a él con esta pista: ver `salidasPreparadas`. Lo pide el juego en un rato
+   * libre, para cada vecino.
+   *
+   * Lo que se guarda es solo lo que no depende del día: las rutas de cada
+   * puesto a cada espera y lo que se rueda de vuelta. Cuánta pista se remonta
+   * y las vueltas de la entrada se cuentan al llegar, con el aire, el viento y
+   * lo que pese el avión entonces, y con ellas se elige como siempre. Y se usan
+   * solo si al llegar todo lo demás es igual —la pista, si se sale empujado,
+   * los puestos posibles (que cambian con la hora y, en una plataforma
+   * pequeña, con el tráfico que hay aparcado) y las esperas—; si no, se buscan
+   * entonces, como antes. Ver `rutasPreparadas`.
+   */
+  prepararLaSalidaEn(aero: Aerodrome, pista: PistaDelPlan): void {
+    if (aero === this.aero) return;
+    const gemelo = new PlanDeVuelo(aero, pista, this.cota, this.avion);
+    gemelo.deContacto = this.deContacto;
+    gemelo.alturaDelSol = this.alturaDelSol;
+    gemelo.puestosDelTrafico = this.puestosDelTrafico;
+    gemelo.diaDeDespegue = this.diaDeDespegue;
+    const puestos = gemelo.puestosDeSalidaPosibles();
+    const rutas = gemelo.rutasDeSalida(puestos, gemelo.esperasPosibles(), false);
+    this.salidasPreparadas.set(aero, {
+      ...rutas,
+      pista: { ...pista },
+      deContacto: this.deContacto,
+    });
+  }
+
+  /**
+   * Las rutas preparadas para estos puestos en el campo de ahora, si valen: con
+   * la misma pista, el mismo `deContacto`, los mismos puestos y las mismas
+   * esperas que se usarían ahora. Ver `prepararLaSalidaEn`.
+   */
+  private rutasPreparadas(puestos: readonly { ref: string | null; xy: Punto }[]): RutasDeSalida | undefined {
+    const p = this.salidasPreparadas.get(this.aero);
+    if (!p || p.deContacto !== this.deContacto || !mismaPistaDelPlan(p.pista, this.pista)) return undefined;
+    if (p.puestos.length !== puestos.length || p.puestos.some((q, i) => q.ref !== puestos[i]!.ref)) return undefined;
+    if (!mismosPuntos(p.puestos.map((q) => q.xy), puestos.map((q) => q.xy))) return undefined;
+    if (!mismosPuntos(p.esperas, this.esperasPosibles())) return undefined;
+    this.salidasPreparadasUsadas++;
+    return p;
+  }
+
+  /**
    * El par puesto + punto de espera con el que menos se rueda.
    *
    * **Se eligen juntos, y por metros rodados.** Por separado no sale: el
@@ -3585,7 +3690,8 @@ export class PlanDeVuelo {
   } | null {
     if (this.par !== undefined) return this.par;
     this.par = null;
-    const pares = this.paresDeSalida(this.puestosDeSalidaPosibles(), false);
+    const puestos = this.puestosDeSalidaPosibles();
+    const pares = this.paresDeSalida(puestos, false, this.rutasPreparadas(puestos));
     this.paresVistos = pares.map((p) => ({
       ref: p.puesto.ref,
       ida: Math.round(p.ida),
@@ -3652,8 +3758,73 @@ export class PlanDeVuelo {
   private paresDeSalida(
     puestos: readonly { ref: string | null; xy: Punto }[],
     desdeFuera: boolean,
+    /** Las rutas ya buscadas para estos puestos y sus esperas, si las hay. Ver `rutasPreparadas`. */
+    hechas?: RutasDeSalida,
   ): ParDeSalida[] {
-    const esperas = this.esperasPosibles();
+    const esperas = hechas?.esperas ?? this.esperasPosibles();
+    const { casa, rutas } = hechas ?? this.rutasDeSalida(puestos, esperas, desdeFuera);
+    const pares: ParDeSalida[] = [];
+    for (const [i, puesto] of puestos.entries()) {
+      esperas.forEach((espera, k) => {
+        const ruta = rutas[i]?.[k] ?? null;
+        /*
+         * **Y tiene que ser un camino, no un salto.**
+         *
+         * El buscador engancha cada punta a la calle más cercana por donde
+         * cae y une el resto por las calles, así que lo único que no va por
+         * una calle son esas dos rectas: del puesto a la calle y de la calle
+         * a la doble raya. Lo dice el buscador, que es quien sabe cuáles son;
+         * ver `Ruta.enganche`. Y ya no pueden cruzar hierba: si la recta no va
+         * por pavimento, el buscador no la tira.
+         *
+         * Antes esto se medía contando puntos —menos de cinco, fuera—, y era
+         * un apaño que valía mientras todos los aeródromos tuvieran calles de
+         * rodaje enredadas. En Mariscal Estigarribia hay **una sola calle**:
+         * la ruta del puesto a la doble raya son 361 metros de asfalto en
+         * cuatro puntos, y el filtro la tiraba. El juego arrancaba el vuelo ya
+         * autorizado, con el motor en marcha y sin rodaje ninguno.
+         *
+         * **Y ya no hay tope de largo para esas rectas.** Había uno, de
+         * ciento diez metros, puesto para tirar el atajo por el campo cuando
+         * nadie miraba por dónde iba la recta. Ahora se mira, y lo que se
+         * llevaba por delante era lo contrario: en Los Rodeos la plataforma
+         * solo sale a la red por una calle, y desde diez de sus puestos se
+         * llega a ella cruzando ciento noventa metros de plataforma, que es
+         * como se sale de una plataforma. Sin esos diez, el juego arrancaba
+         * en otro puesto.
+         */
+        if (!ruta) return;
+        pares.push({
+          puesto,
+          espera,
+          ida: ruta.largo,
+          viaje: ruta.largo + casa[i]!,
+          cruza: this.cruzaElAsfalto(ruta.puntos),
+          porDelante: this.pistaQueQueda(espera),
+          // Lo que se remonta y las vueltas de la entrada cuentan con el día de hoy: aquí, y no en las rutas.
+          remonta: this.pistaParaRemontar(espera),
+          vueltas:
+            mediasVueltas(ruta.puntos.slice(ruta.vuelveEn ?? 0), ruta.vuelveEn === undefined ? SALIR_DEL_PUESTO : 0) +
+            this.vueltasDeLaEntrada(espera),
+        });
+      });
+    }
+    return pares;
+  }
+
+  /**
+   * **Las rutas de salida de cada puesto a cada espera, y lo que se rueda de
+   * vuelta a cada puesto**: lo caro de `paresDeSalida`, unas decenas de
+   * búsquedas de camino, y lo que no depende del día —el aire, el viento y lo
+   * que pesa el avión, que deciden cuánta pista se remonta—. Solo de las
+   * calles del campo, de la pista en uso, del avión y de si sale empujado
+   * (`deContacto`). Ver `prepararLaSalidaEn`.
+   */
+  private rutasDeSalida(
+    puestos: readonly { ref: string | null; xy: Punto }[],
+    esperas: Punto[],
+    desdeFuera: boolean,
+  ): RutasDeSalida {
     /*
      * **Y se cuenta el viaje entero: la ida y la vuelta.**
      *
@@ -3686,10 +3857,11 @@ export class PlanDeVuelo {
       puestos.map((p) => p.xy),
       600,
     );
-    const pares: ParDeSalida[] = [];
+    const casa: number[] = [];
+    const todas: (Ruta | null)[][] = [];
     for (const [i, puesto] of puestos.entries()) {
       const vuelta = vueltas[i] ?? null;
-      const casa = vuelta ? vuelta.largo : 0;
+      casa.push(vuelta ? vuelta.largo : 0);
       // Hacia su APROAR, si la carta lo da y el tractor lo deja así (H76).
       const rutas = desdeFuera ? esperas.map(() => null) : this.rutasHaciaElAproar(puesto.xy, esperas);
       if (!rutas.every((r) => r)) {
@@ -3727,50 +3899,9 @@ export class PlanDeVuelo {
           rutas[k] ??= suyas[k] ?? pasando[k] ?? buenas[k] ?? (soloDeEspaldas ? null : r);
         });
       }
-      esperas.forEach((espera, k) => {
-        const ruta = rutas[k] ?? null;
-        /*
-         * **Y tiene que ser un camino, no un salto.**
-         *
-         * El buscador engancha cada punta a la calle más cercana por donde
-         * cae y une el resto por las calles, así que lo único que no va por
-         * una calle son esas dos rectas: del puesto a la calle y de la calle
-         * a la doble raya. Lo dice el buscador, que es quien sabe cuáles son;
-         * ver `Ruta.enganche`. Y ya no pueden cruzar hierba: si la recta no va
-         * por pavimento, el buscador no la tira.
-         *
-         * Antes esto se medía contando puntos —menos de cinco, fuera—, y era
-         * un apaño que valía mientras todos los aeródromos tuvieran calles de
-         * rodaje enredadas. En Mariscal Estigarribia hay **una sola calle**:
-         * la ruta del puesto a la doble raya son 361 metros de asfalto en
-         * cuatro puntos, y el filtro la tiraba. El juego arrancaba el vuelo ya
-         * autorizado, con el motor en marcha y sin rodaje ninguno.
-         *
-         * **Y ya no hay tope de largo para esas rectas.** Había uno, de
-         * ciento diez metros, puesto para tirar el atajo por el campo cuando
-         * nadie miraba por dónde iba la recta. Ahora se mira, y lo que se
-         * llevaba por delante era lo contrario: en Los Rodeos la plataforma
-         * solo sale a la red por una calle, y desde diez de sus puestos se
-         * llega a ella cruzando ciento noventa metros de plataforma, que es
-         * como se sale de una plataforma. Sin esos diez, el juego arrancaba
-         * en otro puesto.
-         */
-        if (!ruta) return;
-        pares.push({
-          puesto,
-          espera,
-          ida: ruta.largo,
-          viaje: ruta.largo + casa,
-          cruza: this.cruzaElAsfalto(ruta.puntos),
-          porDelante: this.pistaQueQueda(espera),
-          remonta: this.pistaParaRemontar(espera),
-          vueltas:
-            mediasVueltas(ruta.puntos.slice(ruta.vuelveEn ?? 0), ruta.vuelveEn === undefined ? SALIR_DEL_PUESTO : 0) +
-            this.vueltasDeLaEntrada(espera),
-        });
-      });
+      todas.push(rutas.map((r) => r ?? null));
     }
-    return pares;
+    return { puestos, esperas, casa, rutas: todas };
   }
 
   /**
