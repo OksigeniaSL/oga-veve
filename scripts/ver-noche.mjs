@@ -19,8 +19,12 @@
  *       tenerife-norte:21:0:50 pettirossi:21:190:55:2027-05-20
  *
  * Con `OGA_MIRA=luna`, un teleobjetivo de cuatro grados a la Luna; con
- * `OGA_SIN=1`, también la foto sin la noche; y con `OGA_METAR="…"`, con ese
- * parte: para ver que bajo una capa cerrada no hay estrellas.
+ * `OGA_SIN=1`, también la foto sin la noche; con `OGA_METAR="…"`, con ese
+ * parte: para ver que bajo una capa cerrada no hay estrellas. Y con
+ * `OGA_DONDE="lat,lon,altura"`, el avión en ese sitio y a esa altura sobre el
+ * mar en vez de sobre la pista: por ejemplo, encima del Observatorio del
+ * Teide, `OGA_DONDE=28.30033,-16.51221,2500`, para ver el cielo de los
+ * observatorios con mar de nubes y sin él.
  *
  * Lo que cuesta se mide **por pieza**: una consulta de tiempo de la tarjeta
  * alrededor de la llamada de las estrellas, la de la Luna y la de la cúpula
@@ -199,10 +203,25 @@ try {
       return dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : "sin nombre";
     });
     await page.evaluate(
-      async ({ rumbo, cabeceo, mira }) => {
+      async ({ rumbo, cabeceo, mira, donde }) => {
         const o = globalThis.__oga;
-        const r = o.pista();
-        const y = o.suelo(r.x, r.z) + 1500;
+        let r = o.pista();
+        let y = o.suelo(r.x, r.z) + 1500;
+        if (donde) {
+          /*
+           * De grados al mundo, con el origen en el del aeródromo: la cuenta
+           * de vuelta de la que hace el cielo para el resplandor (`alPaso`).
+           */
+          const [lat, lon, alto] = donde.split(",").map(Number);
+          const esc = o.escenario();
+          const casa = esc.aerodrome.origin;
+          const km = (6371 * Math.PI) / 180;
+          r = {
+            x: (lon - casa.lon) * km * 1000 * Math.cos((lat * Math.PI) / 180),
+            z: -(lat - casa.lat) * km * 1000,
+          };
+          y = esc.waterLevel + alto;
+        }
         const h = (rumbo * Math.PI) / 180;
         /*
          * El rumbo con `colocar`, que es quien se lo dice al modelo de vuelo:
@@ -262,7 +281,12 @@ try {
           }
         };
       },
-      { rumbo: Number(rumbo), cabeceo: Number(cabeceo), mira: process.env.OGA_MIRA ?? "" },
+      {
+        rumbo: Number(rumbo),
+        cabeceo: Number(cabeceo),
+        mira: process.env.OGA_MIRA ?? "",
+        donde: process.env.OGA_DONDE ?? "",
+      },
     );
     // Lo que tarda en llegar el catálogo y en asentarse la cámara.
     await page.waitForTimeout(5000);

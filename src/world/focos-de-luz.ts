@@ -38,7 +38,21 @@ export interface FocoDeLuz {
   readonly lon: number;
   /** Habitantes, de la fuente de su línea. */
   readonly poblacion: number;
+  /**
+   * **Bajo el alumbrado de la Ley del Cielo**, y en qué isla: ver
+   * `LUZ_BAJO_LA_LEY` en `resplandor-de-ciudades.ts`. Sin él, la luz del país.
+   */
+  readonly leyDelCielo?: IslaDeLaLey;
 }
+
+/**
+ * **Las dos islas con el alumbrado de la Ley del Cielo** (Ley 31/1988, de 31
+ * de octubre, sobre protección de la calidad astronómica de los observatorios
+ * del Instituto de Astrofísica de Canarias): La Palma entera y, según el
+ * artículo 3.2 de su reglamento (Real Decreto 243/1992), «la parte de la isla
+ * de Tenerife que tiene visión directa desde la isla de La Palma».
+ */
+export type IslaDeLaLey = "La Palma" | "Tenerife";
 
 /** La gente de Paraguay en el censo de 2022, resultados finales del INE: 6 109 903. */
 export const POBLACION_DE_PARAGUAY = 6109903;
@@ -90,20 +104,24 @@ export const FOCOS_DE_LUZ: readonly FocoDeLuz[] = [
   { nombre: "Foz do Iguaçu", pais: "BR", lat: -25.5304, lon: -54.5831, poblacion: 285415 },
   { nombre: "Ponta Porã", pais: "BR", lat: -22.5287, lon: -55.7234, poblacion: 92017 },
   // España: INE, padrón municipal a 1 de enero de 2026, cifras oficiales.
+  // Bajo la Ley del Cielo: La Palma entera y, en Tenerife, los municipios que
+  // Aubé y otros (2020, su tabla 6) ponen enteros en la zona que mira a La
+  // Palma. La Laguna y Arona, que la zona parte en dos, van sin ella: no se
+  // sabe cuánta de su gente queda dentro, y se quedan con la luz del país.
   { nombre: "Santa Cruz de Tenerife", pais: "ES", lat: 28.4672, lon: -16.2508, poblacion: 212301 },
   { nombre: "San Cristóbal de La Laguna", pais: "ES", lat: 28.4858, lon: -16.3159, poblacion: 162146 },
-  { nombre: "Puerto de la Cruz", pais: "ES", lat: 28.4159, lon: -16.5533, poblacion: 31198 },
-  { nombre: "La Orotava", pais: "ES", lat: 28.3899, lon: -16.5236, poblacion: 42627 },
-  { nombre: "Los Realejos", pais: "ES", lat: 28.3815, lon: -16.5839, poblacion: 38134 },
-  { nombre: "Tacoronte", pais: "ES", lat: 28.4805, lon: -16.4138, poblacion: 24797 },
+  { nombre: "Puerto de la Cruz", pais: "ES", lat: 28.4159, lon: -16.5533, poblacion: 31198, leyDelCielo: "Tenerife" },
+  { nombre: "La Orotava", pais: "ES", lat: 28.3899, lon: -16.5236, poblacion: 42627, leyDelCielo: "Tenerife" },
+  { nombre: "Los Realejos", pais: "ES", lat: 28.3815, lon: -16.5839, poblacion: 38134, leyDelCielo: "Tenerife" },
+  { nombre: "Tacoronte", pais: "ES", lat: 28.4805, lon: -16.4138, poblacion: 24797, leyDelCielo: "Tenerife" },
   { nombre: "Candelaria", pais: "ES", lat: 28.3547, lon: -16.3710, poblacion: 29326 },
   // En Los Cristianos: ver la cabecera.
   { nombre: "Arona", pais: "ES", lat: 28.0526, lon: -16.7170, poblacion: 89534 },
   // En Costa Adeje: ver la cabecera.
-  { nombre: "Adeje", pais: "ES", lat: 28.0870, lon: -16.7358, poblacion: 49753 },
+  { nombre: "Adeje", pais: "ES", lat: 28.0870, lon: -16.7358, poblacion: 49753, leyDelCielo: "Tenerife" },
   // En San Isidro: ver la cabecera.
   { nombre: "Granadilla de Abona", pais: "ES", lat: 28.0734, lon: -16.5564, poblacion: 60286 },
-  { nombre: "Icod de los Vinos", pais: "ES", lat: 28.3681, lon: -16.7176, poblacion: 24710 },
+  { nombre: "Icod de los Vinos", pais: "ES", lat: 28.3681, lon: -16.7176, poblacion: 24710, leyDelCielo: "Tenerife" },
   { nombre: "Las Palmas de Gran Canaria", pais: "ES", lat: 28.1289, lon: -15.4349, poblacion: 384340 },
   { nombre: "Telde", pais: "ES", lat: 27.9985, lon: -15.4167, poblacion: 104900 },
   // En Vecindario: ver la cabecera.
@@ -127,10 +145,10 @@ export const FOCOS_DE_LUZ: readonly FocoDeLuz[] = [
   { nombre: "La Oliva", pais: "ES", lat: 28.7401, lon: -13.8694, poblacion: 30500 },
   // En Morro Jable: ver la cabecera.
   { nombre: "Pájara", pais: "ES", lat: 28.0502, lon: -14.3522, poblacion: 21887 },
-  { nombre: "Santa Cruz de La Palma", pais: "ES", lat: 28.6819, lon: -17.7663, poblacion: 15713 },
-  { nombre: "Los Llanos de Aridane", pais: "ES", lat: 28.6592, lon: -17.9152, poblacion: 20856 },
-  { nombre: "El Paso", pais: "ES", lat: 28.6514, lon: -17.8799, poblacion: 8332 },
-  { nombre: "Breña Alta", pais: "ES", lat: 28.6638, lon: -17.7868, poblacion: 7609 },
+  { nombre: "Santa Cruz de La Palma", pais: "ES", lat: 28.6819, lon: -17.7663, poblacion: 15713, leyDelCielo: "La Palma" },
+  { nombre: "Los Llanos de Aridane", pais: "ES", lat: 28.6592, lon: -17.9152, poblacion: 20856, leyDelCielo: "La Palma" },
+  { nombre: "El Paso", pais: "ES", lat: 28.6514, lon: -17.8799, poblacion: 8332, leyDelCielo: "La Palma" },
+  { nombre: "Breña Alta", pais: "ES", lat: 28.6638, lon: -17.7868, poblacion: 7609, leyDelCielo: "La Palma" },
   { nombre: "San Sebastián de La Gomera", pais: "ES", lat: 28.0910, lon: -17.1110, poblacion: 9509 },
   { nombre: "Valverde", pais: "ES", lat: 27.8097, lon: -17.9151, poblacion: 5371 },
   { nombre: "La Frontera", pais: "ES", lat: 27.7535, lon: -18.0107, poblacion: 4773 },
