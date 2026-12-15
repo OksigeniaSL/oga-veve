@@ -77,6 +77,12 @@ class UnaFlecha {
     }
     this.grupo.visible = true;
     this.grupo.quaternion.setFromUnitVectors(ARRIBA, hacia);
+    /*
+     * Una flecha corta, más fina: a escala de verdad la resistencia de la
+     * avioneta en crucero mide la décima parte del peso, y con el grosor de las
+     * largas era una bola en el centro de gravedad, no una flecha.
+     */
+    grosor = Math.min(grosor, largo / 7);
     const cabeza = Math.min(largo * 0.4, grosor * 5);
     const cuerpo = largo - cabeza;
     const borde = grosor * 0.35;

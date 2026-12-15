@@ -1699,7 +1699,13 @@ export class Hud {
               <path d="M17.4 10.8 v5 M15.6 14 l1.8 1.9 l1.8 -1.9" />
             </svg>
           </button>
-          <div class="cuna" data-hud="cuna" hidden>
+          <!--
+            **Y la cuña entra en el reparto como lo que se toca**, igual que el
+            plano abierto (H31c): es un instrumento que quien juega ha puesto
+            para mirarlo, y lo que se lee —el tutor, el subtítulo— se aparta de
+            él y no le pasa por encima. Ver ui/reparto.ts.
+          -->
+          <div class="cuna" data-hud="cuna" data-tocable hidden>
             <svg class="cuna__dibujo" viewBox="0 0 120 52" aria-hidden="true">
               <line class="cuna__eje" x1="4" y1="26" x2="118" y2="26" />
               <path class="cuna__avion" d="M16 23 L12 11.5 L19.5 11.5 L29 23 L82 22.5 Q93 23.5 93.5 26.5 Q91.5 29.6 82 30 L22 29.5 L16 27.4 Z" />
@@ -4927,7 +4933,10 @@ export class Hud {
     this.fisica.hidden = !hay;
     this.fisica.setAttribute("aria-pressed", String(hay && puestas));
     this.fisica.classList.toggle("fisica-boton--puestas", hay && puestas);
-    if (!hay || !puestas) this.cuna.hidden = true;
+    if ((!hay || !puestas) && !this.cuna.hidden) {
+      this.cuna.hidden = true;
+      this.repartidor?.pedir(true);
+    }
   }
 
   /**
@@ -4938,7 +4947,11 @@ export class Hud {
    */
   ponerCuna(alpha: number | null, color: ColorDeLaCuna = "normal"): void {
     const ver = alpha !== null && this.fisicaState.hay && this.fisicaState.puestas;
-    if (this.cuna.hidden === ver) this.cuna.hidden = !ver;
+    if (this.cuna.hidden === ver) {
+      this.cuna.hidden = !ver;
+      // Lo que se lee se aparta de ella: ver `ui/reparto.ts`.
+      this.repartidor?.pedir(true);
+    }
     if (!ver || alpha === null) return;
     const p = this.cunaPintada;
     // El dibujo: con el ángulo de verdad, entre −30° y 30°, que más ya no cabe.
