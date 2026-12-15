@@ -2802,6 +2802,8 @@ export const ES_PY = {
   "hud.adelantar": "Adelantar el viaje",
   "hud.camara": "Cambiar de vista",
   "hud.gafas": "Gafas de sol",
+  "hud.fisica": "Gafas de física: mirá las fuerzas que mueven el avión",
+  "hud.fisica.aoa": "ángulo de ataque",
   /* El tirador del cuadro de mandos. Lo pidió quien juega: «un botón para
      bajarlo o volver a mostrarlo». */
   /* El cartel de la pantalla de pie: el dibujo lo dice todo, esto acompaña.

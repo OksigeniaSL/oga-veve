@@ -1653,6 +1653,8 @@ export function abrirLaVentanaDePruebas(juego: Game): void {
     },
     /** Con qué vista se está mirando: `chase`, `cockpit`, `wing`… */
     vista: () => juego.cameraMode,
+    /** **Las gafas de física**, puestas o quitadas, como su botón: dice si las hay. Ver `ponerGafasDeFisica`. */
+    gafasDeFisica: (puestas: boolean) => juego.ponerGafasDeFisica(puestas),
     /** Y ponerse en una, sin ir pulsando la tecla a ciegas. Para el banco. */
     /** **Poner un plano de la escena de pasaje** a mano, o `null` para dejarla: ver `planoForzadoParaBanco`. */
     ponerPlano: (plano: Plano | null) => {

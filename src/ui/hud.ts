@@ -64,6 +64,7 @@ import { botonesDeLosPaneles } from "./paneles";
 import { PanelDelTiempo } from "./tiempo";
 import type { Tier } from "../flight/tiers";
 import { canalesDe, type Peldano } from "../flight/escalera";
+import { giroDeLaCuna, type ColorDeLaCuna } from "../flight/gafas-de-fisica";
 import type { Galon } from "../flight/galones";
 import { manga as dibujarManga, MANGA_ALTO } from "./manga";
 import { hoja, VUELTA_AL_AVION, type NombresDeLaHoja } from "./hoja";
@@ -875,6 +876,18 @@ export class Hud {
    * mismo fallo y nadie lo había notado.
    */
   private gafasState = { ganadas: false, puestas: false };
+  /** Las gafas de física: si las hay para este modelo y si están puestas. Ver `setFisica`. */
+  private fisicaState = { hay: false, puestas: false };
+  private fisicaHandler: (() => void) | null = null;
+  private fisica!: HTMLElement;
+  private cuna!: HTMLElement;
+  private cunaAbajo!: HTMLElement;
+  private cunaArriba!: HTMLElement;
+  private cunaAire!: HTMLElement;
+  private cunaTexto!: HTMLElement;
+  private cunaValor!: HTMLElement;
+  /** Lo último pintado en la cuña, para no tocar el DOM si no cambia. */
+  private cunaPintada = { alpha: Number.NaN, color: "", grados: Number.NaN, texto: false, cuando: -Infinity };
   private misionState = false;
   /** Qué cerrar cuando se abre el plano o el tiempo. Ver donde se usa. */
   private otraLamina: (() => void) | null = null;
@@ -1659,6 +1672,72 @@ export class Hud {
           <!-- Las mismas gafas que la tarjeta que las da: un dibujo, un premio. -->
           ${DIBUJOS.gafas}
         </button>
+        <!--
+          **Las gafas de física** (#40): ver lo que el modelo ya calcula, la
+          cuña del ángulo de ataque y las fuerzas sobre el avión. Apagadas al
+          empezar, y escondidas donde el modelo no tiene fuerzas que enseñar
+          (Guyrami, el helicóptero): un botón que no enciende nada enseña que
+          el juego está roto.
+
+          Otro dibujo que las de sol, que un dibujo es un significado: estas
+          son de trazo, transparentes, y llevan dentro las dos fuerzas de los
+          peldaños de abajo, el aire que sube y el peso que baja.
+
+          La cuña va al lado, en su fila, como el ⏩ de la pausa: sale y se va
+          con las gafas sin mover nada de la columna. De perfil y con el morro
+          a la derecha, que es la vista de libro en la que un ángulo se lee.
+        -->
+        <div class="hud__fisica">
+          <button class="sonido fisica-boton" type="button" data-hud="fisica"
+                  aria-pressed="false" hidden
+                  aria-label="${t("hud.fisica")}">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="6.6" cy="13.4" r="4.7" />
+              <circle cx="17.4" cy="13.4" r="4.7" />
+              <path d="M11.3 12.6 q0.7 -1.1 1.4 0" />
+              <path d="M2.1 12.2 L1.2 8.4 M21.9 12.2 L22.8 8.4" />
+              <path d="M6.6 16 v-5 M4.8 12.8 l1.8 -1.9 l1.8 1.9" />
+              <path d="M17.4 10.8 v5 M15.6 14 l1.8 1.9 l1.8 -1.9" />
+            </svg>
+          </button>
+          <!--
+            **Y la cuña entra en el reparto como lo que se toca**, igual que el
+            plano abierto (H31c): es un instrumento que quien juega ha puesto
+            para mirarlo, y lo que se lee —el tutor, el subtítulo— se aparta de
+            él y no le pasa por encima. Ver ui/reparto.ts.
+          -->
+          <div class="cuna" data-hud="cuna" data-tocable hidden>
+            <!--
+              El dibujo quieto en el SVG, y lo que gira con el ángulo en piezas
+              HTML que solo cambian de transform: Chrome no compone el
+              movimiento de un hijo de SVG, y escribirle la cuña en cada imagen
+              costaba siete milisegundos por imagen a ×4 (el banco de
+              rendimiento, en Tenerife Norte, con las gafas puestas).
+            -->
+            <div class="cuna__dibujo" aria-hidden="true">
+              <svg class="cuna__fondo" viewBox="0 0 120 52">
+                <line class="cuna__eje" x1="4" y1="26" x2="118" y2="26" />
+                <path class="cuna__avion" d="M16 23 L12 11.5 L19.5 11.5 L29 23 L82 22.5 Q93 23.5 93.5 26.5 Q91.5 29.6 82 30 L22 29.5 L16 27.4 Z" />
+                <path class="cuna__ala" d="M41 27.2 Q49 23.8 62 26.4 Q50 28.6 41 27.2 Z" />
+              </svg>
+              <div class="cuna__mitad cuna__mitad--abajo" data-hud="cuna-abajo">
+                <div class="cuna__disco cuna--normal"></div>
+              </div>
+              <div class="cuna__mitad cuna__mitad--arriba" data-hud="cuna-arriba" hidden>
+                <div class="cuna__disco cuna--normal"></div>
+              </div>
+              <div class="cuna__aire" data-hud="cuna-aire"></div>
+            </div>
+            <!-- El rótulo y la cifra, desde el peldaño de las cifras. Ver ponerCuna. -->
+            <div class="cuna__texto" data-hud="cuna-texto" hidden>
+              <div class="cuna__cifra">
+                <span class="cuna__rotulo">AOA</span>
+                <span class="cuna__valor" data-hud="cuna-valor">0°</span>
+              </div>
+              <div class="cuna__glosa">${t("hud.fisica.aoa")}</div>
+            </div>
+          </div>
+        </div>
         <!--
           Y la pausa, que no existía en ninguna plataforma. Es lo primero que
           se busca cuando llaman a la puerta, y es el criterio 2.2.2 de WCAG:
@@ -2582,6 +2661,15 @@ export class Hud {
     alPulsar(pick(this.root, "camara"), () => this.camaraHandler?.());
     this.gafas = pick(this.root, "gafas");
     alPulsar(this.gafas, () => this.gafasHandler?.());
+    this.fisica = pick(this.root, "fisica");
+    alPulsar(this.fisica, () => this.fisicaHandler?.());
+    this.cuna = pick(this.root, "cuna");
+    this.cunaAbajo = pick(this.root, "cuna-abajo");
+    this.cunaArriba = pick(this.root, "cuna-arriba");
+    this.cunaAire = pick(this.root, "cuna-aire");
+    this.cunaTexto = pick(this.root, "cuna-texto");
+    this.cunaValor = pick(this.root, "cuna-valor");
+    this.cunaPintada = { alpha: Number.NaN, color: "", grados: Number.NaN, texto: false, cuando: -Infinity };
     const cinturon = this.root.querySelector<HTMLElement>('[data-hud="cinturon-mando"]');
     if (cinturon) alPulsar(cinturon, () => this.cinturonHandler?.());
     const baliza = this.root.querySelector<HTMLElement>('[data-hud="baliza-mando"]');
@@ -2656,6 +2744,7 @@ export class Hud {
     this.paintGalones();
     // Y los dos que nacen escondidos, que si no reaparecen al repintar.
     this.setGafas(this.gafasState.ganadas, this.gafasState.puestas);
+    this.setFisica(this.fisicaState.hay, this.fisicaState.puestas);
     this.setMisionVisible(this.misionState);
     this.hint = pick(this.root, "hint");
     this.fin = pick(this.root, "fin");
@@ -4842,6 +4931,83 @@ export class Hud {
   /** El de las gafas de sol. Ver `flight/gafas.ts`. */
   onGafas(handler: () => void): void {
     this.gafasHandler = handler;
+  }
+
+  /** El de las gafas de física. Ver `flight/gafas-de-fisica.ts`. */
+  onFisica(handler: () => void): void {
+    this.fisicaHandler = handler;
+  }
+
+  /**
+   * **Las gafas de física**: si hay botón —solo con un modelo que calcula
+   * fuerzas— y si están puestas. Un interruptor, con `aria-pressed` y el mismo
+   * encendido que las de sol. La cuña no sale aquí: la enseña `ponerCuna`, que
+   * sabe además si se está mirando desde fuera.
+   */
+  setFisica(hay: boolean, puestas: boolean): void {
+    this.fisicaState = { hay, puestas };
+    this.fisica.hidden = !hay;
+    this.fisica.setAttribute("aria-pressed", String(hay && puestas));
+    this.fisica.classList.toggle("fisica-boton--puestas", hay && puestas);
+    if ((!hay || !puestas) && !this.cuna.hidden) {
+      this.cuna.hidden = true;
+      this.repartidor?.pedir(true);
+    }
+  }
+
+  /**
+   * **La cuña del ángulo de ataque**, leída del modelo en cada fotograma: el
+   * ángulo, rad, y su color (`colorDeLaCuna`), o `null` para esconderla. Solo
+   * toca el DOM cuando cambia algo que se ve: una décima de grado en el dibujo,
+   * un grado en la cifra.
+   */
+  ponerCuna(alpha: number | null, color: ColorDeLaCuna = "normal"): void {
+    const ver = alpha !== null && this.fisicaState.hay && this.fisicaState.puestas;
+    if (this.cuna.hidden === ver) {
+      this.cuna.hidden = !ver;
+      // Lo que se lee se aparta de ella: ver `ui/reparto.ts`.
+      this.repartidor?.pedir(true);
+    }
+    if (!ver || alpha === null) return;
+    const p = this.cunaPintada;
+    /*
+     * El dibujo, solo con `transform`: la línea por la que va el avión gira el
+     * ángulo, y la cuña es medio disco girado dentro de la mitad que le toca
+     * —la de abajo con el ángulo positivo—, que deja a la vista justo el trozo
+     * entre el eje y la línea. Una décima de grado, que menos no se ve.
+     */
+    const a = giroDeLaCuna(alpha);
+    if (!(Math.abs(a - p.alpha) < 0.1)) {
+      p.alpha = a;
+      const abajo = a >= 0;
+      if (this.cunaArriba.hidden === !abajo) {
+        this.cunaArriba.hidden = abajo;
+        this.cunaAbajo.hidden = !abajo;
+      }
+      const disco = (abajo ? this.cunaAbajo : this.cunaArriba).firstElementChild as HTMLElement;
+      disco.style.transform = `rotate(${(abajo ? a - 180 : a).toFixed(2)}deg)`;
+      this.cunaAire.style.transform = `rotate(${a.toFixed(2)}deg)`;
+    }
+    if (color !== p.color) {
+      p.color = color;
+      for (const mitad of [this.cunaAbajo, this.cunaArriba])
+        (mitad.firstElementChild as HTMLElement).className = `cuna__disco cuna--${color}`;
+      this.cuna.dataset.color = color;
+    }
+    const texto = canalesDe(this.escalera).cifra;
+    if (texto !== p.texto) {
+      p.texto = texto;
+      this.cunaTexto.hidden = !texto;
+    }
+    // La cifra, cuatro veces por segundo como mucho: un texto que cambia sí
+    // obliga a maquetar, y una cifra que baila más deprisa no se lee.
+    const grados = Math.round((alpha * 180) / Math.PI);
+    const ahora = performance.now();
+    if (texto && grados !== p.grados && ahora - p.cuando > 250) {
+      p.grados = grados;
+      p.cuando = ahora;
+      this.cunaValor.textContent = `${grados}°`;
+    }
   }
 
   /** El de «qué hay que hacer». Ver `ui/pantalla-mision.ts`. */
