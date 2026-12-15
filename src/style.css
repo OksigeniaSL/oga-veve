@@ -14108,7 +14108,14 @@ button.motor__tecla::after {
 }
 
 .cuna__dibujo {
-  display: block;
+  position: relative;
+  width: 120px;
+  height: 52px;
+}
+
+.cuna__fondo {
+  position: absolute;
+  inset: 0;
   width: 120px;
   height: 52px;
 }
@@ -14127,28 +14134,84 @@ button.motor__tecla::after {
   fill: var(--tinta);
 }
 
-.cuna__aire {
-  fill: none;
-  stroke: var(--tinta);
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+/*
+ * **La cuña, sin pintar en cada imagen.** Cada mitad del disco —de radio 34,
+ * con el centro en el ala (50, 26)— recorta lo que asoma de su lado del eje, y
+ * dentro gira medio disco con el ángulo: lo que queda a la vista es el trozo
+ * entre el eje y la línea por la que va el avión. Solo cambia el `transform`,
+ * y en su capa eso lo mueve el compositor sin maquetar ni pintar nada.
+ */
+.cuna__mitad {
+  position: absolute;
+  left: 16px;
+  width: 68px;
+  height: 34px;
+  overflow: hidden;
 }
 
-.cuna__cuna {
-  fill-opacity: 0.9;
+.cuna__mitad--abajo {
+  top: 26px;
+}
+
+.cuna__mitad--arriba {
+  top: -8px;
+}
+
+.cuna__disco {
+  position: absolute;
+  left: 0;
+  width: 68px;
+  height: 34px;
+  border-radius: 0 0 34px 34px;
+  opacity: 0.9;
+  will-change: transform;
+}
+
+/* El medio disco de abajo, con el borde recto en el eje y girando sobre el ala. */
+.cuna__mitad--abajo .cuna__disco {
+  top: 0;
+  transform-origin: 34px 0;
+  transform: rotate(-180deg);
+}
+
+.cuna__mitad--arriba .cuna__disco {
+  top: 34px;
+  transform-origin: 34px 0;
 }
 
 .cuna--normal {
-  fill: var(--cabina-normal);
+  background: var(--cabina-normal);
 }
 
 .cuna--precaucion {
-  fill: var(--cabina-precaucion);
+  background: var(--cabina-precaucion);
 }
 
 .cuna--limite {
-  fill: var(--cabina-limite);
+  background: var(--cabina-limite);
+}
+
+/* La línea por la que va el avión por el aire, con su punta, girando sobre el ala. */
+.cuna__aire {
+  position: absolute;
+  left: 50px;
+  top: 25px;
+  width: 62px;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--tinta);
+  transform-origin: 0 50%;
+  will-change: transform;
+}
+
+.cuna__aire::after {
+  content: "";
+  position: absolute;
+  right: -1px;
+  top: -4px;
+  border-left: 8px solid var(--tinta);
+  border-top: 5px solid transparent;
+  border-bottom: 5px solid transparent;
 }
 
 .cuna__texto {

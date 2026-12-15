@@ -19,7 +19,8 @@ import { CoefficientFlightModel } from "./fdm";
 import { anguloDePerdida, sustentacionDeLosFlaps } from "./flaps";
 import {
   colorDeLaCuna,
-  cunaDePerfil,
+  CUNA_HASTA,
+  giroDeLaCuna,
   flechasDelAvion,
   MARGEN_DE_LA_FINAL,
   MARGEN_ROJO,
@@ -79,8 +80,10 @@ describe("la cuña del ángulo de ataque", () => {
       const alpha = m.state.alpha;
       expect(alpha, a.id).toBeGreaterThan(0);
       expect(Math.abs(m.fuerzas().alpha - alpha), a.id).toBeLessThan(0.0017);
-      const { punta } = cunaDePerfil(alpha, 50, 26, 34);
-      expect(Math.atan2(punta.y - 26, punta.x - 50), a.id).toBeCloseTo(alpha, 9);
+      // Dibujada con el ángulo de verdad, sin agrandar, hasta donde cabe.
+      expect(giroDeLaCuna(alpha), a.id).toBeCloseTo((alpha * 180) / Math.PI, 9);
+      expect(giroDeLaCuna(1)).toBe(CUNA_HASTA);
+      expect(giroDeLaCuna(-1)).toBe(-CUNA_HASTA);
     }
   });
 

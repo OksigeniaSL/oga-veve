@@ -143,28 +143,17 @@ export function flechasDelAvion(
   };
 }
 
+/** Hasta dónde se dibuja la cuña, en grados a cada lado: más no cabe en su tarjeta. */
+export const CUNA_HASTA = 30;
+
 /**
- * **La cuña dibujada de perfil**, con el morro a la derecha, en las unidades
- * del dibujo: el arco que va del eje del avión a la dirección por la que el
- * avión se mueve por el aire.
- *
- * El ángulo, tal cual, sin agrandarlo: cinco grados son una cuña fina, y eso
- * también es la lección. En el dibujo `y` crece hacia abajo, así que con el
- * ángulo positivo —el aire que viene de debajo del morro— la línea del
- * movimiento queda por debajo del eje.
+ * **Lo que gira la cuña dibujada**, en grados: el ángulo de ataque tal cual, sin
+ * agrandarlo —cinco grados son una cuña fina, y eso también es la lección—,
+ * hasta `CUNA_HASTA`. De perfil y con el morro a la derecha, la línea por la
+ * que va el avión gira hacia abajo con el ángulo positivo, el del aire que
+ * viene de debajo del morro.
  */
-export function cunaDePerfil(
-  alpha: number,
-  cx: number,
-  cy: number,
-  radio: number,
-): { readonly cuna: string; readonly punta: { readonly x: number; readonly y: number } } {
-  const x = cx + radio * Math.cos(alpha);
-  const y = cy + radio * Math.sin(alpha);
-  const barrido = alpha >= 0 ? 1 : 0;
-  const r = (v: number): string => v.toFixed(2);
-  return {
-    cuna: `M${r(cx)} ${r(cy)} L${r(cx + radio)} ${r(cy)} A${r(radio)} ${r(radio)} 0 0 ${barrido} ${r(x)} ${r(y)} Z`,
-    punta: { x, y },
-  };
+export function giroDeLaCuna(alpha: number): number {
+  const grados = (alpha * 180) / Math.PI;
+  return Math.max(-CUNA_HASTA, Math.min(CUNA_HASTA, grados));
 }

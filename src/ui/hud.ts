@@ -64,7 +64,7 @@ import { botonesDeLosPaneles } from "./paneles";
 import { PanelDelTiempo } from "./tiempo";
 import type { Tier } from "../flight/tiers";
 import { canalesDe, type Peldano } from "../flight/escalera";
-import { cunaDePerfil, type ColorDeLaCuna } from "../flight/gafas-de-fisica";
+import { giroDeLaCuna, type ColorDeLaCuna } from "../flight/gafas-de-fisica";
 import type { Galon } from "../flight/galones";
 import { manga as dibujarManga, MANGA_ALTO } from "./manga";
 import { hoja, VUELTA_AL_AVION, type NombresDeLaHoja } from "./hoja";
@@ -881,12 +881,13 @@ export class Hud {
   private fisicaHandler: (() => void) | null = null;
   private fisica!: HTMLElement;
   private cuna!: HTMLElement;
-  private cunaCuna!: SVGPathElement;
-  private cunaAire!: SVGPathElement;
+  private cunaAbajo!: HTMLElement;
+  private cunaArriba!: HTMLElement;
+  private cunaAire!: HTMLElement;
   private cunaTexto!: HTMLElement;
   private cunaValor!: HTMLElement;
   /** Lo último pintado en la cuña, para no tocar el DOM si no cambia. */
-  private cunaPintada = { alpha: Number.NaN, color: "", grados: Number.NaN, texto: false };
+  private cunaPintada = { alpha: Number.NaN, color: "", grados: Number.NaN, texto: false, cuando: -Infinity };
   private misionState = false;
   /** Qué cerrar cuando se abre el plano o el tiempo. Ver donde se usa. */
   private otraLamina: (() => void) | null = null;
@@ -1706,13 +1707,27 @@ export class Hud {
             él y no le pasa por encima. Ver ui/reparto.ts.
           -->
           <div class="cuna" data-hud="cuna" data-tocable hidden>
-            <svg class="cuna__dibujo" viewBox="0 0 120 52" aria-hidden="true">
-              <line class="cuna__eje" x1="4" y1="26" x2="118" y2="26" />
-              <path class="cuna__avion" d="M16 23 L12 11.5 L19.5 11.5 L29 23 L82 22.5 Q93 23.5 93.5 26.5 Q91.5 29.6 82 30 L22 29.5 L16 27.4 Z" />
-              <path class="cuna__ala" d="M41 27.2 Q49 23.8 62 26.4 Q50 28.6 41 27.2 Z" />
-              <path class="cuna__cuna cuna--normal" data-hud="cuna-cuna" d="M50 26 L50 26 Z" />
-              <path class="cuna__aire" data-hud="cuna-aire" d="M50 26 L112 26" />
-            </svg>
+            <!--
+              El dibujo quieto en el SVG, y lo que gira con el ángulo en piezas
+              HTML que solo cambian de transform: Chrome no compone el
+              movimiento de un hijo de SVG, y escribirle la cuña en cada imagen
+              costaba siete milisegundos por imagen a ×4 (el banco de
+              rendimiento, en Tenerife Norte, con las gafas puestas).
+            -->
+            <div class="cuna__dibujo" aria-hidden="true">
+              <svg class="cuna__fondo" viewBox="0 0 120 52">
+                <line class="cuna__eje" x1="4" y1="26" x2="118" y2="26" />
+                <path class="cuna__avion" d="M16 23 L12 11.5 L19.5 11.5 L29 23 L82 22.5 Q93 23.5 93.5 26.5 Q91.5 29.6 82 30 L22 29.5 L16 27.4 Z" />
+                <path class="cuna__ala" d="M41 27.2 Q49 23.8 62 26.4 Q50 28.6 41 27.2 Z" />
+              </svg>
+              <div class="cuna__mitad cuna__mitad--abajo" data-hud="cuna-abajo">
+                <div class="cuna__disco cuna--normal"></div>
+              </div>
+              <div class="cuna__mitad cuna__mitad--arriba" data-hud="cuna-arriba" hidden>
+                <div class="cuna__disco cuna--normal"></div>
+              </div>
+              <div class="cuna__aire" data-hud="cuna-aire"></div>
+            </div>
             <!-- El rótulo y la cifra, desde el peldaño de las cifras. Ver ponerCuna. -->
             <div class="cuna__texto" data-hud="cuna-texto" hidden>
               <div class="cuna__cifra">
@@ -2649,11 +2664,12 @@ export class Hud {
     this.fisica = pick(this.root, "fisica");
     alPulsar(this.fisica, () => this.fisicaHandler?.());
     this.cuna = pick(this.root, "cuna");
-    this.cunaCuna = pick(this.root, "cuna-cuna") as unknown as SVGPathElement;
-    this.cunaAire = pick(this.root, "cuna-aire") as unknown as SVGPathElement;
+    this.cunaAbajo = pick(this.root, "cuna-abajo");
+    this.cunaArriba = pick(this.root, "cuna-arriba");
+    this.cunaAire = pick(this.root, "cuna-aire");
     this.cunaTexto = pick(this.root, "cuna-texto");
     this.cunaValor = pick(this.root, "cuna-valor");
-    this.cunaPintada = { alpha: Number.NaN, color: "", grados: Number.NaN, texto: false };
+    this.cunaPintada = { alpha: Number.NaN, color: "", grados: Number.NaN, texto: false, cuando: -Infinity };
     const cinturon = this.root.querySelector<HTMLElement>('[data-hud="cinturon-mando"]');
     if (cinturon) alPulsar(cinturon, () => this.cinturonHandler?.());
     const baliza = this.root.querySelector<HTMLElement>('[data-hud="baliza-mando"]');
@@ -4954,30 +4970,28 @@ export class Hud {
     }
     if (!ver || alpha === null) return;
     const p = this.cunaPintada;
-    // El dibujo: con el ángulo de verdad, entre −30° y 30°, que más ya no cabe.
-    const a = Math.max(-0.52, Math.min(0.52, alpha));
-    if (!(Math.abs(a - p.alpha) < 0.0017)) {
+    /*
+     * El dibujo, solo con `transform`: la línea por la que va el avión gira el
+     * ángulo, y la cuña es medio disco girado dentro de la mitad que le toca
+     * —la de abajo con el ángulo positivo—, que deja a la vista justo el trozo
+     * entre el eje y la línea. Una décima de grado, que menos no se ve.
+     */
+    const a = giroDeLaCuna(alpha);
+    if (!(Math.abs(a - p.alpha) < 0.1)) {
       p.alpha = a;
-      const { cuna } = cunaDePerfil(a, 50, 26, 34);
-      this.cunaCuna.setAttribute("d", cuna);
-      // La línea por la que va el avión por el aire, con su punta.
-      const L = 62;
-      const c = Math.cos(a);
-      const sn = Math.sin(a);
-      const x = 50 + L * c;
-      const y = 26 + L * sn;
-      const ax = x - 7 * c + 3.6 * sn;
-      const ay = y - 7 * sn - 3.6 * c;
-      const bx = x - 7 * c - 3.6 * sn;
-      const by = y - 7 * sn + 3.6 * c;
-      this.cunaAire.setAttribute(
-        "d",
-        `M50 26 L${x.toFixed(2)} ${y.toFixed(2)} M${ax.toFixed(2)} ${ay.toFixed(2)} L${x.toFixed(2)} ${y.toFixed(2)} L${bx.toFixed(2)} ${by.toFixed(2)}`,
-      );
+      const abajo = a >= 0;
+      if (this.cunaArriba.hidden === !abajo) {
+        this.cunaArriba.hidden = abajo;
+        this.cunaAbajo.hidden = !abajo;
+      }
+      const disco = (abajo ? this.cunaAbajo : this.cunaArriba).firstElementChild as HTMLElement;
+      disco.style.transform = `rotate(${(abajo ? a - 180 : a).toFixed(2)}deg)`;
+      this.cunaAire.style.transform = `rotate(${a.toFixed(2)}deg)`;
     }
     if (color !== p.color) {
       p.color = color;
-      this.cunaCuna.setAttribute("class", `cuna__cuna cuna--${color}`);
+      for (const mitad of [this.cunaAbajo, this.cunaArriba])
+        (mitad.firstElementChild as HTMLElement).className = `cuna__disco cuna--${color}`;
       this.cuna.dataset.color = color;
     }
     const texto = canalesDe(this.escalera).cifra;
@@ -4985,9 +4999,13 @@ export class Hud {
       p.texto = texto;
       this.cunaTexto.hidden = !texto;
     }
+    // La cifra, cuatro veces por segundo como mucho: un texto que cambia sí
+    // obliga a maquetar, y una cifra que baila más deprisa no se lee.
     const grados = Math.round((alpha * 180) / Math.PI);
-    if (texto && grados !== p.grados) {
+    const ahora = performance.now();
+    if (texto && grados !== p.grados && ahora - p.cuando > 250) {
       p.grados = grados;
+      p.cuando = ahora;
       this.cunaValor.textContent = `${grados}°`;
     }
   }
