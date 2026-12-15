@@ -9,7 +9,8 @@
  *
  * Se dibujan **por encima del avión** (sin prueba de profundidad): salen del
  * centro de gravedad, que está dentro del fuselaje, y el peso tapado por el ala
- * alta no se vería.
+ * alta no se vería. Y en la pasada de lo transparente, aunque sean opacas: es la
+ * última, y así no les pinta encima ni el disco de la hélice ni una nube.
  *
  * Los colores no son ninguno de los que ya significan algo en la cabina (ni el
  * verde, ni el ámbar, ni el rojo, ni el magenta): la sustentación, celeste, del
@@ -54,7 +55,7 @@ class UnaFlecha {
   private readonly puntaBorde: Mesh;
 
   constructor(color: number, paloGeo: CylinderGeometry, puntaGeo: ConeGeometry, borde: Material) {
-    const material = new MeshBasicMaterial({ color, depthTest: false, depthWrite: false });
+    const material = new MeshBasicMaterial({ color, depthTest: false, depthWrite: false, transparent: true });
     this.palo = new Mesh(paloGeo, material);
     this.punta = new Mesh(puntaGeo, material);
     this.paloBorde = new Mesh(paloGeo, borde);
@@ -120,6 +121,7 @@ export class FlechasDeFisica {
       side: BackSide,
       depthTest: false,
       depthWrite: false,
+      transparent: true,
     });
     const una = (n: NombreDeFuerza): UnaFlecha => {
       const f = new UnaFlecha(COLORES[n], this.paloGeo, this.puntaGeo, this.borde);
