@@ -139,9 +139,11 @@
  *
  * Cómo se notará si algo sale mal: unos pedales que no mueven el timón, o que
  *   lo mueven al revés; un freno que frena sin pisarlo; una palanca de gases
- *   que hay que mover dos veces o que da gas al revés. Todo se arregla aquí.
- *   Lo de verdad será la pantalla de asignación del issue #22, que le pregunta
- *   a quien juega en vez de suponer.
+ *   que hay que mover dos veces o que da gas al revés. Se arregla aquí para
+ *   todos, y **quien juega lo arregla sin esperar**: la pantalla de teclas,
+ *   con un mando puesto, le pregunta qué eje es cada mando —«mové el eje que
+ *   quieras para el gas»— y lo asignado manda sobre lo reconocido. Ver
+ *   `flight/asignacion-de-ejes.ts`.
  *
  * Un aparato que no es ninguno de éstos se lee como hasta ahora: con el
  * reparto de consola.
