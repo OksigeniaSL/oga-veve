@@ -33284,7 +33284,7 @@ export class Game {
    * El que toca el avión alumbra el mundo entero un instante —la luz de
    * siempre, la de `relampago.ts`— y suena el golpe, que es lo que cuentan
    * quienes lo han vivido: un fogonazo y un ruido seco, y nada más; a la vez
-   * en los cuatro peldaños, que no viene de ninguna parte. El de lejos suena
+   * en los cuatro peldaños, que ha caído a cero metros. El de lejos suena
    * con la ley de siempre, por lo lejos que cae de verdad: desde el margen
    * del ejercicio, a cuarenta kilómetros, no llega —rara vez se oye a más de
    * veinte, dice el Met Office—, y si alguien se acerca más, sí, con su
