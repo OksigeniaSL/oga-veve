@@ -13194,19 +13194,19 @@ button.motor__tecla::after {
   fill: var(--ocre-tinta);
 }
 
-.ejes__mueve,
-.ejes__efecto,
-.ejes__pedal-i,
-.ejes__pedal-d {
-  transform-box: view-box;
-}
-
 .ejes__mueve {
+  transform-box: view-box;
   transform-origin: 24px 40px;
 }
 
 .ejes__efecto {
+  transform-box: view-box;
   transform-origin: 66px 24px;
+}
+
+.ejes__pedal-i,
+.ejes__pedal-d {
+  transform-box: view-box;
 }
 
 .ejes__ficha--alabeo .ejes__mueve {
