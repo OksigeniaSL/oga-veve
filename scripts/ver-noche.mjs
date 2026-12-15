@@ -33,7 +33,7 @@ import { baseDe } from "./servidor.mjs";
 
 const D = process.argv[2] ?? "/tmp";
 const TIROS = process.argv.slice(3);
-const PUERTO = 5297;
+const PUERTO = Number(process.env.OGA_PUERTO ?? 5297);
 const CON_GPU = process.env.OGA_GPU !== "0";
 mkdirSync(D, { recursive: true });
 
@@ -92,7 +92,7 @@ async function gpuMs(page, ms = 2500) {
  * **Lo que tarda cada pieza de la noche**, en la propia tarjeta: una consulta
  * de tiempo alrededor de la llamada de dibujo de las estrellas, otra en la de
  * la Luna y otra en la de la cúpula —que es donde se pinta la Vía Láctea—,
- * con la Vía Láctea puesta y quitada. Medir el cuadro entero con la noche y
+ * con la Vía Láctea y las Nubes de Magallanes puestas y quitadas. Medir el cuadro entero con la noche y
  * sin ella no sirve: el resto del cuadro baila más de lo que cuesta la noche.
  */
 async function porPieza(page, ms = 3000) {
@@ -108,6 +108,9 @@ async function porPieza(page, ms = 3000) {
     let sinVia = false;
     const cupula = piezas[2];
     const via = cupula?.material?.uniforms?.viaLactea;
+    // Y las Nubes de Magallanes, que también pinta la cúpula y se quitan con ella.
+    const nubes = cupula?.material?.uniforms?.nubesDeMagallanes;
+    const nubesGuardadas = nubes ? nubes.value.clone() : null;
     const antes = [];
     for (const p of piezas) {
       if (!p) continue;
@@ -131,9 +134,11 @@ async function porPieza(page, ms = 3000) {
       // Medio segundo con la Vía Láctea y medio sin ella, alternando.
       sinVia = !sinVia;
       if (via) via.value = sinVia ? 0 : guardada;
+      if (nubes) sinVia ? nubes.value.set(0, 0) : nubes.value.copy(nubesGuardadas);
       await new Promise((r) => setTimeout(r, 500));
     }
     if (via) via.value = guardada;
+    if (nubes) nubes.value.copy(nubesGuardadas);
     for (const [p, b, a] of antes) {
       p.onBeforeRender = b;
       p.onAfterRender = a;
