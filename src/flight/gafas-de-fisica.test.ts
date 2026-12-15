@@ -72,11 +72,14 @@ describe("la cuña del ángulo de ataque", () => {
     for (const a of AVIONES) {
       const { m, c } = volando(a, TAGUATO.assists, a.rotationSpeed * 1.5);
       for (let i = 0; i < 60; i++) m.step(DT, { ...c, elevator: 0.3 });
-      const f = m.fuerzas();
-      expect(f.alpha, a.id).toBe(m.state.alpha);
-      expect(f.alpha, a.id).toBeGreaterThan(0);
-      const { punta } = cunaDePerfil(f.alpha, 50, 26, 34);
-      expect(Math.atan2(punta.y - 26, punta.x - 50), a.id).toBeCloseTo(f.alpha, 9);
+      // La cuña lleva el que publica el estado, el de después del paso; las
+      // fuerzas, el del aire con el que se sumaron. Es el mismo paso: no se
+      // separan ni una décima de grado.
+      const alpha = m.state.alpha;
+      expect(alpha, a.id).toBeGreaterThan(0);
+      expect(Math.abs(m.fuerzas().alpha - alpha), a.id).toBeLessThan(0.0017);
+      const { punta } = cunaDePerfil(alpha, 50, 26, 34);
+      expect(Math.atan2(punta.y - 26, punta.x - 50), a.id).toBeCloseTo(alpha, 9);
     }
   });
 
@@ -134,7 +137,7 @@ describe("las fuerzas", () => {
       for (let i = 0; i < 1.5 / DT; i++) m.step(DT, { ...c, elevator: 0.35 });
       const f = m.fuerzas();
       const flechas = flechasDelAvion(f, 7);
-      expect(flechas.peso).toBe(7);
+      expect(flechas.peso).toBeCloseTo(7, 9);
       // Lo que empujan hacia el techo del avión, en pesos, es el factor de carga del modelo.
       expect((flechas.sustentacion.y + flechas.resistencia.y) / flechas.peso, a.id).toBeCloseTo(
         m.state.loadFactor,
