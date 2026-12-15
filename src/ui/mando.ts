@@ -113,6 +113,17 @@ export function elDeAlLado<T>(
 }
 
 /**
+ * **Si los ejes están ocupados en otra cosa**: la pantalla de teclas, mientras
+ * escucha qué eje se mueve para asignarlo. Ahí la palanca del mando de consola
+ * es lo que se está asignando, y si además recorriera el panel el foco se iría
+ * de la ficha a cada gesto. Ver `ui/ejes-del-mando.ts`.
+ */
+let ocupados = false;
+export function ejesOcupados(si: boolean): void {
+  ocupados = si;
+}
+
+/**
  * Vigila el mando mientras haya un panel abierto.
  *
  * Se le pasa el panel de arriba, o `null` cuando ya no hay ninguno. Monta su
@@ -159,6 +170,14 @@ export class VigilanteDelMando {
       return;
     }
     const pide = loQueSePide(pad);
+    if (ocupados) {
+      // Lo que se aprieta mientras tanto no cuenta, ni al soltar la escucha
+      // si se sigue apretando: hay que soltarlo y volver a apretar.
+      for (const que of TODAS)
+        if (pide[que]) this.sostenidas.set(que, { desde: ahora, pasos: Number.POSITIVE_INFINITY });
+        else this.sostenidas.delete(que);
+      return;
+    }
     for (const que of TODAS) {
       if (!pide[que]) {
         this.sostenidas.delete(que);

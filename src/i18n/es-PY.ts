@@ -295,6 +295,26 @@ export const ES_PY = {
   "teclas.mandoHelicoptero":
     "También se juega con mando o con joystick de vuelo: enchufalo y movelo. La palanca del gas del joystick es el colectivo, y el gatillo frena las ruedas.",
   "teclas.restore": "Como venía",
+  /*
+   * **Los ejes del mando, asignados moviéndolos.** Solo salen con un mando o
+   * un joystick puesto. Ver `ui/ejes-del-mando.ts`.
+   */
+  "ejes.titulo": "Los ejes de tu mando",
+  "ejes.pista":
+    "Tocá un dibujo y mové la palanca, el pedal o el eje que quieras para eso: se queda el que más se movió. Si va al revés, tocá las flechas de al lado.",
+  "ejes.alabeo": "Inclinar las alas",
+  "ejes.cabeceo": "Subir y bajar el morro",
+  "ejes.timon": "Timón",
+  "ejes.gas": "Gas",
+  "ejes.colectivo": "Colectivo",
+  "ejes.pedales": "Pedales",
+  "ejes.asignar": "{que}: tocá y mové el eje que quieras",
+  "ejes.escucha": "Movelo ahora…",
+  "ejes.de": "Eje {n} de {aparato}",
+  "ejes.solo": "Lo reconoce el juego",
+  "ejes.alReves": "{que} al revés",
+  "ejes.fabrica": "Como venía",
+  "ejes.fabricaDe": "Dejar {aparato} como venía",
   "teclas.close": "Cerrar",
   "tecla.pitchUp": "Subir el morro",
   "tecla.pitchDown": "Bajar el morro",

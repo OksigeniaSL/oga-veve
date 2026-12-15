@@ -13109,6 +13109,344 @@ button.motor__tecla::after {
 }
 
 /*
+ * ── Los ejes del mando ───────────────────────────────────────────────────
+ *
+ * Solo con un mando puesto. Cada ficha es un dibujo que se toca: el mando y,
+ * al lado, lo que hace en el avión. Quieta sigue al eje de verdad por `--v`,
+ * que pone `ui/ejes-del-mando.ts` solo cuando cambia; escuchando, hace el
+ * gesto que se espera y llama con el borde ocre, como la señal pulsable.
+ */
+.ejes {
+  width: 100%;
+  margin-top: 10px;
+  border-top: 1px solid var(--linea);
+  padding-top: 10px;
+}
+
+.ejes__titulo {
+  margin: 0 0 4px;
+  font-size: var(--voz-rotulo, 15px);
+  font-weight: 700;
+  color: var(--ocre-tinta);
+}
+
+.ejes__titulo--oculto,
+.ejes__de--oculto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.ejes__fichas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.ejes__ficha {
+  --v: 0;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 6px;
+  padding: 8px;
+  border-radius: var(--r-m);
+  border: 2px solid var(--linea);
+  background: rgba(0, 0, 0, 0.22);
+}
+
+.ejes__asignar {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: var(--tacto);
+  padding: 4px 6px 8px;
+  border: 0;
+  border-radius: var(--r-s);
+  background: transparent;
+  color: var(--tinta);
+  cursor: pointer;
+}
+
+.ejes__asignar:active {
+  scale: 0.97;
+}
+
+.ejes__dibujo {
+  width: 112px;
+  height: 67px;
+  fill: currentColor;
+}
+
+.ejes__flecha {
+  fill: none;
+  stroke: var(--ocre-tinta);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+}
+
+.ejes__punta {
+  fill: var(--ocre-tinta);
+}
+
+.ejes__mueve,
+.ejes__efecto,
+.ejes__pedal-i,
+.ejes__pedal-d {
+  transform-box: view-box;
+}
+
+.ejes__mueve {
+  transform-origin: 24px 40px;
+}
+
+.ejes__efecto {
+  transform-origin: 66px 24px;
+}
+
+.ejes__ficha--alabeo .ejes__mueve {
+  transform: rotate(calc(var(--v) * 20deg));
+}
+
+.ejes__ficha--alabeo .ejes__efecto {
+  transform: rotate(calc(var(--v) * 24deg));
+}
+
+/* Atrás es morro arriba: la palanca de lado se inclina hacia el asiento. */
+.ejes__ficha--cabeceo .ejes__mueve {
+  transform: rotate(calc(var(--v) * -20deg));
+}
+
+.ejes__ficha--cabeceo .ejes__efecto {
+  transform: rotate(calc(var(--v) * -18deg));
+}
+
+/* Los pedales en planta, con el morro arriba: el derecho adelante gira a la derecha. */
+.ejes__ficha--timon .ejes__pedal-i {
+  transform: translateY(calc(var(--v) * 5px));
+}
+
+.ejes__ficha--timon .ejes__pedal-d {
+  transform: translateY(calc(var(--v) * -5px));
+}
+
+.ejes__ficha--timon .ejes__efecto {
+  transform: rotate(calc(var(--v) * 20deg));
+}
+
+/* La palanca de gases, adelante más gas; y el motor, más grande cuanto más da. */
+.ejes__ficha--gas .ejes__mueve {
+  transform: rotate(calc((var(--v) - 0.5) * 50deg));
+}
+
+.ejes__ficha--gas .ejes__efecto {
+  transform: scale(calc(0.72 + var(--v) * 0.36));
+}
+
+.ejes__via {
+  position: relative;
+  width: 100%;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(228, 226, 218, 0.16);
+}
+
+.ejes__via::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: -3px;
+  bottom: -3px;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--linea-fuerte);
+}
+
+.ejes__via--gas::before {
+  display: none;
+}
+
+.ejes__punto {
+  position: absolute;
+  top: 50%;
+  left: calc((var(--v) + 1) * 50%);
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0 -7px;
+  border-radius: 50%;
+  background: var(--ocre);
+}
+
+.ejes__via--gas .ejes__punto {
+  left: calc(var(--v) * 100%);
+}
+
+.ejes__invertir {
+  display: grid;
+  place-items: center;
+  width: var(--tacto);
+  height: var(--tacto);
+  border-radius: var(--r-m);
+  border: 2px solid var(--linea);
+  background: rgba(0, 0, 0, 0.22);
+  color: var(--tinta-suave);
+  cursor: pointer;
+}
+
+.ejes__invertir svg {
+  width: 26px;
+  height: 26px;
+}
+
+/* Al revés, encendido como la mano elegida: barro cocido. */
+.ejes__invertir[aria-pressed="true"] {
+  background: linear-gradient(180deg, #e8a75c, var(--ocre) 72%);
+  border-color: var(--ocre);
+  color: var(--barro);
+}
+
+.ejes__de {
+  grid-column: 1 / -1;
+  font-size: var(--voz-glosa);
+  color: var(--tinta-suave);
+  text-align: center;
+}
+
+.ejes__ficha--escuchando {
+  border-color: var(--ocre);
+  animation: ejes-llama 1.8s ease-in-out infinite;
+}
+
+.ejes__ficha--escuchando .ejes__de {
+  color: var(--ocre-tinta);
+}
+
+/* Recién asignado: el borde en el verde de lo que está bien, y su eje escrito debajo. */
+.ejes__ficha--recien {
+  border-color: var(--ok);
+}
+
+.ejes__ficha--escuchando .ejes__mueve,
+.ejes__ficha--escuchando:not(.ejes__ficha--gas) .ejes__efecto {
+  animation: ejes-vaiven 1.1s ease-in-out infinite alternate;
+}
+
+.ejes__ficha--escuchando.ejes__ficha--gas .ejes__efecto {
+  animation: ejes-crece 1.1s ease-in-out infinite alternate;
+}
+
+.ejes__ficha--escuchando .ejes__pedal-i {
+  animation: ejes-pedal 1.1s ease-in-out infinite alternate;
+}
+
+.ejes__ficha--escuchando .ejes__pedal-d {
+  animation: ejes-pedal 1.1s ease-in-out infinite alternate-reverse;
+}
+
+@keyframes ejes-llama {
+  50% {
+    box-shadow: 0 0 0 5px rgba(221, 146, 63, 0.35);
+  }
+}
+
+@keyframes ejes-vaiven {
+  from {
+    transform: rotate(-20deg);
+  }
+  to {
+    transform: rotate(20deg);
+  }
+}
+
+@keyframes ejes-crece {
+  from {
+    transform: scale(0.72);
+  }
+  to {
+    transform: scale(1.08);
+  }
+}
+
+@keyframes ejes-pedal {
+  from {
+    transform: translateY(5px);
+  }
+  to {
+    transform: translateY(-5px);
+  }
+}
+
+/* Quieto: el borde ocre, las flechas del gesto y «Movelo ahora» dicen lo mismo. */
+.sin-movimiento .ejes__ficha--escuchando,
+.sin-movimiento .ejes__ficha--escuchando * {
+  animation: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ejes__ficha--escuchando,
+  .ejes__ficha--escuchando * {
+    animation: none !important;
+  }
+}
+
+.ejes__aparatos {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 18px;
+  margin-top: 10px;
+}
+
+.ejes__aparato {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ejes__aparato-dibujo svg {
+  display: block;
+  width: 32px;
+  height: 32px;
+  fill: var(--tinta-suave);
+}
+
+.ejes__aparato-dibujo .senal__hueco {
+  fill: var(--panel-verde);
+}
+
+.ejes__aparato-nombre {
+  font-size: var(--voz-glosa);
+  color: var(--tinta-suave);
+}
+
+.ejes__fabrica {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: var(--tacto);
+  min-height: var(--tacto);
+  padding: 0 14px;
+  border-radius: 12px;
+  border: 1px solid var(--linea-fuerte);
+  background: transparent;
+  color: var(--tinta);
+  font: inherit;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.ejes__fabrica svg {
+  width: 22px;
+  height: 22px;
+  fill: currentColor;
+}
+
+/*
  * Cada mando del panel del tiempo con su dibujo encima: la manga para el
  * viento, el sol para la hora. Sin esto el panel eran dos círculos sin
  * explicación — «esto no se sabe para qué es»— y un mando que no dice qué hace
