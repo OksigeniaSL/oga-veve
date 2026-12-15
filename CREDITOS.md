@@ -463,6 +463,18 @@ lado de su cifra; son datos públicos de estadística oficial, que se citan.
 Las coordenadas del centro de cada una, de Wikipedia o de OpenStreetMap
 (© colaboradores de OpenStreetMap, ODbL 1.0), según diga cada línea.
 
+Y en Canarias, **la Ley del Cielo y el mar de nubes**: lo que dicen del
+alumbrado la Ley 31/1988, sobre protección de la calidad astronómica de los
+observatorios del Instituto de Astrofísica de Canarias, y su reglamento (Real
+Decreto 243/1992, con el 580/2017), del *Boletín Oficial del Estado*; las
+leyes no tienen derechos de autor (artículo 13 de la Ley de Propiedad
+Intelectual). Y cuánto aclaran de verdad el cielo de los observatorios, de
+dos artículos que se citan: Alarcón, Serra-Ricart, Lemes-Perera y Mallorquín
+(2021, *The Astronomical Journal* 162, 25), con los fotómetros del Roque de
+los Muchachos y del Teide, y Aubé, Simoneau, Muñoz-Tuñón, Díaz-Castro y
+Serra-Ricart (2020, *MNRAS*, doi:10.1093/mnras/staa2113), con el modelo
+Illumina sobre el Teide, sus tablas 1, 5 y 6. En los mismos ficheros.
+
 ## Software de terceros
 
 | Paquete                                        | Uso                              | Licencia   |
