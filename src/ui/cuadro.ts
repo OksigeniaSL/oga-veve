@@ -786,6 +786,19 @@ export function regimen(
   encendido: boolean,
 ): number {
   if (!encendido) return 0;
+  /*
+   * **En un turbohélice, la aguja es de par (TRQ), y el par no son vueltas.**
+   * La hélice es de velocidad constante: en vuelo gira a las de su regulador
+   * y el gas cambia el par y el empuje, no las vueltas (FAA-H-8083-3C,
+   * cap. 15; ver `vueltasDeLaHelice` en `audio/receta-del-motor.ts`). El par
+   * es la potencia entre las vueltas, y con las vueltas quietas va con la
+   * potencia, que en este modelo es lineal con el gas
+   * (`exponenteDelEmpuje`, uno en el turbohélice): a fondo, el cien por cien;
+   * a ralentí, casi nada, como en la cabina de verdad. Esto marcaba las
+   * vueltas con el rótulo de par: un 45 % a ralentí en el JAZ 60, un 53 % con
+   * las vueltas del PT6A-67D.
+   */
+  if (a.sound.engine === "turboprop") return Math.max(0, Math.min(1, gas));
   // La misma cuenta que el sonido: ver `vueltasDelMotor`.
   return vueltasDelMotor(a.sound, gas) / a.sound.maxRpm;
 }

@@ -1952,6 +1952,16 @@ export function abrirLaVentanaDePruebas(juego: Game): void {
           u.value = 0;
         } else if (guardada !== undefined) u.value = guardada;
       }
+      // Y las Nubes de Magallanes, que también las pinta la cúpula.
+      const nubes = cupula?.material.uniforms.nubesDeMagallanes as
+        | { value: Vector2; guardada?: Vector2 }
+        | undefined;
+      if (nubes) {
+        if (apagada) {
+          nubes.guardada = nubes.value.clone();
+          nubes.value.set(0, 0);
+        } else if (nubes.guardada) nubes.value.copy(nubes.guardada);
+      }
     },
     ponerLluvia: (clase: string, fuerza = 0.7, granizo = 0) =>
       juego.ponerLluvia(clase as Lluvia, fuerza, granizo),

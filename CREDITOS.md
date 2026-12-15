@@ -435,6 +435,21 @@ La Luna, el Sol de verdad y la Vía Láctea no vienen de ningún fichero: son
 cuentas —las fórmulas de baja precisión del *Astronomical Almanac* y la
 matriz galáctica de la IAU—, escritas en `src/world/cielo-de-noche.ts`.
 
+Las **Nubes de Magallanes** tampoco: son catorce números escritos a mano en
+`src/world/nubes-de-magallanes.ts`, cada uno con su origen al lado, y el
+dibujo es una cuenta de la cúpula, sin imagen ni textura de nadie. La
+posición de cada una, de la [NASA/IPAC Extragalactic Database
+(NED)](https://ned.ipac.caltech.edu/), que pide citarla así: *esta obra usa la
+NASA/IPAC Extragalactic Database, que opera el Instituto de Tecnología de
+California con la NASA*. Su tamaño, su forma y su brillo, del *Third Reference
+Catalogue of Bright Galaxies* (de Vaucouleurs et al., 1991), consultado en
+VizieR (VII/155). Son medidas, no obras: se citan, no se licencian.
+
+Y **la luz de la Luna**, cuánto alumbra el suelo y cuánto aclara el cielo:
+las fórmulas de Krisciunas y Schaefer (1991, *PASP* 103, 1033) y la masa de
+aire de Kasten y Young (1989, *Applied Optics* 28, 4735), escritas en
+`src/world/luz-de-la-luna.ts`.
+
 ## Software de terceros
 
 | Paquete                                        | Uso                              | Licencia   |
