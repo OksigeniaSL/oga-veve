@@ -2163,7 +2163,10 @@ export function createSky(scenario: Scenario): SkyRig {
      */
     const capa = capaPuesta();
     const pasa = loQueDejaPasarLaCapa(capa, ojo.y);
-    if (resplandorDesde.distanceToSquared(ojo) > 200 * 200 || Math.abs(pasa - resplandorPasa) > 0.01) {
+    // Por centésimas, y al llegar a toda o a nada: encima del mar de nubes cerrado, ni una.
+    const cambiaLaCapa =
+      pasa !== resplandorPasa && (Math.abs(pasa - resplandorPasa) > 0.01 || pasa === 0 || pasa === 1);
+    if (resplandorDesde.distanceToSquared(ojo) > 200 * 200 || cambiaLaCapa) {
       resplandorDesde.copy(ojo);
       resplandorPasa = pasa;
       const lat = sitio.lat - ojo.z / KM_POR_GRADO / 1000;
