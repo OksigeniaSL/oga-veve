@@ -36,6 +36,7 @@ import {
   type Mando,
   type MandoConectado,
 } from "./mandos-fisicos";
+import { leerAsignaciones } from "./asignacion-de-ejes";
 import { pedirSacudida, vibradorDe, type Sacudida } from "./vibracion";
 import {
   DETENTES,
@@ -1569,6 +1570,9 @@ export class InputManager {
       (p): p is Gamepad => p !== null && p.connected,
     );
     this.padsPuestos = pads;
+    // Lo que quien juega asignó moviendo los ejes, del perfil activo. Ver
+    // `flight/asignacion-de-ejes.ts`: se mira por identidad, no cuesta nada.
+    if (pads.length) this.junta.ponerAsignaciones(leerAsignaciones());
     const juntos = this.junta.leer(pads as readonly MandoConectado[]);
     this.mandoDeAhora = juntos.lectura;
     // **Y si se está usando, es el mando de ahora**: ver `ultimoMando`.
