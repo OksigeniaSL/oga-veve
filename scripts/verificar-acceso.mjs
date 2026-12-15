@@ -52,6 +52,8 @@ const ACCIONES = new Set(
 );
 
 const ESCENARIO = process.argv[2] ?? "tenerife-norte";
+/** El tramo, si se pide (`OGA_TRAMO`): sin él, el que tenga el perfil, que nace en Guyrami. */
+const TRAMO = process.env.OGA_TRAMO ? `&tramo=${process.env.OGA_TRAMO}` : "";
 /** Y una misión de ese escenario, para poder abrir su panel. Ver más abajo. */
 const MISION = process.argv[3] ?? "a-anaga";
 // Uno propio, que otro banco puede estar corriendo a la vez: `OGA_PUERTO` para otro.
@@ -94,9 +96,19 @@ await page.addInitScript(() =>
  * que ya pasó con el plano y con el tiempo. Ver `ui/paneles.ts`.
  */
 await page.goto(
-  `${BASE}/?escenario=${ESCENARIO}&hora=16&teselas=0&mision=${MISION}`,
+  `${BASE}/?escenario=${ESCENARIO}&hora=16&teselas=0&mision=${MISION}${TRAMO}`,
 );
 await page.waitForTimeout(12000);
+/*
+ * **Y con las gafas de física puestas** (`OGA_FISICA=1`, #40), en un tramo
+ * que las tenga (`OGA_TRAMO=taguato`): su botón entra en la ruta del
+ * tabulador y la cifra de la cuña, en el contraste.
+ */
+if (process.env.OGA_FISICA === "1") {
+  const hay = await page.evaluate(() => globalThis.__oga.gafasDeFisica?.(true) ?? false);
+  if (!hay) console.log("  ✗ no hay gafas de física en este tramo: pedí uno con OGA_TRAMO");
+  await page.waitForTimeout(600);
+}
 
 // ── 1. Contraste ─────────────────────────────────────────────────────────
 
@@ -829,7 +841,7 @@ await tableta.addInitScript(() =>
   localStorage.setItem("oga-veve:teclas-vistas", "1"),
 );
 await tableta.goto(
-  `${BASE}/?escenario=${ESCENARIO}&hora=16&teselas=0`,
+  `${BASE}/?escenario=${ESCENARIO}&hora=16&teselas=0${TRAMO}`,
 );
 await tableta.waitForTimeout(12000);
 peores = peores.concat(await auditar(tableta, "tableta"));
