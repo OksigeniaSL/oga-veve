@@ -285,6 +285,13 @@ for (const [ancho, alto, dedo] of PANTALLAS) {
     continue;
   }
   await page.waitForTimeout(1200);
+  /*
+   * **Con las gafas de física puestas** (`OGA_FISICA=1`, #40): la cuña sale a
+   * la derecha de su botón, en la columna de la cámara, y lo que se mide abajo
+   * se mide con ella encima. Donde no hay gafas (Guyrami), no hace nada.
+   */
+  if (process.env.OGA_FISICA === "1")
+    await page.evaluate(() => globalThis.__oga.gafasDeFisica?.(true)).catch(() => {});
   const donde0 = `${juego.tramo} ${ancho}×${alto}${dedo ? " con el dedo" : ""}`;
   /*
    * **En el teléfono apaisado, lo que es solo del teléfono.** Ahí el cuadro

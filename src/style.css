@@ -14407,6 +14407,199 @@ button.motor__tecla::after {
 }
 
 /*
+ * ── Las gafas de física y su cuña (#40) ──
+ *
+ * El botón, de la familia de las de sol y encendido igual; el dibujo, de trazo
+ * y no lleno, que son otras gafas. Ver `ui/hud.ts` y `flight/gafas-de-fisica.ts`.
+ */
+.fisica-boton--puestas {
+  background: var(--barro-calido);
+  color: #fff;
+}
+
+.hud .fisica-boton svg {
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* La fila del botón: la cuña cuelga a su derecha, como el ⏩ de la pausa. */
+.hud__fisica {
+  position: relative;
+  display: flex;
+}
+
+/*
+ * **La cuña**, una pieza de barro que se lee y no se toca: el avión de perfil
+ * con el morro a la derecha, su eje, la línea por la que va por el aire y, entre
+ * las dos, el ángulo de ataque con los colores de la cabina —normal, cerca del
+ * límite y el límite—. El color va con su dibujo: la cuña crece al acercarse a
+ * la pérdida. Del ancho de lo que lleva (`max-content`): colgada de una fila de
+ * 48 px, el navegador le daría ese ancho para maquetar y partiría la glosa.
+ */
+.hud .cuna {
+  position: absolute;
+  top: 0;
+  left: calc(100% + 10px);
+  width: max-content;
+  padding: 6px 10px 8px;
+  border-radius: var(--r-m);
+  border: 1px solid var(--linea);
+  background: var(--barniz), var(--barro);
+  box-shadow: var(--filo), var(--poso);
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.hud .cuna[hidden],
+.hud .cuna__texto[hidden] {
+  display: none;
+}
+
+.cuna__dibujo {
+  position: relative;
+  width: 120px;
+  height: 52px;
+}
+
+.cuna__fondo {
+  position: absolute;
+  inset: 0;
+  width: 120px;
+  height: 52px;
+}
+
+.cuna__eje {
+  stroke: var(--tinta-suave);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+
+.cuna__avion {
+  fill: var(--tinta-suave);
+}
+
+.cuna__ala {
+  fill: var(--tinta);
+}
+
+/*
+ * **La cuña, sin pintar en cada imagen.** Cada mitad del disco —de radio 34,
+ * con el centro en el ala (50, 26)— recorta lo que asoma de su lado del eje, y
+ * dentro gira medio disco con el ángulo: lo que queda a la vista es el trozo
+ * entre el eje y la línea por la que va el avión. Solo cambia el `transform`,
+ * y en su capa eso lo mueve el compositor sin maquetar ni pintar nada.
+ */
+.cuna__mitad {
+  position: absolute;
+  left: 16px;
+  width: 68px;
+  height: 34px;
+  overflow: hidden;
+}
+
+.cuna__mitad--abajo {
+  top: 26px;
+}
+
+.cuna__mitad--arriba {
+  top: -8px;
+}
+
+.cuna__disco {
+  position: absolute;
+  left: 0;
+  width: 68px;
+  height: 34px;
+  border-radius: 0 0 34px 34px;
+  opacity: 0.9;
+  will-change: transform;
+}
+
+/* El medio disco de abajo, con el borde recto en el eje y girando sobre el ala. */
+.cuna__mitad--abajo .cuna__disco {
+  top: 0;
+  transform-origin: 34px 0;
+  transform: rotate(-180deg);
+}
+
+.cuna__mitad--arriba .cuna__disco {
+  top: 34px;
+  transform-origin: 34px 0;
+}
+
+.cuna--normal {
+  background: var(--cabina-normal);
+}
+
+.cuna--precaucion {
+  background: var(--cabina-precaucion);
+}
+
+.cuna--limite {
+  background: var(--cabina-limite);
+}
+
+/* La línea por la que va el avión por el aire, con su punta, girando sobre el ala. */
+.cuna__aire {
+  position: absolute;
+  left: 50px;
+  top: 25px;
+  width: 62px;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--tinta);
+  transform-origin: 0 50%;
+  will-change: transform;
+}
+
+.cuna__aire::after {
+  content: "";
+  position: absolute;
+  right: -1px;
+  top: -4px;
+  border-left: 8px solid var(--tinta);
+  border-top: 5px solid transparent;
+  border-bottom: 5px solid transparent;
+}
+
+.cuna__texto {
+  text-align: center;
+}
+
+.cuna__cifra {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  justify-content: center;
+}
+
+.cuna__rotulo {
+  font-family: var(--cabina-fuente);
+  font-size: var(--voz-rotulo);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: var(--ocre-tinta);
+}
+
+.cuna__valor {
+  font-size: 22px;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--tinta);
+}
+
+.cuna__glosa {
+  font-size: var(--voz-glosa);
+  color: var(--tinta-suave);
+}
+
+/*
  * ── La concha: la anatomía de todos los paneles ──
  *
  * Cabecera con dibujo y título, cuerpo, y una fila de acciones abajo. Ver
@@ -22372,6 +22565,8 @@ body.con-vuelta #tactil {
 :root.con-pasaje .hud [data-hud="placa-matricula"],
 :root.con-pasaje .hud [data-hud="viento"],
 :root.con-pasaje .hud [data-hud="gafas"],
+:root.con-pasaje .hud [data-hud="fisica"],
+:root.con-pasaje .hud [data-hud="cuna"],
 :root.con-pasaje .hud [data-hud="gira"],
 :root.con-pasaje .hud [data-hud="cinturon-mando"],
 :root.con-pasaje .hud [data-hud="baliza-mando"],
@@ -24319,6 +24514,7 @@ path.kit-hueco__forma {
 
 /* Las cajas de siempre se deshacen dentro: sus botones van a la rejilla. */
 .hud.hud--pizarra .hud__pizarra .hud__vistas,
+.hud.hud--pizarra .hud__pizarra .hud__fisica,
 .hud.hud--pizarra .hud__pizarra .hud__pausa,
 .hud.hud--pizarra .hud__pizarra .antes {
   display: contents;
@@ -24326,6 +24522,13 @@ path.kit-hueco__forma {
 
 .hud.hud--pizarra .hud__pizarra .adelantar {
   position: static;
+}
+
+/* La cuña, encima de la franja y no a su lado, que ahí empieza el cuadro. */
+.hud.hud--pizarra .hud__pizarra .cuna {
+  top: auto;
+  bottom: calc(100% + 10px);
+  left: 0;
 }
 
 /* «Ya lo sé», encima de la franja y no a su lado, que ahí empieza el cuadro. */
@@ -24349,6 +24552,9 @@ path.kit-hueco__forma {
   order: 4;
 }
 .hud.hud--pizarra [data-hud="gafas"] {
+  order: 5;
+}
+.hud.hud--pizarra [data-hud="fisica"] {
   order: 5;
 }
 .hud.hud--pizarra .antes__boton {
@@ -24464,6 +24670,7 @@ path.kit-hueco__forma {
  */
 :root.con-pasaje .hud.hud--pizarra [data-hud="camara"],
 :root.con-pasaje .hud.hud--pizarra [data-hud="gafas"],
+:root.con-pasaje .hud.hud--pizarra [data-hud="fisica"],
 :root.con-pasaje .hud.hud--pizarra [data-hud="antes"],
 :root.con-pasaje .hud.hud--pizarra [data-hud="piloto-auto"],
 :root.con-pasaje .hud.hud--pizarra [data-hud="cinturon-mando"],

@@ -48,8 +48,17 @@ import {
   Points,
   ShaderMaterial,
   Vector3,
+  Vector4,
 } from "three";
 import { type CieloDeAhora, type Mat3, unitario } from "./cielo-de-noche";
+import {
+  ANCHO_DEL_LIMITE,
+  CUANTAS_PRINCIPALES,
+  GLSL_DEL_RESPLANDOR,
+  LIMITE_A,
+  LIMITE_B,
+  LIMITE_OSCURO,
+} from "./resplandor-de-ciudades";
 
 /** Lo que trae `data/cielo/estrellas.json`. Ver `scripts/bsc5-a-estrellas.mjs`. */
 export interface Catalogo {
@@ -120,6 +129,7 @@ const VERTICE_DE_ESTRELLA = /* glsl */ `
   uniform float brillo;
   uniform float escala;
   uniform float senoDelHorizonte;
+  ${GLSL_DEL_RESPLANDOR}
   attribute float luz;
   attribute float tamano;
   attribute vec3 tinte;
@@ -134,6 +144,19 @@ const VERTICE_DE_ESTRELLA = /* glsl */ `
     float alto = dir.y + senoDelHorizonte;
     float rasante = smoothstep(0.0, 0.09, alto);
     vAlfa = luz * brillo * rasante * rasante;
+    /*
+     * **Y con el resplandor de una ciudad, las débiles se apagan**: el límite
+     * a simple vista baja con el cielo que aclara —Crumey (2014), ver
+     * \`cuantoBajaElLimite\`— y la que queda por debajo no se ve. La
+     * magnitud sale de \`luz\`, que es \`brilloDeMagnitud\`. Sin ciudad
+     * a la vista no se calcula.
+     */
+    if (vAlfa > 0.004 && resplandorDifuso + resplandores[0].w > 0.0) {
+      float q = clamp(1.0 + resplandorEn(dir).y, 1.0, 171.0);
+      float baja = 5.0 * log(${LIMITE_A.toFixed(6)} * sqrt(sqrt(q)) + ${LIMITE_B.toFixed(6)} * sqrt(q)) / ${Math.LN10.toFixed(6)};
+      float m = 1.8 - 5.0 * log(luz) / ${Math.LN10.toFixed(6)};
+      vAlfa *= clamp((${LIMITE_OSCURO.toFixed(2)} - baja - m) / ${ANCHO_DEL_LIMITE.toFixed(2)}, 0.0, 1.0);
+    }
     vColor = tinte;
     // Solo el giro de la cámara: las estrellas están en el infinito.
     vec4 p = projectionMatrix * vec4(mat3(viewMatrix) * dir, 1.0);
@@ -270,7 +293,22 @@ export interface CieloEstrellado {
 /** El radio de la Luna dibujada, en radianes: el del sol de la cúpula. */
 export const RADIO_DE_LA_LUNA = (0.75 * Math.PI) / 180;
 
-export function crearCieloEstrellado(): CieloEstrellado {
+/** Los uniformes del resplandor de las ciudades: los mismos objetos que los de la cúpula. */
+export interface UniformesDelResplandor {
+  readonly resplandores: { value: Vector4[] };
+  readonly resplandorDifuso: { value: number };
+}
+
+export function crearCieloEstrellado(
+  /**
+   * El resplandor de las ciudades, compartido con la cúpula: ver
+   * `resplandor-de-ciudades.ts`. Sin él, ninguna ciudad.
+   */
+  resplandor: UniformesDelResplandor = {
+    resplandores: { value: Array.from({ length: CUANTAS_PRINCIPALES }, () => new Vector4()) },
+    resplandorDifuso: { value: 0 },
+  },
+): CieloEstrellado {
   const grupo = new Group();
   grupo.name = "cielo-estrellado";
 
@@ -279,6 +317,7 @@ export function crearCieloEstrellado(): CieloEstrellado {
     brillo: { value: 0 },
     escala: { value: 1 },
     senoDelHorizonte: { value: 0 },
+    ...resplandor,
   };
   const material = new ShaderMaterial({
     uniforms: comunes,
