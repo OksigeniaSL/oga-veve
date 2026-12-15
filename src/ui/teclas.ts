@@ -30,6 +30,7 @@ import { botonDeNoExplicar } from "./no-volver-a-explicar";
 import { motorMas, motorMenos } from "./pictogramas";
 import { DIBUJOS } from "./senal";
 import { FRENO_DEL_HELICOPTERO } from "./dibujos-del-helicoptero";
+import { EjesDelMando } from "./ejes-del-mando";
 
 /*
  * Los dibujos de las teclas. En SVG y no emoji: un emoji se ve distinto en
@@ -285,11 +286,20 @@ export class KeyScreen {
   /** Qué acción está esperando una tecla nueva, si alguna. */
   private capturando: Accion | null = null;
 
+  /**
+   * **Los ejes del mando, asignados moviéndolos**, que solo salen con un mando
+   * puesto. Ver `ui/ejes-del-mando.ts`.
+   */
+  private readonly ejes: EjesDelMando;
+
   constructor(root: HTMLElement, keymap: Keymap) {
     this.root = root;
     this.keymap = keymap;
     this.panel = new Panel(root, () => this.hide(), false);
     this.root.hidden = true;
+    this.ejes = new EjesDelMando(root, () => {
+      if (!this.root.hidden) this.render();
+    });
 
     this.root.addEventListener("click", (event) => {
       const bruto = event.target as HTMLElement;
@@ -306,6 +316,7 @@ export class KeyScreen {
         this.root.querySelector<HTMLElement>('[data-accion="cerrar"]')?.focus();
         return;
       }
+      if (this.ejes.tocar(target)) return;
       if (accion) this.capture(accion);
       if (target.dataset.todo === "restaurar") {
         this.keymap.restoreAll();
@@ -346,7 +357,10 @@ export class KeyScreen {
 
     if (event.key === "Escape") {
       event.stopPropagation();
-      if (this.capturando) {
+      // Escuchando un eje, Escape lo deja estar, como a una tecla.
+      if (this.ejes.escuchando) {
+        this.ejes.dejarDeEscuchar();
+      } else if (this.capturando) {
         this.capturando = null;
         this.render();
       } else {
@@ -402,6 +416,8 @@ export class KeyScreen {
     this.noExplicar = vez?.ofrecerQuitarla ? { conLetras: vez.conLetras } : null;
     this.render();
     this.panel.abrir();
+    // Con el panel abierto se miran los mandos: si se enchufa uno, sale.
+    this.ejes.arrancar();
     /*
      * El encierro lleva el foco a lo primero de dentro, y lo primero ahora es
      * «no volver a explicar», arriba: un Enter de más dejaría la pantalla muda
@@ -418,6 +434,7 @@ export class KeyScreen {
   hide(): void {
     const abierta = !this.root.hidden;
     this.capturando = null;
+    this.ejes.parar();
     this.panel.cerrar();
     // Quien cierra ya no está mirando: la explicación, si sonaba, se calla.
     if (abierta) this.alCerrar?.();
@@ -496,9 +513,11 @@ export class KeyScreen {
         ${teclado}
         ${this.compensador ? this.toqueDeFlecha() : ""}
         ${this.conMando()}
+        ${this.ejes.html(this.simple, this.motor)}
         ${tabla}
       `,
     });
+    this.ejes.trasPintar();
     if (this.noExplicar)
       this.root
         .querySelector(".concha__cabecera")

@@ -139,13 +139,23 @@
  *
  * Cómo se notará si algo sale mal: unos pedales que no mueven el timón, o que
  *   lo mueven al revés; un freno que frena sin pisarlo; una palanca de gases
- *   que hay que mover dos veces o que da gas al revés. Todo se arregla aquí.
- *   Lo de verdad será la pantalla de asignación del issue #22, que le pregunta
- *   a quien juega en vez de suponer.
+ *   que hay que mover dos veces o que da gas al revés. Se arregla aquí para
+ *   todos, y **quien juega lo arregla sin esperar**: la pantalla de teclas,
+ *   con un mando puesto, le pregunta qué eje es cada mando —«mové el eje que
+ *   quieras para el gas»— y lo asignado manda sobre lo reconocido. Ver
+ *   `flight/asignacion-de-ejes.ts`.
  *
  * Un aparato que no es ninguno de éstos se lee como hasta ahora: con el
  * reparto de consola.
  */
+
+import {
+  EJES_DE_VUELO,
+  tieneAlgo,
+  type AsignacionDeAparato,
+  type EjeDeVuelo,
+  type TablaDeEjes,
+} from "./asignacion-de-ejes";
 
 /**
  * **Con qué se está jugando**: el teclado —o el ratón, que es un ordenador—,
@@ -301,12 +311,70 @@ function setaEnUnEje(v: number): { arriba: boolean; abajo: boolean } {
   return { arriba: i === 7 || i === 0 || i === 1, abajo: i >= 3 && i <= 5 };
 }
 
-/** Lee un mando con el reparto de su aparato. */
+/**
+ * Lee un mando con el reparto de su aparato y, encima, **lo que quien juega le
+ * asignó** moviéndolo en la pantalla de teclas. Ver `flight/asignacion-de-ejes.ts`.
+ */
 export function leerMando(
   m: MandoLeible,
   gas: GasDelHotas = new GasDelHotas(),
   reposo: ComoSeQuedan = new ComoSeQuedan(),
+  asignado?: AsignacionDeAparato,
 ): LecturaDelMando {
+  if (!tieneAlgo(asignado)) return leerConReparto(m, gas, reposo);
+  /*
+   * **Un eje asignado ya no cuenta para lo reconocido.** Se le pasa al
+   * reparto en el centro, que es lo que leen como «nada» todos: un freno de
+   * pie descansa en un extremo, una palanca de gases lejos del centro y el
+   * balancín del HOTAS en él. Sin esto, la palanca de gases asignada podía
+   * seguir siendo el balancín que el reparto creía ver, y dar timón.
+   */
+  const ejes = Array.from(m.axes);
+  for (const que of EJES_DE_VUELO) {
+    const e = asignado[que];
+    if (e && e.eje < ejes.length) ejes[e.eje] = 0;
+  }
+  const base = leerConReparto({ id: m.id, mapping: m.mapping, axes: ejes, buttons: m.buttons }, gas, reposo);
+  const consola = m.mapping === "standard";
+  const zona = consola ? ZONA_MUERTA : ZONA_MUERTA_DEL_JOYSTICK;
+  const de = (que: EjeDeVuelo): number | null => {
+    const e = asignado[que];
+    if (!e) return null;
+    return signoDeFabrica(que, base.aparato, consola) * (e.invertido ? -1 : 1) * eje(m, e.eje);
+  };
+  const alabeo = de("alabeo");
+  const cabeceo = de("cabeceo");
+  const timon = de("timon");
+  const palanca = de("gas");
+  return {
+    ...base,
+    da: {
+      palanca: base.da.palanca || alabeo !== null || cabeceo !== null,
+      timon: base.da.timon || timon !== null,
+      gas: base.da.gas || palanca !== null,
+    },
+    roll: alabeo === null ? base.roll : aplicarZonaMuerta(alabeo, zona),
+    pitch: cabeceo === null ? base.pitch : aplicarZonaMuerta(cabeceo, zona),
+    rudder: timon === null ? base.rudder : aplicarZonaMuerta(timon, zona),
+    throttle: palanca === null ? base.throttle : Math.max(0, Math.min(1, (1 + palanca) / 2)),
+  };
+}
+
+/**
+ * **Hacia dónde va un eje recién asignado**: el que tendría en su reparto. En
+ * un joystick atrás es morro arriba, y en un mando de consola la palanca
+ * arriba sube el morro, como la flecha; el gas, a fondo hacia delante, como
+ * el HOTAS X; el timón de unos pedales, el de `TIMON_DE_LOS_PEDALES`. Si sale
+ * al revés, se le da la vuelta en la misma pantalla.
+ */
+export function signoDeFabrica(que: EjeDeVuelo, aparato: Aparato, consola: boolean): number {
+  if (que === "cabeceo") return consola ? -1 : 1;
+  if (que === "gas") return GAS_HACIA_DELANTE;
+  if (que === "timon") return aparato === "pedales" ? TIMON_DE_LOS_PEDALES : 1;
+  return 1;
+}
+
+function leerConReparto(m: MandoLeible, gas: GasDelHotas, reposo: ComoSeQuedan): LecturaDelMando {
   const aparato = queAparato(m);
   if (aparato === "hotas-x") return leerHotasX(m, gas);
   if (aparato === "pedales") return leerPedales(m, reposo);
@@ -588,12 +656,29 @@ const CANALES: readonly Canal[] = ["palanca", "timon", "gas"];
 /** Lo que se sabe de cada aparato puesto. */
 interface UnAparato {
   readonly id: string;
-  readonly gas: GasDelHotas;
-  readonly reposo: ComoSeQuedan;
+  gas: GasDelHotas;
+  reposo: ComoSeQuedan;
+  /**
+   * Lo asignado con lo que se aprendió `reposo`. Si cambia, se vuelve a
+   * aprender desde cero: un eje que se reconoció como freno y ahora está
+   * asignado al timón dejaría el freno puesto.
+   */
+  asignado: AsignacionDeAparato | undefined;
   uso: { botones: boolean[]; ejes: number[] } | null;
   /** Dónde estaba cada mando la última vez que se miró contra él. */
   readonly ref: Record<Canal, readonly number[] | null>;
 }
+
+/** Qué mando de vuelo de la junta es cada eje asignado. */
+const CANAL_DE: Record<EjeDeVuelo, Canal> = {
+  alabeo: "palanca",
+  cabeceo: "palanca",
+  timon: "timon",
+  gas: "gas",
+};
+
+const loDaAsignado = (a: AsignacionDeAparato | undefined, c: Canal): boolean =>
+  !!a && EJES_DE_VUELO.some((que) => CANAL_DE[que] === c && a[que] !== undefined);
 
 /** Lo que da cada mando de vuelo en una lectura, o `null` si no lo da. */
 function valorDe(l: LecturaDelMando, c: Canal): readonly number[] | null {
@@ -630,6 +715,12 @@ export class JuntaDeMandos {
   private readonly aparatos = new Map<number, UnAparato>();
   private readonly dueno: Record<Canal, number | null> = { palanca: null, timon: null, gas: null };
   private clases = new Set<ClaseDeMando>();
+  /** Lo que quien juega asignó, por aparato. Ver `flight/asignacion-de-ejes.ts`. */
+  private tabla: TablaDeEjes = {};
+
+  ponerAsignaciones(tabla: TablaDeEjes): void {
+    this.tabla = tabla;
+  }
 
   leer(mandos: readonly MandoConectado[]): LoJuntado {
     // Sin mandos, ni antes ni ahora —una tablet, casi siempre—: nada que reservar.
@@ -642,22 +733,54 @@ export class JuntaDeMandos {
       if (d !== null && !this.aparatos.has(d)) this.dueno[c] = null;
     }
 
+    /*
+     * **Lo asignado manda sobre lo reconocido**: un mando de vuelo asignado en
+     * algún aparato puesto solo lo dan los que lo tienen asignado. Ver
+     * `flight/asignacion-de-ejes.ts`.
+     */
+    let asignados: Record<Canal, boolean> | null = null;
+    for (const m of mandos) {
+      const suya = this.tabla[m.id];
+      if (!tieneAlgo(suya)) continue;
+      asignados ??= { palanca: false, timon: false, gas: false };
+      for (const c of CANALES) if (loDaAsignado(suya, c)) asignados[c] = true;
+    }
+
     let usado: ClaseDeMando | null = null;
     const lecturas: { index: number; lectura: LecturaDelMando }[] = [];
     for (const m of mandos) {
       let a = this.aparatos.get(m.index);
       const nuevo = !a;
+      const asignado = this.tabla[m.id];
       if (!a) {
         a = {
           id: m.id,
           gas: new GasDelHotas(),
           reposo: new ComoSeQuedan(),
+          asignado,
           uso: null,
           ref: { palanca: null, timon: null, gas: null },
         };
         this.aparatos.set(m.index, a);
+      } else if (a.asignado !== asignado) {
+        a.asignado = asignado;
+        a.gas = new GasDelHotas();
+        a.reposo = new ComoSeQuedan();
       }
-      const lectura = leerMando(m, a.gas, a.reposo);
+      let lectura = leerMando(m, a.gas, a.reposo, asignado);
+      if (asignados) {
+        const quita = (c: Canal): boolean => asignados![c] && !loDaAsignado(asignado, c);
+        if (quita("palanca") || quita("timon") || quita("gas"))
+          lectura = {
+            ...lectura,
+            da: {
+              palanca: lectura.da.palanca && !quita("palanca"),
+              timon: lectura.da.timon && !quita("timon"),
+              gas: lectura.da.gas && !quita("gas"),
+            },
+            throttle: quita("gas") ? undefined : lectura.throttle,
+          };
+      }
       lecturas.push({ index: m.index, lectura });
       // Si se está usando, para el dibujo del modo inicio. Ver `seEstaUsando`.
       const seUsa = seEstaUsando(a.uso, m);

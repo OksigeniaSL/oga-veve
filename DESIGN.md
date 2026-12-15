@@ -343,6 +343,18 @@ cifras (17 px, `--carta-tinta-aero`) y la glosa en la de los nombres (15 px); de
 aunque el símbolo mida 14, y se atiende al `click`: arrastrar sigue rodando. Abrir la carta suena a papel y tocar, a un
 clic, bajos y cortos; con un aviso sonando, la carta se calla.
 
+**Los ejes del mando** (`.ejes`, `src/ui/ejes-del-mando.ts`, #22). En la pantalla de teclas y **solo con un mando o un
+joystick puesto**: sin él no manda sobre nada. Cuatro fichas, una por mando de vuelo —inclinar las alas, subir y bajar
+el morro, el timón y el gas—, cada una un dibujo que se toca: el mando que se mueve (la palanca de espaldas, la palanca
+de lado, los pedales en planta, la palanca de gases) y al lado lo que hace en el avión, con su flecha doble en
+`--ocre-tinta`. Quieta, el dibujo y el punto de su raya **siguen al eje de verdad**; tocada, llama con el borde ocre
+(halo de 5 px cada 1,8 s, como la señal pulsable), el mando hace el gesto que se espera y se queda con el eje que más se
+mueva de cualquier aparato (`flight/asignacion-de-ejes.ts`). Asignada, lleva al lado las flechas cruzadas de dar la
+vuelta (del tacto, encendidas en barro cocido como la mano elegida) y debajo de qué eje y aparato sale; recién
+asignada, el borde en `--ok`. Debajo, cada aparato con su dibujo y, si tiene algo asignado, «Como venía». Se guarda por
+aparato en el perfil. Con «reducir movimiento», sin gesto ni latido: el borde, las flechas y «Movelo ahora» dicen lo
+mismo. Lo miran `npm run acceso` y `npm run carteles` (`OGA_SOLO=ejes`) con mandos de mentira.
+
 **Los estados que no son una pieza**:
 
 - *Cargando y error*: si el juego no llega a arrancar, la página recarga sola una vez; si vuelve a fallar, o a los 90
@@ -756,6 +768,7 @@ ponga alguien que lo hable.
 | La concha de los paneles | `src/ui/concha.ts`, `src/ui/panel.ts` |
 | Las medidas en pantallas bajas | `src/ui/escala.ts`, `src/ui/telefono.ts` |
 | Ajustes | `src/ui/ajustes.ts`, `Game.aplicarAjustes` en `src/game.ts` |
+| Los ejes del mando: escuchar, asignar, invertir y guardar | `src/flight/asignacion-de-ejes.ts`, `src/ui/ejes-del-mando.ts` |
 | Turnos, máquina, mezcla y voces | `src/audio/turnos.ts`, `src/audio/maquina.ts`, `src/audio/cabina.ts`, `src/audio/mezcla.ts`, `docs/voces/LEEME.md` |
 | Textos de producto | `src/i18n/es-PY.ts`, `src/i18n/en.ts`, `src/i18n/gug.ts` |
 | Letras de la carta | `src/assets/letras/`, recortadas con `scripts/letras-de-la-carta.sh` |

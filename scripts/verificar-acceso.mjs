@@ -805,6 +805,63 @@ if (ajustesAbiertos) {
 } else {
   comprobar("ajustes: se abren desde la pausa", false, "no se abrieron");
 }
+/*
+ * **Y la pantalla de teclas con un joystick y unos pedales puestos**, que los
+ * ejes del mando solo salen con un mando: sin esto, este banco no los vería
+ * nunca. Quietos, y escuchando, que es cuando cambia lo que se lee. Ver
+ * `ui/ejes-del-mando.ts`.
+ */
+await page.evaluate(() => {
+  const suelto = () => Array.from({ length: 12 }, () => ({ pressed: false, value: 0 }));
+  const pads = [
+    { id: "Logitech Extreme 3D (Vendor: 046d Product: c215)", index: 0, mapping: "", connected: true, axes: [0, 0, 0, 1], buttons: suelto() },
+    { id: "Saitek Pro Flight Rudder Pedals (Vendor: 06a3 Product: 0763)", index: 1, mapping: "", connected: true, axes: [-1, -1, 0], buttons: suelto() },
+  ];
+  navigator.getGamepads = () => pads;
+  document.querySelector('[data-hud="keys"]')?.click();
+});
+await page.waitForTimeout(700);
+const ejes = await page.evaluate(() => ({
+  abierta: document.querySelector("#teclas")?.hidden === false,
+  fichas: document.querySelectorAll("#teclas [data-ejes-ficha]").length,
+}));
+comprobar(
+  "teclas: con un mando puesto, salen los ejes del mando",
+  ejes.abierta && ejes.fichas === 4,
+  ejes.abierta ? `${ejes.fichas} fichas` : "la pantalla no se abrió",
+);
+if (ejes.abierta) {
+  peores = peores.concat(await auditar(page, "teclas con mando", "#teclas"));
+  await page.focus('[data-ejes-asignar="gas"]');
+  await page.keyboard.press("Enter");
+  await page.waitForTimeout(300);
+  const escucha = await page.evaluate(
+    () => document.querySelector('[data-ejes-ficha="gas"]')?.dataset.estado ?? null,
+  );
+  comprobar("teclas: con Enter se escucha el eje del gas", escucha === "escuchando", `${escucha}`);
+  if (process.env.OGA_FOTOS) {
+    await page.evaluate(() => document.querySelector("#teclas .ejes")?.scrollIntoView({ block: "center" }));
+    await page.screenshot({ path: `${process.env.OGA_FOTOS}/teclas-con-mando-escuchando.png` });
+  }
+  peores = peores.concat(await auditar(page, "teclas con mando, escuchando", "#teclas"));
+  // Escape deja de escuchar y no cierra la pantalla; el segundo, sí.
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(300);
+  const tras = await page.evaluate(() => ({
+    abierta: document.querySelector("#teclas")?.hidden === false,
+    estado: document.querySelector('[data-ejes-ficha="gas"]')?.dataset.estado ?? null,
+  }));
+  comprobar(
+    "teclas: Escape deja de escuchar sin cerrar la pantalla",
+    tras.abierta && tras.estado === "solo",
+    `${tras.abierta ? "abierta" : "cerrada"} · ${tras.estado}`,
+  );
+  await comprobarEscape(page, "teclas con mando", "#teclas");
+  await page.evaluate(() => {
+    const c = document.querySelector("#teclas");
+    if (c && !c.hidden) c.hidden = true;
+  });
+}
 await page.evaluate(() => {
   const deVerdad = globalThis.__getGamepadsDeVerdad;
   navigator.getGamepads = deVerdad ?? (() => []);
