@@ -92,7 +92,8 @@ async function gpuMs(page, ms = 2500) {
  * **Lo que tarda cada pieza de la noche**, en la propia tarjeta: una consulta
  * de tiempo alrededor de la llamada de dibujo de las estrellas, otra en la de
  * la Luna y otra en la de la cúpula —que es donde se pinta la Vía Láctea—,
- * con la Vía Láctea y las Nubes de Magallanes puestas y quitadas. Medir el cuadro entero con la noche y
+ * con la Vía Láctea, las Nubes de Magallanes y el resplandor de las ciudades
+ * puestos y quitados. Medir el cuadro entero con la noche y
  * sin ella no sirve: el resto del cuadro baila más de lo que cuesta la noche.
  */
 async function porPieza(page, ms = 3000) {
@@ -111,6 +112,15 @@ async function porPieza(page, ms = 3000) {
     // Y las Nubes de Magallanes, que también pinta la cúpula y se quitan con ella.
     const nubes = cupula?.material?.uniforms?.nubesDeMagallanes;
     const nubesGuardadas = nubes ? nubes.value.clone() : null;
+    // Y el resplandor de las ciudades, que pintan la cúpula y las estrellas.
+    const resplandores = cupula?.material?.uniforms?.resplandores;
+    const difuso = cupula?.material?.uniforms?.resplandorDifuso;
+    const resplandoresGuardados = resplandores ? resplandores.value.map((v) => v.clone()) : null;
+    const difusoGuardado = difuso?.value ?? 0;
+    const ponerResplandor = (puesto) => {
+      if (resplandores) resplandores.value.forEach((v, i) => (puesto ? v.copy(resplandoresGuardados[i]) : v.set(0, 0, 0, 0)));
+      if (difuso) difuso.value = puesto ? difusoGuardado : 0;
+    };
     const antes = [];
     for (const p of piezas) {
       if (!p) continue;
@@ -135,10 +145,12 @@ async function porPieza(page, ms = 3000) {
       sinVia = !sinVia;
       if (via) via.value = sinVia ? 0 : guardada;
       if (nubes) sinVia ? nubes.value.set(0, 0) : nubes.value.copy(nubesGuardadas);
+      ponerResplandor(!sinVia);
       await new Promise((r) => setTimeout(r, 500));
     }
     if (via) via.value = guardada;
     if (nubes) nubes.value.copy(nubesGuardadas);
+    ponerResplandor(true);
     for (const [p, b, a] of antes) {
       p.onBeforeRender = b;
       p.onAfterRender = a;
