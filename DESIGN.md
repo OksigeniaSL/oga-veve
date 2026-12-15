@@ -261,7 +261,9 @@ donde el modelo no calcula fuerzas (Guyrami, el helicóptero). Puestas y mirando
 del botón como el ⏩ de la pausa —el avión de perfil con el morro a la derecha, su eje, la línea por la que va por el
 aire y el ángulo entre las dos con los colores de la cabina: `normal` con más margen que el de una final (1,3 veces la
 pérdida de la ficha), `precaucion` por debajo y `limite` desde 1,1, antes del avisador; el rótulo AOA y su cifra con
-la glosa, desde Taguató—; y las **flechas** sobre el avión, a escala del peso (media envergadura): dos gordas en los
+la glosa, desde Taguató; entra en el reparto como el plano abierto (`data-tocable`), y lo que gira con el ángulo son
+piezas HTML que solo cambian de `transform`, que escribirle la cuña al SVG en cada imagen costaba siete milisegundos a
+×4—; y las **flechas** sobre el avión, a escala del peso (media envergadura): dos gordas en los
 peldaños de abajo —la sustentación, celeste `#6fcff5`, y el peso, tierra `#c98d52`— y desde Taguató también el empuje,
 blanco, y la resistencia, gris `#a3abb4`, con su contorno oscuro. Ningún color de los que ya significan algo.
 
