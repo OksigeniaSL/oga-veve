@@ -172,6 +172,20 @@ export const CIFRAS_DE_AVISO_DESDE: 1 | 2 | 3 | 4 = (PELDANOS.findIndex(
 ) + 1) as 1 | 2 | 3 | 4;
 
 /**
+ * **Cuántas fuerzas enseñan las gafas de física** en cada peldaño (#40).
+ *
+ * En los dos de abajo, dos flechas gordas: el aire que sostiene y el peso que
+ * tira, que es lo que hay que entender antes que nada. Desde el de las cifras,
+ * las cuatro: se suman el empuje y la resistencia, que a escala de verdad son
+ * pequeñas al lado del peso —y eso también se aprende—. Las mismas fuerzas en
+ * los cuatro, leídas del modelo: lo que crece es cuántas se ven, no qué son.
+ * Ver `flight/gafas-de-fisica.ts`.
+ */
+export function fuerzasALaVista(peldano: Peldano): 2 | 4 {
+  return CANALES[peldano].cifra ? 4 : 2;
+}
+
+/**
  * De quién es un canto de cabina: de **la tripulación** o de **una caja** del
  * avión —el radioaltímetro, el avisador de terreno, el de pérdida, el TCAS—.
  *

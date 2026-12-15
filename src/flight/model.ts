@@ -397,6 +397,24 @@ export function comoIba(s: Readonly<FlightState>, flaps: number, pedida: number 
   return { ...base, equilibrado: true, flapsDelEquilibrio: flaps, subidaPedida: pedida };
 }
 
+/**
+ * **Las fuerzas que mueven el avión en un paso**, en newtons, y el ángulo y los
+ * flaps con los que salieron. Son las mismas que se suman en la traslación del
+ * modelo: la sustentación, perpendicular al aire que llega, y la resistencia, a
+ * favor de él, en el plano de simetría; el empuje, por el eje del avión, ya sin
+ * lo que frenan los motores parados; y el peso, hacia abajo.
+ */
+export interface Fuerzas {
+  sustentacion: number;
+  resistencia: number;
+  empuje: number;
+  peso: number;
+  /** El ángulo de ataque del paso, rad: el que separa el aire del eje. */
+  alpha: number;
+  /** La posición de los flaps de ese paso, de 0 a 1, no la palanca. */
+  flaps: number;
+}
+
 /** Devuelve la cota del terreno, en metros, para unas coordenadas de mundo. */
 export type GroundSampler = (x: number, z: number) => number;
 
@@ -463,6 +481,13 @@ export interface FlightModel {
    * ya es de verdad, y con `empujeAhora` basta.
    */
   empujeCon?(fraccion: number): number;
+  /**
+   * **Las fuerzas del último paso, tal cual las sumó el modelo**: lo que leen
+   * las gafas de física (#40). Solo las tiene el modelo que las calcula; el
+   * sencillo persigue una velocidad y no tiene fuerzas que enseñar, y dibujarle
+   * unas sería inventarlas. Ver `flight/gafas-de-fisica.ts`.
+   */
+  fuerzas?(): Readonly<Fuerzas>;
   /**
    * **El timón que está sosteniendo el avión ahora mismo**, en unidades de
    * mando: el de quien vuela más el compensador, y más lo que empuje la ayuda

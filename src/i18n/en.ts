@@ -1035,6 +1035,8 @@ export const EN: Dictionary = {
   "hud.adelantar": "Fast-forward the trip",
   "hud.camara": "Change view",
   "hud.gafas": "Sunglasses",
+  "hud.fisica": "Physics glasses: see the forces that move the plane",
+  "hud.fisica.aoa": "angle of attack",
   "hud.gira": "Turn your screen sideways",
   "hud.bajarCuadro": "Lower the panel",
   "hud.armaAerofrenos": "Arm the speed brakes and autobrake",

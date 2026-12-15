@@ -1394,6 +1394,13 @@ import {
   type Gafas,
 } from "./flight/gafas";
 import {
+  colorDeLaCuna,
+  flechasDelAvion,
+  PESO_EN_ENVERGADURAS,
+  umbralesDeLaCuna,
+} from "./flight/gafas-de-fisica";
+import { FlechasDeFisica } from "./world/flechas-de-fisica";
+import {
   esDeNoche,
   esMomentoDeCelebrar,
   ganarSello,
@@ -2055,6 +2062,7 @@ import {
   claveDelAviso,
   EN_GRANDE,
   EN_GRANDE_EN_PIES,
+  fuerzasALaVista,
   laInstructoraLoExplica,
   loHaceQuienVaAlLado,
   PELDANOS,
@@ -2922,6 +2930,12 @@ const DEL_AIRE =
  */
 const EMPIEZA_LA_CARRERA = 25;
 const SE_ACABA_LA_CARRERA = 3;
+/**
+ * **Desde dónde se ven las gafas de física**: las vistas de fuera, que son las
+ * que tienen el avión delante. Ver `ponerLasGafasDeFisica`.
+ */
+const VISTAS_CON_FISICA: ReadonlySet<CameraMode> = new Set<CameraMode>(["chase", "wing", "izquierda", "morro"]);
+
 /** A qué velocidad, m/s, se celebran las gafas: la de rodar, con la carrera ya hecha. */
 const SE_CELEBRAN_LAS_GAFAS = 15;
 const AL_TOCAR = 6;
@@ -7201,6 +7215,14 @@ export class Game {
   /** Las gafas de sol: si se han ganado y si se llevan. Ver `flight/gafas.ts`. */
   private gafas: Gafas = SIN_GAFAS;
   /**
+   * **Las gafas de física** (#40): si están puestas, apagadas al empezar, y si
+   * las hay con este modelo —lo último que se le dijo al HUD—. Ver
+   * `ponerLasGafasDeFisica`.
+   */
+  private fisicaPuesta = false;
+  private fisicaHay: boolean | null = null;
+  private readonly flechasDeFisica = new FlechasDeFisica();
+  /**
    * La tarjeta se cayó y hay que volver a ponerla, **sin volver a decir nada**.
    *
    * Una tarjeta de las que se quedan puestas —«esperá la luz», «luz verde,
@@ -9298,6 +9320,8 @@ export class Game {
 
     this.aircraftMesh = createAircraftMesh(this.aircraft);
     this.scene.add(this.aircraftMesh.group);
+    // Las flechas de las gafas de física, escondidas hasta que se pongan.
+    this.scene.add(this.flechasDeFisica.grupo);
     // Y si hay un modelo de verdad, se cambia por él cuando termine de cargar.
     // Las cajas se ponen primero a propósito: nadie espera mirando un cielo
     // vacío a que llegue un fichero.
@@ -9693,6 +9717,7 @@ export class Game {
     this.hud.onNoExplicarElTractor(() => this.noExplicarElTractor());
     this.hud.onCamara(() => this.cycleCamera());
     this.hud.onGafas(() => this.alternarGafas());
+    this.hud.onFisica(() => this.ponerGafasDeFisica(!this.fisicaPuesta));
     // Antes de volar: la vuelta al avión y el tiempo de hoy.
     this.hud.onAntesDeVolar((que) =>
       que === "vuelta" ? this.abrirLaVuelta() : this.abrirElParte(),
@@ -26156,10 +26181,60 @@ export class Game {
     this.verLosPapis();
     // El ala que se dobla, con la cámara ya puesta. Ver `world/ala-que-se-dobla.ts`.
     this.aircraftMesh.ala?.antesDePintar(this.camera);
+    // Y las gafas de física, con el último paso del modelo. Ver `ponerLasGafasDeFisica`.
+    this.ponerLasGafasDeFisica();
     // Y los puntos de la vuelta al avión, con la cámara ya puesta.
     this.colocarLaVuelta();
     this.renderer.render(this.scene, this.camera);
     this.medidor.apuntarPintado(performance.now() - t0);
+  }
+
+  /**
+   * **Las gafas de física** (#40): la cuña del ángulo de ataque y las fuerzas,
+   * leídas del modelo en cada imagen y nunca animadas aparte.
+   *
+   * Solo con un modelo que calcula fuerzas (`FlightModel.fuerzas`): el sencillo
+   * de Guyrami y el helicóptero no las tienen, y ahí el botón no sale. Y solo
+   * mirando desde fuera, que es desde donde se ve el avión: desde el asiento lo
+   * que se lee es el panel. La cuña con los umbrales de la pérdida **de la
+   * ficha** con los flaps de ese paso; las flechas, a escala del peso, tantas
+   * como enseñe el peldaño (`fuerzasALaVista`).
+   */
+  /**
+   * Ponerse o quitarse las gafas de física: lo que hace su botón, y lo que pide
+   * el banco de rendimiento para medirlas puestas. Dice si hay gafas con este
+   * modelo.
+   */
+  ponerGafasDeFisica(puestas: boolean): boolean {
+    this.fisicaPuesta = puestas;
+    this.hud.setFisica(this.fisicaHay === true, puestas);
+    return this.fisicaHay === true;
+  }
+
+  private ponerLasGafasDeFisica(): void {
+    const fuerzas = this.flight.fuerzas?.() ?? null;
+    const hay = fuerzas !== null && !this.dePasaje;
+    if (hay !== this.fisicaHay) {
+      this.fisicaHay = hay;
+      this.hud.setFisica(hay, this.fisicaPuesta);
+    }
+    if (!hay || !this.fisicaPuesta || !VISTAS_CON_FISICA.has(this.cameraMode) || fuerzas === null) {
+      this.flechasDeFisica.esconder();
+      this.hud.ponerCuna(null);
+      return;
+    }
+    const s = this.flight.state;
+    this.hud.ponerCuna(s.alpha, colorDeLaCuna(s.alpha, umbralesDeLaCuna(this.aircraft, fuerzas.flaps)));
+    const cuantas = fuerzasALaVista(this.tier.avisos);
+    const envergadura = this.aircraft.wingSpan;
+    this.flechasDeFisica.poner(
+      this.aircraftMesh.group.position,
+      s.orientation,
+      flechasDelAvion(fuerzas, envergadura * PESO_EN_ENVERGADURAS),
+      // Gordas en los peldaños de las dos flechas, como pide el issue.
+      envergadura * (cuantas === 2 ? 0.03 : 0.02),
+      cuantas,
+    );
   }
 
   /**

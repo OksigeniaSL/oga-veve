@@ -253,6 +253,18 @@ barniz, icono de 24 px en `currentcolor`. Encima: borde ocre. Pulsado: escala 0,
 con el icono en blanco (las gafas puestas) u ocre con un halo de 5 px (el modo rápido). Nunca por debajo del tacto:
 antes se parte la fila.
 
+**Las gafas de física** (#40; `src/flight/gafas-de-fisica.ts`, `src/world/flechas-de-fisica.ts`). Un botón redondo
+más en la columna de la cámara, debajo de las gafas de sol, porque actúa sobre lo que se ve del vuelo y no abre nada;
+de trazo y no lleno, con las dos fuerzas dentro de los cristales, que son otras gafas. Apagadas al empezar, y sin botón
+donde el modelo no calcula fuerzas (Guyrami, el helicóptero). Puestas y mirando desde fuera, dos cosas, y las dos son
+**lecturas del modelo en cada imagen, nunca una animación**: la **cuña** del ángulo de ataque, colgada a la derecha
+del botón como el ⏩ de la pausa —el avión de perfil con el morro a la derecha, su eje, la línea por la que va por el
+aire y el ángulo entre las dos con los colores de la cabina: `normal` con más margen que el de una final (1,3 veces la
+pérdida de la ficha), `precaucion` por debajo y `limite` desde 1,1, antes del avisador; el rótulo AOA y su cifra con
+la glosa, desde Taguató—; y las **flechas** sobre el avión, a escala del peso (media envergadura): dos gordas en los
+peldaños de abajo —la sustentación, celeste `#6fcff5`, y el peso, tierra `#c98d52`— y desde Taguató también el empuje,
+blanco, y la resistencia, gris `#a3abb4`, con su contorno oscuro. Ningún color de los que ya significan algo.
+
 **El panel: la concha** (`src/ui/concha.ts`). Todos los paneles tienen la misma anatomía, para que aprender uno sea
 aprenderlos todos: cabecera con **el mismo dibujo del botón que la abre** (28 px, en `--ocre-tinta`) y el título (19
 px); cuerpo, que es lo único que rueda; y la fila de acciones abajo a la derecha, con la principal la última, que es

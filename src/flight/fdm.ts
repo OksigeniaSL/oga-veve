@@ -114,6 +114,7 @@ import type {
   ControlInputs,
   FlightModel,
   FlightState,
+  Fuerzas,
   GroundSampler,
   InitialConditions,
   LoSacado,
@@ -907,6 +908,24 @@ export class CoefficientFlightModel implements FlightModel {
 
   /** El último empuje calculado, para el combustible. Ver `empujeAhora`. */
   private ultimoEmpuje = 0;
+
+  /**
+   * **Las fuerzas del último paso**, las mismas que se suman en la traslación:
+   * lo que leen las gafas de física. Un objeto que se reescribe y no uno nuevo
+   * por paso, que el paso va varias veces por fotograma. Ver `Fuerzas`.
+   */
+  private readonly ultimasFuerzas: Fuerzas = {
+    sustentacion: 0,
+    resistencia: 0,
+    empuje: 0,
+    peso: 0,
+    alpha: 0,
+    flaps: 0,
+  };
+
+  fuerzas(): Readonly<Fuerzas> {
+    return this.ultimasFuerzas;
+  }
 
   empujeAhora(): number {
     return this.ultimoEmpuje;
@@ -1730,6 +1749,14 @@ export class CoefficientFlightModel implements FlightModel {
     const forceZ = -drag * sinA - lift * cosA;
     // Lo que el aire le quita de peso a las ruedas. Ver `resolveGround`.
     this.apoyoDelAire = -forceZ;
+    // Y lo que leen las gafas de física, de estas mismas cuentas. Ver `fuerzas`.
+    const f = this.ultimasFuerzas;
+    f.sustentacion = lift;
+    f.resistencia = drag;
+    f.empuje = thrust - motoresQueFrenan;
+    f.peso = masaDe(ac) * GRAVITY;
+    f.alpha = s.alpha;
+    f.flaps = assisted.flaps;
 
     // Momentos. Las velocidades angulares se adimensionalizan con la
     // semi-envergadura y la cuerda partido por la velocidad; a velocidad

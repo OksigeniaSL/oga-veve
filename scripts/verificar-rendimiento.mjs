@@ -197,6 +197,14 @@ const server = await createServer({
 });
 await server.listen();
 const BASE = baseDe(server, PUERTO);
+/*
+ * **Con las gafas de física puestas** (`OGA_FISICA=1`, #40): la cuña y las
+ * flechas, que solo existen con el modelo que calcula fuerzas, así que se mide
+ * en Taguató —las cuatro flechas, lo más caro— si no se pide otro tramo con
+ * `OGA_TRAMO`. Para el antes, el mismo tramo sin ellas: `OGA_TRAMO=taguato`.
+ */
+const CON_FISICA = process.env.OGA_FISICA === "1";
+const TRAMO = process.env.OGA_TRAMO ?? (CON_FISICA ? "taguato" : "guyrami");
 const CON_GPU = process.env.OGA_GPU === "1";
 const CON_TARJETA = process.env.OGA_TARJETA === "1";
 const CON_HISTORIA = process.env.OGA_HISTORIA === "1";
@@ -290,7 +298,7 @@ for (const [carga, escenario] of ESCENARIOS.entries()) {
     await cdp.send("Emulation.setCPUThrottlingRate", { rate: APRIETE_DEL_ARRANQUE });
   const t0 = Date.now();
   await page.goto(
-    `${BASE}/?escenario=${escenario}&hora=${HORA}&leccion=despegue&tramo=guyrami` +
+    `${BASE}/?escenario=${escenario}&hora=${HORA}&leccion=despegue&tramo=${TRAMO}` +
       (process.env.OGA_FECHA ? `&fecha=${process.env.OGA_FECHA}` : "") +
       (process.env.OGA_AVION
         ? `&avion=${process.env.OGA_AVION}`
@@ -376,6 +384,11 @@ for (const [carga, escenario] of ESCENARIOS.entries()) {
     if (puesta !== process.env.OGA_VISTA)
       console.log(`  ✗ la vista ${process.env.OGA_VISTA} no se pudo poner: ${puesta}`);
     await page.waitForTimeout(1500);
+  }
+  if (CON_FISICA) {
+    const hay = await page.evaluate(() => globalThis.__oga.gafasDeFisica(true));
+    if (!hay) console.log(`  ✗ no hay gafas de física en el tramo ${TRAMO}`);
+    await page.waitForTimeout(500);
   }
   const hayBandadas = await page.evaluate(
     () => typeof globalThis.__oga.mirarLaBandada === "function",
