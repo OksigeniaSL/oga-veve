@@ -331,6 +331,7 @@ import { CURVAR_EL_DIBUJO, instalarCurvatura } from "./world/curvatura";
 import { instalarNiebla } from "./world/niebla";
 import { crearLluvia, type LluviaEnElMundo } from "./world/lluvia";
 import { ENTRE_RAYOS, luzDelRelampago, Relampagos } from "./world/relampago";
+import { distanciaDelRayo, truenoDelRayo, TruenosEnCamino } from "./world/trueno-del-rayo";
 import {
   capaDelParte,
   type CapaDeNubes,
@@ -21851,6 +21852,8 @@ export class Game {
   }
 
   private pasoDeLluvia(dt: number): void {
+    // Los truenos que ya iban por el aire llegan aunque haya dejado de llover.
+    for (const fuerza of this.truenosEnCamino.paso(dt)) this.audio.trueno(fuerza);
     if (!this.lluvia) return;
     const ojo = this.camera.position;
     const viento = this.vientoAqui?.aire;
@@ -21939,16 +21942,22 @@ export class Game {
     const cae = alumbra > 0 && this.fogonazoAnterior === 0;
     this.fogonazoAnterior = alumbra;
     /*
-     * **Y el trueno con el rayo, no después.**
+     * **Y el trueno con el rayo, no después, en los peldaños de abajo.**
      *
      * Un trueno de verdad llega segundos más tarde —el sonido tarda tres
-     * segundos por kilómetro— y esa espera es preciosa y aquí no vale: a los
-     * cuatro años, un ruido que llega cinco segundos después del destello no
-     * es el mismo suceso. Suena con él y su fuerza dice lo cerca que cayó. Y
-     * solo con el que alumbra: el que cae pegado al anterior se queda en él,
-     * un rayo y un trueno.
+     * segundos por kilómetro— y esa espera es preciosa, pero a los cuatro
+     * años un ruido que llega cinco segundos después del destello no es el
+     * mismo suceso: abajo suena con él. Desde el peldaño de los números llega
+     * con su retraso, que es lo que se cuenta para saber lo lejos que cayó.
+     * Ver `elTruenoLlegaTarde` en `flight/escalera.ts`.
+     *
+     * Cada rayo cae a una distancia, la de la ley de `world/trueno-del-rayo.ts`,
+     * y de ella salen cuál suena, lo fuerte y cuándo; no de la fuerza de la
+     * lluvia, que hacía chascar todos los de una tormenta fuerte. Y solo con
+     * el que alumbra: el que cae pegado al anterior se queda en él, un rayo y
+     * un trueno.
      */
-    if (cae && this.relampagos.cae()) this.audio.trueno(this.lloviendo.fuerza);
+    if (cae && this.relampagos.cae()) this.saleUnTrueno(distanciaDelRayo(Math.random()));
     const luz = this.relampagos.paso(dt, this.reducedMotion);
     if (luz > 0 || this.luzDelRayo > 0) this.sky.ponerRelampago(luz);
     this.luzDelRayo = luz;
@@ -21983,6 +21992,25 @@ export class Game {
   private fogonazoAnterior = 0;
   /** Los rayos que alumbran, con su espera. Ver `world/relampago.ts`. */
   private readonly relampagos = new Relampagos();
+  /** Los truenos que van por el aire, de camino. Ver `world/trueno-del-rayo.ts`. */
+  private readonly truenosEnCamino = new TruenosEnCamino();
+
+  /**
+   * **El trueno de un rayo** que cae a `distancia` m del avión: con el aire de
+   * ahora y el peldaño de los avisos, ya o cuando llegue; y nada si cae más
+   * allá de donde se oye.
+   */
+  private saleUnTrueno(distancia: number): void {
+    const s = this.flight.state;
+    const trueno = truenoDelRayo(
+      distancia,
+      velocidadDelSonido(s.position.y, this.flight.aireDelDia()),
+      this.tier.avisos,
+    );
+    if (!trueno) return;
+    if (trueno.retraso > 0) this.truenosEnCamino.sale(trueno);
+    else this.audio.trueno(trueno.fuerza);
+  }
   /** Lo que alumbró el rayo en el fotograma anterior, ya con su forma. */
   private luzDelRayo = 0;
 
@@ -33255,9 +33283,12 @@ export class Game {
    *
    * El que toca el avión alumbra el mundo entero un instante —la luz de
    * siempre, la de `relampago.ts`— y suena el golpe, que es lo que cuentan
-   * quienes lo han vivido: un fogonazo y un ruido seco, y nada más. El de
-   * lejos no suena: a cuarenta kilómetros un trueno no llega —rara vez se oye
-   * a más de veinte, dice el Met Office—, y menos con los motores.
+   * quienes lo han vivido: un fogonazo y un ruido seco, y nada más; a la vez
+   * en los cuatro peldaños, que ha caído a cero metros. El de lejos suena
+   * con la ley de siempre, por lo lejos que cae de verdad: desde el margen
+   * del ejercicio, a cuarenta kilómetros, no llega —rara vez se oye a más de
+   * veinte, dice el Met Office—, y si alguien se acerca más, sí, con su
+   * retraso en los peldaños de arriba. Ver `world/trueno-del-rayo.ts`.
    */
   private caeUnRayo(enElAvion: boolean): void {
     const t = this.tormenta;
@@ -33280,19 +33311,21 @@ export class Game {
         { x: s.x, y: s.y, z: s.z },
       );
       this.relampagos.cae();
-      this.audio.trueno(1);
+      this.saleUnTrueno(0);
       this.rayoDeLaTormenta = { t: 0, enLaNube: false, conCinta: true };
       return;
     }
     const suelo = Math.max(this.terrain.sampleHeight(c.x, c.z), this.scenario.waterLevel);
     // De la base, junto al núcleo, al suelo.
     const r = radioDelEco(c) * 0.35;
+    const toca = { x: c.x + r * 0.6, y: suelo, z: c.z - r * 0.1 };
     nube.rayo(
       { x: c.x + r * 0.4, y: suelo + BASE_DE_LA_TORMENTA, z: c.z - r * 0.3 },
-      { x: c.x + r * 0.6, y: suelo, z: c.z - r * 0.1 },
+      toca,
       semilla,
       true,
     );
+    this.saleUnTrueno(Math.hypot(toca.x - s.x, toca.z - s.z));
     this.rayoDeLaTormenta = { t: 0, enLaNube: true, conCinta: true };
   }
 
@@ -43763,6 +43796,7 @@ export class Game {
     this.momentosDeCrucero.reiniciar();
     this.minutosDelTramo = undefined;
     this.momentosDichos.length = 0;
+    this.truenosEnCamino.reiniciar();
   }
 
   /**
