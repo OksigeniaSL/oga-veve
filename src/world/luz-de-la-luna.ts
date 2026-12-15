@@ -133,7 +133,7 @@ export const LUX_DE_LA_LLENA_EN_EL_CENIT = luzDeLaLuna(1, 90);
  * Asunción: el campo se distingue —los caminos, las manchas de monte, el
  * río— y sigue siendo de noche. El sol de mediodía es 3,1.
  */
-export const LUZ_DE_LA_LUNA_LLENA = 0.55;
+export const LUZ_DE_LA_LUNA_LLENA = 0.7;
 
 /** El exponente de Stevens para la claridad de una superficie a oscuras. */
 export const EXPONENTE_DE_STEVENS = 1 / 3;

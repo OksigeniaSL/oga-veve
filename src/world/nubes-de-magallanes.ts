@@ -158,7 +158,7 @@ export function ejesDe(nube: NubeDelCatalogo): { centro: Vec3; largo: Vec3; cort
  * de la cúpula, como se ven a simple vista: dos trozos sueltos de ella, más
  * tenues que su centro en Sagitario. Ver la cabecera.
  */
-export const BRILLO_DE_LA_GRANDE = 0.45;
+export const BRILLO_DE_LA_GRANDE = 0.6;
 
 export function brilloDelCentro(nube: NubeDelCatalogo): number {
   const grande = perfilDe(NUBE_GRANDE).mu0V;
