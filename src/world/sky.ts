@@ -96,6 +96,16 @@ import { ponerLaNoche } from "./de-noche-sin-color";
 import { cargarEstrellas, crearCieloEstrellado } from "./estrellas";
 import { laLunaSale, loQueDejaVerLaLuna, luzDeLaLunaEnElJuego } from "./luz-de-la-luna";
 import {
+  CIELO_NATURAL_EN_EL_JUEGO,
+  COLOR_DEL_RESPLANDOR,
+  CUANTAS_PRINCIPALES,
+  crearResplandorParaElCielo,
+  GLSL_DEL_RESPLANDOR,
+  KM_POR_GRADO,
+  ponerResplandor,
+} from "./resplandor-de-ciudades";
+import { encendidoSegunElSol } from "./luces-de-rodadura";
+import {
   brilloDelCentro,
   direccionDeLaNube,
   glslDeLaNube,
@@ -645,6 +655,13 @@ const FRAGMENT_SHADER = /* glsl */ `
    * las dos bajo el horizonte. Ver \`nubesDeMagallanesEn\`.
    */
   uniform vec2 nubesDeMagallanes;
+  /*
+   * **El resplandor de las ciudades**, y la Luna en el cenit en veces el
+   * cielo natural, para que lo que apagan las dos juntas no se cuente dos
+   * veces. Ver \`resplandor-de-ciudades.ts\`.
+   */
+  uniform float lunaEnElCenit;
+  ${GLSL_DEL_RESPLANDOR}
   varying vec3 vDireccion;
   ${GLSL_COMUN}
   ${GLSL_DEL_SOL}
@@ -786,8 +803,21 @@ const FRAGMENT_SHADER = /* glsl */ `
         float rasante = rasanteEn(sobreElHorizonte(dir));
         sky = conElSol(sky, disc, rasante);
       }
-      if (viaLactea > 0.0) sky += viaLacteaEn(dir) * viaLactea;
-      if (nubesDeMagallanes.x + nubesDeMagallanes.y > 0.0) sky += nubesDeMagallanesEn(dir);
+      /*
+       * **El resplandor de las ciudades**: el cielo aclara hacia su horizonte
+       * y algo en el cenit, con el color de sus luces. Y lo que tapa: la Vía
+       * Láctea y las Nubes se quedan con lo que les deja ver el cielo, con la
+       * Luna y la ciudad juntas —la Luna ya está contada en su uniforme—. Sin
+       * ciudad a la vista no se calcula. Ver \`resplandor-de-ciudades.ts\`.
+       */
+      float contraste = 1.0;
+      if (resplandorDifuso + resplandores[0].w > 0.0) {
+        vec2 ciudad = resplandorEn(dir);
+        sky += vec3(${COLOR_DEL_RESPLANDOR.map((c) => (c * CIELO_NATURAL_EN_EL_JUEGO).toExponential(5)).join(", ")}) * ciudad.x;
+        contraste = (1.0 + lunaEnElCenit) / (1.0 + lunaEnElCenit + ciudad.y);
+      }
+      if (viaLactea > 0.0) sky += viaLacteaEn(dir) * viaLactea * contraste;
+      if (nubesDeMagallanes.x + nubesDeMagallanes.y > 0.0) sky += nubesDeMagallanesEn(dir) * contraste;
       // Y a pantalla en sRGB, como el mar de arriba y como todo lo demás.
       sky = sRGBTransferOETF(vec4(sky, 1.0)).rgb;
     }
@@ -1677,6 +1707,17 @@ export function createSky(scenario: Scenario): SkyRig {
     enLaNube: { value: 0 },
     colorDeLaNube: { value: new Color(1, 1, 1) },
   };
+  /*
+   * **El resplandor de las ciudades**: los mismos uniformes en la cúpula y en
+   * las estrellas. Lo pone `alPaso` con el ojo.
+   */
+  const uniformesDelResplandor = {
+    resplandores: {
+      value: Array.from({ length: CUANTAS_PRINCIPALES }, () => new Vector4()),
+    },
+    resplandorDifuso: { value: 0 },
+  };
+  const resplandor = crearResplandorParaElCielo();
   const material = new ShaderMaterial({
     uniforms: {
       ...compartidos,
@@ -1687,6 +1728,9 @@ export function createSky(scenario: Scenario): SkyRig {
       alGalactico: { value: new Matrix3() },
       viaLactea: { value: 0 },
       nubesDeMagallanes: { value: new Vector2() },
+      // El resplandor de las ciudades, compartido con las estrellas. Ver `alPaso`.
+      ...uniformesDelResplandor,
+      lunaEnElCenit: { value: 0 },
     },
     vertexShader: VERTEX_SHADER,
     fragmentShader: FRAGMENT_SHADER,
@@ -1736,7 +1780,7 @@ export function createSky(scenario: Scenario): SkyRig {
    * Paraguay de nombre, y se les da el cielo de Asunción. El día es el de
    * quien juega, salvo que se pida otro: ver `ponerFecha`.
    */
-  const estrellado = crearCieloEstrellado();
+  const estrellado = crearCieloEstrellado(uniformesDelResplandor);
   group.add(estrellado.grupo);
   const sitio = { ...sitioDelCielo(scenario), fecha: new Date() };
   let cielo: CieloDeAhora | null = null;
@@ -1765,6 +1809,12 @@ export function createSky(scenario: Scenario): SkyRig {
    * `loQueDejaVerLaLuna`.
    */
   const contraLaLuna = { via: 1, grande: 0, pequena: 0 };
+  /**
+   * Cuánto están encendidas las luces de las ciudades con el sol de ahora, y
+   * desde dónde se contó su resplandor por última vez. Ver `alPaso`.
+   */
+  let encendido = 0;
+  const resplandorDesde = new Vector3(Infinity, 0, 0);
   const ponerElBrilloDeNoche = (): void => {
     const brillo = deNoche * porLasNubes;
     estrellado.ponerBrillo(brillo);
@@ -1881,6 +1931,7 @@ export function createSky(scenario: Scenario): SkyRig {
     ponerSitio(donde: { readonly lat: number; readonly lon: number }) {
       sitio.lat = donde.lat;
       sitio.lon = donde.lon;
+      resplandorDesde.set(Infinity, 0, 0);
     },
     ponerMundo(nuevo: Scenario) {
       // Lo de `scenario` que se mira con el juego en marcha —el tamaño, el nivel del mar— es del nuevo.
@@ -2032,6 +2083,11 @@ export function createSky(scenario: Scenario): SkyRig {
       };
       contraLaLuna.grande = contra(NUBE_GRANDE);
       contraLaLuna.pequena = contra(NUBE_PEQUENA);
+      // La Luna en el cenit en veces el cielo natural, para el resplandor.
+      material.uniforms.lunaEnElCenit!.value = 1 / Math.max(contraLaLuna.via, 1e-6) - 1;
+      // Y las luces de las ciudades, encendidas con el sol: el resplandor se repone.
+      encendido = encendidoSegunElSol(sunDirection.y);
+      resplandorDesde.set(Infinity, 0, 0);
       const g = cielo.galacticasDesdeMundo;
       (material.uniforms.alGalactico!.value as Matrix3).set(
         g[0], g[1], g[2], g[3], g[4], g[5], g[6], g[7], g[8],
@@ -2094,6 +2150,23 @@ export function createSky(scenario: Scenario): SkyRig {
    * la altura del ojo. Ver `updateSky`.
    */
   group.userData.alPaso = (ojo: Vector3): void => {
+    /*
+     * **El resplandor de las ciudades desde el ojo**: el ojo en grados, con
+     * el origen del mundo en el sitio del cielo, y su altura sobre el mar.
+     * Se repone cada doscientos metros, que es lo que hace falta para que la
+     * cúpula de una ciudad no salte: a cinco kilómetros es un grado.
+     */
+    if (resplandorDesde.distanceToSquared(ojo) > 200 * 200) {
+      resplandorDesde.copy(ojo);
+      const lat = sitio.lat - ojo.z / KM_POR_GRADO / 1000;
+      const lon = sitio.lon + ojo.x / (KM_POR_GRADO * 1000 * Math.cos((lat * Math.PI) / 180));
+      ponerResplandor(resplandor, lat, lon, ojo.y - scenario.waterLevel, encendido);
+      const r = uniformesDelResplandor.resplandores.value;
+      for (let i = 0; i < CUANTAS_PRINCIPALES; i++) {
+        r[i]!.fromArray(resplandor.principales, i * 4);
+      }
+      uniformesDelResplandor.resplandorDifuso.value = resplandor.difuso;
+    }
     /*
      * **La capa vista desde el ojo.** `subido` va de cero en la base a uno
      * en el techo; `enLaNube`, de cero a uno según cuánta nube hay donde está

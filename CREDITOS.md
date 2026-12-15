@@ -450,6 +450,19 @@ las fórmulas de Krisciunas y Schaefer (1991, *PASP* 103, 1033) y la masa de
 aire de Kasten y Young (1989, *Applied Optics* 28, 4735), escritas en
 `src/world/luz-de-la-luna.ts`.
 
+Y **el resplandor de las ciudades** en el cielo de noche: la ley de Walker
+(1977, *PASP* 89, 405), con la constante de su tabla IV; la dispersión de
+Krisciunas y Schaefer; el umbral de contraste del ojo de Crumey (2014,
+*MNRAS* 442, 2600); y el nivel de Paraguay, comprobado con la tabla 2 del
+atlas de Falchi y otros (2016, *Science Advances* 2, e1600377). Escritas en
+`src/world/resplandor-de-ciudades.ts`, sin imagen ni textura de nadie. Lo
+grande de cada ciudad es su población, en `src/world/focos-de-luz.ts`: del
+censo de 2022 del INE de Paraguay, del padrón del INE de España, del censo
+de 2022 del INDEC argentino y del de 2022 del IBGE brasileño, cada uno al
+lado de su cifra; son datos públicos de estadística oficial, que se citan.
+Las coordenadas del centro de cada una, de Wikipedia o de OpenStreetMap
+(© colaboradores de OpenStreetMap, ODbL 1.0), según diga cada línea.
+
 ## Software de terceros
 
 | Paquete                                        | Uso                              | Licencia   |
