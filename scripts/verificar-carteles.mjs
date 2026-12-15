@@ -98,6 +98,15 @@ if (process.env.OGA_SOLO === "destellos") {
 }
 
 /*
+ * Y solo los ejes del mando en la pantalla de teclas: `OGA_SOLO=ejes`. Ver
+ * `mirarLosEjesDelMando`.
+ */
+if (process.env.OGA_SOLO === "ejes") {
+  await mirarLosEjesDelMando();
+  await acabar();
+}
+
+/*
  * Y solo la hoja de carga, con su centrado: `OGA_SOLO=hoja`. Ver
  * `mirarLaHoja` y `mirarElCentrado`.
  */
@@ -4105,7 +4114,179 @@ async function mirarElCentrado() {
 await mirarLaHoja();
 await mirarElCentrado();
 await mirarLosDestellos();
+await mirarLosEjesDelMando();
 await acabar();
+
+/**
+ * **Los ejes del mando, asignados moviéndolos** (#22), en la pantalla de
+ * teclas: solo salen con un mando puesto, así que se enchufan un joystick y
+ * unos pedales de mentira con la pantalla ya abierta. Se mira, en una tablet,
+ * un teléfono apaisado y de pie con el dedo y una ventana de pie con ratón,
+ * en el peldaño sin letras, y en la tablet y el teléfono también con letras:
+ *
+ * - que sin mando no salen y que al enchufarlo salen, sin cerrar la pantalla;
+ * - que el dibujo sigue al eje de verdad;
+ * - que tocar el gas escucha, y mover la palanca de gases del joystick —con
+ *   la otra palanca temblando— se queda con ella, que es el eje 4;
+ * - que las flechas de al lado le dan la vuelta y se ve al momento;
+ * - que «como venía» lo deja sin asignar, y que lo asignado se guarda en el
+ *   perfil por el nombre del aparato;
+ * - y que nada de lo que se toca mide menos de una yema ni se sale del panel.
+ *
+ * Con `OGA_FOTOS`, una foto en reposo, escuchando, asignado y al revés.
+ */
+async function mirarLosEjesDelMando() {
+  const PALANCA = "Logitech Extreme 3D (Vendor: 046d Product: c215)";
+  for (const [ancho, alto, dedo, nombre, tramo] of [
+    [1280, 800, "dedo", "tableta", "guyrami"],
+    [915, 412, "dedo", "teléfono apaisado", "guyrami"],
+    [400, 780, "dedo", "teléfono de pie", "guyrami"],
+    [600, 900, null, "ventana de pie", "guyrami"],
+    // Y con letras, que es donde va escrito de qué eje sale cada mando.
+    [1280, 800, "dedo", "tableta con letras", "taguato"],
+    [915, 412, "dedo", "teléfono apaisado con letras", "taguato"],
+  ]) {
+    const page = await navegador.newPage({
+      viewport: { width: ancho, height: alto },
+      hasTouch: !!dedo,
+      isMobile: !!dedo,
+      locale: "es-PY",
+    });
+    const tam = `ejes del mando, ${nombre} ${ancho}×${alto}`;
+    const foto = async (paso) => {
+      if (!process.env.OGA_FOTOS) return;
+      await page.evaluate(() => document.querySelector("#teclas .ejes")?.scrollIntoView({ block: "center" }));
+      await page.screenshot({ path: `${process.env.OGA_FOTOS}/ejes-${ancho}x${alto}-${tramo}-${paso}.png` });
+    };
+    const tocar = async (sel) => {
+      await page.evaluate((s) => document.querySelector(s)?.scrollIntoView({ block: "center" }), sel);
+      if (dedo) await page.tap(sel);
+      else await page.click(sel);
+      await page.waitForTimeout(250);
+    };
+    const ficha = (que) =>
+      page.evaluate((q) => {
+        const f = document.querySelector(`[data-ejes-ficha="${q}"]`);
+        return f
+          ? {
+              estado: f.dataset.estado,
+              v: Number(getComputedStyle(f).getPropertyValue("--v")),
+              de: f.querySelector(".ejes__de")?.textContent?.trim() ?? "",
+              alReves: f.querySelector(".ejes__invertir")?.getAttribute("aria-pressed") ?? null,
+            }
+          : null;
+      }, que);
+    try {
+      await page.addInitScript(() => {
+        localStorage.setItem("oga-veve:teclas-vistas", "1");
+        globalThis.__pads = [];
+        navigator.getGamepads = () => globalThis.__pads;
+      });
+      await page.goto(`${BASE}/?escenario=pettirossi&hora=16&teselas=0&tramo=${tramo}&avion=jaz-20`);
+      await page.waitForTimeout(9000);
+      await page.evaluate(() => document.querySelector('[data-hud="keys"]')?.click());
+      await page.waitForTimeout(700);
+      const sin = await page.evaluate(() => ({
+        abierta: document.querySelector("#teclas")?.hidden === false,
+        ejes: document.querySelectorAll("#teclas .ejes").length,
+      }));
+      comprobar(`${tam}: sin mando, no salen`, sin.abierta && sin.ejes === 0, sin.abierta ? `${sin.ejes} partes` : "la pantalla no se abrió");
+      // Se enchufan: un joystick con la palanca de gases atrás y unos pedales.
+      await page.evaluate((id) => {
+        const suelto = () => Array.from({ length: 12 }, () => ({ pressed: false, value: 0 }));
+        globalThis.__pads.push(
+          { id, index: 0, mapping: "", connected: true, axes: [0, 0, 0, 1], buttons: suelto() },
+          { id: "Saitek Pro Flight Rudder Pedals (Vendor: 06a3 Product: 0763)", index: 1, mapping: "", connected: true, axes: [-1, -1, 0], buttons: suelto() },
+        );
+      }, PALANCA);
+      await page.waitForTimeout(400);
+      const con = await page.evaluate(() => document.querySelectorAll("#teclas [data-ejes-ficha]").length);
+      comprobar(`${tam}: al enchufar un mando, salen sus cuatro ejes`, con === 4, `${con} fichas`);
+      if (con !== 4) continue;
+      // El dibujo sigue a la palanca: a la derecha, las alas a la derecha.
+      await page.evaluate(() => (globalThis.__pads[0].axes[0] = 0.7));
+      await page.waitForTimeout(200);
+      const alabeo = await ficha("alabeo");
+      comprobar(`${tam}: el dibujo sigue al eje`, alabeo && alabeo.v > 0.5, `alabeo en ${alabeo?.v}`);
+      await page.evaluate(() => (globalThis.__pads[0].axes[0] = 0));
+      await foto("1-reposo");
+
+      await tocar('[data-ejes-asignar="gas"]');
+      const escucha = await ficha("gas");
+      comprobar(`${tam}: tocar el gas lo escucha`, escucha?.estado === "escuchando", `${escucha?.estado} · «${escucha?.de}»`);
+      await foto("2-escuchando");
+      // La palanca de gases a fondo hacia delante, y la otra palanca temblando.
+      for (let i = 1; i <= 12; i++) {
+        await page.evaluate((k) => {
+          const ejes = globalThis.__pads[0].axes;
+          ejes[3] = 1 - (2 * k) / 12;
+          ejes[0] = 0.08 * Math.sin(k);
+          ejes[1] = -0.06 * Math.cos(k);
+        }, i);
+        await page.waitForTimeout(30);
+      }
+      await page.waitForTimeout(900);
+      const gas = await ficha("gas");
+      comprobar(
+        `${tam}: se queda el eje que más se movió`,
+        gas?.estado === "asignado" && /\b4\b/.test(gas.de) && gas.alReves === "false",
+        `${gas?.estado} · «${gas?.de}»`,
+      );
+      comprobar(`${tam}: y a fondo adelante es todo el gas`, gas && gas.v > 0.95, `gas en ${gas?.v}`);
+      await foto("3-asignado");
+      await tocar('[data-ejes-invertir="gas"]');
+      await page.waitForTimeout(150);
+      const reves = await ficha("gas");
+      comprobar(
+        `${tam}: las flechas le dan la vuelta, y se ve al momento`,
+        reves?.alReves === "true" && reves.v < 0.05,
+        `al revés ${reves?.alReves} · gas en ${reves?.v}`,
+      );
+      await foto("4-al-reves");
+      const medida = await page.evaluate(() => {
+        const caja = document.querySelector("#teclas .creditos__panel, #teclas [role='dialog']") ?? document.querySelector("#teclas");
+        const c = caja.getBoundingClientRect();
+        const fuera = [];
+        for (const el of document.querySelectorAll("#teclas .ejes button, #teclas .ejes__ficha")) {
+          const r = el.getBoundingClientRect();
+          if (r.left < c.left - 0.5 || r.right > c.right + 0.5) fuera.push(`${el.className.split(" ")[0]} ${Math.round(r.left)}–${Math.round(r.right)} de ${Math.round(c.left)}–${Math.round(c.right)}`);
+        }
+        return fuera;
+      });
+      comprobar(`${tam}: nada se sale del panel`, medida.length === 0, medida.length ? medida.slice(0, 4).join("; ") : "todo dentro");
+      if (dedo) {
+        const chicos = await page.evaluate(() => {
+          const fuera = [];
+          for (const el of document.querySelectorAll("#teclas .ejes button")) {
+            el.scrollIntoView({ block: "center" });
+            const r = el.getBoundingClientRect();
+            if (r.width < 43.5 || r.height < 43.5) fuera.push(`${el.className.split(" ")[0]} ${Math.round(r.width)}×${Math.round(r.height)}`);
+          }
+          return fuera;
+        });
+        comprobar(`${tam}: lo que se toca mide una yema`, chicos.length === 0, chicos.length ? chicos.join(", ") : "todo de 44 o más");
+      }
+      await page.waitForTimeout(400);
+      const guardado = await page.evaluate((id) => {
+        const g = JSON.parse(localStorage.getItem("oga-veve:guardado") ?? "{}");
+        const p = g.perfiles?.find((x) => x.id === g.activo);
+        return p?.ajustes?.["ejes-del-mando"]?.[id] ?? null;
+      }, PALANCA);
+      comprobar(
+        `${tam}: se guarda en el perfil, por el nombre del aparato`,
+        guardado?.gas?.eje === 3 && guardado.gas.invertido === true,
+        JSON.stringify(guardado),
+      );
+      await tocar('[data-ejes-fabrica="0"]');
+      const vuelta = await ficha("gas");
+      comprobar(`${tam}: «como venía» lo deja sin asignar`, vuelta?.estado === "solo", `${vuelta?.estado}`);
+    } catch (e) {
+      comprobar(`${tam}: se mira`, false, String(e).slice(0, 200), "");
+    } finally {
+      await page.close();
+    }
+  }
+}
 
 /** Lo que salió, y cerrar. */
 async function acabar() {
