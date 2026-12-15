@@ -26190,17 +26190,6 @@ export class Game {
   }
 
   /**
-   * **Las gafas de física** (#40): la cuña del ángulo de ataque y las fuerzas,
-   * leídas del modelo en cada imagen y nunca animadas aparte.
-   *
-   * Solo con un modelo que calcula fuerzas (`FlightModel.fuerzas`): el sencillo
-   * de Guyrami y el helicóptero no las tienen, y ahí el botón no sale. Y solo
-   * mirando desde fuera, que es desde donde se ve el avión: desde el asiento lo
-   * que se lee es el panel. La cuña con los umbrales de la pérdida **de la
-   * ficha** con los flaps de ese paso; las flechas, a escala del peso, tantas
-   * como enseñe el peldaño (`fuerzasALaVista`).
-   */
-  /**
    * Ponerse o quitarse las gafas de física: lo que hace su botón, y lo que pide
    * el banco de rendimiento para medirlas puestas. Dice si hay gafas con este
    * modelo.
@@ -26211,6 +26200,17 @@ export class Game {
     return this.fisicaHay === true;
   }
 
+  /**
+   * **Las gafas de física** (#40): la cuña del ángulo de ataque y las fuerzas,
+   * leídas del modelo en cada imagen y nunca animadas aparte.
+   *
+   * Solo con un modelo que calcula fuerzas (`FlightModel.fuerzas`): el sencillo
+   * de Guyrami y el helicóptero no las tienen, y ahí el botón no sale. Y solo
+   * mirando desde fuera, que es desde donde se ve el avión: desde el asiento lo
+   * que se lee es el panel. La cuña con los umbrales de la pérdida **de la
+   * ficha** con los flaps de ese paso; las flechas, a escala del peso, tantas
+   * como enseñe el peldaño (`fuerzasALaVista`).
+   */
   private ponerLasGafasDeFisica(): void {
     const fuerzas = this.flight.fuerzas?.() ?? null;
     const hay = fuerzas !== null && !this.dePasaje;
