@@ -179,6 +179,14 @@ const FARO_DE_TENO = { x: -56863.6, z: 15668.9 };
 /** Lo que se exige a cuatro veces: treinta fotogramas por segundo. */
 const CUADRO_MAXIMO = 33.3;
 
+/**
+ * La hora del vuelo: las cuatro de la tarde, salvo que se pida otra con
+ * `OGA_HORA`. De noche se dibujan cosas que de día no —las estrellas, la Luna,
+ * la Vía Láctea— y lo que cuestan solo se ve midiendo de noche. Y con
+ * `OGA_FECHA=AAAA-MM-DD`, la noche de ese día: con luna llena o sin luna.
+ */
+const HORA = Number(process.env.OGA_HORA ?? 16);
+
 /** Cuánto se mide en cada sitio, ms. */
 const MIDE = 4000;
 
@@ -282,7 +290,8 @@ for (const [carga, escenario] of ESCENARIOS.entries()) {
     await cdp.send("Emulation.setCPUThrottlingRate", { rate: APRIETE_DEL_ARRANQUE });
   const t0 = Date.now();
   await page.goto(
-    `${BASE}/?escenario=${escenario}&hora=16&leccion=despegue&tramo=guyrami` +
+    `${BASE}/?escenario=${escenario}&hora=${HORA}&leccion=despegue&tramo=guyrami` +
+      (process.env.OGA_FECHA ? `&fecha=${process.env.OGA_FECHA}` : "") +
       (process.env.OGA_AVION
         ? `&avion=${process.env.OGA_AVION}`
         : CON_TORMENTA

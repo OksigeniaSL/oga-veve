@@ -67,6 +67,7 @@ import {
   type Texture,
   UniformsLib,
   UniformsUtils,
+  Vector2,
   Vector3,
   Vector4,
 } from "three";
@@ -93,6 +94,16 @@ import { hexDelSol } from "./luz-del-sol";
 import { ponerNieblaDelSol } from "./niebla";
 import { ponerLaNoche } from "./de-noche-sin-color";
 import { cargarEstrellas, crearCieloEstrellado } from "./estrellas";
+import { laLunaSale, loQueDejaVerLaLuna, luzDeLaLunaEnElJuego } from "./luz-de-la-luna";
+import {
+  brilloDelCentro,
+  direccionDeLaNube,
+  glslDeLaNube,
+  HASTA_EL_D25,
+  NUBE_GRANDE,
+  NUBE_PEQUENA,
+  type NubeDelCatalogo,
+} from "./nubes-de-magallanes";
 import type { Scenario } from "./scenarios";
 
 /*
@@ -628,6 +639,12 @@ const FRAGMENT_SHADER = /* glsl */ `
    */
   uniform mat3 alGalactico;
   uniform float viaLactea;
+  /*
+   * **Las Nubes de Magallanes**: cuánta luz tiene el centro de la Grande y el
+   * de la Pequeña ahora, en lineal. Cero de día, con la capa cerrada y con
+   * las dos bajo el horizonte. Ver \`nubesDeMagallanesEn\`.
+   */
+  uniform vec2 nubesDeMagallanes;
   varying vec3 vDireccion;
   ${GLSL_COMUN}
   ${GLSL_DEL_SOL}
@@ -672,6 +689,25 @@ const FRAGMENT_SHADER = /* glsl */ `
     float alto = sobreElHorizonte(dir);
     return vec3(0.62, 0.68, 0.85) * banda * centro * (1.0 - 0.55 * polvo)
       * smoothstep(0.02, 0.2, alto);
+  }
+
+  ${glslDeLaNube(NUBE_GRANDE, "nubeGrande")}
+  ${glslDeLaNube(NUBE_PEQUENA, "nubePequena")}
+
+  /*
+   * **Las Nubes de Magallanes, en su sitio de esta noche**, con la misma
+   * matriz galáctica que la Vía Láctea: dos manchas con su tamaño, su forma y
+   * su brillo del catálogo. Ver \`nubes-de-magallanes.ts\`.
+   *
+   * Las dos están a más de treinta grados por debajo del plano de la
+   * galaxia: el resto del cielo sale por la primera comparación, y cerca de
+   * ellas cuestan un producto de matriz, tres productos y una exponencial.
+   */
+  vec3 nubesDeMagallanesEn(vec3 dir) {
+    vec3 g = alGalactico * dir;
+    if (g.z > -0.38) return vec3(0.0);
+    float luz = nubesDeMagallanes.x * nubeGrande(g) + nubesDeMagallanes.y * nubePequena(g);
+    return vec3(0.62, 0.68, 0.85) * luz * smoothstep(0.02, 0.2, sobreElHorizonte(dir));
   }
 
   void main() {
@@ -751,6 +787,7 @@ const FRAGMENT_SHADER = /* glsl */ `
         sky = conElSol(sky, disc, rasante);
       }
       if (viaLactea > 0.0) sky += viaLacteaEn(dir) * viaLactea;
+      if (nubesDeMagallanes.x + nubesDeMagallanes.y > 0.0) sky += nubesDeMagallanesEn(dir);
       // Y a pantalla en sRGB, como el mar de arriba y como todo lo demás.
       sky = sRGBTransferOETF(vec4(sky, 1.0)).rgb;
     }
@@ -1485,6 +1522,14 @@ const LUZ_DEL_RAYO = 1.5;
 /** El blanco frío de una descarga: la luz del rayo y lo que enciende. */
 const COLOR_DEL_RAYO = new Color(0xdde4f2);
 
+/**
+ * **El color de la luz de la Luna**, como se ve: plata azulada. La luz es la
+ * del sol rebotada, algo más roja que él; pero a oscuras miran los bastones,
+ * que no ven colores y son más sensibles al azul, y un campo con luna se ve
+ * gris y frío. Es el mismo azul que el relleno de la noche, más claro.
+ */
+const COLOR_DE_LA_LUNA = new Color(0xb4c0dc);
+
 /** Desde qué fracción de su radio se desvanece una capa de nubes. */
 export const DESVANECE_DESDE = 0.45;
 
@@ -1641,6 +1686,7 @@ export function createSky(scenario: Scenario): SkyRig {
       // La Vía Láctea, solo en la cúpula. Ver `viaLacteaEn`.
       alGalactico: { value: new Matrix3() },
       viaLactea: { value: 0 },
+      nubesDeMagallanes: { value: new Vector2() },
     },
     vertexShader: VERTEX_SHADER,
     fragmentShader: FRAGMENT_SHADER,
@@ -1712,15 +1758,30 @@ export function createSky(scenario: Scenario): SkyRig {
       catalogo = "puesto";
     });
   };
+  /**
+   * **Lo que deja ver la Luna** de la Vía Láctea —medido en el cenit— y de
+   * cada Nube de Magallanes —en su sitio—, de 0 a 1; y cero para una Nube
+   * bajo el horizonte, que así no se calcula. Lo pone `ponerHora`. Ver
+   * `loQueDejaVerLaLuna`.
+   */
+  const contraLaLuna = { via: 1, grande: 0, pequena: 0 };
   const ponerElBrilloDeNoche = (): void => {
     const brillo = deNoche * porLasNubes;
     estrellado.ponerBrillo(brillo);
     /*
      * La Vía Láctea es lo primero que se come la luz: con el crepúsculo
      * náutico todavía no se ve, y solo sale entera con la noche cerrada.
+     * **Y con la Luna alta, tampoco**: no se va, la tapa el cielo que aclara.
+     * Sin Luna, `contraLaLuna.via` es uno y la noche es la de siempre.
      */
     const cerrada = Math.max(0, Math.min(1, (deNoche - 0.55) / 0.45));
-    material.uniforms.viaLactea!.value = MEDIDO_DE_NOCHE.viaLactea * cerrada * porLasNubes;
+    const deLaNoche = MEDIDO_DE_NOCHE.viaLactea * cerrada * porLasNubes;
+    material.uniforms.viaLactea!.value = deLaNoche * contraLaLuna.via;
+    // Y las Nubes de Magallanes, con lo mismo: son luz de estrellas como ella.
+    (material.uniforms.nubesDeMagallanes!.value as Vector2).set(
+      deLaNoche * contraLaLuna.grande * brilloDelCentro(NUBE_GRANDE),
+      deLaNoche * contraLaLuna.pequena * brilloDelCentro(NUBE_PEQUENA),
+    );
   };
 
   /** El recorte de las cinco láminas, uno para todas. Ver `ponerNubes`. */
@@ -1747,6 +1808,9 @@ export function createSky(scenario: Scenario): SkyRig {
 
   const fog = new FogExp2(scenario.fog.colour, scenario.fog.density);
   const sunDirection = new Vector3(0, 1, 0);
+  /** De dónde viene la luz directa: el sol, o de noche la Luna. Ver `ponerHora`. */
+  const directa = new Vector3(0, 1, 0);
+  const haciaLaLuna = new Vector3();
   /** Lo que multiplica al halo. Ver `ponerDeslumbre`. */
   let deslumbre = 1;
   /** Lo que alumbra el rayo ahora. Ver `ponerRelampago`. */
@@ -1761,7 +1825,10 @@ export function createSky(scenario: Scenario): SkyRig {
    * el color de la bruma y la luz de las nubes. Ver `alPaso`.
    */
   const deLaHora = {
+    /** La luz directa de la hora: el sol, o de noche la Luna. Ver `ponerHora`. */
     sol: 1,
+    /** Y la del sol solo, para el agua: su camino y su luz son del sol. */
+    soloSol: 1,
     /** La luz de relleno de la hora, sin el rayo. Ver `ponerRelampago`. */
     relleno: 1,
     ambiente: new Color(),
@@ -1892,10 +1959,33 @@ export function createSky(scenario: Scenario): SkyRig {
       // horizonte, que ya la pinta `horizonteSol`.
       material.uniforms.haloFuerza!.value = haloALaAltura(altura) * deslumbre;
 
-      sun.position.copy(sunDirection).multiplyScalar(scenario.size * 0.4);
-      sun.color.setHex(m.sol);
-      deLaHora.sol = m.fuerza;
-      sun.intensity = m.fuerza * bajoLaCapa.sol;
+      /*
+       * **La luz directa: el sol, y de noche la Luna.** Es una sola luz, la
+       * misma que alumbra de día, y de noche no tenía nada que hacer: venía
+       * de debajo del horizonte. Ahora, con la noche cerrada y la Luna sobre
+       * el horizonte, viene de la Luna, con lo que alumbra en su fase y a su
+       * altura —ver `luz-de-la-luna.ts`—. Una luz más costaría en cada píxel
+       * alumbrado del mundo, de día también; esta no cuesta nada.
+       *
+       * El paso es seguido: durante el crepúsculo y al salir la Luna, la
+       * dirección va del sol a la Luna pasando por arriba —sumadas sin más,
+       * con la Luna enfrente del sol se anulaban— y la fuerza y el color, de
+       * uno a otro. Sin Luna, la noche de siempre.
+       */
+      const alturaDeLaLuna = (Math.asin(Math.max(-1, Math.min(1, cielo.luna[1]))) * 180) / Math.PI;
+      const cerrada = Math.max(0, Math.min(1, (m.estrellas - 0.55) / 0.45));
+      const peso = cerrada * laLunaSale(alturaDeLaLuna);
+      directa
+        .copy(sunDirection)
+        .multiplyScalar(1 - peso)
+        .addScaledVector(haciaLaLuna.set(cielo.luna[0], cielo.luna[1], cielo.luna[2]), peso);
+      directa.y += 0.5 * Math.sin(Math.PI * peso);
+      directa.normalize();
+      sun.position.copy(directa).multiplyScalar(scenario.size * 0.4);
+      sun.color.setHex(m.sol).lerp(COLOR_DE_LA_LUNA, peso);
+      deLaHora.sol = m.fuerza * (1 - peso) + luzDeLaLunaEnElJuego(cielo.fase, alturaDeLaLuna) * peso;
+      deLaHora.soloSol = m.fuerza;
+      sun.intensity = deLaHora.sol * bajoLaCapa.sol;
       deLaHora.relleno = m.relleno;
       deLaHora.ambiente.setHex(m.ambiente);
       ambient.intensity = m.relleno;
@@ -1907,8 +1997,9 @@ export function createSky(scenario: Scenario): SkyRig {
        * pegatina. Se alumbran como se alumbra el suelo: el cielo entero más
        * un poco de sol.
        */
+      // Y de noche la luz directa es la de la Luna: las nubes con luna, plateadas.
       const luz = new Color(m.ambiente).multiplyScalar(m.relleno * 0.6);
-      luz.add(new Color(m.sol).multiplyScalar(m.fuerza * 0.25));
+      luz.add(sun.color.clone().multiplyScalar(deLaHora.sol * 0.25));
       luz.r = Math.min(1, luz.r);
       luz.g = Math.min(1, luz.g);
       luz.b = Math.min(1, luz.b);
@@ -1924,6 +2015,23 @@ export function createSky(scenario: Scenario): SkyRig {
        * instante que el sol de arriba.
        */
       estrellado.ponerCielo(cielo);
+      /*
+       * **Lo que deja ver la Luna** de la Vía Láctea y de las Nubes de
+       * Magallanes. Las Nubes, en su sitio; y si están bajo el horizonte,
+       * cero, que así la cúpula ni las calcula. Desde Canarias, siempre.
+       */
+      const zenitDeLaLuna = 90 - alturaDeLaLuna;
+      contraLaLuna.via = loQueDejaVerLaLuna(cielo.fase, zenitDeLaLuna, 0, zenitDeLaLuna);
+      const contra = (nube: NubeDelCatalogo): number => {
+        const d = direccionDeLaNube(nube, cielo!);
+        const altura = (Math.asin(Math.max(-1, Math.min(1, d[1]))) * 180) / Math.PI;
+        if (altura < -(nube.d25 / 2) * HASTA_EL_D25) return 0;
+        const coseno = d[0] * cielo!.luna[0] + d[1] * cielo!.luna[1] + d[2] * cielo!.luna[2];
+        const rho = (Math.acos(Math.max(-1, Math.min(1, coseno))) * 180) / Math.PI;
+        return loQueDejaVerLaLuna(cielo!.fase, rho, Math.max(0, 90 - altura), zenitDeLaLuna);
+      };
+      contraLaLuna.grande = contra(NUBE_GRANDE);
+      contraLaLuna.pequena = contra(NUBE_PEQUENA);
       const g = cielo.galacticasDesdeMundo;
       (material.uniforms.alGalactico!.value as Matrix3).set(
         g[0], g[1], g[2], g[3], g[4], g[5], g[6], g[7], g[8],
@@ -2096,7 +2204,7 @@ export function createSky(scenario: Scenario): SkyRig {
       nieblaSol.getRGB(rgbSol, SRGBColorSpace),
       sunDirection,
     );
-    compartidos.luzDelSol.value = sun.intensity;
+    compartidos.luzDelSol.value = deLaHora.soloSol * bajoLaCapa.sol;
     compartidos.luzDeRelleno.value
       .copy(relleno.copy(ambient.color))
       .multiplyScalar(ambient.intensity);
