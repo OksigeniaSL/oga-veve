@@ -270,6 +270,7 @@ export class EjesDelMando {
                        aria-label="${escapar(t("ejes.alReves", { que: nombre }))}">${AL_REVES}</button>`
             : ""
         }
+        ${simple ? "" : `<span class="ejes__nombre" aria-hidden="true">${escapar(nombre)}</span>`}
         <span class="ejes__de${simple ? " ejes__de--oculto" : ""}" aria-live="polite">${escapar(dice)}</span>
       </div>`;
   }

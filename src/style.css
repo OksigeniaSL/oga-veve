@@ -13311,6 +13311,15 @@ button.motor__tecla::after {
   color: var(--barro);
 }
 
+/* Con letras, el nombre del mando encima de lo que dice de dónde sale; sin ellas, el dibujo solo. */
+.ejes__nombre {
+  grid-column: 1 / -1;
+  font-size: var(--voz-glosa);
+  font-weight: 700;
+  color: var(--tinta);
+  text-align: center;
+}
+
 .ejes__de {
   grid-column: 1 / -1;
   font-size: var(--voz-glosa);

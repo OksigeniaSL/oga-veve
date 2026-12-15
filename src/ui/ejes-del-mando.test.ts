@@ -71,6 +71,9 @@ describe("los ejes del mando en la pantalla de teclas", () => {
     expect(html).not.toContain("teclas__pista");
     expect(html).not.toContain("ejes__aparato-nombre");
     expect(html.match(/ejes__de ejes__de--oculto/g)).toHaveLength(4);
+    expect(html).not.toContain("ejes__nombre");
+    // Con letras, cada ficha dice qué mando es.
+    expect(ejes.html(false, "helice").match(/class="ejes__nombre"/g)).toHaveLength(4);
   });
 
   it("tocar el gas escucha, y se queda el eje que más se movió, de cualquier aparato", () => {
