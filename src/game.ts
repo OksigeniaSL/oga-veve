@@ -18409,6 +18409,10 @@ export class Game {
    * vecino le llega su parte, que puede cambiarle la cabecera. Si al llegar la
    * pista es otra, se arma entonces, como antes. Sin `requestIdleCallback`
    * —las pruebas— no se adelanta nada.
+   *
+   * Y en el rato siguiente, las rutas del puesto de salida de ese vecino, que
+   * el plan elige al mudarse (H266, `PlanDeVuelo.prepararLaSalidaEn`): también
+   * cada vez que el plan se rehace, porque son del plan.
    */
   private prepararLosSuelosDeLosVecinos(): void {
     if (typeof requestIdleCallback !== "function") return;
@@ -18423,6 +18427,17 @@ export class Game {
       if (this.vecinos.includes(v) && aerodromo) {
         const pista = this.pistaDelCircuito(v.campo);
         this.suelosDelTrafico.de(aerodromo, pista, anchoDeLaPistaEnUso(aerodromo, pista))?.unaSolaCalle();
+        /*
+         * **Y las rutas de su puesto de salida, en el rato siguiente** (H266): al llegar, el plan se muda y el
+         * señalero se coloca en el puesto de allí, que se elegía en el mismo fotograma. Con la pista con la que se
+         * mudaría ahora, la de su campo; si al llegar es otra, se buscan entonces. Ver `PlanDeVuelo.prepararLaSalidaEn`.
+         */
+        requestIdleCallback(
+          () => {
+            if (this.vecinos.includes(v) && v.campo.aerodromo) this.plan?.prepararLaSalidaEn(v.campo.aerodromo, v.campo.pista);
+          },
+          { timeout: 5000 },
+        );
       }
       if (this.suelosPorPreparar.size > 0) requestIdleCallback(uno, { timeout: 5000 });
     };
@@ -19376,6 +19391,8 @@ export class Game {
     // Y el dibujo con él, en todas las lecciones. Ver dónde se monta.
     this.scene.add(this.plan.grupo);
     this.colocarSenalero();
+    // Las rutas de salida de los vecinos eran del plan de antes. Ver `prepararLosSuelosDeLosVecinos`.
+    this.prepararLosSuelosDeLosVecinos();
   }
 
   /**
