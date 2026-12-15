@@ -337,9 +337,10 @@ export function crearResplandorParaElCielo(): ResplandorParaElCielo {
  * una cumbre lejana sale de la ciudad casi rasante, a unos pocos grados, y a
  * ese ángulo cruza kilómetros de nube: no pasa nada derecho. La que pasa
  * rebotando sale por arriba hacia todos lados, como de una pantalla de
- * lámpara, y alumbra el aire de encima de la ciudad, no el de la cumbre. Así
- * que llega la que sale por los huecos: `1 − tapadura`, que es la parte del
- * cielo que la capa deja sin cubrir (ver `CapaDeNubes`).
+ * lámpara, encima de la propia ciudad: alumbra la cara de arriba de la capa,
+ * que no se cuenta, como tampoco la de abajo. Así que llega la que sale por
+ * los huecos: `1 − tapadura`, que es la parte del cielo que la capa deja sin
+ * cubrir (ver `CapaDeNubes`).
  *
  * Con el ojo debajo de la capa, toda: la luz de la ciudad se queda bajo las
  * nubes con él. Al subir por ella, va pasando de una a otra, como las
