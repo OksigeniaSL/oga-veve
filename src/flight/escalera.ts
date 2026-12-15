@@ -220,6 +220,30 @@ export function loHaceQuienVaAlLado(peldano: Peldano): boolean {
 }
 
 /**
+ * **Si el trueno llega tarde**: con el retraso que le toca por lo lejos que
+ * cayó el rayo —el sonido tarda unos tres segundos por kilómetro—, o a la vez
+ * que el destello.
+ *
+ * En los dos peldaños de abajo, a la vez, y es la decisión de la casa: a los
+ * cuatro años, un ruido que llega cinco segundos después del destello no es el
+ * mismo suceso, y lo que se oiría es un estruendo que sale de la nada. El
+ * rayo se entiende porque se ve y se oye junto.
+ *
+ * **Desde el de los números, con su retraso**, y no antes por lo mismo que
+ * los números no entran antes: lo que se aprende con ese retraso es una cuenta
+ * —los segundos entre el destello y el trueno, divididos entre tres, son los
+ * kilómetros a los que cayó—, que es leer una distancia en el mundo igual que
+ * se lee en un instrumento. Quien ya lee la altura en cifras puede contar
+ * entre el destello y el trueno y saber que son el mismo rayo; y es la edad a
+ * la que se enseña esa cuenta. Sale de la tabla, como `CIFRAS_DE_AVISO_DESDE`,
+ * y no de un tercer peldaño escrito a mano en el juego. Ver
+ * `world/trueno-del-rayo.ts`.
+ */
+export function elTruenoLlegaTarde(peldano: Peldano): boolean {
+  return CANALES[peldano].cifra;
+}
+
+/**
  * Qué clave de texto va en la tarjeta de un aviso, o `null` si ninguna.
  *
  * Las dos claves llegan del sitio donde se da el aviso —la larga y la corta—

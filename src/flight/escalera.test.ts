@@ -13,6 +13,7 @@ import {
   claveDelAviso,
   EN_GRANDE,
   EN_GRANDE_EN_PIES,
+  elTruenoLlegaTarde,
   laInstructoraLoExplica,
   PELDANOS,
   type Peldano,
@@ -58,6 +59,17 @@ describe("la escalera de comunicación", () => {
         if (abiertos[i - 1]) expect(abiertos[i]).toBe(true);
       }
     }
+  });
+
+  /*
+   * **El trueno llega tarde desde que entran los números.** Abajo suena con el
+   * destello, que a los cuatro años es lo único que hace de los dos un solo
+   * suceso; arriba, con el retraso de su distancia, que es lo que se cuenta.
+   */
+  it("el trueno llega tarde en los dos de arriba y a la vez en los dos de abajo", () => {
+    expect(PELDANOS.map((p) => elTruenoLlegaTarde(p))).toEqual([false, false, true, true]);
+    // Y desde el mismo peldaño que los números, no desde otro escrito a mano.
+    for (const p of PELDANOS) expect(elTruenoLlegaTarde(p)).toBe(canalesDe(p).cifra);
   });
 
   it("la voz de cabina es del último peldaño y de nadie más", () => {
