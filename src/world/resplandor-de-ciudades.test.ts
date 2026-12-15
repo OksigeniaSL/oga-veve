@@ -137,8 +137,8 @@ describe("sobre Asunción el cielo aclara, y en pleno Chaco no", () => {
   });
 
   it("desde fuera, la cúpula: mirando a la ciudad aclara más que en el cenit, y más cerca del horizonte", () => {
-    // En Itá, al sudeste de Asunción: Gran Asunción, al noroeste.
-    const desde = { lat: -25.62, lon: -57.25 };
+    // En el Bajo Chaco, a unos cuarenta kilómetros al noroeste de Asunción: la ciudad, al sudeste.
+    const desde = { lat: -25.0, lon: -57.9 };
     const vistos = ponerResplandor(crearResplandorParaElCielo(), desde.lat, desde.lon, 100, 1);
     const hacia = vistos[0]!;
     const mirando = (altura: number): [number, number, number] => {
