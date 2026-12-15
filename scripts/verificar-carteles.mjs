@@ -4121,7 +4121,8 @@ await acabar();
  * **Los ejes del mando, asignados moviéndolos** (#22), en la pantalla de
  * teclas: solo salen con un mando puesto, así que se enchufan un joystick y
  * unos pedales de mentira con la pantalla ya abierta. Se mira, en una tablet,
- * un teléfono apaisado y de pie con el dedo y una ventana de pie con ratón:
+ * un teléfono apaisado y de pie con el dedo y una ventana de pie con ratón,
+ * en el peldaño sin letras, y en la tablet y el teléfono también con letras:
  *
  * - que sin mando no salen y que al enchufarlo salen, sin cerrar la pantalla;
  * - que el dibujo sigue al eje de verdad;
@@ -4136,11 +4137,14 @@ await acabar();
  */
 async function mirarLosEjesDelMando() {
   const PALANCA = "Logitech Extreme 3D (Vendor: 046d Product: c215)";
-  for (const [ancho, alto, dedo, nombre] of [
-    [1280, 800, "dedo", "tableta"],
-    [915, 412, "dedo", "teléfono apaisado"],
-    [400, 780, "dedo", "teléfono de pie"],
-    [600, 900, null, "ventana de pie"],
+  for (const [ancho, alto, dedo, nombre, tramo] of [
+    [1280, 800, "dedo", "tableta", "guyrami"],
+    [915, 412, "dedo", "teléfono apaisado", "guyrami"],
+    [400, 780, "dedo", "teléfono de pie", "guyrami"],
+    [600, 900, null, "ventana de pie", "guyrami"],
+    // Y con letras, que es donde va escrito de qué eje sale cada mando.
+    [1280, 800, "dedo", "tableta con letras", "taguato"],
+    [915, 412, "dedo", "teléfono apaisado con letras", "taguato"],
   ]) {
     const page = await navegador.newPage({
       viewport: { width: ancho, height: alto },
@@ -4152,7 +4156,7 @@ async function mirarLosEjesDelMando() {
     const foto = async (paso) => {
       if (!process.env.OGA_FOTOS) return;
       await page.evaluate(() => document.querySelector("#teclas .ejes")?.scrollIntoView({ block: "center" }));
-      await page.screenshot({ path: `${process.env.OGA_FOTOS}/ejes-${ancho}x${alto}-${paso}.png` });
+      await page.screenshot({ path: `${process.env.OGA_FOTOS}/ejes-${ancho}x${alto}-${tramo}-${paso}.png` });
     };
     const tocar = async (sel) => {
       await page.evaluate((s) => document.querySelector(s)?.scrollIntoView({ block: "center" }), sel);
@@ -4178,7 +4182,7 @@ async function mirarLosEjesDelMando() {
         globalThis.__pads = [];
         navigator.getGamepads = () => globalThis.__pads;
       });
-      await page.goto(`${BASE}/?escenario=pettirossi&hora=16&teselas=0`);
+      await page.goto(`${BASE}/?escenario=pettirossi&hora=16&teselas=0&tramo=${tramo}&avion=jaz-20`);
       await page.waitForTimeout(9000);
       await page.evaluate(() => document.querySelector('[data-hud="keys"]')?.click());
       await page.waitForTimeout(700);

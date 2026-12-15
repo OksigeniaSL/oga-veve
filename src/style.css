@@ -13142,7 +13142,8 @@ button.motor__tecla::after {
 
 .ejes__fichas {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  /* Dos y dos donde caben: tres y una dejaba el gas solo, debajo. */
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
   gap: 10px;
   margin-top: 8px;
 }
@@ -13402,10 +13403,16 @@ button.motor__tecla::after {
   margin-top: 10px;
 }
 
+/* Cada aparato en su caja, con su «como venía» dentro: de quién es se ve sin leer. */
 .ejes__aparato {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
+  min-height: var(--tacto);
+  padding: 4px 6px 4px 12px;
+  border-radius: var(--r-m);
+  border: 1px solid var(--linea);
 }
 
 .ejes__aparato-dibujo svg {

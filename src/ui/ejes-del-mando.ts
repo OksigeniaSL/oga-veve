@@ -31,7 +31,7 @@ import {
   type EjeDeVuelo,
   type TablaDeEjes,
 } from "../flight/asignacion-de-ejes";
-import { JuntaDeMandos, claseDe, queAparato, type MandoConectado } from "../flight/mandos-fisicos";
+import { JuntaDeMandos, queAparato, type MandoConectado } from "../flight/mandos-fisicos";
 import type { Propulsion } from "../flight/aircraft";
 import { t, type TranslationKey } from "../i18n";
 import { dibujoDelMotor } from "./pictogramas";
@@ -125,6 +125,26 @@ function nombreDe(que: EjeDeVuelo, motor: Propulsion): TranslationKey {
   return `ejes.${que}` as TranslationKey;
 }
 
+/**
+ * **Qué aparato es, dibujado**, para saber de quién es cada «como venía» sin
+ * leer su nombre: el mando de consola, unos pedales, un cuadrante de gases o
+ * un joystick. Un joystick que el juego no conoce se lee con el reparto de
+ * consola, pero no es un mando de consola: se dibuja por lo que declara.
+ */
+function dibujoDelAparato(m: MandoConectado): string {
+  const que = queAparato(m);
+  if (que === "pedales")
+    return `<svg viewBox="0 0 24 24" aria-hidden="true">
+      <rect x="3.5" y="3" width="7" height="18" rx="3" /><rect x="13.5" y="3" width="7" height="18" rx="3" /></svg>`;
+  if (que === "cuadrante")
+    return `<svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M2 22 V18 Q12 12 22 18 V22 Z" /><rect x="5" y="5" width="2" height="12" rx="1" />
+      <rect x="11" y="3" width="2" height="13" rx="1" /><rect x="17" y="6" width="2" height="11" rx="1" />
+      <rect x="3.6" y="3.6" width="4.8" height="3.4" rx="1.2" /><rect x="9.6" y="1.6" width="4.8" height="3.4" rx="1.2" />
+      <rect x="15.6" y="4.6" width="4.8" height="3.4" rx="1.2" /></svg>`;
+  return m.mapping === "standard" ? DIBUJOS["mando-consola"] : DIBUJOS["mando-joystick"];
+}
+
 /** Las flechas que se cruzan: dar la vuelta. */
 const AL_REVES = `
   <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -184,7 +204,7 @@ export class EjesDelMando {
     const aparatos = pads
       .map((p) => {
         const nombre = escapar(nombreCorto(p.id));
-        const dibujo = claseDe(queAparato(p)) === "consola" ? DIBUJOS["mando-consola"] : DIBUJOS["mando-joystick"];
+        const dibujo = dibujoDelAparato(p);
         const algo = tieneAlgo(tabla[p.id]);
         return `
           <div class="ejes__aparato">
