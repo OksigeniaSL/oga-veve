@@ -44,6 +44,17 @@
  * 2016, «The new world atlas of artificial night sky brightness», *Science
  * Advances* 2, e1600377). Ver `LUZ_POR_HABITANTE` y las pruebas.
  *
+ * ## En Canarias, la Ley del Cielo y el mar de nubes
+ *
+ * Walker midió en California, y sobre los observatorios de Canarias se
+ * equivoca por arriba: daba el cielo del Teide dos veces más claro que el
+ * natural, y el del Roque de los Muchachos, 0,4 veces. De verdad son de los
+ * más oscuros del mundo, por dos cosas que Walker no conoce. Una es la ley:
+ * la Ley 31/1988 limita el alumbrado de La Palma entera y de la parte de
+ * Tenerife que se ve desde ella, ver `LUZ_BAJO_LA_LEY`. La otra es el mar de
+ * nubes: con la capa por debajo, la luz de la costa se queda debajo, ver
+ * `loQueDejaPasarLaCapa`.
+ *
  * ## Lo que no es
  *
  * No es una textura ni una imagen de nadie: la cúpula del cielo y las
@@ -52,8 +63,9 @@
  * las luces se encienden con el sol, ver `encendidoSegunElSol`.
  */
 
+import type { CapaDeNubes } from "./capa-de-nubes";
 import { GRADO } from "./cielo-de-noche";
-import { FOCOS_DE_LUZ, type FocoDeLuz } from "./focos-de-luz";
+import { FOCOS_DE_LUZ, type FocoDeLuz, type IslaDeLaLey } from "./focos-de-luz";
 import { EXTINCION_V, masaDeAireDelCielo } from "./luz-de-la-luna";
 
 export type { FocoDeLuz };
@@ -109,11 +121,61 @@ export const C_DE_WALKER = Math.pow(
  *
  * Los demás no tienen número: el atlas da cada país entero, y para
  * comprobarlo habría que tener todas sus ciudades. Argentina y Brasil, las
- * del otro lado de la frontera, y España —y Canarias, con su Ley del Cielo de
- * 1988, no se parece al resto—, con la de Walker.
+ * del otro lado de la frontera, y España, con la de Walker; salvo lo que
+ * alumbra bajo la Ley del Cielo, ver `LUZ_BAJO_LA_LEY`.
  */
 export const LUZ_POR_HABITANTE: Readonly<Partial<Record<string, number>>> = {
   PY: 0.5,
+};
+
+/**
+ * **La luz por habitante bajo la Ley del Cielo**, frente a la de Walker.
+ *
+ * La Ley 31/1988 sobre protección de la calidad astronómica de los
+ * observatorios del Instituto de Astrofísica de Canarias, y su reglamento
+ * (Real Decreto 243/1992, con lo que le cambió el 580/2017), mandan en el
+ * alumbrado de La Palma entera y de la parte de Tenerife que se ve desde La
+ * Palma: ninguna luminaria echa luz por encima del horizonte (sus artículos 6
+ * y 8); en las calles, sodio de baja presión, el amarillo de una sola raya, y
+ * el de alta solo donde se autorice (el 9); menos del 15 % de la radiancia por
+ * debajo de 440 nm (el 7); desde medianoche, las calles a un tercio, y los
+ * monumentos, los campos de deporte y los anuncios, apagados (del 11 al 14).
+ *
+ * La ley no da cuánta luz llega al cielo con eso: dice cómo se alumbra, no
+ * cuánto. Así que la cifra sale de lo medido en cada observatorio, y es una
+ * calibración, dicha así. Lleva dentro todo lo que Walker no sabe de cada
+ * sitio —la ley, pero también el relieve de cada isla y el aire limpio de
+ * encima de la inversión—, y no se puede separar con lo que hay medido. Es la
+ * media de la noche: lo de medianoche va dentro.
+ *
+ * - **La Palma, 0,014.** En el Roque de los Muchachos, la luz artificial suma
+ *   un 2 % al cielo natural del cenit (Alarcón, Serra-Ricart, Lemes-Perera y
+ *   Mallorquín, 2021, «Natural night sky brightness during solar minimum»,
+ *   *The Astronomical Journal* 162, 25: la mediana de las noches despejadas
+ *   de 2018 y 2019 en la cumbre, con mar de nubes y sin él, con un fotómetro
+ *   TESS; y el IAC da menos de 0,03 magnitudes, un 2,8 %). Walker pone allí
+ *   1,5 centésimas de las otras islas, del horizonte del este; las 0,5 que
+ *   quedan son de La Palma, que con Walker tal cual daría 0,38. Con el 2,8 %
+ *   del IAC saldría 0,035.
+ * - **La parte de Tenerife que mira a La Palma, 0,27.** En el Observatorio
+ *   del Teide, con el cielo despejado, la luz artificial del cenit en la
+ *   banda V es la misma que la natural, y las ciudades de esa parte que están
+ *   aquí —La Orotava, Los Realejos, el Puerto de la Cruz, Icod, Tacoronte y
+ *   Adeje— dan el 34,0 % (Aubé, Simoneau, Muñoz-Tuñón, Díaz-Castro y
+ *   Serra-Ricart, 2020, «Restoring the night sky darkness at Observatorio del
+ *   Teide: first application of the model Illumina version 2», *MNRAS*,
+ *   doi:10.1093/mnras/staa2113, sus tablas 5 y 6: el modelo Illumina con cada
+ *   farola de la isla, comprobado con lo que mide el ASTMON). Walker tal cual
+ *   da por ellas 1,26 veces el natural; Aubé y otros, 0,34.
+ *
+ * Las dos no salen iguales, y con lo medido no se puede decir por qué: puede
+ * ser la ley —en La Palma manda en la isla entera desde 1988; en Tenerife, en
+ * una parte—, el relieve o el aire. Fuera de la zona, Tenerife sigue con la de
+ * Walker, como el resto de España.
+ */
+export const LUZ_BAJO_LA_LEY: Readonly<Record<IslaDeLaLey, number>> = {
+  "La Palma": 0.014,
+  Tenerife: 0.27,
 };
 
 /**
@@ -221,7 +283,7 @@ export function resplandorDe(
   const efectiva = Math.sqrt(d * d + R * R + LO_MAS_CERCA_KM * LO_MAS_CERCA_KM);
   const I =
     leyDeWalker(foco.poblacion, efectiva) *
-    (LUZ_POR_HABITANTE[foco.pais] ?? 1) *
+    (foco.leyDelCielo ? LUZ_BAJO_LA_LEY[foco.leyDelCielo] : (LUZ_POR_HABITANTE[foco.pais] ?? 1)) *
     Math.exp(-Math.max(0, alturaM) / ESCALA_DEL_AIRE);
   const llano = d > 1e-6 ? d : 1;
   return { x: d > 1e-6 ? este / llano : 0, z: d > 1e-6 ? -norte / llano : -1, concentrado: d / efectiva, I };
@@ -265,9 +327,39 @@ export function crearResplandorParaElCielo(): ResplandorParaElCielo {
 }
 
 /**
+ * **Lo que deja pasar la capa de nubes** de la luz de las ciudades hacia el
+ * cielo de encima del ojo, de 0 a 1. El ojo y la capa, en altitudes del
+ * mundo.
+ *
+ * Es el mar de nubes visto desde el Teide: el estratocúmulo del alisio, de
+ * trescientos a seiscientos metros de grueso con la base hacia los mil,
+ * tapa por debajo las ciudades de la costa. La luz que aclara el cielo sobre
+ * una cumbre lejana sale de la ciudad casi rasante, a unos pocos grados, y a
+ * ese ángulo cruza kilómetros de nube: no pasa nada derecho. La que pasa
+ * rebotando sale por arriba hacia todos lados, como de una pantalla de
+ * lámpara, y alumbra el aire de encima de la ciudad, no el de la cumbre. Así
+ * que llega la que sale por los huecos: `1 − tapadura`, que es la parte del
+ * cielo que la capa deja sin cubrir (ver `CapaDeNubes`).
+ *
+ * Con el ojo debajo de la capa, toda: la luz de la ciudad se queda bajo las
+ * nubes con él. Al subir por ella, va pasando de una a otra, como las
+ * estrellas en `sky.ts`. Se supone la ciudad por debajo de la base, que es lo
+ * que pasa con el mar de nubes y con cualquier capa del parte: la base se
+ * cuenta sobre el campo, y las ciudades de la lista están en la costa o a
+ * pocos cientos de metros.
+ */
+export function loQueDejaPasarLaCapa(capa: CapaDeNubes | null, ojoY: number): number {
+  if (!capa) return 1;
+  const t = Math.max(0, Math.min(1, (ojoY - capa.base) / Math.max(1, capa.techo - capa.base)));
+  const subido = t * t * (3 - 2 * t);
+  return 1 - Math.max(0, Math.min(1, capa.tapadura)) * subido;
+}
+
+/**
  * **Las ciudades que se ven desde el ojo**, de la que más aclara a la que
  * menos, y lo que se le pasa al sombreador. `encendido` es lo que dejan las
- * luces encendidas según el sol: de día, nada.
+ * luces encendidas según el sol —de día, nada— por lo que deja pasar la capa
+ * de nubes de debajo, ver `loQueDejaPasarLaCapa`.
  */
 export function ponerResplandor(
   destino: ResplandorParaElCielo,

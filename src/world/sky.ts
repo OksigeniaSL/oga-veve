@@ -102,6 +102,7 @@ import {
   crearResplandorParaElCielo,
   GLSL_DEL_RESPLANDOR,
   KM_POR_GRADO,
+  loQueDejaPasarLaCapa,
   ponerResplandor,
 } from "./resplandor-de-ciudades";
 import { encendidoSegunElSol } from "./luces-de-rodadura";
@@ -1815,6 +1816,8 @@ export function createSky(scenario: Scenario): SkyRig {
    */
   let encendido = 0;
   const resplandorDesde = new Vector3(Infinity, 0, 0);
+  /** Lo que dejaba pasar la capa de debajo cuando se contó. Ver `alPaso`. */
+  let resplandorPasa = 1;
   const ponerElBrilloDeNoche = (): void => {
     const brillo = deNoche * porLasNubes;
     estrellado.ponerBrillo(brillo);
@@ -2154,13 +2157,18 @@ export function createSky(scenario: Scenario): SkyRig {
      * **El resplandor de las ciudades desde el ojo**: el ojo en grados, con
      * el origen del mundo en el sitio del cielo, y su altura sobre el mar.
      * Se repone cada doscientos metros, que es lo que hace falta para que la
-     * cúpula de una ciudad no salte: a cinco kilómetros es un grado.
+     * cúpula de una ciudad no salte: a cinco kilómetros es un grado. **Y al
+     * subir por la capa de nubes**, que por encima tapa la luz de las ciudades
+     * de debajo: el mar de nubes desde el Teide.
      */
-    if (resplandorDesde.distanceToSquared(ojo) > 200 * 200) {
+    const capa = capaPuesta();
+    const pasa = loQueDejaPasarLaCapa(capa, ojo.y);
+    if (resplandorDesde.distanceToSquared(ojo) > 200 * 200 || Math.abs(pasa - resplandorPasa) > 0.01) {
       resplandorDesde.copy(ojo);
+      resplandorPasa = pasa;
       const lat = sitio.lat - ojo.z / KM_POR_GRADO / 1000;
       const lon = sitio.lon + ojo.x / (KM_POR_GRADO * 1000 * Math.cos((lat * Math.PI) / 180));
-      ponerResplandor(resplandor, lat, lon, ojo.y - scenario.waterLevel, encendido);
+      ponerResplandor(resplandor, lat, lon, ojo.y - scenario.waterLevel, encendido * pasa);
       const r = uniformesDelResplandor.resplandores.value;
       for (let i = 0; i < CUANTAS_PRINCIPALES; i++) {
         r[i]!.fromArray(resplandor.principales, i * 4);
@@ -2172,7 +2180,6 @@ export function createSky(scenario: Scenario): SkyRig {
      * en el techo; `enLaNube`, de cero a uno según cuánta nube hay donde está
      * el ojo, con el mismo dibujo que se pinta: un hueco es un hueco.
      */
-    const capa = capaPuesta();
     const dibujo = bancoDeNubes.userData.dibujo as DibujoDeLaCapa | undefined;
     const subido = capa ? suave(capa.base, capa.techo, ojo.y) : 1;
     enLaNube = Math.max(

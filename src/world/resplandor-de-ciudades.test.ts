@@ -4,7 +4,9 @@
  * Las cifras esperadas no salen de este código: las de la ley, del artículo
  * de Walker (1977, *PASP* 89, 405), sus tablas III y IV; las del nivel, del
  * atlas de Falchi y otros (2016, *Science Advances* 2, e1600377), su tabla 1
- * y su tabla 2; y las del ojo, de Crumey (2014, *MNRAS* 442, 2600).
+ * y su tabla 2; las del ojo, de Crumey (2014, *MNRAS* 442, 2600); y las de los
+ * observatorios de Canarias, de Alarcón y otros (2021, *The Astronomical
+ * Journal* 162, 25) y de Aubé y otros (2020, *MNRAS*, doi:10.1093/mnras/staa2113).
  */
 
 import { describe, expect, it } from "vitest";
@@ -20,6 +22,7 @@ import {
   KM_POR_GRADO,
   leyDeWalker,
   LIMITE_OSCURO,
+  loQueDejaPasarLaCapa,
   ponerResplandor,
   resplandorDe,
   TABLA_IV_DE_WALKER,
@@ -28,9 +31,12 @@ import { GLSL_DEL_CIELO } from "./sky";
 
 const CENIT: [number, number, number] = [0, 1, 0];
 
-/** El cielo artificial en el cenit desde un sitio, en veces el natural. */
-function enElCenit(lat: number, lon: number, alturaM = 100): number {
-  const vistos = ponerResplandor(crearResplandorParaElCielo(), lat, lon, alturaM, 1);
+/**
+ * El cielo artificial en el cenit desde un sitio, en veces el natural; con
+ * `pasa`, lo que deja pasar la capa de nubes de debajo.
+ */
+function enElCenit(lat: number, lon: number, alturaM = 100, pasa = 1): number {
+  const vistos = ponerResplandor(crearResplandorParaElCielo(), lat, lon, alturaM, pasa);
   return cieloArtificialEn(CENIT, vistos);
 }
 
@@ -208,5 +214,95 @@ describe("sin ciudades, la noche es la de antes", () => {
     expect(GLSL_DEL_CIELO.fragmento).toContain("sky += nubesDeMagallanesEn(dir) * contraste;");
     expect(GLSL_DEL_CIELO.fragmento).toContain("float contraste = 1.0;");
     expect(GLSL_DEL_RESPLANDOR).toContain("if (r.w <= 0.0) break;");
+  });
+});
+
+describe("sobre los observatorios de Canarias, con la Ley del Cielo y el mar de nubes", () => {
+  /*
+   * Los fotómetros de Alarcón y otros (2021), su tabla 2: el del Roque de los
+   * Muchachos a 2152 m y el del Observatorio del Teide a 2384 m.
+   */
+  const ROQUE = { lat: 28.76391, lon: -17.89367, alturaM: 2152 };
+  const TEIDE = { lat: 28.30033, lon: -16.51221, alturaM: 2384 };
+  /** Las magnitudes por segundo de arco cuadrado que aclara, en veces el natural. */
+  const veces = (mag: number): number => Math.pow(10, 0.4 * mag) - 1;
+
+  it("el Roque de los Muchachos: la luz artificial, del 1 % a menos de 0,03 magnitudes (Alarcón y otros, 2021; IAC)", () => {
+    // Alarcón y otros: «artificial light adds only approximately 2 %».
+    const roque = enElCenit(ROQUE.lat, ROQUE.lon, ROQUE.alturaM);
+    expect(roque).toBeGreaterThan(0.01);
+    expect(roque).toBeLessThan(veces(0.03));
+  });
+
+  it("el Teide con el cielo despejado: entre lo de todas las noches y lo del ASTMON", () => {
+    /*
+     * Por abajo, la mediana de todas las noches despejadas en la cumbre, con
+     * mar de nubes y sin él: 0,44 magnitudes por encima del natural en la
+     * banda V (Alarcón y otros, 2021). Por arriba, el ASTMON en abril de 2019:
+     * 21,06 en V frente a 21,93 del natural (Aubé y otros, 2020, sus tablas 1
+     * y 5). Entre medias, el modelo Illumina de Aubé y otros, sin nubes: la
+     * artificial igual a la natural.
+     */
+    const teide = enElCenit(TEIDE.lat, TEIDE.lon, TEIDE.alturaM);
+    expect(teide).toBeGreaterThan(veces(0.44));
+    expect(teide).toBeLessThan(veces(21.93 - 21.06));
+  });
+
+  it("con Walker tal cual, sin la ley, el Roque y el Teide salían por encima de lo medido", () => {
+    const sinLey = FOCOS_DE_LUZ.map(({ leyDelCielo: _, ...f }) => f);
+    const cenit = (s: typeof ROQUE): number =>
+      cieloArtificialEn(CENIT, ponerResplandor(crearResplandorParaElCielo(), s.lat, s.lon, s.alturaM, 1, sinLey));
+    expect(cenit(ROQUE)).toBeGreaterThan(10 * veces(0.03));
+    expect(cenit(TEIDE)).toBeGreaterThan(veces(21.93 - 21.06));
+  });
+
+  it("La Palma entera va bajo la ley, y en Tenerife solo la parte que mira a La Palma", () => {
+    const deLaPalma = FOCOS_DE_LUZ.filter((f) => f.lon < -17.6 && f.lat > 28.4);
+    expect(deLaPalma.length).toBeGreaterThan(0);
+    for (const f of deLaPalma) expect(f.leyDelCielo).toBe("La Palma");
+    // Santa Cruz, Candelaria y Granadilla miran al otro lado (Aubé y otros, su tabla 6).
+    for (const n of ["Santa Cruz de Tenerife", "Candelaria", "Granadilla de Abona"])
+      expect(FOCOS_DE_LUZ.find((f) => f.nombre === n)?.leyDelCielo).toBeUndefined();
+  });
+
+  it("y la ley es de Canarias: ni Paraguay ni lo demás la llevan", () => {
+    for (const f of FOCOS_DE_LUZ.filter((f) => f.pais !== "ES" || f.lat > 29.5))
+      expect(f.leyDelCielo).toBeUndefined();
+  });
+
+  /** El mar de nubes del alisio, cerrado: la base a mil metros y el techo donde la inversión. */
+  const MAR_DE_NUBES = { base: 1000, techo: 1450, tapadura: 1 };
+
+  it("con el mar de nubes cerrado por debajo, la costa no aclara el cielo del Teide", () => {
+    const pasa = loQueDejaPasarLaCapa(MAR_DE_NUBES, TEIDE.alturaM);
+    expect(pasa).toBe(0);
+    expect(enElCenit(TEIDE.lat, TEIDE.lon, TEIDE.alturaM, pasa)).toBeLessThan(0.01);
+  });
+
+  it("con la capa rota, la luz de los huecos: con seis octavos llega un cuarto", () => {
+    const rota = { ...MAR_DE_NUBES, tapadura: 0.75 };
+    const pasa = loQueDejaPasarLaCapa(rota, TEIDE.alturaM);
+    expect(pasa).toBeCloseTo(0.25, 6);
+    const despejado = enElCenit(TEIDE.lat, TEIDE.lon, TEIDE.alturaM);
+    expect(enElCenit(TEIDE.lat, TEIDE.lon, TEIDE.alturaM, pasa)).toBeCloseTo(0.25 * despejado, 6);
+  });
+
+  it("y sin capa, o con el ojo debajo de ella, la ciudad aclara su cielo como siempre", () => {
+    expect(loQueDejaPasarLaCapa(null, TEIDE.alturaM)).toBe(1);
+    // En el Puerto de la Cruz, bajo el mar de nubes: la luz se queda debajo, con el ojo.
+    expect(loQueDejaPasarLaCapa(MAR_DE_NUBES, 50)).toBe(1);
+    // Y en Asunción, con una capa a tres mil quinientos metros por encima.
+    expect(loQueDejaPasarLaCapa({ base: 3500, techo: 3800, tapadura: 1 }, 1500)).toBe(1);
+  });
+
+  it("al subir por la capa, va pasando de toda a nada", () => {
+    const mitad = loQueDejaPasarLaCapa(MAR_DE_NUBES, (MAR_DE_NUBES.base + MAR_DE_NUBES.techo) / 2);
+    expect(mitad).toBeCloseTo(0.5, 6);
+    let antes = 1;
+    for (let y = MAR_DE_NUBES.base; y <= MAR_DE_NUBES.techo; y += 25) {
+      const ahora = loQueDejaPasarLaCapa(MAR_DE_NUBES, y);
+      expect(ahora).toBeLessThanOrEqual(antes);
+      antes = ahora;
+    }
   });
 });
