@@ -27,6 +27,7 @@ import {
 } from "./gafas-de-fisica";
 import { neutralControls, type FlightModel } from "./model";
 import { TAGUATO, TAGUATO_RUVICHA, TUKA } from "./tiers";
+import { bankAngleOf } from "../ui/actitud";
 
 const AVIONES = AIRCRAFT.filter((a) => !a.helicoptero);
 const DT = 1 / 60;
@@ -149,6 +150,33 @@ describe("las fuerzas", () => {
       expect(flechas.empuje.z, a.id).toBeCloseTo((-f.empuje * 7) / f.peso, 9);
       // Y la resistencia, a favor del aire: hacia la cola e inclinada el ángulo de ataque.
       expect(Math.atan2(flechas.resistencia.y, flechas.resistencia.z), a.id).toBeCloseTo(f.alpha, 9);
+    }
+  });
+
+  it("en un viraje nivelado la sustentación crece: el peso entre el coseno del alabeo", () => {
+    const objetivo = (30 * Math.PI) / 180;
+    for (const a of AVIONES) {
+      const { m, c } = volando(a, TAGUATO.assists, a.rotationSpeed * 1.8);
+      // Quien vuela: alabea hasta treinta grados y tira lo que haga falta para no bajar.
+      let tiron = 0;
+      for (let t = 0; t < 20; t += DT) {
+        const s = m.state;
+        const fi = bankAngleOf(s.orientation);
+        const aileron = Math.max(-1, Math.min(1, 2 * (objetivo - fi) - 0.8 * s.rollRate));
+        tiron += DT * 0.04 * -s.verticalSpeed;
+        const elevator = Math.max(-1, Math.min(1, tiron - 0.03 * s.verticalSpeed));
+        m.step(DT, { ...c, aileron, elevator });
+      }
+      const s = m.state;
+      const fi = bankAngleOf(s.orientation);
+      expect(Math.abs(fi - objetivo), `${a.id}: alabeo`).toBeLessThan(0.05);
+      expect(Math.abs(s.verticalSpeed), `${a.id}: nivelado`).toBeLessThan(1);
+      const f = m.fuerzas();
+      const pesos = f.sustentacion / f.peso;
+      expect(pesos, a.id).toBeGreaterThan(1 / Math.cos(fi) - 0.06);
+      expect(pesos, a.id).toBeLessThan(1 / Math.cos(fi) + 0.04);
+      const flechas = flechasDelAvion(f, 10);
+      expect(Math.hypot(flechas.sustentacion.y, flechas.sustentacion.z) / flechas.peso, a.id).toBeCloseTo(pesos, 9);
     }
   });
 
