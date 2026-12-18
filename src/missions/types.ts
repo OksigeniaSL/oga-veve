@@ -16,6 +16,7 @@ import type { Sello } from "../flight/sellos";
 import type { QueSeLleva } from "./carga";
 import type { TranslationKey } from "../i18n";
 import type { DibujoDeSenal } from "../ui/senal";
+import { puntoDelMirador, type Mirador } from "./mirador";
 
 /** Un punto del mundo al que hay que ir. */
 export interface Waypoint {
@@ -116,7 +117,18 @@ export type Objective =
        */
       esperan?: { x: number; z: number };
       aMitad?: DichoDeLaMision;
-    } & Comun);
+    } & Comun)
+  /**
+   * **Mirar un sitio desde donde se entiende, y llevarse la foto**: la altura,
+   * la distancia y el lado desde los que se lee lo que se enseña. La foto se
+   * gana poniéndose ahí, no tocando un botón. Ver `missions/mirador.ts`.
+   *
+   * `alSacarla` es lo que se dice con la foto en la tarjeta: lo que se ve y por
+   * qué es así. Se dice **en lugar** de lo que traiga el objetivo siguiente,
+   * que va dentro de la misma frase: un suceso, una voz, y la foto a la vista
+   * mientras se cuenta.
+   */
+  | ({ kind: "mirar"; mirador: Mirador; alSacarla?: DichoDeLaMision } & Comun);
 
 export interface Mission {
   id: string;
@@ -182,6 +194,8 @@ export function objectiveTarget(
     case "land":
     case "wait":
       return objective.sitio ? { x: objective.sitio.x, z: objective.sitio.z } : null;
+    case "mirar":
+      return puntoDelMirador(objective.mirador);
     case "takeoff":
       return null;
   }

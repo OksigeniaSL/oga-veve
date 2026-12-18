@@ -65,6 +65,13 @@ const DIBUJO: Record<Objective["kind"], string> = {
     <path d="M3.6 20.5 V15 a4.4 4.4 0 0 1 8.8 0 V20.5 Z" />
     <circle cx="16.6" cy="8" r="2.3" />
     <path d="M12.9 20.5 V16.2 a3.7 3.7 0 0 1 7.4 0 V20.5 Z" />`,
+  /**
+   * Mirar un sitio y llevarse la foto: **la cámara**, con su objetivo. Es lo
+   * que se hace en ese paso, y se reconoce antes de saber leer.
+   */
+  mirar: `
+    <path fill-rule="evenodd" d="M3 8.4 a1.6 1.6 0 0 1 1.6 -1.6 H8 L9.6 4.4 H14.4 L16 6.8 H19.4 a1.6 1.6 0 0 1 1.6 1.6 V18 a1.6 1.6 0 0 1 -1.6 1.6 H4.6 A1.6 1.6 0 0 1 3 18 Z
+             M12 8.2 a4.8 4.8 0 1 0 0.01 0 Z M12 10.4 a2.6 2.6 0 1 1 -0.01 0 Z" />`,
 };
 
 /**
@@ -92,6 +99,7 @@ const DICE: Record<Objective["kind"], TranslationKey> = {
   reach: "mision.llegar",
   land: "mision.aterrizar",
   wait: "mision.esperar",
+  mirar: "mision.mirar",
 };
 
 export class PantallaDeMision {

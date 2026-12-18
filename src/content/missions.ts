@@ -13,6 +13,7 @@
  */
 
 import type { Mission, Sitio } from "../missions/types";
+import type { Mirador } from "../missions/mirador";
 
 /**
  * El primer vuelo. Despegar, ir hasta el cerro y volver a casa.
@@ -691,6 +692,192 @@ export const TRASLADO_A_ASUNCION: Mission = {
   ],
 };
 
+/*
+ * ## Las misiones de mirador: los gigantes de agua y las misiones jesuíticas
+ *
+ * Dos del issue #29 que no tenían servicio, hechas con la mitad que pedía el
+ * #87: **ir a un sitio, mirarlo desde donde se entiende y llevarse la foto al
+ * álbum**. La foto se gana poniéndose donde se ve —la altura, la distancia y
+ * el lado desde los que se lee lo que se enseña—, no tocando un botón; ver
+ * `missions/mirador.ts`. Y lo que cuenta la instructora con la foto en la
+ * tarjeta es **lo que se ve y por qué es así**, nada más.
+ *
+ * **Los sitios son los que ya tienen modelo**, y el punto de cada uno es
+ * exactamente donde se dibuja: su origen en `data/sitios/sitios.json` llevado
+ * al mundo de la misión con `enSuMarco` —el marco del suelo que lo dibuja,
+ * ver `dondeSeDibuja`—, con el origen del aeródromo de casa. Su cota es la de
+ * la ficha, que es la del modelo. Lo comprueba `miradores.test.ts`.
+ *
+ * ### Gigantes de agua, desde Guaraní
+ *
+ * El issue la ponía de Ciudad del Este a los Saltos del Monday «con Itaipú
+ * visible a cincuenta kilómetros»; desde Guaraní, que está en Minga Guazú, los
+ * dos caen a una vuelta corta: Itaipú a 25,8 km al estenordeste y el Monday a
+ * 23,9 km al estesureste, a diecisiete el uno del otro.
+ *
+ * - **Itaipú**, (25.271,5; −5.430,7) en el mundo de Guaraní, a 225 m: la
+ *   cresta de la presa principal (OSM, vía 32236291). **Se mira desde el
+ *   río**, aguas abajo, que es al sur —el puente de la Amistad, catorce
+ *   kilómetros al sur, está aguas abajo (es.wikipedia, «Represa de Itaipú»)—,
+ *   y **más alto que la cresta**: solo desde ahí se ve a la vez el lago
+ *   detrás de la pared y el río al pie. Lo que se enseña es eso: el salto,
+ *   «la diferencia entre el nivel del embalse y el del río al pie de la
+ *   presa», 118 metros de proyecto (en.wikipedia, «Itaipu Dam»), 120 de caída
+ *   bruta (es.wikipedia). En el juego, el lago está a 220 y el río a unos 105
+ *   (ADR 0022). Entre 1,5 y 7 km, de 100 a 1.500 m sobre la cresta y desde
+ *   el sur, sesenta grados a cada lado.
+ * - **Los Saltos del Monday**, (20.800; 11.738,4), a 150 m: el salto (OSM,
+ *   nodo 4218536799). Unos cuarenta metros de alto y ciento veinte de ancho,
+ *   tres caídas principales, «sobre la negra piedra basáltica» (es.wikipedia,
+ *   «Cataratas del Monday»). **Se miran desde el cañón**, del lado adonde cae
+ *   el agua: medido en el parche de relieve `data/terrain/parches/itaipu.bin`,
+ *   el río llega desde el oeste a unos 160-190 m y, pasado el salto, el cañón
+ *   sale hacia el este a 117-130 durante seiscientos metros y luego tuerce al
+ *   sur. Desde aguas arriba solo se ve un río que se acaba; desde el este se
+ *   ve la cara por la que cae. Por qué cae así lo cuenta National Geographic
+ *   Education («Waterfall»): el agua corre sobre roca dura, cae por su borde y
+ *   abajo va cavando el pozo. Entre 300 m y 3 km, de 80 a 700 m sobre el
+ *   salto y desde el este, setenta grados a cada lado.
+ *
+ * ### Las misiones jesuíticas, desde Encarnación
+ *
+ * Trinidad, que tiene modelo; Jesús no, así que no entra.
+ *
+ * - **Trinidad**, (13.405,8; −10.623,2) en el mundo de Encarnación, a 17 km
+ *   al nordeste: el origen del modelo (OSM, vía 129913306), la iglesia mayor.
+ *   A 159 m: la loma de verdad, con el parche fino de Trinidad (ADR 0022). Se
+ *   mira **desde arriba** y cerca: así se lee el trazado que tenían todas las
+ *   reducciones, una gran plaza cuadrada con la iglesia, el cementerio y la
+ *   escuela en un lado y casas en los otros tres, y calles con soportales
+ *   «para no mojarse durante la época de lluvias», según las recomendaciones
+ *   españolas para pueblos nuevos (es.wikipedia, «Misiones jesuíticas
+ *   guaraníes», organización espacial). A menos de 1.200 m en planta y de 150
+ *   a 1.000 m sobre las ruinas, por cualquier lado.
+ *
+ * Las dos acaban volviendo a casa. Sin `gentle`: lo que se pide es la foto.
+ */
+
+/** La cresta de Itaipú, en el mundo de Guaraní. */
+export const ITAIPU_DESDE_GUARANI = { x: 25271.5, z: -5430.7, cota: 225 };
+
+/** El salto del Monday, en el mundo de Guaraní. */
+export const MONDAY_DESDE_GUARANI = { x: 20800, z: 11738.4, cota: 150 };
+
+/** La iglesia mayor de Trinidad, en el mundo de Encarnación. */
+export const TRINIDAD_DESDE_ENCARNACION = { x: 13405.8, z: -10623.2, cota: 159 };
+
+export const MIRADOR_DE_ITAIPU: Mirador = {
+  ...ITAIPU_DESDE_GUARANI,
+  cerca: 1500,
+  lejos: 7000,
+  bajo: 100,
+  alto: 1500,
+  lado: { rumbo: 180, abre: 60 },
+  foto: "itaipu",
+};
+
+export const MIRADOR_DEL_MONDAY: Mirador = {
+  ...MONDAY_DESDE_GUARANI,
+  cerca: 300,
+  lejos: 3000,
+  bajo: 80,
+  alto: 700,
+  lado: { rumbo: 90, abre: 70 },
+  foto: "monday",
+};
+
+export const MIRADOR_DE_TRINIDAD: Mirador = {
+  ...TRINIDAD_DESDE_ENCARNACION,
+  cerca: 0,
+  lejos: 1200,
+  bajo: 150,
+  alto: 1000,
+  foto: "trinidad",
+};
+
+export const GIGANTES_DE_AGUA: Mission = {
+  id: "gigantes-de-agua",
+  nameKey: "mission.gigantes.name",
+  scenario: "guarani",
+  presenta: {
+    dibujo: "foto-itaipu",
+    instructora: "mission.gigantes.presenta",
+    corta: "mission.gigantes.presenta.corta",
+    tripulacion: "mission.gigantes.tripulacion.presenta",
+  },
+  cierra: {
+    dibujo: "foto-monday",
+    instructora: "mission.gigantes.cierre",
+    corta: "mission.gigantes.cierre.corta",
+    tripulacion: "mission.gigantes.tripulacion.cierre",
+  },
+  objectives: [
+    { kind: "takeoff" },
+    {
+      kind: "mirar",
+      mirador: MIRADOR_DE_ITAIPU,
+      rotulo: "mision.gigantes.itaipu",
+      // Al despegar, sin voz —ya lo dijo al empezar—: la foto que se busca, en la tarjeta.
+      dice: { dibujo: "foto-itaipu" },
+      alSacarla: {
+        dibujo: "foto-itaipu",
+        instructora: "explica.foto.itaipu.texto",
+        corta: "explica.foto.itaipu.corta",
+      },
+    },
+    {
+      kind: "mirar",
+      mirador: MIRADOR_DEL_MONDAY,
+      rotulo: "mision.gigantes.monday",
+      dice: {
+        dibujo: "foto-monday",
+        instructora: "mission.gigantes.monday",
+        corta: "mission.gigantes.monday.corta",
+        tripulacion: "mission.gigantes.tripulacion.monday",
+      },
+      alSacarla: {
+        dibujo: "foto-monday",
+        instructora: "explica.foto.monday.texto",
+        corta: "explica.foto.monday.corta",
+      },
+    },
+    { kind: "land" },
+  ],
+};
+
+export const MISIONES_JESUITICAS: Mission = {
+  id: "misiones-jesuiticas",
+  nameKey: "mission.jesuiticas.name",
+  scenario: "encarnacion",
+  presenta: {
+    dibujo: "foto-trinidad",
+    instructora: "mission.jesuiticas.presenta",
+    corta: "mission.jesuiticas.presenta.corta",
+    tripulacion: "mission.jesuiticas.tripulacion.presenta",
+  },
+  cierra: {
+    dibujo: "foto-trinidad",
+    instructora: "mission.jesuiticas.cierre",
+    corta: "mission.jesuiticas.cierre.corta",
+    tripulacion: "mission.jesuiticas.tripulacion.cierre",
+  },
+  objectives: [
+    { kind: "takeoff" },
+    {
+      kind: "mirar",
+      mirador: MIRADOR_DE_TRINIDAD,
+      rotulo: "mision.jesuiticas.trinidad",
+      dice: { dibujo: "foto-trinidad" },
+      alSacarla: {
+        dibujo: "foto-trinidad",
+        instructora: "explica.foto.trinidad.texto",
+        corta: "explica.foto.trinidad.corta",
+      },
+    },
+    { kind: "land" },
+  ],
+};
+
 export const MISSIONS: readonly Mission[] = [
   PRIMER_VUELO,
   VUELTA_AL_VALLE,
@@ -701,6 +888,8 @@ export const MISSIONS: readonly Mission[] = [
   LA_CRECIENTE,
   LA_NIEBLA,
   TRASLADO_A_ASUNCION,
+  GIGANTES_DE_AGUA,
+  MISIONES_JESUITICAS,
   SALIR_AL_MAR,
   A_ANAGA,
   A_LA_CUMBRE,

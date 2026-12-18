@@ -27250,5 +27250,96 @@
     "idioma": "es-PY",
     "texto": "Señores pasajeros, este aterrizaje es de despedida: con él cumplo las horas de toda una carrera, y los bomberos me saludan con un arco de agua, como a quien se jubila. Gracias por volar conmigo.",
     "para": "arco de agua, la comandante por la megafonía, con pasaje: el último aterrizaje de un comandante que se jubila, a las 150 horas con cuatro barras"
+  },
+  {
+    "id": "mission.gigantes.presenta",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "Hoy sacamos fotos de dos gigantes de agua. Primero, la represa de Itaipú: se mira desde el lado del río, un poco más alto que la pared. Seguí la flecha.",
+    "para": "misión Gigantes de agua, la instructora: al empezar: dos fotos, Itaipú desde el lado del río y más alto que la pared"
+  },
+  {
+    "id": "mission.gigantes.tripulacion.presenta",
+    "voz": "tierra",
+    "idioma": "es-PY",
+    "texto": "Vuelo de fotos: Itaipú desde aguas abajo y los saltos del Monday.",
+    "para": "misión Gigantes de agua, la voz de tierra, en el peldaño de cabina: al empezar: dos fotos, Itaipú desde el lado del río y más alto que la pared"
+  },
+  {
+    "id": "mission.gigantes.monday",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "Ahora, los saltos del Monday, al sur. Se miran desde el cañón, del lado adonde cae el agua, y bajito.",
+    "para": "misión Gigantes de agua, la instructora: con la foto de Itaipú hecha: ahora los saltos del Monday, desde el cañón y bajito"
+  },
+  {
+    "id": "mission.gigantes.tripulacion.monday",
+    "voz": "tierra",
+    "idioma": "es-PY",
+    "texto": "Siguiente: saltos del Monday, desde el este.",
+    "para": "misión Gigantes de agua, la voz de tierra, en el peldaño de cabina: con la foto de Itaipú hecha: ahora los saltos del Monday, desde el cañón y bajito"
+  },
+  {
+    "id": "mission.gigantes.cierre",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "¡Dos gigantes de agua en tu álbum! La represa guarda el agua arriba para hacer luz, y en los saltos el agua cae sola por el escalón de piedra.",
+    "para": "misión Gigantes de agua, la instructora: en tierra: las dos fotos en el álbum, y lo que enseña cada una"
+  },
+  {
+    "id": "mission.gigantes.tripulacion.cierre",
+    "voz": "tierra",
+    "idioma": "es-PY",
+    "texto": "En tierra. Fotos de Itaipú y del Monday, hechas.",
+    "para": "misión Gigantes de agua, la voz de tierra, en el peldaño de cabina: en tierra: las dos fotos en el álbum, y lo que enseña cada una"
+  },
+  {
+    "id": "mission.jesuiticas.presenta",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "Hoy vamos a las ruinas de Trinidad, una misión jesuítica. Se mira desde arriba, porque desde arriba se entiende cómo es el pueblo. Seguí la flecha.",
+    "para": "misión Las misiones jesuíticas, la instructora: al empezar: a Trinidad, que se mira desde arriba"
+  },
+  {
+    "id": "mission.jesuiticas.tripulacion.presenta",
+    "voz": "tierra",
+    "idioma": "es-PY",
+    "texto": "Vuelo a Trinidad, para fotografiarla desde la vertical.",
+    "para": "misión Las misiones jesuíticas, la voz de tierra, en el peldaño de cabina: al empezar: a Trinidad, que se mira desde arriba"
+  },
+  {
+    "id": "mission.jesuiticas.cierre",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "¡Trinidad ya está en tu álbum! Las misiones se hacían todas así: la plaza en el medio, la iglesia en un lado y las casas alrededor.",
+    "para": "misión Las misiones jesuíticas, la instructora: en tierra: la foto en el álbum, y que todas las reducciones se trazaban igual"
+  },
+  {
+    "id": "mission.jesuiticas.tripulacion.cierre",
+    "voz": "tierra",
+    "idioma": "es-PY",
+    "texto": "En tierra. Foto de Trinidad, hecha.",
+    "para": "misión Las misiones jesuíticas, la voz de tierra, en el peldaño de cabina: en tierra: la foto en el álbum, y que todas las reducciones se trazaban igual"
+  },
+  {
+    "id": "explica.foto.itaipu.texto",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "¡Foto! Mirá: arriba está el lago, y abajo, el río. La pared los separa, y el lago queda más de cien metros más alto. Por eso hace luz: el agua cae desde el lago hasta las turbinas, al pie de la pared, y al caer las hace girar.",
+    "para": "misión de mirador, la instructora al sacar la foto y al tocarla en el álbum: la foto de Itaipú desde el río: el lago arriba, el río abajo, y el desnivel que hace la luz"
+  },
+  {
+    "id": "explica.foto.monday.texto",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "¡Foto! El río corre sobre piedra negra y dura, el basalto, y donde la piedra hace un escalón, el agua cae unos cuarenta metros. Abajo, la fuerza del agua va cavando la roca: por eso hay un pozo hondo y un cañón.",
+    "para": "misión de mirador, la instructora al sacar la foto y al tocarla en el álbum: la foto de los saltos del Monday desde el cañón: el escalón de basalto, la caída y el pozo"
+  },
+  {
+    "id": "explica.foto.trinidad.texto",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "¡Foto! Mirá desde arriba: en el medio está la plaza, grande, donde se juntaba todo el pueblo. En un lado, la iglesia, que es lo más grande; y en los otros, las casas de las familias guaraníes, en filas largas y con galerías para no mojarse cuando llovía.",
+    "para": "misión de mirador, la instructora al sacar la foto y al tocarla en el álbum: la foto de Trinidad desde arriba: la plaza, la iglesia en un lado y las casas en los otros"
   }
 ]

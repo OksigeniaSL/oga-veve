@@ -93,6 +93,8 @@ import { dibujarRelojEnFilas, dibujarReloj, relojDe } from "./reloj";
 import { DIBUJOS, type DibujoDeSenal } from "./senal";
 import { camposDeLosSellos, selloDe } from "./sellos";
 import { album, ponerLosSellosEnLasExplicaciones } from "./album";
+import { filaDeFotos, ponerLasFotosEnLasExplicaciones } from "./fotos-del-album";
+import { FOTOS, leerFotos } from "../flight/fotos";
 import { leerSellos, SELLOS, type Sello } from "../flight/sellos";
 import { CANDADO, INSTRUCTORA_CALLADA } from "./instructora-callada";
 
@@ -311,6 +313,13 @@ export class CuadernoScreen {
        * premia, con la voz de la instructora si está grabada. Los huecos no
        * son botones: lo que falta no se explica como una tarea.
        */
+      // Y una foto, lo que se ve en ella: lo mismo que se dijo al sacarla.
+      const foto = tocado?.closest?.<HTMLElement>(".album__foto")?.dataset.foto;
+      if (foto && (FOTOS as readonly string[]).includes(foto)) {
+        ponerLasFotosEnLasExplicaciones();
+        abrirExplicacion(`foto.${foto}`);
+        return;
+      }
       const sello = tocado?.closest?.<HTMLElement>(".album__sello")?.dataset.sello;
       if (sello && SELLOS.some((s) => s.id === sello)) {
         ponerLosSellosEnLasExplicaciones();
@@ -515,10 +524,12 @@ export class CuadernoScreen {
    */
   private elAlbum(conTexto: boolean): string {
     const ganados = leerSellos();
-    if (!ganados.length) return "";
+    const fotos = leerFotos();
     return `
-      ${conTexto ? `<h3 class="cuaderno__grado cuaderno__grado--vuelos">${t("cuaderno.album")}</h3>` : ""}
-      ${album(ganados, conTexto)}`;
+      ${ganados.length && conTexto ? `<h3 class="cuaderno__grado cuaderno__grado--vuelos">${t("cuaderno.album")}</h3>` : ""}
+      ${ganados.length ? album(ganados, conTexto) : ""}
+      ${fotos.length && conTexto ? `<h3 class="cuaderno__grado cuaderno__grado--vuelos">${t("cuaderno.fotos")}</h3>` : ""}
+      ${fotos.length ? `<div class="album album--fotos">${filaDeFotos(fotos, conTexto)}</div>` : ""}`;
   }
 
   /**

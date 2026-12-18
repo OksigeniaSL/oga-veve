@@ -264,6 +264,35 @@ export const EN: Dictionary = {
     "Asunción in sight. Ambulance on the apron. Gentle landing.",
   "mission.traslado.tripulacion.cierre": "In Asunción. Patient handed over to the ambulance.",
 
+  "mission.gigantes.name": "Water giants",
+  "mision.gigantes.itaipu": "Photo of Itaipú, from the river",
+  "mision.gigantes.monday": "Photo of the falls, from the gorge",
+  "mission.gigantes.presenta":
+    "Today we take photos of two water giants. First, the Itaipú dam: you look at it from the river side, a little higher than the wall. Follow the arrow.",
+  "mission.gigantes.presenta.corta": "To Itaipú!",
+  "mission.gigantes.monday":
+    "Now the Monday falls, to the south. You look at them from the gorge, on the side the water falls into, and low.",
+  "mission.gigantes.monday.corta": "To the Monday",
+  "mission.gigantes.cierre":
+    "Two water giants in your album! The dam keeps the water up high to make electricity, and at the falls the water drops on its own over the step of rock.",
+  "mission.gigantes.cierre.corta": "Into the album!",
+  "mission.gigantes.tripulacion.presenta": "Photo flight: Itaipú from downstream, then the Monday falls.",
+  "mission.gigantes.tripulacion.monday": "Next: Monday falls, from the east.",
+  "mission.gigantes.tripulacion.cierre": "On the ground. Itaipú and Monday photos, done.",
+
+  "mission.jesuiticas.name": "The Jesuit missions",
+  "mision.jesuiticas.trinidad": "Photo of Trinidad, from above",
+  "mission.jesuiticas.presenta":
+    "Today we go to the ruins of Trinidad, a Jesuit mission. You look at it from above, because from above you can see how the town was laid out. Follow the arrow.",
+  "mission.jesuiticas.presenta.corta": "To Trinidad!",
+  "mission.jesuiticas.cierre":
+    "Trinidad is in your album now! All the missions were built the same way: the square in the middle, the church on one side and the houses around it.",
+  "mission.jesuiticas.cierre.corta": "Into the album!",
+  "mission.jesuiticas.tripulacion.presenta": "Flight to Trinidad, to photograph it from overhead.",
+  "mission.jesuiticas.tripulacion.cierre": "On the ground. Trinidad photo, done.",
+  "mission.foto": "Photo!",
+  "mision.mirar": "Take the photo",
+
   "scenario.guarani.name": "Guaraní, Ciudad del Este",
   "scenario.estigarribia.name": "Mariscal Estigarribia, the Chaco",
   "scenario.pedroJuan.name": "Pedro Juan Caballero, Amambay",
@@ -2959,6 +2988,16 @@ export const EN: Dictionary = {
   "explica.sello.teno.corta": "Teno Lighthouse",
   "explica.sello.teno.texto":
     "Teno Lighthouse: you went to fetch the people stranded by the lighthouse and flew them to Garachico harbour, as the Army helicopters did in 2016. That's what a helicopter is for: it sets down where there's no runway, and sometimes not even a road.",
+  "explica.foto.itaipu.corta": "Itaipú",
+  "explica.foto.itaipu.texto":
+    "Photo! Look: up there is the lake, and down below, the river. The wall keeps them apart, and the lake sits more than a hundred metres higher. That's how it makes electricity: the water falls from the lake to the turbines at the foot of the wall, and spins them as it falls.",
+  "explica.foto.monday.corta": "Monday Falls",
+  "explica.foto.monday.texto":
+    "Photo! The river runs over hard black rock, basalt, and where the rock makes a step, the water falls about forty metres. Below, the force of the water keeps digging into the rock: that's why there's a deep pool and a gorge.",
+  "explica.foto.trinidad.corta": "Trinidad",
+  "explica.foto.trinidad.texto":
+    "Photo! Look from above: in the middle is the square, a big one, where the whole town gathered. On one side, the church, the biggest building; and on the others, the houses of the Guaraní families, in long rows with porches so nobody got wet when it rained.",
+  "cuaderno.fotos": "Your photos",
   "explica.sello.pettirossi.corta": "Pettirossi's feat",
   "explica.sello.pettirossi.texto":
     "Pettirossi's feat: you have flown at every airfield in Paraguay. Silvio Pettirossi was the first Paraguayan aviator, and Asunción's airport bears his name.",

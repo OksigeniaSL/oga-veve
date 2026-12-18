@@ -2703,6 +2703,16 @@ body {
   color: rgba(80, 64, 40, 0.32);
 }
 
+/* Las fotos de los miradores, en su fila: el marco de una foto de las de
+   antes, en una tinta de agua y piedra. Ver `ui/fotos-del-album.ts`. */
+.album .foto-del-mirador {
+  display: block;
+  width: 100%;
+  max-width: 72px;
+  height: auto;
+  color: #2f5566;
+}
+
 .album__nombre {
   max-width: 100%;
   color: #4a3d2a;

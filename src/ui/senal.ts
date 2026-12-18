@@ -21,6 +21,7 @@ import { dibujoDelMotor, fan, motorMas, motorMenos } from "./pictogramas";
 import { HELICOPTERO_DESDE_ARRIBA, helicopteroDePerfil } from "./dibujos-del-helicoptero";
 import { surtidorSvg } from "./surtidor";
 import { DIBUJOS_DE_LOS_SELLOS } from "./album";
+import { DIBUJOS_DE_LAS_FOTOS } from "./fotos-del-album";
 
 /** Un icono de veinticuatro por veinticuatro, como todos los del juego. */
 const icono = (cuerpo: string): string =>
@@ -2852,6 +2853,8 @@ export const DIBUJOS = {
   ...RA,
   // Los sellos con nombre, para celebrarlos al ganarlos. Ver `ui/album.ts`.
   ...DIBUJOS_DE_LOS_SELLOS,
+  // Las fotos de los miradores, al buscarlas y al ganarlas. Ver `ui/fotos-del-album.ts`.
+  ...DIBUJOS_DE_LAS_FOTOS,
 } as const;
 
 /** Los nombres de dibujo que existen. Ver `mostrar`. */
