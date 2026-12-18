@@ -1186,3 +1186,165 @@ que se sigue contando al llegar.
   paso del juego (enmienda de la tanda 131).
 - **El segundo cuadro tras el salto**, de 127 a 158 ms encima de La Gomera y de 101 a 119 a crucero, sin perfilar.
 - **El `Worker` de las fotos** y el montaje de Barajas, como estaban.
+
+## Enmienda H275 (18-12-2026): las fotos de una pieza y los mipmaps de las teselas, en un `Worker` (#198)
+
+El primer punto de #198, sin tocar desde #190: decodificar las fotos de una pieza fuera del hilo principal y los
+reescalados de las teselas en un `Worker`.
+
+### Lo medido antes
+
+Con la sonda de los saltos de H263, a la que se le ha añadido el arranque: el perfil de V8 desde que se abre la página
+hasta el salto, las subidas de textura de más de un milisegundo con lo que se sube, y `drawImage`, `getImageData` y
+`createImageBitmap` cronometrados en el hilo principal. La compilación de desarrollo de `5b9e3e60`, Chrome sin cabeza
+con la Intel. El arranque va a ×1, como en la sonda —la CPU se estrangula a ×4 solo para el salto—. Los rangos son
+de las veintiséis cargas de antes de todas las tiradas del encargo (cinco, alternadas con las versiones de después).
+
+**Las fotos de una pieza, al arrancar.** En El Hierro llegan cinco: la de lejos, la de cerca y el horizonte, y la de
+lejos de La Gomera y de La Palma. Cada una era un `<img>`, y Chrome no lo decodifica hasta que alguien lee sus
+píxeles. Lo leían dos, los dos en el hilo principal:
+
+- **La copia del color** (`drawImage` a 256 de lado y `getImageData`, para teñir las casas): de 34 a 64 ms por carga
+  en seis llamadas, la mayor de 24. Se va en `getImageData`, que es donde el lienzo decodifica; `drawImage` solo
+  apunta.
+- **La subida** (`texSubImage2D` del `<img>`, en `subirLaFotoYa` o en el primer dibujo): de 298 a 433 ms por carga,
+  351 de mediana; de 39 a 151 por foto, la mayor la de cerca de El Hierro, de 3.072 de lado. three pide la foto sin
+  la conversión de color del navegador (`UNPACK_COLORSPACE_CONVERSION_WEBGL` a `NONE`, porque sRGB y su espacio de
+  trabajo comparten primarios), y eso obliga a Chrome a decodificarla otra vez para subirla.
+
+Cada foto que llega es una tarea de 60 a 116 ms a ×1 —el `onload` del `<img>`, la copia del color y, para las de
+los vecinos y los anillos, `subirLaFotoYa` detrás—, y en el perfil del arranque salen como los cuadros largos de
+después del primero: de 360 a 823 ms por carga en cuadros de más de 100 ms, 444 de mediana. Es al arrancar y con el
+avión en el puesto, nunca en el salto: en el cuadro largo de los dos saltos no hay ni una subida de foto, como ya
+vio H263.
+
+**Las teselas.** El `Blob` se decodificaba fuera, con `createImageBitmap`, pero la cadena de mipmaps —ocho
+reescalados por tesela, de 128 a 1— se hacía con `createImageBitmap` sobre la imagen anterior, y eso Chrome lo hace
+en el hilo principal. Al arrancar, 819 llamadas, de 22 a 37 ms a ×1. En los tres segundos que siguen a saltar encima
+de La Gomera, 489 llamadas y de 42 a 60 ms a ×4, repartidos entre cuadros: ninguno en el largo. A crucero no llega
+ninguna tesela en esos tres segundos.
+
+### Lo hecho
+
+**Un `Worker` del revelado** (`world/revelador.ts`), que hace dos cosas:
+
+- **La foto entera.** Se baja como `Blob`, y el `Worker` la decodifica sin conversión de color, sin premultiplicar y
+  dada la vuelta (`imageOrientation: "flipY"`), que es lo que three le pedía a la subida del `<img>` —con una
+  `ImageBitmap` la tarjeta no aplica `flipY`, así que la textura lleva `flipY = false`—. La subida sigue en el hilo
+  principal, porque es three quien sube, pero ya sin decodificar: copiar la foto decodificada a la tarjeta.
+- **La copia del color**, pedida pequeña al decodificar (`resizeWidth` de 256, calidad media) y leída en un lienzo
+  del propio `Worker`.
+- **La cadena de mipmaps de cada tesela**, con la misma función que en el hilo principal (`cadenaDeMipmaps`): las
+  mismas llamadas a la misma primitiva del navegador, en otro hilo.
+
+Lo que vuelve son `ImageBitmap`, que se pasan de hilo sin copiarse, y la copia del color. **La foto se cierra en
+cuanto three la ha subido** (`onUpdate`), y si se tira antes, al tirarla; en su sitio, en la textura, se queda su
+tamaño, que es lo que sigue ocupando en la tarjeta (ver abajo, el banco). Era lo que H9c le reprochaba a
+`createImageBitmap`: dejar en memoria la foto decodificada, unos ciento cincuenta megas con El Hierro y sus dos
+vecinas en la tableta. Ahora no queda ni eso ni el `<img>`. Es lo que ya se hacía con las teselas, y tiene la misma
+consecuencia: si la tarjeta perdiera el contexto, three no tendría de dónde volver a subirla. El juego no recupera un
+contexto perdido en nada más.
+
+El `Worker` sale de las funciones de ese mismo fichero escritas en una cadena y servidas como `Blob`, no de un fichero
+aparte: así no depende de cómo empaquete Vite un `Worker` —en desarrollo lo sirve como módulo, y Firefox 98 no los
+conoce—, y las pruebas ejecutan esa misma cadena sin navegador.
+
+**Donde no se puede, el camino de siempre**, en el hilo principal y sin tocar. Se mira por lo que el navegador
+ofrece, no por su nombre: que haya `Worker`, y dentro de él `createImageBitmap`, un `OffscreenCanvas` con contexto
+2D y que `flipY` dé de verdad la vuelta a un lienzo de prueba de dos píxeles, rojo arriba y azul abajo —si un
+navegador aceptase la opción sin hacerla, el suelo saldría con el norte al sur—. Firefox 98 no tiene
+`OffscreenCanvas` fuera de una preferencia: allí todo va como antes. Y si el `Worker` no sabe con una foto, o se cae
+a medias, esa foto o esa tesela van por el camino de siempre. Un plazo de cinco segundos para que diga si puede, y
+el de siempre para cada foto: no hay espera sin salida.
+
+### Que no cambia lo que se ve
+
+Medido en el navegador, con la Intel, subiendo como sube three r180 —`texStorage2D` en `SRGB8_ALPHA8` y
+`texSubImage2D`— y leyendo la textura de vuelta (`comparar-pixeles.mjs`, en el directorio de trabajo del encargo),
+con el `Worker` de verdad, la cadena de `fuenteDelObrero()`:
+
+- **Las cinco fotos de El Hierro y sus vecinas: byte a byte iguales.** Cero bytes distintos de 21 a 44 millones por
+  foto.
+- **Los nueve niveles de una tesela, de 256 a 1: iguales.**
+- **La copia del color no es la misma**: es otro reescalado. Sacada de la foto entera con el lienzo a la calidad de
+  serie, como se hizo primero, se iba hasta 117 sobre 255 de la de antes, porque toma un píxel de cada doce y el
+  `<img>` se reducía filtrando. Pedida pequeña al decodificar, a calidad media, se queda en 2 a 11 sobre 255 en el
+  peor byte y de 0,04 a 0,26 de media, según la foto. Es la que tiñe las casas de la ciudad con el color del suelo
+  de debajo: una diferencia de ese orden no se ve.
+
+### Lo que se probó y no se queda: la foto ya en la tarjeta
+
+La `ImageBitmap` que sale de un `Blob` vive en la memoria del proceso, y subirla sigue siendo copiar decenas de megas
+desde el hilo principal. Se probó a dibujarla en el `Worker` en un `OffscreenCanvas` acelerado de su tamaño y pasar
+ese lienzo a `ImageBitmap`, que ya está en la tarjeta: la subida pasa a ser una copia de textura a textura. Sale byte
+a byte la misma textura, y la llamada de la subida baja a una décima de milisegundo. Pero la copia no desaparece: la
+hace la tarjeta, y el primer dibujo con esas fotos la espera. Con la sonda y el perfil de los cuadros del arranque,
+dos cargas de cada versión alternadas, ese dibujo (`render`) se iba de 208 a 251 ms en un solo cuadro, cuando
+subiéndola tal cual la llegada de cada foto cuesta de 14 a 74 ms repartidos en cuadros distintos. Se queda la
+segunda.
+
+### Lo medido después
+
+Con la misma sonda, alternando la compilación de antes y la de esta rama en cada vuelta y en orden cambiado, seis
+cargas de la versión final, el 18-12-2026 a las 17:35, con la máquina compartida —otros trabajos de otros proyectos
+le subían la carga a ocho y a diecisiete—. A ×1, en el arranque:
+
+| ×1, El Hierro | Antes (26 cargas) | Después (6) |
+|---|---:|---:|
+| Subir las cinco fotos | 298 a 433 ms (mediana 351) | **140 a 186 ms (173)** |
+| · por foto | 39 a 151 ms | **18 a 59 ms** |
+| La copia del color (`getImageData`) | 34 a 64 ms | **0,6 a 1,4 ms** |
+| Los mipmaps de las teselas (`createImageBitmap`) | 22 a 37 ms | **0** |
+| Cuadros de más de 100 ms tras el primero | 2,5 por carga, hasta 342 ms | **1,3 por carga, hasta 162 ms** |
+| · su suma por carga | 360 a 823 ms (444) | **120 a 252 ms (162)** |
+
+Y en los tres segundos que siguen a saltar encima de La Gomera, a ×4, los mipmaps de las teselas pasan de 42 a 60 ms
+de hilo principal a cero; su subida (`texSubImage3D`) sigue igual, de 20 a 35 ms, y el mensaje del `Worker` cuesta
+de 0,3 a 3.
+
+**El cuadro largo de los saltos no cambia**, y no tenía por qué: en él no había nada de esto. Encima de La Gomera,
+203,4 · 207,2 · 202,8 ms antes y 202,9 · 207,4 · 203,6 después en esta tirada; a crucero, 139,7 · 155,1 · 155,8 y
+199,7 · 158,4 · 157,9. Las cargas con la mediana de alrededor por encima de 15 ms no valen, y en esta tirada fueron
+la mayoría. Contando solo las que valen de todas las tiradas —las tres versiones de después hacen lo mismo en el
+salto—, encima de La Gomera 221,6 ms de mediana antes (ocho cargas) y 202,9 después (ocho); a crucero, 155,2 antes (cinco)
+y 154,6 en la única de después que vale. Es ruido de la máquina, en los dos sentidos.
+
+**El banco de rendimiento**, con la Intel (`OGA_GPU=1 verificar-rendimiento.mjs tenerife-norte`), una vez antes y
+dos con el cambio: todo dentro y sin un `✗` las tres veces, y ningún material recompilado. Antes, a ×4, el puesto en
+11,4 ms de mediana, en el aire 13,9, en crucero 12,0, en la nube 13,8 y mirando a la bandada 13,0. Con el cambio,
+la primera vez, 21,1 · 16,0 · 15,1 · 13,3 · 21,5, con un trabajo de vitest de otro encargo ocupando dos núcleos al
+lado durante toda la tirada —también el ×1 subió, de 4,2 a 5,5 ms en el puesto, y ahí no hay nada que este cambio
+toque en marcha—.
+
+**Lo que el banco dejó de ver, y se ha arreglado.** El banco suma la memoria de texturas por lo que mide la imagen de
+cada una, y una `ImageBitmap` cerrada mide cero por cero: con el cambio daba 85 MB donde antes daba 255, y no porque
+la tarjeta tuviera ciento setenta megas menos —las fotos siguen en ella—, sino porque ya no las veía. Ahora la
+textura se queda con el tamaño de su foto al cerrarla, y el banco vuelve a contarlas. Cambiar la imagen de una
+textura no la vuelve a subir: eso solo lo hace `needsUpdate`, y la prueba lo mira.
+
+**El humo y Firefox 98**, con la compilación de producción de esta rama: el humo de lo construido —los pilotos, el
+hangar, el JAZ 25 y el JAZ 60 en Los Rodeos— sin un error y sin más peticiones caídas que las tres que corta su propia
+navegación; y Firefox 98, que va por el camino de siempre, 19 de 19, con el despegue en Tenerife Norte en los tres
+tamaños.
+
+### Lo que no se ha comprobado
+
+- **En una tableta de verdad**, ni en Safari, ni en un Firefox de los que ya tienen `OffscreenCanvas` (del 105 en
+  adelante), que irían por el `Worker`: solo Chrome con la Intel, que va por el `Worker`, y Firefox 98, que no.
+- **El vuelo largo**, que monta las fotos de cada tramo con la misma función (`cargarOrtofoto`): no se ha medido.
+- **Perder el contexto de la tarjeta**: con la foto cerrada, three no tendría de dónde volver a subirla, como ya
+  pasaba con las teselas. No se ha provocado.
+- **Las casas teñidas con la copia del color nueva**: la diferencia está medida en números, no mirada en la ciudad.
+- **El vitest entero**: solo las pruebas que tocan lo cambiado, y `navegador-viejo.test.ts`.
+
+### Lo que queda de #198
+
+- **La subida de las teselas**, de 22 a 31 ms a ×4 en los tres segundos que siguen a saltar encima de La Gomera,
+  repartida y nunca en el cuadro largo: los mipmaps llegan del `Worker` como `ImageBitmap` en la memoria del
+  proceso, y `texSubImage3D` los copia desde el hilo principal. Se podrían pasar por un lienzo como la foto, pero son
+  nueve por tesela y doscientos cincuenta y seis kilobytes la mayor: no compensa sin medirlo antes.
+- **Donde no hay `Worker` que pueda**, todo sigue como estaba: Firefox 98, y cualquier navegador sin
+  `OffscreenCanvas` 2D.
+- **Lo de antes de H275**, como lo dejó H266: quién le tapa la salida a quién (`retenidos`), de 16 a 19 ms; lo que se
+  remonta en cada espera, de 5 a 6; el primer trozo de las ondas, de 6 a 7; montar el campo y el dibujo;
+  `reservarArriba` y el repartidor del HUD; el segundo cuadro tras el salto, sin perfilar; y el montaje de Barajas.
