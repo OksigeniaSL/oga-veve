@@ -456,11 +456,19 @@ const LECCION = process.env.OGA_LECCION ?? "despegue";
  * Rodeos por la 12.
  */
 const PUESTO = process.env.OGA_PUESTO ?? null;
+/*
+ * **Y la misión, si se pide**: `OGA_MISION=la-creciente` es el `?mision=` del
+ * juego. Para ver una misión que acaba en otro campo con lo que lleva (la carga
+ * frágil, #29); sus puntos de por medio no se cumplen si el banco salta a la
+ * final del destino.
+ */
+const MISION = process.env.OGA_MISION ?? null;
 await page.goto(
   `${BASE}/?escenario=${ESCENARIO}&hora=${HORA}&leccion=${LECCION}` +
     `&tramo=${TRAMO}&avion=${AVION}${METAR}` +
     (DESTINO ? `&destino=${DESTINO}` : "") +
-    (PUESTO ? `&puesto=${PUESTO}` : ""),
+    (PUESTO ? `&puesto=${PUESTO}` : "") +
+    (MISION ? `&mision=${MISION}` : ""),
 );
 /*
  * **Y se espera a que el juego esté, no a que pasen dieciséis segundos.**
