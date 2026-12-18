@@ -156,7 +156,11 @@ export class CargaFragil {
     if (caida > TOMA_FIRME) return this.golpe();
     if (caida <= TOMA_SUAVE && !this.rota) {
       this.suave = true;
-      return "suave";
+      /*
+       * La toma se celebra igual —la radio suena—, pero «llegó como nueva»
+       * solo si llega como nueva: con un golpe de antes, la frase mentiría.
+       */
+      return this.golpes === 0 ? "suave" : null;
     }
     return null;
   }

@@ -86,6 +86,19 @@ describe("la carga frágil", () => {
     expect(carga.celebra).toBe(true);
   });
 
+  it("y «llegó como nueva» solo se cuenta si llega como nueva", () => {
+    const entera = new CargaFragil("radio");
+    entera.paso(enTierra(0));
+    entera.paso(enElAire());
+    expect(entera.paso(enTierra(0.5))).toBe("suave");
+    const golpeada = new CargaFragil("radio");
+    golpeada.paso(enTierra(0));
+    golpeada.paso(enElAire(1.7));
+    golpeada.paso(enElAire(1));
+    expect(golpeada.paso(enTierra(0.5))).toBeNull();
+    expect(golpeada.celebra).toBe(true);
+  });
+
   it("rota se queda rota, y reiniciar la deja como salió", () => {
     const carga = volar(4);
     expect(carga.paso(enElAire(1.8))).toBeNull();
