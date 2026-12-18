@@ -23,6 +23,16 @@
  * tiempos de tránsito iguales. La sustentación sí es una diferencia de presión,
  * y el ángulo de ataque es lo que la manda; por eso la cuña va al lado de las
  * flechas, y no un dibujo de caminos por encima y por debajo del ala.
+ *
+ * **Y lo que no se dibuja: la pérdida por semiala.** El modelo tiene un solo
+ * ángulo de ataque, el del plano de simetría, y una sola pérdida para toda el
+ * ala (`stalled`). Que cada semiala vea un ángulo distinto al alabear —la que
+ * baja, más— está dentro del amortiguamiento `clP·p̂` como un coeficiente fijo,
+ * no como dos ángulos: nada hace que una entre en pérdida antes que la otra.
+ * Pintar una en rojo sería dibujar algo que este avión no hace. Para tenerla
+ * haría falta en el modelo un ángulo y un `C_L` con su pérdida por semiala, y
+ * el alabeo y la guiñada de su diferencia, ajustados para dar el mismo `clP`
+ * en lo lineal; es otro encargo, con su ADR.
  */
 
 import {
