@@ -235,6 +235,56 @@ export const ES_PY = {
   "mission.creciente.tripulacion.pilar": "Pilar a la vista. Toma suave: carga frágil.",
   "mission.creciente.tripulacion.cierre": "En Pilar. Carga entregada.",
 
+  /*
+   * La niebla, de Asunción a Encarnación y a Ayolas (#29): irse también es
+   * ganar. Ver `LA_NIEBLA` en `content/missions.ts`.
+   */
+  "mission.niebla.name": "La niebla",
+  "mision.niebla.encarnacion": "Volar a Encarnación",
+  "mision.niebla.ayolas": "Aterrizar en Ayolas",
+  "mission.niebla.presenta":
+    "Hoy vamos a Encarnación, a orillas del Paraná. Y como en todo vuelo, ya sabemos a dónde ir si allá no se puede: a Ayolas, río abajo.",
+  "mission.niebla.presenta.corta": "¡A Encarnación!",
+  "mission.niebla.encarnacion": "Rumbo a Encarnación. Seguí la flecha hasta el Paraná.",
+  "mission.niebla.encarnacion.corta": "Encarnación",
+  "mission.niebla.ayolas":
+    "Mirá abajo: la niebla tapó Encarnación y no se ve la pista. Así no se baja. Nos vamos a Ayolas, que tiene sol. Irse también es ganar.",
+  "mission.niebla.ayolas.corta": "A Ayolas",
+  "mission.niebla.cierre":
+    "¡Muy bien decidido! Con niebla no se aterriza: se va a otra pista. Cuando se levante, Encarnación nos espera.",
+  "mission.niebla.cierre.corta": "¡Bien decidido!",
+  "mission.niebla.tripulacion.presenta": "Vuelo a Encarnación. Alternativo, Ayolas.",
+  "mission.niebla.tripulacion.encarnacion": "Rumbo a Encarnación.",
+  "mission.niebla.tripulacion.ayolas":
+    "Encarnación con niebla, por debajo de mínimos. Desviamos a Ayolas.",
+  "mission.niebla.tripulacion.cierre": "En Ayolas. Desvío completado.",
+
+  /*
+   * El traslado, de Concepción a Asunción (#29): rápido y suave a la vez. Ver
+   * `TRASLADO_A_ASUNCION` en `content/missions.ts`.
+   */
+  "mission.traslado.name": "Traslado a Asunción",
+  "mision.traslado.rio": "Derecho hasta el río",
+  "mision.traslado.asuncion": "Aterrizar en Asunción",
+  "mission.traslado.presenta":
+    "Hoy llevamos a una persona de Concepción al hospital, en Asunción. Hay apuro, pero atrás va alguien que se siente mal: lo más rápido es ir derecho, y lo mejor, volar suave.",
+  "mission.traslado.presenta.corta": "¡A Asunción!",
+  "mission.traslado.rio":
+    "Derecho al sur. El río Paraguay va a tu izquierda; cuando lo cruces, Asunción está ahí nomás.",
+  "mission.traslado.rio.corta": "Al sur",
+  "mission.traslado.asuncion":
+    "Ahí está Asunción, y la ambulancia ya espera en la pista. Bajá despacio y tocá suave: atrás va una persona.",
+  "mission.traslado.asuncion.corta": "Asunción",
+  "mission.traslado.cierre":
+    "¡Llegamos! La ambulancia ya la lleva al hospital. Rápido y suave a la vez: así se vuela un traslado.",
+  "mission.traslado.cierre.corta": "¡Llegamos!",
+  "mission.traslado.tripulacion.presenta":
+    "Traslado sanitario a Asunción. Paciente a bordo: vuelo suave.",
+  "mission.traslado.tripulacion.rio": "Directo a Asunción, el río Paraguay a la izquierda.",
+  "mission.traslado.tripulacion.asuncion":
+    "Asunción a la vista. Ambulancia en plataforma. Toma suave.",
+  "mission.traslado.tripulacion.cierre": "En Asunción. Paciente entregado a la ambulancia.",
+
   "scenario.guarani.name": "Guaraní, Ciudad del Este",
   "scenario.estigarribia.name": "Mariscal Estigarribia, el Chaco",
   "scenario.pedroJuan.name": "Pedro Juan Caballero, Amambay",
