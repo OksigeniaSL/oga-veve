@@ -200,8 +200,11 @@ export const LUZ_BAJO_LA_LEY: Readonly<Record<IslaDeLaLey, number>> = {
  * Que Walker se pase también fuera de la ley dice que buena parte de lo que
  * se pasa no es el alumbrado, sino el sitio: el Teide mira desde 2400 m, por
  * encima de la inversión del alisio y con el aire limpio, y Walker midió en
- * los valles de California. Pero con lo que hay medido no se separa, y el
- * número va donde va el de la ley: en la luz de cada municipio. Así que
+ * los valles de California. Municipio a municipio, la razón entre Illumina y
+ * Walker tiene la mediana en 0,25 dentro de la zona y en 0,50 fuera: la mitad
+ * que separa una zona de la otra sí puede ser la ley. Con lo que hay medido no
+ * se separa más, y el número va donde va el de la ley: en la luz de cada
+ * municipio. Así que
  * también baja el cielo de las propias ciudades: el cenit del centro de Santa
  * Cruz pasa de veinte veces el natural a ocho y media. No se ha encontrado
  * nada medido dentro de Santa Cruz o de La Laguna con que comprobarlo.
