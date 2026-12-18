@@ -3394,5 +3394,20 @@
   ],
   "mission.traslado.cierre": [
     "mission.traslado.cierre"
+  ],
+  "vuelo.ladoVerde.porque": [
+    "vuelo.ladoVerde.porque"
+  ],
+  "vuelo.ladoVerde.otraVez": [
+    "vuelo.ladoVerde.otraVez"
+  ],
+  "arco.instructora.tipo": [
+    "arco.instructora.tipo"
+  ],
+  "arco.instructora.ruta": [
+    "arco.instructora.ruta"
+  ],
+  "arco.instructora.jubilacion": [
+    "arco.instructora.jubilacion"
   ]
 }

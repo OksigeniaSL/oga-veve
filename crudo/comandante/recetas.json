@@ -1958,5 +1958,14 @@
     "{r1}",
     "{r2}",
     "{campo}"
+  ],
+  "arco.comandante.tipo": [
+    "arco.comandante.tipo"
+  ],
+  "arco.comandante.ruta": [
+    "arco.comandante.ruta"
+  ],
+  "arco.comandante.jubilacion": [
+    "arco.comandante.jubilacion"
   ]
 }

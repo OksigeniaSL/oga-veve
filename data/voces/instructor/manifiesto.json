@@ -19,6 +19,18 @@
       "ms": 8107,
       "h": "9f860f52b5"
     },
+    "arco.instructora.jubilacion": {
+      "ms": 6807,
+      "h": "6588cfc004"
+    },
+    "arco.instructora.ruta": {
+      "ms": 5707,
+      "h": "6d9b3c1e61"
+    },
+    "arco.instructora.tipo": {
+      "ms": 5907,
+      "h": "ab7ba93a69"
+    },
     "autoinfo.solo.alineando": {
       "ms": 1519,
       "h": "fc8ab00d14"
@@ -3222,6 +3234,14 @@
     "vuelo.laOtraPunta": {
       "ms": 4107,
       "h": "147e5229e1"
+    },
+    "vuelo.ladoVerde.otraVez": {
+      "ms": 6707,
+      "h": "4f7b7dc9cb"
+    },
+    "vuelo.ladoVerde.porque": {
+      "ms": 14007,
+      "h": "771d8bf7f9"
     },
     "vuelo.lentoYBajo": {
       "ms": 1367,
@@ -7708,6 +7728,21 @@
     ],
     "mission.traslado.cierre": [
       "mission.traslado.cierre"
+    ],
+    "vuelo.ladoVerde.porque": [
+      "vuelo.ladoVerde.porque"
+    ],
+    "vuelo.ladoVerde.otraVez": [
+      "vuelo.ladoVerde.otraVez"
+    ],
+    "arco.instructora.tipo": [
+      "arco.instructora.tipo"
+    ],
+    "arco.instructora.ruta": [
+      "arco.instructora.ruta"
+    ],
+    "arco.instructora.jubilacion": [
+      "arco.instructora.jubilacion"
     ]
   }
 }
