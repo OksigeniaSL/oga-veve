@@ -4325,6 +4325,12 @@ async function mirarLosEjesDelMando() {
         });
       const oyendo = await boton();
       comprobar(`${tam}: tocar la cámara escucha un botón`, oyendo?.estado === "escuchando", `${oyendo?.estado}`);
+      // Y se ve sin leer: el borde de la que escucha no es el de las demás.
+      const bordes = await page.evaluate(() => [
+        getComputedStyle(document.querySelector('[data-ejes-boton-ficha="camara"]')).borderTopColor,
+        getComputedStyle(document.querySelector('[data-ejes-boton-ficha="frenos"]')).borderTopColor,
+      ]);
+      comprobar(`${tam}: la ficha que escucha lleva su borde`, bordes[0] !== bordes[1], `${bordes[0]} frente a ${bordes[1]}`);
       await foto("6-boton-escuchando", '[data-ejes-boton-ficha="camara"]');
       const apretar = (si) =>
         page.evaluate((s) => (globalThis.__pads[1].buttons[4] = { pressed: s, value: s ? 1 : 0 }), si);
