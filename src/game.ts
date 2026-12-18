@@ -21837,12 +21837,12 @@ export class Game {
    * y 229 la de La Gomera (2304 × 2304), un cuadro de un cuarto de segundo
    * cada una.
    *
-   * Lo que cuesta no cambia —sigue siendo decodificar y subir—, pero pasa al
-   * llegar la foto, que es en los primeros segundos de la partida, con el
-   * avión todavía en el puesto. Decodificarla fuera del hilo principal
-   * (`createImageBitmap`) lo quitaría del todo, pero dejaría en memoria la
-   * foto decodificada: con las de El Hierro y sus dos vecinas, unos ciento
-   * cincuenta megas más en la tableta.
+   * Lo que cuesta no cambia —sigue siendo subir—, pero pasa al llegar la
+   * foto, que es en los primeros segundos de la partida, con el avión todavía
+   * en el puesto. Y desde H275 la foto llega ya decodificada, del `Worker` de
+   * `revelador.ts`, y se cierra en cuanto está subida: aquí queda la copia a
+   * la tarjeta y no la decodificación. Donde no hay `Worker` que pueda
+   * —Firefox 98—, sigue siendo un `<img>` y se decodifica aquí, como antes.
    */
   private subirLaFotoYa(foto: Ortofoto): void {
     this.renderer.initTexture(foto.textura);

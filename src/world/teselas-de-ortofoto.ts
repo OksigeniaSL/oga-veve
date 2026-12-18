@@ -38,8 +38,9 @@
  *
  * Una lectura del índice y otra de la capa por fragmento de suelo, y una
  * textura de capas de tamaño fijo en la tarjeta (`CAPAS`). Las teselas se
- * bajan de una en una, se decodifican fuera del hilo principal
- * (`createImageBitmap`) y se suben a su capa sin pasar por la CPU. Medido en
+ * bajan de una en una, se decodifican y se reescalan fuera del hilo principal
+ * (`createImageBitmap`, en el `Worker` de `revelador.ts` donde lo hay) y se
+ * suben a su capa sin pasar por la CPU. Medido en
  * `scripts/verificar-rendimiento.mjs`: ver el informe del punto 166.
  *
  * ## Lo que no hace
@@ -74,6 +75,7 @@ import {
   type Tesela,
 } from "./cobertura-de-teselas";
 import { conPlazo, PLAZO_DE_DATO } from "../datos/con-plazo";
+import { cadenaDeMipmaps, revelador } from "./revelador";
 
 /** Radio de la proyección local de los extractores, m. Ver `entre-aerodromos.ts`. */
 const R = 6371008;
@@ -1048,18 +1050,15 @@ export class TeselasDeOrtofoto {
        * mipmaps hecha aquí y no en la tarjeta: `generateMipmap` sobre una
        * textura de capas rehace las ciento sesenta capas cada vez, y eso es
        * un tirón por tesela que llega.
+       *
+       * Y la cadena, en el `Worker` del revelado (H275): Chrome decodifica el
+       * `Blob` en otro hilo, pero cada reescalado de una `ImageBitmap` lo hace
+       * en el principal, ocho por tesela. Donde no hay `Worker` que pueda, la
+       * misma cadena aquí. Ver `revelador.ts`.
        */
-      const opciones = { colorSpaceConversion: "none", premultiplyAlpha: "none" } as const;
-      const mips: ImageBitmap[] = [await createImageBitmap(blob, opciones)];
-      for (let lado = LADO_DE_TESELA / 2; lado >= 1; lado /= 2)
-        mips.push(
-          await createImageBitmap(mips[mips.length - 1]!, {
-            ...opciones,
-            resizeWidth: lado,
-            resizeHeight: lado,
-            resizeQuality: "medium",
-          }),
-        );
+      const mips =
+        (await revelador().tesela(blob, LADO_DE_TESELA)) ??
+        (await cadenaDeMipmaps((f, o) => createImageBitmap(f, o), blob, LADO_DE_TESELA));
       this.listas.push({ t: q.t, mips });
       this.cuentas.bajadas++;
     } catch {
