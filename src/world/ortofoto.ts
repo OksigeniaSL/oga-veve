@@ -49,6 +49,7 @@ import {
   PLAZO_DE_DATO,
   PLAZO_DE_IMAGEN,
 } from "../datos/con-plazo";
+import { LADO_DEL_COLOR, revelador, type Revelador } from "./revelador";
 
 /** Lo que el extractor deja escrito al lado de cada imagen. */
 export interface FichaDeOrtofoto {
@@ -257,14 +258,11 @@ export async function cargarOrtofoto(
     if (!res?.ok) return undefined;
     const ficha = (await res.json()) as FichaDeOrtofoto;
 
-    const textura = await conPlazo(
-      new TextureLoader().loadAsync(urlImagen),
-      PLAZO_DE_IMAGEN,
-      `la ortofoto de ${nombre}`,
-    );
+    const cargada = await cargarLaFoto(urlImagen, nombre);
     // Sin foto se vuela igual, sobre el relieve dibujado, que es lo que hacen
     // los escenarios que no la tienen. Sin plazo no se vuela en absoluto.
-    if (!textura) return undefined;
+    if (!cargada) return undefined;
+    const { textura, datos } = cargada;
     textura.colorSpace = SRGBColorSpace;
     // Sin repetición: fuera del encuadre se estira el borde, que es mejor que
     // ver el mosaico repetido hasta el horizonte.
@@ -300,30 +298,7 @@ export async function cargarOrtofoto(
       v: 1 - (centro.y - esquinaY + z / mpp) / ficha.pixeles.alto,
     });
 
-    /*
-     * **Y una copia pequeña en un lienzo, para poder mirarla desde el código.**
-     *
-     * La textura vive en la tarjeta gráfica y desde JavaScript no se lee. Para
-     * saber de qué color es el suelo en un punto hace falta una copia en un
-     * lienzo, y no hace falta que sea grande: se usa para teñir casas, no para
-     * pintar el mundo. A doscientos cincuenta y seis de lado son dos décimas
-     * de mega y basta y sobra — el color medio de una manzana no cambia porque
-     * se mire con más detalle.
-     */
-    const LADO = 256;
-    let datos: ImageData | null = null;
-    try {
-      const lienzo = document.createElement("canvas");
-      lienzo.width = LADO;
-      lienzo.height = LADO;
-      const g = lienzo.getContext("2d", { willReadFrequently: true });
-      if (g && textura.image) {
-        g.drawImage(textura.image as CanvasImageSource, 0, 0, LADO, LADO);
-        datos = g.getImageData(0, 0, LADO, LADO);
-      }
-    } catch {
-      // Sin lienzo se sigue: lo que se dibuja encima usa sus colores de siempre.
-    }
+    const LADO = LADO_DEL_COLOR;
 
     const color = (x: number, z: number) => {
       if (!datos) return null;
@@ -335,9 +310,9 @@ export async function cargarOrtofoto(
       const cy = Math.min(LADO - 1, Math.max(0, Math.floor((1 - v) * LADO)));
       const i = (cy * LADO + cx) * 4;
       return {
-        r: datos.data[i]! / 255,
-        g: datos.data[i + 1]! / 255,
-        b: datos.data[i + 2]! / 255,
+        r: datos[i]! / 255,
+        g: datos[i + 1]! / 255,
+        b: datos[i + 2]! / 255,
       };
     };
 
@@ -363,4 +338,107 @@ export async function cargarOrtofoto(
     // Sin ortofoto se vuela igual. Ver la cabecera.
     return undefined;
   }
+}
+
+/** La foto lista para la tarjeta y su copia pequeña del color, o `null` si no la hay. */
+interface FotoCargada {
+  readonly textura: Texture;
+  readonly datos: Uint8ClampedArray | null;
+}
+
+/**
+ * **La foto, revelada fuera del hilo principal donde se pueda.**
+ *
+ * Ver `revelador.ts`: si el navegador tiene con qué, se baja como `Blob` y el
+ * `Worker` la devuelve decodificada, ya dada la vuelta para la tarjeta, con su
+ * copia del color hecha. Si no, o si con esta foto falla, por el camino de
+ * siempre (`porElHiloPrincipal`).
+ *
+ * Con plazo, los dos, por lo mismo que la ficha: una petición a medias no
+ * puede parar el arranque. Si el plazo salta por el camino del `Worker` no se
+ * prueba el otro, que sería esperar dos veces: sin foto se vuela igual.
+ */
+export async function cargarLaFoto(
+  url: string,
+  nombre: string,
+  quien: Revelador = revelador(),
+): Promise<FotoCargada | undefined> {
+  if (!(await quien.puede())) return porElHiloPrincipal(url, nombre);
+  const fuera = await conPlazo(
+    fueraDelHilo(url, quien),
+    PLAZO_DE_IMAGEN,
+    `la ortofoto de ${nombre}`,
+  );
+  if (fuera === undefined) return undefined;
+  return fuera ?? porElHiloPrincipal(url, nombre);
+}
+
+async function fueraDelHilo(url: string, quien: Revelador): Promise<FotoCargada | null> {
+  const res = await fetch(url);
+  if (!res.ok) return null;
+  const revelada = await quien.foto(await res.blob());
+  if (!revelada) return null;
+  const { imagen } = revelada;
+  const { width, height } = imagen;
+  const textura = new Texture(imagen);
+  // Ya viene dada la vuelta: con una `ImageBitmap`, la tarjeta no aplica `flipY`.
+  textura.flipY = false;
+  textura.needsUpdate = true;
+  /*
+   * **Y se cierra en cuanto está en la tarjeta**, que es lo que se hace con
+   * las teselas: una `ImageBitmap` guarda la foto decodificada hasta que se
+   * cierra, y con las de El Hierro y sus dos vecinas eran unos ciento
+   * cincuenta megas que no hacen falta (H9c). La copia del color ya está
+   * aparte. Y si se tira antes de subirla, también.
+   *
+   * En su sitio se queda su tamaño, que es lo que sigue ocupando en la
+   * tarjeta: una `ImageBitmap` cerrada mide cero por cero, y el banco de
+   * rendimiento, que suma las texturas por lo que mide su imagen, dejaba de
+   * ver ciento setenta megas de fotos (H275). Cambiar la imagen no la vuelve
+   * a subir: eso solo lo hace `needsUpdate`.
+   */
+  textura.onUpdate = () => {
+    textura.image = { width, height };
+    imagen.close();
+  };
+  textura.addEventListener("dispose", () => imagen.close());
+  return { textura, datos: revelada.color };
+}
+
+/**
+ * **El camino de siempre**: un `<img>`, que Chrome decodifica en el hilo
+ * principal al leerlo, y la copia del color en un lienzo.
+ */
+async function porElHiloPrincipal(url: string, nombre: string): Promise<FotoCargada | undefined> {
+  const textura = await conPlazo(
+    new TextureLoader().loadAsync(url),
+    PLAZO_DE_IMAGEN,
+    `la ortofoto de ${nombre}`,
+  );
+  if (!textura) return undefined;
+  /*
+   * **Y una copia pequeña en un lienzo, para poder mirarla desde el código.**
+   *
+   * La textura vive en la tarjeta gráfica y desde JavaScript no se lee. Para
+   * saber de qué color es el suelo en un punto hace falta una copia en un
+   * lienzo, y no hace falta que sea grande: se usa para teñir casas, no para
+   * pintar el mundo. A doscientos cincuenta y seis de lado son dos décimas
+   * de mega y basta y sobra — el color medio de una manzana no cambia porque
+   * se mire con más detalle.
+   */
+  const LADO = LADO_DEL_COLOR;
+  let datos: Uint8ClampedArray | null = null;
+  try {
+    const lienzo = document.createElement("canvas");
+    lienzo.width = LADO;
+    lienzo.height = LADO;
+    const g = lienzo.getContext("2d", { willReadFrequently: true });
+    if (g && textura.image) {
+      g.drawImage(textura.image as CanvasImageSource, 0, 0, LADO, LADO);
+      datos = g.getImageData(0, 0, LADO, LADO).data;
+    }
+  } catch {
+    // Sin lienzo se sigue: lo que se dibuja encima usa sus colores de siempre.
+  }
+  return { textura, datos };
 }
