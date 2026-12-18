@@ -5011,7 +5011,15 @@ export class Hud {
    * un grado en la cifra.
    */
   ponerCuna(alpha: number | null, color: ColorDeLaCuna = "normal"): void {
-    const ver = alpha !== null && this.fisicaState.hay && this.fisicaState.puestas;
+    /*
+     * **Y no con los botones de antes de volar**: la vuelta al avión y el
+     * tiempo de hoy van en la misma fila, a la derecha del botón de las gafas,
+     * y la cuña les caía encima y les tapaba el dibujo. En el puesto, parado,
+     * tampoco hay aire que dé un ángulo de ataque: la cuña sale cuando se deja
+     * el puesto, que es cuando esos botones se van.
+     */
+    const ver =
+      alpha !== null && this.fisicaState.hay && this.fisicaState.puestas && this.antesPuesto <= 0;
     if (this.cuna.hidden === ver) {
       this.cuna.hidden = !ver;
       // Lo que se lee se aparta de ella: ver `ui/reparto.ts`.
