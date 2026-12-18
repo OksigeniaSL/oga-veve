@@ -1755,6 +1755,22 @@
       "ms": 616,
       "h": "84a4f65390"
     },
+    "mission.creciente.cierre": {
+      "ms": 5707,
+      "h": "0f21ad4de4"
+    },
+    "mission.creciente.pilar": {
+      "ms": 4907,
+      "h": "5aa85197c5"
+    },
+    "mission.creciente.presenta": {
+      "ms": 9307,
+      "h": "65b72dc812"
+    },
+    "mission.creciente.rio": {
+      "ms": 5207,
+      "h": "80d3ee2e95"
+    },
     "mission.cumbre.name": {
       "ms": 935,
       "h": "2c006fb79a"
@@ -2786,6 +2802,18 @@
     "vuelo.calor": {
       "ms": 3307,
       "h": "78b853ba38"
+    },
+    "vuelo.carga.golpe": {
+      "ms": 4507,
+      "h": "bdc2899cdf"
+    },
+    "vuelo.carga.rota": {
+      "ms": 5307,
+      "h": "a863bad652"
+    },
+    "vuelo.carga.suave": {
+      "ms": 2397,
+      "h": "568641d5f5"
     },
     "vuelo.comoSeAterriza.cables": {
       "ms": 12507,
@@ -7603,6 +7631,27 @@
     ],
     "vuelo.trueno.contar": [
       "vuelo.trueno.contar"
+    ],
+    "vuelo.carga.suave": [
+      "vuelo.carga.suave"
+    ],
+    "vuelo.carga.golpe": [
+      "vuelo.carga.golpe"
+    ],
+    "vuelo.carga.rota": [
+      "vuelo.carga.rota"
+    ],
+    "mission.creciente.presenta": [
+      "mission.creciente.presenta"
+    ],
+    "mission.creciente.rio": [
+      "mission.creciente.rio"
+    ],
+    "mission.creciente.pilar": [
+      "mission.creciente.pilar"
+    ],
+    "mission.creciente.cierre": [
+      "mission.creciente.cierre"
     ]
   }
 }

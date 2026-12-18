@@ -223,7 +223,7 @@ export const ES_PY = {
     "Seguí el río Paraguay para el sur. Con el agua alta, el río es lo que mejor se ve desde arriba.",
   "mission.creciente.rio.corta": "El río",
   "mission.creciente.pilar":
-    "Ya se ve Pilar, detrás de su muralla. Bajá despacio y tocá suave, que la radio va atrás.",
+    "Ya se ve Pilar, a orillas del río. Bajá despacio y tocá suave, que la radio va atrás.",
   "mission.creciente.pilar.corta": "Pilar",
   "mission.creciente.cierre":
     "¡Llegó la ayuda! Con la radio, la gente del Ñeembucú puede avisar qué necesita mientras el agua no baja.",

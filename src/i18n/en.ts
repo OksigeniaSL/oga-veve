@@ -210,7 +210,7 @@ export const EN: Dictionary = {
     "Follow the Paraguay River south. With the water this high, the river is what you see best from up here.",
   "mission.creciente.rio.corta": "The river",
   "mission.creciente.pilar":
-    "There is Pilar, behind its wall. Come down slowly and touch down gently: the radio is in the back.",
+    "There is Pilar, on the riverbank. Come down slowly and touch down gently: the radio is in the back.",
   "mission.creciente.pilar.corta": "Pilar",
   "mission.creciente.cierre":
     "The help has arrived! With the radio, the people of Ñeembucú can say what they need until the water goes down.",

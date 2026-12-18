@@ -3,6 +3,22 @@
   "voz": "tierra",
   "idioma": "es-PY",
   "piezas": {
+    "mission.creciente.tripulacion.cierre": {
+      "ms": 1471,
+      "h": "0ee22b1dd5"
+    },
+    "mission.creciente.tripulacion.pilar": {
+      "ms": 2543,
+      "h": "4f90001422"
+    },
+    "mission.creciente.tripulacion.presenta": {
+      "ms": 7107,
+      "h": "11c2043d9f"
+    },
+    "mission.creciente.tripulacion.rio": {
+      "ms": 4207,
+      "h": "71a826a528"
+    },
     "tierra.empujamos": {
       "ms": 5107,
       "h": "f225fff78c"
@@ -17,6 +33,18 @@
     }
   },
   "recetas": {
+    "mission.creciente.tripulacion.cierre": [
+      "mission.creciente.tripulacion.cierre"
+    ],
+    "mission.creciente.tripulacion.pilar": [
+      "mission.creciente.tripulacion.pilar"
+    ],
+    "mission.creciente.tripulacion.presenta": [
+      "mission.creciente.tripulacion.presenta"
+    ],
+    "mission.creciente.tripulacion.rio": [
+      "mission.creciente.tripulacion.rio"
+    ],
     "tierra.empujamos": [
       "tierra.empujamos"
     ],
