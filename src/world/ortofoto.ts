@@ -379,6 +379,7 @@ async function fueraDelHilo(url: string, quien: Revelador): Promise<FotoCargada 
   const revelada = await quien.foto(await res.blob());
   if (!revelada) return null;
   const { imagen } = revelada;
+  const { width, height } = imagen;
   const textura = new Texture(imagen);
   // Ya viene dada la vuelta: con una `ImageBitmap`, la tarjeta no aplica `flipY`.
   textura.flipY = false;
@@ -389,8 +390,17 @@ async function fueraDelHilo(url: string, quien: Revelador): Promise<FotoCargada 
    * cierra, y con las de El Hierro y sus dos vecinas eran unos ciento
    * cincuenta megas que no hacen falta (H9c). La copia del color ya está
    * aparte. Y si se tira antes de subirla, también.
+   *
+   * En su sitio se queda su tamaño, que es lo que sigue ocupando en la
+   * tarjeta: una `ImageBitmap` cerrada mide cero por cero, y el banco de
+   * rendimiento, que suma las texturas por lo que mide su imagen, dejaba de
+   * ver ciento setenta megas de fotos (H275). Cambiar la imagen no la vuelve
+   * a subir: eso solo lo hace `needsUpdate`.
    */
-  textura.onUpdate = () => imagen.close();
+  textura.onUpdate = () => {
+    textura.image = { width, height };
+    imagen.close();
+  };
   textura.addEventListener("dispose", () => imagen.close());
   return { textura, datos: revelada.color };
 }

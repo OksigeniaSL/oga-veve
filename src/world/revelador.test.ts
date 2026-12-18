@@ -311,8 +311,12 @@ describe("la foto de una pieza, en ortofoto.ts", () => {
     expect(foto!.textura.version).toBeGreaterThan(0);
     expect(foto!.datos).toHaveLength(LADO_DEL_COLOR * LADO_DEL_COLOR * 4);
     expect(imagen.cerrada).toBe(false);
+    const version = foto!.textura.version;
     foto!.textura.onUpdate!(foto!.textura);
     expect(imagen.cerrada).toBe(true);
+    // Se queda su tamaño, que es lo que ocupa en la tarjeta, y no se vuelve a subir.
+    expect(foto!.textura.image).toEqual({ width: imagen.width, height: imagen.height });
+    expect(foto!.textura.version).toBe(version);
   });
 
   it("si el Worker no sabe con esa foto, esa va por el camino de siempre", async () => {
