@@ -675,6 +675,17 @@ if (!conHelicoptero) {
  * de lo que valga dentro de una función que la capture. Con el valor ya
  * copiado, la búsqueda es una búsqueda.
  */
+/*
+ * **Y una misión que acaba en otro campo lleva el vuelo hasta allí**: «La
+ * creciente» sale de Asunción y aterriza en Pilar, y Pilar tiene que estar
+ * montado. Si el avión no cabe en ese campo, la misión no se vuela con él,
+ * como no se le ofrece ese destino. Ver `Mission.destino`.
+ */
+if (mision?.destino && escenario && mision.scenario === escenario.id) {
+  const alli = SCENARIOS.find((e) => e.id === mision?.destino);
+  if (alli && destinosParaEsteAvion(avion, [alli]).length > 0) destino = alli.id;
+  else mision = null;
+}
 /**
  * Los escenarios a los que lleva esta ruta.
  *

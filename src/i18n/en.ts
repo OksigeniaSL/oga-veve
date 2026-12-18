@@ -200,6 +200,28 @@ export const EN: Dictionary = {
   "mission.teno.tripulacion.cierre":
     "Evacuation complete. In 2016 it was 123 people and five dogs, in two Super Pumas like this one and three other helicopters.",
 
+  "mission.creciente.name": "The flood",
+  "mision.creciente.rio": "Follow the river to Alberdi",
+  "mision.creciente.pilar": "Land at Pilar",
+  "mission.creciente.presenta":
+    "The Paraguay River has risen and in Ñeembucú the water has covered the roads. We are taking food, water and a radio to Pilar. The radio is delicate: we will fly smoothly.",
+  "mission.creciente.presenta.corta": "To Pilar!",
+  "mission.creciente.rio":
+    "Follow the Paraguay River south. With the water this high, the river is what you see best from up here.",
+  "mission.creciente.rio.corta": "The river",
+  "mission.creciente.pilar":
+    "There is Pilar, behind its wall. Come down slowly and touch down gently: the radio is in the back.",
+  "mission.creciente.pilar.corta": "Pilar",
+  "mission.creciente.cierre":
+    "The help has arrived! With the radio, the people of Ñeembucú can say what they need until the water goes down.",
+  "mission.creciente.cierre.corta": "Arrived!",
+  "mission.creciente.tripulacion.presenta":
+    "Relief flight to Pilar: food, water and a radio for flooded Ñeembucú. Fragile cargo on board.",
+  "mission.creciente.tripulacion.rio":
+    "Heading south along the Paraguay River, river on the right, to Alberdi.",
+  "mission.creciente.tripulacion.pilar": "Pilar in sight. Gentle landing: fragile cargo.",
+  "mission.creciente.tripulacion.cierre": "In Pilar. Cargo delivered.",
+
   "scenario.guarani.name": "Guaraní, Ciudad del Este",
   "scenario.estigarribia.name": "Mariscal Estigarribia, the Chaco",
   "scenario.pedroJuan.name": "Pedro Juan Caballero, Amambay",
@@ -1269,6 +1291,11 @@ export const EN: Dictionary = {
   "vuelo.terrInhibit.apagado":
     "The airplane doesn't know this runway, so I switched off its warning about hills ahead. If we get too low, it will still warn us.",
   "vuelo.terrInhibit.prendido": "We're far from that runway now: I switched the hill warning back on.",
+  "vuelo.carga.suave": "What a gentle landing! The radio arrived like new.",
+  "vuelo.carga.golpe":
+    "The cargo felt that bump. With a gentle hand, what we carry travels calmly.",
+  "vuelo.carga.rota":
+    "The radio couldn't take so many bumps. That's all right: next time, a gentle hand and a slow touchdown.",
   "vuelo.anillo":
     "You're sinking into the air your own rotor pushes down, and it can't hold you there. More collective won't get you out: cyclic forward, pick up speed, and you're clear.",
   "vuelo.altitudMaxima":
