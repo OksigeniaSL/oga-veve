@@ -222,6 +222,48 @@ export const EN: Dictionary = {
   "mission.creciente.tripulacion.pilar": "Pilar in sight. Gentle landing: fragile cargo.",
   "mission.creciente.tripulacion.cierre": "In Pilar. Cargo delivered.",
 
+  "mission.niebla.name": "The fog",
+  "mision.niebla.encarnacion": "Fly to Encarnación",
+  "mision.niebla.ayolas": "Land at Ayolas",
+  "mission.niebla.presenta":
+    "Today we're flying to Encarnación, on the banks of the Paraná. And as on every flight, we already know where to go if we can't land there: Ayolas, downriver.",
+  "mission.niebla.presenta.corta": "To Encarnación!",
+  "mission.niebla.encarnacion": "Heading for Encarnación. Follow the arrow to the Paraná.",
+  "mission.niebla.encarnacion.corta": "Encarnación",
+  "mission.niebla.ayolas":
+    "Look down: the fog has covered Encarnación and you can't see the runway. We don't descend like that. We're going to Ayolas, where the sun is out. Turning away is winning too.",
+  "mission.niebla.ayolas.corta": "To Ayolas",
+  "mission.niebla.cierre":
+    "Very well decided! You don't land in fog: you go to another runway. When it lifts, Encarnación will be waiting for us.",
+  "mission.niebla.cierre.corta": "Well decided!",
+  "mission.niebla.tripulacion.presenta": "Flight to Encarnación. Alternate, Ayolas.",
+  "mission.niebla.tripulacion.encarnacion": "Heading for Encarnación.",
+  "mission.niebla.tripulacion.ayolas":
+    "Encarnación in fog, below minimums. Diverting to Ayolas.",
+  "mission.niebla.tripulacion.cierre": "In Ayolas. Diversion complete.",
+
+  "mission.traslado.name": "Transfer to Asunción",
+  "mision.traslado.rio": "Straight to the river",
+  "mision.traslado.asuncion": "Land at Asunción",
+  "mission.traslado.presenta":
+    "Today we're taking someone from Concepción to the hospital in Asunción. We're in a hurry, but there's someone in the back who isn't feeling well: the fastest way is to fly straight, and the best way is to fly smoothly.",
+  "mission.traslado.presenta.corta": "To Asunción!",
+  "mission.traslado.rio":
+    "Straight south. The Paraguay River is on your left; once you cross it, Asunción is right there.",
+  "mission.traslado.rio.corta": "South",
+  "mission.traslado.asuncion":
+    "There's Asunción, and the ambulance is already waiting at the runway. Come down slowly and touch down gently: there's someone in the back.",
+  "mission.traslado.asuncion.corta": "Asunción",
+  "mission.traslado.cierre":
+    "We made it! The ambulance is taking them to the hospital. Fast and smooth at the same time: that's how a transfer is flown.",
+  "mission.traslado.cierre.corta": "We made it!",
+  "mission.traslado.tripulacion.presenta":
+    "Medical transfer to Asunción. Patient on board: smooth flight.",
+  "mission.traslado.tripulacion.rio": "Direct to Asunción, Paraguay River on the left.",
+  "mission.traslado.tripulacion.asuncion":
+    "Asunción in sight. Ambulance on the apron. Gentle landing.",
+  "mission.traslado.tripulacion.cierre": "In Asunción. Patient handed over to the ambulance.",
+
   "scenario.guarani.name": "Guaraní, Ciudad del Este",
   "scenario.estigarribia.name": "Mariscal Estigarribia, the Chaco",
   "scenario.pedroJuan.name": "Pedro Juan Caballero, Amambay",

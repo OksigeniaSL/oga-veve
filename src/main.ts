@@ -136,7 +136,7 @@ async function tiempoPedido(esc: Scenario): Promise<Meteo> {
 }
 import { abrirHangar } from "./ui/hangar";
 import { marcarElMovimiento } from "./ui/ajustes";
-import type { Mission } from "./missions/types";
+import { camposDeLaMision, type Mission } from "./missions/types";
 import { MISSIONS } from "./content/missions";
 import { rememberTier, rememberedTier } from "./flight/tiers";
 import { AIRCRAFT, type AircraftConfig } from "./flight/aircraft";
@@ -683,7 +683,12 @@ if (!conHelicoptero) {
  */
 if (mision?.destino && escenario && mision.scenario === escenario.id) {
   const alli = SCENARIOS.find((e) => e.id === mision?.destino);
-  if (alli && destinosParaEsteAvion(avion, [alli]).length > 0) destino = alli.id;
+  // Y su alternativo, si acaba en él: «La niebla» se posa en Ayolas.
+  const cabe = camposDeLaMision(mision).every((id) => {
+    const campo = SCENARIOS.find((e) => e.id === id);
+    return campo !== undefined && destinosParaEsteAvion(avion, [campo]).length > 0;
+  });
+  if (alli && cabe) destino = alli.id;
   else mision = null;
 }
 /**

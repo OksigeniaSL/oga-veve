@@ -149,7 +149,7 @@ const HABLADOS = [
     /^ejercicio\.(?:tormenta|autorrotacion|estacionario|par|efecto-suelo|carga|morro|tren-de-morro|radio|fallo-de-radio|reventon|reventon-al-tomar|rueda|ave|parabrisas|amerizaje|cortante)\.|^ejercicio\.gps\.integOk$|^ejercicio\.simulador\.(?:conTiempo|bienDos)$/,
   ],
   // Menos la de Teno, que es nueva y va al final: ver `DE_LA_MISION_DE_TENO`.
-  ["mission", "instructor", "las misiones", /^mission\.(?:teno|creciente)\./],
+  ["mission", "instructor", "las misiones", /^mission\.(?:teno|creciente|niebla|traslado)\./],
   /*
    * Aquí estaba «la cuenta de la toma, en casa»: la instructora contando en
    * metros en los aviones sin radioaltímetro. Esa cuenta no existe en ninguna
@@ -4603,6 +4603,42 @@ for (const [paso, para] of DE_LA_CRECIENTE) {
     if (!texto || filas.some((f) => f.id === id)) continue;
     filas.push({ id, voz, idioma: "es-PY", texto, para: `misión La creciente, ${quien}: ${para}` });
     total += texto.length;
+  }
+}
+
+/*
+ * **Y «La niebla» y el traslado a Asunción** (18-12-2026, #29): las dos
+ * misiones de servicio que siguen a «La creciente», con la instructora abajo
+ * y la voz de tierra en el peldaño de cabina, como ella. Al final, por lo
+ * mismo: lo grabado no se renumera. Ver `LA_NIEBLA` y `TRASLADO_A_ASUNCION`
+ * en `src/content/missions.ts`.
+ */
+const DE_LA_NIEBLA = [
+  ["presenta", "al empezar: a Encarnación, y el alternativo ya pensado, Ayolas"],
+  ["encarnacion", "al despegar de Asunción: rumbo a Encarnación"],
+  ["ayolas", "encima de Encarnación tapada por la niebla: no se baja, se va a Ayolas; con calma, irse también es ganar"],
+  ["cierre", "en Ayolas: se felicita la decisión de desviarse"],
+];
+const DEL_TRASLADO = [
+  ["presenta", "al empezar: una persona al hospital de Asunción, con apuro y con mano suave"],
+  ["rio", "al despegar de Concepción: derecho al sur, el río Paraguay a la izquierda"],
+  ["asuncion", "al cruzar el río: Asunción, la ambulancia, y tocar suave"],
+  ["cierre", "en Asunción: la ambulancia la lleva al hospital"],
+];
+for (const [mision, nombre, pasos] of [
+  ["niebla", "La niebla", DE_LA_NIEBLA],
+  ["traslado", "Traslado a Asunción", DEL_TRASLADO],
+]) {
+  for (const [paso, para] of pasos) {
+    for (const [id, voz, quien] of [
+      [`mission.${mision}.${paso}`, "instructor", "la instructora"],
+      [`mission.${mision}.tripulacion.${paso}`, "tierra", "la voz de tierra, en el peldaño de cabina"],
+    ]) {
+      const texto = es.get(id);
+      if (!texto || filas.some((f) => f.id === id)) continue;
+      filas.push({ id, voz, idioma: "es-PY", texto, para: `misión ${nombre}, ${quien}: ${para}` });
+      total += texto.length;
+    }
   }
 }
 

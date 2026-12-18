@@ -389,6 +389,7 @@ import {
 import {
   atisEnGrupos,
   deFrente,
+  leerMetar,
   pedirMetar,
   proxyDelParte,
   TIEMPO_DE_CASA,
@@ -1143,11 +1144,13 @@ import {
 } from "./flight/altimetro";
 import { MissionRunner } from "./missions/runner";
 import {
+  camposDeLaMision,
   objectiveTarget,
   sitioPorDelante,
   type DichoDeLaMision,
   type Mission,
 } from "./missions/types";
+import { mantaDeNiebla, type MantaDeNiebla } from "./world/banco-de-niebla";
 import { SIN_GENTE, type GenteDeLaMision, type PuntoDeLaPuerta } from "./missions/gente";
 import { aDondeSenala, type Por as PorDeLaAguja } from "./flight/aguja";
 import { missionsFor } from "./content/missions";
@@ -11033,7 +11036,14 @@ export class Game {
     this.cumulos.paso(this.camera.position);
     this.mirarLasLenticulares();
     this.lenticulares.paso(this.camera.position);
-    this.sky.ponerDentroDelCumulo(Math.max(this.cumulos.enElOjo, this.lenticulares.enElOjo));
+    /*
+     * Y en la niebla de la misión, el mismo blanco: es una nube posada en el
+     * suelo. Con su color de la hora, que al amanecer no es el de mediodía.
+     */
+    this.mantaDeNiebla?.teñir(this.sky.colorDeLaNube);
+    this.sky.ponerDentroDelCumulo(
+      Math.max(this.cumulos.enElOjo, this.lenticulares.enElOjo, this.nieblaEnElOjo()),
+    );
     updateSky(this.sky, this.camera.position);
   }
 
@@ -11836,6 +11846,7 @@ export class Game {
     );
     this.missions.start(mision);
     this.empezarLaCarga();
+    this.ponerLaNiebla();
     this.ponerALaGente();
     this.hud.setMissionProgress(this.missions.progress);
     this.contarLaMision();
@@ -11853,10 +11864,11 @@ export class Game {
   private misionesDeAqui(): readonly Mission[] {
     /*
      * Y una que acaba en otro campo, solo si ese campo está montado en este
-     * vuelo: si no, se aterrizaría en un dibujo sin pista. Ver `Mission.destino`.
+     * vuelo: si no, se aterrizaría en un dibujo sin pista. Lo mismo con su
+     * alternativo, si acaba en él. Ver `Mission.destino` y `Mission.alterno`.
      */
-    const todas = missionsFor(this.scenario.id, this.aircraft.id).filter(
-      (m) => m.destino === undefined || this.campoPorId(m.destino) !== null,
+    const todas = missionsFor(this.scenario.id, this.aircraft.id).filter((m) =>
+      camposDeLaMision(m).every((id) => this.campoPorId(id) !== null),
     );
     return this.aircraft.helicoptero ? todas.filter((m) => m.aeronave === this.aircraft.id) : todas;
   }
@@ -16964,6 +16976,7 @@ export class Game {
     if (this.missions.active) {
       this.missions.start(this.missions.active);
       this.empezarLaCarga();
+      this.ponerLaNiebla();
       this.hud.setMissionProgress(this.missions.progress);
       this.contarLaMision();
       this.updateMissionMarker();
@@ -48030,6 +48043,7 @@ export class Game {
     if (!mission) {
       this.missions.abandon();
       this.empezarLaCarga();
+      this.ponerLaNiebla();
       this.ponerALaGente();
       this.hud.setMissionProgress(null);
       this.hud.flash(t("mission.none"), 3);
@@ -48037,6 +48051,7 @@ export class Game {
     } else {
       this.missions.start(mission);
       this.empezarLaCarga();
+      this.ponerLaNiebla();
       this.ponerALaGente();
       this.hud.setMissionProgress(this.missions.progress);
       this.hud.flash(t("mission.started", { name: t(mission.nameKey) }), 4);
@@ -48106,8 +48121,59 @@ export class Game {
     } else {
       this.avisar("success");
       this.hud.flash(t("mission.step"), 2);
-      this.decirDeLaMision(this.missions.current?.dice);
+      // Si lo que empieza es aterrizar en el alternativo, se decidió irse: ver `desviarAlAlternoDeLaMision`.
+      const ahora = this.missions.current;
+      if (ahora?.kind === "land" && ahora.enElAlterno) this.desviarAlAlternoDeLaMision();
+      this.decirDeLaMision(ahora?.dice);
     }
+  }
+
+  /** La manta de niebla de la misión, si la trae. Ver `ponerLaNiebla`. */
+  private mantaDeNiebla: MantaDeNiebla | null = null;
+
+  /**
+   * **La niebla que cierra el destino**, dibujada encima de su pista desde que
+   * empieza la misión: así se ve llegando, antes de que nadie diga nada, que
+   * es como se ve de verdad. Sin misión con niebla, ninguna. Se llama donde
+   * empieza la carga: al empezar una misión, al dejarla y al volver a empezar
+   * el vuelo. Ver `Mission.niebla` y `world/banco-de-niebla.ts`.
+   */
+  private ponerLaNiebla(): void {
+    this.mantaDeNiebla?.soltar();
+    this.mantaDeNiebla = null;
+    const m = this.missions.active;
+    if (!m?.niebla || !m.destino) return;
+    const campo = this.campoPorId(m.destino);
+    if (!campo) return;
+    this.mantaDeNiebla = mantaDeNiebla({
+      x: campo.x,
+      z: campo.z,
+      suelo: this.cotaDelCampo(this.elCampo(campo.id)),
+      radio: m.niebla.radio,
+      techo: m.niebla.techo,
+    });
+    this.scene.add(this.mantaDeNiebla.grupo);
+  }
+
+  /** Cuánto está el ojo dentro de la niebla de la misión, de 0 a 1. */
+  private nieblaEnElOjo(): number {
+    const ojo = this.camera.position;
+    return this.mantaDeNiebla?.enElOjo(ojo.x, ojo.y, ojo.z) ?? 0;
+  }
+
+  /**
+   * **Irse al alternativo de la misión**: la decisión, tomada. La flecha, el
+   * plan y la carta pasan a él —es el mismo desvío que deja una frustrada en
+   * los mínimos, ver `escucharLosHechos`— y el destino toma el parte que lo
+   * cierra, que es el que diría su torre. Ver `Mission.alterno`.
+   */
+  private desviarAlAlternoDeLaMision(): void {
+    const m = this.missions.active;
+    if (!m?.alterno || !this.campoPorId(m.alterno)) return;
+    this.desvioId = m.alterno === this.destinoId ? null : m.alterno;
+    this.apuntarCanto(`misión: ${m.destino ?? "destino"} cerrado, a ${m.alterno}`);
+    const parte = m.niebla ? leerMetar(m.niebla.metar) : null;
+    if (parte && m.destino) this.ponerTiempoDe(m.destino, parte);
   }
 
   /**
