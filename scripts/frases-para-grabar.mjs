@@ -102,7 +102,7 @@ const HABLADOS = [
      * una frase muda. Ni el rótulo de la tarjeta del interfono, que se lee
      * y no se dice: lo que suena es la tripulación (H206).
      */
-    /^vuelo\.sinPermisoEnLosMinimos$|^vuelo\.tocaste(?:Largo|Duro)(?:Facil)?$|^vuelo\.(?:alturaDeLaTorre(?:Raya)?YMarca|paso\.cruceroSolo(?:\.sinVer|ConAutomatico)?|comoSeAterriza\.\w+)$|^vuelo\.(?:apapiBien|consejo\.\w+Apapi)$|^vuelo\.perdido(?:SinAutomatico|\.volvemos)?$|^vuelo\.tractorALaRaya(?:\.tarjeta)?$|^vuelo\.(?:flapsParaDespegar|flapsDeDespeguePuestos|recogeLosFlaps|losFlapsLosSubiYo|avisoDeConfiguracion)$|^vuelo\.(?:compensadorParaDespegar|compensadorDeDespeguePuesto|avisoDeConfiguracionCompensador)$|^vuelo\.terrInhibit\.\w+$|^vuelo\.anillo$|^vuelo\.rotorBajo(?:\.toma)?$|^vuelo\.altitudMaxima$|^vuelo\.sinRemontar(?:NoAlcanza)?$|^vuelo\.sinAutorizacion$|^vuelo\.(?:estacionado|enPuesto|cortaMotores)\.varios$|^vuelo\.remolque(?:HaciaDelante|DeEspaldas)$|^vuelo\.porque\.|^vuelo\.inicioDeLaAproximacion$|^vuelo\.llamaLaTripulacion$|^vuelo\.listaRetomada$|^vuelo\.pistaDeHoy$|^vuelo\.decidido(?:Antes|Cumplido)$|^vuelo\.modo\.|^vuelo\.zonaRestringida(?:ConCifras)?$|^vuelo\.dentroDeZona$|^vuelo\.tooLow(?:Gear|Flaps|Terrain)$|^vuelo\.windshear$|^vuelo\.trueno\.contar$|^vuelo\.carga\.|^vuelo\.autoinfo\.|^vuelo\.cruce\./,
+    /^vuelo\.sinPermisoEnLosMinimos$|^vuelo\.tocaste(?:Largo|Duro)(?:Facil)?$|^vuelo\.(?:alturaDeLaTorre(?:Raya)?YMarca|paso\.cruceroSolo(?:\.sinVer|ConAutomatico)?|comoSeAterriza\.\w+)$|^vuelo\.(?:apapiBien|consejo\.\w+Apapi)$|^vuelo\.perdido(?:SinAutomatico|\.volvemos)?$|^vuelo\.tractorALaRaya(?:\.tarjeta)?$|^vuelo\.(?:flapsParaDespegar|flapsDeDespeguePuestos|recogeLosFlaps|losFlapsLosSubiYo|avisoDeConfiguracion)$|^vuelo\.(?:compensadorParaDespegar|compensadorDeDespeguePuesto|avisoDeConfiguracionCompensador)$|^vuelo\.terrInhibit\.\w+$|^vuelo\.anillo$|^vuelo\.rotorBajo(?:\.toma)?$|^vuelo\.altitudMaxima$|^vuelo\.sinRemontar(?:NoAlcanza)?$|^vuelo\.sinAutorizacion$|^vuelo\.(?:estacionado|enPuesto|cortaMotores)\.varios$|^vuelo\.remolque(?:HaciaDelante|DeEspaldas)$|^vuelo\.porque\.|^vuelo\.inicioDeLaAproximacion$|^vuelo\.llamaLaTripulacion$|^vuelo\.listaRetomada$|^vuelo\.pistaDeHoy$|^vuelo\.decidido(?:Antes|Cumplido)$|^vuelo\.modo\.|^vuelo\.zonaRestringida(?:ConCifras)?$|^vuelo\.dentroDeZona$|^vuelo\.tooLow(?:Gear|Flaps|Terrain)$|^vuelo\.windshear$|^vuelo\.trueno\.contar$|^vuelo\.ladoVerde\.|^vuelo\.carga\.|^vuelo\.autoinfo\.|^vuelo\.cruce\./,
   ],
   ["circuito", "instructor", "los cuatro tramos del circuito de tráfico"],
   /*
@@ -4640,6 +4640,32 @@ for (const [mision, nombre, pasos] of [
       total += texto.length;
     }
   }
+}
+
+/*
+ * **Y el lado verde y el lado seco** (18-12-2026, #87): la raya del alisio,
+ * cuando desde el avión se ven a la vez la ladera verde y la seca. El porqué,
+ * las dos primeras veces del perfil, y el recuerdo corto hasta la quinta; en
+ * calma, que es una explicación. Al final, por lo mismo que el trueno: lo
+ * grabado no se renumera. Ver `src/world/lado-verde-y-seco.ts`.
+ */
+const DEL_LADO_VERDE = [
+  ["vuelo.ladoVerde.porque", "con las dos caras de la montaña a la vista, las dos primeras veces: por qué un lado es verde y el otro seco, el alisio que sube, se enfría y deja su agua de un lado"],
+  ["vuelo.ladoVerde.otraVez", "con las dos caras a la vista, de la tercera a la quinta vez: el recuerdo corto de lo que ya se explicó"],
+];
+for (const [id, para] of DEL_LADO_VERDE) {
+  const texto = es.get(id);
+  if (!texto || filas.some((f) => f.id === id)) continue;
+  filas.push({
+    id,
+    voz: "instructor",
+    idioma: "es-PY",
+    texto,
+    para,
+    dicho: /[.!?]$/.test(texto) ? texto : `${texto}.`,
+    ajustes: AJUSTES_EN_CALMA,
+  });
+  total += texto.length;
 }
 
 /*

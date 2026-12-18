@@ -305,6 +305,12 @@ export function abrirLaVentanaDePruebas(juego: Game): void {
      */
     ventanilla: () => juego.hitosSenalados,
     /**
+     * **La raya del alisio** (#87): si hay raya cerca, si ya se señaló en este
+     * vuelo, de qué isla, y cuántas veces se le ha explicado a este perfil. Ver
+     * `world/lado-verde-y-seco.ts`.
+     */
+    raya: () => juego.rayaParaBanco,
+    /**
      * **La ilustración de la historia**: con un sitio la pone, con `null` la quita y
      * sin nada dice cuál hay y dónde quedó —placa o esquina, y su caja en
      * píxeles de pantalla—. Los bancos la ponen a mano para medirla sin

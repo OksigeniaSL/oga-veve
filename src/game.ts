@@ -1735,6 +1735,8 @@ import {
   seVeElMarDeNubes,
   rectasDeLaMirada,
   seVeLoDeDebajo,
+  claridad,
+  SE_DISTINGUE,
   type ElMundoQueSeMira,
   type Punto as PuntoDelMundo,
 } from "./world/se-ve-desde-el-pasaje";
@@ -2013,6 +2015,7 @@ import {
 } from "./flight/lo-que-se-ve";
 import type { Hito, Mirada } from "./world/hitos";
 import { destacadosDesde } from "./world/lo-destacado";
+import { LaRayaDelAlisio, queSeDiceDeLaRaya, rayaDesde, seVenLasDosCaras } from "./world/lado-verde-y-seco";
 import { laHistoria, loQueSeDice, type LoQueSeDice } from "./audio/ventanilla";
 import { precargarLaIlustracion } from "./ui/ilustraciones-de-las-historias";
 import { alSonarLaHistoria, type Caja, type LoQueNoSeTapa } from "./ui/ventana-de-historia";
@@ -7819,6 +7822,24 @@ export class Game {
    */
   private readonly ventanilla = new LoQueSeVe();
 
+  /**
+   * **Y la raya del alisio**: el lado verde y el lado seco de la isla, cuando
+   * se ven los dos a la vez (#87). Ver `world/lado-verde-y-seco.ts`.
+   */
+  private readonly rayaDelAlisio = new LaRayaDelAlisio();
+
+  /** Para el banco: si hay raya cerca, si ya se señaló y de qué isla. */
+  get rayaParaBanco(): { hay: boolean; dicha: boolean; isla: string | null; vez: number } {
+    return {
+      hay: this.rayaDelAlisio.hayRaya,
+      dicha: this.rayaDelAlisio.yaDicha,
+      isla: this.islaDeLaRaya,
+      vez: this.explicacionDeLaRaya.veces,
+    };
+  }
+  /** La isla de la última raya señalada, para el banco. */
+  private islaDeLaRaya: string | null = null;
+
   /** Los hitos de este vuelo, para dárselos al plano cuando exista. */
   private hitosDelVuelo: readonly Hito[] = [];
 
@@ -9046,6 +9067,7 @@ export class Game {
       : [];
     this.ventanilla.ponerSuelo((x, z) => this.terrain.cotaConocida(x, z));
     this.ventanilla.ponerHitos(hitosDelVuelo);
+    this.rayaDelAlisio.ponerTramos(this.scenario.aerodrome ? rayaDesde(this.scenario.aerodrome.origin) : []);
     // Y se guardan para el plano, que todavía no existe en este punto del
     // constructor: se le dan unas líneas más abajo, al montar el HUD.
     this.hitosDelVuelo = hitosDelVuelo;
@@ -17222,6 +17244,7 @@ export class Game {
     this.explicacionDeLaCruz.releer();
     this.explicacionDelAdelanto.releer();
     this.explicacionDelTractor.releer();
+    this.explicacionDeLaRaya.releer();
     this.yaLoSeDelTractor = null;
     this.explicacionDeVolverACasa.releer();
     this.perdido.olvidar();
@@ -17256,6 +17279,7 @@ export class Game {
     this.reiniciarLoQueSuena();
     this.huecos.reiniciar();
     this.ventanilla.reiniciar();
+    this.rayaDelAlisio.reiniciar();
     this.cabinaDePasaje.reiniciar(this.aircraft.ventanillas ?? "persiana");
     this.lucesDeNocheContadas = null;
     // Y lo que se estaba mirando, con ella: vuelo nuevo, cabeza al frente.
@@ -23061,6 +23085,7 @@ export class Game {
     if (aero) {
       this.hitosDelVuelo = destacadosDesde(aero.origin);
       this.ventanilla.ponerHitos(this.hitosDelVuelo);
+      this.rayaDelAlisio.ponerTramos(rayaDesde(aero.origin));
       this.sitios = new SitiosConModelo({
         casa: aero.origin,
         vecinos: [],
@@ -35290,6 +35315,8 @@ export class Game {
      * estéril prohíbe: la tarjeta se retira y, si estaba mirando, vuelve.
      */
     if (this.loSenalado && enFaseDeTrabajo(momento)) this.olvidarLoSenalado();
+    // La raya del alisio va antes que el paisaje: sale una vez por vuelo y solo mientras se ve.
+    if (this.senalarLaRaya(dt, momento)) return;
     const mirada = this.ventanilla.paso(dt, momento, () => this.loQueSeMueve());
     if (!mirada) return;
     this.huecos.usar();
@@ -35395,6 +35422,76 @@ export class Game {
       },
     );
     this.dejarloALaVista();
+  }
+
+  /**
+   * **El lado verde y el lado seco** (#87): la instructora señala la raya del
+   * alisio cuando se ven las dos caras de la montaña, y explica por qué.
+   *
+   * Con las reglas de lo que se ve por la ventanilla —fuera de las fases de
+   * trabajo y con hueco— y una más: **desde donde se mira**. La cabina o la
+   * cámara de fuera que sigue al avión, con los ojos donde está la cámara; la
+   * cuenta mira la cresta y un punto de cada cara contra el relieve, la capa
+   * del parte y la nube y la bruma que se pintan (`claridad`). Una vez por
+   * vuelo.
+   *
+   * Lo que sale: la tarjeta con la montaña de canto, verde del lado en que se
+   * ve verde, en los cuatro peldaños; la palabra o la frase según el peldaño;
+   * y la voz de la instructora en los tres de abajo, como toda explicación
+   * suya —el porqué las dos primeras veces del perfil, el recuerdo corto
+   * hasta la quinta y luego nada—. Se cuenta como dicha solo si suena.
+   */
+  private senalarLaRaya(dt: number, momento: MomentoDeMirar): boolean {
+    const desdeAqui = this.cameraMode === "cockpit" || Game.SIGUEN_AL_AVION.has(this.vistaQueHay());
+    const puede = desdeAqui && !enFaseDeTrabajo(momento) && !momento.alguienHabla;
+    const ojo = this.camera.position;
+    const raya = this.rayaDelAlisio.paso(dt, puede, (tramos) =>
+      seVenLasDosCaras(
+        tramos,
+        { x: ojo.x, y: ojo.y, z: ojo.z, rumbo: momento.rumbo },
+        (x, z) => this.terrain.cotaConocida(x, z),
+        this.capaDeNubes,
+        (p) => claridad(ojo, p, this.mundoQueSeMira) >= SE_DISTINGUE,
+      ),
+    );
+    if (!raya) return false;
+    this.huecos.usar();
+    this.islaDeLaRaya = raya.tramo.isla;
+    const que = laInstructoraLoExplica(this.tier.avisos)
+      ? queSeDiceDeLaRaya(this.explicacionDeLaRaya.veces + 1)
+      : null;
+    // Con la clave escrita entera en cada llamada: así las ve la lista de grabar (`por-grabar.test.ts`).
+    const dicha =
+      que === "porque"
+        ? this.decirLoGrabado("vuelo.ladoVerde.porque", "baja")
+        : que === "recuerdo"
+          ? this.decirLoGrabado("vuelo.ladoVerde.otraVez", "baja")
+          : false;
+    if (dicha) this.explicacionDeLaRaya.alAbrir();
+    const { cresta } = raya.tramo;
+    const dibujo = comoDibujo(`lado-verde-${raya.verdeA}`);
+    /*
+     * Y la tarjeta se toca para mirar hacia la cresta, como la de un sitio de
+     * la ventanilla: ver `mirarHaciaLoSenalado`.
+     */
+    this.loSenalado = {
+      mirada: {
+        hito: { nombre: t("hud.ladoVerde"), clase: "montana", x: cresta.x, z: cresta.z, ele: cresta.ele },
+        lado: raya.lado,
+        distancia: raya.distancia,
+        desdeElMorro: raya.desdeElMorro,
+        punto: { x: cresta.x, y: cresta.ele, z: cresta.z },
+      },
+      dibujo,
+    };
+    this.hud.senal.mostrar(dibujo, this.rotulo("hud.ladoVerde", "palabra.ladoVerde"), null, {
+      segundos: 14,
+      prioridad: 0,
+      accion: () => this.mirarHaciaLoSenalado(),
+    });
+    this.dejarloALaVista();
+    this.apuntarCanto(`lado verde: ${raya.tramo.isla} → ${dicha ? que : que ? "sin voz" : "tarjeta"}`);
+    return true;
   }
 
   /**
@@ -48985,6 +49082,15 @@ export class Game {
   private readonly explicacionDeVolverACasa = new ExplicacionAlAbrir({
     leer: () => leerProgreso(PANTALLAS_QUE_SE_EXPLICAN.aCasa),
     escribir: (v) => ponerProgreso(PANTALLAS_QUE_SE_EXPLICAN.aCasa, v),
+  });
+  /**
+   * **Cuántas veces se le ha explicado la raya del alisio a este perfil.** No
+   * es una pantalla y no lleva «ya lo sé»: deja de explicarse sola, porque lo
+   * que se cuenta es lo mismo cada vez. Ver `queSeDiceDeLaRaya`.
+   */
+  private readonly explicacionDeLaRaya = new ExplicacionAlAbrir({
+    leer: () => leerProgreso("explicacionDeLaRaya"),
+    escribir: (v) => ponerProgreso("explicacionDeLaRaya", v),
   });
 
   /** Para el banco: lo guardado de las tres explicaciones. */

@@ -19,6 +19,7 @@ import {
   type TramoDeLaRaya,
 } from "./lado-verde-y-seco";
 import { TENERIFE_NORTE } from "./scenarios";
+import { DIBUJOS } from "../ui/senal";
 
 describe("la raya sale de los datos", () => {
   it("hay raya en Tenerife, Gran Canaria y La Palma, y en cada tramo la cara de barlovento es más verde", () => {
@@ -173,5 +174,15 @@ describe("se señala una vez", () => {
       expect(queSeDiceDeLaRaya(vez)).toBe("recuerdo");
     expect(queSeDiceDeLaRaya(SE_RECUERDA_HASTA_LA_VEZ + 1)).toBeNull();
     expect(queSeDiceDeLaRaya(40)).toBeNull();
+  });
+});
+
+describe("la tarjeta se entiende sin leer", () => {
+  it("lleva su dibujo, con la ladera verde de cada lado", () => {
+    for (const lado of ["izquierda", "derecha"]) {
+      const dibujo = (DIBUJOS as Record<string, string>)[`lado-verde-${lado}`];
+      expect(dibujo, lado).toContain("senal__monte-verde");
+      expect(dibujo, lado).toContain("senal__monte-seco");
+    }
   });
 });

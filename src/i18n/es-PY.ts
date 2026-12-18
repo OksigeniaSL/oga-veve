@@ -2284,6 +2284,18 @@ export const ES_PY = {
     "Nos alejamos mucho del campo. Girá despacito hasta que la flecha de casa apunte para arriba, y así volvemos",
   "vuelo.perdido.volvemos": "¡Eso! El automático ya gira el avión hacia el campo",
   "palabra.aCasa": "¡A casa!",
+  /*
+   * **El lado verde y el lado seco** (#87): la raya del alisio, cuando desde
+   * el avión se ven a la vez la ladera verde y la seca. El porqué, en calma y
+   * en pocas palabras, las dos primeras veces; luego, el recuerdo corto; y
+   * luego, solo la tarjeta. Ver `world/lado-verde-y-seco.ts`.
+   */
+  "vuelo.ladoVerde.porque":
+    "Mirá la montaña: de un lado está verde y del otro, seca. Es por el alisio, el viento que viene del mar: choca contra la montaña, sube, se enfría y deja su agua de un lado. Al otro lado llega ya seco.",
+  "vuelo.ladoVerde.otraVez":
+    "Ahí está otra vez: un lado verde y el otro seco. ¿Te acordás? El alisio deja su agua de un lado de la montaña.",
+  "palabra.ladoVerde": "Verde y seco",
+  "hud.ladoVerde": "El lado verde y el lado seco de la montaña",
   "hud.volverAlCampo": "Volver al campo",
   "vuelo.final": "Bajá suavecito",
   /*

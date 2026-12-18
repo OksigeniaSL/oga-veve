@@ -147,6 +147,8 @@ export interface RayaALaVista {
   readonly distancia: number;
   /** Ángulo de la cresta respecto al morro, de 0 a 180 grados. */
   readonly desdeElMorro: number;
+  /** De qué lado del morro cae la cresta, aunque caiga delante: hacia dónde se gira la cabeza. */
+  readonly lado: "izquierda" | "derecha";
   /**
    * **De qué lado de la cresta queda la cara verde**, mirando hacia ella. Es
    * lo que decide cómo se dibuja la tarjeta: la ladera verde del lado en que
@@ -191,7 +193,13 @@ export function seVenLasDosCaras(
       return ademas ? ademas(alli) : true;
     });
     if (!aLaVista) continue;
-    return { tramo, distancia: d, desdeElMorro: Math.abs(rel), verdeA: ladoDeLaCara(ojo, tramo) };
+    return {
+      tramo,
+      distancia: d,
+      desdeElMorro: Math.abs(rel),
+      lado: rel < 0 ? "izquierda" : "derecha",
+      verdeA: ladoDeLaCara(ojo, tramo),
+    };
   }
   return null;
 }

@@ -27178,5 +27178,35 @@
     "idioma": "es-PY",
     "texto": "En Asunción. Paciente entregado a la ambulancia.",
     "para": "misión Traslado a Asunción, la voz de tierra, en el peldaño de cabina: en Asunción: la ambulancia la lleva al hospital"
+  },
+  {
+    "id": "vuelo.ladoVerde.porque",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "Mirá la montaña: de un lado está verde y del otro, seca. Es por el alisio, el viento que viene del mar: choca contra la montaña, sube, se enfría y deja su agua de un lado. Al otro lado llega ya seco.",
+    "para": "con las dos caras de la montaña a la vista, las dos primeras veces: por qué un lado es verde y el otro seco, el alisio que sube, se enfría y deja su agua de un lado",
+    "dicho": "Mirá la montaña: de un lado está verde y del otro, seca. Es por el alisio, el viento que viene del mar: choca contra la montaña, sube, se enfría y deja su agua de un lado. Al otro lado llega ya seco.",
+    "ajustes": {
+      "stability": 0.85,
+      "similarity_boost": 0.75,
+      "style": 0,
+      "use_speaker_boost": false,
+      "speed": 0.95
+    }
+  },
+  {
+    "id": "vuelo.ladoVerde.otraVez",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "Ahí está otra vez: un lado verde y el otro seco. ¿Te acordás? El alisio deja su agua de un lado de la montaña.",
+    "para": "con las dos caras a la vista, de la tercera a la quinta vez: el recuerdo corto de lo que ya se explicó",
+    "dicho": "Ahí está otra vez: un lado verde y el otro seco. ¿Te acordás? El alisio deja su agua de un lado de la montaña.",
+    "ajustes": {
+      "stability": 0.85,
+      "similarity_boost": 0.75,
+      "style": 0,
+      "use_speaker_boost": false,
+      "speed": 0.95
+    }
   }
 ]
