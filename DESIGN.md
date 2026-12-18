@@ -273,7 +273,9 @@ marca de puntos en el fondo, y el avión, un punto en el barro cálido de las ga
 fijos para cada avión, para que al sacar los flaps se vea subir. Las curvas se reescriben en el SVG solo cuando cambia
 lo que las mueve, cuatro veces por segundo como mucho; el punto es una pieza HTML que solo cambia de `transform`. En
 Tukã, una palabra en su glosa («Motor»); desde Taguató, las dos glosas con su trazo delante, la cifra del fondo y el
-rótulo IAS kt. En el teléfono apaisado va al lado de la cuña y no debajo. Y en el peldaño de cabina, **los pares de
+rótulo IAS kt. En el teléfono apaisado va al lado de la cuña y no debajo; en una ventana pequeña (hasta 1000 × 700) no
+sale, porque la tarjeta llegaba a media pantalla y dejaba sin sitio a la lámpara. La cuña no sale en el puesto, con
+los botones de antes de volar en su fila. Y en el peldaño de cabina, **los pares de
 cabeceo**: dos flechas curvas alrededor del eje de las alas, la del timón en blanco, como el empuje, y la del resto del
 avión en celeste, como la sustentación, a escala de una vuelta por el peso a un cuarto de cuerda.
 

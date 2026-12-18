@@ -1937,8 +1937,13 @@ export class Hud {
           El rótulo va en inglés y no se traduce, como IAS o ALT: es lo que
           pone en la cabina. Lo que se lee sin palabras es la aguja: arriba,
           el morro se queda arriba. Ver flight/model.ts, ControlInputs.trim.
+
+          Y lo que se lee se aparta de él como de un instrumento abierto
+          (data-tocable, ver ui/reparto.ts): es la aguja que se mira volando,
+          y a 900 × 600, en el aire, el subtítulo le pasaba por debajo y
+          perdía el principio de la frase.
         -->
-        <div class="trim" data-hud="trim" hidden role="status">
+        <div class="trim" data-hud="trim" data-tocable hidden role="status">
           <span class="trim__rotulo">TRIM</span>
           <span class="trim__via">
             <!--

@@ -14942,6 +14942,23 @@ button.motor__tecla::after {
   }
 }
 
+/*
+ * **Y en una ventana pequeña, la cuña sola**, sin la curva: a 900 × 600, con
+ * la curva debajo, la tarjeta bajaba hasta media pantalla por la izquierda,
+ * que es donde va lo que se lee cuando el centro lo llevan la orden y la
+ * lámpara, y en el aire la lámpara y el subtítulo se quedaban esperando
+ * (`npm run carteles` con `OGA_FISICA=1 OGA_LECCION=aterrizaje`). Al lado de la
+ * cuña, como en el teléfono, tapaba la fila de botones que en esa anchura
+ * baja a la segunda línea. La lámpara no espera, y lo que no cabe se queda
+ * fuera: la cuña y las flechas siguen, y la curva sale en cuanto la ventana
+ * crece.
+ */
+@media (min-height: 501px) and (max-height: 700px) and (max-width: 1000px) {
+  .hud .curva:not([hidden]) {
+    display: none;
+  }
+}
+
 /* Cada glosa con un trozo de su trazo delante, que es lo que la une a su curva. */
 .curva__leyenda::before {
   content: "";
@@ -25239,3 +25256,4 @@ path.kit-hueco__forma {
     height: 32px;
   }
 }
+
