@@ -267,6 +267,16 @@ piezas HTML que solo cambian de `transform`, que escribirle la cuña al SVG en c
 peldaños de abajo —la sustentación, celeste `#6fcff5`, y el peso, tierra `#c98d52`— y desde Taguató también el empuje,
 blanco, y la resistencia, gris `#a3abb4`, con su contorno oscuro. Ningún color de los que ya significan algo.
 
+Debajo de la cuña, en su misma tarjeta, **la curva de potencia** (`src/flight/curva-de-potencia.ts`): en tinta y
+trazo lleno, lo que pide volar nivelado a cada velocidad; en tinta suave y a rayas, lo que da el motor a fondo; una
+marca de puntos en el fondo, y el avión, un punto en el barro cálido de las gafas puestas con su borde de tinta. Ejes
+fijos para cada avión, para que al sacar los flaps se vea subir. Las curvas se reescriben en el SVG solo cuando cambia
+lo que las mueve, cuatro veces por segundo como mucho; el punto es una pieza HTML que solo cambia de `transform`. En
+Tukã, una palabra en su glosa («Motor»); desde Taguató, las dos glosas con su trazo delante, la cifra del fondo y el
+rótulo IAS kt. En el teléfono apaisado va al lado de la cuña y no debajo. Y en el peldaño de cabina, **los pares de
+cabeceo**: dos flechas curvas alrededor del eje de las alas, la del timón en blanco, como el empuje, y la del resto del
+avión en celeste, como la sustentación, a escala de una vuelta por el peso a un cuarto de cuerda.
+
 **El panel: la concha** (`src/ui/concha.ts`). Todos los paneles tienen la misma anatomía, para que aprender uno sea
 aprenderlos todos: cabecera con **el mismo dibujo del botón que la abre** (28 px, en `--ocre-tinta`) y el título (19
 px); cuerpo, que es lo único que rueda; y la fila de acciones abajo a la derecha, con la principal la última, que es
