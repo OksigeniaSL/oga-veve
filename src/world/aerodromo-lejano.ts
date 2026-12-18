@@ -25,7 +25,7 @@
  */
 
 import { BufferAttribute, BufferGeometry, Color, Group, Points } from "three";
-import { materialDeLuces, ponerOscuridad } from "./material-de-luces";
+import { materialDeLuces, ponerOscuridad, TURNO_DE_LAS_LUCES } from "./material-de-luces";
 
 interface PistaLocal {
   readonly x: number;
@@ -135,6 +135,8 @@ export function crearAerodromoLejano(
   const material = materialDeLuces(3, { cerca: 20000, suelo: 0.35, menor: 0.6 });
   const luces = new Points(geo, material);
   luces.name = "aerodromo-lejano-luces";
+  // Antes que la capa de nubes de debajo del ojo: ver `TURNO_DE_LAS_LUCES`.
+  luces.renderOrder = TURNO_DE_LAS_LUCES;
   grupo.add(luces);
 
   const geoFaro = new BufferGeometry();
@@ -147,6 +149,7 @@ export function crearAerodromoLejano(
   const materialFaro = materialDeLuces(5, { cerca: 30000, suelo: 0.6, menor: 0.6 });
   const puntoFaro = new Points(geoFaro, materialFaro);
   puntoFaro.name = "aerodromo-lejano-faro";
+  puntoFaro.renderOrder = TURNO_DE_LAS_LUCES;
   grupo.add(puntoFaro);
 
   let destello: "blanco" | "verde" | null | undefined;

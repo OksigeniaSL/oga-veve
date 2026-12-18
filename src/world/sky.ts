@@ -1476,6 +1476,13 @@ export interface LuzDeLaCiudadEnLaCapa {
   readonly lado: { value: number };
 }
 
+/**
+ * **El turno de la lámina que queda por debajo del ojo**: después del agua,
+ * que va en −0,5, y de las luces del suelo, ver `TURNO_DE_LAS_LUCES` en
+ * `material-de-luces.ts`. Ver `alPaso`.
+ */
+export const TURNO_DE_LA_LAMINA_DE_DEBAJO = -0.25;
+
 /** Las casillas por lado de la rejilla. Ver `pintarLuzDeLaCapa`. */
 const CASILLAS_DE_LA_LUZ = 64;
 
@@ -2392,7 +2399,7 @@ export function createSky(scenario: Scenario): SkyRig {
        * después del agua; la de encima, antes, como siempre.
        */
       const debajo = bancoDeNubes.position.y + lamina.position.y < ojo.y;
-      lamina.renderOrder = debajo ? -0.25 : -1;
+      lamina.renderOrder = debajo ? TURNO_DE_LA_LAMINA_DE_DEBAJO : -1;
       /*
        * **Y la cara que se ve, con la luz de la ciudad de debajo**: desde
        * encima, la de arriba, con lo que cruza la capa; desde debajo, la de
