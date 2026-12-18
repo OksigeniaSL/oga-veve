@@ -1312,9 +1312,12 @@ y 154,6 en la única de después que vale. Es ruido de la máquina, en los dos s
 **El banco de rendimiento**, con la Intel (`OGA_GPU=1 verificar-rendimiento.mjs tenerife-norte`), una vez antes y
 dos con el cambio: todo dentro y sin un `✗` las tres veces, y ningún material recompilado. Antes, a ×4, el puesto en
 11,4 ms de mediana, en el aire 13,9, en crucero 12,0, en la nube 13,8 y mirando a la bandada 13,0. Con el cambio,
-la primera vez, 21,1 · 16,0 · 15,1 · 13,3 · 21,5, con un trabajo de vitest de otro encargo ocupando dos núcleos al
-lado durante toda la tirada —también el ×1 subió, de 4,2 a 5,5 ms en el puesto, y ahí no hay nada que este cambio
-toque en marcha—.
+la primera vez, 21,1 · 16,0 · 15,1 · 13,3 · 21,5, con un vitest de otro encargo ocupando dos núcleos al lado
+durante toda la tirada —también el ×1 subió, de 4,2 a 5,5 ms en el puesto, y en marcha este cambio no toca nada—;
+la segunda, con la textura ya contada (ver abajo) y el mismo vitest al lado, 13,9 · 14,7 · 13,1 · 22,5 · 13,7. Lo
+que se mueve entre tiradas es la máquina: en marcha no hay fotos que revelar, y las teselas que entran solo cambian
+de hilo. El arranque que da el banco, 8,2 s antes y 8,7 y 7,4 con el cambio: tampoco se le puede pedir más a una
+máquina compartida.
 
 **Lo que el banco dejó de ver, y se ha arreglado.** El banco suma la memoria de texturas por lo que mide la imagen de
 cada una, y una `ImageBitmap` cerrada mide cero por cero: con el cambio daba 85 MB donde antes daba 255, y no porque
