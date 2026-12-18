@@ -59,7 +59,7 @@ import {
 } from "./mapa-del-pavimento";
 import { huellaDelPavimento, pavimentoHorneado } from "./pavimento-horneado";
 import { delante } from "./rumbo";
-import { alturaDeLaIsla, prepararIsla, type IslaInventada } from "./isla-inventada";
+import { alturaDeLaIsla, ladoDelViento, prepararIsla, type IslaInventada } from "./isla-inventada";
 import { esAguaDeCasa } from "./agua-de-casa";
 import { mallarConDetalle } from "./malla-lejana";
 import {
@@ -2437,6 +2437,8 @@ export class Terrain {
     const patches = new ValueNoise2D(this.scenario.seed ^ 0x5eed);
     const patchScale = 7.5 / this.scenario.size;
     const sun = solDelRelieve(this.scenario, this.fecha);
+    // El lado verde y el lado seco, en la isla inventada. Ver `ladoDelViento`.
+    const isla = this.scenario.isla;
 
     for (let row = 0; row < resolution; row++) {
       for (let col = 0; col < resolution; col++) {
@@ -2458,6 +2460,10 @@ export class Terrain {
           variation,
           this.sunlightAt(row, col, sun),
           tint,
+          undefined,
+          isla
+            ? ladoDelViento(isla, positions[index * 3]!, positions[index * 3 + 2]!)
+            : 0,
         );
         colours[index * 3] = tint.r;
         colours[index * 3 + 1] = tint.g;
@@ -3499,6 +3505,11 @@ function colourFor(
   out: Color,
   /** Si ese nudo queda bajo el agua. Ver `esAguaDeCasa` en el horizonte. */
   agua = height < scenario.waterLevel,
+  /**
+   * De qué lado del viento cae, de uno —barlovento— a menos uno —sotavento—.
+   * Solo lo pasa la isla inventada; ver `ladoDelViento`.
+   */
+  viento = 0,
 ): void {
   const bands = scenario.bands;
   let index = 0;
@@ -3521,6 +3532,18 @@ function colourFor(
   }
 
   out.lerp(ROCK, Math.pow(slope, 1.15) * 0.8);
+
+  // El lado verde y el lado seco. El verde se pega donde se pega la nube del
+  // alisio, a media ladera; el seco baja hasta la costa. Menos en la roca
+  // pelada, que es roca a los dos lados.
+  if (viento !== 0 && !agua && height > scenario.waterLevel + 6) {
+    const roca = 1 - Math.min(1, slope * 1.4);
+    if (viento > 0) {
+      const nube = Math.min(1, Math.max(0, (height - 120) / 260)) *
+        Math.min(1, Math.max(0, (1050 - height) / 250));
+      out.lerp(BARLOVENTO, viento * (0.18 + 0.32 * nube) * roca);
+    } else out.lerp(SOTAVENTO, -viento * 0.4 * roca);
+  }
 
   // La mancha mueve la luminosidad arriba y abajo, y de paso empuja un poco
   // hacia el verde húmedo las zonas bajas de cada mancha.
@@ -3547,6 +3570,8 @@ function colourFor(
 }
 
 const WARM = new Color(0xd9c48a);
+const BARLOVENTO = new Color(0x3d5a37);
+const SOTAVENTO = new Color(0x9c8761);
 const COOL = new Color(0x4a6480);
 const ROCK = new Color(0x9b9186);
 const DEEP = new Color(0x27485a);

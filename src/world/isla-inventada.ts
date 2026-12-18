@@ -280,6 +280,27 @@ function conLaFajana(
   return w * cota + (1 - w) * h;
 }
 
+/**
+ * **De qué lado del viento cae un punto**: uno en la costa de barlovento, menos
+ * uno en la de sotavento y cero de través o en la cumbre.
+ *
+ * Es lo que pinta el lado verde y el lado seco (#87): el alisio sube por una
+ * ladera, se enfría, se le pega la nube y deja la lluvia; baja por la otra
+ * seco. En cualquier isla del alisio se ve desde el aire antes que nada, y
+ * una isla con el mismo verde alrededor se lee de plástico.
+ */
+export function ladoDelViento(isla: IslaInventada, x: number, z: number): number {
+  const [cx, cz] = isla.centro;
+  const dx = x - cx;
+  const dz = z - cz;
+  const r = Math.hypot(dx, dz);
+  // Sin raya en la cumbre: ahí se juntan los dos lados.
+  const fuera = suave(300, 1400, r);
+  if (fuera <= 0) return 0;
+  const rumbo = Math.atan2(dx, -dz);
+  return Math.cos(rumbo - (isla.barlovento * Math.PI) / 180) * fuera;
+}
+
 /** Paso suave de 0 a 1 entre `a` y `b`. */
 function suave(a: number, b: number, x: number): number {
   const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
