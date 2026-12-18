@@ -157,3 +157,57 @@ export function giroDeLaCuna(alpha: number): number {
   const grados = (alpha * 180) / Math.PI;
   return Math.max(-CUNA_HASTA, Math.min(CUNA_HASTA, grados));
 }
+
+/**
+ * **Hasta dónde barre un arco de par**, en grados: más ya da la vuelta y se
+ * pisa la punta con la cola.
+ */
+export const ARCO_HASTA = 300;
+
+/** El radio del arco de fuera, el del timón, en veces la envergadura; el de dentro, el 72 % de él. */
+export const ARCO_EN_ENVERGADURAS = 0.3;
+export const ARCO_DE_DENTRO = 0.72;
+
+/**
+ * Los dos pares de cabeceo, en grados de arco con signo (positivo, morro
+ * arriba), y el radio del de fuera, m.
+ */
+export interface ArcosDelCabeceo {
+  /** Lo que pone el timón de profundidad con el compensador: `Fuerzas.cabeceoDelTimon`. */
+  readonly timon: number;
+  /** Lo que pone el resto del avión: el par entero menos el del timón. */
+  readonly resto: number;
+  readonly radio: number;
+}
+
+/**
+ * **Los pares de cabeceo del paso, a escala**, para el peldaño de cabina (#40).
+ *
+ * El modelo no tiene una cola con su brazo: tiene coeficientes, y el par de
+ * cabeceo es su suma (`cmMoment` en `step`): el que da el ángulo —la
+ * estabilidad de la flecha, `cm0 + cmα·α`—, el que frena el giro (`cmQ·q̂`),
+ * el del timón (`cmδ·δ`), el del suelo y el del centrado de hoy. Se dibujan
+ * **dos** arcos y no un reparto en cinco: lo que pone el timón, que es lo que
+ * manda quien vuela, y todo lo demás, que es lo que pone el avión por ser como
+ * es. Suman el par entero que integran las ecuaciones de Euler, así que cuando
+ * miden lo mismo hacia lados contrarios el morro no se mueve —el avión está
+ * compensado—, y cuando uno puede más, el morro gira hacia él. No es un
+ * reparto inventado: el término del timón es el que suma el modelo, y el otro
+ * es el resto de la misma suma.
+ *
+ * A escala del peso y de la cuerda media, como las flechas: **una vuelta
+ * entera es el par del peso entero apoyado a un cuarto de cuerda del centro
+ * de gravedad**, el brazo con el que se cuenta en cualquier libro dónde empuja
+ * el ala. Con una cuerda entera, el par que sostiene la avioneta compensada a
+ * cien nudos era un arco de siete grados, más corto que su propia punta.
+ * Compensado, el JAZ 20 lleva así entre veinticinco y cien grados a cada lado,
+ * según la velocidad; tirando a fondo, el del timón se va a `ARCO_HASTA`.
+ */
+export const VUELTA_EN_CUERDAS = 0.25;
+
+export function arcosDelCabeceo(f: Readonly<Fuerzas>, radio: number, cuerda: number): ArcosDelCabeceo {
+  const ref = f.peso * cuerda * VUELTA_EN_CUERDAS;
+  const grados = (m: number): number =>
+    ref > 0 ? Math.max(-ARCO_HASTA, Math.min(ARCO_HASTA, (360 * m) / ref)) : 0;
+  return { timon: grados(f.cabeceoDelTimon), resto: grados(f.cabeceo - f.cabeceoDelTimon), radio };
+}

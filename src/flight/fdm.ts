@@ -921,6 +921,11 @@ export class CoefficientFlightModel implements FlightModel {
     peso: 0,
     alpha: 0,
     flaps: 0,
+    tren: 0,
+    aerofrenos: 0,
+    motores: 0,
+    cabeceo: 0,
+    cabeceoDelTimon: 0,
   };
 
   fuerzas(): Readonly<Fuerzas> {
@@ -1757,6 +1762,9 @@ export class CoefficientFlightModel implements FlightModel {
     f.peso = masaDe(ac) * GRAVITY;
     f.alpha = s.alpha;
     f.flaps = assisted.flaps;
+    f.tren = assisted.tren;
+    f.aerofrenos = controls.aerofrenos ?? 0;
+    f.motores = controls.engineOn ? enMarcha(this.motores) / n : 0;
 
     // Momentos. Las velocidades angulares se adimensionalizan con la
     // semi-envergadura y la cuerda partido por la velocidad; a velocidad
@@ -1780,6 +1788,8 @@ export class CoefficientFlightModel implements FlightModel {
      * recorrido, tirar más no da más.
      */
     const timon = clamp(assisted.elevator + controls.trim, -1, 1);
+    // Lo que pone el timón en el par, para las gafas de física. Ver `Fuerzas.cabeceoDelTimon`.
+    f.cabeceoDelTimon = qSSimetria * ac.chord * a.cmElevator * timon;
     let timonDeAhora = timon;
     /*
      * **Y el picado del suelo**: en el colchón la cola recibe el aire del ala
@@ -2259,6 +2269,9 @@ export class CoefficientFlightModel implements FlightModel {
 
     s.velocity.addScaledVector(this.force, dt / masaDe(ac));
     s.position.addScaledVector(s.velocity, dt);
+
+    // El par entero que va a mover el morro, para las gafas de física.
+    f.cabeceo = pitchMoment;
 
     // ── Rotación ───────────────────────────────────────────────────────
     // Ecuaciones de Euler: los términos cruzados son los que hacen que un

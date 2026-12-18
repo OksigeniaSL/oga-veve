@@ -62,7 +62,7 @@ import type { Scenario } from "../world/scenarios";
 import { botonesDeLosPaneles } from "./paneles";
 import { PanelDelTiempo } from "./tiempo";
 import type { Tier } from "../flight/tiers";
-import { canalesDe, type Peldano } from "../flight/escalera";
+import { canalesDe, claveDelAviso, type Peldano } from "../flight/escalera";
 import { giroDeLaCuna, type ColorDeLaCuna } from "../flight/gafas-de-fisica";
 import type { Galon } from "../flight/galones";
 import { manga as dibujarManga, MANGA_ALTO } from "./manga";
@@ -886,6 +886,18 @@ export class Hud {
   private cunaTexto!: HTMLElement;
   private cunaValor!: HTMLElement;
   /** Lo último pintado en la cuña, para no tocar el DOM si no cambia. */
+  private curva!: HTMLElement;
+  private curvaNecesaria!: SVGPathElement;
+  private curvaDisponible!: SVGPathElement;
+  private curvaMarca!: SVGLineElement;
+  private curvaPunto!: HTMLElement;
+  private curvaEje!: HTMLElement;
+  private curvaFondoCifra!: HTMLElement;
+  private curvaGlosa!: HTMLElement;
+  private curvaGlosaNecesaria!: HTMLElement;
+  private curvaGlosaDisponible!: HTMLElement;
+  /** Lo último que se escribió de la curva: solo se toca el DOM si cambia. Ver `ponerPuntoDeLaCurva`. */
+  private curvaPintada = { x: Number.NaN, y: Number.NaN, peldano: "" };
   private cunaPintada = { alpha: Number.NaN, color: "", grados: Number.NaN, texto: false, cuando: -Infinity };
   private misionState = false;
   /** Qué cerrar cuando se abre el plano o el tiempo. Ver donde se usa. */
@@ -1734,6 +1746,33 @@ export class Hud {
                 <span class="cuna__valor" data-hud="cuna-valor">0°</span>
               </div>
               <div class="cuna__glosa">${t("hud.fisica.aoa")}</div>
+            </div>
+            <!--
+              La curva de potencia, debajo de la cuña y en la misma tarjeta: las
+              dos curvas en el SVG, que solo se reescriben cuando cambia lo que
+              las mueve (la altura a tramos, el peso, los flaps, el tren), y el
+              punto del avión en una pieza HTML que solo cambia de transform,
+              por lo mismo que la cuña. Ver flight/curva-de-potencia.ts.
+            -->
+            <div class="curva" data-hud="curva" hidden>
+              <div class="curva__dibujo" aria-hidden="true">
+                <svg class="curva__lienzo" viewBox="0 0 150 64">
+                  <path class="curva__ejes" d="M0.75 0 V63.25 H150" />
+                  <line class="curva__marca" data-hud="curva-marca" x1="0" y1="0" x2="0" y2="64" />
+                  <path class="curva__disponible" data-hud="curva-disponible" d="" />
+                  <path class="curva__necesaria" data-hud="curva-necesaria" d="" />
+                </svg>
+                <div class="curva__punto" data-hud="curva-punto"></div>
+              </div>
+              <!-- Los números del eje, desde el peldaño de las cifras: el fondo y el rótulo de cabina. -->
+              <div class="curva__eje" data-hud="curva-eje" hidden>
+                <span class="curva__fondo-cifra" data-hud="curva-fondo-cifra"></span>
+                <span class="curva__rotulo">IAS kt</span>
+              </div>
+              <div class="curva__glosa" data-hud="curva-glosa" hidden>
+                <span class="curva__leyenda curva__leyenda--necesaria" data-hud="curva-glosa-necesaria"></span>
+                <span class="curva__leyenda curva__leyenda--disponible" data-hud="curva-glosa-disponible" hidden>${t("hud.fisica.potencia.aFondo")}</span>
+              </div>
             </div>
           </div>
         </div>
@@ -2669,6 +2708,17 @@ export class Hud {
     this.cunaTexto = pick(this.root, "cuna-texto");
     this.cunaValor = pick(this.root, "cuna-valor");
     this.cunaPintada = { alpha: Number.NaN, color: "", grados: Number.NaN, texto: false, cuando: -Infinity };
+    this.curva = pick(this.root, "curva");
+    this.curvaNecesaria = pick(this.root, "curva-necesaria") as unknown as SVGPathElement;
+    this.curvaDisponible = pick(this.root, "curva-disponible") as unknown as SVGPathElement;
+    this.curvaMarca = pick(this.root, "curva-marca") as unknown as SVGLineElement;
+    this.curvaPunto = pick(this.root, "curva-punto");
+    this.curvaEje = pick(this.root, "curva-eje");
+    this.curvaFondoCifra = pick(this.root, "curva-fondo-cifra");
+    this.curvaGlosa = pick(this.root, "curva-glosa");
+    this.curvaGlosaNecesaria = pick(this.root, "curva-glosa-necesaria");
+    this.curvaGlosaDisponible = pick(this.root, "curva-glosa-disponible");
+    this.curvaPintada = { x: Number.NaN, y: Number.NaN, peldano: "" };
     const cinturon = this.root.querySelector<HTMLElement>('[data-hud="cinturon-mando"]');
     if (cinturon) alPulsar(cinturon, () => this.cinturonHandler?.());
     const baliza = this.root.querySelector<HTMLElement>('[data-hud="baliza-mando"]');
@@ -5007,6 +5057,61 @@ export class Hud {
       p.cuando = ahora;
       this.cunaValor.textContent = `${grados}°`;
     }
+  }
+
+  /**
+   * **La curva de potencia de las gafas**, ya en píxeles (`trazosDeLaCurva`), o
+   * `null` para quitarla. Se llama cuando cambia lo que la mueve, no en cada
+   * imagen: reescribir un trazo de SVG sí cuesta.
+   *
+   * Lo que se lee crece con el peldaño como todo lo demás (`claveDelAviso` y
+   * `canalesDe`): en el del dibujo, ni una letra; en el de la palabra, «Motor»;
+   * desde el de las cifras, la glosa de las dos curvas y el eje de velocidades
+   * con la del fondo en nudos y su rótulo de cabina, IAS kt, sin traducir.
+   */
+  ponerCurva(
+    c: { readonly necesaria: string; readonly disponible: string; readonly fondo: number; readonly fondoKt: number } | null,
+  ): void {
+    if (c === null) {
+      this.curva.hidden = true;
+      return;
+    }
+    this.curva.hidden = false;
+    this.curvaNecesaria.setAttribute("d", c.necesaria);
+    this.curvaDisponible.setAttribute("d", c.disponible);
+    const x = c.fondo.toFixed(1);
+    this.curvaMarca.setAttribute("x1", x);
+    this.curvaMarca.setAttribute("x2", x);
+    const peldano = this.escalera;
+    const glosa = claveDelAviso(peldano, "hud.fisica.potencia", "hud.fisica.potencia.corta");
+    const cifras = canalesDe(peldano).cifra;
+    this.curvaGlosa.hidden = glosa === null;
+    if (glosa !== null) this.curvaGlosaNecesaria.textContent = t(glosa as TranslationKey);
+    this.curvaGlosaDisponible.hidden = !cifras;
+    this.curvaEje.hidden = !cifras;
+    if (cifras) {
+      this.curvaFondoCifra.textContent = String(Math.round(c.fondoKt));
+      this.curvaFondoCifra.style.left = `${x}px`;
+    }
+    this.curvaPintada.peldano = peldano;
+  }
+
+  /**
+   * **El punto del avión en la curva**, px dentro del dibujo (`dondeVaElPunto`):
+   * en cada imagen, pero solo con `transform` y solo si se ha movido un cuarto
+   * de píxel, que menos no se ve.
+   */
+  ponerPuntoDeLaCurva(x: number, y: number): void {
+    const p = this.curvaPintada;
+    if (Math.abs(x - p.x) < 0.25 && Math.abs(y - p.y) < 0.25) return;
+    p.x = x;
+    p.y = y;
+    this.curvaPunto.style.transform = `translate(${x.toFixed(2)}px, ${y.toFixed(2)}px)`;
+  }
+
+  /** Si el peldaño ha cambiado desde que se escribió la curva: entonces se reescribe. */
+  curvaDeOtroPeldano(): boolean {
+    return this.curvaPintada.peldano !== this.escalera;
   }
 
   /** El de «qué hay que hacer». Ver `ui/pantalla-mision.ts`. */

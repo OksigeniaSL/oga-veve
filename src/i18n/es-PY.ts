@@ -2817,6 +2817,10 @@ export const ES_PY = {
   "hud.gafas": "Gafas de sol",
   "hud.fisica": "Gafas de física: mirá las fuerzas que mueven el avión",
   "hud.fisica.aoa": "ángulo de ataque",
+  // La curva de potencia de las gafas: la palabra sola en Tukã, la glosa entera desde Taguató.
+  "hud.fisica.potencia.corta": "Motor",
+  "hud.fisica.potencia": "lo que pide volar nivelado",
+  "hud.fisica.potencia.aFondo": "lo que da a fondo",
   /* El tirador del cuadro de mandos. Lo pidió quien juega: «un botón para
      bajarlo o volver a mostrarlo». */
   /* El cartel de la pantalla de pie: el dibujo lo dice todo, esto acompaña.
