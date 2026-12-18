@@ -247,7 +247,7 @@ export function chorrosDelArco(
 }
 
 /** Cuántos puntos lleva cada chorro. */
-export const PUNTOS_POR_CHORRO = 1600;
+export const PUNTOS_POR_CHORRO = 2400;
 /** Lo que tarda el agua en ir de punta a punta, s: lo de un tiro de ochenta metros. */
 const VUELO = 3.2;
 
@@ -276,18 +276,24 @@ void main() {
   vec3 p = mix(de, a, s);
   p.y += 4.0 * sube * s * (1.0 - s);
   // El chorro sale de la boca como una cuerda y se abre al caer.
-  float abre = 0.12 + 3.2 * s * s;
+  float abre = 0.08 + 1.7 * s * s;
   p += aAzar * abre;
   // Y lo que se suelta del chorro cae un poco más que él: la llovizna de debajo.
-  p.y -= max(aAzar.y, 0.0) * 6.0 * s * s;
+  p.y -= max(aAzar.y, 0.0) * 5.0 * s * s;
   vec4 mv = modelViewMatrix * vec4(p, 1.0);
   gl_Position = projectionMatrix * mv;
   // Llega el frente al abrir y se va la cola al cerrar.
   float hay = step(s, uFrente) * step(uCola, s) * step(aChorro + 0.5, uChorros);
-  float tam = mix(0.45, 1.6, s);
+  float tam = mix(0.28, 0.95, s);
   // Lo que no está, con tamaño cero: ni se rasteriza.
-  gl_PointSize = hay * clamp(tam * uPx / max(-mv.z, 0.1), 1.0, 48.0);
-  vAlfa = hay * smoothstep(0.0, 0.03, s) * (1.0 - smoothstep(0.86, 1.0, s)) * mix(0.85, 0.3, s);
+  gl_PointSize = hay * clamp(tam * uPx / max(-mv.z, 0.1), 1.0, 32.0);
+  /*
+   * El chorro, blanco y prieto en la subida; al bajar se deshace en llovizna,
+   * que casi no se ve. Si llegara al suelo entero, al lado del otro camión
+   * haría una nube que parece humo, y un camión de bomberos echando humo no
+   * es lo que se quiere enseñar.
+   */
+  vAlfa = hay * smoothstep(0.0, 0.02, s) * (1.0 - smoothstep(0.6, 0.9, s)) * mix(0.95, 0.5, s);
 }
 `;
 
@@ -359,7 +365,7 @@ export class ArcoDeAgua {
         uCola: { value: 0 },
         uPx: { value: 400 },
         uChorros: { value: 2 },
-        uColor: { value: new Color(0xeef6fb) },
+        uColor: { value: new Color(0xf3f8fc) },
         uLuz: { value: 1 },
       },
     });

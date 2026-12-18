@@ -125,10 +125,12 @@ try {
     await page.screenshot({ path: ruta });
     console.log(`  ✓ ${nombre}: ${vista}, el avión a ${antes} m del arco, ${camiones} camión(es) → ${ruta}`);
   };
-  await foto("arco-llegando", "chase", 110);
-  await foto("arco-fuera", "chase", 8);
+  // Desde detrás, llegando y a punto de pasar; de lado y desde la ventanilla, debajo; desde
+  // el asiento, a cien metros, que más cerca el agua cruza por encima del parabrisas.
+  await foto("arco-llegando", "chase", 70);
+  await foto("arco-fuera", "chase", 30);
   await foto("arco-de-lado", "izquierda", 0);
-  await foto("arco-cabina", "cockpit", 55);
+  await foto("arco-cabina", "cockpit", 100);
   await foto("arco-ventanilla", "pasaje-izquierda", 0);
   if (errores.length) {
     console.log(`  ✗ errores de la página:\n    ${errores.join("\n    ")}`);
