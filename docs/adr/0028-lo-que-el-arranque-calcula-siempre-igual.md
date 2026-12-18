@@ -1352,3 +1352,143 @@ tamaños.
 - **Lo de antes de H275**, como lo dejó H266: quién le tapa la salida a quién (`retenidos`), de 16 a 19 ms; lo que se
   remonta en cada espera, de 5 a 6; el primer trozo de las ondas, de 6 a 7; montar el campo y el dibujo;
   `reservarArriba` y el repartidor del HUD; el segundo cuadro tras el salto, sin perfilar; y el montaje de Barajas.
+
+## Enmienda H280 (18-12-2026): el segundo cuadro tras el salto, `reservarArriba` y el índice de las teselas (#198)
+
+Lo que quedaba de #198 sin perfilar: el segundo cuadro tras saltar, que H266 dejó en 127 a 158 ms encima de La
+Gomera y en 101 a 119 a crucero; y `reservarArriba` y el repartidor del HUD, que la tanda 131 dejó fuera.
+
+### Lo medido antes, y repartido
+
+Con la sonda de los saltos de H263, a la que se le ha añadido el árbol del perfil del cuadro que sigue al largo y lo
+que se llevan en los dos las funciones del HUD. La compilación de desarrollo de `831929d3`, Chrome sin cabeza con la
+Intel, la CPU ×4 en el salto, tres cargas de cada salto, con la máquina tranquila (carga 4 a 5, ningún otro
+navegador). Los cuadros de alrededor salen de 16,2 a 17,6 ms en las seis, por encima de los 15 que se pedían, y con la
+máquina así no hubo forma de bajar de ahí; H275 ya los tenía de 14,3 a 16,4.
+
+«El segundo» es el que va detrás del largo. Encima de La Gomera el largo es el del salto mismo; a crucero es el
+siguiente, porque la sonda salta después de que el juego haya dado su paso en ese cuadro, que dura unos 31 ms.
+
+| ×4, `831929d3` | Cuadro largo | Segundo cuadro |
+|---|---:|---:|
+| Encima de La Gomera | 206,3 · 208,4 · 226,7 ms | 153,4 · 165,0 · 161,4 ms |
+| A crucero | 140,2 · 140,8 · 159,2 ms | 115,6 · 119,6 · 107,6 ms |
+
+**El segundo cuadro es un paso del juego, sin maquetación forzada** (el navegador lo da como `long-animation-frame`
+con el paso entero dentro y cero de estilo forzado). Encima de La Gomera, 160 ms de media: el paso, 120; el dibujo,
+14; el repartidor del HUD, 7. Del paso, lo que se repite en las tres cargas:
+
+- **Las teselas** (`alPaso`), 15: elegir las nuevas, 9, de ello quitar las de El Hierro del índice que lee el
+  sombreador, 7,6 —todo en `rehacer`—; y pedirlas, 5.
+- La radio, 13,5; el cielo, 10,6 —los cúmulos se recolocan alrededor del ojo y las térmicas de las casillas nuevas se
+  arman la primera vez que se miran, 8—; el plan, 8,5; el trozo de las ondas que toca, 7,7, que es el de H266.
+- Lo demás, decenas de funciones de 2 a 6 ms. Con la CPU a ×4, el perfil reparte las pausas del freno entre lo que
+  esté corriendo, y una función de una línea puede salir con 9 ms (`altoDelLienzo` lo hace): solo cuenta lo que se
+  repite carga tras carga.
+
+A crucero, 114 de media, el paso son 83 y no hay nada mayor de 8: la radio, el cielo, las teclas, el plan, la ruta.
+Es el primer paso del avión en el aire después de catorce segundos en el puesto, y el código de volar arranca frío.
+
+**El HUD, en el cuadro largo**, porque en el segundo no salta el `ResizeObserver` de la barra:
+
+- La llamada del `ResizeObserver` de la barra, de 25,7 a 30,8 ms: `reservarArriba`, de 25 a 30, con dos pasadas de
+  estilo y maquetación del HUD entero —la de medir lo de arriba detrás de escribir lo de la barra, de 13 a 14 ms, y la
+  de medir el rincón (`escribirRincon`) detrás de escribir `--arriba-alto`, de 12 a 15—. Medir la barra, al
+  principio, no cuesta nada: el `ResizeObserver` llama con el cuadro ya maquetado.
+- El repartidor (`ui/reparto.ts`), de 17,5 a 26,4 ms en su `requestAnimationFrame`, casi todo forzado: su primera
+  lectura paga la maquetación de lo que el paso del juego ha cambiado en ese cuadro, que el navegador haría igual
+  antes de pintar. En el segundo cuadro, de 1,3 a 8,9.
+
+### Lo hecho
+
+**El índice de las teselas, sin buscar donde ya se sabe** (`IndiceDeCapas.rehacer`, en
+`world/teselas-de-ortofoto.ts`). Cada celda del índice guarda la más fina de las teselas puestas que la cubre. Al
+poner o quitar una, se buscaba nivel a nivel la más fina en todas sus celdas, aunque otra más fina las tapase; y al
+saltar se quitan de golpe las gruesas de la isla de antes, miles de celdas cada una. Ahora una celda que tiene una
+más fina que la que se pone o se quita se deja como está —esa sigue ganando—; al ponerla, en las demás gana ella; y al
+quitarla, en las que eran suyas se busca solo por debajo de su nivel, porque por encima no había ninguna. Una tesela
+fuera de los niveles de la rejilla va por la búsqueda entera, como siempre. Sale byte a byte lo mismo, filas tocadas
+incluidas: la prueba lo compara con la búsqueda de antes en mil quinientos pasos al azar.
+
+En Node, sin estrangular, quitar de la gruesa a la fina una pirámide de 1.014 teselas alrededor de El Hierro pasa de
+91 ms de mediana a 7,4.
+
+**Lo de arriba y el rincón, medidos enteros antes de escribir** (`medirArriba` en `ui/hud.ts`, `medirElRincon` en
+`ui/escala.ts`). `reservarArriba` medía lo de arriba, escribía `--arriba-alto`, medía el rincón, escribía su alto,
+medía la tarjeta, escribía y medía el tutor. Lo medido solo lo leen esas variables en el `top` del rincón y del tutor
+en cabina, que no les cambia ni el alto ni los lados, así que se mide todo y se escribe después. Y en la llamada del
+`ResizeObserver` de la barra, lo de arriba se mide también antes de escribir lo de la barra si lo que se va a escribir
+no lo mueve: de lo de la barra, solo lo leen el alto de la barra (el `top` del rincón), el ancho de la columna (su
+`right`) y el fondo de la columna (el `top` del rincón en cabina, por `--franja`) —`LO_QUE_MUEVE_EL_RINCON`—. Si
+cambia alguna, se mide otra vez después de escribir, como siempre. `medir-antes-de-escribir.test.ts` lo mira contra la
+hoja como la tanda 131, siguiendo las variables que el HUD se arma con las escritas, y falla si una regla de lo que se
+mide arriba lee otra o la lee en otra propiedad.
+
+### Lo medido después
+
+Con la misma sonda, la compilación de antes y la de esta rama alternadas en cada vuelta y en orden cambiado, tres
+vueltas de cada salto, el 18-12-2026 a las 20:12. **Ninguna carga vale para el cuadro entero**: un vitest entero de
+otro encargo y la CI de otro proyecto pusieron la carga entre 11 y 15, y los cuadros de alrededor salieron de 21,6 a
+41,3 ms. Lo que sí se lee es lo que cada cambio quita o pone en el perfil, carga a carga:
+
+| ×4, alternadas | Antes | Después |
+|---|---:|---:|
+| Segundo cuadro encima de La Gomera: el índice de las teselas (`rehacer`) | 10,7 · 11,7 · 13,4 ms | **3,1 · 5,1 · 1,2 ms** |
+| · las teselas enteras (`alPaso`) | 21,9 · 22,6 · 31,1 ms | 17,6 · 19,8 · 22,9 ms |
+| Cuadro largo a crucero: la llamada de la barra | 56,4 · 42,2 · 106,1 ms | **20,7 · 19,3 · 22,4 ms** |
+| · y la del observador de la tarjeta (`medirse`) | menos de 1 ms | 20,4 · 17,3 · 18,3 ms |
+| · las dos, estilo forzado (navegador), a crucero | 54 · 41 · 102 ms | 40 · 34 · 38 ms |
+| · las dos, estilo forzado, encima de La Gomera | 71 · 35 · 42 ms | 79 · 39 · 61 ms |
+
+**Lo de las teselas se ha ido**, y en las seis cargas: de 11 a 13 ms a 1 a 5 en el segundo cuadro encima de La
+Gomera, con la máquina cargada.
+
+**Lo del HUD, no: el número no llega a cero, y se sabe por qué.** En la llamada de la barra queda una pasada de las
+dos, pero la otra no desaparece: se va al observador de la tarjeta (`medirse`, en `ui/senal.ts`), que llama justo
+detrás en la misma vuelta del `ResizeObserver` y mide el rincón. Al saltar cambian a la vez lo de la barra (el
+camino de «lo mueve», y se mide otra vez después de escribir) y `--arriba-alto`; cada cambio de una variable en la raíz
+del HUD obliga a rehacer el estilo de todo lo que cuelga de ella antes de que nadie vuelva a medir, y esos dos cambios
+van uno detrás de otro porque el segundo sale de medir lo que deja el primero. Antes los pagaba `reservarArriba`;
+ahora, uno ella y otro la tarjeta. En el salto el trabajo es el mismo: las sumas del estilo forzado bailan en los dos
+sentidos con la máquina así.
+
+Se queda porque no cambia lo que se ve, lo mira la prueba contra la hoja, y fuera del salto junta en una pasada lo
+que antes eran varias: cuando la tarjeta cambia de tamaño —en vuelo, a cada orden— cambian a la vez el alto del rincón,
+lo que ocupa sin la frase y a veces sus lados, que antes se escribían y se medían uno detrás de otro; y cuando cambia
+algo de la barra que no mueve el rincón —se va lo de antes de arrancar— a la vez que lo de arriba. Eso no se ha
+medido.
+
+**El banco de rendimiento**, con la Intel (`OGA_GPU=1 verificar-rendimiento.mjs tenerife-norte`), con esta rama y
+con la máquina igual de cargada: todo dentro y sin un `✗`, y ningún material recompilado. A ×4, el puesto en 24,0 ms
+de mediana, en el aire 22,3, en crucero 15,4, en la nube 16,1 y mirando a la bandada 17,3; arranque en 9,6 s. Son
+más que los 10 a 14 de H266 y H275 por lo mismo que los cuadros de alrededor de la sonda.
+
+**El vuelo entero** de Tenerife Norte a La Gomera con el JAZ 60 y la ruta a tiempo real (`OGA_RUTA=1`), con esta
+rama: 84 de 84, y 3 sin medir porque en ese vuelo no pasó lo que miran —nadie en la pista al llegar a la raya, nadie
+que parase al arrancar y nadie que se fuera al aire por la toma larga—. Acabó en «apagar» a los 1.950 s, en el puesto
+de La Gomera.
+
+### Lo que no se ha comprobado
+
+- **El cuadro largo y el segundo enteros, antes y después, con la máquina tranquila.** La única tirada alternada que
+  hubo sitio para lanzar fue con la máquina cargada, y en ella no vale ninguna carga para el cuadro entero; lo que se
+  ha leído es lo que cada cambio quita o pone en el perfil, carga a carga.
+- **Lo que el cambio del HUD quita fuera del salto**, cuando la tarjeta cambia de tamaño y la barra no: está razonado
+  pasada a pasada, no medido.
+- **El vitest entero**: solo las pruebas que tocan lo cambiado (`escala`, `medir-antes-de-escribir`,
+  `teselas-de-ortofoto`, `mundo-vecino`, `sitios-con-modelo` y `cruce-de-la-ventanilla`), 87 de 87.
+- **Una tableta de verdad, Safari y Firefox 98.**
+
+### Lo que queda de #198
+
+- **Las dos pasadas de estilo del HUD al saltar**, de 11 a 14 ms cada una a ×4 con la máquina tranquila: no es un
+  orden que se pueda cambiar, porque `--arriba-alto` sale de medir lo que deja escrito lo de la barra. Cada una
+  costaría menos si el HUD escribiese sus medidas en una caja más pequeña que su raíz —se rehace el estilo de todo lo
+  que cuelga de donde se escribe—, y serían una si se supiese dónde cae el rincón sin medirlo.
+- **El repartidor**, de 17 a 26 ms en el cuadro largo, que es sobre todo la maquetación del propio cuadro.
+- **En el segundo cuadro**, la radio (13,5 ms encima de La Gomera), el cielo (las térmicas de las casillas nuevas,
+  8, que se podrían armar antes para cada vecino como su suelo del tráfico) y el plan (8,5); y a crucero, el primer
+  paso en el aire con el código frío, sin nada mayor de 8.
+- Lo de antes, como lo dejó H275: quién le tapa la salida a quién (`retenidos`, de 17 a 23 ms en el cuadro de La
+  Gomera, que sigue dependiendo de dónde está tu avión), lo que se remonta en cada espera, el primer trozo de las
+  ondas, la subida de las teselas, y el montaje de Barajas.
