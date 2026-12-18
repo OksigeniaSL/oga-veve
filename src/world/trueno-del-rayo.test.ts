@@ -6,7 +6,9 @@ import { AIRE_ESTANDAR, velocidadDelSonido } from "../flight/atmosphere";
 import {
   ALCANCE_DEL_TRUENO,
   CORTE_DEL_RAYO,
+  CuentaDelTrueno,
   distanciaDelRayo,
+  LO_QUE_DURA_EL_TRUENO,
   fuerzaDelTrueno,
   retrasoDelTrueno,
   seOyeElTrueno,
@@ -194,6 +196,56 @@ describe("los truenos que van por el aire", () => {
 });
 
 /*
+ * El trueno que llega tarde se cuenta (#179): la instructora dice por qué
+ * llegó después y cómo se sabe lo lejos que cayó, detrás del trueno y no
+ * encima.
+ */
+describe("la cuenta del trueno", () => {
+  it("cuando acaba el trueno, no mientras suena", () => {
+    const cuenta = new CuentaDelTrueno();
+    expect(cuenta.paso(0.02, 1)).toBe(false);
+    expect(cuenta.paso(LO_QUE_DURA_EL_TRUENO - 0.1, 0)).toBe(false);
+    expect(cuenta.paso(0.2, 0)).toBe(true);
+    expect(cuenta.paso(60, 0)).toBe(false);
+  });
+
+  it("sin trueno no hay nada que contar", () => {
+    const cuenta = new CuentaDelTrueno();
+    for (let i = 0; i < 100; i++) expect(cuenta.paso(1, 0)).toBe(false);
+  });
+
+  it("si llega otro mientras espera, espera a que acabe ese", () => {
+    const cuenta = new CuentaDelTrueno();
+    cuenta.paso(0.02, 1);
+    expect(cuenta.paso(4, 0)).toBe(false);
+    expect(cuenta.paso(0.02, 1)).toBe(false);
+    expect(cuenta.paso(LO_QUE_DURA_EL_TRUENO - 0.1, 0)).toBe(false);
+    expect(cuenta.paso(0.2, 0)).toBe(true);
+  });
+
+  it("y con truenos sin parar, a los quince segundos del primero", () => {
+    const cuenta = new CuentaDelTrueno();
+    let dijo = -1;
+    for (let i = 0; i < 40 && dijo < 0; i++) {
+      // Uno cada dos segundos y medio, como en una tormenta fuerte.
+      const llega = i % 5 === 0 ? 1 : 0;
+      if (cuenta.paso(0.5, llega)) dijo = i * 0.5;
+    }
+    expect(dijo).toBeGreaterThan(LO_QUE_DURA_EL_TRUENO);
+    expect(dijo).toBeLessThanOrEqual(15.5);
+  });
+
+  it("con la pausa no avanza, y un vuelo nuevo la olvida", () => {
+    const cuenta = new CuentaDelTrueno();
+    cuenta.paso(0.02, 1);
+    for (let i = 0; i < 100; i++) expect(cuenta.paso(0, 0)).toBe(false);
+    expect(cuenta.paso(-30, 0)).toBe(false);
+    cuenta.reiniciar();
+    expect(cuenta.paso(60, 0)).toBe(false);
+  });
+});
+
+/*
  * Y el juego los usa: la fuerza de la lluvia ya no elige el trueno, sale de
  * la distancia con el peldaño de los avisos y el aire de ahora, y el rayo que
  * toca el avión va a cero.
@@ -211,5 +263,12 @@ describe("en el juego", () => {
     expect(fuenteDelJuego).toContain("this.saleUnTrueno(0);");
     expect(fuenteDelJuego).toContain("this.truenosEnCamino.paso(dt)");
     expect(fuenteDelJuego).toContain("this.truenosEnCamino.reiniciar();");
+  });
+
+  it("y el que llega tarde lo cuenta la instructora, una vez por vuelo", () => {
+    expect(fuenteDelJuego).toContain(
+      'if (this.cuentaDelTrueno.paso(dt, llegan.length)) this.explicarUnaVez("vuelo.trueno.contar");',
+    );
+    expect(fuenteDelJuego).toContain("this.cuentaDelTrueno.reiniciar();");
   });
 });

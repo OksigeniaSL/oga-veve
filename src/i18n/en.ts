@@ -1828,6 +1828,8 @@ export const EN: Dictionary = {
     "We're inside the storm: that's why it's bumpy, the rain is heavy and you can hear the hail. Calmly: seat belt on, wings level, and keep straight, which is the quickest way out",
   "ejercicio.tormenta.rayoEnElAvion":
     "Lightning hit us, and nothing happens. Almost all the electricity runs along the outer skin of the plane and goes on its way: it's built for that. Every airliner gets hit about once or twice a year",
+  "vuelo.trueno.contar":
+    "Did you hear the thunder? It came a few seconds after the lightning, because sound is much slower than light: it takes about three seconds to travel a kilometre. With the next flash, count the seconds until the thunder and divide them by three: that's how many kilometres away it struck",
   "ejercicio.tormenta.salimos":
     "We're out. That's what it's like inside a storm: bumpy, heavy rain and hail. That's why we don't go in: we go around, far away. Let's try again, from the start",
   "ejercicio.tormenta.bien":

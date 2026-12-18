@@ -331,7 +331,12 @@ import { CURVAR_EL_DIBUJO, instalarCurvatura } from "./world/curvatura";
 import { instalarNiebla } from "./world/niebla";
 import { crearLluvia, type LluviaEnElMundo } from "./world/lluvia";
 import { ENTRE_RAYOS, luzDelRelampago, Relampagos } from "./world/relampago";
-import { distanciaDelRayo, truenoDelRayo, TruenosEnCamino } from "./world/trueno-del-rayo";
+import {
+  CuentaDelTrueno,
+  distanciaDelRayo,
+  truenoDelRayo,
+  TruenosEnCamino,
+} from "./world/trueno-del-rayo";
 import {
   capaDelParte,
   type CapaDeNubes,
@@ -21878,7 +21883,16 @@ export class Game {
 
   private pasoDeLluvia(dt: number): void {
     // Los truenos que ya iban por el aire llegan aunque haya dejado de llover.
-    for (const fuerza of this.truenosEnCamino.paso(dt)) this.audio.trueno(fuerza);
+    const llegan = this.truenosEnCamino.paso(dt);
+    for (const fuerza of llegan) this.audio.trueno(fuerza);
+    /*
+     * Y el primero que llega tarde se cuenta, cuando acaba: por qué llegó
+     * después del destello y cómo se sabe lo lejos que cayó. Solo llegan tarde
+     * desde el peldaño de los números, y de esos dos la instructora explica en
+     * el primero: en el de cabina ya no explica nadie (`explicarUnaVez`). Ver
+     * `CuentaDelTrueno` en `world/trueno-del-rayo.ts`.
+     */
+    if (this.cuentaDelTrueno.paso(dt, llegan.length)) this.explicarUnaVez("vuelo.trueno.contar");
     if (!this.lluvia) return;
     const ojo = this.camera.position;
     const viento = this.vientoAqui?.aire;
@@ -22019,6 +22033,8 @@ export class Game {
   private readonly relampagos = new Relampagos();
   /** Los truenos que van por el aire, de camino. Ver `world/trueno-del-rayo.ts`. */
   private readonly truenosEnCamino = new TruenosEnCamino();
+  /** Cuándo se cuenta el trueno que llegó tarde. Ver `world/trueno-del-rayo.ts`. */
+  private readonly cuentaDelTrueno = new CuentaDelTrueno();
 
   /**
    * **El trueno de un rayo** que cae a `distancia` m del avión: con el aire de
@@ -43872,6 +43888,7 @@ export class Game {
     this.minutosDelTramo = undefined;
     this.momentosDichos.length = 0;
     this.truenosEnCamino.reiniciar();
+    this.cuentaDelTrueno.reiniciar();
   }
 
   /**

@@ -224,3 +224,59 @@ export class TruenosEnCamino {
     this.cola.length = 0;
   }
 }
+
+/**
+ * **Lo que dura un trueno grabado**, s: las tres tomas de `assets/truenos/`
+ * duran seis segundos.
+ */
+export const LO_QUE_DURA_EL_TRUENO = 6;
+
+/**
+ * **Lo más que se espera al silencio**, s desde el primer trueno: en una
+ * tormenta fuerte cae un rayo cada dos segundos y medio, y esperando a que
+ * se callen todos no se contaría nunca. A los quince segundos, «¿oíste el
+ * trueno?» todavía habla del que se oyó.
+ */
+const ESPERA_COMO_MUCHO = 15;
+
+/**
+ * **Cuándo se cuenta el trueno que llegó tarde.** En el peldaño de los números
+ * el trueno llega segundos después del destello —ver `elTruenoLlegaTarde`—, y
+ * esa espera solo enseña algo si alguien dice qué es: que el sonido va mucho
+ * más despacio que la luz y que contando los segundos se sabe lo lejos que
+ * cayó. Lo dice la instructora, una vez por vuelo, **detrás** del trueno y no
+ * encima: el ambiente se agacha cuando habla alguien, y taparía justo lo que
+ * se quiere contar. Así que espera a que acabe el último que haya llegado,
+ * con un tope por si no paran.
+ *
+ * Por el tiempo del juego, como los truenos: con la pausa no avanza.
+ */
+export class CuentaDelTrueno {
+  private desdeElPrimero: number | null = null;
+  private silencio = 0;
+
+  /**
+   * Un paso con los truenos con retraso que han llegado en él; `true` en el
+   * paso en que toca contarlo. Después de decir que sí, vuelve a esperar al
+   * siguiente: quien decide que sea una vez por vuelo es quien lo dice.
+   */
+  paso(dt: number, llegan: number): boolean {
+    const avanza = dt > 0 ? dt : 0;
+    if (this.desdeElPrimero === null) {
+      if (llegan > 0) this.desdeElPrimero = this.silencio = 0;
+      return false;
+    }
+    this.desdeElPrimero += avanza;
+    this.silencio = llegan > 0 ? 0 : this.silencio + avanza;
+    if (this.silencio < LO_QUE_DURA_EL_TRUENO && this.desdeElPrimero < ESPERA_COMO_MUCHO)
+      return false;
+    this.reiniciar();
+    return true;
+  }
+
+  /** Vuelo nuevo: el trueno que se iba a contar era de otro cielo. */
+  reiniciar(): void {
+    this.desdeElPrimero = null;
+    this.silencio = 0;
+  }
+}
