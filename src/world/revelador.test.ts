@@ -171,7 +171,7 @@ describe("la cadena de mipmaps de una tesela", () => {
 });
 
 describe("la foto de una pieza en el Worker", () => {
-  it("vuelve decodificada sin conversión de color, dada la vuelta, y con la copia del color con la vuelta deshecha", async () => {
+  it("vuelve decodificada sin conversión de color y dada la vuelta, con la copia del color pedida pequeña al decodificar", async () => {
     const llamadas: Llamada[] = [];
     const a = ambito({ createImageBitmap: crearDeMentira(llamadas), OffscreenCanvas: Lienzo as never });
     arrancarEn(a);
@@ -181,6 +181,16 @@ describe("la foto de una pieza en el Worker", () => {
     // Lo que three le pedía a la subida del `<img>`: sin conversión de color (NONE), sin premultiplicar y con flipY.
     expect(llamadas).toEqual([
       { fuente: "blob", opciones: { colorSpaceConversion: "none", premultiplyAlpha: "none", imageOrientation: "flipY" } },
+      {
+        fuente: "blob",
+        opciones: {
+          colorSpaceConversion: "none",
+          premultiplyAlpha: "none",
+          resizeWidth: 256,
+          resizeHeight: 256,
+          resizeQuality: "medium",
+        },
+      },
     ]);
     const r = a.enviado[0] as { id: number; imagen: Imagen; color: Uint8ClampedArray };
     expect(r.id).toBe(3);
@@ -188,7 +198,7 @@ describe("la foto de una pieza en el Worker", () => {
     expect(a.transferido[0]).toEqual([r.imagen, r.color.buffer]);
   });
 
-  it("la copia del color se dibuja a 256 de lado y con la vuelta deshecha", async () => {
+  it("la copia del color se dibuja a 256 de lado, sin vuelta, y la pequeña se cierra", async () => {
     const lienzos: Lienzo[] = [];
     class Apuntado extends Lienzo {
       constructor(w: number, h: number) {
@@ -200,11 +210,44 @@ describe("la foto de una pieza en el Worker", () => {
     arrancarEn(a);
     a.onmessage!({ data: { id: 1, tipo: "foto", blob: new Blob(["jpg"]), lado: LADO_DEL_COLOR } });
     await esperar();
-    const copia = lienzos.at(-1)!;
-    expect([copia.width, copia.height]).toEqual([256, 256]);
-    // y' = 256 − y: la fila cero vuelve a ser el norte, como la del lienzo de siempre.
-    expect(copia.dibujado[0]!.transformada).toEqual([1, 0, 0, -1, 0, 256]);
+    const copia = lienzos.find((l) => l.width === 256)!;
+    expect(copia.dibujado[0]!.transformada).toEqual([1, 0, 0, 1, 0, 0]);
     expect(copia.dibujado[0]!.args).toEqual([0, 0, 256, 256]);
+    expect(copia.dibujado[0]!.imagen.width).toBe(256);
+    expect(copia.dibujado[0]!.imagen.cerrada).toBe(true);
+  });
+
+  it("con un lienzo que se pasa a ImageBitmap, vuelve la del lienzo, dibujada a su tamaño, y la decodificada se cierra", async () => {
+    const lienzos: Lienzo[] = [];
+    class Transferible extends Lienzo {
+      constructor(w: number, h: number) {
+        super(w, h);
+        lienzos.push(this);
+      }
+      transferToImageBitmap(): Imagen {
+        return new Imagen(this.width, this.height, this.filas, "lienzo-grande");
+      }
+    }
+    const crear = crearDeMentira([]);
+    const a = ambito({
+      createImageBitmap: async (f, o) => {
+        // La foto de verdad es más grande que la tesela de mentira.
+        const b = (await crear(f, o)) as unknown as Imagen;
+        return (o?.resizeWidth ? b : new Imagen(3072, 2304, b.filas, b.de)) as unknown as ImageBitmap;
+      },
+      OffscreenCanvas: Transferible as never,
+    });
+    arrancarEn(a);
+    a.onmessage!({ data: { id: 2, tipo: "foto", blob: new Blob(["jpg"]), lado: LADO_DEL_COLOR } });
+    await esperar();
+    const r = a.enviado[0] as { imagen: Imagen };
+    expect(r.imagen.de).toBe("lienzo-grande");
+    const grande = lienzos.find((l) => l.width === 3072)!;
+    expect(grande.height).toBe(2304);
+    // A su tamaño y sin transformar: píxel a píxel la misma.
+    expect(grande.dibujado[0]!.args).toEqual([0, 0]);
+    expect(grande.dibujado[0]!.transformada).toEqual([1, 0, 0, 1, 0, 0]);
+    expect(grande.dibujado[0]!.imagen.cerrada).toBe(true);
   });
 
   it("si la foto no se puede decodificar, contesta con error y no se queda callado", async () => {

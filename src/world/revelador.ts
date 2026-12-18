@@ -47,8 +47,11 @@
  * decodifica sin conversión de color, que es lo que three le pedía a la
  * subida (`UNPACK_COLORSPACE_CONVERSION_WEBGL` a `NONE`, porque sRGB y el
  * espacio de trabajo comparten primarios), y dada la vuelta, que es lo que
- * hacía `flipY`, que con una `ImageBitmap` no se aplica. La copia del color
- * sale de la misma foto deshaciendo esa vuelta.
+ * hacía `flipY`, que con una `ImageBitmap` no se aplica. Medido con la Intel,
+ * subiéndolas como las sube three: las cinco fotos de El Hierro y sus
+ * vecinas, byte a byte iguales a las de antes, y los nueve niveles de una
+ * tesela también. La copia del color no es idéntica —es otro reescalado—, y
+ * se queda cerca: ver `foto`.
  *
  * Y la memoria: una `ImageBitmap` guarda la foto decodificada hasta que se
  * cierra. Quien la sube la cierra en cuanto three la ha subido, como ya se
@@ -149,18 +152,47 @@ export function obreroDelRevelado(ambito: AmbitoDelObrero, cadena: typeof cadena
   }
 
   async function foto(blob: Blob, lado: number): Promise<FotoRevelada> {
-    const imagen = await crear(blob, {
-      colorSpaceConversion: "none",
-      premultiplyAlpha: "none",
-      imageOrientation: "flipY",
-    });
-    // La copia del color, con la vuelta deshecha: la fila cero, al norte.
+    const sinConvertir = { colorSpaceConversion: "none", premultiplyAlpha: "none" } as const;
+    const imagen = await crear(blob, { ...sinConvertir, imageOrientation: "flipY" });
+    /*
+     * **La copia del color, decodificada aparte y ya pequeña**, con la fila
+     * cero al norte, como la del lienzo de siempre. Se probó a sacarla de la
+     * foto entera con un lienzo: con la calidad de serie salía con picos de
+     * más de cien sobre doscientos cincuenta y cinco, porque toma un píxel de
+     * cada doce, y el `<img>` de antes se reducía filtrando. Pedida así al
+     * decodificar, a calidad media, se queda de 2 a 11 de diferencia y de
+     * 0,04 a 0,26 de media con la de antes (H275, en las cinco fotos de El
+     * Hierro). Si el navegador no reduce al decodificar, la reduce el lienzo.
+     */
+    const pequena = await crear(blob, { ...sinConvertir, resizeWidth: lado, resizeHeight: lado, resizeQuality: "medium" });
     const lienzo = new (ambito.OffscreenCanvas!)(lado, lado);
     const g = lienzo.getContext("2d", { willReadFrequently: true })!;
-    g.translate(0, lado);
-    g.scale(1, -1);
-    g.drawImage(imagen, 0, 0, lado, lado);
-    return { imagen, color: g.getImageData(0, 0, lado, lado).data };
+    g.imageSmoothingQuality = "medium";
+    g.drawImage(pequena, 0, 0, lado, lado);
+    pequena.close();
+    const color = g.getImageData(0, 0, lado, lado).data;
+    /*
+     * **Y la foto, pasada a un lienzo de su tamaño.** La `ImageBitmap` que sale
+     * de un `Blob` vive en la memoria del proceso, y subirla son decenas de
+     * megas copiados desde el hilo principal: de 17 a 51 ms a ×1 por foto. La
+     * que sale de un lienzo acelerado ya está en la tarjeta, y la subida es
+     * una copia de textura a textura. Se dibuja a su tamaño, sin escala ni
+     * vuelta: píxel a píxel la misma. Si el lienzo no es acelerado, se sube
+     * como la otra, que es lo que había.
+     */
+    try {
+      const grande = new (ambito.OffscreenCanvas!)(imagen.width, imagen.height);
+      const gg = grande.getContext("2d");
+      if (gg) {
+        gg.drawImage(imagen, 0, 0);
+        const enLaTarjeta = grande.transferToImageBitmap();
+        imagen.close();
+        return { imagen: enLaTarjeta, color };
+      }
+    } catch {
+      // Se sube la decodificada, como siempre.
+    }
+    return { imagen, color };
   }
 
   ambito.onmessage = (e) => {
