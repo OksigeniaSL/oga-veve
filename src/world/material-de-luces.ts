@@ -286,3 +286,15 @@ export function lucesDeDosCaras(material: Material): void {
   // compilara antes se quedaría con el programa sin la inyección.
   material.customProgramCacheKey = () => `${llave()}+dos-caras`;
 }
+
+/**
+ * **El turno de las luces del suelo, debajo de la capa de nubes**: las de
+ * la ciudad, las de rodadura, las de los aeródromos lejanos y las de los
+ * faros. Se suman y no escriben profundidad, y las láminas de la capa
+ * tampoco: con el turno de siempre iban después de la lámina que queda por
+ * debajo del ojo —ver `TURNO_DE_LA_LAMINA_DE_DEBAJO` en `sky.ts`— y se veían
+ * a través del mar de nubes cerrado, desde el Teide y desde encima. Van antes
+ * que ella y después del agua, que va en −0,5: la nube de debajo las tapa, y
+ * por un hueco se ven.
+ */
+export const TURNO_DE_LAS_LUCES = -0.3;

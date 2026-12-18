@@ -6,14 +6,17 @@
  * atlas de Falchi y otros (2016, *Science Advances* 2, e1600377), su tabla 1
  * y su tabla 2; las del ojo, de Crumey (2014, *MNRAS* 442, 2600); y las de los
  * observatorios de Canarias, de Alarcón y otros (2021, *The Astronomical
- * Journal* 162, 25) y de Aubé y otros (2020, *MNRAS*, doi:10.1093/mnras/staa2113).
+ * Journal* 162, 25) y de Aubé y otros (2020, *MNRAS*, doi:10.1093/mnras/staa2113);
+ * las de la gente de Tenerife, del padrón del INE a 1-1-2026; y las de la capa
+ * alumbrada, de Kyba y otros (2011, *PLoS ONE* 6, e17307).
  */
 
 import { describe, expect, it } from "vitest";
-import { FOCOS_DE_LUZ, POBLACION_DE_PARAGUAY } from "./focos-de-luz";
+import { FOCOS_DE_LUZ, POBLACION_DE_PARAGUAY, POBLACION_DE_TENERIFE } from "./focos-de-luz";
 import {
   ANCHO_DEL_LIMITE,
   C_DE_WALKER,
+  cenitDesdeElSuelo,
   cieloArtificialEn,
   crearResplandorParaElCielo,
   cuantoBajaElLimite,
@@ -22,7 +25,11 @@ import {
   KM_POR_GRADO,
   leyDeWalker,
   LIMITE_OSCURO,
+  LO_QUE_AMPLIFICA_LA_CAPA,
+  loQueCruzaLaCapa,
   loQueDejaPasarLaCapa,
+  luzEnLaCapa,
+  pintarLuzDeLaCapa,
   ponerResplandor,
   resplandorDe,
   TABLA_IV_DE_WALKER,
@@ -249,7 +256,7 @@ describe("sobre los observatorios de Canarias, con la Ley del Cielo y el mar de 
   });
 
   it("con Walker tal cual, sin la ley, el Roque y el Teide salían por encima de lo medido", () => {
-    const sinLey = FOCOS_DE_LUZ.map(({ leyDelCielo: _, ...f }) => f);
+    const sinLey = FOCOS_DE_LUZ.map(({ leyDelCielo: _, fueraDeLaZona: __, ...f }) => f);
     const cenit = (s: typeof ROQUE): number =>
       cieloArtificialEn(CENIT, ponerResplandor(crearResplandorParaElCielo(), s.lat, s.lon, s.alturaM, 1, sinLey));
     expect(cenit(ROQUE)).toBeGreaterThan(10 * veces(0.03));
@@ -304,5 +311,170 @@ describe("sobre los observatorios de Canarias, con la Ley del Cielo y el mar de 
       expect(ahora).toBeLessThanOrEqual(antes);
       antes = ahora;
     }
+  });
+});
+
+/** Los treinta y un municipios de Tenerife: los que caen dentro de la isla. */
+const DE_TENERIFE = FOCOS_DE_LUZ.filter(
+  (f) => f.pais === "ES" && f.lat > 27.95 && f.lat < 28.62 && f.lon > -16.95 && f.lon < -16.1,
+);
+
+/**
+ * Aubé y otros (2020), su tabla 6: los municipios que la zona que mira a La
+ * Palma toma enteros, y los que deja fuera; La Laguna y Arona, «mix».
+ */
+const DENTRO_DE_LA_ZONA = [
+  "Adeje", "Buenavista del Norte", "Garachico", "La Guancha", "Guía de Isora", "Icod de los Vinos",
+  "La Matanza de Acentejo", "La Orotava", "Puerto de la Cruz", "Los Realejos", "San Juan de la Rambla",
+  "Santa Úrsula", "Santiago del Teide", "El Sauzal", "Los Silos", "Tacoronte", "El Tanque", "Tegueste",
+  "La Victoria de Acentejo",
+];
+const FUERA_DE_LA_ZONA = [
+  "Arafo", "Arico", "Candelaria", "Fasnia", "Granadilla de Abona", "Güímar", "El Rosario",
+  "San Miguel de Abona", "Santa Cruz de Tenerife", "Vilaflor de Chasna",
+  "San Cristóbal de La Laguna", "Arona",
+];
+
+describe("Tenerife entera, municipio a municipio", () => {
+  const TEIDE = { lat: 28.30033, lon: -16.51221, alturaM: 2384 };
+  /** El cenit del Teide con solo esos focos. */
+  const enElTeide = (focos: typeof FOCOS_DE_LUZ): number =>
+    cieloArtificialEn(CENIT, ponerResplandor(crearResplandorParaElCielo(), TEIDE.lat, TEIDE.lon, TEIDE.alturaM, 1, focos));
+  /** Lo artificial del cenit del Teide frente a lo natural, en V: 2,20 frente a 2,22 (Aubé y otros, tabla 5). */
+  const ARTIFICIAL = 2.2 / 2.22;
+
+  it("están los treinta y uno, y suman la gente de la isla en el padrón de 2026", () => {
+    expect(DE_TENERIFE.length).toBe(31);
+    expect(new Set(DE_TENERIFE.map((f) => f.nombre)).size).toBe(31);
+    expect(DE_TENERIFE.reduce((s, f) => s + f.poblacion, 0)).toBe(POBLACION_DE_TENERIFE);
+    // Y con la del ISTAC de un año antes, 966 469, a menos de un 1 %.
+    expect(Math.abs(POBLACION_DE_TENERIFE / 966469 - 1)).toBeLessThan(0.01);
+  });
+
+  it("los que la zona toma enteros llevan la luz de la ley, y los demás la de fuera", () => {
+    expect(DENTRO_DE_LA_ZONA.length + FUERA_DE_LA_ZONA.length).toBe(31);
+    for (const n of DENTRO_DE_LA_ZONA) {
+      const f = DE_TENERIFE.find((f) => f.nombre === n);
+      expect(f?.leyDelCielo, n).toBe("Tenerife");
+      expect(f?.fueraDeLaZona, n).toBeUndefined();
+    }
+    for (const n of FUERA_DE_LA_ZONA) {
+      const f = DE_TENERIFE.find((f) => f.nombre === n);
+      expect(f?.leyDelCielo, n).toBeUndefined();
+      expect(f?.fueraDeLaZona, n).toBe("Tenerife");
+    }
+  });
+
+  it("el Teide, por zonas, como lo reparte Aubé: 43,5 % de dentro y 53,6 % de fuera, a un 15 %", () => {
+    const dentro = enElTeide(DE_TENERIFE.filter((f) => f.leyDelCielo));
+    const fuera = enElTeide(DE_TENERIFE.filter((f) => !f.leyDelCielo));
+    expect(dentro / (0.435 * ARTIFICIAL)).toBeGreaterThan(0.85);
+    expect(dentro / (0.435 * ARTIFICIAL)).toBeLessThan(1.15);
+    expect(fuera / (0.536 * ARTIFICIAL)).toBeGreaterThan(0.85);
+    expect(fuera / (0.536 * ARTIFICIAL)).toBeLessThan(1.15);
+    // Y todo junto, lo de Illumina con el cielo despejado: la artificial, la natural.
+    expect(enElTeide(FOCOS_DE_LUZ) / ARTIFICIAL).toBeGreaterThan(0.85);
+    expect(enElTeide(FOCOS_DE_LUZ) / ARTIFICIAL).toBeLessThan(1.15);
+  });
+
+  it("Güímar, el segundo que más aclara el Teide según Aubé, ya no se carga en Santa Cruz y La Laguna", () => {
+    const de = (n: string): number => enElTeide(DE_TENERIFE.filter((f) => f.nombre === n));
+    // Aubé: Güímar 9,6 %, Santa Cruz 6,9 % y La Laguna 4,5 %.
+    expect(de("Güímar")).toBeGreaterThan(de("Santa Cruz de Tenerife"));
+    expect(de("Güímar")).toBeGreaterThan(de("San Cristóbal de La Laguna"));
+  });
+});
+
+describe("la cara de la capa, alumbrada por la ciudad de debajo", () => {
+  const SANTA_CRUZ = { lat: 28.4672, lon: -16.2508 };
+  const SC = FOCOS_DE_LUZ.find((f) => f.nombre === "Santa Cruz de Tenerife")!;
+  /** El estratocúmulo del alisio. */
+  const GROSOR = 450;
+
+  it("sin ciudad debajo, nada: en medio del Atlántico, y en el Chaco casi nada", () => {
+    expect(luzEnLaCapa(30, -30, GROSOR, 1)).toEqual({ abajo: 0, arriba: 0 });
+    expect(luzEnLaCapa(-22.5, -61.5, GROSOR, 1).abajo).toBeLessThan(0.1);
+  });
+
+  it("de día, nada: las luces están apagadas", () => {
+    expect(luzEnLaCapa(SANTA_CRUZ.lat, SANTA_CRUZ.lon, GROSOR, 0)).toEqual({ abajo: 0, arriba: 0 });
+  });
+
+  it("con más gente, más: el doble de gente, el doble de luz", () => {
+    const una = luzEnLaCapa(SC.lat, SC.lon + 0.2, GROSOR, 1, [SC]);
+    const doble = luzEnLaCapa(SC.lat, SC.lon + 0.2, GROSOR, 1, [{ ...SC, poblacion: 2 * SC.poblacion }]);
+    expect(una.abajo).toBeGreaterThan(0);
+    expect(doble.abajo / una.abajo).toBeGreaterThan(1.9);
+    expect(doble.arriba).toBeGreaterThan(una.arriba);
+  });
+
+  it("y con la luz de cada uno: la misma gente bajo la ley alumbra menos la capa", () => {
+    const fuera = luzEnLaCapa(SC.lat, SC.lon, GROSOR, 1, [SC]);
+    const dentro = luzEnLaCapa(SC.lat, SC.lon, GROSOR, 1, [{ ...SC, fueraDeLaZona: undefined, leyDelCielo: "Tenerife" }]);
+    expect(dentro.abajo).toBeLessThan(fuera.abajo);
+  });
+
+  it("la cara de abajo es lo que aclara la capa el cielo despejado de la ciudad: 10,1 veces (Kyba y otros, 2011)", () => {
+    const despejado = cenitDesdeElSuelo(SANTA_CRUZ.lat, SANTA_CRUZ.lon);
+    // El mismo cenit que cuentan la cúpula y las estrellas desde el suelo.
+    const cupula = cieloArtificialEn(CENIT, ponerResplandor(crearResplandorParaElCielo(), SANTA_CRUZ.lat, SANTA_CRUZ.lon, 0, 1));
+    // La cúpula deja fuera lo que no llega a una diezmilésima, y nada más.
+    expect(despejado / cupula).toBeCloseTo(1, 4);
+    expect(LO_QUE_AMPLIFICA_LA_CAPA).toBe(10.1);
+    expect(luzEnLaCapa(SANTA_CRUZ.lat, SANTA_CRUZ.lon, GROSOR, 1).abajo).toBeCloseTo(10.1 * despejado, 6);
+    // Y en Berlín, con la capa, 16,5 magnitudes: unas ciento cuarenta veces el
+    // natural. Santa Cruz cae en el mismo orden: entre treinta y trescientas.
+    expect(luzEnLaCapa(SANTA_CRUZ.lat, SANTA_CRUZ.lon, GROSOR, 1).abajo).toBeGreaterThan(30);
+    expect(luzEnLaCapa(SANTA_CRUZ.lat, SANTA_CRUZ.lon, GROSOR, 1).abajo).toBeLessThan(300);
+  });
+
+  it("la de arriba, con lo que cruza la capa: unas tres décimas en el estratocúmulo, menos cuanto más gorda", () => {
+    const T = loQueCruzaLaCapa(GROSOR);
+    expect(T).toBeGreaterThan(0.25);
+    expect(T).toBeLessThan(0.4);
+    expect(loQueCruzaLaCapa(800)).toBeLessThan(T);
+    expect(loQueCruzaLaCapa(0)).toBe(1);
+    const l = luzEnLaCapa(SANTA_CRUZ.lat, SANTA_CRUZ.lon, GROSOR, 1);
+    expect(l.arriba / l.abajo).toBeCloseTo(T / (1 - T), 6);
+    expect(l.arriba).toBeLessThan(l.abajo);
+  });
+
+  it("encima de la ciudad más que lejos de ella: desde el Teide, la capa de la costa brilla y la del monte no", () => {
+    const sobreLaCiudad = luzEnLaCapa(SANTA_CRUZ.lat, SANTA_CRUZ.lon, GROSOR, 1).arriba;
+    // Sobre el mar del norte de Anaga, a veinte kilómetros de la ciudad.
+    const sobreElMar = luzEnLaCapa(28.65, -16.25, GROSOR, 1).arriba;
+    expect(sobreElMar).toBeLessThan(0.2 * sobreLaCiudad);
+  });
+
+  it("la rejilla de la tarjeta dice lo mismo que la cuenta, casilla a casilla, a un 5 %", () => {
+    const n = 32;
+    const ladoKm = 64;
+    const casillas = new Uint8Array(n * n);
+    const lat0 = 28.3;
+    const lon0 = -16.45;
+    const maximo = pintarLuzDeLaCapa(casillas, n, lat0, lon0, ladoKm);
+    expect(maximo).toBeGreaterThan(0);
+    const cosLat = Math.cos((lat0 * Math.PI) / 180);
+    let comparadas = 0;
+    for (const [fila, col] of [[3, 20], [10, 10], [16, 16], [25, 5], [30, 30], [5, 28]] as const) {
+      const norte = ladoKm / 2 - (fila + 0.5) * (ladoKm / n);
+      const este = -ladoKm / 2 + (col + 0.5) * (ladoKm / n);
+      const lat = lat0 + norte / KM_POR_GRADO;
+      const lon = lon0 + este / (KM_POR_GRADO * cosLat);
+      const cuenta = luzEnLaCapa(lat, lon, GROSOR, 1).abajo;
+      const raiz = casillas[fila * n + col]! / 255;
+      const rejilla = raiz * raiz * maximo;
+      // Lo que se queda fuera de la rejilla es menos de una décima por ciudad.
+      if (cuenta < 5) continue;
+      expect(Math.abs(rejilla / cuenta - 1), `fila ${fila}, columna ${col}`).toBeLessThan(0.05);
+      comparadas++;
+    }
+    expect(comparadas).toBeGreaterThan(3);
+  });
+
+  it("y sin ciudad cerca, la rejilla queda a cero", () => {
+    const casillas = new Uint8Array(16 * 16).fill(7);
+    expect(pintarLuzDeLaCapa(casillas, 16, 30, -30, 80)).toBe(0);
+    expect(casillas.every((c) => c === 0)).toBe(true);
   });
 });

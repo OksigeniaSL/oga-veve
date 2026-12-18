@@ -90,7 +90,7 @@ import { conPlazo, PLAZO_DE_IMAGEN } from "../datos/con-plazo";
 import { partirLoLargo } from "./curvatura";
 import type { Sitio } from "./entre-aerodromos";
 import { encendidoSegunElSol } from "./luces-de-rodadura";
-import { materialDeLuces, ponerOscuridad } from "./material-de-luces";
+import { materialDeLuces, ponerOscuridad, TURNO_DE_LAS_LUCES } from "./material-de-luces";
 import type { Obstaculos } from "./obstaculos";
 import { giroDelModelo } from "./rumbo";
 
@@ -522,6 +522,8 @@ export class SitiosConModelo {
     geo.setAttribute("color", new BufferAttribute(new Float32Array(n * 3), 3));
     this.luces = new Points(geo, material);
     this.luces.name = "luces-de-faro";
+    // Antes que la capa de nubes de debajo del ojo: ver `TURNO_DE_LAS_LUCES`.
+    this.luces.renderOrder = TURNO_DE_LAS_LUCES;
     // Unos pocos puntos que se mueven al saberse el suelo: la esfera que los
     // envuelve se quedaría vieja, y mirar si caben en pantalla no ahorra nada.
     this.luces.frustumCulled = false;

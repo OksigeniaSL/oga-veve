@@ -49,9 +49,11 @@ import {
   rasanteEn,
   SOL_RASANTE,
   solDeLaCupula,
+  TURNO_DE_LA_LAMINA_DE_DEBAJO,
   updateSky,
   type SkyRig,
 } from "./sky";
+import { TURNO_DE_LAS_LUCES } from "./material-de-luces";
 import {
   bajadaDelHorizonte,
   caida,
@@ -533,6 +535,12 @@ describe("el agua sobre la tierra", () => {
 });
 
 describe("la capa de nubes", () => {
+  it("tapa las luces de la ciudad de debajo: van antes que la lámina de debajo del ojo y después del agua", () => {
+    expect(TURNO_DE_LAS_LUCES).toBeLessThan(TURNO_DE_LA_LAMINA_DE_DEBAJO);
+    // El agua, los lagos y las lagunas, en −0,5: las luces de la costa, encima.
+    expect(TURNO_DE_LAS_LUCES).toBeGreaterThan(-0.5);
+  });
+
   it("va plana, sin la curva de la Tierra", () => {
     /*
      * Con la curva no podía ir en dos triángulos —bajaba entera lo que bajan

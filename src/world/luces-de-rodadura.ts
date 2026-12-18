@@ -52,6 +52,7 @@ import {
 } from "three";
 import { sobreLaPista, type Aerodrome, type Punto } from "./aerodrome";
 import { laRedonda } from "./luces-de-posicion";
+import { TURNO_DE_LAS_LUCES } from "./material-de-luces";
 
 /** Cada cuántos metros va una luz de borde. Es la separación de verdad. */
 export const SEPARACION_BORDE = 30;
@@ -279,6 +280,8 @@ function montarLasLuces(
     }),
   );
   puntos.name = "rodadura-puntos";
+  // Antes que la capa de nubes de debajo del ojo: ver `TURNO_DE_LAS_LUCES`.
+  puntos.renderOrder = TURNO_DE_LAS_LUCES;
   grupo.add(puntos);
 
   const ponerSol = (seno: number): void => {

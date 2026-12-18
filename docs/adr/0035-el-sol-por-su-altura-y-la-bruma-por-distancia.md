@@ -217,3 +217,245 @@ de compilación. Lo que se ve:
   debajo del sol y de espaldas el de enfrente; el mismo lóbulo que la cúpula;
   los uniforms compartidos en todas las plantillas; y el rayo declarado en todo
   vértice que lo necesita.
+
+## Enmienda H276 (18-12-2026): Tenerife entera en el resplandor, y la capa de nubes alumbrada por la ciudad de debajo (#179)
+
+Va aquí porque es la luz del cielo de noche, la que cuentan `sky.ts` y sus
+sombreadores. El resplandor de las ciudades (tandas 137 y 138) entró sin ADR:
+su porqué está en la cabecera de `world/resplandor-de-ciudades.ts` y en los
+comentarios de #179. Esta enmienda cuenta lo que le cambia la H276.
+
+### Lo que había
+
+- **Tenerife solo con sus municipios grandes**, once de treinta y uno. La luz
+  de los demás —Güímar, Arico, Fasnia, Arafo, El Rosario, San Miguel, Santa
+  Úrsula…— no estaba. El cenit del Teide salía bien en total (1,07 veces el
+  natural, frente al 0,99 de Illumina), pero cargado en Santa Cruz, La Laguna
+  y Candelaria: un 50 % del cielo del Teide entre las tres, cuando Aubé y
+  otros (2020, su tabla 6) les dan un 15,6 %.
+- **La cara de arriba de la capa de nubes, sin pintar.** La luz de la ciudad
+  que cruza la capa rebotando sale por arriba encima de la propia ciudad, y
+  `loQueDejaPasarLaCapa` lo decía y no la contaba. Desde el Teide o desde un
+  avión sobre el mar de nubes, la capa salía igual de gris encima de Santa
+  Cruz que encima del mar. Y la de abajo, vista desde debajo, tampoco llevaba
+  la luz de la ciudad.
+
+### Los municipios de Tenerife
+
+Los treinta y un municipios, cada uno con su gente del padrón municipal a 1 de
+enero de 2026 (cifras oficiales del INE, la tabla de la provincia de Santa Cruz
+de Tenerife, el mismo padrón que los demás de España) y su sitio de
+OpenStreetMap. Suman 969 563, que es la isla (`POBLACION_DE_TENERIFE`; el ISTAC
+daba 966 469 un año antes). San Miguel de Abona va en Las Chafiras y Santiago
+del Teide en Puerto de Santiago, donde vive su gente, como ya iban Arona,
+Adeje y Granadilla.
+
+Bajo la Ley del Cielo, los diecinueve que la tabla 6 de Aubé y otros pone
+enteros en la zona que mira a La Palma: Adeje, Buenavista del Norte,
+Garachico, La Guancha, Guía de Isora, Icod, La Matanza, La Orotava, el Puerto
+de la Cruz, Los Realejos, San Juan de la Rambla, Santa Úrsula, Santiago del
+Teide, El Sauzal, Los Silos, Tacoronte, El Tanque, Tegueste y La Victoria. Los
+otros diez, fuera. **La Laguna y Arona**, que la tabla da como mixtos, siguen
+fuera enteros: el artículo no dice qué parte de su gente queda dentro, y no se
+ha encontrado quien lo diga. Repartirlas a ojo sobre el mapa de la zona sería
+inventar el número.
+
+### Y la calibración, que cambia
+
+Con todos dentro, Walker tal cual se pasa también en los de fuera de la zona:
+los doce de fuera dan 1,25 veces el natural en el cenit del Teide, y Aubé y
+otros, 0,53. Es lo mismo que pasaba con los de dentro, aunque menos: municipio
+a municipio, la razón entre Illumina y Walker tiene la mediana en 0,25 dentro
+de la zona y en 0,50 fuera. Que Walker se pase también fuera de la ley dice que
+buena parte de lo que se pasa no es el alumbrado, sino el sitio: el Teide mira
+desde 2400 m, por encima de la inversión y con el aire limpio, y Walker midió
+en los valles de California. La mitad que separa una zona de la otra sí puede
+ser la ley. Con lo medido no se separa más, y el número va donde ya iba el de
+la ley: en la luz por habitante de cada municipio, calibrada con la misma
+tabla.
+
+| Luz por habitante, frente a Walker | antes | ahora | de dónde |
+| --- | --- | --- | --- |
+| Tenerife, dentro de la zona | 0,27 | 0,26 | los 19 dan el 43,5 % de la tabla 6; antes, los 6 que había, el 34,0 % |
+| Tenerife, fuera de la zona | 1 | 0,42 | los 12 dan el 53,6 % (`LUZ_FUERA_DE_LA_ZONA`) |
+| La Palma | 0,014 | 0,025 | lo que falta hasta el 2 % del Roque, con las otras islas en una centésima |
+
+Lo de La Palma cambia por lo de Tenerife: desde el Roque, las otras islas
+aclaraban 1,5 centésimas y ahora una, y la cifra de La Palma es lo que queda
+hasta el 2 % medido.
+
+El cielo, en veces el natural del cenit:
+
+| | medido | antes | ahora |
+| --- | --- | --- | --- |
+| Teide (2384 m), despejado | 0,99 (Illumina); de 0,50 a 1,23 según la noche | 1,07 | 0,99 |
+| Teide, lo de dentro de la zona | 0,43 | 0,34 | 0,43 |
+| Teide, lo de fuera | 0,53 | 0,70 | 0,53 |
+| Teide, lo de las otras islas | 0,03 | 0,03 | 0,03 |
+| Roque de los Muchachos (2152 m) | 0,02 | 0,020 | 0,020 |
+| Centro de Santa Cruz, en el suelo | sin medida | 19,8 | 8,6 |
+| Centro de La Laguna, en el suelo | sin medida | 19,2 | 8,7 |
+| Los Rodeos, a 1500 m | sin medida | 12,4 | 6,0 |
+| Santa Cruz de La Palma, en el suelo | sin medida | 0,07 | 0,10 |
+| Gente de Canarias con el cenit por encima de diecisiete veces | España entera, 41,5 % (Falchi) | 41,6 % | 19,0 % |
+
+**Lo que cuesta esta decisión, dicho:** el cielo de las propias ciudades de
+Tenerife fuera de la zona baja a menos de la mitad. Santa Cruz y La Laguna
+siguen sin Vía Láctea —por encima de cuatro veces el natural—, pero ya no
+pasan de diecisiete, y la cuenta de Canarias contra el atlas de Falchi, que
+cuadraba con España entera, se queda en la mitad. Esa cuenta nunca fue una
+medida de Canarias, porque el atlas no da regiones, y la del Teide sí lo es;
+se ha preferido la que está medida. No se ha encontrado nada medido dentro de
+Santa Cruz o de La Laguna con que decidirlo. Si aparece, la luz de fuera de la
+zona se vuelve a calibrar con las dos.
+
+### La capa alumbrada por la ciudad de debajo
+
+De noche, la capa de nubes lleva la luz de las ciudades que tiene debajo, en
+las dos caras, con los mismos focos y la misma luz que el resplandor
+(`luzEnLaCapa`):
+
+- **La cara de abajo**, la que se ve desde debajo: `10,1` veces el cielo
+  artificial del cenit despejado en ese sitio. Es lo que midieron Kyba, Ruhtz,
+  Fischer y Hölker (2011, «Cloud coverage acts as an amplifier for ecological
+  light pollution in urban ecosystems», *PLoS ONE* 6, e17307) dentro de
+  Berlín: de noche y sin luna, el cielo cubierto, 10,1 veces el despejado, 16,5
+  magnitudes por segundo de arco cuadrado. Lo que se ve ahí desde el suelo es
+  la base de la nube alumbrada por las farolas.
+- **La de arriba**, la que se ve desde el Teide o desde un avión encima: la
+  luz que cruza la capa, frente a la que devuelve, `T/(1 − T)` de la de abajo.
+  `T` es la aproximación de Eddington para una nube que no absorbe,
+  `1/(1 + ¾·(1 − g)·τ)`, con el espesor óptico de Stephens (1978,
+  `τ = 3·W/(2·ρ·r)`, 0,3 g/m³ de agua y gotas de diez micras: veinte en los
+  450 m del estratocúmulo) y la asimetría de las gotas de Hansen y Travis
+  (1974, 0,85). Sale 0,31; con los 800 m de una capa que llueve, 0,20. Es lo
+  que refleja de día el estratocúmulo marino, entre seis y siete décimas.
+- **Dentro de la nube**, el gris de dentro lleva lo mismo: la de abajo en la
+  base y la de arriba en el techo.
+- **De día, nada**: va con `encendidoSegunElSol`, como el resplandor.
+
+| Sobre | cenit despejado | cara de abajo | cara de arriba | lo que suma la de arriba, sRGB |
+| --- | --- | --- | --- | --- |
+| Santa Cruz | 8,6 | 87 | 38 | 95, 61, 33 |
+| La Orotava | 3,5 | 35 | 15 | 60, 37, 18 |
+| Puerto de la Cruz | 3,1 | 32 | 14 | 57, 35, 17 |
+| Güímar | 2,8 | 29 | 13 | 54, 33, 16 |
+| Los Cristianos | 5,0 | 51 | 22 | 73, 46, 24 |
+| Las Cañadas | 0,8 | 8 | 4 | 27, 14, 5 |
+| El mar al norte de Anaga | 0,7 | 7 | 3 | 25, 13, 4 |
+| Santa Cruz de La Palma | 0,1 | 1 | 0,4 | 4, 2, 1 |
+| Las Palmas | 20 | 206 | 90 | 141, 94, 54 |
+
+En veces el cielo natural del cenit, que en la cúpula es `0x03050c`; la última
+columna es solo lo que suma la ciudad, sin la luz de la nube ni la niebla.
+Encima de La Palma casi no se nota, y es lo que toca: la ley.
+
+**Cómo lo pinta la tarjeta.** Recorrer las ciudades en cada píxel de cinco
+láminas transparentes que tapan media pantalla no cabe en una tablet: ocho
+ciudades serían un centenar de operaciones por píxel en cada lámina, y son
+cinco. Así que la luz de la cara de abajo va en una rejilla de 64 × 64
+casillas, en un solo canal de un byte y guardada en raíz para que lo débil
+tenga escalones (`pintarLuzDeLaCapa`), que cubre 1,3 veces la capa alrededor
+del ojo. Se pinta con los focos al poner la capa, al cambiarla, al cambiar de
+sitio y cuando el ojo se ha ido un sexto de la capa: 1,4 ms en el portátil,
+unos seis con la CPU a cuatro, cada doce kilómetros en Los Rodeos. En la
+tarjeta, un acceso a la textura y una suma por píxel, con la fuerza de cada
+lámina según la cara que se ve; y con la fuerza a cero —de día o sin capa— una
+condición sobre un uniforme se lo salta. La rejilla no es un mapa de nadie: es
+la misma cuenta que `cenitDesdeElSuelo`, comprobada casilla a casilla en las
+pruebas.
+
+### Lo que no
+
+- **Lo que amplifica la capa lejos de la ciudad.** Kyba y otros miden 10,1
+  dentro de Berlín y 2,8 a 32 km, en el campo, sobre un cielo que ya era medio
+  natural; aquí va 10,1 en todas partes, con la caída de Walker. Lejos de las
+  ciudades la capa sale algo más alumbrada de lo que toca, en una luz que ya
+  casi no se ve.
+- **Las ciudades por encima de la capa**: se suponen todas por debajo de la
+  base, como en `loQueDejaPasarLaCapa`. Un pueblo de cumbre por encima del mar
+  de nubes no alumbraría su cara de abajo.
+- **La luz que la capa devuelve al suelo**, que alumbra las calles bajo un
+  cielo cubierto: es la contaminación en el suelo, y no entraba.
+- **La Laguna y Arona partidas por la zona**: ver arriba.
+
+### Lo que cuesta
+
+`OGA_GPU=1 OGA_HORA=23 OGA_FECHA=2026-12-08 node scripts/verificar-rendimiento.mjs
+tenerife-norte`, con la Intel del portátil (`ANGLE (Intel, Mesa Intel(R) Iris(R)
+Xe Graphics (RPL-P), OpenGL 4.6)`) y **con el mar de nubes puesto**:
+`OGA_METAR="METAR GCXO 082300Z 03012KT 9999 BKN015 15/12 Q1020"`, la base a
+unos 1080 m y el techo a 1530. Así el «aire», a 850 m, ve la cara de abajo; el
+«crucero», a 3600 m, la de arriba; y la «nube» va dentro. Antes es una copia
+fija del árbol sin el cambio (`4dfb86c3`), con los mismos enlaces. Mediana del
+cuadro con la CPU a cuatro (la tablet de gama media, límite de 33,3 ms) y
+tiempo de la tarjeta con la CPU a uno:
+
+| Sitio | ×4 antes | ×4 después | tarjeta ×1 antes | tarjeta ×1 después |
+| --- | --- | --- | --- | --- |
+| puesto | 11,2 ms | 11,4 ms | 1,91 ms | 2,00 ms |
+| aire | 13,1 ms | 13,5 ms | 2,38 ms | 2,35 ms |
+| crucero | 12,2 ms | 14,0 ms | 3,24 ms | 3,72 ms |
+| nube | 14,5 ms | 15,1 ms | 3,13 ms | 3,36 ms |
+
+Todo dentro y sin `✗`. El crucero subía, así que se repitió solo con el
+crucero y la nube, dos veces, cada vez el después primero y el antes detrás:
+
+| Vuelta | crucero ×4 | nube ×4 | crucero, tarjeta ×1 | nube, tarjeta ×1 |
+| --- | --- | --- | --- | --- |
+| segunda, después | 15,4 ms | **46,3 ms ✗** | 6,35 ms | 7,17 ms |
+| segunda, antes | 13,6 ms | 14,2 ms | 4,05 ms | 3,58 ms |
+| tercera, después | 12,1 ms | 14,2 ms | 3,36 ms | 3,25 ms |
+| tercera, antes | 11,8 ms | 14,2 ms | 3,46 ms | 2,95 ms |
+
+La segunda vuelta del después salió con la tarjeta al doble en los dos sitios
+y con la máquina a una carga de diez, con otros trabajos corriendo; la tercera,
+con el mismo código, salió como el antes. No es el cambio: lo que añade por
+píxel es un acceso a una textura de 64 × 64 y una suma, y lo que añade al
+cuadro es una comparación, salvo al repintar la rejilla. Lo que se ve en las
+tres vueltas juntas es lo que cuesta de verdad: **dentro del ruido**, que en
+esta máquina es de medio milisegundo en la tarjeta y de uno o dos en el cuadro
+a ×4.
+
+### Lo que se ve
+
+Con `scripts/ver-noche.mjs` y la Intel (`OGA_GPU=1`), el 8 de diciembre a las
+23:00, sin luna, antes y después con el mismo parte:
+
+- **Encima del mar de nubes al norte de Tenerife**, a 1900 m sobre el mar a
+  unos tres kilómetros de la costa de Tacoronte, mirando al sur-suroeste, con
+  la capa cerrada (`OVC015`): antes, la capa azul gris de siempre; después,
+  teñida de malva tostado encima de La Laguna, Tacoronte y Santa Cruz.
+- **Desde el Teide**, a 2500 m encima del observatorio, mirando al nordeste,
+  con la capa cerrada: la capa del horizonte, hacia La Laguna y Santa Cruz,
+  pasa del azul gris a un rosado apagado.
+- **Desde el Roque**, a 2400 m, mirando al sureste, con el mar de nubes de La
+  Palma (`BKN030`): igual que antes, que es lo que toca con la ley.
+
+Y al mirarlo salió otra cosa, que ya pasaba antes: **las farolas se veían a
+través del mar de nubes cerrado**. Las luces de la ciudad se suman y no
+escriben profundidad, igual que las láminas de la capa, y su turno iba después
+de la lámina de debajo del ojo. Ahora van antes, después del agua
+(`TURNO_DE_LAS_LUCES`, en `material-de-luces.ts`), con las de rodadura, las de
+los aeródromos lejanos y las de los faros, que son del suelo y se veían igual.
+Las de los aviones no, que van por encima. Repetidas las fotos con eso, desde
+encima de la costa norte y desde el Teide la capa cerrada ya no deja ver las
+calles, y con la capa rota se ven por los huecos.
+
+### Las pruebas
+
+En `resplandor-de-ciudades.test.ts`: los treinta y un municipios suman la
+gente de la isla en el padrón; los diecinueve de la tabla llevan la luz de la
+ley y los doce de fuera la suya; el Teide, por zonas, como lo reparte Aubé,
+a un 15 %, y entero, lo de Illumina; Güímar, el segundo que más aclara el
+Teide, ya por encima de Santa Cruz y de La Laguna. Y la capa: sin ciudad
+debajo, nada; de día, nada; con el doble de gente, el doble de luz; bajo la
+ley, menos; la de abajo, 10,1 veces el cenit despejado, el mismo que cuentan
+la cúpula y las estrellas; la de arriba, con lo que cruza la capa, menos
+cuanto más gorda; encima de la ciudad más que encima del mar; y la rejilla
+dice lo mismo que la cuenta, casilla a casilla, a un 5 %. Sobre el árbol de
+antes fallan las trece nuevas: los once municipios, la ley que no llevaban,
+el Teide por zonas (lo de dentro, 0,79 de lo que toca), Güímar que no estaba,
+y las funciones de la capa, que no existían. Las de antes siguen pasando, y
+las de `sky.test.ts`, `nubes.test.ts` y las demás que usan el cielo, sin tocar
+ningún umbral.

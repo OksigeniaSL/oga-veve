@@ -475,6 +475,17 @@ los Muchachos y del Teide, y Aubé, Simoneau, Muñoz-Tuñón, Díaz-Castro y
 Serra-Ricart (2020, *MNRAS*, doi:10.1093/mnras/staa2113), con el modelo
 Illumina sobre el Teide, sus tablas 1, 5 y 6. En los mismos ficheros.
 
+Y **la capa de nubes alumbrada por la ciudad de debajo**, de tres artículos
+que se citan: Kyba, Ruhtz, Fischer y Hölker (2011, «Cloud coverage acts as an
+amplifier for ecological light pollution in urban ecosystems», *PLoS ONE* 6,
+e17307), con cuánto aclaran las nubes el cielo de Berlín; Stephens (1978,
+*Journal of the Atmospheric Sciences* 35, 2123), con el espesor óptico de una
+nube de agua; y Hansen y Travis (1974, *Space Science Reviews* 16, 527), con
+hacia dónde dispersan las gotas. La gente de los treinta y un municipios de
+Tenerife, del padrón municipal a 1-1-2026 del INE, y su sitio, de
+OpenStreetMap. En `src/world/resplandor-de-ciudades.ts` y
+`src/world/focos-de-luz.ts`.
+
 ## Software de terceros
 
 | Paquete                                        | Uso                              | Licencia   |
