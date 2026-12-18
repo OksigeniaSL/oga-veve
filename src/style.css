@@ -2704,13 +2704,13 @@ body {
 }
 
 /* Las fotos de los miradores, en su fila: el marco de una foto de las de
-   antes, en una tinta de agua y piedra. Ver `ui/fotos-del-album.ts`. */
+   antes, en la tinta del agua de la carta. Ver `ui/fotos-del-album.ts`. */
 .album .foto-del-mirador {
   display: block;
   width: 100%;
   max-width: 72px;
   height: auto;
-  color: #2f5566;
+  color: #255f86;
 }
 
 .album__nombre {
