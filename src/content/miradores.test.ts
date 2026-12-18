@@ -23,7 +23,7 @@ import {
 } from "./missions";
 import { SCENARIOS, scenarioById, vecesLejosDe } from "../world/scenarios";
 import { SITIOS, dondeSeDibuja } from "../world/sitios-con-modelo";
-import { ENCIMA, porQueNoSeVe, puntoDelMirador, type Mirador } from "../missions/mirador";
+import { ENCIMA, pistaDelMirador, porQueNoSeVe, puntoDelMirador, type Mirador } from "../missions/mirador";
 import { MissionRunner } from "../missions/runner";
 import { objectiveTarget, type Mission } from "../missions/types";
 import type { FlightState } from "../flight/model";
@@ -222,6 +222,26 @@ describe("las misiones de mirador", () => {
       }).completed,
     ).toBe(true);
     expect(r.update(enElMonday, { dt: 0.1 }).completed).toBe(true);
+  });
+});
+
+describe("la pista sin palabras", () => {
+  it("a la distancia buena pero alto, la cámara con la flecha hacia abajo; bajo, hacia arriba; lo demás, nada", () => {
+    const m = MIRADOR_DE_ITAIPU;
+    const alto = en(m, 180, 3000, m.alto + 300);
+    expect(pistaDelMirador(porQueNoSeVe(m, alto.donde, alto.mirando))).toBe("foto-mas-bajo");
+    const bajo = en(m, 180, 3000, m.bajo - 50);
+    expect(pistaDelMirador(porQueNoSeVe(m, bajo.donde, bajo.mirando))).toBe("foto-mas-alto");
+    const lejos = en(m, 180, m.lejos + 2000, m.alto + 300);
+    expect(pistaDelMirador(porQueNoSeVe(m, lejos.donde, lejos.mirando))).toBeNull();
+    expect(pistaDelMirador(null)).toBeNull();
+    expect(DIBUJOS["foto-mas-bajo"]).toContain('data-para-la-foto="baja"');
+    expect(DIBUJOS["foto-mas-alto"]).toContain('data-para-la-foto="sube"');
+  });
+
+  it("el juego la pone una vez por cambio, no por reloj", () => {
+    expect(fuenteDelJuego).toContain("this.avisarDelMirador(event.completed);");
+    expect(fuenteDelJuego).toContain("if (falta === this.faltabaParaLaFoto) return;");
   });
 });
 

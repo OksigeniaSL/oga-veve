@@ -1167,7 +1167,12 @@ import {
 } from "./missions/types";
 import { mantaDeNiebla, type MantaDeNiebla } from "./world/banco-de-niebla";
 import { ganarFoto } from "./flight/fotos";
-import type { FotoDeMirador } from "./missions/mirador";
+import {
+  pistaDelMirador,
+  porQueNoSeVe,
+  type FotoDeMirador,
+  type PorQueNoSeVe,
+} from "./missions/mirador";
 import { SIN_GENTE, type GenteDeLaMision, type PuntoDeLaPuerta } from "./missions/gente";
 import { aDondeSenala, type Por as PorDeLaAguja } from "./flight/aguja";
 import { missionsFor } from "./content/missions";
@@ -48391,6 +48396,7 @@ export class Game {
       genteLista: this.gente.lista,
     });
     this.seguirALaGente(event.completed);
+    this.avisarDelMirador(event.completed);
     if (event.mitad) {
       const espera = this.missions.current;
       if (espera?.kind === "wait") this.decirDeLaMision(espera.aMitad);
@@ -48431,6 +48437,29 @@ export class Game {
         if (ahora?.dice) this.decirDeLaMision({ ...ahora.dice, dibujo: undefined });
       } else this.decirDeLaMision(ahora?.dice);
     }
+  }
+
+  /** Lo último que faltaba para la foto, para no repetir la tarjeta. Ver `avisarDelMirador`. */
+  private faltabaParaLaFoto: PorQueNoSeVe | null = null;
+
+  /**
+   * **Más abajo o más arriba, sin palabras**: en un mirador, si ya se está a la
+   * distancia buena y solo falta la altura, la tarjeta de la cámara con su
+   * flecha. Una vez por cambio, no por reloj: vuelve si se sale y se vuelve a
+   * entrar pasado de altura, no porque pase un rato. Ver `pistaDelMirador`.
+   */
+  private avisarDelMirador(cumplido: boolean): void {
+    const o = this.missions.current;
+    if (cumplido || o?.kind !== "mirar" || this.flight.state.onGround) {
+      this.faltabaParaLaFoto = null;
+      return;
+    }
+    const s = this.flight.state;
+    const falta = porQueNoSeVe(o.mirador, s.position, s.heading);
+    if (falta === this.faltabaParaLaFoto) return;
+    this.faltabaParaLaFoto = falta;
+    const pista = pistaDelMirador(falta);
+    if (pista) this.hud.senal.mostrar(pista, "", null, { segundos: 5 });
   }
 
   /**

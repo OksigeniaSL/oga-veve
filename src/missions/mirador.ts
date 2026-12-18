@@ -129,3 +129,16 @@ export function puntoDelMirador(m: Mirador): { x: number; z: number } {
   const r = m.lado.rumbo / GRADOS;
   return { x: m.x + d * Math.sin(r), z: m.z - d * Math.cos(r) };
 }
+
+/**
+ * **La pista sin palabras**, cuando lo único que falta es la altura: ya se
+ * está a la distancia buena, pero por encima o por debajo de donde se ve. La
+ * tarjeta de la cámara con la flecha que toca, en los cuatro peldaños; lo
+ * demás —ir al sitio, el lado— ya lo dicen la aguja y la voz. Ver
+ * `avisarDelMirador` en `game.ts`.
+ */
+export function pistaDelMirador(por: PorQueNoSeVe | null): "foto-mas-bajo" | "foto-mas-alto" | null {
+  if (por === "alto") return "foto-mas-bajo";
+  if (por === "bajo") return "foto-mas-alto";
+  return null;
+}

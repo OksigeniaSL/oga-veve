@@ -118,6 +118,25 @@ export function dibujoDeLaFoto(id: FotoDeMirador, clase = ""): string {
 }
 
 /**
+ * **Para la foto, más abajo o más arriba**: el marco de la foto con la cámara
+ * dentro y la flecha de lo que falta. Es la pista sin palabras de cuando ya se
+ * está a la distancia buena pero no a la altura: ver `pistaDelMirador`. La
+ * cámara es la misma de la lista de la misión, y la flecha, la de siempre.
+ */
+function paraLaFoto(hacia: "baja" | "sube"): string {
+  const flecha =
+    hacia === "baja"
+      ? `<path ${trazo(2.4)} d="M34 9 V29" /><path ${LLENO} d="M34 34 L29.6 27.4 H38.4 Z" />`
+      : `<path ${trazo(2.4)} d="M34 33 V13" /><path ${LLENO} d="M34 8 L29.6 14.6 H38.4 Z" />`;
+  return `<svg class="foto-del-mirador" viewBox="0 0 48 48" aria-hidden="true" data-para-la-foto="${hacia}">
+    ${MARCO}
+    <path ${LLENO} fill-rule="evenodd" d="M9 16.4 a1.4 1.4 0 0 1 1.4 -1.4 H13.4 L14.8 12.8 H19.2 L20.6 15 H23.6 a1.4 1.4 0 0 1 1.4 1.4 V26 a1.4 1.4 0 0 1 -1.4 1.4 H10.4 A1.4 1.4 0 0 1 9 26 Z
+      M17 16.6 a4.2 4.2 0 1 0 0.01 0 Z M17 18.6 a2.2 2.2 0 1 1 -0.01 0 Z" />
+    ${flecha}
+  </svg>`;
+}
+
+/**
  * **Las fotos para la tarjeta de señal**, con su nombre de tarjeta: así se ven
  * al ganarlas, mientras la instructora cuenta lo que se ve. Ver `DIBUJOS` en
  * `senal.ts`.
@@ -126,7 +145,9 @@ export const DIBUJOS_DE_LAS_FOTOS = {
   "foto-itaipu": dibujoDeLaFoto("itaipu"),
   "foto-monday": dibujoDeLaFoto("monday"),
   "foto-trinidad": dibujoDeLaFoto("trinidad"),
-} as const satisfies Readonly<Record<`foto-${FotoDeMirador}`, string>>;
+  "foto-mas-bajo": paraLaFoto("baja"),
+  "foto-mas-alto": paraLaFoto("sube"),
+} as const satisfies Readonly<Record<`foto-${FotoDeMirador | "mas-bajo" | "mas-alto"}`, string>>;
 
 /** El nombre de la foto: «Itaipú», «Saltos del Monday». */
 export const nombreDeLaFoto = (id: FotoDeMirador): string =>
