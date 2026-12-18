@@ -395,11 +395,14 @@ export class PistaDeTeclas {
     let mejor = { izquierda: caja.left, top: 16, escala: 0 };
     /*
      * Lo que empieza en el tercio de arriba de la pantalla es techo —la
-     * columna, la barra, los pictogramas del teléfono, la radio— y lo demás,
-     * suelo: el cuadro, la palanca, el volumen, el aviso.
+     * columna, la barra, los pictogramas del teléfono, la radio, la cuña de
+     * las gafas de física— y lo demás, suelo: el cuadro, la palanca, el
+     * volumen, el aviso. La cuña, porque con la curva de potencia debajo baja
+     * más que la columna, y la tarjeta se le ponía encima y le tapaba la
+     * curva (#40).
      */
     const obstaculos =
-      ".hud__vistas, .hud__arriba > *, [data-hud='radio'], [data-hud='torre'], [data-hud='pictos'], [data-hud='senal'], " +
+      ".hud__vistas, .hud__arriba > *, [data-hud='radio'], [data-hud='torre'], [data-hud='pictos'], [data-hud='senal'], [data-hud='cuna'], " +
       "[data-hud='tablero'], [data-hud='cuadro-tel'], [data-hud='cuadro-tirador'], #tactil .pad, [data-hud='volumen-caja'], [data-hud='warning']";
     for (const izquierda of sitios) {
       const todos = visibles(obstaculos, izquierda);

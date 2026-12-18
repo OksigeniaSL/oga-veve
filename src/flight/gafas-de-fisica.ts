@@ -23,8 +23,27 @@
  * tiempos de tránsito iguales. La sustentación sí es una diferencia de presión,
  * y el ángulo de ataque es lo que la manda; por eso la cuña va al lado de las
  * flechas, y no un dibujo de caminos por encima y por debajo del ala.
+ *
+ * **Y lo que no se dibuja: la pérdida por semiala.** El modelo tiene un solo
+ * ángulo de ataque, el del plano de simetría, y una sola pérdida para toda el
+ * ala (`stalled`). Que cada semiala vea un ángulo distinto al alabear —la que
+ * baja, más— está dentro del amortiguamiento `clP·p̂` como un coeficiente fijo,
+ * no como dos ángulos: nada hace que una entre en pérdida antes que la otra.
+ * Pintar una en rojo sería dibujar algo que este avión no hace. Para tenerla
+ * haría falta en el modelo un ángulo y un `C_L` con su pérdida por semiala, y
+ * el alabeo y la guiñada de su diferencia, ajustados para dar el mismo `clP`
+ * en lo lineal; es otro encargo, con su ADR.
  */
 
+import {
+  circulacionDeLaEstela,
+  dejaEstela,
+  edadDeLaEstela,
+  giroDelTorbellino,
+  nucleoDelTorbellino,
+  separacionDeTorbellinos,
+} from "./estela";
+import { MIN_AIRSPEED } from "./fdm";
 import { anguloDePerdida, sustentacionDeLosFlaps } from "./flaps";
 import type { Fuerzas } from "./model";
 
@@ -211,3 +230,93 @@ export function arcosDelCabeceo(f: Readonly<Fuerzas>, radio: number, cuerda: num
     ref > 0 ? Math.max(-ARCO_HASTA, Math.min(ARCO_HASTA, (360 * m) / ref)) : 0;
   return { timon: grados(f.cabeceoDelTimon), resto: grados(f.cabeceo - f.cabeceoDelTimon), radio };
 }
+
+/*
+ * ── El aire: los torbellinos y el que baja (#40, tercera parte) ──
+ *
+ * Las dos cosas son el mismo aire visto de dos maneras. El ala sostiene
+ * echando aire hacia abajo —lo empuja ella y el aire la empuja a ella, que es
+ * la diferencia de presión vista desde el otro lado—, y en las puntas ese aire
+ * da la vuelta y se enrolla. Las dos salen de cuentas que el modelo ya hace:
+ * el ángulo inducido del paso, `Fuerzas.aireQueBaja`, y la circulación de la
+ * estela, `circulacionDeLaEstela` en `estela.ts`, la misma con la que la de los
+ * demás te sacude a ti.
+ */
+
+/** Lo que dibujan las gafas detrás de las puntas: las cuentas de la estela con este avión ahora. */
+export interface Torbellinos {
+  /** La circulación, m²/s: `circulacionDeLaEstela` con su masa, su velocidad y su ala. */
+  readonly gamma: number;
+  /** La separación entre los dos, m: `separacionDeTorbellinos`. */
+  readonly separacion: number;
+  /** El radio del núcleo, m: `nucleoDelTorbellino`. */
+  readonly nucleo: number;
+  /**
+   * **Lo que gira el aire en el borde del núcleo**, rad/s, que es casi donde
+   * más deprisa gira: `giroDelTorbellino` en el núcleo, entre el núcleo.
+   */
+  readonly giro: number;
+  /**
+   * **Lo que se enrolla por metro de estela**, rad/m: lo que gira el aire
+   * mientras el avión lo deja atrás, `giro / V`. Es la vuelta de la hélice que
+   * dibuja una hebra de humo soltada en el borde del núcleo: más apretada
+   * cuanto más fuerte el torbellino o más despacio el avión.
+   */
+  readonly enrollado: number;
+  /**
+   * **Lo que bajan por metro de estela**, m/m: `w0 / V`, el uno arrastrando
+   * al otro (`edadDeLaEstela`).
+   */
+  readonly bajada: number;
+}
+
+/**
+ * **Los torbellinos de punta de este avión ahora** (#40), o `null` si no deja
+ * estela: en el suelo, o casi parado, no hay sustentación que enrollar
+ * (`dejaEstela`, la misma raya que la estela de los demás).
+ *
+ * La circulación es la de la estela del modelo, `Γ0 = m·g/(ρ·V·b0)`, con la
+ * masa de hoy, la velocidad por el aire y la envergadura: sube al ir más
+ * despacio y al pesar más, que es la lección y es por lo que se separa un
+ * avión pequeño del grande que sale delante. Cuenta el peso, como la estela
+ * de los demás, y no lo que tira el ala en un viraje: es la que el modelo
+ * deja, y no se dibuja otra.
+ */
+export function torbellinosDelAvion(
+  masa: number,
+  velocidad: number,
+  envergadura: number,
+  sobreElSuelo: number,
+): Torbellinos | null {
+  if (!dejaEstela(sobreElSuelo, velocidad)) return null;
+  const gamma = circulacionDeLaEstela(masa, velocidad, envergadura);
+  const separacion = separacionDeTorbellinos(envergadura);
+  const nucleo = nucleoDelTorbellino(envergadura);
+  const giro = giroDelTorbellino(gamma, nucleo, nucleo) / nucleo;
+  // Lo que baja el par en el primer segundo: entero, que se apagan a los minutos.
+  const w0 = edadDeLaEstela(gamma, separacion, 1).bajado;
+  return { gamma, separacion, nucleo, giro, enrollado: giro / velocidad, bajada: w0 / velocidad };
+}
+
+/**
+ * **El ángulo del aire que baja detrás del ala**, rad, o `null` si no pasa aire
+ * por el ala: el del paso, `Fuerzas.aireQueBaja`, sin agrandarlo. Con el avión
+ * quieto y sin viento el coeficiente sigue valiendo algo, pero no hay aire que
+ * empujar: por debajo de la velocidad a la que el modelo deja de tener
+ * aerodinámica (`MIN_AIRSPEED`), no hay líneas. Con viento, aunque esté parado,
+ * sí: el aire pasa y el ala lo tuerce.
+ */
+export function aireQueBajaDelPaso(f: Readonly<Fuerzas>, velocidad: number): number | null {
+  return velocidad > MIN_AIRSPEED ? f.aireQueBaja : null;
+}
+
+/**
+ * **A qué escala se dibuja el corte del torbellino**: el núcleo, al doble.
+ *
+ * El de verdad es un cinco por ciento de la envergadura, un metro escaso en
+ * la avioneta; dibujado tal cual, desde la cámara de detrás era una hebra de
+ * pocos píxeles. Se agranda **solo el corte**: el giro y lo que se enrolla por
+ * metro siguen siendo los del núcleo, así que la hélice se ve el doble de
+ * inclinada de lo que va el humo. Ni la fuerza ni la separación se agrandan.
+ */
+export const NUCLEO_DIBUJADO = 2;

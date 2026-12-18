@@ -13,6 +13,7 @@
  */
 
 import type { Sello } from "../flight/sellos";
+import type { QueSeLleva } from "./carga";
 import type { TranslationKey } from "../i18n";
 import type { DibujoDeSenal } from "../ui/senal";
 
@@ -126,6 +127,20 @@ export interface Mission {
    * nadie habla: ver `ganarLosSellos` en `game.ts` y `SELLOS`.
    */
   sello?: Sello;
+  /**
+   * **Lo que se lleva, si es frágil.** Su estado lo deciden la toma y los
+   * tirones del vuelo, y se ve dibujado: ver `missions/carga.ts`. Sin decirlo,
+   * no se lleva nada que se pueda romper.
+   */
+  carga?: QueSeLleva;
+  /**
+   * **El campo donde acaba, si no es el de casa**: el `id` de su escenario,
+   * que tiene que ser uno de los `destino` del de salida. Hace falta porque
+   * los vecinos no se montan todos a la vez —ver `vecinosQueSeMontan`—, y una
+   * misión que acaba en Pilar con Pilar sin montar acabaría en un dibujo sin
+   * pista.
+   */
+  destino?: string;
   objectives: readonly Objective[];
 }
 

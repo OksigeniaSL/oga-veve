@@ -3349,5 +3349,26 @@
   ],
   "vuelo.trueno.contar": [
     "vuelo.trueno.contar"
+  ],
+  "vuelo.carga.suave": [
+    "vuelo.carga.suave"
+  ],
+  "vuelo.carga.golpe": [
+    "vuelo.carga.golpe"
+  ],
+  "vuelo.carga.rota": [
+    "vuelo.carga.rota"
+  ],
+  "mission.creciente.presenta": [
+    "mission.creciente.presenta"
+  ],
+  "mission.creciente.rio": [
+    "mission.creciente.rio"
+  ],
+  "mission.creciente.pilar": [
+    "mission.creciente.pilar"
+  ],
+  "mission.creciente.cierre": [
+    "mission.creciente.cierre"
   ]
 }

@@ -1151,6 +1151,7 @@ import {
 import { SIN_GENTE, type GenteDeLaMision, type PuntoDeLaPuerta } from "./missions/gente";
 import { aDondeSenala, type Por as PorDeLaAguja } from "./flight/aguja";
 import { missionsFor } from "./content/missions";
+import { CargaFragil, type LoQueLePasa } from "./missions/carga";
 import {
   conViento,
   DEL_HANGAR,
@@ -1404,9 +1405,12 @@ import {
   arcosDelCabeceo,
   colorDeLaCuna,
   flechasDelAvion,
+  aireQueBajaDelPaso,
   PESO_EN_ENVERGADURAS,
+  torbellinosDelAvion,
   umbralesDeLaCuna,
 } from "./flight/gafas-de-fisica";
+import { AireDeLasGafas } from "./world/aire-de-las-gafas";
 import { FlechasDeFisica } from "./world/flechas-de-fisica";
 import {
   alturaDelTramo,
@@ -1577,6 +1581,7 @@ import {
   aireDelParte,
   frecuenciaDeFlotabilidad,
   airDensity,
+  GRAVITY,
   type Aire as AireDelDia,
   indicadaDe,
   indicatedAirspeed,
@@ -2084,6 +2089,8 @@ import {
   EN_GRANDE_EN_PIES,
   fuerzasALaVista,
   momentosALaVista,
+  aireQueBajaALaVista,
+  torbellinosALaVista,
   laInstructoraLoExplica,
   loHaceQuienVaAlLado,
   PELDANOS,
@@ -6307,6 +6314,11 @@ export class Game {
   readonly audio = new Audio();
   private readonly missions = new MissionRunner();
   /**
+   * **La carga frágil de la misión**, si lleva una. Empieza entera con cada
+   * misión y con cada vuelo que vuelve a empezar. Ver `missions/carga.ts`.
+   */
+  private carga: CargaFragil | null = null;
+  /**
    * **Quien dibuja la gente que sube y baja** en las esperas de una misión.
    * Las figuras, desde el constructor; sin ellas, la espera funciona igual.
    * Ver `missions/gente.ts` y `seguirALaGente`.
@@ -7243,6 +7255,8 @@ export class Game {
   private fisicaPuesta = false;
   private fisicaHay: boolean | null = null;
   private readonly flechasDeFisica = new FlechasDeFisica();
+  /** Y el aire de las gafas: los torbellinos de punta y el que baja. Ver `world/aire-de-las-gafas.ts`. */
+  private readonly aireDeLasGafas = new AireDeLasGafas();
   /**
    * La tarjeta se cayó y hay que volver a ponerla, **sin volver a decir nada**.
    *
@@ -9343,6 +9357,7 @@ export class Game {
     this.scene.add(this.aircraftMesh.group);
     // Las flechas de las gafas de física, escondidas hasta que se pongan.
     this.scene.add(this.flechasDeFisica.grupo);
+    this.scene.add(this.aireDeLasGafas.grupo);
     // Y si hay un modelo de verdad, se cambia por él cuando termine de cargar.
     // Las cajas se ponen primero a propósito: nadie espera mirando un cielo
     // vacío a que llegue un fichero.
@@ -11820,6 +11835,7 @@ export class Game {
       (m) => m.id === mision.id,
     );
     this.missions.start(mision);
+    this.empezarLaCarga();
     this.ponerALaGente();
     this.hud.setMissionProgress(this.missions.progress);
     this.contarLaMision();
@@ -11835,7 +11851,13 @@ export class Game {
    * vuelve a su helipuerto. Ver `missionsFor`.
    */
   private misionesDeAqui(): readonly Mission[] {
-    const todas = missionsFor(this.scenario.id, this.aircraft.id);
+    /*
+     * Y una que acaba en otro campo, solo si ese campo está montado en este
+     * vuelo: si no, se aterrizaría en un dibujo sin pista. Ver `Mission.destino`.
+     */
+    const todas = missionsFor(this.scenario.id, this.aircraft.id).filter(
+      (m) => m.destino === undefined || this.campoPorId(m.destino) !== null,
+    );
     return this.aircraft.helicoptero ? todas.filter((m) => m.aeronave === this.aircraft.id) : todas;
   }
 
@@ -16941,6 +16963,7 @@ export class Game {
     this.faseAnunciada = "";
     if (this.missions.active) {
       this.missions.start(this.missions.active);
+      this.empezarLaCarga();
       this.hud.setMissionProgress(this.missions.progress);
       this.contarLaMision();
       this.updateMissionMarker();
@@ -21837,12 +21860,12 @@ export class Game {
    * y 229 la de La Gomera (2304 × 2304), un cuadro de un cuarto de segundo
    * cada una.
    *
-   * Lo que cuesta no cambia —sigue siendo decodificar y subir—, pero pasa al
-   * llegar la foto, que es en los primeros segundos de la partida, con el
-   * avión todavía en el puesto. Decodificarla fuera del hilo principal
-   * (`createImageBitmap`) lo quitaría del todo, pero dejaría en memoria la
-   * foto decodificada: con las de El Hierro y sus dos vecinas, unos ciento
-   * cincuenta megas más en la tableta.
+   * Lo que cuesta no cambia —sigue siendo subir—, pero pasa al llegar la
+   * foto, que es en los primeros segundos de la partida, con el avión todavía
+   * en el puesto. Y desde H275 la foto llega ya decodificada, del `Worker` de
+   * `revelador.ts`, y se cierra en cuanto está subida: aquí queda la copia a
+   * la tarjeta y no la decodificación. Donde no hay `Worker` que pueda
+   * —Firefox 98—, sigue siendo un `<img>` y se decodifica aquí, como antes.
    */
   private subirLaFotoYa(foto: Ortofoto): void {
     this.renderer.initTexture(foto.textura);
@@ -26279,6 +26302,7 @@ export class Game {
     }
     if (!hay || !this.fisicaPuesta || !VISTAS_CON_FISICA.has(this.cameraMode) || fuerzas === null) {
       this.flechasDeFisica.esconder();
+      this.aireDeLasGafas.esconder();
       this.hud.ponerCuna(null);
       return;
     }
@@ -26297,6 +26321,24 @@ export class Game {
       // Y los pares de cabeceo, en el peldaño de cabina. Ver `momentosALaVista`.
       momentosALaVista(this.tier.avisos)
         ? arcosDelCabeceo(fuerzas, envergadura * ARCO_EN_ENVERGADURAS, this.aircraft.chord)
+        : null,
+    );
+    /*
+     * Y el aire: el que baja detrás del ala, con el ángulo inducido del paso, y
+     * los torbellinos de punta, con la estela que deja este avión ahora —su
+     * masa de hoy, que es el peso del paso entre g, su velocidad por el aire y
+     * su ala—. Cada cosa en los peldaños que dice la escalera.
+     */
+    this.aireDeLasGafas.poner(
+      this.aircraftMesh.group.position,
+      s.orientation,
+      this.aircraft,
+      s.alpha,
+      s.airspeed,
+      this.clock.elapsedTime,
+      aireQueBajaALaVista(this.tier.avisos) ? aireQueBajaDelPaso(fuerzas, s.airspeed) : null,
+      torbellinosALaVista(this.tier.avisos)
+        ? torbellinosDelAvion(fuerzas.peso / GRAVITY, s.airspeed, envergadura, s.heightAboveGround)
         : null,
     );
   }
@@ -47987,12 +48029,14 @@ export class Game {
 
     if (!mission) {
       this.missions.abandon();
+      this.empezarLaCarga();
       this.ponerALaGente();
       this.hud.setMissionProgress(null);
       this.hud.flash(t("mission.none"), 3);
       this.contarLaMision();
     } else {
       this.missions.start(mission);
+      this.empezarLaCarga();
       this.ponerALaGente();
       this.hud.setMissionProgress(this.missions.progress);
       this.hud.flash(t("mission.started", { name: t(mission.nameKey) }), 4);
@@ -48031,6 +48075,7 @@ export class Game {
    */
   private advanceMission(dt: number): void {
     if (!this.missions.active) return;
+    this.llevarLaCarga();
     const event = this.missions.update(this.flight.state, {
       dt,
       motorEnMarcha: this.input.controls.engineOn,
@@ -48062,6 +48107,49 @@ export class Game {
       this.avisar("success");
       this.hud.flash(t("mission.step"), 2);
       this.decirDeLaMision(this.missions.current?.dice);
+    }
+  }
+
+  /**
+   * **La carga, como sale**: entera si la misión lleva una, y ninguna si no.
+   * Se llama al empezar una misión, al dejarla y al volver a empezar el vuelo.
+   */
+  private empezarLaCarga(): void {
+    const que = this.missions.active?.carga;
+    this.carga = que ? new CargaFragil(que) : null;
+    this.hud.ponerCarga(
+      this.carga ? { que: this.carga.que, estado: this.carga.estado, celebra: false } : null,
+    );
+  }
+
+  /**
+   * **Lo que le pasa a la carga en este paso**, dibujado y, la primera vez que
+   * pasa cada cosa en el vuelo, explicado con calma por la instructora en los
+   * peldaños de abajo. En el de cabina no se explica: se ve. Y la misión sigue
+   * igual pase lo que pase: la carga no castiga, cuenta.
+   */
+  private llevarLaCarga(): void {
+    const carga = this.carga;
+    if (!carga) return;
+    const pasa = carga.paso(this.flight.state);
+    this.hud.ponerCarga({ que: carga.que, estado: carga.estado, celebra: carga.celebra });
+    if (!pasa) return;
+    if (import.meta.env.DEV)
+      this.loDeLaMision.push({ que: `carga:${pasa}`, quien: "carga", cuando: Math.round(this.relojDelJuego * 10) / 10 });
+    this.contarLaCarga(pasa);
+  }
+
+  private contarLaCarga(pasa: LoQueLePasa): void {
+    switch (pasa) {
+      case "suave":
+        this.explicarUnaVez("vuelo.carga.suave");
+        return;
+      case "golpe":
+        this.explicarUnaVez("vuelo.carga.golpe");
+        return;
+      case "rota":
+        this.explicarUnaVez("vuelo.carga.rota");
+        return;
     }
   }
 

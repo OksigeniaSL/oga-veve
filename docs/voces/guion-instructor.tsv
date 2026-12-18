@@ -1057,3 +1057,10 @@
 1057	vuelo.windshear	Eso que sonó es el avión: avisa de una cortante de viento. Gas a fondo y nariz arriba, sin tocar el tren ni los flaps.
 1058	ejercicio.cortante.antes	Hoy aterrizamos con una tormenta cerca de la pista. Debajo, el aire baja y se abre: si el avión avisa de cortante, gas a fondo y arriba, sin dudar
 1059	vuelo.trueno.contar	¿Oíste el trueno? Llegó unos segundos después del rayo, porque el sonido es mucho más lento que la luz: tarda unos tres segundos en recorrer un kilómetro. Con el próximo rayo, contá los segundos hasta que suene el trueno y dividilos entre tres: así sabés a cuántos kilómetros cayó
+1060	vuelo.carga.suave	¡Qué toma suave! La radio llegó como nueva.
+1061	vuelo.carga.golpe	Ese golpe lo sintió la carga. Con la mano suave, lo que llevamos viaja tranquilo.
+1062	vuelo.carga.rota	La radio no aguantó tanto golpe. No pasa nada: la próxima vez, mano suave y a tocar despacio.
+1063	mission.creciente.presenta	Creció el río Paraguay y en Ñeembucú el agua tapó los caminos. Llevamos comida, agua y una radio a Pilar. La radio es delicada: vamos a volar suave.
+1064	mission.creciente.rio	Seguí el río Paraguay para el sur. Con el agua alta, el río es lo que mejor se ve desde arriba.
+1065	mission.creciente.pilar	Ya se ve Pilar, a orillas del río. Bajá despacio y tocá suave, que la radio va atrás.
+1066	mission.creciente.cierre	¡Llegó la ayuda! Con la radio, la gente del Ñeembucú puede avisar qué necesita mientras el agua no baja.

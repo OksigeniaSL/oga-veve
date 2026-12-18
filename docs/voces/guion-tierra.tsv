@@ -1,3 +1,7 @@
 001	tierra.empujamos	Cabina, tierra: empezamos a empujar. Ya pueden arrancar los motores.
 002	tierra.freno	Pongan el freno de aparcamiento, por favor.
 003	tierra.suelto	Desconecto. Miren mi señal a la izquierda.
+004	mission.creciente.tripulacion.presenta	Vuelo de ayuda a Pilar: comida, agua y una radio para el Ñeembucú aislado. Carga frágil a bordo.
+005	mission.creciente.tripulacion.rio	Rumbo sur siguiendo el río Paraguay, el río a la derecha, hasta Alberdi.
+006	mission.creciente.tripulacion.pilar	Pilar a la vista. Toma suave: carga frágil.
+007	mission.creciente.tripulacion.cierre	En Pilar. Carga entregada.

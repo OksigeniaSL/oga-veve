@@ -100,6 +100,8 @@ import {
 import { avisaLaPerdida } from "../flight/avisos-de-actitud";
 import { DURA_EL_SENALADO, type Pieza } from "../flight/lo-que-se-nombra";
 import { nombreCorto } from "./nombre-del-campo";
+import { dibujoDeLaCarga } from "./dibujo-de-la-carga";
+import type { EstadoDeLaCarga, QueSeLleva } from "../missions/carga";
 /**
  * Cuánto hay que arrastrar el dedo por la rueda de la ventanilla ALT para un
  * millar, en píxeles de pantalla: dieciocho, lo que se mueve un pulgar sin
@@ -802,6 +804,9 @@ export class Hud {
   private galones!: HTMLElement;
   private fin!: HTMLElement;
   private progress!: HTMLElement;
+  private cargaEl!: HTMLElement;
+  /** Lo último que se pintó de la carga, para no repintarla en cada fotograma. */
+  private cargaPintada = "";
   private sound!: HTMLElement;
   private hint!: HTMLElement;
 
@@ -1894,6 +1899,12 @@ export class Hud {
         -->
         <div class="progreso" data-hud="progress" hidden></div>
         <!--
+          La carga frágil, dibujada: entera, golpeada o rota, y celebrando
+          una toma suave. Sin cifras: lo que se ve es la cosa. Ver
+          missions/carga.ts.
+        -->
+        <div class="carga" data-hud="carga" hidden></div>
+        <!--
           La lámpara de señales de la torre.
 
           Verde autoriza, rojo manda parar. **No es un apaño para quien no
@@ -2683,6 +2694,7 @@ export class Hud {
     this.badge = pick(this.root, "badge");
     this.galones = pick(this.root, "galones");
     this.progress = pick(this.root, "progress");
+    this.cargaEl = pick(this.root, "carga");
     this.sound = pick(this.root, "sound");
     alPulsar(this.sound, () => this.soundHandler?.());
     /*
@@ -4173,6 +4185,33 @@ export class Hud {
     this.vueltasDelRotor = nr;
     escribir(this.rotorNr, Math.round(nr * 100).toString());
     escribir(this.rotorTq, Math.round(tq * 100).toString());
+  }
+
+  /**
+   * **La carga frágil, dibujada**, o `null` si no se lleva nada.
+   *
+   * Lo que cambia se nota: el golpe sacude el dibujo y la toma suave lo hace
+   * saltar con sus ondas, que una toma buena tiene que verse tanto como una
+   * dura. Con el movimiento reducido, el dibujo cambia sin animarse.
+   */
+  ponerCarga(carga: { que: QueSeLleva; estado: EstadoDeLaCarga; celebra: boolean } | null): void {
+    const clave = carga ? `${carga.que}:${carga.estado}:${carga.celebra}` : "";
+    if (clave === this.cargaPintada) return;
+    const antes = this.cargaPintada;
+    this.cargaPintada = clave;
+    this.cargaEl.hidden = carga === null;
+    if (!carga) return;
+    this.cargaEl.dataset.estado = carga.estado;
+    this.cargaEl.classList.toggle("carga--celebra", carga.celebra);
+    this.cargaEl.innerHTML = dibujoDeLaCarga(carga.que, carga.estado, carga.celebra);
+    // La animación, solo si cambió algo en vuelo: al aparecer, quieta.
+    if (antes === "") return;
+    const anima = carga.celebra ? "carga--salta" : carga.estado !== "entera" ? "carga--sacude" : "";
+    this.cargaEl.classList.remove("carga--salta", "carga--sacude");
+    if (anima) {
+      void this.cargaEl.offsetWidth;
+      this.cargaEl.classList.add(anima);
+    }
   }
 
   setMissionProgress(progress: { done: number; total: number } | null): void {
