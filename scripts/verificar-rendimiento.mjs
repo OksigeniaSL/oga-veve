@@ -175,6 +175,13 @@ const PERFIL = process.env.OGA_PERFIL ?? "";
 const PERFIL_CADA = Number(process.env.OGA_PERFIL_CADA ?? 100);
 /** El faro de Teno, el de `content/missions.ts`. */
 const FARO_DE_TENO = { x: -56863.6, z: 15668.9 };
+/**
+ * **Y la niebla de Encarnación** (`OGA_MISION=la-niebla`, #29): la pista que
+ * tapa, `ENCARNACION_DESDE_ASUNCION` en `content/missions.ts`. Se mide llegando,
+ * a seis kilómetros y trescientos metros sobre el suelo, de frente: la manta
+ * entera delante, que es donde más ocupa en la pantalla.
+ */
+const NIEBLA_DE_ENCARNACION = { x: 167750, z: 220927 };
 
 /** Lo que se exige a cuatro veces: treinta fotogramas por segundo. */
 const CUADRO_MAXIMO = 33.3;
@@ -444,6 +451,7 @@ for (const [carga, escenario] of ESCENARIOS.entries()) {
     ...(hayCapa ? ["nube"] : []),
     ...(hayBandadas ? ["bandada"] : []),
     ...(MISION === "teno" ? ["teno"] : []),
+    ...(MISION === "la-niebla" ? ["niebla"] : []),
   ].filter((s) => !SITIOS || SITIOS.includes(s))) {
     const deLaTormenta = ["lejos", "cerca", "sinNube", "dentro"].includes(sitio);
     /*
@@ -543,6 +551,18 @@ for (const [carga, escenario] of ESCENARIOS.entries()) {
       await aTeno();
       await page.waitForTimeout(3000);
     }
+    const aLaNiebla = () =>
+      page.evaluate((c) => {
+        const o = globalThis.__oga;
+        const d = Math.hypot(c.x, c.z);
+        const x = c.x - (c.x / d) * 6000;
+        const z = c.z - (c.z / d) * 6000;
+        o.colocar(x, o.suelo(x, z) + 300, z, 50, Math.atan2(c.x - x, -(c.z - z)));
+      }, NIEBLA_DE_ENCARNACION);
+    if (sitio === "niebla") {
+      await aLaNiebla();
+      await page.waitForTimeout(3000);
+    }
     if (sitio === "aire") {
       // Sobre el aeródromo y a la altura del circuito, que es donde se ve
       // todo a la vez: el aeropuerto, el pueblo y el monte.
@@ -556,6 +576,7 @@ for (const [carga, escenario] of ESCENARIOS.entries()) {
     for (const { veces, nombre } of APRIETES) {
       if (sitio === "bandada") await aLaBandada();
       if (sitio === "teno") await aTeno();
+      if (sitio === "niebla") await aLaNiebla();
       if (deLaTormenta && sitio !== "lejos") await dondeLaTormenta(sitio);
       await salirSiLaTarjeta();
       await cdp.send("Emulation.setCPUThrottlingRate", { rate: veces });
