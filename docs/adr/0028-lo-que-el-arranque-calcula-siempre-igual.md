@@ -1413,8 +1413,8 @@ incluidas: la prueba lo compara con la búsqueda de antes en mil quinientos paso
 En Node, sin estrangular, quitar de la gruesa a la fina una pirámide de 1.014 teselas alrededor de El Hierro pasa de
 91 ms de mediana a 7,4.
 
-**Lo de arriba y el rincón, medidos enteros antes de escribir** (`medirArriba` en `ui/hud.ts`, `medirElRincon` en
-`ui/escala.ts`). `reservarArriba` medía lo de arriba, escribía `--arriba-alto`, medía el rincón, escribía su alto,
+**Y se probó medir lo de arriba y el rincón enteros antes de escribir**, que no se ha juntado: ver «Lo medido
+después» (`medirArriba` en `ui/hud.ts`, `medirElRincon` en `ui/escala.ts`, en la rama del encargo). `reservarArriba` medía lo de arriba, escribía `--arriba-alto`, medía el rincón, escribía su alto,
 medía la tarjeta, escribía y medía el tutor. Lo medido solo lo leen esas variables en el `top` del rincón y del tutor
 en cabina, que no les cambia ni el alto ni los lados, así que se mide todo y se escribe después. Y en la llamada del
 `ResizeObserver` de la barra, lo de arriba se mide también antes de escribir lo de la barra si lo que se va a escribir
@@ -1452,19 +1452,18 @@ van uno detrás de otro porque el segundo sale de medir lo que deja el primero. 
 ahora, uno ella y otro la tarjeta. En el salto el trabajo es el mismo: las sumas del estilo forzado bailan en los dos
 sentidos con la máquina así.
 
-Se queda porque no cambia lo que se ve, lo mira la prueba contra la hoja, y fuera del salto junta en una pasada lo
-que antes eran varias: cuando la tarjeta cambia de tamaño —en vuelo, a cada orden— cambian a la vez el alto del rincón,
-lo que ocupa sin la frase y a veces sus lados, que antes se escribían y se medían uno detrás de otro; y cuando cambia
-algo de la barra que no mueve el rincón —se va lo de antes de arrancar— a la vez que lo de arriba. Eso no se ha
-medido.
+**Y por eso no se junta.** En el salto el trabajo es el mismo, y lo que ganaría fuera de él —cuando la tarjeta cambia
+de tamaño en vuelo, a cada orden, cambian a la vez el alto del rincón, lo que ocupa sin la frase y a veces sus lados,
+que se escribían y se medían uno detrás de otro— está razonado y no medido. Un cambio que no baja lo medido no entra a
+cambio de una razón: queda descrito aquí para quien lo retome, con la comprobación contra la hoja que lo acompañaba.
 
-**El banco de rendimiento**, con la Intel (`OGA_GPU=1 verificar-rendimiento.mjs tenerife-norte`), con esta rama y
-con la máquina igual de cargada: todo dentro y sin un `✗`, y ningún material recompilado. A ×4, el puesto en 24,0 ms
+**El banco de rendimiento**, con la Intel (`OGA_GPU=1 verificar-rendimiento.mjs tenerife-norte`), con la rama del
+encargo —las teselas y el cambio del HUD— y con la máquina igual de cargada: todo dentro y sin un `✗`, y ningún material recompilado. A ×4, el puesto en 24,0 ms
 de mediana, en el aire 22,3, en crucero 15,4, en la nube 16,1 y mirando a la bandada 17,3; arranque en 9,6 s. Son
 más que los 10 a 14 de H266 y H275 por lo mismo que los cuadros de alrededor de la sonda.
 
-**El vuelo entero** de Tenerife Norte a La Gomera con el JAZ 60 y la ruta a tiempo real (`OGA_RUTA=1`), con esta
-rama: 84 de 84, y 3 sin medir porque en ese vuelo no pasó lo que miran —nadie en la pista al llegar a la raya, nadie
+**El vuelo entero** de Tenerife Norte a La Gomera con el JAZ 60 y la ruta a tiempo real (`OGA_RUTA=1`), con la rama
+del encargo: 84 de 84, y 3 sin medir porque en ese vuelo no pasó lo que miran —nadie en la pista al llegar a la raya, nadie
 que parase al arrancar y nadie que se fuera al aire por la toma larga—. Acabó en «apagar» a los 1.950 s, en el puesto
 de La Gomera.
 
@@ -1473,10 +1472,11 @@ de La Gomera.
 - **El cuadro largo y el segundo enteros, antes y después, con la máquina tranquila.** La única tirada alternada que
   hubo sitio para lanzar fue con la máquina cargada, y en ella no vale ninguna carga para el cuadro entero; lo que se
   ha leído es lo que cada cambio quita o pone en el perfil, carga a carga.
-- **Lo que el cambio del HUD quita fuera del salto**, cuando la tarjeta cambia de tamaño y la barra no: está razonado
-  pasada a pasada, no medido.
-- **El vitest entero**: solo las pruebas que tocan lo cambiado (`escala`, `medir-antes-de-escribir`,
-  `teselas-de-ortofoto`, `mundo-vecino`, `sitios-con-modelo` y `cruce-de-la-ventanilla`), 87 de 87.
+- **Lo que el cambio del HUD quitaría fuera del salto**, cuando la tarjeta cambia de tamaño y la barra no: está
+  razonado pasada a pasada, no medido, y por eso no se ha juntado.
+- **El vitest entero**, en el encargo: solo las pruebas que tocan lo cambiado (`escala`, `medir-antes-de-escribir`,
+  `teselas-de-ortofoto`, `mundo-vecino`, `sitios-con-modelo` y `cruce-de-la-ventanilla`), 87 de 87. Lo juntado pasa
+  por el vitest entero de la ronda de su tanda.
 - **Una tableta de verdad, Safari y Firefox 98.**
 
 ### Lo que queda de #198
