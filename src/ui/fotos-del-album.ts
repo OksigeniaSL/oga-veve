@@ -11,7 +11,7 @@
  * como una captura: con lo que se enseña puesto delante y nada que lo tape.
  * Una captura de la pantalla dependería de la hora, de las nubes, de la
  * cabina y de la tarjeta gráfica, y no siempre enseñaría lo que la
- * instructora acaba de contar; el dibujo sí, y pesa unos cientos de bytes.
+ * instructora acaba de contar; el dibujo sí, y pesa de 1,4 a 3,7 KB sin comprimir.
  *
  * - **Itaipú, desde el río**: el lago arriba, la pared con sus tubos, la
  *   central al pie y el río abajo. Lo que se enseña es el desnivel —el lago
