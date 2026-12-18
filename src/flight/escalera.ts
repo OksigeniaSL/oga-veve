@@ -207,6 +207,37 @@ export function momentosALaVista(peldano: Peldano): boolean {
 }
 
 /**
+ * **Si las gafas enseñan el aire que baja detrás del ala** (#40): en todos.
+ *
+ * Es la otra mitad de la flecha de la sustentación, y por eso va con ella
+ * desde el primer peldaño que tiene gafas: el ala empuja el aire hacia abajo y
+ * el aire empuja el ala hacia arriba. Presión y deflexión son la misma cosa
+ * vista por los dos lados, y unas líneas que pasan por el ala y salen
+ * inclinadas se entienden sin leer una palabra. Y es lo que quita de en medio,
+ * antes de que nadie la aprenda, la explicación del aire de arriba que tiene
+ * que llegar a la vez: aquí no hay dos caminos que comparar, hay aire que
+ * baja. Ver `Fuerzas.aireQueBaja`.
+ */
+export function aireQueBajaALaVista(_peldano: Peldano): boolean {
+  return true;
+}
+
+/**
+ * **Si las gafas enseñan los torbellinos de punta** (#40): desde el de las
+ * cifras, con el empuje y la resistencia.
+ *
+ * El torbellino es lo que cuesta sostener: el aire que el ala echa hacia abajo
+ * se enrolla en las puntas, y esa energía que se queda girando detrás es la
+ * resistencia inducida. Va con la flecha que la mide, que en los dos de abajo
+ * no sale, y no antes: en ellos se ve lo que sostiene —la sustentación, el
+ * peso y el aire que baja—, y desde aquí, lo que cuesta. Ver
+ * `torbellinosDelAvion` en `flight/gafas-de-fisica.ts`.
+ */
+export function torbellinosALaVista(peldano: Peldano): boolean {
+  return CANALES[peldano].cifra;
+}
+
+/**
  * De quién es un canto de cabina: de **la tripulación** o de **una caja** del
  * avión —el radioaltímetro, el avisador de terreno, el de pérdida, el TCAS—.
  *

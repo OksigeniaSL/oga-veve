@@ -31,7 +31,7 @@ import { Quaternion, Vector3 } from "three";
 import { actitudEnTierra, alturaSobreLasRuedas, brazoDelTren } from "./apoyo";
 import { resistenciaDelTren } from "./tren";
 import { caidaContraElSuelo, pendienteHacia } from "./caida-contra-el-suelo";
-import { efectoSuelo, efectoSueloRodando, momentoDelSuelo } from "./efecto-suelo";
+import { anguloInducido, efectoSuelo, efectoSueloRodando, momentoDelSuelo } from "./efecto-suelo";
 import {
   anguloDePerdida,
   fraccionDeLosFlaps,
@@ -146,8 +146,11 @@ const MAX_SUBSTEP = 1 / 240;
  * pestaña en segundo plano se encarga `visibilitychange`.
  */
 export const MAX_PASO = 1;
-/** Por debajo de esta velocidad no hay aerodinámica que valga. */
-const MIN_AIRSPEED = 0.5;
+/**
+ * Por debajo de esta velocidad no hay aerodinámica que valga. Se exporta para
+ * las gafas de física: sin aire que pase por el ala, no hay aire que baje.
+ */
+export const MIN_AIRSPEED = 0.5;
 /**
  * Umbrales de rotura, en modo Piloto. En Arcade se relajan mucho: ver
  * `crashLimits`.
@@ -926,6 +929,7 @@ export class CoefficientFlightModel implements FlightModel {
     motores: 0,
     cabeceo: 0,
     cabeceoDelTimon: 0,
+    aireQueBaja: 0,
   };
 
   fuerzas(): Readonly<Fuerzas> {
@@ -1765,6 +1769,9 @@ export class CoefficientFlightModel implements FlightModel {
     f.tren = assisted.tren;
     f.aerofrenos = controls.aerofrenos ?? 0;
     f.motores = controls.engineOn ? enMarcha(this.motores) / n : 0;
+    // El aire que echa el ala hacia abajo, con el mismo C_L y el mismo suelo de
+    // la inducida de arriba. Ver `Fuerzas.aireQueBaja`.
+    f.aireQueBaja = anguloInducido(cl, aspectRatio) * suelo.inducida;
 
     // Momentos. Las velocidades angulares se adimensionalizan con la
     // semi-envergadura y la cuerda partido por la velocidad; a velocidad

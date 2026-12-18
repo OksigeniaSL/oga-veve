@@ -68,6 +68,21 @@ export function alivioDeLaInducida(altura: number, envergadura: number): number 
   return sigma > 0 ? sigma : 0;
 }
 
+/**
+ * **El ángulo inducido**, rad: lo que el ala echa el aire hacia abajo al
+ * sostener, `α_i = C_L / (π·A)`, el de la línea sustentadora de Prandtl con la
+ * carga elíptica (ver la cabecera). Es el aire que tuerce la sustentación
+ * hacia atrás —la inducida es `C_L · α_i`— y el que, en las puntas, se enrolla
+ * en los torbellinos. Sin el `e` de Oswald, que frena pero no tuerce el aire.
+ *
+ * Lo dibujan también las gafas de física (#40): las líneas de aire que salen
+ * del ala inclinadas hacia abajo llevan este ángulo, con el `C_L` del paso y
+ * lo que le quita el suelo. Ver `Fuerzas.aireQueBaja` en `model.ts`.
+ */
+export function anguloInducido(cl: number, alargamiento: number): number {
+  return cl / (Math.PI * alargamiento);
+}
+
 /** Lo que el efecto suelo le hace al ala a una altura. Ver `efectoSuelo`. */
 export interface EfectoSuelo {
   /** Por cuánto se multiplica la resistencia inducida, de 0 a 1. */
@@ -95,8 +110,9 @@ export function efectoSuelo(
   const sigma = alivioDeLaInducida(altura, ala.wingSpan);
   if (sigma === 0) return SIN_EFECTO_SUELO;
   const alargamiento = (ala.wingSpan * ala.wingSpan) / ala.wingArea;
-  // Lo que la pendiente de la ficha se deja en el ángulo inducido: a/(π·A).
-  const r = ala.aero.clAlpha / (Math.PI * alargamiento);
+  // Lo que la pendiente de la ficha se deja en el ángulo inducido: a/(π·A),
+  // el ángulo inducido de un C_L que valiera la pendiente.
+  const r = anguloInducido(ala.aero.clAlpha, alargamiento);
   return { inducida: 1 - sigma, sustentacion: 1 / (1 - sigma * r) };
 }
 
