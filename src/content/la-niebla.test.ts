@@ -21,6 +21,10 @@ import { MissionRunner } from "../missions/runner";
 import { camposDeLaMision, objectiveTarget } from "../missions/types";
 import { cuantoDentroDelBanco } from "../world/banco-de-niebla";
 import type { FlightState } from "../flight/model";
+import { AIRCRAFT } from "../flight/aircraft";
+import { destinosParaEsteAvion } from "../flight/cabe";
+import { misionesDe } from "../ui/hangar";
+import fuenteDelJuego from "../game.ts?raw";
 
 function estado(partial: Partial<FlightState>): FlightState {
   return {
@@ -161,5 +165,24 @@ describe("La niebla, de Asunción a Encarnación y a Ayolas", () => {
 
   it("y se felicita como irse al aire: el cierre lleva el dibujo de la frustrada", () => {
     expect(LA_NIEBLA.cierra?.dibujo).toBe("frustrada");
+  });
+
+  it("solo se ofrece a un avión que cabe en Encarnación y también en Ayolas", () => {
+    const cabe = (a: (typeof AIRCRAFT)[number], id: string) =>
+      destinosParaEsteAvion(a, [scenarioById(id)]).length > 0;
+    // Hay aviones que caben en Encarnación y no en Ayolas: con ellos se desviaría a una pista corta.
+    expect(AIRCRAFT.some((a) => cabe(a, "encarnacion") && !cabe(a, "ayolas"))).toBe(true);
+    for (const a of AIRCRAFT) {
+      const ofrecida = misionesDe(salida, a).some((m) => m.id === LA_NIEBLA.id);
+      expect(ofrecida, a.id).toBe(cabe(a, "encarnacion") && cabe(a, "ayolas"));
+    }
+  });
+
+  it("el juego se desvía al empezar el aterrizaje del alternativo y le pone al destino el parte de la niebla", () => {
+    // La lógica vive en `game.ts`, que no se monta sin navegador: se mira que esté enganchada.
+    expect(fuenteDelJuego).toMatch(/enElAlterno\) this\.desviarAlAlternoDeLaMision\(\)/);
+    expect(fuenteDelJuego).toMatch(/this\.desvioId = m\.alterno === this\.destinoId \? null : m\.alterno/);
+    expect(fuenteDelJuego).toMatch(/leerMetar\(m\.niebla\.metar\)/);
+    expect(fuenteDelJuego).toMatch(/this\.nieblaEnElOjo\(\)/);
   });
 });
