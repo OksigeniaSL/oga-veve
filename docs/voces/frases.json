@@ -26950,5 +26950,20 @@
       "use_speaker_boost": false,
       "speed": 0.95
     }
+  },
+  {
+    "id": "vuelo.trueno.contar",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "¿Oíste el trueno? Llegó unos segundos después del rayo, porque el sonido es mucho más lento que la luz: tarda unos tres segundos en recorrer un kilómetro. Con el próximo rayo, contá los segundos hasta que suene el trueno y dividilos entre tres: así sabés a cuántos kilómetros cayó",
+    "para": "detrás del primer trueno que llega tarde: el sonido va mucho más despacio que la luz, y contando los segundos entre el destello y el trueno se sabe lo lejos que cayó el rayo",
+    "dicho": "¿Oíste el trueno? Llegó unos segundos después del rayo, porque el sonido es mucho más lento que la luz: tarda unos tres segundos en recorrer un kilómetro. Con el próximo rayo, contá los segundos hasta que suene el trueno y dividilos entre tres: así sabés a cuántos kilómetros cayó.",
+    "ajustes": {
+      "stability": 0.85,
+      "similarity_boost": 0.75,
+      "style": 0,
+      "use_speaker_boost": false,
+      "speed": 0.95
+    }
   }
 ]

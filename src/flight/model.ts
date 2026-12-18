@@ -413,6 +413,28 @@ export interface Fuerzas {
   alpha: number;
   /** La posición de los flaps de ese paso, de 0 a 1, no la palanca. */
   flaps: number;
+  /** El tren de ese paso, de 0 dentro a 1 fuera, y los aerofrenos de vuelo, de 0 a 1. */
+  tren: number;
+  aerofrenos: number;
+  /**
+   * **La parte del empuje a fondo que pueden dar los motores en marcha**, de 0
+   * a 1: uno con todos, la mitad con uno de dos parado y cero sin motor. Es lo
+   * que multiplica `empujeLleno` en el paso, y con ello la curva de potencia
+   * dibuja lo que da a fondo **este** avión, no el de la ficha.
+   */
+  motores: number;
+  /**
+   * **El par de cabeceo que mueve el morro en ese paso**, N·m, positivo morro
+   * arriba: el que integran las ecuaciones de Euler, con todo lo que se le suma.
+   */
+  cabeceo: number;
+  /**
+   * Y de él, **lo que pone el timón de profundidad**, con el compensador: el
+   * término `cmδ·δ` de la suma, en N·m. Lo demás (`cabeceo` menos esto) es lo
+   * que pone el resto del avión: la estabilidad del ala y la cola con su
+   * ángulo, lo que frena el giro, el suelo y las ayudas del peldaño.
+   */
+  cabeceoDelTimon: number;
 }
 
 /** Devuelve la cota del terreno, en metros, para unas coordenadas de mundo. */

@@ -56,7 +56,7 @@ import {
   Group,
   Points,
 } from "three";
-import { materialDeLuces, ponerOscuridad } from "./material-de-luces";
+import { materialDeLuces, ponerOscuridad, TURNO_DE_LAS_LUCES } from "./material-de-luces";
 import type { Ciudad } from "./ciudad";
 import { encendidoSegunElSol } from "./luces-de-rodadura";
 
@@ -202,6 +202,8 @@ export function crearLucesDeCiudad(
   const material = materialDeLuces(TAMANO);
   const puntos = new Points(geo, material);
   puntos.name = "luces-de-ciudad-puntos";
+  // Antes que la capa de nubes de debajo del ojo: ver `TURNO_DE_LAS_LUCES`.
+  puntos.renderOrder = TURNO_DE_LAS_LUCES;
   grupo.add(puntos);
 
   const ponerSol = (seno: number): void => {

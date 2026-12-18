@@ -1056,3 +1056,4 @@ Sesión de simulador, con nubes bajas, llovizna y rachas. Puede fallar más de u
 Sesión hecha: dos averías, una detrás de otra y con mal tiempo, y cada una con su procedimiento. Así se vuela en el simulador
 Eso que sonó es el avión: avisa de una cortante de viento. Gas a fondo y nariz arriba, sin tocar el tren ni los flaps.
 Hoy aterrizamos con una tormenta cerca de la pista. Debajo, el aire baja y se abre: si el avión avisa de cortante, gas a fondo y arriba, sin dudar
+¿Oíste el trueno? Llegó unos segundos después del rayo, porque el sonido es mucho más lento que la luz: tarda unos tres segundos en recorrer un kilómetro. Con el próximo rayo, contá los segundos hasta que suene el trueno y dividilos entre tres: así sabés a cuántos kilómetros cayó

@@ -301,7 +301,7 @@ export const ES_PY = {
    */
   "ejes.titulo": "Los ejes de tu mando",
   "ejes.pista":
-    "Tocá un dibujo y mové la palanca, el pedal o el eje que quieras para eso: se queda el que más se movió. Si va al revés, tocá las flechas de al lado.",
+    "Tocá un dibujo y mové la palanca, el pedal, el gatillo o el eje que quieras para eso: se queda el que más se movió. Si va al revés, tocá las flechas de al lado. Debajo, la curva: tocala para que sea suave en el centro, y con los botones de al lado, más o menos zona muerta.",
   "ejes.alabeo": "Inclinar las alas",
   "ejes.cabeceo": "Subir y bajar el morro",
   "ejes.timon": "Timón",
@@ -315,6 +315,19 @@ export const ES_PY = {
   "ejes.alReves": "{que} al revés",
   "ejes.fabrica": "Como venía",
   "ejes.fabricaDe": "Dejar {aparato} como venía",
+  "ejes.freno": "Frenos",
+  "ejes.gatillo": "Gatillo {n} de {aparato}",
+  "ejes.curva": "{que}: suave en el centro",
+  "ejes.zonaMas": "{que}: más zona muerta (ahora {zona} %)",
+  "ejes.zonaMenos": "{que}: menos zona muerta (ahora {zona} %)",
+  "ejes.botones": "Los botones",
+  "ejes.pistaBotones": "Tocá un dibujo y apretá el botón que quieras para eso, de cualquier aparato.",
+  "ejes.botonAsignar": "{que}: tocá y apretá el botón que quieras",
+  "ejes.botonEscucha": "Apretalo ahora…",
+  "ejes.botonDe": "Botón {n} de {aparato}",
+  "ejes.botonSolo": "Como viene en el mando",
+  "ejes.flapsArriba": "Subir los flaps una muesca",
+  "ejes.flapsAbajo": "Bajar los flaps una muesca",
   "teclas.close": "Cerrar",
   "tecla.pitchUp": "Subir el morro",
   "tecla.pitchDown": "Bajar el morro",
@@ -2804,6 +2817,10 @@ export const ES_PY = {
   "hud.gafas": "Gafas de sol",
   "hud.fisica": "Gafas de física: mirá las fuerzas que mueven el avión",
   "hud.fisica.aoa": "ángulo de ataque",
+  // La curva de potencia de las gafas: la palabra sola en Tukã, la glosa entera desde Taguató.
+  "hud.fisica.potencia.corta": "Motor",
+  "hud.fisica.potencia": "lo que pide volar nivelado",
+  "hud.fisica.potencia.aFondo": "lo que da a fondo",
   /* El tirador del cuadro de mandos. Lo pidió quien juega: «un botón para
      bajarlo o volver a mostrarlo». */
   /* El cartel de la pantalla de pie: el dibujo lo dice todo, esto acompaña.
@@ -4001,6 +4018,8 @@ export const ES_PY = {
     "Entramos en la tormenta: por eso se sacude, llueve fuerte y suena el granizo. Con calma: cinturón puesto, alas derechas, y seguí derecho, que es el camino más corto para salir",
   "ejercicio.tormenta.rayoEnElAvion":
     "Nos tocó un rayo, y no pasa nada. Casi toda la electricidad corre por la chapa de afuera del avión y sigue de largo: está hecho para eso. A cada avión de línea le pasa una o dos veces por año",
+  "vuelo.trueno.contar":
+    "¿Oíste el trueno? Llegó unos segundos después del rayo, porque el sonido es mucho más lento que la luz: tarda unos tres segundos en recorrer un kilómetro. Con el próximo rayo, contá los segundos hasta que suene el trueno y dividilos entre tres: así sabés a cuántos kilómetros cayó",
   "ejercicio.tormenta.salimos":
     "Ya salimos. Así es adentro de una tormenta: sacude, llueve fuerte y graniza. Por eso no se entra: se la rodea de lejos. Vamos otra vez, desde el principio",
   "ejercicio.tormenta.bien":

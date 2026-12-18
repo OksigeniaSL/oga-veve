@@ -13249,6 +13249,19 @@ button.motor__tecla::after {
   transform: scale(calc(0.72 + var(--v) * 0.36));
 }
 
+/* El freno de pie, que se pisa con la punta: el pedal se inclina y el freno se enciende. */
+.ejes__ficha--freno .ejes__mueve {
+  transform: rotate(calc(var(--v) * 24deg));
+}
+
+.ejes__ficha--freno .ejes__efecto {
+  opacity: calc(0.4 + var(--v) * 0.6);
+}
+
+.ejes__ficha--freno .ejes__efecto svg {
+  fill: currentColor;
+}
+
 .ejes__via {
   position: relative;
   width: 100%;
@@ -13342,11 +13355,12 @@ button.motor__tecla::after {
 }
 
 .ejes__ficha--escuchando .ejes__mueve,
-.ejes__ficha--escuchando:not(.ejes__ficha--gas) .ejes__efecto {
+.ejes__ficha--escuchando:not(.ejes__ficha--gas):not(.ejes__ficha--freno) .ejes__efecto {
   animation: ejes-vaiven 1.1s ease-in-out infinite alternate;
 }
 
-.ejes__ficha--escuchando.ejes__ficha--gas .ejes__efecto {
+.ejes__ficha--escuchando.ejes__ficha--gas .ejes__efecto,
+.ejes__ficha--escuchando.ejes__ficha--freno .ejes__efecto {
   animation: ejes-crece 1.1s ease-in-out infinite alternate;
 }
 
@@ -13402,6 +13416,197 @@ button.motor__tecla::after {
   .ejes__ficha--escuchando * {
     animation: none !important;
   }
+}
+
+/*
+ * La respuesta del eje: el dibujo de la curva, que se toca para pasarla de
+ * lineal a suave, con la franja de la zona muerta y el punto donde está la
+ * palanca; y al lado, ensanchar o estrechar la franja.
+ */
+.ejes__respuesta {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.ejes__curva {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  padding: 0;
+  border-radius: var(--r-m);
+  border: 2px solid var(--linea);
+  background: rgba(0, 0, 0, 0.22);
+  cursor: pointer;
+}
+
+.ejes__curva[aria-pressed="true"] {
+  border-color: var(--ocre);
+}
+
+.ejes__grafica {
+  width: 56px;
+  height: 56px;
+}
+
+.ejes__marco {
+  fill: rgba(0, 0, 0, 0.25);
+}
+
+.ejes__franja {
+  fill: rgba(221, 146, 63, 0.3);
+}
+
+.ejes__cruz {
+  fill: none;
+  stroke: var(--linea-fuerte);
+  stroke-width: 0.8;
+}
+
+.ejes__curva-raya {
+  fill: none;
+  stroke: var(--tinta);
+  stroke-width: 2.4;
+  stroke-linejoin: round;
+}
+
+.ejes__ahora {
+  fill: var(--ocre);
+  stroke: var(--barro);
+  stroke-width: 1;
+}
+
+.ejes__zona {
+  display: grid;
+  place-items: center;
+  width: var(--tacto);
+  height: var(--tacto);
+  padding: 0;
+  border-radius: var(--r-m);
+  border: 2px solid var(--linea);
+  background: rgba(0, 0, 0, 0.22);
+  color: var(--tinta);
+  cursor: pointer;
+}
+
+.ejes__zona svg {
+  width: 26px;
+  height: 26px;
+  fill: currentColor;
+}
+
+/* En el extremo no hay más: se apaga, y sigue viéndose dónde estaba. */
+.ejes__zona:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/*
+ * Los botones: un dibujo por acción, que se toca y se queda con el botón que
+ * se apriete; y que se enciende mientras se aprieta el que la hace.
+ */
+.ejes__botones {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(124px, 1fr));
+  gap: 8px;
+  margin-top: 12px;
+}
+
+/* Los botones son otra cosa que los ejes: su título se aparta de las fichas. */
+.ejes__titulo--botones {
+  margin-top: 16px;
+}
+
+.ejes__boton-ficha {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 4px;
+  padding: 6px;
+  border-radius: var(--r-m);
+  border: 2px solid var(--linea);
+  background: rgba(0, 0, 0, 0.22);
+}
+
+.ejes__boton-ficha[data-estado="asignado"] {
+  border-color: var(--linea-fuerte);
+}
+
+.ejes__boton {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-height: var(--tacto);
+  padding: 4px;
+  border: 0;
+  border-radius: var(--r-s);
+  background: transparent;
+  color: var(--tinta);
+  cursor: pointer;
+}
+
+.ejes__boton:active {
+  scale: 0.97;
+}
+
+.ejes__boton-dibujo,
+.ejes__boton-par {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.ejes__boton-dibujo svg {
+  width: 34px;
+  height: 34px;
+  fill: currentColor;
+}
+
+.ejes__boton-dibujo .ejes__boton-flecha {
+  width: 14px;
+  height: 28px;
+  fill: var(--ocre-tinta);
+}
+
+.ejes__boton-dibujo .senal__hueco {
+  fill: var(--panel-verde);
+}
+
+/*
+ * Escuchando, el borde ocre y el dibujo que late, como las fichas de los
+ * ejes; recién asignado, el verde. Van aquí y con las dos clases porque el
+ * borde de `.ejes__boton-ficha` se declara después y se los comía: sin letras
+ * no se veía que la ficha estaba esperando un botón.
+ */
+.ejes__boton-ficha.ejes__ficha--escuchando {
+  border-color: var(--ocre);
+}
+
+.ejes__boton-ficha.ejes__ficha--recien {
+  border-color: var(--ok);
+}
+
+.ejes__ficha--escuchando .ejes__boton-dibujo {
+  animation: ejes-crece 1.1s ease-in-out infinite alternate;
+}
+
+/* Apretado lo que la hace: encendida como la mano elegida, en barro cocido. */
+.ejes__boton-ficha--apretado {
+  border-color: var(--ocre);
+  background: linear-gradient(180deg, #e8a75c, var(--ocre) 72%);
+}
+
+.ejes__boton-ficha--apretado .ejes__boton,
+.ejes__boton-ficha--apretado .ejes__nombre,
+.ejes__boton-ficha--apretado .ejes__de {
+  color: var(--barro);
+}
+
+.ejes__boton-ficha--apretado .ejes__boton-flecha {
+  fill: var(--barro);
 }
 
 .ejes__aparatos {
@@ -14597,6 +14802,175 @@ button.motor__tecla::after {
 .cuna__glosa {
   font-size: var(--voz-glosa);
   color: var(--tinta-suave);
+}
+
+/*
+ * **La curva de potencia**, debajo de la cuña (#40): la U de lo que pide volar
+ * nivelado, en trazo lleno; la de lo que da el motor a fondo, a rayas; el fondo,
+ * una marca de puntos, y el avión, un punto del barro de las gafas puestas. Lo
+ * quieto, en el SVG; el punto, una pieza HTML que solo cambia de `transform`,
+ * como la cuña. Ver `ui/hud.ts` y `flight/curva-de-potencia.ts`.
+ */
+.hud .curva {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 2px;
+  margin-top: 4px;
+}
+
+.hud .curva[hidden],
+.hud .curva__eje[hidden],
+.hud .curva__glosa[hidden],
+.hud .curva__leyenda[hidden] {
+  display: none;
+}
+
+.curva__dibujo {
+  position: relative;
+  width: 150px;
+  height: 64px;
+}
+
+.curva__lienzo {
+  position: absolute;
+  inset: 0;
+  width: 150px;
+  height: 64px;
+  overflow: hidden;
+}
+
+.curva__ejes {
+  fill: none;
+  stroke: var(--tinta-suave);
+  stroke-width: 1.5;
+}
+
+.curva__marca {
+  stroke: var(--tinta-suave);
+  stroke-width: 1;
+  stroke-dasharray: 2 3;
+}
+
+.curva__necesaria {
+  fill: none;
+  stroke: var(--tinta);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.curva__disponible {
+  fill: none;
+  stroke: var(--tinta-suave);
+  stroke-width: 1.5;
+  stroke-dasharray: 5 3;
+}
+
+/* El avión: de radio 5, centrado en su sitio con el margen, y movido solo con transform. */
+.curva__punto {
+  position: absolute;
+  left: -5px;
+  top: -5px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--barro-calido);
+  border: 2px solid var(--tinta);
+  box-sizing: border-box;
+  will-change: transform;
+}
+
+/* El eje de velocidades: la cifra del fondo debajo de su marca, y el rótulo de cabina al final, del ancho del dibujo. */
+.curva__eje {
+  position: relative;
+  width: 150px;
+  height: 14px;
+  font-size: var(--voz-glosa);
+  line-height: 14px;
+  color: var(--tinta);
+  font-variant-numeric: tabular-nums;
+}
+
+.curva__fondo-cifra {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+}
+
+.curva__rotulo {
+  position: absolute;
+  right: 0;
+  top: 0;
+  font-family: var(--cabina-fuente);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--ocre-tinta);
+}
+
+.curva__glosa {
+  display: flex;
+  flex-direction: column;
+  font-size: var(--voz-glosa);
+  color: var(--tinta-suave);
+}
+
+/*
+ * **En el teléfono apaisado, la curva al lado de la cuña** y no debajo: debajo,
+ * la tarjeta bajaba hasta la fila del tutor y le tapaba la glosa. Al lado se
+ * queda en la altura que ya tenía la cuña sola.
+ */
+@media (max-height: 500px) {
+  .hud .cuna:not([hidden]) {
+    display: grid;
+    grid-template-columns: auto auto;
+    column-gap: 10px;
+    align-items: start;
+  }
+  .hud .cuna__dibujo {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .hud .cuna__texto {
+    grid-column: 1;
+    grid-row: 2;
+  }
+  .hud .curva {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    margin-top: 0;
+  }
+}
+
+/*
+ * **Y en una ventana pequeña, la cuña sola**, sin la curva: a 900 × 600, con
+ * la curva debajo, la tarjeta bajaba hasta media pantalla por la izquierda,
+ * que es donde va lo que se lee cuando el centro lo llevan la orden y la
+ * lámpara, y en el aire la lámpara y el subtítulo se quedaban esperando
+ * (`npm run carteles` con `OGA_FISICA=1 OGA_LECCION=aterrizaje`). Al lado de la
+ * cuña, como en el teléfono, tapaba la fila de botones que en esa anchura
+ * baja a la segunda línea. La lámpara no espera, y lo que no cabe se queda
+ * fuera: la cuña y las flechas siguen, y la curva sale en cuanto la ventana
+ * crece.
+ */
+@media (min-height: 501px) and (max-height: 700px) and (max-width: 1000px) {
+  .hud .curva:not([hidden]) {
+    display: none;
+  }
+}
+
+/* Cada glosa con un trozo de su trazo delante, que es lo que la une a su curva. */
+.curva__leyenda::before {
+  content: "";
+  display: inline-block;
+  width: 14px;
+  margin-right: 6px;
+  vertical-align: middle;
+  border-top: 2.5px solid var(--tinta);
+}
+
+.curva__leyenda--disponible::before {
+  border-top: 1.5px dashed var(--tinta-suave);
 }
 
 /*
@@ -24882,3 +25256,4 @@ path.kit-hueco__forma {
     height: 32px;
   }
 }
+

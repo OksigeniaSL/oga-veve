@@ -204,7 +204,7 @@ import {
   sortearIndicativo,
   type Indicativo,
 } from "./flight/matricula";
-import type { FlightModel, FlightState, MotorTocado } from "./flight/model";
+import type { FlightModel, FlightState, Fuerzas, MotorTocado } from "./flight/model";
 import type { PasoDeLaPalanca } from "./flight/ave-en-el-motor";
 import { Terrain, cabeceraContraria, cabeceraEnUso, soltarElMaterial } from "./world/terrain";
 import { pendienteAlAterrizar, pendienteAlDespegar } from "./world/pendiente-de-la-pista";
@@ -331,7 +331,12 @@ import { CURVAR_EL_DIBUJO, instalarCurvatura } from "./world/curvatura";
 import { instalarNiebla } from "./world/niebla";
 import { crearLluvia, type LluviaEnElMundo } from "./world/lluvia";
 import { ENTRE_RAYOS, luzDelRelampago, Relampagos } from "./world/relampago";
-import { distanciaDelRayo, truenoDelRayo, TruenosEnCamino } from "./world/trueno-del-rayo";
+import {
+  CuentaDelTrueno,
+  distanciaDelRayo,
+  truenoDelRayo,
+  TruenosEnCamino,
+} from "./world/trueno-del-rayo";
 import {
   capaDelParte,
   type CapaDeNubes,
@@ -1395,12 +1400,26 @@ import {
   type Gafas,
 } from "./flight/gafas";
 import {
+  ARCO_EN_ENVERGADURAS,
+  arcosDelCabeceo,
   colorDeLaCuna,
   flechasDelAvion,
   PESO_EN_ENVERGADURAS,
   umbralesDeLaCuna,
 } from "./flight/gafas-de-fisica";
 import { FlechasDeFisica } from "./world/flechas-de-fisica";
+import {
+  alturaDelTramo,
+  curvaDePotencia,
+  dondeVaElPunto,
+  ejesDeLaCurva,
+  hayQueRecontar,
+  potenciaDelAvion,
+  RECUENTO_CADA,
+  trazosDeLaCurva,
+  type EjesDeLaCurva,
+  type LoQueMueveLaCurva,
+} from "./flight/curva-de-potencia";
 import {
   esDeNoche,
   esMomentoDeCelebrar,
@@ -2064,6 +2083,7 @@ import {
   EN_GRANDE,
   EN_GRANDE_EN_PIES,
   fuerzasALaVista,
+  momentosALaVista,
   laInstructoraLoExplica,
   loHaceQuienVaAlLado,
   PELDANOS,
@@ -21878,7 +21898,16 @@ export class Game {
 
   private pasoDeLluvia(dt: number): void {
     // Los truenos que ya iban por el aire llegan aunque haya dejado de llover.
-    for (const fuerza of this.truenosEnCamino.paso(dt)) this.audio.trueno(fuerza);
+    const llegan = this.truenosEnCamino.paso(dt);
+    for (const fuerza of llegan) this.audio.trueno(fuerza);
+    /*
+     * Y el primero que llega tarde se cuenta, cuando acaba: por qué llegó
+     * después del destello y cómo se sabe lo lejos que cayó. Solo llegan tarde
+     * desde el peldaño de los números, y de esos dos la instructora explica en
+     * el primero: en el de cabina ya no explica nadie (`explicarUnaVez`). Ver
+     * `CuentaDelTrueno` en `world/trueno-del-rayo.ts`.
+     */
+    if (this.cuentaDelTrueno.paso(dt, llegan.length)) this.explicarUnaVez("vuelo.trueno.contar");
     if (!this.lluvia) return;
     const ojo = this.camera.position;
     const viento = this.vientoAqui?.aire;
@@ -22019,6 +22048,8 @@ export class Game {
   private readonly relampagos = new Relampagos();
   /** Los truenos que van por el aire, de camino. Ver `world/trueno-del-rayo.ts`. */
   private readonly truenosEnCamino = new TruenosEnCamino();
+  /** Cuándo se cuenta el trueno que llegó tarde. Ver `world/trueno-del-rayo.ts`. */
+  private readonly cuentaDelTrueno = new CuentaDelTrueno();
 
   /**
    * **El trueno de un rayo** que cae a `distancia` m del avión: con el aire de
@@ -26253,6 +26284,7 @@ export class Game {
     }
     const s = this.flight.state;
     this.hud.ponerCuna(s.alpha, colorDeLaCuna(s.alpha, umbralesDeLaCuna(this.aircraft, fuerzas.flaps)));
+    this.ponerLaCurvaDePotencia(fuerzas);
     const cuantas = fuerzasALaVista(this.tier.avisos);
     const envergadura = this.aircraft.wingSpan;
     this.flechasDeFisica.poner(
@@ -26262,7 +26294,66 @@ export class Game {
       // Gordas en los peldaños de las dos flechas, como pide el issue.
       envergadura * (cuantas === 2 ? 0.03 : 0.02),
       cuantas,
+      // Y los pares de cabeceo, en el peldaño de cabina. Ver `momentosALaVista`.
+      momentosALaVista(this.tier.avisos)
+        ? arcosDelCabeceo(fuerzas, envergadura * ARCO_EN_ENVERGADURAS, this.aircraft.chord)
+        : null,
     );
+  }
+
+  /** Los ejes de la curva de este avión, que no cambian con el vuelo. Ver `ejesDeLaCurva`. */
+  private ejesDeLaCurva: { readonly de: AircraftConfig; readonly ejes: EjesDeLaCurva } | null = null;
+  /** Lo que movía la curva la última vez que se contó. Ver `hayQueRecontar`. */
+  private curvaContadaCon: LoQueMueveLaCurva | null = null;
+  private curvaContadaA = -Infinity;
+  private readonly curvaAhora: { -readonly [K in keyof LoQueMueveLaCurva]: LoQueMueveLaCurva[K] } = {
+    altura: 0,
+    peso: 0,
+    flaps: 0,
+    tren: 0,
+    aerofrenos: 0,
+    motores: 0,
+  };
+
+  /**
+   * **La curva de potencia de las gafas** (#40), de las cuentas del modelo
+   * (`flight/curva-de-potencia.ts`): las dos curvas, solo cuando cambia lo que
+   * las mueve —la altura a tramos, el peso, los flaps, el tren, los aerofrenos,
+   * los motores en marcha—; el punto del avión, en cada imagen, con el empuje
+   * del último paso por su velocidad.
+   */
+  private ponerLaCurvaDePotencia(f: Readonly<Fuerzas>): void {
+    const s = this.flight.state;
+    const aire = this.flight.aireDelDia();
+    if (this.ejesDeLaCurva?.de !== this.aircraft) {
+      this.ejesDeLaCurva = { de: this.aircraft, ejes: ejesDeLaCurva(this.aircraft) };
+      this.curvaContadaCon = null;
+    }
+    const ejes = this.ejesDeLaCurva.ejes;
+    const ahora = this.curvaAhora;
+    ahora.altura = s.position.y;
+    ahora.aire = aire;
+    ahora.peso = f.peso;
+    ahora.flaps = f.flaps;
+    ahora.tren = f.tren;
+    ahora.aerofrenos = f.aerofrenos;
+    ahora.motores = f.motores;
+    const reloj = performance.now();
+    if (
+      (this.curvaContadaCon === null || reloj - this.curvaContadaA >= RECUENTO_CADA) &&
+      (hayQueRecontar(this.curvaContadaCon, ahora) || this.hud.curvaDeOtroPeldano())
+    ) {
+      this.curvaContadaCon = { ...ahora };
+      this.curvaContadaA = reloj;
+      const c = curvaDePotencia(this.aircraft, { ...ahora, altura: alturaDelTramo(ahora.altura) }, ejes.hasta);
+      this.hud.ponerCurva({ ...trazosDeLaCurva(c, ejes), fondoKt: c.fondo.indicada / NUDO });
+    }
+    const p = dondeVaElPunto(
+      ejes,
+      indicatedAirspeed(s.airspeed, s.position.y, aire),
+      potenciaDelAvion(f.empuje, s.airspeed),
+    );
+    this.hud.ponerPuntoDeLaCurva(p.x, p.y);
   }
 
   /**
@@ -43872,6 +43963,7 @@ export class Game {
     this.minutosDelTramo = undefined;
     this.momentosDichos.length = 0;
     this.truenosEnCamino.reiniciar();
+    this.cuentaDelTrueno.reiniciar();
   }
 
   /**

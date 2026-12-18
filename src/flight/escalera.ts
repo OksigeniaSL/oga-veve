@@ -186,6 +186,27 @@ export function fuerzasALaVista(peldano: Peldano): 2 | 4 {
 }
 
 /**
+ * **Si las gafas enseñan los pares de cabeceo** (#40): solo en el de cabina.
+ *
+ * El issue los pone con las cuatro fuerzas «en el de adulto», y es donde tocan:
+ * un par no se ve como una fuerza —no empuja hacia ningún sitio, hace girar— y
+ * leerlo pide saber ya qué es cada una de las cuatro flechas. Son dos arcos,
+ * lo que pone el timón de profundidad y lo que pone el resto del avión, y que
+ * se anulen es por qué el morro se queda donde está.
+ *
+ * Y **la curva de potencia no necesita función propia**: sube por la escalera
+ * por los canales de siempre, como la cuña. El dibujo —las dos curvas, el fondo
+ * marcado y el punto del avión— en todos los peldaños que tienen gafas; en el
+ * de la palabra, una sola, la del eje de lo que pide («Motor»: `claveDelAviso`
+ * con la corta); desde el de las cifras, la glosa entera y los números del eje
+ * de velocidades, con su IAS y sus kt sin traducir. Ver `ponerCurva` en
+ * `ui/hud.ts`.
+ */
+export function momentosALaVista(peldano: Peldano): boolean {
+  return CANALES[peldano].cabina;
+}
+
+/**
  * De quién es un canto de cabina: de **la tripulación** o de **una caja** del
  * avión —el radioaltímetro, el avisador de terreno, el de pérdida, el TCAS—.
  *

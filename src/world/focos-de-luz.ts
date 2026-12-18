@@ -21,9 +21,10 @@
  * otro lado de la frontera: a Encarnación la alumbra Posadas, y a Ciudad del
  * Este, Foz de Iguazú. Y los pueblos de las islas pequeñas, aunque sean de
  * cinco mil, porque son los que hay. En Canarias, los municipios cuya gente
- * vive casi toda en la costa —Arona en Los Cristianos, San Bartolomé de
- * Tirajana en Playa del Inglés— van con el centro del núcleo y no con el del
- * casco, que está monte arriba y no es de donde sale la luz.
+ * vive casi toda, o la mayoría, en la costa —Arona en Los Cristianos, San
+ * Bartolomé de Tirajana en Playa del Inglés, San Miguel de Abona en Las
+ * Chafiras— van con el centro del núcleo y no con el del casco, que está monte
+ * arriba y no es de donde sale la luz.
  *
  * Lo que no está, no alumbra: un pueblo pequeño suelto en el campo no aclara
  * el cielo más que unos kilómetros alrededor, y no se ha buscado.
@@ -43,6 +44,12 @@ export interface FocoDeLuz {
    * `LUZ_BAJO_LA_LEY` en `resplandor-de-ciudades.ts`. Sin él, la luz del país.
    */
   readonly leyDelCielo?: IslaDeLaLey;
+  /**
+   * **De una isla de la ley, pero fuera de la zona**: ver
+   * `LUZ_FUERA_DE_LA_ZONA` en `resplandor-de-ciudades.ts`. Sin él ni la ley,
+   * la luz del país.
+   */
+  readonly fueraDeLaZona?: IslaDeLaLey;
 }
 
 /**
@@ -56,6 +63,13 @@ export type IslaDeLaLey = "La Palma" | "Tenerife";
 
 /** La gente de Paraguay en el censo de 2022, resultados finales del INE: 6 109 903. */
 export const POBLACION_DE_PARAGUAY = 6109903;
+
+/**
+ * **La gente de Tenerife** en el padrón municipal a 1 de enero de 2026, cifras
+ * oficiales del INE: la de sus treinta y un municipios, que están todos aquí.
+ * El ISTAC daba 966 469 a 1 de enero de 2025.
+ */
+export const POBLACION_DE_TENERIFE = 969563;
 
 export const FOCOS_DE_LUZ: readonly FocoDeLuz[] = [
   // Paraguay: INE, Censo Nacional de Población y Viviendas 2022.
@@ -104,24 +118,49 @@ export const FOCOS_DE_LUZ: readonly FocoDeLuz[] = [
   { nombre: "Foz do Iguaçu", pais: "BR", lat: -25.5304, lon: -54.5831, poblacion: 285415 },
   { nombre: "Ponta Porã", pais: "BR", lat: -22.5287, lon: -55.7234, poblacion: 92017 },
   // España: INE, padrón municipal a 1 de enero de 2026, cifras oficiales.
-  // Bajo la Ley del Cielo: La Palma entera y, en Tenerife, los municipios que
-  // Aubé y otros (2020, su tabla 6) ponen enteros en la zona que mira a La
-  // Palma. La Laguna y Arona, que la zona parte en dos, van sin ella: no se
-  // sabe cuánta de su gente queda dentro, y se quedan con la luz del país.
-  { nombre: "Santa Cruz de Tenerife", pais: "ES", lat: 28.4672, lon: -16.2508, poblacion: 212301 },
-  { nombre: "San Cristóbal de La Laguna", pais: "ES", lat: 28.4858, lon: -16.3159, poblacion: 162146 },
-  { nombre: "Puerto de la Cruz", pais: "ES", lat: 28.4159, lon: -16.5533, poblacion: 31198, leyDelCielo: "Tenerife" },
-  { nombre: "La Orotava", pais: "ES", lat: 28.3899, lon: -16.5236, poblacion: 42627, leyDelCielo: "Tenerife" },
-  { nombre: "Los Realejos", pais: "ES", lat: 28.3815, lon: -16.5839, poblacion: 38134, leyDelCielo: "Tenerife" },
-  { nombre: "Tacoronte", pais: "ES", lat: 28.4805, lon: -16.4138, poblacion: 24797, leyDelCielo: "Tenerife" },
-  { nombre: "Candelaria", pais: "ES", lat: 28.3547, lon: -16.3710, poblacion: 29326 },
+  // Tenerife, sus treinta y un municipios: ver `POBLACION_DE_TENERIFE`. Bajo
+  // la Ley del Cielo, los que Aubé y otros (2020, su tabla 6) ponen enteros en
+  // la zona que mira a La Palma; los demás, fuera de ella. La Laguna y
+  // Arona, que la tabla da como mixtos, van fuera: el artículo no dice cuánta
+  // de su gente queda dentro, y no se ha encontrado quien lo diga.
+  { nombre: "Santa Cruz de Tenerife", pais: "ES", lat: 28.4672, lon: -16.2508, poblacion: 212301, fueraDeLaZona: "Tenerife" },
+  { nombre: "San Cristóbal de La Laguna", pais: "ES", lat: 28.4858, lon: -16.3159, poblacion: 162146, fueraDeLaZona: "Tenerife" },
+  { nombre: "El Rosario", pais: "ES", lat: 28.4325, lon: -16.3684, poblacion: 18124, fueraDeLaZona: "Tenerife" },
+  { nombre: "Candelaria", pais: "ES", lat: 28.3547, lon: -16.3710, poblacion: 29326, fueraDeLaZona: "Tenerife" },
+  { nombre: "Arafo", pais: "ES", lat: 28.3586, lon: -16.4403, poblacion: 6098, fueraDeLaZona: "Tenerife" },
+  { nombre: "Güímar", pais: "ES", lat: 28.3150, lon: -16.4100, poblacion: 22121, fueraDeLaZona: "Tenerife" },
+  { nombre: "Fasnia", pais: "ES", lat: 28.2356, lon: -16.4394, poblacion: 3231, fueraDeLaZona: "Tenerife" },
+  { nombre: "Arico", pais: "ES", lat: 28.1905, lon: -16.4978, poblacion: 9753, fueraDeLaZona: "Tenerife" },
+  // En San Isidro: ver la cabecera.
+  { nombre: "Granadilla de Abona", pais: "ES", lat: 28.0734, lon: -16.5564, poblacion: 60286, fueraDeLaZona: "Tenerife" },
+  { nombre: "Vilaflor de Chasna", pais: "ES", lat: 28.1588, lon: -16.6473, poblacion: 1985, fueraDeLaZona: "Tenerife" },
+  // En Las Chafiras: con Guargacho y El Roque, dos tercios de su gente, y el
+  // casco, uno de cada siete (nomenclátor del INE, 2014). Ver la cabecera.
+  { nombre: "San Miguel de Abona", pais: "ES", lat: 28.0479, lon: -16.6227, poblacion: 24789, fueraDeLaZona: "Tenerife" },
   // En Los Cristianos: ver la cabecera.
-  { nombre: "Arona", pais: "ES", lat: 28.0526, lon: -16.7170, poblacion: 89534 },
+  { nombre: "Arona", pais: "ES", lat: 28.0526, lon: -16.7170, poblacion: 89534, fueraDeLaZona: "Tenerife" },
   // En Costa Adeje: ver la cabecera.
   { nombre: "Adeje", pais: "ES", lat: 28.0870, lon: -16.7358, poblacion: 49753, leyDelCielo: "Tenerife" },
-  // En San Isidro: ver la cabecera.
-  { nombre: "Granadilla de Abona", pais: "ES", lat: 28.0734, lon: -16.5564, poblacion: 60286 },
+  { nombre: "Guía de Isora", pais: "ES", lat: 28.2152, lon: -16.7590, poblacion: 22947, leyDelCielo: "Tenerife" },
+  // En Puerto de Santiago: con Los Gigantes, casi dos tercios de su gente, y
+  // el casco, uno de cada veinticinco (nomenclátor del INE, 2014). Ver la cabecera.
+  { nombre: "Santiago del Teide", pais: "ES", lat: 28.2380, lon: -16.8408, poblacion: 12962, leyDelCielo: "Tenerife" },
+  { nombre: "Buenavista del Norte", pais: "ES", lat: 28.3330, lon: -16.8663, poblacion: 4700, leyDelCielo: "Tenerife" },
+  { nombre: "Los Silos", pais: "ES", lat: 28.3523, lon: -16.8143, poblacion: 4788, leyDelCielo: "Tenerife" },
+  { nombre: "El Tanque", pais: "ES", lat: 28.3563, lon: -16.7798, poblacion: 2838, leyDelCielo: "Tenerife" },
+  { nombre: "Garachico", pais: "ES", lat: 28.3266, lon: -16.7520, poblacion: 4871, leyDelCielo: "Tenerife" },
   { nombre: "Icod de los Vinos", pais: "ES", lat: 28.3681, lon: -16.7176, poblacion: 24710, leyDelCielo: "Tenerife" },
+  { nombre: "La Guancha", pais: "ES", lat: 28.3509, lon: -16.6449, poblacion: 5687, leyDelCielo: "Tenerife" },
+  { nombre: "San Juan de la Rambla", pais: "ES", lat: 28.3527, lon: -16.6248, poblacion: 5043, leyDelCielo: "Tenerife" },
+  { nombre: "Los Realejos", pais: "ES", lat: 28.3815, lon: -16.5839, poblacion: 38134, leyDelCielo: "Tenerife" },
+  { nombre: "Puerto de la Cruz", pais: "ES", lat: 28.4159, lon: -16.5533, poblacion: 31198, leyDelCielo: "Tenerife" },
+  { nombre: "La Orotava", pais: "ES", lat: 28.3899, lon: -16.5236, poblacion: 42627, leyDelCielo: "Tenerife" },
+  { nombre: "Santa Úrsula", pais: "ES", lat: 28.4062, lon: -16.4799, poblacion: 15560, leyDelCielo: "Tenerife" },
+  { nombre: "La Victoria de Acentejo", pais: "ES", lat: 28.4348, lon: -16.4682, poblacion: 9452, leyDelCielo: "Tenerife" },
+  { nombre: "La Matanza de Acentejo", pais: "ES", lat: 28.4375, lon: -16.4393, poblacion: 9010, leyDelCielo: "Tenerife" },
+  { nombre: "El Sauzal", pais: "ES", lat: 28.4506, lon: -16.4209, poblacion: 9340, leyDelCielo: "Tenerife" },
+  { nombre: "Tacoronte", pais: "ES", lat: 28.4805, lon: -16.4138, poblacion: 24797, leyDelCielo: "Tenerife" },
+  { nombre: "Tegueste", pais: "ES", lat: 28.5180, lon: -16.3358, poblacion: 11452, leyDelCielo: "Tenerife" },
   { nombre: "Las Palmas de Gran Canaria", pais: "ES", lat: 28.1289, lon: -15.4349, poblacion: 384340 },
   { nombre: "Telde", pais: "ES", lat: 27.9985, lon: -15.4167, poblacion: 104900 },
   // En Vecindario: ver la cabecera.

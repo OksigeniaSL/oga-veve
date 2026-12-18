@@ -4159,6 +4159,10 @@
       "ms": 4407,
       "h": "3b53c8d967"
     },
+    "vuelo.trueno.contar": {
+      "ms": 15307,
+      "h": "37cd07aa0b"
+    },
     "vuelo.turbulencia.despacio": {
       "ms": 9407,
       "h": "2e6ab896e5"
@@ -7596,6 +7600,9 @@
     ],
     "ejercicio.cortante.antes": [
       "ejercicio.cortante.antes"
+    ],
+    "vuelo.trueno.contar": [
+      "vuelo.trueno.contar"
     ]
   }
 }

@@ -186,8 +186,28 @@ const JUEGOS = [
   { escenario: "pettirossi", tramo: "guyrami", avion: "jaz-20" },
 ];
 
-for (const juego of JUEGOS)
-for (const [ancho, alto, dedo] of PANTALLAS) {
+/*
+ * **Y solo las pantallas del juego**, una o varias, para mirar un sitio sin
+ * los veinte minutos de todo lo demás: `OGA_SOLO=pantallas`, con
+ * `OGA_PANTALLA=900x600` (o `900x600-dedo`, varias separadas por comas) y
+ * `OGA_TRAMO=taguato` si se quiere uno solo de los dos juegos. Con
+ * `OGA_FOTOS`, una foto de cada manera en que coincide lo que se lee.
+ */
+const SOLO_PANTALLAS = process.env.OGA_SOLO === "pantallas";
+/*
+ * La lección con que se abre, la del despegue si no se dice: con
+ * `OGA_LECCION=aterrizaje` se mide lo que se lee ya en el aire. Lo que solo
+ * tiene sentido en el puesto (la llave de arrancar, el freno) puede fallar
+ * entonces sin ser nada.
+ */
+const LECCION = process.env.OGA_LECCION ?? "despegue";
+const PANTALLAS_PEDIDAS = (process.env.OGA_PANTALLA ?? "").split(",").filter(Boolean);
+const deLasPedidas = ([ancho, alto, dedo]) =>
+  PANTALLAS_PEDIDAS.length === 0 || PANTALLAS_PEDIDAS.includes(`${ancho}x${alto}${dedo ? "-dedo" : ""}`);
+const deLosPedidos = (juego) => !process.env.OGA_TRAMO || juego.tramo === process.env.OGA_TRAMO;
+
+for (const juego of JUEGOS.filter(deLosPedidos))
+for (const [ancho, alto, dedo] of PANTALLAS.filter(deLasPedidas)) {
   const page = await navegador.newPage({
     viewport: { width: ancho, height: alto },
     hasTouch: !!dedo,
@@ -236,7 +256,7 @@ for (const [ancho, alto, dedo] of PANTALLAS) {
    * `OGA_METEO_DE_VERDAD=1`.
    */
   await page.goto(
-    `${BASE}/?escenario=${juego.escenario}&hora=16&leccion=despegue` +
+    `${BASE}/?escenario=${juego.escenario}&hora=16&leccion=${LECCION}` +
       `&tramo=${juego.tramo}&avion=${juego.avion}` +
       (process.env.OGA_METEO_DE_VERDAD ? "&meteo=verdad" : "&meteo="),
   );
@@ -1604,6 +1624,7 @@ for (const [ancho, alto, dedo] of PANTALLAS) {
   );
   await page.close();
 }
+if (SOLO_PANTALLAS) await acabar();
 
 /*
  * **La carta del hangar: que ningún rótulo pise a otro.**
@@ -1725,6 +1746,17 @@ async function mirarLoQueSeLee(page, donde) {
       "la lámpara y el subtítulo",
       "el subtítulo solo",
     ]) {
+      /*
+       * Con `OGA_FOTOS`, la foto de cómo quedó cada manera, para ver qué
+       * choca con qué: se mide dejándolo puesto, se saca y se vuelve a medir,
+       * que esa segunda vez lo deja todo como estaba.
+       */
+      if (process.env.OGA_FOTOS) {
+        await page.evaluate(medirLoQueSeLee, [estado, LA_ORDEN_MAS_LARGA, vista, true]);
+        await page.screenshot({
+          path: `${process.env.OGA_FOTOS}/lee-${aqui.replace(/[^\wÀ-ÿ]+/g, "-")}-${estado.replace(/ /g, "-")}.png`,
+        });
+      }
       const m = await page.evaluate(medirLoQueSeLee, [estado, LA_ORDEN_MAS_LARGA, vista]);
       malos.push(...m.malos.map((x) => `${estado}: ${x}`));
       perdidos.push(...m.perdidos.map((x) => `${estado}: ${x}`));
@@ -1761,7 +1793,7 @@ async function mirarLoQueSeLee(page, donde) {
  * lleva cada cosa, durante unos fotogramas —el juego apaga y borra lo suyo en
  * cada uno, y el reparto coloca en el siguiente—, y mide.
  */
-async function medirLoQueSeLee([estado, ORDEN_LARGA, vista]) {
+async function medirLoQueSeLee([estado, ORDEN_LARGA, vista, dejarPuesto]) {
   const AVISO = "Se rompió algo. Volvemos al helipuerto…";
   const SUB =
     "Nos queda justo, así que avisamos a la torre: combustible mínimo. No es una emergencia: es avisarle que no podemos esperar.";
@@ -1794,13 +1826,15 @@ async function medirLoQueSeLee([estado, ORDEN_LARGA, vista]) {
   const fila = torre.querySelector('[data-hud="torre-fila"]');
   const avion = torre.querySelector(".torre__quien svg");
   const dos = avion ? avion.outerHTML + avion.outerHTML : "";
-  const antes = {
+  // Lo de antes de la foto, si se dejó puesto para sacarla: ver `dejarPuesto`.
+  const antes = globalThis.__antesDeLaFoto ?? {
     fila: fila ? [fila.hidden, fila.innerHTML] : null,
     orden: senalTexto?.textContent ?? "",
     senal: senal?.hidden,
     radio: radio ? [radio.hidden, radio.innerHTML] : null,
     crono: crono ? crono.hidden : null,
   };
+  globalThis.__antesDeLaFoto = dejarPuesto ? antes : undefined;
   const poner = () => {
     hud.classList.toggle("hud--avisando", conAviso);
     aviso.classList.toggle("aviso-hud--visible", conAviso);
@@ -1942,6 +1976,11 @@ async function medirLoQueSeLee([estado, ORDEN_LARGA, vista]) {
    */
   if (!sinLetras && estado === "el subtítulo solo" && radio && !seVe(radio))
     perdidos.push("la radio espera");
+  /*
+   * Con `dejarPuesto`, sin quitar, para sacar la foto de cómo quedó; la
+   * medida siguiente vuelve a ponerlo y lo deja como estaba antes de la foto.
+   */
+  if (dejarPuesto) return { malos, perdidos };
   // Y todo como estaba, para la vista siguiente.
   hud.classList.remove("hud--avisando");
   aviso.classList.remove("aviso-hud--visible");
@@ -4136,11 +4175,18 @@ await acabar();
  * - que tocar el gas escucha, y mover la palanca de gases del joystick —con
  *   la otra palanca temblando— se queda con ella, que es el eje 4;
  * - que las flechas de al lado le dan la vuelta y se ve al momento;
+ * - que asignado el alabeo sale el dibujo de su respuesta, con el punto
+ *   donde está la palanca; que tocarlo lo pasa a suave y la raya se dobla, y
+ *   que más zona muerta ensancha la franja;
+ * - que tocar el botón de la cámara escucha, que apretar un botón de los
+ *   pedales se queda con él, y que al apretarlo otra vez su ficha se enciende;
  * - que «como venía» lo deja sin asignar, y que lo asignado se guarda en el
  *   perfil por el nombre del aparato;
+ * - que sin letras no hay ni una a la vista;
  * - y que nada de lo que se toca mide menos de una yema ni se sale del panel.
  *
- * Con `OGA_FOTOS`, una foto en reposo, escuchando, asignado y al revés.
+ * Con `OGA_FOTOS`, una foto en reposo, escuchando, asignado, al revés, con la
+ * curva, escuchando un botón y con el botón apretado.
  */
 async function mirarLosEjesDelMando() {
   const PALANCA = "Logitech Extreme 3D (Vendor: 046d Product: c215)";
@@ -4160,9 +4206,10 @@ async function mirarLosEjesDelMando() {
       locale: "es-PY",
     });
     const tam = `ejes del mando, ${nombre} ${ancho}×${alto}`;
-    const foto = async (paso) => {
+    // Cada foto, con lo que enseña en el centro: en un teléfono no cabe todo.
+    const foto = async (paso, sel = "#teclas .ejes") => {
       if (!process.env.OGA_FOTOS) return;
-      await page.evaluate(() => document.querySelector("#teclas .ejes")?.scrollIntoView({ block: "center" }));
+      await page.evaluate((s) => document.querySelector(s)?.scrollIntoView({ block: "center" }), sel);
       await page.screenshot({ path: `${process.env.OGA_FOTOS}/ejes-${ancho}x${alto}-${tramo}-${paso}.png` });
     };
     const tocar = async (sel) => {
@@ -4208,8 +4255,8 @@ async function mirarLosEjesDelMando() {
       }, PALANCA);
       await page.waitForTimeout(400);
       const con = await page.evaluate(() => document.querySelectorAll("#teclas [data-ejes-ficha]").length);
-      comprobar(`${tam}: al enchufar un mando, salen sus cuatro ejes`, con === 4, `${con} fichas`);
-      if (con !== 4) continue;
+      comprobar(`${tam}: al enchufar un mando, salen sus cinco ejes`, con === 5, `${con} fichas`);
+      if (con !== 5) continue;
       // El dibujo sigue a la palanca: a la derecha, las alas a la derecha.
       await page.evaluate(() => (globalThis.__pads[0].axes[0] = 0.7));
       await page.waitForTimeout(200);
@@ -4250,11 +4297,121 @@ async function mirarLosEjesDelMando() {
         `al revés ${reves?.alReves} · gas en ${reves?.v}`,
       );
       await foto("4-al-reves");
+
+      // El alabeo, asignado moviendo la palanca a la derecha: sale su respuesta.
+      await page.evaluate(() => {
+        const e = globalThis.__pads[0].axes;
+        e[0] = 0;
+        e[1] = 0;
+      });
+      await tocar('[data-ejes-asignar="alabeo"]');
+      for (let i = 1; i <= 12; i++) {
+        await page.evaluate((k) => (globalThis.__pads[0].axes[0] = k / 12), i);
+        await page.waitForTimeout(30);
+      }
+      await page.waitForTimeout(900);
+      await page.evaluate(() => (globalThis.__pads[0].axes[0] = 0.5));
+      await page.waitForTimeout(250);
+      const curva = () =>
+        page.evaluate(() => {
+          const b = document.querySelector('[data-ejes-curva="alabeo"]');
+          return b
+            ? {
+                suave: b.getAttribute("aria-pressed"),
+                raya: b.querySelector(".ejes__curva-raya")?.getAttribute("d") ?? "",
+                franja: Number(b.querySelector(".ejes__franja")?.getAttribute("width") ?? 0),
+                cx: Number(b.querySelector(".ejes__ahora")?.getAttribute("cx")),
+                cy: Number(b.querySelector(".ejes__ahora")?.getAttribute("cy")),
+              }
+            : null;
+        });
+      const lineal = await curva();
+      comprobar(
+        `${tam}: asignado el alabeo, sale su respuesta con el punto donde está la palanca`,
+        lineal && lineal.suave === "false" && lineal.cx > 30 && lineal.cy < 18,
+        lineal ? `punto en ${lineal.cx}, ${lineal.cy}` : "no sale",
+      );
+      if (lineal) {
+        await tocar('[data-ejes-curva="alabeo"]');
+        const suave = await curva();
+        comprobar(
+          `${tam}: tocar la curva la pasa a suave, y la raya se dobla y el punto baja`,
+          suave?.suave === "true" && suave.raya !== lineal.raya && suave.cy > lineal.cy,
+          `suave ${suave?.suave} · punto de ${lineal.cy} a ${suave?.cy}`,
+        );
+        await tocar('[data-ejes-zona="mas"][data-ejes-eje="alabeo"]');
+        const ancha = await curva();
+        comprobar(
+          `${tam}: más zona muerta ensancha la franja`,
+          ancha && ancha.franja > lineal.franja,
+          `franja de ${lineal.franja} a ${ancha?.franja}`,
+        );
+        await foto("5-curva", '[data-ejes-curva="alabeo"]');
+      }
+
+      // Los botones: la cámara, en un botón de los pedales.
+      await tocar('[data-ejes-boton="camara"]');
+      const boton = () =>
+        page.evaluate(() => {
+          const f = document.querySelector('[data-ejes-boton-ficha="camara"]');
+          return f
+            ? {
+                estado: f.dataset.estado,
+                de: f.querySelector(".ejes__de")?.textContent?.trim() ?? "",
+                apretado: f.classList.contains("ejes__boton-ficha--apretado"),
+              }
+            : null;
+        });
+      const oyendo = await boton();
+      comprobar(`${tam}: tocar la cámara escucha un botón`, oyendo?.estado === "escuchando", `${oyendo?.estado}`);
+      // Y se ve sin leer: el borde de la que escucha no es el de las demás.
+      const bordes = await page.evaluate(() => [
+        getComputedStyle(document.querySelector('[data-ejes-boton-ficha="camara"]')).borderTopColor,
+        getComputedStyle(document.querySelector('[data-ejes-boton-ficha="frenos"]')).borderTopColor,
+      ]);
+      comprobar(`${tam}: la ficha que escucha lleva su borde`, bordes[0] !== bordes[1], `${bordes[0]} frente a ${bordes[1]}`);
+      await foto("6-boton-escuchando", '[data-ejes-boton-ficha="camara"]');
+      const apretar = (si) =>
+        page.evaluate((s) => (globalThis.__pads[1].buttons[4] = { pressed: s, value: s ? 1 : 0 }), si);
+      await apretar(true);
+      await page.waitForTimeout(300);
+      await apretar(false);
+      await page.waitForTimeout(200);
+      const asignado = await boton();
+      comprobar(
+        `${tam}: apretar un botón de los pedales se queda con él`,
+        asignado?.estado === "asignado" && /\b5\b/.test(asignado.de),
+        `${asignado?.estado} · «${asignado?.de}»`,
+      );
+      await apretar(true);
+      await page.waitForTimeout(200);
+      const encendido = await boton();
+      comprobar(`${tam}: y al apretarlo, su ficha se enciende`, encendido?.apretado === true, `${encendido?.apretado}`);
+      await foto("7-boton-apretado", '[data-ejes-boton-ficha="camara"]');
+      await apretar(false);
+      await page.waitForTimeout(200);
+
+      if (tramo === "guyrami") {
+        const letras = await page.evaluate(() => {
+          const vistas = [];
+          for (const el of document.querySelectorAll("#teclas .ejes, #teclas .ejes *")) {
+            const propio = [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim());
+            if (!propio) continue;
+            const r = el.getBoundingClientRect();
+            const cs = getComputedStyle(el);
+            if (r.width > 1 && r.height > 1 && cs.visibility !== "hidden" && cs.display !== "none")
+              vistas.push(`${el.className} «${el.textContent.trim().slice(0, 30)}»`);
+          }
+          return vistas;
+        });
+        comprobar(`${tam}: sin letras, ni una a la vista`, letras.length === 0, letras.length ? letras.slice(0, 3).join("; ") : "ninguna");
+      }
+
       const medida = await page.evaluate(() => {
         const caja = document.querySelector("#teclas .creditos__panel, #teclas [role='dialog']") ?? document.querySelector("#teclas");
         const c = caja.getBoundingClientRect();
         const fuera = [];
-        for (const el of document.querySelectorAll("#teclas .ejes button, #teclas .ejes__ficha")) {
+        for (const el of document.querySelectorAll("#teclas .ejes button, #teclas .ejes__ficha, #teclas .ejes__boton-ficha")) {
           const r = el.getBoundingClientRect();
           if (r.left < c.left - 0.5 || r.right > c.right + 0.5) fuera.push(`${el.className.split(" ")[0]} ${Math.round(r.left)}–${Math.round(r.right)} de ${Math.round(c.left)}–${Math.round(c.right)}`);
         }
@@ -4281,7 +4438,7 @@ async function mirarLosEjesDelMando() {
       }, PALANCA);
       comprobar(
         `${tam}: se guarda en el perfil, por el nombre del aparato`,
-        guardado?.gas?.eje === 3 && guardado.gas.invertido === true,
+        guardado?.gas?.eje === 3 && guardado.gas.invertido === true && guardado.alabeo?.curva === "suave",
         JSON.stringify(guardado),
       );
       await tocar('[data-ejes-fabrica="0"]');

@@ -260,7 +260,7 @@ export const EN: Dictionary = {
   "teclas.restore": "Back to default",
   "ejes.titulo": "Your controller's axes",
   "ejes.pista":
-    "Tap a drawing and move the stick, pedal or axis you want for it: the one that moved the most is kept. If it goes the wrong way, tap the arrows next to it.",
+    "Tap a drawing and move the stick, pedal, trigger or axis you want for it: the one that moved the most is kept. If it goes the wrong way, tap the arrows next to it. Below, the curve: tap it to make it gentle around the centre, and use the buttons next to it for more or less dead zone.",
   "ejes.alabeo": "Tilt the wings",
   "ejes.cabeceo": "Nose up and down",
   "ejes.timon": "Rudder",
@@ -274,6 +274,19 @@ export const EN: Dictionary = {
   "ejes.alReves": "{que} reversed",
   "ejes.fabrica": "Back to default",
   "ejes.fabricaDe": "Set {aparato} back to default",
+  "ejes.freno": "Brakes",
+  "ejes.gatillo": "Trigger {n} of {aparato}",
+  "ejes.curva": "{que}: gentle around the centre",
+  "ejes.zonaMas": "{que}: wider dead zone (now {zona}%)",
+  "ejes.zonaMenos": "{que}: narrower dead zone (now {zona}%)",
+  "ejes.botones": "Buttons",
+  "ejes.pistaBotones": "Tap a drawing and press the button you want for it, on any device.",
+  "ejes.botonAsignar": "{que}: tap and press the button you want",
+  "ejes.botonEscucha": "Press it now…",
+  "ejes.botonDe": "Button {n} of {aparato}",
+  "ejes.botonSolo": "As the controller comes",
+  "ejes.flapsArriba": "Flaps up one notch",
+  "ejes.flapsAbajo": "Flaps down one notch",
   "teclas.close": "Close",
   "tecla.pitchUp": "Nose up",
   "tecla.pitchDown": "Nose down",
@@ -1053,6 +1066,9 @@ export const EN: Dictionary = {
   "hud.gafas": "Sunglasses",
   "hud.fisica": "Physics glasses: see the forces that move the plane",
   "hud.fisica.aoa": "angle of attack",
+  "hud.fisica.potencia.corta": "Power",
+  "hud.fisica.potencia": "power to fly level",
+  "hud.fisica.potencia.aFondo": "full throttle",
   "hud.gira": "Turn your screen sideways",
   "hud.bajarCuadro": "Lower the panel",
   "hud.armaAerofrenos": "Arm the speed brakes and autobrake",
@@ -1828,6 +1844,8 @@ export const EN: Dictionary = {
     "We're inside the storm: that's why it's bumpy, the rain is heavy and you can hear the hail. Calmly: seat belt on, wings level, and keep straight, which is the quickest way out",
   "ejercicio.tormenta.rayoEnElAvion":
     "Lightning hit us, and nothing happens. Almost all the electricity runs along the outer skin of the plane and goes on its way: it's built for that. Every airliner gets hit about once or twice a year",
+  "vuelo.trueno.contar":
+    "Did you hear the thunder? It came a few seconds after the lightning, because sound is much slower than light: it takes about three seconds to travel a kilometre. With the next flash, count the seconds until the thunder and divide them by three: that's how many kilometres away it struck",
   "ejercicio.tormenta.salimos":
     "We're out. That's what it's like inside a storm: bumpy, heavy rain and hail. That's why we don't go in: we go around, far away. Let's try again, from the start",
   "ejercicio.tormenta.bien":

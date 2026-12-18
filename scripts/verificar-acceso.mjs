@@ -829,6 +829,7 @@ await page.evaluate(() => {
     { id: "Logitech Extreme 3D (Vendor: 046d Product: c215)", index: 0, mapping: "", connected: true, axes: [0, 0, 0, 1], buttons: suelto() },
     { id: "Saitek Pro Flight Rudder Pedals (Vendor: 06a3 Product: 0763)", index: 1, mapping: "", connected: true, axes: [-1, -1, 0], buttons: suelto() },
   ];
+  globalThis.__padsDeAcceso = pads;
   navigator.getGamepads = () => pads;
   document.querySelector('[data-hud="keys"]')?.click();
 });
@@ -839,7 +840,7 @@ const ejes = await page.evaluate(() => ({
 }));
 comprobar(
   "teclas: con un mando puesto, salen los ejes del mando",
-  ejes.abierta && ejes.fichas === 4,
+  ejes.abierta && ejes.fichas === 5,
   ejes.abierta ? `${ejes.fichas} fichas` : "la pantalla no se abrió",
 );
 if (ejes.abierta) {
@@ -867,6 +868,54 @@ if (ejes.abierta) {
     "teclas: Escape deja de escuchar sin cerrar la pantalla",
     tras.abierta && tras.estado === "solo",
     `${tras.abierta ? "abierta" : "cerrada"} · ${tras.estado}`,
+  );
+  /*
+   * **La curva y la zona muerta**, que solo salen con un eje asignado: se
+   * asigna el alabeo moviendo la palanca, con Enter como quien no usa ratón,
+   * y se audita la fila que sale. Y un botón escuchando.
+   */
+  await page.focus('[data-ejes-asignar="alabeo"]');
+  await page.keyboard.press("Enter");
+  for (let i = 1; i <= 12; i++) {
+    await page.evaluate((k) => (globalThis.__padsDeAcceso[0].axes[0] = k / 12), i);
+    await page.waitForTimeout(30);
+  }
+  await page.waitForTimeout(900);
+  await page.evaluate(() => (globalThis.__padsDeAcceso[0].axes[0] = 0.4));
+  const conCurva = await page.evaluate(() => !!document.querySelector('[data-ejes-curva="alabeo"]'));
+  comprobar("teclas: asignado el alabeo, salen su curva y su zona muerta", conCurva, conCurva ? "salen" : "no salen");
+  if (conCurva) {
+    await page.focus('[data-ejes-curva="alabeo"]');
+    await page.keyboard.press("Enter");
+    await page.waitForTimeout(250);
+    const suave = await page.evaluate(
+      () => document.querySelector('[data-ejes-curva="alabeo"]')?.getAttribute("aria-pressed") ?? null,
+    );
+    comprobar("teclas: con Enter, la curva pasa a suave", suave === "true", `aria-pressed ${suave}`);
+    peores = peores.concat(await auditar(page, "teclas con mando, con la curva", "#teclas"));
+  }
+  await page.focus('[data-ejes-boton="camara"]');
+  await page.keyboard.press("Enter");
+  await page.waitForTimeout(300);
+  const botonOyendo = await page.evaluate(
+    () => document.querySelector('[data-ejes-boton-ficha="camara"]')?.dataset.estado ?? null,
+  );
+  comprobar("teclas: con Enter se escucha el botón de la cámara", botonOyendo === "escuchando", `${botonOyendo}`);
+  if (process.env.OGA_FOTOS) {
+    await page.evaluate(() => document.querySelector(".ejes__botones")?.scrollIntoView({ block: "center" }));
+    await page.screenshot({ path: `${process.env.OGA_FOTOS}/teclas-con-mando-boton.png` });
+  }
+  peores = peores.concat(await auditar(page, "teclas con mando, escuchando un botón", "#teclas"));
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(300);
+  const botonTras = await page.evaluate(() => ({
+    abierta: document.querySelector("#teclas")?.hidden === false,
+    estado: document.querySelector('[data-ejes-boton-ficha="camara"]')?.dataset.estado ?? null,
+  }));
+  comprobar(
+    "teclas: Escape deja de escuchar el botón sin cerrar la pantalla",
+    botonTras.abierta && botonTras.estado === "solo",
+    `${botonTras.abierta ? "abierta" : "cerrada"} · ${botonTras.estado}`,
   );
   await comprobarEscape(page, "teclas con mando", "#teclas");
   await page.evaluate(() => {
