@@ -3370,6 +3370,95 @@ body:is(:has([data-hud="fin"]:not([hidden])), .hay-fin) .pad {
   opacity: 1;
 }
 
+/* La carga frágil: la radio dibujada, en la misma píldora que el progreso.
+   Entera en hueso, golpeada en ocre y rota en gris apagado: el color
+   acompaña al dibujo, nunca va solo. */
+.carga {
+  display: flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--sombra);
+  border: 1px solid rgba(228, 226, 218, 0.14);
+  color: #e4e2da;
+}
+
+.carga[hidden] {
+  display: none;
+}
+
+.carga[data-estado="golpeada"] {
+  color: var(--ocre);
+}
+
+.carga[data-estado="rota"] {
+  color: #9a978e;
+}
+
+.carga svg {
+  display: block;
+}
+
+.carga__caja,
+.carga__altavoz,
+.carga__dial {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linejoin: round;
+}
+
+.carga__boton {
+  fill: currentColor;
+}
+
+.carga__antena,
+.carga__grieta,
+.carga__tacha,
+.carga__onda {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.carga__onda {
+  stroke: #9fd88c;
+}
+
+.carga--sacude {
+  animation: carga-sacude 0.5s ease-out;
+}
+
+.carga--salta {
+  animation: carga-salta 0.7s ease-out;
+}
+
+@keyframes carga-sacude {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-5px) rotate(-6deg); }
+  45% { transform: translateX(4px) rotate(4deg); }
+  70% { transform: translateX(-2px); }
+}
+
+@keyframes carga-salta {
+  0%, 100% { transform: translateY(0); }
+  35% { transform: translateY(-6px); }
+  65% { transform: translateY(1px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .carga--sacude,
+  .carga--salta {
+    animation: none;
+  }
+}
+.sin-movimiento .carga--sacude,
+.sin-movimiento .carga--salta {
+  animation: none;
+}
+
 /* Barra de motor. Relativa, para el dibujo de quién lleva el gas. */
 .motor {
   width: 132px;

@@ -1583,7 +1583,11 @@ function fichaDeMision(
  * que no piden ninguno. Ver `missionsFor`.
  */
 export function misionesDe(sitio: Scenario, avion: AircraftConfig): readonly Mission[] {
-  const todas = missionsFor(sitio.id, avion.id);
+  // Y la que acaba en otro campo, solo si el avión cabe allí: ver `Mission.destino`.
+  const todas = missionsFor(sitio.id, avion.id).filter((m) => {
+    const alli = m.destino === undefined ? undefined : SCENARIOS.find((e) => e.id === m.destino);
+    return m.destino === undefined || (alli !== undefined && destinosParaEsteAvion(avion, [alli]).length > 0);
+  });
   return esHelicoptero(avion) ? todas.filter((m) => m.aeronave === avion.id) : todas;
 }
 

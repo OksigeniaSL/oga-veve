@@ -26965,5 +26965,106 @@
       "use_speaker_boost": false,
       "speed": 0.95
     }
+  },
+  {
+    "id": "vuelo.carga.suave",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "¡Qué toma suave! La radio llegó como nueva.",
+    "para": "la carga frágil: después de una toma suave, la radio llegó como nueva",
+    "dicho": "¡Qué toma suave! La radio llegó como nueva.",
+    "ajustes": {
+      "stability": 0.85,
+      "similarity_boost": 0.75,
+      "style": 0,
+      "use_speaker_boost": false,
+      "speed": 0.95
+    }
+  },
+  {
+    "id": "vuelo.carga.golpe",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "Ese golpe lo sintió la carga. Con la mano suave, lo que llevamos viaja tranquilo.",
+    "para": "la carga frágil: después del primer golpe, de una toma firme o de un tirón",
+    "dicho": "Ese golpe lo sintió la carga. Con la mano suave, lo que llevamos viaja tranquilo.",
+    "ajustes": {
+      "stability": 0.85,
+      "similarity_boost": 0.75,
+      "style": 0,
+      "use_speaker_boost": false,
+      "speed": 0.95
+    }
+  },
+  {
+    "id": "vuelo.carga.rota",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "La radio no aguantó tanto golpe. No pasa nada: la próxima vez, mano suave y a tocar despacio.",
+    "para": "la carga frágil: cuando la radio se rompe, sin drama y con lo que se hace la próxima vez",
+    "dicho": "La radio no aguantó tanto golpe. No pasa nada: la próxima vez, mano suave y a tocar despacio.",
+    "ajustes": {
+      "stability": 0.85,
+      "similarity_boost": 0.75,
+      "style": 0,
+      "use_speaker_boost": false,
+      "speed": 0.95
+    }
+  },
+  {
+    "id": "mission.creciente.presenta",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "Creció el río Paraguay y en Ñeembucú el agua tapó los caminos. Llevamos comida, agua y una radio a Pilar. La radio es delicada: vamos a volar suave.",
+    "para": "misión La creciente, la instructora: al empezar: el río creció y se llevan comida, agua y una radio a Pilar"
+  },
+  {
+    "id": "mission.creciente.tripulacion.presenta",
+    "voz": "tierra",
+    "idioma": "es-PY",
+    "texto": "Vuelo de ayuda a Pilar: comida, agua y una radio para el Ñeembucú aislado. Carga frágil a bordo.",
+    "para": "misión La creciente, la voz de tierra, en el peldaño de cabina: al empezar: el río creció y se llevan comida, agua y una radio a Pilar"
+  },
+  {
+    "id": "mission.creciente.rio",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "Seguí el río Paraguay para el sur. Con el agua alta, el río es lo que mejor se ve desde arriba.",
+    "para": "misión La creciente, la instructora: al despegar de Asunción: seguir el río Paraguay al sur hasta Alberdi"
+  },
+  {
+    "id": "mission.creciente.tripulacion.rio",
+    "voz": "tierra",
+    "idioma": "es-PY",
+    "texto": "Rumbo sur siguiendo el río Paraguay, el río a la derecha, hasta Alberdi.",
+    "para": "misión La creciente, la voz de tierra, en el peldaño de cabina: al despegar de Asunción: seguir el río Paraguay al sur hasta Alberdi"
+  },
+  {
+    "id": "mission.creciente.pilar",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "Ya se ve Pilar, detrás de su muralla. Bajá despacio y tocá suave, que la radio va atrás.",
+    "para": "misión La creciente, la instructora: pasado Alberdi: Pilar a la vista, y tocar suave por la radio"
+  },
+  {
+    "id": "mission.creciente.tripulacion.pilar",
+    "voz": "tierra",
+    "idioma": "es-PY",
+    "texto": "Pilar a la vista. Toma suave: carga frágil.",
+    "para": "misión La creciente, la voz de tierra, en el peldaño de cabina: pasado Alberdi: Pilar a la vista, y tocar suave por la radio"
+  },
+  {
+    "id": "mission.creciente.cierre",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "¡Llegó la ayuda! Con la radio, la gente del Ñeembucú puede avisar qué necesita mientras el agua no baja.",
+    "para": "misión La creciente, la instructora: al acabar: para qué sirve la radio en el Ñeembucú aislado"
+  },
+  {
+    "id": "mission.creciente.tripulacion.cierre",
+    "voz": "tierra",
+    "idioma": "es-PY",
+    "texto": "En Pilar. Carga entregada.",
+    "para": "misión La creciente, la voz de tierra, en el peldaño de cabina: al acabar: para qué sirve la radio en el Ñeembucú aislado"
   }
 ]

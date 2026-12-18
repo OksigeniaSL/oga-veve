@@ -208,6 +208,33 @@ export const ES_PY = {
   "mission.teno.tripulacion.cierre":
     "Evacuación terminada. En 2016 fueron 123 personas y cinco perros, en dos Super Puma como este y otros tres helicópteros.",
 
+  /*
+   * La creciente, de Asunción a Pilar (#29). Lo que cuenta la instructora
+   * abajo y lo que dice la tripulación en el peldaño de cabina, corto. Ver
+   * `LA_CRECIENTE` en `content/missions.ts`.
+   */
+  "mission.creciente.name": "La creciente",
+  "mision.creciente.rio": "Seguir el río hasta Alberdi",
+  "mision.creciente.pilar": "Aterrizar en Pilar",
+  "mission.creciente.presenta":
+    "Creció el río Paraguay y en Ñeembucú el agua tapó los caminos. Llevamos comida, agua y una radio a Pilar. La radio es delicada: vamos a volar suave.",
+  "mission.creciente.presenta.corta": "¡A Pilar!",
+  "mission.creciente.rio":
+    "Seguí el río Paraguay para el sur. Con el agua alta, el río es lo que mejor se ve desde arriba.",
+  "mission.creciente.rio.corta": "El río",
+  "mission.creciente.pilar":
+    "Ya se ve Pilar, detrás de su muralla. Bajá despacio y tocá suave, que la radio va atrás.",
+  "mission.creciente.pilar.corta": "Pilar",
+  "mission.creciente.cierre":
+    "¡Llegó la ayuda! Con la radio, la gente del Ñeembucú puede avisar qué necesita mientras el agua no baja.",
+  "mission.creciente.cierre.corta": "¡Llegó!",
+  "mission.creciente.tripulacion.presenta":
+    "Vuelo de ayuda a Pilar: comida, agua y una radio para el Ñeembucú aislado. Carga frágil a bordo.",
+  "mission.creciente.tripulacion.rio":
+    "Rumbo sur siguiendo el río Paraguay, el río a la derecha, hasta Alberdi.",
+  "mission.creciente.tripulacion.pilar": "Pilar a la vista. Toma suave: carga frágil.",
+  "mission.creciente.tripulacion.cierre": "En Pilar. Carga entregada.",
+
   "scenario.guarani.name": "Guaraní, Ciudad del Este",
   "scenario.estigarribia.name": "Mariscal Estigarribia, el Chaco",
   "scenario.pedroJuan.name": "Pedro Juan Caballero, Amambay",
@@ -3113,6 +3140,15 @@ export const ES_PY = {
    * Super Puma no lleva una caja que lo avise: lo dice ella. Ver
    * `zonaDelAnillo` en `flight/helicoptero.ts` y el ADR 0026.
    */
+  /*
+   * La carga frágil (#29): lo que le pasa a la radio de «La creciente», dicho
+   * una vez por vuelo y con calma. Ver `missions/carga.ts`.
+   */
+  "vuelo.carga.suave": "¡Qué toma suave! La radio llegó como nueva.",
+  "vuelo.carga.golpe":
+    "Ese golpe lo sintió la carga. Con la mano suave, lo que llevamos viaja tranquilo.",
+  "vuelo.carga.rota":
+    "La radio no aguantó tanto golpe. No pasa nada: la próxima vez, mano suave y a tocar despacio.",
   "vuelo.anillo":
     "Estás bajando dentro del viento que echa tu rotor, y así no te sostiene. Subir el colectivo no te saca: cíclico adelante, ganá velocidad, y salís.",
   /*

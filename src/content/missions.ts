@@ -416,6 +416,94 @@ export const TENO: Mission = {
   ],
 };
 
+/*
+ * ## La creciente, de Asunción a Pilar
+ *
+ * La octava del issue #29: cuando el río Paraguay sube, el Ñeembucú se queda
+ * con los caminos y los puentes bajo el agua —en mayo de 2024 había
+ * comunidades enteras aisladas (ABC Color, 3-5-2024), y en otra crecida
+ * Guazú Cuá estuvo más de dos meses sin otro acceso que el tractor (Última
+ * Hora)—, y la ayuda llega a Pilar, la capital del departamento, que aguanta
+ * detrás de su muralla. El avión llega aunque el camino no.
+ *
+ * **Por qué ésta y desde Asunción.** Es la única de las ocho que es servicio
+ * puro y cabe entera en lo que el juego ya tiene: Pilar es un campo del juego
+ * y está en el mundo de Silvio Pettirossi, que lo trae como destino. Desde el
+ * propio Pilar no se podía: el pueblo aislado sería el de salida, y no hay
+ * otra pista en el Ñeembucú donde posarse. Lo que se lleva es lo del issue:
+ * comida, agua y una radio, y la radio es la carga frágil.
+ *
+ * **Los puntos, medidos sobre los datos del juego**, con la proyección de
+ * `world/entre-aerodromos.ts` y el origen de SGAS:
+ *
+ * - El río frente a Alberdi, el pueblo amurallado del Ñeembucú que mira a
+ *   Formosa: el punto (58,125 O, 26,202 S) de la línea del río Paraguay de
+ *   Natural Earth, la misma que dibuja el plano (`ui/rios.ts`), cae en
+ *   (−60.685, 106.952), a 123 km. El río es la carretera que no se borra, y
+ *   con el agua alta es lo único que se distingue abajo.
+ * - Pilar, el origen de su aeródromo (`data/aerodromes/sgpi.aero.json`),
+ *   cae en (−79.896, 182.563), a 199 km, que es la distancia de la ruta. El
+ *   círculo de mil metros abarca la pista entera, que mide mil quinientos.
+ *
+ * Sin `gentle`: aquí la suavidad no la pide la misión, la cuenta la radio.
+ * Con una toma dura la misión se cumple igual y la radio llega rota; se ve, y
+ * se vuelve a intentar.
+ */
+
+/** Pilar, el origen de SGPI, en el mundo de Silvio Pettirossi. */
+export const PILAR_DESDE_ASUNCION: Sitio = { x: -79896, z: 182563, radius: 1000 };
+
+/** El río Paraguay frente a Alberdi, en el mundo de Silvio Pettirossi. */
+export const RIO_FRENTE_A_ALBERDI = { x: -60685, z: 106952 };
+
+export const LA_CRECIENTE: Mission = {
+  id: "la-creciente",
+  nameKey: "mission.creciente.name",
+  scenario: "pettirossi",
+  destino: "pilar",
+  carga: "radio",
+  presenta: {
+    dibujo: "hito-agua-derecha",
+    instructora: "mission.creciente.presenta",
+    corta: "mission.creciente.presenta.corta",
+    tripulacion: "mission.creciente.tripulacion.presenta",
+  },
+  cierra: {
+    dibujo: "pista-de-hoy",
+    instructora: "mission.creciente.cierre",
+    corta: "mission.creciente.cierre.corta",
+    tripulacion: "mission.creciente.tripulacion.cierre",
+  },
+  objectives: [
+    { kind: "takeoff" },
+    {
+      kind: "reach",
+      x: RIO_FRENTE_A_ALBERDI.x,
+      z: RIO_FRENTE_A_ALBERDI.z,
+      // Generoso: el río se ve desde lejos, y lo que se pide es seguirlo, no clavarlo.
+      radius: 3000,
+      rotulo: "mision.creciente.rio",
+      dice: {
+        dibujo: "hito-agua-derecha",
+        instructora: "mission.creciente.rio",
+        corta: "mission.creciente.rio.corta",
+        tripulacion: "mission.creciente.tripulacion.rio",
+      },
+    },
+    {
+      kind: "land",
+      sitio: PILAR_DESDE_ASUNCION,
+      rotulo: "mision.creciente.pilar",
+      dice: {
+        dibujo: "pista-de-hoy",
+        instructora: "mission.creciente.pilar",
+        corta: "mission.creciente.pilar.corta",
+        tripulacion: "mission.creciente.tripulacion.pilar",
+      },
+    },
+  ],
+};
+
 export const MISSIONS: readonly Mission[] = [
   PRIMER_VUELO,
   VUELTA_AL_VALLE,
@@ -423,6 +511,7 @@ export const MISSIONS: readonly Mission[] = [
   VER_EL_RIO,
   RIO_ABAJO,
   A_LAS_LOMAS,
+  LA_CRECIENTE,
   SALIR_AL_MAR,
   A_ANAGA,
   A_LA_CUMBRE,

@@ -102,7 +102,7 @@ const HABLADOS = [
      * una frase muda. Ni el rótulo de la tarjeta del interfono, que se lee
      * y no se dice: lo que suena es la tripulación (H206).
      */
-    /^vuelo\.sinPermisoEnLosMinimos$|^vuelo\.tocaste(?:Largo|Duro)(?:Facil)?$|^vuelo\.(?:alturaDeLaTorre(?:Raya)?YMarca|paso\.cruceroSolo(?:\.sinVer|ConAutomatico)?|comoSeAterriza\.\w+)$|^vuelo\.(?:apapiBien|consejo\.\w+Apapi)$|^vuelo\.perdido(?:SinAutomatico|\.volvemos)?$|^vuelo\.tractorALaRaya(?:\.tarjeta)?$|^vuelo\.(?:flapsParaDespegar|flapsDeDespeguePuestos|recogeLosFlaps|losFlapsLosSubiYo|avisoDeConfiguracion)$|^vuelo\.(?:compensadorParaDespegar|compensadorDeDespeguePuesto|avisoDeConfiguracionCompensador)$|^vuelo\.terrInhibit\.\w+$|^vuelo\.anillo$|^vuelo\.rotorBajo(?:\.toma)?$|^vuelo\.altitudMaxima$|^vuelo\.sinRemontar(?:NoAlcanza)?$|^vuelo\.sinAutorizacion$|^vuelo\.(?:estacionado|enPuesto|cortaMotores)\.varios$|^vuelo\.remolque(?:HaciaDelante|DeEspaldas)$|^vuelo\.porque\.|^vuelo\.inicioDeLaAproximacion$|^vuelo\.llamaLaTripulacion$|^vuelo\.listaRetomada$|^vuelo\.pistaDeHoy$|^vuelo\.decidido(?:Antes|Cumplido)$|^vuelo\.modo\.|^vuelo\.zonaRestringida(?:ConCifras)?$|^vuelo\.dentroDeZona$|^vuelo\.tooLow(?:Gear|Flaps|Terrain)$|^vuelo\.windshear$|^vuelo\.trueno\.contar$|^vuelo\.autoinfo\.|^vuelo\.cruce\./,
+    /^vuelo\.sinPermisoEnLosMinimos$|^vuelo\.tocaste(?:Largo|Duro)(?:Facil)?$|^vuelo\.(?:alturaDeLaTorre(?:Raya)?YMarca|paso\.cruceroSolo(?:\.sinVer|ConAutomatico)?|comoSeAterriza\.\w+)$|^vuelo\.(?:apapiBien|consejo\.\w+Apapi)$|^vuelo\.perdido(?:SinAutomatico|\.volvemos)?$|^vuelo\.tractorALaRaya(?:\.tarjeta)?$|^vuelo\.(?:flapsParaDespegar|flapsDeDespeguePuestos|recogeLosFlaps|losFlapsLosSubiYo|avisoDeConfiguracion)$|^vuelo\.(?:compensadorParaDespegar|compensadorDeDespeguePuesto|avisoDeConfiguracionCompensador)$|^vuelo\.terrInhibit\.\w+$|^vuelo\.anillo$|^vuelo\.rotorBajo(?:\.toma)?$|^vuelo\.altitudMaxima$|^vuelo\.sinRemontar(?:NoAlcanza)?$|^vuelo\.sinAutorizacion$|^vuelo\.(?:estacionado|enPuesto|cortaMotores)\.varios$|^vuelo\.remolque(?:HaciaDelante|DeEspaldas)$|^vuelo\.porque\.|^vuelo\.inicioDeLaAproximacion$|^vuelo\.llamaLaTripulacion$|^vuelo\.listaRetomada$|^vuelo\.pistaDeHoy$|^vuelo\.decidido(?:Antes|Cumplido)$|^vuelo\.modo\.|^vuelo\.zonaRestringida(?:ConCifras)?$|^vuelo\.dentroDeZona$|^vuelo\.tooLow(?:Gear|Flaps|Terrain)$|^vuelo\.windshear$|^vuelo\.trueno\.contar$|^vuelo\.carga\.|^vuelo\.autoinfo\.|^vuelo\.cruce\./,
   ],
   ["circuito", "instructor", "los cuatro tramos del circuito de tráfico"],
   /*
@@ -149,7 +149,7 @@ const HABLADOS = [
     /^ejercicio\.(?:tormenta|autorrotacion|estacionario|par|efecto-suelo|carga|morro|tren-de-morro|radio|fallo-de-radio|reventon|reventon-al-tomar|rueda|ave|parabrisas|amerizaje|cortante)\.|^ejercicio\.gps\.integOk$|^ejercicio\.simulador\.(?:conTiempo|bienDos)$/,
   ],
   // Menos la de Teno, que es nueva y va al final: ver `DE_LA_MISION_DE_TENO`.
-  ["mission", "instructor", "las misiones", /^mission\.teno\./],
+  ["mission", "instructor", "las misiones", /^mission\.(?:teno|creciente)\./],
   /*
    * Aquí estaba «la cuenta de la toma, en casa»: la instructora contando en
    * metros en los aviones sin radioaltímetro. Esa cuenta no existe en ninguna
@@ -4559,6 +4559,51 @@ for (const [id, para] of DEL_TRUENO) {
     ajustes: AJUSTES_EN_CALMA,
   });
   total += texto.length;
+}
+
+/*
+ * **Y la carga frágil y «La creciente»** (18-12-2026, #29): lo que le pasa a
+ * la radio, dicho una vez por vuelo por la instructora en los peldaños de
+ * abajo, y la misión de Asunción a Pilar, con la instructora abajo y la voz de
+ * tierra paraguaya en el peldaño de cabina, como la de Teno lleva la suya.
+ * Al final, por lo mismo que el trueno: lo grabado no se renumera. Ver
+ * `src/missions/carga.ts` y `LA_CRECIENTE` en `src/content/missions.ts`.
+ */
+const DE_LA_CARGA_FRAGIL = [
+  ["vuelo.carga.suave", "la carga frágil: después de una toma suave, la radio llegó como nueva"],
+  ["vuelo.carga.golpe", "la carga frágil: después del primer golpe, de una toma firme o de un tirón"],
+  ["vuelo.carga.rota", "la carga frágil: cuando la radio se rompe, sin drama y con lo que se hace la próxima vez"],
+];
+for (const [id, para] of DE_LA_CARGA_FRAGIL) {
+  const texto = es.get(id);
+  if (!texto || filas.some((f) => f.id === id)) continue;
+  filas.push({
+    id,
+    voz: "instructor",
+    idioma: "es-PY",
+    texto,
+    para,
+    dicho: /[.!?]$/.test(texto) ? texto : `${texto}.`,
+    ajustes: AJUSTES_EN_CALMA,
+  });
+  total += texto.length;
+}
+const DE_LA_CRECIENTE = [
+  ["presenta", "al empezar: el río creció y se llevan comida, agua y una radio a Pilar"],
+  ["rio", "al despegar de Asunción: seguir el río Paraguay al sur hasta Alberdi"],
+  ["pilar", "pasado Alberdi: Pilar a la vista, y tocar suave por la radio"],
+  ["cierre", "al acabar: para qué sirve la radio en el Ñeembucú aislado"],
+];
+for (const [paso, para] of DE_LA_CRECIENTE) {
+  for (const [id, voz, quien] of [
+    [`mission.creciente.${paso}`, "instructor", "la instructora"],
+    [`mission.creciente.tripulacion.${paso}`, "tierra", "la voz de tierra, en el peldaño de cabina"],
+  ]) {
+    const texto = es.get(id);
+    if (!texto || filas.some((f) => f.id === id)) continue;
+    filas.push({ id, voz, idioma: "es-PY", texto, para: `misión La creciente, ${quien}: ${para}` });
+    total += texto.length;
+  }
 }
 
 /*

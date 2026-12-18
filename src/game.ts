@@ -1151,6 +1151,7 @@ import {
 import { SIN_GENTE, type GenteDeLaMision, type PuntoDeLaPuerta } from "./missions/gente";
 import { aDondeSenala, type Por as PorDeLaAguja } from "./flight/aguja";
 import { missionsFor } from "./content/missions";
+import { CargaFragil, type LoQueLePasa } from "./missions/carga";
 import {
   conViento,
   DEL_HANGAR,
@@ -6306,6 +6307,11 @@ export class Game {
   readonly input: InputManager;
   readonly audio = new Audio();
   private readonly missions = new MissionRunner();
+  /**
+   * **La carga frágil de la misión**, si lleva una. Empieza entera con cada
+   * misión y con cada vuelo que vuelve a empezar. Ver `missions/carga.ts`.
+   */
+  private carga: CargaFragil | null = null;
   /**
    * **Quien dibuja la gente que sube y baja** en las esperas de una misión.
    * Las figuras, desde el constructor; sin ellas, la espera funciona igual.
@@ -11820,6 +11826,7 @@ export class Game {
       (m) => m.id === mision.id,
     );
     this.missions.start(mision);
+    this.empezarLaCarga();
     this.ponerALaGente();
     this.hud.setMissionProgress(this.missions.progress);
     this.contarLaMision();
@@ -11835,7 +11842,13 @@ export class Game {
    * vuelve a su helipuerto. Ver `missionsFor`.
    */
   private misionesDeAqui(): readonly Mission[] {
-    const todas = missionsFor(this.scenario.id, this.aircraft.id);
+    /*
+     * Y una que acaba en otro campo, solo si ese campo está montado en este
+     * vuelo: si no, se aterrizaría en un dibujo sin pista. Ver `Mission.destino`.
+     */
+    const todas = missionsFor(this.scenario.id, this.aircraft.id).filter(
+      (m) => m.destino === undefined || this.campoPorId(m.destino) !== null,
+    );
     return this.aircraft.helicoptero ? todas.filter((m) => m.aeronave === this.aircraft.id) : todas;
   }
 
@@ -16941,6 +16954,7 @@ export class Game {
     this.faseAnunciada = "";
     if (this.missions.active) {
       this.missions.start(this.missions.active);
+      this.empezarLaCarga();
       this.hud.setMissionProgress(this.missions.progress);
       this.contarLaMision();
       this.updateMissionMarker();
@@ -47987,12 +48001,14 @@ export class Game {
 
     if (!mission) {
       this.missions.abandon();
+      this.empezarLaCarga();
       this.ponerALaGente();
       this.hud.setMissionProgress(null);
       this.hud.flash(t("mission.none"), 3);
       this.contarLaMision();
     } else {
       this.missions.start(mission);
+      this.empezarLaCarga();
       this.ponerALaGente();
       this.hud.setMissionProgress(this.missions.progress);
       this.hud.flash(t("mission.started", { name: t(mission.nameKey) }), 4);
@@ -48031,6 +48047,7 @@ export class Game {
    */
   private advanceMission(dt: number): void {
     if (!this.missions.active) return;
+    this.llevarLaCarga();
     const event = this.missions.update(this.flight.state, {
       dt,
       motorEnMarcha: this.input.controls.engineOn,
@@ -48062,6 +48079,49 @@ export class Game {
       this.avisar("success");
       this.hud.flash(t("mission.step"), 2);
       this.decirDeLaMision(this.missions.current?.dice);
+    }
+  }
+
+  /**
+   * **La carga, como sale**: entera si la misión lleva una, y ninguna si no.
+   * Se llama al empezar una misión, al dejarla y al volver a empezar el vuelo.
+   */
+  private empezarLaCarga(): void {
+    const que = this.missions.active?.carga;
+    this.carga = que ? new CargaFragil(que) : null;
+    this.hud.ponerCarga(
+      this.carga ? { que: this.carga.que, estado: this.carga.estado, celebra: false } : null,
+    );
+  }
+
+  /**
+   * **Lo que le pasa a la carga en este paso**, dibujado y, la primera vez que
+   * pasa cada cosa en el vuelo, explicado con calma por la instructora en los
+   * peldaños de abajo. En el de cabina no se explica: se ve. Y la misión sigue
+   * igual pase lo que pase: la carga no castiga, cuenta.
+   */
+  private llevarLaCarga(): void {
+    const carga = this.carga;
+    if (!carga) return;
+    const pasa = carga.paso(this.flight.state);
+    this.hud.ponerCarga({ que: carga.que, estado: carga.estado, celebra: carga.celebra });
+    if (!pasa) return;
+    if (import.meta.env.DEV)
+      this.loDeLaMision.push({ que: `carga:${pasa}`, quien: "carga", cuando: Math.round(this.relojDelJuego * 10) / 10 });
+    this.contarLaCarga(pasa);
+  }
+
+  private contarLaCarga(pasa: LoQueLePasa): void {
+    switch (pasa) {
+      case "suave":
+        this.explicarUnaVez("vuelo.carga.suave");
+        return;
+      case "golpe":
+        this.explicarUnaVez("vuelo.carga.golpe");
+        return;
+      case "rota":
+        this.explicarUnaVez("vuelo.carga.rota");
+        return;
     }
   }
 
