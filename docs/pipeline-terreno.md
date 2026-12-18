@@ -73,3 +73,36 @@ Exactamente el mismo camino, saltándose el paso 1: se genera el mapa de
 altura con lo que sea —ruido, un dibujo a mano en escala de grises, un mapa
 esculpido en cualquier editor— y se guarda como PNG de 16 bits. Un desierto,
 un glaciar o una isla que no existe entran por la misma puerta que Paraguay.
+
+### La isla Yvyty, el primero que se hizo así
+
+La isla (#14) no se guardó en un PNG: se genera al arrancar, nudo a nudo,
+desde su semilla (`src/world/isla-inventada.ts`), igual que el Valle y el
+Chaco. Pesa cero kilobytes y sale idéntica en cada máquina; una prueba lo
+comprueba con una huella de cotas.
+
+Lo que no sirvió: el ruido suelto con una elipse encima. Se había probado ya
+con Tenerife y sale una tarta con lomas. Una isla volcánica se lee desde el
+aire por cinco cosas, y hay que ponerlas a propósito:
+
+- el perfil del cono, cóncavo (exponente algo mayor que uno: con uno y medio
+  el tercio de fuera de la isla queda por debajo de los doscientos metros);
+- barrancos en radio, anchos —una V de cuatrocientos metros de boca a media
+  ladera—, que en la costa llegan al mar y dejan una playa;
+- acantilados en la costa de barlovento y calas en la de sotavento;
+- conos secundarios con su cráter;
+- y la repisa llana donde cabe una pista, que en una isla de verdad es una
+  fajana o una plataforma costera, y que hay que alargar más allá de los
+  umbrales: sin eso, la senda de tres grados pasaba a diez metros del
+  terreno a un kilómetro de la 14.
+
+Y en la paleta, dos cosas que en Paraguay no hacían falta:
+
+- **La arena es una banda estrecha**, de dos a ocho metros. Más ancha y la
+  costa entera sale de playa; así solo aparece donde la costa es baja, que es
+  en las calas y en la boca de los barrancos.
+- **El lado verde y el lado seco.** Con bandas solo por altitud, la isla sale
+  del mismo verde alrededor y se lee de plástico. Cada nudo se tiñe según
+  mire al alisio o le dé la espalda: monte de niebla a media ladera en
+  barlovento, ocre hasta la costa en sotavento, y la roca de las paredes sin
+  tocar.

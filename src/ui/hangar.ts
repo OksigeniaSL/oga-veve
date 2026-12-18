@@ -2360,12 +2360,12 @@ const trazo = (d: string): string =>
  * veinte aeropuertos sin que la pantalla se vuelva inmanejable. Lo que sí es
  * para el niño es la bandera, que se reconoce mucho antes que el nombre.
  *
- * El grupo de los inventados va primero porque son los dos mundos dibujados,
- * los que se juegan sin clave de teselas y por donde se empieza a aprender. Y
- * va aparte, con su marco de rayas en vez de bandera, porque el Valle de la
+ * El grupo de los inventados va primero porque son los mundos dibujados, los
+ * que se juegan sin clave de teselas y por donde se empieza a aprender. Y va
+ * aparte, con su marco de rayas en vez de bandera, porque el Valle de la
  * Cordillera y la Llanura del Chaco tienen nombre paraguayo pero no son
- * ningún aeropuerto de verdad: meterlos con Silvio Pettirossi sería decir que
- * existen.
+ * ningún aeropuerto de verdad, y la isla Yvyty no está en ningún mapa:
+ * meterlos con Silvio Pettirossi sería decir que existen.
  */
 
 /** Los grupos, en el orden en que se leen. */

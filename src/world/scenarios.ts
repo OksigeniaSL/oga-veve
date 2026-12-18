@@ -7,6 +7,11 @@
  * escribir código. Cuando haya mapas de altura reales de NASADEM, el mismo
  * escenario apuntará a un PNG en vez de a una semilla.
  *
+ * Con un matiz que enseñó la isla: el ruido suelto hace lomas y sierras, pero
+ * no costa. La isla necesitó su generador —`isla-inventada.ts`—, y el
+ * desierto o el glaciar necesitarán el suyo; lo que sigue siendo una entrada
+ * de esta lista es todo lo demás.
+ *
  * Las paletas son de bandas por altitud, de abajo arriba. El color del
  * terreno no viene de ninguna ortofoto: lo elegimos nosotros, y por eso el
  * juego tiene un aspecto propio y no cuesta nada al mes.
