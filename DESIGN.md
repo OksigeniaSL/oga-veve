@@ -279,11 +279,12 @@ los botones de antes de volar en su fila. Y en el peldaño de cabina, **los pare
 cabeceo**: dos flechas curvas alrededor del eje de las alas, la del timón en blanco, como el empuje, y la del resto del
 avión en celeste, como la sustentación, a escala de una vuelta por el peso a un cuarto de cuerda.
 
-Y **el aire** (`src/world/aire-de-las-gafas.ts`), en celeste como la sustentación y con el mismo contorno oscuro de
-las flechas, debajo de ellas. Las **líneas del aire que baja**, en todos los peldaños con gafas: cuatro, dos por ala
+Y **el aire** (`src/world/aire-de-las-gafas.ts`), con el mismo contorno oscuro de las flechas y debajo de ellas: las
+líneas en el celeste de la sustentación, que son su otra mitad, y los torbellinos en un celeste casi blanco, `#d2f1fc`,
+el del aire que se ve en las puntas un día húmedo. Las **líneas del aire que baja**, en todos los peldaños con gafas: cuatro, dos por ala
 y por dentro de los torbellinos, rectas delante del ala por donde llega el aire y, detrás, dobladas hacia abajo con el
 ángulo inducido del paso (`Fuerzas.aireQueBaja`), sin agrandar: un grado escaso en crucero, varios lento y con flaps,
-y menos con el suelo cerca. Y desde Taguató, con la resistencia, **los torbellinos de punta**: tres hebras por punta
+y menos con el suelo cerca. Y desde Taguató, con la resistencia, **los torbellinos de punta**: dos hebras por punta
 que salen del ala, se enrollan hasta la separación de la estela (`separacionDeTorbellinos`) y bajan lo que baja el
 par, con la vuelta que da el aire en el borde del núcleo (`torbellinosDelAvion`); el corte, al doble para que se vea.
 Por las dos corren rayitas, que son aire: se van hacia atrás a la velocidad del avión y, en el torbellino, giran lo
