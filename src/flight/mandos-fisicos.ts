@@ -161,6 +161,7 @@ import {
   gatilloComoEje,
   tieneAlgo,
   type AsignacionDeAparato,
+  type BotonDeVuelo,
   type Curva,
   type EjeAsignado,
   type EjeDeVuelo,
@@ -411,7 +412,7 @@ export function leerMando(
   const timon = de("timon");
   const palanca = de("gas");
   const freno = de("freno");
-  const aprieta = (que: "flapsArriba" | "flapsAbajo" | "frenos" | "camara" | "trimArriba" | "trimAbajo" | "reiniciar"): boolean => {
+  const aprieta = (que: BotonDeVuelo): boolean => {
     const n = deBoton?.[que];
     return n !== undefined && boton(m, n);
   };

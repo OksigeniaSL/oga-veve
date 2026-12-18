@@ -372,7 +372,7 @@ export class EjesDelMando {
         <h3 id="ejes-titulo" class="ejes__titulo${simple ? " ejes__titulo--oculto" : ""}">${t("ejes.titulo")}</h3>
         ${simple ? "" : `<p class="teclas__pista">${t("ejes.pista")}</p>`}
         <div class="ejes__fichas">${fichas}</div>
-        <h3 id="ejes-botones" class="ejes__titulo${simple ? " ejes__titulo--oculto" : ""}">${t("ejes.botones")}</h3>
+        <h3 id="ejes-botones" class="ejes__titulo ejes__titulo--botones${simple ? " ejes__titulo--oculto" : ""}">${t("ejes.botones")}</h3>
         ${simple ? "" : `<p class="teclas__pista">${t("ejes.pistaBotones")}</p>`}
         <div class="ejes__botones" role="group" aria-labelledby="ejes-botones">${botones}</div>
         <div class="ejes__aparatos">${aparatos}</div>

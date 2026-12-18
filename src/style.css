@@ -13512,7 +13512,12 @@ button.motor__tecla::after {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(124px, 1fr));
   gap: 8px;
-  margin-top: 8px;
+  margin-top: 12px;
+}
+
+/* Los botones son otra cosa que los ejes: su título se aparta de las fichas. */
+.ejes__titulo--botones {
+  margin-top: 16px;
 }
 
 .ejes__boton-ficha {
