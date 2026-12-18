@@ -30803,6 +30803,7 @@ export class Game {
         return;
       }
       arco.sitio = sitio;
+      this.apuntarCanto(`arco de agua: puesto en (${Math.round(sitio.x)}, ${Math.round(sitio.z)})`);
       this.bomberos.poner(sitio.camiones);
       this.arco.poner(chorrosDelArco(sitio, this.aircraft.wingSpan, suelo));
       return;
@@ -30815,6 +30816,7 @@ export class Game {
     if (arco.pasado === null) {
       if (!this.arco.corriendo && lejos < 260 && queda > 0) {
         this.arco.abrir();
+        this.apuntarCanto(`arco de agua: se abre con el avión a ${Math.round(lejos)} m`);
         if (!arco.dicho) {
           arco.dicho = true;
           this.contarElArco(arco.motivo);
@@ -30824,6 +30826,7 @@ export class Game {
       if (this.arco.corriendo && (queda < -this.aircraft.wingSpan - 30 || fase === "en-puesto")) {
         this.arco.cerrar();
         arco.pasado = this.relojDePared;
+        this.apuntarCanto(`arco de agua: se cierra, ${queda < 0 ? "pasado" : "en el puesto"}`);
       }
       return;
     }
