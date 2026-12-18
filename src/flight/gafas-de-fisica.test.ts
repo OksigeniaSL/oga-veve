@@ -14,10 +14,12 @@ import { describe, expect, it } from "vitest";
 import { AIRCRAFT } from "./aircraft";
 import { ArcadeFlightModel } from "./arcade";
 import { anguloDeAviso } from "./avisos-de-actitud";
-import { fuerzasALaVista } from "./escalera";
+import { fuerzasALaVista, momentosALaVista, PELDANOS } from "./escalera";
 import { CoefficientFlightModel } from "./fdm";
 import { anguloDePerdida, sustentacionDeLosFlaps } from "./flaps";
 import {
+  ARCO_HASTA,
+  arcosDelCabeceo,
   colorDeLaCuna,
   CUNA_HASTA,
   giroDeLaCuna,
@@ -193,5 +195,60 @@ describe("las fuerzas", () => {
     expect(fuerzasALaVista("palabra")).toBe(2);
     expect(fuerzasALaVista("cifra")).toBe(4);
     expect(fuerzasALaVista("cabina")).toBe(4);
+  });
+});
+
+describe("los pares de cabeceo", () => {
+  it("el par dibujado es el que mueve el morro en el modelo", () => {
+    for (const a of AVIONES) {
+      const { m, c } = volando(a, TAGUATO_RUVICHA.assists, a.rotationSpeed * 1.6);
+      // Un paso de integración, uno solo: lo que cambia el giro del morro es el par entre la inercia.
+      const antes = m.state.pitchRate;
+      const h = 1 / 240;
+      m.step(h, { ...c, elevator: 0.2 });
+      const f = m.fuerzas();
+      const yy = m.inerciasAhora().yy;
+      // Recién colocado no gira de lado ni de alabeo: el término cruzado de Euler es cero.
+      expect(m.state.pitchRate - antes, a.id).toBeCloseTo((h * f.cabeceo) / yy, 9);
+      expect(f.cabeceo, `${a.id}: tirando, morro arriba`).toBeGreaterThan(0);
+    }
+  });
+
+  it("el del timón es el término del timón: lo que cambia el par al moverlo", () => {
+    for (const a of AVIONES) {
+      const uno = volando(a, TAGUATO_RUVICHA.assists, a.rotationSpeed * 1.6);
+      const otro = volando(a, TAGUATO_RUVICHA.assists, a.rotationSpeed * 1.6);
+      uno.m.step(1 / 240, { ...uno.c, elevator: 0 });
+      otro.m.step(1 / 240, { ...otro.c, elevator: 0.25 });
+      const f1 = uno.m.fuerzas();
+      const f2 = otro.m.fuerzas();
+      // El mismo avión en el mismo aire: lo único que cambia del par es lo del timón.
+      expect(f2.cabeceo - f1.cabeceo, a.id).toBeCloseTo(f2.cabeceoDelTimon - f1.cabeceoDelTimon, 6);
+      expect(f2.cabeceoDelTimon - f1.cabeceoDelTimon, a.id).toBeGreaterThan(0);
+    }
+  });
+
+  it("compensado y nivelado, los dos arcos se anulan; tirando, puede el del timón", () => {
+    for (const a of AVIONES) {
+      const { m, c } = volando(a, TAGUATO_RUVICHA.assists, a.rotationSpeed * 1.6);
+      for (let i = 0; i < 5 / DT; i++) m.step(DT, c);
+      const quieto = arcosDelCabeceo(m.fuerzas(), 3, a.chord);
+      // Cada uno se ve (el timón sostiene algo) y juntos casi no suman nada.
+      expect(Math.abs(quieto.timon), a.id).toBeGreaterThan(2);
+      expect(Math.abs(quieto.timon + quieto.resto), a.id).toBeLessThan(Math.abs(quieto.timon) * 0.1);
+      expect(Math.sign(quieto.timon), a.id).toBe(-Math.sign(quieto.resto));
+      m.step(1 / 240, { ...c, elevator: 0.5 });
+      const f = m.fuerzas();
+      const tirando = arcosDelCabeceo(f, 3, a.chord);
+      expect(tirando.timon + tirando.resto, a.id).toBeGreaterThan(0);
+      // A escala del peso por la cuerda: una vuelta entera, ese par; con su tope.
+      const esperado = Math.min(ARCO_HASTA, (360 * f.cabeceoDelTimon) / (f.peso * a.chord));
+      expect(tirando.timon, a.id).toBeCloseTo(Math.max(-ARCO_HASTA, esperado), 9);
+      expect(tirando.radio).toBe(3);
+    }
+  });
+
+  it("solo en el peldaño de cabina", () => {
+    expect(PELDANOS.filter(momentosALaVista)).toEqual(["cabina"]);
   });
 });

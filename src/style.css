@@ -14600,6 +14600,130 @@ button.motor__tecla::after {
 }
 
 /*
+ * **La curva de potencia**, debajo de la cuña (#40): la U de lo que pide volar
+ * nivelado, en trazo lleno; la de lo que da el motor a fondo, a rayas; el fondo,
+ * una marca de puntos, y el avión, un punto del barro de las gafas puestas. Lo
+ * quieto, en el SVG; el punto, una pieza HTML que solo cambia de `transform`,
+ * como la cuña. Ver `ui/hud.ts` y `flight/curva-de-potencia.ts`.
+ */
+.hud .curva {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 2px;
+  margin-top: 4px;
+}
+
+.hud .curva[hidden],
+.hud .curva__eje[hidden],
+.hud .curva__glosa[hidden],
+.hud .curva__leyenda[hidden] {
+  display: none;
+}
+
+.curva__dibujo {
+  position: relative;
+  width: 150px;
+  height: 64px;
+}
+
+.curva__lienzo {
+  position: absolute;
+  inset: 0;
+  width: 150px;
+  height: 64px;
+  overflow: hidden;
+}
+
+.curva__ejes {
+  fill: none;
+  stroke: var(--tinta-suave);
+  stroke-width: 1.5;
+}
+
+.curva__marca {
+  stroke: var(--tinta-suave);
+  stroke-width: 1;
+  stroke-dasharray: 2 3;
+}
+
+.curva__necesaria {
+  fill: none;
+  stroke: var(--tinta);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.curva__disponible {
+  fill: none;
+  stroke: var(--tinta-suave);
+  stroke-width: 1.5;
+  stroke-dasharray: 5 3;
+}
+
+/* El avión: de radio 5, centrado en su sitio con el margen, y movido solo con transform. */
+.curva__punto {
+  position: absolute;
+  left: -5px;
+  top: -5px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--barro-calido);
+  border: 2px solid var(--tinta);
+  box-sizing: border-box;
+  will-change: transform;
+}
+
+/* El eje de velocidades: la cifra del fondo debajo de su marca, y el rótulo de cabina al final. */
+.curva__eje {
+  position: relative;
+  height: 14px;
+  font-size: var(--voz-glosa);
+  line-height: 14px;
+  color: var(--tinta);
+  font-variant-numeric: tabular-nums;
+}
+
+.curva__fondo-cifra {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+}
+
+.curva__rotulo {
+  position: absolute;
+  right: 0;
+  top: 0;
+  font-family: var(--cabina-fuente);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--ocre-tinta);
+}
+
+.curva__glosa {
+  display: flex;
+  flex-direction: column;
+  font-size: var(--voz-glosa);
+  color: var(--tinta-suave);
+}
+
+/* Cada glosa con un trozo de su trazo delante, que es lo que la une a su curva. */
+.curva__leyenda::before {
+  content: "";
+  display: inline-block;
+  width: 14px;
+  margin-right: 6px;
+  vertical-align: middle;
+  border-top: 2.5px solid var(--tinta);
+}
+
+.curva__leyenda--disponible::before {
+  border-top: 1.5px dashed var(--tinta-suave);
+}
+
+/*
  * ── La concha: la anatomía de todos los paneles ──
  *
  * Cabecera con dibujo y título, cuerpo, y una fila de acciones abajo. Ver

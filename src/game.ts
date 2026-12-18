@@ -204,7 +204,7 @@ import {
   sortearIndicativo,
   type Indicativo,
 } from "./flight/matricula";
-import type { FlightModel, FlightState, MotorTocado } from "./flight/model";
+import type { FlightModel, FlightState, Fuerzas, MotorTocado } from "./flight/model";
 import type { PasoDeLaPalanca } from "./flight/ave-en-el-motor";
 import { Terrain, cabeceraContraria, cabeceraEnUso, soltarElMaterial } from "./world/terrain";
 import { pendienteAlAterrizar, pendienteAlDespegar } from "./world/pendiente-de-la-pista";
@@ -1395,12 +1395,25 @@ import {
   type Gafas,
 } from "./flight/gafas";
 import {
+  ARCO_EN_ENVERGADURAS,
+  arcosDelCabeceo,
   colorDeLaCuna,
   flechasDelAvion,
   PESO_EN_ENVERGADURAS,
   umbralesDeLaCuna,
 } from "./flight/gafas-de-fisica";
 import { FlechasDeFisica } from "./world/flechas-de-fisica";
+import {
+  alturaDelTramo,
+  curvaDePotencia,
+  dondeVaElPunto,
+  ejesDeLaCurva,
+  hayQueRecontar,
+  potenciaDelAvion,
+  trazosDeLaCurva,
+  type EjesDeLaCurva,
+  type LoQueMueveLaCurva,
+} from "./flight/curva-de-potencia";
 import {
   esDeNoche,
   esMomentoDeCelebrar,
@@ -2064,6 +2077,7 @@ import {
   EN_GRANDE,
   EN_GRANDE_EN_PIES,
   fuerzasALaVista,
+  momentosALaVista,
   laInstructoraLoExplica,
   loHaceQuienVaAlLado,
   PELDANOS,
@@ -26253,6 +26267,7 @@ export class Game {
     }
     const s = this.flight.state;
     this.hud.ponerCuna(s.alpha, colorDeLaCuna(s.alpha, umbralesDeLaCuna(this.aircraft, fuerzas.flaps)));
+    this.ponerLaCurvaDePotencia(fuerzas);
     const cuantas = fuerzasALaVista(this.tier.avisos);
     const envergadura = this.aircraft.wingSpan;
     this.flechasDeFisica.poner(
@@ -26262,7 +26277,60 @@ export class Game {
       // Gordas en los peldaños de las dos flechas, como pide el issue.
       envergadura * (cuantas === 2 ? 0.03 : 0.02),
       cuantas,
+      // Y los pares de cabeceo, en el peldaño de cabina. Ver `momentosALaVista`.
+      momentosALaVista(this.tier.avisos)
+        ? arcosDelCabeceo(fuerzas, envergadura * ARCO_EN_ENVERGADURAS, this.aircraft.chord)
+        : null,
     );
+  }
+
+  /** Los ejes de la curva de este avión, que no cambian con el vuelo. Ver `ejesDeLaCurva`. */
+  private ejesDeLaCurva: { readonly de: AircraftConfig; readonly ejes: EjesDeLaCurva } | null = null;
+  /** Lo que movía la curva la última vez que se contó. Ver `hayQueRecontar`. */
+  private curvaContadaCon: LoQueMueveLaCurva | null = null;
+  private readonly curvaAhora: { -readonly [K in keyof LoQueMueveLaCurva]: LoQueMueveLaCurva[K] } = {
+    altura: 0,
+    peso: 0,
+    flaps: 0,
+    tren: 0,
+    aerofrenos: 0,
+    motores: 0,
+  };
+
+  /**
+   * **La curva de potencia de las gafas** (#40), de las cuentas del modelo
+   * (`flight/curva-de-potencia.ts`): las dos curvas, solo cuando cambia lo que
+   * las mueve —la altura a tramos, el peso, los flaps, el tren, los aerofrenos,
+   * los motores en marcha—; el punto del avión, en cada imagen, con el empuje
+   * del último paso por su velocidad.
+   */
+  private ponerLaCurvaDePotencia(f: Readonly<Fuerzas>): void {
+    const s = this.flight.state;
+    const aire = this.flight.aireDelDia();
+    if (this.ejesDeLaCurva?.de !== this.aircraft) {
+      this.ejesDeLaCurva = { de: this.aircraft, ejes: ejesDeLaCurva(this.aircraft) };
+      this.curvaContadaCon = null;
+    }
+    const ejes = this.ejesDeLaCurva.ejes;
+    const ahora = this.curvaAhora;
+    ahora.altura = s.position.y;
+    ahora.aire = aire;
+    ahora.peso = f.peso;
+    ahora.flaps = f.flaps;
+    ahora.tren = f.tren;
+    ahora.aerofrenos = f.aerofrenos;
+    ahora.motores = f.motores;
+    if (hayQueRecontar(this.curvaContadaCon, ahora) || this.hud.curvaDeOtroPeldano()) {
+      this.curvaContadaCon = { ...ahora };
+      const c = curvaDePotencia(this.aircraft, { ...ahora, altura: alturaDelTramo(ahora.altura) }, ejes.hasta);
+      this.hud.ponerCurva({ ...trazosDeLaCurva(c, ejes), fondoKt: c.fondo.indicada / NUDO });
+    }
+    const p = dondeVaElPunto(
+      ejes,
+      indicatedAirspeed(s.airspeed, s.position.y, aire),
+      potenciaDelAvion(f.empuje, s.airspeed),
+    );
+    this.hud.ponerPuntoDeLaCurva(p.x, p.y);
   }
 
   /**
