@@ -1226,7 +1226,7 @@ ninguna tesela en esos tres segundos.
 
 ### Lo hecho
 
-**Un `Worker` del revelado** (`world/revelador.ts`), que hace dos cosas:
+**Un `Worker` del revelado** (`world/revelador.ts`), que hace tres cosas:
 
 - **La foto entera.** Se baja como `Blob`, y el `Worker` la decodifica sin conversión de color, sin premultiplicar y
   dada la vuelta (`imageOrientation: "flipY"`), que es lo que three le pedía a la subida del `<img>` —con una
@@ -1305,9 +1305,10 @@ de 0,3 a 3.
 **El cuadro largo de los saltos no cambia**, y no tenía por qué: en él no había nada de esto. Encima de La Gomera,
 203,4 · 207,2 · 202,8 ms antes y 202,9 · 207,4 · 203,6 después en esta tirada; a crucero, 139,7 · 155,1 · 155,8 y
 199,7 · 158,4 · 157,9. Las cargas con la mediana de alrededor por encima de 15 ms no valen, y en esta tirada fueron
-la mayoría. Contando solo las que valen de todas las tiradas —las tres versiones de después hacen lo mismo en el
-salto—, encima de La Gomera 221,6 ms de mediana antes (ocho cargas) y 202,9 después (ocho); a crucero, 155,2 antes (cinco)
-y 154,6 en la única de después que vale. Es ruido de la máquina, en los dos sentidos.
+la mayoría, y las dos veces que se quiso repetir la tirada la máquina no tenía sitio para lanzarla. Contando solo
+las que valen de todas las tiradas —las tres versiones de después hacen lo mismo en el salto—, encima de La Gomera
+221,6 ms de mediana antes (ocho cargas) y 202,9 después (ocho); a crucero, 155,2 antes (cinco) y 154,6 en la única de
+después que vale. Es ruido de la máquina, en los dos sentidos.
 
 **El banco de rendimiento**, con la Intel (`OGA_GPU=1 verificar-rendimiento.mjs tenerife-norte`), una vez antes y
 dos con el cambio: todo dentro y sin un `✗` las tres veces, y ningún material recompilado. Antes, a ×4, el puesto en
