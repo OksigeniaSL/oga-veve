@@ -49,24 +49,29 @@ import { UNA_PASADA } from "./una-pasada";
 import {
   BackSide,
   CanvasTexture,
+  ClampToEdgeWrapping,
   Color,
+  DataTexture,
   DirectionalLight,
   DoubleSide,
   Fog,
   FogExp2,
   Group,
   HemisphereLight,
+  LinearFilter,
   type Material,
   Matrix3,
   Mesh,
   MeshBasicMaterial,
   PlaneGeometry,
+  RedFormat,
   ShaderMaterial,
   SphereGeometry,
   SRGBColorSpace,
   type Texture,
   UniformsLib,
   UniformsUtils,
+  UnsignedByteType,
   Vector2,
   Vector3,
   Vector4,
@@ -102,7 +107,10 @@ import {
   crearResplandorParaElCielo,
   GLSL_DEL_RESPLANDOR,
   KM_POR_GRADO,
+  loQueCruzaLaCapa,
   loQueDejaPasarLaCapa,
+  luzEnLaCapa,
+  pintarLuzDeLaCapa,
   ponerResplandor,
 } from "./resplandor-de-ciudades";
 import { encendidoSegunElSol } from "./luces-de-rodadura";
@@ -1457,6 +1465,28 @@ function sinCurva<M extends Material>(material: M): M {
 }
 
 /**
+ * **La luz de las ciudades en la capa**, para la tarjeta: la rejilla de
+ * `pintarLuzDeLaCapa` —la cara de abajo, en raíz y en bytes—, dónde está su
+ * centro en el mundo y cuánto mide de lado, m. La comparten las cinco
+ * láminas.
+ */
+export interface LuzDeLaCiudadEnLaCapa {
+  readonly mapa: { value: Texture };
+  readonly centro: { value: Vector2 };
+  readonly lado: { value: number };
+}
+
+/** Las casillas por lado de la rejilla. Ver `pintarLuzDeLaCapa`. */
+const CASILLAS_DE_LA_LUZ = 64;
+
+/**
+ * **Lo que cubre la rejilla**, en veces el lado de la capa: lo que se ve de la
+ * capa alrededor del ojo —su radio— más lo que se mueve el ojo antes de volver
+ * a pintarla —un sexto del lado—, por los dos lados.
+ */
+const LA_REJILLA_CUBRE = 1.3;
+
+/**
  * **El material de una capa de nubes: plana, sin la curva de la Tierra.**
  *
  * Con la curva, una capa de dos triángulos bajaba entera lo que bajan sus
@@ -1493,6 +1523,13 @@ export function materialDeNube(
    * láminas: se cambia una vez y cambian todas. Ver `umbralDeLaNube`.
    */
   umbral: { value: number } = { value: umbralDeLaNube(0.45) },
+  /**
+   * **Y la luz de las ciudades de debajo**, la rejilla de `luzEnLaCapa`
+   * compartida por las cinco láminas. Sin ella, la lámina no la lleva. Lo de
+   * cada lámina —cuánta, según la cara que se ve— va en su
+   * `userData.luzDeLaCiudad`. Ver `alPaso` en `createSky`.
+   */
+  ciudad?: LuzDeLaCiudadEnLaCapa,
 ): MeshBasicMaterial {
   const material = sinCurva(
     new MeshBasicMaterial({
@@ -1511,19 +1548,57 @@ export function materialDeNube(
       fog: true,
     }),
   );
+  const luzDeLaCiudad = { value: 0 };
+  material.userData.luzDeLaCiudad = luzDeLaCiudad;
+  /*
+   * three guarda los programas por el texto de `onBeforeCompile`, que es el
+   * mismo con la luz de la ciudad y sin ella, y con cualquier radio: la llave
+   * lleva las dos cosas, para que una lámina no se quede con el programa de
+   * otra.
+   */
+  material.customProgramCacheKey = () => `nube:${radio.toFixed(1)}:${ciudad ? "ciudad" : "sola"}`;
   material.onBeforeCompile = (programa) => {
     programa.uniforms.umbralDeLaNube = umbral;
+    if (ciudad) {
+      programa.uniforms.luzDeLaCiudad = luzDeLaCiudad;
+      programa.uniforms.mapaDeLaLuz = ciudad.mapa;
+      programa.uniforms.centroDeLaLuz = ciudad.centro;
+      programa.uniforms.ladoDeLaLuz = ciudad.lado;
+      programa.vertexShader = programa.vertexShader
+        .replace("void main() {", "varying vec2 vEnElMundo;\nvoid main() {")
+        .replace(
+          "#include <fog_vertex>",
+          "#include <fog_vertex>\n  vEnElMundo = (modelMatrix * vec4(transformed, 1.0)).xz;",
+        );
+    }
     programa.fragmentShader = programa.fragmentShader
       .replace(
         "void main() {",
-        "uniform float umbralDeLaNube;\nvoid main() {",
+        (ciudad
+          ? "uniform float luzDeLaCiudad;\nuniform sampler2D mapaDeLaLuz;\nuniform vec2 centroDeLaLuz;\n" +
+            "uniform float ladoDeLaLuz;\nvarying vec2 vEnElMundo;\n"
+          : "") + "uniform float umbralDeLaNube;\nvoid main() {",
       )
       .replace(
         "#include <map_fragment>",
         `#ifdef USE_MAP
           float ruidoDeNube = texture2D(map, vMapUv).a;
           diffuseColor.a *= clamp((ruidoDeNube - umbralDeLaNube) / ${RAMPA_DE_LA_NUBE.toFixed(2)}, 0.0, 1.0);
-        #endif`,
+        #endif
+        ${
+          ciudad
+            ? /*
+               * **La cara alumbrada por la ciudad de debajo**: la luz de la
+               * rejilla en este punto del mundo, guardada en raíz, con el
+               * color de las farolas. Un acceso a la textura y ninguna cuenta
+               * por ciudad; y de día, o sin ciudad, ni eso. Ver \`luzEnLaCapa\`.
+               */
+              `if (luzDeLaCiudad > 0.0) {
+          float raiz = texture2D(mapaDeLaLuz, (vEnElMundo - centroDeLaLuz) / ladoDeLaLuz + 0.5).r;
+          diffuseColor.rgb += vec3(${COLOR_DEL_RESPLANDOR.map((c) => c.toFixed(5)).join(", ")}) * (raiz * raiz * luzDeLaCiudad);
+        }`
+            : ""
+        }`,
       )
       .replace(
         "#include <fog_fragment>",
@@ -1586,7 +1661,11 @@ export function radioDeLasNubes(lado: number): number {
  */
 const LAMINAS = 5;
 
-function nubes(escenario: Scenario, umbral: { value: number }): Group {
+function nubes(
+  escenario: Scenario,
+  umbral: { value: number },
+  ciudad: LuzDeLaCiudadEnLaCapa,
+): Group {
   const grupo = new Group();
   grupo.name = "nubes";
   const lado = escenario.size * 4;
@@ -1617,7 +1696,7 @@ function nubes(escenario: Scenario, umbral: { value: number }): Group {
     textura.offset.set(i * 0.17, i * 0.31);
     ruidos.push(ruido);
     desfases.push([i * 0.17, i * 0.31]);
-    const material = materialDeNube(textura, radioDeLasNubes(lado), umbral);
+    const material = materialDeNube(textura, radioDeLasNubes(lado), umbral, ciudad);
     const malla = new Mesh(geo, material);
     malla.position.y = i * 70;
     malla.renderOrder = -1;
@@ -1839,7 +1918,36 @@ export function createSky(scenario: Scenario): SkyRig {
 
   /** El recorte de las cinco láminas, uno para todas. Ver `ponerNubes`. */
   const umbral = { value: umbralDeLaNube(0.45) };
-  const bancoDeNubes = nubes(scenario, umbral);
+  /*
+   * **La luz de las ciudades en la capa**: la rejilla que pinta
+   * `pintarLuzDeLaCapa` con los focos del resplandor, y desde dónde y con qué
+   * capa se pintó. Es dato y no color —la luz en raíz—, y por eso sin
+   * `SRGBColorSpace`. Ver `alPaso`.
+   */
+  const casillas = new Uint8Array(CASILLAS_DE_LA_LUZ * CASILLAS_DE_LA_LUZ);
+  const rejilla = new DataTexture(casillas, CASILLAS_DE_LA_LUZ, CASILLAS_DE_LA_LUZ, RedFormat, UnsignedByteType);
+  rejilla.magFilter = LinearFilter;
+  rejilla.minFilter = LinearFilter;
+  rejilla.wrapS = ClampToEdgeWrapping;
+  rejilla.wrapT = ClampToEdgeWrapping;
+  rejilla.needsUpdate = true;
+  const ciudadEnLaCapa: LuzDeLaCiudadEnLaCapa = {
+    mapa: { value: rejilla },
+    centro: { value: new Vector2() },
+    lado: { value: 1 },
+  };
+  const luzDeLaCapa = {
+    /** La capa con que se pintó; `null`, sin pintar. */
+    capa: null as CapaDeNubes | null,
+    /** La más alta de la rejilla, la cara de abajo en veces el natural. */
+    maximo: 0,
+    /** Lo que cruza la capa. Ver `loQueCruzaLaCapa`. */
+    cruza: 0,
+    /** Y en el sitio del ojo, para cuando se está dentro. */
+    abajo: 0,
+    arriba: 0,
+  };
+  const bancoDeNubes = nubes(scenario, umbral, ciudadEnLaCapa);
   bancoDeNubes.userData.umbral = umbral;
   group.add(bancoDeNubes);
 
@@ -1935,6 +2043,7 @@ export function createSky(scenario: Scenario): SkyRig {
       sitio.lat = donde.lat;
       sitio.lon = donde.lon;
       resplandorDesde.set(Infinity, 0, 0);
+      luzDeLaCapa.capa = null;
     },
     ponerMundo(nuevo: Scenario) {
       // Lo de `scenario` que se mira con el juego en marcha —el tamaño, el nivel del mar— es del nuevo.
@@ -1947,6 +2056,7 @@ export function createSky(scenario: Scenario): SkyRig {
       dome.scale.setScalar(nuevo.size);
       ambient.groundColor.set(nuevo.fill);
       niebla.bruma = nuevo.fog.density;
+      luzDeLaCapa.capa = null;
       rig.ponerHora(rig.hora);
     },
     get capa() {
@@ -2177,7 +2287,48 @@ export function createSky(scenario: Scenario): SkyRig {
         r[i]!.fromArray(resplandor.principales, i * 4);
       }
       uniformesDelResplandor.resplandorDifuso.value = resplandor.difuso;
+      // Y la luz de la capa donde está el ojo, para cuando se está dentro.
+      const enElOjo = capa
+        ? luzEnLaCapa(lat, lon, capa.techo - capa.base, encendido)
+        : { abajo: 0, arriba: 0 };
+      luzDeLaCapa.abajo = enElOjo.abajo;
+      luzDeLaCapa.arriba = enElOjo.arriba;
     }
+    /*
+     * **La luz de las ciudades en la capa**, pintada en la rejilla: al poner
+     * la capa o cambiarla, al cambiar de sitio y cuando el ojo se ha ido un
+     * sexto de la capa de donde se pintó. Con las luces apagadas no se pinta:
+     * la cuenta es con todo encendido, y lo de la hora va en la fuerza.
+     */
+    const ladoDeLaCapa = scenario.size * 4;
+    if (capa && encendido > 0) {
+      const pintada = luzDeLaCapa.capa;
+      const centro = ciudadEnLaCapa.centro.value;
+      if (
+        !pintada ||
+        pintada.base !== capa.base ||
+        pintada.techo !== capa.techo ||
+        Math.hypot(ojo.x - centro.x, ojo.z - centro.y) > ladoDeLaCapa / 6
+      ) {
+        const lat = sitio.lat - ojo.z / KM_POR_GRADO / 1000;
+        const lon = sitio.lon + ojo.x / (KM_POR_GRADO * 1000 * Math.cos((lat * Math.PI) / 180));
+        const lado = ladoDeLaCapa * LA_REJILLA_CUBRE;
+        luzDeLaCapa.maximo = pintarLuzDeLaCapa(casillas, CASILLAS_DE_LA_LUZ, lat, lon, lado / 1000);
+        rejilla.needsUpdate = true;
+        centro.set(ojo.x, ojo.z);
+        ciudadEnLaCapa.lado.value = lado;
+        luzDeLaCapa.capa = capa;
+        luzDeLaCapa.cruza = loQueCruzaLaCapa(capa.techo - capa.base);
+        // Y la del ojo, que con una capa nueva no espera a los doscientos metros.
+        const enElOjo = luzEnLaCapa(lat, lon, capa.techo - capa.base, encendido);
+        luzDeLaCapa.abajo = enElOjo.abajo;
+        luzDeLaCapa.arriba = enElOjo.arriba;
+      }
+    }
+    /** La fuerza de la cara de abajo, en lineal: de día o sin capa, cero. */
+    const luzAbajo =
+      capa && encendido > 0 ? luzDeLaCapa.maximo * encendido * CIELO_NATURAL_EN_EL_JUEGO : 0;
+    const arribaPorAbajo = luzDeLaCapa.cruza / Math.max(1e-6, 1 - luzDeLaCapa.cruza);
     /*
      * **La capa vista desde el ojo.** `subido` va de cero en la base a uno
      * en el techo; `enLaNube`, de cero a uno según cuánta nube hay donde está
@@ -2240,8 +2391,16 @@ export function createSky(scenario: Scenario): SkyRig {
        * nubes viendo el mar. La lámina que queda por debajo del ojo va
        * después del agua; la de encima, antes, como siempre.
        */
-      lamina.renderOrder =
-        bancoDeNubes.position.y + lamina.position.y < ojo.y ? -0.25 : -1;
+      const debajo = bancoDeNubes.position.y + lamina.position.y < ojo.y;
+      lamina.renderOrder = debajo ? -0.25 : -1;
+      /*
+       * **Y la cara que se ve, con la luz de la ciudad de debajo**: desde
+       * encima, la de arriba, con lo que cruza la capa; desde debajo, la de
+       * abajo, con lo que devuelve. Ver `luzEnLaCapa`.
+       */
+      const material = (lamina as Mesh).material as MeshBasicMaterial;
+      (material.userData.luzDeLaCiudad as { value: number }).value =
+        luzAbajo * (debajo ? arribaPorAbajo : 1);
     }
     /*
      * **Y dentro, gris.** El color de la nube a la altura del ojo —más
@@ -2266,6 +2425,19 @@ export function createSky(scenario: Scenario): SkyRig {
       // Dentro de la nube el rayo lo enciende todo, pero a medias: es la
       // pantalla entera, y lo que se quiere es un fogonazo, no un flash.
       .lerp(COLOR_DEL_RAYO, relampago * 0.4);
+    /*
+     * Y de noche, la luz de la ciudad de debajo, la misma que en las
+     * láminas: la de la cara de abajo en la base y la de la de arriba en el
+     * techo. Ver `luzEnLaCapa`.
+     */
+    if (capa && encendido > 0) {
+      const dentro =
+        (luzDeLaCapa.abajo + (luzDeLaCapa.arriba - luzDeLaCapa.abajo) * subido) *
+        CIELO_NATURAL_EN_EL_JUEGO;
+      colorDeLaNube.r += COLOR_DEL_RESPLANDOR[0] * dentro;
+      colorDeLaNube.g += COLOR_DEL_RESPLANDOR[1] * dentro;
+      colorDeLaNube.b += COLOR_DEL_RESPLANDOR[2] * dentro;
+    }
     compartidos.enLaNube.value = enLaNube;
     fog.color
       .copy(deLaHora.bruma)
