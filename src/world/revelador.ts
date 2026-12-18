@@ -8,10 +8,12 @@
  * dos en el hilo principal: la copia pequeña del color (`drawImage` a 256 de
  * lado y `getImageData`), al llegar, y three al subirla a la tarjeta. La
  * subida, además, pide la foto sin la conversión de color del navegador, y eso
- * obliga a Chrome a decodificarla otra vez. Son JPEG de 2.304 a 3.584 de lado:
- * medido en El Hierro con la CPU ×4 y la Intel, de doscientos a trescientos
- * milisegundos por foto, cinco fotos al arrancar (la de lejos, la de cerca, el
- * horizonte y la de lejos de cada vecino). Ver la enmienda H275 del ADR 0028.
+ * obliga a Chrome a decodificarla otra vez. Son JPEG de 2.304 a 3.584 de lado,
+ * y en El Hierro llegan cinco al arrancar (la de lejos, la de cerca, el
+ * horizonte y la de lejos de cada vecino): medido con la Intel y sin
+ * estrangular, de 39 a 151 ms por foto solo la subida, y de 34 a 64 ms la
+ * copia del color de las cinco (H9c midió 229 ms por foto a ×4). Ver la
+ * enmienda H275 del ADR 0028.
  *
  * Las teselas ya se decodificaban fuera, con `createImageBitmap` sobre el
  * `Blob`, pero su cadena de mipmaps —ocho reescalados por tesela— se hacía con
@@ -21,8 +23,8 @@
  * ## Cómo
  *
  * Un `Worker` que hace las dos cosas: la foto entera, decodificada y ya dada la
- * vuelta para la tarjeta, con su copia de 256 de lado; y la cadena de mipmaps
- * de cada tesela. Lo que vuelve son `ImageBitmap`, que se pasan de hilo sin
+ * vuelta para la tarjeta, con su copia del color de 256 de lado; y la cadena
+ * de mipmaps de cada tesela. Lo que vuelve son `ImageBitmap`, que se pasan de hilo sin
  * copiarlas, y la copia del color.
  *
  * El `Worker` sale de una función de este mismo fichero, escrita en una cadena
