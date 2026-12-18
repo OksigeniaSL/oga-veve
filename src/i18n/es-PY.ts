@@ -296,6 +296,7 @@ export const ES_PY = {
   "scenario.pettirossi.name": "Silvio Pettirossi",
   "scenario.yvytu.name": "Yvytu Rape, Granja Óga",
   "scenario.chaco.name": "Llanura del Chaco",
+  "scenario.islaYvyty.name": "Isla Yvyty",
   "scenario.tenerife.name": "Tenerife Norte",
   "scenario.laPalma.name": "La Palma",
   "scenario.tenerifeSur.name": "Tenerife Sur",

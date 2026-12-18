@@ -59,6 +59,7 @@ import {
 } from "./mapa-del-pavimento";
 import { huellaDelPavimento, pavimentoHorneado } from "./pavimento-horneado";
 import { delante } from "./rumbo";
+import { alturaDeLaIsla, prepararIsla, type IslaInventada } from "./isla-inventada";
 import { esAguaDeCasa } from "./agua-de-casa";
 import { mallarConDetalle } from "./malla-lejana";
 import {
@@ -3074,6 +3075,7 @@ function desdeRelieve(scenario: Scenario): Float32Array {
 }
 
 function generarHeightfield(scenario: Scenario): Float32Array {
+  if (scenario.isla) return generarIsla(scenario, scenario.isla);
   const resolution = scenario.segments + 1;
   const heights = new Float32Array(resolution * resolution);
   const noise = new ValueNoise2D(scenario.seed);
@@ -3103,6 +3105,26 @@ function generarHeightfield(scenario: Scenario): Float32Array {
     }
   }
 
+  return heights;
+}
+
+/**
+ * El relieve de una isla inventada: el mismo recorrido de nudos, con la isla
+ * en vez del ruido suelto. Ver `isla-inventada.ts`.
+ */
+function generarIsla(scenario: Scenario, isla: IslaInventada): Float32Array {
+  const resolution = scenario.segments + 1;
+  const heights = new Float32Array(resolution * resolution);
+  const preparada = prepararIsla(isla, scenario.seed);
+  const step = scenario.size / scenario.segments;
+  const half = scenario.size / 2;
+  for (let row = 0; row < resolution; row++) {
+    const z = -half + row * step;
+    for (let col = 0; col < resolution; col++) {
+      const x = -half + col * step;
+      heights[row * resolution + col] = alturaDeLaIsla(preparada, x, z);
+    }
+  }
   return heights;
 }
 

@@ -205,6 +205,13 @@ const QUEBRACHO: Species = {
 const FLORA: Record<string, readonly Species[]> = {
   "tenerife-norte": [LAURISILVA, PINO_CANARIO, PALMERA_CANARIA],
   chaco: [QUEBRACHO, KARANDAY],
+  /*
+   * La isla inventada lleva la flora de una isla del alisio —monte de niebla
+   * abajo, pinar arriba, palmeras en la costa—, que es la que crece en las
+   * islas volcánicas de verdad a esa latitud y con ese viento. Un lapacho en
+   * medio del mar sería tan falso como en Tenerife.
+   */
+  "isla-yvyty": [LAURISILVA, PINO_CANARIO, PALMERA_CANARIA],
 };
 
 /**

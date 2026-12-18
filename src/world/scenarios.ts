@@ -46,6 +46,7 @@ import type { Lago } from "./lagos";
 import type { Laguna } from "./lagunas";
 import type { Mano } from "./circuito";
 import { deFrente, type Meteo } from "./meteo";
+import type { IslaInventada } from "./isla-inventada";
 
 export interface TerrainBand {
   /** Altitud a la que empieza la banda, en metros. */
@@ -120,6 +121,7 @@ export interface Scenario {
    * `inventado` es su propio grupo a propósito: el Valle de la Cordillera y la
    * Llanura del Chaco son sitios paraguayos de nombre pero no son ningún
    * aeropuerto de verdad, y mezclarlos con Silvio Pettirossi diría que existen.
+   * La isla Yvyty, que no está en ningún mapa, va con ellos.
    */
   pais: "py" | "es" | "inventado";
   /** Semilla del generador. Cambiarla cambia el relieve por completo. */
@@ -158,6 +160,12 @@ export interface Scenario {
   orilla?: number;
   /** Ancho del cauce principal, en metros. 0 para no excavar río. */
   riverWidth: number;
+  /**
+   * **La isla inventada**, si este escenario es una: el relieve sale de
+   * `isla-inventada.ts` y no del ruido suelto, que no sabe hacer costa. Con
+   * la misma semilla, la misma isla. Ver `ISLA_YVYTY`.
+   */
+  isla?: IslaInventada;
   bands: readonly TerrainBand[];
   water: number;
   /** Color del rebote del suelo para el relleno hemisférico. */
@@ -518,6 +526,91 @@ export const CHACO: Scenario = {
   sky: { horizon: 0xf4e9d4, zenith: 0x62a2d6 },
   fog: { colour: 0xe8dcc4, density: 0.00006 },
   runway: { x: 300, z: -200, heading: 30, length: 1400, width: 34 },
+  magneticVariation: 13,
+};
+
+/**
+ * Isla Yvyty — una isla volcánica pequeña en medio del mar, **inventada**.
+ *
+ * El primero de los inventados que pide el issue #14. No es ninguna isla de
+ * verdad ni lleva el nombre de ninguna: «yvyty» es «cerro» en guaraní, y eso
+ * es lo que es, un cerro que sale del agua. Diez kilómetros de punta a punta y
+ * mil cincuenta metros de cumbre, como Nevis o Saba, no como Tenerife.
+ *
+ * Lo que se enseña dentro sí es de verdad, y es lo de siempre: el viento, el
+ * circuito, la toma. Y lo que trae de nuevo es lo que trae una isla: la pista
+ * en una repisa entre el mar y la montaña —como La Palma—, el circuito que no
+ * puede ir del lado del monte y el mar que no perdona una toma larga.
+ *
+ * **El viento** es el alisio del sudeste, porque el cielo de los inventados es
+ * el de Asunción —ver `sitioDelCielo`—: a veinticinco grados sur, sobre el
+ * mar, el viento de casi siempre viene de ahí. Por eso la pista corre de
+ * sudeste a noroeste, y por eso los acantilados altos están en la costa del
+ * sudeste, que es la que el mar se come.
+ *
+ * Sin indicativo OACI: inventarse uno es inventarse el de alguien.
+ */
+export const ISLA_YVYTY: Scenario = {
+  id: "isla-yvyty",
+  nameKey: "scenario.islaYvyty.name",
+  pais: "inventado",
+  vientoDominante: { vientoDe: 130, vientoKt: 12, temp: 24 },
+  seed: 20261218,
+  size: 14000,
+  segments: 384,
+  // La cumbre, para quien divide por esto —la vegetación, por ejemplo—: el
+  // relieve de la isla va de cero a aquí, como el generado.
+  reliefHeight: 1050,
+  reliefScale: 1,
+  ridgeMix: 0,
+  waterLevel: 2,
+  riverWidth: 0,
+  isla: {
+    centro: [-200, -300],
+    eje: 130,
+    semiejes: [5000, 3500],
+    cumbre: 1050,
+    barlovento: 130,
+    barrancos: 12,
+    conos: 6,
+    // Al sudoeste, en la costa de través al viento: ahí la colada dejó la
+    // repisa, y la pista corre a lo largo de ella, de cara al alisio.
+    fajana: {
+      x: -2420,
+      z: 2340,
+      rumbo: 130,
+      medioLargo: 1750,
+      medioAncho: 450,
+      cotaMar: 22,
+      cotaMonte: 34,
+    },
+  },
+  /*
+   * **La paleta de una isla volcánica, de abajo arriba**: el fondo del mar,
+   * la arena de las calas y las bocas de los barrancos, el ocre seco de la
+   * costa —tabaiba y piedra—, el verde oliva de las medianías, el verde
+   * oscuro del monte de niebla donde se pega la nube del alisio, y arriba el
+   * picón rojizo de la cumbre. Las mismas bandas que se ven subiendo por La
+   * Gomera, sin copiar ninguna isla.
+   */
+  bands: [
+    { from: -300, colour: 0x4a5a58 },
+    { from: 2, colour: 0xb09d78 },
+    { from: 8, colour: 0x8a7a58 },
+    { from: 170, colour: 0x7a7d4e },
+    { from: 400, colour: 0x52663e },
+    { from: 760, colour: 0x5a5e40 },
+    { from: 930, colour: 0x8c7260 },
+  ],
+  water: 0x3f6a80,
+  fill: 0x6a6a4c,
+  sky: { horizon: 0xe1e9ec, zenith: 0x4a8acb },
+  fog: { colour: 0xdbe4e8, density: 0.00003 },
+  // En la fajana, a veintiocho metros sobre el mar. Mil metros: lo que pide
+  // una avioneta con sitio de sobra, y lo que cabe en una repisa.
+  runway: { x: -2420, z: 2340, heading: 130, length: 1000, width: 23 },
+  // La de los demás inventados, que viven bajo el mismo cielo: trece grados
+  // oeste. Con 130° verdaderos, 143° magnéticos: la 14 y la 32.
   magneticVariation: 13,
 };
 
@@ -2686,6 +2779,7 @@ export const PILAR: Scenario = {
 export const SCENARIOS: readonly Scenario[] = [
   VALLE_CORDILLERA,
   CHACO,
+  ISLA_YVYTY,
   YVYTU_RAPE,
   PETTIROSSI,
   GUARANI,
