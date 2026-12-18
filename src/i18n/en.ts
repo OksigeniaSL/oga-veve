@@ -670,6 +670,12 @@ export const EN: Dictionary = {
     "We've flown a long way from the airfield. Turn gently until the home arrow points straight up, and that takes us back",
   "vuelo.perdido.volvemos": "That's it! The autopilot is turning us towards the airfield",
   "palabra.aCasa": "Head home!",
+  "vuelo.ladoVerde.porque":
+    "Look at the mountain: one side is green and the other is dry. That's the trade wind, the wind that comes from the sea: it hits the mountain, rises, cools down and leaves its water on one side. By the time it reaches the other side, it's dry.",
+  "vuelo.ladoVerde.otraVez":
+    "There it is again: one side green and the other dry. Remember? The trade wind leaves its water on one side of the mountain.",
+  "palabra.ladoVerde": "Green and dry",
+  "hud.ladoVerde": "The green side and the dry side of the mountain",
   "hud.volverAlCampo": "Turn back to the airfield",
   "vuelo.final": "Come down gently",
   "vuelo.terrenoBajo": "You are very low",

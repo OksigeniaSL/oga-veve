@@ -1468,6 +1468,34 @@ const hito = (clase: string, lado: string): string =>
   icono(`${HACIA[lado] ?? ""}<g transform="translate(0 2) scale(1 0.86)">${FIGURA[clase] ?? ""}</g>`);
 
 /**
+ * **El lado verde y el lado seco** (#87): la montaña de canto, con una ladera
+ * verde y otra seca, y el porqué dibujado encima. El viento llega del mar por
+ * el lado verde, sube por la ladera —ahí se le pega la nube y cae la
+ * llovizna— y baja por el otro lado sin nada. Sin una palabra: quien tiene
+ * cuatro años ve una montaña verde de un lado y amarilla del otro, una nube
+ * pegada al verde y una flecha que pasa por encima. Volando a lo largo de la
+ * cresta, la ladera verde va del lado en que se ve; mirándola de frente, a la
+ * izquierda, como en un libro. Ver `ladoDeLaCara` en
+ * `world/lado-verde-y-seco.ts`.
+ */
+const LADERAS = `
+  <path class="senal__monte-verde" d="M1.6 20.4 L12 6.6 L12 20.4 Z" />
+  <path class="senal__monte-seco" d="M12 6.6 L22.4 20.4 L12 20.4 Z" />
+  <circle cx="4.6" cy="13.2" r="1.9" />
+  <circle cx="7" cy="12" r="2.3" />
+  <circle cx="9.2" cy="12.9" r="1.7" />
+  <rect x="3" y="13" width="7.6" height="2" rx="1" />
+  <path d="M4.4 16.6 l-0.5 1.3 M6.6 16.6 l-0.5 1.3 M8.8 16.6 l-0.5 1.3" fill="none" stroke="currentColor"
+        stroke-width="0.9" stroke-linecap="round" />
+  <path d="M0.8 9.6 Q 6.4 4.4 12 3.6 Q 17 4 20.2 8.4" fill="none" stroke="currentColor"
+        stroke-width="1.4" stroke-linecap="round" />
+  <path d="M21.6 10.4 L18.6 8.9 L20.7 7.1 Z" />
+  <path d="M0.6 22.4 h8 M13 22.4 h10.4" fill="none" stroke="currentColor" stroke-width="1.1"
+        stroke-linecap="round" opacity="0.55" />`;
+const ladoVerde = (lado: "izquierda" | "derecha"): string =>
+  icono(lado === "izquierda" ? LADERAS : `<g transform="translate(24 0) scale(-1 1)">${LADERAS}</g>`);
+
+/**
  * El aviso de tráfico del TCAS: **tu avión, y dónde está el otro**.
  *
  * Tu avión en el centro, con el morro arriba, y el otro como lo pinta la
@@ -2781,6 +2809,9 @@ export const DIBUJOS = {
   "hito-cruz-del-sur-derecha": hito("cruz-del-sur", "derecha"),
   "hito-polar-izquierda": hito("polar", "izquierda"),
   "hito-polar-derecha": hito("polar", "derecha"),
+  // La raya del alisio, con la ladera verde del lado en que se ve. Ver `LADERAS`.
+  "lado-verde-izquierda": ladoVerde("izquierda"),
+  "lado-verde-derecha": ladoVerde("derecha"),
   // Las luces de otro avión, de noche. Ver `NOCHE`.
   "luces-de-frente": icono(`${NOCHE}
     <g class="senal__silueta">
