@@ -3,7 +3,7 @@
  * el índice que lee el sombreador. Sin tarjeta: lo que se prueba aquí es lo
  * que decide qué se ve, no cómo se pinta.
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { LinearMipmapLinearFilter, MeshLambertMaterial, type WebGLRenderer } from "three";
 import {
   ANISOTROPIA,
@@ -22,6 +22,7 @@ import {
   rectanguloEnElMarco,
   rejillaDelMundo,
   TeselasDeOrtofoto,
+  type Rejilla,
   vestirConTeselas,
   type ManifiestoDeTeselas,
 } from "./teselas-de-ortofoto";
@@ -263,6 +264,115 @@ describe("el índice que lee el sombreador", () => {
     const i = new IndiceDeCapas(rejilla);
     i.poner(t14, 1);
     expect([...i.filasTocadas].sort((a, b) => a - b)).toEqual([0, 1, 2, 3].map((d) => celdaDe(t14).y + d));
+  });
+
+  /*
+   * **Sin buscar donde ya se sabe** (#198, H280): al saltar de una isla a otra
+   * se quitan de golpe las teselas gruesas de la de antes, y en cada celda que
+   * tapaban se buscaba nivel a nivel la más fina de las que quedan, aunque
+   * otra más fina la tapara y no fuese a cambiar.
+   */
+  it("al quitar una gruesa tapada entera por otras más finas, no busca en ninguna celda", () => {
+    const i = new IndiceDeCapas(rejilla);
+    i.poner(t14, 1);
+    const hijas: Tesela[] = [0, 1].flatMap((dy) => [0, 1].map((dx) => ({ z: 15, x: t14.x * 2 + dx, y: t14.y * 2 + dy })));
+    hijas.forEach((h, k) => i.poner(h, 10 + k));
+    const busca = vi.spyOn(Map.prototype, "get");
+    i.quitar(t14);
+    const busquedas = busca.mock.calls.length;
+    busca.mockRestore();
+    expect(busquedas).toBe(0);
+    const c = celdaDe(t14);
+    for (let dy = 0; dy < 4; dy++)
+      for (let dx = 0; dx < 4; dx++)
+        expect(i.celda(c.x + dx, c.y + dy)).toEqual({ nivel: 15, capa: 10 + (dy >> 1) * 2 + (dx >> 1) });
+  });
+
+  /** La búsqueda de antes de H280, celda a celda y nivel a nivel, para comparar. */
+  class IndiceBuscandoEnCadaCelda {
+    readonly datos: Uint8Array;
+    readonly filasTocadas = new Set<number>();
+    private readonly puestas = new Map<number, number>();
+    constructor(private readonly r: Rejilla) {
+      this.datos = new Uint8Array(r.ancho * r.alto * 4);
+    }
+    poner(t: Tesela, capa: number): void {
+      this.puestas.set((t.z * 131072 + t.x) * 131072 + t.y, capa);
+      this.rehacer(t);
+    }
+    quitar(t: Tesela): void {
+      if (this.puestas.delete((t.z * 131072 + t.x) * 131072 + t.y)) this.rehacer(t);
+    }
+    private rehacer(t: Tesela): void {
+      const { esquina, ancho, alto, nivel, nivelMin } = this.r;
+      const f = 2 ** (nivel - t.z);
+      for (let cy = Math.max(0, t.y * f - esquina.y); cy < Math.min(alto, (t.y + 1) * f - esquina.y); cy++) {
+        this.filasTocadas.add(cy);
+        for (let cx = Math.max(0, t.x * f - esquina.x); cx < Math.min(ancho, (t.x + 1) * f - esquina.x); cx++) {
+          const gx = cx + esquina.x;
+          const gy = cy + esquina.y;
+          const i = (cy * ancho + cx) * 4;
+          this.datos[i + 3] = 0;
+          for (let z = nivel; z >= nivelMin; z--) {
+            const s = nivel - z;
+            const capa = this.puestas.get((z * 131072 + Math.floor(gx / 2 ** s)) * 131072 + Math.floor(gy / 2 ** s));
+            if (capa === undefined) continue;
+            this.datos[i] = capa & 255;
+            this.datos[i + 1] = capa >> 8;
+            this.datos[i + 2] = z;
+            this.datos[i + 3] = 255;
+            break;
+          }
+        }
+      }
+    }
+  }
+
+  it("poniendo y quitando al azar, sale byte a byte lo mismo que buscando en cada celda", () => {
+    // Todas las teselas, de la 11 a la 16, de la de nivel 12 que lleva dentro a `t14`.
+    const madre: Tesela = { z: 12, x: t14.x >> 2, y: t14.y >> 2 };
+    const todas: Tesela[] = [{ z: 11, x: madre.x >> 1, y: madre.y >> 1 }];
+    for (let z = 12; z <= 16; z++) {
+      const f = 2 ** (z - 12);
+      for (let y = 0; y < f; y++) for (let x = 0; x < f; x++) todas.push({ z, x: madre.x * f + x, y: madre.y * f + y });
+    }
+    // Y dos fuera de los niveles de la rejilla, que van por la búsqueda entera.
+    todas.push({ z: 10, x: madre.x >> 2, y: madre.y >> 2 }, { z: 17, x: t14.x * 8, y: t14.y * 8 });
+    const nuevo = new IndiceDeCapas(rejilla);
+    const viejo = new IndiceBuscandoEnCadaCelda(rejilla);
+    // Lo que puede cambiar: las celdas de la de nivel 10, la más gruesa. Fuera, las dos siguen a cero.
+    const gruesa = todas.at(-2)!;
+    const f = 2 ** (rejilla.nivel - gruesa.z);
+    const x0 = Math.max(0, gruesa.x * f - rejilla.esquina.x);
+    const x1 = Math.min(rejilla.ancho, (gruesa.x + 1) * f - rejilla.esquina.x);
+    const y0 = Math.max(0, gruesa.y * f - rejilla.esquina.y);
+    const y1 = Math.min(rejilla.alto, (gruesa.y + 1) * f - rejilla.esquina.y);
+    const primeraDistinta = (): number => {
+      for (let y = y0; y < y1; y++)
+        for (let k = (y * rejilla.ancho + x0) * 4; k < (y * rejilla.ancho + x1) * 4; k++)
+          if (nuevo.datos[k] !== viejo.datos[k]) return k;
+      return -1;
+    };
+    expect((x1 - x0) * (y1 - y0)).toBeGreaterThan(1000);
+    let semilla = 198;
+    const azar = (): number => ((semilla = (semilla * 1103515245 + 12345) % 2147483648) / 2147483648);
+    let quitadas = 0;
+    for (let paso = 0; paso < 1500; paso++) {
+      const t = todas[Math.floor(azar() * todas.length)]!;
+      if (azar() < 0.55) {
+        const capa = Math.floor(azar() * 70000) % 65536;
+        nuevo.poner(t, capa);
+        viejo.poner(t, capa);
+      } else {
+        if (nuevo.tiene(t)) quitadas++;
+        nuevo.quitar(t);
+        viejo.quitar(t);
+      }
+      expect(primeraDistinta(), `paso ${paso}`).toBe(-1);
+    }
+    expect(quitadas).toBeGreaterThan(200);
+    expect(nuevo.datos.reduce((n, v) => n + v, 0)).toBe(viejo.datos.reduce((n, v) => n + v, 0));
+    expect([...nuevo.filasTocadas].sort((a, b) => a - b)).toEqual([...viejo.filasTocadas].sort((a, b) => a - b));
   });
 });
 
