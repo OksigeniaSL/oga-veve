@@ -27,7 +27,7 @@ import type { Propulsion } from "../flight/aircraft";
 import { Panel } from "./panel";
 import { armarPanel } from "./concha";
 import { botonDeNoExplicar } from "./no-volver-a-explicar";
-import { motorMas, motorMenos } from "./pictogramas";
+import { OJO, motorMas, motorMenos } from "./pictogramas";
 import { DIBUJOS } from "./senal";
 import { FRENO_DEL_HELICOPTERO } from "./dibujos-del-helicoptero";
 import { EjesDelMando } from "./ejes-del-mando";
@@ -83,21 +83,11 @@ const LLAVE = `
   </svg>
 `;
 
-/**
- * El ojo: cambiar el punto de vista.
- *
- * Un ojo y no una cámara. Una cámara es un aparato y hay que saber para qué
- * sirve; un ojo es desde dónde se mira, que es literalmente lo que hace esta
- * tecla — persecución, cabina, ala. Y quien juega no lee, así que el dibujo es
- * la explicación entera.
+/*
+ * El ojo de cambiar el punto de vista vive en `pictogramas.ts`: lo lleva
+ * también el botón de la cámara que se asigna en el mando. Ver
+ * `ui/ejes-del-mando.ts`.
  */
-export const OJO = `
-  <svg viewBox="0 0 24 24" aria-hidden="true">
-    <path d="M12 5.4c-4.6 0-8.2 3.3-9.6 6.6 1.4 3.3 5 6.6 9.6 6.6s8.2-3.3
-             9.6-6.6C20.2 8.7 16.6 5.4 12 5.4Z" />
-    <circle cx="12" cy="12" r="3.4" fill="rgba(0,0,0,.55)" />
-  </svg>
-`;
 
 /**
  * Qué dibujo lleva cada mando en el teclado pintado. Solo los que un niño

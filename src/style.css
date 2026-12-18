@@ -13249,6 +13249,19 @@ button.motor__tecla::after {
   transform: scale(calc(0.72 + var(--v) * 0.36));
 }
 
+/* El freno de pie, que se pisa con la punta: el pedal se inclina y el freno se enciende. */
+.ejes__ficha--freno .ejes__mueve {
+  transform: rotate(calc(var(--v) * 24deg));
+}
+
+.ejes__ficha--freno .ejes__efecto {
+  opacity: calc(0.4 + var(--v) * 0.6);
+}
+
+.ejes__ficha--freno .ejes__efecto svg {
+  fill: currentColor;
+}
+
 .ejes__via {
   position: relative;
   width: 100%;
@@ -13342,11 +13355,12 @@ button.motor__tecla::after {
 }
 
 .ejes__ficha--escuchando .ejes__mueve,
-.ejes__ficha--escuchando:not(.ejes__ficha--gas) .ejes__efecto {
+.ejes__ficha--escuchando:not(.ejes__ficha--gas):not(.ejes__ficha--freno) .ejes__efecto {
   animation: ejes-vaiven 1.1s ease-in-out infinite alternate;
 }
 
-.ejes__ficha--escuchando.ejes__ficha--gas .ejes__efecto {
+.ejes__ficha--escuchando.ejes__ficha--gas .ejes__efecto,
+.ejes__ficha--escuchando.ejes__ficha--freno .ejes__efecto {
   animation: ejes-crece 1.1s ease-in-out infinite alternate;
 }
 
@@ -13402,6 +13416,197 @@ button.motor__tecla::after {
   .ejes__ficha--escuchando * {
     animation: none !important;
   }
+}
+
+/*
+ * La respuesta del eje: el dibujo de la curva, que se toca para pasarla de
+ * lineal a suave, con la franja de la zona muerta y el punto donde está la
+ * palanca; y al lado, ensanchar o estrechar la franja.
+ */
+.ejes__respuesta {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.ejes__curva {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  padding: 0;
+  border-radius: var(--r-m);
+  border: 2px solid var(--linea);
+  background: rgba(0, 0, 0, 0.22);
+  cursor: pointer;
+}
+
+.ejes__curva[aria-pressed="true"] {
+  border-color: var(--ocre);
+}
+
+.ejes__grafica {
+  width: 56px;
+  height: 56px;
+}
+
+.ejes__marco {
+  fill: rgba(0, 0, 0, 0.25);
+}
+
+.ejes__franja {
+  fill: rgba(221, 146, 63, 0.3);
+}
+
+.ejes__cruz {
+  fill: none;
+  stroke: var(--linea-fuerte);
+  stroke-width: 0.8;
+}
+
+.ejes__curva-raya {
+  fill: none;
+  stroke: var(--tinta);
+  stroke-width: 2.4;
+  stroke-linejoin: round;
+}
+
+.ejes__ahora {
+  fill: var(--ocre);
+  stroke: var(--barro);
+  stroke-width: 1;
+}
+
+.ejes__zona {
+  display: grid;
+  place-items: center;
+  width: var(--tacto);
+  height: var(--tacto);
+  padding: 0;
+  border-radius: var(--r-m);
+  border: 2px solid var(--linea);
+  background: rgba(0, 0, 0, 0.22);
+  color: var(--tinta);
+  cursor: pointer;
+}
+
+.ejes__zona svg {
+  width: 26px;
+  height: 26px;
+  fill: currentColor;
+}
+
+/* En el extremo no hay más: se apaga, y sigue viéndose dónde estaba. */
+.ejes__zona:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/*
+ * Los botones: un dibujo por acción, que se toca y se queda con el botón que
+ * se apriete; y que se enciende mientras se aprieta el que la hace.
+ */
+.ejes__botones {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(124px, 1fr));
+  gap: 8px;
+  margin-top: 12px;
+}
+
+/* Los botones son otra cosa que los ejes: su título se aparta de las fichas. */
+.ejes__titulo--botones {
+  margin-top: 16px;
+}
+
+.ejes__boton-ficha {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 4px;
+  padding: 6px;
+  border-radius: var(--r-m);
+  border: 2px solid var(--linea);
+  background: rgba(0, 0, 0, 0.22);
+}
+
+.ejes__boton-ficha[data-estado="asignado"] {
+  border-color: var(--linea-fuerte);
+}
+
+.ejes__boton {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-height: var(--tacto);
+  padding: 4px;
+  border: 0;
+  border-radius: var(--r-s);
+  background: transparent;
+  color: var(--tinta);
+  cursor: pointer;
+}
+
+.ejes__boton:active {
+  scale: 0.97;
+}
+
+.ejes__boton-dibujo,
+.ejes__boton-par {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.ejes__boton-dibujo svg {
+  width: 34px;
+  height: 34px;
+  fill: currentColor;
+}
+
+.ejes__boton-dibujo .ejes__boton-flecha {
+  width: 14px;
+  height: 28px;
+  fill: var(--ocre-tinta);
+}
+
+.ejes__boton-dibujo .senal__hueco {
+  fill: var(--panel-verde);
+}
+
+/*
+ * Escuchando, el borde ocre y el dibujo que late, como las fichas de los
+ * ejes; recién asignado, el verde. Van aquí y con las dos clases porque el
+ * borde de `.ejes__boton-ficha` se declara después y se los comía: sin letras
+ * no se veía que la ficha estaba esperando un botón.
+ */
+.ejes__boton-ficha.ejes__ficha--escuchando {
+  border-color: var(--ocre);
+}
+
+.ejes__boton-ficha.ejes__ficha--recien {
+  border-color: var(--ok);
+}
+
+.ejes__ficha--escuchando .ejes__boton-dibujo {
+  animation: ejes-crece 1.1s ease-in-out infinite alternate;
+}
+
+/* Apretado lo que la hace: encendida como la mano elegida, en barro cocido. */
+.ejes__boton-ficha--apretado {
+  border-color: var(--ocre);
+  background: linear-gradient(180deg, #e8a75c, var(--ocre) 72%);
+}
+
+.ejes__boton-ficha--apretado .ejes__boton,
+.ejes__boton-ficha--apretado .ejes__nombre,
+.ejes__boton-ficha--apretado .ejes__de {
+  color: var(--barro);
+}
+
+.ejes__boton-ficha--apretado .ejes__boton-flecha {
+  fill: var(--barro);
 }
 
 .ejes__aparatos {

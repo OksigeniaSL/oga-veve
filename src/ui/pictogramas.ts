@@ -591,3 +591,19 @@ export class Pictogramas {
 function clamp01(value: number): number {
   return Math.max(0, Math.min(1, value));
 }
+
+/**
+ * El ojo: cambiar el punto de vista.
+ *
+ * Un ojo y no una cámara. Una cámara es un aparato y hay que saber para qué
+ * sirve; un ojo es desde dónde se mira, que es literalmente lo que hace esta
+ * tecla — persecución, cabina, ala. Y quien juega no lee, así que el dibujo es
+ * la explicación entera.
+ */
+export const OJO = `
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M12 5.4c-4.6 0-8.2 3.3-9.6 6.6 1.4 3.3 5 6.6 9.6 6.6s8.2-3.3
+             9.6-6.6C20.2 8.7 16.6 5.4 12 5.4Z" />
+    <circle cx="12" cy="12" r="3.4" fill="rgba(0,0,0,.55)" />
+  </svg>
+`;

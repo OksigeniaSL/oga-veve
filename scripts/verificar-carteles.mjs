@@ -4136,11 +4136,18 @@ await acabar();
  * - que tocar el gas escucha, y mover la palanca de gases del joystick —con
  *   la otra palanca temblando— se queda con ella, que es el eje 4;
  * - que las flechas de al lado le dan la vuelta y se ve al momento;
+ * - que asignado el alabeo sale el dibujo de su respuesta, con el punto
+ *   donde está la palanca; que tocarlo lo pasa a suave y la raya se dobla, y
+ *   que más zona muerta ensancha la franja;
+ * - que tocar el botón de la cámara escucha, que apretar un botón de los
+ *   pedales se queda con él, y que al apretarlo otra vez su ficha se enciende;
  * - que «como venía» lo deja sin asignar, y que lo asignado se guarda en el
  *   perfil por el nombre del aparato;
+ * - que sin letras no hay ni una a la vista;
  * - y que nada de lo que se toca mide menos de una yema ni se sale del panel.
  *
- * Con `OGA_FOTOS`, una foto en reposo, escuchando, asignado y al revés.
+ * Con `OGA_FOTOS`, una foto en reposo, escuchando, asignado, al revés, con la
+ * curva, escuchando un botón y con el botón apretado.
  */
 async function mirarLosEjesDelMando() {
   const PALANCA = "Logitech Extreme 3D (Vendor: 046d Product: c215)";
@@ -4160,9 +4167,10 @@ async function mirarLosEjesDelMando() {
       locale: "es-PY",
     });
     const tam = `ejes del mando, ${nombre} ${ancho}×${alto}`;
-    const foto = async (paso) => {
+    // Cada foto, con lo que enseña en el centro: en un teléfono no cabe todo.
+    const foto = async (paso, sel = "#teclas .ejes") => {
       if (!process.env.OGA_FOTOS) return;
-      await page.evaluate(() => document.querySelector("#teclas .ejes")?.scrollIntoView({ block: "center" }));
+      await page.evaluate((s) => document.querySelector(s)?.scrollIntoView({ block: "center" }), sel);
       await page.screenshot({ path: `${process.env.OGA_FOTOS}/ejes-${ancho}x${alto}-${tramo}-${paso}.png` });
     };
     const tocar = async (sel) => {
@@ -4208,8 +4216,8 @@ async function mirarLosEjesDelMando() {
       }, PALANCA);
       await page.waitForTimeout(400);
       const con = await page.evaluate(() => document.querySelectorAll("#teclas [data-ejes-ficha]").length);
-      comprobar(`${tam}: al enchufar un mando, salen sus cuatro ejes`, con === 4, `${con} fichas`);
-      if (con !== 4) continue;
+      comprobar(`${tam}: al enchufar un mando, salen sus cinco ejes`, con === 5, `${con} fichas`);
+      if (con !== 5) continue;
       // El dibujo sigue a la palanca: a la derecha, las alas a la derecha.
       await page.evaluate(() => (globalThis.__pads[0].axes[0] = 0.7));
       await page.waitForTimeout(200);
@@ -4250,11 +4258,121 @@ async function mirarLosEjesDelMando() {
         `al revés ${reves?.alReves} · gas en ${reves?.v}`,
       );
       await foto("4-al-reves");
+
+      // El alabeo, asignado moviendo la palanca a la derecha: sale su respuesta.
+      await page.evaluate(() => {
+        const e = globalThis.__pads[0].axes;
+        e[0] = 0;
+        e[1] = 0;
+      });
+      await tocar('[data-ejes-asignar="alabeo"]');
+      for (let i = 1; i <= 12; i++) {
+        await page.evaluate((k) => (globalThis.__pads[0].axes[0] = k / 12), i);
+        await page.waitForTimeout(30);
+      }
+      await page.waitForTimeout(900);
+      await page.evaluate(() => (globalThis.__pads[0].axes[0] = 0.5));
+      await page.waitForTimeout(250);
+      const curva = () =>
+        page.evaluate(() => {
+          const b = document.querySelector('[data-ejes-curva="alabeo"]');
+          return b
+            ? {
+                suave: b.getAttribute("aria-pressed"),
+                raya: b.querySelector(".ejes__curva-raya")?.getAttribute("d") ?? "",
+                franja: Number(b.querySelector(".ejes__franja")?.getAttribute("width") ?? 0),
+                cx: Number(b.querySelector(".ejes__ahora")?.getAttribute("cx")),
+                cy: Number(b.querySelector(".ejes__ahora")?.getAttribute("cy")),
+              }
+            : null;
+        });
+      const lineal = await curva();
+      comprobar(
+        `${tam}: asignado el alabeo, sale su respuesta con el punto donde está la palanca`,
+        lineal && lineal.suave === "false" && lineal.cx > 30 && lineal.cy < 18,
+        lineal ? `punto en ${lineal.cx}, ${lineal.cy}` : "no sale",
+      );
+      if (lineal) {
+        await tocar('[data-ejes-curva="alabeo"]');
+        const suave = await curva();
+        comprobar(
+          `${tam}: tocar la curva la pasa a suave, y la raya se dobla y el punto baja`,
+          suave?.suave === "true" && suave.raya !== lineal.raya && suave.cy > lineal.cy,
+          `suave ${suave?.suave} · punto de ${lineal.cy} a ${suave?.cy}`,
+        );
+        await tocar('[data-ejes-zona="mas"][data-ejes-eje="alabeo"]');
+        const ancha = await curva();
+        comprobar(
+          `${tam}: más zona muerta ensancha la franja`,
+          ancha && ancha.franja > lineal.franja,
+          `franja de ${lineal.franja} a ${ancha?.franja}`,
+        );
+        await foto("5-curva", '[data-ejes-curva="alabeo"]');
+      }
+
+      // Los botones: la cámara, en un botón de los pedales.
+      await tocar('[data-ejes-boton="camara"]');
+      const boton = () =>
+        page.evaluate(() => {
+          const f = document.querySelector('[data-ejes-boton-ficha="camara"]');
+          return f
+            ? {
+                estado: f.dataset.estado,
+                de: f.querySelector(".ejes__de")?.textContent?.trim() ?? "",
+                apretado: f.classList.contains("ejes__boton-ficha--apretado"),
+              }
+            : null;
+        });
+      const oyendo = await boton();
+      comprobar(`${tam}: tocar la cámara escucha un botón`, oyendo?.estado === "escuchando", `${oyendo?.estado}`);
+      // Y se ve sin leer: el borde de la que escucha no es el de las demás.
+      const bordes = await page.evaluate(() => [
+        getComputedStyle(document.querySelector('[data-ejes-boton-ficha="camara"]')).borderTopColor,
+        getComputedStyle(document.querySelector('[data-ejes-boton-ficha="frenos"]')).borderTopColor,
+      ]);
+      comprobar(`${tam}: la ficha que escucha lleva su borde`, bordes[0] !== bordes[1], `${bordes[0]} frente a ${bordes[1]}`);
+      await foto("6-boton-escuchando", '[data-ejes-boton-ficha="camara"]');
+      const apretar = (si) =>
+        page.evaluate((s) => (globalThis.__pads[1].buttons[4] = { pressed: s, value: s ? 1 : 0 }), si);
+      await apretar(true);
+      await page.waitForTimeout(300);
+      await apretar(false);
+      await page.waitForTimeout(200);
+      const asignado = await boton();
+      comprobar(
+        `${tam}: apretar un botón de los pedales se queda con él`,
+        asignado?.estado === "asignado" && /\b5\b/.test(asignado.de),
+        `${asignado?.estado} · «${asignado?.de}»`,
+      );
+      await apretar(true);
+      await page.waitForTimeout(200);
+      const encendido = await boton();
+      comprobar(`${tam}: y al apretarlo, su ficha se enciende`, encendido?.apretado === true, `${encendido?.apretado}`);
+      await foto("7-boton-apretado", '[data-ejes-boton-ficha="camara"]');
+      await apretar(false);
+      await page.waitForTimeout(200);
+
+      if (tramo === "guyrami") {
+        const letras = await page.evaluate(() => {
+          const vistas = [];
+          for (const el of document.querySelectorAll("#teclas .ejes, #teclas .ejes *")) {
+            const propio = [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim());
+            if (!propio) continue;
+            const r = el.getBoundingClientRect();
+            const cs = getComputedStyle(el);
+            if (r.width > 1 && r.height > 1 && cs.visibility !== "hidden" && cs.display !== "none")
+              vistas.push(`${el.className} «${el.textContent.trim().slice(0, 30)}»`);
+          }
+          return vistas;
+        });
+        comprobar(`${tam}: sin letras, ni una a la vista`, letras.length === 0, letras.length ? letras.slice(0, 3).join("; ") : "ninguna");
+      }
+
       const medida = await page.evaluate(() => {
         const caja = document.querySelector("#teclas .creditos__panel, #teclas [role='dialog']") ?? document.querySelector("#teclas");
         const c = caja.getBoundingClientRect();
         const fuera = [];
-        for (const el of document.querySelectorAll("#teclas .ejes button, #teclas .ejes__ficha")) {
+        for (const el of document.querySelectorAll("#teclas .ejes button, #teclas .ejes__ficha, #teclas .ejes__boton-ficha")) {
           const r = el.getBoundingClientRect();
           if (r.left < c.left - 0.5 || r.right > c.right + 0.5) fuera.push(`${el.className.split(" ")[0]} ${Math.round(r.left)}–${Math.round(r.right)} de ${Math.round(c.left)}–${Math.round(c.right)}`);
         }
@@ -4281,7 +4399,7 @@ async function mirarLosEjesDelMando() {
       }, PALANCA);
       comprobar(
         `${tam}: se guarda en el perfil, por el nombre del aparato`,
-        guardado?.gas?.eje === 3 && guardado.gas.invertido === true,
+        guardado?.gas?.eje === 3 && guardado.gas.invertido === true && guardado.alabeo?.curva === "suave",
         JSON.stringify(guardado),
       );
       await tocar('[data-ejes-fabrica="0"]');
