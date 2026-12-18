@@ -14676,9 +14676,10 @@ button.motor__tecla::after {
   will-change: transform;
 }
 
-/* El eje de velocidades: la cifra del fondo debajo de su marca, y el rótulo de cabina al final. */
+/* El eje de velocidades: la cifra del fondo debajo de su marca, y el rótulo de cabina al final, del ancho del dibujo. */
 .curva__eje {
   position: relative;
+  width: 150px;
   height: 14px;
   font-size: var(--voz-glosa);
   line-height: 14px;
