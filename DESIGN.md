@@ -279,6 +279,16 @@ los botones de antes de volar en su fila. Y en el peldaño de cabina, **los pare
 cabeceo**: dos flechas curvas alrededor del eje de las alas, la del timón en blanco, como el empuje, y la del resto del
 avión en celeste, como la sustentación, a escala de una vuelta por el peso a un cuarto de cuerda.
 
+Y **el aire** (`src/world/aire-de-las-gafas.ts`), en celeste como la sustentación y con el mismo contorno oscuro de
+las flechas, debajo de ellas. Las **líneas del aire que baja**, en todos los peldaños con gafas: cuatro, dos por ala
+y por dentro de los torbellinos, rectas delante del ala por donde llega el aire y, detrás, dobladas hacia abajo con el
+ángulo inducido del paso (`Fuerzas.aireQueBaja`), sin agrandar: un grado escaso en crucero, varios lento y con flaps,
+y menos con el suelo cerca. Y desde Taguató, con la resistencia, **los torbellinos de punta**: tres hebras por punta
+que salen del ala, se enrollan hasta la separación de la estela (`separacionDeTorbellinos`) y bajan lo que baja el
+par, con la vuelta que da el aire en el borde del núcleo (`torbellinosDelAvion`); el corte, al doble para que se vea.
+Por las dos corren rayitas, que son aire: se van hacia atrás a la velocidad del avión y, en el torbellino, giran lo
+que gira el aire. Las dos mallas están hechas una vez y las dobla el sombreador; cuatro dibujos.
+
 **El panel: la concha** (`src/ui/concha.ts`). Todos los paneles tienen la misma anatomía, para que aprender uno sea
 aprenderlos todos: cabecera con **el mismo dibujo del botón que la abre** (28 px, en `--ocre-tinta`) y el título (19
 px); cuerpo, que es lo único que rueda; y la fila de acciones abajo a la derecha, con la principal la última, que es

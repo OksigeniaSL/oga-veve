@@ -435,6 +435,14 @@ export interface Fuerzas {
    * ángulo, lo que frena el giro, el suelo y las ayudas del peldaño.
    */
   cabeceoDelTimon: number;
+  /**
+   * **El ángulo con el que el ala echa el aire hacia abajo en ese paso**, rad:
+   * el inducido, `C_L/(π·A)` con el `C_L` del paso (`anguloInducido` en
+   * `efecto-suelo.ts`), por lo que le deja el suelo (`1 − σ`), que con el
+   * suelo cerca el aire no puede bajar tanto. El mismo aire que tuerce la
+   * sustentación hacia atrás y cuesta la inducida. Lo dibujan las gafas.
+   */
+  aireQueBaja: number;
 }
 
 /** Devuelve la cota del terreno, en metros, para unas coordenadas de mundo. */

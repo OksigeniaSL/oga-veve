@@ -62,6 +62,44 @@ export function separacionDeTorbellinos(envergadura: number): number {
 }
 
 /**
+ * **La circulación inicial de los torbellinos**, m²/s: `Γ0 = m·g / (ρ·V·b0)`.
+ *
+ * Se exporta porque es también lo que dibujan las gafas de física detrás de
+ * las puntas del avión que se vuela (#40): la misma cuenta, con su peso, su
+ * velocidad y su ala, y no una parecida. Más fuerte cuanto más pesa y cuanto
+ * más despacio va, que es por lo que se separan los aviones al despegar detrás
+ * de uno grande. Ver `torbellinosDelAvion` en `gafas-de-fisica.ts`.
+ */
+export function circulacionDeLaEstela(masa: number, velocidad: number, envergadura: number): number {
+  return (masa * GRAVITY) / (RHO * velocidad * separacionDeTorbellinos(envergadura));
+}
+
+/**
+ * **Si un avión deja estela**: a cinco metros del suelo o más y a más de
+ * quince metros por segundo. En el suelo no hay sustentación que enrollar.
+ */
+export function dejaEstela(sobreElSuelo: number, velocidad: number): boolean {
+  return sobreElSuelo >= 5 && velocidad > 15;
+}
+
+/** **El núcleo de cada torbellino**, m: el radio de Lamb-Oseen, un cinco por ciento de la envergadura. */
+export function nucleoDelTorbellino(envergadura: number): number {
+  return NUCLEO * envergadura;
+}
+
+/**
+ * **Lo deprisa que da vueltas el aire a `r` metros del centro de un
+ * torbellino**, m/s: el de Lamb-Oseen, `Γ/(2πr)·(1 − e^(−1,2526·r²/rc²))`.
+ * Fuera del núcleo cae con la distancia; dentro, a cero en el centro, y lo
+ * más deprisa, casi en el borde del núcleo. Es la cuenta con la que
+ * `subidaDelPar` suma los dos.
+ */
+export function giroDelTorbellino(gamma: number, r: number, nucleo: number): number {
+  if (!(r > 0)) return 0;
+  return (gamma * (1 - Math.exp((-1.2526 * r * r) / (nucleo * nucleo)))) / (2 * Math.PI * r);
+}
+
+/**
  * **El peso y el ala de cada clase de avión que vuela por ahí**, para su
  * estela. Por el tipo del tráfico del circuito y por la silueta del de la ruta.
  *
@@ -220,12 +258,12 @@ export class Estelas {
       const antes = this.antes.get(q.id);
       if (antes && ahora - antes.t < APUNTA_CADA) continue;
       this.antes.set(q.id, { x: q.x, z: q.z, t: ahora });
-      if (!antes || q.sobreElSuelo < 5) continue;
+      if (!antes) continue;
       const dt = ahora - antes.t;
       const dx = q.x - antes.x;
       const dz = q.z - antes.z;
       const v = Math.hypot(dx, dz) / Math.max(dt, 1e-3);
-      if (!(v > 15) || dt > 5) continue;
+      if (!dejaEstela(q.sobreElSuelo, v) || dt > 5) continue;
       const b0 = separacionDeTorbellinos(q.envergadura);
       const lista = this.trozos.get(q.id) ?? [];
       lista.push({
@@ -233,7 +271,7 @@ export class Estelas {
         y: q.y,
         z: q.z,
         t: ahora,
-        gamma: (q.masa * GRAVITY) / (RHO * v * b0),
+        gamma: circulacionDeLaEstela(q.masa, v, q.envergadura),
         b0,
         haciaX: dx / (v * dt),
         haciaZ: dz / (v * dt),
@@ -293,7 +331,7 @@ export class Estelas {
         if (Math.abs(lado) > trozo.b0 * 3 || Math.abs(alto) > trozo.b0 * 3)
           continue;
         const gamma = trozo.gamma * queda;
-        const nucleo = NUCLEO * (trozo.b0 / (Math.PI / 4));
+        const nucleo = nucleoDelTorbellino(trozo.b0 / (Math.PI / 4));
         const w = (l: number): number =>
           subidaDelPar(l, alto, gamma, trozo.b0, nucleo);
         const medio = Math.max(1, envergadura) / 2;
@@ -337,8 +375,9 @@ export function subidaDelPar(
   const uno = (dy: number, signo: number): number => {
     const r2 = dy * dy + alto * alto;
     if (r2 < 1e-6) return 0;
-    const f = 1 - Math.exp((-1.2526 * r2) / (nucleo * nucleo));
-    return (signo * gamma * dy * f) / (2 * Math.PI * r2);
+    // El giro a esa distancia, por la parte de él que es vertical: dy/r.
+    const r = Math.sqrt(r2);
+    return (signo * giroDelTorbellino(gamma, r, nucleo) * dy) / r;
   };
   // El de la derecha, en +b0/2: baja por dentro y sube por fuera.
   return uno(lado - b0 / 2, 1) + uno(lado + b0 / 2, -1);

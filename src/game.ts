@@ -1405,8 +1405,10 @@ import {
   colorDeLaCuna,
   flechasDelAvion,
   PESO_EN_ENVERGADURAS,
+  torbellinosDelAvion,
   umbralesDeLaCuna,
 } from "./flight/gafas-de-fisica";
+import { AireDeLasGafas } from "./world/aire-de-las-gafas";
 import { FlechasDeFisica } from "./world/flechas-de-fisica";
 import {
   alturaDelTramo,
@@ -1577,6 +1579,7 @@ import {
   aireDelParte,
   frecuenciaDeFlotabilidad,
   airDensity,
+  GRAVITY,
   type Aire as AireDelDia,
   indicadaDe,
   indicatedAirspeed,
@@ -2084,6 +2087,8 @@ import {
   EN_GRANDE_EN_PIES,
   fuerzasALaVista,
   momentosALaVista,
+  aireQueBajaALaVista,
+  torbellinosALaVista,
   laInstructoraLoExplica,
   loHaceQuienVaAlLado,
   PELDANOS,
@@ -7243,6 +7248,8 @@ export class Game {
   private fisicaPuesta = false;
   private fisicaHay: boolean | null = null;
   private readonly flechasDeFisica = new FlechasDeFisica();
+  /** Y el aire de las gafas: los torbellinos de punta y el que baja. Ver `world/aire-de-las-gafas.ts`. */
+  private readonly aireDeLasGafas = new AireDeLasGafas();
   /**
    * La tarjeta se cayó y hay que volver a ponerla, **sin volver a decir nada**.
    *
@@ -9343,6 +9350,7 @@ export class Game {
     this.scene.add(this.aircraftMesh.group);
     // Las flechas de las gafas de física, escondidas hasta que se pongan.
     this.scene.add(this.flechasDeFisica.grupo);
+    this.scene.add(this.aireDeLasGafas.grupo);
     // Y si hay un modelo de verdad, se cambia por él cuando termine de cargar.
     // Las cajas se ponen primero a propósito: nadie espera mirando un cielo
     // vacío a que llegue un fichero.
@@ -26279,6 +26287,7 @@ export class Game {
     }
     if (!hay || !this.fisicaPuesta || !VISTAS_CON_FISICA.has(this.cameraMode) || fuerzas === null) {
       this.flechasDeFisica.esconder();
+      this.aireDeLasGafas.esconder();
       this.hud.ponerCuna(null);
       return;
     }
@@ -26297,6 +26306,24 @@ export class Game {
       // Y los pares de cabeceo, en el peldaño de cabina. Ver `momentosALaVista`.
       momentosALaVista(this.tier.avisos)
         ? arcosDelCabeceo(fuerzas, envergadura * ARCO_EN_ENVERGADURAS, this.aircraft.chord)
+        : null,
+    );
+    /*
+     * Y el aire: el que baja detrás del ala, con el ángulo inducido del paso, y
+     * los torbellinos de punta, con la estela que deja este avión ahora —su
+     * masa de hoy, que es el peso del paso entre g, su velocidad por el aire y
+     * su ala—. Cada cosa en los peldaños que dice la escalera.
+     */
+    this.aireDeLasGafas.poner(
+      this.aircraftMesh.group.position,
+      s.orientation,
+      this.aircraft,
+      s.alpha,
+      s.airspeed,
+      this.clock.elapsedTime,
+      aireQueBajaALaVista(this.tier.avisos) ? fuerzas.aireQueBaja : null,
+      torbellinosALaVista(this.tier.avisos)
+        ? torbellinosDelAvion(fuerzas.peso / GRAVITY, s.airspeed, envergadura, s.heightAboveGround)
         : null,
     );
   }
