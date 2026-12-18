@@ -5,9 +5,9 @@
  * verdad: escribe qué tarjeta dibujó, que una foto de SwiftShader no vale para
  * juzgar el agua.
  *
- * El arco lo pone la sonda `arcoDeAgua`, a tantos metros del avión y en su
- * rumbo; el avión se planta antes en el tramo recto más largo de la raya que
- * lleva del puesto a la pista, que es una calle de verdad y no la plataforma.
+ * El sitio lo busca el juego, con `sitioEnLaRaya`, en la raya del puesto a
+ * la pista leída al revés, que es la de volver; el avión se planta antes del
+ * arco, rodando hacia él, y la sonda `arcoDeAgua` lo pone delante.
  *
  * Uso: `OGA_FOTOS=<carpeta> node scripts/ver-el-arco.mjs`, con `OGA_ESCENARIO`
  * (Tenerife Norte si no) y `OGA_AVION` (el JAZ 90 si no).
@@ -60,12 +60,18 @@ try {
     fallos++;
   }
   /*
-   * **En una calle**: el tramo recto más largo de la raya del puesto a la pista,
-   * lejos del puesto, y el avión en su mitad, con el rumbo de la raya y a la
-   * altura del suelo que tenía.
+   * **Donde lo pondría una llegada**: la raya del puesto a la pista leída al
+   * revés es la de volver de la pista al puesto, y en ella busca el sitio el
+   * mismo `sitioEnLaRaya` del juego. Sin sitio, la mitad del tramo recto más
+   * largo de la raya.
    */
-  const calle = await page.evaluate(() => {
+  const sitio = await page.evaluate(() => {
     const o = globalThis.__oga;
+    const s = o.estado();
+    const sobre = s.position.y - o.suelo(s.position.x, s.position.z);
+    const enLaRaya = o.arcoDeAgua("raya");
+    o.arcoDeAgua(null);
+    if (enLaRaya) return { ...enLaRaya, sobre, de: "la raya" };
     const ruta = o.ruta();
     if (ruta.length < 2) return null;
     let mejor = null;
@@ -82,37 +88,47 @@ try {
       if (!mejor || largo > mejor.largo) mejor = { largo, de: ruta[i], a: ruta[j], rumbo: r0 };
       i = j;
     }
-    const s = o.estado();
-    const sobre = s.position.y - o.suelo(s.position.x, s.position.z);
-    const x = (mejor.de[0] + mejor.a[0]) / 2;
-    const z = (mejor.de[1] + mejor.a[1]) / 2;
-    o.colocar(x, o.suelo(x, z) + sobre, z, 0, mejor.rumbo);
-    return { x: Math.round(x), z: Math.round(z), largo: Math.round(mejor.largo), rumbo: Math.round((mejor.rumbo * 180) / Math.PI) };
+    return {
+      x: (mejor.de[0] + mejor.a[0]) / 2,
+      z: (mejor.de[1] + mejor.a[1]) / 2,
+      rumbo: mejor.rumbo,
+      sobre,
+      de: "el tramo recto más largo",
+    };
   });
-  if (!calle) throw new Error("sin raya del puesto a la pista");
-  console.log(`  en la calle: (${calle.x}, ${calle.z}), ${calle.largo} m rectos, rumbo ${calle.rumbo}`);
-  await page.waitForTimeout(2500);
+  if (!sitio) throw new Error("sin raya del puesto a la pista");
+  console.log(
+    `  el arco, en ${sitio.de}: (${Math.round(sitio.x)}, ${Math.round(sitio.z)}), rumbo ${Math.round((sitio.rumbo * 180) / Math.PI)}`,
+  );
 
-  const foto = async (nombre, vista, adelante) => {
+  /** El avión `antes` metros antes del arco, rodando hacia él, y el arco en su sitio. */
+  const foto = async (nombre, vista, antes) => {
     const puesta = await page.evaluate((v) => globalThis.__oga.ponerVista(v), vista);
     if (puesta !== vista) {
       console.log(`  ✗ ${nombre}: la vista ${vista} no se pudo poner (${puesta})`);
       fallos++;
       return;
     }
-    const camiones = await page.evaluate((a) => {
-      globalThis.__oga.arcoDeAgua(null);
-      return globalThis.__oga.arcoDeAgua(a);
-    }, adelante);
+    const camiones = await page.evaluate(
+      ({ s, antes }) => {
+        const o = globalThis.__oga;
+        const x = s.x - Math.sin(s.rumbo) * antes;
+        const z = s.z + Math.cos(s.rumbo) * antes;
+        o.colocar(x, o.suelo(x, z) + s.sobre, z, 0, s.rumbo);
+        return o.arcoDeAgua(antes)?.camiones ?? 0;
+      },
+      { s: sitio, antes },
+    );
     // Lo que tarda el agua en cruzar, y que la cámara se asiente.
     await page.waitForTimeout(5000);
     const ruta = `${FOTOS}/${nombre}.png`;
     await page.screenshot({ path: ruta });
-    console.log(`  ✓ ${nombre}: ${vista}, arco a ${adelante} m, ${camiones} camión(es) → ${ruta}`);
+    console.log(`  ✓ ${nombre}: ${vista}, el avión a ${antes} m del arco, ${camiones} camión(es) → ${ruta}`);
   };
-  await foto("arco-fuera", "chase", 6);
+  await foto("arco-llegando", "chase", 110);
+  await foto("arco-fuera", "chase", 8);
   await foto("arco-de-lado", "izquierda", 0);
-  await foto("arco-cabina", "cockpit", 45);
+  await foto("arco-cabina", "cockpit", 55);
   await foto("arco-ventanilla", "pasaje-izquierda", 0);
   if (errores.length) {
     console.log(`  ✗ errores de la página:\n    ${errores.join("\n    ")}`);

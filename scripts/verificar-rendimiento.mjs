@@ -561,8 +561,8 @@ for (const [carga, escenario] of ESCENARIOS.entries()) {
         o.colocar(x, o.suelo(x, z) + 100, z, 20, -Math.PI / 2);
       }, FARO_DE_TENO);
     if (sitio === "arco") {
-      const camiones = await page.evaluate(() => globalThis.__oga.arcoDeAgua(40));
-      console.log(`  (el arco de agua, con ${camiones} camión${camiones === 1 ? "" : "es"}, a 40 m del morro)`);
+      const camiones = await page.evaluate(() => globalThis.__oga.arcoDeAgua(40)?.camiones ?? 0);
+      console.log(`  (el arco de agua, con ${camiones} camión${camiones === 1 ? "" : "es"}, a 40 m del avión)`);
       // Lo que tarda el agua en llegar al otro lado, y algo más.
       await page.waitForTimeout(4500);
     }

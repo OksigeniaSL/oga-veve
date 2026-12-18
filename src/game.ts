@@ -30864,32 +30864,42 @@ export class Game {
 
   /**
    * **Para el banco y las capturas**: el arco puesto `adelante` metros por
-   * delante del avión, en su rumbo, con el agua corriendo; con `null`, quitado.
-   * Lo que cuesta y cómo se ve no dependen de la toma que lo trae. Devuelve
-   * cuántos camiones salen, que son los de este aeródromo y dos como mucho.
+   * delante del avión, en su rumbo, con el agua corriendo; con `"raya"`, donde
+   * lo pondría una llegada —`sitioEnLaRaya`— en la raya que se tiene delante
+   * leída al revés, que es la de volver de la pista al puesto; con `null`,
+   * quitado. Devuelve dónde quedó y con cuántos camiones, que son los de este
+   * aeródromo y dos como mucho; `null` si no hay sitio.
    */
-  arcoParaBanco(adelante: number | null): number {
-    if (adelante === null) {
-      this.arco.quitar();
-      this.bomberos.quitar();
-      return 0;
-    }
+  arcoParaBanco(
+    adelante: number | "raya" | null,
+  ): { readonly camiones: number; readonly x: number; readonly z: number; readonly rumbo: number } | null {
+    this.arco.quitar();
+    this.bomberos.quitar();
+    if (adelante === null) return null;
     const s = this.flight.state;
     const camiones = Math.max(1, Math.min(2, camionesDeLaCategoria(this.categoriaDeBomberosAqui())));
     const suelo = (x: number, z: number): number => this.terrain.sampleSurface(x, z);
-    const centro = {
-      x: s.position.x + Math.sin(s.heading) * adelante,
-      z: s.position.z - Math.cos(s.heading) * adelante,
-    };
-    const sitio: SitioDelArco = {
-      ...centro,
-      rumbo: s.heading,
-      camiones: camionesDelArco(centro, s.heading, this.aircraft.wingSpan, camiones, suelo, this.elCampo().pista),
-    };
+    const pista = this.elCampo().pista;
+    let sitio: SitioDelArco | null;
+    if (adelante === "raya") {
+      const ruta = [...(this.plan?.rutaVisible() ?? [])].reverse();
+      sitio = sitioEnLaRaya(ruta, this.aircraft.wingSpan, camiones, suelo, pista);
+    } else {
+      const centro = {
+        x: s.position.x + Math.sin(s.heading) * adelante,
+        z: s.position.z - Math.cos(s.heading) * adelante,
+      };
+      sitio = {
+        ...centro,
+        rumbo: s.heading,
+        camiones: camionesDelArco(centro, s.heading, this.aircraft.wingSpan, camiones, suelo, pista),
+      };
+    }
+    if (!sitio) return null;
     this.bomberos.poner(sitio.camiones);
     this.arco.poner(chorrosDelArco(sitio, this.aircraft.wingSpan, suelo));
     this.arco.abrir();
-    return camiones;
+    return { camiones: sitio.camiones.length, x: sitio.x, z: sitio.z, rumbo: sitio.rumbo };
   }
 
   /**
