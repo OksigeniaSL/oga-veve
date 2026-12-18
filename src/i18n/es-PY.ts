@@ -6733,4 +6733,22 @@ export const ES_PY = {
   "ilustracion.embarque": "Ara en su ventanilla; la gente guarda los bolsos arriba, y afuera es de noche",
   "ilustracion.viento-de-arriba": "La Tierra con dos ríos de viento, y el avión que va de España a Paraguay",
   "ilustracion.litera": "Un piloto duerme arriba, en su cama con cortina; abajo, los otros dos vuelan",
+  /*
+   * **El arco de agua** (#143): lo dice una vez, al abrirse el agua, quien lo
+   * diría. Con pasaje, la comandante por la megafonía; sin él, la instructora en
+   * los peldaños de abajo. Una bienvenida o una despedida, no una medalla. Ver
+   * `flight/arco-de-agua.ts`.
+   */
+  "arco.instructora.tipo":
+    "¡Mirá! Los bomberos te saludan con un arco de agua: es tu primer vuelo con este avión. Pasá despacito por debajo.",
+  "arco.instructora.ruta":
+    "¡Mirá! Un arco de agua: es la primera vez que llegás acá con este avión. Así se recibe una ruta nueva.",
+  "arco.instructora.jubilacion":
+    "Un arco de agua para vos: con tantas horas de vuelo, así despiden los bomberos a un comandante que se jubila. ¡Gracias por tantos vuelos!",
+  "arco.comandante.tipo":
+    "Señores pasajeros, miren por la ventanilla: los bomberos del aeropuerto nos saludan con un arco de agua. Es mi primer vuelo con este avión, y así se celebra.",
+  "arco.comandante.ruta":
+    "Señores pasajeros, ese arco de agua es para nosotros: estrenamos ruta, y los bomberos del aeropuerto nos dan la bienvenida.",
+  "arco.comandante.jubilacion":
+    "Señores pasajeros, este aterrizaje es de despedida: con él cumplo las horas de toda una carrera, y los bomberos me saludan con un arco de agua, como a quien se jubila. Gracias por volar conmigo.",
 } as const;

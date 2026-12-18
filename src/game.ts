@@ -190,6 +190,21 @@ import {
   juntoALaPista,
 } from "./world/bomberos";
 import { BOMBEROS as BOMBEROS_PUBLICADOS } from "./world/bomberos-publicados";
+import {
+  ArcoDeAgua,
+  camionesDelArco,
+  chorrosDelArco,
+  sitioEnLaRaya,
+  type SitioDelArco,
+} from "./world/arco-de-agua";
+import {
+  apuntarLaToma,
+  guardarLoDelArco,
+  leerLoDelArco,
+  motivoDelArco,
+  quienLoCuenta,
+  type MotivoDelArco,
+} from "./flight/arco-de-agua";
 import { anticipacionDeRodaje } from "./flight/gobernador";
 import {
   calleDicha,
@@ -5035,6 +5050,21 @@ export class Game {
   private readonly bomberos = new Bomberos();
   /** Qué hicieron los bomberos hoy: esperar en la pista o mirar los frenos. */
   private bomberosPor: "pista" | "frenos" | null = null;
+  /** El agua del arco de agua, con los camiones de `bomberos`. Ver `atenderAlArco`. */
+  private readonly arco = new ArcoDeAgua();
+  /**
+   * **El arco que toca en esta llegada**, desde la toma que lo da hasta que el
+   * avión ha pasado por debajo: por qué, dónde y si ya se dijo. Ver
+   * `flight/arco-de-agua.ts`.
+   */
+  private arcoDeLaLlegada: {
+    readonly motivo: MotivoDelArco;
+    readonly camiones: number;
+    sitio: SitioDelArco | null;
+    dicho: boolean;
+    /** Cuándo se pasó por debajo, s del reloj de pared; los camiones se van al rato. */
+    pasado: number | null;
+  } | null = null;
   /**
    * **V1, Vr y V2 de este despegue**, con la pista y el aire de hoy. Ver
    * `flight/velocidades-de-despegue.ts`.
@@ -9188,6 +9218,8 @@ export class Game {
     this.scene.add(this.aveEnElParabrisas.grupo);
     // Los bomberos, escondidos hasta que haga falta. Ver `ponerLosBomberos`.
     this.scene.add(this.bomberos.grupo);
+    // Y el agua de su arco, igual. Ver `atenderAlArco`.
+    this.scene.add(this.arco.grupo);
     this.nieblaDeCasa = this.sky.fog.density;
     /*
      * **Las cinco y media de la tarde**, y no el mediodía.
@@ -12437,6 +12469,8 @@ export class Game {
       // Un aterrizaje en la pista, que es lo que cuenta en el cuaderno.
       this.apuntar({ aterrizajes: this.cuaderno.aterrizajes + 1 });
       this.apuntarElSitio();
+      // Y si esta toma trae arco de agua. Ver `mirarSiHayArco`.
+      this.mirarSiHayArco();
       /*
        * **Y el primero que cuenta trae las gafas de sol.**
        *
@@ -17059,6 +17093,9 @@ export class Game {
     this.mensajesDeMotor = [];
     this.bomberos.quitar();
     this.bomberosPor = null;
+    // Y el arco de agua, si lo había: el vuelo nuevo no viene de esa llegada.
+    this.arco.quitar();
+    this.arcoDeLaLlegada = null;
     // Y la rueda de morro, en su sitio: el tren de un vuelo nuevo sale entero.
     this.morroAtascado = false;
     this.frasesDelTrenDeMorro.olvidar();
@@ -26081,6 +26118,7 @@ export class Game {
     );
     this.avanzarPlan(dt);
     this.atenderAlSenalero(dt);
+    this.atenderAlArco(dt);
     this.contarGalones(dt, banda, aro, toma, renuncio);
     /*
      * **Y la lección de rodar se termina en la doble raya.** Va detrás de los
@@ -30710,6 +30748,148 @@ export class Game {
       ),
     );
     this.bomberosPor = "pista";
+  }
+
+  /**
+   * **Si esta toma trae arco de agua**, y se apunta: el tipo que ha tocado
+   * pista, el destino con él y la despedida. Por qué sale y por qué no, en
+   * `flight/arco-de-agua.ts`. De pasaje no se pilota, y con un ejercicio de
+   * emergencia los bomberos ya están en lo suyo: ni se mira ni se apunta.
+   */
+  private mirarSiHayArco(): void {
+    if (this.dePasaje || this.practica || this.bomberos.puestos) return;
+    const camiones = Math.min(2, camionesDeLaCategoria(this.categoriaDeBomberosAqui()));
+    const toma = {
+      tipo: this.aircraft.id,
+      salida: this.despegoDe || this.salidaId || "",
+      llegada: this.elCampo().id,
+      segundos: this.cuaderno.segundos,
+      barras: barrasDe(grado(this.cuaderno)),
+      hayBomberos: camiones > 0,
+    };
+    const antes = leerLoDelArco();
+    const motivo = motivoDelArco(antes, toma);
+    guardarLoDelArco(apuntarLaToma(antes, toma));
+    this.arcoDeLaLlegada = motivo ? { motivo, camiones, sitio: null, dicho: false, pasado: null } : null;
+    if (motivo) this.apuntarCanto(`arco de agua: ${motivo}, ${camiones} camión(es)`);
+  }
+
+  /**
+   * **El arco de agua de esta llegada**, paso a paso. Los camiones salen en
+   * cuanto la raya lleva al puesto, que es antes de que el avión llegue —así
+   * se hace: ya están puestos—; el agua corre cuando el avión se acerca, se
+   * cierra cuando ha pasado y, al rato, los camiones se van. Lo cuenta quien
+   * lo diría una vez, al abrirse el agua. Ver `world/arco-de-agua.ts`.
+   */
+  private atenderAlArco(dt: number): void {
+    const px = (this.camera.projectionMatrix.elements[5]! * this.renderer.domElement.height) / 2;
+    this.arco.paso(dt, px);
+    const arco = this.arcoDeLaLlegada;
+    if (!arco) return;
+    const fase = this.vistaActual?.fase;
+    const volviendo = fase === "abandonando" || fase === "a-plataforma" || fase === "en-puesto";
+    if (!arco.sitio) {
+      // Se fue al aire otra vez, o la toma no acabó rodando: el arco se queda en lo apuntado.
+      if (fase === "en-vuelo" || fase === "despegando") this.arcoDeLaLlegada = null;
+      if (!volviendo || fase === "en-puesto") return;
+      const ruta = this.plan?.rutaVisible() ?? [];
+      const fin = ruta[ruta.length - 1];
+      if (!fin || !this.esUnPuesto(fin)) return;
+      const suelo = (x: number, z: number): number => this.terrain.sampleSurface(x, z);
+      const sitio = sitioEnLaRaya(ruta, this.aircraft.wingSpan, arco.camiones, suelo, this.elCampo().pista);
+      if (!sitio) {
+        this.apuntarCanto("arco de agua: la raya al puesto no tiene un tramo recto donde ponerlo");
+        this.arcoDeLaLlegada = null;
+        return;
+      }
+      arco.sitio = sitio;
+      this.bomberos.poner(sitio.camiones);
+      this.arco.poner(chorrosDelArco(sitio, this.aircraft.wingSpan, suelo));
+      return;
+    }
+    const s = this.flight.state;
+    const sitio = arco.sitio;
+    // Lo que queda hasta el arco, a lo largo de la calle: negativo, ya pasado.
+    const queda = (sitio.x - s.position.x) * Math.sin(sitio.rumbo) - (sitio.z - s.position.z) * Math.cos(sitio.rumbo);
+    const lejos = Math.hypot(sitio.x - s.position.x, sitio.z - s.position.z);
+    if (arco.pasado === null) {
+      if (!this.arco.corriendo && lejos < 260 && queda > 0) {
+        this.arco.abrir();
+        if (!arco.dicho) {
+          arco.dicho = true;
+          this.contarElArco(arco.motivo);
+        }
+      }
+      // Pasado de largo con la cola, o parado ya en el puesto: se cierra.
+      if (this.arco.corriendo && (queda < -this.aircraft.wingSpan - 30 || fase === "en-puesto")) {
+        this.arco.cerrar();
+        arco.pasado = this.relojDePared;
+      }
+      return;
+    }
+    // Y al rato de pasar, los camiones se vuelven a su sitio.
+    if (this.relojDePared - arco.pasado > 25) {
+      this.arco.quitar();
+      this.bomberos.quitar();
+      this.arcoDeLaLlegada = null;
+    }
+  }
+
+  /**
+   * **Quién cuenta el arco**: con pasaje, la comandante por la megafonía; sin
+   * él, la instructora en los peldaños de abajo. No es una medalla: es una
+   * bienvenida o una despedida, dicha una vez. Ver `quienLoCuenta`.
+   */
+  private contarElArco(motivo: MotivoDelArco): void {
+    const quien = quienLoCuenta(motivo, conPasaje(this.aircraft.mass), laInstructoraLoExplica(this.tier.avisos));
+    if (!quien) return;
+    const clave = quien.clave as TranslationKey;
+    if (!hayTexto(clave)) return;
+    /*
+     * **Y con su grabación o callado**, como toda frase nueva: sin ella la voz
+     * del navegador es muda en Brave para Linux y un robot en lo demás. Hasta
+     * que se grabe, el arco se cuenta solo, que es como se ve de verdad.
+     */
+    if (quien.quien === "comandante") {
+      if (!this.instructor.vozDe(clave)) {
+        this.apuntarCanto(`${clave}: sin grabar, se calla`);
+        return;
+      }
+      this.porMegafonia(clave);
+      return;
+    }
+    if (this.sinInstructora) return;
+    this.decirLoGrabado(clave);
+  }
+
+  /**
+   * **Para el banco y las capturas**: el arco puesto `adelante` metros por
+   * delante del avión, en su rumbo, con el agua corriendo; con `null`, quitado.
+   * Lo que cuesta y cómo se ve no dependen de la toma que lo trae. Devuelve
+   * cuántos camiones salen, que son los de este aeródromo y dos como mucho.
+   */
+  arcoParaBanco(adelante: number | null): number {
+    if (adelante === null) {
+      this.arco.quitar();
+      this.bomberos.quitar();
+      return 0;
+    }
+    const s = this.flight.state;
+    const camiones = Math.max(1, Math.min(2, camionesDeLaCategoria(this.categoriaDeBomberosAqui())));
+    const suelo = (x: number, z: number): number => this.terrain.sampleSurface(x, z);
+    const centro = {
+      x: s.position.x + Math.sin(s.heading) * adelante,
+      z: s.position.z - Math.cos(s.heading) * adelante,
+    };
+    const sitio: SitioDelArco = {
+      ...centro,
+      rumbo: s.heading,
+      camiones: camionesDelArco(centro, s.heading, this.aircraft.wingSpan, camiones, suelo, this.elCampo().pista),
+    };
+    this.bomberos.poner(sitio.camiones);
+    this.arco.poner(chorrosDelArco(sitio, this.aircraft.wingSpan, suelo));
+    this.arco.abrir();
+    return camiones;
   }
 
   /**

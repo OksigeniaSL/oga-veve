@@ -4643,6 +4643,30 @@ for (const [mision, nombre, pasos] of [
 }
 
 /*
+ * **Y el arco de agua** (18-12-2026, #143): lo que se dice una vez al abrirse el
+ * agua, por quien lo diría —la comandante por la megafonía con pasaje, la
+ * instructora en los peldaños de abajo sin él—, por los tres motivos. Al final,
+ * por lo mismo que las misiones: lo grabado no se renumera. Ver
+ * `src/flight/arco-de-agua.ts`.
+ */
+const DEL_ARCO = [
+  ["tipo", "el primer vuelo con un tipo de avión: los bomberos lo saludan al llegar"],
+  ["ruta", "la primera vez de una ruta: un destino nuevo con ese avión"],
+  ["jubilacion", "el último aterrizaje de un comandante que se jubila, a las 150 horas con cuatro barras"],
+];
+for (const [motivo, para] of DEL_ARCO) {
+  for (const [id, voz, quien] of [
+    [`arco.instructora.${motivo}`, "instructor", "la instructora, sin pasaje y en los peldaños de abajo"],
+    [`arco.comandante.${motivo}`, "comandante", "la comandante por la megafonía, con pasaje"],
+  ]) {
+    const texto = es.get(id);
+    if (!texto || filas.some((f) => f.id === id)) continue;
+    filas.push({ id, voz, idioma: "es-PY", texto, para: `arco de agua, ${quien}: ${para}` });
+    total += texto.length;
+  }
+}
+
+/*
  * Y un fichero por voz con **solo el texto**, una frase por línea y en el
  * orden de la tabla: es lo que se pega de una vez en el estudio, y lo que
  * vuelve son los audios en ese mismo orden.
