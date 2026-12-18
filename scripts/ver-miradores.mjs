@@ -112,6 +112,12 @@ try {
       }
       await page.waitForTimeout(3000);
       const antes = await page.evaluate(() => globalThis.__oga.mision());
+      // Lo que se ve sin foto: desde la cabina, con la tarjeta que haya (la de la altura, si es eso lo que falta).
+      await page.evaluate(() => globalThis.__oga.ponerVista("cockpit"));
+      await page.waitForTimeout(1200);
+      const tarjetaMal = await page.evaluate(() => globalThis.__oga.tarjeta());
+      await page.screenshot({ path: `${D}/${f.foto}-sin-foto-cabina.png` });
+      console.log(`      sin foto, la tarjeta: ${JSON.stringify(tarjetaMal)}`);
       const sinFoto = antes.hechos < f.hechos;
       console.log(`    ${f.foto}: modelo ${puesto ? "puesto" : "SIN PONER"} · del lado que no es, ${sinFoto ? "sin foto, bien" : "¡FOTO! mal"} (${antes.hechos}/${antes.total})`);
       if (!sinFoto) fallos++;
