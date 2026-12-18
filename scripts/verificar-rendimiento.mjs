@@ -114,9 +114,11 @@
  *
  * `OGA_ARCO=1` mide además, en el puesto, **con el arco de agua puesto a
  * cuarenta metros por delante del avión** y el agua corriendo: los camiones del
- * campo y sus chorros, que es lo que se dibuja cuando sale. Justo después del
- * puesto, para que la diferencia sea el arco y nada más. Sin el arco el juego no
- * dibuja nada de él: el puesto de siempre lo dice. Ver `world/arco-de-agua.ts`.
+ * campo y sus chorros, que es lo que se dibuja cuando sale. Y justo después, en
+ * el mismo sitio, **sin él** (`sinArco`): entre el puesto y el arco el mundo
+ * sigue bajando lo que le falta, y la diferencia que es el arco y nada más es la
+ * de esas dos. Sin el arco el juego no dibuja nada de él: el puesto de siempre
+ * lo dice. Ver `world/arco-de-agua.ts`.
  *
  * ## Y solo un sitio, con su perfil
  *
@@ -439,7 +441,7 @@ for (const [carga, escenario] of ESCENARIOS.entries()) {
   for (const sitio of CON_TORMENTA ? ["lejos", "cerca", "sinNube", "dentro"] : [
     "puesto",
     // El arco de agua, en el mismo puesto y justo después. Ver «Y con el arco de agua delante».
-    ...(CON_ARCO ? ["arco"] : []),
+    ...(CON_ARCO ? ["arco", "sinArco"] : []),
     "aire",
     /*
      * **Y en crucero**, a tres mil metros sobre el campo: es donde más isla
@@ -475,7 +477,7 @@ for (const [carga, escenario] of ESCENARIOS.entries()) {
      */
     // El arco, solo en su sitio: puesto antes de medirlo y quitado al seguir.
     if (CON_ARCO && sitio !== "arco") await page.evaluate(() => globalThis.__oga.arcoDeAgua?.(null));
-    if (sitio !== "puesto" && sitio !== "arco" && sitio !== "lejos" && MISION !== "teno") {
+    if (sitio !== "puesto" && sitio !== "arco" && sitio !== "sinArco" && sitio !== "lejos" && MISION !== "teno") {
       await ponerEnMarcha(page);
       if (!vigilado) await vigilarElMotor(page);
       vigilado = true;
@@ -566,6 +568,7 @@ for (const [carga, escenario] of ESCENARIOS.entries()) {
       // Lo que tarda el agua en llegar al otro lado, y algo más.
       await page.waitForTimeout(4500);
     }
+    if (sitio === "sinArco") await page.waitForTimeout(1500);
     if (sitio === "teno") {
       await aTeno();
       await page.waitForTimeout(3000);
