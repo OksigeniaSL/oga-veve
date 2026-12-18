@@ -17,6 +17,7 @@ import { buildHeightfield, Terrain } from "./terrain";
 import { designador } from "../ui/hangar";
 import { DE_CADA_CAMPO } from "../ui/sellos";
 import { floraDe } from "./vegetation";
+import { regionDe } from "./aves";
 import { delante } from "./rumbo";
 import { t } from "../i18n";
 
@@ -38,8 +39,9 @@ describe("la isla inventada entra por la misma puerta", () => {
   it("con su nombre, su sello y su flora", () => {
     expect(t(ISLA.nameKey as never)).toBe("Isla Yvyty");
     expect(DE_CADA_CAMPO[ISLA.id]).toEqual({ tinta: "inventado", paisaje: "volcan" });
-    // Ni un lapacho en medio del mar.
+    // Ni un lapacho en medio del mar, ni un tuyuyú planeando sobre el volcán.
     expect(floraDe(ISLA).map((s) => s.name)).not.toContain("lapacho");
+    expect(regionDe(ISLA)).toBeNull();
   });
 });
 
