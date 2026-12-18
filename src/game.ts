@@ -30783,7 +30783,7 @@ export class Game {
    */
   private atenderAlArco(dt: number): void {
     const px = (this.camera.projectionMatrix.elements[5]! * this.renderer.domElement.height) / 2;
-    this.arco.paso(dt, px);
+    this.arco.paso(dt, px, this.sky.sunDirection.y);
     const arco = this.arcoDeLaLlegada;
     if (!arco) return;
     const fase = this.vistaActual?.fase;

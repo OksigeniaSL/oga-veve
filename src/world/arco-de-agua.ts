@@ -293,12 +293,13 @@ void main() {
 
 const FRAGMENTO = /* glsl */ `
 uniform vec3 uColor;
+uniform float uLuz;
 varying float vAlfa;
 void main() {
   vec2 c = gl_PointCoord - 0.5;
   float r = dot(c, c) * 4.0;
   if (r > 1.0) discard;
-  gl_FragColor = vec4(uColor, vAlfa * (1.0 - r));
+  gl_FragColor = vec4(uColor * uLuz, vAlfa * (1.0 - r));
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }
@@ -359,6 +360,7 @@ export class ArcoDeAgua {
         uPx: { value: 400 },
         uChorros: { value: 2 },
         uColor: { value: new Color(0xeef6fb) },
+        uLuz: { value: 1 },
       },
     });
     const puntos = new Points(geo, this.material);
@@ -422,12 +424,15 @@ export class ArcoDeAgua {
    * El paso: la hora del agua y por dónde van el frente y la cola. `px` son
    * los píxeles que mide un metro a un metro de la cámara —el alto del lienzo
    * por la escala vertical de la proyección, a la mitad—, para que una gota
-   * mida lo mismo en un teléfono que en un portátil.
+   * mida lo mismo en un teléfono que en un portátil. Y `sol`, la altura del
+   * sol (la `y` de su dirección): el agua no da luz, la recibe, y de noche no
+   * puede verse blanca.
    */
-  paso(dt: number, px: number): void {
+  paso(dt: number, px: number, sol: number): void {
     if (!this.grupo.visible) return;
     this.reloj += dt;
     const u = this.material.uniforms;
+    u.uLuz!.value = Math.min(1, Math.max(0.22, 0.3 + sol * 3));
     u.uTiempo!.value = this.reloj % 3600;
     u.uPx!.value = px;
     u.uFrente!.value = this.abierto === null ? 0 : Math.min(1, (this.reloj - this.abierto) / VUELO);
