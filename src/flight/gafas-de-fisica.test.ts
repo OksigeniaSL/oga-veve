@@ -27,6 +27,7 @@ import {
   MARGEN_DE_LA_FINAL,
   MARGEN_ROJO,
   umbralesDeLaCuna,
+  VUELTA_EN_CUERDAS,
 } from "./gafas-de-fisica";
 import { neutralControls, type FlightModel } from "./model";
 import { TAGUATO, TAGUATO_RUVICHA, TUKA } from "./tiers";
@@ -241,8 +242,8 @@ describe("los pares de cabeceo", () => {
       const f = m.fuerzas();
       const tirando = arcosDelCabeceo(f, 3, a.chord);
       expect(tirando.timon + tirando.resto, a.id).toBeGreaterThan(0);
-      // A escala del peso por la cuerda: una vuelta entera, ese par; con su tope.
-      const esperado = Math.min(ARCO_HASTA, (360 * f.cabeceoDelTimon) / (f.peso * a.chord));
+      // A escala del peso a un cuarto de cuerda: una vuelta entera, ese par; con su tope.
+      const esperado = Math.min(ARCO_HASTA, (360 * f.cabeceoDelTimon) / (f.peso * a.chord * VUELTA_EN_CUERDAS));
       expect(tirando.timon, a.id).toBeCloseTo(Math.max(-ARCO_HASTA, esperado), 9);
       expect(tirando.radio).toBe(3);
     }

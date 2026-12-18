@@ -1410,6 +1410,7 @@ import {
   ejesDeLaCurva,
   hayQueRecontar,
   potenciaDelAvion,
+  RECUENTO_CADA,
   trazosDeLaCurva,
   type EjesDeLaCurva,
   type LoQueMueveLaCurva,
@@ -26288,6 +26289,7 @@ export class Game {
   private ejesDeLaCurva: { readonly de: AircraftConfig; readonly ejes: EjesDeLaCurva } | null = null;
   /** Lo que movía la curva la última vez que se contó. Ver `hayQueRecontar`. */
   private curvaContadaCon: LoQueMueveLaCurva | null = null;
+  private curvaContadaA = -Infinity;
   private readonly curvaAhora: { -readonly [K in keyof LoQueMueveLaCurva]: LoQueMueveLaCurva[K] } = {
     altura: 0,
     peso: 0,
@@ -26320,8 +26322,13 @@ export class Game {
     ahora.tren = f.tren;
     ahora.aerofrenos = f.aerofrenos;
     ahora.motores = f.motores;
-    if (hayQueRecontar(this.curvaContadaCon, ahora) || this.hud.curvaDeOtroPeldano()) {
+    const reloj = performance.now();
+    if (
+      (this.curvaContadaCon === null || reloj - this.curvaContadaA >= RECUENTO_CADA) &&
+      (hayQueRecontar(this.curvaContadaCon, ahora) || this.hud.curvaDeOtroPeldano())
+    ) {
       this.curvaContadaCon = { ...ahora };
+      this.curvaContadaA = reloj;
       const c = curvaDePotencia(this.aircraft, { ...ahora, altura: alturaDelTramo(ahora.altura) }, ejes.hasta);
       this.hud.ponerCurva({ ...trazosDeLaCurva(c, ejes), fondoKt: c.fondo.indicada / NUDO });
     }

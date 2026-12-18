@@ -85,8 +85,12 @@ export function puntoDeLaCurva(
   m: LoQueMueveLaCurva,
   indicada: number,
 ): PuntoDeLaCurva {
+  return puntoCon(conMasa(ficha, m.peso / GRAVITY), m, indicada);
+}
+
+/** Lo mismo con el avión ya con su masa, que la curva lo pide doscientas veces. */
+function puntoCon(avion: AircraftConfig, m: LoQueMueveLaCurva, indicada: number): PuntoDeLaCurva {
   const aire = m.aire ?? AIRE_ESTANDAR;
-  const avion = conMasa(ficha, m.peso / GRAVITY);
   const rho = airDensity(m.altura, aire);
   const verdadera = indicada * Math.sqrt(SEA_LEVEL_DENSITY / rho);
   const resistencia = empujeQueSostiene(avion, {
@@ -122,16 +126,17 @@ export function curvaDePotencia(
   hasta: number,
   puntos = PUNTOS_DE_LA_CURVA,
 ): CurvaDePotencia {
-  const desde = perdidaCon(conMasa(ficha, m.peso / GRAVITY), m.flaps);
+  const avion = conMasa(ficha, m.peso / GRAVITY);
+  const desde = perdidaCon(avion, m.flaps);
   const tope = Math.max(desde * 1.2, hasta);
   const lista: PuntoDeLaCurva[] = [];
   for (let i = 0; i < puntos; i++)
-    lista.push(puntoDeLaCurva(ficha, m, desde + ((tope - desde) * i) / (puntos - 1)));
+    lista.push(puntoCon(avion, m, desde + ((tope - desde) * i) / (puntos - 1)));
   let fondo = lista[0]!;
   let sobraMas = lista[0]!;
   const fino = 4 * puntos;
   for (let i = 0; i <= fino; i++) {
-    const p = puntoDeLaCurva(ficha, m, desde + ((tope - desde) * i) / fino);
+    const p = puntoCon(avion, m, desde + ((tope - desde) * i) / fino);
     if (p.necesaria < fondo.necesaria) fondo = p;
     if (p.disponible - p.necesaria > sobraMas.disponible - sobraMas.necesaria) sobraMas = p;
   }
@@ -258,6 +263,14 @@ export function potenciaDelAvion(empuje: number, verdadera: number): number {
  * mueven, y los motores cuando uno se para o arranca.
  */
 export const TRAMO_DE_ALTURA = 150;
+
+/**
+ * **Y no más de cuatro veces por segundo**, ms entre una y otra: mientras salen
+ * los flaps la curva cambia sin parar, y reescribir los trazos del SVG en cada
+ * imagen es justo lo que la primera parte aprendió que no cabe. Cuando paran,
+ * la última se cuenta igual, porque lo que la movió sigue distinto.
+ */
+export const RECUENTO_CADA = 250;
 
 export function hayQueRecontar(antes: LoQueMueveLaCurva | null, ahora: LoQueMueveLaCurva): boolean {
   if (antes === null) return true;

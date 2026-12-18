@@ -14709,6 +14709,33 @@ button.motor__tecla::after {
   color: var(--tinta-suave);
 }
 
+/*
+ * **En el teléfono apaisado, la curva al lado de la cuña** y no debajo: debajo,
+ * la tarjeta bajaba hasta la fila del tutor y le tapaba la glosa. Al lado se
+ * queda en la altura que ya tenía la cuña sola.
+ */
+@media (max-height: 500px) {
+  .hud .cuna:not([hidden]) {
+    display: grid;
+    grid-template-columns: auto auto;
+    column-gap: 10px;
+    align-items: start;
+  }
+  .hud .cuna__dibujo {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .hud .cuna__texto {
+    grid-column: 1;
+    grid-row: 2;
+  }
+  .hud .curva {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    margin-top: 0;
+  }
+}
+
 /* Cada glosa con un trozo de su trazo delante, que es lo que la une a su curva. */
 .curva__leyenda::before {
   content: "";
