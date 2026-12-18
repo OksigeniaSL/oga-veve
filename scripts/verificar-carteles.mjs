@@ -186,8 +186,28 @@ const JUEGOS = [
   { escenario: "pettirossi", tramo: "guyrami", avion: "jaz-20" },
 ];
 
-for (const juego of JUEGOS)
-for (const [ancho, alto, dedo] of PANTALLAS) {
+/*
+ * **Y solo las pantallas del juego**, una o varias, para mirar un sitio sin
+ * los veinte minutos de todo lo demás: `OGA_SOLO=pantallas`, con
+ * `OGA_PANTALLA=900x600` (o `900x600-dedo`, varias separadas por comas) y
+ * `OGA_TRAMO=taguato` si se quiere uno solo de los dos juegos. Con
+ * `OGA_FOTOS`, una foto de cada manera en que coincide lo que se lee.
+ */
+const SOLO_PANTALLAS = process.env.OGA_SOLO === "pantallas";
+/*
+ * La lección con que se abre, la del despegue si no se dice: con
+ * `OGA_LECCION=aterrizaje` se mide lo que se lee ya en el aire. Lo que solo
+ * tiene sentido en el puesto (la llave de arrancar, el freno) puede fallar
+ * entonces sin ser nada.
+ */
+const LECCION = process.env.OGA_LECCION ?? "despegue";
+const PANTALLAS_PEDIDAS = (process.env.OGA_PANTALLA ?? "").split(",").filter(Boolean);
+const deLasPedidas = ([ancho, alto, dedo]) =>
+  PANTALLAS_PEDIDAS.length === 0 || PANTALLAS_PEDIDAS.includes(`${ancho}x${alto}${dedo ? "-dedo" : ""}`);
+const deLosPedidos = (juego) => !process.env.OGA_TRAMO || juego.tramo === process.env.OGA_TRAMO;
+
+for (const juego of JUEGOS.filter(deLosPedidos))
+for (const [ancho, alto, dedo] of PANTALLAS.filter(deLasPedidas)) {
   const page = await navegador.newPage({
     viewport: { width: ancho, height: alto },
     hasTouch: !!dedo,
@@ -236,7 +256,7 @@ for (const [ancho, alto, dedo] of PANTALLAS) {
    * `OGA_METEO_DE_VERDAD=1`.
    */
   await page.goto(
-    `${BASE}/?escenario=${juego.escenario}&hora=16&leccion=despegue` +
+    `${BASE}/?escenario=${juego.escenario}&hora=16&leccion=${LECCION}` +
       `&tramo=${juego.tramo}&avion=${juego.avion}` +
       (process.env.OGA_METEO_DE_VERDAD ? "&meteo=verdad" : "&meteo="),
   );
@@ -1604,6 +1624,7 @@ for (const [ancho, alto, dedo] of PANTALLAS) {
   );
   await page.close();
 }
+if (SOLO_PANTALLAS) await acabar();
 
 /*
  * **La carta del hangar: que ningún rótulo pise a otro.**
@@ -1725,6 +1746,17 @@ async function mirarLoQueSeLee(page, donde) {
       "la lámpara y el subtítulo",
       "el subtítulo solo",
     ]) {
+      /*
+       * Con `OGA_FOTOS`, la foto de cómo quedó cada manera, para ver qué
+       * choca con qué: se mide dejándolo puesto, se saca y se vuelve a medir,
+       * que esa segunda vez lo deja todo como estaba.
+       */
+      if (process.env.OGA_FOTOS) {
+        await page.evaluate(medirLoQueSeLee, [estado, LA_ORDEN_MAS_LARGA, vista, true]);
+        await page.screenshot({
+          path: `${process.env.OGA_FOTOS}/lee-${aqui.replace(/[^\wÀ-ÿ]+/g, "-")}-${estado.replace(/ /g, "-")}.png`,
+        });
+      }
       const m = await page.evaluate(medirLoQueSeLee, [estado, LA_ORDEN_MAS_LARGA, vista]);
       malos.push(...m.malos.map((x) => `${estado}: ${x}`));
       perdidos.push(...m.perdidos.map((x) => `${estado}: ${x}`));
@@ -1761,7 +1793,7 @@ async function mirarLoQueSeLee(page, donde) {
  * lleva cada cosa, durante unos fotogramas —el juego apaga y borra lo suyo en
  * cada uno, y el reparto coloca en el siguiente—, y mide.
  */
-async function medirLoQueSeLee([estado, ORDEN_LARGA, vista]) {
+async function medirLoQueSeLee([estado, ORDEN_LARGA, vista, dejarPuesto]) {
   const AVISO = "Se rompió algo. Volvemos al helipuerto…";
   const SUB =
     "Nos queda justo, así que avisamos a la torre: combustible mínimo. No es una emergencia: es avisarle que no podemos esperar.";
@@ -1794,13 +1826,15 @@ async function medirLoQueSeLee([estado, ORDEN_LARGA, vista]) {
   const fila = torre.querySelector('[data-hud="torre-fila"]');
   const avion = torre.querySelector(".torre__quien svg");
   const dos = avion ? avion.outerHTML + avion.outerHTML : "";
-  const antes = {
+  // Lo de antes de la foto, si se dejó puesto para sacarla: ver `dejarPuesto`.
+  const antes = globalThis.__antesDeLaFoto ?? {
     fila: fila ? [fila.hidden, fila.innerHTML] : null,
     orden: senalTexto?.textContent ?? "",
     senal: senal?.hidden,
     radio: radio ? [radio.hidden, radio.innerHTML] : null,
     crono: crono ? crono.hidden : null,
   };
+  globalThis.__antesDeLaFoto = dejarPuesto ? antes : undefined;
   const poner = () => {
     hud.classList.toggle("hud--avisando", conAviso);
     aviso.classList.toggle("aviso-hud--visible", conAviso);
@@ -1942,6 +1976,11 @@ async function medirLoQueSeLee([estado, ORDEN_LARGA, vista]) {
    */
   if (!sinLetras && estado === "el subtítulo solo" && radio && !seVe(radio))
     perdidos.push("la radio espera");
+  /*
+   * Con `dejarPuesto`, sin quitar, para sacar la foto de cómo quedó; la
+   * medida siguiente vuelve a ponerlo y lo deja como estaba antes de la foto.
+   */
+  if (dejarPuesto) return { malos, perdidos };
   // Y todo como estaba, para la vista siguiente.
   hud.classList.remove("hud--avisando");
   aviso.classList.remove("aviso-hud--visible");
