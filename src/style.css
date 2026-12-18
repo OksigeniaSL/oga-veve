@@ -14711,11 +14711,13 @@ button.motor__tecla::after {
 }
 
 /*
- * **En el teléfono apaisado, la curva al lado de la cuña** y no debajo: debajo,
- * la tarjeta bajaba hasta la fila del tutor y le tapaba la glosa. Al lado se
- * queda en la altura que ya tenía la cuña sola.
+ * **En una pantalla baja, la curva al lado de la cuña** y no debajo: debajo,
+ * en el teléfono apaisado la tarjeta bajaba hasta la fila del tutor y le tapaba
+ * la glosa, y a 900×600 ocupaba tanto alto que el subtítulo ya no tenía dónde
+ * ponerse y esperaba (`npm run carteles`). Al lado se queda en la altura que ya
+ * tenía la cuña sola. Desde 720 de alto, debajo, que cabe y se lee mejor.
  */
-@media (max-height: 500px) {
+@media (max-height: 700px) {
   .hud .cuna:not([hidden]) {
     display: grid;
     grid-template-columns: auto auto;
