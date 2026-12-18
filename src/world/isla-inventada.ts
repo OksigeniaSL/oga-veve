@@ -131,28 +131,7 @@ export function prepararIsla(isla: IslaInventada, semilla: number): Preparada {
  */
 export function alturaDeLaIsla(p: Preparada, x: number, z: number): number {
   const { isla, ruido } = p;
-  const [cx, cz] = isla.centro;
-  const [a, b] = isla.semiejes;
-
-  // La costa no es una elipse: se tuerce con dos ruidos, uno de cabos y
-  // ensenadas y otro de entrantes pequeños.
-  const wx =
-    (ruido.fbm(x / 2300 + 13.1, z / 2300 - 7.7, 3) - 0.5) * 1100 +
-    (ruido.fbm(x / 520 - 3.3, z / 520 + 21.9, 2) - 0.5) * 220;
-  const wz =
-    (ruido.fbm(x / 2300 - 41.2, z / 2300 + 5.4, 3) - 0.5) * 1100 +
-    (ruido.fbm(x / 520 + 17.5, z / 520 - 9.2, 2) - 0.5) * 220;
-  const dx = x + wx - cx;
-  const dz = z + wz - cz;
-
-  // A lo largo del eje y de través, con el eje como rumbo verdadero.
-  const t = (isla.eje * Math.PI) / 180;
-  const largo = dx * Math.sin(t) - dz * Math.cos(t);
-  const ancho = dx * Math.cos(t) + dz * Math.sin(t);
-  const u = Math.hypot(largo / a, ancho / b);
-
-  // Hacia dónde mira este punto desde el centro, como rumbo verdadero.
-  const rumbo = Math.atan2(dx, -dz);
+  const { dx, dz, u, rumbo, largo, ancho } = dondeCae(p, x, z);
 
   // ── El cono ──
   // Exponente algo mayor que uno: la ladera cóncava de un volcán viejo. Con
@@ -168,8 +147,9 @@ export function alturaDeLaIsla(p: Preparada, x: number, z: number): number {
     (ruido.ridged(x / 1500 - 6.6, z / 1500 + 3.9, 3) - 0.45) * 70 * alto;
 
   // ── El acantilado ──
-  // Alto en la costa de barlovento, bajo en la de sotavento, y con tramos sin
-  // acantilado —las calas— que decide el ruido a lo largo de la costa.
+  // Alto en la costa de barlovento y bajo en la de sotavento, pero en toda la
+  // isla: una costa volcánica es de piedra. Las calas, donde dice el ruido a lo
+  // largo de la costa, lo rebajan a un tercio, no lo quitan.
   const delViento =
     Math.cos(rumbo - (isla.barlovento * Math.PI) / 180) * 0.5 + 0.5;
   const cala = suave(
@@ -177,29 +157,16 @@ export function alturaDeLaIsla(p: Preparada, x: number, z: number): number {
     0.6,
     ruido.fbm(Math.cos(rumbo) * 2.6 + 50, Math.sin(rumbo) * 2.6 - 50, 2),
   );
-  const acantilado = (14 + 150 * Math.pow(delViento, 2)) * cala;
+  const acantilado = (12 + 150 * Math.pow(delViento, 1.5)) * (0.3 + 0.7 * cala);
   // Sube de golpe en los últimos ciento y pico metros: ahí está la pared.
   if (u < 1) h += acantilado * (1 - suave(0.965, 1, u));
 
   // ── Los barrancos ──
-  // En radio desde el centro, cada uno culebreando un poco con la distancia.
-  const r = Math.hypot(dx, dz);
-  const culebreo = (ruido.fbm(r / 2400 + 31.4, rumbo * 0.9, 2) - 0.5) * 0.35;
-  const n = isla.barrancos;
-  const giro = (Math.atan2(dz, dx) + culebreo - p.fase) * (n / 2);
-  const s = Math.sin(giro);
-  const cual =
-    (((Math.round(giro / Math.PI) % n) + n) % n) as number;
-  const hondo = p.honduras[cual] ?? 100;
-  // V estrecha en ángulo, que en metros se ensancha hacia la costa como un
-  // barranco de verdad: ciento y pico metros arriba, doscientos en la boca.
-  const v = Math.max(0, 1 - Math.abs(s) / 0.5);
-  const tramo = suave(0.16, 0.45, u) * (u < 1.02 ? 1 : 0);
-  const corte = hondo * Math.pow(v, 1.6) * tramo;
+  const { fuerza, hondo } = cauce(p, dx, dz, u, rumbo);
   // Sin cavar por debajo del mar: en la boca, el fondo del barranco llega a
   // la orilla y queda una playa de lo que baja.
   const suelo = 2.5 + 260 * Math.pow(Math.max(0, 1 - u), 2);
-  if (h > suelo) h = Math.max(suelo, h - corte);
+  if (h > suelo) h = Math.max(suelo, h - hondo * fuerza);
 
   // ── Los conos ──
   for (const c of p.conos) {
@@ -226,6 +193,70 @@ export function alturaDeLaIsla(p: Preparada, x: number, z: number): number {
 
   // ── La fajana ──
   return conLaFajana(isla, ruido, x, z, h);
+}
+
+/** Dónde cae un punto respecto de la isla: el marco que usan las piezas. */
+function dondeCae(p: Preparada, x: number, z: number) {
+  const { isla, ruido } = p;
+  const [cx, cz] = isla.centro;
+  const [a, b] = isla.semiejes;
+  // La costa no es una elipse: se tuerce con dos ruidos, uno de cabos y
+  // ensenadas y otro de entrantes pequeños.
+  const wx =
+    (ruido.fbm(x / 2300 + 13.1, z / 2300 - 7.7, 3) - 0.5) * 1100 +
+    (ruido.fbm(x / 520 - 3.3, z / 520 + 21.9, 2) - 0.5) * 220;
+  const wz =
+    (ruido.fbm(x / 2300 - 41.2, z / 2300 + 5.4, 3) - 0.5) * 1100 +
+    (ruido.fbm(x / 520 + 17.5, z / 520 - 9.2, 2) - 0.5) * 220;
+  const dx = x + wx - cx;
+  const dz = z + wz - cz;
+  // A lo largo del eje y de través, con el eje como rumbo verdadero.
+  const t = (isla.eje * Math.PI) / 180;
+  const largo = dx * Math.sin(t) - dz * Math.cos(t);
+  const ancho = dx * Math.cos(t) + dz * Math.sin(t);
+  const u = Math.hypot(largo / a, ancho / b);
+  // Hacia dónde mira este punto desde el centro, como rumbo verdadero.
+  const rumbo = Math.atan2(dx, -dz);
+  return { dx, dz, u, rumbo, largo, ancho };
+}
+
+/**
+ * Cuánto de barranco tiene un punto —de cero en el lomo a uno en el cauce— y
+ * lo hondo que es ese barranco.
+ *
+ * En radio desde el centro, cada uno culebreando un poco con la distancia. En
+ * V, y la V se ensancha en metros hacia la costa como en uno de verdad:
+ * doscientos y pico metros de borde a borde a media ladera, más en la boca.
+ * Empiezan por debajo de la cumbre: si llegaran arriba, la cumbre saldría con
+ * almenas.
+ */
+function cauce(
+  p: Preparada,
+  dx: number,
+  dz: number,
+  u: number,
+  rumbo: number,
+): { fuerza: number; hondo: number } {
+  const r = Math.hypot(dx, dz);
+  const culebreo = (p.ruido.fbm(r / 2400 + 31.4, rumbo * 0.9, 2) - 0.5) * 0.35;
+  const n = p.isla.barrancos;
+  const giro = (Math.atan2(dz, dx) + culebreo - p.fase) * (n / 2);
+  const cual = ((Math.round(giro / Math.PI) % n) + n) % n;
+  const hondo = p.honduras[cual] ?? 100;
+  const v = Math.max(0, 1 - Math.abs(Math.sin(giro)) / 0.36);
+  const tramo = suave(0.22, 0.5, u) * (u < 1.02 ? 1 : 0);
+  return { fuerza: Math.pow(v, 1.25) * tramo, hondo };
+}
+
+/**
+ * **Cuánto de cauce de barranco hay en un punto**, de cero a uno: para el
+ * color. El fondo de un barranco es lo más verde de una isla seca —palmeras,
+ * cañas, la poca agua que corre—, y pintado así se lee el barranco aunque el
+ * sol le dé de lleno.
+ */
+export function barrancoEn(p: Preparada, x: number, z: number): number {
+  const { dx, dz, u, rumbo } = dondeCae(p, x, z);
+  return u < 1 ? cauce(p, dx, dz, u, rumbo).fuerza : 0;
 }
 
 /**

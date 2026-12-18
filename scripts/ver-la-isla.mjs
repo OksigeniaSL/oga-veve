@@ -122,6 +122,9 @@ try {
   await foto("barrancos-norte");
   const c2 = await medir();
   console.log(`  coste sobre los barrancos: ${JSON.stringify(c2)}`);
+  // La repisa desde el mar: la pista entre el agua y la montaña.
+  await ponerEn(desde(1800, p.heading + 90), 350, p, 2500);
+  await foto("repisa-desde-el-mar");
   // En final de la 14: tres kilómetros por detrás del umbral, a tres grados.
   const umbral = desde(p.length / 2, p.heading + 180);
   const enFinal = desde(3000, p.heading + 180, umbral);
@@ -130,6 +133,10 @@ try {
   await foto("final-14-cabina", "cockpit");
   const c3 = await medir();
   console.log(`  coste en final: ${JSON.stringify(c3)}`);
+  // A dos kilómetros, desde detrás: la pista delante y la isla a la izquierda.
+  const aDos = desde(2000, p.heading + 180, umbral);
+  await ponerEn(aDos, 30 + 2000 * Math.tan(rad(3)), umbral, 2500, 33);
+  await foto("final-14-a-2-km");
   // Corta final, a un kilómetro.
   const corta = desde(1000, p.heading + 180, umbral);
   await ponerEn(corta, 30 + 1000 * Math.tan(rad(3)), umbral, 2500, 33);

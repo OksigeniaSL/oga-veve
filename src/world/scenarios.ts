@@ -598,14 +598,19 @@ export const ISLA_YVYTY: Scenario = {
    * picón rojizo de la cumbre. Las mismas bandas que se ven subiendo por La
    * Gomera, sin copiar ninguna isla.
    */
+  //
+  // Más oscuras de lo que parece que deberían: el sol de mediodía de la
+  // latitud de Asunción aclara y calienta las laderas que le miran, y con las
+  // primeras —un ocre de #8a7a58 en la costa— la isla entera salía color
+  // playa, con los árboles como motas encima.
   bands: [
-    { from: -300, colour: 0x4a5a58 },
-    { from: 2, colour: 0xb09d78 },
-    { from: 8, colour: 0x8a7a58 },
-    { from: 170, colour: 0x7a7d4e },
-    { from: 400, colour: 0x52663e },
-    { from: 760, colour: 0x5a5e40 },
-    { from: 930, colour: 0x8c7260 },
+    { from: -300, colour: 0x3f504f },
+    { from: 2, colour: 0xa89472 },
+    { from: 8, colour: 0x75674a },
+    { from: 170, colour: 0x6c7046 },
+    { from: 400, colour: 0x4d6239 },
+    { from: 760, colour: 0x56583d },
+    { from: 930, colour: 0x7a5f4f },
   ],
   water: 0x3f6a80,
   fill: 0x6a6a4c,

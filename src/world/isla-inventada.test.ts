@@ -80,7 +80,7 @@ describe("es una isla, y la misma en cada partida", () => {
       Math.round(alturas[Math.floor(f * n) * n + Math.floor(n / 2)]!),
     );
     // Fondo del mar al norte, costa, cumbre y mar al sur, por el meridiano del centro.
-    expect(huella).toEqual([-140, 96, 861, -26]);
+    expect(huella).toEqual([-140, 108, 906, -26]);
   });
 
   it("con mar alrededor: todo el borde del mapa es agua", () => {

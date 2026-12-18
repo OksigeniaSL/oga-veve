@@ -59,7 +59,7 @@ import {
 } from "./mapa-del-pavimento";
 import { huellaDelPavimento, pavimentoHorneado } from "./pavimento-horneado";
 import { delante } from "./rumbo";
-import { alturaDeLaIsla, ladoDelViento, prepararIsla, type IslaInventada } from "./isla-inventada";
+import { alturaDeLaIsla, barrancoEn, ladoDelViento, prepararIsla, type IslaInventada } from "./isla-inventada";
 import { esAguaDeCasa } from "./agua-de-casa";
 import { mallarConDetalle } from "./malla-lejana";
 import {
@@ -2437,8 +2437,10 @@ export class Terrain {
     const patches = new ValueNoise2D(this.scenario.seed ^ 0x5eed);
     const patchScale = 7.5 / this.scenario.size;
     const sun = solDelRelieve(this.scenario, this.fecha);
-    // El lado verde y el lado seco, en la isla inventada. Ver `ladoDelViento`.
+    // El lado verde y el lado seco, y el verde de los barrancos, en la isla
+    // inventada. Ver `ladoDelViento` y `barrancoEn`.
     const isla = this.scenario.isla;
+    const islaPreparada = isla ? prepararIsla(isla, this.scenario.seed) : null;
 
     for (let row = 0; row < resolution; row++) {
       for (let col = 0; col < resolution; col++) {
@@ -2463,6 +2465,9 @@ export class Terrain {
           undefined,
           isla
             ? ladoDelViento(isla, positions[index * 3]!, positions[index * 3 + 2]!)
+            : 0,
+          islaPreparada
+            ? barrancoEn(islaPreparada, positions[index * 3]!, positions[index * 3 + 2]!)
             : 0,
         );
         colours[index * 3] = tint.r;
@@ -3510,6 +3515,8 @@ function colourFor(
    * Solo lo pasa la isla inventada; ver `ladoDelViento`.
    */
   viento = 0,
+  /** Cuánto de cauce de barranco, de cero a uno. Ver `barrancoEn`. */
+  cauce = 0,
 ): void {
   const bands = scenario.bands;
   let index = 0;
@@ -3544,6 +3551,8 @@ function colourFor(
       out.lerp(BARLOVENTO, viento * (0.18 + 0.32 * nube) * roca);
     } else out.lerp(SOTAVENTO, -viento * 0.4 * roca);
   }
+  // Y el fondo del barranco, verde hasta en el lado seco.
+  if (cauce > 0 && !agua) out.lerp(CAUCE, cauce * 0.5);
 
   // La mancha mueve la luminosidad arriba y abajo, y de paso empuja un poco
   // hacia el verde húmedo las zonas bajas de cada mancha.
@@ -3570,8 +3579,9 @@ function colourFor(
 }
 
 const WARM = new Color(0xd9c48a);
-const BARLOVENTO = new Color(0x3d5a37);
-const SOTAVENTO = new Color(0x9c8761);
+const BARLOVENTO = new Color(0x3a5534);
+const SOTAVENTO = new Color(0x7f6c4c);
+const CAUCE = new Color(0x3f5733);
 const COOL = new Color(0x4a6480);
 const ROCK = new Color(0x9b9186);
 const DEEP = new Color(0x27485a);
