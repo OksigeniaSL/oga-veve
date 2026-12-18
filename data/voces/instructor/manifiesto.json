@@ -1791,6 +1791,22 @@
       "ms": 866,
       "h": "2c466a15fe"
     },
+    "mission.niebla.ayolas": {
+      "ms": 8007,
+      "h": "8e69da965f"
+    },
+    "mission.niebla.cierre": {
+      "ms": 5807,
+      "h": "6c5af7c7e5"
+    },
+    "mission.niebla.encarnacion": {
+      "ms": 2955,
+      "h": "557a35efad"
+    },
+    "mission.niebla.presenta": {
+      "ms": 7907,
+      "h": "c1a93c2d0a"
+    },
     "mission.none": {
       "ms": 716,
       "h": "d86622c57f"
@@ -1850,6 +1866,22 @@
     "mission.transfer.name": {
       "ms": 844,
       "h": "241db35e40"
+    },
+    "mission.traslado.asuncion": {
+      "ms": 5707,
+      "h": "219d625fec"
+    },
+    "mission.traslado.cierre": {
+      "ms": 5607,
+      "h": "ede7d3c017"
+    },
+    "mission.traslado.presenta": {
+      "ms": 9407,
+      "h": "4f892343fc"
+    },
+    "mission.traslado.rio": {
+      "ms": 4707,
+      "h": "28c8a887c5"
     },
     "mission.valley.name": {
       "ms": 1057,
@@ -7652,6 +7684,30 @@
     ],
     "mission.creciente.cierre": [
       "mission.creciente.cierre"
+    ],
+    "mission.niebla.presenta": [
+      "mission.niebla.presenta"
+    ],
+    "mission.niebla.encarnacion": [
+      "mission.niebla.encarnacion"
+    ],
+    "mission.niebla.ayolas": [
+      "mission.niebla.ayolas"
+    ],
+    "mission.niebla.cierre": [
+      "mission.niebla.cierre"
+    ],
+    "mission.traslado.presenta": [
+      "mission.traslado.presenta"
+    ],
+    "mission.traslado.rio": [
+      "mission.traslado.rio"
+    ],
+    "mission.traslado.asuncion": [
+      "mission.traslado.asuncion"
+    ],
+    "mission.traslado.cierre": [
+      "mission.traslado.cierre"
     ]
   }
 }

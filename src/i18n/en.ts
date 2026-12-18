@@ -252,7 +252,7 @@ export const EN: Dictionary = {
     "Straight south. The Paraguay River is on your left; once you cross it, Asunción is right there.",
   "mission.traslado.rio.corta": "South",
   "mission.traslado.asuncion":
-    "There's Asunción, and the ambulance is already waiting at the runway. Come down slowly and touch down gently: there's someone in the back.",
+    "There's Asunción, and the ambulance is already waiting for us. Come down slowly and touch down gently: there's someone in the back.",
   "mission.traslado.asuncion.corta": "Asunción",
   "mission.traslado.cierre":
     "We made it! The ambulance is taking them to the hospital. Fast and smooth at the same time: that's how a transfer is flown.",

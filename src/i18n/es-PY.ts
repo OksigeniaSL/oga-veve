@@ -273,7 +273,7 @@ export const ES_PY = {
     "Derecho al sur. El río Paraguay va a tu izquierda; cuando lo cruces, Asunción está ahí nomás.",
   "mission.traslado.rio.corta": "Al sur",
   "mission.traslado.asuncion":
-    "Ahí está Asunción, y la ambulancia ya espera en la pista. Bajá despacio y tocá suave: atrás va una persona.",
+    "Ahí está Asunción, y la ambulancia ya nos espera. Bajá despacio y tocá suave: atrás va una persona.",
   "mission.traslado.asuncion.corta": "Asunción",
   "mission.traslado.cierre":
     "¡Llegamos! La ambulancia ya la lleva al hospital. Rápido y suave a la vez: así se vuela un traslado.",
