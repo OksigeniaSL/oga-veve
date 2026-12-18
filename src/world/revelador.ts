@@ -39,6 +39,8 @@
  * `imageOrientation: "flipY"` dé de verdad la vuelta a una imagen de prueba.
  * Si falta algo —Firefox 98 no tiene `OffscreenCanvas` fuera de una
  * preferencia—, todo va por el camino de siempre, en el hilo principal.
+ * Por eso `OffscreenCanvas` no pasa por `navegador-viejo.ts`: solo se toca
+ * dentro del `Worker`, y siempre detrás de `puede`, que es la comprobación.
  *
  * ## Lo que no cambia
  *
@@ -172,26 +174,14 @@ export function obreroDelRevelado(ambito: AmbitoDelObrero, cadena: typeof cadena
     pequena.close();
     const color = g.getImageData(0, 0, lado, lado).data;
     /*
-     * **Y la foto, pasada a un lienzo de su tamaño.** La `ImageBitmap` que sale
-     * de un `Blob` vive en la memoria del proceso, y subirla son decenas de
-     * megas copiados desde el hilo principal: de 17 a 51 ms a ×1 por foto. La
-     * que sale de un lienzo acelerado ya está en la tarjeta, y la subida es
-     * una copia de textura a textura. Se dibuja a su tamaño, sin escala ni
-     * vuelta: píxel a píxel la misma. Si el lienzo no es acelerado, se sube
-     * como la otra, que es lo que había.
+     * **Y la foto, tal cual sale del `Blob`**, en la memoria del proceso: subirla
+     * son decenas de megas copiados desde el hilo principal, de 14 a 74 ms a ×1
+     * por foto. Se probó a pasarla antes por un `OffscreenCanvas` acelerado de su
+     * tamaño, para que llegase ya en la tarjeta: la llamada de la subida bajaba a
+     * una décima de milisegundo, pero la copia se iba al primer dibujo, que
+     * esperaba a la tarjeta de 208 a 251 ms en un solo cuadro (H275). Repartida
+     * en la llegada de cada foto cuesta menos y en cuadros más cortos.
      */
-    try {
-      const grande = new (ambito.OffscreenCanvas!)(imagen.width, imagen.height);
-      const gg = grande.getContext("2d");
-      if (gg) {
-        gg.drawImage(imagen, 0, 0);
-        const enLaTarjeta = grande.transferToImageBitmap();
-        imagen.close();
-        return { imagen: enLaTarjeta, color };
-      }
-    } catch {
-      // Se sube la decodificada, como siempre.
-    }
     return { imagen, color };
   }
 

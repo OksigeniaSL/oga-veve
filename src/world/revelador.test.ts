@@ -217,39 +217,6 @@ describe("la foto de una pieza en el Worker", () => {
     expect(copia.dibujado[0]!.imagen.cerrada).toBe(true);
   });
 
-  it("con un lienzo que se pasa a ImageBitmap, vuelve la del lienzo, dibujada a su tamaño, y la decodificada se cierra", async () => {
-    const lienzos: Lienzo[] = [];
-    class Transferible extends Lienzo {
-      constructor(w: number, h: number) {
-        super(w, h);
-        lienzos.push(this);
-      }
-      transferToImageBitmap(): Imagen {
-        return new Imagen(this.width, this.height, this.filas, "lienzo-grande");
-      }
-    }
-    const crear = crearDeMentira([]);
-    const a = ambito({
-      createImageBitmap: async (f, o) => {
-        // La foto de verdad es más grande que la tesela de mentira.
-        const b = (await crear(f, o)) as unknown as Imagen;
-        return (o?.resizeWidth ? b : new Imagen(3072, 2304, b.filas, b.de)) as unknown as ImageBitmap;
-      },
-      OffscreenCanvas: Transferible as never,
-    });
-    arrancarEn(a);
-    a.onmessage!({ data: { id: 2, tipo: "foto", blob: new Blob(["jpg"]), lado: LADO_DEL_COLOR } });
-    await esperar();
-    const r = a.enviado[0] as { imagen: Imagen };
-    expect(r.imagen.de).toBe("lienzo-grande");
-    const grande = lienzos.find((l) => l.width === 3072)!;
-    expect(grande.height).toBe(2304);
-    // A su tamaño y sin transformar: píxel a píxel la misma.
-    expect(grande.dibujado[0]!.args).toEqual([0, 0]);
-    expect(grande.dibujado[0]!.transformada).toEqual([1, 0, 0, 1, 0, 0]);
-    expect(grande.dibujado[0]!.imagen.cerrada).toBe(true);
-  });
-
   it("si la foto no se puede decodificar, contesta con error y no se queda callado", async () => {
     const a = ambito({
       createImageBitmap: () => Promise.reject(new Error("no es un JPEG")),
