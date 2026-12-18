@@ -347,6 +347,8 @@ export class InputManager {
     tren: false,
     aerofrenos: false,
     motor: false,
+    camara: false,
+    reiniciar: false,
   };
   /** El mando de juego de este fotograma, si hay. */
   private mandoDeAhora: LecturaDelMando | null = null;
@@ -1606,9 +1608,15 @@ export class InputManager {
   /**
    * **Los botones del mando que se pulsan**: flaps, tren y aerofrenos, al
    * apretarlos —no mientras—, que son palancas de un golpe como sus teclas.
+   * Y la cámara y reiniciar, que solo los tiene un botón asignado: ver
+   * `flight/asignacion-de-ejes.ts`.
    */
   private botonesDelMando(m: LecturaDelMando): void {
     const antes = this.botonesAntes;
+    if (m.camara && !antes.camara) this.actions.toggleCamera();
+    if (m.reiniciar && !antes.reiniciar) this.actions.resetFlight();
+    antes.camara = m.camara;
+    antes.reiniciar = m.reiniciar;
     if (m.flapsArriba && !antes.flapsArriba) this.flapsUnaMuesca(-1);
     if (m.flapsAbajo && !antes.flapsAbajo) this.flapsUnaMuesca(1);
     if (m.tren && !antes.tren) this.alternarTren();

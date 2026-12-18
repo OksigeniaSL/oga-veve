@@ -51,11 +51,10 @@ import { PYKASU, propulsionDe, esDeChorro, type AircraftConfig } from "../flight
 import { GAS_DE_DESPEGUE, pasadaLaV1 } from "../flight/decide-con-v1";
 import { alturaSobreLasRuedas } from "../flight/apoyo";
 import { FRENO_DEL_HELICOPTERO, HELICOPTERO_DE_LA_TARJETA } from "./dibujos-del-helicoptero";
-import { Pictogramas, motorMas, motorMenos } from "./pictogramas";
+import { OJO, Pictogramas, motorMas, motorMenos } from "./pictogramas";
 import { DIBUJOS, Senal } from "./senal";
 import { Cronometro } from "./cronometro";
 import { VentanaDeHistoria } from "./ventana-de-historia";
-import { OJO } from "./teclas";
 import { luzDelMando } from "../flight/tren";
 import { anguloDePerdida, luzDeFlaps } from "../flight/flaps";
 import { Mapa } from "./mapa";

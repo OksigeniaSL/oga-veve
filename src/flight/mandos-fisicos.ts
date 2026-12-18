@@ -100,6 +100,12 @@
  * pedales en cuanto se alabeara. Los botones no se reparten: cualquier aparato
  * que apriete el freno, frena.
  *
+ * **La palanca son dos mandos que se mueven juntos**: el alabeo y el cabeceo
+ * tienen cada uno su dueño, porque se asignan por separado y el alabeo de un
+ * aparato y el cabeceo de otro tienen que poder convivir; pero quien mueve
+ * una palanca se queda con todo lo que da de ella. Sin asignar, con dos
+ * joysticks manda el que se mueve, entero, como siempre.
+ *
  * ## Los pedales y los cuadrantes, y lo que se ha escrito sin ellos delante
  *
  * **Qué aparato es**, por su número USB, que sí tiene fuente: la lista pública
@@ -150,9 +156,13 @@
  */
 
 import {
+  BOTONES_DE_VUELO,
   EJES_DE_VUELO,
+  gatilloComoEje,
   tieneAlgo,
   type AsignacionDeAparato,
+  type Curva,
+  type EjeAsignado,
   type EjeDeVuelo,
   type TablaDeEjes,
 } from "./asignacion-de-ejes";
@@ -170,9 +180,14 @@ export type Mando = "teclado" | "dedo" | "consola" | "joystick";
  */
 export type Aparato = "consola" | "hotas-x" | "pedales" | "cuadrante";
 
-/** Qué mandos de vuelo da un aparato: unos pedales no dan palanca ni gas. */
+/**
+ * Qué mandos de vuelo da un aparato: unos pedales no dan palanca ni gas. La
+ * palanca son dos, alabeo y cabeceo, porque pueden salir de dos aparatos: ver
+ * `JuntaDeMandos`.
+ */
 export interface LoQueDa {
-  readonly palanca: boolean;
+  readonly alabeo: boolean;
+  readonly cabeceo: boolean;
   readonly timon: boolean;
   readonly gas: boolean;
 }
@@ -208,6 +223,12 @@ export interface LecturaDelMando {
   readonly reversa: boolean;
   /** El botón de empezar: la llave del motor. Ver la cabecera. */
   readonly motor: boolean;
+  /**
+   * Cambiar el punto de vista y reiniciar el vuelo: ningún reparto los trae,
+   * solo un botón que quien juega les asigna. Ver `flight/asignacion-de-ejes.ts`.
+   */
+  readonly camara: boolean;
+  readonly reiniciar: boolean;
 }
 
 /** La zona muerta de las palancas de consola, que tiemblan. */
@@ -275,6 +296,30 @@ export function aplicarZonaMuerta(v: number, zona: number): number {
   return Math.sign(v) * Math.min(1, (Math.abs(v) - zona) / (1 - zona));
 }
 
+/**
+ * Cuánto se aplana el centro con la curva suave: la pendiente en el centro es
+ * `1 − SUAVIDAD`. Con 0,6, media palanca da algo más de un cuarto, y a fondo
+ * sigue siendo todo.
+ */
+export const SUAVIDAD = 0.6;
+
+/**
+ * **Cómo responde un eje con centro**: primero la zona muerta y, sobre lo que
+ * queda, la curva. La suave es `(1 − k)·x + k·x³`: impar —a un lado lo mismo
+ * que al otro—, siempre creciente, llega a 1 a fondo y en el centro es más
+ * plana. Lineal, no se toca: sale exactamente lo de `aplicarZonaMuerta`, que
+ * es lo que salía antes de poder elegir.
+ */
+export function respuestaDelEje(v: number, zona: number, curva: Curva = "lineal"): number {
+  const d = aplicarZonaMuerta(v, zona);
+  if (curva === "lineal") return d;
+  return (1 - SUAVIDAD) * d + SUAVIDAD * d * d * d;
+}
+
+/** La zona muerta de fábrica de lo asignado en un aparato: la de su reparto. */
+export const zonaDeFabrica = (m: Pick<MandoLeible, "mapping">): number =>
+  m.mapping === "standard" ? ZONA_MUERTA : ZONA_MUERTA_DEL_JOYSTICK;
+
 const boton = (m: MandoLeible, i: number): boolean => m.buttons[i]?.pressed ?? false;
 const eje = (m: MandoLeible, i: number): number => m.axes[i] ?? 0;
 
@@ -328,36 +373,85 @@ export function leerMando(
    * pie descansa en un extremo, una palanca de gases lejos del centro y el
    * balancín del HOTAS en él. Sin esto, la palanca de gases asignada podía
    * seguir siendo el balancín que el reparto creía ver, y dar timón.
+   *
+   * Y lo mismo un botón asignado, o un gatillo puesto de eje: al reparto le
+   * llega suelto. Si no, el gatillo izquierdo puesto de gas seguiría frenando.
    */
   const ejes = Array.from(m.axes);
+  let botones: { pressed: boolean; value: number }[] | null = null;
+  const soltar = (i: number): void => {
+    if (i >= m.buttons.length) return;
+    botones ??= Array.from(m.buttons, (b) => ({ pressed: b.pressed, value: b.value }));
+    botones[i] = { pressed: false, value: 0 };
+  };
   for (const que of EJES_DE_VUELO) {
     const e = asignado[que];
-    if (e && e.eje < ejes.length) ejes[e.eje] = 0;
+    if (!e) continue;
+    if (e.gatillo) soltar(e.eje);
+    else if (e.eje < ejes.length) ejes[e.eje] = 0;
   }
-  const base = leerConReparto({ id: m.id, mapping: m.mapping, axes: ejes, buttons: m.buttons }, gas, reposo);
-  const consola = m.mapping === "standard";
-  const zona = consola ? ZONA_MUERTA : ZONA_MUERTA_DEL_JOYSTICK;
+  const deBoton = asignado.botones;
+  if (deBoton) for (const que of BOTONES_DE_VUELO) if (deBoton[que] !== undefined) soltar(deBoton[que]);
+  const base = leerConReparto(
+    { id: m.id, mapping: m.mapping, axes: ejes, buttons: botones ?? m.buttons },
+    gas,
+    reposo,
+  );
+  const zona = zonaDeFabrica(m);
   const de = (que: EjeDeVuelo): number | null => {
     const e = asignado[que];
-    if (!e) return null;
-    return signoDeFabrica(que, base.aparato, consola) * (e.invertido ? -1 : 1) * eje(m, e.eje);
+    return e ? crudoDelEje(m, que, e, base.aparato) : null;
+  };
+  const responde = (que: EjeDeVuelo, v: number): number => {
+    const e = asignado[que];
+    return respuestaDelEje(v, e?.zona ?? zona, e?.curva);
   };
   const alabeo = de("alabeo");
   const cabeceo = de("cabeceo");
   const timon = de("timon");
   const palanca = de("gas");
+  const freno = de("freno");
+  const aprieta = (que: "flapsArriba" | "flapsAbajo" | "frenos" | "camara" | "trimArriba" | "trimAbajo" | "reiniciar"): boolean => {
+    const n = deBoton?.[que];
+    return n !== undefined && boton(m, n);
+  };
   return {
     ...base,
     da: {
-      palanca: base.da.palanca || alabeo !== null || cabeceo !== null,
+      alabeo: base.da.alabeo || alabeo !== null,
+      cabeceo: base.da.cabeceo || cabeceo !== null,
       timon: base.da.timon || timon !== null,
       gas: base.da.gas || palanca !== null,
     },
-    roll: alabeo === null ? base.roll : aplicarZonaMuerta(alabeo, zona),
-    pitch: cabeceo === null ? base.pitch : aplicarZonaMuerta(cabeceo, zona),
-    rudder: timon === null ? base.rudder : aplicarZonaMuerta(timon, zona),
+    roll: alabeo === null ? base.roll : responde("alabeo", alabeo),
+    pitch: cabeceo === null ? base.pitch : responde("cabeceo", cabeceo),
+    rudder: timon === null ? base.rudder : responde("timon", timon),
     throttle: palanca === null ? base.throttle : Math.max(0, Math.min(1, (1 + palanca) / 2)),
+    // El freno asignado como eje frena pisado como un freno de pie: ver `FRENO_DE_PIE`.
+    brakes: base.brakes || aprieta("frenos") || (freno !== null && (1 + freno) / 2 > FRENO_DE_PIE),
+    trimArriba: base.trimArriba || aprieta("trimArriba"),
+    trimAbajo: base.trimAbajo || aprieta("trimAbajo"),
+    flapsArriba: base.flapsArriba || aprieta("flapsArriba"),
+    flapsAbajo: base.flapsAbajo || aprieta("flapsAbajo"),
+    camara: aprieta("camara"),
+    reiniciar: aprieta("reiniciar"),
   };
+}
+
+/**
+ * **Lo que da un eje asignado antes de su zona muerta y su curva**, de −1 a 1
+ * y ya con su sentido: lo que la pantalla de los ejes pinta como «dónde está
+ * la palanca». Un gatillo, de suelto (−1) a apretado (1).
+ */
+export function crudoDelEje(
+  m: Pick<MandoLeible, "axes" | "buttons" | "mapping">,
+  que: EjeDeVuelo,
+  e: EjeAsignado,
+  aparato: Aparato,
+): number {
+  const v = e.gatillo ? gatilloComoEje(m.buttons[e.eje]?.value ?? 0) : eje(m as MandoLeible, e.eje);
+  const fabrica = e.gatillo ? 1 : signoDeFabrica(que, aparato, m.mapping === "standard");
+  return fabrica * (e.invertido ? -1 : 1) * v;
 }
 
 /**
@@ -368,6 +462,9 @@ export function leerMando(
  * al revés, se le da la vuelta en la misma pantalla.
  */
 export function signoDeFabrica(que: EjeDeVuelo, aparato: Aparato, consola: boolean): number {
+  // Un gatillo, apretado es más: ver `crudoDelEje`. El freno, sin muelle de
+  // centro, de −1 suelto a 1 pisado; el sentido lo pone `asignar`.
+  if (que === "freno") return 1;
   if (que === "cabeceo") return consola ? -1 : 1;
   if (que === "gas") return GAS_HACIA_DELANTE;
   if (que === "timon") return aparato === "pedales" ? TIMON_DE_LOS_PEDALES : 1;
@@ -407,6 +504,8 @@ function leerConsola(m: MandoLeible): LecturaDelMando {
     reversa: false,
     // El de las tres rayas, «menú» o «start»: el noveno del reparto estándar.
     motor: boton(m, 9),
+    camara: false,
+    reiniciar: false,
   };
 }
 
@@ -451,10 +550,12 @@ function leerHotasX(m: MandoLeible, gas: GasDelHotas): LecturaDelMando {
     reversa: boton(m, 7),
     // El ST de la base de gases, que es el décimo del aparato: ver la cabecera.
     motor: boton(m, 9),
+    camara: false,
+    reiniciar: false,
   };
 }
 
-const DA_TODO: LoQueDa = { palanca: true, timon: true, gas: true };
+const DA_TODO: LoQueDa = { alabeo: true, cabeceo: true, timon: true, gas: true };
 
 /**
  * Hacia dónde da timón a la derecha el eje de los pedales: +1 si el pedal
@@ -556,6 +657,8 @@ const NADA_DE_BOTONES = {
   aerofrenos: false,
   reversa: false,
   motor: false,
+  camara: false,
+  reiniciar: false,
 } as const;
 
 /** Los pedales: timón y frenos de pie, reconocidos por cómo se quedan. */
@@ -568,7 +671,7 @@ function leerPedales(m: MandoLeible, reposo: ComoSeQuedan): LecturaDelMando {
   return {
     ...NADA_DE_BOTONES,
     aparato: "pedales",
-    da: { palanca: false, timon: true, gas: false },
+    da: { alabeo: false, cabeceo: false, timon: true, gas: false },
     roll: 0,
     pitch: 0,
     rudder: aplicarZonaMuerta(timon, ZONA_MUERTA_DEL_JOYSTICK),
@@ -584,7 +687,7 @@ function leerCuadrante(m: MandoLeible, reposo: ComoSeQuedan): LecturaDelMando {
   return {
     ...NADA_DE_BOTONES,
     aparato: "cuadrante",
-    da: { palanca: false, timon: false, gas: true },
+    da: { alabeo: false, cabeceo: false, timon: false, gas: true },
     roll: 0,
     pitch: 0,
     rudder: 0,
@@ -650,8 +753,27 @@ export interface LoJuntado {
 /** Lo que sale sin ningún mando: uno solo, que no se reserva en cada fotograma. */
 const SIN_MANDOS: LoJuntado = { lectura: null, usado: null, aparecen: [] };
 
-type Canal = "palanca" | "timon" | "gas";
-const CANALES: readonly Canal[] = ["palanca", "timon", "gas"];
+/**
+ * Cada mando de vuelo, con su dueño. **La palanca son dos**, alabeo y
+ * cabeceo: se asignan por separado, y el alabeo de un aparato y el cabeceo de
+ * otro tienen que poder convivir.
+ */
+type Canal = "alabeo" | "cabeceo" | "timon" | "gas";
+const CANALES: readonly Canal[] = ["alabeo", "cabeceo", "timon", "gas"];
+
+/**
+ * Pero **se mueven juntos**: quien mueve una palanca se queda con lo que dé
+ * de ella, alabeo y cabeceo. Con dos joysticks sin asignar manda el que se
+ * mueve, entero, como siempre; con el alabeo asignado en uno y el cabeceo en
+ * otro, cada uno solo da lo suyo, y moverlo solo se queda con lo suyo.
+ */
+type Grupo = "palanca" | "timon" | "gas";
+const GRUPOS: readonly Grupo[] = ["palanca", "timon", "gas"];
+const CANALES_DEL: Record<Grupo, readonly Canal[]> = {
+  palanca: ["alabeo", "cabeceo"],
+  timon: ["timon"],
+  gas: ["gas"],
+};
 
 /** Lo que se sabe de cada aparato puesto. */
 interface UnAparato {
@@ -666,24 +788,23 @@ interface UnAparato {
   asignado: AsignacionDeAparato | undefined;
   uso: { botones: boolean[]; ejes: number[] } | null;
   /** Dónde estaba cada mando la última vez que se miró contra él. */
-  readonly ref: Record<Canal, readonly number[] | null>;
+  readonly ref: Record<Grupo, readonly number[] | null>;
 }
 
-/** Qué mando de vuelo de la junta es cada eje asignado. */
-const CANAL_DE: Record<EjeDeVuelo, Canal> = {
-  alabeo: "palanca",
-  cabeceo: "palanca",
-  timon: "timon",
-  gas: "gas",
-};
+/**
+ * Lo asignado que da este mando de vuelo. Cada canal tiene el nombre de su
+ * eje; el freno no es un canal, que los frenos son de cualquiera.
+ */
+const loDaAsignado = (a: AsignacionDeAparato | undefined, c: Canal): boolean => !!a && a[c] !== undefined;
 
-const loDaAsignado = (a: AsignacionDeAparato | undefined, c: Canal): boolean =>
-  !!a && EJES_DE_VUELO.some((que) => CANAL_DE[que] === c && a[que] !== undefined);
+/** Si una lectura da este mando de vuelo. */
+const daElCanal = (l: LecturaDelMando, c: Canal): boolean => (c === "gas" ? l.throttle !== undefined : l.da[c]);
 
 /** Lo que da cada mando de vuelo en una lectura, o `null` si no lo da. */
-function valorDe(l: LecturaDelMando, c: Canal): readonly number[] | null {
-  if (c === "palanca") return l.da.palanca ? [l.roll, l.pitch] : null;
-  if (c === "timon") return l.da.timon ? [l.rudder] : null;
+function valorDe(l: LecturaDelMando, g: Grupo): readonly number[] | null {
+  if (g === "palanca")
+    return l.da.alabeo || l.da.cabeceo ? [l.da.alabeo ? l.roll : 0, l.da.cabeceo ? l.pitch : 0] : null;
+  if (g === "timon") return l.da.timon ? [l.rudder] : null;
   return l.throttle === undefined ? null : [l.throttle];
 }
 
@@ -699,7 +820,7 @@ function cuantoSeFue(a: readonly number[], b: readonly number[]): number {
  * recorrido, que una palanca de gases no tiembla y un 20 % de gas es mucho
  * mover antes de que responda.
  */
-const SE_LO_QUEDA: Record<Canal, number> = { palanca: SE_MUEVE, timon: SE_MUEVE, gas: 0.05 };
+const SE_LO_QUEDA: Record<Grupo, number> = { palanca: SE_MUEVE, timon: SE_MUEVE, gas: 0.05 };
 
 /**
  * **Todos los mandos a la vez**, juntos en una lectura. Ver la cabecera.
@@ -713,7 +834,7 @@ const SE_LO_QUEDA: Record<Canal, number> = { palanca: SE_MUEVE, timon: SE_MUEVE,
  */
 export class JuntaDeMandos {
   private readonly aparatos = new Map<number, UnAparato>();
-  private readonly dueno: Record<Canal, number | null> = { palanca: null, timon: null, gas: null };
+  private readonly dueno: Record<Canal, number | null> = { alabeo: null, cabeceo: null, timon: null, gas: null };
   private clases = new Set<ClaseDeMando>();
   /** Lo que quien juega asignó, por aparato. Ver `flight/asignacion-de-ejes.ts`. */
   private tabla: TablaDeEjes = {};
@@ -742,7 +863,7 @@ export class JuntaDeMandos {
     for (const m of mandos) {
       const suya = this.tabla[m.id];
       if (!tieneAlgo(suya)) continue;
-      asignados ??= { palanca: false, timon: false, gas: false };
+      asignados ??= { alabeo: false, cabeceo: false, timon: false, gas: false };
       for (const c of CANALES) if (loDaAsignado(suya, c)) asignados[c] = true;
     }
 
@@ -770,11 +891,12 @@ export class JuntaDeMandos {
       let lectura = leerMando(m, a.gas, a.reposo, asignado);
       if (asignados) {
         const quita = (c: Canal): boolean => asignados![c] && !loDaAsignado(asignado, c);
-        if (quita("palanca") || quita("timon") || quita("gas"))
+        if (quita("alabeo") || quita("cabeceo") || quita("timon") || quita("gas"))
           lectura = {
             ...lectura,
             da: {
-              palanca: lectura.da.palanca && !quita("palanca"),
+              alabeo: lectura.da.alabeo && !quita("alabeo"),
+              cabeceo: lectura.da.cabeceo && !quita("cabeceo"),
               timon: lectura.da.timon && !quita("timon"),
               gas: lectura.da.gas && !quita("gas"),
             },
@@ -793,16 +915,20 @@ export class JuntaDeMandos {
        * con él al enchufarlo: quien enchufa pedales quiere el timón en los
        * pies, y no tener que pisar a fondo para quitárselo al giro del mango.
        */
-      const soloUno = Number(lectura.da.palanca) + Number(lectura.da.timon) + Number(lectura.da.gas) === 1;
-      for (const c of CANALES) {
-        const v = valorDe(lectura, c);
-        const ref = a.ref[c];
-        if (v === null) a.ref[c] = null;
-        else if (this.dueno[c] === m.index) a.ref[c] = v;
-        else if (nuevo && !soloUno) a.ref[c] = v;
-        else if (nuevo || ref === null || cuantoSeFue(v, ref) > SE_LO_QUEDA[c]) {
-          this.dueno[c] = m.index;
-          a.ref[c] = v;
+      const soloUno =
+        Number(lectura.da.alabeo || lectura.da.cabeceo) + Number(lectura.da.timon) + Number(lectura.da.gas) === 1;
+      for (const g of GRUPOS) {
+        const v = valorDe(lectura, g);
+        const ref = a.ref[g];
+        // Si ya es suyo todo lo que da de este mando, solo se sigue dónde está.
+        let todo = true;
+        for (const c of CANALES_DEL[g]) if (daElCanal(lectura, c) && this.dueno[c] !== m.index) todo = false;
+        if (v === null) a.ref[g] = null;
+        else if (todo) a.ref[g] = v;
+        else if (nuevo && !soloUno) a.ref[g] = v;
+        else if (nuevo || ref === null || cuantoSeFue(v, ref) > SE_LO_QUEDA[g]) {
+          for (const c of CANALES_DEL[g]) if (daElCanal(lectura, c)) this.dueno[c] = m.index;
+          a.ref[g] = v;
         }
       }
     }
@@ -819,11 +945,12 @@ export class JuntaDeMandos {
      */
     const de = (c: Canal): LecturaDelMando | null => {
       if (this.dueno[c] === null)
-        this.dueno[c] = lecturas.find(({ lectura }) => valorDe(lectura, c) !== null)?.index ?? null;
+        this.dueno[c] = lecturas.find(({ lectura }) => daElCanal(lectura, c))?.index ?? null;
       const suya = lecturas.find(({ index }) => index === this.dueno[c]);
-      return suya && valorDe(suya.lectura, c) !== null ? suya.lectura : null;
+      return suya && daElCanal(suya.lectura, c) ? suya.lectura : null;
     };
-    const palanca = de("palanca");
+    const alabeo = de("alabeo");
+    const cabeceo = de("cabeceo");
     const timon = de("timon");
     const gas = de("gas");
     const alguno = (k: keyof typeof NADA_DE_BOTONES): boolean =>
@@ -833,14 +960,15 @@ export class JuntaDeMandos {
       usado,
       aparecen,
       lectura: {
-        aparato: (palanca ?? primera).aparato,
+        aparato: (alabeo ?? cabeceo ?? primera).aparato,
         da: {
-          palanca: palanca !== null,
+          alabeo: alabeo !== null,
+          cabeceo: cabeceo !== null,
           timon: timon !== null,
           gas: lecturas.some(({ lectura }) => lectura.da.gas),
         },
-        roll: palanca?.roll ?? 0,
-        pitch: palanca?.pitch ?? 0,
+        roll: alabeo?.roll ?? 0,
+        pitch: cabeceo?.pitch ?? 0,
         rudder: timon?.rudder ?? 0,
         throttle: gas?.throttle,
         brakes: alguno("brakes"),
@@ -852,6 +980,8 @@ export class JuntaDeMandos {
         aerofrenos: alguno("aerofrenos"),
         reversa: alguno("reversa"),
         motor: alguno("motor"),
+        camara: alguno("camara"),
+        reiniciar: alguno("reiniciar"),
       },
     };
   }
