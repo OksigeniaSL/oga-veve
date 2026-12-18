@@ -208,12 +208,24 @@ export function seVenLasDosCaras(
  * De qué lado de la cresta queda la cara verde, mirando desde los ojos hacia
  * la cresta. Con la Z hacia el sur, la derecha de mirar hacia `(vx, vz)` es
  * `(−vz, vx)`: mirando al norte, el este.
+ *
+ * **Y mirando la cresta de frente, a la izquierda.** Así una cara queda
+ * delante y la otra detrás, no a los lados, y ningún lado de la tarjeta es
+ * el de verdad: la tarjeta se dibuja entonces como en un libro, con el
+ * viento entrando por la izquierda. Solo cuando se mira a lo largo de la
+ * cresta —una cara a cada lado del morro— la ladera verde va del lado en que
+ * se ve. Medido en el banco: desde el lado verde de la Dorsal, con el morro
+ * hacia ella, la cuenta sin esto salía de un lado o del otro por unos metros.
  */
 export function ladoDeLaCara(ojo: { readonly x: number; readonly z: number }, tramo: TramoDeLaRaya): "izquierda" | "derecha" {
   const vx = tramo.cresta.x - ojo.x;
   const vz = tramo.cresta.z - ojo.z;
-  const hacia = (tramo.verde.x - tramo.cresta.x) * -vz + (tramo.verde.z - tramo.cresta.z) * vx;
-  return hacia >= 0 ? "derecha" : "izquierda";
+  const ax = tramo.verde.x - tramo.cresta.x;
+  const az = tramo.verde.z - tramo.cresta.z;
+  const aLaDerecha = ax * -vz + az * vx;
+  const haciaLosOjos = ax * vx + az * vz;
+  if (Math.abs(aLaDerecha) < Math.abs(haciaLosOjos)) return "izquierda";
+  return aLaDerecha >= 0 ? "derecha" : "izquierda";
 }
 
 /**

@@ -10,6 +10,7 @@ import {
   DELANTE,
   ISLAS_CON_RAYA,
   LaRayaDelAlisio,
+  ladoDeLaCara,
   POR_ENCIMA_DE_LA_CRESTA,
   SE_EXPLICA_HASTA_LA_VEZ,
   SE_RECUERDA_HASTA_LA_VEZ,
@@ -94,6 +95,20 @@ describe("solo se señala con las dos caras a la vista", () => {
     const deLado = seVenLasDosCaras([TRAMO], { x: -8000, y: 4000, z: 0, rumbo: 90 }, sierra, null);
     // Mirando al este a lo largo de la cresta, el norte —lo verde— queda a la izquierda.
     expect(deLado?.verdeA).toBe("izquierda");
+  });
+
+  it("de frente a la cresta, la tarjeta va como en un libro; a lo largo, del lado en que se ve", () => {
+    // Desde el lado verde y desde el seco, de frente: a la izquierda, por unos metros que se corra el ojo.
+    for (const ojo of [
+      { x: 30, z: -8000 },
+      { x: -30, z: -8000 },
+      { x: 30, z: 8000 },
+      { x: -30, z: 8000 },
+    ])
+      expect(ladoDeLaCara(ojo, TRAMO), JSON.stringify(ojo)).toBe("izquierda");
+    // A lo largo de la cresta, hacia el este el norte queda a la izquierda; hacia el oeste, a la derecha.
+    expect(ladoDeLaCara({ x: -8000, z: 0 }, TRAMO)).toBe("izquierda");
+    expect(ladoDeLaCara({ x: 8000, z: 0 }, TRAMO)).toBe("derecha");
   });
 
   it("demasiado bajo, la cara de detrás no se ve, y no se dice", () => {

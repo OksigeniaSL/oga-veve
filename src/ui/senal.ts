@@ -1473,8 +1473,9 @@ const hito = (clase: string, lado: string): string =>
  * el lado verde, sube por la ladera —ahí se le pega la nube y cae la
  * llovizna— y baja por el otro lado sin nada. Sin una palabra: quien tiene
  * cuatro años ve una montaña verde de un lado y amarilla del otro, una nube
- * pegada al verde y una flecha que pasa por encima. La ladera verde va del
- * lado en que se ve desde el avión; ver `ladoDeLaCara` en
+ * pegada al verde y una flecha que pasa por encima. Volando a lo largo de la
+ * cresta, la ladera verde va del lado en que se ve; mirándola de frente, a la
+ * izquierda, como en un libro. Ver `ladoDeLaCara` en
  * `world/lado-verde-y-seco.ts`.
  */
 const LADERAS = `
