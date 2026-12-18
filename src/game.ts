@@ -1404,6 +1404,7 @@ import {
   arcosDelCabeceo,
   colorDeLaCuna,
   flechasDelAvion,
+  aireQueBajaDelPaso,
   PESO_EN_ENVERGADURAS,
   torbellinosDelAvion,
   umbralesDeLaCuna,
@@ -26321,7 +26322,7 @@ export class Game {
       s.alpha,
       s.airspeed,
       this.clock.elapsedTime,
-      aireQueBajaALaVista(this.tier.avisos) ? fuerzas.aireQueBaja : null,
+      aireQueBajaALaVista(this.tier.avisos) ? aireQueBajaDelPaso(fuerzas, s.airspeed) : null,
       torbellinosALaVista(this.tier.avisos)
         ? torbellinosDelAvion(fuerzas.peso / GRAVITY, s.airspeed, envergadura, s.heightAboveGround)
         : null,

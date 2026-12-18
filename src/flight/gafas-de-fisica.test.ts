@@ -40,6 +40,7 @@ import {
   flechasDelAvion,
   MARGEN_DE_LA_FINAL,
   MARGEN_ROJO,
+  aireQueBajaDelPaso,
   NUCLEO_DIBUJADO,
   torbellinosDelAvion,
   umbralesDeLaCuna,
@@ -406,6 +407,18 @@ describe("el aire que baja detrás del ala", () => {
     expect(Math.atan(aire.deLaLinea.uCaida!.value)).toBeCloseTo(f.aireQueBaja, 12);
     expect(aire.grupo.visible).toBe(true);
     aire.dispose();
+  });
+
+  it("sin aire que pase por el ala no hay líneas, aunque el coeficiente valga algo", () => {
+    const a = AVIONES[0]!;
+    const { m, c } = volando(a, TAGUATO.assists, a.rotationSpeed * 1.3);
+    m.step(DT, c);
+    const f = m.fuerzas();
+    expect(aireQueBajaDelPaso(f, m.state.airspeed)).toBe(f.aireQueBaja);
+    expect(aireQueBajaDelPaso({ ...f, aireQueBaja: 0.01 }, 0)).toBeNull();
+    expect(aireQueBajaDelPaso({ ...f, aireQueBaja: 0.01 }, 0.4)).toBeNull();
+    // Parado con viento sí: el aire pasa y el ala lo tuerce.
+    expect(aireQueBajaDelPaso({ ...f, aireQueBaja: 0.01 }, 10)).toBe(0.01);
   });
 
   it("en todos los peldaños: es la otra mitad de la flecha de la sustentación", () => {

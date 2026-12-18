@@ -146,8 +146,11 @@ const MAX_SUBSTEP = 1 / 240;
  * pestaña en segundo plano se encarga `visibilitychange`.
  */
 export const MAX_PASO = 1;
-/** Por debajo de esta velocidad no hay aerodinámica que valga. */
-const MIN_AIRSPEED = 0.5;
+/**
+ * Por debajo de esta velocidad no hay aerodinámica que valga. Se exporta para
+ * las gafas de física: sin aire que pase por el ala, no hay aire que baje.
+ */
+export const MIN_AIRSPEED = 0.5;
 /**
  * Umbrales de rotura, en modo Piloto. En Arcade se relajan mucho: ver
  * `crashLimits`.

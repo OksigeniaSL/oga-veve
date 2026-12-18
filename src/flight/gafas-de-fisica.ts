@@ -43,6 +43,7 @@ import {
   nucleoDelTorbellino,
   separacionDeTorbellinos,
 } from "./estela";
+import { MIN_AIRSPEED } from "./fdm";
 import { anguloDePerdida, sustentacionDeLosFlaps } from "./flaps";
 import type { Fuerzas } from "./model";
 
@@ -295,6 +296,18 @@ export function torbellinosDelAvion(
   // Lo que baja el par en el primer segundo: entero, que se apagan a los minutos.
   const w0 = edadDeLaEstela(gamma, separacion, 1).bajado;
   return { gamma, separacion, nucleo, giro, enrollado: giro / velocidad, bajada: w0 / velocidad };
+}
+
+/**
+ * **El ángulo del aire que baja detrás del ala**, rad, o `null` si no pasa aire
+ * por el ala: el del paso, `Fuerzas.aireQueBaja`, sin agrandarlo. Con el avión
+ * quieto y sin viento el coeficiente sigue valiendo algo, pero no hay aire que
+ * empujar: por debajo de la velocidad a la que el modelo deja de tener
+ * aerodinámica (`MIN_AIRSPEED`), no hay líneas. Con viento, aunque esté parado,
+ * sí: el aire pasa y el ala lo tuerce.
+ */
+export function aireQueBajaDelPaso(f: Readonly<Fuerzas>, velocidad: number): number | null {
+  return velocidad > MIN_AIRSPEED ? f.aireQueBaja : null;
 }
 
 /**
