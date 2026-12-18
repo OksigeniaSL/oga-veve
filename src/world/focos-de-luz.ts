@@ -21,9 +21,10 @@
  * otro lado de la frontera: a Encarnación la alumbra Posadas, y a Ciudad del
  * Este, Foz de Iguazú. Y los pueblos de las islas pequeñas, aunque sean de
  * cinco mil, porque son los que hay. En Canarias, los municipios cuya gente
- * vive casi toda en la costa —Arona en Los Cristianos, San Bartolomé de
- * Tirajana en Playa del Inglés— van con el centro del núcleo y no con el del
- * casco, que está monte arriba y no es de donde sale la luz.
+ * vive casi toda, o la mayoría, en la costa —Arona en Los Cristianos, San
+ * Bartolomé de Tirajana en Playa del Inglés, San Miguel de Abona en Las
+ * Chafiras— van con el centro del núcleo y no con el del casco, que está monte
+ * arriba y no es de donde sale la luz.
  *
  * Lo que no está, no alumbra: un pueblo pequeño suelto en el campo no aclara
  * el cielo más que unos kilómetros alrededor, y no se ha buscado.
@@ -133,14 +134,16 @@ export const FOCOS_DE_LUZ: readonly FocoDeLuz[] = [
   // En San Isidro: ver la cabecera.
   { nombre: "Granadilla de Abona", pais: "ES", lat: 28.0734, lon: -16.5564, poblacion: 60286, fueraDeLaZona: "Tenerife" },
   { nombre: "Vilaflor de Chasna", pais: "ES", lat: 28.1588, lon: -16.6473, poblacion: 1985, fueraDeLaZona: "Tenerife" },
-  // En Las Chafiras, entre Guargacho, Llano del Camello y Golf del Sur: ver la cabecera.
+  // En Las Chafiras: con Guargacho y El Roque, dos tercios de su gente, y el
+  // casco, uno de cada siete (nomenclátor del INE, 2014). Ver la cabecera.
   { nombre: "San Miguel de Abona", pais: "ES", lat: 28.0479, lon: -16.6227, poblacion: 24789, fueraDeLaZona: "Tenerife" },
   // En Los Cristianos: ver la cabecera.
   { nombre: "Arona", pais: "ES", lat: 28.0526, lon: -16.7170, poblacion: 89534, fueraDeLaZona: "Tenerife" },
   // En Costa Adeje: ver la cabecera.
   { nombre: "Adeje", pais: "ES", lat: 28.0870, lon: -16.7358, poblacion: 49753, leyDelCielo: "Tenerife" },
   { nombre: "Guía de Isora", pais: "ES", lat: 28.2152, lon: -16.7590, poblacion: 22947, leyDelCielo: "Tenerife" },
-  // En Puerto de Santiago, con Los Gigantes y Playa de la Arena: ver la cabecera.
+  // En Puerto de Santiago: con Los Gigantes, casi dos tercios de su gente, y
+  // el casco, uno de cada veinticinco (nomenclátor del INE, 2014). Ver la cabecera.
   { nombre: "Santiago del Teide", pais: "ES", lat: 28.2380, lon: -16.8408, poblacion: 12962, leyDelCielo: "Tenerife" },
   { nombre: "Buenavista del Norte", pais: "ES", lat: 28.3330, lon: -16.8663, poblacion: 4700, leyDelCielo: "Tenerife" },
   { nombre: "Los Silos", pais: "ES", lat: 28.3523, lon: -16.8143, poblacion: 4788, leyDelCielo: "Tenerife" },
