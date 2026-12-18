@@ -788,6 +788,26 @@ const comprobarSiVolo = (nombre, ok, detalle, porque) => {
   comprobar(nombre, ok, detalle, porque);
 };
 
+/**
+ * Lo mismo, pero **sin misión**: con una (`OGA_MISION`), la aguja lleva a su
+ * objetivo de ahora y no al campo, y el banco, que salta a la final del
+ * destino, se salta los objetivos de por medio. Lo que mira adónde señala la
+ * aguja no se mide entonces: se dice que no se midió.
+ */
+const comprobarSinMision = (nombre, ok, detalle, porque) => {
+  if (process.env.OGA_MISION) {
+    resultados.push({
+      nombre,
+      ok: true,
+      sinMedir: true,
+      detalle: `no se midió: con la misión ${process.env.OGA_MISION}, la aguja lleva a su objetivo`,
+      porque,
+    });
+    return;
+  }
+  comprobar(nombre, ok, detalle, porque);
+};
+
 // ── El vuelo ──────────────────────────────────────────────────────────────
 
 /*
@@ -14438,7 +14458,7 @@ if (DESTINO) {
     );
   }
   const metros = a.aguja?.metros ?? NaN;
-  comprobar(
+  comprobarSinMision(
     "y en tierra allí la aguja señala su pista",
     Number.isFinite(metros) && metros < 10000,
     Number.isFinite(metros)
@@ -14568,7 +14588,7 @@ if (DESTINO) {
   );
   const alDeSalida = v.alUmbral ?? NaN;
   const agujaA = v.aguja?.metros ?? NaN;
-  comprobar(
+  comprobarSinMision(
     "y volviéndose a medio camino, la aguja señala el campo de salida",
     Number.isFinite(agujaA) &&
       Number.isFinite(alDeSalida) &&
