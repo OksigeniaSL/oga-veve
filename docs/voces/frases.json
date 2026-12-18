@@ -27208,5 +27208,47 @@
       "use_speaker_boost": false,
       "speed": 0.95
     }
+  },
+  {
+    "id": "arco.instructora.tipo",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "¡Mirá! Los bomberos te saludan con un arco de agua: es tu primer vuelo con este avión. Pasá despacito por debajo.",
+    "para": "arco de agua, la instructora, sin pasaje y en los peldaños de abajo: el primer vuelo con un tipo de avión: los bomberos lo saludan al llegar"
+  },
+  {
+    "id": "arco.comandante.tipo",
+    "voz": "comandante",
+    "idioma": "es-PY",
+    "texto": "Señores pasajeros, miren por la ventanilla: los bomberos del aeropuerto nos saludan con un arco de agua. Es mi primer vuelo con este avión, y así se celebra.",
+    "para": "arco de agua, la comandante por la megafonía, con pasaje: el primer vuelo con un tipo de avión: los bomberos lo saludan al llegar"
+  },
+  {
+    "id": "arco.instructora.ruta",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "¡Mirá! Un arco de agua: es la primera vez que llegás acá con este avión. Así se recibe una ruta nueva.",
+    "para": "arco de agua, la instructora, sin pasaje y en los peldaños de abajo: la primera vez de una ruta: un destino nuevo con ese avión"
+  },
+  {
+    "id": "arco.comandante.ruta",
+    "voz": "comandante",
+    "idioma": "es-PY",
+    "texto": "Señores pasajeros, ese arco de agua es para nosotros: estrenamos ruta, y los bomberos del aeropuerto nos dan la bienvenida.",
+    "para": "arco de agua, la comandante por la megafonía, con pasaje: la primera vez de una ruta: un destino nuevo con ese avión"
+  },
+  {
+    "id": "arco.instructora.jubilacion",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "Un arco de agua para vos: con tantas horas de vuelo, así despiden los bomberos a un comandante que se jubila. ¡Gracias por tantos vuelos!",
+    "para": "arco de agua, la instructora, sin pasaje y en los peldaños de abajo: el último aterrizaje de un comandante que se jubila, a las 150 horas con cuatro barras"
+  },
+  {
+    "id": "arco.comandante.jubilacion",
+    "voz": "comandante",
+    "idioma": "es-PY",
+    "texto": "Señores pasajeros, este aterrizaje es de despedida: con él cumplo las horas de toda una carrera, y los bomberos me saludan con un arco de agua, como a quien se jubila. Gracias por volar conmigo.",
+    "para": "arco de agua, la comandante por la megafonía, con pasaje: el último aterrizaje de un comandante que se jubila, a las 150 horas con cuatro barras"
   }
 ]

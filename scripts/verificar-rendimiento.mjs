@@ -110,6 +110,16 @@
  * él, de frente, que es donde se juntan el faro, la gente, los acantilados y el
  * mar. Ver `TENO` en `content/missions.ts`.
  *
+ * ## Y con el arco de agua delante
+ *
+ * `OGA_ARCO=1` mide además, en el puesto, **con el arco de agua puesto a
+ * cuarenta metros por delante del avión** y el agua corriendo: los camiones del
+ * campo y sus chorros, que es lo que se dibuja cuando sale. Y justo después, en
+ * el mismo sitio, **sin él** (`sinArco`): entre el puesto y el arco el mundo
+ * sigue bajando lo que le falta, y la diferencia que es el arco y nada más es la
+ * de esas dos. Sin el arco el juego no dibuja nada de él: el puesto de siempre
+ * lo dice. Ver `world/arco-de-agua.ts`.
+ *
  * ## Y solo un sitio, con su perfil
  *
  * `OGA_SITIOS=crucero` mide solo esos sitios (lista con comas), para repetir
@@ -216,6 +226,7 @@ const CON_GPU = process.env.OGA_GPU === "1";
 const CON_TARJETA = process.env.OGA_TARJETA === "1";
 const CON_HISTORIA = process.env.OGA_HISTORIA === "1";
 const CON_TORMENTA = process.env.OGA_TORMENTA === "1";
+const CON_ARCO = process.env.OGA_ARCO === "1";
 const navegador = await chromium.launch({
   executablePath: "/usr/bin/google-chrome",
   /*
@@ -429,6 +440,8 @@ for (const [carga, escenario] of ESCENARIOS.entries()) {
     }, sitio);
   for (const sitio of CON_TORMENTA ? ["lejos", "cerca", "sinNube", "dentro"] : [
     "puesto",
+    // El arco de agua, en el mismo puesto y justo después. Ver «Y con el arco de agua delante».
+    ...(CON_ARCO ? ["arco", "sinArco"] : []),
     "aire",
     /*
      * **Y en crucero**, a tres mil metros sobre el campo: es donde más isla
@@ -462,7 +475,9 @@ for (const [carga, escenario] of ESCENARIOS.entries()) {
      * recién empezado, se queda como lo deja el juego; y como reiniciar apaga,
      * se pone en cada sitio. El helicóptero del faro no pasa por aquí.
      */
-    if (sitio !== "puesto" && sitio !== "lejos" && MISION !== "teno") {
+    // El arco, solo en su sitio: puesto antes de medirlo y quitado al seguir.
+    if (CON_ARCO && sitio !== "arco") await page.evaluate(() => globalThis.__oga.arcoDeAgua?.(null));
+    if (sitio !== "puesto" && sitio !== "arco" && sitio !== "sinArco" && sitio !== "lejos" && MISION !== "teno") {
       await ponerEnMarcha(page);
       if (!vigilado) await vigilarElMotor(page);
       vigilado = true;
@@ -547,6 +562,13 @@ for (const [carga, escenario] of ESCENARIOS.entries()) {
         const z = f.z;
         o.colocar(x, o.suelo(x, z) + 100, z, 20, -Math.PI / 2);
       }, FARO_DE_TENO);
+    if (sitio === "arco") {
+      const camiones = await page.evaluate(() => globalThis.__oga.arcoDeAgua(40)?.camiones ?? 0);
+      console.log(`  (el arco de agua, con ${camiones} camión${camiones === 1 ? "" : "es"}, a 40 m del avión)`);
+      // Lo que tarda el agua en llegar al otro lado, y algo más.
+      await page.waitForTimeout(4500);
+    }
+    if (sitio === "sinArco") await page.waitForTimeout(1500);
     if (sitio === "teno") {
       await aTeno();
       await page.waitForTimeout(3000);

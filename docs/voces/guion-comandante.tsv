@@ -605,3 +605,6 @@
 605	autoinfo.solo.base	base runway
 606	autoinfo.solo.final	final runway
 607	autoinfo.solo.libre	clear of runway
+608	arco.comandante.tipo	Señores pasajeros, miren por la ventanilla: los bomberos del aeropuerto nos saludan con un arco de agua. Es mi primer vuelo con este avión, y así se celebra.
+609	arco.comandante.ruta	Señores pasajeros, ese arco de agua es para nosotros: estrenamos ruta, y los bomberos del aeropuerto nos dan la bienvenida.
+610	arco.comandante.jubilacion	Señores pasajeros, este aterrizaje es de despedida: con él cumplo las horas de toda una carrera, y los bomberos me saludan con un arco de agua, como a quien se jubila. Gracias por volar conmigo.

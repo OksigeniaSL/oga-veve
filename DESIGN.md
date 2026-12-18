@@ -679,6 +679,11 @@ nada.
 - **Los pictogramas del primer peldaño** no llevan agujas, que ya son una convención: la velocidad es el avioncito
   entre una tortuga y un pájaro, la altura es el avión subiendo sobre un cerro, el motor es una hélice que gira más
   deprisa con más gas (el fan en su góndola en los reactores). Si hace falta explicarlo, no vale para ese peldaño.
+- **El arco de agua** (#143, `src/world/arco-de-agua.ts`): dos camiones de bomberos del campo a los lados de la calle,
+  fuera de su zona libre, y el agua de sus monitores cruzando por encima de la cola. Sale una vez por motivo —el
+  primer vuelo con un tipo, un destino nuevo con él y la jubilación a las 150 horas con cuatro barras— y nunca donde
+  no hay bomberos. No es una medalla ni lleva tarjeta: es una bienvenida o una despedida, y la dice una sola voz, la
+  comandante con pasaje y la instructora abajo sin él.
 - Los iconos son de 24 × 24 y los dibujos de la señal son los mismos que los de las luces del cuadro: quien aprendió
   uno reconoce el otro. Nada de ojos grandes ni de mascotas: las aves, los aviones y la gente, dibujados como son.
 

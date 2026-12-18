@@ -33,6 +33,7 @@ import {
   SRGBColorSpace,
 } from "three";
 import { mulberry32 } from "./noise";
+import { UNA_PASADA } from "./una-pasada";
 
 /** Dónde está el banco y cuánto mide, en metros del mundo. */
 export interface BancoDeNiebla {
@@ -133,6 +134,8 @@ export function mantaDeNiebla(banco: BancoDeNiebla): MantaDeNiebla {
     depthWrite: false,
     side: DoubleSide,
     fog: true,
+    // Una lámina plana: de ella se ve una cara cada vez. Ver `una-pasada.ts`.
+    ...UNA_PASADA,
   });
   /*
    * Dieciséis cuadros por lado para que la curvatura del dibujo la doble con

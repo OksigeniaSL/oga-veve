@@ -11035,6 +11035,8 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
     // Y las que se fueron de la vista en la cola y sonaron con su gemela: ver `enSuLugar` en `game.ts`.
     dichasEnSuLugar: o.juegoParaTrazas?.()?.loNombradoParaBanco?.dichasEnSuLugar ?? [],
     consejos: (o.cantados?.() ?? []).filter((c) => /^(consejo|paso )/.test(c)).map((c) => c.split(" [")[0]),
+    // Y el arco de agua, si esta llegada lo trajo: por qué, dónde y cuándo se abrió (#143).
+    arco: (o.cantados?.() ?? []).filter((c) => /^arco de agua/.test(c)).map((c) => c.split(" [")[0]),
     /*
      * **Y la voz de la máquina, que no pasa por ninguna boca**: la cuenta y
      * los avisos de las cajas. Con la cuenta, cada número con lo que marcaba
@@ -11991,6 +11993,8 @@ comprobar(
   "nombrar el PAPI sin la pista en la pantalla es lo del 273",
 );
 for (const c of vuelo.consejos ?? []) console.log(`      ${c}`);
+// El arco de agua no se comprueba: sale una vez por motivo, y depende de lo guardado de antes. Se cuenta.
+for (const c of vuelo.arco ?? []) console.log(`  · ${c}`);
 
 /*
  * **Y cada paso que la cadena da por hablado, se oye** (H200). La traza decía

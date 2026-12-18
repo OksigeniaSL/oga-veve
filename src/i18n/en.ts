@@ -4323,4 +4323,17 @@ export const EN: Dictionary = {
   "pantalla.datos.eta": "Arrival, Asunción time",
   "pantalla.datos.dtg": "Distance to go",
   "pantalla.datos.ete": "Time to go",
+  // The water arch (#143). See `flight/arco-de-agua.ts`.
+  "arco.instructora.tipo":
+    "Look! The fire crews are greeting you with a water arch: it's your first flight in this airplane. Taxi slowly underneath.",
+  "arco.instructora.ruta":
+    "Look! A water arch: it's the first time you've flown here in this airplane. That's how a new route is welcomed.",
+  "arco.instructora.jubilacion":
+    "A water arch, just for you: after so many flying hours, this is how the fire crews say goodbye to a captain who retires. Thank you for all those flights!",
+  "arco.comandante.tipo":
+    "Ladies and gentlemen, look out of the window: the airport fire crews are greeting us with a water arch. It's my first flight in this airplane, and this is how it's celebrated.",
+  "arco.comandante.ruta":
+    "Ladies and gentlemen, that water arch is for us: we're opening a new route, and the airport fire crews are welcoming us.",
+  "arco.comandante.jubilacion":
+    "Ladies and gentlemen, this landing is a farewell: with it I complete the hours of a whole career, and the fire crews are saluting me with a water arch, as they do for anyone who retires. Thank you for flying with me.",
 };

@@ -2253,6 +2253,12 @@ export function abrirLaVentanaDePruebas(juego: Game): void {
     /** La raya entera de ahora, la que mira el tractor, en coordenadas del mundo. */
     laRaya: () => juego.plan?.laRaya ?? [],
     ruta: () => juego.plan?.rutaVisible() ?? [],
+    /**
+     * El arco de agua (#143) puesto `adelante` metros por delante del avión, con el
+     * agua corriendo; con `"raya"`, donde lo pondría una llegada en la raya de ahora
+     * leída al revés; con `null`, quitado. Para el banco de rendimiento y las capturas.
+     */
+    arcoDeAgua: (adelante: number | "raya" | null) => juego.arcoParaBanco(adelante),
     /** La puerta asignada a esta llegada. Tiene que ser siempre la misma. */
     puerta: () => juego.plan?.puertaAsignada ?? null,
     /** Y la misma sin redondear, que es donde se ven las horquillas. */
