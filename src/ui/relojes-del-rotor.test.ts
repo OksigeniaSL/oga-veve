@@ -12,6 +12,7 @@ import { UH_1H_EN_DESARROLLO } from "../flight/uh-1h-en-desarrollo";
 import { anguloEn, cuadroDe, enLaEscala, instrumentosDe, type Escala } from "./cuadro";
 import { BANDA, cajaDe, familiaDe, LETRAS_DESDE, CIFRAS_DESDE } from "./familia";
 import { columnaDelRotor, repartoDeLaColumna, tacometroDobleSvg } from "./relojes-del-rotor";
+import { CuadroDelTelefono } from "./cuadro-telefono";
 
 const UH = UH_1H_EN_DESARROLLO;
 const c = cuadroDe(UH);
@@ -80,6 +81,17 @@ describe("el cuadro del UH-1H", () => {
   it("no lleva ventanilla ALT: el UH-1H no tiene automático, y en el teléfono no salen sus teclas", () => {
     expect(llevaVentanillaDeAltitud(UH)).toBe(false);
     expect(llevaVentanillaDeAltitud(SUPER_PUMA_EN_EL_JUEGO)).toBe(true);
+  });
+
+  it("en el teléfono lleva la losa del rotor, que pone grande su columna de relojes", () => {
+    const tel = new CuadroDelTelefono();
+    const html = tel.markup(UH, 3);
+    expect(html).toContain('data-tel="rotor"');
+    expect(html).toMatch(/tel__losa--rotor"\s+data-tel-grande="motor"/);
+    // Sin ventanilla, no hay teclas de altitud.
+    expect(html).not.toContain(`class="tel__tecla"`);
+    expect(new CuadroDelTelefono().markup(SUPER_PUMA_EN_EL_JUEGO, 3)).not.toContain('data-tel="rotor"');
+    expect(new CuadroDelTelefono().markup(ARASUNU, 3)).not.toContain('data-tel="rotor"');
   });
 
   it("el anemómetro, sin los arcos de un ala: solo la raya de la que no se pasa", () => {
