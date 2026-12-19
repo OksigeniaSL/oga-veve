@@ -79,8 +79,8 @@ describe("es una isla, y la misma en cada partida", () => {
     const huella = [0, 0.25, 0.5, 0.75].map((f) =>
       Math.round(alturas[Math.floor(f * n) * n + Math.floor(n / 2)]!),
     );
-    // Fondo del mar al norte, costa, cumbre y mar al sur, por el meridiano del centro.
-    expect(huella).toEqual([-140, 108, 906, -26]);
+    // El mar al norte, la costa, la cumbre y el mar al sur, por el meridiano del centro.
+    expect(huella).toEqual([0, 108, 906, 0]);
   });
 
   it("con mar alrededor: todo el borde del mapa es agua", () => {

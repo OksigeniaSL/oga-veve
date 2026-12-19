@@ -125,9 +125,8 @@ export function prepararIsla(isla: IslaInventada, semilla: number): Preparada {
 }
 
 /**
- * La cota de la isla en un punto, m. Bajo el agua sigue: el fondo cae hasta
- * ciento cuarenta metros, que basta para que el mar se lea oscuro y no hace
- * falta más —lo que queda con las cuatro esquinas bajo el agua no se malla—.
+ * La cota de la isla en un punto, m. Fuera de la costa, cero: lo que queda con
+ * las cuatro esquinas bajo el agua no se malla, y el mar lo pinta el agua.
  */
 export function alturaDeLaIsla(p: Preparada, x: number, z: number): number {
   const { isla, ruido } = p;
@@ -186,10 +185,12 @@ export function alturaDeLaIsla(p: Preparada, x: number, z: number): number {
   if (enCumbre > 0) h -= 85 * enCumbre * enCumbre;
 
   // ── El fondo ──
-  if (u >= 1) {
-    const fondo = -Math.min(140, (u - 1) * 700);
-    h = Math.min(h, 0) + fondo;
-  }
+  // A cero, dos metros bajo la lámina, como el mar de Copernicus en las islas
+  // de verdad. Se probó hundido hasta ciento cuarenta metros, y los cuadros
+  // de la orilla —los que tienen una esquina en tierra y se mallan— bajaban
+  // en picado hasta el fondo: a través del agua se veía una falda de dientes
+  // de sierra alrededor de toda la isla.
+  if (u >= 1) h = Math.min(h, 0);
 
   // ── La fajana ──
   return conLaFajana(isla, ruido, x, z, h);
