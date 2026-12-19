@@ -6375,6 +6375,8 @@ export class Game {
    * `missions/nevera.ts`.
    */
   private frio: FrioDeLaNevera | null = null;
+  /** Cuándo empezó la misión de la nevera, en el reloj del juego: su frío corre desde ahí. */
+  private neveraDesde = 0;
   /**
    * **Quien dibuja la gente que sube y baja** en las esperas de una misión.
    * Las figuras, desde el constructor; sin ellas, la espera funciona igual.
@@ -48599,6 +48601,7 @@ export class Game {
      * Ver `tiempoDelPlan`.
      */
     this.frio = null;
+    this.neveraDesde = this.relojDelJuego;
     this.cargarLaNevera();
     this.pintarLaCarga(false);
   }
@@ -48606,7 +48609,10 @@ export class Game {
   /**
    * La nevera se carga cuando el campo de destino ya está en el vuelo: sin él,
    * el plan saldría de un vuelo local y el frío sería el de dar una vuelta.
-   * Hasta entonces, la nevera se dibuja sin reloj.
+   * Hasta entonces, la nevera se dibuja sin reloj, **pero el frío ya corre**:
+   * al cargarla se descuenta lo que pasó desde que empezó la misión. El
+   * vecino se monta rodando, y sin esto el tiempo en tierra no contaba, que
+   * es justo lo que la misión enseña a no perder.
    */
   private cargarLaNevera(): void {
     const mision = this.missions.active;
@@ -48616,7 +48622,10 @@ export class Game {
     this.frio = new FrioDeLaNevera(
       tiempoDelPlan(this.aircraft, tramosDelPlan(salida, destino, this.camposDelVuelo())),
     );
-    if (import.meta.env.DEV) this.apuntarCanto(`nevera: ${Math.round(this.frio.aguanta / 60)} min de frío`);
+    const pasado = Math.max(0, this.relojDelJuego - this.neveraDesde);
+    this.frio.paso(pasado);
+    if (import.meta.env.DEV)
+      this.apuntarCanto(`nevera: ${Math.round(this.frio.aguanta / 60)} min de frío, cargada a los ${Math.round(pasado)} s`);
   }
 
   /**
@@ -48655,9 +48664,11 @@ export class Game {
      * El frío corre hasta que se entrega: con la misión cumplida, la sangre
      * ya está en la ambulancia y la nevera deja de ser asunto del vuelo.
      */
+    // La que se carga en este paso ya trae descontado lo que ha pasado.
+    const yaEstaba = this.frio !== null;
     this.cargarLaNevera();
     if (this.missions.finished) this.frio?.parar();
-    const conElFrio = this.frio?.paso(dt) ?? null;
+    const conElFrio = yaEstaba ? (this.frio?.paso(dt) ?? null) : null;
     this.pintarLaCarga(carga.celebra);
     if (conElFrio) this.contarElFrio(conElFrio);
     if (!pasa) return;
