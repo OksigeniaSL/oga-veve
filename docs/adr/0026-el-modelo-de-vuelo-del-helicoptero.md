@@ -1,6 +1,6 @@
 # ADR 0026 — El modelo de vuelo del helicóptero, sobre el Super Puma
 
-**Fecha**: 2026-11-11 · **Estado**: aceptada; hechos los cuatro pasos, y desde el 12-11 en el hangar de Tenerife Norte como el JAZ 70 Kirikiri'i · enmendada el 19-12 con la ficha y el vuelo del UH-1H (H286), con su modelo en 3D (H288), con su sonido (H289), con su cuadro de relojes (H290) y con lo que le falta para ir al hangar (H292) · **Amplía**: [ADR 0002](0002-modelo-de-vuelo-propio.md)
+**Fecha**: 2026-11-11 · **Estado**: aceptada; hechos los cuatro pasos, y desde el 12-11 en el hangar de Tenerife Norte como el JAZ 70 Kirikiri'i · enmendada el 19-12 con la ficha y el vuelo del UH-1H (H286), con su modelo en 3D (H288), con su sonido (H289), con su cuadro de relojes (H290), con lo que le falta para ir al hangar (H292) y con lo que dice y dibuja de sí mismo (H295) · **Amplía**: [ADR 0002](0002-modelo-de-vuelo-propio.md)
 
 ## Contexto
 
@@ -1361,3 +1361,160 @@ aparato que no se puede elegir no enseñan nada.
    flota, el número crece con el peso al despegar: con 4.309 kg cae entre el JAZ 40 (4.570 lb, 2.073 kg) y el JAZ 50
    (5.670 kg), donde están libres del 41 al 49. El sitio, de momento, el del Super Puma, Tenerife Norte: su ficha no
    trae ni alcance ni techo que digan otra cosa (H286), y pesa la mitad, 4.309 kg frente a 8.600.
+
+## Enmienda H295 (19-12-2026): el UH-1H, séptima parte: lo que dice y dibuja, de su ficha (#199)
+
+La H292 dejó la lista de lo que el UH-1H contaba de sí mismo con lo del Super Puma: la tarjeta con cuatro palas a 265
+vueltas, «se pararon los motores» con un solo T53, un crucero de 136 kt por encima de su raya roja de 124, «helicóptero
+grande de rescate», los dibujos de cuatro palas y con ruedas y los relojes que no se explicaban. Todo venía de lo mismo:
+**un número o una forma escritos a mano para el Super Puma en un texto o un dibujo de helicóptero**. Esta parte no los
+cambia por los del UH-1H, que sería escribir a mano otros: los saca de la ficha de cada aparato, para que el siguiente
+helicóptero no los herede. Sigue en desarrollo, con `?avion=uh-1h`; no entran ni el hangar, ni el modelo, ni la cabina
+por dentro, ni grabar las voces.
+
+### La tarjeta
+
+**Lo que se lee sale de la ficha.** `tarjeta.rotor` y `tarjeta.rotorDeCola` llevan huecos —`{palas}`, `{vueltas}`,
+`{diametro}`, `{lado}`— y los rellena `explicacionDe` (`ui/explicaciones-del-avion.ts`) con la `FichaDeHelicoptero`:
+las palas en letra (`tarjeta.cuantas.N`), las vueltas nominales, el diámetro con la coma de cada idioma y el costado
+del rotor de cola. Ese costado no estaba en la ficha, y ahora está: `cola.lado`. El modelo de vuelo no lo usa —el
+empuje va en el eje y el sentido lo da el rotor principal—; lo cuentan la tarjeta y su dibujo. El dibujo del punto
+lleva también sus palas: el aspa de cuatro del Super Puma, la raya de dos del UH-1H, y en la cola, cinco o dos.
+
+Comprobado con las fuentes de la H286: **dos palas** («a two-bladed, all-metal, semi-rigid main rotor», CR-3144,
+p. 213), **324 vueltas**, las de arriba de la banda con motor de 314 a 324 (p. 214), el de cola **de dos palas**
+(TM-73254, p. 16) y **a la izquierda**, en la BL −15,16 (CR-3144, p. 214), que es donde lo pone el modelo de la H288.
+El Super Puma se lee igual que antes, letra por letra.
+
+**Lo que se oye, una frase por aparato.** Las dos frases del Super Puma están grabadas con sus cifras dichas
+—«cuatro palas», «doscientas sesenta y cinco vueltas», «en el costado derecho»—, y una grabación no se rellena. Había
+dos salidas: una frase sin cifras para todos, o una por aparato. **Va una por aparato**: las cifras dichas son
+justo lo que se enseña, y una sin cifras obligaba a regrabar la del Super Puma para que dijera menos. Las elige
+`VOCES_DE_SUS_PIEZAS` por el `id` de la ficha. Un helicóptero que no esté en esa tabla **no habla** al tocar el punto:
+el globo lleva sus cifras y la voz se calla, antes que contar las de otro. Una prueba mira que los dos tengan las
+suyas y que lo dicho sea lo de su ficha: las palas en letra, las vueltas deletreadas y el costado.
+
+### La ficha técnica y la descripción
+
+- **El crucero**, 127 millas por hora, **110 kt**, a 5.700 pies y al peso máximo: *Jane's All the World's Aircraft
+  1987-88*, p. 365, **leído de segunda mano** en la ficha del UH-1H de la Wikipedia inglesa, que la cita. Ni el
+  TM-73254 ni el CR-3144 lo publican (H286). Queda por debajo de los 124 kt de la raya roja. Es el `cruiseSpeed` del UH-1H
+  en desarrollo, así que también lo usan las cuentas de combustible.
+- **Su clase** en `DE_SU_CLASE`, para que la tarjeta enseñe referencia y peso: «Bell UH-1H» y 4.309 kg (CR-3144,
+  fig. V-3). Sin largo —el plano da el fuselaje, 12,84 m, pero no un largo total de primera mano—, sin techo, sin
+  plazas —de uno a cuatro de tripulación y de once a catorce de tropa, o seis camillas, según se monte— y sin el
+  alcance de Jane's, 511 km sin reserva, que no se cuenta como los demás.
+- **La descripción**: «a single turbine general purpose utility helicopter» (CR-3144, p. 213). En la tarjeta,
+  «Helicóptero utilitario, de un solo motor: lleva gente, camillas o carga», con su clave propia
+  (`aircraft.uh1h.description`).
+
+### Lo que cuenta motores
+
+`conSusMotores` (`i18n/motores.ts`) ya ponía en plural las frases de la llave para los aviones de más de uno. Ahora
+hace también lo contrario: las que nacieron en plural, con el Super Puma, tienen su variante de un motor (`CON_UNO`).
+Son las tres de la autorrotación —la presentación, «ya se pararon los motores» con la ayuda y sin ella—, que salen por
+`segunLosMotores` y por `entrarEnAutorrotacion` en `game.ts`. Buscadas todas las frases de helicóptero que cuentan
+motores, no hay más: las del FLI y del reloj del rotor hablan de dos turbinas, pero son de la VMS, que solo lleva el
+cuadro de pantallas, el del Super Puma.
+
+### Los dibujos
+
+**La forma, de la ficha**: `FormaDeHelicoptero` (`ui/dibujos-del-helicoptero.ts`) lleva las palas, si se posa en
+patines o en ruedas y hacia dónde gira el rotor, y la saca `formaDe` de la ficha. Ningún dibujo de helicóptero la trae
+escrita: se la pide a quien lo pinta. De perfil, el patín con sus dos patas y la punta levantada, o las dos ruedas;
+desde arriba, las palas repartidas, cuatro en aspa o dos en una raya; de espaldas, las patas abiertas de los patines;
+y el rotor del pictograma que gira, con sus palas.
+
+Llega a todos los sitios donde sale el helicóptero: **el hangar** (el vuelo libre, el botón de despegar y las cuatro
+fichas de las lecciones y la autorrotación, `dibujoDelEjercicio`), **el tutor**, **los pictogramas** (el helicóptero de
+espaldas, el rotor que gira y los botones del colectivo), **la señal** (sus ocho dibujos y los del colectivo, con la
+forma que le pone el HUD), **la placa del cuadro**, la losa del rotor del teléfono, la palanca táctil, las teclas, los
+ejes del mando, el cierre de un ejercicio y el modo inicio. Las funciones que reciben el motor reciben la forma al lado,
+y un rotor sin forma **falla** en vez de pintar la de otro. Dos excepciones, dichas: el sello de Teno en el álbum lleva
+la del Super Puma porque es el que vuela esa misión, y la lista de dibujos de la señal por su nombre (`dibujoEn`), que
+no sabe de qué aparato es, también; en vuelo, la señal pinta siempre con la del aparato de hoy.
+
+**El par, hacia su lado.** La ficha del hangar y la tarjeta de la señal llevaban la flecha del morro hacia la
+izquierda y el pie derecho, que es el Super Puma. Con la forma, el UH-1H, que gira al revés, se va a la derecha y se para
+con el pie izquierdo.
+
+El Super Puma se dibuja igual: las mismas palas en aspa con los mismos giros, y el rotor del pictograma con las mismas
+dos barras. Se ha mirado en el navegador, antes y después.
+
+### Sus relojes se explican al tocarlos
+
+Los cuatro relojes de motor de la columna del UH-1H (H290) llevan cada uno su explicación, de helicóptero, por su
+`data-dial` (`explicaDelDial` en `ui/esfera-svg.ts`): **el doble tacómetro** (las dos agujas juntas en el verde mientras
+el motor mueve el rotor, y que se separan si se para), **el torquímetro** (la fuerza que el rotor le pide al motor, en
+psi, con la raya en lo que aguanta la caja de la transmisión), **la temperatura de escape** (verde sin límite, ámbar
+media hora, la raya no se pasa) y **el N1** (el generador de gas, en el setenta por ciento en reposo y subiendo con lo
+que pide el rotor, con las vueltas del rotor quietas). Lo que dicen es lo de las marcas de su ficha (`relojes` en
+`flight/uh-1h.ts`, H290), sin cifras: las cifras están en la esfera. Cada una con su rótulo de cabina sin traducir y su
+dibujo, que va en los cuatro peldaños. La del motor de los aviones sigue fuera, que habla de hélices y de reactores.
+
+### Las lecciones del rotor, voladas con él
+
+Las cuatro de la H17a se midieron con el Super Puma: sus alturas, sus tiempos y sus pilotos de prueba. Ahora se vuelan
+también con el UH-1H **al peso máximo de su ficha**, 4.309 kg, con los mismos pilotos y los mismos umbrales
+(`lecciones-del-rotor.test.ts`, «volando el UH-1H»): quedarse quieto con la ayuda y con la palanca, el par y el efecto
+suelo **se logran**, y el efecto suelo pide más de un cinco por ciento menos abajo que arriba. En `lecciones-del-rotor.ts`
+ningún umbral depende de las palas ni del peso; los de altura caben en su rotor: con los patines a tres metros el buje
+queda a 6,85 m, por debajo del radio de 7,32, y a veinte, a 23,85, más de un diámetro y medio. El piloto de prueba del
+par necesita un segundo más de colectivo para despegar al peso máximo; es el piloto, no un umbral.
+
+Lo que sí estaba mal era **lo que se dice**, y se arregla en la raíz:
+
+- **El morro que se va a la derecha** decía la frase del bimotor que pierde el motor derecho, «el avión tira a la
+  derecha: pisá el pedal izquierdo». Ahora tiene la suya (`fraseDelMorroQueSeVa`).
+- **El efecto suelo** mandaba mirar «la aguja de la fuerza, la de la izquierda», que es el FLI de la VMS. En el cuadro de
+  agujas se mira el torquímetro, debajo del doble tacómetro (`presentacionDeLaLeccion`, por la misma regla de la ficha
+  que elige el cuadro).
+
+**Lo que no se ha tocado, porque es del modelo de vuelo**, y vale para el Super Puma:
+
+- **Lo más deprisa que pide el cíclico a tope en la ayuda de estacionario**, `VA_EN_ESTACIONARIO` en
+  `flight/helicoptero.ts`: 70 m/s, los 136 kt del crucero del Super Puma, escritos a mano. Medido con el modelo, a 300 m
+  y 120 s con el cíclico adelante a tope, el Super Puma llega a 136,1 kt y **el UH-1H a 136,8**, por encima de su raya
+  roja de 124. En los peldaños de abajo se puede volar el UH-1H más deprisa de lo que no se pasa nunca. La raíz es que
+  ese tope salga de la ficha de cada aparato, y está en el modelo de vuelo, que esta parte no tocaba.
+- **La autorrotación de la ayuda**, `VELOCIDAD_DE_AUTORROTACION` (70 kt) y `ALTURA_DE_RECOGIDA` (100 ft): las del
+  Super Puma, puestas a falta de su manual. Con ellas dice «setenta nudos» la frase de Taguató, también en singular. Las
+  del UH-1H no se han leído: el TM 55-1520-210-10 no está en abierto, y el C81 vuela la autorrotación a 60 y a 100 kt
+  (casos 134 y 135), que son puntos de ensayo y no la velocidad que se enseña.
+
+### Las frases por grabar
+
+Once, de la instructora, **al final del guion** (`DEL_UH_1H` en `scripts/frases-para-grabar.mjs`, filas 1094 a 1104)
+y sin renumerar; las de los ejercicios, en calma como todas las suyas. 2.429 caracteres. Hasta que se graben, se
+callan en un navegador sin voces del sistema.
+
+| Clave | Caracteres |
+| --- | --- |
+| `ejercicio.autorrotacion.antesUnMotor` | 195 |
+| `ejercicio.autorrotacion.ahoraUnMotor` | 113 |
+| `ejercicio.autorrotacion.ahoraTuyoUnMotor` | 155 |
+| `ejercicio.par.seVaDerecha` | 109 |
+| `ejercicio.efecto-suelo.antesPar` | 178 |
+| `tarjeta.voz.rotor.uh-1h` | 201 |
+| `tarjeta.voz.rotorDeCola.uh-1h` | 204 |
+| `explica.rotor-tacometro.texto` | 391 |
+| `explica.rotor-par.texto` | 310 |
+| `explica.rotor-egt.texto` | 251 |
+| `explica.rotor-n1.texto` | 322 |
+
+### Lo que se prueba
+
+`ui/lo-que-dice-cada-helicoptero.test.ts`, con los dos helicópteros: la tarjeta (lo que se lee en los dos idiomas, lo que
+se oye contra su ficha, el que no tiene frase se calla, el dibujo del punto), la ficha técnica y la descripción, la
+autorrotación en singular y en plural, las frases del par y del efecto suelo, los dibujos (la forma, de perfil, desde
+arriba, los pictogramas, el hangar, la placa y la losa) y las explicaciones de los relojes. Las mismas comprobaciones,
+sin las funciones nuevas, fallan las ocho contra el código de antes. Y `lecciones-del-rotor.test.ts`, que vuela las
+lecciones con el UH-1H: esas pasan también con el código de antes, porque lo que medían ya funcionaba; lo que fallaba
+era la frase.
+
+### Lo que no se ha comprobado
+
+- **El crucero en el libro**: se ha leído en la Wikipedia, que cita la página de *Jane's*; el libro no.
+- **Las voces**: once frases sin grabar.
+- **El hangar con el UH-1H** de verdad: no se ofrece, así que sus fichas se han mirado en una lámina con los dibujos de
+  los dos y no eligiéndolo.
