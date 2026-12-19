@@ -229,8 +229,10 @@ def construir():
         # Y los montantes, más tumbados —26° y no los 20° de siempre—: con el
         # travesaño más arriba, derechos, su centro asomaba dos centímetros
         # por encima del cristal, que en un 172 va mucho más tumbado todavía.
-        # Siguen más allá del plano cercano de la cámara, que corta a sesenta
-        # centímetros: el travesaño y la brújula quedan a setenta.
+        # Con eso la brújula queda a setenta centímetros de los ojos, y en el
+        # teléfono, en lo más alto de la pantalla, el plano cercano de sesenta
+        # le cortaba la caja: la cabina del JAZ 20 lo acerca, como la del
+        # JAZ 50. Ver `ponerElMarco` en `game.ts`.
         parabrisas=dict(
             hacia_arriba=13.0,
             arco=0.015,
