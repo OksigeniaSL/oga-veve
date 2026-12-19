@@ -2457,7 +2457,7 @@ export class Terrain {
         );
         colourFor(
           height,
-          this.slopeAt(row, col),
+          isla ? pendienteDeIsla(this.slopeAt(row, col)) : this.slopeAt(row, col),
           this.scenario,
           variation,
           this.sunlightAt(row, col, sun),
@@ -3576,6 +3576,22 @@ function colourFor(
   // Bajo el agua se apaga: no se ve el fondo pero tampoco se ve un prado
   // verde debajo de un río, que es lo que pasaría sin esto.
   if (agua) out.lerp(DEEP, 0.6);
+}
+
+/**
+ * **La pendiente que pinta roca en la isla inventada**, más tarde que en el
+ * resto.
+ *
+ * Una isla volcánica es empinada entera: su ladera de siempre anda por los
+ * diecisiete grados, y con la cuenta de los demás escenarios —pensada para
+ * lomas— eso ya era un tercio de roca. Vista con la Intel, la isla salía
+ * entera de un pardo claro, sin el verde de las bandas ni el lado verde del
+ * alisio. Aquí la roca empieza pasados esos diecisiete grados y es entera a
+ * los treinta y tantos: las paredes de los barrancos y los acantilados, que
+ * es donde se ve la piedra en una isla de verdad.
+ */
+function pendienteDeIsla(pendiente: number): number {
+  return Math.max(0, (pendiente - 0.5) / 0.5);
 }
 
 const WARM = new Color(0xd9c48a);
