@@ -3488,6 +3488,7 @@ export class Hud {
       readonly ra?: DatosDelTablero["ra"];
       /** La VMS del helicóptero. Ver `DatosDelTablero.rotor`. */
       readonly rotor?: DatosDelTablero["rotor"];
+      readonly relojes?: DatosDelTablero["relojes"];
       /** En tierra, la GS de rodar. Ver `DatosDelTablero.rodaje`. */
       readonly rodaje?: DatosDelTablero["rodaje"];
       /** Lo que acaba de cambiar, resaltado. Ver `DatosDelTablero.resaltes`. */
@@ -4104,6 +4105,7 @@ export class Hud {
         perfil: mandos?.perfil ?? null,
         ra: mandos?.ra ?? null,
         rotor: mandos?.rotor ?? null,
+        relojes: mandos?.relojes ?? null,
         rodaje: mandos?.rodaje ?? null,
         resaltes: mandos?.resaltes ?? null,
         radio: mandos?.radio ?? null,

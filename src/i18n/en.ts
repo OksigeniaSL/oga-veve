@@ -2281,6 +2281,12 @@ export const EN: Dictionary = {
   "ejercicio.altimetro.cierreSinPoner":
     "High to low, look out below: with the old pressure in the window, the altimeter read high. Try again, and turn the knob",
   "cronometro.glosa": "heading",
+  // Las glosas de los relojes del helicóptero de agujas: el rótulo no se traduce. Ver `ui/relojes-del-rotor.ts`.
+  "cuadro.glosa.rotor": "engine and rotor speed",
+  "cuadro.glosa.par": "turning force",
+  "cuadro.glosa.egt": "exhaust heat",
+  "cuadro.glosa.n1": "gas producer speed",
+  "cuadro.glosa.fuel": "fuel",
   "cronometro.etiqueta": "Heading {rumbo}, {reloj} to go",
   "ejercicio.brujula.antes": "Look at the compass up top and the heading indicator below: right now they agree",
   "ejercicio.brujula.virar": "Turn gently to the right, up to the mark, watching both",

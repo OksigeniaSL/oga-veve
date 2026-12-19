@@ -26,6 +26,11 @@
  *   No lo decide el motor —un turboeje suena de prestado a turbohélice— sino
  *   que lleve rotor. Ver `ui/vms.ts`.
  *
+ *   **Salvo el helicóptero de agujas**, el UH-1H, que es de esferas como una
+ *   avioneta porque las lleva: los seis de vuelo y, en el sitio del tacómetro,
+ *   los relojes del motor y del rotor. No es otra familia: es la de esferas con
+ *   su columna de motor. Lo dice su ficha, que trae las marcas de sus relojes.
+ *
  * ## La regla de anclaje
  *
  * Que es la que arregla el «esto no está centrado ni aunque venga Cristo y me
@@ -154,7 +159,7 @@ export const RETICULA: Record<Familia, readonly Caja[]> = {
  * turbohélice, y por el motor salía con el cuadro del JAZ 60.
  */
 export function familiaDe(a: AircraftConfig): Familia {
-  if (a.helicoptero) return "helicoptero";
+  if (a.helicoptero) return a.helicoptero.relojes ? "esferas" : "helicoptero";
   switch (a.sound.engine) {
     case "turbofan":
       return "linea";

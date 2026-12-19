@@ -44,21 +44,28 @@ function arco(e: Escala, desde: number, hasta: number, radio: number): string {
  * La escala entera: arcos de color, raya roja, marcas y cifras.
  *
  * Con `radial`, las cifras giran con su marca —como las de la rosa de un
- * direccional, que se leen desde fuera—; sin él van de pie.
+ * direccional, que se leen desde fuera—; sin él van de pie. Con `encoge`, la
+ * escala entera va más adentro, a esa fracción de su sitio: es la de dentro de
+ * una esfera de dos escalas, como la del rotor en el doble tacómetro.
  */
-export function escalaSvg(e: Escala, opciones: { radial?: boolean } = {}): string {
+export function escalaSvg(
+  e: Escala,
+  opciones: { radial?: boolean; encoge?: number } = {},
+): string {
+  const k = opciones.encoge ?? 1;
+  const rr = (f: number) => r(f * k);
   let out = "";
   for (const a of e.arcos) {
     if (a.hasta <= a.desde) continue;
-    const radio = r(a.color === "blanco" ? MEDIDAS.arcoBlanco : MEDIDAS.arco);
+    const radio = rr(a.color === "blanco" ? MEDIDAS.arcoBlanco : MEDIDAS.arco);
     out += `<path class="esfera__arco esfera__arco--${a.color}" d="${arco(e, a.desde, a.hasta, radio)}" />`;
   }
   for (const m of e.marcas) {
-    const p1 = en(e, m.en, r(m.larga ? MEDIDAS.marcaLarga : MEDIDAS.marcaCorta));
-    const p2 = en(e, m.en, r(MEDIDAS.marcaFuera));
+    const p1 = en(e, m.en, rr(m.larga ? MEDIDAS.marcaLarga : MEDIDAS.marcaCorta));
+    const p2 = en(e, m.en, rr(MEDIDAS.marcaFuera));
     out += `<line x1="${p1.x}" y1="${p1.y}" x2="${p2.x}" y2="${p2.y}" class="esfera__marca${m.larga ? " esfera__marca--larga" : ""}" />`;
     if (m.cifra === null) continue;
-    const p = en(e, m.en, r(MEDIDAS.cifra));
+    const p = en(e, m.en, rr(MEDIDAS.cifra));
     const giro = opciones.radial
       ? ` transform="rotate(${anguloEn(e.barrido, m.en)} ${p.x} ${p.y})"`
       : "";
@@ -67,9 +74,10 @@ export function escalaSvg(e: Escala, opciones: { radial?: boolean } = {}): strin
     // decide el texto. Ver `desdePara`.
     out += `<text x="${p.x}" y="${p.y + 3.2}"${giro} ${marca(m.cifra)} class="esfera__cifra">${m.cifra}</text>`;
   }
-  if (e.raya !== null) {
-    const p1 = en(e, e.raya, r(MEDIDAS.marcaLarga - 0.04));
-    const p2 = en(e, e.raya, r(MEDIDAS.marcaFuera + 0.02));
+  for (const raya of [e.raya, e.rayaDeAbajo ?? null]) {
+    if (raya === null) continue;
+    const p1 = en(e, raya, rr(MEDIDAS.marcaLarga - 0.04));
+    const p2 = en(e, raya, rr(MEDIDAS.marcaFuera + 0.02));
     out += `<line x1="${p1.x}" y1="${p1.y}" x2="${p2.x}" y2="${p2.y}" class="esfera__raya" />`;
   }
   return out;
