@@ -116,8 +116,10 @@ describe("el cuadro del UH-1H", () => {
     for (const que of ["motor", "rotor", "par", "egt", "n1"])
       expect(svg).toContain(`data-rotor-aguja="${que}"`);
     for (const que of ["par", "egt", "n1"]) expect(svg).toContain(`data-rotor-cifra="${que}"`);
-    expect(svg).toContain('data-dial="motor-rotor"');
+    expect(svg).toContain('data-dial="tacometro"');
     expect(svg).toContain('data-dial="fuel"');
+    // Sin la explicación del motor de los aviones, que habla de hélices y reactores.
+    expect(svg).not.toContain('data-explica="motor"');
   });
 
   it("crece con la escalera como las demás esferas: cifras desde el primero, nombres y glosas desde el de las letras", () => {

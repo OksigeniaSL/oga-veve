@@ -64,7 +64,7 @@ export function tacometroDobleSvg(
     ${r.rotor.unidad ? texto(73, r.rotor.unidad, "esfera__unidad") : ""}
     ${r.motor.unidad ? texto(80.5, r.motor.unidad, "esfera__unidad") : ""}`;
   const encima = aguja("rotor", agujaDelRotorSvg()) + aguja("motor", agujaSvg(MEDIDAS.aguja));
-  return esferaSvg("motor-rotor", r.motor.rotulo, cara, encima, donde);
+  return esferaSvg("tacometro", r.motor.rotulo, cara, encima, donde);
 }
 
 /** La glosa de debajo de un reloj, traducida: el rótulo no se traduce, ella sí. */
@@ -103,11 +103,18 @@ export function repartoDeLaColumna(
   return { tacometro, pequenos, glosa };
 }
 
-/** Un reloj de motor del helicóptero, con su aguja y su lectura. */
+/**
+ * Un reloj de motor del helicóptero, con su aguja y su lectura.
+ *
+ * **Sin la explicación del motor de los aviones**, que habla de hélices y de
+ * reactores: no va con un `data-dial` que empiece por `motor`, y la columna no
+ * lleva `data-explica`. La de estos relojes, con su voz grabada, está por
+ * hacer; el depósito sí se explica, que es el de siempre.
+ */
 function pequeno(que: AgujaDelRotor | "fuel", e: Escala, donde: { x: number; y: number; radio: number }): string {
   return que === "fuel"
     ? relojSvg("fuel", e, e.rotulo, "data-fuel-aguja", "data-fuel-cifra", donde)
-    : relojSvg(`motor-${que}`, e, e.rotulo, `data-rotor-aguja="${que}"`, `data-rotor-cifra="${que}"`, donde);
+    : relojSvg(que, e, e.rotulo, `data-rotor-aguja="${que}"`, `data-rotor-cifra="${que}"`, donde);
 }
 
 /**
@@ -132,7 +139,7 @@ export function columnaDelRotor(ancho: number, alto: number, c: Cuadro): string 
     })
     .join("");
   return `
-    <rect data-fondo="motor" data-explica="motor" data-explica-fondo width="${ancho}" height="${alto}" rx="4" class="cr__franja" />
+    <rect data-fondo="motor" width="${ancho}" height="${alto}" rx="4" class="cr__franja" />
     ${tacometroDobleSvg(r, tacometro)}
     ${glosa(tacometro.x, tacometro.y + tacometro.radio + baja, "cuadro.glosa.rotor")}
     ${relojes}
