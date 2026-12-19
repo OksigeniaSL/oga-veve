@@ -81,7 +81,19 @@ export type Objective =
    * llano, y tocar fuera de él no cuenta. Sin `sitio`, donde sea, como hasta
    * ahora.
    */
-  | ({ kind: "land"; gentle?: number; sitio?: Sitio } & Comun)
+  | ({
+      kind: "land";
+      gentle?: number;
+      sitio?: Sitio;
+      /**
+       * **Y si es en el alternativo**: al empezar este aterrizaje el vuelo se
+       * desvía al `alterno` de la misión —la flecha, el plan y la carta pasan
+       * allí— y el destino toma el parte que lo cierra. Es la decisión de
+       * irse, tomada y dicha; el aterrizaje que se pide es el de allí. Ver
+       * `Mission.alterno`.
+       */
+      enElAlterno?: true;
+    } & Comun)
   /**
    * **Esperar posado**, con el motor en marcha, mientras pasa algo en tierra:
    * que suba o baje la gente. El reloj solo corre parado, en el suelo y dentro
@@ -141,6 +153,22 @@ export interface Mission {
    * pista.
    */
   destino?: string;
+  /**
+   * **El alternativo, si la misión acaba en él**: el `id` de su escenario.
+   * Tiene que ser el mismo que el juego elige para ese destino —el más
+   * cercano, ver `elAlterno`—, porque es el que se escribe en el plan antes
+   * de despegar y el que se monta con el vuelo. Va con un aterrizaje
+   * `enElAlterno`.
+   */
+  alterno?: string;
+  /**
+   * **Lo que cierra el destino**: el parte que lo deja por debajo de los
+   * mínimos —un METAR de verdad, en su formato— y el banco que se ve encima
+   * de la pista, con su radio y su techo en metros. Se dibuja desde que
+   * empieza la misión, y el parte se le pone al destino cuando se decide
+   * irse. Ver `world/banco-de-niebla.ts`.
+   */
+  niebla?: { readonly metar: string; readonly radio: number; readonly techo: number };
   objectives: readonly Objective[];
 }
 
@@ -182,4 +210,13 @@ export function sitioPorDelante(
     if (o.kind !== "takeoff") return null;
   }
   return null;
+}
+
+/**
+ * **Los otros campos donde puede acabar una misión**: su destino y su
+ * alternativo, los que haya. Un avión que no cabe en uno de ellos no la
+ * vuela: llegaría a una pista en la que no se puede posar. Ver `cabeEn`.
+ */
+export function camposDeLaMision(m: Pick<Mission, "destino" | "alterno">): readonly string[] {
+  return [m.destino, m.alterno].filter((id): id is string => id !== undefined);
 }

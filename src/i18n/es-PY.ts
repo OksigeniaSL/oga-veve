@@ -235,6 +235,56 @@ export const ES_PY = {
   "mission.creciente.tripulacion.pilar": "Pilar a la vista. Toma suave: carga frágil.",
   "mission.creciente.tripulacion.cierre": "En Pilar. Carga entregada.",
 
+  /*
+   * La niebla, de Asunción a Encarnación y a Ayolas (#29): irse también es
+   * ganar. Ver `LA_NIEBLA` en `content/missions.ts`.
+   */
+  "mission.niebla.name": "La niebla",
+  "mision.niebla.encarnacion": "Volar a Encarnación",
+  "mision.niebla.ayolas": "Aterrizar en Ayolas",
+  "mission.niebla.presenta":
+    "Hoy vamos a Encarnación, a orillas del Paraná. Y como en todo vuelo, ya sabemos a dónde ir si allá no se puede: a Ayolas, río abajo.",
+  "mission.niebla.presenta.corta": "¡A Encarnación!",
+  "mission.niebla.encarnacion": "Rumbo a Encarnación. Seguí la flecha hasta el Paraná.",
+  "mission.niebla.encarnacion.corta": "Encarnación",
+  "mission.niebla.ayolas":
+    "Mirá abajo: la niebla tapó Encarnación y no se ve la pista. Así no se baja. Nos vamos a Ayolas, que tiene sol. Irse también es ganar.",
+  "mission.niebla.ayolas.corta": "A Ayolas",
+  "mission.niebla.cierre":
+    "¡Muy bien decidido! Con niebla no se aterriza: se va a otra pista. Cuando se levante, Encarnación nos espera.",
+  "mission.niebla.cierre.corta": "¡Bien decidido!",
+  "mission.niebla.tripulacion.presenta": "Vuelo a Encarnación. Alternativo, Ayolas.",
+  "mission.niebla.tripulacion.encarnacion": "Rumbo a Encarnación.",
+  "mission.niebla.tripulacion.ayolas":
+    "Encarnación con niebla, por debajo de mínimos. Desviamos a Ayolas.",
+  "mission.niebla.tripulacion.cierre": "En Ayolas. Desvío completado.",
+
+  /*
+   * El traslado, de Concepción a Asunción (#29): rápido y suave a la vez. Ver
+   * `TRASLADO_A_ASUNCION` en `content/missions.ts`.
+   */
+  "mission.traslado.name": "Traslado a Asunción",
+  "mision.traslado.rio": "Derecho hasta el río",
+  "mision.traslado.asuncion": "Aterrizar en Asunción",
+  "mission.traslado.presenta":
+    "Hoy llevamos a una persona de Concepción al hospital, en Asunción. Hay apuro, pero atrás va alguien que se siente mal: lo más rápido es ir derecho, y lo mejor, volar suave.",
+  "mission.traslado.presenta.corta": "¡A Asunción!",
+  "mission.traslado.rio":
+    "Derecho al sur. El río Paraguay va a tu izquierda; cuando lo cruces, Asunción está ahí nomás.",
+  "mission.traslado.rio.corta": "Al sur",
+  "mission.traslado.asuncion":
+    "Ahí está Asunción, y la ambulancia ya nos espera. Bajá despacio y tocá suave: atrás va una persona.",
+  "mission.traslado.asuncion.corta": "Asunción",
+  "mission.traslado.cierre":
+    "¡Llegamos! La ambulancia ya la lleva al hospital. Rápido y suave a la vez: así se vuela un traslado.",
+  "mission.traslado.cierre.corta": "¡Llegamos!",
+  "mission.traslado.tripulacion.presenta":
+    "Traslado sanitario a Asunción. Paciente a bordo: vuelo suave.",
+  "mission.traslado.tripulacion.rio": "Directo a Asunción, el río Paraguay a la izquierda.",
+  "mission.traslado.tripulacion.asuncion":
+    "Asunción a la vista. Ambulancia en plataforma. Toma suave.",
+  "mission.traslado.tripulacion.cierre": "En Asunción. Paciente entregado a la ambulancia.",
+
   "scenario.guarani.name": "Guaraní, Ciudad del Este",
   "scenario.estigarribia.name": "Mariscal Estigarribia, el Chaco",
   "scenario.pedroJuan.name": "Pedro Juan Caballero, Amambay",
@@ -2234,6 +2284,18 @@ export const ES_PY = {
     "Nos alejamos mucho del campo. Girá despacito hasta que la flecha de casa apunte para arriba, y así volvemos",
   "vuelo.perdido.volvemos": "¡Eso! El automático ya gira el avión hacia el campo",
   "palabra.aCasa": "¡A casa!",
+  /*
+   * **El lado verde y el lado seco** (#87): la raya del alisio, cuando desde
+   * el avión se ven a la vez la ladera verde y la seca. El porqué, en calma y
+   * en pocas palabras, las dos primeras veces; luego, el recuerdo corto; y
+   * luego, solo la tarjeta. Ver `world/lado-verde-y-seco.ts`.
+   */
+  "vuelo.ladoVerde.porque":
+    "Mirá la montaña: de un lado está verde y del otro, seca. Es por el alisio, el viento que viene del mar: choca contra la montaña, sube, se enfría y deja su agua de un lado. Al otro lado llega ya seco.",
+  "vuelo.ladoVerde.otraVez":
+    "Ahí está otra vez: un lado verde y el otro seco. ¿Te acordás? El alisio deja su agua de un lado de la montaña.",
+  "palabra.ladoVerde": "Verde y seco",
+  "hud.ladoVerde": "El lado verde y el lado seco de la montaña",
   "hud.volverAlCampo": "Volver al campo",
   "vuelo.final": "Bajá suavecito",
   /*
@@ -6683,4 +6745,22 @@ export const ES_PY = {
   "ilustracion.embarque": "Ara en su ventanilla; la gente guarda los bolsos arriba, y afuera es de noche",
   "ilustracion.viento-de-arriba": "La Tierra con dos ríos de viento, y el avión que va de España a Paraguay",
   "ilustracion.litera": "Un piloto duerme arriba, en su cama con cortina; abajo, los otros dos vuelan",
+  /*
+   * **El arco de agua** (#143): lo dice una vez, al abrirse el agua, quien lo
+   * diría. Con pasaje, la comandante por la megafonía; sin él, la instructora en
+   * los peldaños de abajo. Una bienvenida o una despedida, no una medalla. Ver
+   * `flight/arco-de-agua.ts`.
+   */
+  "arco.instructora.tipo":
+    "¡Mirá! Los bomberos te saludan con un arco de agua: es tu primer vuelo con este avión. Pasá despacito por debajo.",
+  "arco.instructora.ruta":
+    "¡Mirá! Un arco de agua: es la primera vez que llegás acá con este avión. Así se recibe una ruta nueva.",
+  "arco.instructora.jubilacion":
+    "Un arco de agua para vos: con tantas horas de vuelo, así despiden los bomberos a un comandante que se jubila. ¡Gracias por tantos vuelos!",
+  "arco.comandante.tipo":
+    "Señores pasajeros, miren por la ventanilla: los bomberos del aeropuerto nos saludan con un arco de agua. Es mi primer vuelo con este avión, y así se celebra.",
+  "arco.comandante.ruta":
+    "Señores pasajeros, ese arco de agua es para nosotros: estrenamos ruta, y los bomberos del aeropuerto nos dan la bienvenida.",
+  "arco.comandante.jubilacion":
+    "Señores pasajeros, este aterrizaje es de despedida: con él cumplo las horas de toda una carrera, y los bomberos me saludan con un arco de agua, como a quien se jubila. Gracias por volar conmigo.",
 } as const;

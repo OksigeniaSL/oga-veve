@@ -19,6 +19,38 @@
       "ms": 4207,
       "h": "71a826a528"
     },
+    "mission.niebla.tripulacion.ayolas": {
+      "ms": 4207,
+      "h": "100c3e4a67"
+    },
+    "mission.niebla.tripulacion.cierre": {
+      "ms": 1818,
+      "h": "99a2f858a4"
+    },
+    "mission.niebla.tripulacion.encarnacion": {
+      "ms": 1178,
+      "h": "6848d3b1e3"
+    },
+    "mission.niebla.tripulacion.presenta": {
+      "ms": 3107,
+      "h": "5ddf98e90b"
+    },
+    "mission.traslado.tripulacion.asuncion": {
+      "ms": 3407,
+      "h": "1915ccd8d8"
+    },
+    "mission.traslado.tripulacion.cierre": {
+      "ms": 2848,
+      "h": "f4a02599e0"
+    },
+    "mission.traslado.tripulacion.presenta": {
+      "ms": 3707,
+      "h": "ca6c65b782"
+    },
+    "mission.traslado.tripulacion.rio": {
+      "ms": 3107,
+      "h": "c68cf48847"
+    },
     "tierra.empujamos": {
       "ms": 5107,
       "h": "f225fff78c"
@@ -44,6 +76,30 @@
     ],
     "mission.creciente.tripulacion.rio": [
       "mission.creciente.tripulacion.rio"
+    ],
+    "mission.niebla.tripulacion.ayolas": [
+      "mission.niebla.tripulacion.ayolas"
+    ],
+    "mission.niebla.tripulacion.cierre": [
+      "mission.niebla.tripulacion.cierre"
+    ],
+    "mission.niebla.tripulacion.encarnacion": [
+      "mission.niebla.tripulacion.encarnacion"
+    ],
+    "mission.niebla.tripulacion.presenta": [
+      "mission.niebla.tripulacion.presenta"
+    ],
+    "mission.traslado.tripulacion.asuncion": [
+      "mission.traslado.tripulacion.asuncion"
+    ],
+    "mission.traslado.tripulacion.cierre": [
+      "mission.traslado.tripulacion.cierre"
+    ],
+    "mission.traslado.tripulacion.presenta": [
+      "mission.traslado.tripulacion.presenta"
+    ],
+    "mission.traslado.tripulacion.rio": [
+      "mission.traslado.tripulacion.rio"
     ],
     "tierra.empujamos": [
       "tierra.empujamos"

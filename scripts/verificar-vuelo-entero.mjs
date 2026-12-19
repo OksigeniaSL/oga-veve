@@ -788,6 +788,26 @@ const comprobarSiVolo = (nombre, ok, detalle, porque) => {
   comprobar(nombre, ok, detalle, porque);
 };
 
+/**
+ * Lo mismo, pero **sin misión**: con una (`OGA_MISION`), la aguja lleva a su
+ * objetivo de ahora y no al campo, y el banco, que salta a la final del
+ * destino, se salta los objetivos de por medio. Lo que mira adónde señala la
+ * aguja no se mide entonces: se dice que no se midió.
+ */
+const comprobarSinMision = (nombre, ok, detalle, porque) => {
+  if (process.env.OGA_MISION) {
+    resultados.push({
+      nombre,
+      ok: true,
+      sinMedir: true,
+      detalle: `no se midió: con la misión ${process.env.OGA_MISION}, la aguja lleva a su objetivo`,
+      porque,
+    });
+    return;
+  }
+  comprobar(nombre, ok, detalle, porque);
+};
+
 // ── El vuelo ──────────────────────────────────────────────────────────────
 
 /*
@@ -10878,6 +10898,14 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
   }
 
   /*
+   * **Y el final, que con sellos por celebrar espera a que salgan** con el
+   * avión apagado en el puesto, medio minuto como mucho: se le da ese medio
+   * minuto y un poco. Ver `terminarAlCelebrar`.
+   */
+  for (let i = 0; i < 350 && o.fase() === "apagado" && !o.finDeVuelo(); i++)
+    await new Promise((r) => setTimeout(r, 100));
+
+  /*
    * **Y lo que el juego enseña en el campo de llegada, que es de allí.** La
    * torre, la aguja, el cuaderno y el tráfico miraban el campo de casa, así
    * que se toma aquí, con el avión ya apagado en su puesto de allí.
@@ -11015,6 +11043,8 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
     // Y las que se fueron de la vista en la cola y sonaron con su gemela: ver `enSuLugar` en `game.ts`.
     dichasEnSuLugar: o.juegoParaTrazas?.()?.loNombradoParaBanco?.dichasEnSuLugar ?? [],
     consejos: (o.cantados?.() ?? []).filter((c) => /^(consejo|paso )/.test(c)).map((c) => c.split(" [")[0]),
+    // Y el arco de agua, si esta llegada lo trajo: por qué, dónde y cuándo se abrió (#143).
+    arco: (o.cantados?.() ?? []).filter((c) => /^arco de agua/.test(c)).map((c) => c.split(" [")[0]),
     /*
      * **Y la voz de la máquina, que no pasa por ninguna boca**: la cuenta y
      * los avisos de las cajas. Con la cuenta, cada número con lo que marcaba
@@ -11971,6 +12001,8 @@ comprobar(
   "nombrar el PAPI sin la pista en la pantalla es lo del 273",
 );
 for (const c of vuelo.consejos ?? []) console.log(`      ${c}`);
+// El arco de agua no se comprueba: sale una vez por motivo, y depende de lo guardado de antes. Se cuenta.
+for (const c of vuelo.arco ?? []) console.log(`  · ${c}`);
 
 /*
  * **Y cada paso que la cadena da por hablado, se oye** (H200). La traza decía
@@ -14438,7 +14470,7 @@ if (DESTINO) {
     );
   }
   const metros = a.aguja?.metros ?? NaN;
-  comprobar(
+  comprobarSinMision(
     "y en tierra allí la aguja señala su pista",
     Number.isFinite(metros) && metros < 10000,
     Number.isFinite(metros)
@@ -14568,7 +14600,7 @@ if (DESTINO) {
   );
   const alDeSalida = v.alUmbral ?? NaN;
   const agujaA = v.aguja?.metros ?? NaN;
-  comprobar(
+  comprobarSinMision(
     "y volviéndose a medio camino, la aguja señala el campo de salida",
     Number.isFinite(agujaA) &&
       Number.isFinite(alDeSalida) &&

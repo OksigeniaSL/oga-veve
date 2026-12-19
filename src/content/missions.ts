@@ -504,6 +504,193 @@ export const LA_CRECIENTE: Mission = {
   ],
 };
 
+/*
+ * ## La niebla, de Asunción a Encarnación, y a Ayolas
+ *
+ * La quinta del issue #29, «el destino está cerrado: esperar o desviarse», y
+ * la regla de la casa hecha misión: **renunciar es ganar**. Aquí no se pide
+ * aterrizar en el destino: se pide ir, ver que no se puede y irse al
+ * alternativo, y eso es lo que cumple la misión y lo que se felicita.
+ *
+ * **Por qué Encarnación y no Asunción.** El issue la ponía en el Ypacaraí, al
+ * lado de Asunción, pero con lo que el juego tiene no cabe: a Asunción se
+ * llega desde campos que solo la traen a ella, y su alternativo sería el
+ * propio campo de salida, a doscientos kilómetros o más. Desde Asunción, en
+ * cambio, Encarnación tiene un alternativo de verdad a cien kilómetros: el
+ * juego elige el campo más cercano al destino —`elAlterno`—, que es Ayolas, y
+ * lo monta con el vuelo y lo escribe en el plan antes de despegar. La misión
+ * usa ese mismo, para que la flecha, la carta y la voz digan lo mismo.
+ *
+ * **La niebla es la del río.** La de radiación se forma de noche, cuando el
+ * aire húmedo se enfría junto al suelo, y se queda en lo bajo: en el valle
+ * del Paraná amanece una manta de cien o doscientos metros encima de la pista,
+ * con sol a pocos kilómetros. El parte es el que daría la estación en esa
+ * mañana —calma, ciento cincuenta metros de visibilidad, niebla y el cielo
+ * invisible a cien pies—, con temperatura y rocío iguales, que es lo que la
+ * forma. Por debajo de los mínimos de cualquier avión del juego: ver `MINIMOS`.
+ *
+ * **Los puntos, medidos sobre los datos del juego** con la proyección de
+ * `world/entre-aerodromos.ts` y el origen de SGAS, como «La creciente»:
+ *
+ * - Encarnación, el centro de su pista: (167.750, 220.927), a 277 km. El
+ *   punto se da por alcanzado a ocho kilómetros, ya encima de la manta, que
+ *   mide once de radio: se ve antes de llegar y no hace falta meterse dentro.
+ * - Ayolas, el centro de su pista (`data/aerodromes/sgay.aero.json`):
+ *   (66.311, 236.901), a 103 km de Encarnación río abajo, junto a la represa
+ *   de Yacyretá. El círculo de mil doscientos metros abarca la pista entera.
+ *
+ * Lo de **esperar** —dar vueltas hasta que la niebla se levante— no está: el
+ * juego no levanta un banco con el sol, y una espera que no acaba nunca no se
+ * puede pedir. Desviarse sí, y es la decisión que más enseña.
+ */
+
+/** El centro de la pista de Encarnación, en el mundo de Silvio Pettirossi. */
+export const ENCARNACION_DESDE_ASUNCION = { x: 167750, z: 220927 };
+
+/** El centro de la pista de Ayolas, en el mundo de Silvio Pettirossi. */
+export const AYOLAS_DESDE_ASUNCION: Sitio = { x: 66311, z: 236901, radius: 1200 };
+
+/** El parte de Encarnación tapada: calma, 150 m, niebla y el cielo invisible a cien pies. */
+export const NIEBLA_EN_ENCARNACION = "METAR SGEN 151000Z 00000KT 0150 FG VV001 12/12 Q1021";
+
+export const LA_NIEBLA: Mission = {
+  id: "la-niebla",
+  nameKey: "mission.niebla.name",
+  scenario: "pettirossi",
+  destino: "encarnacion",
+  alterno: "ayolas",
+  niebla: { metar: NIEBLA_EN_ENCARNACION, radio: 11000, techo: 150 },
+  presenta: {
+    dibujo: "decidido-antes",
+    instructora: "mission.niebla.presenta",
+    corta: "mission.niebla.presenta.corta",
+    tripulacion: "mission.niebla.tripulacion.presenta",
+  },
+  cierra: {
+    // La senda que baja y se vuelve a ir: hay dos finales buenos, y éste es uno.
+    dibujo: "frustrada",
+    instructora: "mission.niebla.cierre",
+    corta: "mission.niebla.cierre.corta",
+    tripulacion: "mission.niebla.tripulacion.cierre",
+  },
+  objectives: [
+    { kind: "takeoff" },
+    {
+      kind: "reach",
+      x: ENCARNACION_DESDE_ASUNCION.x,
+      z: ENCARNACION_DESDE_ASUNCION.z,
+      radius: 8000,
+      rotulo: "mision.niebla.encarnacion",
+      dice: {
+        dibujo: "pista-de-hoy",
+        instructora: "mission.niebla.encarnacion",
+        corta: "mission.niebla.encarnacion.corta",
+        tripulacion: "mission.niebla.tripulacion.encarnacion",
+      },
+    },
+    {
+      kind: "land",
+      sitio: AYOLAS_DESDE_ASUNCION,
+      enElAlterno: true,
+      rotulo: "mision.niebla.ayolas",
+      dice: {
+        dibujo: "decidido-antes",
+        instructora: "mission.niebla.ayolas",
+        corta: "mission.niebla.ayolas.corta",
+        tripulacion: "mission.niebla.tripulacion.ayolas",
+      },
+    },
+  ],
+};
+
+/*
+ * ## El traslado, de Concepción a Asunción
+ *
+ * La primera del issue #29, con la geografía de verdad: llevar a una persona
+ * al hospital, con la urgencia y la mano suave tirando para lados opuestos,
+ * que es el dilema de un piloto sanitario. Lo sanitario entra por la vía de
+ * la urgencia y del traslado, como dice la nota de criterio del issue.
+ *
+ * **Por qué de Concepción a Asunción.** El issue la ponía de una estancia del
+ * Chaco al hospital de Concepción, y el juego no tiene pistas de estancia ni
+ * otro campo que lleve a Concepción más que Asunción. Pero el traslado de
+ * verdad que más se vuela en Paraguay es el del interior a la capital, donde
+ * están los hospitales de referencia del país, y Concepción es la puerta del
+ * Chaco: lo que viene del otro lado del río llega a ella. Así que se vuela de
+ * Concepción a Silvio Pettirossi, que es donde aterriza el avión sanitario y
+ * espera la ambulancia; el hospital está en la ciudad, no en la pista.
+ *
+ * **La urgencia es el camino recto**: la línea de Concepción a Asunción
+ * apenas se aparta del río Paraguay, que va a la izquierda casi todo el
+ * camino y se cruza a quince kilómetros de la pista. El punto es ese cruce,
+ * (−57,524 O, 25,109 S) de la línea del río de Natural Earth que dibuja el
+ * plano, que cae en (−9.828, 185.406) en el mundo de Concepción: no obliga a
+ * desviarse, y es donde se prepara la toma. **La mano suave es la toma**: la
+ * instructora la pide al cruzar el río, y el juego ya cuenta cómo se tocó. Sin
+ * `gentle`: con una persona atrás nadie despega otra vez para repetir una
+ * toma, y la misión no castiga; se ve, se oye y se vuelve a intentar.
+ *
+ * **Sin la carga frágil.** Sus tres estados —entera, golpeada, rota— son los
+ * de una cosa, y una persona no llega rota: dibujarlo sería falso y, para
+ * quien tiene cuatro años, cruel. La suavidad la cuentan la toma y la voz.
+ *
+ * Asunción, el centro de su pista: (−9.327, 199.956), a 200 km. El círculo de
+ * mil novecientos metros abarca sus tres mil trescientos de pista.
+ */
+
+/** El centro de la pista de Silvio Pettirossi, en el mundo de Concepción. */
+export const ASUNCION_DESDE_CONCEPCION: Sitio = { x: -9327, z: 199956, radius: 1900 };
+
+/** El río Paraguay donde lo cruza la línea recta, a quince kilómetros de la pista. */
+export const RIO_ANTES_DE_ASUNCION = { x: -9828, z: 185406 };
+
+export const TRASLADO_A_ASUNCION: Mission = {
+  id: "traslado-a-asuncion",
+  nameKey: "mission.traslado.name",
+  scenario: "concepcion",
+  destino: "pettirossi",
+  presenta: {
+    dibujo: "gente",
+    instructora: "mission.traslado.presenta",
+    corta: "mission.traslado.presenta.corta",
+    tripulacion: "mission.traslado.tripulacion.presenta",
+  },
+  cierra: {
+    dibujo: "pista-de-hoy",
+    instructora: "mission.traslado.cierre",
+    corta: "mission.traslado.cierre.corta",
+    tripulacion: "mission.traslado.tripulacion.cierre",
+  },
+  objectives: [
+    { kind: "takeoff" },
+    {
+      kind: "reach",
+      x: RIO_ANTES_DE_ASUNCION.x,
+      z: RIO_ANTES_DE_ASUNCION.z,
+      // Generoso: lo que se pide es ir derecho, no clavar un punto del río.
+      radius: 4000,
+      rotulo: "mision.traslado.rio",
+      dice: {
+        dibujo: "hito-agua-izquierda",
+        instructora: "mission.traslado.rio",
+        corta: "mission.traslado.rio.corta",
+        tripulacion: "mission.traslado.tripulacion.rio",
+      },
+    },
+    {
+      kind: "land",
+      sitio: ASUNCION_DESDE_CONCEPCION,
+      rotulo: "mision.traslado.asuncion",
+      dice: {
+        dibujo: "pista-de-hoy",
+        instructora: "mission.traslado.asuncion",
+        corta: "mission.traslado.asuncion.corta",
+        tripulacion: "mission.traslado.tripulacion.asuncion",
+      },
+    },
+  ],
+};
+
 export const MISSIONS: readonly Mission[] = [
   PRIMER_VUELO,
   VUELTA_AL_VALLE,
@@ -512,6 +699,8 @@ export const MISSIONS: readonly Mission[] = [
   RIO_ABAJO,
   A_LAS_LOMAS,
   LA_CRECIENTE,
+  LA_NIEBLA,
+  TRASLADO_A_ASUNCION,
   SALIR_AL_MAR,
   A_ANAGA,
   A_LA_CUMBRE,

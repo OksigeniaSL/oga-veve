@@ -11979,6 +11979,26 @@ button.motor__tecla::after {
   opacity: 0.32;
 }
 
+/*
+ * **Las dos laderas de la raya del alisio** (#87): el verde del monte y el
+ * amarillo del suelo seco, los colores que tienen en la ortofoto, con el filo
+ * claro de las demás figuras para que la montaña se lea por su forma aunque no
+ * se distinga el color. Ver `LADERAS` en `ui/senal.ts`.
+ */
+.senal__monte-verde {
+  fill: #3f7d3a;
+  stroke: var(--tinta);
+  stroke-width: 0.6;
+  stroke-linejoin: round;
+}
+
+.senal__monte-seco {
+  fill: #d9b878;
+  stroke: var(--tinta);
+  stroke-width: 0.6;
+  stroke-linejoin: round;
+}
+
 .senal__luz-roja {
   fill: #ff4a3d;
 }

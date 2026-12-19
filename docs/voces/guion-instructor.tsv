@@ -1064,3 +1064,16 @@
 1064	mission.creciente.rio	Seguí el río Paraguay para el sur. Con el agua alta, el río es lo que mejor se ve desde arriba.
 1065	mission.creciente.pilar	Ya se ve Pilar, a orillas del río. Bajá despacio y tocá suave, que la radio va atrás.
 1066	mission.creciente.cierre	¡Llegó la ayuda! Con la radio, la gente del Ñeembucú puede avisar qué necesita mientras el agua no baja.
+1067	mission.niebla.presenta	Hoy vamos a Encarnación, a orillas del Paraná. Y como en todo vuelo, ya sabemos a dónde ir si allá no se puede: a Ayolas, río abajo.
+1068	mission.niebla.encarnacion	Rumbo a Encarnación. Seguí la flecha hasta el Paraná.
+1069	mission.niebla.ayolas	Mirá abajo: la niebla tapó Encarnación y no se ve la pista. Así no se baja. Nos vamos a Ayolas, que tiene sol. Irse también es ganar.
+1070	mission.niebla.cierre	¡Muy bien decidido! Con niebla no se aterriza: se va a otra pista. Cuando se levante, Encarnación nos espera.
+1071	mission.traslado.presenta	Hoy llevamos a una persona de Concepción al hospital, en Asunción. Hay apuro, pero atrás va alguien que se siente mal: lo más rápido es ir derecho, y lo mejor, volar suave.
+1072	mission.traslado.rio	Derecho al sur. El río Paraguay va a tu izquierda; cuando lo cruces, Asunción está ahí nomás.
+1073	mission.traslado.asuncion	Ahí está Asunción, y la ambulancia ya nos espera. Bajá despacio y tocá suave: atrás va una persona.
+1074	mission.traslado.cierre	¡Llegamos! La ambulancia ya la lleva al hospital. Rápido y suave a la vez: así se vuela un traslado.
+1075	vuelo.ladoVerde.porque	Mirá la montaña: de un lado está verde y del otro, seca. Es por el alisio, el viento que viene del mar: choca contra la montaña, sube, se enfría y deja su agua de un lado. Al otro lado llega ya seco.
+1076	vuelo.ladoVerde.otraVez	Ahí está otra vez: un lado verde y el otro seco. ¿Te acordás? El alisio deja su agua de un lado de la montaña.
+1077	arco.instructora.tipo	¡Mirá! Los bomberos te saludan con un arco de agua: es tu primer vuelo con este avión. Pasá despacito por debajo.
+1078	arco.instructora.ruta	¡Mirá! Un arco de agua: es la primera vez que llegás acá con este avión. Así se recibe una ruta nueva.
+1079	arco.instructora.jubilacion	Un arco de agua para vos: con tantas horas de vuelo, así despiden los bomberos a un comandante que se jubila. ¡Gracias por tantos vuelos!

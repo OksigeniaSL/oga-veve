@@ -190,6 +190,21 @@ import {
   juntoALaPista,
 } from "./world/bomberos";
 import { BOMBEROS as BOMBEROS_PUBLICADOS } from "./world/bomberos-publicados";
+import {
+  ArcoDeAgua,
+  camionesDelArco,
+  chorrosDelArco,
+  sitioEnLaRaya,
+  type SitioDelArco,
+} from "./world/arco-de-agua";
+import {
+  apuntarLaToma,
+  guardarLoDelArco,
+  leerLoDelArco,
+  motivoDelArco,
+  quienLoCuenta,
+  type MotivoDelArco,
+} from "./flight/arco-de-agua";
 import { anticipacionDeRodaje } from "./flight/gobernador";
 import {
   calleDicha,
@@ -389,6 +404,7 @@ import {
 import {
   atisEnGrupos,
   deFrente,
+  leerMetar,
   pedirMetar,
   proxyDelParte,
   TIEMPO_DE_CASA,
@@ -1143,11 +1159,13 @@ import {
 } from "./flight/altimetro";
 import { MissionRunner } from "./missions/runner";
 import {
+  camposDeLaMision,
   objectiveTarget,
   sitioPorDelante,
   type DichoDeLaMision,
   type Mission,
 } from "./missions/types";
+import { mantaDeNiebla, type MantaDeNiebla } from "./world/banco-de-niebla";
 import { SIN_GENTE, type GenteDeLaMision, type PuntoDeLaPuerta } from "./missions/gente";
 import { aDondeSenala, type Por as PorDeLaAguja } from "./flight/aguja";
 import { missionsFor } from "./content/missions";
@@ -1732,6 +1750,8 @@ import {
   seVeElMarDeNubes,
   rectasDeLaMirada,
   seVeLoDeDebajo,
+  claridad,
+  SE_DISTINGUE,
   type ElMundoQueSeMira,
   type Punto as PuntoDelMundo,
 } from "./world/se-ve-desde-el-pasaje";
@@ -2010,6 +2030,7 @@ import {
 } from "./flight/lo-que-se-ve";
 import type { Hito, Mirada } from "./world/hitos";
 import { destacadosDesde } from "./world/lo-destacado";
+import { LaRayaDelAlisio, queSeDiceDeLaRaya, rayaDesde, seVenLasDosCaras } from "./world/lado-verde-y-seco";
 import { laHistoria, loQueSeDice, type LoQueSeDice } from "./audio/ventanilla";
 import { precargarLaIlustracion } from "./ui/ilustraciones-de-las-historias";
 import { alSonarLaHistoria, type Caja, type LoQueNoSeTapa } from "./ui/ventana-de-historia";
@@ -2966,6 +2987,12 @@ const VISTAS_CON_FISICA: ReadonlySet<CameraMode> = new Set<CameraMode>(["chase",
 
 /** A qué velocidad, m/s, se celebran las gafas: la de rodar, con la carrera ya hecha. */
 const SE_CELEBRAN_LAS_GAFAS = 15;
+/**
+ * **Cuánto espera el final del vuelo a los sellos por celebrar**, s, con el
+ * motor apagado en el puesto: los cuatro de un primer vuelo, uno detrás de
+ * otro y vistos enteros, caben. Ver `terminarAlCelebrar`.
+ */
+const EL_FINAL_ESPERA_A_LOS_SELLOS = 30;
 const AL_TOCAR = 6;
 const MIRA_LOS_PANELES = 1.5;
 
@@ -5032,6 +5059,21 @@ export class Game {
   private readonly bomberos = new Bomberos();
   /** Qué hicieron los bomberos hoy: esperar en la pista o mirar los frenos. */
   private bomberosPor: "pista" | "frenos" | null = null;
+  /** El agua del arco de agua, con los camiones de `bomberos`. Ver `atenderAlArco`. */
+  private readonly arco = new ArcoDeAgua();
+  /**
+   * **El arco que toca en esta llegada**, desde la toma que lo da hasta que el
+   * avión ha pasado por debajo: por qué, dónde y si ya se dijo. Ver
+   * `flight/arco-de-agua.ts`.
+   */
+  private arcoDeLaLlegada: {
+    readonly motivo: MotivoDelArco;
+    readonly camiones: number;
+    sitio: SitioDelArco | null;
+    dicho: boolean;
+    /** Cuándo se pasó por debajo, s del reloj de pared; los camiones se van al rato. */
+    pasado: number | null;
+  } | null = null;
   /**
    * **V1, Vr y V2 de este despegue**, con la pista y el aire de hoy. Ver
    * `flight/velocidades-de-despegue.ts`.
@@ -7816,6 +7858,24 @@ export class Game {
    */
   private readonly ventanilla = new LoQueSeVe();
 
+  /**
+   * **Y la raya del alisio**: el lado verde y el lado seco de la isla, cuando
+   * se ven los dos a la vez (#87). Ver `world/lado-verde-y-seco.ts`.
+   */
+  private readonly rayaDelAlisio = new LaRayaDelAlisio();
+
+  /** Para el banco: si hay raya cerca, si ya se señaló y de qué isla. */
+  get rayaParaBanco(): { hay: boolean; dicha: boolean; isla: string | null; vez: number } {
+    return {
+      hay: this.rayaDelAlisio.hayRaya,
+      dicha: this.rayaDelAlisio.yaDicha,
+      isla: this.islaDeLaRaya,
+      vez: this.explicacionDeLaRaya.veces,
+    };
+  }
+  /** La isla de la última raya señalada, para el banco. */
+  private islaDeLaRaya: string | null = null;
+
   /** Los hitos de este vuelo, para dárselos al plano cuando exista. */
   private hitosDelVuelo: readonly Hito[] = [];
 
@@ -9043,6 +9103,7 @@ export class Game {
       : [];
     this.ventanilla.ponerSuelo((x, z) => this.terrain.cotaConocida(x, z));
     this.ventanilla.ponerHitos(hitosDelVuelo);
+    this.rayaDelAlisio.ponerTramos(this.scenario.aerodrome ? rayaDesde(this.scenario.aerodrome.origin) : []);
     // Y se guardan para el plano, que todavía no existe en este punto del
     // constructor: se le dan unas líneas más abajo, al montar el HUD.
     this.hitosDelVuelo = hitosDelVuelo;
@@ -9185,6 +9246,8 @@ export class Game {
     this.scene.add(this.aveEnElParabrisas.grupo);
     // Los bomberos, escondidos hasta que haga falta. Ver `ponerLosBomberos`.
     this.scene.add(this.bomberos.grupo);
+    // Y el agua de su arco, igual. Ver `atenderAlArco`.
+    this.scene.add(this.arco.grupo);
     this.nieblaDeCasa = this.sky.fog.density;
     /*
      * **Las cinco y media de la tarde**, y no el mediodía.
@@ -11033,7 +11096,14 @@ export class Game {
     this.cumulos.paso(this.camera.position);
     this.mirarLasLenticulares();
     this.lenticulares.paso(this.camera.position);
-    this.sky.ponerDentroDelCumulo(Math.max(this.cumulos.enElOjo, this.lenticulares.enElOjo));
+    /*
+     * Y en la niebla de la misión, el mismo blanco: es una nube posada en el
+     * suelo. Con su color de la hora, que al amanecer no es el de mediodía.
+     */
+    this.mantaDeNiebla?.teñir(this.sky.colorDeLaNube);
+    this.sky.ponerDentroDelCumulo(
+      Math.max(this.cumulos.enElOjo, this.lenticulares.enElOjo, this.nieblaEnElOjo()),
+    );
     updateSky(this.sky, this.camera.position);
   }
 
@@ -11836,6 +11906,7 @@ export class Game {
     );
     this.missions.start(mision);
     this.empezarLaCarga();
+    this.ponerLaNiebla();
     this.ponerALaGente();
     this.hud.setMissionProgress(this.missions.progress);
     this.contarLaMision();
@@ -11853,10 +11924,11 @@ export class Game {
   private misionesDeAqui(): readonly Mission[] {
     /*
      * Y una que acaba en otro campo, solo si ese campo está montado en este
-     * vuelo: si no, se aterrizaría en un dibujo sin pista. Ver `Mission.destino`.
+     * vuelo: si no, se aterrizaría en un dibujo sin pista. Lo mismo con su
+     * alternativo, si acaba en él. Ver `Mission.destino` y `Mission.alterno`.
      */
-    const todas = missionsFor(this.scenario.id, this.aircraft.id).filter(
-      (m) => m.destino === undefined || this.campoPorId(m.destino) !== null,
+    const todas = missionsFor(this.scenario.id, this.aircraft.id).filter((m) =>
+      camposDeLaMision(m).every((id) => this.campoPorId(id) !== null),
     );
     return this.aircraft.helicoptero ? todas.filter((m) => m.aeronave === this.aircraft.id) : todas;
   }
@@ -12425,6 +12497,8 @@ export class Game {
       // Un aterrizaje en la pista, que es lo que cuenta en el cuaderno.
       this.apuntar({ aterrizajes: this.cuaderno.aterrizajes + 1 });
       this.apuntarElSitio();
+      // Y si esta toma trae arco de agua. Ver `mirarSiHayArco`.
+      this.mirarSiHayArco();
       /*
        * **Y el primero que cuenta trae las gafas de sol.**
        *
@@ -16964,6 +17038,7 @@ export class Game {
     if (this.missions.active) {
       this.missions.start(this.missions.active);
       this.empezarLaCarga();
+      this.ponerLaNiebla();
       this.hud.setMissionProgress(this.missions.progress);
       this.contarLaMision();
       this.updateMissionMarker();
@@ -17046,6 +17121,9 @@ export class Game {
     this.mensajesDeMotor = [];
     this.bomberos.quitar();
     this.bomberosPor = null;
+    // Y el arco de agua, si lo había: el vuelo nuevo no viene de esa llegada.
+    this.arco.quitar();
+    this.arcoDeLaLlegada = null;
     // Y la rueda de morro, en su sitio: el tren de un vuelo nuevo sale entero.
     this.morroAtascado = false;
     this.frasesDelTrenDeMorro.olvidar();
@@ -17209,6 +17287,7 @@ export class Game {
     this.explicacionDeLaCruz.releer();
     this.explicacionDelAdelanto.releer();
     this.explicacionDelTractor.releer();
+    this.explicacionDeLaRaya.releer();
     this.yaLoSeDelTractor = null;
     this.explicacionDeVolverACasa.releer();
     this.perdido.olvidar();
@@ -17243,6 +17322,7 @@ export class Game {
     this.reiniciarLoQueSuena();
     this.huecos.reiniciar();
     this.ventanilla.reiniciar();
+    this.rayaDelAlisio.reiniciar();
     this.cabinaDePasaje.reiniciar(this.aircraft.ventanillas ?? "persiana");
     this.lucesDeNocheContadas = null;
     // Y lo que se estaba mirando, con ella: vuelo nuevo, cabeza al frente.
@@ -19748,6 +19828,51 @@ export class Game {
     if (this.instructor.vozDe(clave)) this.instructor.decir(t(clave), clave);
     // Que se vea entero antes del siguiente.
     this.esperaEntreSellos = SE_QUEDA_EL_ARO * 2 + 1;
+  }
+
+  /**
+   * **Y si se apaga en el puesto con sellos por celebrar, el final espera a
+   * que salgan.**
+   *
+   * Los sellos esperan a que nadie hable, y rodando al puesto hablan todos: la
+   * comandante con la llegada, el señalero, la torre, el de la cola. En La
+   * Gomera quedaba un segundo libre en veintidós, o ninguno, y en La Palma
+   * (tanda 29) el avión apagó sin celebrar ni uno: ¡Veve!, el del primer
+   * despegue, se quedaba para otro día. El momento tranquilo que llega
+   * siempre es este, con el motor parado, así que el final se aguanta hasta
+   * que salgan uno detrás de otro, el último visto entero. Con tope: lo que no
+   * quepa queda guardado, como siempre, para la próxima vez en tierra.
+   */
+  private terminarAlCelebrar(): void {
+    if (this.dePasaje || this.inicio !== null || !this.quedaPorCelebrar()) {
+      this.terminarElVuelo();
+      return;
+    }
+    this.finalEsperandoALosSellos ??= 0;
+  }
+
+  /** Lo que lleva esperando el final a los sellos, s; null si no espera. */
+  private finalEsperandoALosSellos: number | null = null;
+
+  private quedaPorCelebrar(): boolean {
+    return (
+      this.gafasPorCelebrar ||
+      this.esperaEntreSellos > 0 ||
+      (this.haySellosPorCelebrar && sellosPorCelebrar().length > 0)
+    );
+  }
+
+  private terminarSiYaSeCelebro(dt: number): void {
+    if (this.finalEsperandoALosSellos === null) return;
+    this.finalEsperandoALosSellos += dt;
+    if (
+      this.quedaPorCelebrar() &&
+      this.percance === null &&
+      this.finalEsperandoALosSellos < EL_FINAL_ESPERA_A_LOS_SELLOS
+    )
+      return;
+    this.finalEsperandoALosSellos = null;
+    this.terminarElVuelo();
   }
 
   private llevarLasGafas(gafas: Gafas): void {
@@ -23048,6 +23173,7 @@ export class Game {
     if (aero) {
       this.hitosDelVuelo = destacadosDesde(aero.origin);
       this.ventanilla.ponerHitos(this.hitosDelVuelo);
+      this.rayaDelAlisio.ponerTramos(rayaDesde(aero.origin));
       this.sitios = new SitiosConModelo({
         casa: aero.origin,
         vecinos: [],
@@ -23956,6 +24082,7 @@ export class Game {
     this.celebrarLasGafasSiToca();
     this.mirarLosSellos(dt);
     this.celebrarLosSellosSiToca(dt);
+    this.terminarSiYaSeCelebro(dt);
 
     /*
      * **Y el número en grande, que es otro peldaño.**
@@ -26068,6 +26195,7 @@ export class Game {
     );
     this.avanzarPlan(dt);
     this.atenderAlSenalero(dt);
+    this.atenderAlArco(dt);
     this.contarGalones(dt, banda, aro, toma, renuncio);
     /*
      * **Y la lección de rodar se termina en la doble raya.** Va detrás de los
@@ -30700,6 +30828,161 @@ export class Game {
   }
 
   /**
+   * **Si esta toma trae arco de agua**, y se apunta: el tipo que ha tocado
+   * pista, el destino con él y la despedida. Por qué sale y por qué no, en
+   * `flight/arco-de-agua.ts`. De pasaje no se pilota, y con un ejercicio de
+   * emergencia los bomberos ya están en lo suyo: ni se mira ni se apunta.
+   */
+  private mirarSiHayArco(): void {
+    if (this.dePasaje || this.practica || this.bomberos.puestos) return;
+    const camiones = Math.min(2, camionesDeLaCategoria(this.categoriaDeBomberosAqui()));
+    const toma = {
+      tipo: this.aircraft.id,
+      salida: this.despegoDe || this.salidaId || "",
+      llegada: this.elCampo().id,
+      segundos: this.cuaderno.segundos,
+      barras: barrasDe(grado(this.cuaderno)),
+      hayBomberos: camiones > 0,
+    };
+    const antes = leerLoDelArco();
+    const motivo = motivoDelArco(antes, toma);
+    guardarLoDelArco(apuntarLaToma(antes, toma));
+    this.arcoDeLaLlegada = motivo ? { motivo, camiones, sitio: null, dicho: false, pasado: null } : null;
+    if (motivo) this.apuntarCanto(`arco de agua: ${motivo}, ${camiones} camión(es)`);
+  }
+
+  /**
+   * **El arco de agua de esta llegada**, paso a paso. Los camiones salen en
+   * cuanto la raya lleva al puesto, que es antes de que el avión llegue —así
+   * se hace: ya están puestos—; el agua corre cuando el avión se acerca, se
+   * cierra cuando ha pasado y, al rato, los camiones se van. Lo cuenta quien
+   * lo diría una vez, al abrirse el agua. Ver `world/arco-de-agua.ts`.
+   */
+  private atenderAlArco(dt: number): void {
+    const px = (this.camera.projectionMatrix.elements[5]! * this.renderer.domElement.height) / 2;
+    this.arco.paso(dt, px, this.sky.sunDirection.y);
+    const arco = this.arcoDeLaLlegada;
+    if (!arco) return;
+    const fase = this.vistaActual?.fase;
+    const volviendo = fase === "abandonando" || fase === "a-plataforma" || fase === "en-puesto";
+    if (!arco.sitio) {
+      // Se fue al aire otra vez, o la toma no acabó rodando: el arco se queda en lo apuntado.
+      if (fase === "en-vuelo" || fase === "despegando") this.arcoDeLaLlegada = null;
+      if (!volviendo || fase === "en-puesto") return;
+      const ruta = this.plan?.rutaVisible() ?? [];
+      const fin = ruta[ruta.length - 1];
+      if (!fin || !this.esUnPuesto(fin)) return;
+      const suelo = (x: number, z: number): number => this.terrain.sampleSurface(x, z);
+      const sitio = sitioEnLaRaya(ruta, this.aircraft.wingSpan, arco.camiones, suelo, this.elCampo().pista);
+      if (!sitio) {
+        this.apuntarCanto("arco de agua: la raya al puesto no tiene un tramo recto donde ponerlo");
+        this.arcoDeLaLlegada = null;
+        return;
+      }
+      arco.sitio = sitio;
+      this.apuntarCanto(`arco de agua: puesto en (${Math.round(sitio.x)}, ${Math.round(sitio.z)})`);
+      this.bomberos.poner(sitio.camiones);
+      this.arco.poner(chorrosDelArco(sitio, this.aircraft.wingSpan, suelo));
+      return;
+    }
+    const s = this.flight.state;
+    const sitio = arco.sitio;
+    // Lo que queda hasta el arco, a lo largo de la calle: negativo, ya pasado.
+    const queda = (sitio.x - s.position.x) * Math.sin(sitio.rumbo) - (sitio.z - s.position.z) * Math.cos(sitio.rumbo);
+    const lejos = Math.hypot(sitio.x - s.position.x, sitio.z - s.position.z);
+    if (arco.pasado === null) {
+      if (!this.arco.corriendo && lejos < 260 && queda > 0) {
+        this.arco.abrir();
+        this.apuntarCanto(`arco de agua: se abre con el avión a ${Math.round(lejos)} m`);
+        if (!arco.dicho) {
+          arco.dicho = true;
+          this.contarElArco(arco.motivo);
+        }
+      }
+      // Pasado de largo con la cola, o parado ya en el puesto: se cierra.
+      if (this.arco.corriendo && (queda < -this.aircraft.wingSpan - 30 || fase === "en-puesto")) {
+        this.arco.cerrar();
+        arco.pasado = this.relojDePared;
+        this.apuntarCanto(`arco de agua: se cierra, ${queda < 0 ? "pasado" : "en el puesto"}`);
+      }
+      return;
+    }
+    // Y al rato de pasar, los camiones se vuelven a su sitio.
+    if (this.relojDePared - arco.pasado > 25) {
+      this.arco.quitar();
+      this.bomberos.quitar();
+      this.arcoDeLaLlegada = null;
+    }
+  }
+
+  /**
+   * **Quién cuenta el arco**: con pasaje, la comandante por la megafonía; sin
+   * él, la instructora en los peldaños de abajo. No es una medalla: es una
+   * bienvenida o una despedida, dicha una vez. Ver `quienLoCuenta`.
+   */
+  private contarElArco(motivo: MotivoDelArco): void {
+    const quien = quienLoCuenta(motivo, conPasaje(this.aircraft.mass), laInstructoraLoExplica(this.tier.avisos));
+    if (!quien) return;
+    const clave = quien.clave as TranslationKey;
+    if (!hayTexto(clave)) return;
+    /*
+     * **Y con su grabación o callado**, como toda frase nueva: sin ella la voz
+     * del navegador es muda en Brave para Linux y un robot en lo demás. Hasta
+     * que se grabe, el arco se cuenta solo, que es como se ve de verdad.
+     */
+    if (quien.quien === "comandante") {
+      if (!this.instructor.vozDe(clave)) {
+        this.apuntarCanto(`${clave}: sin grabar, se calla`);
+        return;
+      }
+      this.porMegafonia(clave);
+      return;
+    }
+    if (this.sinInstructora) return;
+    this.decirLoGrabado(clave);
+  }
+
+  /**
+   * **Para el banco y las capturas**: el arco puesto `adelante` metros por
+   * delante del avión, en su rumbo, con el agua corriendo; con `"raya"`, donde
+   * lo pondría una llegada —`sitioEnLaRaya`— en la raya que se tiene delante
+   * leída al revés, que es la de volver de la pista al puesto; con `null`,
+   * quitado. Devuelve dónde quedó y con cuántos camiones, que son los de este
+   * aeródromo y dos como mucho; `null` si no hay sitio.
+   */
+  arcoParaBanco(
+    adelante: number | "raya" | null,
+  ): { readonly camiones: number; readonly x: number; readonly z: number; readonly rumbo: number } | null {
+    this.arco.quitar();
+    this.bomberos.quitar();
+    if (adelante === null) return null;
+    const s = this.flight.state;
+    const camiones = Math.max(1, Math.min(2, camionesDeLaCategoria(this.categoriaDeBomberosAqui())));
+    const suelo = (x: number, z: number): number => this.terrain.sampleSurface(x, z);
+    const pista = this.elCampo().pista;
+    let sitio: SitioDelArco | null;
+    if (adelante === "raya") {
+      const ruta = [...(this.plan?.rutaVisible() ?? [])].reverse();
+      sitio = sitioEnLaRaya(ruta, this.aircraft.wingSpan, camiones, suelo, pista);
+    } else {
+      const centro = {
+        x: s.position.x + Math.sin(s.heading) * adelante,
+        z: s.position.z - Math.cos(s.heading) * adelante,
+      };
+      sitio = {
+        ...centro,
+        rumbo: s.heading,
+        camiones: camionesDelArco(centro, s.heading, this.aircraft.wingSpan, camiones, suelo, pista),
+      };
+    }
+    if (!sitio) return null;
+    this.bomberos.poner(sitio.camiones);
+    this.arco.poner(chorrosDelArco(sitio, this.aircraft.wingSpan, suelo));
+    this.arco.abrir();
+    return { camiones: sitio.camiones.length, x: sitio.x, z: sitio.z, rumbo: sitio.rumbo };
+  }
+
+  /**
    * **La categoría de bomberos del aeródromo de ahora**, la que publica su
    * AIP; 0 sin servicio, y también donde no hay aeródromo ni AIP —los
    * escenarios inventados—: ahí no se puede enseñar un servicio que nadie ha
@@ -35277,6 +35560,8 @@ export class Game {
      * estéril prohíbe: la tarjeta se retira y, si estaba mirando, vuelve.
      */
     if (this.loSenalado && enFaseDeTrabajo(momento)) this.olvidarLoSenalado();
+    // La raya del alisio va antes que el paisaje: sale una vez por vuelo y solo mientras se ve.
+    if (this.senalarLaRaya(dt, momento)) return;
     const mirada = this.ventanilla.paso(dt, momento, () => this.loQueSeMueve());
     if (!mirada) return;
     this.huecos.usar();
@@ -35382,6 +35667,76 @@ export class Game {
       },
     );
     this.dejarloALaVista();
+  }
+
+  /**
+   * **El lado verde y el lado seco** (#87): la instructora señala la raya del
+   * alisio cuando se ven las dos caras de la montaña, y explica por qué.
+   *
+   * Con las reglas de lo que se ve por la ventanilla —fuera de las fases de
+   * trabajo y con hueco— y una más: **desde donde se mira**. La cabina o la
+   * cámara de fuera que sigue al avión, con los ojos donde está la cámara; la
+   * cuenta mira la cresta y un punto de cada cara contra el relieve, la capa
+   * del parte y la nube y la bruma que se pintan (`claridad`). Una vez por
+   * vuelo.
+   *
+   * Lo que sale: la tarjeta con la montaña de canto, verde del lado en que se
+   * ve verde, en los cuatro peldaños; la palabra o la frase según el peldaño;
+   * y la voz de la instructora en los tres de abajo, como toda explicación
+   * suya —el porqué las dos primeras veces del perfil, el recuerdo corto
+   * hasta la quinta y luego nada—. Se cuenta como dicha solo si suena.
+   */
+  private senalarLaRaya(dt: number, momento: MomentoDeMirar): boolean {
+    const desdeAqui = this.cameraMode === "cockpit" || Game.SIGUEN_AL_AVION.has(this.vistaQueHay());
+    const puede = desdeAqui && !enFaseDeTrabajo(momento) && !momento.alguienHabla;
+    const ojo = this.camera.position;
+    const raya = this.rayaDelAlisio.paso(dt, puede, (tramos) =>
+      seVenLasDosCaras(
+        tramos,
+        { x: ojo.x, y: ojo.y, z: ojo.z, rumbo: momento.rumbo },
+        (x, z) => this.terrain.cotaConocida(x, z),
+        this.capaDeNubes,
+        (p) => claridad(ojo, p, this.mundoQueSeMira) >= SE_DISTINGUE,
+      ),
+    );
+    if (!raya) return false;
+    this.huecos.usar();
+    this.islaDeLaRaya = raya.tramo.isla;
+    const que = laInstructoraLoExplica(this.tier.avisos)
+      ? queSeDiceDeLaRaya(this.explicacionDeLaRaya.veces + 1)
+      : null;
+    // Con la clave escrita entera en cada llamada: así las ve la lista de grabar (`por-grabar.test.ts`).
+    const dicha =
+      que === "porque"
+        ? this.decirLoGrabado("vuelo.ladoVerde.porque", "baja")
+        : que === "recuerdo"
+          ? this.decirLoGrabado("vuelo.ladoVerde.otraVez", "baja")
+          : false;
+    if (dicha) this.explicacionDeLaRaya.alAbrir();
+    const { cresta } = raya.tramo;
+    const dibujo = comoDibujo(`lado-verde-${raya.verdeA}`);
+    /*
+     * Y la tarjeta se toca para mirar hacia la cresta, como la de un sitio de
+     * la ventanilla: ver `mirarHaciaLoSenalado`.
+     */
+    this.loSenalado = {
+      mirada: {
+        hito: { nombre: t("hud.ladoVerde"), clase: "montana", x: cresta.x, z: cresta.z, ele: cresta.ele },
+        lado: raya.lado,
+        distancia: raya.distancia,
+        desdeElMorro: raya.desdeElMorro,
+        punto: { x: cresta.x, y: cresta.ele, z: cresta.z },
+      },
+      dibujo,
+    };
+    this.hud.senal.mostrar(dibujo, this.rotulo("hud.ladoVerde", "palabra.ladoVerde"), null, {
+      segundos: 14,
+      prioridad: 0,
+      accion: () => this.mirarHaciaLoSenalado(),
+    });
+    this.dejarloALaVista();
+    this.apuntarCanto(`lado verde: ${raya.tramo.isla} → ${dicha ? que : que ? "sin voz" : "tarjeta"}`);
+    return true;
   }
 
   /**
@@ -36400,7 +36755,7 @@ export class Game {
          * Salvo apagado en la parada de la W, llegando a la GA 2 (H159): el vuelo acaba en el puesto, cuando el tractor
          * lo ha dejado en él. Ver `engancharALaLlegada`.
          */
-        if (!this.remolque?.empuje.alPuesto || this.remolque.acabado) this.terminarElVuelo();
+        if (!this.remolque?.empuje.alPuesto || this.remolque.acabado) this.terminarAlCelebrar();
       }
     } else if (tocaIrMasDespacio) {
       this.avisoDeVelocidad.dicho();
@@ -48030,6 +48385,7 @@ export class Game {
     if (!mission) {
       this.missions.abandon();
       this.empezarLaCarga();
+      this.ponerLaNiebla();
       this.ponerALaGente();
       this.hud.setMissionProgress(null);
       this.hud.flash(t("mission.none"), 3);
@@ -48037,6 +48393,7 @@ export class Game {
     } else {
       this.missions.start(mission);
       this.empezarLaCarga();
+      this.ponerLaNiebla();
       this.ponerALaGente();
       this.hud.setMissionProgress(this.missions.progress);
       this.hud.flash(t("mission.started", { name: t(mission.nameKey) }), 4);
@@ -48106,8 +48463,59 @@ export class Game {
     } else {
       this.avisar("success");
       this.hud.flash(t("mission.step"), 2);
-      this.decirDeLaMision(this.missions.current?.dice);
+      // Si lo que empieza es aterrizar en el alternativo, se decidió irse: ver `desviarAlAlternoDeLaMision`.
+      const ahora = this.missions.current;
+      if (ahora?.kind === "land" && ahora.enElAlterno) this.desviarAlAlternoDeLaMision();
+      this.decirDeLaMision(ahora?.dice);
     }
+  }
+
+  /** La manta de niebla de la misión, si la trae. Ver `ponerLaNiebla`. */
+  private mantaDeNiebla: MantaDeNiebla | null = null;
+
+  /**
+   * **La niebla que cierra el destino**, dibujada encima de su pista desde que
+   * empieza la misión: así se ve llegando, antes de que nadie diga nada, que
+   * es como se ve de verdad. Sin misión con niebla, ninguna. Se llama donde
+   * empieza la carga: al empezar una misión, al dejarla y al volver a empezar
+   * el vuelo. Ver `Mission.niebla` y `world/banco-de-niebla.ts`.
+   */
+  private ponerLaNiebla(): void {
+    this.mantaDeNiebla?.soltar();
+    this.mantaDeNiebla = null;
+    const m = this.missions.active;
+    if (!m?.niebla || !m.destino) return;
+    const campo = this.campoPorId(m.destino);
+    if (!campo) return;
+    this.mantaDeNiebla = mantaDeNiebla({
+      x: campo.x,
+      z: campo.z,
+      suelo: this.cotaDelCampo(this.elCampo(campo.id)),
+      radio: m.niebla.radio,
+      techo: m.niebla.techo,
+    });
+    this.scene.add(this.mantaDeNiebla.grupo);
+  }
+
+  /** Cuánto está el ojo dentro de la niebla de la misión, de 0 a 1. */
+  private nieblaEnElOjo(): number {
+    const ojo = this.camera.position;
+    return this.mantaDeNiebla?.enElOjo(ojo.x, ojo.y, ojo.z) ?? 0;
+  }
+
+  /**
+   * **Irse al alternativo de la misión**: la decisión, tomada. La flecha, el
+   * plan y la carta pasan a él —es el mismo desvío que deja una frustrada en
+   * los mínimos, ver `escucharLosHechos`— y el destino toma el parte que lo
+   * cierra, que es el que diría su torre. Ver `Mission.alterno`.
+   */
+  private desviarAlAlternoDeLaMision(): void {
+    const m = this.missions.active;
+    if (!m?.alterno || !this.campoPorId(m.alterno)) return;
+    this.desvioId = m.alterno === this.destinoId ? null : m.alterno;
+    this.apuntarCanto(`misión: ${m.destino ?? "destino"} cerrado, a ${m.alterno}`);
+    const parte = m.niebla ? leerMetar(m.niebla.metar) : null;
+    if (parte && m.destino) this.ponerTiempoDe(m.destino, parte);
   }
 
   /**
@@ -48919,6 +49327,15 @@ export class Game {
   private readonly explicacionDeVolverACasa = new ExplicacionAlAbrir({
     leer: () => leerProgreso(PANTALLAS_QUE_SE_EXPLICAN.aCasa),
     escribir: (v) => ponerProgreso(PANTALLAS_QUE_SE_EXPLICAN.aCasa, v),
+  });
+  /**
+   * **Cuántas veces se le ha explicado la raya del alisio a este perfil.** No
+   * es una pantalla y no lleva «ya lo sé»: deja de explicarse sola, porque lo
+   * que se cuenta es lo mismo cada vez. Ver `queSeDiceDeLaRaya`.
+   */
+  private readonly explicacionDeLaRaya = new ExplicacionAlAbrir({
+    leer: () => leerProgreso("explicacionDeLaRaya"),
+    escribir: (v) => ponerProgreso("explicacionDeLaRaya", v),
   });
 
   /** Para el banco: lo guardado de las tres explicaciones. */

@@ -91,6 +91,18 @@
       "ms": 732,
       "h": "16ae1cf767"
     },
+    "arco.comandante.jubilacion": {
+      "ms": 9907,
+      "h": "ab064091ca"
+    },
+    "arco.comandante.ruta": {
+      "ms": 8207,
+      "h": "6c62e4f0fd"
+    },
+    "arco.comandante.tipo": {
+      "ms": 8207,
+      "h": "503c20abed"
+    },
     "autoinfo.solo.alineando": {
       "ms": 1712,
       "h": "1a07a81e03"
@@ -4392,6 +4404,15 @@
       "{r1}",
       "{r2}",
       "{campo}"
+    ],
+    "arco.comandante.tipo": [
+      "arco.comandante.tipo"
+    ],
+    "arco.comandante.ruta": [
+      "arco.comandante.ruta"
+    ],
+    "arco.comandante.jubilacion": [
+      "arco.comandante.jubilacion"
     ]
   }
 }

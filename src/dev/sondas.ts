@@ -305,6 +305,12 @@ export function abrirLaVentanaDePruebas(juego: Game): void {
      */
     ventanilla: () => juego.hitosSenalados,
     /**
+     * **La raya del alisio** (#87): si hay raya cerca, si ya se señaló en este
+     * vuelo, de qué isla, y cuántas veces se le ha explicado a este perfil. Ver
+     * `world/lado-verde-y-seco.ts`.
+     */
+    raya: () => juego.rayaParaBanco,
+    /**
      * **La ilustración de la historia**: con un sitio la pone, con `null` la quita y
      * sin nada dice cuál hay y dónde quedó —placa o esquina, y su caja en
      * píxeles de pantalla—. Los bancos la ponen a mano para medirla sin
@@ -2247,6 +2253,12 @@ export function abrirLaVentanaDePruebas(juego: Game): void {
     /** La raya entera de ahora, la que mira el tractor, en coordenadas del mundo. */
     laRaya: () => juego.plan?.laRaya ?? [],
     ruta: () => juego.plan?.rutaVisible() ?? [],
+    /**
+     * El arco de agua (#143) puesto `adelante` metros por delante del avión, con el
+     * agua corriendo; con `"raya"`, donde lo pondría una llegada en la raya de ahora
+     * leída al revés; con `null`, quitado. Para el banco de rendimiento y las capturas.
+     */
+    arcoDeAgua: (adelante: number | "raya" | null) => juego.arcoParaBanco(adelante),
     /** La puerta asignada a esta llegada. Tiene que ser siempre la misma. */
     puerta: () => juego.plan?.puertaAsignada ?? null,
     /** Y la misma sin redondear, que es donde se ven las horquillas. */

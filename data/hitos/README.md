@@ -44,3 +44,24 @@ Las coordenadas se ponen en el mundo del vuelo con `dondeCae` desde el campo
 de casa, la misma cuenta que coloca a los aeródromos vecinos. Y se comprueban
 en `src/world/lo-destacado.test.ts`: cada punto en su zona y cada cumbre donde
 el relieve del juego tiene una cumbre.
+
+## `lado-verde-y-seco.json`: la raya del alisio
+
+Dónde cambia una isla de verde a seca, en Tenerife, Gran Canaria y La Palma
+(#87). Aquí **no se elige nada a mano**: lo mide `scripts/lado-verde-y-seco.mjs`
+cruzando cada isla con rectas en la dirección del alisio, del norte al
+nordeste, una cada kilómetro. En cada recta la cresta es lo más alto del
+relieve (Copernicus GLO-30, el mapa lejano del escenario) y cada cara se mide
+en la ortofoto PNOA (encuadre horizonte) con el índice de exceso de verde. Se
+queda el tramo donde la cara de barlovento sale claramente más verde que la de
+sotavento.
+
+| Campo     | Qué es                                                                      |
+| --------- | --------------------------------------------------------------------------- |
+| `cresta`  | `[lat, lon, cota]` de la cresta: la raya                                    |
+| `verde`   | Un punto de la cara de barlovento, a unos 2,5 km de la cresta, con su cota  |
+| `seco`    | Lo mismo en la de sotavento                                                 |
+| `indice`  | El verde medio de cada cara, barlovento y sotavento                         |
+| `vientoDe`| Con qué alisio salió la raya, grados                                        |
+
+Se rehace con `node scripts/lado-verde-y-seco.mjs` (necesita `ffmpeg`).

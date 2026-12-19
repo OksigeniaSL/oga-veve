@@ -5,3 +5,11 @@
 005	mission.creciente.tripulacion.rio	Rumbo sur siguiendo el río Paraguay, el río a la derecha, hasta Alberdi.
 006	mission.creciente.tripulacion.pilar	Pilar a la vista. Toma suave: carga frágil.
 007	mission.creciente.tripulacion.cierre	En Pilar. Carga entregada.
+008	mission.niebla.tripulacion.presenta	Vuelo a Encarnación. Alternativo, Ayolas.
+009	mission.niebla.tripulacion.encarnacion	Rumbo a Encarnación.
+010	mission.niebla.tripulacion.ayolas	Encarnación con niebla, por debajo de mínimos. Desviamos a Ayolas.
+011	mission.niebla.tripulacion.cierre	En Ayolas. Desvío completado.
+012	mission.traslado.tripulacion.presenta	Traslado sanitario a Asunción. Paciente a bordo: vuelo suave.
+013	mission.traslado.tripulacion.rio	Directo a Asunción, el río Paraguay a la izquierda.
+014	mission.traslado.tripulacion.asuncion	Asunción a la vista. Ambulancia en plataforma. Toma suave.
+015	mission.traslado.tripulacion.cierre	En Asunción. Paciente entregado a la ambulancia.

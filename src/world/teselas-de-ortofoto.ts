@@ -508,11 +508,11 @@ export class IndiceDeCapas {
 
   poner(t: Tesela, capa: number): void {
     this.puestas.set(llaveNumerica(t), capa);
-    this.rehacer(t);
+    this.rehacer(t, capa);
   }
 
   quitar(t: Tesela): void {
-    if (this.puestas.delete(llaveNumerica(t))) this.rehacer(t);
+    if (this.puestas.delete(llaveNumerica(t))) this.rehacer(t, null);
   }
 
   tiene(t: Tesela): boolean {
@@ -529,29 +529,61 @@ export class IndiceDeCapas {
   /**
    * Rehace las celdas que caen bajo una tesela, buscando para cada una la
    * más fina de las puestas: de la celda hacia arriba, nivel a nivel.
+   *
+   * **Sin buscar donde ya se sabe** (#198). Cada celda guarda la más fina de
+   * las puestas que la cubre, así que al poner o quitar `t`:
+   *
+   * - si la celda ya tiene una más fina que `t`, esa sigue ahí y sigue
+   *   ganando: no cambia;
+   * - al ponerla, en las demás gana `t`, que es la más fina que queda;
+   * - al quitarla, las que eran `t` tienen la siguiente por debajo de su nivel,
+   *   porque por encima no había ninguna.
+   *
+   * Sale byte a byte lo mismo que buscando nivel a nivel en cada celda
+   * (`teselas-de-ortofoto.test.ts` lo compara con esa búsqueda en mil pasos al
+   * azar). Lo que cambia es lo que cuesta: al saltar de una isla a otra se
+   * quitan de golpe las teselas gruesas de la de antes, y cada una son miles de
+   * celdas tapadas por otras más finas en las que se buscaba hasta seis niveles
+   * (ADR 0028, enmienda H280). Una tesela fuera de los niveles de la rejilla
+   * va por la búsqueda entera, como siempre.
    */
-  private rehacer(t: Tesela): void {
+  private rehacer(t: Tesela, capa: number | null): void {
     const { esquina, ancho, alto, nivel, nivelMin } = this.rejilla;
     const f = 2 ** (nivel - t.z);
     const cx0 = Math.max(0, t.x * f - esquina.x);
     const cy0 = Math.max(0, t.y * f - esquina.y);
     const cx1 = Math.min(ancho, (t.x + 1) * f - esquina.x);
     const cy1 = Math.min(alto, (t.y + 1) * f - esquina.y);
+    const enLaRejilla = t.z >= nivelMin && t.z <= nivel;
     for (let cy = cy0; cy < cy1; cy++) {
       this.filasTocadas.add(cy);
       for (let cx = cx0; cx < cx1; cx++) {
         const gx = cx + esquina.x;
         const gy = cy + esquina.y;
         const i = (cy * ancho + cx) * 4;
+        let desde = nivel;
+        if (enLaRejilla) {
+          const hay = this.datos[i + 3] !== 0;
+          const z = this.datos[i + 2]!;
+          if (hay && z > t.z) continue;
+          if (capa !== null) {
+            this.datos[i] = capa & 255;
+            this.datos[i + 1] = capa >> 8;
+            this.datos[i + 2] = t.z;
+            this.datos[i + 3] = 255;
+            continue;
+          }
+          if (hay && z === t.z) desde = t.z - 1;
+        }
         this.datos[i + 3] = 0;
-        for (let z = nivel; z >= nivelMin; z--) {
+        for (let z = desde; z >= nivelMin; z--) {
           const s = nivel - z;
-          const capa = this.puestas.get(
+          const hallada = this.puestas.get(
             (z * 131072 + Math.floor(gx / 2 ** s)) * 131072 + Math.floor(gy / 2 ** s),
           );
-          if (capa === undefined) continue;
-          this.datos[i] = capa & 255;
-          this.datos[i + 1] = capa >> 8;
+          if (hallada === undefined) continue;
+          this.datos[i] = hallada & 255;
+          this.datos[i + 1] = hallada >> 8;
           this.datos[i + 2] = z;
           this.datos[i + 3] = 255;
           break;

@@ -3370,5 +3370,44 @@
   ],
   "mission.creciente.cierre": [
     "mission.creciente.cierre"
+  ],
+  "mission.niebla.presenta": [
+    "mission.niebla.presenta"
+  ],
+  "mission.niebla.encarnacion": [
+    "mission.niebla.encarnacion"
+  ],
+  "mission.niebla.ayolas": [
+    "mission.niebla.ayolas"
+  ],
+  "mission.niebla.cierre": [
+    "mission.niebla.cierre"
+  ],
+  "mission.traslado.presenta": [
+    "mission.traslado.presenta"
+  ],
+  "mission.traslado.rio": [
+    "mission.traslado.rio"
+  ],
+  "mission.traslado.asuncion": [
+    "mission.traslado.asuncion"
+  ],
+  "mission.traslado.cierre": [
+    "mission.traslado.cierre"
+  ],
+  "vuelo.ladoVerde.porque": [
+    "vuelo.ladoVerde.porque"
+  ],
+  "vuelo.ladoVerde.otraVez": [
+    "vuelo.ladoVerde.otraVez"
+  ],
+  "arco.instructora.tipo": [
+    "arco.instructora.tipo"
+  ],
+  "arco.instructora.ruta": [
+    "arco.instructora.ruta"
+  ],
+  "arco.instructora.jubilacion": [
+    "arco.instructora.jubilacion"
   ]
 }

@@ -84,7 +84,7 @@ import {
   type Ejercicio,
 } from "../flight/ejercicios";
 import { missionsFor } from "../content/missions";
-import { objectiveTarget, type Mission } from "../missions/types";
+import { camposDeLaMision, objectiveTarget, type Mission } from "../missions/types";
 import {
   DEL_HANGAR,
   SCENARIOS,
@@ -1583,11 +1583,13 @@ function fichaDeMision(
  * que no piden ninguno. Ver `missionsFor`.
  */
 export function misionesDe(sitio: Scenario, avion: AircraftConfig): readonly Mission[] {
-  // Y la que acaba en otro campo, solo si el avión cabe allí: ver `Mission.destino`.
-  const todas = missionsFor(sitio.id, avion.id).filter((m) => {
-    const alli = m.destino === undefined ? undefined : SCENARIOS.find((e) => e.id === m.destino);
-    return m.destino === undefined || (alli !== undefined && destinosParaEsteAvion(avion, [alli]).length > 0);
-  });
+  // Y la que acaba en otro campo, solo si el avión cabe allí, y en su alternativo si lo tiene.
+  const todas = missionsFor(sitio.id, avion.id).filter((m) =>
+    camposDeLaMision(m).every((id) => {
+      const alli = SCENARIOS.find((e) => e.id === id);
+      return alli !== undefined && destinosParaEsteAvion(avion, [alli]).length > 0;
+    }),
+  );
   return esHelicoptero(avion) ? todas.filter((m) => m.aeronave === avion.id) : todas;
 }
 

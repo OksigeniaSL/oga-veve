@@ -24,8 +24,10 @@
  *
  * El dibujo es el de un camión de pista de seis ruedas —los de verdad miden
  * unos doce metros y van pintados de rojo o de amarillo verdoso—, hecho con
- * cajas: tres camiones son trece llamadas de dibujo, compartiendo materiales,
- * y solo cuando están puestos.
+ * cajas: tres camiones son catorce llamadas de dibujo, compartiendo
+ * materiales, y solo cuando están puestos. Lleva en el techo su **monitor**, el
+ * cañón de agua de todo camión de pista, que es lo que dispara el arco de agua
+ * (`world/arco-de-agua.ts`): los tres van en un solo dibujo, como las ruedas.
  */
 
 import {
@@ -57,6 +59,25 @@ const AZUL = 0x2f7bff;
 const LARGO = 11;
 const ANCHO = 2.9;
 const ALTO = 3.1;
+
+/**
+ * **Dónde va el monitor del techo**, en los ejes del camión: encima de la caja,
+ * justo detrás de la cabina, como en un Panther de Rosenbauer. Lo usa el arco
+ * de agua para saber de dónde sale el chorro.
+ */
+const MONITOR = { alto: 0.9 + ALTO + 0.45, adelante: LARGO * 0.2 } as const;
+
+/** Dónde sale el agua del monitor de un camión puesto ahí, en los ejes del mundo. */
+export function monitorDe(p: Puesto): { readonly x: number; readonly y: number; readonly z: number } {
+  return {
+    x: p.x + Math.sin(p.rumbo) * MONITOR.adelante,
+    y: p.y + MONITOR.alto,
+    z: p.z - Math.cos(p.rumbo) * MONITOR.adelante,
+  };
+}
+
+/** Cuánto mide un camión de largo, m: el arco lo aparta de la calle con esto. */
+export const LARGO_DEL_CAMION = LARGO;
 
 /** Los más que salen: los de las categorías 8, 9 y 10. Ver `camionesDeLaCategoria`. */
 export const CUANTOS = 3;
@@ -149,6 +170,8 @@ export class Bomberos {
   private readonly camiones: Group[] = [];
   private readonly luz = new MeshBasicMaterial({ color: AZUL });
   private readonly ruedas: InstancedMesh;
+  /** Los monitores del techo, uno por camión y todos en un dibujo. */
+  private readonly monitores: InstancedMesh;
   private reloj = 0;
 
   constructor() {
@@ -185,6 +208,11 @@ export class Bomberos {
     this.ruedas = new InstancedMesh(rueda, oscuro, CUANTOS * 6);
     this.ruedas.frustumCulled = false;
     this.grupo.add(this.ruedas);
+    // El monitor: una torreta baja y el cañón, en una sola pieza.
+    const torreta = new CylinderGeometry(0.32, 0.42, 0.7, 10);
+    this.monitores = new InstancedMesh(torreta, oscuro, CUANTOS);
+    this.monitores.frustumCulled = false;
+    this.grupo.add(this.monitores);
   }
 
   /** Si están puestos. */
@@ -220,9 +248,15 @@ export class Bomberos {
         m.compose(donde, q, uno);
         this.ruedas.setMatrixAt(i * 6 + k, m);
       }
+      const boca = monitorDe(p);
+      donde.set(boca.x, boca.y - 0.35, boca.z);
+      m.compose(donde, q.identity(), uno);
+      this.monitores.setMatrixAt(i, m);
     });
     this.ruedas.count = usados.length * 6;
     this.ruedas.instanceMatrix.needsUpdate = true;
+    this.monitores.count = usados.length;
+    this.monitores.instanceMatrix.needsUpdate = true;
     this.grupo.visible = usados.length > 0;
   }
 

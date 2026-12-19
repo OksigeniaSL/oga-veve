@@ -27066,5 +27066,189 @@
     "idioma": "es-PY",
     "texto": "En Pilar. Carga entregada.",
     "para": "misión La creciente, la voz de tierra, en el peldaño de cabina: al acabar: para qué sirve la radio en el Ñeembucú aislado"
+  },
+  {
+    "id": "mission.niebla.presenta",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "Hoy vamos a Encarnación, a orillas del Paraná. Y como en todo vuelo, ya sabemos a dónde ir si allá no se puede: a Ayolas, río abajo.",
+    "para": "misión La niebla, la instructora: al empezar: a Encarnación, y el alternativo ya pensado, Ayolas"
+  },
+  {
+    "id": "mission.niebla.tripulacion.presenta",
+    "voz": "tierra",
+    "idioma": "es-PY",
+    "texto": "Vuelo a Encarnación. Alternativo, Ayolas.",
+    "para": "misión La niebla, la voz de tierra, en el peldaño de cabina: al empezar: a Encarnación, y el alternativo ya pensado, Ayolas"
+  },
+  {
+    "id": "mission.niebla.encarnacion",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "Rumbo a Encarnación. Seguí la flecha hasta el Paraná.",
+    "para": "misión La niebla, la instructora: al despegar de Asunción: rumbo a Encarnación"
+  },
+  {
+    "id": "mission.niebla.tripulacion.encarnacion",
+    "voz": "tierra",
+    "idioma": "es-PY",
+    "texto": "Rumbo a Encarnación.",
+    "para": "misión La niebla, la voz de tierra, en el peldaño de cabina: al despegar de Asunción: rumbo a Encarnación"
+  },
+  {
+    "id": "mission.niebla.ayolas",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "Mirá abajo: la niebla tapó Encarnación y no se ve la pista. Así no se baja. Nos vamos a Ayolas, que tiene sol. Irse también es ganar.",
+    "para": "misión La niebla, la instructora: encima de Encarnación tapada por la niebla: no se baja, se va a Ayolas; con calma, irse también es ganar"
+  },
+  {
+    "id": "mission.niebla.tripulacion.ayolas",
+    "voz": "tierra",
+    "idioma": "es-PY",
+    "texto": "Encarnación con niebla, por debajo de mínimos. Desviamos a Ayolas.",
+    "para": "misión La niebla, la voz de tierra, en el peldaño de cabina: encima de Encarnación tapada por la niebla: no se baja, se va a Ayolas; con calma, irse también es ganar"
+  },
+  {
+    "id": "mission.niebla.cierre",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "¡Muy bien decidido! Con niebla no se aterriza: se va a otra pista. Cuando se levante, Encarnación nos espera.",
+    "para": "misión La niebla, la instructora: en Ayolas: se felicita la decisión de desviarse"
+  },
+  {
+    "id": "mission.niebla.tripulacion.cierre",
+    "voz": "tierra",
+    "idioma": "es-PY",
+    "texto": "En Ayolas. Desvío completado.",
+    "para": "misión La niebla, la voz de tierra, en el peldaño de cabina: en Ayolas: se felicita la decisión de desviarse"
+  },
+  {
+    "id": "mission.traslado.presenta",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "Hoy llevamos a una persona de Concepción al hospital, en Asunción. Hay apuro, pero atrás va alguien que se siente mal: lo más rápido es ir derecho, y lo mejor, volar suave.",
+    "para": "misión Traslado a Asunción, la instructora: al empezar: una persona al hospital de Asunción, con apuro y con mano suave"
+  },
+  {
+    "id": "mission.traslado.tripulacion.presenta",
+    "voz": "tierra",
+    "idioma": "es-PY",
+    "texto": "Traslado sanitario a Asunción. Paciente a bordo: vuelo suave.",
+    "para": "misión Traslado a Asunción, la voz de tierra, en el peldaño de cabina: al empezar: una persona al hospital de Asunción, con apuro y con mano suave"
+  },
+  {
+    "id": "mission.traslado.rio",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "Derecho al sur. El río Paraguay va a tu izquierda; cuando lo cruces, Asunción está ahí nomás.",
+    "para": "misión Traslado a Asunción, la instructora: al despegar de Concepción: derecho al sur, el río Paraguay a la izquierda"
+  },
+  {
+    "id": "mission.traslado.tripulacion.rio",
+    "voz": "tierra",
+    "idioma": "es-PY",
+    "texto": "Directo a Asunción, el río Paraguay a la izquierda.",
+    "para": "misión Traslado a Asunción, la voz de tierra, en el peldaño de cabina: al despegar de Concepción: derecho al sur, el río Paraguay a la izquierda"
+  },
+  {
+    "id": "mission.traslado.asuncion",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "Ahí está Asunción, y la ambulancia ya nos espera. Bajá despacio y tocá suave: atrás va una persona.",
+    "para": "misión Traslado a Asunción, la instructora: al cruzar el río: Asunción, la ambulancia, y tocar suave"
+  },
+  {
+    "id": "mission.traslado.tripulacion.asuncion",
+    "voz": "tierra",
+    "idioma": "es-PY",
+    "texto": "Asunción a la vista. Ambulancia en plataforma. Toma suave.",
+    "para": "misión Traslado a Asunción, la voz de tierra, en el peldaño de cabina: al cruzar el río: Asunción, la ambulancia, y tocar suave"
+  },
+  {
+    "id": "mission.traslado.cierre",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "¡Llegamos! La ambulancia ya la lleva al hospital. Rápido y suave a la vez: así se vuela un traslado.",
+    "para": "misión Traslado a Asunción, la instructora: en Asunción: la ambulancia la lleva al hospital"
+  },
+  {
+    "id": "mission.traslado.tripulacion.cierre",
+    "voz": "tierra",
+    "idioma": "es-PY",
+    "texto": "En Asunción. Paciente entregado a la ambulancia.",
+    "para": "misión Traslado a Asunción, la voz de tierra, en el peldaño de cabina: en Asunción: la ambulancia la lleva al hospital"
+  },
+  {
+    "id": "vuelo.ladoVerde.porque",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "Mirá la montaña: de un lado está verde y del otro, seca. Es por el alisio, el viento que viene del mar: choca contra la montaña, sube, se enfría y deja su agua de un lado. Al otro lado llega ya seco.",
+    "para": "con las dos caras de la montaña a la vista, las dos primeras veces: por qué un lado es verde y el otro seco, el alisio que sube, se enfría y deja su agua de un lado",
+    "dicho": "Mirá la montaña: de un lado está verde y del otro, seca. Es por el alisio, el viento que viene del mar: choca contra la montaña, sube, se enfría y deja su agua de un lado. Al otro lado llega ya seco.",
+    "ajustes": {
+      "stability": 0.85,
+      "similarity_boost": 0.75,
+      "style": 0,
+      "use_speaker_boost": false,
+      "speed": 0.95
+    }
+  },
+  {
+    "id": "vuelo.ladoVerde.otraVez",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "Ahí está otra vez: un lado verde y el otro seco. ¿Te acordás? El alisio deja su agua de un lado de la montaña.",
+    "para": "con las dos caras a la vista, de la tercera a la quinta vez: el recuerdo corto de lo que ya se explicó",
+    "dicho": "Ahí está otra vez: un lado verde y el otro seco. ¿Te acordás? El alisio deja su agua de un lado de la montaña.",
+    "ajustes": {
+      "stability": 0.85,
+      "similarity_boost": 0.75,
+      "style": 0,
+      "use_speaker_boost": false,
+      "speed": 0.95
+    }
+  },
+  {
+    "id": "arco.instructora.tipo",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "¡Mirá! Los bomberos te saludan con un arco de agua: es tu primer vuelo con este avión. Pasá despacito por debajo.",
+    "para": "arco de agua, la instructora, sin pasaje y en los peldaños de abajo: el primer vuelo con un tipo de avión: los bomberos lo saludan al llegar"
+  },
+  {
+    "id": "arco.comandante.tipo",
+    "voz": "comandante",
+    "idioma": "es-PY",
+    "texto": "Señores pasajeros, miren por la ventanilla: los bomberos del aeropuerto nos saludan con un arco de agua. Es mi primer vuelo con este avión, y así se celebra.",
+    "para": "arco de agua, la comandante por la megafonía, con pasaje: el primer vuelo con un tipo de avión: los bomberos lo saludan al llegar"
+  },
+  {
+    "id": "arco.instructora.ruta",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "¡Mirá! Un arco de agua: es la primera vez que llegás acá con este avión. Así se recibe una ruta nueva.",
+    "para": "arco de agua, la instructora, sin pasaje y en los peldaños de abajo: la primera vez de una ruta: un destino nuevo con ese avión"
+  },
+  {
+    "id": "arco.comandante.ruta",
+    "voz": "comandante",
+    "idioma": "es-PY",
+    "texto": "Señores pasajeros, ese arco de agua es para nosotros: estrenamos ruta, y los bomberos del aeropuerto nos dan la bienvenida.",
+    "para": "arco de agua, la comandante por la megafonía, con pasaje: la primera vez de una ruta: un destino nuevo con ese avión"
+  },
+  {
+    "id": "arco.instructora.jubilacion",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "Un arco de agua para vos: con tantas horas de vuelo, así despiden los bomberos a un comandante que se jubila. ¡Gracias por tantos vuelos!",
+    "para": "arco de agua, la instructora, sin pasaje y en los peldaños de abajo: el último aterrizaje de un comandante que se jubila, a las 150 horas con cuatro barras"
+  },
+  {
+    "id": "arco.comandante.jubilacion",
+    "voz": "comandante",
+    "idioma": "es-PY",
+    "texto": "Señores pasajeros, este aterrizaje es de despedida: con él cumplo las horas de toda una carrera, y los bomberos me saludan con un arco de agua, como a quien se jubila. Gracias por volar conmigo.",
+    "para": "arco de agua, la comandante por la megafonía, con pasaje: el último aterrizaje de un comandante que se jubila, a las 150 horas con cuatro barras"
   }
 ]
