@@ -8,7 +8,8 @@
  * ofrezca. Solo lo usa, en el servidor de desarrollo, `?avion=uh-1h`, para
  * mirar su modelo en 3D (`modelos/jaz-uh-1h.py`, enmienda H288; ver
  * `uh-1h-en-desarrollo.ts`), oír su rotor (enmienda H289) y leer su cuadro de
- * relojes (enmienda H290). Entra en el hangar cuando tenga su cabina por dentro.
+ * relojes (enmienda H290) y su cabina por dentro (enmienda H294). Entra en el
+ * hangar cuando tenga lo demás que pide la enmienda H292.
  * Lo que hay aquí es la ficha y su vuelo, comprobado sin pantalla en
  * `uh-1h.test.ts`, y las marcas de sus relojes.
  *

@@ -654,11 +654,13 @@ def patines():
 # consola central, larga, entre los dos asientos y con las radios; y los
 # mandos de cada puesto, el colectivo a la izquierda del asiento, el cíclico
 # entre las rodillas y los pedales. Delante de los pedales, **las ventanas del
-# suelo**, por donde se ve el helipuerto al posarse. La disposición del panel
-# es la del manual de vuelo del UH-1H de DCS (Belsimtek, apartados 2 y 5.1,
-# que dice copiar el TM 55-1520-210-10), el mismo que dio las marcas de los
-# relojes en la H290; el orden de los seis de vuelo es el de siempre, el del
-# cuadro plano.
+# suelo**, por donde se ve el helipuerto al posarse. Que el comandante va a la
+# derecha lo dice el manual de vuelo del UH-1H de DCS (Belsimtek, apartado 2),
+# el mismo que dio las marcas de los relojes en la H290. **El sitio exacto de
+# cada reloj está por verificar** con el TM 55-1520-210-10, que no se ha
+# encontrado entero en abierto: los seis de vuelo van en el orden del cuadro
+# plano, y la columna de motor, entre los dos asientos y en el orden de su
+# columna plana.
 #
 # **Las medidas, del plano de Bell** (CR-3144, figura V-1, p. 215), que no
 # dibuja asientos: el comandante se sienta junto a la puerta de los pilotos,

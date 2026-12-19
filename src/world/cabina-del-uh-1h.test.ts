@@ -191,9 +191,9 @@ describe("la cabina del UH-1H", () => {
     // Y por la ventanilla de la puerta, a la derecha.
     const puerta = loQueTapa(raiz, grupo, ojo, piel(54, 55, 1.2));
     expect(puerta.distancia, String(puerta.nombre)).toBeGreaterThanOrEqual(puerta.hasta - 0.12);
-    // Entre la puerta y su ventanilla de abajo hay chapa: el forro.
-    const chapa = loQueTapa(raiz, grupo, ojo, piel(54, 37, 1.2));
-    expect(chapa.distancia).toBeLessThan(chapa.hasta);
+    // Entre el parabrisas y la puerta, el montante: chapa, con su forro.
+    const chapa = loQueTapa(raiz, grupo, ojo, piel(38, 55, 1.2));
+    expect(chapa.distancia).toBeLessThan(chapa.hasta - 0.1);
     // Y detrás, el mamparo: la cabina de carga no tiene dentro.
     const atras = loQueTapa(raiz, grupo, ojo, ojo.clone().add(new Vector3(-0.4, 0, 2)));
     expect(atras.distancia).toBeLessThan(1.2);
