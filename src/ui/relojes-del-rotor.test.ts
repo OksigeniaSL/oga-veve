@@ -13,6 +13,7 @@ import { anguloEn, cuadroDe, enLaEscala, instrumentosDe, type Escala } from "./c
 import { BANDA, cajaDe, familiaDe, LETRAS_DESDE, CIFRAS_DESDE } from "./familia";
 import { columnaDelRotor, repartoDeLaColumna, tacometroDobleSvg } from "./relojes-del-rotor";
 import { CuadroDelTelefono } from "./cuadro-telefono";
+import { Tablero } from "./tablero";
 
 const UH = UH_1H_EN_DESARROLLO;
 const c = cuadroDe(UH);
@@ -92,6 +93,17 @@ describe("el cuadro del UH-1H", () => {
     expect(html).not.toContain(`class="tel__tecla"`);
     expect(new CuadroDelTelefono().markup(SUPER_PUMA_EN_EL_JUEGO, 3)).not.toContain('data-tel="rotor"');
     expect(new CuadroDelTelefono().markup(ARASUNU, 3)).not.toContain('data-tel="rotor"');
+  });
+
+  it("en el cuadro plano: la columna de sus relojes, y en la placa su silueta, que retrato no tiene", () => {
+    const html = new Tablero().markup(UH, 3);
+    expect(html).toContain('data-familia="esferas"');
+    expect(html).toContain('data-dial="tacometro"');
+    expect(html).toContain("tablero__silueta");
+    // Sin la imagen rota de un retrato que no existe.
+    expect(html).not.toContain("uh-1h.webp");
+    // Los aviones, con su retrato de siempre.
+    expect(new Tablero().markup(ARASUNU, 3)).not.toContain("tablero__silueta");
   });
 
   it("el anemómetro, sin los arcos de un ala: solo la raya de la que no se pasa", () => {

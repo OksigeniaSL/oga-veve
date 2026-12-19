@@ -52,13 +52,25 @@ const navegador = await chromium.launch({
 });
 
 const informe = { peldanos: [], juego: [] };
+/** Lo que se pide con `OGA_SOLO`: `peldanos`, `juego` o los dos. */
+const SOLO = process.env.OGA_SOLO ?? "todo";
 try {
   // ── Los cuatro peldaños ──
-  for (const peldano of [1, 2, 3, 4]) {
+  for (const peldano of SOLO === "juego" ? [] : [1, 2, 3, 4]) {
     const page = await navegador.newPage({ viewport: { width: 1320, height: 640 } });
     page.on("pageerror", (e) => console.log(`  peldaño ${peldano} ERROR: ${e.message}`));
+    page.on("console", (m) => m.type() === "error" && console.log(`  peldaño ${peldano} consola: ${m.text().slice(0, 160)}`));
     await page.goto(`${BASE}/scripts/ver-cuadros.html?solo=uh-1h&peldano=${peldano}`);
-    await page.waitForFunction(() => globalThis.__listo === true, null, { timeout: 120000 });
+    // Con la máquina cargada, la primera vez que Vite sirve la página tarda.
+    const listo = await page
+      .waitForFunction(() => globalThis.__listo === true, null, { timeout: 300000 })
+      .then(() => true)
+      .catch(() => false);
+    if (!listo) {
+      console.log(`  peldaño ${peldano}: la página no llegó a pintar el cuadro`);
+      await page.close();
+      continue;
+    }
     await page.waitForTimeout(600);
     const ruta = `${FOTOS}/peldano-${peldano}.png`;
     await page.locator(".ficha").first().screenshot({ path: ruta });
@@ -74,7 +86,7 @@ try {
   }
 
   // ── En el juego ──
-  for (const p of PANTALLAS) {
+  for (const p of SOLO === "peldanos" ? [] : PANTALLAS) {
     const page = await navegador.newPage({
       viewport: { width: p.width, height: p.height },
       hasTouch: p.dedo,

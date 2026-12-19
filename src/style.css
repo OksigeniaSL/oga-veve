@@ -5792,6 +5792,11 @@ button.motor__tecla::after {
   pointer-events: none;
 }
 
+/* La silueta del que no tiene retrato todavía: ver `retrato` en `ui/tablero.ts`. */
+.tablero__silueta {
+  fill: var(--cabina-apagado);
+}
+
 .tablero__hueco {
   fill: rgb(0 0 0 / 0.28);
   stroke: var(--cabina-filo);
