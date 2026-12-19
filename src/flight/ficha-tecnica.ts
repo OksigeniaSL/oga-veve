@@ -250,8 +250,8 @@ export const DE_SU_CLASE: Readonly<Record<string, DeSuClase>> = {
     plazas: null,
   },
   /*
-   * **El UH-1H**, todavía solo en desarrollo (`?avion=uh-1h`): su ficha de
-   * vuelo es `flight/uh-1h.ts`, con los informes de la NASA.
+   * **El UH-1H**, la clase del JAZ 45 Chahã: su ficha de vuelo es
+   * `flight/uh-1h.ts`, con los informes de la NASA.
    */
   "uh-1h": {
     referencia: "Bell UH-1H",

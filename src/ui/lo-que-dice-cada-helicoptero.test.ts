@@ -15,7 +15,7 @@ import { SUPER_PUMA_EN_EL_JUEGO } from "../flight/helicoptero-en-el-juego";
 import { fraseDelMorroQueSeVa, presentacionDeLaLeccion } from "../flight/lecciones-del-rotor";
 import { SUPER_PUMA } from "../flight/super-puma";
 import { UH_1H } from "../flight/uh-1h";
-import { UH_1H_EN_DESARROLLO } from "../flight/uh-1h-en-desarrollo";
+import { UH_1H_EN_EL_JUEGO } from "../flight/uh-1h-en-el-juego";
 import { setLocale, t, type TranslationKey } from "../i18n";
 import { EN } from "../i18n/en";
 import { ES_PY } from "../i18n/es-PY";
@@ -36,11 +36,12 @@ import { explicacionDe, VOCES_DE_SUS_PIEZAS } from "./explicaciones-del-avion";
 import { Pictogramas, motorMas } from "./pictogramas";
 import { dibujoDelEjercicio } from "./hangar";
 import { columnaDelRotor } from "./relojes-del-rotor";
+import { retratoDe } from "./retratos";
 import { Tablero } from "./tablero";
 
 const LOS_DOS: readonly (readonly [string, AircraftConfig, FichaDeHelicoptero])[] = [
   ["Super Puma", SUPER_PUMA_EN_EL_JUEGO, SUPER_PUMA],
-  ["UH-1H", UH_1H_EN_DESARROLLO, UH_1H],
+  ["UH-1H", UH_1H_EN_EL_JUEGO, UH_1H],
 ];
 
 const rpm = (f: FichaDeHelicoptero) => Math.round((f.rotor.vueltas * 60) / (2 * Math.PI));
@@ -91,15 +92,15 @@ describe("la tarjeta: sus rotores, de su ficha", () => {
       const spCola = explicacionDe("rotor-de-cola", SUPER_PUMA_EN_EL_JUEGO);
       expect(t(spCola.texto, spCola.valores)).toContain("Rotor de cola, con cinco palas, en el costado derecho de la cola.");
 
-      const uh = explicacionDe("rotor", UH_1H_EN_DESARROLLO);
+      const uh = explicacionDe("rotor", UH_1H_EN_EL_JUEGO);
       expect(t(uh.texto, uh.valores)).toContain("Sus dos palas son alas que giran, 324 vueltas por minuto, y miden 14,6 metros");
-      const uhCola = explicacionDe("rotor-de-cola", UH_1H_EN_DESARROLLO);
+      const uhCola = explicacionDe("rotor-de-cola", UH_1H_EN_EL_JUEGO);
       expect(t(uhCola.texto, uhCola.valores)).toContain("Rotor de cola, con dos palas, en el costado izquierdo de la cola.");
 
       setLocale("en");
-      const uhEn = explicacionDe("rotor", UH_1H_EN_DESARROLLO);
+      const uhEn = explicacionDe("rotor", UH_1H_EN_EL_JUEGO);
       expect(t(uhEn.texto, uhEn.valores)).toContain("Its two blades are wings that spin, 324 turns a minute, and they measure 14.6 metres");
-      const colaEn = explicacionDe("rotor-de-cola", UH_1H_EN_DESARROLLO);
+      const colaEn = explicacionDe("rotor-de-cola", UH_1H_EN_EL_JUEGO);
       expect(t(colaEn.texto, colaEn.valores)).toContain("with two blades, on the left side of the tail");
     } finally {
       setLocale("es-PY");
@@ -128,7 +129,7 @@ describe("la tarjeta: sus rotores, de su ficha", () => {
 
   it("un helicóptero sin su frase grabada no habla al tocar el punto: antes callado que con las cifras de otro", () => {
     const otro: AircraftConfig = {
-      ...UH_1H_EN_DESARROLLO,
+      ...UH_1H_EN_EL_JUEGO,
       helicoptero: { ...UH_1H, id: "otro" },
     };
     const e = explicacionDe("rotor", otro);
@@ -139,17 +140,17 @@ describe("la tarjeta: sus rotores, de su ficha", () => {
   it("y el dibujo del punto lleva sus palas", () => {
     const brazos = (svg: string) => (svg.match(/ L[\d.]+ [\d.]+/g) ?? []).length;
     expect(brazos(explicacionDe("rotor", SUPER_PUMA_EN_EL_JUEGO).dibujo)).toBe(4);
-    expect(brazos(explicacionDe("rotor", UH_1H_EN_DESARROLLO).dibujo)).toBe(2);
+    expect(brazos(explicacionDe("rotor", UH_1H_EN_EL_JUEGO).dibujo)).toBe(2);
     const deCola = (svg: string) => (svg.match(/M34 20 l/g) ?? []).length;
     expect(deCola(explicacionDe("rotor-de-cola", SUPER_PUMA_EN_EL_JUEGO).dibujo)).toBe(5);
-    expect(deCola(explicacionDe("rotor-de-cola", UH_1H_EN_DESARROLLO).dibujo)).toBe(2);
+    expect(deCola(explicacionDe("rotor-de-cola", UH_1H_EN_EL_JUEGO).dibujo)).toBe(2);
   });
 });
 
 describe("la ficha técnica y la descripción", () => {
   it("el crucero del UH-1H, 127 mph de Jane's, por debajo de su raya roja; el del Super Puma, el de Airbus", () => {
     const kt = (ms: number) => ms / (1852 / 3600);
-    const uh = fichaTecnicaDe(UH_1H_EN_DESARROLLO);
+    const uh = fichaTecnicaDe(UH_1H_EN_EL_JUEGO);
     expect(Math.round(kt(uh.crucero))).toBe(110);
     expect(uh.crucero).toBeLessThan(uh.vne!);
     expect(Math.round(kt(fichaTecnicaDe(SUPER_PUMA_EN_EL_JUEGO).crucero))).toBe(136);
@@ -157,13 +158,13 @@ describe("la ficha técnica y la descripción", () => {
 
   it("su clase, con su peso de Bell", () => {
     expect(DE_SU_CLASE["uh-1h"]?.referencia).toBe("Bell UH-1H");
-    expect(fichaTecnicaDe(UH_1H_EN_DESARROLLO).mtow).toBe(UH_1H.masaMaxima);
+    expect(fichaTecnicaDe(UH_1H_EN_EL_JUEGO).mtow).toBe(UH_1H.masaMaxima);
   });
 
   it("utilitario y de un motor, no el «grande de rescate» del Super Puma", () => {
-    expect(UH_1H_EN_DESARROLLO.descriptionKey).not.toBe(SUPER_PUMA_EN_EL_JUEGO.descriptionKey);
-    expect(ES_PY[UH_1H_EN_DESARROLLO.descriptionKey as TranslationKey]).toMatch(/utilitario, de un solo motor/);
-    expect(EN[UH_1H_EN_DESARROLLO.descriptionKey as TranslationKey]).toMatch(/Single-engine utility helicopter/);
+    expect(UH_1H_EN_EL_JUEGO.descriptionKey).not.toBe(SUPER_PUMA_EN_EL_JUEGO.descriptionKey);
+    expect(ES_PY[UH_1H_EN_EL_JUEGO.descriptionKey as TranslationKey]).toMatch(/utilitario, de un solo motor/);
+    expect(EN[UH_1H_EN_EL_JUEGO.descriptionKey as TranslationKey]).toMatch(/Single-engine utility helicopter/);
   });
 });
 
@@ -174,7 +175,7 @@ describe("lo que cuenta motores, con los que lleva", () => {
       "ejercicio.autorrotacion.ahora",
       "ejercicio.autorrotacion.ahoraTuyo",
     ] as const) {
-      const uno = conSusMotores(k, UH_1H_EN_DESARROLLO.motores);
+      const uno = conSusMotores(k, UH_1H_EN_EL_JUEGO.motores);
       const dos = conSusMotores(k, SUPER_PUMA_EN_EL_JUEGO.motores);
       expect(dos).toBe(k);
       expect(ES_PY[dos]).toMatch(/los motores/);
@@ -217,7 +218,7 @@ describe("los dibujos, con su forma", () => {
   it("la forma sale de la ficha: palas, patines o ruedas, y hacia dónde gira", () => {
     expect(uh).toEqual({ palas: 2, patines: true, sentido: -1 });
     expect(sp).toEqual({ palas: 4, patines: false, sentido: 1 });
-    expect(formaDelAparato(UH_1H_EN_DESARROLLO)).toEqual(uh);
+    expect(formaDelAparato(UH_1H_EN_EL_JUEGO)).toEqual(uh);
     expect(formaDelAparato({ helicoptero: undefined })).toBeNull();
   });
 
@@ -262,20 +263,25 @@ describe("los dibujos, con su forma", () => {
     expect(parUh).not.toBe(parSp);
   });
 
-  it("la placa del cuadro, sin retrato, con su silueta de patines", () => {
-    const html = new Tablero().markup(UH_1H_EN_DESARROLLO, 3);
-    const silueta = html.slice(html.indexOf("tablero__silueta"));
-    expect(silueta.slice(0, 900)).toContain("Q16.5 12.6");
+  /*
+   * **La placa del cuadro lleva su retrato**, el del hangar, con sus patines
+   * fotografiados del `.glb` (H299). Mientras estuvo en desarrollo llevaba
+   * una silueta de patines dibujada; con el retrato se fue.
+   */
+  it("la placa del cuadro, con su retrato, el de su modelo", () => {
+    const html = new Tablero().markup(UH_1H_EN_EL_JUEGO, 3);
+    expect(html).toContain(retratoDe("uh-1h"));
+    expect(html).not.toContain("tablero__silueta");
   });
 
   it("la losa del rotor del teléfono, con la suya", () => {
-    expect(cuadroDe(UH_1H_EN_DESARROLLO).relojesDelRotor?.forma).toEqual(uh);
+    expect(cuadroDe(UH_1H_EN_EL_JUEGO).relojesDelRotor?.forma).toEqual(uh);
   });
 });
 
 describe("sus relojes se explican al tocarlos", () => {
   it("cada reloj de la columna lleva la suya, de helicóptero, y el depósito la de siempre", () => {
-    const svg = columnaDelRotor(300, 400, cuadroDe(UH_1H_EN_DESARROLLO));
+    const svg = columnaDelRotor(300, 400, cuadroDe(UH_1H_EN_EL_JUEGO));
     for (const id of ["rotor-tacometro", "rotor-par", "rotor-egt", "rotor-n1", "combustible"])
       expect(svg, id).toContain(`data-explica="${id}"`);
     expect(svg).not.toContain('data-explica="motor"');

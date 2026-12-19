@@ -27,7 +27,7 @@
  *
  * ## Lo que falta
  *
- * Los nueve de la tabla están construidos y vuelan. Cuando llegue uno nuevo,
+ * Los diez de la tabla están construidos y vuelan. Cuando llegue uno nuevo,
  * primero se reserva aquí su número y su nombre, que es el sitio donde tienen
  * que estar para que nadie los bautice dos veces, y se apunta en `ESTA_HECHO`
  * el día que vuele. Si vuela antes de poder dibujarse, espera en
@@ -46,14 +46,33 @@ export const FABRICANTE = "JAZ";
 /**
  * Las siluetas, que son lo que de verdad distingue un avión de otro.
  *
- * Nueve siluetas y no nueve pinturas: ala alta, biplano, bimotor de ala baja,
+ * Diez siluetas y no diez pinturas: ala alta, biplano, bimotor de ala baja,
  * bimotor de ala alta, cola en T, reactor en flecha, bimotor de fuselaje
- * ancho, cuatrimotor de fuselaje ancho y helicóptero. Es exactamente la
- * destreza que enseña el álbum de postales —reconocer una aeronave por su
- * forma—, así que la flota tiene que darle nueve respuestas distintas o el
- * álbum no tiene nada que enseñar.
+ * ancho, cuatrimotor de fuselaje ancho, y dos helicópteros: el de ruedas y
+ * cuatro palas y el de patines y dos. Es exactamente la destreza que enseña
+ * el álbum de postales —reconocer una aeronave por su forma—, así que la
+ * flota tiene que darle diez respuestas distintas o el álbum no tiene nada que
+ * enseñar.
  */
-export type Silueta = SiluetaDeAvion | "helicoptero";
+export type Silueta = SiluetaDeAvion | SiluetaDeHelicoptero;
+
+/**
+ * **Las de ala rotatoria**, que no salen de la fábrica de siluetas: las monta
+ * `world/silueta-de-helicoptero.ts` con la forma de su ficha.
+ *
+ * - `helicoptero`: el de **cuatro palas y ruedas**, la clase del Super Puma.
+ * - `helicoptero-de-patines`: el de **dos palas y patines**, la clase del
+ *   UH-1H. Se distingue del otro como se distinguen los reactores: contando
+ *   —las palas del disco— y mirando a qué se posa. Es lo que dibuja
+ *   `FormaDeHelicoptero` (`ui/dibujos-del-helicoptero.ts`, enmienda H295 del
+ *   ADR 0026), así que la respuesta del álbum ya está en sus dibujos.
+ */
+export type SiluetaDeHelicoptero = "helicoptero" | "helicoptero-de-patines";
+
+/** Si esta silueta es de un helicóptero, que no tiene ala ni hélice que montar. */
+export function esSiluetaDeHelicoptero(s: Silueta): s is SiluetaDeHelicoptero {
+  return s === "helicoptero" || s === "helicoptero-de-patines";
+}
 
 /**
  * **Las de ala fija**, que son las que sabe montar la fábrica de siluetas y
@@ -127,7 +146,7 @@ export interface Modelo {
 }
 
 /**
- * Los nueve, por número.
+ * Los diez, por número.
  *
  * El orden es el del número, y el número es el del tamaño: quien recorra la
  * lista en el hangar la recorre de pequeño a grande sin que nadie se lo
@@ -154,6 +173,58 @@ export const FLOTA: readonly Modelo[] = [
     pajaro: "mariposa",
     silueta: "bimotor-ala-baja",
     id: "jaz-40",
+  },
+  {
+    numero: 45,
+    nombre: "Chahã",
+    pajaro: "chajá",
+    silueta: "helicoptero-de-patines",
+    /*
+     * El identificador es el de su ficha del rotor, `uh-1h`, y no `jaz-45`,
+     * por lo mismo que el del Kirikiri'i: con él se lanzaba en desarrollo
+     * —`?avion=uh-1h`—, con él se llaman su `.glb`, sus bancos y sus voces, y
+     * con él siguen valiendo. El número y el nombre son los de la flota.
+     */
+    id: "uh-1h",
+    /*
+     * **El pájaro grande que se oye antes de verse.** El *Chauna torquata*
+     * —chajá— es un ave grande y pesada, y vuela fuerte: 4,4 kg la única
+     * hembra pesada que cita *Birds of the World* (Brady, «Southern Screamer»,
+     * versión 1.0, 2020). Vive en los bañados, las lagunas y los campos
+     * inundados, y su grito, en vuelo o posado, se oye a tres kilómetros (la
+     * misma fuente); por él, a veces se lo tiene de guardián. El UH-1H es lo
+     * mismo en helicóptero: el
+     * golpe de sus dos palas se oye mucho antes de verlo —es el sonido que se
+     * reconoce de un Huey, el de la enmienda H289 del ADR 0026—, y su oficio
+     * es el del utilitario, llevar gente, camillas o carga a donde no llega
+     * otra cosa.
+     *
+     * El nombre es el guaraní: *chahã*, como lo escribe la Vikipetã, la
+     * Wikipedia en guaraní (artículo «Chahã», con *Chauna torquata* y
+     * «chajá» en castellano), y el Catalogue of Life, que lo da como nombre
+     * guaraní de la especie con la grafía «Chahâ» (por GBIF, especie
+     * 5959222): el circunflejo es el sustituto de máquina de escribir de la
+     * tilde nasal, como el acento grave de la lista de la ANDE lo era del puso
+     * en *Kiri kiri`i*. Se escribe con la *ã*, que es como el alfabeto guaraní
+     * escribe la vocal nasal, y sin acento escrito, porque es aguda, que en
+     * guaraní es lo de siempre y no se marca. El «chajá» del castellano se
+     * parece demasiado para no venir de ahí, pero la RAE da su origen por
+     * dudoso (*Diccionario histórico*, «chajá», 13.ª entrega, 2022), y aquí
+     * no se dice más que ella.
+     *
+     * **Su clase es la del Bell UH-1H** de la Fuerza Aérea Paraguaya, con los
+     * números de los informes de la NASA: ver `uh-1h.ts`. Como los demás,
+     * vuela los números de su clase y no lleva su rótulo: cuando el juego
+     * habla del helicóptero de verdad lo llama UH-1H, y cuando habla del
+     * suyo, Chahã.
+     *
+     * El 45, entre el JAZ 40 y el JAZ 50: con sus 4.309 kg al despegar
+     * (CR-3144, fig. V-3) pesa el doble que el bimotor de ala baja (4.570 lb,
+     * 2.073 kg) y menos que el de ala alta (5.670 kg). Entre los dos solo hay
+     * un número redondo, y es el que se cogió, como el 70 entre el 60 y el 90.
+     * No choca con ningún tramo, ningún pájaro de la flota ni ningún
+     * personaje de Granja Óga.
+     */
   },
   {
     numero: 50,
@@ -330,6 +401,7 @@ export const ESTA_HECHO: readonly string[] = [
   "jaz-20",
   "jaz-25",
   "jaz-40",
+  "uh-1h",
   "jaz-50",
   "jaz-60",
   "super-puma",

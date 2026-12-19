@@ -1,28 +1,21 @@
 /**
- * **El UH-1H en el juego, solo en desarrollo**: lo que hace falta para verlo
- * con `?avion=uh-1h` en el servidor de desarrollo, en el helipuerto del
- * Super Puma, con su modelo en 3D y su rotor girando (enmienda H288 del ADR
- * 0026, #199).
+ * **El JAZ 45 Chahã**, el helicóptero de relojes de la flota, como aeronave del
+ * juego. Su clase es la del UH-1H: la ficha de verdad es la del rotor, `UH_1H`
+ * (`uh-1h.ts`), y lo de aquí es lo que el juego pregunta a cualquier aeronave,
+ * contestado como lo haría él. Lo que no es suyo ni de un helicóptero cualquiera
+ * sale del JAZ 70 Kirikiri'i, que es de donde parte (`helicoptero-en-el-juego.ts`).
  *
- * **No es su sitio en el juego.** No está en `AERONAVES`, no se ofrece en el
- * hangar y en la versión publicada la dirección no lo lanza (ver «Lo que queda»
- * en la enmienda H292). Lo de aquí es el Super Puma del juego con lo que el UH-1H tiene de
- * distinto por fuera —la ficha del rotor, el peso, el tamaño y los patines—, para
- * mirar el modelo con la luz y la tarjeta del juego. **Suena a UH-1H**, porque
- * el sonido del rotor sale de la ficha que vuela (`audio/rotor.ts`, enmienda
- * H289): sus dos palas, su rotor de cola y su T53. **Y lleva su cuadro de
- * relojes**, el de esferas con su doble tacómetro, su par en psi, su EGT y su N1,
- * porque la ficha trae sus marcas (enmienda H290; ver `ui/relojes-del-rotor.ts`).
- * **Y su cabina por dentro**, con esos relojes encendidos en el panel, sus
- * asientos y sus mandos (enmienda H294; ver `modelos/jaz-uh-1h.py`). Lo que
- * cuenta de sí mismo —la descripción, el crucero, sus rotores en la tarjeta,
- * la autorrotación con un motor, sus dibujos y sus relojes al tocarlos— sale de
- * su ficha (enmienda H295), y sus velocidades —el crucero, la VNE, la
- * aproximación, el circuito y la autorrotación—, también (enmienda H296). Lo
- * demás de avión que el juego pregunta sigue siendo el del Super Puma.
+ * Nació en desarrollo, con `?avion=uh-1h`, y entró por partes (#199, enmiendas
+ * del ADR 0026): el modelo en 3D (H288), el sonido de dos palas y su T53
+ * (H289), el cuadro de relojes (H290), la cabina por dentro con esos relojes
+ * encendidos (H294), lo que dice y dibuja de sí mismo (H295) y sus velocidades
+ * y ayudas (H296). **Ya está en el hangar** (H299), en el mismo sitio y con las
+ * mismas reglas que el Kirikiri'i: solo en Tenerife Norte, donde está el
+ * helipuerto. Ver `seVuelaEn` en `aeronaves.ts`.
  */
 
 import type { AircraftConfig } from "./aircraft";
+import { nombreEnteroDe } from "./flota";
 import { SUPER_PUMA_EN_EL_JUEGO } from "./helicoptero-en-el-juego";
 import { UH_1H } from "./uh-1h";
 
@@ -33,11 +26,12 @@ const NUDO = 0.514444;
 
 const [delanteIzquierdo, , detrasIzquierdo] = UH_1H.ruedas;
 
-export const UH_1H_EN_DESARROLLO: AircraftConfig = {
+export const UH_1H_EN_EL_JUEGO: AircraftConfig = {
   ...SUPER_PUMA_EN_EL_JUEGO,
   // El de la ficha, `uh-1h`, que es el nombre del `.glb`.
   id: UH_1H.id,
-  name: "UH-1H",
+  // El de la flota, «JAZ 45 Chahã»: el UH-1H es su clase. Ver `flota.ts`.
+  name: nombreEnteroDe(UH_1H.id),
   /*
    * **Utilitario, no de rescate**: «a single turbine general purpose utility
    * helicopter» (CR-3144, p. 213), para tropa, camillas o carga (Jane's All the

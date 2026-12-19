@@ -116,10 +116,10 @@ export const ES_PY = {
   "aircraft.superPuma.description":
     "Helicóptero grande de rescate. Lo sostiene su rotor, y se queda quieto en el aire.",
   /*
-   * **El UH-1H**, todavía solo en desarrollo: «a single turbine general
+   * **El UH-1H**, la clase del JAZ 45 Chahã: «a single turbine general
    * purpose utility helicopter» (NASA CR-3144, p. 213), que lleva tropa,
    * camillas o carga (Jane's All the World's Aircraft 1987-88, p. 365). Ver
-   * `flight/uh-1h-en-desarrollo.ts`.
+   * `flight/uh-1h-en-el-juego.ts`.
    */
   "aircraft.uh1h.description":
     "Helicóptero utilitario, de un solo motor: lleva gente, camillas o carga. Lo sostiene su rotor, y se queda quieto en el aire.",

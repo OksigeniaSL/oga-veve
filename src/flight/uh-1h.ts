@@ -4,14 +4,12 @@
  * cabina del juego, frente a la de pantallas del Super Puma (#199). Ver la
  * enmienda H286 del ADR 0026.
  *
- * Todavía no se vuela: no está en `AERONAVES` ni en ninguna lista que lo
- * ofrezca. Solo lo usa, en el servidor de desarrollo, `?avion=uh-1h`, para
- * mirar su modelo en 3D (`modelos/jaz-uh-1h.py`, enmienda H288; ver
- * `uh-1h-en-desarrollo.ts`), oír su rotor (enmienda H289) y leer su cuadro de
- * relojes (enmienda H290) y su cabina por dentro (enmienda H294). Entra en el
- * hangar cuando tenga lo demás que pide la enmienda H292.
- * Lo que hay aquí es la ficha y su vuelo, comprobado sin pantalla en
- * `uh-1h.test.ts`, y las marcas de sus relojes.
+ * Es la clase del **JAZ 45 Chahã**, que se vuela desde el hangar de Tenerife
+ * Norte (`uh-1h-en-el-juego.ts`, enmienda H299). Entró por partes: el modelo
+ * en 3D (`modelos/jaz-uh-1h.py`, H288), el rotor que se oye (H289), el cuadro
+ * de relojes (H290), la cabina por dentro (H294), lo que dice y dibuja (H295)
+ * y sus velocidades (H296). Lo que hay aquí es la ficha y su vuelo, comprobado
+ * sin pantalla en `uh-1h.test.ts`, y las marcas de sus relojes.
  *
  * Las cifras salen de dos informes de la NASA, de dominio público:
  *

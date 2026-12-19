@@ -12,6 +12,7 @@
 import { describe, expect, it } from "vitest";
 import { AIRCRAFT } from "./aircraft";
 import { AERONAVES } from "./aeronaves";
+import { modeloPorId } from "./flota";
 import torre from "../../data/voces/torre/manifiesto.json";
 import torreCanarias from "../../data/voces/torre-canarias/manifiesto.json";
 import instructora from "../../data/voces/instructor/manifiesto.json";
@@ -147,6 +148,36 @@ describe("la matrícula de tu avión", () => {
     const i = matriculaDe("jaz-120");
     expect(i.matricula).toBe("ZP-YVA");
     expect(i.dicho).toBe("Zulu Papa Yankee Victor Alfa");
+  });
+
+  /*
+   * **Y sus tres letras son de su nombre**, en orden: es la regla de la tabla,
+   * y la que no miraba nadie. Un avión que llega a la flota sin su fila en
+   * `MATRICULAS` no rompía nada —salía el «ZP-AAA» del sorteo, que pasa por
+   * matrícula del país— y así estuvo el UH-1H en desarrollo (enmienda H299
+   * del ADR 0026).
+   */
+  it("y sus tres letras salen de su nombre de la flota, en orden", () => {
+    const letras = (s: string): string =>
+      s
+        .normalize("NFD")
+        .replace(/[^A-Za-z]/g, "")
+        .toUpperCase();
+    for (const a of AERONAVES) {
+      const nombre = letras(modeloPorId(a.id)!.nombre);
+      let desde = 0;
+      for (const c of matriculaDe(a.id).matricula.slice(3)) {
+        const i = nombre.indexOf(c, desde);
+        expect(i, `${a.id}: ${matriculaDe(a.id).matricula} no sale de ${nombre}`).toBeGreaterThanOrEqual(0);
+        desde = i + 1;
+      }
+    }
+  });
+
+  it("y el Chahã, el helicóptero de relojes, es el ZP-CHA", () => {
+    const i = matriculaDe("uh-1h", "GCXO");
+    expect(i.matricula).toBe("ZP-CHA");
+    expect(i.dicho).toBe("Zulu Papa Charlie Hotel Alfa");
   });
 });
 
