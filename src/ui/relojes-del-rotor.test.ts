@@ -6,6 +6,7 @@
 
 import { describe, expect, it } from "vitest";
 import { ARASUNU } from "../flight/aircraft";
+import { llevaVentanillaDeAltitud } from "../flight/altitud-seleccionada";
 import { SUPER_PUMA_EN_EL_JUEGO } from "../flight/helicoptero-en-el-juego";
 import { UH_1H_EN_DESARROLLO } from "../flight/uh-1h-en-desarrollo";
 import { anguloEn, cuadroDe, enLaEscala, instrumentosDe, type Escala } from "./cuadro";
@@ -74,6 +75,11 @@ describe("el cuadro del UH-1H", () => {
     expect(r.n1.raya! * r.n1.max).toBeCloseTo(101.5, 6);
     // Con sitio por encima de cada raya para la aguja que se pase.
     for (const e of [r.motor, r.par, r.egt, r.n1]) expect(e.raya!).toBeLessThan(1);
+  });
+
+  it("no lleva ventanilla ALT: el UH-1H no tiene automático, y en el teléfono no salen sus teclas", () => {
+    expect(llevaVentanillaDeAltitud(UH)).toBe(false);
+    expect(llevaVentanillaDeAltitud(SUPER_PUMA_EN_EL_JUEGO)).toBe(true);
   });
 
   it("el anemómetro, sin los arcos de un ala: solo la raya de la que no se pasa", () => {

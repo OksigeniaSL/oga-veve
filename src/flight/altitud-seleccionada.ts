@@ -89,8 +89,15 @@ export const PIE = 0.3048;
  */
 export const PASO_DE_LA_RUEDA = 1000;
 
-/** Si este avión lleva ventanilla de altitud en su panel. Ver la cabecera. */
-export function llevaVentanillaDeAltitud(a: Pick<AircraftConfig, "sound">): boolean {
+/**
+ * Si este avión lleva ventanilla de altitud en su panel. Ver la cabecera.
+ *
+ * **El helicóptero de agujas, no**: el UH-1H no lleva automático que sostenga
+ * una altura pedida, y su cuadro de esferas no tiene dónde ponerla. Su
+ * turboeje suena de prestado a turbohélice, y por el motor la llevaba.
+ */
+export function llevaVentanillaDeAltitud(a: Pick<AircraftConfig, "sound" | "helicoptero">): boolean {
+  if (a.helicoptero?.relojes) return false;
   return a.sound.engine === "turboprop" || a.sound.engine === "turbofan";
 }
 
