@@ -848,6 +848,15 @@ export interface EstadoDelRotor {
   readonly b1: number;
   /** El aire que atraviesa el disco, m/s. */
   readonly inducida: number;
+  /**
+   * **Todo el aire que cruza el disco**, en tanto por uno de la velocidad de la
+   * punta: lo que echa el rotor menos lo que entra por debajo al bajar, positivo
+   * hacia abajo. Es λ, y con 0 la estela de las palas se queda en el plano del
+   * disco. Ver `audio/rotor.ts`.
+   */
+  readonly flujo: number;
+  /** El avance, μ: lo que se mueve el buje en el plano del disco entre la velocidad de la punta. */
+  readonly avance: number;
   /** Cuánto han arrancado los motores: 0 parados, 1 dando potencia de vuelo. */
   readonly arranque: number;
   /** Si el freno del rotor está puesto: pedido y por debajo de sus vueltas. */
@@ -880,6 +889,8 @@ export class ModeloDeHelicoptero {
   private barraAlabeo = 0;
   private inducida = 10;
   private inducidaCola = 5;
+  private flujo = 0;
+  private avance = 0;
   private descensoRelativo = 0;
   private avanceRelativo = 0;
   private ultimo: EstadoDelRotor;
@@ -1065,6 +1076,8 @@ export class ModeloDeHelicoptero {
     this.barraAlabeo = 0;
     this.inducida = 10;
     this.inducidaCola = 5;
+    this.flujo = 0;
+    this.avance = 0;
     this.descensoRelativo = 0;
     this.avanceRelativo = 0;
     this.ultimosMandos = mandosNeutros();
@@ -1191,6 +1204,8 @@ export class ModeloDeHelicoptero {
         ? resolverDisco(rot, densidad, vueltas, paso, normal, enElPlano, this.inducida, delSuelo, true)
         : { empuje: 0, inducida: 0, enElDisco: 0, potencia: 0, avance: 0, flujo: 0 };
     this.inducida = principal.inducida;
+    this.flujo = principal.flujo;
+    this.avance = principal.avance;
     // Lo que se baja y se avanza en múltiplos de la inducida en estacionario: dónde está respecto al anillo.
     const enHover = Math.sqrt(Math.max(1, principal.empuje) / (2 * densidad * Math.PI * rot.radio * rot.radio));
     this.descensoRelativo = normal / enHover;
@@ -1469,6 +1484,8 @@ export class ModeloDeHelicoptero {
       a1: this.a1,
       b1: this.b1,
       inducida: this.inducida,
+      flujo: this.flujo,
+      avance: this.avance,
       arranque: this.arranque,
       frenoDelRotor: this.frenoDelRotorPuesto,
     };

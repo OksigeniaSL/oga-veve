@@ -1,6 +1,6 @@
 # ADR 0026 — El modelo de vuelo del helicóptero, sobre el Super Puma
 
-**Fecha**: 2026-11-11 · **Estado**: aceptada; hechos los cuatro pasos, y desde el 12-11 en el hangar de Tenerife Norte como el JAZ 70 Kirikiri'i · enmendada el 19-12 con la ficha y el vuelo del UH-1H (H286) y con su modelo en 3D (H288) · **Amplía**: [ADR 0002](0002-modelo-de-vuelo-propio.md)
+**Fecha**: 2026-11-11 · **Estado**: aceptada; hechos los cuatro pasos, y desde el 12-11 en el hangar de Tenerife Norte como el JAZ 70 Kirikiri'i · enmendada el 19-12 con la ficha y el vuelo del UH-1H (H286), con su modelo en 3D (H288) y con su sonido (H289) · **Amplía**: [ADR 0002](0002-modelo-de-vuelo-propio.md)
 
 ## Contexto
 
@@ -935,8 +935,8 @@ siete de las dieciocho.
   por su brazo. Eso el modelo lo da, y con él lo que pasa de verdad con poco empuje, que el cíclico deja de mandar. Lo
   que no da es el final: el balancín contra su tope, el golpe en el mástil y lo que rompe. No hay tope de batimiento.
 - **El golpe de las dos palas.** El rotor es un disco con su empuje medio: no hay dos veces por vuelta, ni la vibración
-  que se nota en cabina, ni el sonido. El sonido es de otro encargo; la vibración, si se quiere, es de pantalla y no de
-  este modelo.
+  que se nota en cabina, ni el sonido. El sonido está en la enmienda H289; la vibración, si se quiere, es de pantalla y
+  no de este modelo.
 - **El buje colgado** (0,132 m, p. 214) y su cono de 2,75° (TM, p. 16), que en el de verdad dejan el centro del disco
   donde no se mueve con el balanceo. Aquí el disco gira sobre el buje.
 - **El estabilizador unido al cíclico**, que en el UH-1H cambia de calado con la palanca (TM, tabla 1). Va fijo.
@@ -958,7 +958,7 @@ siete de las dieciocho.
 ### Lo que queda
 
 - **La cabina de relojes**, la otra familia de cabina, con el par en psi como lo marca el UH-1H.
-- **El sonido de dos palas**, que no es el de cuatro.
+- **El sonido de dos palas**, que no es el de cuatro. **Hecho**: ver la enmienda H289.
 - **El modelo en 3D**, de las tres vistas del CR-3144 (p. 215). **Hecho**: ver la enmienda H288.
 - **Ofrecerlo en el hangar**, con su sitio en Paraguay, cuando estén las tres cosas. Al entrar en el juego hay que mirar
   la estabilización de cada peldaño con la barra puesta: con ella, la de estacionario tarda más en dejarlo quieto que en
@@ -1027,3 +1027,156 @@ lleva dentro su cabina con los mandos, y el UH-1H todavía no. Hecha la cabina, 
 - El sentido de giro del rotor de cola, el sitio del número y si las puntas de las palas llevan color: van del gris de
   la pala, para que el aro del disco girando no lleve una marca que no se ha visto en este aparato.
 
+
+## Enmienda H289 (19-12-2026): el UH-1H, tercera parte: su sonido (#199)
+
+Lo que suena del helicóptero lo cuenta `audio/rotor.ts` y lo monta `audio.ts`. La receta llevaba dentro números del
+Super Puma —dónde se marcaba el golpe al bajar— y ahora todo sale de la ficha que vuela y del estado del modelo de
+vuelo: el UH-1H de `?avion=uh-1h` suena con lo suyo. Sigue fuera del hangar; no entran la cabina de relojes ni voces.
+
+### El ritmo, de la ficha
+
+Los golpes por segundo son las palas por las vueltas, y el rotor de cola, sus palas por sus vueltas:
+
+| | Golpes por segundo | Rotor de cola |
+| --- | --- | --- |
+| UH-1H: 2 palas a 324 rpm; cola de 2 palas, 5,123 veces más deprisa | 10,8 | 55,3 Hz |
+| Super Puma: 4 palas a 265 rpm; cola de 5 palas | 17,7 | 107 Hz |
+
+Eso ya salía de la ficha. Lo que el de dos palas tiene además es el sitio de su golpe.
+
+### El golpe de la estela
+
+El golpe que hace reconocible a un helicóptero que se acerca a posarse es la **interacción pala-torbellino** (BVI):
+la pala corta el torbellino de la punta de la que va delante. Antes era una franja puesta a mano, la del Super Puma:
+de 12 a 44 m/s, entera a 28, y bajando de 2 m/s en adelante, entera a 6, sin fuente; la misma para cualquier rotor, y
+cuanto más deprisa se bajaba, más golpe.
+
+Ahora es lo que dicen las medidas: el golpe es fuerte cuando la estela se queda en el plano del disco, y eso pasa
+cuando el aire que lo cruza se anula —lo que echa el rotor hacia abajo lo compensa el que entra por debajo al bajar—.
+Lo cuentan Yamauchi, Signor, Watts, Hernández y LeMasurier, de NASA Ames, con el S-76 medido en vuelo desde el YO-3A y
+en el túnel de 80 por 120 pies (*Flight Measurements of Blade-Vortex Interaction Noise Including Comparisons with
+Full-Scale Wind Tunnel Data*, 49.º Foro de la AHS, 1993, «Parametric Effects»): al echar atrás el plano de las puntas,
+«achieved by increasing descent rate, the likelihood of the blades intersecting with older vortices becomes more
+probable, since the rotor wake begins to move upward through the rotor», lo mismo que se había visto con el UH-1H y
+su maqueta de dos palas a 1/7 (Schmitz, Boxwell, Lewy y Dahan, *Model- to Full-Scale Comparisons of Helicopter
+Blade-Vortex Interaction Noise*, Journal of the AHS, 29 (2), 1984).
+
+La cuenta, con lo que da el modelo: el aire que cruza el disco, λ, y el avance, μ, que `EstadoDelRotor` no daba y
+ahora da (`flujo` y `avance`, los mismos que ya calculaba `resolverDisco`). La estela tarda 2R/(μΩR) en cruzar el
+disco y en ese rato se separa de él 2R·λ/μ; contado en cuerdas de pala, el golpe de la estela es 1/(1 + z²): entero
+con la estela en el disco y a la mitad a una cuerda. Sin avance la estela no cruza el disco y no cuenta: bajar en
+vertical es el anillo turbillonario. **Supuestos**: la cuerda como vara y esa forma, la de la velocidad que induce un
+torbellino con su núcleo. No se ha encontrado una medida que diga a cuántas cuerdas deja de oírse.
+
+Lo demás del golpe se queda: el de cada pala con su carga, que crece con lo que empuja el rotor —en un viraje cerrado
+empuja más que el peso, y golpea más—, con los pesos de mezcla de siempre.
+
+Volado en el modelo, a 28 m/s y con el peso nominal del UH-1H y el máximo del Super Puma (`rotor.test.ts`):
+
+| Bajando, m/s | 0 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| UH-1H: la estela, en cuerdas | 3,8 | 1,8 | 0,8 | 0,2 | 1,2 | 2,2 | — | 4,2 |
+| UH-1H: el golpe, de 0 a 1 | 0,67 | 0,73 | 0,86 | **0,98** | 0,79 | 0,70 | — | 0,65 |
+| Super Puma: la estela, en cuerdas | 6,5 | 4,6 | 3,7 | 2,8 | 1,9 | 0,9 | 0,0 | 1,0 |
+| Super Puma: el golpe | 0,66 | 0,66 | 0,67 | 0,68 | 0,72 | 0,83 | **0,99** | 0,82 |
+| Los dos con la franja de antes | 0,65 | 0,65 | 0,73 | 0,82 | 0,90 | 0,99 | 0,99 | 0,99 |
+
+A 45 m/s y bajando cuatro, el UH-1H da 0,92, y la franja de antes, que acababa en 44 m/s, nada: 0,64. En un viraje de
+45° a 35 m/s el UH-1H pasa de 0,69 a 0,83 y el Super Puma de 0,66 a 0,79, por lo que empuja el rotor; eso ya lo hacía
+la receta de antes.
+
+El UH-1H golpea bajando unos cuatro metros por segundo, unos 790 pies por minuto, que es un descenso moderado; el Super
+Puma, con el doble de carga en el disco —8.600 kg en 191 m² frente a 3.629 en 168—, echa casi el doble de aire hacia
+abajo y tiene que bajar unos siete para que su estela se quede en el disco. Y bajando más deprisa la estela sube por el disco y
+pasa por encima: el golpe vuelve a bajar, que la franja de antes no hacía.
+
+### El T53
+
+El silbido de un turboeje es el del compresor del generador de gas: el paso de sus álabes, que va con sus vueltas,
+sube al arrancar y sube con la potencia. Su tono no se ha podido sacar de nada publicado: ni el número de álabes del
+primer escalón del T53-L-13 ni las vueltas de su generador de gas aparecen en abierto —se buscó en el curso del
+Ejército de los Estados Unidos sobre el T53 (AL0993), en el Smithsonian, en Purdue y en informes del NTRS—, y del
+Makila del Super Puma tampoco. Así que **el tono es el carácter común** de la receta, el de siempre, y no una medida.
+
+Lo que sí es del T53 sale de su ficha, en `silbidoDeLasTurbinas`:
+
+- **Es uno.** Dos turbinas que no van en fase suman su potencia sonora y no su amplitud: una sola suena √2 veces más
+  baja, tres decibelios, que dos a la misma potencia por motor. La mezcla se ajustó con las dos del Super Puma, que se
+  quedan como estaban.
+- **Su potencia, contra sus 1.400 shp.** La transmisión del UH-1H deja pasar 1.100 (`motores.tope`), así que a toda
+  potencia su silbido se queda en el 79 % de lo que sube con ella: la transmisión manda antes que el motor.
+
+### Lo medido en el juego
+
+Con `scripts/oir-el-rotor.mjs`, nuevo: vuela cada uno a 28 m/s, en la estabilización de actitud —en la de
+estacionario el colectivo no pide bajar más de 4 m/s—, nivelado y bajando 4 y 7 m/s, con el UH-1H por
+`?avion=uh-1h` en el servidor de desarrollo, que lo lleva a 4.309 kg. Mide la onda del soplido del rotor, no la
+receta: los golpes por segundo por la autocorrelación de su potencia, con la mediana de diez trozos de dos tercios de
+segundo; el contraste del golpe, del 10 % más fuerte de esa potencia al 10 % más flojo; y el pico y el nivel del
+silbido. Los mandos llegan: en las seis filas va a 28,2–28,6 m/s y baja lo pedido a 0,1 m/s.
+
+| | λ | Golpe (receta) | Golpes/s en la onda | Contraste | Silbido |
+| --- | --- | --- | --- | --- | --- |
+| UH-1H nivelado | 0,018 | 0,67 | 10,83 | 13,8 dB | 2.801 Hz, −53,3 dB |
+| UH-1H bajando 4 m/s | 0,001 | **0,98** | 10,81 | **16,9 dB** | 2.637 Hz, −54,8 dB |
+| UH-1H bajando 7 m/s | −0,012 | 0,68 | 10,95 | 13,2 dB | 2.543 Hz, −56,1 dB |
+| Super Puma nivelado | 0,032 | 0,66 | 17,53 | 13,1 dB | 2.824 Hz, −49,9 dB |
+| Super Puma bajando 4 m/s | 0,013 | 0,69 | 17,57 | 13,2 dB | 2.730 Hz, −51,0 dB |
+| Super Puma bajando 7 m/s | −0,001 | **0,97** | 17,52 | **16,9 dB** | 2.637 Hz, −51,9 dB |
+
+El ritmo, en la onda, es el de la ficha a menos de 0,2 golpes por segundo: 10,8 y 17,7. El golpe se marca donde
+la estela pasa por el disco —de tres a cuatro decibelios más de contraste— y en el otro descenso no. **El contraste es
+un instrumento ruidoso**: es ruido por debajo de 380 Hz suavizado a ocho milésimas, y su 10 % más flojo baila con el
+ruido. Con el Super Puma nivelado y el mismo golpe, 0,650 y 0,658, una tirada dio 16,2 dB y la otra 13,1: vale para
+diferencias de más de tres decibelios, no para menos. El silbido del T53 suena tres decibelios por debajo del de antes
+en los tres vuelos (ver abajo), y su tono baja al bajar, con la potencia.
+
+### El Super Puma, antes y después
+
+En la receta, el ritmo, el rotor, el de cola y las turbinas salen **al bit** como antes: lo mira `rotor.test.ts`
+contra las cuentas de antes en cada fotograma de un arranque y un despegue, 3.600 fotogramas. Lo único que cambia es el
+golpe de la estela. Medido con el mismo banco sobre una copia fija de antes de este cambio (la de la H288 con solo las
+tomas de medida encima):
+
+| Super Puma a 28 m/s | Golpe antes | Golpe ahora | Turbina antes y ahora |
+| --- | --- | --- | --- |
+| Nivelado | 0,650 | 0,658 | 2.823 Hz a 0,375, igual |
+| Bajando 4 m/s | 0,815 | **0,689** | 2.711 Hz a 0,332, igual |
+| Bajando 7 m/s | 0,983 | 0,973 | 2.630 Hz a 0,301, igual |
+
+O sea: nivelado y bajando empinado suena como antes, y bajando cuatro metros por segundo golpea menos, porque con su
+carga en el disco su estela todavía pasa casi tres cuerdas por debajo. Es la diferencia que se busca: la franja de antes
+golpeaba igual a los dos. Con la copia de antes, el UH-1H daba 0,651, 0,810 y 0,975 en los mismos tres vuelos —la
+franja del Super Puma, y más golpe cuanto más deprisa bajaba— y su silbido, −50,3, −51,8 y −53,1 dB: tres decibelios
+justos por encima de los de ahora.
+
+En la onda, con el mismo banco en las dos copias:
+
+| | Golpes/s antes / ahora | Contraste antes / ahora | Silbido antes / ahora |
+| --- | --- | --- | --- |
+| Super Puma nivelado | 17,63 / 17,53 | 16,2 / 13,1 dB | 2.824 Hz, −49,9 / −49,9 dB |
+| Super Puma bajando 4 m/s | 17,60 / 17,57 | 14,6 / 13,2 dB | 2.730 Hz, −51,0 / −51,0 dB |
+| Super Puma bajando 7 m/s | 17,58 / 17,52 | 17,2 / 16,9 dB | 2.637 Hz, −51,9 / −51,9 dB |
+| UH-1H nivelado | 10,80 / 10,83 | 13,0 / 13,8 dB | 2.801 Hz, −50,3 / −53,3 dB |
+| UH-1H bajando 4 m/s | 10,74 / 10,81 | 15,1 / 16,9 dB | 2.637 Hz, −51,8 / −54,8 dB |
+| UH-1H bajando 7 m/s | 10,80 / 10,95 | 17,0 / 13,2 dB | 2.543 Hz, −53,1 / −56,1 dB |
+
+El silbido del Super Puma, al decibelio; su ritmo, a una décima; su contraste se mueve menos que el ruido del
+instrumento. En el UH-1H se ve el cambio de sitio del golpe: antes crecía hasta el descenso más rápido, y ahora tiene
+su máximo a cuatro metros por segundo y a siete vuelve a lo de nivelado.
+
+### Lo que no se ha comprobado
+
+- **Dónde golpea un UH-1H de verdad.** Las medidas que lo dirían —las de Boxwell y Schmitz con el YO-3A (36.º Foro de
+  la AHS, 1980) y el informe del Ejército con el mapa de descenso y velocidad del golpe del UH-1H (DTIC ADA025979)— no
+  se han podido leer: el primero no está en abierto y el servidor del segundo no respondía. El sitio sale del modelo,
+  que lleva el aire repartido por igual en todo el disco; en uno de verdad entra menos por delante, así que el golpe
+  podría empezar con algo menos de descenso.
+- **La vara de una cuerda** y la forma 1/(1 + z²), supuestas.
+- **El golpe de alta velocidad**, el otro del UH-1H: con la punta que avanza por encima de Mach 0,89 las ondas de
+  choque de la pala se sueltan y se oyen lejos (Boxwell, Schmitz, Splettstoesser y Schultz, *Model Helicopter Rotor
+  High-Speed Impulsive Noise*, NASA TM-85850, 1983, con la maqueta del UH-1H). No está en la receta.
+- **El tono del T53**: ver arriba.
+- **Oírlo.** El banco mide la onda; nadie lo ha escuchado con auriculares. El viraje cerrado se mira en la prueba y no
+  en el juego.

@@ -25536,11 +25536,7 @@ export class Game {
     const heli = this.flight instanceof HelicopteroComoModelo ? this.flight.modelo : null;
     this.audio.ponerRotor(
       heli
-        ? sonidoDelRotor(heli.ficha, heli.rotor(), {
-            velocidad: this.flight.state.airspeed,
-            vertical: this.flight.state.verticalSpeed,
-            masa: heli.masaAhora(),
-          })
+        ? sonidoDelRotor(heli.ficha, heli.rotor(), { masa: heli.masaAhora() })
         : null,
     );
     // El mapa, si está abierto. Solo mueve la flecha: el mundo ya está pintado.

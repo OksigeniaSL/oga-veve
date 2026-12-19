@@ -1345,6 +1345,16 @@ export class Audio {
     return this.ruidos?.espectro(nombre) ?? null;
   }
 
+  /** Y la forma de onda de una capa, para el banco. Ver `RuidosEnElAire.muestras`. */
+  muestrasDeLosRuidos(nombre: string): { fs: number; datos: number[] } | null {
+    return this.ruidos?.muestras(nombre) ?? null;
+  }
+
+  /** Lo que suena del helicóptero ahora, o `null` en un avión. Para el banco. */
+  rotorQueSuena(): LoQueSuenaElRotor | null {
+    return this.sonidoDelRotor;
+  }
+
   /** Y los golpes sueltos que han sonado desde la última vez. Para el banco. */
   ruidosTocados(): string[] {
     return this.ruidos?.sacarTocados() ?? [];
@@ -2015,6 +2025,10 @@ export class Audio {
     turbinaGain.gain.value = 0;
     turbina.connect(turbinaGain).connect(motor);
     turbina.start();
+    // Y cada voz por separado, para que el banco la mida (`scripts/oir-el-rotor.mjs`): solo anota, no suena distinto.
+    this.ruidos?.anotar("rotor", soplido);
+    this.ruidos?.anotar("rotorCola", colaGain);
+    this.ruidos?.anotar("rotorTurbina", turbinaGain);
     return { soplido, golpe, latido, cola, colaGain, turbina, turbinaGain };
   }
 

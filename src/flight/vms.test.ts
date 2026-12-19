@@ -29,6 +29,8 @@ function rotor(cambia: Partial<EstadoDelRotor>): EstadoDelRotor {
     a1: 0,
     b1: 0,
     inducida: 0,
+    flujo: 0,
+    avance: 0,
     arranque: 1,
     frenoDelRotor: false,
     ...cambia,
