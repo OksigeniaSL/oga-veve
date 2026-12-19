@@ -211,12 +211,12 @@ def construir():
         # con flaps), son 0,8° bajo la raya. Al primer empujón para volver a
         # la senda, la pista se metía detrás de la caja. En un 172 no pasa: el
         # parabrisas sube hasta el techo de la cabina, a 48 pulgadas del
-        # suelo y a unos treinta centímetros por delante de la cara (POH del
-        # 172S, figura 6-4), y la brújula cuelga allí. Con una vista sentada de
-        # 79 cm sobre el cojín, la caja queda a unos nueve grados por encima
-        # de los ojos por abajo y a quince por su centro, y el borde del
-        # parabrisas, a más de veinte. La pista se ve en la mitad de abajo
-        # del parabrisas y la brújula, arriba.
+        # suelo y a un palmo largo por delante de la cara (POH del 172S,
+        # figura 6-4), y la brújula cuelga allí, por encima de los ojos de
+        # quien va sentado —de 75 a 80 cm sobre el cojín, ANSUR II—: la caja,
+        # a más de nueve grados, y el borde del parabrisas, a más de veinte.
+        # La pista se ve en la mitad de abajo del parabrisas y la brújula,
+        # arriba.
         #
         # No se sube hasta los veinte: la brújula tiene que verse entera
         # debajo de la fila de botones (H26q) a la vez que los relojes por
