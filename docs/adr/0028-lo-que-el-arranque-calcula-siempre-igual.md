@@ -1659,3 +1659,132 @@ dice que lo probado no rompía nada.
   raíz a quien las usa y escribir las medidas más abajo.
 - Lo de antes, como lo dejó H280: el repartidor, lo que se remonta en cada espera, el primer trozo de las ondas, la
   subida de las teselas y el montaje de Barajas. La radio del segundo cuadro no es del salto.
+
+## Enmienda H297 (19-12-2026): las medidas del HUD, escritas en quien las lee (#198)
+
+H293 midió lo que cuesta cada pasada de estilo del HUD según dónde se escribe la variable —14,8 ms de mediana en la
+raíz, 0,2 en el rincón— y dejó el camino: escribir las medidas en cajas más pequeñas que la raíz, bajando a quien las
+usa las cuentas que `.hud` arma con ellas. Es lo que se ha hecho, y **se junta**: en el cuadro del salto, la llamada
+del observador de la barra pasa de 22 a 25 ms a 6 o menos, y su estilo forzado, de 21 a 24 ms a 3 o menos.
+
+### Lo hecho
+
+**Cada medida, en las cajas que la leen** (`ui/medidas-del-hud.ts`). Las seis de la barra (`--alto-de-la-barra`,
+`--columna-ancho`, `--columna-izquierda`, `--columna-abajo`, `--vistas-derecha` y `--vistas-bajan`), `--arriba-alto`,
+las cuatro del rincón (`--rincon-alto`, `--rincon-alto-mandos`, `--rincon-izquierda` y `--rincon-derecha`) y las tres
+que ya se escribían solo al cambiar (`--subtitulo-alto`, `--torre-alto` y `--panel-alto`) iban a `.hud`. Ahora
+`escribirMedidas` las escribe en las cajas que las leen: el rincón, el tutor, la lámpara, el subtítulo, el aviso, el
+mapa, la elección de la llamada, el cuadro de instrumentos y la columna de mandos, y cada medida solo en las suyas. El
+cuadro, con 745 de los 1.219 elementos del HUD, recibe solo `--columna-ancho`; la columna de mandos, solo las dos
+alturas del rincón. La elección de la llamada se pone y se quita sola, así que al nacer recibe lo medido hasta
+entonces (`ponerLasMedidas`). Lo que se mide, cuándo y en qué orden no ha cambiado: solo dónde se escribe.
+`--vistas-abajo` se queda en el documento, porque la leen la tarjeta de quien habla y la siesta del pasaje, que no
+viven en el HUD.
+
+**Las cuentas de la hoja, en esas mismas cajas.** `--aparte-arriba`, `--debajo-del-rincon`, `--franja`,
+`--lee-izquierda` y `--lee-derecha` se armaban en `.hud`, `.hud:not(.hud--cabina)` y `.hud.hud--cabina` con lo medido,
+y una variable armada en la raíz lee allí las suyas, que ya no están. Ahora las dos primeras se arman en la lámpara y
+el subtítulo, que son quienes las usan, y las tres de cabina, en las cinco cajas de lo que se lee (`.hud.hud--cabina
+:is(.rincon, .tutor, .torre, …hint, …aviso-hud)`). Las cuatro reglas que arman `--lee-izquierda` llevan el mismo
+selector, así que en cada disposición gana la misma que antes. Las fórmulas y las reglas que las usan no se han
+tocado.
+
+**Y la lista, comprobada contra la hoja** (`medidas-del-hud.test.ts`). Saca de la hoja, para cada medida, las cajas de
+las reglas que la usan, directamente o por una cuenta que sale de ella, y tiene que dar la lista exacta. Falla también
+si una cuenta con medidas se arma en la raíz, si una caja usa una cuenta que no se arma en ella o si el HUD escribe
+una medida a mano. Un HUD de mentira prueba que cada medida va solo a quien la lee y que un lector que nace después
+recibe lo medido.
+
+### Lo medido
+
+Con la sonda de los saltos de H293 (`h293-medir-saltos.mjs`), a la que se le ha añadido una medida: la misma variable,
+un píxel arriba y abajo, **donde la escribe el juego** —antes en la raíz; después, en sus lectores—, y leer la caja
+del HUD, nueve veces, la mediana. Las compilaciones de desarrollo de `9cee292f` y de esta rama, alternadas en cada
+vuelta y en orden cambiado, tres vueltas de cada salto, Chrome sin cabeza con la Intel (`ANGLE (Intel, Mesa Intel(R)
+Iris(R) Xe Graphics (RPL-P), OpenGL 4.6)`), la CPU ×4, de 13:20 a 13:25, con la carga de la máquina en 3,5 y los
+cuadros de alrededor de 11,2 a 12,4 ms en todas las cargas.
+
+| ×4, alternadas (v1 · v2 · v3) | `9cee292f` | Con las medidas en quien las lee |
+|---|---:|---:|
+| Escribir lo de la barra (`--alto-de-la-barra`) y leer el HUD | 6,6 · 7,6 · 6,8 ms | **1,1 · 1,2 · 1,3 ms** |
+| · `--rincon-alto` | 6,5 · 6,8 · 6,5 ms | **1,5 · 1,4 · 1,4 ms** |
+| · `--columna-ancho`, que lee el cuadro | 6,5 · 6,7 · 6,6 ms | 3,7 · 3,9 · 3,7 ms |
+| · una variable en la raíz que no lee nadie, el testigo | 10,8 · 10,9 · 10,4 ms | 10,5 · 11,2 · 10,7 ms |
+| A crucero, cuadro largo: la llamada del observador de la barra | 24,7 · 23,1 · 22,4 ms | **6,0 · 5,7 · 5,0 ms** |
+| · de ella, estilo y maquetación forzados | 23,5 · 22,3 · 21,3 ms | **2,7 · 2,1 · 2,2 ms** |
+| · todo lo forzado en el cuadro | 45,7 · 36,5 · 32,6 ms | 18,8 · 18,3 · 16,7 ms |
+| · el cuadro entero | 186,9 · 134,9 · 135,1 ms | 119,2 · 118,4 · 105,0 ms |
+| Encima de La Gomera, cuadro largo: la llamada del observador de la barra | 22,4 · 23,0 · 23,4 ms | **5,1 · 5,0 · menos de 5 ms** |
+| · de ella, estilo y maquetación forzados | 22,1 · 22,8 · 22,1 ms | **2,1 · 2,0 · —** |
+| · todo lo forzado en el cuadro | 36,3 · 36,4 · 36,6 ms | 17,4 · 16,1 · 15,8 ms |
+| · el cuadro entero | 186,0 · 167,0 · 184,4 ms | 151,3 · 148,0 · 166,9 ms |
+
+En la tercera carga de después encima de La Gomera el navegador da una sola llamada de observador, de 5,7 ms con 0,5
+forzados: la otra duró menos de 5 ms, que es lo que el `long-animation-frame` deja fuera, y `reservarArriba` se llevó
+4,0 ms en el perfil.
+
+**Las dos pasadas se han ido, en las seis cargas de después.** Lo que quedaba en la llamada de la barra eran ellas:
+ahora cada una rehace el estilo de las cajas que leen lo escrito —la lámpara, el rincón, el tutor, el aviso, el
+subtítulo y el mapa, de 1 a 66 elementos cada una, y el cuadro de instrumentos solo si cambia `--columna-ancho`— en
+vez del de los 1.219, y `reservarArriba` baja de 18 a 24 ms a 4 o menos. El cuadro largo baja de 17 a 68 ms, carga a
+carga: lo que se quita en la llamada de la barra, de 17 a 19, y lo que baila con la máquina así. Lo que se lee carga a
+carga es la llamada y su estilo forzado, y eso baja en todas. Lo que queda forzado en el cuadro, de 16 a 19 ms, es el
+`requestAnimationFrame` del repartidor (de 14 a 16 forzados, igual antes que después): la maquetación de lo que el
+paso del juego ha cambiado, que el navegador haría igual antes de pintar. El otro observador (`medirse`, en
+`ui/senal.ts`), de 5 a 6 ms sin forzar, tampoco cambia.
+
+`--arriba-alto` no está en la tabla porque la sonda de H293, al medir lo que cuesta escribirla en la raíz, la dejaba
+escrita allí, y en la compilación de después se contaba esa también. Arreglado eso —devolver la raíz a como estaba—,
+otra tirada alternada, dos vueltas a crucero, de 13:27 a 13:30: escribir `--arriba-alto` donde la escribe el juego y
+leer el HUD, **de 7,0 y 7,4 ms a 1,2 y 1,1**; la llamada de la barra en el cuadro largo, de 22,7 y 24,4 ms a 5,0 y
+menos de 5 (no sale en el `long-animation-frame`); y `reservarArriba`, de 16,9 y 24,0 a 3,2 y 3,4.
+
+**El banco de rendimiento**, con la Intel (`OGA_GPU=1 verificar-rendimiento.mjs tenerife-norte`, en el puerto 5694),
+desde dos copias fijas —`9cee292f` y esta rama—, una detrás de otra a las 13:35 y a las 13:37, con la máquina igual:
+las dos todo dentro, sin un `✗` y sin un material recompilado. A ×4, antes y después: el puesto en 11,0 y 9,9 ms de
+mediana, en el aire 12,7 y 11,7, en crucero 11,1 y 10,5, en la nube 11,4 y 11,3, y mirando a la bandada 11,9 y 12,5;
+el arranque, en 6,5 y 6,1 s. Y otra de cada en orden cambiado —después a las 13:58, antes a las 14:01—, igual de
+limpias: el puesto en 9,8 y 9,8 ms, en el aire 11,9 y 11,8, en crucero 10,1 y 10,2, en la nube 10,7 y 10,7, y mirando
+a la bandada 11,8 y 11,7; el arranque, en 6,1 y 6,0 s. Lo que se movía en la primera pareja era la máquina. En marcha
+no se esperaba nada: las medidas solo se escriben cuando algo cambia de tamaño, que el banco no mide; dice que no se
+ha roto nada.
+
+### Que no cambia lo que se ve
+
+**Las capturas**, con las dos compilaciones de la sonda y la Intel: Tenerife Norte con el JAZ 90 en Taguató y
+Pettirossi con el JAZ 20 en Guyrami, en el puesto y sin arrancar —todo quieto—, en el teléfono apaisado (915 × 412),
+la tablet (900 × 600) y el portátil (1.280 × 800), con el dedo y sin él, de fuera y en cabina: 24 maneras. En cada
+una, la caja de cada elemento del HUD (de 1.219 a 1.613, a la centésima de píxel) y las clases de la raíz: **ninguna
+se mueve**, en las 24. Y la foto del HUD sin el mundo detrás, píxel a píxel: lo que cambia son los bordes que laten
+—la tarjeta de la orden, el botón de la baliza— y algún punto de las pantallas del cuadro, cogidos en otro momento de
+su latido (de 1 a 50 de 255 en el canal que más cambia); nada de sitio. Y de pie, donde están las cuentas de
+`--debajo-del-rincon` y la `--franja` de cabina que baja hasta la columna de mandos: 600 × 900 con ratón, y 565 × 641
+y 400 × 780 con el dedo, de fuera y en cabina, otras 12 maneras, **ninguna caja se mueve**. De pie con ratón, la
+columna de la cámara y la pausa pisa los botones de la barra y el rótulo del destino, igual antes que después: no es
+de este cambio, y `carteles` no lo ve porque no mira ninguna pantalla de pie con ratón.
+
+**`npm run carteles` entero**, desde la copia fija de esta rama y en el puerto 5694, de 13:38 a 13:56: **1.376 de
+1.376**, sin tocar un umbral. Es el que enciende a la vez el aviso, la lámpara y el subtítulo con lo más largo que
+llevan, en las diez pantallas y los dos juegos, de fuera, en cabina y con la pantalla en grande: lo que las capturas
+de arriba, con todo quieto en el puesto, no ven.
+
+### Lo que no se ha comprobado
+
+- **Lo que gana fuera del salto**: cuando la instructora empieza o acaba una frase (`--subtitulo-alto`), se enciende
+  la lámpara (`--torre-alto`) o la tarjeta de la orden cambia de tamaño (lo del rincón), que también rehacían el HUD
+  entero. Van a las mismas cajas pequeñas que lo medido, pero en vuelo no se ha medido.
+- **El cuadro del salto entero con la máquina tranquila**: la carga estaba en 3,5, con otro ayudante y una ronda de
+  bancos esperando el navegador; lo que se lee carga a carga es la llamada de la barra y su estilo forzado.
+- **El vitest entero**, en el encargo: solo las pruebas que pasan por lo cambiado (`medidas-del-hud`,
+  `medir-antes-de-escribir`, `style`, `escala`, `navegador-viejo`, `telefono`, `cruce-de-la-ventanilla`,
+  `lista-interrumpida` y `palanca-de-mando`), 90 de 90. Lo juntado pasa por el vitest entero de la ronda de su tanda.
+- **El vuelo entero**, una tableta de verdad, Safari y Firefox 98 (que entiende `:is()`, como el resto de la hoja).
+
+### Lo que queda de #198
+
+- **El repartidor**, de 15 a 26 ms en el cuadro largo, casi todo forzado: es la maquetación del propio cuadro.
+- **`--columna-ancho` en el cuadro de instrumentos**, de 3,7 a 4,1 ms cuando cambia, porque el cuadro son 745
+  elementos; la lee solo con el dedo (`pointer: coarse`), para dejarle sitio a la columna de mandos a cada lado.
+- Lo de antes, como lo dejó H293: las térmicas de las casillas nuevas en el segundo cuadro, quién le tapa la salida a
+  quién (`retenidos`), lo que se remonta en cada espera, el primer trozo de las ondas, la subida de las teselas y el
+  montaje de Barajas.
