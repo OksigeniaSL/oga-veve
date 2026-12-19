@@ -3610,7 +3610,7 @@ function colourFor(
     if (viento > 0) {
       const nube = Math.min(1, Math.max(0, (height - 120) / 260)) *
         Math.min(1, Math.max(0, (1050 - height) / 250));
-      out.lerp(BARLOVENTO, Math.min(1, viento * 1.3) * (0.3 + 0.6 * nube) * roca);
+      out.lerp(BARLOVENTO, Math.min(1, viento * 1.3) * (0.45 + 0.5 * nube) * roca);
     } else out.lerp(SOTAVENTO, Math.min(1, -viento * 1.3) * 0.6 * roca);
   }
   // Y el fondo del barranco, verde hasta en el lado seco.
@@ -3638,6 +3638,9 @@ function colourFor(
     // tierra apisonada y clara alrededor del asfalto, que es lo que hace que
     // una pista se vea desde lejos: una raya clara con otra oscura dentro.
     if (volcan.colada > 0) out.lerp(MALPAIS, volcan.colada * 0.95);
+    // Y la cumbre, de ceniza y lapilli oscuros: por encima de la nube no
+    // crece el monte, y lo que queda a la vista es lo que echó el volcán.
+    if (height > 800) out.lerp(CENIZA, clamp01((height - 800) / 200) * 0.55);
     if (volcan.cono > 0) {
       out.lerp(PICON, Math.min(1, volcan.cono * 2.2) * 0.65);
       if (volcan.cono > 0.65) out.lerp(MALPAIS, ((volcan.cono - 0.65) / 0.35) * 0.6);
@@ -3654,10 +3657,17 @@ function colourFor(
   // en la vertical y le da de lleno a casi todo, y con la cuenta de los demás
   // todo lo que le miraba subía un veinte por ciento y se iba hacia el ocre
   // claro. Ahí estaba la mitad de la duna.
+  //
+  // Y el calor y el frío, como tinte y no mezclando con un color claro: el
+  // color se mezcla en lineal, y un diez por ciento de ocre claro sobre el
+  // verde oscuro del monte lo dejaba en oliva —medido en las fotos con la
+  // Intel, 91, 85, 56—. Multiplicando, lo oscuro sigue oscuro.
   if (volcan) {
     out.multiplyScalar(0.7 + sunlight * 0.4);
-    if (sunlight > 0.62) out.lerp(CALIDO, (sunlight - 0.62) * 0.3);
-    else out.lerp(COOL, (0.62 - sunlight) * 0.55);
+    const calor = sunlight > 0.62 ? (sunlight - 0.62) * 0.3 : 0;
+    const frio = sunlight < 0.62 ? (0.62 - sunlight) * 0.5 : 0;
+    out.r *= 1 + calor * 0.6 - frio * 0.3;
+    out.b *= 1 - calor * 0.6 + frio * 0.4;
   } else {
     out.multiplyScalar(0.72 + sunlight * 0.5);
     if (sunlight > 0.62) out.lerp(WARM, (sunlight - 0.62) * 0.5);
@@ -3707,12 +3717,12 @@ interface Volcan {
 const FRANJA_DE_PISTA = 55;
 
 const WARM = new Color(0xd9c48a);
-const CALIDO = new Color(0xb08a66);
 const BARLOVENTO = new Color(0x243f22);
 const SOTAVENTO = new Color(0x61442f);
 const BASALTO = new Color(0x3d3935);
 const TOBA = new Color(0x6c4c3a);
 const MALPAIS = new Color(0x2a2826);
+const CENIZA = new Color(0x403835);
 const PICON = new Color(0x58301f);
 const FAJANA = new Color(0x4a443d);
 const FRANJA = new Color(0xa39a86);
