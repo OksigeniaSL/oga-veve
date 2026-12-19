@@ -3621,13 +3621,13 @@ function colourFor(
     // oscura; la fajana, colada vieja con matorral; y la franja de la pista,
     // tierra apisonada y clara alrededor del asfalto, que es lo que hace que
     // una pista se vea desde lejos: una raya clara con otra oscura dentro.
-    if (volcan.colada > 0) out.lerp(MALPAIS, volcan.colada * 0.85);
+    if (volcan.colada > 0) out.lerp(MALPAIS, volcan.colada * 0.95);
     if (volcan.cono > 0) {
-      out.lerp(PICON, Math.min(1, volcan.cono * 2.2) * 0.75);
-      if (volcan.cono > 0.72) out.lerp(MALPAIS, ((volcan.cono - 0.72) / 0.28) * 0.6);
+      out.lerp(PICON, Math.min(1, volcan.cono * 2.2) * 0.65);
+      if (volcan.cono > 0.65) out.lerp(MALPAIS, ((volcan.cono - 0.65) / 0.35) * 0.6);
     }
     if (volcan.fajana > 0) out.lerp(FAJANA, volcan.fajana * 0.7);
-    if (volcan.franja > 0) out.lerp(FRANJA, volcan.franja * 0.85);
+    if (volcan.franja > 0) out.lerp(FRANJA, volcan.franja * 0.9);
   }
 
   // Y la orientación al sol, que es lo que da el volumen. La ladera de
@@ -3692,14 +3692,14 @@ const FRANJA_DE_PISTA = 55;
 
 const WARM = new Color(0xd9c48a);
 const CALIDO = new Color(0xb08a66);
-const BARLOVENTO = new Color(0x2a4526);
-const SOTAVENTO = new Color(0x7a5a42);
+const BARLOVENTO = new Color(0x243f22);
+const SOTAVENTO = new Color(0x61442f);
 const BASALTO = new Color(0x3d3935);
 const TOBA = new Color(0x6c4c3a);
 const MALPAIS = new Color(0x2a2826);
-const PICON = new Color(0x6e3e2c);
+const PICON = new Color(0x58301f);
 const FAJANA = new Color(0x4a443d);
-const FRANJA = new Color(0x948a76);
+const FRANJA = new Color(0xa39a86);
 const CAUCE = new Color(0x3f5733);
 const COOL = new Color(0x4a6480);
 const ROCK = new Color(0x9b9186);

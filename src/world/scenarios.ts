@@ -620,8 +620,8 @@ export const ISLA_YVYTY: Scenario = {
   bands: [
     { from: -300, colour: 0x3f504f },
     { from: 2, colour: 0x34312e },
-    { from: 8, colour: 0x6a5842 },
-    { from: 170, colour: 0x5e5c3e },
+    { from: 8, colour: 0x5a4a3a },
+    { from: 170, colour: 0x545238 },
     { from: 400, colour: 0x46583a },
     { from: 760, colour: 0x4d4b38 },
     { from: 900, colour: 0x5e4436 },
