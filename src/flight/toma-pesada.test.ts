@@ -35,6 +35,8 @@ describe("el peso máximo al aterrizar de cada avión", () => {
       "jaz-110": Math.round(425000 * LIBRA),
       "jaz-120": Math.round(564000 * LIBRA),
       "super-puma": null,
+      // Con su clase desde la H295; el CR-3144 da un solo peso máximo, el de despegue.
+      "uh-1h": null,
     });
     for (const [id, c] of Object.entries(DE_SU_CLASE))
       if (c.mlw !== undefined) expect(c.mlw, id).toBeLessThan(c.mtow!);
