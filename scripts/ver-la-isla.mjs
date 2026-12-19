@@ -125,22 +125,51 @@ try {
   // La repisa desde el mar: la pista entre el agua y la montaña.
   await ponerEn(desde(1800, p.heading + 90), 350, p, 2500);
   await foto("repisa-desde-el-mar");
-  // En final de la 14: tres kilómetros por detrás del umbral, a tres grados.
+
+  /*
+   * **En final de la 14, a dos y a un kilómetro, desde fuera y desde la
+   * cabina.** Es donde la primera pasada no dejaba ver la pista: el avión iba
+   * sobre la costa y delante no había nada. Así que en cada punto, además de
+   * la foto, se dice dónde cae en pantalla cada umbral —si cae—, la cota de la
+   * pista y la del suelo debajo del avión, para que una foto sin pista se
+   * pueda explicar sin adivinar.
+   */
   const umbral = desde(p.length / 2, p.heading + 180);
-  const enFinal = desde(3000, p.heading + 180, umbral);
-  await ponerEn(enFinal, 30 + 3000 * Math.tan(rad(3)), umbral, 3000, 33);
-  await foto("final-14");
-  await foto("final-14-cabina", "cockpit");
-  const c3 = await medir();
-  console.log(`  coste en final: ${JSON.stringify(c3)}`);
-  // A dos kilómetros, desde detrás: la pista delante y la isla a la izquierda.
-  const aDos = desde(2000, p.heading + 180, umbral);
-  await ponerEn(aDos, 30 + 2000 * Math.tan(rad(3)), umbral, 2500, 33);
-  await foto("final-14-a-2-km");
-  // Corta final, a un kilómetro.
-  const corta = desde(1000, p.heading + 180, umbral);
-  await ponerEn(corta, 30 + 1000 * Math.tan(rad(3)), umbral, 2500, 33);
-  await foto("corta-final-14-cabina", "cockpit");
+  const enfrente = desde(p.length / 2, p.heading);
+  const cotaPista = await page.evaluate(({ x, z }) => globalThis.__oga.sueloDeVuelo(x, z), umbral);
+  const dondeCae = async (q) => {
+    const datos = await page.evaluate(
+      ({ umbral, enfrente, cotaPista, q }) => {
+        const o = globalThis.__oga;
+        const px = (r) => ({ x: Math.round(((r.x + 1) / 2) * innerWidth), y: Math.round(((1 - r.y) / 2) * innerHeight), delante: r.delante });
+        return {
+          umbral14: px(o.enElCuadro(umbral.x, cotaPista, umbral.z)),
+          umbral32: px(o.enElCuadro(enfrente.x, cotaPista, enfrente.z)),
+          sueloDebajo: Math.round(o.sueloDeVuelo(q.x, q.z)),
+          avion: Math.round(o.estado().position.y),
+        };
+      },
+      { umbral, enfrente, cotaPista, q },
+    );
+    console.log(`    dónde cae: ${JSON.stringify(datos)}`);
+  };
+  for (const km of [2, 1]) {
+    const q = desde(km * 1000, p.heading + 180, umbral);
+    // A tres grados sobre el umbral, con su cota: la senda que vuela quien aterriza.
+    await ponerEn(q, cotaPista + 15 + km * 1000 * Math.tan(rad(3)), umbral, 3000, 33);
+    await foto(`final-14-a-${km}-km`);
+    await dondeCae(q);
+    await foto(`final-14-a-${km}-km-cabina`, "cockpit");
+    await dondeCae(q);
+    if (km === 2) {
+      const c3 = await medir();
+      console.log(`  coste en final: ${JSON.stringify(c3)}`);
+    }
+  }
+  // Y los acantilados de cerca, por debajo del borde: la pared, no la ladera.
+  const costaSE = desde(4600, 130, centro);
+  await ponerEn(desde(1500, 130, costaSE), 120, costaSE, 2500);
+  await foto("acantilados-de-cerca");
 
   if (errores.length) console.log(`  ✗ errores en la página: ${errores.join(" | ")}`);
   else codigo = 0;
