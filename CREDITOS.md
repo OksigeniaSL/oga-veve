@@ -717,7 +717,7 @@ corto del batallón de helicópteros de Los Rodeos, con la librea de la flota y
 carta, que ya está en el paquete (ver «La carta aeronáutica»).
 
 **El UH-1H** (`modelos/jaz-uh-1h.py`, y su `public/assets/aeronaves/uh-1h.glb`)
-es el Bell UH-1H de la Fuerza Aérea Paraguaya, todavía fuera del hangar (#199). Va
+es el Bell UH-1H de la Fuerza Aérea Paraguaya, la clase del JAZ 45 Chahã (#199). Va
 en verde oliva liso, sin escudos, con el número H-0429 en el botalón, de la misma
 letra que «RESCATE». Las medidas salen de dos informes de la NASA, de dominio
 público, que son también los de su ficha de vuelo:
@@ -744,14 +744,15 @@ el motivo y la firma de Granja Óga.
 ### Los retratos de la flota
 
 `public/assets/aeronaves/retratos/*.webp` son las fotos de «¿Con qué volás?»
-en el hangar, una por aparato de la flota: los siete aviones y el helicóptero,
-el JAZ 70 Kirikiri'i (`super-puma-*.webp`). No son dibujos aparte: son **los
+en el hangar, una por aparato de la flota: los ocho aviones y los dos
+helicópteros, el JAZ 45 Chahã (`uh-1h-*.webp`) y el JAZ 70 Kirikiri'i
+(`super-puma-*.webp`). No son dibujos aparte: son **los
 mismos modelos de arriba**, cargados y vestidos por el juego —los colores de su ficha, el motivo
 de la cola y la firma de Granja Óga— y fotografiados con `npm run retratos`
 (`scripts/hacer-retratos.mjs` y `scripts/retratos.html`), que pone la luz, la
 cámara y la sombra. Son de Oksigenia SL como los modelos, bajo Apache-2.0, y
 llevan dentro la librea de la casa, que es contenido propietario: ver el
-apartado del logotipo.
+apartado del logotipo. El del Chahã, no: lleva la suya, la de arriba.
 
 Cada foto lleva en el nombre la huella de su imagen —`jaz-120-9db9a3c8.webp`—,
 para que ninguna caché enseñe la de antes, y `src/ui/retratos-huellas.json`
