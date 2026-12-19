@@ -69,7 +69,6 @@ import type { Franja } from "../flight/tcas";
 import { dibujarLaCarta, pixelesPorMetro, siQuedaCamino as lejos, type Mapa } from "./carta";
 import { PUNTOS_A_FONDO, type PerfilEnElCuadro } from "../flight/perfil-vertical";
 import { retratoDe, tieneRetrato, TAMANO_DE_RETRATO } from "./retratos";
-import { formaDe, helicopteroDePerfil } from "./dibujos-del-helicoptero";
 import { anguloDelDial, pantallaVms } from "./vms";
 import { bandasDelRotor, FLI, NR_MAXIMO, type LecturaDeLaVms } from "../flight/vms";
 import type { LecturaDeLosRelojes } from "../flight/relojes-del-helicoptero";
@@ -1102,14 +1101,13 @@ export class Tablero {
     const w = ancho - lado * 2;
     const h = (w * TAMANO_DE_RETRATO.alto) / TAMANO_DE_RETRATO.ancho;
     /*
-     * **El que no tiene retrato todavía**, el UH-1H en desarrollo, lleva su
-     * silueta: con la dirección de un retrato que no existe, el navegador
-     * pintaba el icono de imagen rota en medio del cuadro.
+     * **El que no tiene retrato, nada**: con la dirección de un retrato que no
+     * existe, el navegador pintaba el icono de imagen rota en medio del
+     * cuadro. Todos los de la flota lo tienen (`retratos.test.ts`); el último
+     * en llegar, el JAZ 45 Chahã, llevó aquí una silueta mientras estuvo en
+     * desarrollo, y con su retrato se fue (enmienda H299 del ADR 0026).
      */
-    if (!tieneRetrato(a.id))
-      return a.helicoptero
-        ? `<g class="tablero__silueta">${helicopteroDePerfil(ancho / 2, BANDA.alto / 2, w * 0.36, formaDe(a.helicoptero))}</g>`
-        : "";
+    if (!tieneRetrato(a.id)) return "";
     return `<image href="${retratoDe(a.id)}" x="${lado}" y="${BANDA.alto / 2 - h / 2}"
       width="${w}" height="${h}" preserveAspectRatio="xMidYMid meet"
       class="tablero__retrato" data-tarjeta-avion="" />`;

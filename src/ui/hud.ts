@@ -33,6 +33,7 @@ import {
   velocidadDelSonido,
 } from "../flight/atmosphere";
 import { topeDeLoSacado } from "../flight/limites";
+import { llevaFrenos } from "../flight/helicoptero-en-el-juego";
 import { vueltasNominales } from "../flight/relojes-del-helicoptero";
 import { t, type TranslationKey } from "../i18n";
 import { leerTexto, ponerTexto } from "../datos/guardado";
@@ -764,6 +765,11 @@ export class Hud {
   /** Y autofreno, también solo ellos. Ver `autofreno` en la ficha. */
   private get hayAutofreno(): boolean {
     return this.ficha.autofreno;
+  }
+
+  /** Y frenos, que no lleva quien se posa en patines. Ver `llevaFrenos`. */
+  private get hayFrenos(): boolean {
+    return llevaFrenos(this.ficha);
   }
 
   private brakeHandler: ((pressed: boolean) => void) | null = null;
@@ -3739,7 +3745,7 @@ export class Hud {
     // en una tablet no existe, y salía **además** del botón. En un teléfono
     // apaisado eran ciento veinte píxeles que echaban el destino fuera de la
     // pantalla. Ver `verificar-carteles.mjs`.
-    esconder(this.brakes, !enSuelo || sinLetras || ESTO_ES_TACTIL);
+    esconder(this.brakes, !enSuelo || sinLetras || ESTO_ES_TACTIL || !this.hayFrenos);
     // El freno se retira en V1, no al despegar.
     //
     // V1 es la velocidad de decisión: el último instante en que queda pista
@@ -3906,7 +3912,7 @@ export class Hud {
     }
 
     const escondeBoton =
-      !enSuelo || (!sinLetras && !ESTO_ES_TACTIL) || pasada.seVaElFreno;
+      !enSuelo || (!sinLetras && !ESTO_ES_TACTIL) || pasada.seVaElFreno || !this.hayFrenos;
 
     // Y no se esfuma: **se va, y se ve adónde va.**
     //

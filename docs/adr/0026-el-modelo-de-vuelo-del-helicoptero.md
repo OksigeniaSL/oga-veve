@@ -1769,3 +1769,161 @@ Con `?avion=uh-1h` en el servidor de desarrollo, en Tenerife Norte, sin viento, 
   prueba que mueve el paso como la ayuda.
 - **Lo que dice**: la frase de Taguató con un motor, `ejercicio.autorrotacion.ahoraTuyoUnMotor`, pide «sostener setenta
   nudos», y el UH-1H planea a sesenta. No se ha cambiado: va en el informe, para grabarla con su cifra.
+
+## Enmienda H299 (19-12-2026): el UH-1H, novena parte: al hangar, como JAZ 45 Chahã (#199)
+
+La H292 paró de ofrecerlo porque desde la cabina no había cabina y porque contaba de sí mismo lo del Super Puma. Las
+H294, H295 y H296 lo arreglaron, y sus once frases están grabadas. Esta parte lo lleva al hangar: su número y su nombre
+de la flota, su retrato, su matrícula y su sitio. El identificador sigue siendo `uh-1h`, así que `?avion=uh-1h`, su
+`.glb`, sus bancos y sus voces siguen valiendo; `flight/uh-1h-en-desarrollo.ts` pasa a ser
+`flight/uh-1h-en-el-juego.ts`, con `UH_1H_EN_EL_JUEGO`.
+
+### Antes de nada, si estaba entero
+
+Volado con `?avion=uh-1h` en el servidor de desarrollo sobre una copia fija de `197a14d3`, con la Intel del portátil
+(`ANGLE (Intel, Mesa Intel(R) Iris(R) Xe Graphics (RPL-P), OpenGL 4.6)`), a 1280×800, en Taguató Ruvicha: posado,
+quieto a 15 m y a 80 kt y 150 m, desde fuera y desde la cabina. **Entero**: desde la cabina, la suya, con los seis de
+vuelo, la columna del rotor y sus agujas vivas (324 rpm, 9 psi posado, 20 psi a 79 kt); desde fuera, el modelo con el
+disco girando y el cuadro de esferas. Sin errores en la página. Lo que un jugador habría visto mal, y se arregla aquí:
+
+- **La placa del cuadro decía ZP-AAA**, la del sorteo, en el cuadro plano y en la de la cabina en 3D.
+- **La tarjeta BRK, «Brakes», con su tecla B**, posado. El UH-1H va en patines: el modelo de vuelo frena siempre un
+  patín y no escucha el freno (`frenoDeEsta` en `flight/helicoptero.ts`). Era un mando que no tiene y que no hacía nada.
+- **La insignia decía «UH-1H»**, sin el nombre de la flota.
+
+### El número, el 45
+
+La regla de la flota es que el número crece con el tamaño, y el del Kirikiri'i se eligió por su peso al despegar: «con
+sus 8.600 kg … más pesado que el turbohélice de diecinueve plazas». El UH-1H pesa 4.309 kg (CR-3144, fig. V-3): entre
+el JAZ 40 Panambi, de 2.073 kg (4.570 lb), y el JAZ 50 Tujuju, de 5.670. Todos los números de la flota son redondos
+—20, 25, 40, 50, 60, 70, 90, 110, 120— y entre el 40 y el 50 solo cabe uno, el **45**, como el 70 entre el 60 y el 90.
+Una prueba nueva comprueba que cada helicóptero pesa más que el de antes en la flota y menos que el de después, que
+hasta ahora no lo miraba nada.
+
+### El nombre, Chahã
+
+El chajá, *Chauna torquata*: un ave grande y pesada que vuela fuerte, de los bañados, las lagunas y los campos
+inundados, y cuyo grito, en vuelo o posado, se oye a tres kilómetros; por él, a veces se lo tiene de guardián. Las tres
+cosas, de *Birds of the World* (Brady, «Southern Screamer», versión 1.0, 2020), **leídas de segunda mano** en la
+Wikipedia inglesa, que la cita para cada una; el pesaje que da, 4,4 kg, es de una sola hembra. El UH-1H es lo mismo en
+helicóptero: el golpe de sus dos palas se oye mucho antes de verlo —el sonido de un Huey, el de la H289— y su oficio es
+el del utilitario: gente, camillas o carga.
+
+- **La palabra**: *chahã*, en la Vikipetã, la Wikipedia en guaraní (artículo «Chahã», con *Chauna torquata* y «chajá»
+  en castellano), y en el Catalogue of Life, que la da como nombre guaraní de la especie con la grafía «Chahâ» (por
+  GBIF, especie 5959222). El circunflejo es el sustituto de máquina de escribir de la tilde nasal, como el acento grave
+  de «Kiri kiri\`i» lo era del puso en la lista de la ANDE.
+- **La ortografía**: la *ã* es como el alfabeto guaraní escribe la vocal nasal, y no lleva acento escrito porque es
+  aguda, que en guaraní es lo de siempre.
+- **Lo que no se dice**: que «chajá» venga del guaraní. Se parece demasiado para no venir, pero el *Diccionario
+  histórico* de la RAE («chajá», 13.ª entrega, 2022) da su origen por dudoso; su página no se dejó leer (403) y esto
+  sale del resumen del buscador.
+- **Sin choques**: ni con un tramo (Guyrami, Tukã, Taguato, Taguato Ruvicha), ni con un pájaro de la flota, ni con un
+  personaje de Granja Óga (Ña Emy, Karai Guasu, Luna y Spirit, Kuarahy-memby, Campanario, Tuka).
+
+Cuando el juego habla del helicóptero de verdad lo llama UH-1H; del suyo, Chahã. Como el Kirikiri'i con el Super Puma.
+
+### Su silueta, que no es la del Kirikiri'i
+
+La flota no repite siluetas: es lo que el álbum enseña a distinguir, y lo vigila `flota.test.ts`. Los dos helicópteros
+no son la misma: **cuatro palas y ruedas** el Kirikiri'i, **dos palas y patines** el Chahã, que es lo que ya dibujan
+de cada uno sus dibujos (`FormaDeHelicoptero`, H295). Se distinguen como los tres reactores, contando y mirando. La
+silueta nueva es `helicoptero-de-patines`; las dos de ala rotatoria son `SiluetaDeHelicoptero`, y donde el código
+preguntaba `silueta === "helicoptero"` para saber si había ala que montar ahora pregunta `esSiluetaDeHelicoptero`.
+Ninguna de las dos sale de la fábrica de siluetas.
+
+### La matrícula, ZP-CHA
+
+Con el criterio de la tabla: tres letras de su nombre, en orden, detrás del ZP- de la flota. C, H y A: la *ch* del
+guaraní entera y su vocal; ningún otro de la flota empieza por C. Se dice «Zulu Papa Charlie Hotel Alfa», con las
+piezas del alfabeto que ya están grabadas. Una prueba nueva mira que las tres letras de cada aparato salgan de su
+nombre; el ZP-AAA del sorteo pasaba por matrícula del país y no la miraba nadie.
+
+**El modelo lleva pintado H-0429**, el número de la Fuerza Aérea Paraguaya, en el botalón y en verde oliva (H288), y la
+placa dice ZP-CHA. No se ha tocado: la librea del UH-1H se eligió en la H288, cuando no era de la flota, y cambiarla es
+otra decisión y otra receta de Blender.
+
+### El retrato
+
+Con `npm run retratos -- --solo uh-1h,...`, el `.glb` cargado y vestido por el juego y fotografiado con la Intel:
+`uh-1h-95867a79.webp`, 44 KB, con su huella en `retratos-huellas.json`. Los del JAZ 40, el JAZ 50 y el Super Puma,
+rehechos en la misma tirada para mirarlos juntos, salieron con los mismos bytes. El guion conoce ya a los dos
+helicópteros por su número.
+
+**La silueta provisional de la placa del cuadro se va**: era para el que no tenía retrato, y ya no queda ninguno. La
+placa enseña el retrato, y si un día falta uno, nada, antes que la imagen rota.
+
+### Dónde va
+
+**Donde el Kirikiri'i y con su regla**: solo en Tenerife Norte, desde el helipuerto GCXM; fuera de allí no sale en el
+hangar, y pedido por la dirección o por el perfil se vuela el avión de antes. Su ficha no dice nada que lo cambie:
+
+| | Kirikiri'i | Chahã |
+| --- | --- | --- |
+| Peso al despegar | 8.600 kg | 4.309 kg: la mitad |
+| Techo | sin fuente | sin fuente |
+| Alcance | sin fuente | 511 km sin reserva (Jane's, H295), fuera de la ficha técnica |
+| Crucero / VNE | 136 / 167 kt | 110 / 124 kt |
+
+Lo que vuela un helicóptero aquí es la vuelta al campo, a la vista del helipuerto; con cualquiera de las cifras llega.
+Un helipuerto suyo en el Paraguay, donde vuela su clase, es otro sitio que hacer.
+
+**En «¿A qué jugás?»**: su vuelo libre y los cuatro ejercicios del ala rotatoria (quedarse quieto, el par, el efecto
+suelo y la autorrotación, voladas con él en la H295 y la H296). **No la misión de Teno**: cuenta el rescate de 2016,
+hecho con dos Super Puma, y su cierre dice «dos Super Puma como este»; sigue siendo del Kirikiri'i (`aeronave:
+"super-puma"`). Una misión suya sería misión nueva, y no entraba.
+
+### Lo que se arregla por el camino
+
+- **El helicóptero elegido en el hangar no era el que volaba.** `main.ts` ponía el Kirikiri'i a cualquier helicóptero
+  que llegara: con uno solo daba igual; con dos, el Chahã elegido despegaba como Kirikiri'i. Ahora se vuela el pedido
+  en la dirección o, si no, el elegido. Y `?avion=uh-1h` ya no es solo del servidor de desarrollo.
+- **Los frenos**, solo para quien tiene ruedas (`llevaFrenos`): sin tarjeta BRK ni botón del freno en patines.
+- **Sus láminas de la tarjeta**, la de fuera y la de cabina, no existen: las pinta el director de arte sobre las
+  capturas del modelo. Se apunta en `SIN_DIBUJOS` de `ilustraciones.test.ts`, como se hizo con el Kirikiri'i y el
+  Tujuju, y la tarjeta se abre sin ellas: su modelo con sus puntos, la descripción, sus cinco cifras y la matrícula.
+
+### El hangar, con un aparato más
+
+`scripts/ver-hangar-uh-1h.mjs`, con la Intel y con dedo en el teléfono y la tablet, en el puerto 5694: «¿Con qué
+volás?» de Tenerife Norte, elegirlo, «¿A qué jugás?», despegar y mirarlo por fuera y desde la cabina. **29 de 29
+bien**, sin errores en la página. Diez fichas, en el orden de la flota, con el Chahã entre el JAZ 40 y el JAZ 50.
+
+| | Antes, nueve | Ahora, diez |
+| --- | --- | --- |
+| Teléfono apaisado, 915×412 | 5 + 4 | 5 + 5: llena las dos filas, sin desplazar |
+| Tablet, 900×600 | 4 + 4 + 1: la segunda fila asoma cortada y la tercera se alcanza desplazando | 4 + 4 + 2, igual; el Chahã, en la primera fila |
+| Portátil, 1280×800 | 6 + 3 | 6 + 4, sin desplazar |
+
+Lo más pequeño que se toca, 48 px, el botón de volver. El retrato del Chahã es el único verde oliva de la fila, y en la
+ficha oscura se lee con menos contraste que los blancos: se ve qué es, pero es el más apagado de los diez. Elegido, el
+paso de a dónde se va desaparece, como con el Kirikiri'i; en el vuelo, la insignia dice «JAZ 45 Chahã», la placa
+«ZP-CHA» con su retrato, y posado no hay freno.
+
+### Lo que se prueba
+
+Sin navegador, y sin tocar un umbral:
+
+- `flota.test.ts`: el JAZ 45 Chahã con su silueta y su identificador, entre el 40 y el 50; y el peso de cada
+  helicóptero entre el de sus vecinos.
+- `aeronaves.test.ts`: los dos helicópteros en `AERONAVES` y en su sitio; el Chahã solo en Tenerife Norte, y fuera, el
+  avión de antes; los frenos.
+- `matricula.test.ts`: ZP-CHA, y las tres letras de cada uno, de su nombre.
+- `uh-1h.test.ts`: que se vuela (antes miraba que no).
+- `relojes-del-rotor.test.ts` y `lo-que-dice-cada-helicoptero.test.ts`: la placa con su retrato y sin la silueta.
+- Las que apartaban al helicóptero por `silueta !== "helicoptero"` (`fabrica-de-aeronaves`, `kit-de-viaje`) preguntan
+  ahora por las dos; `tablero.test.ts` cuenta una aguja por motor también en el cuadro de relojes, por su N1.
+
+Pasan las 32 de la flota, los retratos, la matrícula, el hangar, el cuadro, las luces, las siluetas, los mapas, los
+sellos y el sonido del rotor (690 casos) y `uh-1h.test.ts`. **Contra la copia de antes fallan 9 de 113** de las seis
+pruebas tocadas: el JAZ 45, el peso de los helicópteros, los dos en `AERONAVES` y por su identificador, los frenos,
+ZP-CHA, que se vuela y la placa con su retrato, dos veces.
+
+### Lo que no se ha comprobado
+
+- **La tecla de cambiar de aparato** entre los dos helicópteros, en el navegador: pasa por el mismo arranque que el
+  hangar, que es el que se ha arreglado.
+- **De noche**, y los cuatro ejercicios elegidos en el hangar con él: se ofrecen, y se volaron sin pantalla en la H295
+  y la H296.
+- **Las fuentes del nombre en papel**: el Catalogue of Life y la Vikipetã se han leído; *Birds of the World*, en la
+  Wikipedia inglesa que la cita; la lista anotada de Guyra Paraguay (2004), de la que bebe el Catalogue of Life, no.

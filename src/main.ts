@@ -141,7 +141,7 @@ import { MISSIONS } from "./content/missions";
 import { rememberTier, rememberedTier } from "./flight/tiers";
 import { AIRCRAFT, type AircraftConfig } from "./flight/aircraft";
 import { ESCENARIO_DEL_HELICOPTERO, esHelicoptero, SUPER_PUMA_EN_EL_JUEGO } from "./flight/helicoptero-en-el-juego";
-import { UH_1H_EN_DESARROLLO } from "./flight/uh-1h-en-desarrollo";
+import { UH_1H_EN_EL_JUEGO } from "./flight/uh-1h-en-el-juego";
 import { aeronavePorId, laQueSeVuelaEn } from "./flight/aeronaves";
 import { campoDe, destinosParaEsteAvion, elQueQuepa } from "./flight/cabe";
 import { pasajerosDeSuFicha, type Hoja } from "./flight/hoja-de-carga";
@@ -306,12 +306,13 @@ const directo = conInicio
  * Tenerife Norte. Ver `flight/helicoptero-en-el-juego.ts`.
  */
 /*
- * **Y el UH-1H, solo en desarrollo**: `?avion=uh-1h` lo pone en el mismo
- * helipuerto para mirar su modelo y su rotor. En la versión publicada esta
- * dirección no hace nada: le falta su cabina. Ver `flight/uh-1h-en-desarrollo.ts`.
+ * **Y el JAZ 45 Chahã igual**, con `?avion=uh-1h`, el identificador de su ficha
+ * con el que nació en desarrollo. Ver `flight/uh-1h-en-el-juego.ts`.
  */
-const hueyPedido = import.meta.env.DEV && !rearranque && params.get("avion") === UH_1H_EN_DESARROLLO.id;
-const helicopteroPedido = hueyPedido || (!rearranque && params.get("avion") === SUPER_PUMA_EN_EL_JUEGO.id);
+const helicopteroDeLaDireccion = rearranque
+  ? undefined
+  : [SUPER_PUMA_EN_EL_JUEGO, UH_1H_EN_EL_JUEGO].find((h) => h.id === params.get("avion"));
+const helicopteroPedido = helicopteroDeLaDireccion !== undefined;
 if (helicopteroPedido) conInicio = false;
 let escenario = helicopteroPedido ? SCENARIOS.find((s) => s.id === ESCENARIO_DEL_HELICOPTERO) : directo;
 // `?tramo=guyrami` entra directo en ese peldaño; lo resuelve `rememberedTier`,
@@ -606,7 +607,12 @@ const conHelicoptero = helicopteroPedido || esHelicoptero(avion);
  * posado; cada uno con la lección de la que parte.
  */
 if (conHelicoptero && escenario) {
-  avion = hueyPedido ? UH_1H_EN_DESARROLLO : SUPER_PUMA_EN_EL_JUEGO;
+  /*
+   * El de la dirección, o el que venga elegido del hangar o del perfil. Aquí
+   * ponía siempre el Kirikiri'i cuando había uno solo, y con dos se habría
+   * comido al Chahã elegido en el hangar.
+   */
+  avion = helicopteroDeLaDireccion ?? (esHelicoptero(avion) ? avion : SUPER_PUMA_EN_EL_JUEGO);
   if (mision?.aeronave !== avion.id) mision = null;
   if (!ejercicio?.deHelicoptero) ejercicio = null;
   leccion = ejercicio ? leccionPorId(ejercicio.leccion) : VUELTA;

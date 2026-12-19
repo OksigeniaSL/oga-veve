@@ -295,7 +295,7 @@ import {
   type PuntoDeCircuito,
 } from "./world/circuito";
 import { TOPE_DE_LA_VUELTA, type TuLlegadaALaPista } from "./flight/salida-tapada";
-import { FLOTA, modeloPorId, type SiluetaDeAvion } from "./flight/flota";
+import { esSiluetaDeHelicoptero, FLOTA, modeloPorId, type SiluetaDeAvion } from "./flight/flota";
 import { AERONAVES, seVuelaEn } from "./flight/aeronaves";
 import {
   ALABEO_DE_LA_VUELTA,
@@ -18646,7 +18646,7 @@ export class Game {
     const mia = modeloPorId(this.aircraft.id)?.silueta;
     // De ala fija: el que da vueltas al circuito es un avión.
     const otra = FLOTA.map((m) => m.silueta).find(
-      (x): x is SiluetaDeAvion => x !== mia && x !== "helicoptero",
+      (x): x is SiluetaDeAvion => x !== mia && !esSiluetaDeHelicoptero(x),
     );
     if (!otra) return;
     const cota = this.cotaDelCampo(campo);

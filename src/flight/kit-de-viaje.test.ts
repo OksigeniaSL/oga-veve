@@ -31,7 +31,7 @@ import {
 } from "./kit-de-viaje";
 import { NO_REPETIR } from "../audio/boca";
 import { JuegoDeLaLuz } from "./luz-verde";
-import { FLOTA, modeloPorId } from "./flota";
+import { esSiluetaDeHelicoptero, FLOTA, modeloPorId } from "./flota";
 import { AVIONES_DEL_MODELO } from "../ui/aviones-del-kit";
 
 /** Un azar con semilla, para que lo que falla se pueda repetir. */
@@ -101,7 +101,7 @@ describe("armá tu avión", () => {
     // El JAZ 110 es el séptimo y el JAZ 50 el octavo: los niveles se guardan por su orden.
     const despues = ["jaz-110", "jaz-50"];
     expect(NIVELES.map((n) => n.tipo)).toEqual([
-      ...FLOTA.filter((m) => m.silueta !== "helicoptero")
+      ...FLOTA.filter((m) => !esSiluetaDeHelicoptero(m.silueta))
         .map((m) => m.id)
         .filter((id) => !despues.includes(id)),
       ...despues,

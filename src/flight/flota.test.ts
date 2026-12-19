@@ -12,10 +12,12 @@ import { describe, expect, it } from "vitest";
 import { AIRCRAFT, RESERVADOS, aircraftById } from "./aircraft";
 import { AERONAVES } from "./aeronaves";
 import { SUPER_PUMA_EN_EL_JUEGO } from "./helicoptero-en-el-juego";
+import { UH_1H_EN_EL_JUEGO } from "./uh-1h-en-el-juego";
 import { MEDIDAS_DEL_TIPO } from "./bomberos";
 import { DE_SU_CLASE } from "./ficha-tecnica";
 import {
   EN_EL_TALLER,
+  esSiluetaDeHelicoptero,
   ESTA_HECHO,
   FABRICANTE,
   FLOTA,
@@ -105,6 +107,41 @@ describe("la flota", () => {
     expect(AIRCRAFT.map((a) => a.id)).not.toContain("super-puma");
   });
 
+  /*
+   * **El helicóptero de relojes es el JAZ 45 Chahã** (H299): el número por su
+   * peso al despegar, entre el bimotor de ala baja y el de ala alta; su
+   * pájaro; su silueta, que no es la del Kirikiri'i —dos palas y patines—; y
+   * el identificador de su ficha, con el que nació en desarrollo.
+   */
+  it("el helicóptero de relojes es el JAZ 45 Chahã, con su silueta y el identificador de su ficha", () => {
+    const m = modeloPorId("uh-1h")!;
+    expect(nombreEntero(m)).toBe("JAZ 45 Chahã");
+    expect(m.silueta).toBe("helicoptero-de-patines");
+    expect(esSiluetaDeHelicoptero(m.silueta)).toBe(true);
+    expect(UH_1H_EN_EL_JUEGO.name).toBe("JAZ 45 Chahã");
+    expect(UH_1H_EN_EL_JUEGO.id).toBe("uh-1h");
+    const numeros = FLOTA.map((x) => x.numero);
+    expect(numeros.indexOf(45)).toBe(numeros.indexOf(40) + 1);
+    expect(numeros.indexOf(50)).toBe(numeros.indexOf(45) + 1);
+    // Y no es un avión: no está en lo que recorren las lecciones y las cuentas de pista.
+    expect(AIRCRAFT.map((a) => a.id)).not.toContain("uh-1h");
+  });
+
+  /*
+   * **El número crece con el peso al despegar**, también el de los
+   * helicópteros: el del Chahã y el del Kirikiri'i se eligieron así —«el 70,
+   * con sus 8.600 kg…»—, y nada lo comprobaba.
+   */
+  it("cada helicóptero pesa más que el de antes en la flota y menos que el de después", () => {
+    // El de su clase, el que se lee en la tarjeta: el mismo con el que se eligió el número.
+    const masa = (id: string): number => DE_SU_CLASE[id]!.mtow!;
+    for (const id of ["uh-1h", "super-puma"]) {
+      const i = FLOTA.findIndex((m) => m.id === id);
+      expect(masa(id), `${id} frente a ${FLOTA[i - 1]!.id}`).toBeGreaterThan(masa(FLOTA[i - 1]!.id));
+      expect(masa(id), `${id} frente a ${FLOTA[i + 1]!.id}`).toBeLessThan(masa(FLOTA[i + 1]!.id));
+    }
+  });
+
   it("se encuentra por identificador, y lo que no es de la flota no aparece", () => {
     expect(modeloPorId("jaz-25")?.nombre).toBe("Mainumby");
     expect(modeloPorId("oga-172")).toBeNull();
@@ -166,8 +203,8 @@ describe("lo que está en el taller", () => {
   it("y va donde lo pone su peso máximo, entre el más pequeño y el más grande que él", () => {
     const mtow = (id: string) => DE_SU_CLASE[id]!.mtow!;
     for (const t of EN_EL_TALLER) {
-      const antes = FLOTA.filter((m) => m.numero < t.numero && m.silueta !== "helicoptero");
-      const despues = FLOTA.filter((m) => m.numero > t.numero && m.silueta !== "helicoptero");
+      const antes = FLOTA.filter((m) => m.numero < t.numero && !esSiluetaDeHelicoptero(m.silueta));
+      const despues = FLOTA.filter((m) => m.numero > t.numero && !esSiluetaDeHelicoptero(m.silueta));
       for (const m of antes) expect(mtow(m.id), `${m.id} y ${t.id}`).toBeLessThan(mtow(t.id));
       for (const m of despues) expect(mtow(m.id), `${t.id} y ${m.id}`).toBeGreaterThan(mtow(t.id));
     }

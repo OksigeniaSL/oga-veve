@@ -156,3 +156,15 @@ export const SUPER_PUMA_EN_EL_JUEGO: AircraftConfig = {
 export function esHelicoptero(a: AircraftConfig): boolean {
   return a.helicoptero !== undefined;
 }
+
+/**
+ * **Si lleva frenos que pisar.** Los aviones y el Kirikiri'i, en sus ruedas;
+ * el que se posa solo en patines, no: un patín roza siempre, y el modelo de
+ * vuelo no le hace caso al freno (`frenoDeEsta` en `helicoptero.ts`). Sin
+ * esto, el HUD del JAZ 45 Chahã enseñaba la tarjeta BRK y el botón del freno,
+ * un mando que no tiene y que no hacía nada (enmienda H299 del ADR 0026).
+ */
+export function llevaFrenos(a: Pick<AircraftConfig, "helicoptero">): boolean {
+  const ruedas = a.helicoptero?.ruedas;
+  return !ruedas || !ruedas.every((r) => r.patin === true);
+}

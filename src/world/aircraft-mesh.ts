@@ -30,7 +30,7 @@ import {
   Object3D,
 } from "three";
 import type { AircraftConfig } from "../flight/aircraft";
-import { modeloPorId } from "../flight/flota";
+import { esSiluetaDeHelicoptero, modeloPorId } from "../flight/flota";
 import {
   crearLucesDePosicion,
   type LucesDePosicion,
@@ -212,7 +212,7 @@ export function createAircraftMesh(aircraft: AircraftConfig): AircraftMesh {
 
   const look = aircraft.appearance;
   const deLaFlota = modeloPorId(aircraft.id)?.silueta;
-  const silueta = deLaFlota && deLaFlota !== "helicoptero" ? deLaFlota : "ala-alta";
+  const silueta = deLaFlota && !esSiluetaDeHelicoptero(deLaFlota) ? deLaFlota : "ala-alta";
   const hecho = fabricarAeronave(
     silueta,
     {

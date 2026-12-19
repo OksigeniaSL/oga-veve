@@ -242,7 +242,7 @@ export function sortearIndicativo(
  * te están hablando a vos.
  *
  * Las tres letras son las de su nombre, que es lo que un hangar hace de verdad con
- * sus aviones. Y el prefijo es ZP-, de Paraguay, en los nueve: la
+ * sus aviones. Y el prefijo es ZP-, de Paraguay, en los diez: la
  * flota es de allí y **un avión no cambia de matrícula al cruzar una frontera**
  * —por eso en Tenerife te llamarán «Zulu Papa…» y estará bien—.
  */
@@ -250,6 +250,9 @@ const MATRICULAS: Readonly<Record<string, string>> = {
   "jaz-20": "ZP-PYK",
   "jaz-25": "ZP-MBY",
   "jaz-40": "ZP-PNB",
+  // El JAZ 45 Chahã, con el identificador de su ficha del rotor: C, H y A, la
+  // «ch» del guaraní entera y su vocal. Ningún otro de la flota empieza por C.
+  "uh-1h": "ZP-CHA",
   // Tujuju: T, U y J. No TJT, que es la del JAZ 110 Tijereta.
   "jaz-50": "ZP-TUJ",
   "jaz-60": "ZP-ARS",

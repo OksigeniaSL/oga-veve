@@ -202,8 +202,14 @@ describe("la ficha del UH-1H es la de Bell y la de la NASA", () => {
     expect(F.ruedas.every((r) => r.patin)).toBe(true);
   });
 
-  it("todavía no se vuela: no está en la lista de lo que se ofrece", () => {
-    expect(AERONAVES.some((a) => a.id === F.id || a.helicoptero?.id === F.id)).toBe(false);
+  /*
+   * **Ya se vuela**: es el JAZ 45 Chahã, en la lista de lo que se ofrece y con
+   * esta ficha (enmienda H299 del ADR 0026). Hasta entonces esta prueba miraba
+   * lo contrario, que no estuviera.
+   */
+  it("se vuela: está en la lista de lo que se ofrece, con esta ficha", () => {
+    const suyo = AERONAVES.filter((a) => a.helicoptero === F);
+    expect(suyo.map((a) => a.id)).toEqual([F.id]);
   });
 });
 

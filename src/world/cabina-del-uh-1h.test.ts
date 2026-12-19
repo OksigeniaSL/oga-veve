@@ -14,7 +14,7 @@
 import { describe, expect, it } from "vitest";
 import { Box3, Raycaster, Vector3, type Mesh, type Object3D } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
-import { UH_1H_EN_DESARROLLO } from "../flight/uh-1h-en-desarrollo";
+import { UH_1H_EN_EL_JUEGO } from "../flight/uh-1h-en-el-juego";
 import { UH_1H } from "../flight/uh-1h";
 import { cuadroDe, instrumentosDe } from "../ui/cuadro";
 import { colocarModelo, ojoDelModelo } from "./aeronave-modelo";
@@ -39,7 +39,7 @@ async function huey(): Promise<{ raiz: Object3D; grupo: Object3D }> {
   const b = fs.readFileSync(RUTA);
   const datos = b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength);
   const modelo = await new GLTFLoader().parseAsync(datos as ArrayBuffer, "");
-  const grupo = colocarModelo(modelo.scene, UH_1H_EN_DESARROLLO);
+  const grupo = colocarModelo(modelo.scene, UH_1H_EN_EL_JUEGO);
   grupo.updateWorldMatrix(true, true);
   return { raiz: modelo.scene, grupo };
 }
@@ -124,7 +124,7 @@ describe("la cabina del UH-1H", () => {
 
   it("trae un reloj por cada uno del cuadro plano, con los nombres que enciende el juego", () => {
     const cuenta: Record<string, number> = {};
-    for (const x of instrumentosDe(UH_1H_EN_DESARROLLO)) cuenta[x] = (cuenta[x] ?? 0) + 1;
+    for (const x of instrumentosDe(UH_1H_EN_EL_JUEGO)) cuenta[x] = (cuenta[x] ?? 0) + 1;
     expect(esferasDelModelo()).toEqual(cuenta);
   });
 
@@ -223,7 +223,7 @@ function lienzoQueApunta() {
   return { g, escrito };
 }
 
-const c = cuadroDe(UH_1H_EN_DESARROLLO);
+const c = cuadroDe(UH_1H_EN_EL_JUEGO);
 const r = c.relojesDelRotor!;
 
 function datos(rotor: DatosDeRelojes["rotor"]): DatosDeRelojes {
