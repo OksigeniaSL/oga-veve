@@ -141,6 +141,7 @@ import { MISSIONS } from "./content/missions";
 import { rememberTier, rememberedTier } from "./flight/tiers";
 import { AIRCRAFT, type AircraftConfig } from "./flight/aircraft";
 import { ESCENARIO_DEL_HELICOPTERO, esHelicoptero, SUPER_PUMA_EN_EL_JUEGO } from "./flight/helicoptero-en-el-juego";
+import { UH_1H_EN_DESARROLLO } from "./flight/uh-1h-en-desarrollo";
 import { aeronavePorId, laQueSeVuelaEn } from "./flight/aeronaves";
 import { campoDe, destinosParaEsteAvion, elQueQuepa } from "./flight/cabe";
 import { pasajerosDeSuFicha, type Hoja } from "./flight/hoja-de-carga";
@@ -304,7 +305,13 @@ const directo = conInicio
  * bancos y para mirarlo con un enlace; en el juego se elige en el hangar, en
  * Tenerife Norte. Ver `flight/helicoptero-en-el-juego.ts`.
  */
-const helicopteroPedido = !rearranque && params.get("avion") === SUPER_PUMA_EN_EL_JUEGO.id;
+/*
+ * **Y el UH-1H, solo en desarrollo**: `?avion=uh-1h` lo pone en el mismo
+ * helipuerto para mirar su modelo y su rotor. En la versión publicada esta
+ * dirección no hace nada: le falta su cabina. Ver `flight/uh-1h-en-desarrollo.ts`.
+ */
+const hueyPedido = import.meta.env.DEV && !rearranque && params.get("avion") === UH_1H_EN_DESARROLLO.id;
+const helicopteroPedido = hueyPedido || (!rearranque && params.get("avion") === SUPER_PUMA_EN_EL_JUEGO.id);
 if (helicopteroPedido) conInicio = false;
 let escenario = helicopteroPedido ? SCENARIOS.find((s) => s.id === ESCENARIO_DEL_HELICOPTERO) : directo;
 // `?tramo=guyrami` entra directo en ese peldaño; lo resuelve `rememberedTier`,
@@ -599,7 +606,7 @@ const conHelicoptero = helicopteroPedido || esHelicoptero(avion);
  * posado; cada uno con la lección de la que parte.
  */
 if (conHelicoptero && escenario) {
-  avion = SUPER_PUMA_EN_EL_JUEGO;
+  avion = hueyPedido ? UH_1H_EN_DESARROLLO : SUPER_PUMA_EN_EL_JUEGO;
   if (mision?.aeronave !== avion.id) mision = null;
   if (!ejercicio?.deHelicoptero) ejercicio = null;
   leccion = ejercicio ? leccionPorId(ejercicio.leccion) : VUELTA;
