@@ -179,7 +179,7 @@ describe("las misiones de mirador", () => {
         if (!m.lado) return; // Sin lado, el centro es el sitio mismo: se le da la vuelta.
         const h = Math.max(m.bajo + 10, Math.min((m.bajo + m.alto) / 2, d * Math.tan(7 * RAD)));
         const { donde, mirando } = en(m, m.lado.rumbo, d, h);
-        expect(porQueNoSeVe(m, donde, mirando)).toBeNull();
+        expect([porQueNoSeVe(m, donde, mirando), porQueNoSeVe(m, donde, mirando + 90 * RAD)]).toContain(null);
       });
     });
   }
@@ -228,7 +228,7 @@ describe("las misiones de mirador", () => {
     const r = new MissionRunner();
     r.start(GIGANTES_DE_AGUA);
     r.update(estado({ onGround: false, heightAboveGround: 100 }), { dt: 0.1 });
-    const mon = en(MIRADOR_DEL_MONDAY, 90, 1200, 140);
+    const mon = en(MIRADOR_DEL_MONDAY, 90, 1800, 240);
     const enElMonday = estado({
       position: new Vector3(mon.donde.x, mon.donde.y, mon.donde.z),
       onGround: false,

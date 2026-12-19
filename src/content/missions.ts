@@ -736,8 +736,9 @@ export const TRASLADO_A_ASUNCION: Mission = {
  *   sur. Desde aguas arriba solo se ve un río que se acaba; desde el este se
  *   ve la cara por la que cae. Por qué cae así lo cuenta National Geographic
  *   Education («Waterfall»): el agua corre sobre roca dura, cae por su borde y
- *   abajo va cavando el pozo. Entre 300 m y 3 km, de 80 a 700 m sobre el
- *   salto y desde el este, setenta grados a cada lado.
+ *   abajo va cavando el pozo. Entre 300 m y 3 km, de 230 a 900 m sobre el
+ *   salto —la meseta de alrededor está a 200-240— y desde el este, setenta
+ *   grados a cada lado.
  *
  * ### Las misiones jesuíticas, desde Encarnación
  *
@@ -781,8 +782,11 @@ export const MIRADOR_DEL_MONDAY: Mirador = {
   ...MONDAY_DESDE_GUARANI,
   cerca: 300,
   lejos: 3000,
-  bajo: 80,
-  alto: 700,
+  // El salto está en un cañón, por debajo de la meseta, que va de 200 a 240:
+  // 230 sobre el salto son unos 150 sobre la meseta, quinientos pies. Más bajo
+  // salta el aviso de terreno, como saltó en el banco a ochenta sobre el salto.
+  bajo: 230,
+  alto: 900,
   lado: { rumbo: 90, abre: 70 },
   foto: "monday",
 };

@@ -49,7 +49,7 @@ const VUELOS = [
     mision: "gigantes-de-agua",
     fotos: [
       { foto: "itaipu", sitio: "itaipu", mal: en(ITAIPU, 0, 3000, 400), bien: en(ITAIPU, 180, 3500, 400), hechos: 2 },
-      { foto: "monday", sitio: "monday", mal: en(MONDAY, 270, 1400, 150), bien: en(MONDAY, 90, 1400, 150), hechos: 3 },
+      { foto: "monday", sitio: "monday", mal: en(MONDAY, 270, 1900, 250), bien: en(MONDAY, 90, 1900, 250), hechos: 3 },
     ],
   },
   {

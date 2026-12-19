@@ -292,7 +292,7 @@ export const ES_PY = {
     "Hoy sacamos fotos de dos gigantes de agua. Primero, la represa de Itaipú: se mira desde el lado del río, un poco más alto que la pared. Seguí la flecha.",
   "mission.gigantes.presenta.corta": "¡A Itaipú!",
   "mission.gigantes.monday":
-    "Ahora, los saltos del Monday, al sur. Se miran desde el cañón, del lado adonde cae el agua, y bajito.",
+    "Ahora, los saltos del Monday, al sur. Se miran desde el lado del cañón, adonde cae el agua.",
   "mission.gigantes.monday.corta": "Al Monday",
   "mission.gigantes.cierre":
     "¡Dos gigantes de agua en tu álbum! La represa guarda el agua arriba para hacer luz, y en los saltos el agua cae sola por el escalón de piedra.",

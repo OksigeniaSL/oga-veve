@@ -271,7 +271,7 @@ export const EN: Dictionary = {
     "Today we take photos of two water giants. First, the Itaipú dam: you look at it from the river side, a little higher than the wall. Follow the arrow.",
   "mission.gigantes.presenta.corta": "To Itaipú!",
   "mission.gigantes.monday":
-    "Now the Monday falls, to the south. You look at them from the gorge, on the side the water falls into, and low.",
+    "Now the Monday falls, to the south. You look at them from the gorge side, where the water falls.",
   "mission.gigantes.monday.corta": "To the Monday",
   "mission.gigantes.cierre":
     "Two water giants in your album! The dam keeps the water up high to make electricity, and at the falls the water drops on its own over the step of rock.",
