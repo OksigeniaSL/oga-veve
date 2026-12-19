@@ -202,10 +202,40 @@ def construir():
         # que lleva y donde la lleva.
         # Juntos arriba, porque el de un 172 va muy tumbado, del capó al ala,
         # y el techo de la cabina se estrecha: derechos, asomaban por fuera.
+        #
+        # **Y el travesaño, a trece grados por encima de los ojos, no a
+        # nueve** (H287). Con nueve, la brújula que cuelga de él bajaba hasta
+        # 3,8° sobre la raya de los ojos, y en una final de tres grados la
+        # pista cae justo ahí: 3,4° bajo el horizonte a dos kilómetros, con el
+        # morro 2,6° abajo (lo que da el modelo de vuelo en una final asentada
+        # con flaps), son 0,8° bajo la raya. Al primer empujón para volver a
+        # la senda, la pista se metía detrás de la caja. En un 172 no pasa: el
+        # parabrisas sube hasta el techo de la cabina, a 48 pulgadas del
+        # suelo y a unos treinta centímetros por delante de la cara (POH del
+        # 172S, figura 6-4), y la brújula cuelga allí. Con una vista sentada de
+        # 79 cm sobre el cojín, la caja queda a unos nueve grados por encima
+        # de los ojos por abajo y a quince por su centro, y el borde del
+        # parabrisas, a más de veinte. La pista se ve en la mitad de abajo
+        # del parabrisas y la brújula, arriba.
+        #
+        # No se sube hasta los veinte: la brújula tiene que verse entera
+        # debajo de la fila de botones (H26q) a la vez que los relojes por
+        # abajo, y cada grado de más es ángulo que se abre y panel que
+        # encoge. Con trece, la caja queda entre 7,3° y 13,4° sobre los ojos,
+        # la pista de la final unos ocho grados por debajo de ella, y el
+        # ángulo de la cabina pasa de 58° a 61° en la tablet y de 59° a 63,5°
+        # en el teléfono.
+        #
+        # Y los montantes, más tumbados —26° y no los 20° de siempre—: con el
+        # travesaño más arriba, derechos, su centro asomaba dos centímetros
+        # por encima del cristal, que en un 172 va mucho más tumbado todavía.
+        # Siguen más allá del plano cercano de la cámara, que corta a sesenta
+        # centímetros: el travesaño y la brújula quedan a setenta.
         parabrisas=dict(
-            hacia_arriba=9.0,
+            hacia_arriba=13.0,
             arco=0.015,
             estrecha=0.68,
+            inclinacion=26.0,
             montantes=[(-0.39, 0.05, 0.0), (0.39, 0.05, 0.0)],
             brujula=True,
             capota=("casco", 11.5, 0.48, 0.46),
