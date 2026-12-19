@@ -1534,6 +1534,14 @@ for (const [ancho, alto, dedo] of PANTALLAS.filter(deLasPedidas)) {
         pisados.add(`debajo ${p.dataset?.hud ?? String(p.className?.baseVal ?? p.className).slice(0, 24)}`);
       }
     const abajo = c.top >= innerHeight * 0.35;
+    /*
+     * Y si pisa la tarjeta, cuál era: una que sale después de colocar la foto
+     * no la pudo esquivar, y eso es otro fallo que uno de sitio.
+     */
+    if (pisados.has("senal")) {
+      const senal = document.querySelector('[data-hud="senal"]');
+      pisados.add(`la tarjeta «${(senal?.textContent ?? "").trim().slice(0, 60)}», opacidad ${getComputedStyle(senal).opacity}`);
+    }
     globalThis.__oga.historia(null);
     return { donde: "esquina", dentro, abajo, pisados: [...pisados], caja: c };
   });
