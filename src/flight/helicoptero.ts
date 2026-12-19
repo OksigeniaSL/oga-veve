@@ -1825,9 +1825,9 @@ export class ModeloDeHelicoptero {
          * picaba con ella; tocaba a 8,8 m/s. Con una parte que sigue a las vueltas
          * al momento y la suma más lenta, el paso se mueve poco, como lo pide su
          * manual («carefully raising the Collective (1/10 – 1/20 of movement
-         * range)», DCS UH-1H, 9.7), y se posa a 1,1 m/s. El Super Puma, con su
-         * rotor más pesado, no oscilaba; con esto toca un par de centésimas más
-         * suave (enmienda H296 del ADR 0026).
+         * range)», DCS UH-1H, 9.7), y se posa a 1,1 m/s. El Super Puma no
+         * oscilaba; con esto toca de una a once centésimas más suave (enmienda
+         * H296 del ADR 0026).
          */
         const vueltas = this.vueltas / this.ficha.rotor.vueltas;
         const falta = -Math.max(0.5, 0.4 * ruedas) - s.velocity.y;
