@@ -149,7 +149,7 @@ const HABLADOS = [
     /^ejercicio\.(?:tormenta|autorrotacion|estacionario|par|efecto-suelo|carga|morro|tren-de-morro|radio|fallo-de-radio|reventon|reventon-al-tomar|rueda|ave|parabrisas|amerizaje|cortante)\.|^ejercicio\.gps\.integOk$|^ejercicio\.simulador\.(?:conTiempo|bienDos)$/,
   ],
   // Menos la de Teno, que es nueva y va al final: ver `DE_LA_MISION_DE_TENO`.
-  ["mission", "instructor", "las misiones", /^mission\.(?:teno|creciente|niebla|traslado)\./],
+  ["mission", "instructor", "las misiones", /^mission\.(?:teno|creciente|niebla|traslado|gigantes|jesuiticas)\.|^mission\.foto$/],
   /*
    * Aquí estaba «la cuenta de la toma, en casa»: la instructora contando en
    * metros en los aviones sin radioaltímetro. Esa cuenta no existe en ninguna
@@ -184,7 +184,7 @@ const HABLADOS = [
      * los sellos, el PAPI y los diales de la VMS van al final de la lista: ver
      * `DE_LOS_SELLOS`, `DE_LOS_INSTRUMENTOS` y `DE_LA_VMS`.
      */
-    /\.corta$|^explica\.(oir|curiosidades)$|^explica\.sello\.|^explica\.a?papi\.|^explica\.(?:fli|rotor)\./,
+    /\.corta$|^explica\.(oir|curiosidades)$|^explica\.sello\.|^explica\.foto\.|^explica\.a?papi\.|^explica\.(?:fli|rotor)\./,
   ],
   /*
    * **Y lo que se cuenta antes de volar y al tocar el avión**: cada sitio de
@@ -4690,6 +4690,52 @@ for (const [motivo, para] of DEL_ARCO) {
     filas.push({ id, voz, idioma: "es-PY", texto, para: `arco de agua, ${quien}: ${para}` });
     total += texto.length;
   }
+}
+
+/*
+ * **Y las misiones de mirador** (18-12-2026, #87 y #29): «Gigantes de agua»,
+ * desde Guaraní, y las misiones jesuíticas, desde Encarnación. La
+ * instructora abajo y la voz de tierra en el peldaño de cabina, como las de
+ * servicio; y lo que se ve en cada foto, que dice la instructora al sacarla
+ * y otra vez al tocarla en el álbum —una grabación para las dos—. Al final,
+ * por lo mismo que las demás: lo grabado no se renumera. Ver
+ * `src/content/missions.ts` y `src/ui/fotos-del-album.ts`.
+ */
+const DE_LOS_MIRADORES = [
+  ["gigantes", "Gigantes de agua", [
+    ["presenta", "al empezar: dos fotos, Itaipú desde el lado del río y más alto que la pared"],
+    ["monday", "con la foto de Itaipú hecha: ahora los saltos del Monday, desde el cañón y bajito"],
+    ["cierre", "en tierra: las dos fotos en el álbum, y lo que enseña cada una"],
+  ]],
+  ["jesuiticas", "Las misiones jesuíticas", [
+    ["presenta", "al empezar: a Trinidad, que se mira desde arriba"],
+    ["cierre", "en tierra: la foto en el álbum, y que todas las reducciones se trazaban igual"],
+  ]],
+];
+for (const [mision, nombre, pasos] of DE_LOS_MIRADORES) {
+  for (const [paso, para] of pasos) {
+    for (const [id, voz, quien] of [
+      [`mission.${mision}.${paso}`, "instructor", "la instructora"],
+      [`mission.${mision}.tripulacion.${paso}`, "tierra", "la voz de tierra, en el peldaño de cabina"],
+    ]) {
+      const texto = es.get(id);
+      if (!texto || filas.some((f) => f.id === id)) continue;
+      filas.push({ id, voz, idioma: "es-PY", texto, para: `misión ${nombre}, ${quien}: ${para}` });
+      total += texto.length;
+    }
+  }
+}
+const DE_LAS_FOTOS = [
+  ["itaipu", "la foto de Itaipú desde el río: el lago arriba, el río abajo, y el desnivel que hace la luz"],
+  ["monday", "la foto de los saltos del Monday desde el cañón: el escalón de basalto, la caída y el pozo"],
+  ["trinidad", "la foto de Trinidad desde arriba: la plaza, la iglesia en un lado y las casas en los otros"],
+];
+for (const [foto, para] of DE_LAS_FOTOS) {
+  const id = `explica.foto.${foto}.texto`;
+  const texto = es.get(id);
+  if (!texto || filas.some((f) => f.id === id)) continue;
+  filas.push({ id, voz: "instructor", idioma: "es-PY", texto, para: `misión de mirador, la instructora al sacar la foto y al tocarla en el álbum: ${para}` });
+  total += texto.length;
 }
 
 /*

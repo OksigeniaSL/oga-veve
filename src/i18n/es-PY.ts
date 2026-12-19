@@ -285,6 +285,35 @@ export const ES_PY = {
     "Asunción a la vista. Ambulancia en plataforma. Toma suave.",
   "mission.traslado.tripulacion.cierre": "En Asunción. Paciente entregado a la ambulancia.",
 
+  "mission.gigantes.name": "Gigantes de agua",
+  "mision.gigantes.itaipu": "La foto de Itaipú, desde el río",
+  "mision.gigantes.monday": "La foto de los saltos, desde el cañón",
+  "mission.gigantes.presenta":
+    "Hoy sacamos fotos de dos gigantes de agua. Primero, la represa de Itaipú: se mira desde el lado del río, un poco más alto que la pared. Seguí la flecha.",
+  "mission.gigantes.presenta.corta": "¡A Itaipú!",
+  "mission.gigantes.monday":
+    "Ahora, los saltos del Monday, al sur. Se miran desde el lado del cañón, adonde cae el agua.",
+  "mission.gigantes.monday.corta": "Al Monday",
+  "mission.gigantes.cierre":
+    "¡Dos gigantes de agua en tu álbum! La represa guarda el agua arriba para hacer luz, y en los saltos el agua cae sola por el escalón de piedra.",
+  "mission.gigantes.cierre.corta": "¡Al álbum!",
+  "mission.gigantes.tripulacion.presenta": "Vuelo de fotos: Itaipú desde aguas abajo y los saltos del Monday.",
+  "mission.gigantes.tripulacion.monday": "Siguiente: saltos del Monday, desde el este.",
+  "mission.gigantes.tripulacion.cierre": "En tierra. Fotos de Itaipú y del Monday, hechas.",
+
+  "mission.jesuiticas.name": "Las misiones jesuíticas",
+  "mision.jesuiticas.trinidad": "La foto de Trinidad, desde arriba",
+  "mission.jesuiticas.presenta":
+    "Hoy vamos a las ruinas de Trinidad, una misión jesuítica. Se mira desde arriba, porque desde arriba se entiende cómo es el pueblo. Seguí la flecha.",
+  "mission.jesuiticas.presenta.corta": "¡A Trinidad!",
+  "mission.jesuiticas.cierre":
+    "¡Trinidad ya está en tu álbum! Las misiones se hacían todas así: la plaza en el medio, la iglesia en un lado y las casas alrededor.",
+  "mission.jesuiticas.cierre.corta": "¡Al álbum!",
+  "mission.jesuiticas.tripulacion.presenta": "Vuelo a Trinidad, para fotografiarla desde la vertical.",
+  "mission.jesuiticas.tripulacion.cierre": "En tierra. Foto de Trinidad, hecha.",
+  "mission.foto": "¡Foto!",
+  "mision.mirar": "Sacar la foto",
+
   "scenario.guarani.name": "Guaraní, Ciudad del Este",
   "scenario.estigarribia.name": "Mariscal Estigarribia, el Chaco",
   "scenario.pedroJuan.name": "Pedro Juan Caballero, Amambay",
@@ -5129,6 +5158,16 @@ export const ES_PY = {
   "explica.sello.teno.corta": "El faro de Teno",
   "explica.sello.teno.texto":
     "El faro de Teno: fuiste a buscar a la gente que se quedó aislada junto al faro y la llevaste al puerto de Garachico, como hicieron los helicópteros del Ejército en 2016. Para eso sirve un helicóptero: se posa donde no hay pista, y a veces ni carretera.",
+  "explica.foto.itaipu.corta": "Itaipú",
+  "explica.foto.itaipu.texto":
+    "¡Foto! Mirá: arriba está el lago, y abajo, el río. La pared los separa, y el lago queda más de cien metros más alto. Por eso hace luz: el agua cae desde el lago hasta las turbinas, al pie de la pared, y al caer las hace girar.",
+  "explica.foto.monday.corta": "Saltos del Monday",
+  "explica.foto.monday.texto":
+    "¡Foto! El río corre sobre piedra negra y dura, el basalto, y donde la piedra hace un escalón, el agua cae unos cuarenta metros. Abajo, la fuerza del agua va cavando la roca: por eso hay un pozo hondo y un cañón.",
+  "explica.foto.trinidad.corta": "Trinidad",
+  "explica.foto.trinidad.texto":
+    "¡Foto! Mirá desde arriba: en el medio está la plaza, grande, donde se juntaba todo el pueblo. En un lado, la iglesia, que es lo más grande; y en los otros, las casas de las familias guaraníes, en filas largas y con galerías para no mojarse cuando llovía.",
+  "cuaderno.fotos": "Tus fotos",
   "explica.sello.pettirossi.corta": "La hazaña de Pettirossi",
   "explica.sello.pettirossi.texto":
     "La hazaña de Pettirossi: volaste en todos los aeródromos del Paraguay. Silvio Pettirossi fue el primer aviador paraguayo, y el aeropuerto de Asunción lleva su nombre.",

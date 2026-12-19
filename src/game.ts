@@ -1166,6 +1166,13 @@ import {
   type Mission,
 } from "./missions/types";
 import { mantaDeNiebla, type MantaDeNiebla } from "./world/banco-de-niebla";
+import { ganarFoto } from "./flight/fotos";
+import {
+  pistaDelMirador,
+  porQueNoSeVe,
+  type FotoDeMirador,
+  type PorQueNoSeVe,
+} from "./missions/mirador";
 import { SIN_GENTE, type GenteDeLaMision, type PuntoDeLaPuerta } from "./missions/gente";
 import { aDondeSenala, type Por as PorDeLaAguja } from "./flight/aguja";
 import { missionsFor } from "./content/missions";
@@ -48381,12 +48388,15 @@ export class Game {
   private advanceMission(dt: number): void {
     if (!this.missions.active) return;
     this.llevarLaCarga();
+    // El que había antes de mirar: si era un mirador y se cumple, es la foto.
+    const antes = this.missions.current;
     const event = this.missions.update(this.flight.state, {
       dt,
       motorEnMarcha: this.input.controls.engineOn,
       genteLista: this.gente.lista,
     });
     this.seguirALaGente(event.completed);
+    this.avisarDelMirador(event.completed);
     if (event.mitad) {
       const espera = this.missions.current;
       if (espera?.kind === "wait") this.decirDeLaMision(espera.aMitad);
@@ -48396,6 +48406,8 @@ export class Game {
     this.hud.setMissionProgress(this.missions.progress);
     this.contarLaMision();
     this.updateMissionMarker();
+    const foto = antes?.kind === "mirar" ? antes : null;
+    if (foto) this.sacarLaFoto(foto.mirador.foto);
 
     if (event.finished) {
       this.avisar("achieved");
@@ -48410,12 +48422,55 @@ export class Game {
       if (sello) this.ganarLosSellos([sello]);
     } else {
       this.avisar("success");
-      this.hud.flash(t("mission.step"), 2);
+      this.hud.flash(t(foto ? "mission.foto" : "mission.step"), 2);
       // Si lo que empieza es aterrizar en el alternativo, se decidió irse: ver `desviarAlAlternoDeLaMision`.
       const ahora = this.missions.current;
       if (ahora?.kind === "land" && ahora.enElAlterno) this.desviarAlAlternoDeLaMision();
-      this.decirDeLaMision(ahora?.dice);
+      if (foto?.alSacarla) {
+        /*
+         * **La foto, y lo que se ve en ella**: la tarjeta con la foto mientras
+         * se cuenta. Lo del objetivo siguiente va detrás y solo de voz, sin su
+         * dibujo: que no le quite la tarjeta a la foto mientras se habla de
+         * ella. Ver `alSacarla` en `missions/types.ts`.
+         */
+        this.decirDeLaMision(foto.alSacarla);
+        if (ahora?.dice) this.decirDeLaMision({ ...ahora.dice, dibujo: undefined });
+      } else this.decirDeLaMision(ahora?.dice);
     }
+  }
+
+  /** Lo último que faltaba para la foto, para no repetir la tarjeta. Ver `avisarDelMirador`. */
+  private faltabaParaLaFoto: PorQueNoSeVe | null = null;
+
+  /**
+   * **Más abajo o más arriba, sin palabras**: en un mirador, si ya se está a la
+   * distancia buena y solo falta la altura, la tarjeta de la cámara con su
+   * flecha. Una vez por cambio, no por reloj: vuelve si se sale y se vuelve a
+   * entrar pasado de altura, no porque pase un rato. Ver `pistaDelMirador`.
+   */
+  private avisarDelMirador(cumplido: boolean): void {
+    const o = this.missions.current;
+    if (cumplido || o?.kind !== "mirar" || this.flight.state.onGround) {
+      this.faltabaParaLaFoto = null;
+      return;
+    }
+    const s = this.flight.state;
+    const falta = porQueNoSeVe(o.mirador, s.position, s.heading);
+    if (falta === this.faltabaParaLaFoto) return;
+    this.faltabaParaLaFoto = falta;
+    const pista = pistaDelMirador(falta);
+    if (pista) this.hud.senal.mostrar(pista, "", null, { segundos: 5 });
+  }
+
+  /**
+   * **La foto del mirador, al álbum**: se gana una vez y queda en el cuaderno,
+   * con su hueco hasta entonces. La que ya se tenía se vuelve a ver en la
+   * tarjeta, pero no se gana dos veces. Ver `flight/fotos.ts`.
+   */
+  private sacarLaFoto(id: FotoDeMirador): void {
+    if (this.dePasaje || !ganarFoto(id)) return;
+    this.apuntarCanto(`foto: ${id}`);
+    this.cuadernoUI?.ponerCuaderno(this.cuaderno);
   }
 
   /** La manta de niebla de la misión, si la trae. Ver `ponerLaNiebla`. */
