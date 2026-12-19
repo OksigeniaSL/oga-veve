@@ -752,7 +752,8 @@ export const TRASLADO_A_ASUNCION: Mission = {
  *   «para no mojarse durante la época de lluvias», según las recomendaciones
  *   españolas para pueblos nuevos (es.wikipedia, «Misiones jesuíticas
  *   guaraníes», organización espacial). A menos de 1.200 m en planta y de 150
- *   a 1.000 m sobre las ruinas, por cualquier lado.
+ *   a 1.000 m sobre las ruinas, por cualquier lado, y dándole la vuelta: tan
+ *   cerca y tan arriba, de frente lo tapa el capó, y se mira por la ventanilla.
  *
  * Las dos acaban volviendo a casa. Sin `gentle`: lo que se pide es la foto.
  */
