@@ -949,7 +949,8 @@ siete de las dieciocho.
 - **La velocidad máxima y la de crucero.** Ni el TM-73254 ni el CR-3144 las publican, y el manual del Ejército de los
   Estados Unidos que las trae no apareció en abierto. Lo que se mira es que llega a los 130 kt del último caso del C81 con
   potencia de sobra, 800 shp de los 1.100, y con el colectivo a 0,7° del de Bell. Como en el Super Puma, la máxima no la
-  pone la potencia.
+  pone la potencia. La raya roja del anemómetro sí está: 124 kt, del apartado 5.1.4 de la copia del manual de
+  vuelo de DCS («The indicator is red lined at 124 knots»), y es la `vmoKt` del UH-1H en desarrollo desde la H290.
 - **El techo en estacionario**, que tampoco publica ninguno de los dos.
 - **Las respuestas en el tiempo del TM-73254** frente a los ensayos en vuelo (p. 23 a 37), y las funciones de
   transferencia del CR-3144 con la barra puesta.

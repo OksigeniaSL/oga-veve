@@ -38,6 +38,15 @@ export const UH_1H_EN_DESARROLLO: AircraftConfig = {
   // El «ala» es el rotor, para la cámara de fuera, la sombra y las luces.
   wingSpan: 2 * UH_1H.rotor.radio,
   maxThrust: UH_1H.motores.cuantos * UH_1H.motores.potencia * NEWTON_POR_VATIO,
+  /*
+   * La raya roja de su anemómetro, 124 kt, del apartado 5.1.4 de la copia del
+   * manual de vuelo de DCS, que dice sacar sus marcas del TM 55-1520-210-10:
+   * «The indicator is red lined at 124 knots». Sin ella se quedaba la del
+   * Super Puma, 167 kt, y el cuadro de relojes pintaba la raya donde este no
+   * llega. Sin tren que sacar: la misma para los patines.
+   */
+  vmoKt: 124,
+  vleKt: 124,
   motores: UH_1H.motores.cuantos,
   motoresA: [0],
   // Patines: del morro a la parte de atrás del patín, de la ficha.
