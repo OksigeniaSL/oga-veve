@@ -143,8 +143,10 @@ describe("la cabina del UH-1H", () => {
       expect(x(n), n).toBeGreaterThan(0);
       expect(x(n), n).toBeLessThan(x("reloj-asi"));
     }
+    // El doble tacómetro arriba y, debajo, en el orden de la columna plana.
     expect(y("reloj-rotor")).toBeGreaterThan(y("reloj-par"));
-    expect(y("reloj-par")).toBeGreaterThan(y("reloj-n1"));
+    const fila = ["reloj-par", "reloj-egt", "reloj-n1", "reloj-combustible"].map(x);
+    expect([...fila].sort((a, b) => a - b)).toEqual(fila);
     // Todo, por debajo de los ojos y delante de ellos.
     expect(centroDe(grupo, "visera").y).toBeLessThan(ojo.y);
     expect(centroDe(grupo, "reloj-rotor").z).toBeLessThan(ojo.z - 0.5);

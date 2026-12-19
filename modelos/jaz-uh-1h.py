@@ -682,6 +682,8 @@ Y_RESPALDO = OJO_Y - 0.10
 # El canto de delante del cojín: el ojo va 14,5 cm por detrás de él.
 OJOS_Z = fs(OJO_FS) - 0.145
 ATRAS_FS = 74.0                  # detrás de los respaldos: la cabina de carga
+# La cara del panel, a un brazo de los ojos: ver `cabina_por_dentro`.
+PANEL_FS = (OJOS_Z - 0.58) / PULGADA + CG_FS
 DENTRO = 0.03                    # lo que se separa el forro de la piel
 
 # Las ventanas que se ven desde dentro, las mismas de `cristales`: lo que no
@@ -746,6 +748,7 @@ def forros():
     filas_fs = sorted({round(f0 + (ATRAS_FS - f0) * k / n, 3) for k in
                        range(n + 1)} | set(cortes))
     bm = bmesh.new()
+    capucha = bmesh.new()
     for lado in (-1, 1):
         filas = []
         for f in filas_fs:
@@ -771,13 +774,24 @@ def forros():
                 w_medio = centro.y / PULGADA + CG_WL
                 if _es_ventana(f_medio, w_medio, t_medio):
                     continue
-                cara = bm.faces.new([bm.verts.new(p) for p in (pa, pb, pc, pd)])
+                # **Por delante del panel y por encima de las ventanas del
+                # suelo, la capucha**: lo que se ve por encima de la visera
+                # hasta el pie del parabrisas es la tapa del panel, que en el
+                # Huey llega hasta el cristal, y es negra para que no
+                # deslumbre. Con el gris del forro, por encima del panel se
+                # veía una cúpula de cemento.
+                malla = (capucha if f_medio < PANEL_FS and w_medio > 30.0
+                         else bm)
+                cara = malla.faces.new([malla.verts.new(p)
+                                        for p in (pa, pb, pc, pd)])
                 cara.normal_update()
                 eje = Vector((0.0, FUSELAJE.seccion(centro.z)[3], centro.z))
                 if cara.normal.dot(eje - centro) < 0:
                     cara.normal_flip()
     bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
-    piezas = [_malla_en_escena("forros", bm, ["forro"])]
+    bmesh.ops.remove_doubles(capucha, verts=capucha.verts, dist=1e-5)
+    piezas = [_malla_en_escena("forros", bm, ["forro"]),
+              _malla_en_escena("capucha", capucha, ["visera"])]
 
     # El suelo, de las ventanas de abajo al mamparo.
     bm = bmesh.new()
@@ -869,15 +883,23 @@ def cabina_por_dentro():
     panel_z = OJOS_Z - 0.58
     hondo = 0.05
     # Bajo: el canto de arriba en la WL 47, veintiséis grados por debajo de
-    # los ojos, y el de abajo en la WL 35. **Por debajo se ven los pedales y
-    # las ventanas del suelo**, que es por donde se mira el helipuerto.
+    # los ojos, y el de abajo en la WL 37,5, a 39°. **Por debajo se ven los
+    # pedales y las ventanas del suelo**, que es por donde se mira el
+    # helipuerto al posarse. Con el canto de abajo en la WL 35 —la columna de
+    # motor en dos filas—, en estacionario la ventana quedaba detrás del panel
+    # y de la ventana del suelo solo asomaba un hilo al pie de la pantalla.
     alto_panel = wl(47.0)
-    y_pb = wl(35.0)
+    # Y dos centímetros y medio por debajo de los relojes, donde el juego
+    # atornilla la placa de la matrícula y la radio (`placa-de-cabina.ts`).
+    y_pb = wl(37.5)
 
     # ── Los seis de vuelo, delante del comandante ──
-    r_s = 0.038
+    #
+    # De 2,8 pulgadas de esfera y no de 3: con las de 3 la fila de abajo
+    # bajaba hasta el canto del panel.
+    r_s = 0.036
     paso_s = r_s * 2.45
-    techo_inst = alto_panel - 0.035
+    techo_inst = alto_panel - 0.03
     arriba_s = techo_inst - r_s * 1.2
     for i, que in enumerate(("asi", "ai", "alt", "tc", "dg", "vsi")):
         piezas += reloj(f"reloj-{que}", que, r_s,
@@ -888,25 +910,27 @@ def cabina_por_dentro():
                        arriba_s - paso_s - m, min(arriba_s + m, alto_panel - 0.01),
                        panel_z - 0.004, panel_z + 0.004, "subpanel"))
 
-    # ── La columna de motor, en el centro ──
+    # ── La columna de motor, entre los dos asientos ──
     #
-    # El doble tacómetro arriba, más grande, y los cuatro pequeños en dos filas
-    # de dos, en el orden de la columna del cuadro plano
-    # (`ui/relojes-del-rotor.ts`): el par y la EGT, el N1 y el depósito.
-    xc = cx - paso_s - m - 0.135
-    r_t = 0.042
+    # El doble tacómetro arriba, más grande, y debajo los cuatro pequeños en
+    # fila, en el orden de la columna del cuadro plano
+    # (`ui/relojes-del-rotor.ts`): el par, la EGT, el N1 y el depósito. En una
+    # fila y no en dos para que el panel acabe por encima de las ventanas del
+    # suelo; y así la columna cae casi en el eje, entre los dos pilotos.
+    r_p = 0.024
+    paso_p = r_p * 2.5
+    xc = cx - paso_s - m - 0.03 - 1.5 * paso_p - r_p * 1.2
+    r_t = 0.040
     y_t = techo_inst - r_t * 1.2
     piezas += reloj("reloj-rotor", "rotor", r_t, (xc, y_t, panel_z + 0.008),
                     puntos)
-    r_p = 0.027
-    paso_p = r_p * 2.5
     for k, (nombre, que) in enumerate((("reloj-par", "par"),
                                        ("reloj-egt", "egt"),
                                        ("reloj-n1", "n1"),
                                        ("reloj-combustible", "fuel"))):
         piezas += reloj(nombre, que, r_p,
-                        (xc + (k % 2 - 0.5) * paso_p,
-                         y_t - r_t * 1.2 - 0.012 - r_p * 1.2 - (k // 2) * paso_p,
+                        (xc + (k - 1.5) * paso_p,
+                         y_t - r_t * 1.2 - 0.010 - r_p * 1.2,
                          panel_z + 0.008), puntos)
 
     # ── Los mandos que se pulsan, a la derecha de los seis ──
