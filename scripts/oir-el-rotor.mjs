@@ -72,13 +72,16 @@ async function medir(page, vuelo) {
     const x = e.runway.x;
     const z = e.runway.z;
     const rumbo = (e.runway.heading * Math.PI) / 180;
-    // Alto y con holgura: bajando siete metros por segundo no debe llegar al suelo.
-    o.colocar(x, o.sueloDeVuelo(x, z) + 700, z, adelante, rumbo);
-    const b = { integral: 0, antes: o.reloj() };
+    // Alto y con holgura: bajando siete metros por segundo medio minuto no debe llegar al suelo.
+    o.colocar(x, o.sueloDeVuelo(x, z) + 900, z, adelante, rumbo);
+    const GRADO = Math.PI / 180;
+    const b = { colectivo: o.helicoptero().estacionario, aprendido: 2, antes: o.reloj() };
     /*
-     * El piloto de `ver-helicoptero.mjs`: en la estabilización de estacionario
-     * el cíclico pide velocidad sobre el suelo —a tope, 70 m/s— y el colectivo
-     * lleva lo que se baja, desde el del estacionario.
+     * **El piloto de `rotor.test.ts`**, en la estabilización de actitud —la del
+     * peldaño `taguato`—: en la de estacionario el colectivo solo pide bajar
+     * hasta cuatro metros por segundo (`SUBE_EN_ESTACIONARIO`), y el Super Puma
+     * tiene que bajar siete. El cíclico lleva la velocidad con el cabeceo y deja
+     * las alas a nivel; el colectivo, lo que se baja.
      */
     o.pilotar((c) => {
       const s = o.estado();
@@ -87,16 +90,19 @@ async function medir(page, vuelo) {
       const dt = Math.min(0.1, Math.max(0, ahora - b.antes));
       b.antes = ahora;
       c.engineOn = true;
-      c.elevator = -adelante / 70;
-      c.aileron = 0;
+      const falta = adelante - s.airspeed;
+      b.aprendido = Math.max(-20, Math.min(20, b.aprendido - 0.15 * falta * dt));
+      const quiere = Math.max(-20, Math.min(15, b.aprendido - 0.8 * falta)) * GRADO;
+      c.elevator = Math.max(-1, Math.min(1, (quiere - h.actitud.cabeceo) * 3));
+      c.aileron = Math.max(-1, Math.min(1, -h.actitud.alabeo * 3));
       c.rudder = 0;
-      const falta = -baja - s.verticalSpeed;
-      b.integral = Math.max(-0.4, Math.min(0.4, b.integral + falta * dt * 0.05));
-      c.throttle = Math.max(0, Math.min(1, h.estacionario + b.integral + 0.08 * falta));
+      const sobra = -baja - s.verticalSpeed;
+      b.colectivo = Math.max(0, Math.min(1, b.colectivo + sobra * dt * 0.05));
+      c.throttle = Math.max(0, Math.min(1, b.colectivo + 0.05 * sobra));
     });
     // Que se asiente: la velocidad, lo que se baja y las ganancias de la mezcla.
     const desde = o.reloj();
-    while (o.reloj() - desde < 14) await espera(200);
+    while (o.reloj() - desde < 25) await espera(200);
 
     /** La potencia del soplido cada milésima, y de ella el ritmo y el contraste. */
     const analizar = (m) => {
@@ -222,7 +228,7 @@ try {
     const errores = [];
     page.on("pageerror", (e) => errores.push(e.message.slice(0, 160)));
     await page.addInitScript(() => localStorage.setItem("oga-veve:teclas-vistas", "1"));
-    await page.goto(`${BASE}/?avion=${id}&tramo=guyrami&hora=12&meteo=&viento=000/0`);
+    await page.goto(`${BASE}/?avion=${id}&tramo=taguato&hora=12&meteo=&viento=000/0`);
     await page.waitForFunction(() => globalThis.__oga?.helicoptero?.() != null && globalThis.__oga.ruidos?.(), null, {
       timeout: 180000,
     });
