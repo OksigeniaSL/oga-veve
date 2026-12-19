@@ -106,3 +106,14 @@ Y en la paleta, dos cosas que en Paraguay no hacían falta:
   mire al alisio o le dé la espalda: monte de niebla a media ladera en
   barlovento, ocre hasta la costa en sotavento, y la roca de las paredes sin
   tocar.
+- **La roca, en las paredes y no en la ladera.** La cuenta de la pendiente
+  está hecha para lomas, y en una isla volcánica cualquier ladera de diecisiete
+  grados salía con un tercio de piedra: vista con la Intel, la isla entera de
+  un pardo claro. Ahí la roca empieza pasados esos diecisiete grados.
+- **Bandas más oscuras de lo que parece.** A veinticinco grados sur el sol de
+  mediodía está casi en la vertical, aclara y calienta todo lo que le mira, y
+  un ocre de costa que en la paleta parece tierra sale color playa.
+- **El mar a cero**, dos metros bajo la lámina, como el de Copernicus. Hundido,
+  los cuadros de la orilla —los que tienen una esquina en tierra y se mallan—
+  caen en picado, y a través del agua se ve una falda de dientes de sierra
+  alrededor de la isla.
