@@ -561,6 +561,21 @@ for (let intento = 0; intento < 2 && !arrancoYa; intento++) {
       console.log(`  (la primera carga falló —${carga[0]}—; se espera la recarga)`);
   }
 }
+/*
+ * **Y el módulo que no bajó en la primera carga, si el juego arrancó igual.**
+ * Es el corte de red de Chrome (net::ERR_NETWORK_CHANGED): el vigilante de
+ * `index.html` recarga y el juego sale entero, que es lo que hace en la web.
+ * Ese error es de la carga que se tiró, no del juego que se vuela, así que se
+ * dice y no se cuenta como fallo. Solo los de antes de arrancar: un módulo que
+ * no baja volando sí es un fallo.
+ */
+if (arrancoYa) {
+  const deLaCarga = errores.filter((e) => /Failed to fetch dynamically imported module|Importing a module script failed/.test(e));
+  if (deLaCarga.length) {
+    console.log(`  (la primera carga falló —${deLaCarga[0]}— y el vigilante recargó: el juego arrancó)`);
+    for (const e of deLaCarga) errores.splice(errores.indexOf(e), 1);
+  }
+}
 if (!arrancoYa) {
   console.log(
     `\n  ✗ el juego no arrancó en 120 s · ${ESCENARIO} · ${TRAMO} · ${AVION}`,
