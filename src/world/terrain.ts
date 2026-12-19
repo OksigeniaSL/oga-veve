@@ -59,6 +59,7 @@ import {
 } from "./mapa-del-pavimento";
 import { huellaDelPavimento, pavimentoHorneado } from "./pavimento-horneado";
 import { delante } from "./rumbo";
+import { crearRompiente } from "./rompiente";
 import {
   alturaDeLaIsla,
   barrancoEn,
@@ -560,6 +561,21 @@ export class Terrain {
     if (horizonte) this.group.add(horizonte);
     this.group.add(this.buildTerrainMesh());
     this.group.add(this.buildWater());
+    // Y en la isla inventada, la espuma de la orilla, que no trae ninguna
+    // fotografía. Ver `world/rompiente.ts`.
+    const isla = scenario.isla;
+    if (isla)
+      this.group.add(
+        crearRompiente({
+          heights: this.heights,
+          resolution: this.resolution,
+          step: this.step,
+          half: this.half,
+          nivel: scenario.waterLevel,
+          viento: (x, z) => ladoDelViento(isla, x, z),
+          ruido: new ValueNoise2D(scenario.seed ^ 0x5ea),
+        }),
+      );
     // Y cada lago, a su cota. Ver `world/lagos.ts`.
     if (scenario.aerodrome)
       for (const lago of scenario.lagos ?? [])

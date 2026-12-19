@@ -6,6 +6,7 @@
  */
 
 import { describe, expect, it } from "vitest";
+import type { Mesh } from "three";
 import {
   DEL_HANGAR,
   ISLA_YVYTY,
@@ -129,6 +130,23 @@ describe("es una isla, y la misma en cada partida", () => {
         vaguadas++;
     }
     expect(vaguadas).toBeGreaterThanOrEqual(8);
+  });
+
+  it("la costa acaba en espuma, y solo en la isla: ninguna fotografía la trae", () => {
+    const terreno = new Terrain(ISLA);
+    const espuma = terreno.group.getObjectByName("rompiente") as Mesh | undefined;
+    expect(espuma).toBeDefined();
+    const pos = espuma!.geometry.getAttribute("position");
+    const triangulos = (espuma!.geometry.index?.count ?? 0) / 3;
+    // Una cinta alrededor de toda la costa, de unos pocos miles de triángulos.
+    expect(triangulos).toBeGreaterThan(1000);
+    expect(triangulos).toBeLessThan(20000);
+    // Y pegada a la orilla de verdad: el borde de tierra de la cinta cae
+    // donde el relieve cruza el nivel del mar.
+    for (let i = 0; i < pos.count; i += 2 * 37) {
+      expect(Math.abs(terreno.sampleHeight(pos.getX(i), pos.getZ(i)) - nivel)).toBeLessThan(1);
+    }
+    expect(new Terrain(scenarioById("valle-cordillera")).group.getObjectByName("rompiente")).toBeUndefined();
   });
 
   it("la pista va en una repisa entre el mar y la montaña", () => {
