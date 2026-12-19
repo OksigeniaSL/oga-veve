@@ -59,6 +59,17 @@ import {
 } from "./mapa-del-pavimento";
 import { huellaDelPavimento, pavimentoHorneado } from "./pavimento-horneado";
 import { delante } from "./rumbo";
+import { crearRompiente } from "./rompiente";
+import {
+  alturaDeLaIsla,
+  barrancoEn,
+  coladaEn,
+  conoEn,
+  fajanaEn,
+  ladoDelViento,
+  prepararIsla,
+  type IslaInventada,
+} from "./isla-inventada";
 import { esAguaDeCasa } from "./agua-de-casa";
 import { mallarConDetalle } from "./malla-lejana";
 import {
@@ -550,6 +561,21 @@ export class Terrain {
     if (horizonte) this.group.add(horizonte);
     this.group.add(this.buildTerrainMesh());
     this.group.add(this.buildWater());
+    // Y en la isla inventada, la espuma de la orilla, que no trae ninguna
+    // fotografía. Ver `world/rompiente.ts`.
+    const isla = scenario.isla;
+    if (isla)
+      this.group.add(
+        crearRompiente({
+          heights: this.heights,
+          resolution: this.resolution,
+          step: this.step,
+          half: this.half,
+          nivel: scenario.waterLevel,
+          viento: (x, z) => ladoDelViento(isla, x, z),
+          ruido: new ValueNoise2D(scenario.seed ^ 0x5ea),
+        }),
+      );
     // Y cada lago, a su cota. Ver `world/lagos.ts`.
     if (scenario.aerodrome)
       for (const lago of scenario.lagos ?? [])
@@ -2436,6 +2462,15 @@ export class Terrain {
     const patches = new ValueNoise2D(this.scenario.seed ^ 0x5eed);
     const patchScale = 7.5 / this.scenario.size;
     const sun = solDelRelieve(this.scenario, this.fecha);
+    // El lado verde y el lado seco, y el verde de los barrancos, en la isla
+    // inventada. Ver `ladoDelViento` y `barrancoEn`.
+    const isla = this.scenario.isla;
+    const islaPreparada = isla ? prepararIsla(isla, this.scenario.seed) : null;
+    const volcan: Volcan | null = islaPreparada
+      ? { cono: 0, colada: 0, fajana: 0, franja: 0 }
+      : null;
+    const { runway } = this.scenario;
+    const [pistaSin, pistaCos] = delante(runway.heading);
 
     for (let row = 0; row < resolution; row++) {
       for (let col = 0; col < resolution; col++) {
@@ -2450,13 +2485,36 @@ export class Terrain {
           positions[index * 3 + 2]! * patchScale,
           3,
         );
+        if (volcan && islaPreparada) {
+          const x = positions[index * 3]!;
+          const z = positions[index * 3 + 2]!;
+          volcan.cono = conoEn(islaPreparada, x, z);
+          volcan.colada = coladaEn(islaPreparada, x, z);
+          volcan.fajana = fajanaEn(islaPreparada, x, z);
+          // La franja de la pista: los mismos ejes con los que se dibuja.
+          const dx = x - runway.x;
+          const dz = z - runway.z;
+          const largo = Math.abs(dx * pistaSin + dz * pistaCos);
+          const ancho = Math.abs(dx * pistaCos - dz * pistaSin);
+          volcan.franja =
+            smoothFalloff(ancho, FRANJA_DE_PISTA, FRANJA_DE_PISTA + 45) *
+            smoothFalloff(largo, runway.length / 2 + 60, runway.length / 2 + 110);
+        }
         colourFor(
           height,
-          this.slopeAt(row, col),
+          isla ? pendienteDeIsla(this.slopeAt(row, col)) : this.slopeAt(row, col),
           this.scenario,
           variation,
           this.sunlightAt(row, col, sun),
           tint,
+          undefined,
+          isla
+            ? ladoDelViento(isla, positions[index * 3]!, positions[index * 3 + 2]!)
+            : 0,
+          islaPreparada
+            ? barrancoEn(islaPreparada, positions[index * 3]!, positions[index * 3 + 2]!)
+            : 0,
+          volcan,
         );
         colours[index * 3] = tint.r;
         colours[index * 3 + 1] = tint.g;
@@ -2891,7 +2949,7 @@ export class Terrain {
     // luz del paisaje y se leía como una mancha de barro plana pegada encima.
     const asphalt = new Mesh(
       surface,
-      new MeshLambertMaterial({ color: 0x7c7268 }),
+      new MeshLambertMaterial({ color: runway.firme ?? 0x7c7268 }),
     );
     group.add(asphalt);
 
@@ -3074,6 +3132,7 @@ function desdeRelieve(scenario: Scenario): Float32Array {
 }
 
 function generarHeightfield(scenario: Scenario): Float32Array {
+  if (scenario.isla) return generarIsla(scenario, scenario.isla);
   const resolution = scenario.segments + 1;
   const heights = new Float32Array(resolution * resolution);
   const noise = new ValueNoise2D(scenario.seed);
@@ -3103,6 +3162,26 @@ function generarHeightfield(scenario: Scenario): Float32Array {
     }
   }
 
+  return heights;
+}
+
+/**
+ * El relieve de una isla inventada: el mismo recorrido de nudos, con la isla
+ * en vez del ruido suelto. Ver `isla-inventada.ts`.
+ */
+function generarIsla(scenario: Scenario, isla: IslaInventada): Float32Array {
+  const resolution = scenario.segments + 1;
+  const heights = new Float32Array(resolution * resolution);
+  const preparada = prepararIsla(isla, scenario.seed);
+  const step = scenario.size / scenario.segments;
+  const half = scenario.size / 2;
+  for (let row = 0; row < resolution; row++) {
+    const z = -half + row * step;
+    for (let col = 0; col < resolution; col++) {
+      const x = -half + col * step;
+      heights[row * resolution + col] = alturaDeLaIsla(preparada, x, z);
+    }
+  }
   return heights;
 }
 
@@ -3477,6 +3556,15 @@ function colourFor(
   out: Color,
   /** Si ese nudo queda bajo el agua. Ver `esAguaDeCasa` en el horizonte. */
   agua = height < scenario.waterLevel,
+  /**
+   * De qué lado del viento cae, de uno —barlovento— a menos uno —sotavento—.
+   * Solo lo pasa la isla inventada; ver `ladoDelViento`.
+   */
+  viento = 0,
+  /** Cuánto de cauce de barranco, de cero a uno. Ver `barrancoEn`. */
+  cauce = 0,
+  /** Lo que solo tiene una isla volcánica. Ver `Volcan`. */
+  volcan: Volcan | null = null,
 ): void {
   const bands = scenario.bands;
   let index = 0;
@@ -3498,33 +3586,147 @@ function colourFor(
     }
   }
 
-  out.lerp(ROCK, Math.pow(slope, 1.15) * 0.8);
+  if (volcan) {
+    // La piedra de una isla volcánica es basalto, oscuro, y en las paredes
+    // se ven las coladas apiladas: capas pardas y rojizas entre las negras.
+    // Con la roca de los demás —un gris claro, de caliza o de granito— las
+    // paredes salían grises y lisas, y la isla, de arena.
+    const capa = 0.5 + 0.5 * Math.sin(height / 17 + variation * 7);
+    BLEND.copy(BASALTO).lerp(TOBA, capa * 0.6);
+    out.lerp(BLEND, Math.pow(slope, 1.15) * 0.88);
+  } else out.lerp(ROCK, Math.pow(slope, 1.15) * 0.8);
+
+  // El lado verde y el lado seco. El verde se pega donde se pega la nube del
+  // alisio, a media ladera; el seco baja hasta la costa. Menos en la roca
+  // pelada, que es roca a los dos lados.
+  //
+  // Y el verde es monte cerrado, no un tinte: en una isla del alisio, el lado
+  // de la nube es un bosque continuo de laurisilva que desde el aire se ve
+  // como un terciopelo oscuro, y el seco no es arena sino tierra parda y
+  // rojiza con tabaibas. Con un tinte de un tercio, la isla salía beige con
+  // árboles sueltos encima: una duna.
+  if (viento !== 0 && !agua && height > scenario.waterLevel + 6) {
+    const roca = 1 - Math.min(1, slope * 1.4);
+    if (viento > 0) {
+      const nube = Math.min(1, Math.max(0, (height - 120) / 260)) *
+        Math.min(1, Math.max(0, (1050 - height) / 250));
+      out.lerp(BARLOVENTO, Math.min(1, viento * 1.3) * (0.45 + 0.5 * nube) * roca);
+    } else out.lerp(SOTAVENTO, Math.min(1, -viento * 1.3) * 0.6 * roca);
+  }
+  // Y el fondo del barranco, verde hasta en el lado seco.
+  if (cauce > 0 && !agua) out.lerp(CAUCE, cauce * 0.5);
 
   // La mancha mueve la luminosidad arriba y abajo, y de paso empuja un poco
   // hacia el verde húmedo las zonas bajas de cada mancha.
   const shade = 0.86 + variation * 0.3;
   out.multiplyScalar(shade);
-  if (variation < 0.42) out.lerp(DAMP, (0.42 - variation) * 0.5);
+  // En la isla, el verde húmedo y el monte de las manchas solo donde llega la
+  // nube: una mancha de bosque en el lado seco pintaría lluvia donde no llueve.
+  const humedo = volcan ? clamp01(0.25 + viento) : 1;
+  if (variation < 0.42) out.lerp(DAMP, (0.42 - variation) * 0.5 * humedo);
 
   // Y donde la mancha es alta, monte: verde de dosel, más oscuro y más
   // saturado. Desde tres mil metros un bosque no se ve como árboles sueltos,
   // se ve como una mancha de color distinta, y eso es lo que pinta esta
   // línea. Los árboles de verdad solo hacen falta cerca.
-  if (variation > 0.58) out.lerp(CANOPY, (variation - 0.58) * 1.5);
+  if (variation > 0.58) out.lerp(CANOPY, (variation - 0.58) * 1.5 * humedo);
+
+  if (volcan && !agua) {
+    // Lo que no sale de ninguna banda: la lava reciente, negra, que corta la
+    // ladera de arriba abajo; los conos de picón, rojizos y con la boca
+    // oscura; la fajana, colada vieja con matorral; y la franja de la pista,
+    // tierra apisonada y clara alrededor del asfalto, que es lo que hace que
+    // una pista se vea desde lejos: una raya clara con otra oscura dentro.
+    if (volcan.colada > 0) out.lerp(MALPAIS, volcan.colada * 0.95);
+    // Y la cumbre, de ceniza y lapilli oscuros: por encima de la nube no
+    // crece el monte, y lo que queda a la vista es lo que echó el volcán.
+    if (height > 800) out.lerp(CENIZA, clamp01((height - 800) / 200) * 0.55);
+    if (volcan.cono > 0) {
+      out.lerp(PICON, Math.min(1, volcan.cono * 2.2) * 0.65);
+      if (volcan.cono > 0.65) out.lerp(MALPAIS, ((volcan.cono - 0.65) / 0.35) * 0.6);
+    }
+    if (volcan.fajana > 0) out.lerp(FAJANA, volcan.fajana * 0.7);
+    if (volcan.franja > 0) out.lerp(FRANJA, volcan.franja * 0.9);
+  }
 
   // Y la orientación al sol, que es lo que da el volumen. La ladera de
   // enfrente se calienta hacia el ocre; la de espaldas se enfría hacia el
   // azul de la sombra, que es lo que hace el cielo en un valle de verdad.
-  out.multiplyScalar(0.72 + sunlight * 0.5);
-  if (sunlight > 0.62) out.lerp(WARM, (sunlight - 0.62) * 0.5);
-  else out.lerp(COOL, (0.62 - sunlight) * 0.55);
+  //
+  // En la isla, menos: a veinticinco grados sur el sol del mediodía está casi
+  // en la vertical y le da de lleno a casi todo, y con la cuenta de los demás
+  // todo lo que le miraba subía un veinte por ciento y se iba hacia el ocre
+  // claro. Ahí estaba la mitad de la duna.
+  //
+  // Y el calor y el frío, como tinte y no mezclando con un color claro: el
+  // color se mezcla en lineal, y un diez por ciento de ocre claro sobre el
+  // verde oscuro del monte lo dejaba en oliva —medido en las fotos con la
+  // Intel, 91, 85, 56—. Multiplicando, lo oscuro sigue oscuro.
+  if (volcan) {
+    out.multiplyScalar(0.7 + sunlight * 0.4);
+    const calor = sunlight > 0.62 ? (sunlight - 0.62) * 0.3 : 0;
+    const frio = sunlight < 0.62 ? (0.62 - sunlight) * 0.5 : 0;
+    out.r *= 1 + calor * 0.6 - frio * 0.3;
+    out.b *= 1 - calor * 0.6 + frio * 0.4;
+  } else {
+    out.multiplyScalar(0.72 + sunlight * 0.5);
+    if (sunlight > 0.62) out.lerp(WARM, (sunlight - 0.62) * 0.5);
+    else out.lerp(COOL, (0.62 - sunlight) * 0.55);
+  }
 
   // Bajo el agua se apaga: no se ve el fondo pero tampoco se ve un prado
   // verde debajo de un río, que es lo que pasaría sin esto.
   if (agua) out.lerp(DEEP, 0.6);
 }
 
+/**
+ * **La pendiente que pinta roca en la isla inventada**, más tarde que en el
+ * resto.
+ *
+ * Una isla volcánica es empinada entera: su ladera de siempre anda por los
+ * diecisiete grados, y con la cuenta de los demás escenarios —pensada para
+ * lomas— eso ya era un tercio de roca. Vista con la Intel, la isla salía
+ * entera de un pardo claro, sin el verde de las bandas ni el lado verde del
+ * alisio. Aquí la roca empieza pasados esos diecisiete grados y es entera a
+ * los treinta y tantos: las paredes de los barrancos y los acantilados, que
+ * es donde se ve la piedra en una isla de verdad.
+ */
+function pendienteDeIsla(pendiente: number): number {
+  return Math.max(0, (pendiente - 0.5) / 0.5);
+}
+
+/**
+ * Lo que solo tiene una isla volcánica, nudo a nudo, de cero a uno: picón,
+ * malpaís, fajana y la franja de la pista. Ver `conoEn`, `coladaEn` y
+ * `fajanaEn` en `isla-inventada.ts`.
+ */
+interface Volcan {
+  cono: number;
+  colada: number;
+  fajana: number;
+  franja: number;
+}
+
+/**
+ * **La franja de la pista de la isla**, m a cada lado del eje: la tierra
+ * despejada y apisonada que rodea el asfalto, como en cualquier campo de
+ * verdad. En la isla hace además lo que el asfalto solo no podía: el firme
+ * pardo de siempre sobre una ladera parda no se veía en final a dos
+ * kilómetros.
+ */
+const FRANJA_DE_PISTA = 55;
+
 const WARM = new Color(0xd9c48a);
+const BARLOVENTO = new Color(0x243f22);
+const SOTAVENTO = new Color(0x61442f);
+const BASALTO = new Color(0x3d3935);
+const TOBA = new Color(0x6c4c3a);
+const MALPAIS = new Color(0x2a2826);
+const CENIZA = new Color(0x403835);
+const PICON = new Color(0x58301f);
+const FAJANA = new Color(0x4a443d);
+const FRANJA = new Color(0xa39a86);
+const CAUCE = new Color(0x3f5733);
 const COOL = new Color(0x4a6480);
 const ROCK = new Color(0x9b9186);
 const DEEP = new Color(0x27485a);

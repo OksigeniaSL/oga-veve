@@ -37,9 +37,10 @@ describe("donde no hay aeródromo no hay torre", () => {
    * otro escenario sin aeródromo, esta lista lo dice y se mira si es lo que
    * se quería.
    */
-  it("los escenarios sin aeródromo son el valle y el Chaco, y en ninguno hay frecuencia", () => {
+  it("los escenarios sin aeródromo son el valle, el Chaco y la isla, y en ninguno hay frecuencia", () => {
     const sinAerodromo = SCENARIOS.filter((s) => !s.aerodrome).map((s) => s.id);
-    expect(sinAerodromo).toEqual(["valle-cordillera", "chaco"]);
+    // La isla Yvyty (#14) es lo que se quería: una pista en una repisa y nadie en la radio.
+    expect(sinAerodromo).toEqual(["valle-cordillera", "chaco", "isla-yvyty"]);
     for (const s of SCENARIOS.filter((e) => !e.aerodrome))
       expect(sinTorre(s.aerodrome)).toBe(true);
   });

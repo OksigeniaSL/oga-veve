@@ -41,6 +41,8 @@ const TODOS = [
   ["tenerife-norte", "jaz-90"],
   ["la-palma", "jaz-20"],
   ["cuatro-vientos", "jaz-20"],
+  // La isla inventada: la pista en una repisa con la montaña a dos kilómetros, que es para lo que está esta prueba.
+  ["isla-yvyty", "jaz-20"],
 ];
 
 /**
