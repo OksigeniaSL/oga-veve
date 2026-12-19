@@ -55,6 +55,18 @@
       "ms": 3107,
       "h": "5ddf98e90b"
     },
+    "mission.sangre.tripulacion.cierre": {
+      "ms": 2912,
+      "h": "18f849ec84"
+    },
+    "mission.sangre.tripulacion.concepcion": {
+      "ms": 3507,
+      "h": "bc20fb2f5d"
+    },
+    "mission.sangre.tripulacion.presenta": {
+      "ms": 5007,
+      "h": "7bc3b333f3"
+    },
     "mission.traslado.tripulacion.asuncion": {
       "ms": 3407,
       "h": "1915ccd8d8"
@@ -123,6 +135,15 @@
     ],
     "mission.niebla.tripulacion.presenta": [
       "mission.niebla.tripulacion.presenta"
+    ],
+    "mission.sangre.tripulacion.cierre": [
+      "mission.sangre.tripulacion.cierre"
+    ],
+    "mission.sangre.tripulacion.concepcion": [
+      "mission.sangre.tripulacion.concepcion"
+    ],
+    "mission.sangre.tripulacion.presenta": [
+      "mission.sangre.tripulacion.presenta"
     ],
     "mission.traslado.tripulacion.asuncion": [
       "mission.traslado.tripulacion.asuncion"
