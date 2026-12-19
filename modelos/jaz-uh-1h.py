@@ -146,9 +146,9 @@ NUMERO = "H-0429"
 # (ver `RANURAS` en `src/world/aeronave-modelo.ts`), y el UH-1H es de la Fuerza
 # Aérea, no de la flota.
 COLORES.update({
-    # El verde oliva del Huey, liso: el «olive drab» de los de su clase. Las
-    # fotos públicas de los de la FAP no se han podido mirar con calma, así
-    # que va liso y sin camuflaje.
+    # El verde oliva del Huey, liso. No se ha encontrado una foto pública que
+    # se pueda citar de uno de la FAP en servicio, y con la duda va liso, sin
+    # camuflaje ni escudos.
     "oliva": (0.31, 0.32, 0.22, 1.0),
     # Un punto más oscuro para lo que no es chapa pintada: la cabeza del rotor,
     # el plato y los patines.
@@ -414,9 +414,9 @@ def rotor_de_cola():
 
     El mismo contrato: el vacío `rotor-de-cola` en el buje con su **Z local**
     en el eje de giro, y una pala de pie. Gira con **la pala de arriba hacia la
-    cola**, que es como lo lleva el Super Puma y como suele contarse que gira
-    el del Huey con el rotor a la izquierda; ninguno de los dos informes lo
-    dice, y se cambia aquí, en el sentido de las palas y del vacío.
+    cola**, como el del Super Puma: ninguno de los dos informes dice hacia dónde
+    gira el del UH-1H, y se cambia aquí, en el sentido de las palas y en el
+    vacío.
     """
     # De pie en el origen y luego tumbado: la Y de construcción pasa a ser la
     # X del aparato, que es el eje del rotor de cola.
