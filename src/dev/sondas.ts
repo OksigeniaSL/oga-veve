@@ -201,6 +201,11 @@ export function abrirLaVentanaDePruebas(juego: Game): void {
         // Si lo que se dibuja es el modelo de verdad (con el rotor del kit de arte) o la silueta de cajas.
         modeloDeVerdad: juego.aircraftMesh.deVerdad === true,
         percance: juego.percance,
+        // Para el banco del sonido: qué ficha vuela, el aire que cruza el disco y lo que suena.
+        ficha: f.modelo.ficha.id,
+        flujo: r.flujo,
+        avance: r.avance,
+        sonido: juego.audio.rotorQueSuena(),
       };
     },
     /**
@@ -1984,6 +1989,8 @@ export function abrirLaVentanaDePruebas(juego: Game): void {
     ruidosTocados: () => juego.audio.ruidosTocados(),
     /** Y el espectro de una capa, en dB por banda. Ver `RuidosEnElAire.espectro`. */
     ruidosEspectro: (nombre: string) => juego.audio.espectroDeLosRuidos(nombre),
+    /** Y su forma de onda, dos tercios de segundo. Ver `RuidosEnElAire.muestras`. */
+    ruidosMuestras: (nombre: string) => juego.audio.muestrasDeLosRuidos(nombre),
     /**
      * Vuelve a armar la senda desde donde está el avión.
      *
