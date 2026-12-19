@@ -969,6 +969,11 @@ siete de las dieciocho.
 El aparato por fuera, como receta en `modelos/jaz-uh-1h.py`, que escribe `public/assets/aeronaves/uh-1h.glb`; se rehace
 solo con `npm run modelos -- uh-1h`. Sigue fuera del hangar y de `AERONAVES`: le falta la cabina de relojes.
 
+Para mirarlo en el juego, **`?avion=uh-1h` solo en el servidor de desarrollo** (`flight/uh-1h-en-desarrollo.ts`): lo
+pone en el helipuerto del Super Puma con su ficha del rotor, su peso, su tamaño y sus patines. Lo demás —el sonido, los
+avisos, las velocidades y el cuadro de pantallas— sigue siendo el del Super Puma, y por dentro no hay cabina. En la
+versión publicada la dirección no hace nada.
+
 ### De dónde sale cada medida
 
 - **De la tabla V-1 del CR-3144** (p. 214), las mismas cifras que la ficha de vuelo: el rotor de 7,32 m con dos palas de
@@ -1014,8 +1019,11 @@ lleva dentro su cabina con los mandos, y el UH-1H todavía no. Hecha la cabina, 
 
 ### Lo que no se ha comprobado
 
-- **En el juego.** No hay dirección de desarrollo que lo lance ni se ha mirado en el navegador: las fotos son de
-  Blender. Que el rotor gire hacia donde dice la ficha lo mira la prueba, no un ojo.
+- **Las palas girando, a ojo.** En el juego se ha mirado por fuera con la tarjeta de verdad, la Intel del portátil, y
+  `?avion=uh-1h`: carga el modelo de Blender, posado en el helipuerto con el rotor a sus 324 rpm, y sube a once metros
+  en estacionario con el colectivo, con el disco girando. A esas vueltas el juego ya no enseña las palas, que se funden
+  en el disco, así que hacia dónde giran —lo que se ve al arrancar— lo mira la prueba y no un ojo. Tampoco se ha mirado
+  de noche, en el teléfono ni desde dentro, donde todavía no hay cabina.
 - El sentido de giro del rotor de cola, el sitio del número y si las puntas de las palas llevan color: van del gris de
   la pala, para que el aro del disco girando no lleve una marca que no se ha visto en este aparato.
 

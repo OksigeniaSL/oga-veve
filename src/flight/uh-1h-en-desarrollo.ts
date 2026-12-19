@@ -6,12 +6,11 @@
  *
  * **No es su sitio en el juego.** No está en `AERONAVES`, no se ofrece en el
  * hangar y en la versión publicada la dirección no lo lanza: le falta la cabina
- * de relojes, y por dentro se vería la de pantallas del Super Puma, que no es la
- * suya. Lo de aquí es el Super Puma del juego con lo que el UH-1H tiene de
+ * de relojes. Lo de aquí es el Super Puma del juego con lo que el UH-1H tiene de
  * distinto por fuera —la ficha del rotor, el peso, el tamaño y los patines—, para
  * mirar el modelo con la luz y la tarjeta del juego; lo demás —el sonido, los
- * avisos, las velocidades— sigue siendo el del Super Puma hasta que tenga los
- * suyos.
+ * avisos, las velocidades y el cuadro de pantallas— sigue siendo el del Super
+ * Puma hasta que tenga lo suyo, y por dentro no hay cabina.
  */
 
 import type { AircraftConfig } from "./aircraft";
