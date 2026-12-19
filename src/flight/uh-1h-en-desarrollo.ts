@@ -5,16 +5,18 @@
  * 0026, #199).
  *
  * **No es su sitio en el juego.** No está en `AERONAVES`, no se ofrece en el
- * hangar y en la versión publicada la dirección no lo lanza: le falta la cabina
- * de relojes por dentro. Lo de aquí es el Super Puma del juego con lo que el UH-1H tiene de
+ * hangar y en la versión publicada la dirección no lo lanza (ver «Lo que queda»
+ * en la enmienda H292). Lo de aquí es el Super Puma del juego con lo que el UH-1H tiene de
  * distinto por fuera —la ficha del rotor, el peso, el tamaño y los patines—, para
  * mirar el modelo con la luz y la tarjeta del juego. **Suena a UH-1H**, porque
  * el sonido del rotor sale de la ficha que vuela (`audio/rotor.ts`, enmienda
  * H289): sus dos palas, su rotor de cola y su T53. **Y lleva su cuadro de
  * relojes**, el de esferas con su doble tacómetro, su par en psi, su EGT y su N1,
  * porque la ficha trae sus marcas (enmienda H290; ver `ui/relojes-del-rotor.ts`).
- * Lo demás —los avisos y las velocidades— sigue siendo el del Super Puma hasta
- * que tenga lo suyo, y por dentro no hay cabina.
+ * **Y su cabina por dentro**, con esos relojes encendidos en el panel, sus
+ * asientos y sus mandos (enmienda H294; ver `modelos/jaz-uh-1h.py`). Lo demás
+ * —los avisos y las velocidades— sigue siendo el del Super Puma hasta que tenga
+ * lo suyo.
  */
 
 import type { AircraftConfig } from "./aircraft";

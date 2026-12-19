@@ -26019,6 +26019,13 @@ export class Game {
           (this.flight.state.heading * 180) / Math.PI +
           (this.elCampoMontado().escenario.magneticVariation ?? 0) +
           this.direccionalDelPanel.error,
+        /*
+         * **Y la columna del helicóptero de agujas**, con la misma lectura que
+         * la del cuadro plano: desde el asiento del UH-1H el cuadro plano no
+         * se pinta, y sin esto su doble tacómetro, su par, su EGT y su N1 se
+         * quedaban en cero (ADR 0026, H294).
+         */
+        rotor: this.losRelojes,
       },
       dt,
       // Lo mismo que las pantallas: desde fuera, menos veces por segundo.
