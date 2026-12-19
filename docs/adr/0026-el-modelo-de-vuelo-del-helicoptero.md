@@ -1126,8 +1126,11 @@ silbido. Los mandos llegan: en las seis filas va a 28,2–28,6 m/s y baja lo ped
 | Super Puma bajando 7 m/s | −0,001 | **0,97** | 17,52 | **16,9 dB** | 2.637 Hz, −51,9 dB |
 
 El ritmo, en la onda, es el de la ficha a menos de 0,2 golpes por segundo: 10,8 y 17,7. El golpe se marca donde
-la estela pasa por el disco —de tres a cuatro decibelios más de contraste— y en el otro descenso no. El silbido del T53 suena tres
-decibelios por debajo del de antes en los tres vuelos (ver abajo), y su tono baja al bajar, con la potencia.
+la estela pasa por el disco —de tres a cuatro decibelios más de contraste— y en el otro descenso no. **El contraste es
+un instrumento ruidoso**: es ruido por debajo de 380 Hz suavizado a ocho milésimas, y su 10 % más flojo baila con el
+ruido. Con el Super Puma nivelado y el mismo golpe, 0,650 y 0,658, una tirada dio 16,2 dB y la otra 13,1: vale para
+diferencias de más de tres decibelios, no para menos. El silbido del T53 suena tres decibelios por debajo del de antes
+en los tres vuelos (ver abajo), y su tono baja al bajar, con la potencia.
 
 ### El Super Puma, antes y después
 
@@ -1147,6 +1150,21 @@ carga en el disco su estela todavía pasa casi tres cuerdas por debajo. Es la di
 golpeaba igual a los dos. Con la copia de antes, el UH-1H daba 0,651, 0,810 y 0,975 en los mismos tres vuelos —la
 franja del Super Puma, y más golpe cuanto más deprisa bajaba— y su silbido, −50,3, −51,8 y −53,1 dB: tres decibelios
 justos por encima de los de ahora.
+
+En la onda, con el mismo banco en las dos copias:
+
+| | Golpes/s antes / ahora | Contraste antes / ahora | Silbido antes / ahora |
+| --- | --- | --- | --- |
+| Super Puma nivelado | 17,63 / 17,53 | 16,2 / 13,1 dB | 2.824 Hz, −49,9 / −49,9 dB |
+| Super Puma bajando 4 m/s | 17,60 / 17,57 | 14,6 / 13,2 dB | 2.730 Hz, −51,0 / −51,0 dB |
+| Super Puma bajando 7 m/s | 17,58 / 17,52 | 17,2 / 16,9 dB | 2.637 Hz, −51,9 / −51,9 dB |
+| UH-1H nivelado | 10,80 / 10,83 | 13,0 / 13,8 dB | 2.801 Hz, −50,3 / −53,3 dB |
+| UH-1H bajando 4 m/s | 10,74 / 10,81 | 15,1 / 16,9 dB | 2.637 Hz, −51,8 / −54,8 dB |
+| UH-1H bajando 7 m/s | 10,80 / 10,95 | 17,0 / 13,2 dB | 2.543 Hz, −53,1 / −56,1 dB |
+
+El silbido del Super Puma, al decibelio; su ritmo, a una décima; su contraste se mueve menos que el ruido del
+instrumento. En el UH-1H se ve el cambio de sitio del golpe: antes crecía hasta el descenso más rápido, y ahora tiene
+su máximo a cuatro metros por segundo y a siete vuelve a lo de nivelado.
 
 ### Lo que no se ha comprobado
 

@@ -13,7 +13,9 @@
  *   Super Puma; con los 43 ms del analizador de siempre no cabía ni uno;
  * - **el contraste del golpe**, en decibelios: lo que va del 10 % más fuerte de
  *   esa potencia al 10 % más flojo. Un soplido liso da poco; un golpe seco,
- *   mucho;
+ *   mucho. Es ruidoso: con el mismo golpe, dos tiradas del Super Puma dieron
+ *   16,2 y 13,1 dB (enmienda H289 del ADR 0026). Vale para diferencias de más
+ *   de tres decibelios;
  * - **el silbido de las turbinas**: el pico de su espectro y lo fuerte que
  *   suena.
  *
