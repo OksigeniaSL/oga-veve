@@ -8,6 +8,7 @@
 
 import type { FlightState } from "../flight/model";
 import type { Mission, Objective, Sitio } from "./types";
+import { seVeDesde } from "./mirador";
 
 export interface MissionEvent {
   /** Se acaba de cumplir un objetivo. */
@@ -194,6 +195,10 @@ export class MissionRunner {
           objective.gentle === undefined ||
           state.touchdownSinkRate <= objective.gentle
         );
+
+      case "mirar":
+        // En el aire: posado no se ve nada por encima de los árboles.
+        return !state.onGround && seVeDesde(objective.mirador, state.position, state.heading);
 
       case "wait":
         /*

@@ -136,12 +136,18 @@ export function encuadreDeCabina(
      * ella. Es la misma regla que la de los relojes —lo que se lee se ve
      * entero—, y como las otras dos manda la que deje mirar más alto: aquí se
      * baja la mirada menos, el panel baja en la pantalla y, si ya no cabe por
-     * abajo, se abre el ángulo, que es encoger. Solo si hay algo encima.
+     * abajo, se abre el ángulo, que es encoger.
+     *
+     * **Y sin nada encima, dentro de la pantalla** (H287). Solo contaba si
+     * había fila, porque con la caja a 9° sobre los ojos cabía sola. Al
+     * subir el travesaño del JAZ 20 a su sitio, la caja llega a 13,4°, y en
+     * el teléfono con el dedo —que recoge los botones en un menú y no deja
+     * nada encima de ella— el borde de la pantalla le cortaba el rumbo.
+     * Sin fila, el mismo poco de aire contra el borde.
      */
-    const bajoLaFila =
-      e.brujula && arribaTapado > 0
-        ? e.brujula.arriba + Math.atan((1 - 2 * Math.min(0.5, arribaTapado + AIRE_SOBRE_LA_BRUJULA)) * t)
-        : Infinity;
+    const bajoLaFila = e.brujula
+      ? e.brujula.arriba + Math.atan((1 - 2 * Math.min(0.5, arribaTapado + AIRE_SOBRE_LA_BRUJULA)) * t)
+      : Infinity;
     const inclinacion = Math.min(
       e.visera + Math.atan((1 - 2 * VISERA_EN_PANTALLA) * t),
       Math.atan((1 - 2 * HORIZONTE_EN_PANTALLA) * t),

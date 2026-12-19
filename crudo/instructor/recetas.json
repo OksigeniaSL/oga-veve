@@ -3409,5 +3409,47 @@
   ],
   "arco.instructora.jubilacion": [
     "arco.instructora.jubilacion"
+  ],
+  "mission.gigantes.presenta": [
+    "mission.gigantes.presenta"
+  ],
+  "mission.gigantes.monday": [
+    "mission.gigantes.monday"
+  ],
+  "mission.gigantes.cierre": [
+    "mission.gigantes.cierre"
+  ],
+  "mission.jesuiticas.presenta": [
+    "mission.jesuiticas.presenta"
+  ],
+  "mission.jesuiticas.cierre": [
+    "mission.jesuiticas.cierre"
+  ],
+  "explica.foto.itaipu.texto": [
+    "explica.foto.itaipu.texto"
+  ],
+  "explica.foto.monday.texto": [
+    "explica.foto.monday.texto"
+  ],
+  "explica.foto.trinidad.texto": [
+    "explica.foto.trinidad.texto"
+  ],
+  "mission.sangre.presenta": [
+    "mission.sangre.presenta"
+  ],
+  "mission.sangre.concepcion": [
+    "mission.sangre.concepcion"
+  ],
+  "mission.sangre.cierre": [
+    "mission.sangre.cierre"
+  ],
+  "vuelo.carga.nevera.suave": [
+    "vuelo.carga.nevera.suave"
+  ],
+  "vuelo.carga.nevera.rota": [
+    "vuelo.carga.nevera.rota"
+  ],
+  "vuelo.nevera.sinFrio": [
+    "vuelo.nevera.sinFrio"
   ]
 }

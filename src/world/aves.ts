@@ -638,10 +638,15 @@ export const RELEVO_EN_CABEZA = 30;
  * Cuatro Vientos, en Madrid, no tiene: las de allí son otras —cigüeñas,
  * milanos, gaviotas sombrías— y no se han comprobado. Sin aves es mejor que
  * con las de otro sitio.
+ *
+ * Y la isla inventada tampoco: es de los inventados, pero un tuyuyú o un
+ * jabirú planeando sobre un volcán en medio del mar enseñarían lo que no es.
+ * Las de una isla así serían aves marinas, y ninguna está escrita para ella.
  */
 export function regionDe(
-  escenario: Pick<Scenario, "pais" | "aerodrome">,
+  escenario: Pick<Scenario, "pais" | "aerodrome"> & { readonly isla?: unknown },
 ): Region | null {
+  if (escenario.isla) return null;
   const origen = escenario.aerodrome?.origin;
   if (origen && enCanarias(origen)) return "canarias";
   if (escenario.pais === "py" || escenario.pais === "inventado") return "paraguay";

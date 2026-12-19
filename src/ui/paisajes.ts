@@ -79,6 +79,15 @@ export const PAISAJES = {
              M18 27 V9 M14.5 25 V17 M23 25 V13
              M11 14 Q11 12 12.5 12 Q14 12 14 14 M27 11 Q27 9 28.5 9 Q30 9 30 11
              M33 8 m-3 0 a3 3 0 1 0 6 0 a3 3 0 1 0 -6 0" />`,
+  /*
+   * La isla inventada: su volcán con la boca arriba, los barrancos bajando y el mar alrededor. No es ningún sitio, y
+   * no lleva silueta.
+   */
+  volcan: `
+    <path class="estampa__tinte" d="M3 29 Q9 28 12.5 22 L17 11 Q20 12.5 23 11 L27.5 22 Q31 28 37 29 Z" />
+    <path d="M3 29 Q9 28 12.5 22 L17 11 Q20 12.5 23 11 L27.5 22 Q31 28 37 29 M17 11 Q20 9.5 23 11
+             M16.5 16 L14.5 24 M20 14 V25 M23.5 16 L25.5 24
+             M2 33 Q6 30 10 33 Q14 30 18 33 Q22 30 26 33 Q30 30 34 33 Q36 31.5 38 33" />`,
   /* Tenerife Norte: el Teide con el Pilón y el hombro de Pico Viejo al oeste, sobre el mar de nubes de Los Rodeos. */
   teide: `
     <path class="estampa__tinte" d="M3 27 Q9 19 12.5 10.5 L14 10 L15.6 6 H17.4 L19 10 L20.5 10.6 Q22 14 25 15 H31 Q34 18 38 27 Z" />

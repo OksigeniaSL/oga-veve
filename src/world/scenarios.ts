@@ -7,6 +7,11 @@
  * escribir código. Cuando haya mapas de altura reales de NASADEM, el mismo
  * escenario apuntará a un PNG en vez de a una semilla.
  *
+ * Con un matiz que enseñó la isla: el ruido suelto hace lomas y sierras, pero
+ * no costa. La isla necesitó su generador —`isla-inventada.ts`—, y el
+ * desierto o el glaciar necesitarán el suyo; lo que sigue siendo una entrada
+ * de esta lista es todo lo demás.
+ *
  * Las paletas son de bandas por altitud, de abajo arriba. El color del
  * terreno no viene de ninguna ortofoto: lo elegimos nosotros, y por eso el
  * juego tiene un aspecto propio y no cuesta nada al mes.
@@ -46,6 +51,7 @@ import type { Lago } from "./lagos";
 import type { Laguna } from "./lagunas";
 import type { Mano } from "./circuito";
 import { deFrente, type Meteo } from "./meteo";
+import type { IslaInventada } from "./isla-inventada";
 
 export interface TerrainBand {
   /** Altitud a la que empieza la banda, en metros. */
@@ -120,6 +126,7 @@ export interface Scenario {
    * `inventado` es su propio grupo a propósito: el Valle de la Cordillera y la
    * Llanura del Chaco son sitios paraguayos de nombre pero no son ningún
    * aeropuerto de verdad, y mezclarlos con Silvio Pettirossi diría que existen.
+   * La isla Yvyty, que no está en ningún mapa, va con ellos.
    */
   pais: "py" | "es" | "inventado";
   /** Semilla del generador. Cambiarla cambia el relieve por completo. */
@@ -158,6 +165,12 @@ export interface Scenario {
   orilla?: number;
   /** Ancho del cauce principal, en metros. 0 para no excavar río. */
   riverWidth: number;
+  /**
+   * **La isla inventada**, si este escenario es una: el relieve sale de
+   * `isla-inventada.ts` y no del ruido suelto, que no sabe hacer costa. Con
+   * la misma semilla, la misma isla. Ver `ISLA_YVYTY`.
+   */
+  isla?: IslaInventada;
   bands: readonly TerrainBand[];
   water: number;
   /** Color del rebote del suelo para el relleno hemisférico. */
@@ -174,6 +187,11 @@ export interface Scenario {
     heading: number;
     length: number;
     width: number;
+    /**
+     * Color del firme de la pista de juguete, si no es el de siempre. Ver
+     * `buildRunway` en `terrain.ts`.
+     */
+    firme?: number;
     /**
      * Metros de asfalto antes del umbral de aterrizaje de la cabecera en uso,
      * si lo tiene desplazado. Ver `world/umbral-desplazado.ts`.
@@ -518,6 +536,111 @@ export const CHACO: Scenario = {
   sky: { horizon: 0xf4e9d4, zenith: 0x62a2d6 },
   fog: { colour: 0xe8dcc4, density: 0.00006 },
   runway: { x: 300, z: -200, heading: 30, length: 1400, width: 34 },
+  magneticVariation: 13,
+};
+
+/**
+ * Isla Yvyty — una isla volcánica pequeña en medio del mar, **inventada**.
+ *
+ * El primero de los inventados que pide el issue #14. No es ninguna isla de
+ * verdad ni lleva el nombre de ninguna: «yvyty» es «cerro» en guaraní, y eso
+ * es lo que es, un cerro que sale del agua. Diez kilómetros de punta a punta y
+ * mil cincuenta metros de cumbre, como Nevis o Saba, no como Tenerife.
+ *
+ * Lo que se enseña dentro sí es de verdad, y es lo de siempre: el viento, el
+ * circuito, la toma. Y lo que trae de nuevo es lo que trae una isla: la pista
+ * en una repisa entre el mar y la montaña —como La Palma—, el circuito que no
+ * puede ir del lado del monte y el mar que no perdona una toma larga.
+ *
+ * **El viento** es el alisio del sudeste, porque el cielo de los inventados es
+ * el de Asunción —ver `sitioDelCielo`—: a veinticinco grados sur, sobre el
+ * mar, el viento de casi siempre viene de ahí. Por eso la pista corre de
+ * sudeste a noroeste, y por eso los acantilados altos están en la costa del
+ * sudeste, que es la que el mar se come.
+ *
+ * Sin indicativo OACI: inventarse uno es inventarse el de alguien.
+ */
+export const ISLA_YVYTY: Scenario = {
+  id: "isla-yvyty",
+  nameKey: "scenario.islaYvyty.name",
+  pais: "inventado",
+  vientoDominante: { vientoDe: 130, vientoKt: 12, temp: 24 },
+  seed: 20261218,
+  size: 14000,
+  segments: 384,
+  // La cumbre, para quien divide por esto —la vegetación, por ejemplo—: el
+  // relieve de la isla va de cero a aquí, como el generado.
+  reliefHeight: 1050,
+  reliefScale: 1,
+  ridgeMix: 0,
+  waterLevel: 2,
+  riverWidth: 0,
+  isla: {
+    centro: [-200, -300],
+    eje: 130,
+    semiejes: [5000, 3500],
+    // La punta del cono, que no existe: el cráter la corta, y lo más alto
+    // queda en su borde, a mil cincuenta y pico.
+    cumbre: 1150,
+    barlovento: 130,
+    barrancos: 12,
+    conos: 6,
+    // Al sudoeste, en la costa de través al viento: ahí la colada dejó la
+    // repisa, y la pista corre a lo largo de ella, de cara al alisio.
+    fajana: {
+      x: -2420,
+      z: 2340,
+      rumbo: 130,
+      medioLargo: 1750,
+      medioAncho: 450,
+      cotaMar: 22,
+      cotaMonte: 34,
+    },
+  },
+  /*
+   * **La paleta de una isla volcánica, de abajo arriba**: el fondo del mar,
+   * el callao negro de las calas y las bocas de los barrancos, la tierra parda
+   * de la costa —tabaiba y piedra—, el verde oliva de las medianías, el verde
+   * oscuro del monte de niebla donde se pega la nube del alisio, el brezo de
+   * arriba y el picón rojizo de la cumbre. Las mismas bandas que se ven
+   * subiendo por La Gomera, sin copiar ninguna isla.
+   */
+  //
+  // Más oscuras de lo que parece que deberían: el sol de mediodía de la
+  // latitud de Asunción aclara y calienta las laderas que le miran, y con las
+  // primeras —un ocre de #8a7a58 en la costa— la isla entera salía color
+  // playa, con los árboles como motas encima. Y la playa, negra: la arena
+  // clara es de islas viejas o de conchas, y una isla volcánica joven tiene
+  // playas de arena negra y de cantos. Con la banda clara de antes, cada cala
+  // era un trozo de desierto.
+  //
+  // Lo que no sale de una banda —la roca de basalto en las paredes, la lava
+  // reciente, los conos de picón, la fajana— lo pinta `colourFor` con lo que
+  // le pasa la isla. Ver `Volcan` en `terrain.ts`.
+  bands: [
+    { from: -300, colour: 0x3f504f },
+    { from: 2, colour: 0x34312e },
+    { from: 8, colour: 0x5a4a3a },
+    { from: 170, colour: 0x545238 },
+    { from: 400, colour: 0x46583a },
+    { from: 760, colour: 0x4d4b38 },
+    { from: 900, colour: 0x5e4436 },
+  ],
+  water: 0x3f6a80,
+  fill: 0x6a6a4c,
+  sky: { horizon: 0xe1e9ec, zenith: 0x4a8acb },
+  fog: { colour: 0xdbe4e8, density: 0.00003 },
+  // En la fajana, a veintiocho metros sobre el mar. Mil metros: lo que pide
+  // una avioneta con sitio de sobra, y lo que cabe en una repisa.
+  //
+  // Y el firme, oscuro: asfalto con árido de basalto, que es el que hay en
+  // una isla así. El pardo de las pistas de juguete era del color de la
+  // ladera, y en final a dos kilómetros la pista no se veía. Con la franja
+  // clara alrededor —ver `FRANJA_DE_PISTA`— y las marcas blancas, se lee
+  // como cualquier pista de verdad desde el aire.
+  runway: { x: -2420, z: 2340, heading: 130, length: 1000, width: 23, firme: 0x4a4744 },
+  // La de los demás inventados, que viven bajo el mismo cielo: trece grados
+  // oeste. Con 130° verdaderos, 143° magnéticos: la 14 y la 32.
   magneticVariation: 13,
 };
 
@@ -2686,6 +2809,7 @@ export const PILAR: Scenario = {
 export const SCENARIOS: readonly Scenario[] = [
   VALLE_CORDILLERA,
   CHACO,
+  ISLA_YVYTY,
   YVYTU_RAPE,
   PETTIROSSI,
   GUARANI,

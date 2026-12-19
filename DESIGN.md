@@ -676,6 +676,10 @@ nada.
 - **Las láminas de la ventanilla**: una por cada cosa con historia que se toca por el cristal, en vista de libro.
 - **Los sitios que se reconocen desde el aire**: modelos de pocos polígonos sobre la ortofoto y el relieve reales,
   cada uno bajo su tope de triángulos.
+- **Las fotos de los miradores**: lo que se ve desde donde se entiende, dibujado como un libro y no capturado —Itaipú
+  con el lago arriba y el río abajo, el Monday desde el cañón, Trinidad en planta—, en el marco de una foto de las de
+  antes, con el borde de abajo más ancho para no confundirse con un sello. En la tinta del agua de la carta
+  (`#255f86`) en el álbum; en la crema de la tarjeta al ganarla, con la instructora contando lo que se ve.
 - **Los pictogramas del primer peldaño** no llevan agujas, que ya son una convención: la velocidad es el avioncito
   entre una tortuga y un pájaro, la altura es el avión subiendo sobre un cerro, el motor es una hélice que gira más
   deprisa con más gas (el fan en su góndola en los reactores). Si hace falta explicarlo, no vale para ese peldaño.
@@ -817,6 +821,7 @@ ponga alguien que lo hable.
 | La carta horneada de cada región y su papel | `src/assets/carta/` |
 | Ilustraciones y láminas | `src/assets/ilustraciones/`, con `scripts/hacer-ilustraciones.mjs` |
 | Sellos de caucho | `src/ui/sellos.ts`, `src/ui/caucho.ts`, `src/ui/album.ts` |
+| Fotos de los miradores | `src/ui/fotos-del-album.ts`; dónde se ganan, `src/missions/mirador.ts` |
 | Las aves de los tramos | `src/assets/aves/`, `src/ui/aves.ts` |
 | Sitios y aviones en 3D | `public/assets/sitios/`, `public/assets/aeronaves/` |
 | Comprobación | `npm run carteles`, `npm run acceso`, `npm run paneles`, `npm run cuadro` |

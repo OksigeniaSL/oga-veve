@@ -735,6 +735,31 @@ export class RuidosEnElAire {
     return { fs: this.ctx.sampleRate, db: Array.from(datos) };
   }
 
+  /**
+   * **Para el banco**: la forma de onda de una capa, las últimas 32.768
+   * muestras —dos tercios de segundo a 48 kHz—. El analizador de `medir` ve
+   * 2.048, 43 ms, menos que lo que hay entre dos palas de un rotor de dos, y lo
+   * que late a diez golpes por segundo solo se ve en un trozo que tenga varios.
+   * Jugando no se llama nunca.
+   */
+  muestras(nombre: string): { fs: number; datos: number[] } | null {
+    const nodo = this.capas[nombre];
+    if (!nodo) return null;
+    let a = this.largos.get(nombre);
+    if (!a || this.conectadoA.get(a) !== nodo) {
+      a = this.ctx.createAnalyser();
+      a.fftSize = 32768;
+      nodo.connect(a);
+      this.largos.set(nombre, a);
+      this.conectadoA.set(a, nodo);
+    }
+    const datos = new Float32Array(a.fftSize);
+    a.getFloatTimeDomainData(datos);
+    return { fs: this.ctx.sampleRate, datos: Array.from(datos) };
+  }
+  private readonly largos = new Map<string, AnalyserNode>();
+  private readonly conectadoA = new WeakMap<AnalyserNode, AudioNode>();
+
   /** Cuántas capas hay enchufadas ahora. Para el banco de coste. */
   get enchufadas(): number {
     return Object.values(this.enchufes).filter((e) => e.enchufado).length;

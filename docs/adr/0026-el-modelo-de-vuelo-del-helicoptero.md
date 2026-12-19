@@ -1,6 +1,6 @@
 # ADR 0026 — El modelo de vuelo del helicóptero, sobre el Super Puma
 
-**Fecha**: 2026-11-11 · **Estado**: aceptada; hechos los cuatro pasos, y desde el 12-11 en el hangar de Tenerife Norte como el JAZ 70 Kirikiri'i · **Amplía**: [ADR 0002](0002-modelo-de-vuelo-propio.md)
+**Fecha**: 2026-11-11 · **Estado**: aceptada; hechos los cuatro pasos, y desde el 12-11 en el hangar de Tenerife Norte como el JAZ 70 Kirikiri'i · enmendada el 19-12 con la ficha y el vuelo del UH-1H (H286), con su modelo en 3D (H288), con su sonido (H289) y con su cuadro de relojes (H290) · **Amplía**: [ADR 0002](0002-modelo-de-vuelo-propio.md)
 
 ## Contexto
 
@@ -30,8 +30,8 @@ y **el batallón de helicópteros del Ejército de Tierra (BHELMA VI) vuela tres
 Tenerife Norte, con la UME en el mismo acuartelamiento. El B1 es la versión militar del de la ficha, con los mismos
 motores y el mismo rotor. En el juego vive en Los Rodeos, la casa del juego (Enrique, 11-11: «Hay una división de
 helicópteros justo al lado de GCXO»), con la pintura de la flota y sus marcas de rescate. En Paraguay no hay uno tan
-grande; lo que vuela allí es el Bell UH-1H de la Fuerza Aérea, que puede venir después sobre el mismo modelo con su
-propia ficha.
+grande; lo que vuela allí es el Bell UH-1H de la Fuerza Aérea, que viene después sobre el mismo modelo con su
+propia ficha: ver la enmienda H286, al final.
 
 ## Decisión
 
@@ -792,3 +792,497 @@ H19c vio en la captura de justo tras el fallo de motor que el FLI marcaba 13,4 e
 En la prueba, a los 0,25 s de un fallo los motores daban 1.621 kW y podían dar 606: el FLI marcaba 26,7. El NG y la T4 se iban a su límite mientras la turbina se apagaba. Al pararlos a mano pasaba lo mismo, durante más rato.
 
 Ahora el estado del rotor lleva también `potenciaDelAire`: lo que darían los motores encendidos del todo con este aire. Las agujas se miden contra ella. En vuelo es lo mismo que antes. Al pararse, el FLI, el NG y la T4 bajan desde donde estaban; lo prueban `vms.test.ts`, con un fallo y a mano. Al arrancar, el NG y la T4 suben con lo que dan los motores y no se van al límite mientras el rotor coge vueltas.
+
+## Enmienda H286 (19-12-2026): el UH-1H, primera parte: su ficha y su vuelo (#199)
+
+El otro helicóptero del juego, el de relojes: **el Bell UH-1H**, el de la Fuerza Aérea Paraguaya, sobre este mismo
+modelo. Esta parte es solo la ficha y el vuelo, en `flight/uh-1h.ts`, comprobados sin pantalla en
+`flight/uh-1h.test.ts`. **Todavía no se vuela**: no está en `AERONAVES` ni en ninguna lista que lo ofrezca, ni lo importa
+nada del juego, y no hay dirección de desarrollo para lanzarlo; las pruebas no la necesitan.
+
+### Las fuentes
+
+Las dos que ya se habían buscado en #112, de dominio público, del NTRS de la NASA. Se citan con la página impresa.
+
+- **NASA TM-73254**, Talbot y Corliss, *A Mathematical Force and Moment Model of a UH-1H Helicopter for Flight Dynamics
+  Simulations*, 1977, revisado en 1978 (NTRS 19770024231). El modelo de simulación de Ames, ajustado contra ensayos en
+  vuelo de un UH-1H de 2.800 kg en estacionario y a 60 kt. La tabla 2 (p. 16) da las constantes físicas; la tabla 3
+  (p. 17 a 20), las del modelo; la tabla 1 (p. 15), el calado del estabilizador según la palanca.
+- **NASA CR-3144**, Heffley, Jewell, Lehman y Van Winkle, *A Compilation and Analysis of Helicopter Handling Qualities
+  Data. Volume One: Data Compilation*, 1979 (NTRS 19800002851). Los datos de Bell, del programa C81 del fabricante: la
+  descripción (p. 213), la tabla V-1 (p. 214), el plano (p. 215), los mandos y la barra (p. 216 y 217), los pesos y las
+  inercias (p. 218), el índice de casos (p. 219) y las derivadas en unidades SI (p. 220 a 240). En el PDF, cada página
+  es catorce más.
+
+Cuando no dicen lo mismo manda el CR-3144, que es lo que dio Bell, salvo donde se equivoca a la vista: llama «radius» a
+los 2,59 m del rotor de cola, que son el diámetro, y le da una cuerda de 0,297 m, la del AH-1G; el TM da 0,213, con la
+solidez de 0,105 que publica.
+
+### Lo que entra
+
+| Qué | Cuánto | De dónde |
+| --- | --- | --- |
+| Rotor principal | 7,32 m, 2 palas de 0,533 m, NACA 0012, −10,9° de torsión | CR-3144, p. 214 |
+| Buje | Basculante, sin excentricidad: `rigidez` 0 | CR-3144, p. 214 |
+| Vueltas | 324 rpm, la de arriba de la banda con motor; de 314 a 324 con motor y de 294 a 339 sin él | CR-3144, p. 214 |
+| Sentido de giro | Al revés que las agujas del reloj: el pedal izquierdo a fondo da 18° al de cola, el derecho −10° | TM-73254, p. 16 |
+| Mástil | 5° hacia delante; el buje 2,0 m encima del centro de gravedad y 9 cm delante | CR-3144, p. 214 y 218 |
+| Rotor de cola | 8,5 pies, 2 palas de 0,213 m, engranado 5,123 veces: 226 m/s en la punta | TM-73254, p. 16; CR-3144, p. 214 |
+| Peso | 4.309 kg máximo; 2.384 vacío, leído del dibujo («approximate») | CR-3144, p. 218 |
+| Inercias | 3.966, 14.684 y 12.541 kg·m², las del peso nominal; el producto Ixz no lo lleva el modelo | CR-3144, p. 218 |
+| Colectivo | 15° de recorrido | CR-3144, p. 216; TM-73254, p. 16 y 18 |
+| Cíclico | ±12° adelante y atrás, ±10° a los lados | CR-3144, p. 216; TM-73254, p. 16 |
+| Fuselaje | 1,78 m² de frente y 15,7 de lado | TM-73254, p. 16 y 19 |
+| Estabilizador y deriva | 2,03 m² en FS 363 y 1,036 m² en FS 450,3, con sus alargamientos | CR-3144, p. 214 |
+| Motor | Un T53-L-13 de 1.400 shp, con la transmisión en 1.100 | CR-3144, p. 213 y 115 |
+| Barra estabilizadora | 0,48° de cíclico por cada °/s de cabeceo o alabeo, con 3 s de retraso | CR-3144, p. 216 |
+| Patines | En la WL −15, de FS 50 a FS 188 y a 2,6 m uno de otro | CR-3144, plano de la p. 215 |
+| Freno del rotor | No lo lleva | — |
+
+El tope de la transmisión sale del AH-1G del mismo informe, que lleva ese motor «derated to 1100 shaft horsepower»
+(p. 115). Con él, y sin ajustar nada para esto, sube hacia delante a toda potencia lo que el C81; con los 1.400 del
+motor subiría ocho metros por segundo más.
+
+### Lo que el modelo necesitaba, y se añade
+
+Cuatro cosas que el Super Puma no tiene, las cuatro opcionales en la ficha: sin ponerlas, el modelo hace lo de antes al
+decimal, y las pruebas del Super Puma pasan sin tocarlas.
+
+- **Los patines** (`patin` en cada punto de apoyo): no ruedan, así que agarran hacia delante como de lado, sin freno que
+  pisar. Con ruedas sin freno, el UH-1H posado se iba metro y medio en diez segundos con un poco de colectivo.
+- **El tope de la transmisión** (`motores.tope`): la potencia es la del motor con la altura, pero no más que esto. Así
+  queda plana abajo y cae arriba, que es lo que hace un turboeje con la transmisión más chica que el motor. El cien por
+  cien del par pasa a ser el tope.
+- **El calado del estabilizador** (`estabilizador.incidencia`): −0,082 rad, el de la palanca al centro de la tabla 1 del
+  TM. En el UH-1H va unido al cíclico; aquí va fijo. Sin él, de parado a 100 kt el morro bajaba cuatro veces más que en el C81.
+- **La barra estabilizadora** (`barra`): la barra de Bell, cruzada con las palas, con sus pesas y su amortiguador. Sigue
+  los giros del fuselaje con retraso y mete en el cíclico lo que se queda atrás, contra el giro. Sin estabilización y con
+  un empujón de 3 °/s en cabeceo, sin barra el UH-1H se va 17° en catorce segundos; con ella no pasa de cuatro en
+  veinte.
+
+### Lo que se ajusta, y con qué
+
+- **La resistencia de la pala**, 0,0068: que en autorrotación a 60 kt baje 8,1 m/s, como el C81 (caso 134). El TM lleva
+  0,009 más lo que crece con el empuje, 0,0102 al peso nominal, pero con la punta a 232 m/s; con la de Bell, a 248, el
+  modelo bajaba a 10,1 m/s. Con este valor, los otros tres casos de autorrotación salen sin tocar nada (abajo).
+- **El número de Lock**, 13: que el amortiguamiento en cabeceo en estacionario sea el del C81, −0,190 1/s (caso 122).
+  Con la inercia de una pala de la tabla de Bell, 1.641 kg·m², sale 6,5, y el modelo amortiguaba el doble: en un rotor
+  basculante el retraso del disco, 16/γΩ, es todo lo que frena los giros. El TM tampoco usó el de la pala, y se fue al
+  otro lado, a 3,5, «because subjectively more realistic handling qualities resulted» (p. 17). Aquí manda Bell.
+- **La caída de la potencia con la altura**, 1,07, casi la densidad: que a 3.048 m y 60 kt suba a toda potencia lo que el
+  C81 (caso 148). El motor da el tope hasta unos 2.300 m.
+- **El paso mínimo**, 7° en la raíz. Nadie lo publica, pero el C81 lo acota: sostiene las vueltas a 100 kt en
+  autorrotación con 7,47° (caso 135) y sube a tope a 3.048 m con 18,29° (caso 147), así que con 15° de recorrido el de
+  abajo está entre 3,3° y 7,47°. Se toma lo más alto con medio grado de margen. Con la palanca abajo y sin motor el
+  rotor se embala por encima de las 339 rpm: las vueltas en autorrotación se llevan con el colectivo.
+- **La actitud y el cíclico del estacionario** de la ficha se miden en el modelo, como en el Super Puma.
+
+Supuestos: la pendiente del perfil (5,73, la de manual del NACA 0012), la inercia del rotor alrededor del mástil (la de
+las dos palas, sin el buje ni la barra), el área por debajo del fuselaje (8 m²: el TM pone 50,5, pero contra la
+velocidad del fuselaje y no contra la estela, que aquí sería sostener un quinto más del peso), el rendimiento de la
+transmisión, el arranque y la resistencia del rotor de cola.
+
+### El vuelo, frente al C81
+
+Al peso nominal, 3.629 kg, y al nivel del mar, salvo donde se dice.
+
+| Qué | C81 de Bell | Modelo |
+| --- | --- | --- |
+| Colectivo en la raíz, parado / 60 / 100 / 130 kt (casos 122, 126, 128, 130) | 14,51 / 12,58 / 13,42 / 15,15° | 15,16 / 12,91 / 13,36 / 14,48° |
+| Cabeceo, parado / 60 / 100 / 130 kt | 4,04 / 3,91 / 3,02 / 1,69° | 2,53 / 1,75 / 1,00 / 0,57° |
+| Alabeo en estacionario | −1,07° | 0,0° |
+| Subida a tope en vertical, a 3.629 / 2.948 / 4.309 kg (casos 131, 162, 174) | 11,1 / 18,1 / 4,0 m/s | 9,3 / 14,8 / 3,9 m/s |
+| Subida a tope a 60 kt, a esos pesos (casos 132, 163, 176) | 12,4 / 16,5 / 8,4 m/s | 12,5 / 16,2 / 9,4 m/s |
+| Subida a tope a 100 kt (caso 133) | 9,7 m/s | 10,1 m/s |
+| A 3.048 m, en vertical y a 60 kt (casos 147 y 148) | 10,1 y 10,9 m/s | 5,7 y 11,0 m/s |
+| Autorrotación a 60 kt: 3.629 kg, a 3.048 m, 2.948 y 4.309 kg (casos 134, 149, 165, 177) | 8,1 / 8,1 / 9,3 / 7,7 m/s | 8,1 / 7,9 / 8,6 / 7,9 m/s |
+| Colectivo en esa autorrotación (134, 149, 165) | 9,64 / 11,08 / 8,47° | 9,96 / 11,53 / 8,98° |
+
+Las derivadas, sin la barra, que es como las da el C81 (p. 213), medidas como las define el informe: cada cosa movida
+un poco y sostenida medio segundo, con la velocidad en ejes del cuerpo quieta. Los mandos, por centímetro de palanca.
+
+| Derivada | Estacionario: C81 | Modelo | 60 kt: C81 | Modelo |
+| --- | --- | --- | --- | --- |
+| Mq, 1/s | −0,190 | −0,192 (ajustada) | −0,523 | −0,452 |
+| Lp, 1/s | −0,572 | −0,775 | −1,127 | −0,850 |
+| Nr, 1/s | −0,709 | −0,380 | −1,283 | −1,106 |
+| Zw, 1/s | −0,385 | −0,322 | −0,876 | −0,849 |
+| Zδc, m/s² por cm | −1,173 | −0,923 | −1,383 | −1,238 |
+| Mδb, 1/s² por cm | −0,0666 | −0,0635 | −0,0686 | −0,0610 |
+| Lδa, 1/s² por cm | 0,2217 | 0,1956 | 0,2194 | 0,1909 |
+
+Las pruebas lo miran con estas tolerancias: el colectivo a 0,8°; la actitud, morro arriba, bajando con la velocidad lo
+que baja el C81 a un grado y por debajo de él a menos de 2,5°; las subidas hacia delante a un 15 %; las verticales al
+nivel del mar, hasta un 25 % cortas, y a 3.048 m entre el 40 y el 70 %; la autorrotación a un 10 % y su colectivo a
+0,6°; las derivadas de un 5 % (la ajustada) a un 40 %, cada una con la suya. Sin los cuatro añadidos del modelo fallan
+siete de las dieciocho.
+
+**Donde se aparta, y por qué:**
+
+- **La actitud, uno o dos grados más baja.** El modelo no tiene el momento de cabeceo del fuselaje, y el estabilizador
+  va calado fijo; en el UH-1H se mueve con el cíclico.
+- **La subida vertical, corta, y mucho a 3.048 m.** Hacia delante sube lo que el C81 con la misma potencia; en vertical,
+  al rotor del modelo le cuesta más, y más con el aire fino. Es del rotor y no de la ficha: ni quitando casi toda el área
+  por debajo del fuselaje pasa de 10,2 m/s al nivel del mar ni de 6,5 a 3.048 m.
+- **La guiñada en estacionario, la mitad de amortiguada.** El TM-73254 tuvo que ajustar su rotor de cola con los
+  ensayos en vuelo por lo mismo (p. 2). Aquí no se ajusta: el rotor de cola es el de las cifras.
+- **Lp, un tercio de más parado y un cuarto de menos a 60 kt**: sale del mismo retraso del disco que Mq, con la inercia
+  en alabeo.
+
+### Lo que el modelo no sabe representar de un rotor de dos palas
+
+- **El balanceo contra el mástil.** El buje basculante no hace momento: el único que hay es el del empuje, inclinado,
+  por su brazo. Eso el modelo lo da, y con él lo que pasa de verdad con poco empuje, que el cíclico deja de mandar. Lo
+  que no da es el final: el balancín contra su tope, el golpe en el mástil y lo que rompe. No hay tope de batimiento.
+- **El golpe de las dos palas.** El rotor es un disco con su empuje medio: no hay dos veces por vuelta, ni la vibración
+  que se nota en cabina, ni el sonido. El sonido está en la enmienda H289; la vibración, si se quiere, es de pantalla y
+  no de este modelo.
+- **El buje colgado** (0,132 m, p. 214) y su cono de 2,75° (TM, p. 16), que en el de verdad dejan el centro del disco
+  donde no se mueve con el balanceo. Aquí el disco gira sobre el buje.
+- **El estabilizador unido al cíclico**, que en el UH-1H cambia de calado con la palanca (TM, tabla 1). Va fijo.
+- **La barra sobre el eje del mástil.** La de Bell siente los giros alrededor del mástil, cinco grados echado; aquí, los
+  del fuselaje. Son casi lo mismo.
+- **El producto de inercia** Ixz, 1.695 kg·m², que el modelo no lleva para ninguno.
+
+### Lo que no se ha comprobado
+
+- **La velocidad máxima y la de crucero.** Ni el TM-73254 ni el CR-3144 las publican, y el manual del Ejército de los
+  Estados Unidos que las trae no apareció en abierto. Lo que se mira es que llega a los 130 kt del último caso del C81 con
+  potencia de sobra, 800 shp de los 1.100, y con el colectivo a 0,7° del de Bell. Como en el Super Puma, la máxima no la
+  pone la potencia. La raya roja del anemómetro sí está: 124 kt, del apartado 5.1.4 de la copia del manual de
+  vuelo de DCS («The indicator is red lined at 124 knots»), y es la `vmoKt` del UH-1H en desarrollo desde la H290.
+- **El techo en estacionario**, que tampoco publica ninguno de los dos.
+- **Las respuestas en el tiempo del TM-73254** frente a los ensayos en vuelo (p. 23 a 37), y las funciones de
+  transferencia del CR-3144 con la barra puesta.
+- **En el juego.** No se ha volado en el navegador: no está en él.
+
+### Lo que queda
+
+- **La cabina de relojes**, la otra familia de cabina, con el par en psi como lo marca el UH-1H. **Hecho** en el
+  cuadro plano: ver la enmienda H290. La cabina en 3D, por dentro, sigue sin hacer.
+- **El sonido de dos palas**, que no es el de cuatro. **Hecho**: ver la enmienda H289.
+- **El modelo en 3D**, de las tres vistas del CR-3144 (p. 215). **Hecho**: ver la enmienda H288.
+- **Ofrecerlo en el hangar**, con su sitio en Paraguay, cuando estén las tres cosas. Al entrar en el juego hay que mirar
+  la estabilización de cada peldaño con la barra puesta: con ella, la de estacionario tarda más en dejarlo quieto que en
+  el Super Puma, y a los cuarenta segundos de despegar todavía se mueve a 0,7 m/s.
+
+## Enmienda H288 (19-12-2026): el UH-1H, segunda parte: su modelo en 3D (#199)
+
+El aparato por fuera, como receta en `modelos/jaz-uh-1h.py`, que escribe `public/assets/aeronaves/uh-1h.glb`; se rehace
+solo con `npm run modelos -- uh-1h`. Sigue fuera del hangar y de `AERONAVES`: le falta la cabina de relojes.
+
+Para mirarlo en el juego, **`?avion=uh-1h` solo en el servidor de desarrollo** (`flight/uh-1h-en-desarrollo.ts`): lo
+pone en el helipuerto del Super Puma con su ficha del rotor, su peso, su tamaño y sus patines. Lo demás —el sonido, los
+avisos, las velocidades y el cuadro de pantallas— sigue siendo el del Super Puma, y por dentro no hay cabina. En la
+versión publicada la dirección no hace nada.
+
+### De dónde sale cada medida
+
+- **De la tabla V-1 del CR-3144** (p. 214), las mismas cifras que la ficha de vuelo: el rotor de 7,32 m con dos palas de
+  0,533 m y −10,9° de torsión, el buje en FS 133,5 y WL 136,5 con el mástil cinco grados adelante, y el rotor de cola en
+  FS 479,4, WL 137,6 y **BL −15,16, a la izquierda**. El de cola, de 8,5 pies y 0,213 m de cuerda, del TM-73254 (p. 16),
+  como en la ficha.
+- **Del plano de tres vistas de Bell** (CR-3144, fig. V-1, p. 215), lo que la tabla no trae: el perfil y la planta del
+  fuselaje, el lomo del motor, las puertas y las ventanas, la aleta, el estabilizador (2,61 m de punta a punta, 0,72 m
+  de cuerda, de la FS 361 a la 389,5), la barra estabilizadora (2,88 m, medida en la planta y en la vista de frente),
+  los patines a 51 pulgadas del eje con sus travesaños en la FS 75 y la FS 170, y el largo: de la FS −7,6 del morro a
+  la FS 498 de la caja del rotor de cola, 12,84 m. Se mide con la escala que dan sus estaciones acotadas, la misma a lo
+  alto y a lo largo, y con el suelo en la WL −15 de los patines.
+
+Las cotas del plano no casan del todo entre sí. Con esa escala el buje cae en la WL 137, a media pulgada de la tabla,
+pero el rotor de cola queda nueve pulgadas por debajo de su WL 137,6 y la etiqueta «WL 141,744» de la punta de la pala
+no cuadra con ninguna escala. **Manda la tabla**, que es la que vuela: el rotor de cola va en su sitio y la aleta se
+estira hasta él. El perfil del modelo, calcado sobre el plano a su escala, coincide con él en el fuselaje, el botalón y
+los patines.
+
+### El rotor
+
+El contrato es el del Super Puma con el rotor del juego (`world/rotor-del-helicoptero.ts`): el vacío `rotor-principal`
+en el buje, con el mástil en su Z, y colgando de él las dos palas, sus puntas y la cabeza. **La barra estabilizadora va
+en la cabeza**, en ángulo recto con las palas: gira con el rotor, pero no es una pala, así que ni cae parada ni se funde
+en el disco girando. Parado, el rotor deja las palas a los costados, para que lo ancho del modelo sea el diámetro.
+
+Gira al revés que las agujas del reloj visto desde arriba, con el `sentido: -1` de la ficha, y lo comprueba
+`world/modelo-del-uh-1h.test.ts` con el mismo código que lo mueve en el juego. El de cola gira con la pala de arriba
+hacia la cola, como el del Super Puma: ninguno de los dos informes dice hacia dónde gira.
+
+### La librea
+
+La de la Fuerza Aérea Paraguaya, **verde oliva liso**, sin camuflaje ni escudos: no se ha encontrado una foto pública que
+se pueda citar de uno en servicio. Con el número **H-0429** en el botalón: el formato de la FAP lo dan airport-data.com
+(H-0429, un UH-1H conservado en Ñu Guazú) y las noticias de otros dos (H-0433 y H-0442); dónde va pintado y con qué
+letra no se ha visto. Va en materiales con nombre propio —`oliva`, `oliva-oscuro`, `rotor`, `numero`— y no en `casco`,
+`capo` ni `cola`, que son las ranuras que el juego repinta con la librea de la flota: el UH-1H no es de la flota.
+
+### Lo que pesa
+
+14.084 triángulos y 353 KB, frente a los 39.976 y 1.159 KB del Super Puma. No es una comparación justa: el Super Puma
+lleva dentro su cabina con los mandos, y el UH-1H todavía no. Hecha la cabina, debería seguir por debajo.
+
+### Lo que no se ha comprobado
+
+- **Las palas girando, a ojo.** En el juego se ha mirado por fuera con la tarjeta de verdad, la Intel del portátil, y
+  `?avion=uh-1h`: carga el modelo de Blender, posado en el helipuerto con el rotor a sus 324 rpm, y sube a once metros
+  en estacionario con el colectivo, con el disco girando. A esas vueltas el juego ya no enseña las palas, que se funden
+  en el disco, así que hacia dónde giran —lo que se ve al arrancar— lo mira la prueba y no un ojo. Tampoco se ha mirado
+  de noche, en el teléfono ni desde dentro, donde todavía no hay cabina.
+- El sentido de giro del rotor de cola, el sitio del número y si las puntas de las palas llevan color: van del gris de
+  la pala, para que el aro del disco girando no lleve una marca que no se ha visto en este aparato.
+
+
+## Enmienda H289 (19-12-2026): el UH-1H, tercera parte: su sonido (#199)
+
+Lo que suena del helicóptero lo cuenta `audio/rotor.ts` y lo monta `audio.ts`. La receta llevaba dentro números del
+Super Puma —dónde se marcaba el golpe al bajar— y ahora todo sale de la ficha que vuela y del estado del modelo de
+vuelo: el UH-1H de `?avion=uh-1h` suena con lo suyo. Sigue fuera del hangar; no entran la cabina de relojes ni voces.
+
+### El ritmo, de la ficha
+
+Los golpes por segundo son las palas por las vueltas, y el rotor de cola, sus palas por sus vueltas:
+
+| | Golpes por segundo | Rotor de cola |
+| --- | --- | --- |
+| UH-1H: 2 palas a 324 rpm; cola de 2 palas, 5,123 veces más deprisa | 10,8 | 55,3 Hz |
+| Super Puma: 4 palas a 265 rpm; cola de 5 palas | 17,7 | 107 Hz |
+
+Eso ya salía de la ficha. Lo que el de dos palas tiene además es el sitio de su golpe.
+
+### El golpe de la estela
+
+El golpe que hace reconocible a un helicóptero que se acerca a posarse es la **interacción pala-torbellino** (BVI):
+la pala corta el torbellino de la punta de la que va delante. Antes era una franja puesta a mano, la del Super Puma:
+de 12 a 44 m/s, entera a 28, y bajando de 2 m/s en adelante, entera a 6, sin fuente; la misma para cualquier rotor, y
+cuanto más deprisa se bajaba, más golpe.
+
+Ahora es lo que dicen las medidas: el golpe es fuerte cuando la estela se queda en el plano del disco, y eso pasa
+cuando el aire que lo cruza se anula —lo que echa el rotor hacia abajo lo compensa el que entra por debajo al bajar—.
+Lo cuentan Yamauchi, Signor, Watts, Hernández y LeMasurier, de NASA Ames, con el S-76 medido en vuelo desde el YO-3A y
+en el túnel de 80 por 120 pies (*Flight Measurements of Blade-Vortex Interaction Noise Including Comparisons with
+Full-Scale Wind Tunnel Data*, 49.º Foro de la AHS, 1993, «Parametric Effects»): al echar atrás el plano de las puntas,
+«achieved by increasing descent rate, the likelihood of the blades intersecting with older vortices becomes more
+probable, since the rotor wake begins to move upward through the rotor», lo mismo que se había visto con el UH-1H y
+su maqueta de dos palas a 1/7 (Schmitz, Boxwell, Lewy y Dahan, *Model- to Full-Scale Comparisons of Helicopter
+Blade-Vortex Interaction Noise*, Journal of the AHS, 29 (2), 1984).
+
+La cuenta, con lo que da el modelo: el aire que cruza el disco, λ, y el avance, μ, que `EstadoDelRotor` no daba y
+ahora da (`flujo` y `avance`, los mismos que ya calculaba `resolverDisco`). La estela tarda 2R/(μΩR) en cruzar el
+disco y en ese rato se separa de él 2R·λ/μ; contado en cuerdas de pala, el golpe de la estela es 1/(1 + z²): entero
+con la estela en el disco y a la mitad a una cuerda. Sin avance la estela no cruza el disco y no cuenta: bajar en
+vertical es el anillo turbillonario. **Supuestos**: la cuerda como vara y esa forma, la de la velocidad que induce un
+torbellino con su núcleo. No se ha encontrado una medida que diga a cuántas cuerdas deja de oírse.
+
+Lo demás del golpe se queda: el de cada pala con su carga, que crece con lo que empuja el rotor —en un viraje cerrado
+empuja más que el peso, y golpea más—, con los pesos de mezcla de siempre.
+
+Volado en el modelo, a 28 m/s y con el peso nominal del UH-1H y el máximo del Super Puma (`rotor.test.ts`):
+
+| Bajando, m/s | 0 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| UH-1H: la estela, en cuerdas | 3,8 | 1,8 | 0,8 | 0,2 | 1,2 | 2,2 | — | 4,2 |
+| UH-1H: el golpe, de 0 a 1 | 0,67 | 0,73 | 0,86 | **0,98** | 0,79 | 0,70 | — | 0,65 |
+| Super Puma: la estela, en cuerdas | 6,5 | 4,6 | 3,7 | 2,8 | 1,9 | 0,9 | 0,0 | 1,0 |
+| Super Puma: el golpe | 0,66 | 0,66 | 0,67 | 0,68 | 0,72 | 0,83 | **0,99** | 0,82 |
+| Los dos con la franja de antes | 0,65 | 0,65 | 0,73 | 0,82 | 0,90 | 0,99 | 0,99 | 0,99 |
+
+A 45 m/s y bajando cuatro, el UH-1H da 0,92, y la franja de antes, que acababa en 44 m/s, nada: 0,64. En un viraje de
+45° a 35 m/s el UH-1H pasa de 0,69 a 0,83 y el Super Puma de 0,66 a 0,79, por lo que empuja el rotor; eso ya lo hacía
+la receta de antes.
+
+El UH-1H golpea bajando unos cuatro metros por segundo, unos 790 pies por minuto, que es un descenso moderado; el Super
+Puma, con el doble de carga en el disco —8.600 kg en 191 m² frente a 3.629 en 168—, echa casi el doble de aire hacia
+abajo y tiene que bajar unos siete para que su estela se quede en el disco. Y bajando más deprisa la estela sube por el disco y
+pasa por encima: el golpe vuelve a bajar, que la franja de antes no hacía.
+
+### El T53
+
+El silbido de un turboeje es el del compresor del generador de gas: el paso de sus álabes, que va con sus vueltas,
+sube al arrancar y sube con la potencia. Su tono no se ha podido sacar de nada publicado: ni el número de álabes del
+primer escalón del T53-L-13 ni las vueltas de su generador de gas aparecen en abierto —se buscó en el curso del
+Ejército de los Estados Unidos sobre el T53 (AL0993), en el Smithsonian, en Purdue y en informes del NTRS—, y del
+Makila del Super Puma tampoco. Así que **el tono es el carácter común** de la receta, el de siempre, y no una medida.
+
+Lo que sí es del T53 sale de su ficha, en `silbidoDeLasTurbinas`:
+
+- **Es uno.** Dos turbinas que no van en fase suman su potencia sonora y no su amplitud: una sola suena √2 veces más
+  baja, tres decibelios, que dos a la misma potencia por motor. La mezcla se ajustó con las dos del Super Puma, que se
+  quedan como estaban.
+- **Su potencia, contra sus 1.400 shp.** La transmisión del UH-1H deja pasar 1.100 (`motores.tope`), así que a toda
+  potencia su silbido se queda en el 79 % de lo que sube con ella: la transmisión manda antes que el motor.
+
+### Lo medido en el juego
+
+Con `scripts/oir-el-rotor.mjs`, nuevo: vuela cada uno a 28 m/s, en la estabilización de actitud —en la de
+estacionario el colectivo no pide bajar más de 4 m/s—, nivelado y bajando 4 y 7 m/s, con el UH-1H por
+`?avion=uh-1h` en el servidor de desarrollo, que lo lleva a 4.309 kg. Mide la onda del soplido del rotor, no la
+receta: los golpes por segundo por la autocorrelación de su potencia, con la mediana de diez trozos de dos tercios de
+segundo; el contraste del golpe, del 10 % más fuerte de esa potencia al 10 % más flojo; y el pico y el nivel del
+silbido. Los mandos llegan: en las seis filas va a 28,2–28,6 m/s y baja lo pedido a 0,1 m/s.
+
+| | λ | Golpe (receta) | Golpes/s en la onda | Contraste | Silbido |
+| --- | --- | --- | --- | --- | --- |
+| UH-1H nivelado | 0,018 | 0,67 | 10,83 | 13,8 dB | 2.801 Hz, −53,3 dB |
+| UH-1H bajando 4 m/s | 0,001 | **0,98** | 10,81 | **16,9 dB** | 2.637 Hz, −54,8 dB |
+| UH-1H bajando 7 m/s | −0,012 | 0,68 | 10,95 | 13,2 dB | 2.543 Hz, −56,1 dB |
+| Super Puma nivelado | 0,032 | 0,66 | 17,53 | 13,1 dB | 2.824 Hz, −49,9 dB |
+| Super Puma bajando 4 m/s | 0,013 | 0,69 | 17,57 | 13,2 dB | 2.730 Hz, −51,0 dB |
+| Super Puma bajando 7 m/s | −0,001 | **0,97** | 17,52 | **16,9 dB** | 2.637 Hz, −51,9 dB |
+
+El ritmo, en la onda, es el de la ficha a menos de 0,2 golpes por segundo: 10,8 y 17,7. El golpe se marca donde
+la estela pasa por el disco —de tres a cuatro decibelios más de contraste— y en el otro descenso no. **El contraste es
+un instrumento ruidoso**: es ruido por debajo de 380 Hz suavizado a ocho milésimas, y su 10 % más flojo baila con el
+ruido. Con el Super Puma nivelado y el mismo golpe, 0,650 y 0,658, una tirada dio 16,2 dB y la otra 13,1: vale para
+diferencias de más de tres decibelios, no para menos. El silbido del T53 suena tres decibelios por debajo del de antes
+en los tres vuelos (ver abajo), y su tono baja al bajar, con la potencia.
+
+### El Super Puma, antes y después
+
+En la receta, el ritmo, el rotor, el de cola y las turbinas salen **al bit** como antes: lo mira `rotor.test.ts`
+contra las cuentas de antes en cada fotograma de un arranque y un despegue, 3.600 fotogramas. Lo único que cambia es el
+golpe de la estela. Medido con el mismo banco sobre una copia fija de antes de este cambio (la de la H288 con solo las
+tomas de medida encima):
+
+| Super Puma a 28 m/s | Golpe antes | Golpe ahora | Turbina antes y ahora |
+| --- | --- | --- | --- |
+| Nivelado | 0,650 | 0,658 | 2.823 Hz a 0,375, igual |
+| Bajando 4 m/s | 0,815 | **0,689** | 2.711 Hz a 0,332, igual |
+| Bajando 7 m/s | 0,983 | 0,973 | 2.630 Hz a 0,301, igual |
+
+O sea: nivelado y bajando empinado suena como antes, y bajando cuatro metros por segundo golpea menos, porque con su
+carga en el disco su estela todavía pasa casi tres cuerdas por debajo. Es la diferencia que se busca: la franja de antes
+golpeaba igual a los dos. Con la copia de antes, el UH-1H daba 0,651, 0,810 y 0,975 en los mismos tres vuelos —la
+franja del Super Puma, y más golpe cuanto más deprisa bajaba— y su silbido, −50,3, −51,8 y −53,1 dB: tres decibelios
+justos por encima de los de ahora.
+
+En la onda, con el mismo banco en las dos copias:
+
+| | Golpes/s antes / ahora | Contraste antes / ahora | Silbido antes / ahora |
+| --- | --- | --- | --- |
+| Super Puma nivelado | 17,63 / 17,53 | 16,2 / 13,1 dB | 2.824 Hz, −49,9 / −49,9 dB |
+| Super Puma bajando 4 m/s | 17,60 / 17,57 | 14,6 / 13,2 dB | 2.730 Hz, −51,0 / −51,0 dB |
+| Super Puma bajando 7 m/s | 17,58 / 17,52 | 17,2 / 16,9 dB | 2.637 Hz, −51,9 / −51,9 dB |
+| UH-1H nivelado | 10,80 / 10,83 | 13,0 / 13,8 dB | 2.801 Hz, −50,3 / −53,3 dB |
+| UH-1H bajando 4 m/s | 10,74 / 10,81 | 15,1 / 16,9 dB | 2.637 Hz, −51,8 / −54,8 dB |
+| UH-1H bajando 7 m/s | 10,80 / 10,95 | 17,0 / 13,2 dB | 2.543 Hz, −53,1 / −56,1 dB |
+
+El silbido del Super Puma, al decibelio; su ritmo, a una décima; su contraste se mueve menos que el ruido del
+instrumento. En el UH-1H se ve el cambio de sitio del golpe: antes crecía hasta el descenso más rápido, y ahora tiene
+su máximo a cuatro metros por segundo y a siete vuelve a lo de nivelado.
+
+### Lo que no se ha comprobado
+
+- **Dónde golpea un UH-1H de verdad.** Las medidas que lo dirían —las de Boxwell y Schmitz con el YO-3A (36.º Foro de
+  la AHS, 1980) y el informe del Ejército con el mapa de descenso y velocidad del golpe del UH-1H (DTIC ADA025979)— no
+  se han podido leer: el primero no está en abierto y el servidor del segundo no respondía. El sitio sale del modelo,
+  que lleva el aire repartido por igual en todo el disco; en uno de verdad entra menos por delante, así que el golpe
+  podría empezar con algo menos de descenso.
+- **La vara de una cuerda** y la forma 1/(1 + z²), supuestas.
+- **El golpe de alta velocidad**, el otro del UH-1H: con la punta que avanza por encima de Mach 0,89 las ondas de
+  choque de la pala se sueltan y se oyen lejos (Boxwell, Schmitz, Splettstoesser y Schultz, *Model Helicopter Rotor
+  High-Speed Impulsive Noise*, NASA TM-85850, 1983, con la maqueta del UH-1H). No está en la receta.
+- **El tono del T53**: ver arriba.
+- **Oírlo.** El banco mide la onda; nadie lo ha escuchado con auriculares. El viraje cerrado se mira en la prueba y no
+  en el juego.
+
+
+## Enmienda H290 (19-12-2026): el UH-1H, cuarta parte: su cuadro de relojes (#199)
+
+El cuadro plano del UH-1H, el de agujas. Con `?avion=uh-1h` en el servidor de desarrollo; sigue fuera del hangar, y no
+entran ni las voces ni la cabina en 3D.
+
+### De qué familia es
+
+**De esferas**, la de las avionetas, y no una familia nueva: lleva los seis de vuelo en su sitio de siempre y, en la
+columna de motor, sus relojes de helicóptero. Lo decide la ficha: un helicóptero que trae las marcas de sus relojes
+(`relojes` en `FichaDeHelicoptero`) va con el cuadro de esferas, y el que no, con el de pantallas (`familiaDe` en
+`ui/familia.ts`). El Super Puma no las trae, y su cuadro no cambia. La retícula, la regla de anclaje y lo que se ve en
+cada peldaño son los de cualquier cuadro de esferas; el UH-1H no decide nada de eso.
+
+### Lo que lleva la columna
+
+De arriba abajo (`ui/relojes-del-rotor.ts`), con las escalas en `relojesDelRotorDe` (`ui/cuadro.ts`) y lo que marca
+cada aguja en `lecturaDeLosRelojes` (`flight/relojes-del-helicoptero.ts`):
+
+- **El doble tacómetro**, grande: la escala de la turbina libre por fuera (ENGINE, en cientos de rpm) y la del rotor
+  por dentro (ROTOR, en decenas), con la aguja larga de la turbina encima de la corta del rotor. Las escalas están
+  puestas para que las 6.600 de la turbina caigan donde las 324 del rotor: con el motor moviendo el rotor las dos
+  agujas van juntas, y al cortarlo se separan. Sin lectura, como el de verdad.
+- **El torquímetro** (TORQUE, PSI), **la temperatura de escape** (EXH TEMP, °C ×100), **el generador de gas** (N1, %) y
+  **el depósito**, con su lectura debajo de la aguja como los demás relojes de motor del juego.
+- Debajo de cada uno, **su glosa traducida**, en pequeño: el rótulo no se traduce y ella sí.
+
+Sin la barra del gas de las avionetas: el gas lo lleva el regulador, y lo que mueve quien vuela es el colectivo.
+
+**En el teléfono**, una losa más, la del rotor: sus vueltas, con el helicóptero dibujado donde irá «ROTOR» mientras no
+se lee. Tocarla pone grande la columna de los relojes, que sin tren ni flaps no tenía losa que la abriera. Y **sin
+ventanilla ALT** en ninguna de las dos vistas: el UH-1H no lleva automático que sostenga una altura pedida, y la
+llevaba porque su turboeje suena de prestado a turbohélice (`llevaVentanillaDeAltitud`).
+
+**Las tarjetas del rotor y del par** del HUD, encima del cuadro, en las unidades de sus relojes: ROTOR en rpm y
+TORQUE en psi, y no el NR y el TQ en tanto por ciento del Super Puma. Un 77 % al lado de una aguja en 39 psi eran dos
+instrumentos que no decían lo mismo.
+
+**En la placa, su silueta**: no tiene retrato del hangar todavía, y con la dirección de uno que no existe el navegador
+pintaba el icono de una imagen rota en medio del cuadro. La silueta es la del helicóptero de los pictogramas, con
+ruedas; la del UH-1H lleva patines.
+
+**Y su direccional no se va**, aunque su cuadro sea de esferas: el UH-1H lleva brújula giromagnética, esclava del
+imán, y no el giróscopo libre que en una avioneta hay que poner en hora desde Taguató (`elDireccionalSeVa` en
+`game.ts`). Por verificar con el TM.
+
+**Sin explicación al tocarlos**, todavía: la del motor de los aviones habla de hélices y de reactores, y la del reloj
+del rotor del Super Puma, de sus dos turbinas. Las suyas van con voz grabada, y las voces no entran en esta parte.
+
+### Las marcas, y de dónde salen
+
+El manual del operador, el **TM 55-1520-210-10** del Ejército de los Estados Unidos, no se ha encontrado entero en
+abierto. Sus marcas del capítulo 5 se han leído en la copia que trae **el manual de vuelo del UH-1H de DCS**
+(Belsimtek, apartado 5.1), que las reproduce con sus colores. **Por verificar con la figura 5-1 del TM.**
+
+| Reloj | Marca | De dónde |
+| --- | --- | --- |
+| Rotor | Verde de 314 a 324 rpm; ámbar de 294 a 314 y de 324 a 339; raya roja en 294 y en 339 | Las vueltas, CR-3144, p. 214 (con motor y sin él); los colores, la regla de la VMS (`bandasDelRotor`) |
+| Turbina | Verde de 6.396 a 6.600 rpm, raya en 6.600 | Las 324 del rotor son las 6.600 de la turbina («6600/324», DCS); la banda, la del rotor con motor por esa relación (las 314 son 6.396; la copia de DCS arranca con el gas a «6400-6600») |
+| Par | Verde de 0 a 50 psi, raya en 50 | «Data Plate Torque (50 PSI in this case)», DCS 5.1; es el tope de la transmisión, los 1.100 shp de la H286 |
+| EGT | Verde de 400 a 610 °C, ámbar de 610 a 625, raya en 625 | DCS 5.1: «Continuous (green)», treinta minutos de 610 a 625, y 625 como máximo |
+| N1 | Verde de 70 a 101,5 %, raya en 101,5 | La raya, DCS 5.1; el pie del verde, el ralentí de 68 a 72 % del mismo manual |
+
+**El color que no es el del manual.** La copia leída pinta de rojo la banda de 610 a 625 °C, la de treinta minutos. Aquí
+va ámbar, con la raya roja en 625: el documento de diseño de las cabinas da **ámbar a lo que se acerca al límite y rojo
+al límite**, y una banda que se admite media hora es lo primero. Lo mismo el rotor: sus colores no se han leído, y
+llevan los de la VMS del Super Puma, que son los de la regla de los instrumentos de helicóptero.
+
+**Lo que no es del manual, y se dice:** el fondo de cada esfera (7.000 rpm de turbina, 60 psi, 1.000 °C, 110 %) y cada
+cuánto va una cifra son dibujo; que el verde del par empiece en cero y el del N1 en el ralentí no está en lo leído; los
+760 °C de arrancar, cinco segundos, no van en la escala.
+
+### Lo que marca cada aguja
+
+El modelo de vuelo no lleva ni el N1 ni la temperatura: lleva el par y la potencia. Así que:
+
+- **El rotor y la turbina**, de las vueltas del modelo, con la misma cuenta de la VMS que casa la turbina al rotor
+  mientras lo mueve.
+- **El par**, el del modelo por los 50 psi: el cien por cien del modelo es el tope de la transmisión.
+- **El N1 y la EGT**, del ralentí a la raya en línea recta con lo que da el motor frente a lo que podría dar con este
+  aire **sin el tope de la caja**. Para eso `EstadoDelRotor` trae ahora `potenciaDelMotor`, opcional: con el tope, al
+  nivel del mar el UH-1H llega a los 50 psi con el motor a 1.100 de sus 1.400 shp —N1 del 94,8 % y la EGT en 577 °C—,
+  y en altura es al revés: el motor llega a su raya antes que la caja. La recta es **supuesta**: no hay una curva del
+  T53 a mano. El Super Puma no la lee; su VMS sigue con la potencia del aire con el tope, como estaba.
+
+Volado en el modelo al nivel del mar y con 3.629 kg (`relojes-del-helicoptero.test.ts`), en estacionario y a 80 kt
+todo queda en el verde, y a 80 kt con menos par que parado.
+
+### El anemómetro
+
+**Sin los arcos de un ala.** El verde de una avioneta empieza en su pérdida, y un rotor no la tiene: lleva solo la raya
+roja. La raya es la `vmoKt` de la ficha en desarrollo, que todavía es la del Super Puma: la de nunca pasar del UH-1H
+no se ha encontrado en abierto (ver «Lo que no se ha comprobado» de la H286).
+
+### Lo que no se ha comprobado
+
+- **La figura 5-1 del TM 55-1520-210-10**, que es la fuente de verdad de las marcas: se han leído de segunda mano.
+- **Los colores de verdad del doble tacómetro** y el fondo de cada esfera.
+- **La cabina en 3D**, por dentro: no está hecha, y sus relojes no se pintan.
+- **Las explicaciones de sus relojes**, con su voz.
+- **Mirado en el navegador** (`scripts/ver-cuadro-del-uh-1h.mjs`, con la Intel): los cuatro peldaños, y en el juego a
+  1280×800, 900×600 y 915×412, en estacionario a 15 m y a 79 kt. Las tarjetas en rpm y psi no salen en esas fotos:
+  llegaron después.

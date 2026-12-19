@@ -1077,3 +1077,17 @@
 1077	arco.instructora.tipo	¡Mirá! Los bomberos te saludan con un arco de agua: es tu primer vuelo con este avión. Pasá despacito por debajo.
 1078	arco.instructora.ruta	¡Mirá! Un arco de agua: es la primera vez que llegás acá con este avión. Así se recibe una ruta nueva.
 1079	arco.instructora.jubilacion	Un arco de agua para vos: con tantas horas de vuelo, así despiden los bomberos a un comandante que se jubila. ¡Gracias por tantos vuelos!
+1080	mission.gigantes.presenta	Hoy sacamos fotos de dos gigantes de agua. Primero, la represa de Itaipú: se mira desde el lado del río, un poco más alto que la pared. Seguí la flecha.
+1081	mission.gigantes.monday	Ahora, los saltos del Monday, al sur. Se miran desde el lado del cañón, adonde cae el agua.
+1082	mission.gigantes.cierre	¡Dos gigantes de agua en tu álbum! La represa guarda el agua arriba para hacer luz, y en los saltos el agua cae sola por el escalón de piedra.
+1083	mission.jesuiticas.presenta	Hoy vamos a las ruinas de Trinidad, una misión jesuítica. Se mira desde arriba, porque desde arriba se entiende cómo es el pueblo. Seguí la flecha.
+1084	mission.jesuiticas.cierre	¡Trinidad ya está en tu álbum! Las misiones se hacían todas así: la plaza en el medio, la iglesia en un lado y las casas alrededor.
+1085	explica.foto.itaipu.texto	¡Foto! Mirá: arriba está el lago, y abajo, el río. La pared los separa, y el lago queda más de cien metros más alto. Por eso hace luz: el agua cae desde el lago hasta las turbinas, al pie de la pared, y al caer las hace girar.
+1086	explica.foto.monday.texto	¡Foto! El río corre sobre piedra negra y dura, el basalto, y donde la piedra hace un escalón, el agua cae unos cuarenta metros. Abajo, la fuerza del agua va cavando la roca: por eso hay un pozo hondo y un cañón.
+1087	explica.foto.trinidad.texto	¡Foto! Mirá desde arriba: en el medio está la plaza, grande, donde se juntaba todo el pueblo. En un lado, la iglesia, que es lo más grande; y en los otros, las casas de las familias guaraníes, en filas largas y con galerías para no mojarse cuando llovía.
+1088	mission.sangre.presenta	Hoy llevamos sangre al hospital de Concepción: alguien la necesita. En el plan de vuelo pusimos HOSP, vuelo sanitario, y así la torre sabe que vamos con apuro. Lo rápido es salir sin demora e ir derecho; la nevera tiene frío de sobra, así que volamos suave.
+1089	mission.sangre.concepcion	Derecho a Concepción, siguiendo la flecha: ir recto es lo que más tiempo ahorra. Al llegar, bajá despacio y tocá suave: la nevera viaja tranquila.
+1090	mission.sangre.cierre	¡Llegamos! La ambulancia ya lleva la sangre al hospital. Rápido no es apurarse: es salir a tiempo, ir derecho y volar suave.
+1091	vuelo.carga.nevera.suave	¡Qué toma suave! La nevera llegó como nueva.
+1092	vuelo.carga.nevera.rota	La nevera se rajó con tanto golpe. No pasa nada: la próxima vez, mano suave y a tocar despacio.
+1093	vuelo.nevera.sinFrio	La nevera se quedó sin frío. Esa sangre vuelve al banco y sale otra; la próxima vez, salimos sin demora y vamos derecho.

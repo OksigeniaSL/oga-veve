@@ -550,6 +550,24 @@ describe("el encuadre de la cabina", () => {
     expect(encuadreDeCabina(avioneta, 1.6, tapa)).toEqual(encuadreDeCabina(avioneta, 1.6));
   });
   /*
+   * **Y sin nada encima, dentro de la pantalla** (H287): en el teléfono con
+   * el dedo no hay fila encima de la caja, y con el travesaño del JAZ 20 en
+   * su sitio el borde de la pantalla le cortaba el rumbo.
+   */
+  it("la brújula del parabrisas, entera dentro de la pantalla aunque no haya fila encima", () => {
+    const enPantalla = (e: { inclinacion: number; fov: number }, caida: number) =>
+      0.5 - Math.tan(e.inclinacion - caida) / (2 * Math.tan(((e.fov / 2) * Math.PI) / 180));
+    // Tan alta que con la visera en su sitio se sale por arriba.
+    const alta = { ...avioneta, brujula: { arriba: (-30 * Math.PI) / 180, x: 0, medio: 0.05 } };
+    const suelta = encuadreDeCabina(avioneta, 915 / 412);
+    expect(enPantalla(suelta, alta.brujula.arriba)).toBeLessThan(0);
+    const e = encuadreDeCabina(alta, 915 / 412);
+    expect(enPantalla(e, alta.brujula.arriba)).toBeGreaterThanOrEqual(0.015 - 1e-9);
+    // Y los relojes, enteros por abajo, aunque haya que abrir el ángulo.
+    const t = Math.tan(((e.fov / 2) * Math.PI) / 180);
+    expect(0.5 + Math.tan(alta.abajo - e.inclinacion) / (2 * t)).toBeLessThanOrEqual(0.97);
+  });
+  /*
    * **Y lo que se pulsa, por encima de la barra del timón** (H31b): con el
    * dedo, la barra va abajo en el centro, justo encima de los mandos del pie
    * del panel, y en el teléfono se llevaba el toque.

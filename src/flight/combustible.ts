@@ -559,6 +559,25 @@ export function cargaParaElPlan(
 }
 
 /**
+ * **Lo que dura el plan**, s: las mismas cuatro partidas de `cargaParaElPlan`
+ * —el tramo al destino y el del alternativo a su crucero, la maniobra y los
+ * cuarenta y cinco minutos de reserva—, contadas en tiempo en vez de en kilos.
+ *
+ * Lo usa la nevera del traslado urgente, que se carga de frío como el avión se
+ * carga de combustible: para el viaje, para el plan B con nombre y con su
+ * reserva. Así una frustrada o un desvío caben dentro, porque para eso se
+ * planean. Ver `missions/nevera.ts`.
+ */
+export function tiempoDelPlan(
+  avion: Pick<AircraftConfig, "cruiseSpeed">,
+  tramos: { readonly alDestino: number; readonly alAlterno: number },
+): number {
+  const crucero = Math.max(20, avion.cruiseSpeed);
+  const metros = Math.max(0, tramos.alDestino) + Math.max(0, tramos.alAlterno);
+  return metros / crucero + MANIOBRA_SEGUNDOS + RESERVA_SEGUNDOS;
+}
+
+/**
  * **Lo que se carga para un ejercicio que empieza en el aire**, en kilos: el
  * vuelo que queda desde donde empieza hasta casa, el de casa a su
  * alternativo, la maniobra y la reserva. Las cuatro partidas de

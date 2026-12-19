@@ -15,6 +15,10 @@
  * cuando se toca `modelos/`.
  *
  *     npm run modelos
+ *     npm run modelos -- uh-1h      (solo los guiones con eso en el nombre)
+ *
+ * Con un nombre, solo esos: rehacerlos todos tarda y no hace falta para
+ * mirar uno nuevo. Antes de publicar, todos.
  *
  * Comprueba tres cosas de cada avión:
  *
@@ -29,8 +33,10 @@ import { readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 
 const CARPETA = "modelos";
+const cuales = process.argv.slice(2);
 const guiones = readdirSync(CARPETA)
   .filter((f) => /^(jaz|trafico|sitio)-.*\.py$/.test(f))
+  .filter((f) => !cuales.length || cuales.some((c) => f.includes(c)))
   .sort();
 
 if (!guiones.length) {

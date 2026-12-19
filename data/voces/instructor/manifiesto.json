@@ -1363,6 +1363,18 @@
       "ms": 25307,
       "h": "8ed620a7d9"
     },
+    "explica.foto.itaipu.texto": {
+      "ms": 13207,
+      "h": "3483960841"
+    },
+    "explica.foto.monday.texto": {
+      "ms": 14707,
+      "h": "6674d7a78a"
+    },
+    "explica.foto.trinidad.texto": {
+      "ms": 15107,
+      "h": "4b894eab88"
+    },
     "explica.galones.texto": {
       "ms": 20707,
       "h": "a211ccaa44"
@@ -1795,6 +1807,26 @@
       "ms": 924,
       "h": "c0b912d07a"
     },
+    "mission.gigantes.cierre": {
+      "ms": 8807,
+      "h": "0c19bc8895"
+    },
+    "mission.gigantes.monday": {
+      "ms": 5407,
+      "h": "79ee968df2"
+    },
+    "mission.gigantes.presenta": {
+      "ms": 8307,
+      "h": "a4ff296300"
+    },
+    "mission.jesuiticas.cierre": {
+      "ms": 6907,
+      "h": "8ae3e30acb"
+    },
+    "mission.jesuiticas.presenta": {
+      "ms": 8007,
+      "h": "7f8da7c315"
+    },
     "mission.lomas.name": {
       "ms": 842,
       "h": "97c0d210f7"
@@ -1830,6 +1862,18 @@
     "mission.rioabajo.name": {
       "ms": 871,
       "h": "3f40b37a7f"
+    },
+    "mission.sangre.cierre": {
+      "ms": 6807,
+      "h": "8b9d2822d1"
+    },
+    "mission.sangre.concepcion": {
+      "ms": 8307,
+      "h": "691579dc37"
+    },
+    "mission.sangre.presenta": {
+      "ms": 14607,
+      "h": "a71c3bc4ac"
     },
     "mission.started": {
       "ms": 506,
@@ -2851,6 +2895,14 @@
       "ms": 4507,
       "h": "bdc2899cdf"
     },
+    "vuelo.carga.nevera.rota": {
+      "ms": 5807,
+      "h": "4332d6184c"
+    },
+    "vuelo.carga.nevera.suave": {
+      "ms": 2329,
+      "h": "49b42e9aae"
+    },
     "vuelo.carga.rota": {
       "ms": 5307,
       "h": "a863bad652"
@@ -3338,6 +3390,10 @@
     "vuelo.narizYQuitaElGas": {
       "ms": 2341,
       "h": "abd842db68"
+    },
+    "vuelo.nevera.sinFrio": {
+      "ms": 6607,
+      "h": "3dc8c7103b"
     },
     "vuelo.niveladaAsistida": {
       "ms": 6707,
@@ -7743,6 +7799,48 @@
     ],
     "arco.instructora.jubilacion": [
       "arco.instructora.jubilacion"
+    ],
+    "mission.gigantes.presenta": [
+      "mission.gigantes.presenta"
+    ],
+    "mission.gigantes.monday": [
+      "mission.gigantes.monday"
+    ],
+    "mission.gigantes.cierre": [
+      "mission.gigantes.cierre"
+    ],
+    "mission.jesuiticas.presenta": [
+      "mission.jesuiticas.presenta"
+    ],
+    "mission.jesuiticas.cierre": [
+      "mission.jesuiticas.cierre"
+    ],
+    "explica.foto.itaipu.texto": [
+      "explica.foto.itaipu.texto"
+    ],
+    "explica.foto.monday.texto": [
+      "explica.foto.monday.texto"
+    ],
+    "explica.foto.trinidad.texto": [
+      "explica.foto.trinidad.texto"
+    ],
+    "mission.sangre.presenta": [
+      "mission.sangre.presenta"
+    ],
+    "mission.sangre.concepcion": [
+      "mission.sangre.concepcion"
+    ],
+    "mission.sangre.cierre": [
+      "mission.sangre.cierre"
+    ],
+    "vuelo.carga.nevera.suave": [
+      "vuelo.carga.nevera.suave"
+    ],
+    "vuelo.carga.nevera.rota": [
+      "vuelo.carga.nevera.rota"
+    ],
+    "vuelo.nevera.sinFrio": [
+      "vuelo.nevera.sinFrio"
     ]
   }
 }

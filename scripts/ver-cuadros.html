@@ -52,6 +52,8 @@
   // Toda la flota, el helicóptero incluido: vive en `AERONAVES`.
   import { aeronavePorId } from "/src/flight/aeronaves.ts";
   import { lecturaDeLaVms } from "/src/flight/vms.ts";
+  import { lecturaDeLosRelojes } from "/src/flight/relojes-del-helicoptero.ts";
+  import { UH_1H_EN_DESARROLLO } from "/src/flight/uh-1h-en-desarrollo.ts";
   import {
     cargaParaLaRuta,
     comoVaElDeposito,
@@ -91,12 +93,16 @@
     "jaz-20": [78, 1400],
     "jaz-25": [92, 2100],
     "jaz-40": [140, 4500],
+    // El Twin Otter: faltaba, y sin él la página paraba en «undefined is not iterable».
+    "jaz-50": [150, 8000],
     "jaz-60": [190, 9000],
     "jaz-90": [280, 18000],
     "jaz-110": [300, 25000],
     "jaz-120": [320, 31000],
     // El helicóptero, en crucero bajo: a 90 kt y 1.500 ft, a 300 ft del suelo.
     "super-puma": [90, 1500],
+    // El UH-1H, fuera de la flota: solo con `?solo=uh-1h`. A 80 kt, de crucero.
+    "uh-1h": [80, 1500],
   };
 
   const todo = document.getElementById("todo");
@@ -108,11 +114,17 @@
   const peldano = Number(
     new URLSearchParams(location.search).get("peldano") ?? 4,
   );
-  for (const m of FLOTA) {
+  /*
+   * El UH-1H todavía no es de la flota (`flight/uh-1h-en-desarrollo.ts`): sale
+   * solo si se pide por su nombre, para que el banco de los cuadros siga
+   * mirando los de siempre.
+   */
+  const LISTA = solo === "uh-1h" ? [{ id: "uh-1h" }] : FLOTA;
+  for (const m of LISTA) {
     // Por su identificador, que el del helicóptero no es `jaz-70`. Ver `Modelo.id`.
     const id = m.id;
     if (solo && id !== solo) continue;
-    const ficha = aeronavePorId(id);
+    const ficha = id === "uh-1h" ? UH_1H_EN_DESARROLLO : aeronavePorId(id);
     const [kt, pies] = VUELO[id];
     const caja = document.createElement("div");
     caja.className = "ficha";
@@ -147,6 +159,26 @@
            * Y la VMS del helicóptero, a la potencia de crucero: el modelo a
            * mitad de lo que puede dar, con el rotor en sus vueltas.
            */
+          /*
+           * Y los relojes del de agujas, a la potencia de crucero: unos 30 psi,
+           * con el motor a la mitad de lo que daría con este aire.
+           */
+          relojes: ficha.helicoptero?.relojes
+            ? lecturaDeLosRelojes(
+                ficha.helicoptero,
+                {
+                  vueltasPorUno: 1,
+                  par: 0.6,
+                  potenciaMotores: 0.6 * 1100 * 745.7,
+                  potenciaDisponible: 1100 * 745.7,
+                  potenciaDelAire: 1100 * 745.7,
+                  potenciaDelMotor: 1340 * 745.7,
+                  arranque: 1,
+                  frenoDelRotor: false,
+                },
+                12,
+              )
+            : null,
           rotor: ficha.helicoptero
             ? lecturaDeLaVms(
                 ficha.helicoptero,

@@ -43,6 +43,7 @@ import { Quaternion, Vector3 } from "three";
 import { AIRE_ESTANDAR, type Aire, GRAVITY, SEA_LEVEL_DENSITY, airDensity } from "./atmosphere";
 import type { FlightState, GroundSampler } from "./model";
 import { caidaContraElSuelo } from "./caida-contra-el-suelo";
+import type { MarcasDeLosRelojes } from "./relojes-del-helicoptero";
 
 const FORWARD_LOCAL = new Vector3(0, 0, -1);
 const RIGHT_LOCAL = new Vector3(1, 0, 0);
@@ -125,7 +126,17 @@ export interface FichaDeHelicoptero {
     /** kg·m², en ejes cuerpo. */
     readonly inercia: { readonly xx: number; readonly yy: number; readonly zz: number };
   };
-  readonly estabilizador: { readonly area: number; readonly brazo: number; readonly pendiente: number };
+  readonly estabilizador: {
+    readonly area: number;
+    readonly brazo: number;
+    readonly pendiente: number;
+    /**
+     * El ángulo al que va calado respecto al fuselaje, rad: negativo, con el borde
+     * de ataque abajo, empuja la cola hacia abajo y levanta el morro al ir deprisa.
+     * Sin poner, cero.
+     */
+    readonly incidencia?: number;
+  };
   readonly deriva: { readonly area: number; readonly brazo: number; readonly altura: number; readonly pendiente: number };
   readonly motores: {
     readonly cuantos: number;
@@ -137,6 +148,12 @@ export interface FichaDeHelicoptero {
     readonly rendimiento: number;
     /** Lo que tardan en responder, s. */
     readonly respuesta: number;
+    /**
+     * **Lo más que deja pasar la transmisión**, W en total, si es menos de lo que
+     * dan los motores: abajo manda ella, y la potencia no cae con la altura
+     * hasta que los motores dan menos que esto. Sin poner, sin tope.
+     */
+    readonly tope?: number;
     /**
      * Lo que tarda un motor parado en dar potencia de vuelo, s: el arrancador, el
      * encendido y la subida del generador de gas. Sin poner, medio minuto.
@@ -150,7 +167,20 @@ export interface FichaDeHelicoptero {
     readonly z: number;
     /** Si se orienta sola, como la de morro: no agarra de lado ni frena. */
     readonly loca?: boolean;
+    /**
+     * Si es un patín y no una rueda: no rueda, así que agarra hacia delante como
+     * de lado, sin freno que pisar. Es el tren del UH-1H.
+     */
+    readonly patin?: boolean;
   }[];
+  /**
+   * **La barra estabilizadora** de Bell: dos pesas en una barra cruzada con las
+   * palas, con su amortiguador, que mete en el cíclico el giro del fuselaje en
+   * cabeceo y en alabeo, retrasado. Lo que añade al cíclico es `ganancia` por lo
+   * que gira, rad por rad/s, pasado por un retraso de `tiempo`, s. Frena los giros
+   * despacio: en un empujón rápido apenas está. Sin poner, no la lleva.
+   */
+  readonly barra?: { readonly ganancia: number; readonly tiempo: number };
   /**
    * **El freno del rotor**: el par que hace, N·m, y por debajo de qué vueltas se
    * puede poner, en tanto por uno de las nominales. Más arriba no se pone: se
@@ -166,6 +196,12 @@ export interface FichaDeHelicoptero {
     readonly conMotor: readonly [number, number];
     readonly sinMotor: readonly [number, number];
   };
+  /**
+   * **Los relojes de su cuadro**, si es un helicóptero de agujas: las marcas de
+   * su manual. Con ellos lleva el cuadro de esferas y no el de pantallas. Ver
+   * `flight/relojes-del-helicoptero.ts`.
+   */
+  readonly relojes?: MarcasDeLosRelojes;
 }
 
 // ── Los mandos ───────────────────────────────────────────────────────────
@@ -562,9 +598,15 @@ export function zonaDelAnillo(descenso: number, avance: number): ZonaDelAnillo {
   return vz < vzN ? "dentro" : "cerca";
 }
 
+/** **Lo que dan los motores** a esta densidad, W, en total, sin contar el tope de la transmisión. */
+export function potenciaDelMotor(f: FichaDeHelicoptero, densidad: number): number {
+  return f.motores.cuantos * f.motores.potencia * Math.pow(densidad / SEA_LEVEL_DENSITY, f.motores.caida);
+}
+
 /** **La potencia que dan los motores** a esta densidad, W, en total. */
 export function potenciaDisponible(f: FichaDeHelicoptero, densidad: number): number {
-  return f.motores.cuantos * f.motores.potencia * Math.pow(densidad / SEA_LEVEL_DENSITY, f.motores.caida);
+  const motores = potenciaDelMotor(f, densidad);
+  return f.motores.tope === undefined ? motores : Math.min(f.motores.tope, motores);
 }
 
 /**
@@ -818,6 +860,22 @@ export interface EstadoDelRotor {
   readonly b1: number;
   /** El aire que atraviesa el disco, m/s. */
   readonly inducida: number;
+  /**
+   * **Todo el aire que cruza el disco**, en tanto por uno de la velocidad de la
+   * punta: lo que echa el rotor menos lo que entra por debajo al bajar, positivo
+   * hacia abajo. Es λ, y con 0 la estela de las palas se queda en el plano del
+   * disco. Ver `audio/rotor.ts`.
+   */
+  readonly flujo: number;
+  /** El avance, μ: lo que se mueve el buje en el plano del disco entre la velocidad de la punta. */
+  readonly avance: number;
+  /**
+   * Lo que darían los motores encendidos del todo con este aire **sin el tope de
+   * la transmisión**, W. Con tope, es lo que mide cuánto le queda al motor antes
+   * de su temperatura y sus vueltas límite, que no es lo que le queda a la caja.
+   * Ver `lecturaDeLosRelojes`.
+   */
+  readonly potenciaDelMotor?: number;
   /** Cuánto han arrancado los motores: 0 parados, 1 dando potencia de vuelo. */
   readonly arranque: number;
   /** Si el freno del rotor está puesto: pedido y por debajo de sus vueltas. */
@@ -845,11 +903,18 @@ export class ModeloDeHelicoptero {
   private frenoDelRotorPuesto = false;
   private a1 = 0;
   private b1 = 0;
+  /** Lo que lleva la barra estabilizadora: el cabeceo y el alabeo que siente, rad/s. */
+  private barraCabeceo = 0;
+  private barraAlabeo = 0;
   private inducida = 10;
   private inducidaCola = 5;
+  private flujo = 0;
+  private avance = 0;
   private descensoRelativo = 0;
   private avanceRelativo = 0;
   private ultimo: EstadoDelRotor;
+  /** Lo que daría el motor con el aire del último paso, sin el tope. Ver `potenciaDelMotor`. */
+  private delMotor = 0;
   private ultimosMandos: MandosDeHelicoptero = mandosNeutros();
   /** Dónde se agarra cada rueda al suelo, o `null` si está en el aire. */
   private readonly anclas: ({ x: number; z: number } | null)[] = [];
@@ -1028,8 +1093,12 @@ export class ModeloDeHelicoptero {
     this.potenciaMotores = 0;
     this.a1 = 0;
     this.b1 = 0;
+    this.barraCabeceo = 0;
+    this.barraAlabeo = 0;
     this.inducida = 10;
     this.inducidaCola = 5;
+    this.flujo = 0;
+    this.avance = 0;
     this.descensoRelativo = 0;
     this.avanceRelativo = 0;
     this.ultimosMandos = mandosNeutros();
@@ -1156,6 +1225,8 @@ export class ModeloDeHelicoptero {
         ? resolverDisco(rot, densidad, vueltas, paso, normal, enElPlano, this.inducida, delSuelo, true)
         : { empuje: 0, inducida: 0, enElDisco: 0, potencia: 0, avance: 0, flujo: 0 };
     this.inducida = principal.inducida;
+    this.flujo = principal.flujo;
+    this.avance = principal.avance;
     // Lo que se baja y se avanza en múltiplos de la inducida en estacionario: dónde está respecto al anillo.
     const enHover = Math.sqrt(Math.max(1, principal.empuje) / (2 * densidad * Math.PI * rot.radio * rot.radio));
     this.descensoRelativo = normal / enHover;
@@ -1178,8 +1249,22 @@ export class ModeloDeHelicoptero {
     const atrasPorVelocidad =
       (2 * ((4 / 3) * paso + rot.torsion - principal.flujo)) / Math.max(0.5, 1 - (mu * mu) / 2);
     const retraso = 16 / (rot.lock * Math.max(1, vueltas));
-    const a1Quiere = mandos.cabeceo * rot.ciclico.cabeceo + (atrasPorVelocidad * uh) / puntas - retraso * q;
-    const b1Quiere = mandos.alabeo * rot.ciclico.alabeo - (atrasPorVelocidad * vh) / puntas - retraso * p;
+    /*
+     * **La barra estabilizadora**, si la lleva: gira con el mástil y, con su
+     * amortiguador, sigue los giros del fuselaje con retraso; lo que se queda
+     * atrás lo mete en el cíclico, contra el giro. Ver `barra` en la ficha.
+     */
+    let barraA = 0;
+    let barraB = 0;
+    if (f.barra) {
+      const sigueLaBarra = 1 - Math.exp(-dt / f.barra.tiempo);
+      this.barraCabeceo += (q - this.barraCabeceo) * sigueLaBarra;
+      this.barraAlabeo += (p - this.barraAlabeo) * sigueLaBarra;
+      barraA = -f.barra.ganancia * this.barraCabeceo;
+      barraB = -f.barra.ganancia * this.barraAlabeo;
+    }
+    const a1Quiere = mandos.cabeceo * rot.ciclico.cabeceo + barraA + (atrasPorVelocidad * uh) / puntas - retraso * q;
+    const b1Quiere = mandos.alabeo * rot.ciclico.alabeo + barraB - (atrasPorVelocidad * vh) / puntas - retraso * p;
     const sigue = 1 - Math.exp(-dt / retraso);
     this.a1 += (a1Quiere - this.a1) * sigue;
     this.b1 += (b1Quiere - this.b1) * sigue;
@@ -1221,6 +1306,7 @@ export class ModeloDeHelicoptero {
       : Math.max(0, this.arranque - dt / (this.fallo ? SE_APAGA_DE_GOLPE : 8));
     const encendido = Math.max(0, (this.arranque - 0.5) / 0.5);
     const delAire = potenciaDisponible(f, densidad);
+    this.delMotor = potenciaDelMotor(f, densidad);
     const disponible = delAire * encendido * encendido;
     const freno = f.frenoDelRotor;
     // El freno solo se pone por debajo de sus vueltas; y puesto, los motores se quedan al ralentí.
@@ -1265,7 +1351,7 @@ export class ModeloDeHelicoptero {
     const est = f.estabilizador;
     {
       const [ue, , we] = enElPunto(-est.brazo, 0, 0);
-      const ataque = Math.atan2(we, Math.max(0.1, Math.abs(ue)));
+      const ataque = Math.atan2(we, Math.max(0.1, Math.abs(ue))) + (est.incidencia ?? 0);
       const v2 = ue * ue + we * we;
       const cl = est.pendiente * Math.max(-0.3, Math.min(0.3, ataque));
       aplicar(0, 0, -0.5 * densidad * v2 * est.area * cl, -est.brazo, 0, 0);
@@ -1316,11 +1402,13 @@ export class ModeloDeHelicoptero {
        */
       const ancla = this.anclas[i] ?? (this.anclas[i] = { x: px, z: pz });
       // La de morro se orienta sola: ni agarra de lado ni lleva freno, y por eso se gira con los pies.
+      // Un patín no rueda: es una rueda con el freno siempre a fondo.
+      const frenoDeEsta = rueda.patin ? 1 : frenoRuedas;
       const agarres = rueda.loca
         ? ([] as const)
         : ([
             [this.right, AGARRE, vy],
-            [this.forward, AGARRE * frenoRuedas, vx],
+            [this.forward, AGARRE * frenoDeEsta, vx],
           ] as const);
       let fx = 0;
       let fy = 0;
@@ -1345,7 +1433,7 @@ export class ModeloDeHelicoptero {
         else fy += tira;
       }
       // Y sin freno, rodando, apenas lo que frena el neumático.
-      fx += -apoyo * RODADURA * (rueda.loca ? 1 : 1 - frenoRuedas) * Math.tanh(vx / 0.1);
+      fx += -apoyo * RODADURA * (rueda.loca ? 1 : 1 - frenoDeEsta) * Math.tanh(vx / 0.1);
       // El apoyo es vertical en el mundo: se pasa a ejes cuerpo.
       const fzMundo = apoyo;
       aplicar(
@@ -1403,7 +1491,8 @@ export class ModeloDeHelicoptero {
     rotores: number,
   ): EstadoDelRotor {
     const f = this.ficha;
-    const despegue = f.motores.cuantos * f.motores.potencia;
+    // El cien por cien del par es lo más que se puede dar: el tope de la transmisión, si lo hay.
+    const despegue = Math.min(f.motores.tope ?? Infinity, f.motores.cuantos * f.motores.potencia);
     return {
       vueltas: this.vueltas,
       vueltasPorUno: this.vueltas / f.rotor.vueltas,
@@ -1411,12 +1500,15 @@ export class ModeloDeHelicoptero {
       par: this.vueltas > 1 ? (this.potenciaMotores / this.vueltas) / (despegue / f.rotor.vueltas) : 0,
       potenciaDisponible: disponible,
       potenciaDelAire: delAire,
+      potenciaDelMotor: this.delMotor,
       potenciaRotores: rotores,
       empuje,
       empujeCola,
       a1: this.a1,
       b1: this.b1,
       inducida: this.inducida,
+      flujo: this.flujo,
+      avance: this.avance,
       arranque: this.arranque,
       frenoDelRotor: this.frenoDelRotorPuesto,
     };

@@ -19,6 +19,26 @@
       "ms": 4207,
       "h": "71a826a528"
     },
+    "mission.gigantes.tripulacion.cierre": {
+      "ms": 2933,
+      "h": "849ca57350"
+    },
+    "mission.gigantes.tripulacion.monday": {
+      "ms": 2710,
+      "h": "a56ec85f82"
+    },
+    "mission.gigantes.tripulacion.presenta": {
+      "ms": 4807,
+      "h": "8c05f70c84"
+    },
+    "mission.jesuiticas.tripulacion.cierre": {
+      "ms": 2375,
+      "h": "5385757ec7"
+    },
+    "mission.jesuiticas.tripulacion.presenta": {
+      "ms": 2766,
+      "h": "0c48033755"
+    },
     "mission.niebla.tripulacion.ayolas": {
       "ms": 4207,
       "h": "100c3e4a67"
@@ -34,6 +54,18 @@
     "mission.niebla.tripulacion.presenta": {
       "ms": 3107,
       "h": "5ddf98e90b"
+    },
+    "mission.sangre.tripulacion.cierre": {
+      "ms": 2912,
+      "h": "18f849ec84"
+    },
+    "mission.sangre.tripulacion.concepcion": {
+      "ms": 3507,
+      "h": "bc20fb2f5d"
+    },
+    "mission.sangre.tripulacion.presenta": {
+      "ms": 5007,
+      "h": "7bc3b333f3"
     },
     "mission.traslado.tripulacion.asuncion": {
       "ms": 3407,
@@ -77,6 +109,21 @@
     "mission.creciente.tripulacion.rio": [
       "mission.creciente.tripulacion.rio"
     ],
+    "mission.gigantes.tripulacion.cierre": [
+      "mission.gigantes.tripulacion.cierre"
+    ],
+    "mission.gigantes.tripulacion.monday": [
+      "mission.gigantes.tripulacion.monday"
+    ],
+    "mission.gigantes.tripulacion.presenta": [
+      "mission.gigantes.tripulacion.presenta"
+    ],
+    "mission.jesuiticas.tripulacion.cierre": [
+      "mission.jesuiticas.tripulacion.cierre"
+    ],
+    "mission.jesuiticas.tripulacion.presenta": [
+      "mission.jesuiticas.tripulacion.presenta"
+    ],
     "mission.niebla.tripulacion.ayolas": [
       "mission.niebla.tripulacion.ayolas"
     ],
@@ -88,6 +135,15 @@
     ],
     "mission.niebla.tripulacion.presenta": [
       "mission.niebla.tripulacion.presenta"
+    ],
+    "mission.sangre.tripulacion.cierre": [
+      "mission.sangre.tripulacion.cierre"
+    ],
+    "mission.sangre.tripulacion.concepcion": [
+      "mission.sangre.tripulacion.concepcion"
+    ],
+    "mission.sangre.tripulacion.presenta": [
+      "mission.sangre.tripulacion.presenta"
     ],
     "mission.traslado.tripulacion.asuncion": [
       "mission.traslado.tripulacion.asuncion"

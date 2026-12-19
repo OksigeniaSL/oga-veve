@@ -24,8 +24,13 @@
 
 import type { FlightState } from "../flight/model";
 
-/** Qué se lleva. Hoy, la radio de «La creciente»; el dibujo sale de aquí. */
-export type QueSeLleva = "radio";
+/**
+ * Qué se lleva: la radio de «La creciente» o la nevera con la sangre del
+ * traslado urgente. El dibujo sale de aquí. La nevera es una cosa y se golpea
+ * como una cosa; lo que va dentro no se dibuja nunca roto. Ver
+ * `missions/nevera.ts`.
+ */
+export type QueSeLleva = "radio" | "nevera";
 
 /**
  * **Cómo está**, en tres escalones que se distinguen de un vistazo: entera,

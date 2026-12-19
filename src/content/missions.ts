@@ -13,6 +13,7 @@
  */
 
 import type { Mission, Sitio } from "../missions/types";
+import type { Mirador } from "../missions/mirador";
 
 /**
  * El primer vuelo. Despegar, ir hasta el cerro y volver a casa.
@@ -691,6 +692,287 @@ export const TRASLADO_A_ASUNCION: Mission = {
   ],
 };
 
+/*
+ * ## Sangre para Concepción: el traslado con reloj
+ *
+ * La versión avanzada del traslado del issue #29: un transporte urgente en el
+ * que **la urgencia y la mano suave tiran para lados opuestos**, que es el
+ * dilema de un piloto sanitario. Lo que se lleva es sangre, en una nevera,
+ * del banco de sangre de la capital al hospital de Concepción, donde alguien
+ * la necesita. Lo sanitario entra por la urgencia y el traslado, como pide la
+ * nota de criterio del issue.
+ *
+ * **Por qué sangre y no un órgano.** Las dos son las del issue, pero la sangre
+ * se cuenta sin miedo a quien tiene cuatro años —se dona, se guarda en frío y
+ * se lleva a quien la necesita— y su camino de verdad es éste: del banco de la
+ * capital a los hospitales del interior. Un órgano viaja al revés, del
+ * donante al centro de trasplante, que en el Paraguay está en Asunción.
+ *
+ * **Por qué de Asunción a Concepción.** Es la misma línea que el traslado de
+ * H279, en el sentido de la sangre: doscientos kilómetros casi por el
+ * meridiano, con campos que ya están en el juego. Silvio Pettirossi trae
+ * Concepción como destino, y el juego le pone de alternativo Pedro Juan
+ * Caballero, a 185 km —el más cercano de los que se montan con ella, ver
+ * `elAlterno`—.
+ *
+ * **La urgencia se gana como se gana de verdad**, y la misión lo enseña en
+ * ese orden:
+ *
+ * - **La prioridad del control.** El plan de vuelo lleva en la casilla 18
+ *   `STS/HOSP`, «vuelo sanitario declarado por las autoridades médicas»
+ *   (OACI, Doc 4444, PANS-ATM, apéndice 2; `MEDEVAC` es para una evacuación
+ *   con vida en riesgo, y aquí no va nadie a bordo). Con eso el control sabe
+ *   que es sanitario y puede darle prioridad; no la garantiza, y por eso la
+ *   voz dice «sabe que vamos con apuro» y no «nos deja pasar». La radio del
+ *   juego todavía no la da: la cuenta la instructora. Ver el ADR 0037.
+ * - **La ruta directa**: no hay puntos por el camino, solo la flecha a
+ *   Concepción.
+ * - **No perder tiempo en tierra**: el frío corre desde que empieza la
+ *   misión, en tierra igual que en el aire.
+ *
+ * **El reloj es el frío de la nevera**, y no empuja a nadie a lo inseguro:
+ * sale cargado para el plan entero, como el combustible —ver `tiempoDelPlan`
+ * y `missions/nevera.ts`—, así que una frustrada y un desvío al alternativo
+ * caben dentro. En la avioneta son tres horas largas para un vuelo de una;
+ * lo que no cabe es una hora parado.
+ *
+ * **La mano suave cuenta como en «La creciente»**: la nevera es una cosa, y se
+ * golpea y se raja como la radio. Lo de dentro no se dibuja nunca. Sin
+ * `gentle`: la misión no castiga.
+ *
+ * Concepción, el centro de su pista en el mundo de Silvio Pettirossi:
+ * (9.334, −199.974), a 200 km. El círculo de mil cien metros abarca sus mil
+ * ochocientos sesenta y dos de pista.
+ */
+
+/** El centro de la pista de Concepción, en el mundo de Silvio Pettirossi. */
+export const CONCEPCION_DESDE_ASUNCION: Sitio = { x: 9334, z: -199974, radius: 1100 };
+
+export const SANGRE_A_CONCEPCION: Mission = {
+  id: "sangre-a-concepcion",
+  nameKey: "mission.sangre.name",
+  scenario: "pettirossi",
+  destino: "concepcion",
+  carga: "nevera",
+  presenta: {
+    dibujo: "salida",
+    instructora: "mission.sangre.presenta",
+    corta: "mission.sangre.presenta.corta",
+    tripulacion: "mission.sangre.tripulacion.presenta",
+  },
+  cierra: {
+    dibujo: "pista-de-hoy",
+    instructora: "mission.sangre.cierre",
+    corta: "mission.sangre.cierre.corta",
+    tripulacion: "mission.sangre.tripulacion.cierre",
+  },
+  objectives: [
+    { kind: "takeoff" },
+    {
+      kind: "land",
+      sitio: CONCEPCION_DESDE_ASUNCION,
+      rotulo: "mision.sangre.concepcion",
+      dice: {
+        dibujo: "pista-de-hoy",
+        instructora: "mission.sangre.concepcion",
+        corta: "mission.sangre.concepcion.corta",
+        tripulacion: "mission.sangre.tripulacion.concepcion",
+      },
+    },
+  ],
+};
+
+/*
+ * ## Las misiones de mirador: los gigantes de agua y las misiones jesuíticas
+ *
+ * Dos del issue #29 que no tenían servicio, hechas con la mitad que pedía el
+ * #87: **ir a un sitio, mirarlo desde donde se entiende y llevarse la foto al
+ * álbum**. La foto se gana poniéndose donde se ve —la altura, la distancia y
+ * el lado desde los que se lee lo que se enseña—, no tocando un botón; ver
+ * `missions/mirador.ts`. Y lo que cuenta la instructora con la foto en la
+ * tarjeta es **lo que se ve y por qué es así**, nada más.
+ *
+ * **Los sitios son los que ya tienen modelo**, y el punto de cada uno es
+ * exactamente donde se dibuja: su origen en `data/sitios/sitios.json` llevado
+ * al mundo de la misión con `enSuMarco` —el marco del suelo que lo dibuja,
+ * ver `dondeSeDibuja`—, con el origen del aeródromo de casa. Su cota es la de
+ * la ficha, que es la del modelo. Lo comprueba `miradores.test.ts`.
+ *
+ * ### Gigantes de agua, desde Guaraní
+ *
+ * El issue la ponía de Ciudad del Este a los Saltos del Monday «con Itaipú
+ * visible a cincuenta kilómetros»; desde Guaraní, que está en Minga Guazú, los
+ * dos caen a una vuelta corta: Itaipú a 25,8 km al estenordeste y el Monday a
+ * 23,9 km al estesureste, a diecisiete el uno del otro.
+ *
+ * - **Itaipú**, (25.271,5; −5.430,7) en el mundo de Guaraní, a 225 m: la
+ *   cresta de la presa principal (OSM, vía 32236291). **Se mira desde el
+ *   río**, aguas abajo, que es al sur —el puente de la Amistad, catorce
+ *   kilómetros al sur, está aguas abajo (es.wikipedia, «Represa de Itaipú»)—,
+ *   y **más alto que la cresta**: solo desde ahí se ve a la vez el lago
+ *   detrás de la pared y el río al pie. Lo que se enseña es eso: el salto,
+ *   «la diferencia entre el nivel del embalse y el del río al pie de la
+ *   presa», 118 metros de proyecto (en.wikipedia, «Itaipu Dam»), 120 de caída
+ *   bruta (es.wikipedia). En el juego, el lago está a 220 y el río a unos 105
+ *   (ADR 0022). Entre 1,5 y 7 km, de 100 a 1.500 m sobre la cresta y desde
+ *   el sur, sesenta grados a cada lado.
+ * - **Los Saltos del Monday**, (20.800; 11.738,4), a 150 m: el salto (OSM,
+ *   nodo 4218536799). Unos cuarenta metros de alto y ciento veinte de ancho,
+ *   tres caídas principales, «sobre la negra piedra basáltica» (es.wikipedia,
+ *   «Cataratas del Monday»). **Se miran desde el cañón**, del lado adonde cae
+ *   el agua: medido en el parche de relieve `data/terrain/parches/itaipu.bin`,
+ *   el río llega desde el oeste a unos 160-190 m y, pasado el salto, el cañón
+ *   sale hacia el este a 117-130 durante seiscientos metros y luego tuerce al
+ *   sur. Desde aguas arriba solo se ve un río que se acaba; desde el este se
+ *   ve la cara por la que cae. Por qué cae así lo cuenta National Geographic
+ *   Education («Waterfall»): el agua corre sobre roca dura, cae por su borde y
+ *   abajo va cavando el pozo. Entre 300 m y 3 km, de 230 a 900 m sobre el
+ *   salto —la meseta de alrededor está a 200-240— y desde el este, setenta
+ *   grados a cada lado.
+ *
+ * ### Las misiones jesuíticas, desde Encarnación
+ *
+ * Trinidad, que tiene modelo; Jesús no, así que no entra.
+ *
+ * - **Trinidad**, (13.405,8; −10.623,2) en el mundo de Encarnación, a 17 km
+ *   al nordeste: el origen del modelo (OSM, vía 129913306), la iglesia mayor.
+ *   A 159 m: la loma de verdad, con el parche fino de Trinidad (ADR 0022). Se
+ *   mira **desde arriba** y cerca: así se lee el trazado que tenían todas las
+ *   reducciones, una gran plaza cuadrada con la iglesia, el cementerio y la
+ *   escuela en un lado y casas en los otros tres, y calles con soportales
+ *   «para no mojarse durante la época de lluvias», según las recomendaciones
+ *   españolas para pueblos nuevos (es.wikipedia, «Misiones jesuíticas
+ *   guaraníes», organización espacial). A menos de 1.200 m en planta y de 150
+ *   a 1.000 m sobre las ruinas, por cualquier lado, y dándole la vuelta: tan
+ *   cerca y tan arriba, de frente lo tapa el capó, y se mira por la ventanilla.
+ *
+ * Las dos acaban volviendo a casa. Sin `gentle`: lo que se pide es la foto.
+ */
+
+/** La cresta de Itaipú, en el mundo de Guaraní. */
+export const ITAIPU_DESDE_GUARANI = { x: 25271.5, z: -5430.7, cota: 225 };
+
+/** El salto del Monday, en el mundo de Guaraní. */
+export const MONDAY_DESDE_GUARANI = { x: 20800, z: 11738.4, cota: 150 };
+
+/** La iglesia mayor de Trinidad, en el mundo de Encarnación. */
+export const TRINIDAD_DESDE_ENCARNACION = { x: 13405.8, z: -10623.2, cota: 159 };
+
+export const MIRADOR_DE_ITAIPU: Mirador = {
+  ...ITAIPU_DESDE_GUARANI,
+  cerca: 1500,
+  lejos: 7000,
+  bajo: 100,
+  alto: 1500,
+  lado: { rumbo: 180, abre: 60 },
+  foto: "itaipu",
+};
+
+export const MIRADOR_DEL_MONDAY: Mirador = {
+  ...MONDAY_DESDE_GUARANI,
+  cerca: 300,
+  lejos: 3000,
+  // El salto está en un cañón, por debajo de la meseta, que va de 200 a 240:
+  // 230 sobre el salto son unos 150 sobre la meseta, quinientos pies. Más bajo
+  // salta el aviso de terreno, como saltó en el banco a ochenta sobre el salto.
+  bajo: 230,
+  alto: 900,
+  lado: { rumbo: 90, abre: 70 },
+  foto: "monday",
+};
+
+export const MIRADOR_DE_TRINIDAD: Mirador = {
+  ...TRINIDAD_DESDE_ENCARNACION,
+  cerca: 0,
+  lejos: 1200,
+  bajo: 150,
+  alto: 1000,
+  foto: "trinidad",
+};
+
+export const GIGANTES_DE_AGUA: Mission = {
+  id: "gigantes-de-agua",
+  nameKey: "mission.gigantes.name",
+  scenario: "guarani",
+  presenta: {
+    dibujo: "foto-itaipu",
+    instructora: "mission.gigantes.presenta",
+    corta: "mission.gigantes.presenta.corta",
+    tripulacion: "mission.gigantes.tripulacion.presenta",
+  },
+  cierra: {
+    dibujo: "foto-monday",
+    instructora: "mission.gigantes.cierre",
+    corta: "mission.gigantes.cierre.corta",
+    tripulacion: "mission.gigantes.tripulacion.cierre",
+  },
+  objectives: [
+    { kind: "takeoff" },
+    {
+      kind: "mirar",
+      mirador: MIRADOR_DE_ITAIPU,
+      rotulo: "mision.gigantes.itaipu",
+      // Al despegar, sin voz —ya lo dijo al empezar—: la foto que se busca, en la tarjeta.
+      dice: { dibujo: "foto-itaipu" },
+      alSacarla: {
+        dibujo: "foto-itaipu",
+        instructora: "explica.foto.itaipu.texto",
+        corta: "explica.foto.itaipu.corta",
+      },
+    },
+    {
+      kind: "mirar",
+      mirador: MIRADOR_DEL_MONDAY,
+      rotulo: "mision.gigantes.monday",
+      dice: {
+        dibujo: "foto-monday",
+        instructora: "mission.gigantes.monday",
+        corta: "mission.gigantes.monday.corta",
+        tripulacion: "mission.gigantes.tripulacion.monday",
+      },
+      alSacarla: {
+        dibujo: "foto-monday",
+        instructora: "explica.foto.monday.texto",
+        corta: "explica.foto.monday.corta",
+      },
+    },
+    { kind: "land" },
+  ],
+};
+
+export const MISIONES_JESUITICAS: Mission = {
+  id: "misiones-jesuiticas",
+  nameKey: "mission.jesuiticas.name",
+  scenario: "encarnacion",
+  presenta: {
+    dibujo: "foto-trinidad",
+    instructora: "mission.jesuiticas.presenta",
+    corta: "mission.jesuiticas.presenta.corta",
+    tripulacion: "mission.jesuiticas.tripulacion.presenta",
+  },
+  cierra: {
+    dibujo: "foto-trinidad",
+    instructora: "mission.jesuiticas.cierre",
+    corta: "mission.jesuiticas.cierre.corta",
+    tripulacion: "mission.jesuiticas.tripulacion.cierre",
+  },
+  objectives: [
+    { kind: "takeoff" },
+    {
+      kind: "mirar",
+      mirador: MIRADOR_DE_TRINIDAD,
+      rotulo: "mision.jesuiticas.trinidad",
+      dice: { dibujo: "foto-trinidad" },
+      alSacarla: {
+        dibujo: "foto-trinidad",
+        instructora: "explica.foto.trinidad.texto",
+        corta: "explica.foto.trinidad.corta",
+      },
+    },
+    { kind: "land" },
+  ],
+};
+
 export const MISSIONS: readonly Mission[] = [
   PRIMER_VUELO,
   VUELTA_AL_VALLE,
@@ -701,6 +983,9 @@ export const MISSIONS: readonly Mission[] = [
   LA_CRECIENTE,
   LA_NIEBLA,
   TRASLADO_A_ASUNCION,
+  SANGRE_A_CONCEPCION,
+  GIGANTES_DE_AGUA,
+  MISIONES_JESUITICAS,
   SALIR_AL_MAR,
   A_ANAGA,
   A_LA_CUMBRE,

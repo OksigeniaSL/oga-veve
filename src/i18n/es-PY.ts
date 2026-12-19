@@ -79,6 +79,7 @@ export const ES_PY = {
   "hud.vspeed": "Subida",
   "hud.rotor": "Vueltas del rotor",
   "hud.par": "Par de los motores",
+  "hud.parDelMotor": "Par del motor",
   "hud.stall": "¡Pérdida! Bajá el morro",
   "hud.pullUp": "El suelo. Subí",
   "hud.runwayEnd": "¡Se acaba la pista!",
@@ -285,6 +286,56 @@ export const ES_PY = {
     "Asunción a la vista. Ambulancia en plataforma. Toma suave.",
   "mission.traslado.tripulacion.cierre": "En Asunción. Paciente entregado a la ambulancia.",
 
+  /*
+   * Sangre para Concepción (#29): el traslado con reloj. La urgencia se gana
+   * con la prioridad, la ruta directa y sin demoras en tierra, no apurando la
+   * mano. Ver `SANGRE_A_CONCEPCION` en `content/missions.ts`.
+   */
+  "mission.sangre.name": "Sangre para Concepción",
+  "mision.sangre.concepcion": "Aterrizar en Concepción",
+  "mission.sangre.presenta":
+    "Hoy llevamos sangre al hospital de Concepción: alguien la necesita. En el plan de vuelo pusimos HOSP, vuelo sanitario, y así la torre sabe que vamos con apuro. Lo rápido es salir sin demora e ir derecho; la nevera tiene frío de sobra, así que volamos suave.",
+  "mission.sangre.presenta.corta": "¡A Concepción!",
+  "mission.sangre.concepcion":
+    "Derecho a Concepción, siguiendo la flecha: ir recto es lo que más tiempo ahorra. Al llegar, bajá despacio y tocá suave: la nevera viaja tranquila.",
+  "mission.sangre.concepcion.corta": "Concepción",
+  "mission.sangre.cierre":
+    "¡Llegamos! La ambulancia ya lleva la sangre al hospital. Rápido no es apurarse: es salir a tiempo, ir derecho y volar suave.",
+  "mission.sangre.cierre.corta": "¡Llegó!",
+  "mission.sangre.tripulacion.presenta":
+    "Vuelo sanitario a Concepción, HOSP en el plan. Ruta directa y sin demoras en tierra.",
+  "mission.sangre.tripulacion.concepcion": "Directo a Concepción. Toma suave: carga frágil.",
+  "mission.sangre.tripulacion.cierre": "En Concepción. Sangre entregada a la ambulancia.",
+
+  "mission.gigantes.name": "Gigantes de agua",
+  "mision.gigantes.itaipu": "La foto de Itaipú, desde el río",
+  "mision.gigantes.monday": "La foto de los saltos, desde el cañón",
+  "mission.gigantes.presenta":
+    "Hoy sacamos fotos de dos gigantes de agua. Primero, la represa de Itaipú: se mira desde el lado del río, un poco más alto que la pared. Seguí la flecha.",
+  "mission.gigantes.presenta.corta": "¡A Itaipú!",
+  "mission.gigantes.monday":
+    "Ahora, los saltos del Monday, al sur. Se miran desde el lado del cañón, adonde cae el agua.",
+  "mission.gigantes.monday.corta": "Al Monday",
+  "mission.gigantes.cierre":
+    "¡Dos gigantes de agua en tu álbum! La represa guarda el agua arriba para hacer luz, y en los saltos el agua cae sola por el escalón de piedra.",
+  "mission.gigantes.cierre.corta": "¡Al álbum!",
+  "mission.gigantes.tripulacion.presenta": "Vuelo de fotos: Itaipú desde aguas abajo y los saltos del Monday.",
+  "mission.gigantes.tripulacion.monday": "Siguiente: saltos del Monday, desde el este.",
+  "mission.gigantes.tripulacion.cierre": "En tierra. Fotos de Itaipú y del Monday, hechas.",
+
+  "mission.jesuiticas.name": "Las misiones jesuíticas",
+  "mision.jesuiticas.trinidad": "La foto de Trinidad, desde arriba",
+  "mission.jesuiticas.presenta":
+    "Hoy vamos a las ruinas de Trinidad, una misión jesuítica. Se mira desde arriba, porque desde arriba se entiende cómo es el pueblo. Seguí la flecha.",
+  "mission.jesuiticas.presenta.corta": "¡A Trinidad!",
+  "mission.jesuiticas.cierre":
+    "¡Trinidad ya está en tu álbum! Las misiones se hacían todas así: la plaza en el medio, la iglesia en un lado y las casas alrededor.",
+  "mission.jesuiticas.cierre.corta": "¡Al álbum!",
+  "mission.jesuiticas.tripulacion.presenta": "Vuelo a Trinidad, para fotografiarla desde la vertical.",
+  "mission.jesuiticas.tripulacion.cierre": "En tierra. Foto de Trinidad, hecha.",
+  "mission.foto": "¡Foto!",
+  "mision.mirar": "Sacar la foto",
+
   "scenario.guarani.name": "Guaraní, Ciudad del Este",
   "scenario.estigarribia.name": "Mariscal Estigarribia, el Chaco",
   "scenario.pedroJuan.name": "Pedro Juan Caballero, Amambay",
@@ -296,6 +347,7 @@ export const ES_PY = {
   "scenario.pettirossi.name": "Silvio Pettirossi",
   "scenario.yvytu.name": "Yvytu Rape, Granja Óga",
   "scenario.chaco.name": "Llanura del Chaco",
+  "scenario.islaYvyty.name": "Isla Yvyty",
   "scenario.tenerife.name": "Tenerife Norte",
   "scenario.laPalma.name": "La Palma",
   "scenario.tenerifeSur.name": "Tenerife Sur",
@@ -3211,6 +3263,15 @@ export const ES_PY = {
     "Ese golpe lo sintió la carga. Con la mano suave, lo que llevamos viaja tranquilo.",
   "vuelo.carga.rota":
     "La radio no aguantó tanto golpe. No pasa nada: la próxima vez, mano suave y a tocar despacio.",
+  /*
+   * Y la nevera de «Sangre para Concepción»: la toma suave, la nevera rajada y
+   * el frío que se acaba, dichos una vez y con calma. Ver `missions/nevera.ts`.
+   */
+  "vuelo.carga.nevera.suave": "¡Qué toma suave! La nevera llegó como nueva.",
+  "vuelo.carga.nevera.rota":
+    "La nevera se rajó con tanto golpe. No pasa nada: la próxima vez, mano suave y a tocar despacio.",
+  "vuelo.nevera.sinFrio":
+    "La nevera se quedó sin frío. Esa sangre vuelve al banco y sale otra; la próxima vez, salimos sin demora y vamos derecho.",
   "vuelo.anillo":
     "Estás bajando dentro del viento que echa tu rotor, y así no te sostiene. Subir el colectivo no te saca: cíclico adelante, ganá velocidad, y salís.",
   /*
@@ -4648,6 +4709,12 @@ export const ES_PY = {
     "De alta a baja, ojo con la caja: con la presión de allá en la ventanilla, el altímetro marcaba de más. Otra vez, y girá la rueda",
   // El cronómetro: la glosa del rótulo HDG, en pequeño, y lo que oye un lector de pantalla.
   "cronometro.glosa": "rumbo",
+  // Las glosas de los relojes del helicóptero de agujas: el rótulo no se traduce. Ver `ui/relojes-del-rotor.ts`.
+  "cuadro.glosa.rotor": "vueltas del motor y del rotor",
+  "cuadro.glosa.par": "fuerza del motor",
+  "cuadro.glosa.egt": "calor del escape",
+  "cuadro.glosa.n1": "vueltas del compresor",
+  "cuadro.glosa.fuel": "combustible",
   "cronometro.etiqueta": "Rumbo {rumbo}, faltan {reloj}",
   /*
    * **«La brújula baila»** (#51, ADR 0031, enmienda H26q): un viraje al norte
@@ -5129,6 +5196,16 @@ export const ES_PY = {
   "explica.sello.teno.corta": "El faro de Teno",
   "explica.sello.teno.texto":
     "El faro de Teno: fuiste a buscar a la gente que se quedó aislada junto al faro y la llevaste al puerto de Garachico, como hicieron los helicópteros del Ejército en 2016. Para eso sirve un helicóptero: se posa donde no hay pista, y a veces ni carretera.",
+  "explica.foto.itaipu.corta": "Itaipú",
+  "explica.foto.itaipu.texto":
+    "¡Foto! Mirá: arriba está el lago, y abajo, el río. La pared los separa, y el lago queda más de cien metros más alto. Por eso hace luz: el agua cae desde el lago hasta las turbinas, al pie de la pared, y al caer las hace girar.",
+  "explica.foto.monday.corta": "Saltos del Monday",
+  "explica.foto.monday.texto":
+    "¡Foto! El río corre sobre piedra negra y dura, el basalto, y donde la piedra hace un escalón, el agua cae unos cuarenta metros. Abajo, la fuerza del agua va cavando la roca: por eso hay un pozo hondo y un cañón.",
+  "explica.foto.trinidad.corta": "Trinidad",
+  "explica.foto.trinidad.texto":
+    "¡Foto! Mirá desde arriba: en el medio está la plaza, grande, donde se juntaba todo el pueblo. En un lado, la iglesia, que es lo más grande; y en los otros, las casas de las familias guaraníes, en filas largas y con galerías para no mojarse cuando llovía.",
+  "cuaderno.fotos": "Tus fotos",
   "explica.sello.pettirossi.corta": "La hazaña de Pettirossi",
   "explica.sello.pettirossi.texto":
     "La hazaña de Pettirossi: volaste en todos los aeródromos del Paraguay. Silvio Pettirossi fue el primer aviador paraguayo, y el aeropuerto de Asunción lleva su nombre.",

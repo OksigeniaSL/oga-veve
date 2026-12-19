@@ -51,6 +51,11 @@ const FICHEROS: Readonly<Record<string, string | undefined>> = Object.fromEntrie
   ]),
 );
 
+/** Si este avión tiene retrato hecho. El UH-1H, fuera del hangar, todavía no. */
+export function tieneRetrato(id: string): boolean {
+  return FICHEROS[id] !== undefined;
+}
+
 /** La dirección del retrato de un avión de la flota. */
 export function retratoDe(id: string): string {
   const base = import.meta.env.BASE_URL ?? "/";

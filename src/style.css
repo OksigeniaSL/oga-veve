@@ -2703,6 +2703,16 @@ body {
   color: rgba(80, 64, 40, 0.32);
 }
 
+/* Las fotos de los miradores, en su fila: el marco de una foto de las de
+   antes, en la tinta del agua de la carta. Ver `ui/fotos-del-album.ts`. */
+.album .foto-del-mirador {
+  display: block;
+  width: 100%;
+  max-width: 72px;
+  height: auto;
+  color: #255f86;
+}
+
 .album__nombre {
   max-width: 100%;
   color: #4a3d2a;
@@ -3429,6 +3439,36 @@ body:is(:has([data-hud="fin"]:not([hidden])), .hay-fin) .pad {
   stroke-width: 2.2;
   stroke-linecap: round;
   stroke-linejoin: round;
+}
+
+/* La gota de la nevera, en el color del dibujo: es un rótulo, no un aviso. */
+.carga__gota {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+}
+
+/* El frío de la nevera: los copos en azul hielo, y el que se fue, un punto
+   apagado en su sitio. Nunca rojo: el frío se va, no salta una alarma. */
+.carga__copo {
+  fill: none;
+  stroke: #a9d8f2;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+
+.carga__copo-ido {
+  fill: currentColor;
+  opacity: 0.35;
+}
+
+/* Los minutos de frío, en los peldaños con cifras: del color del dibujo. */
+.carga__minutos {
+  margin-left: 6px;
+  font-size: 0.85em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .carga--sacude {
@@ -5782,6 +5822,11 @@ button.motor__tecla::after {
   pointer-events: none;
 }
 
+/* La silueta del que no tiene retrato todavía: ver `retrato` en `ui/tablero.ts`. */
+.tablero__silueta {
+  fill: var(--cabina-apagado);
+}
+
 .tablero__hueco {
   fill: rgb(0 0 0 / 0.28);
   stroke: var(--cabina-filo);
@@ -6228,6 +6273,28 @@ button.motor__tecla::after {
 
 .cr__banda--rojo {
   fill: var(--cabina-limite);
+}
+
+/*
+ * La escala de dentro del doble tacómetro del helicóptero de agujas, la del
+ * rotor: a la mitad de radio, con el arco y las cifras más finos para que no
+ * se coman a los de la turbina. Ver `ui/relojes-del-rotor.ts`.
+ */
+.esfera__dentro .esfera__arco {
+  stroke-width: 3;
+}
+
+.esfera__dentro .esfera__cifra {
+  font-size: 7px;
+}
+
+/* La glosa traducida debajo de cada reloj de ese cuadro: el rótulo no se traduce. */
+.esfera__glosa {
+  fill: var(--cabina-apagado);
+  font-family: var(--cabina-fuente);
+  font-size: 10px;
+  font-weight: 500;
+  text-anchor: middle;
 }
 
 /* El rótulo va serigrafiado fuera del cristal, no encima de las agujas. */

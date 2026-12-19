@@ -368,6 +368,7 @@ import type { Lluvia } from "./world/meteo";
 import { createAircraftMesh, type AircraftMesh } from "./world/aircraft-mesh";
 import { HelicopteroComoModelo, estabilizacionDelPeldano } from "./flight/fdm-helicoptero";
 import { lecturaDeLaVms, type LecturaDeLaVms } from "./flight/vms";
+import { lecturaDeLosRelojes, type LecturaDeLosRelojes } from "./flight/relojes-del-helicoptero";
 import { escalaDelRotor, type EscalaDeDial } from "./ui/vms";
 import { sonidoDelRotor } from "./audio/rotor";
 import { RITMO_DEL_COLECTIVO, VELOCIDAD_DE_AUTORROTACION } from "./flight/helicoptero";
@@ -1166,10 +1167,18 @@ import {
   type Mission,
 } from "./missions/types";
 import { mantaDeNiebla, type MantaDeNiebla } from "./world/banco-de-niebla";
+import { ganarFoto } from "./flight/fotos";
+import {
+  pistaDelMirador,
+  porQueNoSeVe,
+  type FotoDeMirador,
+  type PorQueNoSeVe,
+} from "./missions/mirador";
 import { SIN_GENTE, type GenteDeLaMision, type PuntoDeLaPuerta } from "./missions/gente";
 import { aDondeSenala, type Por as PorDeLaAguja } from "./flight/aguja";
 import { missionsFor } from "./content/missions";
 import { CargaFragil, type LoQueLePasa } from "./missions/carga";
+import { FrioDeLaNevera, type LoQuePasaConElFrio } from "./missions/nevera";
 import {
   conViento,
   DEL_HANGAR,
@@ -1890,6 +1899,7 @@ import {
 import {
   cargaDelEjercicio,
   cargaParaElPlan,
+  tiempoDelPlan,
   combustibleDelPlan,
   comoVaElDeposito,
   hayQueLlenar,
@@ -6360,6 +6370,14 @@ export class Game {
    * misión y con cada vuelo que vuelve a empezar. Ver `missions/carga.ts`.
    */
   private carga: CargaFragil | null = null;
+  /**
+   * **El frío de la nevera**, si lo que se lleva es una: el reloj del traslado
+   * urgente. Sale cargado para el plan entero, como el combustible. Ver
+   * `missions/nevera.ts`.
+   */
+  private frio: FrioDeLaNevera | null = null;
+  /** Cuándo empezó la misión de la nevera, en el reloj del juego: su frío corre desde ahí. */
+  private neveraDesde = 0;
   /**
    * **Quien dibuja la gente que sube y baja** en las esperas de una misión.
    * Las figuras, desde el constructor; sin ellas, la espera funciona igual.
@@ -19773,8 +19791,10 @@ export class Game {
    *
    * Ni con una escena del modo inicio en marcha —la voz es de Jazlyn y Ara—,
    * ni con un percance, ni con el final del vuelo puesto, que esconde la
-   * tarjeta: un sello que se gana una vez se celebra entero. Lo que no se
-   * celebre hoy queda guardado para la próxima vez que se esté en tierra.
+   * tarjeta: un sello que se gana una vez se celebra entero. Por eso, si se
+   * apaga en el puesto con alguno por celebrar, el final espera a que salgan
+   * (`terminarAlCelebrar`). Lo que no quepa queda guardado para la próxima vez
+   * que se esté en tierra.
    */
   private celebrarLosSellosSiToca(dt: number): void {
     if (this.esperaEntreSellos > 0) {
@@ -25581,11 +25601,7 @@ export class Game {
     const heli = this.flight instanceof HelicopteroComoModelo ? this.flight.modelo : null;
     this.audio.ponerRotor(
       heli
-        ? sonidoDelRotor(heli.ficha, heli.rotor(), {
-            velocidad: this.flight.state.airspeed,
-            vertical: this.flight.state.verticalSpeed,
-            masa: heli.masaAhora(),
-          })
+        ? sonidoDelRotor(heli.ficha, heli.rotor(), { masa: heli.masaAhora() })
         : null,
     );
     // El mapa, si está abierto. Solo mueve la flecha: el mundo ya está pintado.
@@ -26142,6 +26158,8 @@ export class Game {
         reversas: this.reversa.estados,
         // Y en el helicóptero, la VMS: el FLI, el rotor y sus turbinas. Ver `flight/vms.ts`.
         rotor: this.laVms,
+        // Y en el de agujas, sus relojes. Ver `flight/relojes-del-helicoptero.ts`.
+        relojes: this.losRelojes,
       },
     );
     // Lo que se ve de lo que nombra la instructora, con la cámara y el cuadro de este paso.
@@ -36972,6 +36990,22 @@ export class Game {
   }
   private vmsDeAhora: { reloj: number; flight: unknown; lectura: LecturaDeLaVms } | null = null;
 
+  /**
+   * **Lo que marcan los relojes del helicóptero de agujas** en este paso, de
+   * la misma cuenta que la VMS. `null` en lo que no los lleva. Ver
+   * `flight/relojes-del-helicoptero.ts`.
+   */
+  private get losRelojes(): LecturaDeLosRelojes | null {
+    if (!(this.flight instanceof HelicopteroComoModelo)) return null;
+    const ficha = this.flight.modelo.ficha;
+    if (!ficha.relojes) return null;
+    return lecturaDeLosRelojes(
+      ficha,
+      this.flight.modelo.rotor(),
+      temperaturaExterior(this.flight.state.position.y, this.flight.aireDelDia()),
+    );
+  }
+
   /** La escala del reloj del rotor de este helicóptero, de su ficha; una vez por aeronave. */
   private laEscalaDelRotor(): EscalaDeDial | null {
     if (!this.aircraft.helicoptero) return null;
@@ -38169,7 +38203,14 @@ export class Game {
    * Ver `seVa` y `PELDANOS_QUE_LO_PONEN`.
    */
   private get elDireccionalSeVa(): boolean {
-    return seVa({ esferas: familiaDe(this.aircraft) === "esferas", peldano: this.tier.avisos });
+    /*
+     * El del helicóptero de agujas, no, aunque su cuadro sea de esferas: el
+     * UH-1H lleva brújula giromagnética, esclava del imán, y no el giróscopo
+     * libre de una avioneta que hay que poner en hora. Por verificar con el TM
+     * 55-1520-210-10 (enmienda H290 del ADR 0026).
+     */
+    const esferas = familiaDe(this.aircraft) === "esferas" && !this.aircraft.helicoptero;
+    return seVa({ esferas, peldano: this.tier.avisos });
   }
 
   /**
@@ -40132,7 +40173,15 @@ export class Game {
      * techo, encima del parabrisas, a menos de medio metro de los ojos, como
      * en el Twin Otter de verdad. Ver `_cuadrante_de_techo` en `modelos/comun.py`.
      */
-    const conConsolaDeTecho = !!this.aircraft.helicoptero || this.aircraft.id === "jaz-50";
+    /*
+     * **Y en la del JAZ 20** (H287): con el travesaño del parabrisas a 13°
+     * sobre los ojos, que es lo que pide un 172, la brújula cuelga a setenta
+     * centímetros de la cara, y en el teléfono, en lo más alto de la
+     * pantalla, cae tan de lado que el plano de sesenta le cortaba la mitad
+     * de arriba de la caja.
+     */
+    const conConsolaDeTecho =
+      !!this.aircraft.helicoptero || this.aircraft.id === "jaz-50" || this.aircraft.id === "jaz-20";
     const cercano =
       pasillo && this.elPasillo()?.pantalla
         ? CERCANO_EN_LA_CABINA
@@ -48432,13 +48481,16 @@ export class Game {
    */
   private advanceMission(dt: number): void {
     if (!this.missions.active) return;
-    this.llevarLaCarga();
+    this.llevarLaCarga(dt);
+    // El que había antes de mirar: si era un mirador y se cumple, es la foto.
+    const antes = this.missions.current;
     const event = this.missions.update(this.flight.state, {
       dt,
       motorEnMarcha: this.input.controls.engineOn,
       genteLista: this.gente.lista,
     });
     this.seguirALaGente(event.completed);
+    this.avisarDelMirador(event.completed);
     if (event.mitad) {
       const espera = this.missions.current;
       if (espera?.kind === "wait") this.decirDeLaMision(espera.aMitad);
@@ -48448,6 +48500,8 @@ export class Game {
     this.hud.setMissionProgress(this.missions.progress);
     this.contarLaMision();
     this.updateMissionMarker();
+    const foto = antes?.kind === "mirar" ? antes : null;
+    if (foto) this.sacarLaFoto(foto.mirador.foto);
 
     if (event.finished) {
       this.avisar("achieved");
@@ -48462,12 +48516,55 @@ export class Game {
       if (sello) this.ganarLosSellos([sello]);
     } else {
       this.avisar("success");
-      this.hud.flash(t("mission.step"), 2);
+      this.hud.flash(t(foto ? "mission.foto" : "mission.step"), 2);
       // Si lo que empieza es aterrizar en el alternativo, se decidió irse: ver `desviarAlAlternoDeLaMision`.
       const ahora = this.missions.current;
       if (ahora?.kind === "land" && ahora.enElAlterno) this.desviarAlAlternoDeLaMision();
-      this.decirDeLaMision(ahora?.dice);
+      if (foto?.alSacarla) {
+        /*
+         * **La foto, y lo que se ve en ella**: la tarjeta con la foto mientras
+         * se cuenta. Lo del objetivo siguiente va detrás y solo de voz, sin su
+         * dibujo: que no le quite la tarjeta a la foto mientras se habla de
+         * ella. Ver `alSacarla` en `missions/types.ts`.
+         */
+        this.decirDeLaMision(foto.alSacarla);
+        if (ahora?.dice) this.decirDeLaMision({ ...ahora.dice, dibujo: undefined });
+      } else this.decirDeLaMision(ahora?.dice);
     }
+  }
+
+  /** Lo último que faltaba para la foto, para no repetir la tarjeta. Ver `avisarDelMirador`. */
+  private faltabaParaLaFoto: PorQueNoSeVe | null = null;
+
+  /**
+   * **Más abajo o más arriba, sin palabras**: en un mirador, si ya se está a la
+   * distancia buena y solo falta la altura, la tarjeta de la cámara con su
+   * flecha. Una vez por cambio, no por reloj: vuelve si se sale y se vuelve a
+   * entrar pasado de altura, no porque pase un rato. Ver `pistaDelMirador`.
+   */
+  private avisarDelMirador(cumplido: boolean): void {
+    const o = this.missions.current;
+    if (cumplido || o?.kind !== "mirar" || this.flight.state.onGround) {
+      this.faltabaParaLaFoto = null;
+      return;
+    }
+    const s = this.flight.state;
+    const falta = porQueNoSeVe(o.mirador, s.position, s.heading);
+    if (falta === this.faltabaParaLaFoto) return;
+    this.faltabaParaLaFoto = falta;
+    const pista = pistaDelMirador(falta);
+    if (pista) this.hud.senal.mostrar(pista, "", null, { segundos: 5 });
+  }
+
+  /**
+   * **La foto del mirador, al álbum**: se gana una vez y queda en el cuaderno,
+   * con su hueco hasta entonces. La que ya se tenía se vuelve a ver en la
+   * tarjeta, pero no se gana dos veces. Ver `flight/fotos.ts`.
+   */
+  private sacarLaFoto(id: FotoDeMirador): void {
+    if (this.dePasaje || !ganarFoto(id)) return;
+    this.apuntarCanto(`foto: ${id}`);
+    this.cuadernoUI?.ponerCuaderno(this.cuaderno);
   }
 
   /** La manta de niebla de la misión, si la trae. Ver `ponerLaNiebla`. */
@@ -48525,9 +48622,60 @@ export class Game {
   private empezarLaCarga(): void {
     const que = this.missions.active?.carga;
     this.carga = que ? new CargaFragil(que) : null;
-    this.hud.ponerCarga(
-      this.carga ? { que: this.carga.que, estado: this.carga.estado, celebra: false } : null,
+    /*
+     * **Y la nevera, con frío para el plan**: el tramo al destino, el del
+     * alternativo, la maniobra y la reserva, a su crucero. Es la misma cuenta
+     * que el combustible, y por eso una frustrada o un desvío caben dentro.
+     * Ver `tiempoDelPlan`.
+     */
+    this.frio = null;
+    this.neveraDesde = this.relojDelJuego;
+    this.cargarLaNevera();
+    this.pintarLaCarga(false);
+  }
+
+  /**
+   * La nevera se carga cuando el campo de destino ya está en el vuelo: sin él,
+   * el plan saldría de un vuelo local y el frío sería el de dar una vuelta.
+   * Hasta entonces, la nevera se dibuja sin reloj, **pero el frío ya corre**:
+   * al cargarla se descuenta lo que pasó desde que empezó la misión. El
+   * vecino se monta rodando, y sin esto el tiempo en tierra no contaba, que
+   * es justo lo que la misión enseña a no perder.
+   */
+  private cargarLaNevera(): void {
+    const mision = this.missions.active;
+    if (this.frio || this.carga?.que !== "nevera" || !mision) return;
+    if (mision.destino && !this.campoPorId(mision.destino)) return;
+    const { salida, destino } = this.tramoParaCargar(this.scenario.id, mision.destino ?? this.scenario.id);
+    this.frio = new FrioDeLaNevera(
+      tiempoDelPlan(this.aircraft, tramosDelPlan(salida, destino, this.camposDelVuelo())),
     );
+    const pasado = Math.max(0, this.relojDelJuego - this.neveraDesde);
+    this.frio.paso(pasado);
+    if (import.meta.env.DEV)
+      this.apuntarCanto(`nevera: ${Math.round(this.frio.aguanta / 60)} min de frío, cargada a los ${Math.round(pasado)} s`);
+  }
+
+  /**
+   * **La carga en el HUD**: su dibujo y, con la nevera, su frío. Los minutos,
+   * solo donde la escalera abre las cifras; abajo, los copos y nada más. Ver
+   * `canalesDe` en `flight/escalera.ts`.
+   */
+  private pintarLaCarga(celebra: boolean): void {
+    const carga = this.carga;
+    if (!carga) {
+      this.hud.ponerCarga(null);
+      return;
+    }
+    const frio = this.frio;
+    this.hud.ponerCarga({
+      que: carga.que,
+      estado: carga.estado,
+      celebra,
+      frio: frio
+        ? { copos: frio.copos, minutos: canalesDe(this.tier.avisos).cifra ? frio.minutos : null }
+        : undefined,
+    });
   }
 
   /**
@@ -48536,29 +48684,54 @@ export class Game {
    * peldaños de abajo. En el de cabina no se explica: se ve. Y la misión sigue
    * igual pase lo que pase: la carga no castiga, cuenta.
    */
-  private llevarLaCarga(): void {
+  private llevarLaCarga(dt: number): void {
     const carga = this.carga;
     if (!carga) return;
     const pasa = carga.paso(this.flight.state);
-    this.hud.ponerCarga({ que: carga.que, estado: carga.estado, celebra: carga.celebra });
+    /*
+     * El frío corre hasta que se entrega: con la misión cumplida, la sangre
+     * ya está en la ambulancia y la nevera deja de ser asunto del vuelo.
+     */
+    // La que se carga en este paso ya trae descontado lo que ha pasado.
+    const yaEstaba = this.frio !== null;
+    this.cargarLaNevera();
+    if (this.missions.finished) this.frio?.parar();
+    const conElFrio = yaEstaba ? (this.frio?.paso(dt) ?? null) : null;
+    this.pintarLaCarga(carga.celebra);
+    if (conElFrio) this.contarElFrio(conElFrio);
     if (!pasa) return;
     if (import.meta.env.DEV)
       this.loDeLaMision.push({ que: `carga:${pasa}`, quien: "carga", cuando: Math.round(this.relojDelJuego * 10) / 10 });
-    this.contarLaCarga(pasa);
+    this.contarLaCarga(carga.que, pasa);
   }
 
-  private contarLaCarga(pasa: LoQueLePasa): void {
+  private contarLaCarga(que: CargaFragil["que"], pasa: LoQueLePasa): void {
+    // El golpe vale para cualquier carga; la toma suave y la rota dicen qué se lleva.
+    const nevera = que === "nevera";
     switch (pasa) {
       case "suave":
-        this.explicarUnaVez("vuelo.carga.suave");
+        if (nevera) this.explicarUnaVez("vuelo.carga.nevera.suave");
+        else this.explicarUnaVez("vuelo.carga.suave");
         return;
       case "golpe":
         this.explicarUnaVez("vuelo.carga.golpe");
         return;
       case "rota":
-        this.explicarUnaVez("vuelo.carga.rota");
+        if (nevera) this.explicarUnaVez("vuelo.carga.nevera.rota");
+        else this.explicarUnaVez("vuelo.carga.rota");
         return;
     }
+  }
+
+  /**
+   * **Lo que pasa con el frío**: cada copo que se va, solo dibujado; y si se
+   * va el último, la instructora lo cuenta una vez y con calma en los
+   * peldaños de abajo. No hay más: ni aviso ni color. Ver `missions/nevera.ts`.
+   */
+  private contarElFrio(pasa: LoQuePasaConElFrio): void {
+    if (import.meta.env.DEV)
+      this.loDeLaMision.push({ que: `nevera:${pasa}`, quien: "carga", cuando: Math.round(this.relojDelJuego * 10) / 10 });
+    if (pasa === "sinFrio") this.explicarUnaVez("vuelo.nevera.sinFrio");
   }
 
   /**
