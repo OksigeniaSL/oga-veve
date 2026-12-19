@@ -2994,6 +2994,12 @@ const VISTAS_CON_FISICA: ReadonlySet<CameraMode> = new Set<CameraMode>(["chase",
 
 /** A qué velocidad, m/s, se celebran las gafas: la de rodar, con la carrera ya hecha. */
 const SE_CELEBRAN_LAS_GAFAS = 15;
+/**
+ * **Cuánto espera el final del vuelo a los sellos por celebrar**, s, con el
+ * motor apagado en el puesto: los cuatro de un primer vuelo, uno detrás de
+ * otro y vistos enteros, caben. Ver `terminarAlCelebrar`.
+ */
+const EL_FINAL_ESPERA_A_LOS_SELLOS = 30;
 const AL_TOCAR = 6;
 const MIRA_LOS_PANELES = 1.5;
 
@@ -19831,6 +19837,51 @@ export class Game {
     this.esperaEntreSellos = SE_QUEDA_EL_ARO * 2 + 1;
   }
 
+  /**
+   * **Y si se apaga en el puesto con sellos por celebrar, el final espera a
+   * que salgan.**
+   *
+   * Los sellos esperan a que nadie hable, y rodando al puesto hablan todos: la
+   * comandante con la llegada, el señalero, la torre, el de la cola. En La
+   * Gomera quedaba un segundo libre en veintidós, o ninguno, y en La Palma
+   * (tanda 29) el avión apagó sin celebrar ni uno: ¡Veve!, el del primer
+   * despegue, se quedaba para otro día. El momento tranquilo que llega
+   * siempre es este, con el motor parado, así que el final se aguanta hasta
+   * que salgan uno detrás de otro, el último visto entero. Con tope: lo que no
+   * quepa queda guardado, como siempre, para la próxima vez en tierra.
+   */
+  private terminarAlCelebrar(): void {
+    if (this.dePasaje || this.inicio !== null || !this.quedaPorCelebrar()) {
+      this.terminarElVuelo();
+      return;
+    }
+    this.finalEsperandoALosSellos ??= 0;
+  }
+
+  /** Lo que lleva esperando el final a los sellos, s; null si no espera. */
+  private finalEsperandoALosSellos: number | null = null;
+
+  private quedaPorCelebrar(): boolean {
+    return (
+      this.gafasPorCelebrar ||
+      this.esperaEntreSellos > 0 ||
+      (this.haySellosPorCelebrar && sellosPorCelebrar().length > 0)
+    );
+  }
+
+  private terminarSiYaSeCelebro(dt: number): void {
+    if (this.finalEsperandoALosSellos === null) return;
+    this.finalEsperandoALosSellos += dt;
+    if (
+      this.quedaPorCelebrar() &&
+      this.percance === null &&
+      this.finalEsperandoALosSellos < EL_FINAL_ESPERA_A_LOS_SELLOS
+    )
+      return;
+    this.finalEsperandoALosSellos = null;
+    this.terminarElVuelo();
+  }
+
   private llevarLasGafas(gafas: Gafas): void {
     this.gafas = gafas;
     this.hud.setGafas(gafas.ganadas, gafas.puestas);
@@ -24038,6 +24089,7 @@ export class Game {
     this.celebrarLasGafasSiToca();
     this.mirarLosSellos(dt);
     this.celebrarLosSellosSiToca(dt);
+    this.terminarSiYaSeCelebro(dt);
 
     /*
      * **Y el número en grande, que es otro peldaño.**
@@ -36706,7 +36758,7 @@ export class Game {
          * Salvo apagado en la parada de la W, llegando a la GA 2 (H159): el vuelo acaba en el puesto, cuando el tractor
          * lo ha dejado en él. Ver `engancharALaLlegada`.
          */
-        if (!this.remolque?.empuje.alPuesto || this.remolque.acabado) this.terminarElVuelo();
+        if (!this.remolque?.empuje.alPuesto || this.remolque.acabado) this.terminarAlCelebrar();
       }
     } else if (tocaIrMasDespacio) {
       this.avisoDeVelocidad.dicho();
