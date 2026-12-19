@@ -1911,7 +1911,7 @@ export const EN: Dictionary = {
   "ejercicio.autorrotacion.ahoraUnMotor":
     "The engine has stopped. Look: we're not falling. The air coming up turns the rotor, and we glide down, calmly",
   "ejercicio.autorrotacion.ahoraTuyoUnMotor":
-    "The engine has stopped. Collective down straight away, so the rotor keeps its revs, and the nose to hold seventy knots. The air coming up keeps it turning",
+    "The engine has stopped. Collective down straight away, so the rotor keeps its revs, and the nose to hold sixty knots. The air coming up keeps it turning",
   "ejercicio.autorrotacion.recogida":
     "Close to the ground we lift the nose: we slow down, and the rotor spins faster. With that spin we settle gently",
   "ejercicio.autorrotacion.recogidaTuya":

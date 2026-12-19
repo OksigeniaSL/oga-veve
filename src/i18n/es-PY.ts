@@ -4107,7 +4107,7 @@ export const ES_PY = {
   "ejercicio.autorrotacion.ahoraUnMotor":
     "Ya se paró el motor. Fijate: no nos caemos. El aire que sube hace girar el rotor, y bajamos planeando, tranquilos",
   "ejercicio.autorrotacion.ahoraTuyoUnMotor":
-    "Ya se paró el motor. Colectivo abajo enseguida, para que el rotor no pierda vueltas, y la nariz para sostener setenta nudos. El aire que sube lo hace girar",
+    "Ya se paró el motor. Colectivo abajo enseguida, para que el rotor no pierda vueltas, y la nariz para sostener sesenta nudos. El aire que sube lo hace girar",
   "ejercicio.autorrotacion.recogida":
     "Ya cerca del suelo levantamos la nariz: frenamos, y el rotor gira más rápido. Con ese giro nos posamos suave",
   "ejercicio.autorrotacion.recogidaTuya":
