@@ -10898,6 +10898,14 @@ const vuelo = await page.evaluate(async ([vecesPedidas, destino, peldano, crucer
   }
 
   /*
+   * **Y el final, que con sellos por celebrar espera a que salgan** con el
+   * avión apagado en el puesto, medio minuto como mucho: se le da ese medio
+   * minuto y un poco. Ver `terminarAlCelebrar`.
+   */
+  for (let i = 0; i < 350 && o.fase() === "apagado" && !o.finDeVuelo(); i++)
+    await new Promise((r) => setTimeout(r, 100));
+
+  /*
    * **Y lo que el juego enseña en el campo de llegada, que es de allí.** La
    * torre, la aguja, el cuaderno y el tráfico miraban el campo de casa, así
    * que se toma aquí, con el avión ya apagado en su puesto de allí.
