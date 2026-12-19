@@ -79,6 +79,7 @@ export const ES_PY = {
   "hud.vspeed": "Subida",
   "hud.rotor": "Vueltas del rotor",
   "hud.par": "Par de los motores",
+  "hud.parDelMotor": "Par del motor",
   "hud.stall": "¡Pérdida! Bajá el morro",
   "hud.pullUp": "El suelo. Subí",
   "hud.runwayEnd": "¡Se acaba la pista!",

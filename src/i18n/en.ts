@@ -85,6 +85,7 @@ export const EN: Dictionary = {
   "hud.vspeed": "Vertical speed",
   "hud.rotor": "Rotor speed",
   "hud.par": "Engine torque",
+  "hud.parDelMotor": "Engine torque",
   "hud.stall": "Stall! Lower the nose",
   "hud.pullUp": "Ground. Pull up",
   "hud.runwayEnd": "Runway ending",
