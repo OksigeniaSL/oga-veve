@@ -71,6 +71,8 @@ const partes = await page.evaluate(() => {
     "jaz-110": "linea",
     "jaz-120": "linea",
     "super-puma": "helicoptero",
+    // El Chahã lleva relojes: el cuadro de esferas, con su columna de motor de helicóptero (H290).
+    "uh-1h": "esferas",
   };
   const MOTORES = {
     "jaz-20": 1,
@@ -82,6 +84,7 @@ const partes = await page.evaluate(() => {
     "jaz-110": 2,
     "jaz-120": 4,
     "super-puma": 2,
+    "uh-1h": 1,
   };
   return [...document.querySelectorAll(".ficha")].map((ficha, i) => {
     const id = globalThis.__cuadros[i];
