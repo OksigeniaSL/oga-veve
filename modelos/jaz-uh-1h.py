@@ -341,7 +341,10 @@ def rotor_principal():
         bm = bmesh.new()
         dv = Vector(d)
         _tubo(bm, dv * 0.16, dv * 0.62, 0.07, 12)
-        manguito = malla_de(f"{nombre}-manguito", bm, "oliva-oscuro")
+        # Del gris de la pala y no del oliva de la cabeza: con un solo material
+        # la pala sale como una sola malla, que es lo que el rotor del juego
+        # toma por pala; con dos, el manguito sería otra.
+        manguito = malla_de(f"{nombre}-manguito", bm, "rotor")
         hoja = juntar_en(nombre, [hoja, manguito])
         punta = pala(f"{nombre}-punta", d, arriba, 1, remate,
                      "punta-de-rotor", punta=True)
