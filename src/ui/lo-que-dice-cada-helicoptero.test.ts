@@ -34,6 +34,7 @@ import { explicacionDe as delRegistro } from "./explicaciones";
 import { ponerLasDeSerie } from "./explicaciones-de-serie";
 import { explicacionDe, VOCES_DE_SUS_PIEZAS } from "./explicaciones-del-avion";
 import { Pictogramas, motorMas } from "./pictogramas";
+import { dibujoDelEjercicio } from "./hangar";
 import { columnaDelRotor } from "./relojes-del-rotor";
 import { Tablero } from "./tablero";
 
@@ -244,6 +245,21 @@ describe("los dibujos, con su forma", () => {
     // Sin su forma, un helicóptero no se pinta con la de otro: falla.
     expect(() => Pictogramas.markup("rotor", null)).toThrow();
     expect(() => motorMas("rotor", null)).toThrow();
+  });
+
+  it("el hangar: los ejercicios del helicóptero, con sus patines y sus palas, y el par hacia su lado", () => {
+    for (const id of ["autorrotacion", "estacionario", "efecto-suelo"] as const) {
+      expect(dibujoDelEjercicio(id, uh), id).toContain("Q16.5 12.6");
+      expect(dibujoDelEjercicio(id, sp), id).not.toContain("Q16.5 12.6");
+    }
+    const parUh = dibujoDelEjercicio("par", uh);
+    const parSp = dibujoDelEjercicio("par", sp);
+    expect((parUh.match(/<rect x="11.2"/g) ?? []).length).toBe(1);
+    expect((parSp.match(/<rect x="11.2"/g) ?? []).length).toBe(2);
+    // El UH-1H se va a la derecha: la flecha, en espejo; y el pie, el izquierdo.
+    expect(parUh).toContain("scale(-1 1)");
+    expect(parSp).not.toContain("scale(-1 1)");
+    expect(parUh).not.toBe(parSp);
   });
 
   it("la placa del cuadro, sin retrato, con su silueta de patines", () => {

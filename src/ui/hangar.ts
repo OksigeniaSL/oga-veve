@@ -2292,15 +2292,21 @@ const DIBUJOS_EJERCICIO: Record<Ejercicio["id"], string | ((forma: FormaDeHelico
   cortante: EJ_CORTANTE,
 };
 
+/**
+ * **El dibujo de la ficha de un ejercicio**, con la forma del aparato elegido
+ * si es de helicóptero. Aparte para que la prueba mire los del UH-1H.
+ */
+export function dibujoDelEjercicio(id: Ejercicio["id"], forma: FormaDeHelicoptero | null): string {
+  const dibujo = DIBUJOS_EJERCICIO[id];
+  return typeof dibujo === "string" ? dibujo : forma ? dibujo(forma) : "";
+}
+
 function fichaDeEjercicio(e: Ejercicio, elegido: boolean, forma: FormaDeHelicoptero | null): string {
-  const dibujo = DIBUJOS_EJERCICIO[e.id];
   return `
     <button class="ficha ficha--leccion ficha--ejercicio" type="button" role="radio"
             aria-checked="${elegido}" tabindex="${elegido ? 0 : -1}"
             data-ejercicio="${e.id}">
-      <span class="ficha__lienzo ficha__lienzo--panel">${
-        typeof dibujo === "string" ? dibujo : forma ? dibujo(forma) : ""
-      }</span>
+      <span class="ficha__lienzo ficha__lienzo--panel">${dibujoDelEjercicio(e.id, forma)}</span>
       <span class="ficha__pie">
         <span class="ficha__nombre">${t(`hangar.ejercicio.${e.id}` as never)}</span>
       </span>
