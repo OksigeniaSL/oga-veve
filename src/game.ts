@@ -1177,6 +1177,7 @@ import { SIN_GENTE, type GenteDeLaMision, type PuntoDeLaPuerta } from "./mission
 import { aDondeSenala, type Por as PorDeLaAguja } from "./flight/aguja";
 import { missionsFor } from "./content/missions";
 import { CargaFragil, type LoQueLePasa } from "./missions/carga";
+import { FrioDeLaNevera, type LoQuePasaConElFrio } from "./missions/nevera";
 import {
   conViento,
   DEL_HANGAR,
@@ -1897,6 +1898,7 @@ import {
 import {
   cargaDelEjercicio,
   cargaParaElPlan,
+  tiempoDelPlan,
   combustibleDelPlan,
   comoVaElDeposito,
   hayQueLlenar,
@@ -6367,6 +6369,12 @@ export class Game {
    * misión y con cada vuelo que vuelve a empezar. Ver `missions/carga.ts`.
    */
   private carga: CargaFragil | null = null;
+  /**
+   * **El frío de la nevera**, si lo que se lleva es una: el reloj del traslado
+   * urgente. Sale cargado para el plan entero, como el combustible. Ver
+   * `missions/nevera.ts`.
+   */
+  private frio: FrioDeLaNevera | null = null;
   /**
    * **Quien dibuja la gente que sube y baja** en las esperas de una misión.
    * Las figuras, desde el constructor; sin ellas, la espera funciona igual.
@@ -48443,7 +48451,7 @@ export class Game {
    */
   private advanceMission(dt: number): void {
     if (!this.missions.active) return;
-    this.llevarLaCarga();
+    this.llevarLaCarga(dt);
     // El que había antes de mirar: si era un mirador y se cumple, es la foto.
     const antes = this.missions.current;
     const event = this.missions.update(this.flight.state, {
@@ -48584,9 +48592,53 @@ export class Game {
   private empezarLaCarga(): void {
     const que = this.missions.active?.carga;
     this.carga = que ? new CargaFragil(que) : null;
-    this.hud.ponerCarga(
-      this.carga ? { que: this.carga.que, estado: this.carga.estado, celebra: false } : null,
+    /*
+     * **Y la nevera, con frío para el plan**: el tramo al destino, el del
+     * alternativo, la maniobra y la reserva, a su crucero. Es la misma cuenta
+     * que el combustible, y por eso una frustrada o un desvío caben dentro.
+     * Ver `tiempoDelPlan`.
+     */
+    this.frio = null;
+    this.cargarLaNevera();
+    this.pintarLaCarga(false);
+  }
+
+  /**
+   * La nevera se carga cuando el campo de destino ya está en el vuelo: sin él,
+   * el plan saldría de un vuelo local y el frío sería el de dar una vuelta.
+   * Hasta entonces, la nevera se dibuja sin reloj.
+   */
+  private cargarLaNevera(): void {
+    const mision = this.missions.active;
+    if (this.frio || this.carga?.que !== "nevera" || !mision) return;
+    if (mision.destino && !this.campoPorId(mision.destino)) return;
+    const { salida, destino } = this.tramoParaCargar(this.scenario.id, mision.destino ?? this.scenario.id);
+    this.frio = new FrioDeLaNevera(
+      tiempoDelPlan(this.aircraft, tramosDelPlan(salida, destino, this.camposDelVuelo())),
     );
+    if (import.meta.env.DEV) this.apuntarCanto(`nevera: ${Math.round(this.frio.aguanta / 60)} min de frío`);
+  }
+
+  /**
+   * **La carga en el HUD**: su dibujo y, con la nevera, su frío. Los minutos,
+   * solo donde la escalera abre las cifras; abajo, los copos y nada más. Ver
+   * `canalesDe` en `flight/escalera.ts`.
+   */
+  private pintarLaCarga(celebra: boolean): void {
+    const carga = this.carga;
+    if (!carga) {
+      this.hud.ponerCarga(null);
+      return;
+    }
+    const frio = this.frio;
+    this.hud.ponerCarga({
+      que: carga.que,
+      estado: carga.estado,
+      celebra,
+      frio: frio
+        ? { copos: frio.copos, minutos: canalesDe(this.tier.avisos).cifra ? frio.minutos : null }
+        : undefined,
+    });
   }
 
   /**
@@ -48595,29 +48647,52 @@ export class Game {
    * peldaños de abajo. En el de cabina no se explica: se ve. Y la misión sigue
    * igual pase lo que pase: la carga no castiga, cuenta.
    */
-  private llevarLaCarga(): void {
+  private llevarLaCarga(dt: number): void {
     const carga = this.carga;
     if (!carga) return;
     const pasa = carga.paso(this.flight.state);
-    this.hud.ponerCarga({ que: carga.que, estado: carga.estado, celebra: carga.celebra });
+    /*
+     * El frío corre hasta que se entrega: con la misión cumplida, la sangre
+     * ya está en la ambulancia y la nevera deja de ser asunto del vuelo.
+     */
+    this.cargarLaNevera();
+    if (this.missions.finished) this.frio?.parar();
+    const conElFrio = this.frio?.paso(dt) ?? null;
+    this.pintarLaCarga(carga.celebra);
+    if (conElFrio) this.contarElFrio(conElFrio);
     if (!pasa) return;
     if (import.meta.env.DEV)
       this.loDeLaMision.push({ que: `carga:${pasa}`, quien: "carga", cuando: Math.round(this.relojDelJuego * 10) / 10 });
-    this.contarLaCarga(pasa);
+    this.contarLaCarga(carga.que, pasa);
   }
 
-  private contarLaCarga(pasa: LoQueLePasa): void {
+  private contarLaCarga(que: CargaFragil["que"], pasa: LoQueLePasa): void {
+    // El golpe vale para cualquier carga; la toma suave y la rota dicen qué se lleva.
+    const nevera = que === "nevera";
     switch (pasa) {
       case "suave":
-        this.explicarUnaVez("vuelo.carga.suave");
+        if (nevera) this.explicarUnaVez("vuelo.carga.nevera.suave");
+        else this.explicarUnaVez("vuelo.carga.suave");
         return;
       case "golpe":
         this.explicarUnaVez("vuelo.carga.golpe");
         return;
       case "rota":
-        this.explicarUnaVez("vuelo.carga.rota");
+        if (nevera) this.explicarUnaVez("vuelo.carga.nevera.rota");
+        else this.explicarUnaVez("vuelo.carga.rota");
         return;
     }
+  }
+
+  /**
+   * **Lo que pasa con el frío**: cada copo que se va, solo dibujado; y si se
+   * va el último, la instructora lo cuenta una vez y con calma en los
+   * peldaños de abajo. No hay más: ni aviso ni color. Ver `missions/nevera.ts`.
+   */
+  private contarElFrio(pasa: LoQuePasaConElFrio): void {
+    if (import.meta.env.DEV)
+      this.loDeLaMision.push({ que: `nevera:${pasa}`, quien: "carga", cuando: Math.round(this.relojDelJuego * 10) / 10 });
+    if (pasa === "sinFrio") this.explicarUnaVez("vuelo.nevera.sinFrio");
   }
 
   /**

@@ -264,6 +264,22 @@ export const EN: Dictionary = {
     "Asunción in sight. Ambulance on the apron. Gentle landing.",
   "mission.traslado.tripulacion.cierre": "In Asunción. Patient handed over to the ambulance.",
 
+  "mission.sangre.name": "Blood for Concepción",
+  "mision.sangre.concepcion": "Land at Concepción",
+  "mission.sangre.presenta":
+    "Today we're taking blood to the hospital in Concepción: someone needs it. Our flight plan says HOSP, a medical flight, so the tower knows we're in a hurry. Quick means leaving without delay and flying straight; the cooler has cold to spare, so we fly gently.",
+  "mission.sangre.presenta.corta": "To Concepción!",
+  "mission.sangre.concepcion":
+    "Straight to Concepción, following the arrow: flying straight saves the most time. When we get there, come down slowly and touch down gently: the cooler travels calmly.",
+  "mission.sangre.concepcion.corta": "Concepción",
+  "mission.sangre.cierre":
+    "We made it! The ambulance is taking the blood to the hospital. Quick doesn't mean rushing: it means leaving on time, flying straight and flying gently.",
+  "mission.sangre.cierre.corta": "Delivered!",
+  "mission.sangre.tripulacion.presenta":
+    "Medical flight to Concepción, HOSP in the flight plan. Direct routing, no delays on the ground.",
+  "mission.sangre.tripulacion.concepcion": "Direct to Concepción. Gentle landing: fragile cargo.",
+  "mission.sangre.tripulacion.cierre": "In Concepción. Blood handed over to the ambulance.",
+
   "mission.gigantes.name": "Water giants",
   "mision.gigantes.itaipu": "Photo of Itaipú, from the river",
   "mision.gigantes.monday": "Photo of the falls, from the gorge",
@@ -1374,6 +1390,11 @@ export const EN: Dictionary = {
     "The cargo felt that bump. With a gentle hand, what we carry travels calmly.",
   "vuelo.carga.rota":
     "The radio couldn't take so many bumps. That's all right: next time, a gentle hand and a slow touchdown.",
+  "vuelo.carga.nevera.suave": "What a gentle landing! The cooler arrived like new.",
+  "vuelo.carga.nevera.rota":
+    "The cooler cracked with so many bumps. That's all right: next time, a gentle hand and a slow touchdown.",
+  "vuelo.nevera.sinFrio":
+    "The cooler has run out of cold. That blood goes back to the bank and another one goes out; next time, we leave without delay and fly straight.",
   "vuelo.anillo":
     "You're sinking into the air your own rotor pushes down, and it can't hold you there. More collective won't get you out: cyclic forward, pick up speed, and you're clear.",
   "vuelo.altitudMaxima":

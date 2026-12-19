@@ -285,6 +285,27 @@ export const ES_PY = {
     "Asunción a la vista. Ambulancia en plataforma. Toma suave.",
   "mission.traslado.tripulacion.cierre": "En Asunción. Paciente entregado a la ambulancia.",
 
+  /*
+   * Sangre para Concepción (#29): el traslado con reloj. La urgencia se gana
+   * con la prioridad, la ruta directa y sin demoras en tierra, no apurando la
+   * mano. Ver `SANGRE_A_CONCEPCION` en `content/missions.ts`.
+   */
+  "mission.sangre.name": "Sangre para Concepción",
+  "mision.sangre.concepcion": "Aterrizar en Concepción",
+  "mission.sangre.presenta":
+    "Hoy llevamos sangre al hospital de Concepción: alguien la necesita. En el plan de vuelo pusimos HOSP, vuelo sanitario, y así la torre sabe que vamos con apuro. Lo rápido es salir sin demora e ir derecho; la nevera tiene frío de sobra, así que volamos suave.",
+  "mission.sangre.presenta.corta": "¡A Concepción!",
+  "mission.sangre.concepcion":
+    "Derecho a Concepción, siguiendo la flecha: ir recto es lo que más tiempo ahorra. Al llegar, bajá despacio y tocá suave: la nevera viaja tranquila.",
+  "mission.sangre.concepcion.corta": "Concepción",
+  "mission.sangre.cierre":
+    "¡Llegamos! La ambulancia ya lleva la sangre al hospital. Rápido no es apurarse: es salir a tiempo, ir derecho y volar suave.",
+  "mission.sangre.cierre.corta": "¡Llegó!",
+  "mission.sangre.tripulacion.presenta":
+    "Vuelo sanitario a Concepción, HOSP en el plan. Ruta directa y sin demoras en tierra.",
+  "mission.sangre.tripulacion.concepcion": "Directo a Concepción. Toma suave: carga frágil.",
+  "mission.sangre.tripulacion.cierre": "En Concepción. Sangre entregada a la ambulancia.",
+
   "mission.gigantes.name": "Gigantes de agua",
   "mision.gigantes.itaipu": "La foto de Itaipú, desde el río",
   "mision.gigantes.monday": "La foto de los saltos, desde el cañón",
@@ -3241,6 +3262,15 @@ export const ES_PY = {
     "Ese golpe lo sintió la carga. Con la mano suave, lo que llevamos viaja tranquilo.",
   "vuelo.carga.rota":
     "La radio no aguantó tanto golpe. No pasa nada: la próxima vez, mano suave y a tocar despacio.",
+  /*
+   * Y la nevera de «Sangre para Concepción»: la toma suave, la nevera rajada y
+   * el frío que se acaba, dichos una vez y con calma. Ver `missions/nevera.ts`.
+   */
+  "vuelo.carga.nevera.suave": "¡Qué toma suave! La nevera llegó como nueva.",
+  "vuelo.carga.nevera.rota":
+    "La nevera se rajó con tanto golpe. No pasa nada: la próxima vez, mano suave y a tocar despacio.",
+  "vuelo.nevera.sinFrio":
+    "La nevera se quedó sin frío. Esa sangre vuelve al banco y sale otra; la próxima vez, salimos sin demora y vamos derecho.",
   "vuelo.anillo":
     "Estás bajando dentro del viento que echa tu rotor, y así no te sostiene. Subir el colectivo no te saca: cíclico adelante, ganá velocidad, y salís.",
   /*

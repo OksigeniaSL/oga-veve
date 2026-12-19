@@ -693,6 +693,96 @@ export const TRASLADO_A_ASUNCION: Mission = {
 };
 
 /*
+ * ## Sangre para Concepción: el traslado con reloj
+ *
+ * La versión avanzada del traslado del issue #29: un transporte urgente en el
+ * que **la urgencia y la mano suave tiran para lados opuestos**, que es el
+ * dilema de un piloto sanitario. Lo que se lleva es sangre, en una nevera,
+ * del banco de sangre de la capital al hospital de Concepción, donde alguien
+ * la necesita. Lo sanitario entra por la urgencia y el traslado, como pide la
+ * nota de criterio del issue.
+ *
+ * **Por qué sangre y no un órgano.** Las dos son las del issue, pero la sangre
+ * se cuenta sin miedo a quien tiene cuatro años —se dona, se guarda en frío y
+ * se lleva a quien la necesita— y su camino de verdad es éste: del banco de la
+ * capital a los hospitales del interior. Un órgano viaja al revés, del
+ * donante al centro de trasplante, que en el Paraguay está en Asunción.
+ *
+ * **Por qué de Asunción a Concepción.** Es la misma línea que el traslado de
+ * H279, en el sentido de la sangre: doscientos kilómetros casi por el
+ * meridiano, con campos que ya están en el juego. Silvio Pettirossi trae
+ * Concepción como destino, y el juego le pone de alternativo Pedro Juan
+ * Caballero, a 185 km —el más cercano de los que se montan con ella, ver
+ * `elAlterno`—.
+ *
+ * **La urgencia se gana como se gana de verdad**, y la misión lo enseña en
+ * ese orden:
+ *
+ * - **La prioridad del control.** El plan de vuelo lleva en la casilla 18
+ *   `STS/HOSP`, «vuelo sanitario declarado por las autoridades médicas»
+ *   (OACI, Doc 4444, PANS-ATM, apéndice 2; `MEDEVAC` es para una evacuación
+ *   con vida en riesgo, y aquí no va nadie a bordo). Con eso el control sabe
+ *   que es sanitario y puede darle prioridad; no la garantiza, y por eso la
+ *   voz dice «sabe que vamos con apuro» y no «nos deja pasar». La radio del
+ *   juego todavía no la da: la cuenta la instructora. Ver el ADR 0037.
+ * - **La ruta directa**: no hay puntos por el camino, solo la flecha a
+ *   Concepción.
+ * - **No perder tiempo en tierra**: el frío corre desde que empieza la
+ *   misión, en tierra igual que en el aire.
+ *
+ * **El reloj es el frío de la nevera**, y no empuja a nadie a lo inseguro:
+ * sale cargado para el plan entero, como el combustible —ver `tiempoDelPlan`
+ * y `missions/nevera.ts`—, así que una frustrada y un desvío al alternativo
+ * caben dentro. En la avioneta son tres horas largas para un vuelo de una;
+ * lo que no cabe es una hora parado.
+ *
+ * **La mano suave cuenta como en «La creciente»**: la nevera es una cosa, y se
+ * golpea y se raja como la radio. Lo de dentro no se dibuja nunca. Sin
+ * `gentle`: la misión no castiga.
+ *
+ * Concepción, el centro de su pista en el mundo de Silvio Pettirossi:
+ * (9.334, −199.974), a 200 km. El círculo de mil cien metros abarca sus mil
+ * ochocientos sesenta y dos de pista.
+ */
+
+/** El centro de la pista de Concepción, en el mundo de Silvio Pettirossi. */
+export const CONCEPCION_DESDE_ASUNCION: Sitio = { x: 9334, z: -199974, radius: 1100 };
+
+export const SANGRE_A_CONCEPCION: Mission = {
+  id: "sangre-a-concepcion",
+  nameKey: "mission.sangre.name",
+  scenario: "pettirossi",
+  destino: "concepcion",
+  carga: "nevera",
+  presenta: {
+    dibujo: "salida",
+    instructora: "mission.sangre.presenta",
+    corta: "mission.sangre.presenta.corta",
+    tripulacion: "mission.sangre.tripulacion.presenta",
+  },
+  cierra: {
+    dibujo: "pista-de-hoy",
+    instructora: "mission.sangre.cierre",
+    corta: "mission.sangre.cierre.corta",
+    tripulacion: "mission.sangre.tripulacion.cierre",
+  },
+  objectives: [
+    { kind: "takeoff" },
+    {
+      kind: "land",
+      sitio: CONCEPCION_DESDE_ASUNCION,
+      rotulo: "mision.sangre.concepcion",
+      dice: {
+        dibujo: "pista-de-hoy",
+        instructora: "mission.sangre.concepcion",
+        corta: "mission.sangre.concepcion.corta",
+        tripulacion: "mission.sangre.tripulacion.concepcion",
+      },
+    },
+  ],
+};
+
+/*
  * ## Las misiones de mirador: los gigantes de agua y las misiones jesuíticas
  *
  * Dos del issue #29 que no tenían servicio, hechas con la mitad que pedía el
@@ -893,6 +983,7 @@ export const MISSIONS: readonly Mission[] = [
   LA_CRECIENTE,
   LA_NIEBLA,
   TRASLADO_A_ASUNCION,
+  SANGRE_A_CONCEPCION,
   GIGANTES_DE_AGUA,
   MISIONES_JESUITICAS,
   SALIR_AL_MAR,
