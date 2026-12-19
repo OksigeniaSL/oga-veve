@@ -108,8 +108,9 @@ export function repartoDeLaColumna(
  *
  * **Sin la explicación del motor de los aviones**, que habla de hélices y de
  * reactores: no va con un `data-dial` que empiece por `motor`, y la columna no
- * lleva `data-explica`. La de estos relojes, con su voz grabada, está por
- * hacer; el depósito sí se explica, que es el de siempre.
+ * lleva `data-explica`. **Cada reloj lleva la suya**, de helicóptero: el doble
+ * tacómetro, el par, la EGT y el N1 (`explicaDelDial` en `esfera-svg.ts`,
+ * enmienda H295); el depósito, la de siempre.
  */
 function pequeno(que: AgujaDelRotor | "fuel", e: Escala, donde: { x: number; y: number; radio: number }): string {
   return que === "fuel"

@@ -37,16 +37,6 @@ import type { ControlInputs, FlightModel, FlightState, GroundSampler, InitialCon
 import type { TierId } from "./tiers";
 import type { Superficie } from "../world/superficie";
 
-const NUDO = 0.514444;
-
-/**
- * **La velocidad que no se pasa**, VNE: 167 kt al nivel del mar (TCDS R.002,
- * III.8). El modelo pasaría de ahí, porque lo que la limita de verdad es la pala
- * que se retira y eso no lo lleva (ver «Lo que no hace» en el ADR 0026); el
- * juego la pregunta para juzgar «demasiado rápido», y la respuesta es la de la
- * ficha.
- */
-const VNE = 167 * NUDO;
 
 /**
  * **El tren de un helicóptero de su clase**, m/s de descenso al tocar. Las
@@ -278,9 +268,16 @@ export class HelicopteroComoModelo implements FlightModel {
     return vref;
   }
 
-  /** La VNE de la ficha: ver `VNE`. */
+  /**
+   * **La velocidad que no se pasa**, la VNE de la ficha: 167 kt en el Super
+   * Puma (TCDS R.002, III.8) y 124 en el UH-1H. El modelo pasaría de ahí, porque
+   * lo que la limita de verdad es la pala que se retira y eso no lo lleva (ver
+   * «Lo que no hace» en el ADR 0026); el juego la pregunta para juzgar
+   * «demasiado rápido». Era la del Super Puma escrita aquí, y el UH-1H la
+   * heredaba (enmienda H296).
+   */
   velocidadMaxima(): number {
-    return VNE;
+    return this.opciones.ficha.velocidades.vne;
   }
 
   /**
@@ -289,7 +286,7 @@ export class HelicopteroComoModelo implements FlightModel {
    * da la de abajo. Se queda esa.
    */
   limiteDeVelocidad(): number {
-    return VNE;
+    return this.velocidadMaxima();
   }
 
   quienLimita(): "estructura" | "aire" {

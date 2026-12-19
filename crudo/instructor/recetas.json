@@ -3451,5 +3451,38 @@
   ],
   "vuelo.nevera.sinFrio": [
     "vuelo.nevera.sinFrio"
+  ],
+  "ejercicio.autorrotacion.antesUnMotor": [
+    "ejercicio.autorrotacion.antesUnMotor"
+  ],
+  "ejercicio.autorrotacion.ahoraUnMotor": [
+    "ejercicio.autorrotacion.ahoraUnMotor"
+  ],
+  "ejercicio.autorrotacion.ahoraTuyoUnMotor": [
+    "ejercicio.autorrotacion.ahoraTuyoUnMotor"
+  ],
+  "ejercicio.par.seVaDerecha": [
+    "ejercicio.par.seVaDerecha"
+  ],
+  "ejercicio.efecto-suelo.antesPar": [
+    "ejercicio.efecto-suelo.antesPar"
+  ],
+  "tarjeta.voz.rotor.uh-1h": [
+    "tarjeta.voz.rotor.uh-1h"
+  ],
+  "tarjeta.voz.rotorDeCola.uh-1h": [
+    "tarjeta.voz.rotorDeCola.uh-1h"
+  ],
+  "explica.rotor-tacometro.texto": [
+    "explica.rotor-tacometro.texto"
+  ],
+  "explica.rotor-par.texto": [
+    "explica.rotor-par.texto"
+  ],
+  "explica.rotor-egt.texto": [
+    "explica.rotor-egt.texto"
+  ],
+  "explica.rotor-n1.texto": [
+    "explica.rotor-n1.texto"
   ]
 }

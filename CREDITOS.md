@@ -404,7 +404,7 @@ es nuestro, con su licencia; lo que es nuestro, con quién lo hizo.
 | AIP España, AD 2.22 de cada aeródromo (leído el 25-NOV-2026, índice 29-OCT-26, AIRAC 10/26 y AMDT 412/26) | ENAIRE | El lado del circuito de tránsito de cada cabecera y, en Cuatro Vientos, su altitud (`circuitoPublicado` y `altitudDelCircuito` en `src/world/scenarios.ts`, con la página de cada uno en la enmienda H92 del ADR 0027) | **Hechos de una publicación oficial**: se citan, no se reproduce ninguna carta |
 | AIP Paraguay, AMDT AIRAC 02/2026, cartas de aproximación visual de AD 2.1 a 2.5 (leídas el 25-NOV-2026) | DINAC | Lo mismo para Asunción, Guaraní, Mariscal Estigarribia, Pedro Juan Caballero y Encarnación | **Hechos de una publicación oficial** |
 | OACI, Doc 9157, *Manual de diseño de aeródromos*, parte 4, cap. 8, y Anexo 14, 5.3.8 | OACI | Cómo se reglan y se leen el PAPI y el APAPI: los ángulos de cada luz, la más alta junto a la pista, y dónde van; y dónde van y a qué ritmo destellan las luces de identificación de umbral (`src/world/aproximacion.ts`) | **Hechos de una publicación oficial**: se citan, no se reproduce ninguna figura |
-| Barlow Semi Condensed y Barlow Condensed | Jeremy Tribby, de Google Fonts (github.com/google/fonts, carpetas `ofl/barlowsemicondensed` y `ofl/barlowcondensed`) | Las letras de la carta, recortadas y dentro del paquete (`src/assets/letras/`, con su `OFL.txt`; `scripts/letras-de-la-carta.sh`); y el «RESCATE» del costado del helicóptero, hecho malla desde la misma letra en `modelos/jaz-super-puma.py`, como el número del botalón del UH-1H en `modelos/jaz-uh-1h.py` | **SIL Open Font License 1.1** |
+| Barlow Semi Condensed y Barlow Condensed | Jeremy Tribby, de Google Fonts (github.com/google/fonts, carpetas `ofl/barlowsemicondensed` y `ofl/barlowcondensed`) | Las letras de la carta, recortadas y dentro del paquete (`src/assets/letras/`, con su `OFL.txt`; `scripts/letras-de-la-carta.sh`); y el «RESCATE» del costado del helicóptero, hecho malla desde la misma letra en `modelos/jaz-super-puma.py`, como la matrícula del botalón del JAZ 45 Chahã en `modelos/jaz-uh-1h.py` | **SIL Open Font License 1.1** |
 | La hoja de estilo de la carta: tokens, símbolos (`src/ui/carta/simbolos/`) y grano del papel (`src/assets/carta/papel.webp`) | Oksigenia SL (dirección de arte de Oksigenia), sobre la carta 1:500 000 de ENAIRE hoja GC 2025 | Los colores, la rampa, los símbolos de aeródromo, la rosa, el avión en planta y el papel | Propio (Oksigenia SL) |
 | Los símbolos de las radioayudas (`src/ui/carta/simbolos/radioayuda-*.svg`) | Oksigenia SL, siguiendo el Anexo 4 de la OACI, Apéndice 2 | El VOR, el DME, el VOR/DME, el NDB y la pluma del localizador del ILS, en el calco de la radio de la ficha y del plano | Propio (Oksigenia SL); el Anexo 4 se sigue como estándar, no se copia ninguna figura |
 
@@ -717,10 +717,12 @@ corto del batallón de helicópteros de Los Rodeos, con la librea de la flota y
 carta, que ya está en el paquete (ver «La carta aeronáutica»).
 
 **El UH-1H** (`modelos/jaz-uh-1h.py`, y su `public/assets/aeronaves/uh-1h.glb`)
-es el Bell UH-1H de la Fuerza Aérea Paraguaya, todavía fuera del hangar (#199). Va
-en verde oliva liso, sin escudos, con el número H-0429 en el botalón, de la misma
-letra que «RESCATE». Las medidas salen de dos informes de la NASA, de dominio
-público, que son también los de su ficha de vuelo:
+es el JAZ 45 Chahã (#199), de la clase del Bell UH-1H de la Fuerza Aérea Paraguaya.
+Lleva la librea de la flota, como el Kirikiri'i —el casco crema, la franja
+terracota con la raya verde y la aleta verde con el sol ocre en el pie—, y su
+matrícula, ZP-CHA, en el botalón, de la misma letra que «RESCATE». Las medidas
+salen de dos informes de la NASA, de dominio público, que son también los de su
+ficha de vuelo:
 
 - NASA CR-3144, Heffley y otros, 1979 (NTRS 19800002851): la tabla V-1 (p. 214)
   y el plano de tres vistas de Bell (fig. V-1, p. 215), del que se ha medido lo
@@ -729,10 +731,9 @@ público, que son también los de su ficha de vuelo:
 - NASA TM-73254, Talbot y Corliss, 1977 (NTRS 19770024231): la tabla 2 (p. 16),
   el rotor de cola.
 
-El plano sirvió para medir y no entra en el juego. Que el número de la FAP tenga
-ese formato lo dicen airport-data.com (H-0429, conservado en Ñu Guazú) y las
-noticias y fichas de accidente de otros dos (H-0433, H-0442); dónde va pintado y
-con qué letra no se ha visto en una foto.
+El plano sirvió para medir y no entra en el juego. Dónde va la matrícula y de qué
+alto lo dice el LAR 45 (45.205), el reglamento regional de la OACI para
+Sudamérica, leído en la presentación del SRVSOP de 2011.
 
 Son obra de Oksigenia SL y van bajo la licencia del proyecto, Apache-2.0. Los
 únicos nombres que no son libres dentro de los guiones son del juego:
@@ -744,8 +745,9 @@ el motivo y la firma de Granja Óga.
 ### Los retratos de la flota
 
 `public/assets/aeronaves/retratos/*.webp` son las fotos de «¿Con qué volás?»
-en el hangar, una por aparato de la flota: los siete aviones y el helicóptero,
-el JAZ 70 Kirikiri'i (`super-puma-*.webp`). No son dibujos aparte: son **los
+en el hangar, una por aparato de la flota: los ocho aviones y los dos
+helicópteros, el JAZ 45 Chahã (`uh-1h-*.webp`) y el JAZ 70 Kirikiri'i
+(`super-puma-*.webp`). No son dibujos aparte: son **los
 mismos modelos de arriba**, cargados y vestidos por el juego —los colores de su ficha, el motivo
 de la cola y la firma de Granja Óga— y fotografiados con `npm run retratos`
 (`scripts/hacer-retratos.mjs` y `scripts/retratos.html`), que pone la luz, la

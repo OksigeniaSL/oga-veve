@@ -9,7 +9,7 @@
  */
 import { Box3, Vector3 } from "three";
 import { describe, expect, it } from "vitest";
-import { FLOTA, type SiluetaDeAvion } from "../flight/flota";
+import { esSiluetaDeHelicoptero, FLOTA, type SiluetaDeAvion } from "../flight/flota";
 
 /**
  * **Los de ala fija de la flota**, que son los que monta la fábrica. El
@@ -17,7 +17,7 @@ import { FLOTA, type SiluetaDeAvion } from "../flight/flota";
  * ala ni hélice, nada de lo que se mide aquí es suyo.
  */
 const AVIONES = FLOTA.filter(
-  (m): m is (typeof FLOTA)[number] & { silueta: SiluetaDeAvion } => m.silueta !== "helicoptero",
+  (m): m is (typeof FLOTA)[number] & { silueta: SiluetaDeAvion } => !esSiluetaDeHelicoptero(m.silueta),
 );
 import {
   fabricarAeronave,

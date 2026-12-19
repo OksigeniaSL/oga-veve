@@ -5,9 +5,9 @@
  * Lo que se mira es lo que se rompe sin que se vea, porque el guion y la ficha
  * están en dos lenguajes: que el rotor esté donde la ficha pone el buje y gire
  * hacia donde ella dice, que el de cola vaya a la izquierda y que los patines
- * apoyen donde apoya el modelo de vuelo. Todavía no está en el hangar (#199):
- * esto es lo que asegura que, cuando entre, lo que se ve y lo que vuela sean el
- * mismo aparato.
+ * apoyen donde apoya el modelo de vuelo. Ya está en el hangar, como JAZ 45
+ * Chahã (#199, H299): esto es lo que asegura que lo que se ve y lo que vuela
+ * sean el mismo aparato.
  */
 import { describe, expect, it } from "vitest";
 import { Box3, Vector3, type Object3D } from "three";

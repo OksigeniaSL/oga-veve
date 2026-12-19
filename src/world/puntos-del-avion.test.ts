@@ -15,6 +15,7 @@ import { montarModeloDeLaTarjeta } from "./modelo-de-la-tarjeta";
 import { explicacionDe } from "../ui/explicaciones-del-avion";
 import { ES_PY } from "../i18n/es-PY";
 import { EN } from "../i18n/en";
+import { t } from "../i18n";
 import { SUPER_PUMA_EN_EL_JUEGO } from "../flight/helicoptero-en-el-juego";
 import { SUPER_PUMA } from "../flight/super-puma";
 
@@ -175,8 +176,10 @@ describe("los puntos de la tarjeta del helicóptero", () => {
         expect(EN[k], k).toBeTruthy();
       }
     }
-    // Las cifras que se leen son las de `flight/super-puma.ts`, no otras.
-    const rotor = ES_PY["tarjeta.rotor"];
+    // Las cifras que se leen son las de `flight/super-puma.ts`, no otras: las pone
+    // `explicacionDe` de la ficha. Ver `ui/lo-que-dice-cada-helicoptero.test.ts`.
+    const e = explicacionDe("rotor", a);
+    const rotor = t(e.texto, e.valores);
     const diametro = (SUPER_PUMA.rotor.radio * 2).toLocaleString("es-PY", { maximumFractionDigits: 1 });
     const vueltas = String(Math.round((SUPER_PUMA.rotor.vueltas * 60) / (2 * Math.PI)));
     expect(rotor).toContain(`${diametro} metros`);
@@ -184,7 +187,8 @@ describe("los puntos de la tarjeta del helicóptero", () => {
     expect(SUPER_PUMA.rotor.palas).toBe(4);
     expect(rotor).toMatch(/cuatro palas/);
     expect(SUPER_PUMA.cola.palas).toBe(5);
-    expect(ES_PY["tarjeta.rotorDeCola"]).toMatch(/cinco palas/);
-    expect(EN["tarjeta.rotor"]).toContain(`${(SUPER_PUMA.rotor.radio * 2).toFixed(1)} metres`);
+    const cola = explicacionDe("rotor-de-cola", a);
+    expect(t(cola.texto, cola.valores)).toMatch(/cinco palas/);
+    expect(EN["tarjeta.rotor"]).toContain("{diametro} metres");
   });
 });

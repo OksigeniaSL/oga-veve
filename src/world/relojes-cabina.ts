@@ -25,6 +25,12 @@
  * - **Los flaps**, que es lo otro que quien juega mueve y puede ver moverse.
  * - **El depósito**, que es lo primero que se mira antes de salir.
  * - **Las luces del tren**, en el avión que lo mete.
+ * - **Y en el helicóptero de agujas**, el UH-1H, su columna de motor: el doble
+ *   tacómetro (`rotor`), el torquímetro (`par`), la temperatura de escape
+ *   (`egt`) y el generador de gas (`n1`), con las escalas de su cuadro plano
+ *   (`relojesDelRotor` en `ui/cuadro.ts`) y lo que marca cada aguja
+ *   (`lecturaDeLosRelojes`, enmiendas H290 y H294 del ADR 0026). Su `par` y su
+ *   `n1` no son los del turbohélice y el turbofán: llevan las escalas del rotor.
  *
  * El resto de la cabina —los interruptores del techo, las palancas del
  * pedestal— es escenografía y no finge ser otra cosa: en un avión de verdad
@@ -78,8 +84,10 @@ import {
   VENTANA_DE_PRESION,
   type Cuadro,
   type Escala,
+  type RelojesDelRotor,
 } from "../ui/cuadro";
 import { PALETA } from "../ui/paleta";
+import type { LecturaDeLosRelojes } from "../flight/relojes-del-helicoptero";
 import { enLaMuesca } from "../flight/flaps";
 import { bienPuesta } from "../flight/altimetro";
 import { lucesDeLasPatas, luzDeTren } from "../flight/tren";
@@ -103,7 +111,7 @@ const C = LADO / 2;
 const FUENTE = '"Roboto Condensed", "Arial Narrow", system-ui, sans-serif';
 
 /** Lo que marca un reloj que no es de los seis de vuelo. */
-export type DeMotor = "n1" | "rpm" | "par" | "flaps" | "fuel" | "tren";
+export type DeMotor = "n1" | "rpm" | "par" | "flaps" | "fuel" | "tren" | "rotor" | "egt";
 
 /**
  * Y los seis de vuelo, **que son los que de verdad se vuelan**.
@@ -127,6 +135,8 @@ const CONOCIDOS = new Set<string>([
   "n1",
   "rpm",
   "par",
+  "rotor",
+  "egt",
   "flaps",
   "fuel",
   "tren",
@@ -229,6 +239,13 @@ export interface DatosDeRelojes {
    * del ADF sigue apuntando a la estación con `rumbo`. Sin poner, `rumbo`.
    */
   readonly direccional?: number | null;
+  /**
+   * **Lo que marcan los relojes del helicóptero de agujas**, la misma lectura
+   * que mueve su columna en el cuadro plano (`Game.losRelojes`). `null` o sin
+   * poner, las agujas del rotor se quedan en el cero de su escala, como las de
+   * un motor sin señal. Ver `relojDelRotor`.
+   */
+  readonly rotor?: LecturaDeLosRelojes | null;
 }
 
 interface Esfera {
@@ -494,6 +511,12 @@ function en(e: Escala, f: number, fraccionDeRadio: number) {
   return { x: C + p.x, y: C + p.y };
 }
 
+/**
+ * Lo que encoge la escala del rotor dentro del doble tacómetro: a la mitad,
+ * como en el cuadro plano (`DENTRO` en `ui/relojes-del-rotor.ts`).
+ */
+const DENTRO_DEL_TACOMETRO = 0.5;
+
 /** Del ángulo de la escala —desde las doce— al del lienzo, que empieza a las tres. */
 function alLienzo(grados: number): number {
   return ((grados - 90) * Math.PI) / 180;
@@ -523,17 +546,23 @@ function escala(
   g: CanvasRenderingContext2D,
   e: Escala,
   radial = false,
+  /**
+   * La escala entera más adentro, a esa fracción de su sitio, con las letras
+   * del mismo tamaño: la de dentro de una esfera de dos escalas, como el rotor
+   * en el doble tacómetro. Es el `encoge` de `escalaSvg`.
+   */
+  k = 1,
 ): void {
   for (const a of e.arcos) {
     if (a.hasta <= a.desde) continue;
     g.strokeStyle = COLOR_DE_ARCO[a.color];
-    g.lineWidth = R * MEDIDAS.anchoDeArco;
+    g.lineWidth = R * MEDIDAS.anchoDeArco * k;
     g.lineCap = "butt";
     g.beginPath();
     g.arc(
       C,
       C,
-      R * (a.color === "blanco" ? MEDIDAS.arcoBlanco : MEDIDAS.arco),
+      R * k * (a.color === "blanco" ? MEDIDAS.arcoBlanco : MEDIDAS.arco),
       alLienzo(anguloEn(e.barrido, a.desde)),
       alLienzo(anguloEn(e.barrido, a.hasta)),
     );
@@ -541,8 +570,8 @@ function escala(
   }
   g.strokeStyle = PALETA.valor;
   for (const m of e.marcas) {
-    const p1 = en(e, m.en, m.larga ? MEDIDAS.marcaLarga : MEDIDAS.marcaCorta);
-    const p2 = en(e, m.en, MEDIDAS.marcaFuera);
+    const p1 = en(e, m.en, k * (m.larga ? MEDIDAS.marcaLarga : MEDIDAS.marcaCorta));
+    const p2 = en(e, m.en, k * MEDIDAS.marcaFuera);
     g.lineWidth = R * (m.larga ? 0.042 : 0.026);
     g.beginPath();
     g.moveTo(p1.x, p1.y);
@@ -551,7 +580,7 @@ function escala(
   }
   for (const m of e.marcas) {
     if (m.cifra === null) continue;
-    const p = en(e, m.en, MEDIDAS.cifra);
+    const p = en(e, m.en, k * MEDIDAS.cifra);
     escribir(
       d,
       g,
@@ -564,8 +593,8 @@ function escala(
     );
   }
   if (e.raya !== null) {
-    const p1 = en(e, e.raya, MEDIDAS.marcaLarga - 0.04);
-    const p2 = en(e, e.raya, MEDIDAS.marcaFuera + 0.02);
+    const p1 = en(e, e.raya, k * (MEDIDAS.marcaLarga - 0.04));
+    const p2 = en(e, e.raya, k * (MEDIDAS.marcaFuera + 0.02));
     g.strokeStyle = PALETA.limite;
     g.lineWidth = R * 0.056;
     g.beginPath();
@@ -636,6 +665,15 @@ export function pintarReloj(
 ): void {
   const c = d.cuadro;
   cara(g);
+  /*
+   * **El helicóptero de agujas, con las escalas de su columna**: su `par` y su
+   * `n1` se llaman como los del turbohélice y el turbofán, que es como los
+   * cuenta `instrumentosDe`, pero van en psi y del ralentí a su raya.
+   */
+  if (c.relojesDelRotor && (que === "rotor" || que === "par" || que === "egt" || que === "n1")) {
+    relojDelRotor(d, g, que, c.relojesDelRotor);
+    return;
+  }
   switch (que) {
     case "asi":
       escala(d, g, c.anemometro);
@@ -1068,6 +1106,63 @@ function deMotor(
   aguja(g, e, f);
   buje(g);
   escribir(d, g, cifra, C, C + MEDIDAS.lectura * R, R * MEDIDAS.letra * 1.25, color);
+}
+
+/**
+ * **Un reloj de la columna del helicóptero de agujas**, el del cuadro plano
+ * (`ui/relojes-del-rotor.ts`) dicho con pincel: las mismas escalas, el mismo
+ * rótulo y la misma lectura debajo, con el mismo redondeo que el tablero.
+ *
+ * El doble tacómetro, **sin lectura**, como el de verdad: la escala de la
+ * turbina por fuera y la del rotor por dentro, a la mitad, con la aguja larga
+ * de la turbina encima de la corta del rotor. Lo que se lee es si van juntas.
+ */
+function relojDelRotor(
+  d: DatosDeRelojes,
+  g: CanvasRenderingContext2D,
+  que: "rotor" | "par" | "egt" | "n1",
+  r: RelojesDelRotor,
+): void {
+  const l = d.rotor ?? null;
+  if (que === "rotor") {
+    escala(d, g, r.motor);
+    escala(d, g, r.rotor, false, DENTRO_DEL_TACOMETRO);
+    // Los nombres abajo, en el hueco del barrido, como en el cuadro plano:
+    // el del rotor y su unidad junto a la escala de dentro, la de la turbina
+    // junto al borde.
+    const menuda = R * MEDIDAS.letraMenuda;
+    escribir(d, g, r.rotor.rotulo, C, C + 0.32 * R, menuda, PALETA.apagado);
+    if (r.rotor.unidad) escribir(d, g, r.rotor.unidad, C, C + 0.48 * R, menuda, PALETA.apagado);
+    if (r.motor.unidad) escribir(d, g, r.motor.unidad, C, C + 0.64 * R, menuda, PALETA.apagado);
+    escribir(d, g, r.motor.rotulo, C, C + MEDIDAS.rotulo * R, menuda * 1.15, PALETA.apagado);
+    aguja(g, r.rotor, enLaEscala(r.rotor, l?.rotor ?? 0), MEDIDAS.aguja * DENTRO_DEL_TACOMETRO);
+    aguja(g, r.motor, enLaEscala(r.motor, l?.motor ?? 0));
+    buje(g);
+    return;
+  }
+  const e = r[que];
+  const v = l?.[que] ?? 0;
+  escala(d, g, e);
+  escribir(d, g, e.rotulo, C, C - 0.34 * R, R * MEDIDAS.letraMenuda * 1.15, PALETA.apagado);
+  if (e.unidad && e.unidad !== "°")
+    escribir(d, g, e.unidad, C, C - 0.14 * R, R * MEDIDAS.letraMenuda, PALETA.apagado);
+  const f = enLaEscala(e, v);
+  aguja(g, e, f);
+  buje(g);
+  if (!l) return;
+  // El color de la cifra, el del tablero: ámbar en su arco ámbar, roja
+  // pasada la raya.
+  const ambar = e.arcos.some((a) => a.color === "ambar" && f >= a.desde && f <= a.hasta);
+  const roja = e.raya !== null && f > e.raya + 1e-6;
+  escribir(
+    d,
+    g,
+    que === "n1" ? v.toFixed(1) : String(Math.round(v)),
+    C,
+    C + MEDIDAS.lectura * R,
+    R * MEDIDAS.letra * 1.25,
+    roja ? PALETA.limite : ambar ? PALETA.precaucion : PALETA.valor,
+  );
 }
 
 /**

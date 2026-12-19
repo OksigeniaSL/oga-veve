@@ -27428,5 +27428,123 @@
       "use_speaker_boost": false,
       "speed": 0.95
     }
+  },
+  {
+    "id": "ejercicio.autorrotacion.antesUnMotor",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "Hoy practicamos la autorrotación. En un ratito se va a parar el motor, a propósito, y no nos vamos a caer: el rotor sigue girando con el aire que sube, bajamos planeando y nos posamos con su giro",
+    "para": "la autorrotación con un solo motor, antes de empezar",
+    "dicho": "Hoy practicamos la autorrotación. En un ratito se va a parar el motor, a propósito, y no nos vamos a caer: el rotor sigue girando con el aire que sube, bajamos planeando y nos posamos con su giro.",
+    "ajustes": {
+      "stability": 0.85,
+      "similarity_boost": 0.75,
+      "style": 0,
+      "use_speaker_boost": false,
+      "speed": 0.95
+    }
+  },
+  {
+    "id": "ejercicio.autorrotacion.ahoraUnMotor",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "Ya se paró el motor. Fijate: no nos caemos. El aire que sube hace girar el rotor, y bajamos planeando, tranquilos",
+    "para": "al pararse el motor, con un solo motor, en Tukã: la ayuda lleva el colectivo",
+    "dicho": "Ya se paró el motor. Fijate: no nos caemos. El aire que sube hace girar el rotor, y bajamos planeando, tranquilos.",
+    "ajustes": {
+      "stability": 0.85,
+      "similarity_boost": 0.75,
+      "style": 0,
+      "use_speaker_boost": false,
+      "speed": 0.95
+    }
+  },
+  {
+    "id": "ejercicio.autorrotacion.ahoraTuyoUnMotor",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "Ya se paró el motor. Colectivo abajo enseguida, para que el rotor no pierda vueltas, y la nariz para sostener sesenta nudos. El aire que sube lo hace girar",
+    "para": "al pararse el motor, con un solo motor, en Taguató: colectivo abajo y la nariz",
+    "dicho": "Ya se paró el motor. Colectivo abajo enseguida, para que el rotor no pierda vueltas, y la nariz para sostener sesenta nudos. El aire que sube lo hace girar.",
+    "ajustes": {
+      "stability": 0.85,
+      "similarity_boost": 0.75,
+      "style": 0,
+      "use_speaker_boost": false,
+      "speed": 0.95
+    }
+  },
+  {
+    "id": "ejercicio.par.seVaDerecha",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "¿Viste? Más colectivo, más par, y el morro se va a la derecha. Pisá el pedal izquierdo, despacito, y se queda",
+    "para": "el par, en el helicóptero que gira al revés: el morro se fue a la derecha; pie izquierdo",
+    "dicho": "¿Viste? Más colectivo, más par, y el morro se va a la derecha. Pisá el pedal izquierdo, despacito, y se queda.",
+    "ajustes": {
+      "stability": 0.85,
+      "similarity_boost": 0.75,
+      "style": 0,
+      "use_speaker_boost": false,
+      "speed": 0.95
+    }
+  },
+  {
+    "id": "ejercicio.efecto-suelo.antesPar",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "Cerca del suelo, sostenerse cuesta menos, y lo vas a ver en la aguja del par, la que está debajo del reloj grande de las vueltas. Subí un poquito y quedate quieto cerca del suelo",
+    "para": "el efecto suelo, antes de empezar, en el cuadro de relojes: la aguja del par",
+    "dicho": "Cerca del suelo, sostenerse cuesta menos, y lo vas a ver en la aguja del par, la que está debajo del reloj grande de las vueltas. Subí un poquito y quedate quieto cerca del suelo.",
+    "ajustes": {
+      "stability": 0.85,
+      "similarity_boost": 0.75,
+      "style": 0,
+      "use_speaker_boost": false,
+      "speed": 0.95
+    }
+  },
+  {
+    "id": "tarjeta.voz.rotor.uh-1h",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "Este es el rotor principal. Sus dos palas son alas que giran trescientas veinticuatro vueltas por minuto, y sostienen al helicóptero en el aire. Si el rotor se inclina, el helicóptero va para ese lado.",
+    "para": "lo que explica el punto del rotor principal en la tarjeta del UH-1H: dos palas, 324 vueltas"
+  },
+  {
+    "id": "tarjeta.voz.rotorDeCola.uh-1h",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "Este es el rotor de cola, en el costado izquierdo. El rotor grande, al girar, empuja al helicóptero a girar para el otro lado, y el de cola lo aguanta. Con los pedales empuja más o menos, y la nariz gira.",
+    "para": "lo que explica el punto del rotor de cola en la tarjeta del UH-1H: a la izquierda"
+  },
+  {
+    "id": "explica.rotor-tacometro.texto",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "Este es el doble tacómetro. La aguja larga son las vueltas de la turbina del motor, y la corta, las del rotor. Mientras el motor mueve el rotor van juntas, una encima de la otra, en el verde: el regulador las sostiene ahí, se suba o se baje el colectivo. Si el motor se para, se separan: la del motor cae, y la del rotor la cuidás bajando el colectivo, porque el rotor es lo que te sostiene.",
+    "para": "lo que explica tocar el doble tacómetro en el cuadro de relojes del UH-1H"
+  },
+  {
+    "id": "explica.rotor-par.texto",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "Este es el torquímetro: cuánta fuerza le pide el rotor al motor, en libras por pulgada cuadrada, PSI. Cuanto más subís el colectivo, más pide. La raya roja es lo que aguanta la caja de la transmisión: el motor podría dar algo más, pero la caja no lo soporta. Cerca del suelo pide menos, y lejos del suelo, más.",
+    "para": "lo que explica tocar el torquímetro en el cuadro de relojes del UH-1H"
+  },
+  {
+    "id": "explica.rotor-egt.texto",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "Esta es la temperatura del escape, el aire caliente que sale de la turbina, en cientos de grados. Cuanta más fuerza le pedís al motor, más se calienta. En el verde puede ir todo el tiempo; en el ámbar, media hora como mucho; y la raya roja no se pasa.",
+    "para": "lo que explica tocar la temperatura de escape en el cuadro de relojes del UH-1H"
+  },
+  {
+    "id": "explica.rotor-n1.texto",
+    "voz": "instructor",
+    "idioma": "es-PY",
+    "texto": "Este es el N1: lo rápido que gira el generador de gas, la parte de la turbina que traga el aire, lo aprieta y lo quema. En marcha y sin pedirle nada anda por el setenta por ciento; cuanta más fuerza le pide el rotor, más sube, hasta su raya roja. Las vueltas del rotor no cambian: lo que cambia es cuánto trabaja el motor.",
+    "para": "lo que explica tocar el N1 en el cuadro de relojes del UH-1H",
+    "dicho": "Este es el en uan: lo rápido que gira el generador de gas, la parte de la turbina que traga el aire, lo aprieta y lo quema. En marcha y sin pedirle nada anda por el setenta por ciento; cuanta más fuerza le pide el rotor, más sube, hasta su raya roja. Las vueltas del rotor no cambian: lo que cambia es cuánto trabaja el motor."
   }
 ]

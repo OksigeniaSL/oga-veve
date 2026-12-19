@@ -23,6 +23,7 @@ import {
   type MandosDeHelicoptero,
 } from "./helicoptero";
 import { UH_1H as F } from "./uh-1h";
+import { SUPER_PUMA } from "./super-puma";
 import { AERONAVES } from "./aeronaves";
 
 const GRADO = Math.PI / 180;
@@ -41,12 +42,20 @@ const pasoEnLaRaiz = (colectivo: number): number =>
 const sinSuelo = (): number => -20_000;
 
 /**
+ * **La ayuda de estacionario como instrumento**, con el tope de 70 m/s que tenía
+ * para todos: desde la enmienda H296 el cíclico a tope pide el crucero de la
+ * ficha, 110 kt, y el C81 se vuela hasta 130, por encima hasta de su VNE. Las
+ * velocidades de la ficha no entran en la física, solo en lo que pide la ayuda.
+ */
+const INSTRUMENTO: FichaDeHelicoptero = { ...F, velocidades: { ...F.velocidades, crucero: 70, vne: 100 } };
+
+/**
  * **Volar a una velocidad y quedarse a una altura**, con la estabilización de
  * estacionario del propio modelo: el cíclico pide la velocidad y el colectivo a
  * media palanca sostiene la altura. Es la que vuela el juego.
  */
 function nivelado(nudos: number, masa = NOMINAL) {
-  const h = new ModeloDeHelicoptero(F, sinSuelo);
+  const h = new ModeloDeHelicoptero(INSTRUMENTO, sinSuelo);
   h.ponerMasa(masa);
   h.ponerEstabilizacion("estacionario");
   h.reset({ position: new Vector3(0, 0, 0), heading: 0, airspeed: nudos * NUDO, rotorEnMarcha: true });
@@ -193,8 +202,14 @@ describe("la ficha del UH-1H es la de Bell y la de la NASA", () => {
     expect(F.ruedas.every((r) => r.patin)).toBe(true);
   });
 
-  it("todavía no se vuela: no está en la lista de lo que se ofrece", () => {
-    expect(AERONAVES.some((a) => a.id === F.id || a.helicoptero?.id === F.id)).toBe(false);
+  /*
+   * **Ya se vuela**: es el JAZ 45 Chahã, en la lista de lo que se ofrece y con
+   * esta ficha (enmienda H299 del ADR 0026). Hasta entonces esta prueba miraba
+   * lo contrario, que no estuviera.
+   */
+  it("se vuela: está en la lista de lo que se ofrece, con esta ficha", () => {
+    const suyo = AERONAVES.filter((a) => a.helicoptero === F);
+    expect(suyo.map((a) => a.id)).toEqual([F.id]);
   });
 });
 
@@ -469,7 +484,7 @@ describe("en autorrotación, como el C81", () => {
  * p. 217), que aquí son de −1 a 1.
  */
 describe("las derivadas, como el C81", () => {
-  const sinBarra: FichaDeHelicoptero = { ...F, barra: undefined };
+  const sinBarra: FichaDeHelicoptero = { ...INSTRUMENTO, barra: undefined };
   const derivadas = (adelante: number) => {
     const enEquilibrio = () => {
       const h = new ModeloDeHelicoptero(sinBarra, sinSuelo);
@@ -583,5 +598,51 @@ describe("los patines", () => {
     for (let t = 0; t < 10; t += DT) h.step(DT, m);
     expect(h.state.onGround).toBe(true);
     expect(Math.hypot(h.state.position.x, h.state.position.z)).toBeLessThan(0.05);
+  });
+});
+
+// ── Sus velocidades, de su ficha (enmienda H296 del ADR 0026) ───────────
+
+describe("la ayuda de estacionario, con el cíclico a tope, a su crucero y nunca por encima de su VNE", () => {
+  /** Dos minutos con el cíclico adelante a tope y media palanca, a `metros` y con `deCaraKt` de cara. */
+  function aTope(f: FichaDeHelicoptero, metros: number, deCaraKt: number) {
+    const h = new ModeloDeHelicoptero(f);
+    h.ponerMasa(f.masaMaxima);
+    h.ponerEstabilizacion("estacionario");
+    const apoyo = Math.max(...f.ruedas.map((r) => r.z));
+    h.reset({ position: new Vector3(0, metros + apoyo, 0), heading: 0, rotorEnMarcha: true });
+    // Rumbo norte, −Z: el viento de cara va hacia +Z.
+    h.ponerViento(0, deCaraKt * NUDO);
+    const m = mandosNeutros();
+    m.colectivo = 0.5;
+    m.cabeceo = -1;
+    let indicadaMax = 0;
+    for (let t = 0; t < 120; t += DT) {
+      h.step(DT, m);
+      const indicada = h.state.airspeed * Math.sqrt(airDensity(h.state.position.y) / airDensity(0));
+      indicadaMax = Math.max(indicadaMax, indicada);
+    }
+    return { indicadaMax: indicadaMax / NUDO, aire: h.state.airspeed / NUDO, alto: h.state.position.y - apoyo };
+  }
+
+  it("el UH-1H va a los 110 kt de su crucero, por debajo de su raya roja de 124", () => {
+    // Con los 70 m/s del Super Puma escritos en el modelo llegaba a 136,9 kt.
+    const v = aTope(F, 300, 0);
+    expect(v.aire).toBeGreaterThan(105);
+    expect(v.aire).toBeLessThan(115);
+    expect(v.indicadaMax).toBeLessThan(124);
+  });
+
+  it("y con treinta nudos de cara, al nivel del mar, la aguja no pasa de la raya", () => {
+    // Pidiendo su crucero sobre el suelo, iba a 166 kt de aire y picaba hasta el suelo.
+    const v = aTope(F, 50, 30);
+    expect(v.indicadaMax).toBeLessThan(124);
+    expect(v.alto).toBeGreaterThan(25);
+  });
+
+  it("el Super Puma, como antes: a los 136 kt de su crucero", () => {
+    const v = aTope(SUPER_PUMA, 300, 0);
+    expect(v.aire).toBeGreaterThan(134);
+    expect(v.aire).toBeLessThan(138);
   });
 });

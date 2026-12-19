@@ -69,7 +69,12 @@ import { leerMetar, pedirMetar, proxyDelParte, vientoDeCasa, type Meteo } from "
 import { FABRICANTE, modeloPorId } from "../flight/flota";
 import { AERONAVES, aeronavePorId, laQueSeVuelaEn, seVuelaEn } from "../flight/aeronaves";
 import { esHelicoptero } from "../flight/helicoptero-en-el-juego";
-import { HELICOPTERO_DESDE_ARRIBA, helicopteroDePerfil } from "./dibujos-del-helicoptero";
+import {
+  type FormaDeHelicoptero,
+  formaDelAparato,
+  helicopteroDesdeArriba,
+  helicopteroDePerfil,
+} from "./dibujos-del-helicoptero";
 import { retratoDe, TAMANO_DE_RETRATO } from "./retratos";
 import { AVES, LADO_DEL_AVE } from "./aves";
 import { TarjetaDelAvion } from "./tarjeta-del-avion";
@@ -1613,21 +1618,21 @@ const SE_VUELA_AQUI: Veredicto = { cabe: true, porQueNo: null, necesita: 0, hay:
  * despega. Es la pareja de «Dar una vuelta» de los aviones —el paisaje es el
  * premio— con lo que lo distingue a la vista: no hay pista, se sube derecho.
  */
-const LEC_VUELO_LIBRE_HELICOPTERO = escena(`
+const LEC_VUELO_LIBRE_HELICOPTERO = (forma: FormaDeHelicoptero): string => escena(`
   <path class="leccion__loma" d="M0 62 q22-12 40-2 q18 10 34-4 q16-13 46 2 v26 H0 Z" />
   <ellipse class="leccion__asfalto" cx="60" cy="73" rx="25" ry="7.5" />
   <ellipse class="leccion__amarilla" cx="60" cy="73" rx="17" ry="5" />
   <path class="leccion__amarilla" d="M55.5 70.4 v5.2 M64.5 70.4 v5.2 M55.5 73 h9" />
   <path class="leccion__estela" d="M60 64 V46" />
-  <g class="leccion__avion">${helicopteroDePerfil(60, 25, 21)}</g>
+  <g class="leccion__avion">${helicopteroDePerfil(60, 25, 21, forma)}</g>
 `);
 
-function fichaDeVueloLibreDelHelicoptero(elegida: boolean): string {
+function fichaDeVueloLibreDelHelicoptero(elegida: boolean, forma: FormaDeHelicoptero): string {
   return `
     <button class="ficha ficha--leccion" type="button" role="radio"
             aria-checked="${elegida}" tabindex="${elegida ? 0 : -1}"
             data-leccion="${VUELTA.id}">
-      <span class="ficha__lienzo ficha__lienzo--panel">${LEC_VUELO_LIBRE_HELICOPTERO}</span>
+      <span class="ficha__lienzo ficha__lienzo--panel">${LEC_VUELO_LIBRE_HELICOPTERO(forma)}</span>
       <span class="ficha__pie">
         <span class="ficha__nombre">${t("mission.none")}</span>
       </span>
@@ -1739,12 +1744,12 @@ const EJ_TORMENTA = escena(`
  * motor dormido y la estela de puntos del planeo. Es el planeo del avión con
  * su aparato: sin motor no se cae, baja. Ver `flight/ejercicios.ts`.
  */
-const EJ_AUTORROTACION = escena(`
+const EJ_AUTORROTACION = (forma: FormaDeHelicoptero): string => escena(`
   <path class="leccion__loma" d="M0 66 q22-10 40-2 q18 8 34-3 q16-10 46 2 v21 H0 Z" />
   <ellipse class="leccion__asfalto" cx="88" cy="74" rx="22" ry="6.5" />
   <path class="leccion__amarilla" d="M84 71.8 v4.4 M92 71.8 v4.4 M84 74 h8" />
   <path class="leccion__estela" d="M14 16 q30 14 62 44" stroke-dasharray="4 4" />
-  <g class="leccion__avion">${helicopteroDePerfil(40, 30, 19)}</g>
+  <g class="leccion__avion">${helicopteroDePerfil(40, 30, 19, forma)}</g>
   ${ZETAS(60, 10)}
 `);
 
@@ -1759,35 +1764,39 @@ const EJ_AUTORROTACION = escena(`
  */
 
 /** Quedarse quieto: encima de la hache, a plomo, con las dos flechas que lo sujetan. */
-const EJ_ESTACIONARIO = escena(`
+const EJ_ESTACIONARIO = (forma: FormaDeHelicoptero): string => escena(`
   <path class="leccion__loma" d="M0 62 q22-12 40-2 q18 10 34-4 q16-13 46 2 v26 H0 Z" />
   <ellipse class="leccion__asfalto" cx="60" cy="73" rx="25" ry="7.5" />
   <ellipse class="leccion__amarilla" cx="60" cy="73" rx="17" ry="5" />
   <path class="leccion__amarilla" d="M55.5 70.4 v5.2 M64.5 70.4 v5.2 M55.5 73 h9" />
   <path class="leccion__estela" d="M60 52 V67" />
-  <g class="leccion__avion">${helicopteroDePerfil(60, 38, 20)}</g>
+  <g class="leccion__avion">${helicopteroDePerfil(60, 38, 20, forma)}</g>
   <path class="ejercicio__flecha" d="M18 38 h14 m-4 -4 l4 4 l-4 4 M102 38 h-14 m4 -4 l-4 4 l4 4" />
 `);
 
 /**
  * El par: el helicóptero desde arriba, con el morro arriba; la flecha que lo
- * lleva a la izquierda al subir el colectivo y, abajo, el pedal derecho que lo
- * para. El mismo pedal que la tarjeta pide en vuelo.
+ * lleva hacia donde se va al subir el colectivo y, abajo, el pedal que lo
+ * para. El mismo pedal que la tarjeta pide en vuelo. El lado es el de su
+ * ficha: el Super Puma, que gira en horario, se va a la izquierda y se para
+ * con el derecho; el UH-1H, al revés.
  */
-const EJ_PAR = escena(`
-  <g class="leccion__avion" transform="translate(32 8) scale(2.6)">${HELICOPTERO_DESDE_ARRIBA}</g>
-  <path class="ejercicio__flecha" d="M70 12 q-9 -9 -20 -3 m3 -5 l-3 5 l6 1" />
+const EJ_PAR = (forma: FormaDeHelicoptero): string => escena(`
+  <g class="leccion__avion" transform="translate(32 8) scale(2.6)">${helicopteroDesdeArriba(forma)}</g>
+  <path class="ejercicio__flecha" d="M70 12 q-9 -9 -20 -3 m3 -5 l-3 5 l6 1"${
+    forma.sentido > 0 ? "" : ' transform="translate(126.4 0) scale(-1 1)"'
+  } />
   <path class="ejercicio__flecha" d="M14 62 v-22 m-5 5 l5 -5 l5 5" />
-  <g class="ejercicio__pedal">${dibujoEn("pie-derecho", 84, 48, 32)}</g>
+  <g class="ejercicio__pedal">${dibujoEn(forma.sentido > 0 ? "pie-derecho" : "pie-izquierdo", 84, 48, 32)}</g>
 `);
 
 /**
  * Cerca del suelo cuesta menos: el helicóptero bajito, y el aire de su rotor
  * que baja, da en el suelo y se abre a los lados.
  */
-const EJ_EFECTO_SUELO = escena(`
+const EJ_EFECTO_SUELO = (forma: FormaDeHelicoptero): string => escena(`
   <ellipse class="leccion__asfalto" cx="60" cy="74" rx="44" ry="7" />
-  <g class="leccion__avion">${helicopteroDePerfil(60, 50, 19)}</g>
+  <g class="leccion__avion">${helicopteroDePerfil(60, 50, 19, forma)}</g>
   <path class="ejercicio__flecha"
         d="M34 40 v24 q0 6 -8 6 h-12 m4 -4 l-4 4 l4 4 M86 40 v24 q0 6 8 6 h12 m-4 -4 l4 4 l-4 4" />
 `);
@@ -2219,7 +2228,12 @@ const EJ_CORTANTE = escena(`
   ${AVION("translate(88 40) rotate(-24) scale(0.95)")}
 `);
 
-const DIBUJOS_EJERCICIO: Record<Ejercicio["id"], string> = {
+/**
+ * Los de los ejercicios del helicóptero llevan **su forma**, la del aparato
+ * elegido —sus palas, sus patines o ruedas, hacia dónde se va el morro—: ver
+ * `ui/dibujos-del-helicoptero.ts`.
+ */
+const DIBUJOS_EJERCICIO: Record<Ejercicio["id"], string | ((forma: FormaDeHelicoptero) => string)> = {
   rumbo: EJ_RUMBO,
   deriva: EJ_DERIVA,
   cangrejo: EJ_CANGREJO,
@@ -2278,12 +2292,21 @@ const DIBUJOS_EJERCICIO: Record<Ejercicio["id"], string> = {
   cortante: EJ_CORTANTE,
 };
 
-function fichaDeEjercicio(e: Ejercicio, elegido: boolean): string {
+/**
+ * **El dibujo de la ficha de un ejercicio**, con la forma del aparato elegido
+ * si es de helicóptero. Aparte para que la prueba mire los del UH-1H.
+ */
+export function dibujoDelEjercicio(id: Ejercicio["id"], forma: FormaDeHelicoptero | null): string {
+  const dibujo = DIBUJOS_EJERCICIO[id];
+  return typeof dibujo === "string" ? dibujo : forma ? dibujo(forma) : "";
+}
+
+function fichaDeEjercicio(e: Ejercicio, elegido: boolean, forma: FormaDeHelicoptero | null): string {
   return `
     <button class="ficha ficha--leccion ficha--ejercicio" type="button" role="radio"
             aria-checked="${elegido}" tabindex="${elegido ? 0 : -1}"
             data-ejercicio="${e.id}">
-      <span class="ficha__lienzo ficha__lienzo--panel">${DIBUJOS_EJERCICIO[e.id]}</span>
+      <span class="ficha__lienzo ficha__lienzo--panel">${dibujoDelEjercicio(e.id, forma)}</span>
       <span class="ficha__pie">
         <span class="ficha__nombre">${t(`hangar.ejercicio.${e.id}` as never)}</span>
       </span>
@@ -2304,10 +2327,10 @@ const DESPEGA = `
  * subiendo en diagonal desde una pista, que es justo lo que un helicóptero no
  * hace. Ver `ui/dibujos-del-helicoptero.ts`.
  */
-const DESPEGA_EL_HELICOPTERO = `
+const DESPEGA_EL_HELICOPTERO = (forma: FormaDeHelicoptero): string => `
   <svg viewBox="0 0 48 32" aria-hidden="true">
     <path d="M8 28 h32" class="despega__pista" />
-    ${helicopteroDePerfil(24, 12, 13)}
+    ${helicopteroDePerfil(24, 12, 13, forma)}
   </svg>
 `;
 
@@ -2895,12 +2918,12 @@ export function abrirHangar(
           <h2 class="hangar__pregunta" id="hangar-leccion">${t("hangar.aque")}</h2>
           <div class="hangar__rejilla hangar__rejilla--suelta" role="radiogroup"
                aria-labelledby="hangar-leccion">
-            ${fichaDeVueloLibreDelHelicoptero(!mision && !ejercicio)}
+            ${fichaDeVueloLibreDelHelicoptero(!mision && !ejercicio, formaDelAparato(avion)!)}
             ${misionesDe(sitio, avion)
               .map((m, i) => fichaDeMision(sitio, m, i + 1, mision?.id === m.id))
               .join("")}
             ${ejerciciosPara(tramo.id, avion, oaciDe(sitio))
-              .map((e) => fichaDeEjercicio(e, ejercicio?.id === e.id))
+              .map((e) => fichaDeEjercicio(e, ejercicio?.id === e.id, formaDelAparato(avion)))
               .join("")}
           </div>
         </section>`
@@ -2931,7 +2954,7 @@ export function abrirHangar(
               MARCA_EMERGENCIAS,
               t("hangar.emergencias"),
               ejerciciosPara(tramo.id, avion, oaciDe(sitio))
-                .map((e) => fichaDeEjercicio(e, ejercicio?.id === e.id))
+                .map((e) => fichaDeEjercicio(e, ejercicio?.id === e.id, formaDelAparato(avion)))
                 .join(""),
             )}
             ${grupo(
@@ -3175,7 +3198,7 @@ export function abrirHangar(
         </button>`
         }
         <button class="hangar__despegar" type="button" data-despegar>
-          ${esHelicoptero(avion) ? DESPEGA_EL_HELICOPTERO : DESPEGA}
+          ${avion.helicoptero ? DESPEGA_EL_HELICOPTERO(formaDelAparato(avion)!) : DESPEGA}
           <span>${t("hangar.despegar")}</span>
         </button>
       </div>

@@ -18,7 +18,13 @@ import type { Propulsion } from "../flight/aircraft";
 import { escribirRincon } from "./escala";
 import { alPulsar } from "./pulsar";
 import { dibujoDelMotor, fan, motorMas, motorMenos } from "./pictogramas";
-import { HELICOPTERO_DESDE_ARRIBA, helicopteroDePerfil } from "./dibujos-del-helicoptero";
+import {
+  type FormaDeHelicoptero,
+  formaDe,
+  helicopteroDesdeArriba,
+  helicopteroDePerfil,
+} from "./dibujos-del-helicoptero";
+import { SUPER_PUMA } from "../flight/super-puma";
 import { surtidorSvg } from "./surtidor";
 import { DIBUJOS_DE_LOS_SELLOS } from "./album";
 import { DIBUJOS_DE_LAS_FOTOS } from "./fotos-del-album";
@@ -374,7 +380,7 @@ const MOTOR_PARADO = icono(`
  * motor dormido. Es la autorrotación: el motor duerme y el helicóptero sigue
  * entero, con su rotor. Ver `EJERCICIOS` en `flight/ejercicios.ts`.
  */
-const HELICOPTERO_SIN_MOTOR = icono(`${dibujoDelMotor("rotor", 9, 14, 8.6)}
+const HELICOPTERO_SIN_MOTOR = (forma: FormaDeHelicoptero): string => icono(`${dibujoDelMotor("rotor", 9, 14, 8.6, forma)}
   <path d="M15.6 2.6 h3.6 l-3.6 3.6 h3.6 M18.8 7.6 h2.4 l-2.4 2.4 h2.4"
         fill="none" stroke="currentColor" stroke-width="1.3"
         stroke-linecap="round" stroke-linejoin="round" />
@@ -1627,8 +1633,8 @@ const NARIZ_ABAJO = icono(`
  * subir, que es lo instintivo, sino ganar velocidad, y el dibujo dice eso sin
  * una letra. Ver `zonaDelAnillo` en `flight/helicoptero.ts`.
  */
-const CICLICO_ADELANTE = icono(`
-  <g transform="rotate(16 10 9.6)">${helicopteroDePerfil(10, 9.6, 8.4)}</g>
+const CICLICO_ADELANTE = (forma: FormaDeHelicoptero): string => icono(`
+  <g transform="rotate(16 10 9.6)">${helicopteroDePerfil(10, 9.6, 8.4, forma)}</g>
   <path d="M12.6 20.6 H21.4 M18.6 17.8 L21.6 20.6 L18.6 23.4" fill="none"
         stroke="currentColor" stroke-width="2" stroke-linecap="round"
         stroke-linejoin="round" />
@@ -1644,33 +1650,35 @@ const CICLICO_ADELANTE = icono(`
 const FLECHA_TRAZO = `fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"`;
 
 /** Quieto: el helicóptero entre dos flechas que lo sujetan, sobre el suelo. */
-const HELICOPTERO_QUIETO = icono(`
-  ${helicopteroDePerfil(12, 10, 6.6)}
+const HELICOPTERO_QUIETO = (forma: FormaDeHelicoptero): string => icono(`
+  ${helicopteroDePerfil(12, 10, 6.6, forma)}
   <path d="M1.2 10 h3 m-1.6 -1.6 l1.6 1.6 l-1.6 1.6 M22.8 10 h-3 m1.6 -1.6 l-1.6 1.6 l1.6 1.6" ${FLECHA_TRAZO} />
   <path d="M5 21.4 h14" ${FLECHA_TRAZO} />
 `);
 
 /** Subí: el helicóptero con la flecha hacia arriba. */
-const HELICOPTERO_SUBE = icono(`
-  ${helicopteroDePerfil(9, 15, 7.4)}
+const HELICOPTERO_SUBE = (forma: FormaDeHelicoptero): string => icono(`
+  ${helicopteroDePerfil(9, 15, 7.4, forma)}
   <path d="M20.4 22 V4 m-3 3 l3 -3 l3 3" ${FLECHA_TRAZO} />
 `);
 
 /** Bajá cerca del suelo: el helicóptero, la flecha hacia abajo y el suelo. */
-const HELICOPTERO_BAJA = icono(`
-  ${helicopteroDePerfil(9, 8, 7.4)}
+const HELICOPTERO_BAJA = (forma: FormaDeHelicoptero): string => icono(`
+  ${helicopteroDePerfil(9, 8, 7.4, forma)}
   <path d="M20.4 2.6 V17 m-3 -3 l3 3 l3 -3" ${FLECHA_TRAZO} />
   <path d="M1.6 21.6 h20.8" ${FLECHA_TRAZO} />
 `);
 
 /**
  * El par: el helicóptero desde arriba, el morro arriba, y la flecha que lo
- * lleva hacia la izquierda, que es hacia donde se va en el Super Puma al subir
- * el colectivo.
+ * lleva hacia donde se va al subir el colectivo, al revés que su rotor: a la
+ * izquierda en el Super Puma y a la derecha en el UH-1H.
  */
-const HELICOPTERO_PAR = icono(`
-  <g transform="translate(5.4 5.6) scale(0.72)">${HELICOPTERO_DESDE_ARRIBA}</g>
-  <path d="M15.6 3.6 q-3.4 -3 -7.6 -0.6 m1 -2.2 l-1 2.2 l2.4 0.4" ${FLECHA_TRAZO} />
+const HELICOPTERO_PAR = (forma: FormaDeHelicoptero): string => icono(`
+  <g transform="translate(5.4 5.6) scale(0.72)">${helicopteroDesdeArriba(forma)}</g>
+  <path d="M15.6 3.6 q-3.4 -3 -7.6 -0.6 m1 -2.2 l-1 2.2 l2.4 0.4" ${FLECHA_TRAZO}${
+    forma.sentido > 0 ? "" : ' transform="translate(28.08 0) scale(-1 1)"'
+  } />
 `);
 
 /**
@@ -1678,16 +1686,16 @@ const HELICOPTERO_PAR = icono(`
  * que se celebra no puede llevar el mismo dibujo que lo que se pedía: en
  * Guyrami, sin palabras, era la misma tarjeta otra vez.
  */
-const HELICOPTERO_BIEN = icono(`
-  ${helicopteroDePerfil(8.6, 13, 7.4)}
+const HELICOPTERO_BIEN = (forma: FormaDeHelicoptero): string => icono(`
+  ${helicopteroDePerfil(8.6, 13, 7.4, forma)}
   <path d="M14.6 9.4 L17.6 12.4 L23 5.4" stroke="currentColor" stroke-width="2.8"
         fill="none" stroke-linecap="round" stroke-linejoin="round" />
   <path d="M1.6 21.6 h20.8" ${FLECHA_TRAZO} />
 `);
 
 /** Cerca del suelo: el helicóptero bajito y el aire de su rotor que rebota a los lados. */
-const EFECTO_SUELO = icono(`
-  ${helicopteroDePerfil(12, 9, 6.6)}
+const EFECTO_SUELO = (forma: FormaDeHelicoptero): string => icono(`
+  ${helicopteroDePerfil(12, 9, 6.6, forma)}
   <path d="M4 6 v11 q0 3 -3 3 M20 6 v11 q0 3 3 3" ${FLECHA_TRAZO} />
   <path d="M5 21.6 h14" ${FLECHA_TRAZO} />
 `);
@@ -2548,6 +2556,30 @@ const POSARSE = icono(`
  * escribió sin envolver y durante meses la señal de levantar el morro fue un
  * recuadro naranja vacío.
  */
+/**
+ * **Los del helicóptero, con su forma**: en vuelo la señal los pinta con la
+ * del aparato de hoy, que le pone el HUD (`forma`). Ver `dibujoDeHoy`.
+ */
+const DEL_HELICOPTERO: Readonly<Record<string, (forma: FormaDeHelicoptero) => string>> = {
+  "helicoptero-sin-motor": HELICOPTERO_SIN_MOTOR,
+  "ciclico-adelante": CICLICO_ADELANTE,
+  "helicoptero-quieto": HELICOPTERO_QUIETO,
+  "helicoptero-sube": HELICOPTERO_SUBE,
+  "helicoptero-baja": HELICOPTERO_BAJA,
+  "helicoptero-par": HELICOPTERO_PAR,
+  "efecto-suelo": EFECTO_SUELO,
+  "helicoptero-bien": HELICOPTERO_BIEN,
+  "gas-mas-rotor": (forma) => motorMas("rotor", forma),
+  "gas-menos-rotor": (forma) => motorMenos("rotor", forma),
+};
+
+/**
+ * **Y en la lista, sin aparato**: la del JAZ 70, el helicóptero de la flota.
+ * Solo para lo que pinta un dibujo suelto por su nombre (`dibujoEn`); en
+ * vuelo, cada uno sale con la suya.
+ */
+const FORMA_SIN_APARATO = formaDe(SUPER_PUMA);
+
 export const DIBUJOS = {
   llave: LLAVE,
   faro: FARO,
@@ -2577,7 +2609,7 @@ export const DIBUJOS = {
   eje: EJE,
   motor: MOTOR,
   "motor-parado": MOTOR_PARADO,
-  "helicoptero-sin-motor": HELICOPTERO_SIN_MOTOR,
+  "helicoptero-sin-motor": HELICOPTERO_SIN_MOTOR(FORMA_SIN_APARATO),
   "reactor-parado": REACTOR_PARADO,
   "pie-izquierdo": pedal("izquierdo"),
   "pie-derecho": pedal("derecho"),
@@ -2738,13 +2770,13 @@ export const DIBUJOS = {
   tirar: TIRAR,
   "nariz-arriba": NARIZ_ARRIBA,
   "nariz-abajo": NARIZ_ABAJO,
-  "ciclico-adelante": CICLICO_ADELANTE,
-  "helicoptero-quieto": HELICOPTERO_QUIETO,
-  "helicoptero-sube": HELICOPTERO_SUBE,
-  "helicoptero-baja": HELICOPTERO_BAJA,
-  "helicoptero-par": HELICOPTERO_PAR,
-  "efecto-suelo": EFECTO_SUELO,
-  "helicoptero-bien": HELICOPTERO_BIEN,
+  "ciclico-adelante": CICLICO_ADELANTE(FORMA_SIN_APARATO),
+  "helicoptero-quieto": HELICOPTERO_QUIETO(FORMA_SIN_APARATO),
+  "helicoptero-sube": HELICOPTERO_SUBE(FORMA_SIN_APARATO),
+  "helicoptero-baja": HELICOPTERO_BAJA(FORMA_SIN_APARATO),
+  "helicoptero-par": HELICOPTERO_PAR(FORMA_SIN_APARATO),
+  "efecto-suelo": EFECTO_SUELO(FORMA_SIN_APARATO),
+  "helicoptero-bien": HELICOPTERO_BIEN(FORMA_SIN_APARATO),
   /*
    * **Más gas y menos gas**: el motor de este avión con su flecha, el mismo
    * dibujo que llevan los botones del gas. Un dibujo, un significado: lo que
@@ -2752,12 +2784,12 @@ export const DIBUJOS = {
    * hélice y reactor en los reactores, como el de arrancar: ver `motor`. Y el
    * helicóptero de perfil en el colectivo del helicóptero.
    */
-  "gas-mas": motorMas("helice"),
-  "gas-menos": motorMenos("helice"),
-  "gas-mas-reactor": motorMas("chorro"),
-  "gas-menos-reactor": motorMenos("chorro"),
-  "gas-mas-rotor": motorMas("rotor"),
-  "gas-menos-rotor": motorMenos("rotor"),
+  "gas-mas": motorMas("helice", null),
+  "gas-menos": motorMenos("helice", null),
+  "gas-mas-reactor": motorMas("chorro", null),
+  "gas-menos-reactor": motorMenos("chorro", null),
+  "gas-mas-rotor": motorMas("rotor", FORMA_SIN_APARATO),
+  "gas-menos-rotor": motorMenos("rotor", FORMA_SIN_APARATO),
   aves: AVES,
   "aves-subi": AVES_SUBI,
   papi0: papi(0),
@@ -2943,6 +2975,19 @@ export class Senal {
    * que lleva este. Lo pone el HUD. Ver `REACTOR`.
    */
   motor: Propulsion = "helice";
+  /**
+   * La forma del helicóptero de hoy —sus palas, sus patines o ruedas, hacia
+   * dónde se le va el morro—, o `null` en un avión. Lo pone el HUD, con el
+   * motor. Ver `ui/dibujos-del-helicoptero.ts`.
+   */
+  forma: FormaDeHelicoptero | null = null;
+  /** El dibujo de hoy: el del helicóptero, con su forma. */
+  private dibujoDeHoy(dibujo: DibujoDeSenal): string {
+    const nombre = this.delMotorDeHoy(dibujo);
+    const delHelicoptero = DEL_HELICOPTERO[nombre];
+    if (delHelicoptero && this.forma) return delHelicoptero(this.forma);
+    return DIBUJOS[nombre] ?? "";
+  }
   /**
    * El dibujo del motor que lleva **este** avión: la hélice o el reactor, y
    * los del gas con el suyo.
@@ -3199,7 +3244,7 @@ export class Senal {
     this.actual = dibujo;
     this.queda = opciones.segundos ?? 6;
     this.caja.hidden = false;
-    this.dibujo.innerHTML = DIBUJOS[this.delMotorDeHoy(dibujo)] ?? "";
+    this.dibujo.innerHTML = this.dibujoDeHoy(dibujo);
 
     if (this.texto) {
       this.texto.textContent = texto;

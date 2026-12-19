@@ -359,9 +359,21 @@
       "ms": 8607,
       "h": "d96ee9fcb0"
     },
+    "ejercicio.autorrotacion.ahoraTuyoUnMotor": {
+      "ms": 8807,
+      "h": "015ada326a"
+    },
+    "ejercicio.autorrotacion.ahoraUnMotor": {
+      "ms": 6607,
+      "h": "44970f24ff"
+    },
     "ejercicio.autorrotacion.antes": {
       "ms": 11407,
       "h": "080c003f5a"
+    },
+    "ejercicio.autorrotacion.antesUnMotor": {
+      "ms": 10907,
+      "h": "9bd4775099"
     },
     "ejercicio.autorrotacion.bien": {
       "ms": 9707,
@@ -614,6 +626,10 @@
     "ejercicio.efecto-suelo.antes": {
       "ms": 8307,
       "h": "d6384443c0"
+    },
+    "ejercicio.efecto-suelo.antesPar": {
+      "ms": 10307,
+      "h": "14fc5d5df5"
     },
     "ejercicio.efecto-suelo.baja": {
       "ms": 5907,
@@ -890,6 +906,10 @@
     "ejercicio.par.seVa": {
       "ms": 6207,
       "h": "7fb2d4ec53"
+    },
+    "ejercicio.par.seVaDerecha": {
+      "ms": 6207,
+      "h": "88ec5598aa"
     },
     "ejercicio.parabrisas.antes": {
       "ms": 19107,
@@ -1442,6 +1462,22 @@
     "explica.presurizacion.texto": {
       "ms": 16206,
       "h": "2acecc7fe2"
+    },
+    "explica.rotor-egt.texto": {
+      "ms": 14607,
+      "h": "3a4e9ccbdd"
+    },
+    "explica.rotor-n1.texto": {
+      "ms": 20307,
+      "h": "9b23288b5a"
+    },
+    "explica.rotor-par.texto": {
+      "ms": 17607,
+      "h": "b706f6ce97"
+    },
+    "explica.rotor-tacometro.texto": {
+      "ms": 22107,
+      "h": "46d027b69e"
     },
     "explica.rotor.texto": {
       "ms": 23907,
@@ -2299,9 +2335,17 @@
       "ms": 11307,
       "h": "313f93f932"
     },
+    "tarjeta.voz.rotor.uh-1h": {
+      "ms": 12007,
+      "h": "2710b410f2"
+    },
     "tarjeta.voz.rotorDeCola": {
       "ms": 12907,
       "h": "0f0560bdc0"
+    },
+    "tarjeta.voz.rotorDeCola.uh-1h": {
+      "ms": 11207,
+      "h": "f1bbb3c904"
     },
     "tarjeta.voz.timon": {
       "ms": 5107,
@@ -7841,6 +7885,39 @@
     ],
     "vuelo.nevera.sinFrio": [
       "vuelo.nevera.sinFrio"
+    ],
+    "ejercicio.autorrotacion.antesUnMotor": [
+      "ejercicio.autorrotacion.antesUnMotor"
+    ],
+    "ejercicio.autorrotacion.ahoraUnMotor": [
+      "ejercicio.autorrotacion.ahoraUnMotor"
+    ],
+    "ejercicio.autorrotacion.ahoraTuyoUnMotor": [
+      "ejercicio.autorrotacion.ahoraTuyoUnMotor"
+    ],
+    "ejercicio.par.seVaDerecha": [
+      "ejercicio.par.seVaDerecha"
+    ],
+    "ejercicio.efecto-suelo.antesPar": [
+      "ejercicio.efecto-suelo.antesPar"
+    ],
+    "tarjeta.voz.rotor.uh-1h": [
+      "tarjeta.voz.rotor.uh-1h"
+    ],
+    "tarjeta.voz.rotorDeCola.uh-1h": [
+      "tarjeta.voz.rotorDeCola.uh-1h"
+    ],
+    "explica.rotor-tacometro.texto": [
+      "explica.rotor-tacometro.texto"
+    ],
+    "explica.rotor-par.texto": [
+      "explica.rotor-par.texto"
+    ],
+    "explica.rotor-egt.texto": [
+      "explica.rotor-egt.texto"
+    ],
+    "explica.rotor-n1.texto": [
+      "explica.rotor-n1.texto"
     ]
   }
 }

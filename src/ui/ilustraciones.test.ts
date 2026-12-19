@@ -185,10 +185,11 @@ describe("las ilustraciones", () => {
   /*
    * **Los que todavía no tienen sus láminas**, y la tarjeta los enseña sin
    * ellas, como estuvieron el Super Puma y el JAZ 50 Tujuju al salir del
-   * taller. Hoy, ninguno: las pinta el director de arte sobre las capturas
-   * del modelo, y el que entre sin ellas se apunta aquí hasta que lleguen.
+   * taller. Las pinta el director de arte sobre las capturas del modelo, y el
+   * que entre sin ellas se apunta aquí hasta que lleguen. Hoy, el JAZ 45
+   * Chahã, que entró en la flota sin ellas (enmienda H299 del ADR 0026).
    */
-  const SIN_DIBUJOS: readonly string[] = [];
+  const SIN_DIBUJOS: readonly string[] = ["uh-1h"];
   /** Los que tienen su lámina de fuera y de cabina: todos los construidos, el helicóptero también. */
   const CON_CABINA = ESTA_HECHO.filter((x) => !SIN_DIBUJOS.includes(x));
 

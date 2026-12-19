@@ -18,6 +18,9 @@
 import type { FichaDeHelicoptero } from "./helicoptero";
 
 const GRADO = Math.PI / 180;
+/** El nudo y el pie, en metros: los de `helicoptero.ts` y los del juego. */
+const NUDO = 0.514444;
+const PIE = 0.3048;
 /** 265 vueltas por minuto, las nominales con motor (TCDS, III.9). */
 const VUELTAS = (265 * 2 * Math.PI) / 60;
 
@@ -95,6 +98,7 @@ export const SUPER_PUMA: FichaDeHelicoptero = {
     // De la muestra y el modelo: el buje del rotor de cola a 3,43 m del suelo, a la
     // derecha, para que la pala de arriba dé los 4,95 m de alto de la ficha.
     altura: 1.63,
+    lado: "derecha",
     // Supuestos: el paso con los pies al centro y lo que mueve cada pedal a tope.
     // Con el derecho a fondo, el rotor de cola para vez y media el par de los dos
     // motores a plena potencia, que es el margen que se le pide para maniobrar.
@@ -140,6 +144,38 @@ export const SUPER_PUMA: FichaDeHelicoptero = {
   // Con motor, de 245 a 275 rpm; sin motor, de 220 a 290 por debajo de 100 kt
   // (TCDS, III.9). Son las bandas del reloj del rotor: ver `flight/vms.ts`.
   vueltasPermitidas: { conMotor: [245, 275], sinMotor: [220, 290] },
+  velocidades: {
+    /*
+     * El crucero recomendado de Airbus, 136 kt. La ayuda de estacionario pedía
+     * 70 m/s, que eran estos nudos redondeados: 0,04 m/s más (enmienda H296).
+     */
+    crucero: 136 * NUDO,
+    // La VNE, 167 kt (TCDS, III.8).
+    vne: 167 * NUDO,
+    /*
+     * Supuestas, sin fuente del Super Puma: cuarenta nudos para llegar a un
+     * helipuerto y ochenta para el circuito, las de un helicóptero que se acerca.
+     * Las del UH-1H, que sí la tienen, son las mismas (ver `uh-1h.ts`).
+     */
+    aproximacion: 40 * NUDO,
+    circuito: 80 * NUDO,
+  },
+  /*
+   * **La autorrotación**: su manual de vuelo no es público, así que (enmienda
+   * H16a del ADR 0026):
+   *
+   * - **la velocidad**, 70 kt: la que el modelo ya probaba contra las vueltas sin
+   *   motor de la ficha (TCDS, III.9), cerca de la de menos potencia, que es la de
+   *   menos bajada;
+   * - **la recogida**, a cien pies de las ruedas: el alto de la horquilla de la
+   *   FAA, de 40 a 100 ft según el helicóptero (FAA-P-8740-71), porque este es de
+   *   los pesados y baja a once metros por segundo;
+   * - **nivelar y amortiguar**, a quince pies: el alto de los 3 a 15 ft de la FAA
+   *   para el tren al nivelar (FAA-H-8083-21B, 11-5);
+   * - **el morro**, hasta 20°: lo que dio en la prueba la toma más suave sin que
+   *   la cola llegue al suelo. Ver `autorrotacion.test.ts`.
+   */
+  autorrotacion: { velocidad: 70 * NUDO, recogida: 100 * PIE, toma: 15 * PIE, morro: 20 * GRADO },
   ruedas: [
     // La de morro se orienta sola: se rueda girando con los pedales.
     { x: 3.6, y: 0, z: 1.8, loca: true },

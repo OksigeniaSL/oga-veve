@@ -53,7 +53,6 @@
   import { aeronavePorId } from "/src/flight/aeronaves.ts";
   import { lecturaDeLaVms } from "/src/flight/vms.ts";
   import { lecturaDeLosRelojes } from "/src/flight/relojes-del-helicoptero.ts";
-  import { UH_1H_EN_DESARROLLO } from "/src/flight/uh-1h-en-desarrollo.ts";
   import {
     cargaParaLaRuta,
     comoVaElDeposito,
@@ -101,7 +100,7 @@
     "jaz-120": [320, 31000],
     // El helicóptero, en crucero bajo: a 90 kt y 1.500 ft, a 300 ft del suelo.
     "super-puma": [90, 1500],
-    // El UH-1H, fuera de la flota: solo con `?solo=uh-1h`. A 80 kt, de crucero.
+    // El JAZ 45 Chahã, el UH-1H, a 80 kt: de crucero cómodo (DCS, 9.4).
     "uh-1h": [80, 1500],
   };
 
@@ -114,17 +113,11 @@
   const peldano = Number(
     new URLSearchParams(location.search).get("peldano") ?? 4,
   );
-  /*
-   * El UH-1H todavía no es de la flota (`flight/uh-1h-en-desarrollo.ts`): sale
-   * solo si se pide por su nombre, para que el banco de los cuadros siga
-   * mirando los de siempre.
-   */
-  const LISTA = solo === "uh-1h" ? [{ id: "uh-1h" }] : FLOTA;
-  for (const m of LISTA) {
-    // Por su identificador, que el del helicóptero no es `jaz-70`. Ver `Modelo.id`.
+  for (const m of FLOTA) {
+    // Por su identificador, que el de los helicópteros no es `jaz-NN`. Ver `Modelo.id`.
     const id = m.id;
     if (solo && id !== solo) continue;
-    const ficha = id === "uh-1h" ? UH_1H_EN_DESARROLLO : aeronavePorId(id);
+    const ficha = aeronavePorId(id);
     const [kt, pies] = VUELO[id];
     const caja = document.createElement("div");
     caja.className = "ficha";
@@ -148,7 +141,16 @@
           mach: ficha.sound.engine === "turbofan" ? 0.82 : null,
           motores: Array.from({ length: ficha.motores }, () => 0.86),
           flaps: 0.33,
-          reversa: false,
+          /*
+           * Lo que `DatosDelTablero` pide y la página no daba: las reversas de
+           * cada motor (antes era una sola, `reversa`), el tren fuera, la
+           * presión del sitio y el mapa. Sin `reversas`, el tablero leía
+           * `undefined[0]` y la página no llegaba a `__listo`.
+           */
+          reversas: Array.from({ length: ficha.motores }, () => "recogida"),
+          tren: 1,
+          presion: { puesta: 1013, delSitio: 1013 },
+          mapa: null,
           v1: kt * 0.55,
           vr: kt * 0.6,
           vref: kt * 0.5,

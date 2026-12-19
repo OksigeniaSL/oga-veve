@@ -232,7 +232,8 @@ try {
         const quiere = (d) => Math.max(-tope, Math.min(tope, 0.25 * d));
         /*
          * +1 de profundidad es tirar, morro arriba: hacia atrás. A tope, adelante y atrás
-         * piden 70 m/s sobre el suelo (`VA_EN_ESTACIONARIO` en `flight/helicoptero.ts`), y a
+         * piden el crucero de la ficha sobre el suelo, los 136 kt del Super Puma, unos 70 m/s
+         * (`vaEnEstacionario` en `flight/helicoptero.ts`), y a
          * los lados, despacio, ocho. Con los ocho de antes en los dos ejes, la vuelta pedía
          * cinco veces más de lo que quería y llegaba lanzado al helipuerto.
          */
@@ -253,7 +254,7 @@ try {
         altura(b.alto);
       } else if (b.fase === "adelante") {
         altura(b.alto);
-        // Unos 24 m/s, con el tope de 70 de `VA_EN_ESTACIONARIO`.
+        // Unos 24 m/s, con el tope del crucero del Super Puma, unos 70 (`vaEnEstacionario`).
         c.elevator = -0.35;
       } else if (b.fase === "volver") {
         altura(b.alto);

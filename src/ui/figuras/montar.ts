@@ -58,7 +58,7 @@
  */
 
 import type { AircraftConfig } from "../../flight/aircraft";
-import { modeloPorId } from "../../flight/flota";
+import { esSiluetaDeHelicoptero, modeloPorId } from "../../flight/flota";
 import { equipoDe } from "../../world/luces-del-trafico";
 import type { Edad, Figura } from "./figura";
 import type { Luz } from "./luces";
@@ -181,7 +181,7 @@ export function figuraEnLaTarjeta(id: string, a: Pick<AircraftConfig, "id">): Fi
      * se queda con el dibujo de la explicación.
      */
     const modelo = modeloPorId(a.id);
-    if (!modelo || modelo.silueta === "helicoptero" || equipoDe(modelo.silueta).estroboscopicas === "ninguna")
+    if (!modelo || esSiluetaDeHelicoptero(modelo.silueta) || equipoDe(modelo.silueta).estroboscopicas === "ninguna")
       return null;
     return { ...f, blanca: modelo.blanca ?? "cola" };
   }

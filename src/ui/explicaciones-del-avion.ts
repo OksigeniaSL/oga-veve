@@ -33,7 +33,8 @@
 
 import type { AircraftConfig } from "../flight/aircraft";
 import { modeloPorId } from "../flight/flota";
-import type { TranslationKey } from "../i18n";
+import type { FichaDeHelicoptero } from "../flight/helicoptero";
+import { getLocale, hayTexto, t, type TranslationKey } from "../i18n";
 import type { PiezaDelAvion } from "../world/puntos-del-avion";
 
 /** Una explicación de la tarjeta, lista para el registro del cuadro. */
@@ -65,6 +66,16 @@ export interface ExplicacionDelAvion {
    * enseña en lugar del dibujo; mientras no, `null`.
    */
   readonly video: string | null;
+  /**
+   * **Las cifras de su ficha**, para el texto: las del rotor de cada
+   * helicóptero. Ver `delHelicoptero`.
+   */
+  readonly valores?: Readonly<Record<string, string>>;
+  /**
+   * **Sin voz**, cuando el aparato no tiene grabada la suya: antes callada que
+   * con las cifras de otro. Ver `VOCES_DE_SUS_PIEZAS`.
+   */
+  readonly muda?: true;
 }
 
 /*
@@ -125,19 +136,44 @@ const DIBUJOS = {
   // La placa de la matrícula.
   matricula: `<rect x="3" y="14" width="42" height="20" rx="3" ${T} />
     <path ${T} d="M10 24 h8 M22 24 h4 M30 24 h8" />`,
-  // El rotor desde arriba: las cuatro palas en cruz, su buje y el disco que barren.
-  rotor: `<circle cx="24" cy="24" r="20" ${T} stroke-dasharray="3 5" opacity="0.6" />
-    <path ${T} d="M24 20 V5 M24 28 V43 M20 24 H5 M28 24 H43" /><circle cx="24" cy="24" r="4" ${F} />`,
+  // El rotor desde arriba, con las cuatro palas de la entrada fija: ver `dibujoDelRotor`.
+  rotor: dibujoDelRotor(4),
   // De lado: las palas arriba, el mástil, el plato inclinado y las dos varillas que suben.
   plato: `<path ${T} d="M4 10 H44 M24 10 V44" /><circle cx="24" cy="10" r="3" ${F} />
     <ellipse cx="24" cy="31" rx="14" ry="4" ${T} transform="rotate(-12 24 31)" />
     <path ${T} d="M11 34 L11 14 M37 28 L37 14" opacity="0.8" />`,
-  // La cola de lado con el rotor de cola: cinco palas, como el del Super Puma.
-  "rotor-de-cola": `<path ${T} d="M4 34 H28 L34 14" />
-    <circle cx="34" cy="20" r="10" ${T} opacity="0.55" />
-    <path ${T} d="M34 20 V10 M34 20 l9.5 3.1 M34 20 l5.9 8.1 M34 20 l-5.9 8.1 M34 20 l-9.5 3.1" />
-    <circle cx="34" cy="20" r="2.5" ${F} />`,
+  // La cola de lado con el rotor de cola, con las cinco de la entrada fija: ver `dibujoDelRotorDeCola`.
+  "rotor-de-cola": dibujoDelRotorDeCola(5),
 } as const;
+
+/**
+ * **El rotor desde arriba**: sus palas repartidas alrededor del buje, y el
+ * disco que barren. Cuántas, las de la ficha: el Super Puma lleva cuatro en
+ * cruz y el UH-1H dos en línea, y un niño que cuenta las palas del dibujo
+ * tiene que contar las del aparato.
+ */
+function dibujoDelRotor(palas: number): string {
+  const brazos = Array.from({ length: palas }, (_, i) => {
+    const a = (2 * Math.PI * i) / palas - Math.PI / 2;
+    const c = Math.cos(a);
+    const s = Math.sin(a);
+    return `M${(24 + 4 * c).toFixed(1)} ${(24 + 4 * s).toFixed(1)} L${(24 + 19 * c).toFixed(1)} ${(24 + 19 * s).toFixed(1)}`;
+  }).join(" ");
+  return `<circle cx="24" cy="24" r="20" ${T} stroke-dasharray="3 5" opacity="0.6" />
+    <path ${T} d="${brazos}" /><circle cx="24" cy="24" r="4" ${F} />`;
+}
+
+/** **La cola de lado con el rotor de cola**, con las palas de la ficha. */
+function dibujoDelRotorDeCola(palas: number): string {
+  const brazos = Array.from({ length: palas }, (_, i) => {
+    const a = (2 * Math.PI * i) / palas - Math.PI / 2;
+    return `M34 20 l${(10 * Math.cos(a)).toFixed(1)} ${(10 * Math.sin(a)).toFixed(1)}`;
+  }).join(" ");
+  return `<path ${T} d="M4 34 H28 L34 14" />
+    <circle cx="34" cy="20" r="10" ${T} opacity="0.55" />
+    <path ${T} d="${brazos}" />
+    <circle cx="34" cy="20" r="2.5" ${F} />`;
+}
 
 /** El dibujo de una explicación, ya montado en su SVG. */
 export function dibujoDe(e: ExplicacionDelAvion, clase = ""): string {
@@ -260,9 +296,66 @@ export function explicacionDe(
       );
     case "luces":
       return explicacion(lucesDe(a));
+    case "rotor":
+    case "rotor-de-cola":
+      return a.helicoptero
+        ? delHelicoptero(explicacion(`avion.${pieza}`), a.helicoptero)
+        : explicacion(`avion.${pieza}`);
     default:
       return explicacion(`avion.${pieza}`);
   }
+}
+
+/**
+ * **Lo que dice de sus rotores cada helicóptero**, grabado: una frase por
+ * aparato, porque lo que se oye lleva sus cifras dichas —«dos palas»,
+ * «trescientas veinticuatro vueltas»— y una grabación no se rellena. Por el
+ * `id` de su ficha. Uno que no esté aquí no habla al tocar el punto: el globo
+ * lleva sus cifras y la voz se calla, antes que contar las de otro, que es lo
+ * que le pasaba al UH-1H con las del Super Puma (enmienda H295 del ADR 0026).
+ * Una prueba mira que cada helicóptero del juego tenga las suyas y que digan lo
+ * de su ficha.
+ */
+export const VOCES_DE_SUS_PIEZAS: Readonly<
+  Record<string, { readonly rotor: TranslationKey; readonly rotorDeCola: TranslationKey }>
+> = {
+  "super-puma": { rotor: "tarjeta.voz.rotor", rotorDeCola: "tarjeta.voz.rotorDeCola" },
+  "uh-1h": { rotor: "tarjeta.voz.rotor.uh-1h", rotorDeCola: "tarjeta.voz.rotorDeCola.uh-1h" },
+};
+
+/** Una cantidad en letra, si el diccionario la trae, y si no en cifra. */
+function enLetra(n: number): string {
+  const k = `tarjeta.cuantas.${n}`;
+  return hayTexto(k) ? t(k) : String(n);
+}
+
+/**
+ * **El rotor o el rotor de cola de este helicóptero**, con lo suyo: el dibujo
+ * con sus palas, el texto con las cifras de su ficha y su voz grabada.
+ */
+function delHelicoptero(e: ExplicacionDelAvion, f: FichaDeHelicoptero): ExplicacionDelAvion {
+  const voces = VOCES_DE_SUS_PIEZAS[f.id];
+  if (e.id === "avion.rotor") {
+    const diametro = (2 * f.rotor.radio).toLocaleString(getLocale() === "en" ? "en" : "es-PY", {
+      maximumFractionDigits: 1,
+    });
+    return {
+      ...e,
+      dibujo: dibujoDelRotor(f.rotor.palas),
+      valores: {
+        palas: enLetra(f.rotor.palas),
+        vueltas: String(Math.round((f.rotor.vueltas * 60) / (2 * Math.PI))),
+        diametro,
+      },
+      ...(voces ? { voz: voces.rotor } : { muda: true }),
+    };
+  }
+  return {
+    ...e,
+    dibujo: dibujoDelRotorDeCola(f.cola.palas),
+    valores: { palas: enLetra(f.cola.palas), lado: t(`tarjeta.lado.${f.cola.lado}`) },
+    ...(voces ? { voz: voces.rotorDeCola } : { muda: true }),
+  };
 }
 
 /**

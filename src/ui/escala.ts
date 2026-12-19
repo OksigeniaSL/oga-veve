@@ -1,3 +1,5 @@
+import { escribirMedida, escribirMedidas } from "./medidas-del-hud";
+
 /**
  * De píxeles de pantalla a píxeles del HUD.
  *
@@ -35,10 +37,11 @@ export function escribirRincon(raiz: HTMLElement): void {
   const rincon = raiz.querySelector(".rincon");
   if (!rincon) return;
   const c = rincon.getBoundingClientRect();
-  raiz.style.setProperty(
-    "--rincon-alto",
-    `${Math.round(aPxDelHud(raiz, c.height))}px`,
-  );
+  /*
+   * En quien lo lee y no en la raíz, como todas las medidas del HUD: ver
+   * `ui/medidas-del-hud.ts`.
+   */
+  escribirMedida(raiz, "--rincon-alto", `${Math.round(aPxDelHud(raiz, c.height))}px`);
   /*
    * **Y lo que ocupa sin la frase de la tarjeta**, para la columna de mandos,
    * que va debajo del rincón donde hay alto. La columna se toca y no se mueve
@@ -64,16 +67,6 @@ export function escribirRincon(raiz: HTMLElement): void {
       px(cs.borderBottomWidth);
     sobra = Math.max(0, senal.offsetHeight - sinFrase);
   }
-  raiz.style.setProperty(
-    "--rincon-alto-mandos",
-    `${Math.round(aPxDelHud(raiz, c.height) - sobra)}px`,
-  );
-  if (c.width > 2)
-    raiz.style.setProperty(
-      "--rincon-izquierda",
-      `${Math.round(aPxDelHud(raiz, c.left))}px`,
-    );
-  else raiz.style.removeProperty("--rincon-izquierda");
   /*
    * **Y dónde acaba por la derecha la columna de la izquierda**, para la
    * cabina, donde el rincón vive a ese lado con el tutor debajo: el subtítulo
@@ -85,10 +78,9 @@ export function escribirRincon(raiz: HTMLElement): void {
     c.width > 2 ? c.right : 0,
     tutor && tutor.width > 2 ? tutor.right : 0,
   );
-  if (derecha > 0)
-    raiz.style.setProperty(
-      "--rincon-derecha",
-      `${Math.round(aPxDelHud(raiz, derecha))}px`,
-    );
-  else raiz.style.removeProperty("--rincon-derecha");
+  escribirMedidas(raiz, {
+    "--rincon-alto-mandos": `${Math.round(aPxDelHud(raiz, c.height) - sobra)}px`,
+    "--rincon-izquierda": c.width > 2 ? `${Math.round(aPxDelHud(raiz, c.left))}px` : null,
+    "--rincon-derecha": derecha > 0 ? `${Math.round(aPxDelHud(raiz, derecha))}px` : null,
+  });
 }

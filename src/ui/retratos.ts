@@ -51,7 +51,7 @@ const FICHEROS: Readonly<Record<string, string | undefined>> = Object.fromEntrie
   ]),
 );
 
-/** Si este avión tiene retrato hecho. El UH-1H, fuera del hangar, todavía no. */
+/** Si este avión tiene retrato hecho: todos los de la flota lo tienen, y lo vigila `retratos.test.ts`. */
 export function tieneRetrato(id: string): boolean {
   return FICHEROS[id] !== undefined;
 }

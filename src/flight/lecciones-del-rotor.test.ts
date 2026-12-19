@@ -11,12 +11,14 @@ import { ejercicioPorId, ejerciciosPara, seOfrece, type Ejercicio } from "./ejer
 import {
   LeccionDelRotor,
   QUIETO_LO_QUE_DURA,
+  SUELO_ABAJO,
   SUELO_ARRIBA,
   type LecturaDelRotor,
   type SucesoDelRotor,
 } from "./lecciones-del-rotor";
 import { ModeloDeHelicoptero, mandosNeutros, type Estabilizacion, type MandosDeHelicoptero } from "./helicoptero";
 import { SUPER_PUMA as F } from "./super-puma";
+import { UH_1H } from "./uh-1h";
 import { PYKASU } from "./aircraft";
 import type { TierId } from "./tiers";
 import { SUPER_PUMA_EN_EL_JUEGO as HELICOPTERO } from "./helicoptero-en-el-juego";
@@ -356,5 +358,147 @@ describe("volando el Super Puma", () => {
     expect(arriba).not.toBeNull();
     // Cuesta menos abajo, y se ve: más de un cinco por ciento menos.
     expect(abajo! / arriba!).toBeLessThan(0.95);
+  });
+});
+
+// ── Y volando el UH-1H (enmienda H295 del ADR 0026) ─────────────────────
+
+/*
+ * **Las mismas lecciones, con el otro helicóptero.** Se midieron con el Super
+ * Puma; el UH-1H pesa la mitad, gira al revés, lleva dos palas, patines y la
+ * barra estabilizadora de Bell. Aquí se vuelan con él, al peso máximo de su
+ * ficha, con los mismos pilotos de prueba y los mismos umbrales: lo que no
+ * valga para él tiene que salir aquí.
+ */
+const U = UH_1H;
+const APOYO_UH = Math.max(...U.ruedas.map((r) => r.z));
+
+function posadoUh(modo: Estabilizacion): ModeloDeHelicoptero {
+  const h = new ModeloDeHelicoptero(U);
+  h.ponerMasa(U.masaMaxima);
+  h.ponerEstabilizacion(modo);
+  h.reset({ position: new Vector3(0, APOYO_UH, 0), heading: 0, rotorEnMarcha: true });
+  return h;
+}
+
+function volarUh(
+  l: LeccionDelRotor,
+  h: ModeloDeHelicoptero,
+  piloto: (t: number, m: MandosDeHelicoptero, vistos: readonly SucesoDelRotor[]) => void,
+  segundos: number,
+): { readonly vistos: SucesoDelRotor[]; readonly t: number } {
+  const m = mandosNeutros();
+  m.colectivo = 0.5;
+  const vistos: SucesoDelRotor[] = [];
+  let t = 0;
+  for (; t < segundos && !l.lograda; t += DT) {
+    piloto(t, m, vistos);
+    h.piesDeQuienVuela = l.piesDeQuienVuela;
+    h.step(DT, m);
+    const lectura = lecturaDe(h, m);
+    vistos.push(...l.paso({ ...lectura, ruedas: h.state.heightAboveGround - APOYO_UH }, DT));
+  }
+  return { vistos, t };
+}
+
+describe("volando el UH-1H", () => {
+  it("con la ayuda (Guyrami y Tukã): subir un poco y soltar es quedarse quieto, y se logra", () => {
+    const l = new LeccionDelRotor(ejercicio("estacionario"), U.rotor.sentido);
+    const h = posadoUh("estacionario");
+    const { vistos, t } = volarUh(l, h, (t, m) => (m.colectivo = t > 1 && t < 4 ? 1 : 0.5), 90);
+    expect(vistos.map((s) => s.que)).toEqual(["presentar", "quieto", "logrado"]);
+    expect(t).toBeLessThan(60);
+  });
+
+  it("con la palanca de verdad (Taguató), un piloto que sostiene el sitio también lo logra", () => {
+    const l = new LeccionDelRotor(ejercicio("estacionario"), U.rotor.sentido);
+    const h = posadoUh("actitud");
+    let colectivo = 0;
+    const { vistos } = volarUh(
+      l,
+      h,
+      (_t, m) => {
+        const s = h.state;
+        const ruedas = s.heightAboveGround - APOYO_UH;
+        colectivo += (0.02 * (3 - ruedas) - 0.06 * s.velocity.y) * DT * 4;
+        colectivo = Math.max(0, Math.min(1, colectivo + (s.onGround ? 0.25 * DT : 0)));
+        m.colectivo = colectivo;
+        const sen = Math.sin(s.heading);
+        const cos = Math.cos(s.heading);
+        const adelante = s.velocity.x * sen - s.velocity.z * cos;
+        const derecha = s.velocity.x * cos + s.velocity.z * sen;
+        const a = h.actitud();
+        m.cabeceo = Math.max(-1, Math.min(1, 3 * (0.05 * adelante - a.cabeceo + U.actitudDeEstacionario.cabeceo)));
+        m.alabeo = Math.max(-1, Math.min(1, 3 * (-0.05 * derecha - a.alabeo + U.actitudDeEstacionario.alabeo)));
+      },
+      120,
+    );
+    expect(vistos.map((s) => s.que)).toContain("logrado");
+  });
+
+  it("el par: el morro se va a la derecha al subir, y con el pie izquierdo se queda", () => {
+    const l = new LeccionDelRotor(ejercicio("par"), U.rotor.sentido);
+    const h = posadoUh("estacionario");
+    let pedalesDados = -1;
+    const { vistos } = volarUh(
+      l,
+      h,
+      (t, m, vistos) => {
+        if (pedalesDados < 0 && vistos.some((s) => s.que === "pedales")) pedalesDados = t;
+        const subiendo = pedalesDados >= 0 && t > pedalesDados + 1;
+        // Subir un poco es hasta despegar: al peso máximo, el UH-1H tarda un segundo más que el Super Puma.
+        m.colectivo = (t > 1 && t < 4) || subiendo ? 1 : 0.5;
+        // El pie contra el giro: el izquierdo, que es el negativo.
+        m.pedales = vistos.some((s) => s.que === "seVa")
+          ? -Math.max(0, Math.min(0.3, 2 * h.state.yawRate + 0.1))
+          : 0;
+      },
+      90,
+    );
+    expect(vistos.map((s) => s.que)).toEqual(["presentar", "pedales", "seVa", "logrado"]);
+    expect(vistos.find((s) => s.que === "seVa")).toEqual({ que: "seVa", lado: "derecha" });
+  });
+
+  it("el efecto suelo: quieto abajo pide menos que quieto arriba, y se logra al volver abajo", () => {
+    const l = new LeccionDelRotor(ejercicio("efecto-suelo"), U.rotor.sentido);
+    const h = posadoUh("estacionario");
+    let fase: "subir-poco" | "quieto" | "arriba" | "abajo" = "subir-poco";
+    let desde = 0;
+    const { vistos } = volarUh(
+      l,
+      h,
+      (t, m, vistos) => {
+        const ultimo = vistos.at(-1)?.que;
+        if (fase === "subir-poco" && t > 2.5 && !h.state.onGround) fase = "quieto";
+        if (fase === "quieto" && ultimo === "abajo") {
+          fase = "arriba";
+          desde = t;
+        }
+        if (fase === "arriba" && ultimo === "arriba") fase = "abajo";
+        m.colectivo =
+          fase === "subir-poco"
+            ? t > 1
+              ? 1
+              : 0.5
+            : fase === "arriba"
+              ? t < desde + 7
+                ? 1
+                : 0.5
+              : fase === "abajo" && h.state.heightAboveGround - APOYO_UH > 2.2
+                ? 0
+                : 0.5;
+      },
+      150,
+    );
+    expect(vistos.map((s) => s.que)).toEqual(["presentar", "abajo", "arriba", "logrado"]);
+    const { abajo, arriba } = l.potencias;
+    expect(abajo! / arriba!).toBeLessThan(0.95);
+  });
+
+  it("y sus umbrales de altura caben en su rotor: el suelo de abajo, dentro del efecto suelo; el de arriba, fuera", () => {
+    // El buje sobre los patines: la WL 136,5 sobre la WL −15 (CR-3144, p. 214 y fig. V-1).
+    const buje = U.rotor.alturaDelBuje + APOYO_UH;
+    expect(buje + SUELO_ABAJO).toBeLessThan(U.rotor.radio);
+    expect(buje + SUELO_ARRIBA).toBeGreaterThan(2 * U.rotor.radio * 1.5);
   });
 });

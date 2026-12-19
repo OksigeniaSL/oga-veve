@@ -17,6 +17,7 @@
  */
 
 import type { PosicionCantada } from "../flight/autoinformacion";
+import { ponerLasMedidas } from "./medidas-del-hud";
 
 /** Una de las frases que se ofrecen. */
 export interface OpcionDeLlamada {
@@ -76,6 +77,8 @@ export class EleccionDeLaLlamada {
       caja.append(b);
     }
     this.raiz.append(caja);
+    // Se coloca debajo de la barra con `--arriba-alto`, que el HUD escribe en quien la lee y ella no estaba.
+    ponerLasMedidas(this.raiz, caja);
     this.caja = caja;
   }
 

@@ -68,7 +68,7 @@ import {
   type AircraftConfig,
 } from "./flight/aircraft";
 import { dibujoDelGasTactil } from "./ui/pictogramas";
-import { HELICOPTERO_DESDE_ARRIBA } from "./ui/dibujos-del-helicoptero";
+import { formaDelAparato, helicopteroDesdeArriba } from "./ui/dibujos-del-helicoptero";
 import { nombreCorto } from "./ui/nombre-del-campo";
 import { InputManager } from "./flight/input";
 import type { LoQueVeLaMano } from "./flight/mano";
@@ -295,7 +295,7 @@ import {
   type PuntoDeCircuito,
 } from "./world/circuito";
 import { TOPE_DE_LA_VUELTA, type TuLlegadaALaPista } from "./flight/salida-tapada";
-import { FLOTA, modeloPorId, type SiluetaDeAvion } from "./flight/flota";
+import { esSiluetaDeHelicoptero, FLOTA, modeloPorId, type SiluetaDeAvion } from "./flight/flota";
 import { AERONAVES, seVuelaEn } from "./flight/aeronaves";
 import {
   ALABEO_DE_LA_VUELTA,
@@ -371,7 +371,7 @@ import { lecturaDeLaVms, type LecturaDeLaVms } from "./flight/vms";
 import { lecturaDeLosRelojes, type LecturaDeLosRelojes } from "./flight/relojes-del-helicoptero";
 import { escalaDelRotor, type EscalaDeDial } from "./ui/vms";
 import { sonidoDelRotor } from "./audio/rotor";
-import { RITMO_DEL_COLECTIVO, VELOCIDAD_DE_AUTORROTACION } from "./flight/helicoptero";
+import { RITMO_DEL_COLECTIVO } from "./flight/helicoptero";
 import { RITMO_DEL_GAS_DE_AVION } from "./flight/input";
 import { cargarModelo } from "./world/aeronave-modelo";
 import {
@@ -1632,7 +1632,12 @@ import {
 } from "./world/plan-de-vuelo";
 import { comoDibujo, DIBUJOS, dibujoDelCdi, dibujoDelIls, type ComoVaLaBarra, type DibujoDeSenal } from "./ui/senal";
 import { dibujoDeCierre } from "./ui/cierre-de-ejercicio";
-import { LeccionDelRotor, type SucesoDelRotor } from "./flight/lecciones-del-rotor";
+import {
+  LeccionDelRotor,
+  fraseDelMorroQueSeVa,
+  presentacionDeLaLeccion,
+  type SucesoDelRotor,
+} from "./flight/lecciones-del-rotor";
 import { AL_LADO_DEL_POWER_BACK, Senalero } from "./world/senalero";
 import { GenteDeLaMisionDibujada } from "./world/gente-de-la-mision";
 import {
@@ -10270,6 +10275,7 @@ export class Game {
         () => ({
           teclaDe: (accion) => this.input.preferredKey(accion),
           motor: propulsionDe(this.aircraft),
+          forma: formaDelAparato(this.aircraft),
         }),
         {
           arrancar: () => this.toggleEngine(),
@@ -13660,7 +13666,7 @@ export class Game {
       if (this.percance !== tipo) return;
       if (enEjercicio) {
         this.hud.mostrarCierreDeEjercicio(
-          dibujoDeCierre("otraVez", !!this.aircraft.helicoptero),
+          dibujoDeCierre("otraVez", formaDelAparato(this.aircraft)),
           this.tier.instruments === "none"
             ? ""
             : this.rotulo("ejercicio.otraVez", "palabra.otraVez"),
@@ -18640,7 +18646,7 @@ export class Game {
     const mia = modeloPorId(this.aircraft.id)?.silueta;
     // De ala fija: el que da vueltas al circuito es un avión.
     const otra = FLOTA.map((m) => m.silueta).find(
-      (x): x is SiluetaDeAvion => x !== mia && x !== "helicoptero",
+      (x): x is SiluetaDeAvion => x !== mia && !esSiluetaDeHelicoptero(x),
     );
     if (!otra) return;
     const cota = this.cotaDelCampo(campo);
@@ -22321,7 +22327,8 @@ export class Game {
     const configurado = !colocacion && this.aircraft.trenRetractil;
     const entrada =
       colocacion === "autorrotacion"
-        ? VELOCIDAD_DE_AUTORROTACION
+        ? // La de su planeo sin motor, de su ficha: 70 kt el Super Puma, 60 el UH-1H (H296).
+          (this.aircraft.helicoptero?.autorrotacion.velocidad ?? planeoDe(this.avionConPeso()).velocidad)
         : colocacion === "planeo"
         ? planeoDe(this.avionConPeso()).velocidad
         : colocacion === "un-motor"
@@ -26019,6 +26026,13 @@ export class Game {
           (this.flight.state.heading * 180) / Math.PI +
           (this.elCampoMontado().escenario.magneticVariation ?? 0) +
           this.direccionalDelPanel.error,
+        /*
+         * **Y la columna del helicóptero de agujas**, con la misma lectura que
+         * la del cuadro plano: desde el asiento del UH-1H el cuadro plano no
+         * se pinta, y sin esto su doble tacómetro, su par, su EGT y su N1 se
+         * quedaban en cero (ADR 0026, H294).
+         */
+        rotor: this.losRelojes,
       },
       dt,
       // Lo mismo que las pantallas: desde fuera, menos veces por segundo.
@@ -26362,6 +26376,7 @@ export class Game {
             teclas: {
               teclaDe: (accion) => this.input.preferredKey(accion),
               motor: propulsionDe(this.aircraft),
+              forma: formaDelAparato(this.aircraft),
             },
             peldano: (PELDANOS.indexOf(this.tier.avisos) + 1) as 1 | 2 | 3 | 4,
           }
@@ -29626,9 +29641,14 @@ export class Game {
    * los cuatro peldaños —la voz es el canal de quien no lee—, el dibujo del
    * ejercicio sale en la tarjeta y la frase, donde se lee.
    */
-  /** La frase del cuatrimotor, si la tiene: ver `CON_MAS_DE_DOS`. */
+  /**
+   * La frase del cuatrimotor, si la tiene: ver `CON_MAS_DE_DOS`. Y la del que
+   * lleva uno, si la frase nació en plural: ver `conSusMotores`.
+   */
   private segunLosMotores(clave: TranslationKey): TranslationKey {
-    return this.aircraft.motores > 2 ? (CON_MAS_DE_DOS[clave] ?? clave) : clave;
+    return this.aircraft.motores > 2
+      ? (CON_MAS_DE_DOS[clave] ?? clave)
+      : conSusMotores(clave, this.aircraft.motores);
   }
 
   /** La frase del fallo de radio para el campo de hoy. Ver `segunElRadar` en `flight/ejercicios.ts`. */
@@ -30558,7 +30578,11 @@ export class Game {
     // Un fallo, no una parada: la potencia se va de golpe. Ver `fallanLosMotores`.
     heli?.fallanLosMotores();
     const conAyuda = heli?.estabilizacionAhora() === "estacionario";
-    const clave: TranslationKey = conAyuda ? "ejercicio.autorrotacion.ahora" : "ejercicio.autorrotacion.ahoraTuyo";
+    // «Se pararon los motores», o «se paró el motor» en el que lleva uno: ver `conSusMotores`.
+    const clave = conSusMotores(
+      conAyuda ? "ejercicio.autorrotacion.ahora" : "ejercicio.autorrotacion.ahoraTuyo",
+      this.aircraft.motores,
+    );
     const dicho = this.avisoCon(clave, "palabra.autorrotacion");
     this.hud.senal.mostrar("helicoptero-sin-motor", dicho.rotulo, null, {
       segundos: 8,
@@ -30587,7 +30611,7 @@ export class Game {
    * **La recogida, contada cuando llega**, en los peldaños de abajo: a los cien
    * pies del manual la nariz sube, y se dice por qué —frena, y el rotor coge
    * vueltas para posarse con ellas—. En Tukã la hace la ayuda, en Taguató quien
-   * vuela. Ver `ALTURA_DE_RECOGIDA` en `flight/helicoptero.ts`.
+   * vuela. Ver `autorrotacion` en la ficha de cada helicóptero.
    */
   private acompanarLaAutorrotacion(): void {
     const p = this.practica;
@@ -31097,7 +31121,7 @@ export class Game {
     this.agenda.luego(TARDA_EL_FINAL + 2, () => {
       if (this.practica?.cierre !== como) return;
       this.hud.mostrarCierreDeEjercicio(
-        dibujoDeCierre(como, !!this.aircraft.helicoptero),
+        dibujoDeCierre(como, formaDelAparato(this.aircraft)),
         this.tier.instruments === "none"
           ? ""
           : this.rotulo(clave, "palabra.bien"),
@@ -31196,14 +31220,11 @@ export class Game {
     };
     switch (suceso.que) {
       case "presentar": {
-        /*
-         * Donde la ayuda lleva el colectivo se dice «soltá»; con la palanca de
-         * verdad, soltar no para nada, y quedarse es cosa del cíclico.
-         */
-        const clave: TranslationKey =
-          l.id === "estacionario" && !this.conLaAyudaDeEstacionario()
-            ? "ejercicio.estacionario.antesTuyo"
-            : (`ejercicio.${l.id}.antes` as TranslationKey);
+        // «Soltá» o no, y la aguja de la fuerza de su cuadro: ver `presentacionDeLaLeccion`.
+        const ficha = this.aircraft.helicoptero;
+        const clave: TranslationKey = ficha
+          ? presentacionDeLaLeccion(l.id, ficha, this.conLaAyudaDeEstacionario())
+          : (`ejercicio.${l.id}.antes` as TranslationKey);
         return contar(DIBUJO_DEL_EJERCICIO[l.id], clave, "palabra.practica", true);
       }
       case "quieto":
@@ -31211,9 +31232,9 @@ export class Game {
       case "pedales":
         return contar("helicoptero-par", "ejercicio.par.pedales", "palabra.subi");
       case "seVa": {
-        // El pie del otro lado, en los cuatro peldaños; la frase es la del Super Puma, que se va a la izquierda.
+        // El pie del otro lado, en los cuatro peldaños, y la frase del lado al que se fue.
         const derecho = suceso.lado === "izquierda";
-        const clave: TranslationKey = derecho ? "ejercicio.par.seVa" : "ejercicio.pieIzquierdo";
+        const clave = fraseDelMorroQueSeVa(suceso.lado);
         return contar(
           derecho ? "pie-derecho" : "pie-izquierdo",
           clave,
@@ -31240,7 +31261,7 @@ export class Game {
         this.agenda.luego(TARDA_EL_FINAL, () => {
           if (this.leccionDelRotor?.cierre !== "bien") return;
           this.hud.mostrarCierreDeEjercicio(
-            dibujoDeCierre("vuelta", true),
+            dibujoDeCierre("vuelta", formaDelAparato(this.aircraft)),
             this.tier.instruments === "none"
               ? ""
               : this.rotulo(`ejercicio.${l.id}.bien` as TranslationKey, "palabra.bien"),
@@ -49823,16 +49844,18 @@ export class Game {
   private ponerElDibujoDelMotor(): void {
     const motor = propulsionDe(this.aircraft);
     const helicoptero = motor === "rotor";
-    this.keyScreen?.setMotor(motor);
+    // Con la forma de su ficha: sus palas y sus patines o ruedas.
+    const forma = formaDelAparato(this.aircraft);
+    this.keyScreen?.setMotor(motor, forma);
     const gas = document.querySelector<SVGElement>(
       '[data-touch="throttle"] .pad__dibujo',
     );
-    if (gas) gas.innerHTML = dibujoDelGasTactil(motor);
+    if (gas) gas.innerHTML = dibujoDelGasTactil(motor, forma);
     const palanca = document.querySelector<SVGElement>('[data-touch="stick"] .pad__dibujo');
     if (palanca) {
       // El avión que trae la página, guardado para volver a él si se cambia de aparato.
       this.palancaDelAvion ??= palanca.innerHTML;
-      palanca.innerHTML = helicoptero ? HELICOPTERO_DESDE_ARRIBA : this.palancaDelAvion;
+      palanca.innerHTML = forma ? helicopteroDesdeArriba(forma) : this.palancaDelAvion;
     }
     for (const [mando, delAvion, delHelicoptero] of [
       ["stick", "tactil.palanca", "tactil.ciclico"],

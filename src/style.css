@@ -5822,11 +5822,6 @@ button.motor__tecla::after {
   pointer-events: none;
 }
 
-/* La silueta del que no tiene retrato todavía: ver `retrato` en `ui/tablero.ts`. */
-.tablero__silueta {
-  fill: var(--cabina-apagado);
-}
-
 .tablero__hueco {
   fill: rgb(0 0 0 / 0.28);
   stroke: var(--cabina-filo);
@@ -17829,8 +17824,15 @@ oksigenia-access-panel::part(trigger):focus-visible {
  * columna acaba más arriba, y apartarse igual dejaba la lámpara en ocho
  * líneas. El `clamp` es el «si»: la diferencia por mil es cero o negativa
  * —cero— o pasa del tope, y se queda en el tope. Las mide `ui/hud.ts`.
+ *
+ * **Y la cuenta, en la lámpara y el subtítulo, no en `.hud`**: las medidas se
+ * escriben solo en quien las lee, porque escritas en la raíz rehacían el estilo
+ * del HUD entero (ADR 0028, H297; ver `ui/medidas-del-hud.ts`). Una cuenta
+ * hecha en la raíz leería allí las suyas, que ya no están. Lo mismo con
+ * `--debajo-del-rincon`, `--franja` y los dos bordes de lo que se lee en cabina.
  */
-.hud {
+.hud .torre,
+.hud .hud__abajo > [data-hud="hint"] {
   --aparte-arriba: clamp(
     0px,
     (var(--vistas-bajan, 0px) - var(--arriba-alto, 0px) - 16px) * 1000,
@@ -17920,7 +17922,8 @@ oksigenia-access-panel::part(trigger):focus-visible {
  * de girar la pantalla, y de pasaje hay otro reparto: ninguno llega aquí.
  */
 @media (orientation: portrait) and (pointer: fine) {
-  .hud:not(.hud--cabina) {
+  .hud:not(.hud--cabina) .torre,
+  .hud:not(.hud--cabina) .hud__abajo > [data-hud="hint"] {
     --debajo-del-rincon: calc(
       var(--alto-de-la-barra, 58px) + 16px + var(--rincon-alto, 0px) + 8px
     );
@@ -18079,7 +18082,7 @@ oksigenia-access-panel::part(trigger):focus-visible {
  * Lo que baja es lo que se lee. En el teléfono la tarjeta va en la fila de la
  * barra, y el hueco va de la columna de la pausa a la de mandos: ver su regla.
  */
-.hud.hud--cabina {
+.hud.hud--cabina :is(.rincon, .tutor, .torre, .hud__abajo > [data-hud="hint"], .hud__abajo > .aviso-hud) {
   /* Donde acaba la barra: `--arriba-alto` no cuenta una barra que se ha
      hecho columna, y en una ventana de pie lo es. */
   --franja: calc(
@@ -18154,7 +18157,7 @@ oksigenia-access-panel::part(trigger):focus-visible {
  * columna de la pausa.
  */
 @media not all and (pointer: coarse) and (orientation: landscape) and (max-height: 500px) {
-  .hud.hud--cabina {
+  .hud.hud--cabina :is(.rincon, .tutor, .torre, .hud__abajo > [data-hud="hint"], .hud__abajo > .aviso-hud) {
     --lee-izquierda: max(16px, var(--vistas-derecha, 0px) + 8px, var(--rincon-derecha, 0px) + 12px);
   }
 
@@ -18192,7 +18195,7 @@ oksigenia-access-panel::part(trigger):focus-visible {
  * por ella va a por la caja.
  */
 @media (pointer: coarse) and (orientation: landscape) and (max-height: 500px) {
-  .hud.hud--cabina {
+  .hud.hud--cabina :is(.rincon, .tutor, .torre, .hud__abajo > [data-hud="hint"], .hud__abajo > .aviso-hud) {
     --lee-izquierda: max(
       var(--borde-izq, 16px),
       var(--vistas-derecha, 0px) + 8px,
@@ -18220,7 +18223,7 @@ oksigenia-access-panel::part(trigger):focus-visible {
    * columna de la pausa, así que de borde a borde; si algo pisa, lo coloca el
    * reparto (`ui/reparto.ts`).
    */
-  .hud.hud--cabina {
+  .hud.hud--cabina :is(.rincon, .tutor, .torre, .hud__abajo > [data-hud="hint"], .hud__abajo > .aviso-hud) {
     --franja: calc(
       max(
         max(var(--arriba-alto, 58px), var(--alto-de-la-barra, 58px) + 16px) + 8px,

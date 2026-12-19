@@ -33,6 +33,7 @@
  * bucle, y solo mientras el panel está abierto: en vuelo no cuesta nada.
  */
 
+import type { FormaDeHelicoptero } from "./dibujos-del-helicoptero";
 import {
   BOTONES_DE_VUELO,
   EJES_DE_VUELO,
@@ -103,7 +104,7 @@ const BASE = `<rect x="8" y="39" width="32" height="6" rx="2" />`;
  * `.ejes__mueve` y lo que responde en `.ejes__efecto`; los dos siguen al eje
  * con `--v` y hacen el gesto mientras se escucha. Ver la hoja.
  */
-function dibujo(que: EjeDeVuelo, motor: Propulsion): string {
+function dibujo(que: EjeDeVuelo, motor: Propulsion, forma: FormaDeHelicoptero | null): string {
   if (que === "alabeo")
     return `
       ${FLECHA_DOBLE}${BASE}
@@ -156,7 +157,7 @@ function dibujo(que: EjeDeVuelo, motor: Propulsion): string {
         <rect x="22.6" y="16" width="2.8" height="24" />
         <rect x="16" y="10" width="16" height="8" rx="3" />
       </g>
-      <g class="ejes__efecto">${dibujoDelMotor(motor, 66, 24, motor === "chorro" ? 10 : 12)}</g>`;
+      <g class="ejes__efecto">${dibujoDelMotor(motor, 66, 24, motor === "chorro" ? 10 : 12, forma)}</g>`;
 }
 
 /** El nombre de cada mando de vuelo, con los del helicóptero. */
@@ -340,12 +341,12 @@ export class EjesDelMando {
   }
 
   /** La parte entera, o nada si no hay mando. */
-  html(simple: boolean, motor: Propulsion): string {
+  html(simple: boolean, motor: Propulsion, forma: FormaDeHelicoptero | null = null): string {
     const pads = this.mandos();
     this.firma = firmaDe(pads);
     if (!pads.length) return "";
     const tabla = leerAsignaciones();
-    const fichas = EJES_DE_VUELO.map((que) => this.ficha(que, pads, tabla, simple, motor)).join("");
+    const fichas = EJES_DE_VUELO.map((que) => this.ficha(que, pads, tabla, simple, motor, forma)).join("");
     const aparatos = pads
       .map((p) => {
         const nombre = escapar(nombreCorto(p.id));
@@ -445,6 +446,7 @@ export class EjesDelMando {
     tabla: TablaDeEjes,
     simple: boolean,
     motor: Propulsion,
+    forma: FormaDeHelicoptero | null,
   ): string {
     const nombre = t(nombreDe(que, motor));
     // De qué aparato sale, de los puestos: el primero que lo tenga asignado.
@@ -469,7 +471,7 @@ export class EjesDelMando {
       <div class="${clases}" data-ejes-ficha="${que}" data-estado="${estado}">
         <button class="ejes__asignar" type="button" data-ejes-asignar="${que}"
                 aria-label="${escapar(t("ejes.asignar", { que: nombre }))}">
-          <svg class="ejes__dibujo" viewBox="0 0 80 48" aria-hidden="true">${dibujo(que, motor)}</svg>
+          <svg class="ejes__dibujo" viewBox="0 0 80 48" aria-hidden="true">${dibujo(que, motor, forma)}</svg>
           <span class="ejes__via${deCeroAUno(que) ? " ejes__via--gas" : ""}"><span class="ejes__punto"></span></span>
         </button>
         ${

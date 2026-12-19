@@ -10,7 +10,7 @@
  */
 
 import type { Cierre } from "../flight/practica";
-import { helicopteroDePerfil } from "./dibujos-del-helicoptero";
+import { type FormaDeHelicoptero, helicopteroDePerfil } from "./dibujos-del-helicoptero";
 
 const lienzo = (contenido: string): string =>
   `<svg class="cierre" viewBox="0 0 64 64" role="img" aria-hidden="true">${contenido}</svg>`;
@@ -28,7 +28,7 @@ const AVION = `
  * **Y el helicóptero de perfil**, en el de la autorrotación: el mismo dibujo
  * que su tarjeta y sus botones. Ver `ui/dibujos-del-helicoptero.ts`.
  */
-const HELICOPTERO = helicopteroDePerfil(32, 45, 18);
+const HELICOPTERO = (forma: FormaDeHelicoptero): string => helicopteroDePerfil(32, 45, 18, forma);
 
 /** La marca de hecho, arriba. */
 const MARCA = `
@@ -43,6 +43,7 @@ const FLECHA = `
   <path d="M40 6 l6 9 l-10 1 Z" />
 `;
 
-export function dibujoDeCierre(como: Cierre, helicoptero = false): string {
-  return lienzo(`${helicoptero ? HELICOPTERO : AVION}${como === "otraVez" ? FLECHA : MARCA}`);
+/** Con el helicóptero, si lo es, con la forma de su ficha: ver `formaDelAparato`. */
+export function dibujoDeCierre(como: Cierre, helicoptero: FormaDeHelicoptero | null = null): string {
+  return lienzo(`${helicoptero ? HELICOPTERO(helicoptero) : AVION}${como === "otraVez" ? FLECHA : MARCA}`);
 }

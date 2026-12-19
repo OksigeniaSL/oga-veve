@@ -44,6 +44,7 @@
  */
 
 import { esDeChorro, vueltasDelMotor, type AircraftConfig } from "../flight/aircraft";
+import { type FormaDeHelicoptero, formaDe } from "./dibujos-del-helicoptero";
 import { ascensoMaximo } from "../flight/carrera";
 import { loQueCabe, reservaEnKilos } from "../flight/combustible";
 import { familiaDe, patasDe, type Familia } from "./familia";
@@ -365,6 +366,8 @@ export interface RelojesDelRotor {
   readonly par: Escala;
   readonly egt: Escala;
   readonly n1: Escala;
+  /** **Y su forma**, la del helicóptero que se dibuja en la losa del teléfono. */
+  readonly forma: FormaDeHelicoptero;
 }
 
 /**
@@ -776,7 +779,7 @@ export function relojesDelRotorDe(f: FichaDeHelicoptero): RelojesDelRotor | null
     arcos: [{ color: "verde", desde: m.n1.ralenti / fondoN1, hasta: m.n1.raya / fondoN1 }],
     raya: m.n1.raya / fondoN1,
   };
-  return { motor, rotor, par, egt, n1 };
+  return { motor, rotor, par, egt, n1, forma: formaDe(f) };
 }
 
 /** Lo que marca una aguja de motor con este régimen, en su unidad. */

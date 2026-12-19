@@ -80,8 +80,12 @@ describe("el cuadro de cada avión", () => {
   it("una aguja por motor, en todos", () => {
     for (const a of AIRCRAFT) {
       const marcado = new Tablero().markup(a);
-      // En el helicóptero, las del FLI de su VMS: ver `ui/vms.ts`.
-      expect(marcado.match(/data-motor-cifra="|data-vms-fli-cifra="/g)?.length).toBe(a.motores);
+      // En el helicóptero de pantallas, las del FLI de su VMS: ver `ui/vms.ts`.
+      // Y en el de relojes, la de su N1, una por turbina: ver `ui/relojes-del-rotor.ts`.
+      expect(
+        marcado.match(/data-motor-cifra="|data-vms-fli-cifra="|data-rotor-cifra="n1"/g)?.length,
+        a.id,
+      ).toBe(a.motores);
     }
   });
 

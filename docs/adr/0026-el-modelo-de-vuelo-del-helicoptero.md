@@ -1,6 +1,6 @@
 # ADR 0026 — El modelo de vuelo del helicóptero, sobre el Super Puma
 
-**Fecha**: 2026-11-11 · **Estado**: aceptada; hechos los cuatro pasos, y desde el 12-11 en el hangar de Tenerife Norte como el JAZ 70 Kirikiri'i · enmendada el 19-12 con la ficha y el vuelo del UH-1H (H286), con su modelo en 3D (H288), con su sonido (H289) y con su cuadro de relojes (H290) · **Amplía**: [ADR 0002](0002-modelo-de-vuelo-propio.md)
+**Fecha**: 2026-11-11 · **Estado**: aceptada; hechos los cuatro pasos, y desde el 12-11 en el hangar de Tenerife Norte como el JAZ 70 Kirikiri'i · enmendada el 19-12 con la ficha y el vuelo del UH-1H (H286), con su modelo en 3D (H288), con su sonido (H289), con su cuadro de relojes (H290), con lo que le falta para ir al hangar (H292), con su cabina por dentro (H294), con lo que dice y dibuja de sí mismo (H295) con sus velocidades y las ayudas, de su ficha (H296), con su paso al hangar como JAZ 45 Chahã (H299) y con la librea de la casa (H300) · **Amplía**: [ADR 0002](0002-modelo-de-vuelo-propio.md)
 
 ## Contexto
 
@@ -964,7 +964,8 @@ siete de las dieciocho.
 - **El modelo en 3D**, de las tres vistas del CR-3144 (p. 215). **Hecho**: ver la enmienda H288.
 - **Ofrecerlo en el hangar**, con su sitio en Paraguay, cuando estén las tres cosas. Al entrar en el juego hay que mirar
   la estabilización de cada peldaño con la barra puesta: con ella, la de estacionario tarda más en dejarlo quieto que en
-  el Super Puma, y a los cuarenta segundos de despegar todavía se mueve a 0,7 m/s.
+  el Super Puma, y a los cuarenta segundos de despegar todavía se mueve a 0,7 m/s. **Todavía no**: le falta la cabina
+  por dentro, y más; ver la enmienda H292.
 
 ## Enmienda H288 (19-12-2026): el UH-1H, segunda parte: su modelo en 3D (#199)
 
@@ -1286,3 +1287,752 @@ no se ha encontrado en abierto (ver «Lo que no se ha comprobado» de la H286).
 - **Mirado en el navegador** (`scripts/ver-cuadro-del-uh-1h.mjs`, con la Intel): los cuatro peldaños, y en el juego a
   1280×800, 900×600 y 915×412, en estacionario a 15 m y a 79 kt. Las tarjetas en rpm y psi no salen en esas fotos:
   llegaron después.
+
+## Enmienda H292 (19-12-2026): el UH-1H, quinta parte: todavía no va al hangar (#199)
+
+Esta parte tenía que llevarlo al hangar, con su número y su nombre de la flota, su retrato, su matrícula y sus sitios.
+Antes se ha mirado si está entero para quien lo elija, volándolo con `?avion=uh-1h` en el servidor de desarrollo, por
+fuera y desde la cabina, con la tarjeta de verdad. **No lo está, y no se ofrece**: desde la cabina no hay cabina. Esta
+enmienda no cambia código; apunta lo que falta para que el paso siguiente empiece por ahí.
+
+### La cabina por dentro, que es lo que lo para
+
+Volado con la Intel del portátil (`ANGLE (Intel, Mesa Intel(R) Iris(R) Xe Graphics (RPL-P), OpenGL 4.6)`), a 1280×800,
+en Taguató Ruvicha y en tres momentos: posado en el helipuerto, quieto a 15 m y a 80 kt a 300 m.
+
+- **Por fuera, entero.** El modelo de la H288 con el disco del rotor girando, y debajo el cuadro de esferas de la H290:
+  los seis de vuelo, el doble tacómetro, el par en psi, la EGT, el N1 y el depósito, con las tarjetas de ROTOR en rpm y
+  TORQUE en psi encima.
+- **Desde la cabina, nada.** Ni cabina, ni cuadro, ni velocidad, ni altura, ni actitud: el mundo a pantalla entera, con
+  el suelo del helipuerto de cerca y el borde del disco del rotor arriba, y del HUD solo las tarjetas del colectivo, del
+  rotor, del par y del helipuerto. En los tres momentos igual.
+- **El Super Puma, en el mismo sitio y con la misma vista**, enseña la suya: la pecera con sus montantes, el cuadro con
+  sus tres pantallas, la matrícula ZP-KRK debajo y los mandos.
+
+La vista de cabina del UH-1H es «nada», que es justo el caso en que no se ofrece.
+
+No es un fallo del juego, es lo que falta: el `uh-1h.glb` trae 32 nodos y **ninguno de dentro**, ni asiento, ni
+panel, ni mandos, porque su receta es «solo el aparato por fuera» (`modelos/jaz-uh-1h.py`, enmienda H288). El
+`super-puma.glb` trae 126, y 38 son de su cabina: los asientos, las tres pantallas y su visera, el colectivo, el
+cíclico, los pedales, las palancas de los motores y la del freno del rotor. Sin asiento en el modelo, los ojos los pone
+la fórmula de las cajas sobre la cuerda del ala (`cameras/dentro.ts`), que en el UH-1H es la del Super Puma copiada. Y
+el HUD, en cabina, aparta el cuadro plano, porque ahí el cuadro es el del aparato (`ponerVistaDeCabina` en
+`ui/hud.ts`): los relojes de la H290 solo se ven desde fuera.
+
+### Lo demás que se vería mal
+
+Ofrecido hoy, además de la cabina, quien lo eligiera vería o escucharía esto, todo heredado del Super Puma:
+
+- **La tarjeta del avión cuenta el rotor del Super Puma.** El modelo del UH-1H trae las piezas que busca la tarjeta
+  (`rotor-principal-buje`, sus dos palas, `plato-fijo` y `rotor-de-cola-buje`), así que salen sus tres puntos, y lo
+  que dicen y lo que se oye es lo del otro. Abierta en el juego, al lado de su propia ficha, que da «ROTOR 14,6 m», el
+  rotor principal dice «Sus cuatro palas son alas que giran, 265 vueltas por minuto, y miden 15,6 metros de punta a
+  punta», con el dibujo de las cuatro palas en cruz; y el de cola, «con cinco palas, en el costado derecho de la cola»
+  (`tarjeta.rotor`, `tarjeta.rotorDeCola` y sus voces). El UH-1H lleva dos palas a 324 rpm, y el de cola, de dos palas,
+  a la izquierda (BL −15,16, H288). Son frases con voz grabada, y las voces no entraban en esta parte.
+- **La ficha de la tarjeta** pone «CRUISE 136 kt», el crucero del Super Puma, al lado de «VNE 124 kt», la suya: viaja
+  más deprisa de lo que no se pasa nunca. Y sin clase en `DE_SU_CLASE` (`flight/ficha-tecnica.ts`) no enseña ni su peso
+  ni su referencia.
+- **La descripción**, en la tarjeta y en el hangar: «Helicóptero grande de rescate» (`aircraft.superPuma.description`).
+- **La autorrotación**, que se le ofrecería como a cualquier helicóptero (`ejercicios.ts`), dice tres veces «los
+  motores»: «se van a parar los motores», «Ya se pararon los motores». El UH-1H lleva uno, el T53. Grabadas.
+- **Las cuatro lecciones del ala rotatoria** (H17a) llevan sus alturas medidas con el Super Puma —el estacionario por
+  debajo de un diámetro de 15,60 m, el efecto suelo con su buje a unos siete metros— y no se han volado con el UH-1H.
+  La H286 ya lo dejó dicho: con la barra estabilizadora, la ayuda de estacionario tarda más en dejarlo quieto.
+- **Los dibujos del helicóptero** (`ui/dibujos-del-helicoptero.ts`) son los del Super Puma, de cuatro palas y con
+  ruedas: los del hangar, el álbum, el tutor y los pictogramas, y la silueta de la placa del cuadro, que se ve en las
+  fotos encima de su ZP-AAA.
+- **Sus relojes no se explican al tocarlos**, y los avisos y las velocidades de aproximación y de circuito siguen
+  siendo los del Super Puma (H288, H290).
+
+Lo que iba en esta parte —el número, el nombre, el retrato, la matrícula de la placa, que hoy sale ZP-AAA, y el
+hangar en las tres pantallas— no se ha hecho: sin la cabina no se ofrece, y un retrato o un nombre de la flota para un
+aparato que no se puede elegir no enseñan nada.
+
+### Lo que queda, en orden
+
+1. **La cabina por dentro, la de relojes**, como receta en `modelos/jaz-uh-1h.py` (con el candado de Blender): los dos
+   asientos, el cuadro de esferas con los relojes de la H290 pintados en 3D, el colectivo, el cíclico y los pedales que
+   se mueven, como los del Super Puma (`world/mandos-de-cabina.ts`).
+2. **Lo que dice de sí mismo**: las piezas de la tarjeta con sus cifras, la autorrotación con un motor, su
+   descripción, su ficha en `DE_SU_CLASE` y su crucero, con voz.
+3. **Sus dibujos**, de dos palas y con patines, y las lecciones del rotor voladas con él.
+4. **Y entonces lo de esta parte**: el número, el nombre, el retrato, la matrícula y los sitios. Por la regla de la
+   flota, el número crece con el peso al despegar: con 4.309 kg cae entre el JAZ 40 (4.570 lb, 2.073 kg) y el JAZ 50
+   (5.670 kg), donde están libres del 41 al 49. El sitio, de momento, el del Super Puma, Tenerife Norte: su ficha no
+   trae ni alcance ni techo que digan otra cosa (H286), y pesa la mitad, 4.309 kg frente a 8.600.
+
+## Enmienda H294 (19-12-2026): el UH-1H, sexta parte: su cabina por dentro (#199)
+
+Lo primero de «Lo que queda» de la H292: desde la cabina no había cabina. Ahora la hay, como receta en
+`modelos/jaz-uh-1h.py` («La cabina por dentro»), y el juego enciende sus relojes con la misma lectura que la columna del
+cuadro plano. Sigue fuera del hangar y de `AERONAVES`: no entran los textos y los dibujos heredados del Super Puma, ni
+las voces, ni el modelo de vuelo (los puntos 2 a 4 de la H292).
+
+### Lo que lleva, y de dónde sale
+
+Va en la receta del UH-1H y no en `cabina` de `comun.py`: la clase «helicóptero» de allí es la del Super Puma, de
+pantallas, y tocarla movería su `.glb`. Usa sus piezas —`reloj`, `asiento_de_una_pieza`, `_visera`, `boton` y
+`_que_se_mueve`— con los nombres que el juego ya busca.
+
+- **El comandante a la derecha y el copiloto a la izquierda**, cada uno en su asiento, en la BL ±18. El ojo, en la FS
+  55 y la WL 61: **el plano de Bell no dibuja asientos** (CR-3144, figura V-1, p. 215), así que se sienta en el hueco
+  de la puerta de los pilotos, que el plano pone de la FS 38 a la 70, con el respaldo en su poste de atrás y los ojos
+  a media ventanilla; y a 76 cm del cojín, como en las demás cabinas del juego. El suelo, en la WL 12, unas pulgadas por
+  encima de la panza, que en la cabina va de la WL 2,5 a la 5.
+- **El panel, uno solo de lado a lado y bajo**, a un brazo de los ojos como en todas las cabinas: el canto de arriba en
+  la WL 47, 26° por debajo de los ojos, y el de abajo en la WL 37,5, a 39°: por debajo se ven los pedales y las
+  ventanas del suelo. **Los seis de vuelo delante del comandante**, en el orden del cuadro plano, en su placa y de 2,8
+  pulgadas; **la columna de motor entre los dos asientos**, a su izquierda: el doble tacómetro arriba y, debajo y en
+  fila, el par, la EGT, el N1 y el depósito, en el orden de la columna de la H290. En fila y no en dos filas, como iba
+  al principio: con el canto de abajo del panel en la WL 35, en estacionario la ventana del suelo quedaba detrás del
+  panel y de ella solo asomaba un hilo al pie de la pantalla (ver «Cómo se ve desde el asiento»). Que el comandante va a la
+  derecha lo dice el manual de vuelo del UH-1H de DCS (Belsimtek, apartado 2), el que ya dio las marcas de la H290.
+  **El sitio exacto de cada reloj está por verificar** con el TM 55-1520-210-10, que sigue sin aparecer entero en
+  abierto.
+- **Un reloj por cada uno del cuadro plano, ni más ni menos**: `reloj-asi`, `-ai`, `-alt`, `-tc`, `-dg`, `-vsi`,
+  `-rotor` (el doble tacómetro), `-par`, `-egt`, `-n1` y `-combustible`, con los materiales `reloj_<qué>` que dice
+  `instrumentosDe`. El juego los enciende (`world/relojes-cabina.ts`): el `rotor`, el `par`, la `egt` y el `n1` del
+  helicóptero de agujas se pintan con las escalas de su columna (`relojesDelRotor`) y la lectura de
+  `lecturaDeLosRelojes`, la misma que mueve el cuadro plano; la cifra, con su redondeo y su color. El doble tacómetro
+  lleva las dos escalas, la del rotor por dentro y a la mitad, y las dos agujas, sin lectura, como el de verdad. El
+  `par` y el `n1` se llaman como los del turbohélice y el turbofán porque así los cuenta `instrumentosDe`: con
+  `relojesDelRotor` en el cuadro, van con las del rotor.
+- **La visera**, de lado a lado, y por delante de ella **la capucha**, negra, hasta el pie del parabrisas: entre el
+  labio de la visera y el cristal lo que se ve es la tapa del panel, que en el Huey llega hasta el parabrisas. Con el
+  gris del forro, por encima del panel se veía una cúpula de cemento. Y **dos mandos que se pulsan**, la baliza y el contacto, a la derecha de los seis.
+  *Desviación consciente*: en el UH-1H el arranque es un gatillo del colectivo y la luz anticolisión va arriba; van
+  donde se alcanzan con el dedo, como en el Super Puma. Sin el del tren —patines— ni el del freno: no tiene ruedas.
+- **La consola central**, larga, del pie del panel hasta las rodillas, con sus filas de radios.
+- **Los mandos de los dos puestos**, con los nombres y los giros de `_cabina_de_helicoptero`, que es lo que mueve
+  `world/mandos-de-cabina.ts`: el colectivo a la izquierda de cada asiento, con el puño de gas que en el Huey se gira
+  como el de una moto; el cíclico, casi recto, entre las rodillas; y los pedales.
+- **El forro por dentro, con el hueco de cada ventana**, en una malla: del morro al mamparo de detrás de los asientos
+  (FS 74) y todo alrededor. Los huecos son los del cristal de fuera (`cristales`): el parabrisas, con su poste de en
+  medio de 2,5° a cada lado del lomo; **las ventanas del suelo**, de la FS −2 a la 24 entre las WL 14 y 30; y las dos
+  ventanillas de la puerta de los pilotos. Con sus marcos oscuros, como en el Super Puma.
+
+**Lo que no lleva, y se dice**: los relojes del copiloto —en el Super Puma tampoco: el panel lleva lo del comandante y
+la mitad de la izquierda es chapa—, la consola del techo con sus disyuntores, las ventanas del techo, la brújula de
+reserva del parabrisas y el resto de los relojes de motor del centro (aceite, transmisión, presión de combustible,
+amperímetros): el juego no calcula esas cosas, y un reloj que no marca es una pegatina (`relojes-cabina.ts`).
+
+### Lo que pesa
+
+85 nodos, 28.648 triángulos y 1.022 KB, frente a los 32, 14.084 y 353 KB de la H288: lo que más pesa es el forro con
+sus huecos, 6.412 entre el gris y la capucha. Sigue por debajo del Super Puma, que con su cabina lleva 39.976 y 1.159 KB,
+como pedía la H288.
+
+### Cómo se ve desde el asiento
+
+Volado con `?avion=uh-1h` en el servidor de desarrollo, con la Intel del portátil (`ANGLE (Intel, Mesa Intel(R) Iris(R)
+Xe Graphics (RPL-P), OpenGL 4.6)`), en Taguató Ruvicha y en tres momentos: posado en el helipuerto, quieto a 15 m
+cuarenta metros por detrás de él y a 80 kt y 150 m, a dos kilómetros y medio de la pista y hacia ella; a 1280×800,
+900×600 y 915×412 con el dedo. En los nueve, la vista es la de cabina, el HUD está en su modo de cabina y del cuadro
+plano no se ve ni una esfera; sin errores en la consola.
+
+- **El cuadro, con sus agujas vivas**: los seis de vuelo delante, el anemómetro en 80 a 80 kt y el horizonte con su
+  actitud; el doble tacómetro con las dos agujas juntas en sus 6.600 y 324; el par, la EGT y el N1 con su lectura, que
+  sigue a la del cuadro plano (9 psi posado, 39 en estacionario y 19 a 80 kt en las tarjetas del HUD de las mismas
+  fotos). La matrícula y la radio, atornilladas debajo, como en las demás cabinas.
+- **Por encima de la visera, la capucha negra y el parabrisas** con su poste de en medio: posado se ve la pista de
+  rodaje por delante; en estacionario, el suelo por delante; a 80 kt, la pista
+  entera en el centro del parabrisas.
+- **Por debajo del panel, la consola y la ventana del suelo** de su lado, con su marco: en estacionario se ve el suelo
+  por ella —comparado píxel a píxel con la foto de posado, en el mismo sitio de la pantalla, lo que cambia es lo de
+  dentro del marco—. En el teléfono la barra del timón tapa casi toda; se ve el trozo de su derecha.
+- **El helipuerto, a 31 m por delante y 15 m por debajo, no se ve**: cae a 26° por debajo de los ojos, detrás de la
+  visera. Por encima del panel se ve el suelo desde unos 16° y por la ventana del suelo desde unos 40°, medidos en el
+  modelo desde el ojo; lo que queda en medio es la capucha y el panel. Más cerca y más abajo, por la ventana del
+  suelo.
+
+La primera vuelta, con el panel hasta la WL 35 y el forro gris delante de él, enseñaba por encima de la visera una
+cúpula gris y, en estacionario, la ventana del suelo detrás del panel: de ahí la capucha y el panel más alto por abajo.
+
+### El Super Puma, antes y después
+
+Su `.glb` no cambia: el mismo, byte a byte (sha256 `7a515159…`), porque ni su receta ni `comun.py` ni `exterior.py` se
+tocan. En el juego, desde su cabina posado en el mismo sitio y a 1280×800, la foto es la de la H292 píxel a píxel de la
+visera para abajo (0 de 384.000 píxeles distintos); por encima solo cambia el subtítulo de la radio, que dice otra cosa.
+`relojes-cabina.ts` solo pinta distinto donde el cuadro trae `relojesDelRotor`, que el Super Puma no trae; y las
+pruebas de su cabina (`cabina-del-helicoptero.test.ts`) y de las dos vistas de las avionetas siguen pasando.
+
+### Lo que se prueba
+
+`world/cabina-del-uh-1h.test.ts`, sin navegador y con el `.glb` de verdad: que se sienta a la derecha, junto a la
+puerta y a su altura; un reloj por cada uno de `instrumentosDe`; los seis delante del ojo y la columna en el centro y en
+su orden; los mandos de los dos puestos y hacia dónde se mueven; con rayos desde el ojo, que se ve por el parabrisas,
+por la ventana del suelo y por la de la puerta, que el montante tapa y que detrás está el mamparo; y que el doble
+tacómetro, el par, la EGT y el N1 pintan las cifras y los rótulos de su escala del rotor y su lectura. Sobre la copia de
+antes de esta parte fallan las ocho.
+
+### Lo que no se ha comprobado
+
+- **El sitio de cada reloj en el panel de verdad**, con la figura del TM 55-1520-210-10, y las medidas de la cabina: el
+  ojo, el panel y la consola salen del plano de tres vistas, que no dibuja asientos, y de las reglas de las cabinas del
+  juego.
+- **Cómo se ve de noche**, con la luz roja del panel, y los mandos moviéndose en el juego: se mueven en la prueba.
+- **El encuadre en otras pantallas** que las tres de arriba, y el sitio de la placa y la radio con el panel tan justo
+  por abajo: caben a 1280×800, 900×600 y 915×412.
+
+## Enmienda H295 (19-12-2026): el UH-1H, séptima parte: lo que dice y dibuja, de su ficha (#199)
+
+La H292 dejó la lista de lo que el UH-1H contaba de sí mismo con lo del Super Puma: la tarjeta con cuatro palas a 265
+vueltas, «se pararon los motores» con un solo T53, un crucero de 136 kt por encima de su raya roja de 124, «helicóptero
+grande de rescate», los dibujos de cuatro palas y con ruedas y los relojes que no se explicaban. Todo venía de lo mismo:
+**un número o una forma escritos a mano para el Super Puma en un texto o un dibujo de helicóptero**. Esta parte no los
+cambia por los del UH-1H, que sería escribir a mano otros: los saca de la ficha de cada aparato, para que el siguiente
+helicóptero no los herede. Sigue en desarrollo, con `?avion=uh-1h`; no entran ni el hangar, ni el modelo, ni la cabina
+por dentro, ni grabar las voces.
+
+### La tarjeta
+
+**Lo que se lee sale de la ficha.** `tarjeta.rotor` y `tarjeta.rotorDeCola` llevan huecos —`{palas}`, `{vueltas}`,
+`{diametro}`, `{lado}`— y los rellena `explicacionDe` (`ui/explicaciones-del-avion.ts`) con la `FichaDeHelicoptero`:
+las palas en letra (`tarjeta.cuantas.N`), las vueltas nominales, el diámetro con la coma de cada idioma y el costado
+del rotor de cola. Ese costado no estaba en la ficha, y ahora está: `cola.lado`. El modelo de vuelo no lo usa —el
+empuje va en el eje y el sentido lo da el rotor principal—; lo cuentan la tarjeta y su dibujo. El dibujo del punto
+lleva también sus palas: el aspa de cuatro del Super Puma, la raya de dos del UH-1H, y en la cola, cinco o dos.
+
+Comprobado con las fuentes de la H286: **dos palas** («a two-bladed, all-metal, semi-rigid main rotor», CR-3144,
+p. 213), **324 vueltas**, las de arriba de la banda con motor de 314 a 324 (p. 214), el de cola **de dos palas**
+(TM-73254, p. 16) y **a la izquierda**, en la BL −15,16 (CR-3144, p. 214), que es donde lo pone el modelo de la H288.
+El Super Puma se lee igual que antes, letra por letra.
+
+**Lo que se oye, una frase por aparato.** Las dos frases del Super Puma están grabadas con sus cifras dichas
+—«cuatro palas», «doscientas sesenta y cinco vueltas», «en el costado derecho»—, y una grabación no se rellena. Había
+dos salidas: una frase sin cifras para todos, o una por aparato. **Va una por aparato**: las cifras dichas son
+justo lo que se enseña, y una sin cifras obligaba a regrabar la del Super Puma para que dijera menos. Las elige
+`VOCES_DE_SUS_PIEZAS` por el `id` de la ficha. Un helicóptero que no esté en esa tabla **no habla** al tocar el punto:
+el globo lleva sus cifras y la voz se calla, antes que contar las de otro. Una prueba mira que los dos tengan las
+suyas y que lo dicho sea lo de su ficha: las palas en letra, las vueltas deletreadas y el costado.
+
+### La ficha técnica y la descripción
+
+- **El crucero**, 127 millas por hora, **110 kt**, a 5.700 pies y al peso máximo: *Jane's All the World's Aircraft
+  1987-88*, p. 365, **leído de segunda mano** en la ficha del UH-1H de la Wikipedia inglesa, que la cita. Ni el
+  TM-73254 ni el CR-3144 lo publican (H286). Queda por debajo de los 124 kt de la raya roja. Es el `cruiseSpeed` del UH-1H
+  en desarrollo, así que también lo usan las cuentas de combustible.
+- **Su clase** en `DE_SU_CLASE`, para que la tarjeta enseñe referencia y peso: «Bell UH-1H» y 4.309 kg (CR-3144,
+  fig. V-3). Sin largo —el plano da el fuselaje, 12,84 m, pero no un largo total de primera mano—, sin techo, sin
+  plazas —de uno a cuatro de tripulación y de once a catorce de tropa, o seis camillas, según se monte— y sin el
+  alcance de Jane's, 511 km sin reserva, que no se cuenta como los demás.
+- **La descripción**: «a single turbine general purpose utility helicopter» (CR-3144, p. 213). En la tarjeta,
+  «Helicóptero utilitario, de un solo motor: lleva gente, camillas o carga», con su clave propia
+  (`aircraft.uh1h.description`).
+
+### Lo que cuenta motores
+
+`conSusMotores` (`i18n/motores.ts`) ya ponía en plural las frases de la llave para los aviones de más de uno. Ahora
+hace también lo contrario: las que nacieron en plural, con el Super Puma, tienen su variante de un motor (`CON_UNO`).
+Son las tres de la autorrotación —la presentación, «ya se pararon los motores» con la ayuda y sin ella—, que salen por
+`segunLosMotores` y por `entrarEnAutorrotacion` en `game.ts`. Buscadas todas las frases de helicóptero que cuentan
+motores, no hay más: las del FLI y del reloj del rotor hablan de dos turbinas, pero son de la VMS, que solo lleva el
+cuadro de pantallas, el del Super Puma.
+
+### Los dibujos
+
+**La forma, de la ficha**: `FormaDeHelicoptero` (`ui/dibujos-del-helicoptero.ts`) lleva las palas, si se posa en
+patines o en ruedas y hacia dónde gira el rotor, y la saca `formaDe` de la ficha. Ningún dibujo de helicóptero la trae
+escrita: se la pide a quien lo pinta. De perfil, el patín con sus dos patas y la punta levantada, o las dos ruedas;
+desde arriba, las palas repartidas, cuatro en aspa o dos en una raya; de espaldas, las patas abiertas de los patines;
+y el rotor del pictograma que gira, con sus palas.
+
+Llega a todos los sitios donde sale el helicóptero: **el hangar** (el vuelo libre, el botón de despegar y las cuatro
+fichas de las lecciones y la autorrotación, `dibujoDelEjercicio`), **el tutor**, **los pictogramas** (el helicóptero de
+espaldas, el rotor que gira y los botones del colectivo), **la señal** (sus ocho dibujos y los del colectivo, con la
+forma que le pone el HUD), **la placa del cuadro**, la losa del rotor del teléfono, la palanca táctil, las teclas, los
+ejes del mando, el cierre de un ejercicio y el modo inicio. Las funciones que reciben el motor reciben la forma al lado,
+y un rotor sin forma **falla** en vez de pintar la de otro. Dos excepciones, dichas: el sello de Teno en el álbum lleva
+la del Super Puma porque es el que vuela esa misión, y la lista de dibujos de la señal por su nombre (`dibujoEn`), que
+no sabe de qué aparato es, también; en vuelo, la señal pinta siempre con la del aparato de hoy.
+
+**El par, hacia su lado.** La ficha del hangar y la tarjeta de la señal llevaban la flecha del morro hacia la
+izquierda y el pie derecho, que es el Super Puma. Con la forma, el UH-1H, que gira al revés, se va a la derecha y se para
+con el pie izquierdo.
+
+El Super Puma se dibuja igual: las mismas palas en aspa con los mismos giros, y el rotor del pictograma con las mismas
+dos barras. **Un cambio sí se ve en él, y es a mejor**: el punto del rotor de cola de su tarjeta llevaba las cinco palas
+mal repartidas —dos de ellas apuntaban hacia abajo, y el dibujo parecía de tres palas juntas—, y ahora van a 72° una
+de otra, como en el rotor de verdad.
+
+### Sus relojes se explican al tocarlos
+
+Los cuatro relojes de motor de la columna del UH-1H (H290) llevan cada uno su explicación, de helicóptero, por su
+`data-dial` (`explicaDelDial` en `ui/esfera-svg.ts`): **el doble tacómetro** (las dos agujas juntas en el verde mientras
+el motor mueve el rotor, y que se separan si se para), **el torquímetro** (la fuerza que el rotor le pide al motor, en
+psi, con la raya en lo que aguanta la caja de la transmisión), **la temperatura de escape** (verde sin límite, ámbar
+media hora, la raya no se pasa) y **el N1** (el generador de gas, en el setenta por ciento en reposo y subiendo con lo
+que pide el rotor, con las vueltas del rotor quietas). Lo que dicen es lo de las marcas de su ficha (`relojes` en
+`flight/uh-1h.ts`, H290), sin cifras: las cifras están en la esfera. Cada una con su rótulo de cabina sin traducir y su
+dibujo, que va en los cuatro peldaños. La del motor de los aviones sigue fuera, que habla de hélices y de reactores.
+
+### Las lecciones del rotor, voladas con él
+
+Las cuatro de la H17a se midieron con el Super Puma: sus alturas, sus tiempos y sus pilotos de prueba. Ahora se vuelan
+también con el UH-1H **al peso máximo de su ficha**, 4.309 kg, con los mismos pilotos y los mismos umbrales
+(`lecciones-del-rotor.test.ts`, «volando el UH-1H»): quedarse quieto con la ayuda y con la palanca, el par y el efecto
+suelo **se logran**, y el efecto suelo pide más de un cinco por ciento menos abajo que arriba. En `lecciones-del-rotor.ts`
+ningún umbral depende de las palas ni del peso; los de altura caben en su rotor: con los patines a tres metros el buje
+queda a 6,85 m, por debajo del radio de 7,32, y a veinte, a 23,85, más de un diámetro y medio. El piloto de prueba del
+par necesita un segundo más de colectivo para despegar al peso máximo; es el piloto, no un umbral.
+
+Lo que sí estaba mal era **lo que se dice**, y se arregla en la raíz:
+
+- **El morro que se va a la derecha** decía la frase del bimotor que pierde el motor derecho, «el avión tira a la
+  derecha: pisá el pedal izquierdo». Ahora tiene la suya (`fraseDelMorroQueSeVa`).
+- **El efecto suelo** mandaba mirar «la aguja de la fuerza, la de la izquierda», que es el FLI de la VMS. En el cuadro de
+  agujas se mira el torquímetro, debajo del doble tacómetro (`presentacionDeLaLeccion`, por la misma regla de la ficha
+  que elige el cuadro).
+
+**Lo que no se ha tocado, porque es del modelo de vuelo**, y vale para el Super Puma:
+
+- **Lo más deprisa que pide el cíclico a tope en la ayuda de estacionario**, `VA_EN_ESTACIONARIO` en
+  `flight/helicoptero.ts`: 70 m/s, los 136 kt del crucero del Super Puma, escritos a mano. Medido con el modelo, a 300 m
+  y 120 s con el cíclico adelante a tope, el Super Puma llega a 136,1 kt y **el UH-1H a 136,8**, por encima de su raya
+  roja de 124. En los peldaños de abajo se puede volar el UH-1H más deprisa de lo que no se pasa nunca. La raíz es que
+  ese tope salga de la ficha de cada aparato, y está en el modelo de vuelo, que esta parte no tocaba.
+- **La autorrotación de la ayuda**, `VELOCIDAD_DE_AUTORROTACION` (70 kt) y `ALTURA_DE_RECOGIDA` (100 ft): las del
+  Super Puma, puestas a falta de su manual. Con ellas dice «setenta nudos» la frase de Taguató, también en singular. Las
+  del UH-1H no se han leído: el TM 55-1520-210-10 no está en abierto, y el C81 vuela la autorrotación a 60 y a 100 kt
+  (casos 134 y 135), que son puntos de ensayo y no la velocidad que se enseña.
+
+### Las frases por grabar
+
+Once, de la instructora, **al final del guion** (`DEL_UH_1H` en `scripts/frases-para-grabar.mjs`, filas 1094 a 1104)
+y sin renumerar; las de los ejercicios, en calma como todas las suyas. 2.429 caracteres. Hasta que se graben, se
+callan en un navegador sin voces del sistema.
+
+| Clave | Caracteres |
+| --- | --- |
+| `ejercicio.autorrotacion.antesUnMotor` | 195 |
+| `ejercicio.autorrotacion.ahoraUnMotor` | 113 |
+| `ejercicio.autorrotacion.ahoraTuyoUnMotor` | 155 |
+| `ejercicio.par.seVaDerecha` | 109 |
+| `ejercicio.efecto-suelo.antesPar` | 178 |
+| `tarjeta.voz.rotor.uh-1h` | 201 |
+| `tarjeta.voz.rotorDeCola.uh-1h` | 204 |
+| `explica.rotor-tacometro.texto` | 391 |
+| `explica.rotor-par.texto` | 310 |
+| `explica.rotor-egt.texto` | 251 |
+| `explica.rotor-n1.texto` | 322 |
+
+### Lo que se prueba
+
+`ui/lo-que-dice-cada-helicoptero.test.ts`, con los dos helicópteros: la tarjeta (lo que se lee en los dos idiomas, lo que
+se oye contra su ficha, el que no tiene frase se calla, el dibujo del punto), la ficha técnica y la descripción, la
+autorrotación en singular y en plural, las frases del par y del efecto suelo, los dibujos (la forma, de perfil, desde
+arriba, los pictogramas, el hangar, la placa y la losa) y las explicaciones de los relojes. Las mismas comprobaciones,
+sin las funciones nuevas, fallan las ocho contra el código de antes. Y `lecciones-del-rotor.test.ts`, que vuela las
+lecciones con el UH-1H: esas pasan también con el código de antes, porque lo que medían ya funcionaba; lo que fallaba
+era la frase.
+
+### Mirado en el navegador
+
+Con `?avion=uh-1h` y `?avion=super-puma` en el servidor de desarrollo, con la Intel (`ANGLE (Intel, Mesa Intel(R)
+Iris(R) Xe Graphics (RPL-P), OpenGL 4.6)`), a 1280×800 y en Tenerife Norte, antes (en `a8a6c007`) y después: el cuadro
+en Taguató Ruvicha, un reloj tocado, la tarjeta con su rotor y su rotor de cola, y Guyrami con el cuadro arriba y
+abajo. En el UH-1H, la tarjeta dice sus dos palas a 324 vueltas, 14,6 m y el de cola a la izquierda, con «CRUISE 110 kt»,
+«MTOW 4.309 kg» y la descripción de utilitario; el torquímetro tocado abre su explicación; la placa lleva la silueta con
+patines, y los pictogramas, el helicóptero de espaldas con patines y el rotor de dos palas. Además, una lámina con los
+dibujos de los dos, de su ficha, con las cuatro fichas de ejercicios del hangar. **El Super Puma, comparado píxel a
+píxel por zonas del HUD** —el cuadro, sus tarjetas, el globo y la ficha de la tarjeta, los botones y los pictogramas de
+Guyrami—: igual, salvo el punto del rotor de cola de arriba.
+
+### Lo que no se ha comprobado
+
+- **El crucero en el libro**: se ha leído en la Wikipedia, que cita la página de *Jane's*; el libro no.
+- **Las voces**: once frases sin grabar.
+- **El hangar con el UH-1H** de verdad: no se ofrece, así que sus fichas se han mirado en una lámina con los dibujos de
+  los dos y no eligiéndolo.
+
+## Enmienda H296 (19-12-2026): el UH-1H, octava parte: sus velocidades y las ayudas, de su ficha (#199)
+
+La H295 encontró dos números del Super Puma escritos en el modelo de vuelo, y no los tocó: **la ayuda de estacionario**
+pedía 70 m/s con el cíclico a tope, y **la autorrotación con ayuda** volaba a 70 kt y recogía a 100 ft. Buscados
+con `grep` todos los de helicóptero, había tres más: **la VNE del adaptador**, 167 kt para todos
+(`fdm-helicoptero.ts`), y **la aproximación y el circuito** del juego, 40 y 80 kt. Ahora salen de la ficha de cada
+aparato (`velocidades` y `autorrotacion` en `FichaDeHelicoptero`), que los lleva por obligación: el siguiente
+helicóptero no hereda los de otro. Las dos aeronaves del juego las leen de ahí, y `game.ts` empieza el ejercicio de
+la autorrotación a la velocidad de la ficha. Sigue en desarrollo, con `?avion=uh-1h`.
+
+### De dónde sale cada número
+
+| Qué | Super Puma | UH-1H | De dónde, en el UH-1H |
+| --- | --- | --- | --- |
+| Crucero, lo que pide la ayuda a tope | 136 kt (Airbus); antes, 70 m/s redondeados | 110 kt | Jane's 1987-88, p. 365, leído en la Wikipedia (H295). DCS recomienda de 80 a 90 al nivel del mar (9.4): ir cómodo, no deprisa |
+| VNE | 167 kt (TCDS, III.8) | 124 kt | «red lined at 124 knots», manual de vuelo de DCS, 5.1.4 (H290) |
+| Aproximación y circuito | 40 y 80 kt, **supuestas**, sin fuente | 40 y 80 kt | DCS, 9.5: se vira a final «at approximately 80 knots» y el último tramo va a 40 o 30 kt |
+| Velocidad del planeo sin motor | 70 kt (H16a) | 60 kt | DCS, 9.7: «Minimum rate of descent is achieved using a glide speed of 55 – 65 knots (indicated)»; y es el caso 134 del C81, al que se ajustó la pala (H286) |
+| Recogida y nivelar | 100 y 15 ft (FAA) | 100 y 15 ft, **sin fuente del UH-1H** | Las de la FAA (FAA-P-8740-71; FAA-H-8083-21B, 11-5). DCS cuenta otra manera (abajo) |
+| Morro en la recogida | Hasta 20°, medido | Hasta 20° | DCS, 9.7: «a pitch angle of +15 – 20°» |
+
+El manual del operador, el TM 55-1520-210-10, sigue sin aparecer en abierto: el único que trae estas cifras del UH-1H
+es el de DCS (Belsimtek, 2020), un manual de simulador. **La recogida de DCS no es la de la ayuda**: recoge entre 200 y
+150 ft y nivela entre 100 y 80, «not the only possible method». Probada con la ayuda, que vuela la de la FAA, tocaba de
+2,4 a 8,8 m/s según el caso; con 100 y 15 ft, de 0,8 a 1,7. Se queda la de la FAA, dicha como tal.
+
+### La ayuda de estacionario, a su crucero y nunca por encima de su VNE
+
+`vaEnEstacionario`: el cíclico a tope pide el crucero de la ficha sobre el suelo, pero nunca tanto que el aire de
+frente pase del 97 % de la VNE. El tope en el aire hacía falta: la ayuda pide velocidad sobre el suelo, sople lo que
+sople, y con treinta nudos de cara el UH-1H iba a 166 kt de aire y picaba hasta el suelo. El 3 % es más de lo que se
+pasa el lazo al llegar (de 110,4 a 111,9 kt). Medido sin pantalla, a 300 m, dos minutos con el cíclico adelante a tope
+y al peso máximo (aire verdadero; la indicada, entre paréntesis):
+
+| | Antes | Ahora |
+| --- | --- | --- |
+| UH-1H, sin viento | 136,9 kt (135,4): por encima de su raya | 111,9 (110,3), y se queda en 110,3 |
+| UH-1H, 30 kt de cara | 165,9 kt y **en el suelo** | 121,8 (120,2), a 90,5 sobre el suelo; a 50 m, 121,6 indicados. Con el tope en la VNE justa, 125,5 |
+| UH-1H, 30 kt de cola | 107,9 kt de aire, 136 sobre el suelo | 81,6 de aire, 110 sobre el suelo |
+| Super Puma, sin viento | 136,1 kt | 136,0 |
+| Super Puma, 30 kt de cara / de cola | 162,0 / 123,9 kt | 162,0 / 123,8 |
+
+### La autorrotación con ayuda, y el paso que iba y venía
+
+Con 60 kt y nada más, el UH-1H seguía sin llegar: desde 500 ft y 80 kt tocaba a 8,8 m/s. **El paso sin motor se movía
+solo sumando**, cuatro veces lo que se pasaban las vueltas por segundo, y en el UH-1H llegaba tarde y de más: la
+palanca iba y venía de abajo a tres cuartos cada seis segundos, las vueltas de 263 a 380 rpm —su raya, 339— y el
+helicóptero subía a 7 m/s y picaba a 22. Ahora el paso lleva una parte que sigue a las vueltas al momento (cuatro veces
+lo que se pasan) y la suma va a una vez: se mueve poco, como lo pide su manual («carefully raising the Collective
+(1/10 – 1/20 of movement range)», DCS 9.7). Las dos ganancias se eligieron barriendo cuatro por seis combinaciones: esta
+cae en el centro de la zona en que los cinco casos del UH-1H se posan, y el Super Puma apenas cambia.
+
+Medido sin pantalla con la ayuda, al peso máximo, cortando con el fallo de golpe:
+
+| | Antes: toma, vueltas del planeo | Ahora |
+| --- | --- | --- |
+| UH-1H, 500 ft y 80 kt | 10,8 m/s, 259–355 rpm | **1,11 m/s**, 317–325 rpm, baja a 8,0 m/s a 59 kt; toca a 22 kt |
+| UH-1H, 500 ft y 40 kt | 11,8 m/s | 1,26 m/s |
+| UH-1H, 1.000 ft parado (el ejercicio) | 0,65 m/s, 263–368 rpm | 1,12 m/s, 320–327 rpm |
+| UH-1H, 500 ft parado | 16,8 m/s | 1,65 m/s |
+| UH-1H, 3.000 kg, 500 ft y 80 kt | 4,5 m/s | 0,75 m/s |
+| Super Puma, 500 ft y 80 kt | 1,50 m/s | 1,48 m/s |
+| Super Puma, 500 ft y 40 kt | 1,36 m/s | 1,34 m/s |
+| Super Puma, 1.000 ft parado | 1,36 m/s | 1,25 m/s |
+| Super Puma, 500 ft parado | 19,8 m/s: no llega | 19,8 m/s: no llega |
+| Super Puma, 6.500 kg | 1,08 m/s | 1,08 m/s |
+
+**El diagrama de altura y velocidad del UH-1H es otro.** Parado a 500 ft, el Super Puma no llega y el UH-1H sí, a
+1,65 m/s: con la mitad de peso y su rotor de palas pesadas, baja a 13 m/s mientras coge velocidad. DCS lo dice igual:
+«If transitioning from a hover at an altitude of 400 ft or greater, accelerate to 60 – 80 knots» (9.7). La prueba del
+diagrama sigue siendo la del Super Puma; la del UH-1H no se ha escrito, porque su diagrama no está en ninguna fuente
+abierta.
+
+### El Super Puma, antes y después
+
+- **La autorrotación con ayuda** cambia por la ley del paso, de una a once centésimas de toma, siempre más suave o
+  igual (la tabla de arriba). Su velocidad y sus alturas son las mismas, y bit a bit.
+- **La ayuda de estacionario** pide 69,964 m/s en vez de 70: 0,1 kt menos a tope.
+- **La VNE, el crucero, la aproximación y el circuito** del juego dan los mismos números que antes, también al
+  volver de nudos a m/s (167 y 124 salen exactos).
+- **Sus pruebas pasan sin tocar un umbral**: `helicoptero.test.ts`, `autorrotacion.test.ts`, `lecciones-del-rotor.test.ts`,
+  `anillo-turbillonario.test.ts`, `fdm-helicoptero.test.ts` y las de la VMS, el rotor, la flota y la tarjeta. El banco
+  `ver-helicoptero.mjs` sigue pidiendo con 70 m/s, que ahora es su crucero redondeado: no se ha vuelto a volar.
+
+### Lo que se prueba
+
+- `uh-1h.test.ts`: con el cíclico a tope, el UH-1H va a su crucero (entre 105 y 115 kt) sin pasar de 124 indicados; con
+  30 kt de cara al nivel del mar, la aguja no pasa de 124 y no baja al suelo; y el Super Puma sigue en sus 136.
+  Las pruebas del C81 vuelan con la ayuda como instrumento hasta 130 kt, por encima de su VNE: llevan una ficha con el
+  tope de antes, que no entra en la física.
+- `autorrotacion.test.ts`: el UH-1H sin motor con la ayuda, desde 500 ft a 80 y a 40 kt, con 3.000 kg y parado a 1.000
+  ft, con las vueltas del planeo en su banda (294–339) y la bajada del C81 a 60 kt; y con la palanca de verdad, con un
+  piloto de prueba que mueve el paso como la ayuda.
+- **Sin el cambio fallan**: con el código de antes, el UH-1H llega a 136,9 kt (la prueba pide menos de 124) y se posa a
+  10,8 m/s desde 500 ft (la prueba pide menos de 2,0). Medido con la misma mesa contra una copia de `9cee292f`.
+- Las cuatro lecciones del rotor con el UH-1H (H295) siguen lográndose con la ley nueva.
+
+### Mirado en el navegador
+
+Con `?avion=uh-1h` en el servidor de desarrollo, en Tenerife Norte, sin viento, a 1280×800 y con la Intel (`ANGLE
+(Intel, Mesa Intel(R) Iris(R) Xe Graphics (RPL-P), OpenGL 4.6)`), con un piloto de banco por `pilotar`:
+
+- **La ayuda de estacionario a crucero, en Guyrami**: subir a 150 m y el cíclico adelante a tope durante dos minutos
+  largos. El anemómetro no pasa de **107,1 kt** y se queda en 104,6: son los 110 de aire a unos 800 m sobre el mar,
+  donde la indicada es un 4 % menos. Con el código de antes, sin pantalla, eran 136,9.
+- **La autorrotación con ayuda, en Tukã**, el ejercicio sin tocar nada: empieza a mil pies a 56,5 kt indicados; la
+  ayuda frena hasta 15 kt antes del corte, como con el Super Puma, y tras el fallo coge su velocidad, 57,8 kt
+  indicados, y baja a 7,6–8,1 m/s con el rotor entre 319 y 326 rpm (la caída al cortar llega a 294, el borde de su
+  banda sin motor). Recoge a cien pies, nivela y **se posa a 0,97 m/s**, a 20 kt, con el morro a 6,1° y el rotor a 200
+  rpm: las vueltas se gastan en posarse. El ejercicio se cierra como hecho («vuelta»), sin errores en la página.
+
+### Lo que no se ha comprobado
+
+- **El manual del operador** del UH-1H, el TM 55-1520-210-10: las cifras son las del manual de DCS, que es de un
+  simulador. Ni la recogida ni la toma del UH-1H tienen fuente propia.
+- **Su diagrama de altura y velocidad**, que no está en ninguna fuente abierta: el modelo dice que parado a 500 ft
+  llega.
+- **El Super Puma en el navegador**: la autorrotación y el banco `ver-helicoptero.mjs` no se han vuelto a volar; las
+  diferencias son las medidas sin pantalla, arriba.
+- **La autorrotación del UH-1H con la palanca de verdad en el navegador** (Taguató): solo sin pantalla, con un piloto de
+  prueba que mueve el paso como la ayuda.
+- **Lo que dice**: la frase de Taguató con un motor, `ejercicio.autorrotacion.ahoraTuyoUnMotor`, pide «sostener setenta
+  nudos», y el UH-1H planea a sesenta. No se ha cambiado: va en el informe, para grabarla con su cifra.
+
+## Enmienda H299 (19-12-2026): el UH-1H, novena parte: al hangar, como JAZ 45 Chahã (#199)
+
+La H292 paró de ofrecerlo porque desde la cabina no había cabina y porque contaba de sí mismo lo del Super Puma. Las
+H294, H295 y H296 lo arreglaron, y sus once frases están grabadas. Esta parte lo lleva al hangar: su número y su nombre
+de la flota, su retrato, su matrícula y su sitio. El identificador sigue siendo `uh-1h`, así que `?avion=uh-1h`, su
+`.glb`, sus bancos y sus voces siguen valiendo; `flight/uh-1h-en-desarrollo.ts` pasa a ser
+`flight/uh-1h-en-el-juego.ts`, con `UH_1H_EN_EL_JUEGO`.
+
+### Antes de nada, si estaba entero
+
+Volado con `?avion=uh-1h` en el servidor de desarrollo sobre una copia fija de `197a14d3`, con la Intel del portátil
+(`ANGLE (Intel, Mesa Intel(R) Iris(R) Xe Graphics (RPL-P), OpenGL 4.6)`), a 1280×800, en Taguató Ruvicha: posado,
+quieto a 15 m y a 80 kt y 150 m, desde fuera y desde la cabina. **Entero**: desde la cabina, la suya, con los seis de
+vuelo, la columna del rotor y sus agujas vivas (324 rpm, 9 psi posado, 20 psi a 79 kt); desde fuera, el modelo con el
+disco girando y el cuadro de esferas. Sin errores en la página. Lo que un jugador habría visto mal, y se arregla aquí:
+
+- **La placa del cuadro decía ZP-AAA**, la del sorteo, en el cuadro plano y en la de la cabina en 3D.
+- **La tarjeta BRK, «Brakes», con su tecla B**, posado. El UH-1H va en patines: el modelo de vuelo frena siempre un
+  patín y no escucha el freno (`frenoDeEsta` en `flight/helicoptero.ts`). Era un mando que no tiene y que no hacía nada.
+- **La insignia decía «UH-1H»**, sin el nombre de la flota.
+
+### El número, el 45
+
+La regla de la flota es que el número crece con el tamaño, y el del Kirikiri'i se eligió por su peso al despegar: «con
+sus 8.600 kg … más pesado que el turbohélice de diecinueve plazas». El UH-1H pesa 4.309 kg (CR-3144, fig. V-3): entre
+el JAZ 40 Panambi, de 2.073 kg (4.570 lb), y el JAZ 50 Tujuju, de 5.670. Todos los números de la flota son redondos
+—20, 25, 40, 50, 60, 70, 90, 110, 120— y entre el 40 y el 50 solo cabe uno, el **45**, como el 70 entre el 60 y el 90.
+Una prueba nueva comprueba que cada helicóptero pesa más que el de antes en la flota y menos que el de después, que
+hasta ahora no lo miraba nada.
+
+### El nombre, Chahã
+
+El chajá, *Chauna torquata*: un ave grande y pesada que vuela fuerte, de los bañados, las lagunas y los campos
+inundados, y cuyo grito, en vuelo o posado, se oye a tres kilómetros; por él, a veces se lo tiene de guardián. Las tres
+cosas, de *Birds of the World* (Brady, «Southern Screamer», versión 1.0, 2020), **leídas de segunda mano** en la
+Wikipedia inglesa, que la cita para cada una; el pesaje que da, 4,4 kg, es de una sola hembra. El UH-1H es lo mismo en
+helicóptero: el golpe de sus dos palas se oye mucho antes de verlo —el sonido de un Huey, el de la H289— y su oficio es
+el del utilitario: gente, camillas o carga.
+
+- **La palabra**: *chahã*, en la Vikipetã, la Wikipedia en guaraní (artículo «Chahã», con *Chauna torquata* y «chajá»
+  en castellano), y en el Catalogue of Life, que la da como nombre guaraní de la especie con la grafía «Chahâ» (por
+  GBIF, especie 5959222). El circunflejo es el sustituto de máquina de escribir de la tilde nasal, como el acento grave
+  de «Kiri kiri\`i» lo era del puso en la lista de la ANDE.
+- **La ortografía**: la *ã* es como el alfabeto guaraní escribe la vocal nasal, y no lleva acento escrito porque es
+  aguda, que en guaraní es lo de siempre.
+- **Lo que no se dice**: que «chajá» venga del guaraní. Se parece demasiado para no venir, pero el *Diccionario
+  histórico* de la RAE («chajá», 13.ª entrega, 2022) da su origen por dudoso; su página no se dejó leer (403) y esto
+  sale del resumen del buscador.
+- **Sin choques**: ni con un tramo (Guyrami, Tukã, Taguato, Taguato Ruvicha), ni con un pájaro de la flota, ni con un
+  personaje de Granja Óga (Ña Emy, Karai Guasu, Luna y Spirit, Kuarahy-memby, Campanario, Tuka).
+
+Cuando el juego habla del helicóptero de verdad lo llama UH-1H; del suyo, Chahã. Como el Kirikiri'i con el Super Puma.
+
+### Su silueta, que no es la del Kirikiri'i
+
+La flota no repite siluetas: es lo que el álbum enseña a distinguir, y lo vigila `flota.test.ts`. Los dos helicópteros
+no son la misma: **cuatro palas y ruedas** el Kirikiri'i, **dos palas y patines** el Chahã, que es lo que ya dibujan
+de cada uno sus dibujos (`FormaDeHelicoptero`, H295). Se distinguen como los tres reactores, contando y mirando. La
+silueta nueva es `helicoptero-de-patines`; las dos de ala rotatoria son `SiluetaDeHelicoptero`, y donde el código
+preguntaba `silueta === "helicoptero"` para saber si había ala que montar ahora pregunta `esSiluetaDeHelicoptero`.
+Ninguna de las dos sale de la fábrica de siluetas.
+
+### La matrícula, ZP-CHA
+
+Con el criterio de la tabla: tres letras de su nombre, en orden, detrás del ZP- de la flota. C, H y A: la *ch* del
+guaraní entera y su vocal; ningún otro de la flota empieza por C. Se dice «Zulu Papa Charlie Hotel Alfa», con las
+piezas del alfabeto que ya están grabadas. Una prueba nueva mira que las tres letras de cada aparato salgan de su
+nombre; el ZP-AAA del sorteo pasaba por matrícula del país y no la miraba nadie.
+
+**El modelo lleva pintado H-0429**, el número de la Fuerza Aérea Paraguaya, en el botalón y en verde oliva (H288), y la
+placa dice ZP-CHA. No se ha tocado: la librea del UH-1H se eligió en la H288, cuando no era de la flota, y cambiarla es
+otra decisión y otra receta de Blender.
+
+### El retrato
+
+Con `npm run retratos -- --solo uh-1h,...`, el `.glb` cargado y vestido por el juego y fotografiado con la Intel:
+`uh-1h-95867a79.webp`, 44 KB, con su huella en `retratos-huellas.json`. Los del JAZ 40, el JAZ 50 y el Super Puma,
+rehechos en la misma tirada para mirarlos juntos, salieron con los mismos bytes. El guion conoce ya a los dos
+helicópteros por su número.
+
+**La silueta provisional de la placa del cuadro se va**: era para el que no tenía retrato, y ya no queda ninguno. La
+placa enseña el retrato, y si un día falta uno, nada, antes que la imagen rota.
+
+### Dónde va
+
+**Donde el Kirikiri'i y con su regla**: solo en Tenerife Norte, desde el helipuerto GCXM; fuera de allí no sale en el
+hangar, y pedido por la dirección o por el perfil se vuela el avión de antes. Su ficha no dice nada que lo cambie:
+
+| | Kirikiri'i | Chahã |
+| --- | --- | --- |
+| Peso al despegar | 8.600 kg | 4.309 kg: la mitad |
+| Techo | sin fuente | sin fuente |
+| Alcance | sin fuente | 511 km sin reserva (Jane's, H295), fuera de la ficha técnica |
+| Crucero / VNE | 136 / 167 kt | 110 / 124 kt |
+
+Lo que vuela un helicóptero aquí es la vuelta al campo, a la vista del helipuerto; con cualquiera de las cifras llega.
+Un helipuerto suyo en el Paraguay, donde vuela su clase, es otro sitio que hacer.
+
+**En «¿A qué jugás?»**: su vuelo libre y los cuatro ejercicios del ala rotatoria (quedarse quieto, el par, el efecto
+suelo y la autorrotación, voladas con él en la H295 y la H296). **No la misión de Teno**: cuenta el rescate de 2016,
+hecho con dos Super Puma, y su cierre dice «dos Super Puma como este»; sigue siendo del Kirikiri'i (`aeronave:
+"super-puma"`). Una misión suya sería misión nueva, y no entraba.
+
+### Lo que se arregla por el camino
+
+- **El helicóptero elegido en el hangar no era el que volaba.** `main.ts` ponía el Kirikiri'i a cualquier helicóptero
+  que llegara: con uno solo daba igual; con dos, el Chahã elegido despegaba como Kirikiri'i. Ahora se vuela el pedido
+  en la dirección o, si no, el elegido. Y `?avion=uh-1h` ya no es solo del servidor de desarrollo.
+- **Los frenos**, solo para quien tiene ruedas (`llevaFrenos`): sin tarjeta BRK ni botón del freno en patines.
+- **Sus láminas de la tarjeta**, la de fuera y la de cabina, no existen: las pinta el director de arte sobre las
+  capturas del modelo. Se apunta en `SIN_DIBUJOS` de `ilustraciones.test.ts`, como se hizo con el Kirikiri'i y el
+  Tujuju, y la tarjeta se abre sin ellas: su modelo con sus puntos, la descripción, sus cinco cifras y la matrícula.
+
+### El hangar, con un aparato más
+
+`scripts/ver-hangar-uh-1h.mjs`, con la Intel y con dedo en el teléfono y la tablet, en el puerto 5694: «¿Con qué
+volás?» de Tenerife Norte, elegirlo, «¿A qué jugás?», despegar y mirarlo por fuera y desde la cabina. **29 de 29
+bien**, sin errores en la página. Diez fichas, en el orden de la flota, con el Chahã entre el JAZ 40 y el JAZ 50.
+
+| | Antes, nueve | Ahora, diez |
+| --- | --- | --- |
+| Teléfono apaisado, 915×412 | 5 + 4 | 5 + 5: llena las dos filas, sin desplazar |
+| Tablet, 900×600 | 4 + 4 + 1: la segunda fila asoma cortada y la tercera se alcanza desplazando | 4 + 4 + 2, igual; el Chahã, en la primera fila |
+| Portátil, 1280×800 | 6 + 3 | 6 + 4, sin desplazar |
+
+Lo más pequeño que se toca, 48 px, el botón de volver. El retrato del Chahã es el único verde oliva de la fila, y en la
+ficha oscura se lee con menos contraste que los blancos: se ve qué es, pero es el más apagado de los diez. Elegido, el
+paso de a dónde se va desaparece, como con el Kirikiri'i; en el vuelo, la insignia dice «JAZ 45 Chahã», la placa
+«ZP-CHA» con su retrato, y posado no hay freno.
+
+### Lo que se prueba
+
+Sin navegador, y sin tocar un umbral:
+
+- `flota.test.ts`: el JAZ 45 Chahã con su silueta y su identificador, entre el 40 y el 50; y el peso de cada
+  helicóptero entre el de sus vecinos.
+- `aeronaves.test.ts`: los dos helicópteros en `AERONAVES` y en su sitio; el Chahã solo en Tenerife Norte, y fuera, el
+  avión de antes; los frenos.
+- `matricula.test.ts`: ZP-CHA, y las tres letras de cada uno, de su nombre.
+- `uh-1h.test.ts`: que se vuela (antes miraba que no).
+- `relojes-del-rotor.test.ts` y `lo-que-dice-cada-helicoptero.test.ts`: la placa con su retrato y sin la silueta.
+- Las que apartaban al helicóptero por `silueta !== "helicoptero"` (`fabrica-de-aeronaves`, `kit-de-viaje`) preguntan
+  ahora por las dos; `tablero.test.ts` cuenta una aguja por motor también en el cuadro de relojes, por su N1.
+
+Pasan las 32 de la flota, los retratos, la matrícula, el hangar, el cuadro, las luces, las siluetas, los mapas, los
+sellos y el sonido del rotor (690 casos) y `uh-1h.test.ts`. **Contra la copia de antes fallan 9 de 113** de las seis
+pruebas tocadas: el JAZ 45, el peso de los helicópteros, los dos en `AERONAVES` y por su identificador, los frenos,
+ZP-CHA, que se vuela y la placa con su retrato, dos veces.
+
+### Lo que no se ha comprobado
+
+- **La tecla de cambiar de aparato** entre los dos helicópteros, en el navegador: pasa por el mismo arranque que el
+  hangar, que es el que se ha arreglado.
+- **De noche**, y los cuatro ejercicios elegidos en el hangar con él: se ofrecen, y se volaron sin pantalla en la H295
+  y la H296.
+- **Las fuentes del nombre en papel**: el Catalogue of Life y la Vikipetã se han leído; *Birds of the World*, en la
+  Wikipedia inglesa que la cita; la lista anotada de Guyra Paraguay (2004), de la que bebe el Catalogue of Life, no.
+
+
+## Enmienda H300 (19-12-2026): el UH-1H, décima parte: la librea de la casa (#199)
+
+La H299 lo llevó al hangar como JAZ 45 Chahã, con ZP-CHA en la placa del cuadro y en la radio, y dejó el modelo como
+estaba: verde oliva liso y el H-0429 de la Fuerza Aérea Paraguaya en el botalón, la librea que se le eligió en la H288,
+cuando no era de la flota. En el hangar era el único de los diez en verde oliva, y la cola decía una cosa mientras la
+placa y la radio decían otra. El Kirikiri'i es de la clase del AS332B1 del Ejército y lleva la librea de la casa: el
+Chahã, igual. Todo en la receta, `modelos/jaz-uh-1h.py`, y su `.glb`, rehecho con `npm run modelos -- uh-1h`.
+
+### La librea
+
+La del Kirikiri'i, pieza a pieza (`librea` en el guion):
+
+- **La chapa, en las ranuras de la flota**, que el juego pinta con los colores de la ficha (`RANURAS` en
+  `world/aeronave-modelo.ts`): el fuselaje, el lomo, el estabilizador y el cuello del mástil en `casco`, el crema; la
+  aleta en `cola`, el verde. La caja del rotor de cola, en lo alto de la aleta, del mismo verde pero en `detalle`: en
+  `cola` entraría en el perfil de la deriva que mide `perfilDe` (`world/librea.ts`) y se lo torcería.
+- **La franja terracota** (`capo`) en lo bajo del costado, de la FS 34 a la 420, y **la raya verde** (`detalle`)
+  encima, con el filete de crema de cinco centímetros entre las dos, las medidas del Kirikiri'i. La raya va a la altura
+  del suelo de dentro (WL 13) por toda la cabina, detrás de las ventanas del suelo; detrás de la puerta corredera sube
+  con la panza hacia el botalón, va por él algo por debajo de la mitad y al final se levanta al pie del borde de ataque
+  de la aleta (WL 71 en la FS 420): la línea que lleva el ojo del morro a la cola.
+- **El sol ocre en el pie de la aleta**, con su filete de crema, en geometría como el del Kirikiri'i. Con una
+  diferencia: allí el centro va junto al borde de ataque y el disco es grande, y en la aleta del Huey, que va en mucha
+  flecha, eso dejaba una franja ocre inclinada, rebanada por el borde de ataque y sin arco que leer (mirado en Blender).
+  Aquí va a media cuerda (FS 448), con el centro dentro del botalón (WL 72) y 0,51 m de radio: asoma el medio sol
+  entero sobre el botalón, recortado solo por el borde de salida en la raíz. Las filas van por ángulos del círculo y
+  los puntos se aprietan junto a los bordes de la aleta, que es donde la primera versión dejaba asomar el verde.
+- **Lo que no es chapa sigue su color de máquina**: las palas y sus puntas en el gris de `rotor`, y la cabeza del
+  rotor, el plato, el eje de cola, el escape, los patines y el patín de cola en `oliva-oscuro`, el de la H288. El
+  nombre se queda porque es el color que es, y así las piezas que se mueven salen idénticas.
+- **Sin firma**: el Kirikiri'i no la lleva, y el Chahã tampoco.
+
+### La matrícula, ZP-CHA
+
+**Ningún aparato de la flota la lleva todavía pintada en el modelo**: el Kirikiri'i lleva «RESCATE», y los aviones,
+la firma de Granja Óga junto a la puerta. Así que va donde la pone la norma para un aerodino: «en el fuselaje a cada
+lado, entre las alas y el grupo de cola», con «por lo menos 30 cm» de alto (LAR 45, sección 45.205, el reglamento
+regional de la OACI para Sudamérica, leído en la presentación del SRVSOP de 2011). Un helicóptero no tiene alas, y lo
+que tiene entre la cabina y la cola es el botalón, donde iba el H-0429.
+
+Va en los dos costados, del derecho en los dos (`rotulo`, el de «RESCATE»), con la misma letra, Barlow Condensed
+SemiBold, de 0,30 m de alto, de la FS 279 a la 321 y de la WL 52,6 a la 64,7: encima de la raya y con aire entre las
+dos hasta su final. En `detalle`, el verde de la casa, el de la raya. Es la de `MATRICULAS` en `flight/matricula.ts`,
+la que dicen la placa y la radio.
+
+### El modelo, antes y después
+
+Comparados el `.glb` de antes y el de ahora nodo a nodo, con su transformación, su padre, su material y los bytes de
+cada accesor, de 90 nodos, **76 iguales**, entre ellos todos los de la cabina por dentro de la H294 (los forros, el
+tablero, la visera, la consola, los asientos, las once esferas con sus cajas) y **todos los que se mueven**: los dos
+rotores con sus palas, sus puntas y sus bujes, los dos cíclicos, los dos colectivos y los cuatro pedales con sus chapas.
+Cambian el material de seis (el fuselaje, el lomo, la aleta, la caja de cola, el estabilizador y el plato fijo, por el
+cuello del mástil); se va `numero` y llegan `franja`, `raya`, `matricula`, `sol-de-la-aleta` y `filete-del-sol`. Y dos
+botones de la cabina, el de la baliza y el del motor, salen con las mismas posiciones, normales e índices y las
+coordenadas de textura movidas en el último bit del flotante (1,2·10⁻⁷ como mucho), redondeo de Blender al rehacerlos.
+
+Pesa 1.169.976 bytes y 34.620 triángulos, frente a 1.046.772 y 28.648: la matrícula, que se corta en tiras para seguir
+la curva del botalón, y el sol con su filete.
+
+**El Kirikiri'i no cambia**: `super-puma.glb` es el mismo, byte a byte (7a515159…), y su retrato, rehecho en la misma
+tirada que el del Chahã, salió con los mismos bytes, `super-puma-18e66e01.webp`.
+
+### El retrato
+
+Con `npm run retratos -- --solo uh-1h,super-puma`, el `.glb` cargado y vestido por el juego y fotografiado con la Intel:
+`uh-1h-89d23aac.webp`, 45,6 KB, en lugar de `uh-1h-95867a79.webp`, con su huella nueva en `retratos-huellas.json`.
+Puesto al lado del Kirikiri'i ya es de la misma casa: crema, la cola verde con el sol y la matrícula en el botalón, y
+en «¿Con qué volás?» ha dejado de ser el único en verde oliva de los diez. Lo que se ve menos que en el Kirikiri'i es la
+franja de la cabina: en el Huey cae en la curva de la panza, y en el retrato, de tres cuartos y desde arriba, asoma
+poco; de costado se ve entera.
+
+### Mirado
+
+Primero en Blender, con colores planos, de costado y la cola de cerca: así se vio la franja rebanada del primer sol y
+los dos sitios por los que asomaba el verde, y se arreglaron antes de ir al juego.
+
+Luego en el juego, con `scripts/ver-librea-del-uh-1h.mjs` en el puerto 5694 y la Intel del portátil (`ANGLE (Intel,
+Mesa Intel(R) Iris(R) Xe Graphics (RPL-P), OpenGL 4.6)`), en el portátil (1280×800) y en el teléfono apaisado
+(915×412, con dedo): «¿Con qué volás?» de Tenerife Norte con los dos helicópteros y los retratos de sus huellas,
+elegirlo, despegar y mirarlo posado en el helipuerto y en el aire, a 80 kt y 156 m, desde fuera y con cámaras propias
+por los dos costados y la cola de cerca. **12 de 12 bien**, sin errores en la página. La prueba lee los colores en la
+escena: el fuselaje en el crema de la casa (`#ecece6`), la aleta, la raya y la matrícula en el verde (`#2f5243`), la
+franja en el terracota (`#be5d38`), ni rastro del oliva ni de `numero`, y el sol en su sitio. ZP-CHA se lee del
+derecho por los dos lados.
+
+### Lo que se prueba
+
+Sin tocar un umbral:
+
+- `modelo-del-uh-1h.test.ts` y `cabina-del-uh-1h.test.ts`, con el `.glb` nuevo: el rotor, sus palas y su sentido de
+  giro, los patines, las esferas y lo que tapa cada una desde los ojos, como antes.
+- `retratos.test.ts`: el retrato nuevo con su huella.
+- Las demás que leen los modelos de la flota (del tren y las luces a los asientos y el parabrisas), y
+  `librea.test.ts`, `cabina-del-helicoptero.test.ts`, `lo-que-dice-cada-helicoptero.test.ts`,
+  `relojes-del-rotor.test.ts`, `ilustraciones.test.ts`, `uh-1h.test.ts` y `matricula.test.ts`. En una tirada, las 35
+  con las de arriba: 852 casos, todos bien.
+
+### Lo que no se ha comprobado
+
+- **El texto de la DINAC**: el sitio de la matrícula sale del LAR 45 en la presentación del SRVSOP, no del reglamento
+  paraguayo, que no se ha leído. Tampoco se ha mirado si pide la matrícula debajo de un helicóptero: el LAR la pide en
+  el intradós del ala, y un helicóptero no tiene, así que el Chahã no la lleva debajo de la panza.
+- **Fotos de Huey civiles** con su matrícula: el sitio sale de la norma, no de ver uno.
+- **La tablet (900×600) y de noche**: el banco ha mirado el portátil y el teléfono, de día. De noche la pintura del
+  Chahã entra en `PINTURA` (`world/de-noche-sin-color.ts`) como la de los demás, porque ya va en sus ranuras.
+- **La cabina por dentro, a ojo**: se ha comprobado que es la misma nodo a nodo y con sus pruebas, no volando desde el
+  asiento.

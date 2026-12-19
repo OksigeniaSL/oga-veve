@@ -41,7 +41,8 @@ import { CAMPOS_DEL_PARAGUAY, SELLOS, tramoDe, type Sello } from "../flight/sell
 import { t, type TranslationKey } from "../i18n";
 import { explicacionDe, registrarExplicacion } from "./explicaciones";
 import { SILUETAS } from "./siluetas";
-import { helicopteroDePerfil } from "./dibujos-del-helicoptero";
+import { formaDe, helicopteroDePerfil } from "./dibujos-del-helicoptero";
+import { SUPER_PUMA } from "../flight/super-puma";
 
 /* ── Las piezas de los dibujos ────────────────────────────────────────────
  *
@@ -249,7 +250,10 @@ const DIBUJO: Readonly<Record<Sello, () => string>> = {
     <path ${LLENO} d="M27.6 10.4 L29.7 8 L31.8 10.4 Z" />
     <path ${trazo(1)} d="M33.4 9.4 L35.8 8.2 M33.6 11.6 L36.2 11.6" />
     <path ${trazo(1.1)} stroke-dasharray="1.6 1.6" d="M14.2 23.6 V26.6" />
-    <g ${LLENO}>${helicopteroDePerfil(14, 16, 7.6)}</g>`,
+    <g ${LLENO}>${
+      // Con la forma del que vuela la misión de Teno: el JAZ 70, el Super Puma.
+      helicopteroDePerfil(14, 16, 7.6, formaDe(SUPER_PUMA))
+    }</g>`,
   /* La hazaña de Pettirossi: el Paraguay, con todos sus campos. */
   pettirossi: () => paraguayConSusCampos(6.5, 6.5, 27),
   /* El planeador: alas largas y finas, y el aire que lo lleva. */
