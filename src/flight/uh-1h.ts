@@ -5,9 +5,10 @@
  * enmienda H286 del ADR 0026.
  *
  * Todavía no se vuela: no está en `AERONAVES` ni en ninguna lista que lo
- * ofrezca, y nada del juego importa este fichero. Su modelo en 3D ya está
- * (`modelos/jaz-uh-1h.py`, enmienda H288); entra en el hangar cuando tenga su
- * cabina de relojes. Lo que hay aquí es la ficha y su vuelo, comprobado sin
+ * ofrezca. Solo lo usa, en el servidor de desarrollo, `?avion=uh-1h`, para
+ * mirar su modelo en 3D (`modelos/jaz-uh-1h.py`, enmienda H288; ver
+ * `uh-1h-en-desarrollo.ts`). Entra en el hangar cuando tenga su cabina de
+ * relojes. Lo que hay aquí es la ficha y su vuelo, comprobado sin
  * pantalla en `uh-1h.test.ts`.
  *
  * Las cifras salen de dos informes de la NASA, de dominio público:
