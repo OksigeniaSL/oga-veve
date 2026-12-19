@@ -25,6 +25,7 @@ import {
   MeshBasicMaterial,
 } from "three";
 import type { ValueNoise2D } from "./noise";
+import { UNA_PASADA } from "./una-pasada";
 
 export interface DatosDeLaRompiente {
   readonly heights: Float32Array;
@@ -165,7 +166,11 @@ export function crearRompiente(d: DatosDeLaRompiente): Mesh {
       vertexColors: true,
       transparent: true,
       depthWrite: false,
+      // Las dos caras, que así no importa hacia dónde gira cada tramo; y en
+      // una pasada, que transparente y de doble cara three la pinta en dos y
+      // recompila el material dos veces por cuadro. Ver `una-pasada.ts`.
       side: DoubleSide,
+      ...UNA_PASADA,
       // Encima del agua aunque el fondo de profundidad no distinga veinte
       // centímetros, que a unos kilómetros ya no los distingue.
       polygonOffset: true,
