@@ -76,6 +76,7 @@ import {
 import { matriculaDe } from "../flight/matricula";
 import { reconocer } from "../flight/reconocimiento";
 import { aPxDelHud, escalaDe, escribirRincon } from "./escala";
+import { escribirMedida, escribirMedidas } from "./medidas-del-hud";
 import { escribir, esconder, poner } from "./si-cambia";
 import {
   TELEFONO_APAISADO,
@@ -2983,10 +2984,7 @@ export class Hud {
       if (caja.height > caja.width) continue;
       abajo = Math.max(abajo, caja.bottom);
     }
-    this.root.style.setProperty(
-      "--arriba-alto",
-      `${Math.round(aPxDelHud(this.root, abajo))}px`,
-    );
+    escribirMedida(this.root, "--arriba-alto", `${Math.round(aPxDelHud(this.root, abajo))}px`);
     /*
      * Y lo que ocupa el rincón de la derecha —pictogramas y tarjeta—, para que
      * la columna de mandos no se le meta debajo.
@@ -3099,10 +3097,7 @@ export class Hud {
     const despegado = cuadro
       ? Number.parseFloat(getComputedStyle(cuadro).bottom) || 0
       : 0;
-    this.root.style.setProperty(
-      "--panel-alto",
-      `${alto ? alto + despegado + 10 : 0}px`,
-    );
+    escribirMedida(this.root, "--panel-alto", `${alto ? alto + despegado + 10 : 0}px`);
   }
 
   /**
@@ -4784,19 +4779,26 @@ export class Hud {
         bajan: alPx(bajan),
       };
     };
+    /*
+     * En quien las lee y no en la raíz, que rehacía el estilo del HUD entero
+     * (H297): ver `ui/medidas-del-hud.ts`. `--vistas-abajo` la leen la tarjeta
+     * de quien habla y la siesta del pasaje, que no viven en el HUD.
+     */
     const escribirTodo = (m: ReturnType<typeof medir>): void => {
-      const hoja = this.root.style;
-      if (m.alto > 0) hoja.setProperty("--alto-de-la-barra", `${m.alto}px`);
-      if (m.columna) {
-        hoja.setProperty("--columna-ancho", `${m.columna.ancho}px`);
-        if (m.columna.izquierda !== null) hoja.setProperty("--columna-izquierda", `${m.columna.izquierda}px`);
-        else hoja.removeProperty("--columna-izquierda");
-        hoja.setProperty("--columna-abajo", `${m.columna.abajo}px`);
-      }
+      escribirMedidas(this.root, {
+        ...(m.alto > 0 ? { "--alto-de-la-barra": `${m.alto}px` } : {}),
+        ...(m.columna
+          ? {
+              "--columna-ancho": `${m.columna.ancho}px`,
+              "--columna-izquierda": m.columna.izquierda !== null ? `${m.columna.izquierda}px` : null,
+              "--columna-abajo": `${m.columna.abajo}px`,
+            }
+          : {}),
+        "--vistas-derecha": `${m.derecha}px`,
+        "--vistas-bajan": `${m.bajan}px`,
+      });
       if (m.vistasAbajo !== null)
         document.documentElement.style.setProperty("--vistas-abajo", `${m.vistasAbajo}px`);
-      hoja.setProperty("--vistas-derecha", `${m.derecha}px`);
-      hoja.setProperty("--vistas-bajan", `${m.bajan}px`);
     };
     escribirTodo(medir());
     this.barraObservada?.disconnect();
@@ -4843,8 +4845,9 @@ export class Hud {
    * navegador: se mide y se escribe en `--subtitulo-alto`.
    *
    * Solo cuando cambia, que es cuando la instructora empieza o acaba una
-   * frase: una variable que cambia en la raíz del HUD hace mirar otra vez el
-   * estilo de todo lo que cuelga de ella. `offsetHeight` ya viene en los
+   * frase: una variable que cambia hace mirar otra vez el estilo de todo lo
+   * que cuelga de donde se escribe, que son quienes la leen
+   * (`ui/medidas-del-hud.ts`). `offsetHeight` ya viene en los
    * píxeles del HUD (ver `aPxDelHud`), y vacío no ocupa nada.
    *
    * En cabina no lo lee nadie: allí la lámpara va encima del subtítulo y no
@@ -4857,7 +4860,7 @@ export class Hud {
       const alto = `${hint.offsetHeight}px`;
       if (alto === escrito) return;
       escrito = alto;
-      this.root.style.setProperty("--subtitulo-alto", alto);
+      escribirMedida(this.root, "--subtitulo-alto", alto);
       this.repartidor?.pedir(true);
     };
     escribir();
@@ -4891,7 +4894,7 @@ export class Hud {
       const alto = torre.hidden ? "0px" : `${torre.offsetHeight + 8}px`;
       if (alto === escrito) return;
       escrito = alto;
-      this.root.style.setProperty("--torre-alto", alto);
+      escribirMedida(this.root, "--torre-alto", alto);
       this.repartidor?.pedir(true);
     };
     escribir();
