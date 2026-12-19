@@ -107,7 +107,8 @@ async function medir(page, vuelo) {
     /** La potencia del soplido cada milésima, y de ella el ritmo y el contraste. */
     const analizar = (m) => {
       const paso = Math.round(m.fs / 1000);
-      const ancho = Math.round(m.fs * 0.002);
+      // Ocho milésimas: el soplido es ruido por debajo de 380 Hz, y con menos la potencia baila más que el golpe.
+      const ancho = Math.round(m.fs * 0.008);
       const acum = new Float64Array(m.datos.length + 1);
       for (let i = 0; i < m.datos.length; i++) acum[i + 1] = acum[i] + m.datos[i] * m.datos[i];
       const env = [];
@@ -120,18 +121,23 @@ async function medir(page, vuelo) {
         for (let i = 0; i + k < d.length; i++) s += d[i] * d[i + k];
         corr[k] = s / (d.length - k);
       }
-      let tope = 0;
-      for (let k = 40; k <= 250; k++) tope = Math.max(tope, corr[k]);
-      // El primer pico que llega a cuatro quintos del más alto: el de una pala, no el de dos.
+      let k = 40;
+      for (let i = 40; i < 250; i++) if (corr[i] > corr[k]) k = i;
+      // Si a la mitad también se parece, el pico era el de dos palas: se baja a la de una.
+      for (;;) {
+        const mitad = Math.round(k / 2);
+        if (mitad - 3 < 40) break;
+        let j = mitad - 3;
+        for (let i = mitad - 3; i <= mitad + 3; i++) if (corr[i] > corr[j]) j = i;
+        if (corr[j] < 0.6 * corr[k]) break;
+        k = j;
+      }
       let lag = null;
-      for (let k = 41; k < 250; k++) {
-        if (corr[k] >= corr[k - 1] && corr[k] >= corr[k + 1] && corr[k] >= 0.8 * tope) {
-          const a = corr[k - 1];
-          const c = corr[k + 1];
-          const den = a - 2 * corr[k] + c;
-          lag = k + (den !== 0 ? (0.5 * (a - c)) / den : 0);
-          break;
-        }
+      if (k > 40 && k < 250) {
+        const a = corr[k - 1];
+        const c = corr[k + 1];
+        const den = a - 2 * corr[k] + c;
+        lag = k + (den !== 0 ? (0.5 * (a - c)) / den : 0);
       }
       const orden = [...env].sort((p, q) => p - q);
       const p10 = orden[Math.floor(0.1 * orden.length)];
@@ -164,7 +170,7 @@ async function medir(page, vuelo) {
         turbina: h.sonido?.turbina ?? null,
         rpm: h.rpm,
       });
-      if (n % 8 === 4) {
+      if (n % 4 === 2) {
         const m = o.ruidosMuestras("rotor");
         if (m) ondas.push(analizar(m));
         const esp = o.ruidosEspectro("rotorTurbina");
@@ -204,7 +210,11 @@ async function medir(page, vuelo) {
         turbina: media(filas.map((f) => f.turbina)),
       },
       onda: {
-        golpesHz: media(ondas.map((w) => w.golpesHz)),
+        // La mediana: una toma con una voz por medio no debe mover el ritmo.
+        golpesHz: (() => {
+          const v = ondas.map((w) => w.golpesHz).filter((x) => Number.isFinite(x)).sort((p, q) => p - q);
+          return v.length ? v[Math.floor(v.length / 2)] : null;
+        })(),
         golpesHzMinMax: [
           Math.min(...ondas.map((w) => w.golpesHz ?? Infinity)),
           Math.max(...ondas.map((w) => w.golpesHz ?? -Infinity)),
