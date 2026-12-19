@@ -1,6 +1,6 @@
 # ADR 0026 — El modelo de vuelo del helicóptero, sobre el Super Puma
 
-**Fecha**: 2026-11-11 · **Estado**: aceptada; hechos los cuatro pasos, y desde el 12-11 en el hangar de Tenerife Norte como el JAZ 70 Kirikiri'i · **Amplía**: [ADR 0002](0002-modelo-de-vuelo-propio.md)
+**Fecha**: 2026-11-11 · **Estado**: aceptada; hechos los cuatro pasos, y desde el 12-11 en el hangar de Tenerife Norte como el JAZ 70 Kirikiri'i · enmendada el 19-12 con la ficha y el vuelo del UH-1H (H286) · **Amplía**: [ADR 0002](0002-modelo-de-vuelo-propio.md)
 
 ## Contexto
 
@@ -30,8 +30,8 @@ y **el batallón de helicópteros del Ejército de Tierra (BHELMA VI) vuela tres
 Tenerife Norte, con la UME en el mismo acuartelamiento. El B1 es la versión militar del de la ficha, con los mismos
 motores y el mismo rotor. En el juego vive en Los Rodeos, la casa del juego (Enrique, 11-11: «Hay una división de
 helicópteros justo al lado de GCXO»), con la pintura de la flota y sus marcas de rescate. En Paraguay no hay uno tan
-grande; lo que vuela allí es el Bell UH-1H de la Fuerza Aérea, que puede venir después sobre el mismo modelo con su
-propia ficha.
+grande; lo que vuela allí es el Bell UH-1H de la Fuerza Aérea, que viene después sobre el mismo modelo con su
+propia ficha: ver la enmienda H286, al final.
 
 ## Decisión
 
@@ -792,3 +792,174 @@ H19c vio en la captura de justo tras el fallo de motor que el FLI marcaba 13,4 e
 En la prueba, a los 0,25 s de un fallo los motores daban 1.621 kW y podían dar 606: el FLI marcaba 26,7. El NG y la T4 se iban a su límite mientras la turbina se apagaba. Al pararlos a mano pasaba lo mismo, durante más rato.
 
 Ahora el estado del rotor lleva también `potenciaDelAire`: lo que darían los motores encendidos del todo con este aire. Las agujas se miden contra ella. En vuelo es lo mismo que antes. Al pararse, el FLI, el NG y la T4 bajan desde donde estaban; lo prueban `vms.test.ts`, con un fallo y a mano. Al arrancar, el NG y la T4 suben con lo que dan los motores y no se van al límite mientras el rotor coge vueltas.
+
+## Enmienda H286 (19-12-2026): el UH-1H, primera parte: su ficha y su vuelo (#199)
+
+El otro helicóptero del juego, el de relojes: **el Bell UH-1H**, el de la Fuerza Aérea Paraguaya, sobre este mismo
+modelo. Esta parte es solo la ficha y el vuelo, en `flight/uh-1h.ts`, comprobados sin pantalla en
+`flight/uh-1h.test.ts`. **Todavía no se vuela**: no está en `AERONAVES` ni en ninguna lista que lo ofrezca, ni lo importa
+nada del juego, y no hay dirección de desarrollo para lanzarlo; las pruebas no la necesitan.
+
+### Las fuentes
+
+Las dos que ya se habían buscado en #112, de dominio público, del NTRS de la NASA. Se citan con la página impresa.
+
+- **NASA TM-73254**, Talbot y Corliss, *A Mathematical Force and Moment Model of a UH-1H Helicopter for Flight Dynamics
+  Simulations*, 1977, revisado en 1978 (NTRS 19770024231). El modelo de simulación de Ames, ajustado contra ensayos en
+  vuelo de un UH-1H de 2.800 kg en estacionario y a 60 kt. La tabla 2 (p. 16) da las constantes físicas; la tabla 3
+  (p. 17 a 20), las del modelo; la tabla 1 (p. 15), el calado del estabilizador según la palanca.
+- **NASA CR-3144**, Heffley, Jewell, Lehman y Van Winkle, *A Compilation and Analysis of Helicopter Handling Qualities
+  Data. Volume One: Data Compilation*, 1979 (NTRS 19800002851). Los datos de Bell, del programa C81 del fabricante: la
+  descripción (p. 213), la tabla V-1 (p. 214), el plano (p. 215), los mandos y la barra (p. 216 y 217), los pesos y las
+  inercias (p. 218), el índice de casos (p. 219) y las derivadas en unidades SI (p. 220 a 240). En el PDF, cada página
+  es catorce más.
+
+Cuando no dicen lo mismo manda el CR-3144, que es lo que dio Bell, salvo donde se equivoca a la vista: llama «radius» a
+los 2,59 m del rotor de cola, que son el diámetro, y le da una cuerda de 0,297 m, la del AH-1G; el TM da 0,213, con la
+solidez de 0,105 que publica.
+
+### Lo que entra
+
+| Qué | Cuánto | De dónde |
+| --- | --- | --- |
+| Rotor principal | 7,32 m, 2 palas de 0,533 m, NACA 0012, −10,9° de torsión | CR-3144, p. 214 |
+| Buje | Basculante, sin excentricidad: `rigidez` 0 | CR-3144, p. 214 |
+| Vueltas | 324 rpm, la de arriba de la banda con motor; de 314 a 324 con motor y de 294 a 339 sin él | CR-3144, p. 214 |
+| Sentido de giro | Al revés que las agujas del reloj: el pedal izquierdo a fondo da 18° al de cola, el derecho −10° | TM-73254, p. 16 |
+| Mástil | 5° hacia delante; el buje 2,0 m encima del centro de gravedad y 9 cm delante | CR-3144, p. 214 y 218 |
+| Rotor de cola | 8,5 pies, 2 palas de 0,213 m, engranado 5,123 veces: 226 m/s en la punta | TM-73254, p. 16; CR-3144, p. 214 |
+| Peso | 4.309 kg máximo; 2.384 vacío, leído del dibujo («approximate») | CR-3144, p. 218 |
+| Inercias | 3.966, 14.684 y 12.541 kg·m², las del peso nominal; el producto Ixz no lo lleva el modelo | CR-3144, p. 218 |
+| Colectivo | 15° de recorrido | CR-3144, p. 216; TM-73254, p. 16 y 18 |
+| Cíclico | ±12° adelante y atrás, ±10° a los lados | CR-3144, p. 216; TM-73254, p. 16 |
+| Fuselaje | 1,78 m² de frente y 15,7 de lado | TM-73254, p. 16 y 19 |
+| Estabilizador y deriva | 2,03 m² en FS 363 y 1,036 m² en FS 450,3, con sus alargamientos | CR-3144, p. 214 |
+| Motor | Un T53-L-13 de 1.400 shp, con la transmisión en 1.100 | CR-3144, p. 213 y 115 |
+| Barra estabilizadora | 0,48° de cíclico por cada °/s de cabeceo o alabeo, con 3 s de retraso | CR-3144, p. 216 |
+| Patines | En la WL −15, de FS 50 a FS 188 y a 2,6 m uno de otro | CR-3144, plano de la p. 215 |
+| Freno del rotor | No lo lleva | — |
+
+El tope de la transmisión sale del AH-1G del mismo informe, que lleva ese motor «derated to 1100 shaft horsepower»
+(p. 115). Con él, y sin ajustar nada para esto, sube hacia delante a toda potencia lo que el C81; con los 1.400 del
+motor subiría ocho metros por segundo más.
+
+### Lo que el modelo necesitaba, y se añade
+
+Cuatro cosas que el Super Puma no tiene, las cuatro opcionales en la ficha: sin ponerlas, el modelo hace lo de antes al
+decimal, y las pruebas del Super Puma pasan sin tocarlas.
+
+- **Los patines** (`patin` en cada punto de apoyo): no ruedan, así que agarran hacia delante como de lado, sin freno que
+  pisar. Con ruedas sin freno, el UH-1H posado se iba metro y medio en diez segundos con un poco de colectivo.
+- **El tope de la transmisión** (`motores.tope`): la potencia es la del motor con la altura, pero no más que esto. Así
+  queda plana abajo y cae arriba, que es lo que hace un turboeje con la transmisión más chica que el motor. El cien por
+  cien del par pasa a ser el tope.
+- **El calado del estabilizador** (`estabilizador.incidencia`): −0,082 rad, el de la palanca al centro de la tabla 1 del
+  TM. En el UH-1H va unido al cíclico; aquí va fijo. Sin él, de parado a 100 kt el morro bajaba cuatro veces más que en el C81.
+- **La barra estabilizadora** (`barra`): la barra de Bell, cruzada con las palas, con sus pesas y su amortiguador. Sigue
+  los giros del fuselaje con retraso y mete en el cíclico lo que se queda atrás, contra el giro. Sin estabilización y con
+  un empujón de 3 °/s en cabeceo, sin barra el UH-1H se va 17° en catorce segundos; con ella no pasa de cuatro en
+  veinte.
+
+### Lo que se ajusta, y con qué
+
+- **La resistencia de la pala**, 0,0068: que en autorrotación a 60 kt baje 8,1 m/s, como el C81 (caso 134). El TM lleva
+  0,009 más lo que crece con el empuje, 0,0102 al peso nominal, pero con la punta a 232 m/s; con la de Bell, a 248, el
+  modelo bajaba a 10,1 m/s. Con este valor, los otros tres casos de autorrotación salen sin tocar nada (abajo).
+- **El número de Lock**, 13: que el amortiguamiento en cabeceo en estacionario sea el del C81, −0,190 1/s (caso 122).
+  Con la inercia de una pala de la tabla de Bell, 1.641 kg·m², sale 6,5, y el modelo amortiguaba el doble: en un rotor
+  basculante el retraso del disco, 16/γΩ, es todo lo que frena los giros. El TM tampoco usó el de la pala, y se fue al
+  otro lado, a 3,5, «because subjectively more realistic handling qualities resulted» (p. 17). Aquí manda Bell.
+- **La caída de la potencia con la altura**, 1,07, casi la densidad: que a 3.048 m y 60 kt suba a toda potencia lo que el
+  C81 (caso 148). El motor da el tope hasta unos 2.300 m.
+- **El paso mínimo**, 7° en la raíz. Nadie lo publica, pero el C81 lo acota: sostiene las vueltas a 100 kt en
+  autorrotación con 7,47° (caso 135) y sube a tope a 3.048 m con 18,29° (caso 147), así que con 15° de recorrido el de
+  abajo está entre 3,3° y 7,47°. Se toma lo más alto con medio grado de margen. Con la palanca abajo y sin motor el
+  rotor se embala por encima de las 339 rpm: las vueltas en autorrotación se llevan con el colectivo.
+- **La actitud y el cíclico del estacionario** de la ficha se miden en el modelo, como en el Super Puma.
+
+Supuestos: la pendiente del perfil (5,73, la de manual del NACA 0012), la inercia del rotor alrededor del mástil (la de
+las dos palas, sin el buje ni la barra), el área por debajo del fuselaje (8 m²: el TM pone 50,5, pero contra la
+velocidad del fuselaje y no contra la estela, que aquí sería sostener un quinto más del peso), el rendimiento de la
+transmisión, el arranque y la resistencia del rotor de cola.
+
+### El vuelo, frente al C81
+
+Al peso nominal, 3.629 kg, y al nivel del mar, salvo donde se dice.
+
+| Qué | C81 de Bell | Modelo |
+| --- | --- | --- |
+| Colectivo en la raíz, parado / 60 / 100 / 130 kt (casos 122, 126, 128, 130) | 14,51 / 12,58 / 13,42 / 15,15° | 15,16 / 12,91 / 13,36 / 14,48° |
+| Cabeceo, parado / 60 / 100 / 130 kt | 4,04 / 3,91 / 3,02 / 1,69° | 2,53 / 1,75 / 1,00 / 0,57° |
+| Alabeo en estacionario | −1,07° | 0,0° |
+| Subida a tope en vertical, a 3.629 / 2.948 / 4.309 kg (casos 131, 162, 174) | 11,1 / 18,1 / 4,0 m/s | 9,3 / 14,8 / 3,9 m/s |
+| Subida a tope a 60 kt, a esos pesos (casos 132, 163, 176) | 12,4 / 16,5 / 8,4 m/s | 12,5 / 16,2 / 9,4 m/s |
+| Subida a tope a 100 kt (caso 133) | 9,7 m/s | 10,1 m/s |
+| A 3.048 m, en vertical y a 60 kt (casos 147 y 148) | 10,1 y 10,9 m/s | 5,7 y 11,0 m/s |
+| Autorrotación a 60 kt: 3.629 kg, a 3.048 m, 2.948 y 4.309 kg (casos 134, 149, 165, 177) | 8,1 / 8,1 / 9,3 / 7,7 m/s | 8,1 / 7,9 / 8,6 / 7,9 m/s |
+| Colectivo en esa autorrotación (134, 149, 165) | 9,64 / 11,08 / 8,47° | 9,96 / 11,53 / 8,98° |
+
+Las derivadas, sin la barra, que es como las da el C81 (p. 213), medidas como las define el informe: cada cosa movida
+un poco y sostenida medio segundo, con la velocidad en ejes del cuerpo quieta. Los mandos, por centímetro de palanca.
+
+| Derivada | Estacionario: C81 | Modelo | 60 kt: C81 | Modelo |
+| --- | --- | --- | --- | --- |
+| Mq, 1/s | −0,190 | −0,192 (ajustada) | −0,523 | −0,452 |
+| Lp, 1/s | −0,572 | −0,775 | −1,127 | −0,850 |
+| Nr, 1/s | −0,709 | −0,380 | −1,283 | −1,106 |
+| Zw, 1/s | −0,385 | −0,322 | −0,876 | −0,849 |
+| Zδc, m/s² por cm | −1,173 | −0,923 | −1,383 | −1,238 |
+| Mδb, 1/s² por cm | −0,0666 | −0,0635 | −0,0686 | −0,0610 |
+| Lδa, 1/s² por cm | 0,2217 | 0,1956 | 0,2194 | 0,1909 |
+
+Las pruebas lo miran con estas tolerancias: el colectivo a 0,8°; la actitud, morro arriba, bajando con la velocidad lo
+que baja el C81 a un grado y por debajo de él a menos de 2,5°; las subidas hacia delante a un 15 %; las verticales al
+nivel del mar, hasta un 25 % cortas, y a 3.048 m entre el 40 y el 70 %; la autorrotación a un 10 % y su colectivo a
+0,6°; las derivadas de un 5 % (la ajustada) a un 40 %, cada una con la suya. Sin los cuatro añadidos del modelo fallan
+siete de las dieciocho.
+
+**Donde se aparta, y por qué:**
+
+- **La actitud, uno o dos grados más baja.** El modelo no tiene el momento de cabeceo del fuselaje, y el estabilizador
+  va calado fijo; en el UH-1H se mueve con el cíclico.
+- **La subida vertical, corta, y mucho a 3.048 m.** Hacia delante sube lo que el C81 con la misma potencia; en vertical,
+  al rotor del modelo le cuesta más, y más con el aire fino. Es del rotor y no de la ficha: ni quitando casi toda el área
+  por debajo del fuselaje pasa de 10,2 m/s al nivel del mar ni de 6,5 a 3.048 m.
+- **La guiñada en estacionario, la mitad de amortiguada.** El TM-73254 tuvo que ajustar su rotor de cola con los
+  ensayos en vuelo por lo mismo (p. 2). Aquí no se ajusta: el rotor de cola es el de las cifras.
+- **Lp, un tercio de más parado y un cuarto de menos a 60 kt**: sale del mismo retraso del disco que Mq, con la inercia
+  en alabeo.
+
+### Lo que el modelo no sabe representar de un rotor de dos palas
+
+- **El balanceo contra el mástil.** El buje basculante no hace momento: el único que hay es el del empuje, inclinado,
+  por su brazo. Eso el modelo lo da, y con él lo que pasa de verdad con poco empuje, que el cíclico deja de mandar. Lo
+  que no da es el final: el balancín contra su tope, el golpe en el mástil y lo que rompe. No hay tope de batimiento.
+- **El golpe de las dos palas.** El rotor es un disco con su empuje medio: no hay dos veces por vuelta, ni la vibración
+  que se nota en cabina, ni el sonido. El sonido es de otro encargo; la vibración, si se quiere, es de pantalla y no de
+  este modelo.
+- **El buje colgado** (0,132 m, p. 214) y su cono de 2,75° (TM, p. 16), que en el de verdad dejan el centro del disco
+  donde no se mueve con el balanceo. Aquí el disco gira sobre el buje.
+- **El estabilizador unido al cíclico**, que en el UH-1H cambia de calado con la palanca (TM, tabla 1). Va fijo.
+- **La barra sobre el eje del mástil.** La de Bell siente los giros alrededor del mástil, cinco grados echado; aquí, los
+  del fuselaje. Son casi lo mismo.
+- **El producto de inercia** Ixz, 1.695 kg·m², que el modelo no lleva para ninguno.
+
+### Lo que no se ha comprobado
+
+- **La velocidad máxima y la de crucero.** Ni el TM-73254 ni el CR-3144 las publican, y el manual del Ejército de los
+  Estados Unidos que las trae no apareció en abierto. Lo que se mira es que llega a los 130 kt del último caso del C81 con
+  potencia de sobra, 800 shp de los 1.100, y con el colectivo a 0,7° del de Bell. Como en el Super Puma, la máxima no la
+  pone la potencia.
+- **El techo en estacionario**, que tampoco publica ninguno de los dos.
+- **Las respuestas en el tiempo del TM-73254** frente a los ensayos en vuelo (p. 23 a 37), y las funciones de
+  transferencia del CR-3144 con la barra puesta.
+- **En el juego.** No se ha volado en el navegador: no está en él.
+
+### Lo que queda
+
+- **La cabina de relojes**, la otra familia de cabina, con el par en psi como lo marca el UH-1H.
+- **El sonido de dos palas**, que no es el de cuatro.
+- **El modelo en 3D**, de las tres vistas del CR-3144 (p. 215).
+- **Ofrecerlo en el hangar**, con su sitio en Paraguay, cuando estén las tres cosas. Al entrar en el juego hay que mirar
+  la estabilización de cada peldaño con la barra puesta: con ella, la de estacionario tarda más en dejarlo quieto que en
+  el Super Puma, y a los cuarenta segundos de despegar todavía se mueve a 0,7 m/s.

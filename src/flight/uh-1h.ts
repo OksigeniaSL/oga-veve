@@ -16,7 +16,7 @@
  *   (NTRS 19770024231). El modelo de simulación de Ames, ajustado contra
  *   ensayos en vuelo de un UH-1H de 2.800 kg en estacionario y a 60 kt. Se cita
  *   con la página impresa: la 16 es la tabla 2, las constantes físicas; de la
- *   17 a la 19, la tabla 3, las del modelo.
+ *   17 a la 20, la tabla 3, las del modelo.
  * - **CR-3144**: Heffley, Jewell, Lehman y Van Winkle, *A Compilation and
  *   Analysis of Helicopter Handling Qualities Data. Volume One: Data
  *   Compilation*, 1979 (NTRS 19800002851). Los datos de Bell, del programa C81
@@ -78,9 +78,9 @@ export const UH_1H: FichaDeHelicoptero = {
    * Medida en el modelo: la que sostiene la estabilización de estacionario al
    * peso máximo, despegado y quieto a metro y medio del suelo. Morro arriba,
    * porque el centro de gravedad cae detrás del mástil y el mástil se inclina
-   * cinco grados hacia delante. Lejos del suelo, a 3.629 kg, cuelga con unos 2,6°
-   * de morro arriba y el lado izquierdo un poco bajo; el C81 de Bell da 4,04° y
-   * −1,07° (CR-3144, caso 122, p. 221). Ver la prueba.
+   * cinco grados hacia delante. Lejos del suelo, a 3.629 kg, cuelga con 2,5° de
+   * morro arriba y casi a nivel; el C81 de Bell da 4,04° y el lado izquierdo
+   * 1,07° bajo (CR-3144, caso 122, p. 221). Ver la prueba.
    */
   actitudDeEstacionario: { cabeceo: 2.65 * GRADO, alabeo: 0 },
   ciclicoDeEstacionario: { cabeceo: 0.21, alabeo: -0.26 },
