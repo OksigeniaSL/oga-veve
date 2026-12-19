@@ -1232,7 +1232,7 @@ abierto. Sus marcas del capítulo 5 se han leído en la copia que trae **el manu
 | Reloj | Marca | De dónde |
 | --- | --- | --- |
 | Rotor | Verde de 314 a 324 rpm; ámbar de 294 a 314 y de 324 a 339; raya roja en 294 y en 339 | Las vueltas, CR-3144, p. 214 (con motor y sin él); los colores, la regla de la VMS (`bandasDelRotor`) |
-| Turbina | Verde de 6.400 a 6.600 rpm, raya en 6.600 | Las 324 del rotor son las 6.600 de la turbina («6600/324», DCS); la banda, la del rotor con motor por esa relación |
+| Turbina | Verde de 6.396 a 6.600 rpm, raya en 6.600 | Las 324 del rotor son las 6.600 de la turbina («6600/324», DCS); la banda, la del rotor con motor por esa relación (las 314 son 6.396; la copia de DCS arranca con el gas a «6400-6600») |
 | Par | Verde de 0 a 50 psi, raya en 50 | «Data Plate Torque (50 PSI in this case)», DCS 5.1; es el tope de la transmisión, los 1.100 shp de la H286 |
 | EGT | Verde de 400 a 610 °C, ámbar de 610 a 625, raya en 625 | DCS 5.1: «Continuous (green)», treinta minutos de 610 a 625, y 625 como máximo |
 | N1 | Verde de 70 a 101,5 %, raya en 101,5 | La raya, DCS 5.1; el pie del verde, el ralentí de 68 a 72 % del mismo manual |
