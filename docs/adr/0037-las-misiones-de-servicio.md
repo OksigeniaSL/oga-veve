@@ -145,6 +145,38 @@ misión —la instructora y la voz de tierra— y tres de la nevera, que esperan
 toma en `ESPERAN_SU_TOMA` de `audio/por-grabar.test.ts`. El golpe es el de
 siempre, `vuelo.carga.golpe`, que ya valía para cualquier carga.
 
+### Lo medido en el vuelo entero
+
+`OGA_MISION=sangre-a-concepcion node scripts/verificar-vuelo-entero.mjs
+pettirossi taguato 12 jaz-20 concepcion`, en el puerto 5693. El banco despega
+de verdad y pasa a la final de Concepción, así que el trayecto no se vuela y
+el frío apenas se mueve:
+
+- 76 de 76 comprobaciones, 6 sin medir. La misión, 2 de 2 y cumplida: la
+  presentación a los 0 s, «derecho a Concepción» a los 186,5 s, ya en el
+  aire, y el cierre a los 556,6 s, en tierra.
+- **La nevera, con 182 minutos de frío**, los del JAZ 20 con Pedro Juan de
+  alternativo: Concepción estaba montada y el plan salió entero.
+- Hubo **una frustrada** por toma larga, felicitada (`vuelo.frustrada`, y el
+  galón de la frustrada), y la misión se cumplió en la segunda.
+- La toma, firme a 1,43 m/s: entre la suave y el golpe, así que la nevera
+  llegó entera y sin celebrarlo, como tenía que ser.
+- En el HUD, al acabar: entera, los tres copos y **«2 h 52»**, que es lo que
+  queda de 182 minutos con 9,3 minutos de misión. El reloj se paró al
+  entregar: rodando hasta el puesto ya no bajó.
+- **Y destapó un fallo**: la nevera se cargaba cuando Concepción se terminaba
+  de montar, con el avión ya rodando, y el tiempo en tierra de antes no
+  contaba. Se arregló descontándolo al cargarla (`neveraDesde` en
+  `game.ts`).
+
+Y otra vez, ya con el arreglo y en Guyrami, el peldaño sin cifras: 79 de 79
+comprobaciones, 7 sin medir, y la misión cumplida, otra vez tras una frustrada
+por toma larga. Esta vez Concepción estaba montada desde el principio y la
+nevera se cargó a los 0 s, con sus 182 minutos. Se llevó **un golpe en el
+aire** a los 382 s —un tirón de medio g, con baches en el parte del día y la
+frustrada por medio— y llegó golpeada; la toma, firme a 1,14 m/s. En el HUD,
+**los tres copos y ningún número**, que es lo que pide el peldaño.
+
 ### Lo que no hace
 
 - **Aterrizar en el alternativo no cumple la misión**, como en las demás de
