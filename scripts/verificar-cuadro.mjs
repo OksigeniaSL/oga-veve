@@ -137,7 +137,8 @@ const partes = await page.evaluate(() => {
       familia: svg.dataset.familia,
       motoresEsperados: MOTORES[id],
       // Las del EICAS y las del FLI del helicóptero: una por motor en los dos.
-      motores: svg.querySelectorAll("[data-motor-cifra], [data-vms-fli-cifra]").length,
+      // Y en el helicóptero de relojes, la de su N1, una por turbina: como `tablero.test.ts`.
+      motores: svg.querySelectorAll('[data-motor-cifra], [data-vms-fli-cifra], [data-rotor-cifra="n1"]').length,
       sobraIzq: izq - caja.left,
       sobraDer: caja.right - der,
       sobraArriba: arriba - caja.top,
