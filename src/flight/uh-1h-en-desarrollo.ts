@@ -17,9 +17,9 @@
  * asientos y sus mandos (enmienda H294; ver `modelos/jaz-uh-1h.py`). Lo que
  * cuenta de sí mismo —la descripción, el crucero, sus rotores en la tarjeta,
  * la autorrotación con un motor, sus dibujos y sus relojes al tocarlos— sale de
- * su ficha (enmienda H295). Lo demás —los avisos y las velocidades de
- * aproximación y de circuito— sigue siendo el del Super Puma hasta que tenga lo
- * suyo.
+ * su ficha (enmienda H295), y sus velocidades —el crucero, la VNE, la
+ * aproximación, el circuito y la autorrotación—, también (enmienda H296). Lo
+ * demás de avión que el juego pregunta sigue siendo el del Super Puma.
  */
 
 import type { AircraftConfig } from "./aircraft";
@@ -28,8 +28,8 @@ import { UH_1H } from "./uh-1h";
 
 /** Lo que gasta cada vatio contado como empuje: el de `helicoptero-en-el-juego.ts`. */
 const NEWTON_POR_VATIO = 0.36 / 1000 / 0.05;
-/** Una milla terrestre por hora, m/s: Jane's da las velocidades del UH-1H así. */
-const MPH = 0.44704;
+/** El nudo, m/s: el de `helicoptero-en-el-juego.ts`. */
+const NUDO = 0.514444;
 
 const [delanteIzquierdo, , detrasIzquierdo] = UH_1H.ruedas;
 
@@ -46,13 +46,11 @@ export const UH_1H_EN_DESARROLLO: AircraftConfig = {
    */
   descriptionKey: "aircraft.uh1h.description",
   /*
-   * **El crucero, 127 millas por hora**, 110 kt, a 5.700 pies y al peso
-   * máximo: Jane's All the World's Aircraft 1987-88, p. 365, leído en la ficha
-   * del UH-1H de la Wikipedia inglesa, que lo cita; por verificar en el libro.
-   * Ni el TM-73254 ni el CR-3144 lo publican (H286). Sin él se quedaba el del
-   * Super Puma, 136 kt, por encima de su raya roja de 124.
+   * **El crucero, el de su ficha**: 127 millas por hora, 110 kt (Jane's, ver
+   * `velocidades` en `uh-1h.ts`). Sin él se quedaba el del Super Puma, 136 kt,
+   * por encima de su raya roja de 124.
    */
-  cruiseSpeed: 127 * MPH,
+  cruiseSpeed: UH_1H.velocidades.crucero,
   mass: UH_1H.masaMaxima,
   // Supuesto, sin fuente a mano: unos 640 kg de combustible. Solo sirve para
   // que no vuele vacío mientras no tenga su hoja de carga.
@@ -61,14 +59,16 @@ export const UH_1H_EN_DESARROLLO: AircraftConfig = {
   wingSpan: 2 * UH_1H.rotor.radio,
   maxThrust: UH_1H.motores.cuantos * UH_1H.motores.potencia * NEWTON_POR_VATIO,
   /*
-   * La raya roja de su anemómetro, 124 kt, del apartado 5.1.4 de la copia del
-   * manual de vuelo de DCS, que dice sacar sus marcas del TM 55-1520-210-10:
-   * «The indicator is red lined at 124 knots». Sin ella se quedaba la del
-   * Super Puma, 167 kt, y el cuadro de relojes pintaba la raya donde este no
-   * llega. Sin tren que sacar: la misma para los patines.
+   * La raya roja de su anemómetro, 124 kt, la VNE de su ficha (DCS, 5.1.4).
+   * Sin ella se quedaba la del Super Puma, 167 kt, y el cuadro de relojes
+   * pintaba la raya donde este no llega. Sin tren que sacar: la misma para los
+   * patines.
    */
-  vmoKt: 124,
-  vleKt: 124,
+  vmoKt: UH_1H.velocidades.vne / NUDO,
+  vleKt: UH_1H.velocidades.vne / NUDO,
+  // Las de llegar a un helipuerto y del circuito, de su ficha (DCS, 9.5).
+  approachSpeed: UH_1H.velocidades.aproximacion,
+  velocidadDeCircuito: UH_1H.velocidades.circuito,
   motores: UH_1H.motores.cuantos,
   motoresA: [0],
   // Patines: del morro a la parte de atrás del patín, de la ficha.

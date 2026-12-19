@@ -1,6 +1,6 @@
 # ADR 0026 — El modelo de vuelo del helicóptero, sobre el Super Puma
 
-**Fecha**: 2026-11-11 · **Estado**: aceptada; hechos los cuatro pasos, y desde el 12-11 en el hangar de Tenerife Norte como el JAZ 70 Kirikiri'i · enmendada el 19-12 con la ficha y el vuelo del UH-1H (H286), con su modelo en 3D (H288), con su sonido (H289), con su cuadro de relojes (H290), con lo que le falta para ir al hangar (H292), con su cabina por dentro (H294) y con lo que dice y dibuja de sí mismo (H295) · **Amplía**: [ADR 0002](0002-modelo-de-vuelo-propio.md)
+**Fecha**: 2026-11-11 · **Estado**: aceptada; hechos los cuatro pasos, y desde el 12-11 en el hangar de Tenerife Norte como el JAZ 70 Kirikiri'i · enmendada el 19-12 con la ficha y el vuelo del UH-1H (H286), con su modelo en 3D (H288), con su sonido (H289), con su cuadro de relojes (H290), con lo que le falta para ir al hangar (H292), con su cabina por dentro (H294), con lo que dice y dibuja de sí mismo (H295) y con sus velocidades y las ayudas, de su ficha (H296) · **Amplía**: [ADR 0002](0002-modelo-de-vuelo-propio.md)
 
 ## Contexto
 
@@ -1645,3 +1645,127 @@ Guyrami—: igual, salvo el punto del rotor de cola de arriba.
 - **Las voces**: once frases sin grabar.
 - **El hangar con el UH-1H** de verdad: no se ofrece, así que sus fichas se han mirado en una lámina con los dibujos de
   los dos y no eligiéndolo.
+
+## Enmienda H296 (19-12-2026): el UH-1H, octava parte: sus velocidades y las ayudas, de su ficha (#199)
+
+La H295 encontró dos números del Super Puma escritos en el modelo de vuelo, y no los tocó: **la ayuda de estacionario**
+pedía 70 m/s con el cíclico a tope, y **la autorrotación con ayuda** volaba a 70 kt y recogía a 100 ft. Buscados
+con `grep` todos los de helicóptero, había tres más: **la VNE del adaptador**, 167 kt para todos
+(`fdm-helicoptero.ts`), y **la aproximación y el circuito** del juego, 40 y 80 kt. Ahora salen de la ficha de cada
+aparato (`velocidades` y `autorrotacion` en `FichaDeHelicoptero`), que los lleva por obligación: el siguiente
+helicóptero no hereda los de otro. Las dos aeronaves del juego las leen de ahí, y `game.ts` empieza el ejercicio de
+la autorrotación a la velocidad de la ficha. Sigue en desarrollo, con `?avion=uh-1h`.
+
+### De dónde sale cada número
+
+| Qué | Super Puma | UH-1H | De dónde, en el UH-1H |
+| --- | --- | --- | --- |
+| Crucero, lo que pide la ayuda a tope | 136 kt (Airbus); antes, 70 m/s redondeados | 110 kt | Jane's 1987-88, p. 365, leído en la Wikipedia (H295). DCS recomienda de 80 a 90 al nivel del mar (9.4): ir cómodo, no deprisa |
+| VNE | 167 kt (TCDS, III.8) | 124 kt | «red lined at 124 knots», manual de vuelo de DCS, 5.1.4 (H290) |
+| Aproximación y circuito | 40 y 80 kt, **supuestas**, sin fuente | 40 y 80 kt | DCS, 9.5: se vira a final «at approximately 80 knots» y el último tramo va a 40 o 30 kt |
+| Velocidad del planeo sin motor | 70 kt (H16a) | 60 kt | DCS, 9.7: «Minimum rate of descent is achieved using a glide speed of 55 – 65 knots (indicated)»; y es el caso 134 del C81, al que se ajustó la pala (H286) |
+| Recogida y nivelar | 100 y 15 ft (FAA) | 100 y 15 ft, **sin fuente del UH-1H** | Las de la FAA (FAA-P-8740-71; FAA-H-8083-21B, 11-5). DCS cuenta otra manera (abajo) |
+| Morro en la recogida | Hasta 20°, medido | Hasta 20° | DCS, 9.7: «a pitch angle of +15 – 20°» |
+
+El manual del operador, el TM 55-1520-210-10, sigue sin aparecer en abierto: el único que trae estas cifras del UH-1H
+es el de DCS (Belsimtek, 2020), un manual de simulador. **La recogida de DCS no es la de la ayuda**: recoge entre 200 y
+150 ft y nivela entre 100 y 80, «not the only possible method». Probada con la ayuda, que vuela la de la FAA, tocaba de
+2,4 a 8,8 m/s según el caso; con 100 y 15 ft, de 0,8 a 1,7. Se queda la de la FAA, dicha como tal.
+
+### La ayuda de estacionario, a su crucero y nunca por encima de su VNE
+
+`vaEnEstacionario`: el cíclico a tope pide el crucero de la ficha sobre el suelo, pero nunca tanto que el aire de
+frente pase del 97 % de la VNE. El tope en el aire hacía falta: la ayuda pide velocidad sobre el suelo, sople lo que
+sople, y con treinta nudos de cara el UH-1H iba a 166 kt de aire y picaba hasta el suelo. El 3 % es más de lo que se
+pasa el lazo al llegar (de 110,4 a 111,9 kt). Medido sin pantalla, a 300 m, dos minutos con el cíclico adelante a tope
+y al peso máximo (aire verdadero; la indicada, entre paréntesis):
+
+| | Antes | Ahora |
+| --- | --- | --- |
+| UH-1H, sin viento | 136,9 kt (135,4): por encima de su raya | 111,9 (110,3), y se queda en 110,3 |
+| UH-1H, 30 kt de cara | 165,9 kt y **en el suelo** | 121,8 (120,2), a 90,5 sobre el suelo; a 50 m, 121,6 indicados. Con el tope en la VNE justa, 125,5 |
+| UH-1H, 30 kt de cola | 107,9 kt de aire, 136 sobre el suelo | 81,6 de aire, 110 sobre el suelo |
+| Super Puma, sin viento | 136,1 kt | 136,0 |
+| Super Puma, 30 kt de cara / de cola | 162,0 / 123,9 kt | 162,0 / 123,8 |
+
+### La autorrotación con ayuda, y el paso que iba y venía
+
+Con 60 kt y nada más, el UH-1H seguía sin llegar: desde 500 ft y 80 kt tocaba a 8,8 m/s. **El paso sin motor se movía
+solo sumando**, cuatro veces lo que se pasaban las vueltas por segundo, y en el UH-1H llegaba tarde y de más: la
+palanca iba y venía de abajo a tres cuartos cada seis segundos, las vueltas de 263 a 380 rpm —su raya, 339— y el
+helicóptero subía a 7 m/s y picaba a 22. Ahora el paso lleva una parte que sigue a las vueltas al momento (cuatro veces
+lo que se pasan) y la suma va a una vez: se mueve poco, como lo pide su manual («carefully raising the Collective
+(1/10 – 1/20 of movement range)», DCS 9.7). Las dos ganancias se eligieron barriendo cuatro por seis combinaciones: esta
+cae en el centro de la zona en que los cinco casos del UH-1H se posan, y el Super Puma apenas cambia.
+
+Medido sin pantalla con la ayuda, al peso máximo, cortando con el fallo de golpe:
+
+| | Antes: toma, vueltas del planeo | Ahora |
+| --- | --- | --- |
+| UH-1H, 500 ft y 80 kt | 10,8 m/s, 259–355 rpm | **1,11 m/s**, 317–325 rpm, baja a 8,0 m/s a 59 kt; toca a 22 kt |
+| UH-1H, 500 ft y 40 kt | 11,8 m/s | 1,26 m/s |
+| UH-1H, 1.000 ft parado (el ejercicio) | 0,65 m/s, 263–368 rpm | 1,12 m/s, 320–327 rpm |
+| UH-1H, 500 ft parado | 16,8 m/s | 1,65 m/s |
+| UH-1H, 3.000 kg, 500 ft y 80 kt | 4,5 m/s | 0,75 m/s |
+| Super Puma, 500 ft y 80 kt | 1,50 m/s | 1,48 m/s |
+| Super Puma, 500 ft y 40 kt | 1,36 m/s | 1,34 m/s |
+| Super Puma, 1.000 ft parado | 1,36 m/s | 1,25 m/s |
+| Super Puma, 500 ft parado | 19,8 m/s: no llega | 19,8 m/s: no llega |
+| Super Puma, 6.500 kg | 1,08 m/s | 1,08 m/s |
+
+**El diagrama de altura y velocidad del UH-1H es otro.** Parado a 500 ft, el Super Puma no llega y el UH-1H sí, a
+1,65 m/s: con la mitad de peso y su rotor de palas pesadas, baja a 13 m/s mientras coge velocidad. DCS lo dice igual:
+«If transitioning from a hover at an altitude of 400 ft or greater, accelerate to 60 – 80 knots» (9.7). La prueba del
+diagrama sigue siendo la del Super Puma; la del UH-1H no se ha escrito, porque su diagrama no está en ninguna fuente
+abierta.
+
+### El Super Puma, antes y después
+
+- **La autorrotación con ayuda** cambia por la ley del paso, de una a once centésimas de toma, siempre más suave o
+  igual (la tabla de arriba). Su velocidad y sus alturas son las mismas, y bit a bit.
+- **La ayuda de estacionario** pide 69,964 m/s en vez de 70: 0,1 kt menos a tope.
+- **La VNE, el crucero, la aproximación y el circuito** del juego dan los mismos números que antes, también al
+  volver de nudos a m/s (167 y 124 salen exactos).
+- **Sus pruebas pasan sin tocar un umbral**: `helicoptero.test.ts`, `autorrotacion.test.ts`, `lecciones-del-rotor.test.ts`,
+  `anillo-turbillonario.test.ts`, `fdm-helicoptero.test.ts` y las de la VMS, el rotor, la flota y la tarjeta. El banco
+  `ver-helicoptero.mjs` sigue pidiendo con 70 m/s, que ahora es su crucero redondeado: no se ha vuelto a volar.
+
+### Lo que se prueba
+
+- `uh-1h.test.ts`: con el cíclico a tope, el UH-1H va a su crucero (entre 105 y 115 kt) sin pasar de 124 indicados; con
+  30 kt de cara al nivel del mar, la aguja no pasa de 124 y no baja al suelo; y el Super Puma sigue en sus 136.
+  Las pruebas del C81 vuelan con la ayuda como instrumento hasta 130 kt, por encima de su VNE: llevan una ficha con el
+  tope de antes, que no entra en la física.
+- `autorrotacion.test.ts`: el UH-1H sin motor con la ayuda, desde 500 ft a 80 y a 40 kt, con 3.000 kg y parado a 1.000
+  ft, con las vueltas del planeo en su banda (294–339) y la bajada del C81 a 60 kt; y con la palanca de verdad, con un
+  piloto de prueba que mueve el paso como la ayuda.
+- **Sin el cambio fallan**: con el código de antes, el UH-1H llega a 136,9 kt (la prueba pide menos de 124) y se posa a
+  10,8 m/s desde 500 ft (la prueba pide menos de 2,0). Medido con la misma mesa contra una copia de `9cee292f`.
+- Las cuatro lecciones del rotor con el UH-1H (H295) siguen lográndose con la ley nueva.
+
+### Mirado en el navegador
+
+Con `?avion=uh-1h` en el servidor de desarrollo, en Tenerife Norte, sin viento, a 1280×800 y con la Intel (`ANGLE
+(Intel, Mesa Intel(R) Iris(R) Xe Graphics (RPL-P), OpenGL 4.6)`), con un piloto de banco por `pilotar`:
+
+- **La ayuda de estacionario a crucero, en Guyrami**: subir a 150 m y el cíclico adelante a tope durante dos minutos
+  largos. El anemómetro no pasa de **107,1 kt** y se queda en 104,6: son los 110 de aire a unos 800 m sobre el mar,
+  donde la indicada es un 4 % menos. Con el código de antes, sin pantalla, eran 136,9.
+- **La autorrotación con ayuda, en Tukã**, el ejercicio sin tocar nada: empieza a mil pies a 56,5 kt indicados; la
+  ayuda frena hasta 15 kt antes del corte, como con el Super Puma, y tras el fallo coge su velocidad, 57,8 kt
+  indicados, y baja a 7,6–8,1 m/s con el rotor entre 319 y 326 rpm (la caída al cortar llega a 294, el borde de su
+  banda sin motor). Recoge a cien pies, nivela y **se posa a 0,97 m/s**, a 20 kt, con el morro a 6,1° y el rotor a 200
+  rpm: las vueltas se gastan en posarse. El ejercicio se cierra como hecho («vuelta»), sin errores en la página.
+
+### Lo que no se ha comprobado
+
+- **El manual del operador** del UH-1H, el TM 55-1520-210-10: las cifras son las del manual de DCS, que es de un
+  simulador. Ni la recogida ni la toma del UH-1H tienen fuente propia.
+- **Su diagrama de altura y velocidad**, que no está en ninguna fuente abierta: el modelo dice que parado a 500 ft
+  llega.
+- **El Super Puma en el navegador**: la autorrotación y el banco `ver-helicoptero.mjs` no se han vuelto a volar; las
+  diferencias son las medidas sin pantalla, arriba.
+- **La autorrotación del UH-1H con la palanca de verdad en el navegador** (Taguató): solo sin pantalla, con un piloto de
+  prueba que mueve el paso como la ayuda.
+- **Lo que dice**: la frase de Taguató con un motor, `ejercicio.autorrotacion.ahoraTuyoUnMotor`, pide «sostener setenta
+  nudos», y el UH-1H planea a sesenta. No se ha cambiado: va en el informe, para grabarla con su cifra.

@@ -39,6 +39,11 @@ import type { FichaDeHelicoptero } from "./helicoptero";
 
 const GRADO = Math.PI / 180;
 const PULGADA = 0.0254;
+/** El nudo y el pie, en metros: los de `helicoptero.ts` y los del juego. */
+const NUDO = 0.514444;
+const PIE = 0.3048;
+/** Una milla terrestre por hora, m/s: Jane's da las velocidades del UH-1H así. */
+const MPH = 0.44704;
 /**
  * 324 vueltas por minuto, las de arriba de la banda con motor, de 314 a 324
  * (CR-3144, p. 214): son las 6.600 de la turbina libre, a las que se lleva.
@@ -240,6 +245,50 @@ export const UH_1H: FichaDeHelicoptero = {
   // Sin freno del rotor: el UH-1H no lo lleva.
   // Con motor, de 314 a 324 rpm; sin motor, de 294 a 339 (CR-3144, p. 214).
   vueltasPermitidas: { conMotor: [314, 324], sinMotor: [294, 339] },
+  /*
+   * **Sus velocidades** (enmienda H296 del ADR 0026). Ni el TM-73254 ni el
+   * CR-3144 las publican, y el manual del operador no está en abierto; salen de
+   * Jane's y del manual de vuelo del UH-1H de DCS (Belsimtek, 2020), el que ya dio
+   * las marcas de sus relojes.
+   */
+  velocidades: {
+    /*
+     * 127 millas por hora, 110 kt, a 5.700 pies y al peso máximo: Jane's All the
+     * World's Aircraft 1987-88, p. 365, leído en la ficha del UH-1H de la
+     * Wikipedia inglesa, que lo cita (enmienda H295). DCS recomienda de 80 a 90 al
+     * nivel del mar (9.4), que es otra cosa: la de ir cómodo, no la de ir deprisa.
+     */
+    crucero: 127 * MPH,
+    // «The indicator is red lined at 124 knots» (DCS, 5.1.4), la raya roja de su anemómetro.
+    vne: 124 * NUDO,
+    /*
+     * La aproximación de DCS (9.5): se vira a final «at approximately 80 knots», y
+     * se llega al último tramo, a 500 m del punto, a 40 o 30 kt. Las mismas que se
+     * le habían supuesto al Super Puma.
+     */
+    aproximacion: 40 * NUDO,
+    circuito: 80 * NUDO,
+  },
+  /*
+   * **Su autorrotación**, del manual de vuelo de DCS (9.7), que la cuenta paso a
+   * paso:
+   *
+   * - **la velocidad**, 60 kt: el centro de la de menos bajada, «Minimum rate of
+   *   descent is achieved using a glide speed of 55 – 65 knots (indicated)», a
+   *   1.400–1.800 ft/min. Es también la del caso 134 del C81 de Bell (CR-3144,
+   *   p. 225), contra el que se ajustó la resistencia de la pala: el modelo baja
+   *   ahí a 8,1 m/s, 1.600 ft/min. Los 70 kt del Super Puma lo llevaban hacia la
+   *   de más alcance, de 80 a 90;
+   * - **la recogida y la toma**, a 100 y a 15 ft de los patines, **sin fuente
+   *   del UH-1H**: las de la FAA, como en el Super Puma (de 40 a 100 ft según el
+   *   helicóptero, FAA-P-8740-71; de 3 a 15 ft para nivelar, FAA-H-8083-21B,
+   *   11-5). DCS cuenta otra manera, «not the only possible method»: recoger
+   *   entre 200 y 150 ft y nivelar entre 100 y 80. La ayuda vuela la de la FAA,
+   *   y con las alturas de DCS su recogida tocaba de 2,4 a 8,8 m/s; con estas,
+   *   de 0,8 a 1,7 (enmienda H296);
+   * - **el morro**, hasta 20°: «a pitch angle of +15 – 20°» en la recogida.
+   */
+  autorrotacion: { velocidad: 60 * NUDO, recogida: 100 * PIE, toma: 15 * PIE, morro: 20 * GRADO },
   /*
    * **Las marcas de sus relojes** (enmienda H290 del ADR 0026). Las del motor
    * son las del capítulo 5 del manual del operador, el TM 55-1520-210-10 del

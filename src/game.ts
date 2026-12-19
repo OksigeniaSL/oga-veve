@@ -371,7 +371,7 @@ import { lecturaDeLaVms, type LecturaDeLaVms } from "./flight/vms";
 import { lecturaDeLosRelojes, type LecturaDeLosRelojes } from "./flight/relojes-del-helicoptero";
 import { escalaDelRotor, type EscalaDeDial } from "./ui/vms";
 import { sonidoDelRotor } from "./audio/rotor";
-import { RITMO_DEL_COLECTIVO, VELOCIDAD_DE_AUTORROTACION } from "./flight/helicoptero";
+import { RITMO_DEL_COLECTIVO } from "./flight/helicoptero";
 import { RITMO_DEL_GAS_DE_AVION } from "./flight/input";
 import { cargarModelo } from "./world/aeronave-modelo";
 import {
@@ -22327,7 +22327,8 @@ export class Game {
     const configurado = !colocacion && this.aircraft.trenRetractil;
     const entrada =
       colocacion === "autorrotacion"
-        ? VELOCIDAD_DE_AUTORROTACION
+        ? // La de su planeo sin motor, de su ficha: 70 kt el Super Puma, 60 el UH-1H (H296).
+          (this.aircraft.helicoptero?.autorrotacion.velocidad ?? planeoDe(this.avionConPeso()).velocidad)
         : colocacion === "planeo"
         ? planeoDe(this.avionConPeso()).velocidad
         : colocacion === "un-motor"
@@ -30610,7 +30611,7 @@ export class Game {
    * **La recogida, contada cuando llega**, en los peldaños de abajo: a los cien
    * pies del manual la nariz sube, y se dice por qué —frena, y el rotor coge
    * vueltas para posarse con ellas—. En Tukã la hace la ayuda, en Taguató quien
-   * vuela. Ver `ALTURA_DE_RECOGIDA` en `flight/helicoptero.ts`.
+   * vuela. Ver `autorrotacion` en la ficha de cada helicóptero.
    */
   private acompanarLaAutorrotacion(): void {
     const p = this.practica;

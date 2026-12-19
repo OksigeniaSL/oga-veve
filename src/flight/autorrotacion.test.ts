@@ -8,7 +8,8 @@
  * el cíclico, la recogida a la altura del manual —el morro arriba, que frena y
  * mete vueltas—, nivelar a la actitud de posarse y amortiguar con el colectivo, que
  * gasta lo que guarda el rotor girando. Las alturas y la velocidad son las de
- * `helicoptero.ts` (`ALTURA_DE_RECOGIDA` y las demás), que dicen de dónde salen.
+ * la ficha de cada helicóptero (`autorrotacion`), que dicen de dónde salen. Y
+ * se vuela también el UH-1H, con las suyas (enmienda H296 del ADR 0026).
  *
  * Dos maneras de volarlo, las dos que tiene el juego: con la palanca de verdad, la
  * de la estabilización de actitud de Taguató y Taguató Ruvichá, con un piloto de
@@ -26,22 +27,21 @@ import { Vector3 } from "three";
 import { HelicopteroComoModelo } from "./fdm-helicoptero";
 import { airDensity } from "./atmosphere";
 import {
-  ALTURA_DE_RECOGIDA,
   colectivoNivelado,
-  ALTURA_DE_TOMA,
   ModeloDeHelicoptero,
-  VELOCIDAD_DE_AUTORROTACION,
   mandosNeutros,
   type Estabilizacion,
+  type FichaDeHelicoptero,
 } from "./helicoptero";
 import { SUPER_PUMA as F } from "./super-puma";
+const SUPER_PUMA_DE_SIEMPRE = F;
+import { UH_1H } from "./uh-1h";
 
 const GRADO = Math.PI / 180;
 const NUDO = 1852 / 3600;
 const RPM = (2 * Math.PI) / 60;
 const PIE = 0.3048;
 const DT = 1 / 60;
-const APOYO = Math.max(...F.ruedas.map((r) => r.z));
 const JUEZ = new HelicopteroComoModelo({ ficha: F, ground: () => 0, estabilizacion: "actitud" });
 /** La toma que ya no es buena, m/s: la que juzga el juego. */
 const TOMA_DURA = JUEZ.limiteDeDuro();
@@ -73,8 +73,23 @@ interface Vuelo {
  * que lo vuele `piloto`: el de prueba con la palanca de verdad, o nadie, con la
  * ayuda de estacionario.
  */
-function cortarA(pies: number, nudos: number, modo: Estabilizacion, masa = F.masaMaxima): Vuelo {
+function cortarA(
+  pies: number,
+  nudos: number,
+  modo: Estabilizacion,
+  masa?: number,
+  F: FichaDeHelicoptero = SUPER_PUMA_DE_SIEMPRE,
+  /**
+   * Si el piloto de prueba mueve el paso como la ayuda desde la enmienda H296:
+   * con una parte que sigue a las vueltas al momento y la suma más lenta. Con
+   * la de siempre, en el UH-1H el paso va y viene como iba la ayuda.
+   */
+  alMomento = false,
+): Vuelo {
+  const APOYO = Math.max(...F.ruedas.map((r) => r.z));
+  const { velocidad, recogida, toma, morro } = F.autorrotacion;
   const h = new ModeloDeHelicoptero(F);
+  masa ??= F.masaMaxima;
   h.ponerMasa(masa);
   h.ponerEstabilizacion(modo);
   h.reset({ position: new Vector3(0, pies * PIE + APOYO, 0), heading: 0, airspeed: nudos * NUDO, rotorEnMarcha: true });
@@ -105,7 +120,7 @@ function cortarA(pies: number, nudos: number, modo: Estabilizacion, masa = F.mas
     if (modo === "estacionario") {
       // En la de estacionario el cíclico pide velocidad y media palanca, la altura.
       m.colectivo = 0.5;
-      m.cabeceo = -(nudos * NUDO) / 70;
+      m.cabeceo = -(nudos * NUDO) / F.velocidades.crucero;
     } else {
       const quiere = Math.max(-3, Math.min(3, 0.5 * (altura - h.state.position.y)));
       const falta = quiere - h.state.velocity.y;
@@ -135,28 +150,29 @@ function cortarA(pies: number, nudos: number, modo: Estabilizacion, masa = F.mas
       m.cabeceo = 0;
       m.alabeo = 0;
     } else {
-      if (fase === "planeo" && ruedas() < ALTURA_DE_RECOGIDA) fase = "recogida";
-      if (fase === "recogida" && ruedas() < ALTURA_DE_TOMA) fase = "toma";
+      if (fase === "planeo" && ruedas() < recogida) fase = "recogida";
+      if (fase === "recogida" && ruedas() < toma) fase = "toma";
+      const suma = alMomento ? 1 : 4;
       if (fase === "planeo") {
         // Abajo del todo en un segundo, y con él las vueltas: si suben, un poco arriba.
-        colectivo = Math.max(0, colectivo + Math.max(-1, Math.min(1, 4 * (nr - 1))) * DT);
-        aVelocidad(VELOCIDAD_DE_AUTORROTACION);
+        colectivo = Math.max(0, colectivo + Math.max(-1, Math.min(1, suma * (nr - 1))) * DT);
+        aVelocidad(velocidad);
       } else if (fase === "recogida") {
-        colectivo = Math.max(0, colectivo + Math.max(-1, Math.min(1, 4 * (nr - 1))) * DT);
+        colectivo = Math.max(0, colectivo + Math.max(-1, Math.min(1, suma * (nr - 1))) * DT);
         // El morro arriba con lo que baja, sin hacerlo subir.
-        actitudA(20 * GRADO * Math.max(0.15, Math.min(1, -h.state.velocity.y / 6)));
+        actitudA(morro * Math.max(0.15, Math.min(1, -h.state.velocity.y / 6)));
       } else {
         actitudA(F.actitudDeEstacionario.cabeceo);
         const falta = -Math.max(0.5, 0.4 * ruedas()) - h.state.velocity.y;
         colectivo = Math.max(0, Math.min(1, colectivo + Math.max(-1, Math.min(1, 0.4 * falta)) * DT));
         m.colectivo = Math.max(0, Math.min(1, colectivo + Math.min(0.25, 0.12 * falta)));
       }
-      if (fase !== "toma") m.colectivo = colectivo;
+      if (fase !== "toma") m.colectivo = Math.max(0, Math.min(1, colectivo + (alMomento ? 4 * (nr - 1) : 0)));
     }
     h.step(DT, m);
     t += DT;
     // El planeo hecho: pasados los primeros segundos y antes de recoger.
-    if (t > 8 && ruedas() > ALTURA_DE_RECOGIDA) {
+    if (t > 8 && ruedas() > recogida) {
       planeoMin = Math.min(planeoMin, h.rotor().vueltas / RPM);
       planeoMax = Math.max(planeoMax, h.rotor().vueltas / RPM);
       bajada += h.state.velocity.y;
@@ -271,3 +287,39 @@ describe("cortar los motores a 500 ft y llegar entero (#110)", () => {
   });
 });
 
+
+// ── Y el UH-1H, con las suyas (enmienda H296 del ADR 0026) ──────────────
+
+/*
+ * **El otro helicóptero, con su autorrotación de su ficha**: 60 kt, la de menos
+ * bajada de su manual de DCS (9.7), y las alturas de la FAA. Con las del Super
+ * Puma escritas en el modelo —70 kt— y la ley del colectivo de antes, la ayuda lo
+ * dejaba caer: el paso iba y venía, las vueltas pasaban de su raya de 339 rpm, y
+ * desde 500 ft y 80 kt tocaba a 8,8 m/s (10,8 con los 70 kt).
+ */
+describe("el UH-1H sin motor, con su autorrotación", () => {
+  const [MIN, MAX] = UH_1H.vueltasPermitidas!.sinMotor;
+
+  it("con la ayuda, soltando las dos palancas, planea en su banda de vueltas a su velocidad y llega entero", () => {
+    const v = cortarA(500, 80, "estacionario", undefined, UH_1H);
+    expect(v.planeoMin).toBeGreaterThan(MIN);
+    expect(v.planeoMax).toBeLessThan(MAX);
+    // A 60 kt baja lo que el C81 de Bell en su caso 134, 8,1 m/s.
+    expect(v.bajada).toBeLessThan(-7);
+    expect(v.bajada).toBeGreaterThan(-9.5);
+    llegaEntero(v);
+  });
+
+  it("y con la ayuda desde más despacio, con poco peso y parado a 1.000 ft", () => {
+    llegaEntero(cortarA(500, 40, "estacionario", undefined, UH_1H));
+    llegaEntero(cortarA(500, 80, "estacionario", 3000, UH_1H));
+    llegaEntero(cortarA(1000, 0, "estacionario", undefined, UH_1H));
+  });
+
+  it("con la palanca de verdad, el mismo procedimiento con sus números", () => {
+    const v = cortarA(500, 80, "actitud", undefined, UH_1H, true);
+    expect(v.planeoMin).toBeGreaterThan(MIN);
+    expect(v.planeoMax).toBeLessThan(MAX);
+    llegaEntero(v);
+  });
+});
