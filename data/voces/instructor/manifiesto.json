@@ -1363,6 +1363,18 @@
       "ms": 25307,
       "h": "8ed620a7d9"
     },
+    "explica.foto.itaipu.texto": {
+      "ms": 13207,
+      "h": "3483960841"
+    },
+    "explica.foto.monday.texto": {
+      "ms": 14707,
+      "h": "6674d7a78a"
+    },
+    "explica.foto.trinidad.texto": {
+      "ms": 15107,
+      "h": "4b894eab88"
+    },
     "explica.galones.texto": {
       "ms": 20707,
       "h": "a211ccaa44"
@@ -1794,6 +1806,26 @@
     "mission.first.name": {
       "ms": 924,
       "h": "c0b912d07a"
+    },
+    "mission.gigantes.cierre": {
+      "ms": 8807,
+      "h": "0c19bc8895"
+    },
+    "mission.gigantes.monday": {
+      "ms": 5407,
+      "h": "79ee968df2"
+    },
+    "mission.gigantes.presenta": {
+      "ms": 8307,
+      "h": "a4ff296300"
+    },
+    "mission.jesuiticas.cierre": {
+      "ms": 6907,
+      "h": "8ae3e30acb"
+    },
+    "mission.jesuiticas.presenta": {
+      "ms": 8007,
+      "h": "7f8da7c315"
     },
     "mission.lomas.name": {
       "ms": 842,
@@ -7743,6 +7775,30 @@
     ],
     "arco.instructora.jubilacion": [
       "arco.instructora.jubilacion"
+    ],
+    "mission.gigantes.presenta": [
+      "mission.gigantes.presenta"
+    ],
+    "mission.gigantes.monday": [
+      "mission.gigantes.monday"
+    ],
+    "mission.gigantes.cierre": [
+      "mission.gigantes.cierre"
+    ],
+    "mission.jesuiticas.presenta": [
+      "mission.jesuiticas.presenta"
+    ],
+    "mission.jesuiticas.cierre": [
+      "mission.jesuiticas.cierre"
+    ],
+    "explica.foto.itaipu.texto": [
+      "explica.foto.itaipu.texto"
+    ],
+    "explica.foto.monday.texto": [
+      "explica.foto.monday.texto"
+    ],
+    "explica.foto.trinidad.texto": [
+      "explica.foto.trinidad.texto"
     ]
   }
 }
