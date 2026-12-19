@@ -1,11 +1,12 @@
 """
 El UH-1H, el Huey de Bell, modelado en Blender (#199).
 
-El helicóptero de la Fuerza Aérea Paraguaya y la otra cabina del juego, la de
-relojes: el aparato por fuera (enmienda H288 del ADR 0026) y su cabina por
-dentro (enmienda H294), con los relojes que el juego enciende. Ver
-`src/flight/uh-1h.ts`, que es su ficha de vuelo, y «La cabina por dentro»,
-abajo.
+El JAZ 45 Chahã de la flota, de la clase del UH-1H de la Fuerza Aérea
+Paraguaya, y la otra cabina del juego, la de relojes: el aparato por fuera
+(enmienda H288 del ADR 0026), su cabina por dentro (enmienda H294), con los
+relojes que el juego enciende, y la librea de la casa (enmienda H300; ver «La
+librea», abajo). Ver `src/flight/uh-1h.ts`, que es su ficha de vuelo, y «La
+cabina por dentro», abajo.
 
 **Lo que lo hace un Huey y no otro helicóptero**, y por eso es lo que más
 cuidado lleva:
@@ -78,15 +79,16 @@ from comun import (  # noqa: E402
     reloj, se_busca_por_nombre, solido, tornillos,
 )
 from exterior import (  # noqa: E402
-    Piel, _malla_en_escena, _orientar, _tubo, centro_de_gravedad, contorno,
-    de_ala, dentro_de, espejo, estacion, liso, paneles, paneles_zy,
-    simetricos, superficie, torno, varillas,
+    Piel, _malla_en_escena, _orientar, _tubo, banda, centro_de_gravedad,
+    contorno, curva, de_ala, dentro_de, espejo, estacion, liso, paneles,
+    paneles_zy, simetricos, superficie, torno, varillas,
 )
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SALIDA = os.path.join(RAIZ, "public", "assets", "aeronaves", "uh-1h.glb")
 # La letra de la carta, ya en el paquete con su licencia (OFL; ver
-# CREDITOS.md): es la del número de la cola.
+# CREDITOS.md): es la de la matrícula del botalón, como la de «RESCATE» en el
+# Kirikiri'i.
 LETRA = os.path.join(RAIZ, "src", "assets", "letras",
                      "BarlowCondensed-SemiBold.woff2")
 
@@ -138,32 +140,37 @@ BUJE_COLA = (bl(-15.16), wl(137.6), fs(479.4))
 MORRO_FS, COLA_FS = -7.6, 498.0
 LARGO = (COLA_FS - MORRO_FS) * PULGADA
 
-# El número de la cola. **El formato es de la FAP** —«H-0429», un UH-1H
-# conservado en la base de Ñu Guazú (airport-data.com, H-0429, c/n 18003); los
-# de servicio llevan el mismo, H-0433 y H-0442 en la prensa y en la base de
-# datos de la Aviation Safety Network—; **dónde va y con qué letra no se ha
-# podido comprobar** en una foto pública, y se pone donde lo lleva el Huey: en
-# el botalón, en negro y sin escudos.
-NUMERO = "H-0429"
+# La matrícula, pintada. **Ningún aparato de la flota la lleva todavía en el
+# modelo** —el Kirikiri'i lleva «RESCATE»; los aviones, la firma de la casa—,
+# así que va donde la pone la norma en un aerodino: «en el fuselaje a cada
+# lado, entre las alas y el grupo de cola», con «por lo menos 30 cm» de alto
+# (LAR 45.205, el reglamento regional de la OACI para Sudamérica, en la
+# presentación del SRVSOP de 2011). Un helicóptero no tiene alas, y lo que
+# tiene entre la cabina y la cola es el botalón, donde iba el H-0429 de la
+# Fuerza Aérea, que este aparato ya no lleva porque es de la flota. Es la misma que dicen la placa del cuadro y la
+# radio, `MATRICULAS` en `src/flight/matricula.ts`.
+MATRICULA = "ZP-CHA"
+ALTO_DE_MATRICULA = 0.30
 
 # Los colores que solo lleva este aparato, **con nombre propio para que el
-# juego no los repinte**: `casco`, `capo` y `cola` son las ranuras de la flota
-# (ver `RANURAS` en `src/world/aeronave-modelo.ts`), y el UH-1H es de la Fuerza
-# Aérea, no de la flota.
+# juego no los repinte**. La chapa no está aquí: va en `casco`, `capo`,
+# `detalle` y `cola`, las ranuras de la flota (ver `RANURAS` en
+# `src/world/aeronave-modelo.ts`), que el juego pinta con la librea de la
+# casa. Aquí queda lo que no es chapa, que sigue su color de máquina.
 COLORES.update({
-    # El verde oliva del Huey, liso. No se ha encontrado una foto pública que
-    # se pueda citar de uno de la FAP en servicio, y con la duda va liso, sin
-    # camuflaje ni escudos.
-    "oliva": (0.31, 0.32, 0.22, 1.0),
-    # Un punto más oscuro para lo que no es chapa pintada: la cabeza del rotor,
-    # el plato y los patines.
+    # Lo que no es chapa pintada: la cabeza del rotor, el plato, el eje de
+    # cola, el escape y los patines. Es el oliva oscuro de la H288, que se
+    # queda: es el color de la máquina, no el de la librea.
     "oliva-oscuro": (0.20, 0.21, 0.15, 1.0),
     # Las palas, gris oscuro mate; y sus puntas del mismo gris: el aro del disco
     # girando sale del color de las puntas, y no se pone una marca de color que
     # no se ha visto en este aparato.
     "rotor": (0.17, 0.18, 0.18, 1.0),
     "punta-de-rotor": (0.17, 0.18, 0.18, 1.0),
-    "numero": (0.05, 0.05, 0.05, 1.0),
+    # El ocre de la casa, el del sol de las colas (`CASA.ocre` en
+    # `src/flight/aircraft.ts`, #dd923f): va en el sol del pie de la aleta, como
+    # en el Kirikiri'i. Fijo: es el de la marca, no un color de la ficha.
+    "ocre": (0.867, 0.573, 0.247, 1.0),
     # Las esferas de su columna de motor que no lleva ningún avión —el doble
     # tacómetro y la EGT—, del negro de las demás: el juego las repinta con su
     # lienzo (`world/relojes-cabina.ts`), y el nombre es lo que las enciende.
@@ -410,9 +417,10 @@ def rotor_principal():
     fijo = [malla_de("plato-fijo-servos", bm, "oliva-oscuro"),
             girado([(-1.00, 0.0), (-1.00, 0.26), (-0.94, 0.26),
                     (-0.94, 0.0)], "plato-fijo-disco", "oliva-oscuro", 24),
+            # El cuello es carenado, chapa del lomo: del color del casco.
             girado([(-1.38, 0.0), (-1.38, 0.20), (-1.20, 0.17),
                     (-1.06, 0.12), (-1.06, 0.0)], "plato-fijo-cuello",
-                   "oliva", 24)]
+                   "casco", 24)]
     plato = juntar_en("plato-fijo", fijo)
     plato.data.transform(al_buje)
     return [eje] + piezas + [plato]
@@ -482,10 +490,35 @@ def aleta(nombre, anillos, n=2.6, lados=20):
     bm.faces.new(list(reversed(vueltas[0])))
     bm.faces.new(vueltas[-1])
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-    return liso(_malla_en_escena(nombre, bm, ["oliva"]), angulo=50)
+    # En `cola`, la ranura de la deriva: el verde de la casa, como la del
+    # Kirikiri'i. Y a alturas exactas, por si un día lleva el motivo pintado
+    # por el juego (`perfilDe` en `src/world/librea.ts`).
+    return liso(_malla_en_escena(nombre, bm, ["cola"]), angulo=50)
 
 
-# ── El número ─────────────────────────────────────────────────────────────
+def en_la_aleta(z, y, lado, fuera=0.0):
+    """
+    El punto del costado de la aleta a esa altura y esa distancia a lo largo,
+    en metros, con su borde de ataque y su borde de salida a esa altura. Es
+    `en_la_deriva` del Super Puma: entre dos anillos la piel es la mezcla
+    lineal de los dos, así que basta con mezclar sus medidas.
+    """
+    anillos = [(wl(y_), fs(za), fs(zb), b * PULGADA) for y_, za, zb, b in ALETA]
+    for (ya, za, zb, ba), (yb, zc, zd, bb) in zip(anillos, anillos[1:]):
+        if y <= yb:
+            break
+    k = max(0.0, min(1.0, (y - ya) / (yb - ya)))
+    ataque = za + (zc - za) * k
+    salida = zb + (zd - zb) * k
+    b = ba + (bb - ba) * k
+    a = (salida - ataque) / 2
+    u = min(1.0, abs(z - (ataque + salida) / 2) / a)
+    n = 2.6
+    x = b * (1 - u ** n) ** (1 / n)
+    return Vector((lado * (x + fuera), y, z)), ataque, salida
+
+
+# ── La librea ──────────────────────────────────────────────────────────────
 
 
 def rotulo(texto, piel, z_centro, y_centro, alto, lado, fuera=0.010):
@@ -529,18 +562,161 @@ def rotulo(texto, piel, z_centro, y_centro, alto, lado, fuera=0.010):
     return bm
 
 
-def numero():
+def raya(z):
+    """
+    La altura de la raya verde, que es la que manda en la librea del costado,
+    como en el Kirikiri'i (`raya` en `jaz-super-puma.py`).
+
+    Va recta por la cabina a la altura del suelo de dentro, la WL 12, un dedo
+    por encima; detrás de la puerta corredera sube con la panza hacia el
+    botalón, y por el botalón, algo por debajo de la mitad, hasta que al final
+    se levanta al pie del borde de ataque de la aleta: la línea que lleva el
+    ojo del morro a la cola. Arranca detrás de las ventanas del suelo, que
+    bajan hasta la WL 14.
+    """
+    return _RAYA(z)
+
+
+_RAYA = curva([fs(x) for x in (26.0, 178.0, 210.0, 242.0, 256.0, 290.0,
+                               360.0, 400.0, 420.0)],
+              [wl(y) for y in (13.0, 13.0, 19.0, 33.0, 39.0, 46.0, 55.0,
+                               62.0, 71.0)])
+
+
+def librea(piezas):
+    """
+    La de la flota, como la del Kirikiri'i: el casco crema, la franja
+    terracota en lo bajo de la cabina que sube por el botalón, la raya verde
+    encima con un filete de crema entre las dos, la aleta verde con el sol
+    ocre naciendo en su pie (ver `sol_de_la_aleta`) y la matrícula en el
+    botalón, encima de la raya.
+
+    Van en las ranuras de la flota —`casco`, `capo`, `detalle` y `cola`—, que
+    el juego pinta con los colores de la ficha: si la librea de la casa
+    cambia, el Chahã cambia con ella.
+    """
+    # La franja terracota, de bajo la raya hasta la panza: en la cabina es lo
+    # bajo del costado, y en el botalón, que es estrecho, su parte de abajo.
+    def arriba(z):
+        return raya(z) - 0.075
+
+    def abajo(z):
+        return FUSELAJE.abajo(z) + 0.004
+
+    piezas.append(banda("franja", FUSELAJE, fs(34.0), fs(420.0), abajo, arriba,
+                        fuera=0.010, paso=0.12, filas=4))
+    piezas.append(banda("raya", FUSELAJE, fs(26.0), fs(420.0),
+                        lambda z: raya(z) - 0.025, lambda z: raya(z) + 0.025,
+                        material_="detalle", fuera=0.010, paso=0.12, filas=1))
+    piezas.append(matricula())
+    piezas += sol_de_la_aleta()
+
+
+def matricula():
+    """
+    ZP-CHA en los dos costados del botalón, encima de la raya y en el verde de
+    la casa, el de la raya y el de la firma de los aviones. Ver `MATRICULA`.
+    """
     bm = bmesh.new()
-    zc = fs(330.0)
-    yc = (FUSELAJE.arriba(zc) + FUSELAJE.abajo(zc)) / 2
+    zc = fs(300.0)
+    yc = wl(58.5)
     for lado in (-1, 1):
-        parte = rotulo(NUMERO, FUSELAJE, zc, yc, 0.24, lado)
+        parte = rotulo(MATRICULA, FUSELAJE, zc, yc, ALTO_DE_MATRICULA, lado)
         malla = bpy.data.meshes.new("tmp")
         parte.to_mesh(malla)
         parte.free()
         bm.from_mesh(malla)
         bpy.data.meshes.remove(malla)
-    return liso(_malla_en_escena("numero", bm, ["numero"]), angulo=80)
+    zs = [v.co.z for v in bm.verts]
+    print(f"MATRICULA: de la FS {min(zs) / PULGADA + CG_FS:.1f} "
+          f"a la {max(zs) / PULGADA + CG_FS:.1f}")
+    return liso(_malla_en_escena("matricula", bm, ["detalle"]), angulo=80)
+
+
+def sol_de_la_aleta():
+    """
+    El sol que nace en el pie de la aleta, el del Kirikiri'i
+    (`sol_de_la_deriva` en `jaz-super-puma.py`): un disco ocre cuyo centro
+    queda dentro del botalón, por debajo de su lomo, así que de él solo asoma
+    lo que cae en el pie de la aleta. Lo separa del verde un filete del crema
+    del casco, que es como la casa despega el ocre del verde (ver
+    `librea.ts`).
+
+    **A media cuerda, y no junto al borde de ataque como en el Kirikiri'i**:
+    la aleta del Huey va en mucha flecha, y un sol grande con el centro
+    delante quedaba rebanado por el borde de ataque en una franja inclinada,
+    sin arco que leer. Más pequeño y a media cuerda, asoma sobre el botalón
+    el medio sol entero, recortado solo por el borde de salida en la raíz.
+
+    Va por filas de abajo arriba: en cada altura, de dónde a dónde cae el
+    disco en la cuerda. Así el arco sale redondo y no en escalera.
+    """
+    centro_z, centro_y = fs(448.0), wl(72.0)
+    radio, filete = 0.508, 0.578
+    y_pie = wl(ALETA[0][0])
+    # Las alturas de las filas, las mismas para el sol y su filete, y **por
+    # ángulos de cada círculo, no a pasos iguales**: así se aprietan arriba,
+    # donde el arco se tumba, y la cumbre sale redonda y no en pico. Con lo
+    # más alto del sol entre ellas, o entre su última fila y la cumbre queda un
+    # hueco sin pintar por el que asoma el verde de la aleta.
+    pasos = 18
+    alturas = sorted({y for r in (radio, filete) for y in (
+        centro_y + r * math.sin(math.pi / 2 * k / pasos)
+        for k in range(pasos + 1)) if y >= y_pie})
+    salen = []
+    for nombre, material_, r0, r1 in (("sol-de-la-aleta", "ocre", None, radio),
+                                     ("filete-del-sol", "casco", radio, filete)):
+        bm = bmesh.new()
+        for lado in (-1, 1):
+            filas = []
+            for y in alturas:
+                if y > centro_y + r1 + 1e-9:
+                    continue
+                _, ataque, salida = en_la_aleta(centro_z, y, lado)
+
+                def borde(r, signo):
+                    d = r * r - (y - centro_y) ** 2
+                    return centro_z + signo * math.sqrt(max(d, 0.0))
+
+                ini, fin = max(borde(r1, -1), ataque), min(borde(r1, 1), salida)
+                fin = max(fin, ini)
+                if r0 is None:
+                    tramos = [(ini, fin)]
+                else:
+                    # El filete es el aro entre los dos radios, a los dos lados
+                    # del sol; por encima del sol, los dos trozos se juntan en
+                    # el centro. Donde un borde de la aleta se come un trozo,
+                    # queda de ancho cero contra ese borde, y no hueco: así las
+                    # filas siguen cosidas y no se abre un pico verde.
+                    tramos = [(ini, max(ini, min(fin, borde(r0, -1)))),
+                              (min(fin, max(ini, borde(r0, 1))), fin)]
+                # Doce trozos a lo ancho, **más apretados junto a los bordes**:
+                # allí la aleta se curva de golpe, y con trozos iguales la
+                # cuerda del último se metía en ella y asomaba el verde.
+                filas.append([[bm.verts.new(en_la_aleta(
+                    p + (q - p) * (1 - math.cos(math.pi * j / 12)) / 2, y,
+                    lado, 0.012)[0]) for j in range(13)] for p, q in tramos])
+            for a, b in zip(filas, filas[1:]):
+                for fa, fb in zip(a, b):
+                    for j in range(12):
+                        bm.faces.new((fa[j], fa[j + 1], fb[j + 1], fb[j]))
+        # Los puntos repetidos, uno —la cumbre del sol, donde la fila es un
+        # punto, y donde se tocan los dos trozos del filete—, para que la
+        # cumbre tenga una sola normal y no salga una muesca oscura; y las
+        # caras de ancho cero, fuera: solo estaban para coser las filas.
+        bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-6)
+        bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.calc_area() < 1e-8],
+                         context="FACES_ONLY")
+        for v in [v for v in bm.verts if not v.link_faces]:
+            bm.verts.remove(v)
+        bm.normal_update()
+        for f in bm.faces:
+            c = f.calc_center_median()
+            if f.normal.x * c.x < 0:
+                f.normal_flip()
+        salen.append(liso(_malla_en_escena(nombre, bm, [material_]),
+                          angulo=80))
+    return salen
 
 
 # ── Los cristales y las puertas ───────────────────────────────────────────
@@ -1093,11 +1269,15 @@ def cabina_por_dentro():
 def construir():
     limpiar()
     piezas = []
-    piezas.append(FUSELAJE.malla("fuselaje", "oliva", lados=40, paso=0.22,
+    piezas.append(FUSELAJE.malla("fuselaje", "casco", lados=40, paso=0.22,
                                  extra=[fs(x) for x in (35.0, 62.0, 178.0,
                                                         256.0, 421.0)]))
-    piezas.append(LOMO.malla("lomo", "oliva", lados=32, paso=0.2))
-    piezas.append(CAJA_DE_COLA.malla("caja-de-cola", "oliva", lados=20,
+    piezas.append(LOMO.malla("lomo", "casco", lados=32, paso=0.2))
+    # La caja del rotor de cola, en lo alto de la aleta, del verde de la cola
+    # para que aleta y caja se lean como una sola cola. En `detalle`, que en la
+    # librea es el mismo verde, y no en `cola`: el juego mide la deriva por
+    # las piezas de `cola`, y la caja le torcería el perfil.
+    piezas.append(CAJA_DE_COLA.malla("caja-de-cola", "detalle", lados=20,
                                      paso=0.1))
     piezas.append(aleta("aleta", ALETA))
     # El eje del rotor de cola, de la caja al buje, hacia la izquierda.
@@ -1124,13 +1304,15 @@ def construir():
     piezas.append(superficie("estabilizador", [
         de_ala(0.0, wl(60.0), fs(361.0), 0.72, 0.13, 0.0, 0.0),
         de_ala(bl(51.5), wl(60.0), fs(363.0), 0.68, 0.11, 0.0, 0.0),
-    ], material_="oliva", simetria=True, curvatura=0.0))
+    ], material_="casco", simetria=True, curvatura=0.0))
     # El patín de cola, el tubo que protege el rotor de cola si se posa de cola.
     piezas.append(varillas("patin-de-cola", [
         ((0, wl(64.0), fs(450.0)), (0, wl(58.0), fs(478.0)), 0.022),
         ((0, wl(58.0), fs(478.0)), (0, wl(60.0), fs(492.0)), 0.022),
     ], material_="oliva-oscuro"))
 
+    # ── La librea, los cristales y lo pequeño ────────────────────────────
+    librea(piezas)
     cristales(piezas)
     # ── La cabina por dentro: ver «La cabina por dentro», arriba ─────────
     dentro = juntar_por_material(
@@ -1138,7 +1320,6 @@ def construir():
         deja=lambda n: se_busca_por_nombre(n) or n.startswith("reloj-"))
     dentro_de(FUSELAJE, dentro)
     piezas += dentro
-    piezas.append(numero())
     # Las antenas: la de cuchilla del techo y la del botalón.
     bm = bmesh.new()
     for z_, y_ in ((fs(60.0), FUSELAJE.arriba(fs(60.0))),
