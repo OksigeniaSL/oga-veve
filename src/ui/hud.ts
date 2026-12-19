@@ -505,6 +505,17 @@ const LO_QUE_TAPA = [
   '[data-hud="home"]',
 ].join(",");
 
+/**
+ * **Los minutos de frío, escritos**: «1 h 52» o «38 min», sin segundos. Un
+ * reloj que cuenta segundos empuja; uno que cambia cada minuto se mira cuando
+ * hace falta. Las unidades son los símbolos de siempre y no se traducen.
+ */
+export function minutosDeFrio(minutos: number): string {
+  const m = Math.max(0, Math.floor(minutos));
+  if (m < 60) return `${m} min`;
+  return `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, "0")}`;
+}
+
 export class Hud {
   readonly tutor = new Tutor();
   readonly mapa = new Mapa();
@@ -4208,18 +4219,37 @@ export class Hud {
    * saltar con sus ondas, que una toma buena tiene que verse tanto como una
    * dura. Con el movimiento reducido, el dibujo cambia sin animarse.
    */
-  ponerCarga(carga: { que: QueSeLleva; estado: EstadoDeLaCarga; celebra: boolean } | null): void {
-    const clave = carga ? `${carga.que}:${carga.estado}:${carga.celebra}` : "";
+  ponerCarga(
+    carga: {
+      que: QueSeLleva;
+      estado: EstadoDeLaCarga;
+      celebra: boolean;
+      /**
+       * **El frío de la nevera**, si lo lleva: los copos que le quedan, que
+       * van en los cuatro peldaños, y los minutos, solo donde la escalera abre
+       * las cifras (`null` en los de abajo). Ver `missions/nevera.ts`.
+       */
+      frio?: { copos: number; minutos: number | null };
+    } | null,
+  ): void {
+    const frio = carga?.frio;
+    const clave = carga
+      ? `${carga.que}:${carga.estado}:${carga.celebra}:${frio ? `${frio.copos}:${frio.minutos}` : ""}`
+      : "";
     if (clave === this.cargaPintada) return;
     const antes = this.cargaPintada;
+    // Lo que cambia la nevera o su toma, no un minuto menos de frío: eso no se anima.
+    const cambioLaCarga = antes.split(":").slice(0, 3).join(":") !== clave.split(":").slice(0, 3).join(":");
     this.cargaPintada = clave;
     this.cargaEl.hidden = carga === null;
     if (!carga) return;
     this.cargaEl.dataset.estado = carga.estado;
     this.cargaEl.classList.toggle("carga--celebra", carga.celebra);
-    this.cargaEl.innerHTML = dibujoDeLaCarga(carga.que, carga.estado, carga.celebra);
+    this.cargaEl.innerHTML =
+      dibujoDeLaCarga(carga.que, carga.estado, carga.celebra, frio?.copos) +
+      (frio && frio.minutos !== null ? `<span class="carga__minutos">${minutosDeFrio(frio.minutos)}</span>` : "");
     // La animación, solo si cambió algo en vuelo: al aparecer, quieta.
-    if (antes === "") return;
+    if (antes === "" || !cambioLaCarga) return;
     const anima = carga.celebra ? "carga--salta" : carga.estado !== "entera" ? "carga--sacude" : "";
     this.cargaEl.classList.remove("carga--salta", "carga--sacude");
     if (anima) {

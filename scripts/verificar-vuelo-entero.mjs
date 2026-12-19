@@ -14833,6 +14833,46 @@ if ((vuelo.cambiosDeFase ?? []).length) {
   console.log(`\n  modos 3, 4 y 5 del avisador: ${modos.length ? modos.join(" | ") : "ninguno"}`);
 }
 
+/*
+ * **Y la misión, si se pidió**: por dónde acabó, lo que se dijo de ella y lo
+ * que le pasó a la carga, y cómo quedó dibujada en el HUD —el estado, los
+ * copos de la nevera y los minutos si el peldaño los lleva—. El frío de la
+ * nevera solo cuenta el tiempo que se vuela: sin `OGA_RUTA`, el trayecto se
+ * salta y el reloj apenas se mueve. Ver `missions/nevera.ts`.
+ */
+if (MISION) {
+  const m = await page
+    .evaluate(() => {
+      const o = globalThis.__oga;
+      const carga = document.querySelector('[data-hud="carga"]');
+      return {
+        mision: o.mision?.() ?? null,
+        nevera: (o.cantados?.() ?? []).filter((c) => c.startsWith("nevera:")),
+        carga: carga && !carga.hidden
+          ? {
+              estado: carga.dataset.estado ?? null,
+              copos: carga.querySelectorAll(".carga__copo").length,
+              idos: carga.querySelectorAll(".carga__copo-ido").length,
+              minutos: carga.querySelector(".carga__minutos")?.textContent ?? null,
+            }
+          : null,
+      };
+    })
+    .catch(() => null);
+  if (m?.mision) {
+    const { mision: x } = m;
+    console.log(
+      `\n  la misión ${x.id}: ${x.hechos} de ${x.total}${x.terminada ? ", cumplida" : ""}` +
+        (m.nevera.length ? ` · ${m.nevera.join(" · ")}` : "") +
+        (m.carga
+          ? ` · en el HUD: ${m.carga.estado}, ${m.carga.copos} copos y ${m.carga.idos} idos` +
+            (m.carga.minutos ? `, ${m.carga.minutos}` : "")
+          : ""),
+    );
+    for (const d of x.dicho) console.log(`      ${d.cuando} s  ${d.quien}: ${d.que}`);
+  } else console.log(`\n  la misión ${MISION}: no está activa al acabar`);
+}
+
 const sinMedir = resultados.filter((r) => r.sinMedir).length;
 console.log(
   `\n  ${resultados.length - fallos - sinMedir} de ${resultados.length - sinMedir} comprobaciones` +
