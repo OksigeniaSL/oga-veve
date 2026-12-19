@@ -87,6 +87,22 @@ try {
 
   // ── En el juego ──
   for (const p of SOLO === "peldanos" ? [] : PANTALLAS) {
+    // Una pantalla que falla no se lleva por delante las demás.
+    try {
+      await enUnaPantalla(p);
+    } catch (e) {
+      console.log(`  ${p.nombre} ERROR: ${String(e?.message ?? e).slice(0, 200)}`);
+    }
+  }
+} finally {
+  await navegador.close();
+  await server.close();
+}
+writeFileSync(`${FOTOS}/informe.json`, JSON.stringify(informe, null, 2));
+
+/** Las fotos y las medidas de una pantalla, en estacionario y en crucero. */
+async function enUnaPantalla(p) {
+  {
     const page = await navegador.newPage({
       viewport: { width: p.width, height: p.height },
       hasTouch: p.dedo,
@@ -222,8 +238,4 @@ try {
     informe.juego.push({ pantalla: p.nombre, errores });
     await page.close();
   }
-} finally {
-  await navegador.close();
-  await server.close();
 }
-writeFileSync(`${FOTOS}/informe.json`, JSON.stringify(informe, null, 2));
