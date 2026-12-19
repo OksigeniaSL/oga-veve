@@ -117,3 +117,37 @@ Y en la paleta, dos cosas que en Paraguay no hacían falta:
   los cuadros de la orilla —los que tienen una esquina en tierra y se mallan—
   caen en picado, y a través del agua se ve una falda de dientes de sierra
   alrededor de la isla.
+
+Y en la segunda pasada, vista con la Intel, la isla seguía leyéndose como
+una duna. Lo que la hizo volcánica:
+
+- **La roca de una isla volcánica es basalto**, oscuro, no el gris claro de
+  los demás escenarios, que es el de una caliza. Y en las paredes de los
+  barrancos se ven las coladas apiladas: capas pardas y rojizas entre las
+  negras, que se pintan por la cota.
+- **Las playas, negras.** La arena clara es de islas viejas o de conchas.
+- **El lado verde, monte cerrado**, no un tinte de un tercio: con árboles
+  sueltos sobre una ladera parda, el verde se lee como puntos. El color del
+  suelo hace el bosque desde lejos y los árboles se juntan donde va la nube.
+  El lado seco, pardo y rojizo, y casi sin árboles.
+- **Lo que no sale de una banda**: lenguas de malpaís que bajan de los conos
+  hasta el mar, los conos de picón con la boca oscura y la fajana de colada
+  vieja. Son las tres cosas que más dicen «volcán» desde el aire.
+- **El sol aclara menos en la isla, y calienta tiñendo, no mezclando.** Con
+  la cuenta de los demás, todo lo que mira al sol del mediodía subía un veinte
+  por ciento y se mezclaba con un ocre claro. El color se mezcla en lineal, y
+  un diez por ciento de ocre claro sobre el verde oscuro del monte lo deja en
+  oliva (medido con la Intel: 91, 85, 56). Multiplicando, lo oscuro sigue
+  oscuro: el monte sale verde y el basalto, negro.
+- **La rompiente.** Una costa que acaba en el agua a secas se lee recortada y
+  pegada encima. Una cinta blanca sobre la lámina, donde el relieve cruza el
+  nivel del mar, ancha a barlovento y a trozos en la calma.
+- **Una cumbre con cráter no es una punta con un cuenco restado**: si la
+  punta del cono sube más de lo que se resta, sigue siendo una punta. El
+  cráter se cava desde la cota de su borde. Y nada que dependa de hacia dónde
+  mira un punto desde el centro puede llegar entero a la cumbre: ahí se juntan
+  todas las direcciones y sale una costura con dientes.
+- **La pista, oscura y en su franja clara.** El firme pardo de las pistas de
+  juguete sobre una ladera parda no se veía en final a dos kilómetros. Con el
+  firme oscuro y la franja de tierra apisonada alrededor, se ve como cualquier
+  pista desde el aire: una raya clara con otra oscura dentro.
