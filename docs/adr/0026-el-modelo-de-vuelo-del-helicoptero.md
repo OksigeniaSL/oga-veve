@@ -1439,7 +1439,9 @@ izquierda y el pie derecho, que es el Super Puma. Con la forma, el UH-1H, que gi
 con el pie izquierdo.
 
 El Super Puma se dibuja igual: las mismas palas en aspa con los mismos giros, y el rotor del pictograma con las mismas
-dos barras. Se ha mirado en el navegador, antes y después.
+dos barras. **Un cambio sí se ve en él, y es a mejor**: el punto del rotor de cola de su tarjeta llevaba las cinco palas
+mal repartidas —dos de ellas apuntaban hacia abajo, y el dibujo parecía de tres palas juntas—, y ahora van a 72° una
+de otra, como en el rotor de verdad.
 
 ### Sus relojes se explican al tocarlos
 
@@ -1511,6 +1513,18 @@ arriba, los pictogramas, el hangar, la placa y la losa) y las explicaciones de l
 sin las funciones nuevas, fallan las ocho contra el código de antes. Y `lecciones-del-rotor.test.ts`, que vuela las
 lecciones con el UH-1H: esas pasan también con el código de antes, porque lo que medían ya funcionaba; lo que fallaba
 era la frase.
+
+### Mirado en el navegador
+
+Con `?avion=uh-1h` y `?avion=super-puma` en el servidor de desarrollo, con la Intel (`ANGLE (Intel, Mesa Intel(R)
+Iris(R) Xe Graphics (RPL-P), OpenGL 4.6)`), a 1280×800 y en Tenerife Norte, antes (en `a8a6c007`) y después: el cuadro
+en Taguató Ruvicha, un reloj tocado, la tarjeta con su rotor y su rotor de cola, y Guyrami con el cuadro arriba y
+abajo. En el UH-1H, la tarjeta dice sus dos palas a 324 vueltas, 14,6 m y el de cola a la izquierda, con «CRUISE 110 kt»,
+«MTOW 4.309 kg» y la descripción de utilitario; el torquímetro tocado abre su explicación; la placa lleva la silueta con
+patines, y los pictogramas, el helicóptero de espaldas con patines y el rotor de dos palas. Además, una lámina con los
+dibujos de los dos, de su ficha, con las cuatro fichas de ejercicios del hangar. **El Super Puma, comparado píxel a
+píxel por zonas del HUD** —el cuadro, sus tarjetas, el globo y la ficha de la tarjeta, los botones y los pictogramas de
+Guyrami—: igual, salvo el punto del rotor de cola de arriba.
 
 ### Lo que no se ha comprobado
 
