@@ -2,9 +2,10 @@
 El UH-1H, el Huey de Bell, modelado en Blender (#199).
 
 El helicóptero de la Fuerza Aérea Paraguaya y la otra cabina del juego, la de
-relojes. Esto es solo el aparato por fuera: la cabina por dentro, el sonido y
-el hangar vienen después. Ver la enmienda H286 del ADR 0026 y
-`src/flight/uh-1h.ts`, que es su ficha de vuelo.
+relojes: el aparato por fuera (enmienda H288 del ADR 0026) y su cabina por
+dentro (enmienda H294), con los relojes que el juego enciende. Ver
+`src/flight/uh-1h.ts`, que es su ficha de vuelo, y «La cabina por dentro»,
+abajo.
 
 **Lo que lo hace un Huey y no otro helicóptero**, y por eso es lo que más
 cuidado lleva:
@@ -71,11 +72,15 @@ import bmesh
 from mathutils import Matrix, Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from comun import COLORES, exportar, limpiar  # noqa: E402
+from comun import (  # noqa: E402
+    COLORES, _bm_a_objeto, _caja_en, _cano_en, _que_se_mueve, _visera,
+    asiento_de_una_pieza, boton, caja, exportar, juntar_por_material, limpiar,
+    reloj, se_busca_por_nombre, solido, tornillos,
+)
 from exterior import (  # noqa: E402
     Piel, _malla_en_escena, _orientar, _tubo, centro_de_gravedad, contorno,
-    de_ala, espejo, estacion, liso, paneles, paneles_zy, simetricos,
-    superficie, torno, varillas,
+    de_ala, dentro_de, espejo, estacion, liso, paneles, paneles_zy,
+    simetricos, superficie, torno, varillas,
 )
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -159,6 +164,11 @@ COLORES.update({
     "rotor": (0.17, 0.18, 0.18, 1.0),
     "punta-de-rotor": (0.17, 0.18, 0.18, 1.0),
     "numero": (0.05, 0.05, 0.05, 1.0),
+    # Las esferas de su columna de motor que no lleva ningún avión —el doble
+    # tacómetro y la EGT—, del negro de las demás: el juego las repinta con su
+    # lienzo (`world/relojes-cabina.ts`), y el nombre es lo que las enciende.
+    "reloj_rotor": (0.04, 0.05, 0.05, 1.0),
+    "reloj_egt": (0.04, 0.05, 0.05, 1.0),
 })
 
 
@@ -627,6 +637,456 @@ def patines():
                     simetria=True)
 
 
+# ── La cabina por dentro ──────────────────────────────────────────────────
+#
+# **Sin ella, desde el asiento no había nada** (enmienda H292): la piel y el
+# cristal solo se pintan por fuera (`material` en `comun.py`), así que la vista
+# de cabina era el mundo a pantalla entera, sin cuadro, sin velocidad, sin
+# altura ni actitud. Va aquí y no en `cabina` de `comun.py`: la clase
+# «helicóptero» de allí es la del Super Puma, de pantallas, y tocarla movería
+# su `.glb`. Se usan sus piezas —el reloj, el asiento, la visera, el botón y
+# el mando que se mueve— con los nombres que el juego busca.
+#
+# **La disposición** es la de un UH-1H: el comandante a la derecha, el
+# copiloto a la izquierda; un solo panel de lado a lado, bajo, con los seis de
+# vuelo del comandante delante de él y la columna de motor en el centro —el
+# doble tacómetro arriba, y debajo el par, la EGT, el N1 y el depósito—; la
+# consola central, larga, entre los dos asientos y con las radios; y los
+# mandos de cada puesto, el colectivo a la izquierda del asiento, el cíclico
+# entre las rodillas y los pedales. Delante de los pedales, **las ventanas del
+# suelo**, por donde se ve el helipuerto al posarse. Que el comandante va a la
+# derecha lo dice el manual de vuelo del UH-1H de DCS (Belsimtek, apartado 2),
+# el mismo que dio las marcas de los relojes en la H290. **El sitio exacto de
+# cada reloj está por verificar** con el TM 55-1520-210-10, que no se ha
+# encontrado entero en abierto: los seis de vuelo van en el orden del cuadro
+# plano, y la columna de motor, entre los dos asientos y en el orden de su
+# columna plana.
+#
+# **Las medidas, del plano de Bell** (CR-3144, figura V-1, p. 215), que no
+# dibuja asientos: el comandante se sienta junto a la puerta de los pilotos,
+# que va de la FS 38 a la 70, con el respaldo en su poste de atrás y los ojos
+# a media ventanilla, en la FS 55; el parabrisas acaba por los costados en la
+# FS 37,5 y por abajo en la WL 46, y las ventanas del suelo van de la FS −2 a
+# la 24 entre las WL 14 y 30. El suelo de dentro, en la WL 12, unas pulgadas
+# por encima de la panza (WL 2,5 a 5 en la cabina). El resto —la altura de los
+# ojos sobre el cojín, el panel a un brazo— es el de todas las cabinas del
+# juego (`cabina` y `asiento_de_una_pieza` en `comun.py`).
+OJO_FS = 55.0
+PILOTO_BL = 18.0                 # el comandante, a la derecha; el copiloto, en −18
+Y_SUELO = wl(12.0)
+# El ojo, de 76 cm sobre el cojín, que es el de las demás cabinas: el juego lo
+# pone diez centímetros sobre el respaldo y ocho por delante del centro del
+# asiento (`ojoDePiloto`).
+OJO_Y = wl(61.0)
+Y_RESPALDO = OJO_Y - 0.10
+# El canto de delante del cojín: el ojo va 14,5 cm por detrás de él.
+OJOS_Z = fs(OJO_FS) - 0.145
+ATRAS_FS = 74.0                  # detrás de los respaldos: la cabina de carga
+# La cara del panel, a un brazo de los ojos: ver `cabina_por_dentro`.
+PANEL_FS = (OJOS_Z - 0.58) / PULGADA + CG_FS
+DENTRO = 0.03                    # lo que se separa el forro de la piel
+
+# Las ventanas que se ven desde dentro, las mismas de `cristales`: lo que no
+# se forra es ventana.
+PARABRISAS_FS = (6.0, 37.5)
+PARABRISAS_WL = 46.0
+POSTE_DEL_MEDIO = 2.5            # grados a cada lado del lomo
+VENTANA_DEL_SUELO = [(-2.0, 30.0), (22.0, 30.0), (24.0, 14.0), (2.0, 19.0)]
+VENTANAS_DE_LA_PUERTA = [(42.0, 65.0, 40.0, 71.0), (42.0, 65.0, 16.0, 34.0)]
+
+
+def hueco(z, y):
+    """Medio ancho de la cabina por dentro a esa altura: la piel, menos el forro."""
+    return FUSELAJE.en(z, y, 1).x - DENTRO
+
+
+def _en_cuadrilatero(p, cuadro):
+    """Si el punto `(FS, WL)` cae dentro del cuadrilátero, convexo."""
+    signo = 0
+    for (ax, ay), (bx, by) in zip(cuadro, cuadro[1:] + cuadro[:1]):
+        c = (bx - ax) * (p[1] - ay) - (by - ay) * (p[0] - ax)
+        if abs(c) < 1e-9:
+            continue
+        s = 1 if c > 0 else -1
+        if signo and s != signo:
+            return False
+        signo = s
+    return True
+
+
+def _es_ventana(f, w, t):
+    """
+    Si el punto de la piel en la estación `f` y la línea de agua `w`, al
+    ángulo `t` desde el lomo (radianes, con signo), cae en una ventana.
+    """
+    a = abs(math.degrees(t))
+    if PARABRISAS_FS[0] < f < PARABRISAS_FS[1]:
+        borde = math.degrees(abs(FUSELAJE.t_de_y(fs(f), wl(PARABRISAS_WL), 1)))
+        if POSTE_DEL_MEDIO < a < borde:
+            return True
+    if a > 30 and _en_cuadrilatero((f, w), VENTANA_DEL_SUELO):
+        return True
+    return any(f0 < f < f1 and w0 < w < w1 and 40 < a < 150
+               for f0, f1, w0, w1 in VENTANAS_DE_LA_PUERTA)
+
+
+def forros():
+    """
+    El forro de dentro, una sola malla: del morro al mamparo de detrás de los
+    asientos y todo alrededor, **con el hueco de cada ventana**.
+
+    Las filas van a lo largo y los ángulos alrededor; a los ángulos fijos se
+    les añaden los de los cantos de las ventanas en cada estación, para que
+    los huecos salgan con su borde y no a dientes de sierra.
+    """
+    cortes = [PARABRISAS_FS[0], PARABRISAS_FS[1], -2.0, 2.0, 22.0, 24.0,
+              42.0, 65.0]
+    # Desde la punta del morro: con el forro empezando un poco más atrás, por
+    # encima de la visera se veía el cielo por un agujero en la nariz.
+    f0 = MORRO_FS + 0.05
+    n = int((ATRAS_FS - f0) / 2.0)
+    filas_fs = sorted({round(f0 + (ATRAS_FS - f0) * k / n, 3) for k in
+                       range(n + 1)} | set(cortes))
+    bm = bmesh.new()
+    capucha = bmesh.new()
+    for lado in (-1, 1):
+        filas = []
+        for f in filas_fs:
+            z = fs(f)
+            ts = {math.pi * k / 40 for k in range(41)}
+            ts.add(math.radians(POSTE_DEL_MEDIO))
+            for w in (PARABRISAS_WL, 71.0, 40.0, 34.0, 30.0, 19.0, 16.0, 14.0):
+                ts.add(abs(FUSELAJE.t_de_y(z, wl(w), 1)))
+            ts = sorted(ts)
+            filas.append((f, [(t, FUSELAJE.punto(z, lado * t, -DENTRO))
+                              for t in ts]))
+        # Cada fila tiene los mismos ángulos fijos más los de sus cantos: se
+        # emparejan por su orden, que es el mismo en todas.
+        for (fa, a), (fb, b) in zip(filas, filas[1:]):
+            for i in range(min(len(a), len(b)) - 1):
+                pa, pb, pc, pd = a[i][1], a[i + 1][1], b[i + 1][1], b[i][1]
+                if (pb - pa).length < 1e-4 and (pc - pd).length < 1e-4:
+                    continue
+                centro = (pa + pb + pc + pd) / 4
+                t_medio = lado * (a[i][0] + a[i + 1][0] + b[i][0]
+                                  + b[i + 1][0]) / 4
+                f_medio = (fa + fb) / 2
+                w_medio = centro.y / PULGADA + CG_WL
+                if _es_ventana(f_medio, w_medio, t_medio):
+                    continue
+                # **Por delante del panel y por encima de las ventanas del
+                # suelo, la capucha**: lo que se ve por encima de la visera
+                # hasta el pie del parabrisas es la tapa del panel, que en el
+                # Huey llega hasta el cristal, y es negra para que no
+                # deslumbre. Con el gris del forro, por encima del panel se
+                # veía una cúpula de cemento.
+                malla = (capucha if f_medio < PANEL_FS and w_medio > 30.0
+                         else bm)
+                cara = malla.faces.new([malla.verts.new(p)
+                                        for p in (pa, pb, pc, pd)])
+                cara.normal_update()
+                eje = Vector((0.0, FUSELAJE.seccion(centro.z)[3], centro.z))
+                if cara.normal.dot(eje - centro) < 0:
+                    cara.normal_flip()
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
+    bmesh.ops.remove_doubles(capucha, verts=capucha.verts, dist=1e-5)
+    piezas = [_malla_en_escena("forros", bm, ["forro"]),
+              _malla_en_escena("capucha", capucha, ["visera"])]
+
+    # El suelo, de las ventanas de abajo al mamparo.
+    bm = bmesh.new()
+    filas = []
+    for f in filas_fs:
+        if f < 22.0:
+            continue
+        z = fs(f)
+        w = hueco(z, Y_SUELO + 0.02)
+        filas.append([bm.verts.new((x, Y_SUELO, z)) for x in (-w, 0.0, w)])
+    for a, b in zip(filas, filas[1:]):
+        for i in range(2):
+            cara = bm.faces.new((a[i], a[i + 1], b[i + 1], b[i]))
+            cara.normal_update()
+            if cara.normal.y < 0:
+                cara.normal_flip()
+    piezas.append(_malla_en_escena("suelo-cabina", bm, ["forro"]))
+
+    # El mamparo de detrás de los asientos, entero: la cabina de carga no
+    # tiene dentro todavía, y mirando atrás se vería el mundo por la piel.
+    z = fs(ATRAS_FS)
+    bm = bmesh.new()
+    _, _, _, ym, _ = FUSELAJE.seccion(z)
+    centro = bm.verts.new((0.0, ym, z))
+    aro = [bm.verts.new(FUSELAJE.punto(z, math.tau * k / 48 - math.pi,
+                                       -DENTRO)) for k in range(48)]
+    for k in range(48):
+        cara = bm.faces.new((centro, aro[k], aro[(k + 1) % 48]))
+        cara.normal_update()
+        if cara.normal.z > 0:
+            cara.normal_flip()
+    piezas.append(_malla_en_escena("mamparo", bm, ["forro"]))
+
+    # Los montantes y los marcos, oscuros: lo que queda de chapa entre cristal
+    # y cristal se lee como marco y no como un trozo de pared gris.
+    def por_la_piel(puntos, lado):
+        return [tuple(FUSELAJE.en(fs(f), wl(w), lado, -DENTRO - 0.012))
+                for f, w in puntos]
+
+    def recta(a, b, n=6):
+        return [(a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n)
+                for k in range(n + 1)]
+
+    tramos = []
+    for lado in (-1, 1):
+        marcos = [recta((PARABRISAS_FS[0], PARABRISAS_WL),
+                        (PARABRISAS_FS[1], PARABRISAS_WL)),
+                  recta((PARABRISAS_FS[1], PARABRISAS_WL),
+                        (PARABRISAS_FS[1], 79.0))]
+        for f0_, f1_, w0, w1 in VENTANAS_DE_LA_PUERTA:
+            marcos.append(recta((f0_, w0), (f1_, w0), 4)
+                          + recta((f1_, w0), (f1_, w1), 4)[1:]
+                          + recta((f1_, w1), (f0_, w1), 4)[1:]
+                          + recta((f0_, w1), (f0_, w0), 4)[1:])
+        v = VENTANA_DEL_SUELO
+        marcos.append(sum((recta(a, b, 4)[(1 if k else 0):]
+                           for k, (a, b) in enumerate(zip(v, v[1:] + v[:1]))),
+                          []))
+        for m in marcos:
+            p = por_la_piel(m, lado)
+            tramos += [(p[k], p[k + 1], 0.016) for k in range(len(p) - 1)]
+    # El poste del medio del parabrisas, por el lomo.
+    p = [tuple(FUSELAJE.punto(fs(f), 0.0, -DENTRO - 0.012))
+         for f in (PARABRISAS_FS[0] + 1, 14.0, 22.0, 30.0, PARABRISAS_FS[1])]
+    tramos += [(p[k], p[k + 1], 0.022) for k in range(len(p) - 1)]
+    piezas.append(varillas("pilares-de-cabina", tramos, material_="tablero",
+                           lados=6))
+    return piezas
+
+
+def cabina_por_dentro():
+    """
+    Los asientos, el panel con sus relojes, la visera, la consola central y
+    los mandos de los dos puestos.
+
+    **Los relojes, con los nombres que el juego enciende**: cada esfera es un
+    `reloj-…` con el material `reloj_<qué>` (`reloj` en `comun.py`), y `qué`
+    es el nombre de `instrumentosDe` en `ui/cuadro.ts` —los seis de vuelo,
+    `rotor` para el doble tacómetro, `par`, `egt`, `n1` y `fuel`—, que
+    `world/relojes-cabina.ts` pinta con las escalas y las lecturas del cuadro
+    plano de la H290. Un reloj por cada uno del cuadro plano, ni más ni menos:
+    lo comprueba `cuadro-dos-vistas.test.ts`.
+    """
+    piezas = []
+    puntos = []
+    cx = bl(PILOTO_BL)
+    ojo_y, ojo_z = OJO_Y, OJOS_Z + 0.145
+    # El panel a un brazo, como en todas: ver `cabina` en `comun.py`.
+    panel_z = OJOS_Z - 0.58
+    hondo = 0.05
+    # Bajo: el canto de arriba en la WL 47, veintiséis grados por debajo de
+    # los ojos, y el de abajo en la WL 37,5, a 39°. **Por debajo se ven los
+    # pedales y las ventanas del suelo**, que es por donde se mira el
+    # helipuerto al posarse. Con el canto de abajo en la WL 35 —la columna de
+    # motor en dos filas—, en estacionario la ventana quedaba detrás del panel
+    # y de la ventana del suelo solo asomaba un hilo al pie de la pantalla.
+    alto_panel = wl(47.0)
+    # Y dos centímetros y medio por debajo de los relojes, donde el juego
+    # atornilla la placa de la matrícula y la radio (`placa-de-cabina.ts`).
+    y_pb = wl(37.5)
+
+    # ── Los seis de vuelo, delante del comandante ──
+    #
+    # De 2,8 pulgadas de esfera y no de 3: con las de 3 la fila de abajo
+    # bajaba hasta el canto del panel.
+    r_s = 0.036
+    paso_s = r_s * 2.45
+    techo_inst = alto_panel - 0.03
+    arriba_s = techo_inst - r_s * 1.2
+    for i, que in enumerate(("asi", "ai", "alt", "tc", "dg", "vsi")):
+        piezas += reloj(f"reloj-{que}", que, r_s,
+                        (cx + (i % 3 - 1) * paso_s, arriba_s - (i // 3) * paso_s,
+                         panel_z + 0.008), puntos)
+    m = r_s * 1.2 + 0.014
+    piezas.append(caja("subpanel", cx - paso_s - m, cx + paso_s + m,
+                       arriba_s - paso_s - m, min(arriba_s + m, alto_panel - 0.01),
+                       panel_z - 0.004, panel_z + 0.004, "subpanel"))
+
+    # ── La columna de motor, entre los dos asientos ──
+    #
+    # El doble tacómetro arriba, más grande, y debajo los cuatro pequeños en
+    # fila, en el orden de la columna del cuadro plano
+    # (`ui/relojes-del-rotor.ts`): el par, la EGT, el N1 y el depósito. En una
+    # fila y no en dos para que el panel acabe por encima de las ventanas del
+    # suelo; y así la columna cae casi en el eje, entre los dos pilotos.
+    r_p = 0.024
+    paso_p = r_p * 2.5
+    xc = cx - paso_s - m - 0.03 - 1.5 * paso_p - r_p * 1.2
+    r_t = 0.040
+    y_t = techo_inst - r_t * 1.2
+    piezas += reloj("reloj-rotor", "rotor", r_t, (xc, y_t, panel_z + 0.008),
+                    puntos)
+    for k, (nombre, que) in enumerate((("reloj-par", "par"),
+                                       ("reloj-egt", "egt"),
+                                       ("reloj-n1", "n1"),
+                                       ("reloj-combustible", "fuel"))):
+        piezas += reloj(nombre, que, r_p,
+                        (xc + (k - 1.5) * paso_p,
+                         y_t - r_t * 1.2 - 0.010 - r_p * 1.2,
+                         panel_z + 0.008), puntos)
+
+    # ── Los mandos que se pulsan, a la derecha de los seis ──
+    #
+    # La baliza y el contacto. **Desviación consciente**: en un UH-1H el
+    # arranque es un gatillo en el colectivo y la luz anticolisión va en la
+    # consola de arriba; aquí van donde se alcanzan con el dedo, como en el
+    # Super Puma (`botones-cabina.ts`). Sin el del tren —patines— ni el del
+    # freno: no tiene ruedas que frenar.
+    lado_b = 0.034
+    for i, que in enumerate(("baliza", "motor")):
+        piezas += boton(que, lado_b, lado_b * 0.78,
+                        (cx + paso_s + m + 0.045,
+                         arriba_s - 0.01 - i * lado_b * 1.4, panel_z + 0.008))
+
+    # ── El panel, de lado a lado ──
+    def ancho_en(y):
+        return hueco(panel_z - hondo, y) - 0.015
+
+    wt, wb = ancho_en(alto_panel), ancho_en(y_pb)
+    verts = []
+    for z in (panel_z - hondo, panel_z):
+        verts += [(-wb, y_pb, z), (wb, y_pb, z), (wt, alto_panel, z),
+                  (-wt, alto_panel, z)]
+    caras = [(0, 1, 2, 3), (4, 7, 6, 5), (0, 4, 5, 1), (1, 5, 6, 2),
+             (2, 6, 7, 3), (3, 7, 4, 0)]
+    piezas.append(solido("panel", verts, caras, "tablero"))
+
+    # ── La visera, de lado a lado ──
+    arriba = alto_panel + 0.04
+    z_labio = panel_z + 0.06
+    z_delante = panel_z - 0.12
+    medio = min(wt + 0.02, hueco(z_delante, arriba) - 0.02,
+                hueco(z_labio, arriba) - 0.02)
+    piezas.append(_visera(medio, arriba, alto_panel + 0.008, z_delante,
+                          z_labio, 0.02, (ojo_y, ojo_z)))
+
+    # ── La consola central, larga, entre los dos asientos ──
+    #
+    # Del pie del panel hasta la altura de las rodillas, con la tapa bajando
+    # hacia los asientos: la de las radios y sus filas de mandos.
+    medio_p = 0.12
+    z_pf, z_pr = panel_z - 0.01, OJOS_Z + 0.25
+    y_pf, y_pr = y_pb - 0.005, Y_SUELO + 0.36
+    verts = []
+    for z, yt in ((z_pf, y_pf), (z_pr, y_pr)):
+        verts += [(-medio_p, Y_SUELO, z), (medio_p, Y_SUELO, z),
+                  (medio_p, yt, z), (-medio_p, yt, z)]
+    piezas.append(solido("consola-central", verts, caras, "gris_linea"))
+    caras_r, pomos = bmesh.new(), bmesh.new()
+    filas = 5
+    for f in range(filas):
+        u0 = 0.05 + f * (0.90 / filas)
+        u1 = u0 + 0.90 / filas - 0.02
+        za, zb = z_pf + (z_pr - z_pf) * u0, z_pf + (z_pr - z_pf) * u1
+        ya, yb = y_pf + (y_pr - y_pf) * u0, y_pf + (y_pr - y_pf) * u1
+        bmesh.ops.create_cube(
+            caras_r, size=1.0,
+            matrix=Matrix.Translation((0, (ya + yb) / 2 + 0.004, (za + zb) / 2))
+            @ Matrix.Rotation(math.atan2(ya - yb, zb - za), 4, "X")
+            @ Matrix.Diagonal((medio_p * 1.7, 0.008,
+                               math.hypot(zb - za, yb - ya), 1.0)),
+        )
+        for x in (-0.06, 0.06):
+            zc, yc = (za * 0.6 + zb * 0.4), (ya * 0.6 + yb * 0.4)
+            bmesh.ops.create_cone(
+                pomos, cap_ends=True, segments=6, radius1=0.011,
+                radius2=0.010, depth=0.018,
+                matrix=Matrix.Translation((x, yc + 0.016, zc))
+                @ Matrix.Rotation(math.radians(-90), 4, "X"),
+            )
+    piezas.append(_bm_a_objeto("consola-radios", caras_r, "bisel"))
+    piezas.append(_bm_a_objeto("consola-pomos", pomos, "pomo"))
+
+    # ── Los asientos ──
+    #
+    # El del comandante primero y un milímetro por delante: `ojoDePiloto` se
+    # sienta en el más adelantado, y así no depende del orden de los nodos.
+    for i, x in enumerate((cx, -cx)):
+        silla = asiento_de_una_pieza(
+            "asiento" if i == 0 else f"asiento-{i}", OJOS_Z + 0.001 * i,
+            medio_ancho=0.22, y_cojin=Y_SUELO + 0.40, y_respaldo=Y_RESPALDO,
+        )
+        silla.location.x += x
+        piezas.append(silla)
+
+    # ── Los mandos de cada puesto, que se mueven ──
+    #
+    # Los nombres y los giros, los de `_cabina_de_helicoptero` en `comun.py`,
+    # que es lo que lee `world/mandos-de-cabina.ts`. Unidos, como en el de
+    # verdad: los dos puestos hacen lo mismo a la vez.
+    for n, x in ((1, cx), (2, -cx)):
+        # **El colectivo**, a la izquierda del asiento: el brazo sale de atrás,
+        # junto al cojín, y sube hacia delante hasta el puño del gas.
+        xk = x - 0.265
+        pie = (xk, Y_SUELO + 0.20, OJOS_Z + 0.40)
+        puno = (xk, Y_SUELO + 0.40, OJOS_Z - 0.08)
+        bm = bmesh.new()
+        _cano_en(bm, pie, puno, 0.016, 10)
+        # El puño de gas, que en un Huey se gira como el de una moto, y la
+        # caja de interruptores en la punta.
+        _cano_en(bm, (xk, puno[1] - 0.01, puno[2] + 0.12),
+                 (xk, puno[1] + 0.005, puno[2] - 0.01), 0.024, 10)
+        _caja_en(bm, xk - 0.028, xk + 0.028, puno[1] - 0.02, puno[1] + 0.045,
+                 puno[2] - 0.07, puno[2] - 0.01)
+        _caja_en(bm, xk - 0.025, xk + 0.025, pie[1] - 0.05, pie[1] + 0.03,
+                 pie[2] - 0.04, pie[2] + 0.04)
+        brazo = _bm_a_objeto(f"colectivo-{n}-brazo", bm, "pomo")
+        piezas += _que_se_mueve(f"colectivo-{n}", pie, "colectivo", (1, 0, 0),
+                                (0, 1), (0, 15), [brazo])
+
+        # **El cíclico**, casi recto, del suelo entre los pies hasta el puño
+        # entre las rodillas.
+        zb_ = OJOS_Z - 0.28
+        base = Vector((x, Y_SUELO, zb_))
+        camino = [base + Vector(d) for d in (
+            (0, 0.0, 0.0), (0, 0.22, 0.02), (0, 0.44, 0.06), (0, 0.58, 0.11))]
+        bm = bmesh.new()
+        for a, b in zip(camino, camino[1:]):
+            _cano_en(bm, a, b, 0.015, 10)
+        punta = camino[-1]
+        _cano_en(bm, punta, punta + Vector((0, 0.12, 0.03)), 0.021, 10)
+        _cano_en(bm, base - Vector((0, 0.01, 0)), base + Vector((0, 0.05, 0)),
+                 0.05, 12)
+        tubo_c = _bm_a_objeto(f"ciclico-{n}-tubo", bm, "pomo")
+        dentro = _que_se_mueve(f"ciclico-{n}-profundidad", tuple(base),
+                               "cabeceo", (1, 0, 0), (-1, 1), (-12, 12),
+                               [tubo_c])
+        piezas += _que_se_mueve(f"ciclico-{n}", tuple(base), "alabeo",
+                                (0, 0, 1), (-1, 1), (10, -10), [dentro[0]])
+        piezas += dentro[1:]
+
+        # **Los pedales**, bajo el panel y por encima de las ventanas del
+        # suelo, uno por pie.
+        for lado, sx in (("izquierdo", -1), ("derecho", 1)):
+            px = x + sx * 0.12
+            zp = OJOS_Z - 0.62
+            pivote = (px, Y_SUELO + 0.02, zp + 0.04)
+            bm = bmesh.new()
+            bmesh.ops.create_cube(
+                bm, size=1.0,
+                matrix=Matrix.Translation((px, Y_SUELO + 0.17, zp))
+                @ Matrix.Rotation(math.radians(-20), 4, "X")
+                @ Matrix.Diagonal((0.075, 0.20, 0.016, 1.0)),
+            )
+            _cano_en(bm, (px, Y_SUELO + 0.08, zp + 0.02), pivote, 0.012, 8)
+            chapa = _bm_a_objeto(f"pedal-{n}-{lado}-chapa", bm, "metal")
+            piezas += _que_se_mueve(f"pedal-{n}-{lado}", pivote, "guinada",
+                                    (1, 0, 0), (-1, 1),
+                                    (14 * sx, -14 * sx), [chapa])
+
+    if puntos:
+        piezas.append(tornillos("tornillos", puntos))
+    return piezas
+
+
 # ── El aparato entero ─────────────────────────────────────────────────────
 
 
@@ -672,6 +1132,12 @@ def construir():
     ], material_="oliva-oscuro"))
 
     cristales(piezas)
+    # ── La cabina por dentro: ver «La cabina por dentro», arriba ─────────
+    dentro = juntar_por_material(
+        cabina_por_dentro() + forros(), "interior",
+        deja=lambda n: se_busca_por_nombre(n) or n.startswith("reloj-"))
+    dentro_de(FUSELAJE, dentro)
+    piezas += dentro
     piezas.append(numero())
     # Las antenas: la de cuchilla del techo y la del botalón.
     bm = bmesh.new()
