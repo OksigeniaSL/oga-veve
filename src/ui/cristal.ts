@@ -694,8 +694,12 @@ function cintaDeAltitud(
         En ámbar cuando no es el del sitio, y **no se castiga**: el
         instrumento sigue funcionando y mintiendo, que es exactamente lo que
         hace uno de verdad. Ver flight/altimetro.ts.
+
+        **Desde el peldaño de las letras, entera**: «QNH 1013» lleva una
+        palabra, y el número solo no dice nada —nunca un número solo—. Iba con
+        la marca de las cifras y salía en el primer peldaño, el de quien no lee.
       -->
-      <text data-cristal="qnh" x="${w / 2}" y="${h - 6}" ${MARCA_CIFRA}
+      <text data-cristal="qnh" x="${w / 2}" y="${h - 6}" ${MARCA_ROTULO}
             class="cr__qnh" text-anchor="middle"></text>
       <!--
         **Y la cota de la pista a la que se va, en grande**: el dibujo de una
