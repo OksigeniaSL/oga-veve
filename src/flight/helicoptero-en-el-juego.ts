@@ -70,9 +70,9 @@ export const SUPER_PUMA_EN_EL_JUEGO: AircraftConfig = {
   motoresA: [0, 0],
   alturaCritica: null,
   helicesContrarrotativas: false,
-  // El crucero recomendado de Airbus, 136 kt, y bajo: es un helicóptero de
-  // rescate y vuela a vista.
-  cruiseSpeed: 136 * NUDO,
+  // El crucero de su ficha, los 136 kt recomendados de Airbus, y bajo: es un
+  // helicóptero de rescate y vuela a vista.
+  cruiseSpeed: SUPER_PUMA.velocidades.crucero,
   alturaDeCrucero: 600,
   reglasDeVuelo: "visual",
   presurizacion: null,
@@ -88,22 +88,23 @@ export const SUPER_PUMA_EN_EL_JUEGO: AircraftConfig = {
   cuentaSoloSinIls: false,
   cantaLosMinimos: false,
   ventanillas: null,
-  // La VNE de la ficha, 167 kt (TCDS, III.8). Sin flaps; y sin límite propio
+  // La VNE de su ficha, 167 kt (TCDS, III.8). Sin flaps; y sin límite propio
   // para el tren fuera, que no lo da ninguna fuente a mano.
-  vmoKt: 167,
-  vleKt: 167,
+  vmoKt: SUPER_PUMA.velocidades.vne / NUDO,
+  vleKt: SUPER_PUMA.velocidades.vne / NUDO,
   vfePorMuesca: [],
   alivioDeFlaps: false,
   /*
    * **Las velocidades de un avión, puestas donde no molestan.** Un helicóptero
    * no tiene pérdida, ni rotación, ni decisión en la carrera: el juego las usa
    * para las bandas del anemómetro y los cantos de la carrera, y aquí no hay
-   * carrera. La de aproximación es la de un helicóptero que se acerca a un
-   * helipuerto, cuarenta nudos; las otras, por encima de la VNE, para que no
-   * se canten nunca.
+   * carrera. La de aproximación y la del circuito son las de su ficha, las de
+   * un helicóptero que llega a un helipuerto (ver `velocidades` en
+   * `super-puma.ts`); las otras, por encima de la VNE, para que no se canten
+   * nunca.
    */
-  approachSpeed: 40 * NUDO,
-  velocidadDeCircuito: 80 * NUDO,
+  approachSpeed: SUPER_PUMA.velocidades.aproximacion,
+  velocidadDeCircuito: SUPER_PUMA.velocidades.circuito,
   decisionSpeed: 170 * NUDO,
   rotationSpeed: 170 * NUDO,
   // Del morro al tren principal, de la ficha del rotor: 3,8 m y 1,5 m.

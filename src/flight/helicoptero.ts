@@ -209,6 +209,42 @@ export interface FichaDeHelicoptero {
    * `flight/relojes-del-helicoptero.ts`.
    */
   readonly relojes?: MarcasDeLosRelojes;
+  /**
+   * **Sus velocidades**, m/s, las de su manual: las que el juego le pregunta a
+   * cualquier aeronave y las que usa la ayuda de los peldaños de abajo. Estaban
+   * escritas a mano con las del Super Puma, y el UH-1H volaba con ellas por
+   * encima de su raya roja (enmienda H296 del ADR 0026). Son obligatorias: un
+   * helicóptero nuevo no hereda las de otro.
+   */
+  readonly velocidades: {
+    /**
+     * **El crucero**: hasta aquí pide la ayuda de estacionario con el cíclico
+     * a tope, y es el `cruiseSpeed` de su aeronave del juego.
+     */
+    readonly crucero: number;
+    /** **La que no se pasa nunca**, la VNE, indicada al nivel del mar. */
+    readonly vne: number;
+    /** **La de llegar a un helipuerto**, en el último tramo de la aproximación. */
+    readonly aproximacion: number;
+    /** **La del circuito**, la de virar a final. */
+    readonly circuito: number;
+  };
+  /**
+   * **Su autorrotación**, la que vuela la ayuda de los peldaños de abajo sin
+   * motor: el procedimiento del manual de la FAA (FAA-H-8083-21B, capítulo 11),
+   * que deja la velocidad y las alturas al manual de cada tipo. Ver
+   * `faseDeAutorrotacion`.
+   */
+  readonly autorrotacion: {
+    /** La velocidad del planeo, m/s. */
+    readonly velocidad: number;
+    /** Dónde se recoge —el morro arriba para frenar—, m de las ruedas. */
+    readonly recogida: number;
+    /** Dónde se nivela y se amortigua con el colectivo, m de las ruedas. */
+    readonly toma: number;
+    /** Lo más que sube el morro en la recogida, rad. */
+    readonly morro: number;
+  };
 }
 
 // ── Los mandos ───────────────────────────────────────────────────────────
@@ -753,10 +789,31 @@ function desvioDeLaEstela(enElPlano: number, enElDisco: number): number {
 
 /**
  * **Lo más deprisa que pide el cíclico a tope en la estabilización de estacionario**,
- * m/s sobre el suelo: los 136 nudos del crucero recomendado de Airbus. Era la mitad,
- * unos ochenta, y quien lo probaba no pasaba de ahí sin saber por qué.
+ * m/s sobre el suelo: el crucero de la ficha, y nunca tanto que el aire de frente
+ * pase de su VNE. Con el cíclico a tope se vuela a crucero, que es lo que hace quien
+ * lleva prisa; el que se quedaba en unos ochenta nudos no pasaba de ahí sin saber
+ * por qué.
+ *
+ * Era 70 m/s escrito a mano, los 136 nudos del crucero del Super Puma, y el UH-1H
+ * llegaba con él a 136,9 nudos, por encima de su raya roja de 124 (enmienda H296
+ * del ADR 0026). **Y el tope es la VNE en el aire, no en el suelo**: la ayuda pide
+ * velocidad sobre el suelo, sople lo que sople, y con treinta nudos de cara el
+ * UH-1H a 136 sobre el suelo iba a 166 por el aire, picando hasta tocar el suelo.
+ * Con viento de cola se queda en el crucero sobre el suelo, que es menos aire.
+ *
+ * `deCola` es el viento a lo largo del morro, m/s, positivo por detrás.
  */
-export const VA_EN_ESTACIONARIO = 70;
+export function vaEnEstacionario(f: FichaDeHelicoptero, deCola: number): number {
+  return Math.min(f.velocidades.crucero, HOLGURA_DE_LA_VNE * f.velocidades.vne + deCola);
+}
+
+/**
+ * **Cuánto por debajo de la VNE se queda la ayuda** con viento de cara: un tres
+ * por ciento, que es más de lo que se pasa su lazo de la velocidad al llegar
+ * (de 110,4 a 111,9 kt en el UH-1H). Sin holgura, con treinta nudos de cara
+ * llegaba a 125,5 kt de aire, por encima de su raya.
+ */
+const HOLGURA_DE_LA_VNE = 0.97;
 
 /**
  * **Lo que sube o baja el colectivo por segundo con la tecla**: de abajo a tope
@@ -794,24 +851,10 @@ const VUELTAS_QUE_SE_GUARDAN = 0.985;
  * **La autorrotación en la estabilización de estacionario**, la de los peldaños de
  * abajo: lo que hace sola cuando se paran los motores. Es el procedimiento del
  * manual de la FAA (FAA-H-8083-21B, capítulo 11, «Straight-In Autorotation»), que
- * pide las alturas y la velocidad al manual de cada helicóptero; el del Super Puma
- * no es público, así que:
- *
- * - **La velocidad**, 70 kt, m/s: la que el modelo ya prueba contra las vueltas sin
- *   motor de la ficha (TCDS R.002, III.9), cerca de la de menos potencia, que es la
- *   de menos bajada.
- * - **Dónde se recoge**, a cien pies de las ruedas: el alto de la horquilla de la
- *   FAA, de 40 a 100 ft según el helicóptero (FAA-P-8740-71), porque este es de los
- *   pesados y baja a once metros por segundo.
- * - **Dónde se nivela y se amortigua**, a quince pies: el alto de los 3 a 15 ft de
- *   la FAA para el tren al nivelar.
- * - **Cuánto sube el morro en la recogida**: lo que dio en la prueba la toma más
- *   suave sin que la cola llegue al suelo. Ver `autorrotacion.test.ts`.
+ * pide las alturas y la velocidad al manual de cada helicóptero: están en su
+ * ficha, `autorrotacion`, cada una con su fuente. Eran las del Super Puma
+ * escritas aquí, y el UH-1H las heredaba (enmienda H296 del ADR 0026).
  */
-export const VELOCIDAD_DE_AUTORROTACION = 70 * 0.514444;
-export const ALTURA_DE_RECOGIDA = 100 * 0.3048;
-export const ALTURA_DE_TOMA = 15 * 0.3048;
-const RECOGIDA_SIN_MOTOR = 20 * GRADO;
 
 /** Las tres partes de una autorrotación, en su orden. Ver `faseDeAutorrotacion`. */
 export type FaseDeAutorrotacion = "planeo" | "recogida" | "toma";
@@ -1585,7 +1628,7 @@ export class ModeloDeHelicoptero {
       /*
        * **En estacionario, el cíclico pide velocidad sobre el suelo**, y soltarlo
        * pide estar quieto encima del mismo sitio, sople lo que sople. Adelante y
-       * atrás, hasta `VA_EN_ESTACIONARIO`; a los lados, despacio, ir de lado, y
+       * atrás, hasta `vaEnEstacionario`; a los lados, despacio, ir de lado, y
        * deprisa, inclinarse para virar, que al soltar se nivela. La actitud que lo
        * da la busca este lazo, que aprende con su integral la del estacionario.
        *
@@ -1634,12 +1677,13 @@ export class ModeloDeHelicoptero {
         alSitioAdelante = (dx * sen - dz * cos) * ir;
         alSitioDerecha = (dx * cos + dz * sen) * ir;
       }
+      const va = vaEnEstacionario(this.ficha, this.viento.x * sen - this.viento.z * cos);
       const sinTocar =
         fase === "planeo"
-          ? VELOCIDAD_DE_AUTORROTACION
+          ? this.ficha.autorrotacion.velocidad
           : fase !== null
             ? 0
-            : -piloto.cabeceo * VA_EN_ESTACIONARIO + alSitioAdelante;
+            : -piloto.cabeceo * va + alSitioAdelante;
       const errAdelante = sinTocar - adelante;
       const errDerecha = (piloto.alabeo * 8 + alSitioDerecha) * (1 - deprisa) - derecha * (1 - deprisa);
       /*
@@ -1678,7 +1722,9 @@ export class ModeloDeHelicoptero {
        * guarda el rotor y lo deja más alto y sin velocidad (la misma página).
        */
       const tope =
-        fase === "recogida" ? RECOGIDA_SIN_MOTOR * Math.max(0.15, Math.min(1, -s.velocity.y / 6)) : 12 * GRADO;
+        fase === "recogida"
+          ? this.ficha.autorrotacion.morro * Math.max(0.15, Math.min(1, -s.velocity.y / 6))
+          : 12 * GRADO;
       this.cabeceoPedido =
         fase === "toma"
           ? this.ficha.actitudDeEstacionario.cabeceo
@@ -1770,16 +1816,30 @@ export class ModeloDeHelicoptero {
          * subiendo: solo con lo segundo, el paso llegaba tarde y de más, el
          * helicóptero subía un metro, se soltaba el paso y caía con el rotor ya
          * gastado a 2,3 m/s, que es romper el tren.
+         *
+         * **Y en el planeo, con lo que les falta ahora y no solo con lo que se ha
+         * ido sumando.** El paso se movía solo sumando, a cuatro veces lo que se
+         * pasaban las vueltas por segundo, y llegaba tarde y de más: en el UH-1H la
+         * palanca iba y venía de abajo a tres cuartos cada seis segundos, las
+         * vueltas de 263 a 380 —su raya está en 339— y el helicóptero subía y
+         * picaba con ella; tocaba a 8,8 m/s. Con una parte que sigue a las vueltas
+         * al momento y la suma más lenta, el paso se mueve poco, como lo pide su
+         * manual («carefully raising the Collective (1/10 – 1/20 of movement
+         * range)», DCS UH-1H, 9.7), y se posa a 1,1 m/s. El Super Puma, con su
+         * rotor más pesado, no oscilaba; con esto toca un par de centésimas más
+         * suave (enmienda H296 del ADR 0026).
          */
         const vueltas = this.vueltas / this.ficha.rotor.vueltas;
         const falta = -Math.max(0.5, 0.4 * ruedas) - s.velocity.y;
-        const ritmo = fase === "toma" ? acotar(0.4 * falta, 1) : acotar(4 * (vueltas - 1), 1);
+        const ritmo = fase === "toma" ? acotar(0.4 * falta, 1) : acotar(vueltas - 1, 1);
         this.colectivoSuave = Math.max(0, Math.min(1, this.colectivoSuave + ritmo * dt));
         // Lo aprendido, lo de ahora: si vuelve el motor, se sigue desde aquí y sin tirón.
         this.colectivoAprendido = this.colectivoSuave;
         this.subidaPedida = s.velocity.y;
         salida.colectivo =
-          fase === "toma" ? Math.max(0, Math.min(1, this.colectivoSuave + Math.min(0.25, 0.12 * falta))) : this.colectivoSuave;
+          fase === "toma"
+            ? Math.max(0, Math.min(1, this.colectivoSuave + Math.min(0.25, 0.12 * falta)))
+            : Math.max(0, Math.min(1, this.colectivoSuave + 4 * (vueltas - 1)));
       } else if (posado && pide <= 0) {
         this.subidaPedida = 0;
         salida.colectivo = this.colectivoSuave = Math.max(0, this.colectivoSuave - 0.25 * dt);
@@ -1874,7 +1934,11 @@ export class ModeloDeHelicoptero {
     if (s.onGround || (piloto.motores && this.arranque >= 0.75)) return (this.faseSinMotor = null);
     const ruedas = s.heightAboveGround - Math.max(...this.ficha.ruedas.map((r) => r.z));
     const ahora: FaseDeAutorrotacion =
-      ruedas < ALTURA_DE_TOMA ? "toma" : ruedas < ALTURA_DE_RECOGIDA ? "recogida" : "planeo";
+      ruedas < this.ficha.autorrotacion.toma
+        ? "toma"
+        : ruedas < this.ficha.autorrotacion.recogida
+          ? "recogida"
+          : "planeo";
     if (this.faseSinMotor === null || ORDEN_DE_FASE[ahora] > ORDEN_DE_FASE[this.faseSinMotor]) this.faseSinMotor = ahora;
     return this.faseSinMotor;
   }
