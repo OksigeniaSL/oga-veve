@@ -40087,7 +40087,15 @@ export class Game {
      * techo, encima del parabrisas, a menos de medio metro de los ojos, como
      * en el Twin Otter de verdad. Ver `_cuadrante_de_techo` en `modelos/comun.py`.
      */
-    const conConsolaDeTecho = !!this.aircraft.helicoptero || this.aircraft.id === "jaz-50";
+    /*
+     * **Y en la del JAZ 20** (H287): con el travesaño del parabrisas a 13°
+     * sobre los ojos, que es lo que pide un 172, la brújula cuelga a setenta
+     * centímetros de la cara, y en el teléfono, en lo más alto de la
+     * pantalla, cae tan de lado que el plano de sesenta le cortaba la mitad
+     * de arriba de la caja.
+     */
+    const conConsolaDeTecho =
+      !!this.aircraft.helicoptero || this.aircraft.id === "jaz-50" || this.aircraft.id === "jaz-20";
     const cercano =
       pasillo && this.elPasillo()?.pantalla
         ? CERCANO_EN_LA_CABINA
