@@ -14,7 +14,10 @@
  * - **la altitud con la ventanilla ALT**: la cifra, la altura pedida en
  *   magenta y sus dos teclas, de tamaño de dedo;
  * - **el rumbo**: la cifra con la rosa que gira;
- * - **el tren y los flaps**: las luces de las patas y los grados.
+ * - **el tren y los flaps**: las luces de las patas y los grados;
+ * - y en el helicóptero de agujas, **el rotor**: sus vueltas, que es lo
+ *   primero que se mira en uno. Tocarla pone grande la columna de sus relojes,
+ *   que sin tren ni flaps no tenía losa que la abriera.
  *
  * Una fila baja encima de los pedales, para que por encima quede el avión y el
  * horizonte. Y **tocar una losa pone grande la pantalla de la que sale** —la
@@ -54,6 +57,7 @@ import {
   type Familia,
 } from "./familia";
 import { DIBUJOS } from "./senal";
+import { helicopteroDePerfil } from "./dibujos-del-helicoptero";
 import { decima, escribir, poner } from "./si-cambia";
 import { seVeEnPantalla } from "./explicaciones";
 import type { DatosDelTablero } from "./tablero";
@@ -214,6 +218,18 @@ export class CuadroDelTelefono {
           <span class="tel__cifra" data-tel="hdg">000</span>
         </button>
         ${
+          c.relojesDelRotor
+            ? `<button type="button" class="tel__losa tel__losa--rotor"
+                       data-tel-grande="motor" aria-label="${t("hud.telGrande")}">
+                 ${rotulo("ROTOR")}
+                 <span class="tel__dibujo" data-hasta="${LETRAS_DESDE - 1}">
+                   <svg viewBox="0 0 24 24" aria-hidden="true">${helicopteroDePerfil(12, 12, 10.5)}</svg>
+                 </span>
+                 <span class="tel__cifra" data-tel="rotor">0</span>
+               </button>`
+            : ""
+        }
+        ${
           patas || conFlaps
             ? `<button type="button" class="tel__losa tel__losa--mandos"
                        data-tel-grande="motor" aria-label="${t("hud.telGrande")}">
@@ -341,5 +357,7 @@ export class CuadroDelTelefono {
     const luces = lucesDeLasPatas(this.luces.length, d.tren, d.trenDeMorro);
     this.luces.forEach((l, k) => poner(l, "data-luz", luces[k] ?? luzDeTren(d.tren)));
     escribir(this.pieza("flaps"), String(Math.round(enLaMuesca(c.flaps, d.flaps))));
+    // Las vueltas del rotor, las de la aguja corta del doble tacómetro.
+    if (d.relojes) escribir(this.pieza("rotor"), String(Math.round(d.relojes.rotor)));
   }
 }

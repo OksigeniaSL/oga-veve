@@ -37,6 +37,7 @@ import {
   PIES,
   valorDeMotor,
   type Cuadro,
+  type Escala,
 } from "./cuadro";
 import { enLaMuesca } from "../flight/flaps";
 import { temperaturaExterior, type Aire } from "../flight/atmosphere";
@@ -67,9 +68,12 @@ import {
 import type { Franja } from "../flight/tcas";
 import { dibujarLaCarta, pixelesPorMetro, siQuedaCamino as lejos, type Mapa } from "./carta";
 import { PUNTOS_A_FONDO, type PerfilEnElCuadro } from "../flight/perfil-vertical";
-import { retratoDe, TAMANO_DE_RETRATO } from "./retratos";
+import { retratoDe, tieneRetrato, TAMANO_DE_RETRATO } from "./retratos";
+import { helicopteroDePerfil } from "./dibujos-del-helicoptero";
 import { anguloDelDial, pantallaVms } from "./vms";
 import { bandasDelRotor, FLI, NR_MAXIMO, type LecturaDeLaVms } from "../flight/vms";
+import type { LecturaDeLosRelojes } from "../flight/relojes-del-helicoptero";
+import { columnaDelRotor, type AgujaDelRotor } from "./relojes-del-rotor";
 import { llevaVentanillaDeAltitud } from "../flight/altitud-seleccionada";
 import { decima as n1, escribir, poner } from "./si-cambia";
 import { partirLaGlosa } from "./glosas-del-fma";
@@ -334,6 +338,12 @@ export interface DatosDelTablero {
    * `flight/vms.ts`.
    */
   readonly rotor?: LecturaDeLaVms | null;
+  /**
+   * **Los relojes del helicóptero de agujas**: el doble tacómetro, el par, la
+   * temperatura de escape y el generador de gas. `null` en lo que no los lleva.
+   * Ver `flight/relojes-del-helicoptero.ts`.
+   */
+  readonly relojes?: LecturaDeLosRelojes | null;
 }
 
 /**
@@ -1000,7 +1010,12 @@ export class Tablero {
     return `
       <g data-caja="seispack">${SixPack.grupo(c)}</g>
       <g data-caja="motor" transform="translate(${motor.x} ${BANDA.y})">
-        ${columnaDeMotor(motor.ancho, BANDA.alto, c)}
+        ${
+          // El helicóptero de agujas lleva aquí los relojes del motor y del rotor.
+          c.relojesDelRotor
+            ? columnaDelRotor(motor.ancho, BANDA.alto, c)
+            : columnaDeMotor(motor.ancho, BANDA.alto, c)
+        }
       </g>
       <g data-caja="placa" transform="translate(${placa.x} ${BANDA.y})">
         <!--
@@ -1086,6 +1101,15 @@ export class Tablero {
     const lado = 4;
     const w = ancho - lado * 2;
     const h = (w * TAMANO_DE_RETRATO.alto) / TAMANO_DE_RETRATO.ancho;
+    /*
+     * **El que no tiene retrato todavía**, el UH-1H en desarrollo, lleva su
+     * silueta: con la dirección de un retrato que no existe, el navegador
+     * pintaba el icono de imagen rota en medio del cuadro.
+     */
+    if (!tieneRetrato(a.id))
+      return a.helicoptero
+        ? `<g class="tablero__silueta">${helicopteroDePerfil(ancho / 2, BANDA.alto / 2, w * 0.36)}</g>`
+        : "";
     return `<image href="${retratoDe(a.id)}" x="${lado}" y="${BANDA.alto / 2 - h / 2}"
       width="${w}" height="${h}" preserveAspectRatio="xMidYMid meet"
       class="tablero__retrato" data-tarjeta-avion="" />`;
@@ -1214,6 +1238,7 @@ export class Tablero {
     this.ecos = "";
     this.relieve = null;
     this.vmsFli = [];
+    this.relojes = null;
     this.bandasDelRotor = a.helicoptero ? bandasDelRotor(a.helicoptero) : null;
     if (this.familia === "esferas") this.seisPack.bind(raiz);
   }
@@ -1314,6 +1339,7 @@ export class Tablero {
     }
     this.motores(c, d, dt, cifras);
     if (this.familia === "helicoptero") this.vms(d.rotor ?? null, dt, cifras);
+    if (c.relojesDelRotor) this.relojesDelRotor(c, d.relojes ?? null, dt, cifras);
     this.mandos(d, cifras);
     // Los avisos, en todas las familias: la avioneta también se cae.
     this.avisos(raiz, d, dt);
@@ -1976,6 +2002,60 @@ export class Tablero {
       if (mando)
         poner(mando, "width", n1(pedido * Number(mando.dataset.ancho)));
       this.pieza(`[data-motor="${i}"]`)?.classList.toggle("cr--tope", f > 0.95);
+    }
+  }
+
+  /** Lo que marcan el par, la EGT y el N1, en coma flotante. Ver `relojesDelRotor`. */
+  private relojes: { par: number; egt: number; n1: number } | null = null;
+
+  /**
+   * **Los relojes del helicóptero de agujas**: las cinco agujas y las tres
+   * lecturas.
+   *
+   * El rotor y la turbina van tal cual, como el NR de la VMS: los sostiene el
+   * regulador, y si caen tiene que verse en el momento. El par, la temperatura
+   * y el generador de gas siguen al modelo con el retraso de la aguja del FLI.
+   * La lectura se pone ámbar en el arco ámbar y roja pasada la raya, como el
+   * depósito en su reserva.
+   */
+  private relojesDelRotor(c: Cuadro, l: LecturaDeLosRelojes | null, dt: number, cifras: boolean): void {
+    const r = c.relojesDelRotor;
+    if (!r || !l) return;
+    const antes = this.relojes ?? { par: l.par, egt: l.egt, n1: l.n1 };
+    const ahora = {
+      par: conRetardo(antes.par, l.par, dt, SIGUE_EL_FLI),
+      egt: conRetardo(antes.egt, l.egt, dt, SIGUE_EL_FLI),
+      n1: conRetardo(antes.n1, l.n1, dt, SIGUE_EL_FLI),
+    };
+    this.relojes = ahora;
+    const valores: Record<AgujaDelRotor, readonly [Escala, number]> = {
+      motor: [r.motor, l.motor],
+      rotor: [r.rotor, l.rotor],
+      par: [r.par, ahora.par],
+      egt: [r.egt, ahora.egt],
+      n1: [r.n1, ahora.n1],
+    };
+    for (const que of Object.keys(valores) as AgujaDelRotor[]) {
+      const [e, v] = valores[que];
+      poner(
+        this.pieza(`[data-rotor-aguja="${que}"]`),
+        "transform",
+        `rotate(${n1(anguloEn(e.barrido, enLaEscala(e, v)))})`,
+      );
+    }
+    if (!cifras) return;
+    const lecturas: readonly [AgujaDelRotor, Escala, number, string][] = [
+      ["par", r.par, ahora.par, String(Math.round(ahora.par))],
+      ["egt", r.egt, ahora.egt, String(Math.round(ahora.egt))],
+      ["n1", r.n1, ahora.n1, ahora.n1.toFixed(1)],
+    ];
+    for (const [que, e, v, texto] of lecturas) {
+      const el = this.pieza(`[data-rotor-cifra="${que}"]`);
+      escribir(el, texto);
+      const f = enLaEscala(e, v);
+      const ambar = e.arcos.some((a) => a.color === "ambar" && f >= a.desde && f <= a.hasta);
+      el?.classList.toggle("cr--reserva", ambar);
+      el?.classList.toggle("cr--poco", e.raya !== null && f > e.raya + 1e-6);
     }
   }
 

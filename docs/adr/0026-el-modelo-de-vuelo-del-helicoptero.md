@@ -1,6 +1,6 @@
 # ADR 0026 — El modelo de vuelo del helicóptero, sobre el Super Puma
 
-**Fecha**: 2026-11-11 · **Estado**: aceptada; hechos los cuatro pasos, y desde el 12-11 en el hangar de Tenerife Norte como el JAZ 70 Kirikiri'i · enmendada el 19-12 con la ficha y el vuelo del UH-1H (H286), con su modelo en 3D (H288) y con su sonido (H289) · **Amplía**: [ADR 0002](0002-modelo-de-vuelo-propio.md)
+**Fecha**: 2026-11-11 · **Estado**: aceptada; hechos los cuatro pasos, y desde el 12-11 en el hangar de Tenerife Norte como el JAZ 70 Kirikiri'i · enmendada el 19-12 con la ficha y el vuelo del UH-1H (H286), con su modelo en 3D (H288), con su sonido (H289) y con su cuadro de relojes (H290) · **Amplía**: [ADR 0002](0002-modelo-de-vuelo-propio.md)
 
 ## Contexto
 
@@ -957,7 +957,8 @@ siete de las dieciocho.
 
 ### Lo que queda
 
-- **La cabina de relojes**, la otra familia de cabina, con el par en psi como lo marca el UH-1H.
+- **La cabina de relojes**, la otra familia de cabina, con el par en psi como lo marca el UH-1H. **Hecho** en el
+  cuadro plano: ver la enmienda H290. La cabina en 3D, por dentro, sigue sin hacer.
 - **El sonido de dos palas**, que no es el de cuatro. **Hecho**: ver la enmienda H289.
 - **El modelo en 3D**, de las tres vistas del CR-3144 (p. 215). **Hecho**: ver la enmienda H288.
 - **Ofrecerlo en el hangar**, con su sitio en Paraguay, cuando estén las tres cosas. Al entrar en el juego hay que mirar
@@ -1180,3 +1181,107 @@ su máximo a cuatro metros por segundo y a siete vuelve a lo de nivelado.
 - **El tono del T53**: ver arriba.
 - **Oírlo.** El banco mide la onda; nadie lo ha escuchado con auriculares. El viraje cerrado se mira en la prueba y no
   en el juego.
+
+
+## Enmienda H290 (19-12-2026): el UH-1H, cuarta parte: su cuadro de relojes (#199)
+
+El cuadro plano del UH-1H, el de agujas. Con `?avion=uh-1h` en el servidor de desarrollo; sigue fuera del hangar, y no
+entran ni las voces ni la cabina en 3D.
+
+### De qué familia es
+
+**De esferas**, la de las avionetas, y no una familia nueva: lleva los seis de vuelo en su sitio de siempre y, en la
+columna de motor, sus relojes de helicóptero. Lo decide la ficha: un helicóptero que trae las marcas de sus relojes
+(`relojes` en `FichaDeHelicoptero`) va con el cuadro de esferas, y el que no, con el de pantallas (`familiaDe` en
+`ui/familia.ts`). El Super Puma no las trae, y su cuadro no cambia. La retícula, la regla de anclaje y lo que se ve en
+cada peldaño son los de cualquier cuadro de esferas; el UH-1H no decide nada de eso.
+
+### Lo que lleva la columna
+
+De arriba abajo (`ui/relojes-del-rotor.ts`), con las escalas en `relojesDelRotorDe` (`ui/cuadro.ts`) y lo que marca
+cada aguja en `lecturaDeLosRelojes` (`flight/relojes-del-helicoptero.ts`):
+
+- **El doble tacómetro**, grande: la escala de la turbina libre por fuera (ENGINE, en cientos de rpm) y la del rotor
+  por dentro (ROTOR, en decenas), con la aguja larga de la turbina encima de la corta del rotor. Las escalas están
+  puestas para que las 6.600 de la turbina caigan donde las 324 del rotor: con el motor moviendo el rotor las dos
+  agujas van juntas, y al cortarlo se separan. Sin lectura, como el de verdad.
+- **El torquímetro** (TORQUE, PSI), **la temperatura de escape** (EXH TEMP, °C ×100), **el generador de gas** (N1, %) y
+  **el depósito**, con su lectura debajo de la aguja como los demás relojes de motor del juego.
+- Debajo de cada uno, **su glosa traducida**, en pequeño: el rótulo no se traduce y ella sí.
+
+Sin la barra del gas de las avionetas: el gas lo lleva el regulador, y lo que mueve quien vuela es el colectivo.
+
+**En el teléfono**, una losa más, la del rotor: sus vueltas, con el helicóptero dibujado donde irá «ROTOR» mientras no
+se lee. Tocarla pone grande la columna de los relojes, que sin tren ni flaps no tenía losa que la abriera. Y **sin
+ventanilla ALT** en ninguna de las dos vistas: el UH-1H no lleva automático que sostenga una altura pedida, y la
+llevaba porque su turboeje suena de prestado a turbohélice (`llevaVentanillaDeAltitud`).
+
+**Las tarjetas del rotor y del par** del HUD, encima del cuadro, en las unidades de sus relojes: ROTOR en rpm y
+TORQUE en psi, y no el NR y el TQ en tanto por ciento del Super Puma. Un 77 % al lado de una aguja en 39 psi eran dos
+instrumentos que no decían lo mismo.
+
+**En la placa, su silueta**: no tiene retrato del hangar todavía, y con la dirección de uno que no existe el navegador
+pintaba el icono de una imagen rota en medio del cuadro. La silueta es la del helicóptero de los pictogramas, con
+ruedas; la del UH-1H lleva patines.
+
+**Y su direccional no se va**, aunque su cuadro sea de esferas: el UH-1H lleva brújula giromagnética, esclava del
+imán, y no el giróscopo libre que en una avioneta hay que poner en hora desde Taguató (`elDireccionalSeVa` en
+`game.ts`). Por verificar con el TM.
+
+**Sin explicación al tocarlos**, todavía: la del motor de los aviones habla de hélices y de reactores, y la del reloj
+del rotor del Super Puma, de sus dos turbinas. Las suyas van con voz grabada, y las voces no entran en esta parte.
+
+### Las marcas, y de dónde salen
+
+El manual del operador, el **TM 55-1520-210-10** del Ejército de los Estados Unidos, no se ha encontrado entero en
+abierto. Sus marcas del capítulo 5 se han leído en la copia que trae **el manual de vuelo del UH-1H de DCS**
+(Belsimtek, apartado 5.1), que las reproduce con sus colores. **Por verificar con la figura 5-1 del TM.**
+
+| Reloj | Marca | De dónde |
+| --- | --- | --- |
+| Rotor | Verde de 314 a 324 rpm; ámbar de 294 a 314 y de 324 a 339; raya roja en 294 y en 339 | Las vueltas, CR-3144, p. 214 (con motor y sin él); los colores, la regla de la VMS (`bandasDelRotor`) |
+| Turbina | Verde de 6.396 a 6.600 rpm, raya en 6.600 | Las 324 del rotor son las 6.600 de la turbina («6600/324», DCS); la banda, la del rotor con motor por esa relación (las 314 son 6.396; la copia de DCS arranca con el gas a «6400-6600») |
+| Par | Verde de 0 a 50 psi, raya en 50 | «Data Plate Torque (50 PSI in this case)», DCS 5.1; es el tope de la transmisión, los 1.100 shp de la H286 |
+| EGT | Verde de 400 a 610 °C, ámbar de 610 a 625, raya en 625 | DCS 5.1: «Continuous (green)», treinta minutos de 610 a 625, y 625 como máximo |
+| N1 | Verde de 70 a 101,5 %, raya en 101,5 | La raya, DCS 5.1; el pie del verde, el ralentí de 68 a 72 % del mismo manual |
+
+**El color que no es el del manual.** La copia leída pinta de rojo la banda de 610 a 625 °C, la de treinta minutos. Aquí
+va ámbar, con la raya roja en 625: el documento de diseño de las cabinas da **ámbar a lo que se acerca al límite y rojo
+al límite**, y una banda que se admite media hora es lo primero. Lo mismo el rotor: sus colores no se han leído, y
+llevan los de la VMS del Super Puma, que son los de la regla de los instrumentos de helicóptero.
+
+**Lo que no es del manual, y se dice:** el fondo de cada esfera (7.000 rpm de turbina, 60 psi, 1.000 °C, 110 %) y cada
+cuánto va una cifra son dibujo; que el verde del par empiece en cero y el del N1 en el ralentí no está en lo leído; los
+760 °C de arrancar, cinco segundos, no van en la escala.
+
+### Lo que marca cada aguja
+
+El modelo de vuelo no lleva ni el N1 ni la temperatura: lleva el par y la potencia. Así que:
+
+- **El rotor y la turbina**, de las vueltas del modelo, con la misma cuenta de la VMS que casa la turbina al rotor
+  mientras lo mueve.
+- **El par**, el del modelo por los 50 psi: el cien por cien del modelo es el tope de la transmisión.
+- **El N1 y la EGT**, del ralentí a la raya en línea recta con lo que da el motor frente a lo que podría dar con este
+  aire **sin el tope de la caja**. Para eso `EstadoDelRotor` trae ahora `potenciaDelMotor`, opcional: con el tope, al
+  nivel del mar el UH-1H llega a los 50 psi con el motor a 1.100 de sus 1.400 shp —N1 del 94,8 % y la EGT en 577 °C—,
+  y en altura es al revés: el motor llega a su raya antes que la caja. La recta es **supuesta**: no hay una curva del
+  T53 a mano. El Super Puma no la lee; su VMS sigue con la potencia del aire con el tope, como estaba.
+
+Volado en el modelo al nivel del mar y con 3.629 kg (`relojes-del-helicoptero.test.ts`), en estacionario y a 80 kt
+todo queda en el verde, y a 80 kt con menos par que parado.
+
+### El anemómetro
+
+**Sin los arcos de un ala.** El verde de una avioneta empieza en su pérdida, y un rotor no la tiene: lleva solo la raya
+roja. La raya es la `vmoKt` de la ficha en desarrollo, que todavía es la del Super Puma: la de nunca pasar del UH-1H
+no se ha encontrado en abierto (ver «Lo que no se ha comprobado» de la H286).
+
+### Lo que no se ha comprobado
+
+- **La figura 5-1 del TM 55-1520-210-10**, que es la fuente de verdad de las marcas: se han leído de segunda mano.
+- **Los colores de verdad del doble tacómetro** y el fondo de cada esfera.
+- **La cabina en 3D**, por dentro: no está hecha, y sus relojes no se pintan.
+- **Las explicaciones de sus relojes**, con su voz.
+- **Mirado en el navegador** (`scripts/ver-cuadro-del-uh-1h.mjs`, con la Intel): los cuatro peldaños, y en el juego a
+  1280×800, 900×600 y 915×412, en estacionario a 15 m y a 79 kt. Las tarjetas en rpm y psi no salen en esas fotos:
+  llegaron después.

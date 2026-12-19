@@ -368,6 +368,7 @@ import type { Lluvia } from "./world/meteo";
 import { createAircraftMesh, type AircraftMesh } from "./world/aircraft-mesh";
 import { HelicopteroComoModelo, estabilizacionDelPeldano } from "./flight/fdm-helicoptero";
 import { lecturaDeLaVms, type LecturaDeLaVms } from "./flight/vms";
+import { lecturaDeLosRelojes, type LecturaDeLosRelojes } from "./flight/relojes-del-helicoptero";
 import { escalaDelRotor, type EscalaDeDial } from "./ui/vms";
 import { sonidoDelRotor } from "./audio/rotor";
 import { RITMO_DEL_COLECTIVO, VELOCIDAD_DE_AUTORROTACION } from "./flight/helicoptero";
@@ -26147,6 +26148,8 @@ export class Game {
         reversas: this.reversa.estados,
         // Y en el helicóptero, la VMS: el FLI, el rotor y sus turbinas. Ver `flight/vms.ts`.
         rotor: this.laVms,
+        // Y en el de agujas, sus relojes. Ver `flight/relojes-del-helicoptero.ts`.
+        relojes: this.losRelojes,
       },
     );
     // Lo que se ve de lo que nombra la instructora, con la cámara y el cuadro de este paso.
@@ -36977,6 +36980,22 @@ export class Game {
   }
   private vmsDeAhora: { reloj: number; flight: unknown; lectura: LecturaDeLaVms } | null = null;
 
+  /**
+   * **Lo que marcan los relojes del helicóptero de agujas** en este paso, de
+   * la misma cuenta que la VMS. `null` en lo que no los lleva. Ver
+   * `flight/relojes-del-helicoptero.ts`.
+   */
+  private get losRelojes(): LecturaDeLosRelojes | null {
+    if (!(this.flight instanceof HelicopteroComoModelo)) return null;
+    const ficha = this.flight.modelo.ficha;
+    if (!ficha.relojes) return null;
+    return lecturaDeLosRelojes(
+      ficha,
+      this.flight.modelo.rotor(),
+      temperaturaExterior(this.flight.state.position.y, this.flight.aireDelDia()),
+    );
+  }
+
   /** La escala del reloj del rotor de este helicóptero, de su ficha; una vez por aeronave. */
   private laEscalaDelRotor(): EscalaDeDial | null {
     if (!this.aircraft.helicoptero) return null;
@@ -38174,7 +38193,14 @@ export class Game {
    * Ver `seVa` y `PELDANOS_QUE_LO_PONEN`.
    */
   private get elDireccionalSeVa(): boolean {
-    return seVa({ esferas: familiaDe(this.aircraft) === "esferas", peldano: this.tier.avisos });
+    /*
+     * El del helicóptero de agujas, no, aunque su cuadro sea de esferas: el
+     * UH-1H lleva brújula giromagnética, esclava del imán, y no el giróscopo
+     * libre de una avioneta que hay que poner en hora. Por verificar con el TM
+     * 55-1520-210-10 (enmienda H290 del ADR 0026).
+     */
+    const esferas = familiaDe(this.aircraft) === "esferas" && !this.aircraft.helicoptero;
+    return seVa({ esferas, peldano: this.tier.avisos });
   }
 
   /**

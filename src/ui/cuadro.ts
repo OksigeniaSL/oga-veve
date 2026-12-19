@@ -50,6 +50,9 @@ import { familiaDe, patasDe, type Familia } from "./familia";
 import { PALETA } from "./paleta";
 import { vfeDeAterrizaje } from "../flight/limites";
 import { anguloDePerdida, sustentacionDeLosFlaps } from "../flight/flaps";
+import type { FichaDeHelicoptero } from "../flight/helicoptero";
+import { vueltasNominales } from "../flight/relojes-del-helicoptero";
+import { bandasDelRotor } from "../flight/vms";
 
 /**
  * Las tres conversiones del cuadro de mandos, en un solo sitio.
@@ -128,6 +131,11 @@ export interface Escala {
   readonly arcos: readonly Arco[];
   /** La raya roja del límite, en fracción del recorrido, si la lleva. */
   readonly raya: number | null;
+  /**
+   * Y **la del límite de abajo**, en la escala que lo tiene por los dos lados:
+   * las vueltas del rotor, que ni se embala ni se cae.
+   */
+  readonly rayaDeAbajo?: number;
   /**
    * Dónde va el rótulo: abajo, en el hueco que deja el barrido, o **dentro**,
    * por encima del eje, en la esfera que da la vuelta entera y no tiene hueco.
@@ -332,6 +340,31 @@ export interface Cuadro {
   readonly combustible: Escala;
   /** Cuántas luces de tren: ninguna en el de tren fijo. Ver `patasDe`. */
   readonly patas: number;
+  /**
+   * **Los relojes del motor y del rotor de un helicóptero de agujas**, en el
+   * sitio del tacómetro de la avioneta, o `null` en los demás. Ver
+   * `relojesDelRotorDe`.
+   */
+  readonly relojesDelRotor: RelojesDelRotor | null;
+}
+
+/**
+ * **El cuadro de motor de un helicóptero de agujas**: el del UH-1H.
+ *
+ * Cinco escalas en cuatro esferas: el doble tacómetro lleva dos, la de la
+ * turbina por fuera y la del rotor por dentro, **puestas para que las dos
+ * agujas vayan juntas** —las 6.600 de la turbina caen donde las 324 del
+ * rotor—, que es como se lee de verdad: si se separan, el motor ya no mueve
+ * el rotor. Y el torquímetro, la temperatura de escape y el generador de gas.
+ */
+export interface RelojesDelRotor {
+  /** La turbina libre, por fuera: ENGINE, en cientos de rpm. */
+  readonly motor: Escala;
+  /** El rotor, por dentro: ROTOR, en decenas. */
+  readonly rotor: Escala;
+  readonly par: Escala;
+  readonly egt: Escala;
+  readonly n1: Escala;
 }
 
 /**
@@ -350,6 +383,9 @@ export type Instrumento =
   | "dg"
   | "vsi"
   | Motor
+  /** El doble tacómetro y la temperatura de escape del helicóptero de agujas. */
+  | "rotor"
+  | "egt"
   | "flaps"
   | "fuel"
   | "tren";
@@ -364,7 +400,9 @@ export function instrumentosDe(a: AircraftConfig): readonly Instrumento[] {
     "tc",
     "dg",
     "vsi",
-    ...Array.from({ length: c.motores }, () => c.queMarca),
+    ...(c.relojesDelRotor
+      ? (["rotor", "par", "egt", "n1"] as const)
+      : Array.from({ length: c.motores }, () => c.queMarca)),
     "fuel",
     ...(c.escalaDeFlaps ? (["flaps"] as const) : []),
     ...(c.patas > 0 ? (["tren"] as const) : []),
@@ -635,6 +673,112 @@ function motorDe(a: AircraftConfig, queMarca: Motor): Escala {
   };
 }
 
+/**
+ * **Las escalas de los relojes de un helicóptero de agujas**, de las marcas de
+ * su ficha (`relojes` en `FichaDeHelicoptero`), o `null` si no las lleva.
+ *
+ * Las marcas son del manual; **el fondo de cada esfera y cada cuánto va una
+ * cifra son dibujo**: que la raya roja quede dentro con sitio por encima, y
+ * que quepan las cifras en una esfera del tamaño de una moneda.
+ *
+ * - **El doble tacómetro**: la turbina hasta 7.000 rpm, con cifras de mil en
+ *   mil escritas en cientos —el 66 son 6.600—, y el rotor con la misma vuelta
+ *   de aguja por cada rpm de turbina, así que su fondo es 7.000 entre la
+ *   relación de la caja. El rotor lleva las bandas de la VMS, las de la ficha
+ *   con la regla de los instrumentos de helicóptero: verde lo que se admite con
+ *   motor, ámbar lo que solo sin él, y una raya roja en cada límite
+ *   (`bandasDelRotor`). La turbina, verde lo mismo que el rotor con motor, que
+ *   es donde la lleva el regulador, y la raya en su tope.
+ * - **El torquímetro**, de cero a sesenta, verde hasta la raya.
+ * - **La EGT**, de cero a mil grados en cientos, con sus tres marcas.
+ * - **El N1**, de cero a ciento diez, verde del ralentí a la raya.
+ *
+ * Los fondos son supuestos: ninguna fuente leída da la esfera entera.
+ */
+export function relojesDelRotorDe(f: FichaDeHelicoptero): RelojesDelRotor | null {
+  const m = f.relojes;
+  if (!m) return null;
+  const nominal = vueltasNominales(f);
+  const relacion = m.turbina / nominal;
+  const fondoMotor = Math.ceil((m.turbina * 1.05) / 1000) * 1000;
+  const fondoRotor = fondoMotor / relacion;
+  const bandas = bandasDelRotor(f);
+  const pcARpm = (pc: number) => (pc / 100) * nominal;
+  const enRotor = (rpm: number) => rpm / fondoRotor;
+  const conMotor = bandas.conMotor.map(pcARpm) as [number, number];
+  const sinMotor = bandas.sinMotor.map(pcARpm) as [number, number];
+  const motor: Escala = {
+    rotulo: "ENGINE",
+    unidad: "×100",
+    min: 0,
+    max: fondoMotor,
+    barrido: DE_MOTOR,
+    marcas: marcasLineales(0, fondoMotor, 200, 1000, 1000, (r) => String(r / 100)),
+    arcos: [
+      {
+        color: "verde",
+        desde: (conMotor[0] * relacion) / fondoMotor,
+        hasta: (conMotor[1] * relacion) / fondoMotor,
+      },
+    ],
+    raya: (conMotor[1] * relacion) / fondoMotor,
+  };
+  const rotor: Escala = {
+    rotulo: "ROTOR",
+    unidad: "×10",
+    min: 0,
+    max: fondoRotor,
+    barrido: DE_MOTOR,
+    marcas: marcasLineales(0, Math.floor(fondoRotor / 10) * 10, 10, 50, 100, (r) =>
+      String(r / 10),
+    ).map((mk) => ({ ...mk, en: (mk.en * Math.floor(fondoRotor / 10) * 10) / fondoRotor })),
+    arcos: [
+      { color: "ambar", desde: enRotor(sinMotor[0]), hasta: enRotor(conMotor[0]) },
+      { color: "verde", desde: enRotor(conMotor[0]), hasta: enRotor(conMotor[1]) },
+      { color: "ambar", desde: enRotor(conMotor[1]), hasta: enRotor(sinMotor[1]) },
+    ],
+    raya: enRotor(sinMotor[1]),
+    rayaDeAbajo: enRotor(sinMotor[0]),
+  };
+  const fondoPar = Math.ceil((m.par * 1.1) / 10) * 10;
+  const par: Escala = {
+    rotulo: "TORQUE",
+    unidad: "PSI",
+    min: 0,
+    max: fondoPar,
+    barrido: DE_MOTOR,
+    marcas: marcasLineales(0, fondoPar, 2, 10, 10, (p) => String(p)),
+    arcos: [{ color: "verde", desde: 0, hasta: m.par / fondoPar }],
+    raya: m.par / fondoPar,
+  };
+  const fondoEgt = Math.ceil((m.egt.raya * 1.4) / 200) * 200;
+  const egt: Escala = {
+    rotulo: "EXH TEMP",
+    unidad: "°C ×100",
+    min: 0,
+    max: fondoEgt,
+    barrido: DE_MOTOR,
+    marcas: marcasLineales(0, fondoEgt, 50, 100, 200, (g) => String(g / 100)),
+    arcos: [
+      { color: "verde", desde: m.egt.verde[0] / fondoEgt, hasta: m.egt.verde[1] / fondoEgt },
+      { color: "ambar", desde: m.egt.ambar[0] / fondoEgt, hasta: m.egt.ambar[1] / fondoEgt },
+    ],
+    raya: m.egt.raya / fondoEgt,
+  };
+  const fondoN1 = Math.ceil((m.n1.raya * 1.05) / 10) * 10;
+  const n1: Escala = {
+    rotulo: "N1",
+    unidad: "%",
+    min: 0,
+    max: fondoN1,
+    barrido: DE_MOTOR,
+    marcas: marcasLineales(0, fondoN1, 5, 10, 20, (p) => String(p)),
+    arcos: [{ color: "verde", desde: m.n1.ralenti / fondoN1, hasta: m.n1.raya / fondoN1 }],
+    raya: m.n1.raya / fondoN1,
+  };
+  return { motor, rotor, par, egt, n1 };
+}
+
 /** Lo que marca una aguja de motor con este régimen, en su unidad. */
 export function valorDeMotor(c: Cuadro, regimen01: number): number {
   const r = Math.max(0, Math.min(1, Number.isFinite(regimen01) ? regimen01 : 0));
@@ -736,7 +880,15 @@ export function cuadroDe(a: AircraftConfig): Cuadro {
 
 function calcularCuadro(a: AircraftConfig): Cuadro {
   const velocidades = velocidadesDe(a);
-  const anemometro = anemometroDe(velocidades);
+  const relojesDelRotor = a.helicoptero ? relojesDelRotorDe(a.helicoptero) : null;
+  /*
+   * **El anemómetro de un helicóptero de agujas no lleva los arcos de un ala**:
+   * el verde de un avión empieza en su pérdida, y un rotor no la tiene. Lleva
+   * la raya roja de la que no se pasa y nada más mientras su ficha no traiga
+   * las marcas de su manual.
+   */
+  const deAla = anemometroDe(velocidades);
+  const anemometro = relojesDelRotor ? { ...deAla, arcos: [] } : deAla;
   const vsiMax = Math.max(
     2000,
     Math.ceil((ascensoMaximo(a) * PIES_POR_MINUTO) / 500) * 500,
@@ -767,6 +919,7 @@ function calcularCuadro(a: AircraftConfig): Cuadro {
     escalaDeFlaps: escalaDeFlapsDe(flaps),
     combustible: combustibleDe(a),
     patas: patasDe(a),
+    relojesDelRotor,
   };
 }
 

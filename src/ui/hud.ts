@@ -33,6 +33,7 @@ import {
   velocidadDelSonido,
 } from "../flight/atmosphere";
 import { topeDeLoSacado } from "../flight/limites";
+import { vueltasNominales } from "../flight/relojes-del-helicoptero";
 import { t, type TranslationKey } from "../i18n";
 import { leerTexto, ponerTexto } from "../datos/guardado";
 import { cuantaLuz } from "../world/hora";
@@ -2142,7 +2143,15 @@ export class Hud {
           y el par de los motores, en tanto por ciento y con su rótulo de
           cabina. Ver ponerRotor.
         -->
-        ${this.ficha.helicoptero ? gauge("rotor", "NR", t("hud.rotor"), "%") + gauge("par", "TQ", t("hud.par"), "%") : ""}
+        ${
+          // El de agujas, en las unidades de sus relojes: rpm y psi, como su
+          // doble tacómetro y su torquímetro. Ver `ui/relojes-del-rotor.ts`.
+          this.ficha.helicoptero?.relojes
+            ? gauge("rotor", "ROTOR", t("hud.rotor"), "RPM") + gauge("par", "TORQUE", t("hud.parDelMotor"), "PSI")
+            : this.ficha.helicoptero
+              ? gauge("rotor", "NR", t("hud.rotor"), "%") + gauge("par", "TQ", t("hud.par"), "%")
+              : ""
+        }
         <!--
           El motor lleva sus dos teclas dibujadas al lado, y no una sola en
           el tutor cuando toca. Un mando que solo enseña la mitad de su
@@ -3488,6 +3497,7 @@ export class Hud {
       readonly ra?: DatosDelTablero["ra"];
       /** La VMS del helicóptero. Ver `DatosDelTablero.rotor`. */
       readonly rotor?: DatosDelTablero["rotor"];
+      readonly relojes?: DatosDelTablero["relojes"];
       /** En tierra, la GS de rodar. Ver `DatosDelTablero.rodaje`. */
       readonly rodaje?: DatosDelTablero["rodaje"];
       /** Lo que acaba de cambiar, resaltado. Ver `DatosDelTablero.resaltes`. */
@@ -4104,6 +4114,7 @@ export class Hud {
         perfil: mandos?.perfil ?? null,
         ra: mandos?.ra ?? null,
         rotor: mandos?.rotor ?? null,
+        relojes: mandos?.relojes ?? null,
         rodaje: mandos?.rodaje ?? null,
         resaltes: mandos?.resaltes ?? null,
         radio: mandos?.radio ?? null,
@@ -4183,8 +4194,11 @@ export class Hud {
 
   ponerRotor(nr: number, tq: number): void {
     this.vueltasDelRotor = nr;
-    escribir(this.rotorNr, Math.round(nr * 100).toString());
-    escribir(this.rotorTq, Math.round(tq * 100).toString());
+    // En el de agujas, rpm y psi, lo que marcan sus relojes; en el de pantallas, el tanto por ciento.
+    const f = this.ficha.helicoptero;
+    const relojes = f?.relojes;
+    escribir(this.rotorNr, Math.round(nr * (f && relojes ? vueltasNominales(f) : 100)).toString());
+    escribir(this.rotorTq, Math.round(tq * (relojes ? relojes.par : 100)).toString());
   }
 
   /**

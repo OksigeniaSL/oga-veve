@@ -79,6 +79,7 @@ export const ES_PY = {
   "hud.vspeed": "Subida",
   "hud.rotor": "Vueltas del rotor",
   "hud.par": "Par de los motores",
+  "hud.parDelMotor": "Par del motor",
   "hud.stall": "¡Pérdida! Bajá el morro",
   "hud.pullUp": "El suelo. Subí",
   "hud.runwayEnd": "¡Se acaba la pista!",
@@ -4678,6 +4679,12 @@ export const ES_PY = {
     "De alta a baja, ojo con la caja: con la presión de allá en la ventanilla, el altímetro marcaba de más. Otra vez, y girá la rueda",
   // El cronómetro: la glosa del rótulo HDG, en pequeño, y lo que oye un lector de pantalla.
   "cronometro.glosa": "rumbo",
+  // Las glosas de los relojes del helicóptero de agujas: el rótulo no se traduce. Ver `ui/relojes-del-rotor.ts`.
+  "cuadro.glosa.rotor": "vueltas del motor y del rotor",
+  "cuadro.glosa.par": "fuerza del motor",
+  "cuadro.glosa.egt": "calor del escape",
+  "cuadro.glosa.n1": "vueltas del compresor",
+  "cuadro.glosa.fuel": "combustible",
   "cronometro.etiqueta": "Rumbo {rumbo}, faltan {reloj}",
   /*
    * **«La brújula baila»** (#51, ADR 0031, enmienda H26q): un viraje al norte

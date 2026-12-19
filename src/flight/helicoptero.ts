@@ -43,6 +43,7 @@ import { Quaternion, Vector3 } from "three";
 import { AIRE_ESTANDAR, type Aire, GRAVITY, SEA_LEVEL_DENSITY, airDensity } from "./atmosphere";
 import type { FlightState, GroundSampler } from "./model";
 import { caidaContraElSuelo } from "./caida-contra-el-suelo";
+import type { MarcasDeLosRelojes } from "./relojes-del-helicoptero";
 
 const FORWARD_LOCAL = new Vector3(0, 0, -1);
 const RIGHT_LOCAL = new Vector3(1, 0, 0);
@@ -195,6 +196,12 @@ export interface FichaDeHelicoptero {
     readonly conMotor: readonly [number, number];
     readonly sinMotor: readonly [number, number];
   };
+  /**
+   * **Los relojes de su cuadro**, si es un helicóptero de agujas: las marcas de
+   * su manual. Con ellos lleva el cuadro de esferas y no el de pantallas. Ver
+   * `flight/relojes-del-helicoptero.ts`.
+   */
+  readonly relojes?: MarcasDeLosRelojes;
 }
 
 // ── Los mandos ───────────────────────────────────────────────────────────
@@ -591,9 +598,14 @@ export function zonaDelAnillo(descenso: number, avance: number): ZonaDelAnillo {
   return vz < vzN ? "dentro" : "cerca";
 }
 
+/** **Lo que dan los motores** a esta densidad, W, en total, sin contar el tope de la transmisión. */
+export function potenciaDelMotor(f: FichaDeHelicoptero, densidad: number): number {
+  return f.motores.cuantos * f.motores.potencia * Math.pow(densidad / SEA_LEVEL_DENSITY, f.motores.caida);
+}
+
 /** **La potencia que dan los motores** a esta densidad, W, en total. */
 export function potenciaDisponible(f: FichaDeHelicoptero, densidad: number): number {
-  const motores = f.motores.cuantos * f.motores.potencia * Math.pow(densidad / SEA_LEVEL_DENSITY, f.motores.caida);
+  const motores = potenciaDelMotor(f, densidad);
   return f.motores.tope === undefined ? motores : Math.min(f.motores.tope, motores);
 }
 
@@ -857,6 +869,13 @@ export interface EstadoDelRotor {
   readonly flujo: number;
   /** El avance, μ: lo que se mueve el buje en el plano del disco entre la velocidad de la punta. */
   readonly avance: number;
+  /**
+   * Lo que darían los motores encendidos del todo con este aire **sin el tope de
+   * la transmisión**, W. Con tope, es lo que mide cuánto le queda al motor antes
+   * de su temperatura y sus vueltas límite, que no es lo que le queda a la caja.
+   * Ver `lecturaDeLosRelojes`.
+   */
+  readonly potenciaDelMotor?: number;
   /** Cuánto han arrancado los motores: 0 parados, 1 dando potencia de vuelo. */
   readonly arranque: number;
   /** Si el freno del rotor está puesto: pedido y por debajo de sus vueltas. */
@@ -894,6 +913,8 @@ export class ModeloDeHelicoptero {
   private descensoRelativo = 0;
   private avanceRelativo = 0;
   private ultimo: EstadoDelRotor;
+  /** Lo que daría el motor con el aire del último paso, sin el tope. Ver `potenciaDelMotor`. */
+  private delMotor = 0;
   private ultimosMandos: MandosDeHelicoptero = mandosNeutros();
   /** Dónde se agarra cada rueda al suelo, o `null` si está en el aire. */
   private readonly anclas: ({ x: number; z: number } | null)[] = [];
@@ -1285,6 +1306,7 @@ export class ModeloDeHelicoptero {
       : Math.max(0, this.arranque - dt / (this.fallo ? SE_APAGA_DE_GOLPE : 8));
     const encendido = Math.max(0, (this.arranque - 0.5) / 0.5);
     const delAire = potenciaDisponible(f, densidad);
+    this.delMotor = potenciaDelMotor(f, densidad);
     const disponible = delAire * encendido * encendido;
     const freno = f.frenoDelRotor;
     // El freno solo se pone por debajo de sus vueltas; y puesto, los motores se quedan al ralentí.
@@ -1478,6 +1500,7 @@ export class ModeloDeHelicoptero {
       par: this.vueltas > 1 ? (this.potenciaMotores / this.vueltas) / (despegue / f.rotor.vueltas) : 0,
       potenciaDisponible: disponible,
       potenciaDelAire: delAire,
+      potenciaDelMotor: this.delMotor,
       potenciaRotores: rotores,
       empuje,
       empujeCola,

@@ -7,9 +7,10 @@
  * Todavía no se vuela: no está en `AERONAVES` ni en ninguna lista que lo
  * ofrezca. Solo lo usa, en el servidor de desarrollo, `?avion=uh-1h`, para
  * mirar su modelo en 3D (`modelos/jaz-uh-1h.py`, enmienda H288; ver
- * `uh-1h-en-desarrollo.ts`) y oír su rotor (enmienda H289). Entra en el hangar cuando tenga su cabina de
- * relojes. Lo que hay aquí es la ficha y su vuelo, comprobado sin
- * pantalla en `uh-1h.test.ts`.
+ * `uh-1h-en-desarrollo.ts`), oír su rotor (enmienda H289) y leer su cuadro de
+ * relojes (enmienda H290). Entra en el hangar cuando tenga su cabina por dentro.
+ * Lo que hay aquí es la ficha y su vuelo, comprobado sin pantalla en
+ * `uh-1h.test.ts`, y las marcas de sus relojes.
  *
  * Las cifras salen de dos informes de la NASA, de dominio público:
  *
@@ -236,6 +237,26 @@ export const UH_1H: FichaDeHelicoptero = {
   // Sin freno del rotor: el UH-1H no lo lleva.
   // Con motor, de 314 a 324 rpm; sin motor, de 294 a 339 (CR-3144, p. 214).
   vueltasPermitidas: { conMotor: [314, 324], sinMotor: [294, 339] },
+  /*
+   * **Las marcas de sus relojes** (enmienda H290 del ADR 0026). Las del motor
+   * son las del capítulo 5 del manual del operador, el TM 55-1520-210-10 del
+   * Ejército de los Estados Unidos, **leídas en la copia del manual de vuelo del
+   * UH-1H de DCS** (Belsimtek, apartado 5.1), que las trae con sus colores: el
+   * TM no se ha encontrado en abierto entero. Por verificar con su figura 5-1.
+   */
+  relojes: {
+    // Las 6.600 de la turbina libre son las 324 del rotor: «6600/324» en el mismo
+    // manual, y la relación de la caja de la que sale la banda con motor de Bell.
+    turbina: 6600,
+    // El par de la placa del motor, «Data Plate Torque (50 PSI in this case)»: la
+    // raya del torquímetro, el tope de la transmisión, los 1.100 shp de arriba.
+    par: 50,
+    // «Continuous (green)» de 400 a 610 °C; de 610 a 625, treinta minutos; 625, la
+    // raya. Los 760 de arrancar, cinco segundos, no los lleva la escala del juego.
+    egt: { verde: [400, 610], ambar: [610, 625], raya: 625 },
+    // El generador de gas: ralentí de 68 a 72 % y la raya en 101,5 %.
+    n1: { ralenti: 70, raya: 101.5 },
+  },
   /*
    * **Patines**, no ruedas: medidos en el plano de Bell (CR-3144, fig. V-1,
    * p. 215). Apoyan en la WL −15, 1,84 m por debajo del centro de gravedad; la

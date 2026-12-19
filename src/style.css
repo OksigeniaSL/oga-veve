@@ -5792,6 +5792,11 @@ button.motor__tecla::after {
   pointer-events: none;
 }
 
+/* La silueta del que no tiene retrato todavía: ver `retrato` en `ui/tablero.ts`. */
+.tablero__silueta {
+  fill: var(--cabina-apagado);
+}
+
 .tablero__hueco {
   fill: rgb(0 0 0 / 0.28);
   stroke: var(--cabina-filo);
@@ -6238,6 +6243,28 @@ button.motor__tecla::after {
 
 .cr__banda--rojo {
   fill: var(--cabina-limite);
+}
+
+/*
+ * La escala de dentro del doble tacómetro del helicóptero de agujas, la del
+ * rotor: a la mitad de radio, con el arco y las cifras más finos para que no
+ * se coman a los de la turbina. Ver `ui/relojes-del-rotor.ts`.
+ */
+.esfera__dentro .esfera__arco {
+  stroke-width: 3;
+}
+
+.esfera__dentro .esfera__cifra {
+  font-size: 7px;
+}
+
+/* La glosa traducida debajo de cada reloj de ese cuadro: el rótulo no se traduce. */
+.esfera__glosa {
+  fill: var(--cabina-apagado);
+  font-family: var(--cabina-fuente);
+  font-size: 10px;
+  font-weight: 500;
+  text-anchor: middle;
 }
 
 /* El rótulo va serigrafiado fuera del cristal, no encima de las agujas. */
