@@ -188,6 +188,11 @@ export interface Scenario {
     length: number;
     width: number;
     /**
+     * Color del firme de la pista de juguete, si no es el de siempre. Ver
+     * `buildRunway` en `terrain.ts`.
+     */
+    firme?: number;
+    /**
      * Metros de asfalto antes del umbral de aterrizaje de la cabecera en uso,
      * si lo tiene desplazado. Ver `world/umbral-desplazado.ts`.
      */
@@ -594,25 +599,32 @@ export const ISLA_YVYTY: Scenario = {
   },
   /*
    * **La paleta de una isla volcánica, de abajo arriba**: el fondo del mar,
-   * la arena de las calas y las bocas de los barrancos, el ocre seco de la
-   * costa —tabaiba y piedra—, el verde oliva de las medianías, el verde
-   * oscuro del monte de niebla donde se pega la nube del alisio, y arriba el
-   * picón rojizo de la cumbre. Las mismas bandas que se ven subiendo por La
-   * Gomera, sin copiar ninguna isla.
+   * el callao negro de las calas y las bocas de los barrancos, la tierra parda
+   * de la costa —tabaiba y piedra—, el verde oliva de las medianías, el verde
+   * oscuro del monte de niebla donde se pega la nube del alisio, el brezo de
+   * arriba y el picón rojizo de la cumbre. Las mismas bandas que se ven
+   * subiendo por La Gomera, sin copiar ninguna isla.
    */
   //
   // Más oscuras de lo que parece que deberían: el sol de mediodía de la
   // latitud de Asunción aclara y calienta las laderas que le miran, y con las
   // primeras —un ocre de #8a7a58 en la costa— la isla entera salía color
-  // playa, con los árboles como motas encima.
+  // playa, con los árboles como motas encima. Y la playa, negra: la arena
+  // clara es de islas viejas o de conchas, y una isla volcánica joven tiene
+  // playas de arena negra y de cantos. Con la banda clara de antes, cada cala
+  // era un trozo de desierto.
+  //
+  // Lo que no sale de una banda —la roca de basalto en las paredes, la lava
+  // reciente, los conos de picón, la fajana— lo pinta `colourFor` con lo que
+  // le pasa la isla. Ver `Volcan` en `terrain.ts`.
   bands: [
     { from: -300, colour: 0x3f504f },
-    { from: 2, colour: 0xa89472 },
-    { from: 8, colour: 0x75674a },
-    { from: 170, colour: 0x6c7046 },
-    { from: 400, colour: 0x4d6239 },
-    { from: 760, colour: 0x56583d },
-    { from: 930, colour: 0x7a5f4f },
+    { from: 2, colour: 0x34312e },
+    { from: 8, colour: 0x6a5842 },
+    { from: 170, colour: 0x5e5c3e },
+    { from: 400, colour: 0x46583a },
+    { from: 760, colour: 0x4d4b38 },
+    { from: 900, colour: 0x5e4436 },
   ],
   water: 0x3f6a80,
   fill: 0x6a6a4c,
@@ -620,7 +632,13 @@ export const ISLA_YVYTY: Scenario = {
   fog: { colour: 0xdbe4e8, density: 0.00003 },
   // En la fajana, a veintiocho metros sobre el mar. Mil metros: lo que pide
   // una avioneta con sitio de sobra, y lo que cabe en una repisa.
-  runway: { x: -2420, z: 2340, heading: 130, length: 1000, width: 23 },
+  //
+  // Y el firme, oscuro: asfalto con árido de basalto, que es el que hay en
+  // una isla así. El pardo de las pistas de juguete era del color de la
+  // ladera, y en final a dos kilómetros la pista no se veía. Con la franja
+  // clara alrededor —ver `FRANJA_DE_PISTA`— y las marcas blancas, se lee
+  // como cualquier pista de verdad desde el aire.
+  runway: { x: -2420, z: 2340, heading: 130, length: 1000, width: 23, firme: 0x4a4744 },
   // La de los demás inventados, que viven bajo el mismo cielo: trece grados
   // oeste. Con 130° verdaderos, 143° magnéticos: la 14 y la 32.
   magneticVariation: 13,

@@ -39,6 +39,7 @@ import {
 } from "three";
 import { enEjesDePista } from "./rumbo";
 import { ValueNoise2D, mulberry32 } from "./noise";
+import { ladoDelViento } from "./isla-inventada";
 import type { Scenario } from "./scenarios";
 import type { Aerodrome, Punto } from "./aerodrome";
 import { techoSobreLaPista } from "./superficie-de-aproximacion";
@@ -385,7 +386,21 @@ export function createVegetation(
       (z + half) * clumpScale,
       3,
     );
-    if (random() > Math.pow(density, 4) * 5.5) continue;
+    /*
+     * **En la isla, el monte va donde va la nube.** A barlovento, en la franja
+     * donde se pega el alisio, monte cerrado: ahí no hay claros que separar,
+     * y con la cuenta de las manchas salían árboles sueltos como puntos sobre
+     * una ladera parda. A sotavento, casi nada —tabaibas, que no son árboles,
+     * y alguna palmera—: un árbol cada pocos cientos de metros en el lado
+     * seco pintaba un bosque claro donde no llueve.
+     */
+    const lado = scenario.isla ? ladoDelViento(scenario.isla, x, z) : 0;
+    if (scenario.isla && lado < -0.1 && random() > 0.12) continue;
+    const monte =
+      scenario.isla && lado > 0.15 && height > 90 && height < 1000
+        ? Math.pow(density, 1.5) * 3
+        : Math.pow(density, 4) * 5.5;
+    if (random() > monte) continue;
 
     const band = clamp01((height - franja.desde) / franja.cuanto);
     const species = pickSpecies(flora, band, random());
