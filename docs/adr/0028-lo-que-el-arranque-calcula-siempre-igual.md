@@ -1699,10 +1699,11 @@ recibe lo medido.
 
 Con la sonda de los saltos de H293 (`h293-medir-saltos.mjs`), a la que se le ha añadido una medida: la misma variable,
 un píxel arriba y abajo, **donde la escribe el juego** —antes en la raíz; después, en sus lectores—, y leer la caja
-del HUD, nueve veces, la mediana. Las compilaciones de desarrollo de `9cee292f` y de esta rama, alternadas en cada
-vuelta y en orden cambiado, tres vueltas de cada salto, Chrome sin cabeza con la Intel (`ANGLE (Intel, Mesa Intel(R)
-Iris(R) Xe Graphics (RPL-P), OpenGL 4.6)`), la CPU ×4, de 13:20 a 13:25, con la carga de la máquina en 3,5 y los
-cuadros de alrededor de 11,2 a 12,4 ms en todas las cargas.
+del HUD, nueve veces, la mediana. La sonda así queda junto a la de H293, en la carpeta `persistente/` de las notas del
+proyecto (`h297-medir-saltos.mjs`), con la de las capturas de más abajo (`h297-capturas.mjs`). Las compilaciones de
+desarrollo de `9cee292f` y de esta rama, alternadas en cada vuelta y en orden cambiado, tres vueltas de cada salto,
+Chrome sin cabeza con la Intel (`ANGLE (Intel, Mesa Intel(R) Iris(R) Xe Graphics (RPL-P), OpenGL 4.6)`), la CPU ×4, de
+13:20 a 13:25, con la carga de la máquina en 3,5 y los cuadros de alrededor de 11,2 a 12,4 ms en todas las cargas.
 
 | ×4, alternadas (v1 · v2 · v3) | `9cee292f` | Con las medidas en quien las lee |
 |---|---:|---:|
