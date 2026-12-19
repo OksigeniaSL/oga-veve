@@ -1,6 +1,6 @@
 # ADR 0026 — El modelo de vuelo del helicóptero, sobre el Super Puma
 
-**Fecha**: 2026-11-11 · **Estado**: aceptada; hechos los cuatro pasos, y desde el 12-11 en el hangar de Tenerife Norte como el JAZ 70 Kirikiri'i · enmendada el 19-12 con la ficha y el vuelo del UH-1H (H286) · **Amplía**: [ADR 0002](0002-modelo-de-vuelo-propio.md)
+**Fecha**: 2026-11-11 · **Estado**: aceptada; hechos los cuatro pasos, y desde el 12-11 en el hangar de Tenerife Norte como el JAZ 70 Kirikiri'i · enmendada el 19-12 con la ficha y el vuelo del UH-1H (H286) y con su modelo en 3D (H288) · **Amplía**: [ADR 0002](0002-modelo-de-vuelo-propio.md)
 
 ## Contexto
 
@@ -959,7 +959,71 @@ siete de las dieciocho.
 
 - **La cabina de relojes**, la otra familia de cabina, con el par en psi como lo marca el UH-1H.
 - **El sonido de dos palas**, que no es el de cuatro.
-- **El modelo en 3D**, de las tres vistas del CR-3144 (p. 215).
+- **El modelo en 3D**, de las tres vistas del CR-3144 (p. 215). **Hecho**: ver la enmienda H288.
 - **Ofrecerlo en el hangar**, con su sitio en Paraguay, cuando estén las tres cosas. Al entrar en el juego hay que mirar
   la estabilización de cada peldaño con la barra puesta: con ella, la de estacionario tarda más en dejarlo quieto que en
   el Super Puma, y a los cuarenta segundos de despegar todavía se mueve a 0,7 m/s.
+
+## Enmienda H288 (19-12-2026): el UH-1H, segunda parte: su modelo en 3D (#199)
+
+El aparato por fuera, como receta en `modelos/jaz-uh-1h.py`, que escribe `public/assets/aeronaves/uh-1h.glb`; se rehace
+solo con `npm run modelos -- uh-1h`. Sigue fuera del hangar y de `AERONAVES`: le falta la cabina de relojes.
+
+Para mirarlo en el juego, **`?avion=uh-1h` solo en el servidor de desarrollo** (`flight/uh-1h-en-desarrollo.ts`): lo
+pone en el helipuerto del Super Puma con su ficha del rotor, su peso, su tamaño y sus patines. Lo demás —el sonido, los
+avisos, las velocidades y el cuadro de pantallas— sigue siendo el del Super Puma, y por dentro no hay cabina. En la
+versión publicada la dirección no hace nada.
+
+### De dónde sale cada medida
+
+- **De la tabla V-1 del CR-3144** (p. 214), las mismas cifras que la ficha de vuelo: el rotor de 7,32 m con dos palas de
+  0,533 m y −10,9° de torsión, el buje en FS 133,5 y WL 136,5 con el mástil cinco grados adelante, y el rotor de cola en
+  FS 479,4, WL 137,6 y **BL −15,16, a la izquierda**. El de cola, de 8,5 pies y 0,213 m de cuerda, del TM-73254 (p. 16),
+  como en la ficha.
+- **Del plano de tres vistas de Bell** (CR-3144, fig. V-1, p. 215), lo que la tabla no trae: el perfil y la planta del
+  fuselaje, el lomo del motor, las puertas y las ventanas, la aleta, el estabilizador (2,61 m de punta a punta, 0,72 m
+  de cuerda, de la FS 361 a la 389,5), la barra estabilizadora (2,88 m, medida en la planta y en la vista de frente),
+  los patines a 51 pulgadas del eje con sus travesaños en la FS 75 y la FS 170, y el largo: de la FS −7,6 del morro a
+  la FS 498 de la caja del rotor de cola, 12,84 m. Se mide con la escala que dan sus estaciones acotadas, la misma a lo
+  alto y a lo largo, y con el suelo en la WL −15 de los patines.
+
+Las cotas del plano no casan del todo entre sí. Con esa escala el buje cae en la WL 137, a media pulgada de la tabla,
+pero el rotor de cola queda nueve pulgadas por debajo de su WL 137,6 y la etiqueta «WL 141,744» de la punta de la pala
+no cuadra con ninguna escala. **Manda la tabla**, que es la que vuela: el rotor de cola va en su sitio y la aleta se
+estira hasta él. El perfil del modelo, calcado sobre el plano a su escala, coincide con él en el fuselaje, el botalón y
+los patines.
+
+### El rotor
+
+El contrato es el del Super Puma con el rotor del juego (`world/rotor-del-helicoptero.ts`): el vacío `rotor-principal`
+en el buje, con el mástil en su Z, y colgando de él las dos palas, sus puntas y la cabeza. **La barra estabilizadora va
+en la cabeza**, en ángulo recto con las palas: gira con el rotor, pero no es una pala, así que ni cae parada ni se funde
+en el disco girando. Parado, el rotor deja las palas a los costados, para que lo ancho del modelo sea el diámetro.
+
+Gira al revés que las agujas del reloj visto desde arriba, con el `sentido: -1` de la ficha, y lo comprueba
+`world/modelo-del-uh-1h.test.ts` con el mismo código que lo mueve en el juego. El de cola gira con la pala de arriba
+hacia la cola, como el del Super Puma: ninguno de los dos informes dice hacia dónde gira.
+
+### La librea
+
+La de la Fuerza Aérea Paraguaya, **verde oliva liso**, sin camuflaje ni escudos: no se ha encontrado una foto pública que
+se pueda citar de uno en servicio. Con el número **H-0429** en el botalón: el formato de la FAP lo dan airport-data.com
+(H-0429, un UH-1H conservado en Ñu Guazú) y las noticias de otros dos (H-0433 y H-0442); dónde va pintado y con qué
+letra no se ha visto. Va en materiales con nombre propio —`oliva`, `oliva-oscuro`, `rotor`, `numero`— y no en `casco`,
+`capo` ni `cola`, que son las ranuras que el juego repinta con la librea de la flota: el UH-1H no es de la flota.
+
+### Lo que pesa
+
+14.084 triángulos y 353 KB, frente a los 39.976 y 1.159 KB del Super Puma. No es una comparación justa: el Super Puma
+lleva dentro su cabina con los mandos, y el UH-1H todavía no. Hecha la cabina, debería seguir por debajo.
+
+### Lo que no se ha comprobado
+
+- **Las palas girando, a ojo.** En el juego se ha mirado por fuera con la tarjeta de verdad, la Intel del portátil, y
+  `?avion=uh-1h`: carga el modelo de Blender, posado en el helipuerto con el rotor a sus 324 rpm, y sube a once metros
+  en estacionario con el colectivo, con el disco girando. A esas vueltas el juego ya no enseña las palas, que se funden
+  en el disco, así que hacia dónde giran —lo que se ve al arrancar— lo mira la prueba y no un ojo. Tampoco se ha mirado
+  de noche, en el teléfono ni desde dentro, donde todavía no hay cabina.
+- El sentido de giro del rotor de cola, el sitio del número y si las puntas de las palas llevan color: van del gris de
+  la pala, para que el aro del disco girando no lleve una marca que no se ha visto en este aparato.
+

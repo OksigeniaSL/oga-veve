@@ -1,0 +1,48 @@
+/**
+ * **El UH-1H en el juego, solo en desarrollo**: lo que hace falta para verlo
+ * con `?avion=uh-1h` en el servidor de desarrollo, en el helipuerto del
+ * Super Puma, con su modelo en 3D y su rotor girando (enmienda H288 del ADR
+ * 0026, #199).
+ *
+ * **No es su sitio en el juego.** No está en `AERONAVES`, no se ofrece en el
+ * hangar y en la versión publicada la dirección no lo lanza: le falta la cabina
+ * de relojes. Lo de aquí es el Super Puma del juego con lo que el UH-1H tiene de
+ * distinto por fuera —la ficha del rotor, el peso, el tamaño y los patines—, para
+ * mirar el modelo con la luz y la tarjeta del juego; lo demás —el sonido, los
+ * avisos, las velocidades y el cuadro de pantallas— sigue siendo el del Super
+ * Puma hasta que tenga lo suyo, y por dentro no hay cabina.
+ */
+
+import type { AircraftConfig } from "./aircraft";
+import { SUPER_PUMA_EN_EL_JUEGO } from "./helicoptero-en-el-juego";
+import { UH_1H } from "./uh-1h";
+
+/** Lo que gasta cada vatio contado como empuje: el de `helicoptero-en-el-juego.ts`. */
+const NEWTON_POR_VATIO = 0.36 / 1000 / 0.05;
+
+const [delanteIzquierdo, , detrasIzquierdo] = UH_1H.ruedas;
+
+export const UH_1H_EN_DESARROLLO: AircraftConfig = {
+  ...SUPER_PUMA_EN_EL_JUEGO,
+  // El de la ficha, `uh-1h`, que es el nombre del `.glb`.
+  id: UH_1H.id,
+  name: "UH-1H",
+  mass: UH_1H.masaMaxima,
+  // Supuesto, sin fuente a mano: unos 640 kg de combustible. Solo sirve para
+  // que no vuele vacío mientras no tenga su hoja de carga.
+  masaSinCombustible: UH_1H.masaMaxima - 640,
+  // El «ala» es el rotor, para la cámara de fuera, la sombra y las luces.
+  wingSpan: 2 * UH_1H.rotor.radio,
+  maxThrust: UH_1H.motores.cuantos * UH_1H.motores.potencia * NEWTON_POR_VATIO,
+  motores: UH_1H.motores.cuantos,
+  motoresA: [0],
+  // Patines: del morro a la parte de atrás del patín, de la ficha.
+  batalla: delanteIzquierdo!.x - detrasIzquierdo!.x,
+  gearHeight: delanteIzquierdo!.z,
+  mainWheelsAft: -detrasIzquierdo!.x,
+  trenRetractil: false,
+  meteElTrenA: null,
+  tardaElTren: null,
+  appearance: { ...SUPER_PUMA_EN_EL_JUEGO.appearance, blades: UH_1H.rotor.palas },
+  helicoptero: UH_1H,
+};

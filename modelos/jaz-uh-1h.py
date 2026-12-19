@@ -1,0 +1,701 @@
+"""
+El UH-1H, el Huey de Bell, modelado en Blender (#199).
+
+El helicóptero de la Fuerza Aérea Paraguaya y la otra cabina del juego, la de
+relojes. Esto es solo el aparato por fuera: la cabina por dentro, el sonido y
+el hangar vienen después. Ver la enmienda H286 del ADR 0026 y
+`src/flight/uh-1h.ts`, que es su ficha de vuelo.
+
+**Lo que lo hace un Huey y no otro helicóptero**, y por eso es lo que más
+cuidado lleva:
+
+- **el rotor de dos palas, anchas y rectas**, con **la barra estabilizadora**
+  de Bell cruzada debajo, en ángulo recto con ellas y con sus dos pesas en las
+  puntas;
+- el mástil alto, con el plato oscilante a la vista sobre el lomo;
+- la cabina de morro redondo y mucho cristal, con las dos ventanas del suelo
+  bajo los pies de los pilotos;
+- **la puerta corredera grande** a cada costado, con sus dos ventanillas, y el
+  panel estrecho con bisagras delante de ella;
+- el lomo del motor y la transmisión, más estrecho que la cabina, que acaba en
+  el escape;
+- el botalón de cola largo y fino, con el estabilizador cruzado a media cola,
+  la aleta en flecha y **el rotor de cola de dos palas a la izquierda**;
+- y **los patines**: dos tubos con dos travesaños en arco, sin ruedas.
+
+**De dónde salen las medidas.** De las cotas de Bell en el CR-3144 (Heffley y
+otros, NASA, 1979; NTRS 19800002851), la tabla V-1 de la p. 214 y el plano de
+tres vistas de la p. 215 (figura V-1, «UH-1H General Arrangement»), con lo que
+añade el TM-73254 (Talbot y Corliss, NASA, 1977), tabla 2 de la p. 16. Las
+páginas son las impresas; en el PDF del CR son catorce más y en el del TM,
+siete. Lo que no trae ninguna tabla —el perfil del fuselaje, la planta, dónde
+van las puertas y las ventanas, los travesaños de los patines— se ha medido en
+el plano, que lleva acotadas la estación del morro (FS −7,60), la del mástil
+(FS 133,048) y la del rotor de cola (FS 479,398): **la escala sale de esas
+estaciones**, 2,485 píxeles por pulgada a 300 ppp, la misma a lo alto y a lo
+largo, y el suelo es la WL −15 de los patines.
+
+Las cotas del plano no casan del todo entre sí: con esa escala el buje cae en
+la WL 137 —la tabla dice 136,5— pero el rotor de cola sale nueve pulgadas más
+bajo que la WL 137,6 de la tabla, y la etiqueta «WL 141,744» de la punta de la
+pala no cuadra con ninguna escala. **Cuando chocan, manda la tabla**, que es
+la que usa el modelo de vuelo: el rotor de cola va en su WL 137,6 y la aleta se
+estira hasta él.
+
+**Y el rotor se entrega parado y recto**, que es el contrato con el rotor del
+juego (`src/world/rotor-del-helicoptero.ts`), el mismo que el del Super Puma:
+
+- `rotor-principal`: el vacío que gira, en el buje, con el mástil en su Z
+  local. Cuelgan de él `rotor-principal-pala-1` y `-2` con sus puntas
+  `…-punta`, y la cabeza, `rotor-principal-buje`, **con la barra
+  estabilizadora**: gira con el rotor pero no es una pala, así que no cae ni
+  se funde en el disco.
+- `rotor-de-cola`: lo mismo, con `rotor-de-cola-pala-1` y `-2` y
+  `rotor-de-cola-buje`.
+
+Parado, el rotor principal deja las palas a los costados: el juego mide lo
+ancho del modelo para ponerlo a escala, y así lo ancho es el diámetro.
+
+    blender --background --python modelos/jaz-uh-1h.py
+
+Origen: el centro de gravedad del peso nominal, FS 137 y WL 57,5, el mismo que
+el de la ficha de vuelo. El suelo queda 1,84 m por debajo.
+"""
+
+import math
+import os
+import sys
+
+import bpy
+import bmesh
+from mathutils import Matrix, Vector
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from comun import COLORES, exportar, limpiar  # noqa: E402
+from exterior import (  # noqa: E402
+    Piel, _malla_en_escena, _orientar, _tubo, centro_de_gravedad, contorno,
+    de_ala, espejo, estacion, liso, paneles, paneles_zy, simetricos,
+    superficie, torno, varillas,
+)
+
+RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SALIDA = os.path.join(RAIZ, "public", "assets", "aeronaves", "uh-1h.glb")
+# La letra de la carta, ya en el paquete con su licencia (OFL; ver
+# CREDITOS.md): es la del número de la cola.
+LETRA = os.path.join(RAIZ, "src", "assets", "letras",
+                     "BarlowCondensed-SemiBold.woff2")
+
+# ── Las medidas ───────────────────────────────────────────────────────────
+#
+# Bell da todo en pulgadas, en estaciones del fuselaje (FS, hacia atrás desde
+# delante del morro), líneas de agua (WL, hacia arriba) y líneas de costado
+# (BL, positivas a la derecha). Aquí se escribe en esas mismas cotas, que son
+# las que se leen en el plano, y se pasan a metros desde el centro de gravedad.
+PULGADA = 0.0254
+CG_FS, CG_WL = 137.0, 57.5
+
+
+def fs(x):
+    """La estación `x`, en metros hacia la cola desde el centro de gravedad."""
+    return (x - CG_FS) * PULGADA
+
+
+def wl(y):
+    """La línea de agua `y`, en metros por encima del centro de gravedad."""
+    return (y - CG_WL) * PULGADA
+
+
+def bl(x):
+    """La línea de costado `x`, en metros a la derecha del eje."""
+    return x * PULGADA
+
+
+SUELO = wl(-15.0)          # los patines, plano de la p. 215
+# El rotor: 48 pies de diámetro, dos palas de 1,75 pies de cuerda y −10,9° de
+# torsión (CR-3144, p. 214).
+RADIO = 7.32
+DIAMETRO = 2 * RADIO
+CUERDA = 0.533
+TORSION = -10.9
+# El buje en FS 133,5 y WL 136,5, con el mástil cinco grados hacia delante
+# (CR-3144, p. 214; TM-73254, p. 16).
+BUJE = (0.0, wl(136.5), fs(133.5))
+MASTIL = math.radians(5.0)
+# El rotor de cola: 8,5 pies de diámetro y dos palas de 0,213 m (TM-73254,
+# p. 16), en FS 479,4, WL 137,6 y **BL −15,16: a la izquierda** (CR-3144,
+# p. 214). La cuerda es la de la ficha de vuelo, con la solidez que publica el
+# TM; el CR-3144 da 0,297, que es la del AH-1G (ver la enmienda H286).
+RADIO_COLA = 1.295
+CUERDA_COLA = 0.213
+BUJE_COLA = (bl(-15.16), wl(137.6), fs(479.4))
+# Del morro, FS −7,60 (plano), a lo último de la caja del rotor de cola, que en
+# la planta del plano acaba en la FS 498.
+MORRO_FS, COLA_FS = -7.6, 498.0
+LARGO = (COLA_FS - MORRO_FS) * PULGADA
+
+# El número de la cola. **El formato es de la FAP** —«H-0429», un UH-1H
+# conservado en la base de Ñu Guazú (airport-data.com, H-0429, c/n 18003); los
+# de servicio llevan el mismo, H-0433 y H-0442 en la prensa y en la base de
+# datos de la Aviation Safety Network—; **dónde va y con qué letra no se ha
+# podido comprobar** en una foto pública, y se pone donde lo lleva el Huey: en
+# el botalón, en negro y sin escudos.
+NUMERO = "H-0429"
+
+# Los colores que solo lleva este aparato, **con nombre propio para que el
+# juego no los repinte**: `casco`, `capo` y `cola` son las ranuras de la flota
+# (ver `RANURAS` en `src/world/aeronave-modelo.ts`), y el UH-1H es de la Fuerza
+# Aérea, no de la flota.
+COLORES.update({
+    # El verde oliva del Huey, liso. No se ha encontrado una foto pública que
+    # se pueda citar de uno de la FAP en servicio, y con la duda va liso, sin
+    # camuflaje ni escudos.
+    "oliva": (0.31, 0.32, 0.22, 1.0),
+    # Un punto más oscuro para lo que no es chapa pintada: la cabeza del rotor,
+    # el plato y los patines.
+    "oliva-oscuro": (0.20, 0.21, 0.15, 1.0),
+    # Las palas, gris oscuro mate; y sus puntas del mismo gris: el aro del disco
+    # girando sale del color de las puntas, y no se pone una marca de color que
+    # no se ha visto en este aparato.
+    "rotor": (0.17, 0.18, 0.18, 1.0),
+    "punta-de-rotor": (0.17, 0.18, 0.18, 1.0),
+    "numero": (0.05, 0.05, 0.05, 1.0),
+})
+
+
+# ── El fuselaje ───────────────────────────────────────────────────────────
+#
+# Medido en el plano: el perfil en la vista de costado y lo ancho en la planta.
+# Cada estación es `(FS, medio ancho, techo, panza, altura de lo más ancho, n)`
+# en pulgadas; con exponente 3 o más la sección es la caja de esquinas
+# redondas de la cabina del Huey, y en el botalón baja hacia la elipse.
+def _piel(estaciones, x=0.0, n=2.0):
+    return Piel([(fs(a), b * PULGADA, wl(c), wl(d), wl(e), *resto)
+                 for a, b, c, d, e, *resto in estaciones], x=x, n=n)
+
+
+FUSELAJE = _piel([
+    (-7.6, 0.0, 31.0, 31.0, 31.0, 2.0),
+    (-6.0, 11.0, 37.0, 25.0, 31.0, 2.2),
+    (-2.0, 19.0, 42.0, 20.5, 31.0, 2.4),
+    (3.0, 25.0, 46.0, 16.5, 31.0, 2.6),
+    (11.0, 31.0, 52.0, 12.6, 32.0, 2.8),
+    (22.0, 37.0, 62.0, 9.0, 34.0, 3.0),
+    (35.0, 41.5, 74.0, 6.5, 36.0, 3.2),
+    (45.0, 43.5, 78.0, 5.0, 38.0, 3.4),
+    (62.0, 44.5, 79.5, 3.0, 40.0, 3.6),
+    (100.0, 45.0, 80.0, 2.5, 40.0, 3.6),
+    (178.0, 44.5, 80.0, 2.5, 40.0, 3.6),
+    (200.0, 41.0, 80.0, 4.0, 42.0, 3.4),
+    (222.0, 34.0, 78.5, 9.5, 45.0, 3.0),
+    (242.0, 25.0, 73.0, 17.0, 48.0, 2.8),
+    (256.0, 18.5, 67.5, 24.0, 48.0, 2.6),
+    (290.0, 16.0, 68.0, 31.5, 51.0, 2.4),
+    (360.0, 13.0, 71.5, 45.0, 58.0, 2.3),
+    (421.0, 10.5, 76.0, 57.5, 66.0, 2.2),
+    (452.0, 8.5, 78.0, 63.0, 70.0, 2.2),
+    (464.0, 6.0, 78.0, 68.0, 73.0, 2.2),
+    (470.0, 0.0, 74.0, 74.0, 74.0, 2.0),
+])
+
+# El lomo: el capó del motor y de la transmisión, encima del techo y más
+# estrecho que la cabina, del frente del mástil hasta el escape.
+LOMO = _piel([
+    (98.0, 0.0, 79.0, 79.0, 79.0),
+    (104.0, 17.0, 85.0, 76.0, 80.0),
+    (116.0, 23.0, 90.5, 76.0, 81.0),
+    (134.0, 25.0, 93.5, 76.0, 82.0),
+    (210.0, 25.0, 95.0, 76.0, 82.0),
+    (240.0, 24.0, 95.0, 72.0, 82.0),
+    (256.0, 20.0, 92.0, 67.0, 80.0),
+    (266.0, 14.0, 87.0, 67.0, 78.0),
+    (272.0, 0.0, 80.0, 80.0, 80.0),
+], n=3.2)
+
+# La caja de la transmisión de cola, en lo alto de la aleta, alrededor del
+# buje del rotor de cola. En la planta del plano es lo último del aparato.
+CAJA_DE_COLA = _piel([
+    (461.0, 0.0, 136.0, 136.0, 136.0),
+    (465.0, 5.0, 142.0, 128.0, 136.0),
+    (478.0, 6.5, 144.5, 127.0, 137.0),
+    (490.0, 5.0, 142.0, 130.0, 137.0),
+    (COLA_FS, 0.0, 137.0, 137.0, 137.0),
+], n=2.4)
+
+# La aleta, en flecha: `(WL, borde de ataque, borde de salida, medio grueso)`
+# en pulgadas, de abajo arriba. Del plano: el borde de ataque sale del lomo
+# del botalón en la FS 421 y sube hasta la caja; abajo tiene unas 40 pulgadas
+# de cuerda, que con su alto dan el 1,43 de alargamiento de la tabla V-1.
+ALETA = [
+    (72.0, 418.0, 463.0, 4.5),
+    (85.0, 431.0, 468.0, 4.0),
+    (100.0, 446.0, 474.0, 3.6),
+    (115.0, 459.0, 480.0, 3.2),
+    (130.0, 469.0, 487.0, 3.0),
+]
+
+
+# ── Ayudantes de este guion ───────────────────────────────────────────────
+#
+# Los mismos que los del Super Puma (`modelos/jaz-super-puma.py`), que no se
+# pueden importar de allí: importar aquel guion lo construye y lo exporta.
+
+
+def malla_de(nombre, bm, material_, angulo=40):
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    return liso(_malla_en_escena(nombre, bm, [material_]), angulo=angulo)
+
+
+def colgar(hijos, padre):
+    bpy.context.view_layer.update()
+    for h in hijos:
+        h.parent = padre
+        h.matrix_parent_inverse = padre.matrix_world.inverted()
+
+
+def vacio(nombre, donde, giro=(0.0, 0.0, 0.0)):
+    bpy.ops.object.empty_add(location=donde)
+    o = bpy.context.object
+    o.name = nombre
+    o.rotation_euler = giro
+    bpy.context.view_layer.update()
+    return o
+
+
+def juntar_en(nombre, objs):
+    bpy.ops.object.select_all(action="DESELECT")
+    for o in objs:
+        o.select_set(True)
+    bpy.context.view_layer.objects.active = objs[0]
+    if len(objs) > 1:
+        bpy.ops.object.join()
+    o = objs[0]
+    o.name = nombre
+    o.data.name = f"m-{nombre}"
+    return o
+
+
+def girado(perfil_, nombre, material_, lados=24):
+    """Un cuerpo de revolución alrededor de la Y, de pie."""
+    o = torno(nombre, perfil_, en=(0, 0, 0), lados=lados, eje="z",
+              material_=material_)
+    o.data.transform(Matrix.Rotation(math.radians(-90), 4, "X"))
+    return o
+
+
+def pala(nombre, direccion, arriba, sentido, estaciones, material_,
+         punta=False):
+    """
+    Una pala recta en el plano del rotor, con su perfil y su paso: la de
+    `jaz-super-puma.py`. `sentido` dice hacia dónde gira por la regla de la
+    mano derecha alrededor de `arriba`, y el borde de ataque va delante.
+    Cada estación es `(radio, cuerda, espesor, paso en grados)`.
+    """
+    d = Vector(direccion).normalized()
+    w = Vector(arriba).normalized()
+    avance = w.cross(d) * sentido
+    hacia_atras = -avance
+    est = []
+    for r, c, t, paso in estaciones:
+        th = math.radians(paso)
+        cd = hacia_atras * math.cos(th) - w * math.sin(th)
+        gd = w * math.cos(th) + hacia_atras * math.sin(th)
+        ataque = d * r - cd * (c * 0.25)
+        est.append(estacion(ataque, c, t, cd, gd))
+    return superficie(nombre, est, material_=material_, curvatura=0.0,
+                      puntos=11, simetria=False, punta=punta, angulo=60)
+
+
+# ── El rotor principal ────────────────────────────────────────────────────
+
+
+def rotor_principal():
+    """
+    Dos palas, el buje basculante, la barra estabilizadora y el mástil.
+
+    Gira **al revés que las agujas del reloj visto desde arriba**, como los de
+    Bell (`sentido: -1` en `uh-1h.ts`): en la Z local del vacío es un giro
+    positivo, y las palas llevan el borde de ataque delante en ese sentido.
+    """
+    al_buje = (Matrix.Translation(BUJE)
+               @ Matrix.Rotation(-MASTIL, 4, "X"))
+    arriba = Vector((0, 1, 0))
+    piezas = []
+
+    # Las palas: cuerda constante de punta a raíz, que es lo que hace a la del
+    # Huey tan ancha y tan recta, un 12 % de espesor (NACA 0012) y los −10,9°
+    # de torsión repartidos de la raíz a la punta. Empiezan en la horquilla del
+    # buje, con un manguito de metal hasta donde la pala es pala.
+    def paso(r):
+        return 8.0 + TORSION * (r - 0.8) / (RADIO - 0.8)
+
+    cuerpo = [(0.55, 0.30, 0.20, paso(0.8)), (0.85, CUERDA, 0.13, paso(0.85)),
+              (4.0, CUERDA, 0.12, paso(4.0)), (6.95, CUERDA, 0.12, paso(6.95))]
+    remate = [(6.95, CUERDA, 0.12, paso(6.95)),
+              (RADIO - 0.035, CUERDA, 0.12, paso(RADIO))]
+    # A los costados, derecha e izquierda: así lo ancho del modelo parado es el
+    # diámetro del rotor.
+    direcciones = [(1, 0, 0), (-1, 0, 0)]
+    for i, d in enumerate(direcciones, start=1):
+        nombre = f"rotor-principal-pala-{i}"
+        hoja = pala(nombre, d, arriba, 1, cuerpo, "rotor")
+        bm = bmesh.new()
+        dv = Vector(d)
+        _tubo(bm, dv * 0.16, dv * 0.62, 0.07, 12)
+        # Del gris de la pala y no del oliva de la cabeza: con un solo material
+        # la pala sale como una sola malla, que es lo que el rotor del juego
+        # toma por pala; con dos, el manguito sería otra.
+        manguito = malla_de(f"{nombre}-manguito", bm, "rotor")
+        hoja = juntar_en(nombre, [hoja, manguito])
+        punta = pala(f"{nombre}-punta", d, arriba, 1, remate,
+                     "punta-de-rotor", punta=True)
+        piezas += [hoja, punta]
+
+    # La cabeza: el yugo con la tuerca del mástil encima, y debajo **la barra
+    # estabilizadora**, en ángulo recto con las palas —parada, hacia el morro y
+    # la cola—, con sus dos pesas en las puntas y los brazos que la unen al
+    # mástil. Mide 2,88 m de punta a punta, medida en la planta y en la vista
+    # de frente del plano; va unas diez pulgadas por debajo del plano de las
+    # palas, como en la vista de costado.
+    cabeza = [girado([(-0.12, 0.0), (-0.12, 0.10), (-0.06, 0.13),
+                      (0.10, 0.13), (0.14, 0.08), (0.14, 0.0)],
+                     "cabeza-tuerca", "oliva-oscuro", 16)]
+    bm = bmesh.new()
+    _tubo(bm, (-0.22, 0, 0), (0.22, 0, 0), 0.075, 12)        # el yugo
+    _tubo(bm, (0, -0.06, -0.10), (0, -0.06, 0.10), 0.05, 10)  # el perno
+    y_barra = -0.25
+    _tubo(bm, (0, y_barra, -1.44), (0, y_barra, 1.44), 0.022, 8)
+    for s in (-1, 1):
+        # Las pesas, como dos puros al final de la barra.
+        _tubo(bm, (0, y_barra, s * 1.10), (0, y_barra, s * 1.44), 0.05, 12)
+        # Los brazos de la barra al mástil, y las bieletas que suben al
+        # cuerno de paso de cada pala.
+        _tubo(bm, (0, y_barra, s * 0.30), (0, -0.05, s * 0.06), 0.03, 8)
+        _tubo(bm, (s * 0.24, -0.88, s * 0.12), (s * 0.30, -0.02, s * 0.12),
+              0.018, 8)
+    cabeza.append(malla_de("cabeza-barra", bm, "oliva-oscuro"))
+    # El plato oscilante de arriba, el que gira con el rotor.
+    cabeza.append(girado([(-0.93, 0.0), (-0.93, 0.25), (-0.88, 0.25),
+                          (-0.88, 0.0)], "cabeza-plato", "oliva-oscuro", 24))
+    # El mástil, desde el plato oscilante hasta el yugo.
+    bm = bmesh.new()
+    _tubo(bm, (0, -1.10, 0), (0, 0.02, 0), 0.085, 16)
+    cabeza.append(malla_de("cabeza-mastil", bm, "aluminio"))
+    buje = juntar_en("rotor-principal-buje", cabeza)
+    piezas.append(buje)
+
+    for p in piezas:
+        p.data.transform(al_buje)
+
+    # El vacío: como en el Super Puma, el giro de 175° alrededor de la X deja
+    # la −Y local —que el glTF hace Z— en el mástil, cinco grados al morro.
+    eje = vacio("rotor-principal", BUJE,
+                (math.radians(180) - MASTIL, 0.0, 0.0))
+    colgar(piezas, eje)
+
+    # Lo que no gira: el plato oscilante de abajo, con sus dos servos, y el
+    # cuello del mástil que asoma del lomo.
+    bm = bmesh.new()
+    for s in (-1, 1):
+        _tubo(bm, (s * 0.22, -0.98, 0.0), (s * 0.22, -1.20, 0.0), 0.03, 8)
+    fijo = [malla_de("plato-fijo-servos", bm, "oliva-oscuro"),
+            girado([(-1.00, 0.0), (-1.00, 0.26), (-0.94, 0.26),
+                    (-0.94, 0.0)], "plato-fijo-disco", "oliva-oscuro", 24),
+            girado([(-1.38, 0.0), (-1.38, 0.20), (-1.20, 0.17),
+                    (-1.06, 0.12), (-1.06, 0.0)], "plato-fijo-cuello",
+                   "oliva", 24)]
+    plato = juntar_en("plato-fijo", fijo)
+    plato.data.transform(al_buje)
+    return [eje] + piezas + [plato]
+
+
+def rotor_de_cola():
+    """
+    Dos palas a la izquierda de la aleta, en su eje que sale de la caja.
+
+    El mismo contrato: el vacío `rotor-de-cola` en el buje con su **Z local**
+    en el eje de giro, y una pala de pie. Gira con **la pala de arriba hacia la
+    cola**, como el del Super Puma: ninguno de los dos informes dice hacia dónde
+    gira el del UH-1H, y se cambia aquí, en el sentido de las palas y en el
+    vacío.
+    """
+    # De pie en el origen y luego tumbado: la Y de construcción pasa a ser la
+    # X del aparato, que es el eje del rotor de cola.
+    al_buje = (Matrix.Translation(BUJE_COLA)
+               @ Matrix.Rotation(math.radians(-90), 4, "Z"))
+    arriba = Vector((0, 1, 0))
+    piezas = []
+    estaciones = [(0.16, 0.12, 0.20, 9.0), (0.30, CUERDA_COLA, 0.12, 8.0),
+                  (RADIO_COLA - 0.016, CUERDA_COLA, 0.12, 8.0)]
+    for i, d in enumerate([(-1, 0, 0), (1, 0, 0)], start=1):
+        piezas.append(pala(f"rotor-de-cola-pala-{i}", d, arriba, 1,
+                           estaciones, "rotor", punta=True))
+    cabeza = [girado([(-0.08, 0.0), (-0.08, 0.10), (0.04, 0.10),
+                      (0.08, 0.06), (0.10, 0.0)], "cola-tapa",
+                     "oliva-oscuro", 16)]
+    bm = bmesh.new()
+    _tubo(bm, (-0.18, 0, 0), (0.18, 0, 0), 0.04, 10)
+    cabeza.append(malla_de("cola-yugo", bm, "oliva-oscuro"))
+    piezas.append(juntar_en("rotor-de-cola-buje", cabeza))
+    for p in piezas:
+        p.data.transform(al_buje)
+    eje = vacio("rotor-de-cola", BUJE_COLA, (0.0, 0.0, math.radians(90)))
+    colgar(piezas, eje)
+    return [eje] + piezas
+
+
+# ── La cola ───────────────────────────────────────────────────────────────
+
+
+def aleta(nombre, anillos, n=2.6, lados=20):
+    """
+    La aleta: un pilón de esquinas redondas tendido entre anillos horizontales,
+    como la deriva del Super Puma, y a alturas exactas por lo mismo.
+    """
+    bm = bmesh.new()
+    vueltas = []
+    for y_, za_, zb_, b_ in anillos:
+        y, za, zb, b = wl(y_), fs(za_), fs(zb_), b_ * PULGADA
+        a = (zb - za) / 2
+        zc = (za + zb) / 2
+        vuelta = []
+        for i in range(lados):
+            t = math.tau * i / lados
+            s, c = math.sin(t), math.cos(t)
+            x = math.copysign(abs(s) ** (2 / n), s) * b
+            z = zc + math.copysign(abs(c) ** (2 / n), c) * a
+            vuelta.append(bm.verts.new((x, y, z)))
+        vueltas.append(vuelta)
+    for va, vb in zip(vueltas, vueltas[1:]):
+        for i in range(lados):
+            j = (i + 1) % lados
+            bm.faces.new((va[i], va[j], vb[j], vb[i]))
+    bm.faces.new(list(reversed(vueltas[0])))
+    bm.faces.new(vueltas[-1])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    return liso(_malla_en_escena(nombre, bm, ["oliva"]), angulo=50)
+
+
+# ── El número ─────────────────────────────────────────────────────────────
+
+
+def rotulo(texto, piel, z_centro, y_centro, alto, lado, fuera=0.010):
+    """
+    Un rótulo pegado a la piel, el de `jaz-super-puma.py`: letras de verdad,
+    llevadas punto a punto al costado. En el derecho el texto avanza hacia el
+    morro y en el izquierdo hacia la cola, para que se lea en los dos.
+    """
+    curva_ = bpy.data.curves.new(f"letras-{texto}", "FONT")
+    curva_.body = texto
+    try:
+        curva_.font = bpy.data.fonts.load(LETRA, check_existing=True)
+    except RuntimeError:
+        pass  # sin la letra de la carta, la de Blender: que no pare el guion
+    curva_.resolution_u = 3
+    curva_.align_x = "CENTER"
+    obj = bpy.data.objects.new(f"letras-{texto}", curva_)
+    bpy.context.collection.objects.link(obj)
+    bpy.context.view_layer.update()
+    deps = bpy.context.evaluated_depsgraph_get()
+    plano = obj.evaluated_get(deps).to_mesh()
+    bm = bmesh.new()
+    bm.from_mesh(plano)
+    obj.evaluated_get(deps).to_mesh_clear()
+    bpy.data.objects.remove(obj)
+    ys = [v.co.y for v in bm.verts]
+    y0, y1 = min(ys), max(ys)
+    escala = alto / (y1 - y0)
+    # En tiras, para que siga la curva del botalón sin meterse por dentro.
+    for k in range(1, 8):
+        y = y0 + (y1 - y0) * k / 8
+        bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:],
+                               plane_co=(0, y, 0), plane_no=(0, 1, 0))
+    bmesh.ops.triangulate(bm, faces=bm.faces[:])
+    ym = (y0 + y1) / 2
+    for v in bm.verts:
+        z = z_centro - lado * v.co.x * escala
+        y = y_centro + (v.co.y - ym) * escala
+        v.co = piel.en(z, y, lado, fuera)
+    _orientar(bm, piel)
+    return bm
+
+
+def numero():
+    bm = bmesh.new()
+    zc = fs(330.0)
+    yc = (FUSELAJE.arriba(zc) + FUSELAJE.abajo(zc)) / 2
+    for lado in (-1, 1):
+        parte = rotulo(NUMERO, FUSELAJE, zc, yc, 0.24, lado)
+        malla = bpy.data.meshes.new("tmp")
+        parte.to_mesh(malla)
+        parte.free()
+        bm.from_mesh(malla)
+        bpy.data.meshes.remove(malla)
+    return liso(_malla_en_escena("numero", bm, ["numero"]), angulo=80)
+
+
+# ── Los cristales y las puertas ───────────────────────────────────────────
+
+
+def cristales(piezas):
+    """
+    El parabrisas, las ventanas del suelo y las de las puertas, opacos como en
+    el resto de la flota. Medidos en la vista de costado del plano, en
+    pulgadas: `(FS, WL)` de cada esquina.
+    """
+    def zy(cuadro):
+        return [(fs(a), wl(b)) for a, b in cuadro]
+
+    def t(a, b):
+        return math.degrees(FUSELAJE.t_de_y(fs(a), wl(b), 1))
+
+    # El parabrisas: dos paneles grandes, del lomo de la nariz al techo, con el
+    # montante en medio, que por los costados bajan hasta la WL 46 y acaban en
+    # el poste de la puerta de los pilotos. En la vista de costado del plano es
+    # todo lo que hay entre la nariz y la puerta por encima de esa línea.
+    piezas.append(paneles("parabrisas", FUSELAJE, simetricos([
+        [(fs(6.0), 2.5), (fs(37.5), 2.5), (fs(37.5), t(37.5, 46.0)),
+         (fs(6.0), t(6.0, 46.0))],
+    ]), fuera=0.010, div=8))
+    # Las ventanas de los pies, en la barbilla, que en la vista de frente son
+    # los dos ojos de abajo del Huey.
+    piezas.append(paneles_zy("ventanas-del-suelo", FUSELAJE, [
+        zy([(-2.0, 30.0), (22.0, 30.0), (24.0, 14.0), (2.0, 19.0)]),
+    ], fuera=0.010, div=6))
+    piezas.append(paneles_zy("ventanillas", FUSELAJE, [
+        # La de la puerta de los pilotos, grande, y la de su parte baja.
+        zy([(42.0, 40.0), (65.0, 40.0), (65.0, 71.0), (42.0, 71.0)]),
+        zy([(42.0, 16.0), (65.0, 16.0), (65.0, 34.0), (42.0, 34.0)]),
+        # La del panel con bisagras, estrecha y alta.
+        zy([(82.0, 40.0), (96.0, 40.0), (96.0, 66.0), (82.0, 66.0)]),
+        # Las dos de la puerta corredera.
+        zy([(106.0, 40.0), (134.0, 40.0), (134.0, 64.0), (106.0, 64.0)]),
+        zy([(144.0, 40.0), (170.0, 40.0), (170.0, 64.0), (144.0, 64.0)]),
+    ], fuera=0.010, div=4))
+    # Las juntas: la puerta de los pilotos, el panel con bisagras y la puerta
+    # corredera, con su carril arriba y abajo. Una raya oscura, no otro color.
+    for nombre, a, b, abajo, arriba_ in (
+            ("puerta-de-pilotos", 38.0, 70.0, 12.0, 76.0),
+            ("panel-con-bisagras", 77.5, 99.0, 8.0, 74.0),
+            ("puerta-corredera", 100.0, 178.0, 8.0, 74.0)):
+        zc, yc = fs((a + b) / 2), wl((abajo + arriba_) / 2)
+        piezas.append(contorno(f"junta-{nombre}", FUSELAJE, zc, yc,
+                               (arriba_ - abajo) * PULGADA,
+                               (b - a) * PULGADA, radio=0.05, grueso=0.018,
+                               fuera=0.011))
+    tramos = []
+    for lado in (-1, 1):
+        for y_ in (75.5, 6.5):
+            a = FUSELAJE.en(fs(100.0), wl(y_), lado, 0.03)
+            b = FUSELAJE.en(fs(214.0), wl(y_), lado, 0.03)
+            tramos.append((tuple(a), tuple(b), 0.014))
+    piezas.append(varillas("carriles-de-puerta", tramos, material_="gris",
+                           lados=6))
+
+
+# ── Los patines ───────────────────────────────────────────────────────────
+
+
+def patines():
+    """
+    Dos tubos a 51 pulgadas del eje, con la punta de delante doblada hacia
+    arriba, y dos travesaños en arco, en la FS 75 y la FS 170, que suben a la
+    panza. Del plano: la parte que apoya va de la FS 50 a la FS 188, como en la
+    ficha de vuelo (`ruedas` en `uh-1h.ts`).
+    """
+    r = 0.045
+    y0 = SUELO + r
+    x = bl(51.0)
+    # El tubo: la punta de delante sube en curva, la de atrás apenas.
+    perfil_ = [(32.0, -2.0), (36.0, -8.5), (42.0, -12.5), (50.0, -14.0),
+               (188.0, -14.0), (194.0, -13.0)]
+    tramos = []
+    for (a, b), (c, d) in zip(perfil_, perfil_[1:]):
+        tramos.append(((x, wl(b) - wl(-14.0) + y0, fs(a)),
+                       (x, wl(d) - wl(-14.0) + y0, fs(c)), r))
+    # Los travesaños: del tubo suben hacia dentro en arco hasta la panza.
+    arco = [(51.0, -13.0), (49.0, -7.0), (45.0, -2.0), (38.0, 1.5),
+            (24.0, 3.0)]
+    for est in (75.0, 170.0):
+        for (a, b), (c, d) in zip(arco, arco[1:]):
+            tramos.append(((bl(a), wl(b), fs(est)), (bl(c), wl(d), fs(est)),
+                           0.038))
+        tramos.append(((bl(24.0), wl(3.0), fs(est)),
+                       (bl(-24.0), wl(3.0), fs(est)), 0.038))
+    # Los travesaños del otro costado salen con la simetría; el tramo de en
+    # medio, cruzado, queda doble y no importa.
+    return varillas("patines", tramos, material_="oliva-oscuro", lados=10,
+                    simetria=True)
+
+
+# ── El aparato entero ─────────────────────────────────────────────────────
+
+
+def construir():
+    limpiar()
+    piezas = []
+    piezas.append(FUSELAJE.malla("fuselaje", "oliva", lados=40, paso=0.22,
+                                 extra=[fs(x) for x in (35.0, 62.0, 178.0,
+                                                        256.0, 421.0)]))
+    piezas.append(LOMO.malla("lomo", "oliva", lados=32, paso=0.2))
+    piezas.append(CAJA_DE_COLA.malla("caja-de-cola", "oliva", lados=20,
+                                     paso=0.1))
+    piezas.append(aleta("aleta", ALETA))
+    # El eje del rotor de cola, de la caja al buje, hacia la izquierda.
+    bm = bmesh.new()
+    _tubo(bm, (-0.05, BUJE_COLA[1], BUJE_COLA[2]),
+          (BUJE_COLA[0] + 0.05, BUJE_COLA[1], BUJE_COLA[2]), 0.05, 12)
+    piezas.append(malla_de("eje-de-cola", bm, "oliva-oscuro"))
+
+    # El escape, al final del lomo, mirando atrás y un poco arriba.
+    piezas.append(torno("escape", [
+        (fs(262.0), 0.20, "oliva-oscuro"), (fs(278.0), 0.19),
+        (fs(286.0), 0.17, "oscuro"), (fs(278.0), 0.15), (fs(278.0), 0.0),
+    ], en=(0.0, wl(84.0), 0.0), lados=20, eje="z", material_="oliva-oscuro"))
+    # Las rejillas de la toma del motor, a los costados del lomo.
+    piezas.append(paneles_zy("rejillas-del-motor", LOMO, [
+        [(fs(214.0), wl(80.0)), (fs(240.0), wl(80.0)), (fs(240.0), wl(91.0)),
+         (fs(214.0), wl(91.0))],
+    ], fuera=0.008, material_="oscuro", div=3))
+
+    # El estabilizador, cruzado a media cola: 2,61 m de punta a punta y 0,72 m
+    # de cuerda, de la FS 361 a la 389,5, medido en la planta del plano —la
+    # tabla V-1 da 1,016 m² por lado con un alargamiento de 2—, en la WL 60 de
+    # la vista de costado.
+    piezas.append(superficie("estabilizador", [
+        de_ala(0.0, wl(60.0), fs(361.0), 0.72, 0.13, 0.0, 0.0),
+        de_ala(bl(51.5), wl(60.0), fs(363.0), 0.68, 0.11, 0.0, 0.0),
+    ], material_="oliva", simetria=True, curvatura=0.0))
+    # El patín de cola, el tubo que protege el rotor de cola si se posa de cola.
+    piezas.append(varillas("patin-de-cola", [
+        ((0, wl(64.0), fs(450.0)), (0, wl(58.0), fs(478.0)), 0.022),
+        ((0, wl(58.0), fs(478.0)), (0, wl(60.0), fs(492.0)), 0.022),
+    ], material_="oliva-oscuro"))
+
+    cristales(piezas)
+    piezas.append(numero())
+    # Las antenas: la de cuchilla del techo y la del botalón.
+    bm = bmesh.new()
+    for z_, y_ in ((fs(60.0), FUSELAJE.arriba(fs(60.0))),
+                   (fs(300.0), FUSELAJE.arriba(fs(300.0)))):
+        for v in ((0.012, 0.10, 0.08),):
+            hx, hy, hz = v
+            vs = [bm.verts.new((sx * hx, y_ + hy + sy * hy, z_ + sz * hz))
+                  for sx in (-1, 1) for sy in (-1, 1) for sz in (-1, 1)]
+            for cara in ((0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1),
+                         (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)):
+                bm.faces.new([vs[k] for k in cara])
+    piezas.append(malla_de("antenas", bm, "oscuro"))
+
+    piezas += rotor_principal()
+    piezas += rotor_de_cola()
+    piezas.append(patines())
+    piezas.append(centro_de_gravedad(0.0, 0.0))
+    return piezas
+
+
+exportar(construir(), SALIDA, DIAMETRO, largo=LARGO, rotores=[
+    dict(eje="rotor-principal", diametro=DIAMETRO, palas=2,
+         mastil=(0.0, math.cos(MASTIL), -math.sin(MASTIL))),
+    dict(eje="rotor-de-cola", diametro=2 * RADIO_COLA, palas=2,
+         mastil=(1.0, 0.0, 0.0)),
+])
