@@ -1,6 +1,6 @@
 # ADR 0026 — El modelo de vuelo del helicóptero, sobre el Super Puma
 
-**Fecha**: 2026-11-11 · **Estado**: aceptada; hechos los cuatro pasos, y desde el 12-11 en el hangar de Tenerife Norte como el JAZ 70 Kirikiri'i · enmendada el 19-12 con la ficha y el vuelo del UH-1H (H286), con su modelo en 3D (H288), con su sonido (H289) y con su cuadro de relojes (H290) · **Amplía**: [ADR 0002](0002-modelo-de-vuelo-propio.md)
+**Fecha**: 2026-11-11 · **Estado**: aceptada; hechos los cuatro pasos, y desde el 12-11 en el hangar de Tenerife Norte como el JAZ 70 Kirikiri'i · enmendada el 19-12 con la ficha y el vuelo del UH-1H (H286), con su modelo en 3D (H288), con su sonido (H289), con su cuadro de relojes (H290) y con lo que le falta para ir al hangar (H292) · **Amplía**: [ADR 0002](0002-modelo-de-vuelo-propio.md)
 
 ## Contexto
 
@@ -964,7 +964,8 @@ siete de las dieciocho.
 - **El modelo en 3D**, de las tres vistas del CR-3144 (p. 215). **Hecho**: ver la enmienda H288.
 - **Ofrecerlo en el hangar**, con su sitio en Paraguay, cuando estén las tres cosas. Al entrar en el juego hay que mirar
   la estabilización de cada peldaño con la barra puesta: con ella, la de estacionario tarda más en dejarlo quieto que en
-  el Super Puma, y a los cuarenta segundos de despegar todavía se mueve a 0,7 m/s.
+  el Super Puma, y a los cuarenta segundos de despegar todavía se mueve a 0,7 m/s. **Todavía no**: le falta la cabina
+  por dentro, y más; ver la enmienda H292.
 
 ## Enmienda H288 (19-12-2026): el UH-1H, segunda parte: su modelo en 3D (#199)
 
@@ -1286,3 +1287,77 @@ no se ha encontrado en abierto (ver «Lo que no se ha comprobado» de la H286).
 - **Mirado en el navegador** (`scripts/ver-cuadro-del-uh-1h.mjs`, con la Intel): los cuatro peldaños, y en el juego a
   1280×800, 900×600 y 915×412, en estacionario a 15 m y a 79 kt. Las tarjetas en rpm y psi no salen en esas fotos:
   llegaron después.
+
+## Enmienda H292 (19-12-2026): el UH-1H, quinta parte: todavía no va al hangar (#199)
+
+Esta parte tenía que llevarlo al hangar, con su número y su nombre de la flota, su retrato, su matrícula y sus sitios.
+Antes se ha mirado si está entero para quien lo elija, volándolo con `?avion=uh-1h` en el servidor de desarrollo, por
+fuera y desde la cabina, con la tarjeta de verdad. **No lo está, y no se ofrece**: desde la cabina no hay cabina. Esta
+enmienda no cambia código; apunta lo que falta para que el paso siguiente empiece por ahí.
+
+### La cabina por dentro, que es lo que lo para
+
+Volado con la Intel del portátil (`ANGLE (Intel, Mesa Intel(R) Iris(R) Xe Graphics (RPL-P), OpenGL 4.6)`), a 1280×800,
+en Taguató Ruvicha y en tres momentos: posado en el helipuerto, quieto a 15 m y a 80 kt a 300 m.
+
+- **Por fuera, entero.** El modelo de la H288 con el disco del rotor girando, y debajo el cuadro de esferas de la H290:
+  los seis de vuelo, el doble tacómetro, el par en psi, la EGT, el N1 y el depósito, con las tarjetas de ROTOR en rpm y
+  TORQUE en psi encima.
+- **Desde la cabina, nada.** Ni cabina, ni cuadro, ni velocidad, ni altura, ni actitud: el mundo a pantalla entera, con
+  el suelo del helipuerto de cerca y el borde del disco del rotor arriba, y del HUD solo las tarjetas del colectivo, del
+  rotor, del par y del helipuerto. En los tres momentos igual.
+- **El Super Puma, en el mismo sitio y con la misma vista**, enseña la suya: la pecera con sus montantes, el cuadro con
+  sus tres pantallas, la matrícula ZP-KRK debajo y los mandos.
+
+La vista de cabina del UH-1H es «nada», que es justo el caso en que no se ofrece.
+
+No es un fallo del juego, es lo que falta: el `uh-1h.glb` trae 32 nodos y **ninguno de dentro**, ni asiento, ni
+panel, ni mandos, porque su receta es «solo el aparato por fuera» (`modelos/jaz-uh-1h.py`, enmienda H288). El
+`super-puma.glb` trae 126, y 38 son de su cabina: los asientos, las tres pantallas y su visera, el colectivo, el
+cíclico, los pedales, las palancas de los motores y la del freno del rotor. Sin asiento en el modelo, los ojos los pone
+la fórmula de las cajas sobre la cuerda del ala (`cameras/dentro.ts`), que en el UH-1H es la del Super Puma copiada. Y
+el HUD, en cabina, aparta el cuadro plano, porque ahí el cuadro es el del aparato (`ponerVistaDeCabina` en
+`ui/hud.ts`): los relojes de la H290 solo se ven desde fuera.
+
+### Lo demás que se vería mal
+
+Ofrecido hoy, además de la cabina, quien lo eligiera vería o escucharía esto, todo heredado del Super Puma:
+
+- **La tarjeta del avión cuenta el rotor del Super Puma.** El modelo del UH-1H trae las piezas que busca la tarjeta
+  (`rotor-principal-buje`, sus dos palas, `plato-fijo` y `rotor-de-cola-buje`), así que salen sus tres puntos, y lo
+  que dicen y lo que se oye es lo del otro. Abierta en el juego, al lado de su propia ficha, que da «ROTOR 14,6 m», el
+  rotor principal dice «Sus cuatro palas son alas que giran, 265 vueltas por minuto, y miden 15,6 metros de punta a
+  punta», con el dibujo de las cuatro palas en cruz; y el de cola, «con cinco palas, en el costado derecho de la cola»
+  (`tarjeta.rotor`, `tarjeta.rotorDeCola` y sus voces). El UH-1H lleva dos palas a 324 rpm, y el de cola, de dos palas,
+  a la izquierda (BL −15,16, H288). Son frases con voz grabada, y las voces no entraban en esta parte.
+- **La ficha de la tarjeta** pone «CRUISE 136 kt», el crucero del Super Puma, al lado de «VNE 124 kt», la suya: viaja
+  más deprisa de lo que no se pasa nunca. Y sin clase en `DE_SU_CLASE` (`flight/ficha-tecnica.ts`) no enseña ni su peso
+  ni su referencia.
+- **La descripción**, en la tarjeta y en el hangar: «Helicóptero grande de rescate» (`aircraft.superPuma.description`).
+- **La autorrotación**, que se le ofrecería como a cualquier helicóptero (`ejercicios.ts`), dice tres veces «los
+  motores»: «se van a parar los motores», «Ya se pararon los motores». El UH-1H lleva uno, el T53. Grabadas.
+- **Las cuatro lecciones del ala rotatoria** (H17a) llevan sus alturas medidas con el Super Puma —el estacionario por
+  debajo de un diámetro de 15,60 m, el efecto suelo con su buje a unos siete metros— y no se han volado con el UH-1H.
+  La H286 ya lo dejó dicho: con la barra estabilizadora, la ayuda de estacionario tarda más en dejarlo quieto.
+- **Los dibujos del helicóptero** (`ui/dibujos-del-helicoptero.ts`) son los del Super Puma, de cuatro palas y con
+  ruedas: los del hangar, el álbum, el tutor y los pictogramas, y la silueta de la placa del cuadro, que se ve en las
+  fotos encima de su ZP-AAA.
+- **Sus relojes no se explican al tocarlos**, y los avisos y las velocidades de aproximación y de circuito siguen
+  siendo los del Super Puma (H288, H290).
+
+Lo que iba en esta parte —el número, el nombre, el retrato, la matrícula de la placa, que hoy sale ZP-AAA, y el
+hangar en las tres pantallas— no se ha hecho: sin la cabina no se ofrece, y un retrato o un nombre de la flota para un
+aparato que no se puede elegir no enseñan nada.
+
+### Lo que queda, en orden
+
+1. **La cabina por dentro, la de relojes**, como receta en `modelos/jaz-uh-1h.py` (con el candado de Blender): los dos
+   asientos, el cuadro de esferas con los relojes de la H290 pintados en 3D, el colectivo, el cíclico y los pedales que
+   se mueven, como los del Super Puma (`world/mandos-de-cabina.ts`).
+2. **Lo que dice de sí mismo**: las piezas de la tarjeta con sus cifras, la autorrotación con un motor, su
+   descripción, su ficha en `DE_SU_CLASE` y su crucero, con voz.
+3. **Sus dibujos**, de dos palas y con patines, y las lecciones del rotor voladas con él.
+4. **Y entonces lo de esta parte**: el número, el nombre, el retrato, la matrícula y los sitios. Por la regla de la
+   flota, el número crece con el peso al despegar: con 4.309 kg cae entre el JAZ 40 (4.570 lb, 2.073 kg) y el JAZ 50
+   (5.670 kg), donde están libres del 41 al 49. El sitio, de momento, el del Super Puma, Tenerife Norte: su ficha no
+   trae ni alcance ni techo que digan otra cosa (H286), y pesa la mitad, 4.309 kg frente a 8.600.
