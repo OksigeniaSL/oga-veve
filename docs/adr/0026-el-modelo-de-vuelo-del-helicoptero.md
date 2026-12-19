@@ -1216,6 +1216,10 @@ se lee. Tocarla pone grande la columna de los relojes, que sin tren ni flaps no 
 ventanilla ALT** en ninguna de las dos vistas: el UH-1H no lleva automático que sostenga una altura pedida, y la
 llevaba porque su turboeje suena de prestado a turbohélice (`llevaVentanillaDeAltitud`).
 
+**Y su direccional no se va**, aunque su cuadro sea de esferas: el UH-1H lleva brújula giromagnética, esclava del
+imán, y no el giróscopo libre que en una avioneta hay que poner en hora desde Taguató (`elDireccionalSeVa` en
+`game.ts`). Por verificar con el TM.
+
 **Sin explicación al tocarlos**, todavía: la del motor de los aviones habla de hélices y de reactores, y la del reloj
 del rotor del Super Puma, de sus dos turbinas. Las suyas van con voz grabada, y las voces no entran en esta parte.
 

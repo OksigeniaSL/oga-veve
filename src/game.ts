@@ -38191,7 +38191,14 @@ export class Game {
    * Ver `seVa` y `PELDANOS_QUE_LO_PONEN`.
    */
   private get elDireccionalSeVa(): boolean {
-    return seVa({ esferas: familiaDe(this.aircraft) === "esferas", peldano: this.tier.avisos });
+    /*
+     * El del helicóptero de agujas, no, aunque su cuadro sea de esferas: el
+     * UH-1H lleva brújula giromagnética, esclava del imán, y no el giróscopo
+     * libre de una avioneta que hay que poner en hora. Por verificar con el TM
+     * 55-1520-210-10 (enmienda H290 del ADR 0026).
+     */
+    const esferas = familiaDe(this.aircraft) === "esferas" && !this.aircraft.helicoptero;
+    return seVa({ esferas, peldano: this.tier.avisos });
   }
 
   /**
