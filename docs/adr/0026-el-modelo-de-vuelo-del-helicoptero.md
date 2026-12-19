@@ -1361,3 +1361,116 @@ aparato que no se puede elegir no enseñan nada.
    flota, el número crece con el peso al despegar: con 4.309 kg cae entre el JAZ 40 (4.570 lb, 2.073 kg) y el JAZ 50
    (5.670 kg), donde están libres del 41 al 49. El sitio, de momento, el del Super Puma, Tenerife Norte: su ficha no
    trae ni alcance ni techo que digan otra cosa (H286), y pesa la mitad, 4.309 kg frente a 8.600.
+
+## Enmienda H294 (19-12-2026): el UH-1H, sexta parte: su cabina por dentro (#199)
+
+Lo primero de «Lo que queda» de la H292: desde la cabina no había cabina. Ahora la hay, como receta en
+`modelos/jaz-uh-1h.py` («La cabina por dentro»), y el juego enciende sus relojes con la misma lectura que la columna del
+cuadro plano. Sigue fuera del hangar y de `AERONAVES`: no entran los textos y los dibujos heredados del Super Puma, ni
+las voces, ni el modelo de vuelo (los puntos 2 a 4 de la H292).
+
+### Lo que lleva, y de dónde sale
+
+Va en la receta del UH-1H y no en `cabina` de `comun.py`: la clase «helicóptero» de allí es la del Super Puma, de
+pantallas, y tocarla movería su `.glb`. Usa sus piezas —`reloj`, `asiento_de_una_pieza`, `_visera`, `boton` y
+`_que_se_mueve`— con los nombres que el juego ya busca.
+
+- **El comandante a la derecha y el copiloto a la izquierda**, cada uno en su asiento, en la BL ±18. El ojo, en la FS
+  55 y la WL 61: **el plano de Bell no dibuja asientos** (CR-3144, figura V-1, p. 215), así que se sienta en el hueco
+  de la puerta de los pilotos, que el plano pone de la FS 38 a la 70, con el respaldo en su poste de atrás y los ojos
+  a media ventanilla; y a 76 cm del cojín, como en las demás cabinas del juego. El suelo, en la WL 12, unas pulgadas por
+  encima de la panza, que en la cabina va de la WL 2,5 a la 5.
+- **El panel, uno solo de lado a lado y bajo**, a un brazo de los ojos como en todas las cabinas: el canto de arriba en
+  la WL 47, 26° por debajo de los ojos, y el de abajo en la WL 37,5, a 39°: por debajo se ven los pedales y las
+  ventanas del suelo. **Los seis de vuelo delante del comandante**, en el orden del cuadro plano, en su placa y de 2,8
+  pulgadas; **la columna de motor entre los dos asientos**, a su izquierda: el doble tacómetro arriba y, debajo y en
+  fila, el par, la EGT, el N1 y el depósito, en el orden de la columna de la H290. En fila y no en dos filas, como iba
+  al principio: con el canto de abajo del panel en la WL 35, en estacionario la ventana del suelo quedaba detrás del
+  panel y de ella solo asomaba un hilo al pie de la pantalla (ver «Cómo se ve desde el asiento»). Que el comandante va a la
+  derecha lo dice el manual de vuelo del UH-1H de DCS (Belsimtek, apartado 2), el que ya dio las marcas de la H290.
+  **El sitio exacto de cada reloj está por verificar** con el TM 55-1520-210-10, que sigue sin aparecer entero en
+  abierto.
+- **Un reloj por cada uno del cuadro plano, ni más ni menos**: `reloj-asi`, `-ai`, `-alt`, `-tc`, `-dg`, `-vsi`,
+  `-rotor` (el doble tacómetro), `-par`, `-egt`, `-n1` y `-combustible`, con los materiales `reloj_<qué>` que dice
+  `instrumentosDe`. El juego los enciende (`world/relojes-cabina.ts`): el `rotor`, el `par`, la `egt` y el `n1` del
+  helicóptero de agujas se pintan con las escalas de su columna (`relojesDelRotor`) y la lectura de
+  `lecturaDeLosRelojes`, la misma que mueve el cuadro plano; la cifra, con su redondeo y su color. El doble tacómetro
+  lleva las dos escalas, la del rotor por dentro y a la mitad, y las dos agujas, sin lectura, como el de verdad. El
+  `par` y el `n1` se llaman como los del turbohélice y el turbofán porque así los cuenta `instrumentosDe`: con
+  `relojesDelRotor` en el cuadro, van con las del rotor.
+- **La visera**, de lado a lado, y por delante de ella **la capucha**, negra, hasta el pie del parabrisas: entre el
+  labio de la visera y el cristal lo que se ve es la tapa del panel, que en el Huey llega hasta el parabrisas. Con el
+  gris del forro, por encima del panel se veía una cúpula de cemento. Y **dos mandos que se pulsan**, la baliza y el contacto, a la derecha de los seis.
+  *Desviación consciente*: en el UH-1H el arranque es un gatillo del colectivo y la luz anticolisión va arriba; van
+  donde se alcanzan con el dedo, como en el Super Puma. Sin el del tren —patines— ni el del freno: no tiene ruedas.
+- **La consola central**, larga, del pie del panel hasta las rodillas, con sus filas de radios.
+- **Los mandos de los dos puestos**, con los nombres y los giros de `_cabina_de_helicoptero`, que es lo que mueve
+  `world/mandos-de-cabina.ts`: el colectivo a la izquierda de cada asiento, con el puño de gas que en el Huey se gira
+  como el de una moto; el cíclico, casi recto, entre las rodillas; y los pedales.
+- **El forro por dentro, con el hueco de cada ventana**, en una malla: del morro al mamparo de detrás de los asientos
+  (FS 74) y todo alrededor. Los huecos son los del cristal de fuera (`cristales`): el parabrisas, con su poste de en
+  medio de 2,5° a cada lado del lomo; **las ventanas del suelo**, de la FS −2 a la 24 entre las WL 14 y 30; y las dos
+  ventanillas de la puerta de los pilotos. Con sus marcos oscuros, como en el Super Puma.
+
+**Lo que no lleva, y se dice**: los relojes del copiloto —en el Super Puma tampoco: el panel lleva lo del comandante y
+la mitad de la izquierda es chapa—, la consola del techo con sus disyuntores, las ventanas del techo, la brújula de
+reserva del parabrisas y el resto de los relojes de motor del centro (aceite, transmisión, presión de combustible,
+amperímetros): el juego no calcula esas cosas, y un reloj que no marca es una pegatina (`relojes-cabina.ts`).
+
+### Lo que pesa
+
+85 nodos, 28.648 triángulos y 1.022 KB, frente a los 32, 14.084 y 353 KB de la H288: lo que más pesa es el forro con
+sus huecos, 6.412 entre el gris y la capucha. Sigue por debajo del Super Puma, que con su cabina lleva 39.976 y 1.159 KB,
+como pedía la H288.
+
+### Cómo se ve desde el asiento
+
+Volado con `?avion=uh-1h` en el servidor de desarrollo, con la Intel del portátil (`ANGLE (Intel, Mesa Intel(R) Iris(R)
+Xe Graphics (RPL-P), OpenGL 4.6)`), en Taguató Ruvicha y en tres momentos: posado en el helipuerto, quieto a 15 m
+cuarenta metros por detrás de él y a 80 kt y 150 m, a dos kilómetros y medio de la pista y hacia ella; a 1280×800,
+900×600 y 915×412 con el dedo. En los nueve, la vista es la de cabina, el HUD está en su modo de cabina y del cuadro
+plano no se ve ni una esfera; sin errores en la consola.
+
+- **El cuadro, con sus agujas vivas**: los seis de vuelo delante, el anemómetro en 80 a 80 kt y el horizonte con su
+  actitud; el doble tacómetro con las dos agujas juntas en sus 6.600 y 324; el par, la EGT y el N1 con su lectura, que
+  sigue a la del cuadro plano (9 psi posado, 39 en estacionario y 19 a 80 kt en las tarjetas del HUD de las mismas
+  fotos). La matrícula y la radio, atornilladas debajo, como en las demás cabinas.
+- **Por encima de la visera, la capucha negra y el parabrisas** con su poste de en medio: posado se ve la pista de
+  rodaje por delante; en estacionario, el suelo por delante; a 80 kt, la pista
+  entera en el centro del parabrisas.
+- **Por debajo del panel, la consola y la ventana del suelo** de su lado, con su marco: en estacionario se ve el suelo
+  por ella —comparado píxel a píxel con la foto de posado, en el mismo sitio de la pantalla, lo que cambia es lo de
+  dentro del marco—. En el teléfono la barra del timón tapa casi toda; se ve el trozo de su derecha.
+- **El helipuerto, a 31 m por delante y 15 m por debajo, no se ve**: cae a 26° por debajo de los ojos, detrás de la
+  visera. Por encima del panel se ve el suelo desde unos 16° y por la ventana del suelo desde unos 40°, medidos en el
+  modelo desde el ojo; lo que queda en medio es la capucha y el panel. Más cerca y más abajo, por la ventana del
+  suelo.
+
+La primera vuelta, con el panel hasta la WL 35 y el forro gris delante de él, enseñaba por encima de la visera una
+cúpula gris y, en estacionario, la ventana del suelo detrás del panel: de ahí la capucha y el panel más alto por abajo.
+
+### El Super Puma, antes y después
+
+Su `.glb` no cambia: el mismo, byte a byte (sha256 `7a515159…`), porque ni su receta ni `comun.py` ni `exterior.py` se
+tocan. En el juego, desde su cabina posado en el mismo sitio y a 1280×800, la foto es la de la H292 píxel a píxel de la
+visera para abajo (0 de 384.000 píxeles distintos); por encima solo cambia el subtítulo de la radio, que dice otra cosa.
+`relojes-cabina.ts` solo pinta distinto donde el cuadro trae `relojesDelRotor`, que el Super Puma no trae; y las
+pruebas de su cabina (`cabina-del-helicoptero.test.ts`) y de las dos vistas de las avionetas siguen pasando.
+
+### Lo que se prueba
+
+`world/cabina-del-uh-1h.test.ts`, sin navegador y con el `.glb` de verdad: que se sienta a la derecha, junto a la
+puerta y a su altura; un reloj por cada uno de `instrumentosDe`; los seis delante del ojo y la columna en el centro y en
+su orden; los mandos de los dos puestos y hacia dónde se mueven; con rayos desde el ojo, que se ve por el parabrisas,
+por la ventana del suelo y por la de la puerta, que el montante tapa y que detrás está el mamparo; y que el doble
+tacómetro, el par, la EGT y el N1 pintan las cifras y los rótulos de su escala del rotor y su lectura. Sobre la copia de
+antes de esta parte fallan las ocho.
+
+### Lo que no se ha comprobado
+
+- **El sitio de cada reloj en el panel de verdad**, con la figura del TM 55-1520-210-10, y las medidas de la cabina: el
+  ojo, el panel y la consola salen del plano de tres vistas, que no dibuja asientos, y de las reglas de las cabinas del
+  juego.
+- **Cómo se ve de noche**, con la luz roja del panel, y los mandos moviéndose en el juego: se mueven en la prueba.
+- **El encuadre en otras pantallas** que las tres de arriba, y el sitio de la placa y la radio con el panel tan justo
+  por abajo: caben a 1280×800, 900×600 y 915×412.
