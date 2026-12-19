@@ -29,7 +29,7 @@ import { armarPanel } from "./concha";
 import { botonDeNoExplicar } from "./no-volver-a-explicar";
 import { OJO, motorMas, motorMenos } from "./pictogramas";
 import { DIBUJOS } from "./senal";
-import { FRENO_DEL_HELICOPTERO } from "./dibujos-del-helicoptero";
+import { type FormaDeHelicoptero, frenoDelHelicoptero } from "./dibujos-del-helicoptero";
 import { EjesDelMando } from "./ejes-del-mando";
 
 /*
@@ -202,9 +202,12 @@ export class KeyScreen {
    * colectivo del helicóptero, el helicóptero. Ver `glifoDe`.
    */
   private motor: Propulsion = "helice";
-  setMotor(motor: Propulsion): void {
-    if (motor === this.motor) return;
+  /** Y la forma del helicóptero, de su ficha: ver `ui/dibujos-del-helicoptero.ts`. */
+  private forma: FormaDeHelicoptero | null = null;
+  setMotor(motor: Propulsion, forma: FormaDeHelicoptero | null): void {
+    if (motor === this.motor && forma === this.forma) return;
     this.motor = motor;
+    this.forma = forma;
     if (!this.root.hidden) this.render();
   }
 
@@ -219,10 +222,10 @@ export class KeyScreen {
   private glifoDe(accion: Accion | null): string | undefined {
     if (accion === null) return undefined;
     const helicoptero = this.motor === "rotor";
-    if (accion === "throttleUp") return motorMas(this.motor);
-    if (accion === "throttleDown") return motorMenos(this.motor);
-    if (helicoptero && accion === "brakes")
-      return `<svg viewBox="0 0 24 24" aria-hidden="true">${FRENO_DEL_HELICOPTERO}</svg>`;
+    if (accion === "throttleUp") return motorMas(this.motor, this.forma);
+    if (accion === "throttleDown") return motorMenos(this.motor, this.forma);
+    if (this.forma && accion === "brakes")
+      return `<svg viewBox="0 0 24 24" aria-hidden="true">${frenoDelHelicoptero(this.forma)}</svg>`;
     if (helicoptero && accion === "yawLeft") return DIBUJOS["pie-izquierdo"];
     if (helicoptero && accion === "yawRight") return DIBUJOS["pie-derecho"];
     return GLIFOS[accion];
@@ -503,7 +506,7 @@ export class KeyScreen {
         ${teclado}
         ${this.compensador ? this.toqueDeFlecha() : ""}
         ${this.conMando()}
-        ${this.ejes.html(this.simple, this.motor)}
+        ${this.ejes.html(this.simple, this.motor, this.forma)}
         ${tabla}
       `,
     });

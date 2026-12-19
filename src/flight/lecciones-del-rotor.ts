@@ -16,7 +16,8 @@
  *    y el morro se va; el pedal mueve el rotor de cola, y se queda.
  * 3. **`efecto-suelo`, cerca del suelo cuesta menos.** El aire que echa el
  *    rotor rebota en el suelo, y sostenerse ahí pide menos potencia
- *    (capítulo 2, «Ground Effect»). Se ve en la aguja de la fuerza, el FLI.
+ *    (capítulo 2, «Ground Effect»). Se ve en la aguja de la fuerza: el FLI en
+ *    el Super Puma y el torquímetro en el UH-1H.
  * 4. **La autorrotación**, sin motor no me caigo, ya estaba hecha como
  *    ejercicio (`autorrotacion` en `ejercicios.ts`, #110): se enlaza, no se
  *    rehace. Por eso aquí hay tres.
@@ -38,9 +39,44 @@
  * Sin three.js, sin audio y sin DOM: se prueba sola.
  */
 
+import type { TranslationKey } from "../i18n";
 import type { Ejercicio } from "./ejercicios";
+import type { FichaDeHelicoptero } from "./helicoptero";
 
 export type LeccionDelRotorId = "estacionario" | "par" | "efecto-suelo";
+
+/**
+ * **Lo que dice la instructora cuando el morro se va**, por el lado al que se
+ * fue. Se escribió con el Super Puma, que gira en horario y se va a la
+ * izquierda; el UH-1H gira al revés, se va a la derecha y se para con el pie
+ * izquierdo. Antes, para él salía la frase del bimotor que pierde el motor
+ * derecho —«el avión tira a la derecha»—, que no habla de un helicóptero.
+ */
+export function fraseDelMorroQueSeVa(lado: LadoDelMorro): TranslationKey {
+  return lado === "izquierda" ? "ejercicio.par.seVa" : "ejercicio.par.seVaDerecha";
+}
+
+/**
+ * **La presentación de cada lección**, para este helicóptero.
+ *
+ * - Donde la ayuda lleva el colectivo, quedarse quieto se pide con «soltá»;
+ *   con la palanca de verdad, soltar no para nada, y quedarse es cosa del
+ *   cíclico.
+ * - El efecto suelo se mira en la aguja de su cuadro: el FLI de la VMS, «la de
+ *   la izquierda», en el cuadro de pantallas; y el torquímetro, debajo del
+ *   doble tacómetro, en el de agujas. Qué cuadro lleva lo decide la ficha, como
+ *   en `familiaDe` (`ui/familia.ts`): el que trae las marcas de sus relojes va
+ *   con el de esferas.
+ */
+export function presentacionDeLaLeccion(
+  id: LeccionDelRotorId,
+  ficha: Pick<FichaDeHelicoptero, "relojes">,
+  conLaAyuda: boolean,
+): TranslationKey {
+  if (id === "estacionario" && !conLaAyuda) return "ejercicio.estacionario.antesTuyo";
+  if (id === "efecto-suelo" && ficha.relojes) return "ejercicio.efecto-suelo.antesPar";
+  return `ejercicio.${id}.antes`;
+}
 
 /** Lo que una lección necesita mirar del vuelo. Todo en m, m/s y rad. */
 export interface LecturaDelRotor {

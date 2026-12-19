@@ -22,6 +22,17 @@ const CON_VARIOS: Partial<Record<TranslationKey, TranslationKey>> = {
   "vuelo.cortaMotores": "vuelo.cortaMotores.varios",
 };
 
+/*
+ * **Y al revés: las que nacieron en plural**, las de la autorrotación, que se
+ * escribieron con el Super Puma y sus dos Makila. El UH-1H lleva un solo T53,
+ * y «se pararon los motores» no es verdad en él (enmienda H295 del ADR 0026).
+ */
+const CON_UNO: Partial<Record<TranslationKey, TranslationKey>> = {
+  "ejercicio.autorrotacion.antes": "ejercicio.autorrotacion.antesUnMotor",
+  "ejercicio.autorrotacion.ahora": "ejercicio.autorrotacion.ahoraUnMotor",
+  "ejercicio.autorrotacion.ahoraTuyo": "ejercicio.autorrotacion.ahoraTuyoUnMotor",
+};
+
 /**
  * La clave de esa frase para un avión con `motores` motores, o la misma
  * clave si no tiene variante. `hay` pregunta si el idioma activo la trae.
@@ -31,7 +42,7 @@ export function conSusMotores<K extends string>(
   motores: number,
   hay: (k: TranslationKey) => boolean = hayTextoEnEsteIdioma,
 ): K | TranslationKey {
-  const varios = CON_VARIOS[clave as TranslationKey];
-  if (motores < 2 || !varios || !hay(varios)) return clave;
-  return varios;
+  const otra = (motores < 2 ? CON_UNO : CON_VARIOS)[clave as TranslationKey];
+  if (!otra || !hay(otra)) return clave;
+  return otra;
 }

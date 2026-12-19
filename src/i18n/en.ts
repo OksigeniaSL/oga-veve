@@ -115,6 +115,8 @@ export const EN: Dictionary = {
   "aircraft.pykasu.description": "Trainer. Steady and forgiving.",
   "aircraft.superPuma.description":
     "Large rescue helicopter. Its rotor holds it up, and it can stay still in the air.",
+  "aircraft.uh1h.description":
+    "Single-engine utility helicopter: it carries people, stretchers or cargo. Its rotor holds it up, and it can stay still in the air.",
   "aircraft.mainumby.description": "Crop duster biplane. Nimble and strong.",
   "aircraft.panambi.description":
     "Low-wing twin. Two engines, faster, and the legs tuck away.",
@@ -1904,6 +1906,12 @@ export const EN: Dictionary = {
     "The engines have stopped. Look: we're not falling. The air coming up turns the rotor, and we glide down, calmly",
   "ejercicio.autorrotacion.ahoraTuyo":
     "The engines have stopped. Collective down straight away, so the rotor keeps its revs, and the nose to hold seventy knots. The air coming up keeps it turning",
+  "ejercicio.autorrotacion.antesUnMotor":
+    "Today we practise autorotation. In a little while the engine will stop, on purpose, and we won't fall: the rotor keeps turning with the air coming up through it, we glide down and we settle with its spin",
+  "ejercicio.autorrotacion.ahoraUnMotor":
+    "The engine has stopped. Look: we're not falling. The air coming up turns the rotor, and we glide down, calmly",
+  "ejercicio.autorrotacion.ahoraTuyoUnMotor":
+    "The engine has stopped. Collective down straight away, so the rotor keeps its revs, and the nose to hold seventy knots. The air coming up keeps it turning",
   "ejercicio.autorrotacion.recogida":
     "Close to the ground we lift the nose: we slow down, and the rotor spins faster. With that spin we settle gently",
   "ejercicio.autorrotacion.recogidaTuya":
@@ -1923,10 +1931,14 @@ export const EN: Dictionary = {
   "ejercicio.par.pedales": "The pedals are yours. Go up with the collective and watch the nose",
   "ejercicio.par.seVa":
     "See? More collective, more torque, and the nose swings left. Press the right pedal, gently, and it stays",
+  "ejercicio.par.seVaDerecha":
+    "See? More collective, more torque, and the nose swings right. Press the left pedal, gently, and it stays",
   "ejercicio.par.bien":
     "That's it! More collective, more pedal, and the tail rotor holds the nose. The pedals go back to the autopilot",
   "ejercicio.efecto-suelo.antes":
     "Near the ground it takes less to hold yourself up, and you'll see it on the power needle, the one on the left. Go up a little and stay still near the ground",
+  "ejercicio.efecto-suelo.antesPar":
+    "Near the ground it takes less to hold yourself up, and you'll see it on the torque needle, the one below the big rev gauge. Go up a little and stay still near the ground",
   "ejercicio.efecto-suelo.sube":
     "Look where the needle is. Now go up high, higher than the helicopter is long, and stay still",
   "ejercicio.efecto-suelo.baja":
@@ -2911,6 +2923,19 @@ export const EN: Dictionary = {
   "explica.rotor.corta": "The rotor",
   "explica.rotor.texto":
     "The wide white needle is rotor speed, NR. The engine governor holds it almost still at one hundred percent, whether the collective goes up or down. On top are the two thin needles of the engines' turbines, NF, married to the rotor while they drive it. If NR drops, it is the first thing to look at: the rotor is what holds you up, and without its speed it can't. To let it recover, lower the collective.",
+  // The UH-1H's needle gauges: see `es-PY.ts`.
+  "explica.rotor-tacometro.corta": "Revs",
+  "explica.rotor-tacometro.texto":
+    "This is the dual tachometer. The long needle is the speed of the engine's turbine, and the short one, the rotor's. While the engine drives the rotor they go together, one on top of the other, in the green: the governor holds them there, whether the collective goes up or down. If the engine stops, they split: the engine needle drops, and you look after the rotor needle by lowering the collective, because the rotor is what holds you up.",
+  "explica.rotor-par.corta": "Torque",
+  "explica.rotor-par.texto":
+    "This is the torquemeter: how hard the rotor asks the engine to work, in pounds per square inch, PSI. The more you raise the collective, the more it asks. The red line is what the transmission can take: the engine could give a bit more, but the gearbox can't stand it. Near the ground it asks for less, and away from the ground, more.",
+  "explica.rotor-egt.corta": "Heat",
+  "explica.rotor-egt.texto":
+    "This is the exhaust temperature, the hot air coming out of the turbine, in hundreds of degrees. The harder you work the engine, the hotter it gets. In the green it can stay all the time; in the amber, half an hour at most; and the red line is never crossed.",
+  "explica.rotor-n1.corta": "Compressor",
+  "explica.rotor-n1.texto":
+    "This is N1: how fast the gas producer spins, the part of the turbine that swallows the air, squeezes it and burns it. Running with nothing asked of it, it sits around seventy percent; the more the rotor asks, the higher it goes, up to its red line. The rotor's speed doesn't change: what changes is how hard the engine works.",
   "explica.flaps.corta": "Flaps",
   "explica.flaps.texto":
     "The flaps are the back part of the wing, and they slide down and out. They make the wing bigger and more curved, so it holds the plane up at a lower speed. They come out for take-off and landing, and go back in for the cruise, because they also slow you down.",
@@ -3563,16 +3588,16 @@ export const EN: Dictionary = {
     "The landing lights go on for take-off, for landing, and whenever you fly below ten thousand feet, where there are more planes and birds: so they can see you.",
   "tarjeta.voz.matricula":
     "The registration is like the plane's ID card: no other plane in the world has the same one. The first letters say which country it's from: Z P is Paraguay, and E C is Spain.",
-  // Las piezas del helicóptero, solo en la tarjeta del Super Puma: ver `es-PY.ts`.
+  // Las piezas del helicóptero, con las cifras de su ficha: ver `es-PY.ts`.
   "tarjeta.pieza.rotor": "Main rotor",
   "tarjeta.pieza.plato": "Swashplate",
   "tarjeta.pieza.rotor-de-cola": "Tail rotor",
   "tarjeta.rotor":
-    "Main rotor. Its four blades are wings that spin, 265 turns a minute, and they measure 15.6 metres from tip to tip. They hold the helicopter up in the air, and when the rotor tilts, the helicopter goes that way.",
+    "Main rotor. Its {palas} blades are wings that spin, {vueltas} turns a minute, and they measure {diametro} metres from tip to tip. They hold the helicopter up in the air, and when the rotor tilts, the helicopter goes that way.",
   "tarjeta.plato":
     "Swashplate. It sits under the rotor and takes the controls to the blades: the collective raises it and gives every blade more pitch at once; the cyclic tilts it, and each blade takes more pitch on one side than on the other.",
   "tarjeta.rotorDeCola":
-    "Tail rotor, with five blades, on the right side of the tail. As the big rotor turns, it tries to spin the helicopter the other way; the tail rotor pushes the tail and stops it. The pedals change its pitch, and the nose turns.",
+    "Tail rotor, with {palas} blades, on the {lado} side of the tail. As the big rotor turns, it tries to spin the helicopter the other way; the tail rotor pushes the tail and stops it. The pedals change its pitch, and the nose turns.",
   "tarjeta.voz.rotor":
     "This is the main rotor. Its four blades are wings that spin two hundred and sixty-five turns a minute, and they hold the helicopter up in the air. When the rotor tilts, the helicopter goes that way.",
   "tarjeta.voz.plato":
@@ -3583,6 +3608,18 @@ export const EN: Dictionary = {
     "This is the landing gear. It comes down to set down, and after take-off it goes up: the front wheel backwards, and the side wheels upwards. That way the air flows better and the helicopter goes faster.",
   "tarjeta.voz.rotorDeCola":
     "This is the tail rotor, on the right side. As the big rotor turns, it pushes the helicopter to spin the other way, and the tail rotor holds it. With the pedals it pushes more or less, and the nose turns.",
+  "tarjeta.cuantas.2": "two",
+  "tarjeta.cuantas.3": "three",
+  "tarjeta.cuantas.4": "four",
+  "tarjeta.cuantas.5": "five",
+  "tarjeta.cuantas.6": "six",
+  "tarjeta.cuantas.7": "seven",
+  "tarjeta.lado.izquierda": "left",
+  "tarjeta.lado.derecha": "right",
+  "tarjeta.voz.rotor.uh-1h":
+    "This is the main rotor. Its two blades are wings that spin three hundred and twenty-four turns a minute, and they hold the helicopter up in the air. When the rotor tilts, the helicopter goes that way.",
+  "tarjeta.voz.rotorDeCola.uh-1h":
+    "This is the tail rotor, on the left side. As the big rotor turns, it pushes the helicopter to spin the other way, and the tail rotor holds it. With the pedals it pushes more or less, and the nose turns.",
   // ── Before flying: the walk-around (item 125) and the weather (item 129) ──
   "vuelta.titulo": "The walk-around",
   "vuelta.abrir": "Walk around the plane",

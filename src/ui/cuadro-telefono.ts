@@ -223,7 +223,7 @@ export class CuadroDelTelefono {
                        data-tel-grande="motor" aria-label="${t("hud.telGrande")}">
                  ${rotulo("ROTOR")}
                  <span class="tel__dibujo" data-hasta="${LETRAS_DESDE - 1}">
-                   <svg viewBox="0 0 24 24" aria-hidden="true">${helicopteroDePerfil(12, 12, 10.5)}</svg>
+                   <svg viewBox="0 0 24 24" aria-hidden="true">${helicopteroDePerfil(12, 12, 10.5, c.relojesDelRotor.forma)}</svg>
                  </span>
                  <span class="tel__cifra" data-tel="rotor">0</span>
                </button>`

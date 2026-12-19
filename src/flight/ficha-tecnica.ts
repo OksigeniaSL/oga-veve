@@ -249,6 +249,23 @@ export const DE_SU_CLASE: Readonly<Record<string, DeSuClase>> = {
     // camillas—, y la hoja de tipo no da una sola cifra.
     plazas: null,
   },
+  /*
+   * **El UH-1H**, todavía solo en desarrollo (`?avion=uh-1h`): su ficha de
+   * vuelo es `flight/uh-1h.ts`, con los informes de la NASA.
+   */
+  "uh-1h": {
+    referencia: "Bell UH-1H",
+    // El plano de Bell da 12,84 m de fuselaje (H288), pero no un largo total
+    // leído en una fuente primaria: sin largo.
+    largo: null,
+    // 9.500 lb (CR-3144, fig. V-3, p. 218): la masa del modelo de vuelo.
+    mtow: 4309,
+    alcance: null,
+    techo: null,
+    // De uno a cuatro de tripulación y de once a catorce de tropa, o seis
+    // camillas (Jane's 1987-88, p. 365): depende de cómo se monte.
+    plazas: null,
+  },
 };
 
 /** La clase de motor, para el dibujo y el rótulo. */

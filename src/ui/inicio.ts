@@ -38,7 +38,7 @@ import { t } from "../i18n";
 import { RETRATO_DE_JAZLYN } from "./ilustraciones";
 import { motorMas, motorMenos } from "./pictogramas";
 import { DIBUJOS } from "./senal";
-import { HELICOPTERO_VOLANDO } from "./dibujos-del-helicoptero";
+import { type FormaDeHelicoptero, helicopteroVolando } from "./dibujos-del-helicoptero";
 import { FLECHAS } from "./teclas";
 
 /** Lo que hace falta para dibujar las teclas de quien juega. */
@@ -47,6 +47,12 @@ export interface ConQueTeclas {
   readonly teclaDe: (accion: Accion) => string;
   /** Qué mueve la palanca: el gas lleva su hélice o su fan; el colectivo, el helicóptero. */
   readonly motor: Propulsion;
+  /**
+   * Y la forma de ese helicóptero, de su ficha: ver `formaDelAparato`. Con el
+   * rotor hace falta, y sin ella el dibujo no se pinta (`suForma`); en un
+   * avión, sobra.
+   */
+  readonly forma?: FormaDeHelicoptero | null;
 }
 
 /**
@@ -258,10 +264,10 @@ function conTeclado(gesto: Gesto, lado: Lado, o: ConQueTeclas): string {
     case "motor":
       return tecla(DIBUJOS.llave, nombreDeTecla(o.teclaDe("engine")), true);
     case "gas":
-      return tecla(motorMas(o.motor), nombreDeTecla(o.teclaDe("throttleUp")), true);
+      return tecla(motorMas(o.motor, o.forma ?? null), nombreDeTecla(o.teclaDe("throttleUp")), true);
     // El motor con su flecha para abajo, en la tecla del menos: la misma que lleva el botón.
     case "menosGas":
-      return tecla(motorMenos(o.motor), nombreDeTecla(o.teclaDe("throttleDown")), true);
+      return tecla(motorMenos(o.motor, o.forma ?? null), nombreDeTecla(o.teclaDe("throttleDown")), true);
     case "subir":
       return lasFlechas("arriba", o);
     case "bajar":
@@ -521,17 +527,17 @@ const AVION_DE_LADO = `
  * y baja el ala de ese lado. Ver los mandos en `ui/senal.ts`, que hablan el
  * mismo idioma.
  */
-function loQuePasa(gesto: Gesto, lado: Lado, motor: Propulsion): string {
+function loQuePasa(gesto: Gesto, lado: Lado, motor: Propulsion, forma: FormaDeHelicoptero | null): string {
   switch (gesto) {
     case "motor":
-      // Arrancado, lo que gira: la hélice, el fan o el rotor con sus cuatro palas.
+      // Arrancado, lo que gira: la hélice, el fan o el rotor con sus palas.
       return `<span class="inicio__pasa inicio__pasa--motor">${
-        motor === "chorro" ? DIBUJOS.reactor : motor === "rotor" ? HELICOPTERO_VOLANDO : DIBUJOS.helice
+        motor === "chorro" ? DIBUJOS.reactor : forma ? helicopteroVolando(forma) : DIBUJOS.helice
       }</span>`;
     case "gas":
-      return `<span class="inicio__pasa inicio__pasa--gas">${motorMas(motor)}</span>`;
+      return `<span class="inicio__pasa inicio__pasa--gas">${motorMas(motor, forma)}</span>`;
     case "menosGas":
-      return `<span class="inicio__pasa inicio__pasa--gas">${motorMenos(motor)}</span>`;
+      return `<span class="inicio__pasa inicio__pasa--gas">${motorMenos(motor, forma)}</span>`;
     case "subir":
       return `
         <svg class="inicio__pasa" viewBox="0 0 64 64" aria-hidden="true">
@@ -597,7 +603,7 @@ export function dibujoDelGesto(gesto: Gesto, mando: Mando, lado: Lado, o: ConQue
   return `
     <span class="inicio__mando inicio__mando--${mando}" data-mando="${mando}" data-gesto="${gesto}">
       ${hueco}
-      ${loQuePasa(gesto, lado, o.motor)}
+      ${loQuePasa(gesto, lado, o.motor, o.forma ?? null)}
     </span>`;
 }
 

@@ -201,6 +201,11 @@ export function explicaDelDial(id: string): string | null {
     vsi: "variometro",
     fuel: "combustible",
     flaps: "flaps",
+    // Los del helicóptero de agujas: ver `ui/relojes-del-rotor.ts`.
+    tacometro: "rotor-tacometro",
+    par: "rotor-par",
+    egt: "rotor-egt",
+    n1: "rotor-n1",
   };
   return de[id] ?? null;
 }

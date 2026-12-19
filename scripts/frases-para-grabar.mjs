@@ -184,7 +184,7 @@ const HABLADOS = [
      * los sellos, el PAPI y los diales de la VMS van al final de la lista: ver
      * `DE_LOS_SELLOS`, `DE_LOS_INSTRUMENTOS` y `DE_LA_VMS`.
      */
-    /\.corta$|^explica\.(oir|curiosidades)$|^explica\.sello\.|^explica\.foto\.|^explica\.a?papi\.|^explica\.(?:fli|rotor)\./,
+    /\.corta$|^explica\.(oir|curiosidades)$|^explica\.sello\.|^explica\.foto\.|^explica\.a?papi\.|^explica\.(?:fli|rotor)\.|^explica\.rotor-[\w-]+\./,
   ],
   /*
    * **Y lo que se cuenta antes de volar y al tocar el avión**: cada sitio de
@@ -205,8 +205,8 @@ const HABLADOS = [
     "tarjeta.voz",
     "instructor",
     "lo que explica cada punto de la tarjeta del avión",
-    // Lo de cada avión va al final: ver `DE_CADA_AVION` y `DEL_HELICOPTERO`.
-    /^tarjeta\.voz\.(?:lucesPuntas|motorTurbo|rotor|plato|rotorDeCola|trenHelicoptero)$/,
+    // Lo de cada avión va al final: ver `DE_CADA_AVION`, `DEL_HELICOPTERO` y `DEL_UH_1H`.
+    /^tarjeta\.voz\.(?:lucesPuntas|motorTurbo|rotor|plato|rotorDeCola|trenHelicoptero)$|^tarjeta\.voz\.(?:rotor|rotorDeCola)\./,
   ],
   /*
    * **La torre de Canarias va primero, y por eso el grupo más concreto gana.**
@@ -4780,6 +4780,46 @@ for (const [id, para] of DE_LA_NEVERA) {
     para,
     dicho: /[.!?]$/.test(texto) ? texto : `${texto}.`,
     ajustes: AJUSTES_EN_CALMA,
+  });
+  total += texto.length;
+}
+
+/*
+ * **Y el UH-1H, con lo suyo** (19-12-2026, H295, #199): lo que se escribió con
+ * el Super Puma y en él no es verdad. La autorrotación con un solo motor, el
+ * morro que se va a la derecha —su rotor gira al revés—, el efecto suelo en la
+ * aguja del par de su cuadro de relojes, sus rotores en la tarjeta —dos palas a
+ * 324 vueltas, el de cola a la izquierda— y lo que explica tocar sus cuatro
+ * relojes de motor. Al final, por lo mismo que las demás: lo grabado no se
+ * renumera. Los ejercicios, en calma como todos. Ver la enmienda H295 del ADR
+ * 0026.
+ */
+const DEL_UH_1H = [
+  ["ejercicio.autorrotacion.antesUnMotor", "la autorrotación con un solo motor, antes de empezar", true],
+  ["ejercicio.autorrotacion.ahoraUnMotor", "al pararse el motor, con un solo motor, en Tukã: la ayuda lleva el colectivo", true],
+  ["ejercicio.autorrotacion.ahoraTuyoUnMotor", "al pararse el motor, con un solo motor, en Taguató: colectivo abajo y la nariz", true],
+  ["ejercicio.par.seVaDerecha", "el par, en el helicóptero que gira al revés: el morro se fue a la derecha; pie izquierdo", true],
+  ["ejercicio.efecto-suelo.antesPar", "el efecto suelo, antes de empezar, en el cuadro de relojes: la aguja del par", true],
+  ["tarjeta.voz.rotor.uh-1h", "lo que explica el punto del rotor principal en la tarjeta del UH-1H: dos palas, 324 vueltas", false],
+  ["tarjeta.voz.rotorDeCola.uh-1h", "lo que explica el punto del rotor de cola en la tarjeta del UH-1H: a la izquierda", false],
+  ["explica.rotor-tacometro.texto", "lo que explica tocar el doble tacómetro en el cuadro de relojes del UH-1H", false],
+  ["explica.rotor-par.texto", "lo que explica tocar el torquímetro en el cuadro de relojes del UH-1H", false],
+  ["explica.rotor-egt.texto", "lo que explica tocar la temperatura de escape en el cuadro de relojes del UH-1H", false],
+  ["explica.rotor-n1.texto", "lo que explica tocar el N1 en el cuadro de relojes del UH-1H", false],
+];
+for (const [id, para, enCalma] of DEL_UH_1H) {
+  const texto = es.get(id);
+  if (!texto || filas.some((f) => f.id === id)) continue;
+  const conPunto = /[.!?]$/.test(texto) ? texto : `${texto}.`;
+  const dicho = conSiglas(conPunto);
+  filas.push({
+    id,
+    voz: "instructor",
+    idioma: "es-PY",
+    texto,
+    para,
+    ...(dicho !== texto ? { dicho } : {}),
+    ...(enCalma ? { ajustes: AJUSTES_EN_CALMA } : {}),
   });
   total += texto.length;
 }

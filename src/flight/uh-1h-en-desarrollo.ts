@@ -14,9 +14,12 @@
  * relojes**, el de esferas con su doble tacómetro, su par en psi, su EGT y su N1,
  * porque la ficha trae sus marcas (enmienda H290; ver `ui/relojes-del-rotor.ts`).
  * **Y su cabina por dentro**, con esos relojes encendidos en el panel, sus
- * asientos y sus mandos (enmienda H294; ver `modelos/jaz-uh-1h.py`). Lo demás
- * —los avisos y las velocidades— sigue siendo el del Super Puma hasta que tenga
- * lo suyo.
+ * asientos y sus mandos (enmienda H294; ver `modelos/jaz-uh-1h.py`). Lo que
+ * cuenta de sí mismo —la descripción, el crucero, sus rotores en la tarjeta,
+ * la autorrotación con un motor, sus dibujos y sus relojes al tocarlos— sale de
+ * su ficha (enmienda H295). Lo demás —los avisos y las velocidades de
+ * aproximación y de circuito— sigue siendo el del Super Puma hasta que tenga lo
+ * suyo.
  */
 
 import type { AircraftConfig } from "./aircraft";
@@ -25,6 +28,8 @@ import { UH_1H } from "./uh-1h";
 
 /** Lo que gasta cada vatio contado como empuje: el de `helicoptero-en-el-juego.ts`. */
 const NEWTON_POR_VATIO = 0.36 / 1000 / 0.05;
+/** Una milla terrestre por hora, m/s: Jane's da las velocidades del UH-1H así. */
+const MPH = 0.44704;
 
 const [delanteIzquierdo, , detrasIzquierdo] = UH_1H.ruedas;
 
@@ -33,6 +38,21 @@ export const UH_1H_EN_DESARROLLO: AircraftConfig = {
   // El de la ficha, `uh-1h`, que es el nombre del `.glb`.
   id: UH_1H.id,
   name: "UH-1H",
+  /*
+   * **Utilitario, no de rescate**: «a single turbine general purpose utility
+   * helicopter» (CR-3144, p. 213), para tropa, camillas o carga (Jane's All the
+   * World's Aircraft 1987-88, p. 365). Sin esto decía «Helicóptero grande de
+   * rescate», que es el Super Puma.
+   */
+  descriptionKey: "aircraft.uh1h.description",
+  /*
+   * **El crucero, 127 millas por hora**, 110 kt, a 5.700 pies y al peso
+   * máximo: Jane's All the World's Aircraft 1987-88, p. 365, leído en la ficha
+   * del UH-1H de la Wikipedia inglesa, que lo cita; por verificar en el libro.
+   * Ni el TM-73254 ni el CR-3144 lo publican (H286). Sin él se quedaba el del
+   * Super Puma, 136 kt, por encima de su raya roja de 124.
+   */
+  cruiseSpeed: 127 * MPH,
   mass: UH_1H.masaMaxima,
   // Supuesto, sin fuente a mano: unos 640 kg de combustible. Solo sirve para
   // que no vuele vacío mientras no tenga su hoja de carga.

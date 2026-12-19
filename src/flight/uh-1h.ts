@@ -177,6 +177,8 @@ export const UH_1H: FichaDeHelicoptero = {
     // gravedad y 2,0 m encima.
     brazo: -adelante(479.4),
     altura: encima(137.6),
+    // En la BL −15,16 (CR-3144, p. 214): a la izquierda, como lo lleva el modelo en 3D (H288).
+    lado: "izquierda",
     // 18° con el pedal izquierdo a fondo y −10° con el derecho (TM-73254, p. 16).
     paso: { centro: 4 * GRADO, recorrido: 14 * GRADO },
   },

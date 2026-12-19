@@ -113,6 +113,13 @@ export interface FichaDeHelicoptero {
     /** Detrás y encima del centro de gravedad, m. */
     readonly brazo: number;
     readonly altura: number;
+    /**
+     * **De qué costado de la cola va**, mirando hacia el morro. El modelo de
+     * vuelo no lo usa —el empuje va en el eje, y el sentido lo da el rotor
+     * principal—; lo cuentan la tarjeta del avión y su dibujo, que lo sacan de
+     * aquí y no de un aparato escrito a mano (enmienda H295 del ADR 0026).
+     */
+    readonly lado: "izquierda" | "derecha";
     /** El paso con los pedales al centro y lo que cambia a tope, rad. */
     readonly paso: { readonly centro: number; readonly recorrido: number };
   };
