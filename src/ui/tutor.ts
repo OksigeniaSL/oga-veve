@@ -41,7 +41,7 @@ import type { Propulsion } from "../flight/aircraft";
 import { escribir, esconder } from "./si-cambia";
 import { DIBUJOS } from "./senal";
 import { motorMas, motorMenos } from "./pictogramas";
-import { FRENO_DEL_HELICOPTERO, HELICOPTERO_VOLANDO } from "./dibujos-del-helicoptero";
+import { type FormaDeHelicoptero, frenoDelHelicoptero, helicopteroVolando } from "./dibujos-del-helicoptero";
 
 /*
  * **Los dibujos del tutor son los del resto del juego, no caracteres.**
@@ -54,16 +54,15 @@ import { FRENO_DEL_HELICOPTERO, HELICOPTERO_VOLANDO } from "./dibujos-del-helico
  * Un dibujo por significado: el que se ve aquí es el que se busca en pantalla.
  */
 const DIBUJO_DEL_TUTOR = {
-  masMotor: (motor: Propulsion) => motorMas(motor),
-  menosMotor: (motor: Propulsion) => motorMenos(motor),
+  masMotor: (motor: Propulsion, forma: FormaDeHelicoptero | null) => motorMas(motor, forma),
+  menosMotor: (motor: Propulsion, forma: FormaDeHelicoptero | null) => motorMenos(motor, forma),
   acelerar: () => DIBUJOS.motor,
   tirar: () => DIBUJOS.tirar,
-  // Y con el aparato que se vuela: ver `ui/dibujos-del-helicoptero.ts`.
-  volando: (motor: Propulsion) => (motor === "rotor" ? HELICOPTERO_VOLANDO : DIBUJOS.ala),
-  frenar: (motor: Propulsion) =>
-    motor === "rotor"
-      ? `<svg viewBox="0 0 24 24" aria-hidden="true">${FRENO_DEL_HELICOPTERO}</svg>`
-      : DIBUJOS.freno,
+  // Y con el aparato que se vuela, con su forma: ver `ui/dibujos-del-helicoptero.ts`.
+  volando: (_motor: Propulsion, forma: FormaDeHelicoptero | null) =>
+    forma ? helicopteroVolando(forma) : DIBUJOS.ala,
+  frenar: (_motor: Propulsion, forma: FormaDeHelicoptero | null) =>
+    forma ? `<svg viewBox="0 0 24 24" aria-hidden="true">${frenoDelHelicoptero(forma)}</svg>` : DIBUJOS.freno,
   salir: () => DIBUJOS.salida,
 } as const;
 type DibujoDelTutor = keyof typeof DIBUJO_DEL_TUTOR;
@@ -255,8 +254,11 @@ export class Tutor {
    * los pasos —ver `pasoQueToca`—.
    */
   private motor: Propulsion = "helice";
-  setMotor(motor: Propulsion): void {
+  /** La forma del helicóptero de hoy, o `null`: ver `ui/dibujos-del-helicoptero.ts`. */
+  private forma: FormaDeHelicoptero | null = null;
+  setMotor(motor: Propulsion, forma: FormaDeHelicoptero | null): void {
     this.motor = motor;
+    this.forma = forma;
   }
 
   /** Lo último que se pintó en la tarjeta, para no rehacerla en cada fotograma. */
@@ -384,6 +386,7 @@ export class Tutor {
         isTouch() ? view.touchCue : view.cue,
         this.teclaDe,
         this.motor,
+        this.forma,
       );
       // Solo si cambia: con un SVG dentro, rehacerlo sesenta veces por
       // segundo es tirar el DOM y la animación de respirar con él.
@@ -441,9 +444,10 @@ function renderCue(
   cue: StepView["cue"],
   teclaDe: ((accion: Accion) => string) | null,
   motor: Propulsion = "helice",
+  forma: FormaDeHelicoptero | null = null,
 ): string {
   if (cue.kind === "dibujo")
-    return `<span class="tutor__glifo">${DIBUJO_DEL_TUTOR[cue.dibujo](motor)}</span>`;
+    return `<span class="tutor__glifo">${DIBUJO_DEL_TUTOR[cue.dibujo](motor, forma)}</span>`;
 
   if (cue.kind === "action") {
     // **Una sola tecla, y la que usa quien está jugando.** Se probó a

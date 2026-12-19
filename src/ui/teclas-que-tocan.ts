@@ -74,9 +74,9 @@ function glifoDe(que: TeclaQueToca, o: ConQueTeclas): string {
     case "aerofrenos":
       return DIBUJOS.aerofrenos;
     case "masGas":
-      return motorMas(o.motor);
+      return motorMas(o.motor, o.forma ?? null);
     case "menosGas":
-      return motorMenos(o.motor);
+      return motorMenos(o.motor, o.forma ?? null);
     default:
       return "";
   }
@@ -90,8 +90,8 @@ function conTeclado(que: TeclaQueToca, o: ConQueTeclas): string {
   if (que === "masGas" || que === "menosGas")
     return `
       <span class="inicio__fila">
-        ${tecla(motorMenos(o.motor), letra("throttleDown"), que === "menosGas")}
-        ${tecla(motorMas(o.motor), letra("throttleUp"), que === "masGas")}
+        ${tecla(motorMenos(o.motor, o.forma ?? null), letra("throttleDown"), que === "menosGas")}
+        ${tecla(motorMas(o.motor, o.forma ?? null), letra("throttleUp"), que === "masGas")}
       </span>`;
   const suya = o.teclaDe(ACCION_DE[que]);
   return `

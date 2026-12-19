@@ -69,7 +69,7 @@ import type { Franja } from "../flight/tcas";
 import { dibujarLaCarta, pixelesPorMetro, siQuedaCamino as lejos, type Mapa } from "./carta";
 import { PUNTOS_A_FONDO, type PerfilEnElCuadro } from "../flight/perfil-vertical";
 import { retratoDe, tieneRetrato, TAMANO_DE_RETRATO } from "./retratos";
-import { helicopteroDePerfil } from "./dibujos-del-helicoptero";
+import { formaDe, helicopteroDePerfil } from "./dibujos-del-helicoptero";
 import { anguloDelDial, pantallaVms } from "./vms";
 import { bandasDelRotor, FLI, NR_MAXIMO, type LecturaDeLaVms } from "../flight/vms";
 import type { LecturaDeLosRelojes } from "../flight/relojes-del-helicoptero";
@@ -1108,7 +1108,7 @@ export class Tablero {
      */
     if (!tieneRetrato(a.id))
       return a.helicoptero
-        ? `<g class="tablero__silueta">${helicopteroDePerfil(ancho / 2, BANDA.alto / 2, w * 0.36)}</g>`
+        ? `<g class="tablero__silueta">${helicopteroDePerfil(ancho / 2, BANDA.alto / 2, w * 0.36, formaDe(a.helicoptero))}</g>`
         : "";
     return `<image href="${retratoDe(a.id)}" x="${lado}" y="${BANDA.alto / 2 - h / 2}"
       width="${w}" height="${h}" preserveAspectRatio="xMidYMid meet"

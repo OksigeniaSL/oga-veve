@@ -24,10 +24,21 @@
  */
 import type { Propulsion } from "../flight/aircraft";
 import {
-  HELICOPTERO_DE_ESPALDAS,
+  type FormaDeHelicoptero,
+  helicopteroDeEspaldas,
   helicopteroDePerfil,
   palasDeRotor,
 } from "./dibujos-del-helicoptero";
+
+/**
+ * **La forma del helicóptero, si lo es**: la del aparato de hoy, de su ficha
+ * (`formaDelAparato`). Con el rotor es obligatoria: sin ella se dibujaría el de
+ * otro, que es lo que le pasaba al UH-1H con el Super Puma (H295).
+ */
+function suForma(forma: FormaDeHelicoptero | null): FormaDeHelicoptero {
+  if (!forma) throw new Error("Un helicóptero sin su forma: pásala con formaDelAparato");
+  return forma;
+}
 /**
  * El motor del gas, con su flecha: más motor y menos motor. Hélice en los
  * aviones de hélice y reactor en los de reactor: ver `fan`.
@@ -123,8 +134,9 @@ export function dibujoDelMotor(
   cx: number,
   cy: number,
   r: number,
+  forma: FormaDeHelicoptero | null,
 ): string {
-  if (motor === "rotor") return helicopteroDePerfil(cx, cy, r);
+  if (motor === "rotor") return helicopteroDePerfil(cx, cy, r, suForma(forma));
   if (motor === "helice") return palasDeHelice(cx, cy, r);
   const { aro, palas } = fan(cx, cy, r);
   return aro + palas;
@@ -138,31 +150,31 @@ const FLECHA_MENOS = "M20 22.5 L16 14 H24 Z";
  * poco más a la izquierda y más pequeño: de perfil es más largo que una hélice
  * de frente y, con el centro de la hélice, el morro se metía en la flecha.
  */
-const enElBoton = (motor: Propulsion): string =>
+const enElBoton = (motor: Propulsion, forma: FormaDeHelicoptero | null): string =>
   motor === "rotor"
-    ? dibujoDelMotor(motor, 7.8, 12, 7.6)
-    : dibujoDelMotor(motor, 9, 12, motor === "chorro" ? 8.4 : 10);
+    ? dibujoDelMotor(motor, 7.8, 12, 7.6, forma)
+    : dibujoDelMotor(motor, 9, 12, motor === "chorro" ? 8.4 : 10, null);
 
 /** Más motor: el motor de este aparato con la flecha hacia arriba. */
-export const motorMas = (motor: Propulsion): string =>
-  conFlecha(enElBoton(motor), FLECHA_MAS);
+export const motorMas = (motor: Propulsion, forma: FormaDeHelicoptero | null): string =>
+  conFlecha(enElBoton(motor, forma), FLECHA_MAS);
 /** Menos motor: el mismo motor con la flecha hacia abajo. */
-export const motorMenos = (motor: Propulsion): string =>
-  conFlecha(enElBoton(motor), FLECHA_MENOS);
+export const motorMenos = (motor: Propulsion, forma: FormaDeHelicoptero | null): string =>
+  conFlecha(enElBoton(motor, forma), FLECHA_MENOS);
 
 /** Los de hélice, que son los de siempre y los que salen si no se sabe el avión. */
-export const HELICE_MAS = motorMas("helice");
-export const HELICE_MENOS = motorMenos("helice");
+export const HELICE_MAS = motorMas("helice", null);
+export const HELICE_MENOS = motorMenos("helice", null);
 
 /**
  * Los dos dibujos de la palanca táctil del gas: el motor grande arriba —más— y
  * pequeño abajo —menos—, en su lienzo alto de 24 por 60.
  */
-export const dibujoDelGasTactil = (motor: Propulsion): string =>
+export const dibujoDelGasTactil = (motor: Propulsion, forma: FormaDeHelicoptero | null): string =>
   motor === "rotor"
-    ? dibujoDelMotor(motor, 12, 13, 11) + dibujoDelMotor(motor, 12, 48.5, 6)
-    : dibujoDelMotor(motor, 12, 13, motor === "chorro" ? 10.4 : 13) +
-      dibujoDelMotor(motor, 12, 48.5, motor === "chorro" ? 5.4 : 7);
+    ? dibujoDelMotor(motor, 12, 13, 11, forma) + dibujoDelMotor(motor, 12, 48.5, 6, forma)
+    : dibujoDelMotor(motor, 12, 13, motor === "chorro" ? 10.4 : 13, null) +
+      dibujoDelMotor(motor, 12, 48.5, motor === "chorro" ? 5.4 : 7, null);
 
 /** Silueta de tortuga: caparazón, cabeza y patas. Despacio. */
 const TORTUGA = `
@@ -280,8 +292,8 @@ export class Pictogramas {
    * de espaldas, y el que gira es el rotor: un avioncito subiendo por el cerro
    * de un helicóptero enseña que se vuela otra cosa.
    */
-  static markup(motor: Propulsion = "helice"): string {
-    const AVION = motor === "rotor" ? HELICOPTERO_DE_ESPALDAS : AVION_DE_ESPALDAS;
+  static markup(motor: Propulsion = "helice", forma: FormaDeHelicoptero | null = null): string {
+    const AVION = motor === "rotor" ? helicopteroDeEspaldas(suForma(forma)) : AVION_DE_ESPALDAS;
     return `
       <div class="pictos" data-hud="pictos">
         <!--
@@ -398,7 +410,7 @@ export class Pictogramas {
                 ? `${fan(17, 17, 16).aro.replace("<path ", '<path class="picto__helice" ')}
                    <g class="picto__helice" data-picto="prop">${fan(17, 17, 16).palas}</g>`
                 : motor === "rotor"
-                  ? `<g class="picto__helice" data-picto="prop">${palasDeRotor(17, 17, 16)}</g>
+                  ? `<g class="picto__helice" data-picto="prop">${palasDeRotor(17, 17, 16, suForma(forma).palas)}</g>
                      <circle class="picto__buje" cx="17" cy="17" r="2.6" />`
                   : `<g class="picto__helice" data-picto="prop">${palasDeHelice(17, 17, 15)}</g>
                      <circle class="picto__buje" cx="17" cy="17" r="3.2" />`

@@ -348,9 +348,10 @@ export function puntosDelAvion(
  *   cuatro van en cruz, y en espejo cae en la de enfrente.
  * - **El plato**, en el borde de la izquierda del plato fijo, que es el que
  *   asoma entre la caja de la transmisión y el buje.
- * - **El rotor de cola**, en su buje, **en el costado derecho** de la cola,
- *   que es donde lo lleva el Super Puma. Sin espejo: por el lado izquierdo
- *   se queda detrás de la cola, como el de verdad.
+ * - **El rotor de cola**, en su buje, en el costado de la cola donde lo
+ *   lleve el modelo: el derecho en el Super Puma y el izquierdo en el UH-1H
+ *   (`cola.lado` de su ficha). Sin espejo: por el otro lado se queda detrás
+ *   de la cola, como el de verdad.
  */
 function piezasDelHelicoptero(raiz: Object3D, aGrupo: Matrix4): PuntoDelAvion[] {
   const fuera: PuntoDelAvion[] = [];

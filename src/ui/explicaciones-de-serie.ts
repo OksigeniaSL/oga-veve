@@ -152,6 +152,45 @@ const ROTOR = pantalla(`
   <circle cx="60" cy="42" r="3.4" class="ex-f-blanco" />
 `);
 
+/*
+ * **Los cuatro relojes de motor del helicóptero de agujas**, el UH-1H: el doble
+ * tacómetro con sus dos agujas juntas en el verde, y el par, la temperatura de
+ * escape y el N1 con sus arcos y su raya. Sin una cifra: el dibujo va en los
+ * cuatro peldaños. Ver `ui/relojes-del-rotor.ts`.
+ */
+const TACOMETRO_DOBLE = pantalla(`
+  <circle cx="60" cy="42" r="34" class="ex-s-bisel" />
+  <path d="M79.3 19 A30 30 0 0 1 87.2 29.3" class="ex-s-verde ex-grueso" />
+  <path d="M60 42 L82.4 25.1" class="ex-s-blanco" />
+  <path d="M60 42 L73.6 31.8" class="ex-s-blanco ex-grueso" />
+  <circle cx="60" cy="42" r="3.4" class="ex-f-blanco" />
+`);
+
+const TORQUIMETRO = pantalla(`
+  <circle cx="60" cy="42" r="34" class="ex-s-bisel" />
+  <path d="M31.8 52.3 A30 30 0 0 1 88.2 31.7" class="ex-s-verde ex-grueso" />
+  <path d="M84.4 33.1 L93.8 29.7" class="ex-s-rojo ex-grueso" />
+  <path d="M60 42 L73 19.5" class="ex-s-blanco ex-grueso" />
+  <circle cx="60" cy="42" r="3.4" class="ex-f-blanco" />
+`);
+
+const TEMPERATURA_DE_ESCAPE = pantalla(`
+  <circle cx="60" cy="42" r="34" class="ex-s-bisel" />
+  <path d="M31.8 52.3 A30 30 0 1 1 83 22.7" class="ex-s-verde ex-grueso" />
+  <path d="M83 22.7 A30 30 0 0 1 87.2 29.3" class="ex-s-ambar ex-grueso" />
+  <path d="M83.6 31 L92.6 26.8" class="ex-s-rojo ex-grueso" />
+  <path d="M60 42 L73 19.5" class="ex-s-blanco ex-grueso" />
+  <circle cx="60" cy="42" r="3.4" class="ex-f-blanco" />
+`);
+
+const GENERADOR_DE_GAS = pantalla(`
+  <circle cx="60" cy="42" r="34" class="ex-s-bisel" />
+  <path d="M34 27 A30 30 0 0 1 88.2 31.7" class="ex-s-verde ex-grueso" />
+  <path d="M84.4 33.1 L93.8 29.7" class="ex-s-rojo ex-grueso" />
+  <path d="M60 42 L68.9 17.6" class="ex-s-blanco ex-grueso" />
+  <circle cx="60" cy="42" r="3.4" class="ex-f-blanco" />
+`);
+
 const TREN = pantalla(`
   <path d="M14 30 q46 -18 92 0 v6 q-46 -10 -92 0 Z" class="ex-f-blanco" />
   <path d="M60 30 v24 M30 34 v22 M90 34 v22" class="ex-s-blanco ex-grueso" />
@@ -460,6 +499,15 @@ const DEL_CUADRO = enRincon("cuadro", [
    */
   { id: "fli", rotulo: "FLI", dibujo: { svg: FLI }, ...claves("fli") },
   { id: "rotor", rotulo: "NR", dibujo: { svg: ROTOR }, ...claves("rotor") },
+  /*
+   * **Y los del helicóptero de agujas**, el UH-1H, uno por reloj de su columna
+   * de motor, con su rótulo de cabina. La de «motor» habla de hélices y de
+   * reactores, y las de la VMS, de dos turbinas. Ver `explicaDelDial`.
+   */
+  { id: "rotor-tacometro", rotulo: "ENGINE / ROTOR", dibujo: { svg: TACOMETRO_DOBLE }, ...claves("rotor-tacometro") },
+  { id: "rotor-par", rotulo: "TORQUE", dibujo: { svg: TORQUIMETRO }, ...claves("rotor-par") },
+  { id: "rotor-egt", rotulo: "EXH TEMP", dibujo: { svg: TEMPERATURA_DE_ESCAPE }, ...claves("rotor-egt") },
+  { id: "rotor-n1", rotulo: "N1", dibujo: { svg: GENERADOR_DE_GAS }, ...claves("rotor-n1") },
   { id: "flaps", rotulo: "FLAPS", dibujo: { senal: "flaps" }, ...claves("flaps") },
   { id: "tren", rotulo: "GEAR", dibujo: { svg: TREN }, ...claves("tren") },
   { id: "combustible", rotulo: "FUEL", dibujo: { senal: "combustible" }, ...claves("combustible") },

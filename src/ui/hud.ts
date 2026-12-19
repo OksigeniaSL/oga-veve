@@ -51,7 +51,7 @@ import { comoSeDiceAqui, type Habla } from "../i18n/habla";
 import { PYKASU, propulsionDe, esDeChorro, type AircraftConfig } from "../flight/aircraft";
 import { GAS_DE_DESPEGUE, pasadaLaV1 } from "../flight/decide-con-v1";
 import { alturaSobreLasRuedas } from "../flight/apoyo";
-import { FRENO_DEL_HELICOPTERO, HELICOPTERO_DE_LA_TARJETA } from "./dibujos-del-helicoptero";
+import { formaDelAparato, frenoDelHelicoptero, helicopteroDeLaTarjeta } from "./dibujos-del-helicoptero";
 import { OJO, Pictogramas, motorMas, motorMenos } from "./pictogramas";
 import { DIBUJOS, Senal } from "./senal";
 import { Cronometro } from "./cronometro";
@@ -1611,8 +1611,11 @@ export class Hud {
     // Hélice, reactor o rotor: decide el dibujo del motor en todo el HUD. Ver `dibujoDelMotor`.
     const motor = propulsionDe(this.ficha);
     const helicoptero = motor === "rotor";
-    this.tutor.setMotor(motor);
+    // Y la forma del helicóptero, de su ficha: sus palas y sus patines o ruedas.
+    const forma = formaDelAparato(this.ficha);
+    this.tutor.setMotor(motor, forma);
     this.senal.motor = motor;
+    this.senal.forma = forma;
     /*
      * **El cuadro de mandos sale en los cuatro peldaños.**
      *
@@ -2112,8 +2115,8 @@ export class Hud {
         <button class="sonido tarjeta-avion-boton" type="button" data-tarjeta-avion=""
                 aria-label="${t("tarjeta.abrir")}">
           <svg viewBox="0 0 24 24" aria-hidden="true">${
-            helicoptero
-              ? HELICOPTERO_DE_LA_TARJETA
+            forma
+              ? helicopteroDeLaTarjeta(forma)
               : `
             <path d="M12 7.2 l1 3.2 4.4 1.6 v1.2 l-4.4-.8 -.4 2.8 1.4 1 v.9 l-2-.5 -2 .5 v-.9
                      l1.4-1 -.4-2.8 -4.4.8 v-1.2 l4.4-1.6 Z" fill="currentColor" />
@@ -2200,14 +2203,14 @@ export class Hud {
           <div class="motor__fila">
             <button class="motor__tecla" type="button" data-hud="throttle-down"
                     data-objetivo="extendido"
-                    aria-label="${t(helicoptero ? "hud.colectivoAbajo" : "hud.throttleDown")}">${pictos ? motorMenos(motor) : "−"}</button>
+                    aria-label="${t(helicoptero ? "hud.colectivoAbajo" : "hud.throttleDown")}">${pictos ? motorMenos(motor, forma) : "−"}</button>
             <!--
               Y la marca del gas que **sostiene el nivel**, en el peldaño donde
               eso existe. Ver ponerGasDeNivel.
             -->
             <div class="motor__pista"><div class="motor__relleno" data-hud="throttle"></div><span class="motor__nivel" data-hud="gas-nivel" data-nombra="motor" hidden></span></div>
             <button class="motor__tecla" type="button" data-hud="throttle-up" data-objetivo="extendido"
-                    aria-label="${t(helicoptero ? "hud.colectivoArriba" : "hud.throttleUp")}">${pictos ? motorMas(motor) : "+"}</button>
+                    aria-label="${t(helicoptero ? "hud.colectivoArriba" : "hud.throttleUp")}">${pictos ? motorMas(motor, forma) : "+"}</button>
           </div>
           <!--
             **Quién lleva el gas**, cuando no lo lleva quien vuela: el avión
@@ -2269,8 +2272,8 @@ export class Hud {
             está. Ver el dibujo FRENO de ui/senal.ts.
           -->
           <svg viewBox="0 0 24 24" aria-hidden="true">${
-            helicoptero
-              ? FRENO_DEL_HELICOPTERO
+            forma
+              ? frenoDelHelicoptero(forma)
               : `
             <rect x="2.4" y="3.2" width="19.2" height="3" rx="1.5" />
             <path d="M2.6 16.6 L11.2 15.8 V9.6 a0.9 0.9 0 0 1 1.8 0 v6.2 l8.4 0.9 v2
@@ -2439,7 +2442,7 @@ export class Hud {
         al despegar. Ver .rincon y .pictos en style.css.
       -->
       <div class="rincon">
-      ${pictos ? Pictogramas.markup(motor) : ""}
+      ${pictos ? Pictogramas.markup(motor, forma) : ""}
       <!--
         La señal del vuelo: qué toca hacer ahora, dibujado. Va en **todos** los
         peldaños y no solo en los que llevan texto — hay quien juega en

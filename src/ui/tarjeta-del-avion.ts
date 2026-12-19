@@ -565,7 +565,7 @@ export class TarjetaDelAvion {
     const conLetras = canalesDe(this.opciones.peldano?.() ?? peldanoDeLasExplicaciones()).texto;
     globo.innerHTML = `
       ${dibujoDe(e, "tav__globo-dibujo")}
-      <p class="tav__globo-texto">${t(e.texto)}</p>
+      <p class="tav__globo-texto">${t(e.texto, e.valores)}</p>
       ${
         conFigura
           ? `<button type="button" class="tav__por-dentro" data-tarjeta="por-dentro"
@@ -579,7 +579,8 @@ export class TarjetaDelAvion {
     this.queQuepaElGlobo(globo);
     this.colocarGlobo();
     this.pintarPuntos();
-    this.opciones.decir?.(t(e.voz), e.voz);
+    // Sin la suya grabada, callada: ver `VOCES_DE_SUS_PIEZAS`.
+    if (!e.muda) this.opciones.decir?.(t(e.voz), e.voz);
   }
 
   private cerrarGlobo(): void {

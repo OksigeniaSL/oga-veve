@@ -115,6 +115,14 @@ export const ES_PY = {
     "Avioneta de escuela. Tranquila y perdonadora.",
   "aircraft.superPuma.description":
     "Helicóptero grande de rescate. Lo sostiene su rotor, y se queda quieto en el aire.",
+  /*
+   * **El UH-1H**, todavía solo en desarrollo: «a single turbine general
+   * purpose utility helicopter» (NASA CR-3144, p. 213), que lleva tropa,
+   * camillas o carga (Jane's All the World's Aircraft 1987-88, p. 365). Ver
+   * `flight/uh-1h-en-desarrollo.ts`.
+   */
+  "aircraft.uh1h.description":
+    "Helicóptero utilitario, de un solo motor: lleva gente, camillas o carga. Lo sostiene su rotor, y se queda quieto en el aire.",
   "aircraft.mainumby.description":
     "Biplano fumigador. Ágil y con mucha fuerza.",
   "aircraft.panambi.description":
@@ -4090,6 +4098,16 @@ export const ES_PY = {
     "Ya se pararon los motores. Fijate: no nos caemos. El aire que sube hace girar el rotor, y bajamos planeando, tranquilos",
   "ejercicio.autorrotacion.ahoraTuyo":
     "Ya se pararon los motores. Colectivo abajo enseguida, para que el rotor no pierda vueltas, y la nariz para sostener setenta nudos. El aire que sube lo hace girar",
+  /*
+   * **Y con un solo motor**, como el UH-1H con su T53: las mismas frases en
+   * singular. Las elige `conSusMotores` en `i18n/motores.ts`.
+   */
+  "ejercicio.autorrotacion.antesUnMotor":
+    "Hoy practicamos la autorrotación. En un ratito se va a parar el motor, a propósito, y no nos vamos a caer: el rotor sigue girando con el aire que sube, bajamos planeando y nos posamos con su giro",
+  "ejercicio.autorrotacion.ahoraUnMotor":
+    "Ya se paró el motor. Fijate: no nos caemos. El aire que sube hace girar el rotor, y bajamos planeando, tranquilos",
+  "ejercicio.autorrotacion.ahoraTuyoUnMotor":
+    "Ya se paró el motor. Colectivo abajo enseguida, para que el rotor no pierda vueltas, y la nariz para sostener setenta nudos. El aire que sube lo hace girar",
   "ejercicio.autorrotacion.recogida":
     "Ya cerca del suelo levantamos la nariz: frenamos, y el rotor gira más rápido. Con ese giro nos posamos suave",
   "ejercicio.autorrotacion.recogidaTuya":
@@ -4117,10 +4135,23 @@ export const ES_PY = {
   "ejercicio.par.pedales": "Los pedales son tuyos. Subí con el colectivo y mirá el morro",
   "ejercicio.par.seVa":
     "¿Viste? Más colectivo, más par, y el morro se va a la izquierda. Pisá el pedal derecho, despacito, y se queda",
+  /*
+   * Y en el helicóptero cuyo rotor gira al revés, como el UH-1H: el morro se va
+   * a la derecha y se para con el pie izquierdo. Ver `fraseDelMorroQueSeVa` en
+   * `flight/lecciones-del-rotor.ts`.
+   */
+  "ejercicio.par.seVaDerecha":
+    "¿Viste? Más colectivo, más par, y el morro se va a la derecha. Pisá el pedal izquierdo, despacito, y se queda",
   "ejercicio.par.bien":
     "¡Eso! Más colectivo, más pie, y el rotor de cola sostiene el morro. Los pedales vuelven a la ayuda",
   "ejercicio.efecto-suelo.antes":
     "Cerca del suelo, sostenerse cuesta menos, y lo vas a ver en la aguja de la fuerza, la de la izquierda. Subí un poquito y quedate quieto cerca del suelo",
+  /*
+   * Y en el cuadro de agujas, sin la VMS: lo que se mira es el torquímetro,
+   * debajo del doble tacómetro. Ver `presentacionDeLaLeccion`.
+   */
+  "ejercicio.efecto-suelo.antesPar":
+    "Cerca del suelo, sostenerse cuesta menos, y lo vas a ver en la aguja del par, la que está debajo del reloj grande de las vueltas. Subí un poquito y quedate quieto cerca del suelo",
   "ejercicio.efecto-suelo.sube":
     "Mirá dónde está la aguja. Ahora subí bien alto, más que el largo del helicóptero, y quedate quieto",
   "ejercicio.efecto-suelo.baja":
@@ -5013,20 +5044,21 @@ export const ES_PY = {
   "tarjeta.voz.matricula":
     "La matrícula es como la cédula del avión: no hay otro en el mundo que se llame igual. Las primeras letras dicen de qué país es: zeta pe es Paraguay, y e ce es España.",
   /*
-   * **Las piezas del helicóptero**, solo en la tarjeta del Super Puma. Las
-   * cifras son las de `flight/super-puma.ts` —cuatro palas, 15,6 m de
-   * diámetro, 265 vueltas por minuto, cinco palas en el de cola— y una prueba
-   * mira que digan lo mismo. Ver `ui/explicaciones-del-avion.ts`.
+   * **Las piezas del helicóptero**, en la tarjeta de cada helicóptero. Lo que
+   * se lee lleva las cifras de su ficha —las palas, las vueltas, el diámetro y
+   * de qué lado va el de cola—, que pone `explicacionDe`; lo que se oye está
+   * grabado, así que va una frase por aparato, y una prueba mira que diga lo
+   * de su ficha. Ver `ui/explicaciones-del-avion.ts`.
    */
   "tarjeta.pieza.rotor": "Rotor principal",
   "tarjeta.pieza.plato": "Plato oscilante",
   "tarjeta.pieza.rotor-de-cola": "Rotor de cola",
   "tarjeta.rotor":
-    "Rotor principal. Sus cuatro palas son alas que giran, 265 vueltas por minuto, y miden 15,6 metros de punta a punta. Sostienen al helicóptero en el aire, y si el rotor se inclina, el helicóptero va para ese lado.",
+    "Rotor principal. Sus {palas} palas son alas que giran, {vueltas} vueltas por minuto, y miden {diametro} metros de punta a punta. Sostienen al helicóptero en el aire, y si el rotor se inclina, el helicóptero va para ese lado.",
   "tarjeta.plato":
     "Plato oscilante. Está debajo del rotor y lleva los mandos a las palas: el colectivo lo sube y les da más paso a todas a la vez; el cíclico lo inclina, y cada pala toma más paso de un lado que del otro.",
   "tarjeta.rotorDeCola":
-    "Rotor de cola, con cinco palas, en el costado derecho de la cola. El rotor grande, al girar, quiere hacer girar al helicóptero para el otro lado; el de cola empuja la cola y no lo deja. Con los pedales se le cambia el paso, y la nariz gira.",
+    "Rotor de cola, con {palas} palas, en el costado {lado} de la cola. El rotor grande, al girar, quiere hacer girar al helicóptero para el otro lado; el de cola empuja la cola y no lo deja. Con los pedales se le cambia el paso, y la nariz gira.",
   "tarjeta.voz.rotor":
     "Este es el rotor principal. Sus cuatro palas son alas que giran doscientas sesenta y cinco vueltas por minuto, y sostienen al helicóptero en el aire. Si el rotor se inclina, el helicóptero va para ese lado.",
   "tarjeta.voz.plato":
@@ -5037,6 +5069,20 @@ export const ES_PY = {
     "Este es el tren de aterrizaje. Sale para posarse, y después de despegar se recoge: la rueda de adelante, hacia atrás, y las de los costados, para arriba. Así el aire pasa mejor y el helicóptero va más rápido.",
   "tarjeta.voz.rotorDeCola":
     "Este es el rotor de cola, en el costado derecho. El rotor grande, al girar, empuja al helicóptero a girar para el otro lado, y el de cola lo aguanta. Con los pedales empuja más o menos, y la nariz gira.",
+  // Cuántas palas, en letra, y de qué lado: lo que `explicacionDe` mete en las de arriba.
+  "tarjeta.cuantas.2": "dos",
+  "tarjeta.cuantas.3": "tres",
+  "tarjeta.cuantas.4": "cuatro",
+  "tarjeta.cuantas.5": "cinco",
+  "tarjeta.cuantas.6": "seis",
+  "tarjeta.cuantas.7": "siete",
+  "tarjeta.lado.izquierda": "izquierdo",
+  "tarjeta.lado.derecha": "derecho",
+  // Las del UH-1H, con lo suyo: dos palas a 324 vueltas, y el de cola a la izquierda.
+  "tarjeta.voz.rotor.uh-1h":
+    "Este es el rotor principal. Sus dos palas son alas que giran trescientas veinticuatro vueltas por minuto, y sostienen al helicóptero en el aire. Si el rotor se inclina, el helicóptero va para ese lado.",
+  "tarjeta.voz.rotorDeCola.uh-1h":
+    "Este es el rotor de cola, en el costado izquierdo. El rotor grande, al girar, empuja al helicóptero a girar para el otro lado, y el de cola lo aguanta. Con los pedales empuja más o menos, y la nariz gira.",
 
   "language.label": "Idioma",
   "language.changed": "Idioma: {name}",
@@ -5083,6 +5129,24 @@ export const ES_PY = {
   "explica.rotor.corta": "El rotor",
   "explica.rotor.texto":
     "La aguja ancha y blanca son las vueltas del rotor, el NR. El regulador de los motores las sostiene casi quietas en el cien por cien, se suba o se baje el colectivo. Encima van las dos agujas finas de las turbinas de los motores, el NF, casadas con el rotor mientras lo mueven. Si el NR cae, es lo primero que hay que mirar: el rotor es lo que te sostiene, y sin vueltas no sostiene. Para que recupere, se baja el colectivo.",
+  /*
+   * **Y los relojes del helicóptero de agujas**, el UH-1H: el doble
+   * tacómetro, el par en psi, la temperatura de escape y el N1. Las marcas son
+   * las de su ficha (`relojes` en `flight/uh-1h.ts`), y se cuentan sin cifras:
+   * las cifras están en la esfera. Ver `explicaDelDial` en `ui/esfera-svg.ts`.
+   */
+  "explica.rotor-tacometro.corta": "Las vueltas",
+  "explica.rotor-tacometro.texto":
+    "Este es el doble tacómetro. La aguja larga son las vueltas de la turbina del motor, y la corta, las del rotor. Mientras el motor mueve el rotor van juntas, una encima de la otra, en el verde: el regulador las sostiene ahí, se suba o se baje el colectivo. Si el motor se para, se separan: la del motor cae, y la del rotor la cuidás bajando el colectivo, porque el rotor es lo que te sostiene.",
+  "explica.rotor-par.corta": "El par",
+  "explica.rotor-par.texto":
+    "Este es el torquímetro: cuánta fuerza le pide el rotor al motor, en libras por pulgada cuadrada, PSI. Cuanto más subís el colectivo, más pide. La raya roja es lo que aguanta la caja de la transmisión: el motor podría dar algo más, pero la caja no lo soporta. Cerca del suelo pide menos, y lejos del suelo, más.",
+  "explica.rotor-egt.corta": "El calor",
+  "explica.rotor-egt.texto":
+    "Esta es la temperatura del escape, el aire caliente que sale de la turbina, en cientos de grados. Cuanta más fuerza le pedís al motor, más se calienta. En el verde puede ir todo el tiempo; en el ámbar, media hora como mucho; y la raya roja no se pasa.",
+  "explica.rotor-n1.corta": "El compresor",
+  "explica.rotor-n1.texto":
+    "Este es el N1: lo rápido que gira el generador de gas, la parte de la turbina que traga el aire, lo aprieta y lo quema. En marcha y sin pedirle nada anda por el setenta por ciento; cuanta más fuerza le pide el rotor, más sube, hasta su raya roja. Las vueltas del rotor no cambian: lo que cambia es cuánto trabaja el motor.",
   "explica.flaps.corta": "Flaps",
   "explica.flaps.texto":
     "Los flaps son la parte de atrás del ala, que sale para abajo. Hacen el ala más grande y más curva, y así sostiene al avión yendo más despacio. Se sacan para despegar y para aterrizar, y en el crucero se guardan, porque también frenan.",
