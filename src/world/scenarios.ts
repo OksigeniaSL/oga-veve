@@ -574,7 +574,9 @@ export const ISLA_YVYTY: Scenario = {
     centro: [-200, -300],
     eje: 130,
     semiejes: [5000, 3500],
-    cumbre: 1050,
+    // La punta del cono, que no existe: el cráter la corta, y lo más alto
+    // queda en su borde, a mil cincuenta y pico.
+    cumbre: 1150,
     barlovento: 130,
     barrancos: 12,
     conos: 6,

@@ -12,10 +12,11 @@
  *
  * - **Un cono**, de laderas cóncavas: empinado arriba y tendido abajo, que es
  *   el perfil de cualquier volcán de escudo o estratovolcán viejo.
- * - **Barrancos** que bajan en radio desde la cumbre hasta el mar, en V,
- *   hondos a media ladera, y que en la costa llegan al agua: en su boca queda
- *   una playa. Es lo primero que se ve de La Gomera o de El Hierro desde el
- *   aire, y lo que distingue una isla de un montón de arena.
+ * - **Barrancos** que bajan en radio desde la cumbre hasta el mar, de
+ *   paredes empinadas y fondo llano, hondos a media ladera, y que en la
+ *   costa llegan al agua: en su boca queda una playa. Es lo primero que se ve
+ *   de La Gomera o de El Hierro desde el aire, y lo que distingue una isla de
+ *   un montón de arena.
  * - **Acantilados** en la costa de barlovento, que es la que el mar y el
  *   viento comen, y costa baja con calas en la de sotavento.
  * - **Conos secundarios**, cada uno con su cráter: los volcanes pequeños de
@@ -41,7 +42,11 @@ export interface IslaInventada {
   readonly eje: number;
   /** Semiejes de la costa, m: a lo largo del eje y de través. */
   readonly semiejes: readonly [number, number];
-  /** Cota de la cumbre, m. */
+  /**
+   * Cota a la que llegaría la punta del cono, m. No llega: el cráter la corta,
+   * y lo más alto de la isla queda en su borde, un centenar de metros más
+   * abajo.
+   */
   readonly cumbre: number;
   /**
    * De dónde sopla el viento de casi siempre, grados verdaderos. En esa costa
@@ -85,6 +90,18 @@ interface Preparada {
     readonly alto: number;
     readonly radio: number;
   }[];
+  /**
+   * Las coladas recientes: de qué cono salen, hacia dónde bajan —vector
+   * unitario— y cuánto corren. Ver `coladaEn`.
+   */
+  readonly coladas: readonly {
+    readonly x: number;
+    readonly z: number;
+    readonly ux: number;
+    readonly uz: number;
+    readonly largo: number;
+    readonly fase: number;
+  }[];
 }
 
 /**
@@ -121,7 +138,27 @@ export function prepararIsla(isla: IslaInventada, semilla: number): Preparada {
     if (!lejosDeLaFajana || !lejosDeOtros) continue;
     conos.push({ x, z, alto: 80 + azar() * 90, radio: 380 + azar() * 220 });
   }
-  return { isla, ruido: new ValueNoise2D(semilla), fase, honduras, conos };
+  /*
+   * Las coladas, con su propio sorteo y no con el de arriba: tirar más dados
+   * de `azar` movería los conos, y con ellos la isla que todos conocen, solo
+   * por pintar unas lenguas negras encima.
+   */
+  const otro = mulberry32(semilla ^ 0xc01ada);
+  const coladas: Preparada["coladas"][number][] = [];
+  for (const c of conos) {
+    if (otro() > 0.6) continue;
+    // Ladera abajo, que en un volcán es hacia fuera, torcida lo que diga el dado.
+    const ang = Math.atan2(c.z - cz, c.x - cx) + (otro() - 0.5) * 0.6;
+    coladas.push({
+      x: c.x,
+      z: c.z,
+      ux: Math.cos(ang),
+      uz: Math.sin(ang),
+      largo: 2200 + otro() * 2000,
+      fase: otro() * 100,
+    });
+  }
+  return { isla, ruido: new ValueNoise2D(semilla), fase, honduras, conos, coladas };
 }
 
 /**
@@ -136,14 +173,23 @@ export function alturaDeLaIsla(p: Preparada, x: number, z: number): number {
   // Exponente algo mayor que uno: la ladera cóncava de un volcán viejo. Con
   // uno sería un cucurucho; con uno y medio, el tercio de fuera de la isla
   // quedaba por debajo de los doscientos metros, una tarta con su vela.
-  let h = u < 1 ? isla.cumbre * Math.pow(1 - u, 1.25) : 0;
+  //
+  // Sin punta: dentro del borde del cráter el cono se queda a la cota del
+  // borde, y el cráter se cava desde ahí. Ver «El cráter de la cumbre».
+  const rc = Math.hypot(largo, ancho);
+  const uCono = rc < RADIO_DEL_CRATER ? (u * RADIO_DEL_CRATER) / Math.max(rc, 1) : u;
+  let h = uCono < 1 ? isla.cumbre * Math.pow(1 - uCono, 1.25) : 0;
 
   // La piel: rugosidad que crece con la cota, porque arriba hay roca y coladas
-  // y abajo sedimento. Y crestas suaves que rompen la ladera lisa.
+  // y abajo sedimento. Y crestas suaves que rompen la ladera lisa. En la
+  // cumbre se calma: con toda su fuerza arriba, el ruido levantaba dos dientes
+  // contra el cielo y la cumbre se leía como una sierra y no como un volcán.
   const alto = Math.min(1, h / isla.cumbre);
+  const calma = 0.35 + 0.65 * suave(RADIO_DEL_CRATER * 0.5, RADIO_DEL_CRATER + 600, rc);
   h +=
-    (ruido.fbm(x / 650 + 2.1, z / 650 + 8.3, 4) - 0.5) * 90 * Math.sqrt(alto) +
-    (ruido.ridged(x / 1500 - 6.6, z / 1500 + 3.9, 3) - 0.45) * 70 * alto;
+    ((ruido.fbm(x / 650 + 2.1, z / 650 + 8.3, 4) - 0.5) * 90 * Math.sqrt(alto) +
+      (ruido.ridged(x / 1500 - 6.6, z / 1500 + 3.9, 3) - 0.45) * 70 * alto) *
+    calma;
 
   // ── El acantilado ──
   // Alto en la costa de barlovento y bajo en la de sotavento, pero en toda la
@@ -158,7 +204,13 @@ export function alturaDeLaIsla(p: Preparada, x: number, z: number): number {
   );
   const acantilado = (12 + 150 * Math.pow(delViento, 1.5)) * (0.3 + 0.7 * cala);
   // Sube de golpe en los últimos ciento y pico metros: ahí está la pared.
-  if (u < 1) h += acantilado * (1 - suave(0.965, 1, u));
+  //
+  // Y se apaga hacia la cumbre. Como depende de hacia dónde mira el punto
+  // desde el centro, todas las direcciones se juntan en la cumbre: entera
+  // hasta arriba, la mitad de barlovento quedaba ciento cincuenta metros por
+  // encima de la de sotavento, y en la costura salían los dientes de la
+  // cumbre.
+  if (u < 1) h += acantilado * (1 - suave(0.965, 1, u)) * suave(0.04, 0.45, u);
 
   // ── Los barrancos ──
   const { fuerza, hondo } = cauce(p, dx, dz, u, rumbo);
@@ -166,23 +218,33 @@ export function alturaDeLaIsla(p: Preparada, x: number, z: number): number {
   // la orilla y queda una playa de lo que baja.
   const suelo = 2.5 + 260 * Math.pow(Math.max(0, 1 - u), 2);
   if (h > suelo) h = Math.max(suelo, h - hondo * fuerza);
+  // Y las paredes, con espolones: una pared de barranco es coladas apiladas
+  // que el agua ha ido comiendo a trozos, no una rampa lisa. Solo a media
+  // pared, que es donde se ven; el lomo y el cauce quedan como estaban.
+  const pared = 4 * fuerza * (1 - fuerza);
+  if (pared > 0 && h > suelo)
+    h += (ruido.ridged(x / 260 + 1.7, z / 260 - 5.2, 2) - 0.45) * 45 * pared;
 
   // ── Los conos ──
   for (const c of p.conos) {
     const d = Math.hypot(x - c.x, z - c.z);
     if (d >= c.radio) continue;
     const k = 1 - d / c.radio;
-    // Cono de picón, y el cráter: un cuenco de un tercio del radio.
+    // Cono de picón, y el cráter: un cuenco de un tercio del radio. Hondo de
+    // verdad: con lo que se restaba antes, el fondo quedaba a seis metros por
+    // debajo del borde y desde el aire no había boca.
     h += c.alto * Math.pow(k, 1.25);
     const crater = 1 - d / (c.radio * 0.3);
-    if (crater > 0) h -= c.alto * 0.42 * crater * crater;
+    if (crater > 0) h -= c.alto * 0.7 * crater * crater;
   }
 
   // ── El cráter de la cumbre ──
-  // Pequeño y poco hondo: lo justo para que la cumbre se lea como la boca de
-  // un volcán y no como un cerro cualquiera.
-  const enCumbre = 1 - Math.hypot(largo, ancho) / 420;
-  if (enCumbre > 0) h -= 85 * enCumbre * enCumbre;
+  // Un cuenco cavado desde la cota del borde, con su labio. Antes se restaba
+  // un cuenco a la punta del cono, y como la punta subía más de lo que se
+  // restaba, la cumbre seguía siendo una punta: no había cráter que ver.
+  const dentro = 1 - rc / RADIO_DEL_CRATER;
+  if (dentro > 0) h -= 110 * (1 - (1 - dentro) * (1 - dentro));
+  h += 22 * Math.exp(-(((rc - RADIO_DEL_CRATER) / 110) ** 2));
 
   // ── El fondo ──
   // A cero, dos metros bajo la lámina, como el mar de Copernicus en las islas
@@ -244,9 +306,13 @@ function cauce(
   const giro = (Math.atan2(dz, dx) + culebreo - p.fase) * (n / 2);
   const cual = ((Math.round(giro / Math.PI) % n) + n) % n;
   const hondo = p.honduras[cual] ?? 100;
-  const v = Math.max(0, 1 - Math.abs(Math.sin(giro)) / 0.36);
+  const v = Math.max(0, 1 - Math.abs(Math.sin(giro)) / 0.44);
   const tramo = suave(0.22, 0.5, u) * (u < 1.02 ? 1 : 0);
-  return { fuerza: Math.pow(v, 1.25) * tramo, hondo };
+  // De paredes empinadas y fondo llano, como uno de verdad: el agua cava
+  // hacia abajo y la pared se cae a trozos, y queda un cauce de callaos entre
+  // dos paredes de piedra. En V pura, las paredes salían como rampas suaves
+  // del color de la ladera y el barranco no se leía.
+  return { fuerza: suave(0, 0.62, v) * tramo, hondo };
 }
 
 /**
@@ -258,6 +324,96 @@ function cauce(
 export function barrancoEn(p: Preparada, x: number, z: number): number {
   const { dx, dz, u, rumbo } = dondeCae(p, x, z);
   return u < 1 ? cauce(p, dx, dz, u, rumbo).fuerza : 0;
+}
+
+/**
+ * **Picón**: cuánto de cono secundario hay en un punto, de cero en el pie a uno
+ * en la boca. Los conos de una isla volcánica no son del color de la ladera:
+ * son de lapilli, rojizo y negro, y es lo que los hace leerse como volcanes y
+ * no como lomas.
+ */
+export function conoEn(p: Preparada, x: number, z: number): number {
+  let k = 0;
+  for (const c of p.conos) {
+    const d = Math.hypot(x - c.x, z - c.z);
+    if (d < c.radio) k = Math.max(k, 1 - d / c.radio);
+  }
+  return k;
+}
+
+/**
+ * **Malpaís**: cuánto de colada reciente hay en un punto, de cero a uno.
+ *
+ * Una lengua negra que sale de un cono y baja ladera abajo hasta el mar,
+ * ensanchándose, culebreando y con el borde en lóbulos. Es lo que más dice
+ * «volcán» desde el aire, y lo que nunca sale de una banda por altitud: la
+ * lava reciente corta las bandas de arriba abajo.
+ */
+export function coladaEn(p: Preparada, x: number, z: number): number {
+  let m = 0;
+  for (const c of p.coladas) {
+    const dx = x - c.x;
+    const dz = z - c.z;
+    const t = dx * c.ux + dz * c.uz;
+    if (t < -200 || t > c.largo) continue;
+    const s = -dx * c.uz + dz * c.ux;
+    const eje = (p.ruido.fbm(t / 900 + c.fase, c.fase * 0.37, 2) - 0.5) * 520;
+    const ancho = Math.min(330, 110 + Math.max(0, t) * 0.07);
+    // Los lóbulos del borde: una colada no acaba en una raya.
+    const lobulo = (p.ruido.fbm(x / 170 + 9.1, z / 170 - 4.4, 2) - 0.5) * 140;
+    const d = Math.abs(s - eje) + lobulo;
+    const k = (1 - suave(ancho * 0.7, ancho, d)) * suave(-200, 0, t) *
+      (1 - suave(c.largo * 0.85, c.largo, t));
+    if (k > m) m = k;
+  }
+  return m;
+}
+
+/**
+ * **Cuánto de fajana hay en un punto**, de cero fuera a uno dentro. La repisa
+ * es una colada vieja: piedra oscura con tierra y matorral encima, y no la
+ * ladera parda de al lado. Pintada así se lee desde el mar como lo que es.
+ */
+export function fajanaEn(p: Preparada, x: number, z: number): number {
+  return 1 - suave(-80, 120, bordeDeLaFajana(p.isla, p.ruido, x, z).d);
+}
+
+/**
+ * Dónde cae un punto respecto de la fajana: `d`, la distancia con signo a su
+ * borde —negativa dentro—, y `alMar`, de cero en el lado de la montaña a uno
+ * en el del mar.
+ */
+function bordeDeLaFajana(
+  isla: IslaInventada,
+  ruido: ValueNoise2D,
+  x: number,
+  z: number,
+): { d: number; alMar: number } {
+  const f = isla.fajana;
+  const t = (f.rumbo * Math.PI) / 180;
+  const dx = x - f.x;
+  const dz = z - f.z;
+  const largo = dx * Math.sin(t) - dz * Math.cos(t);
+  const ancho = dx * Math.cos(t) + dz * Math.sin(t);
+  // Distancia con signo a un rectángulo de esquinas redondas: negativa dentro.
+  const redondeo = 260;
+  const qx = Math.abs(largo) - (f.medioLargo - redondeo);
+  const qz = Math.abs(ancho) - (f.medioAncho - redondeo);
+  // Y el borde torcido: una colada no acaba en un rectángulo, acaba en
+  // lenguas. El ruido no llega dentro —el borde se mueve como mucho ciento
+  // cincuenta metros y la pista queda a más de doscientos del filo—.
+  const d =
+    Math.hypot(Math.max(qx, 0), Math.max(qz, 0)) +
+    Math.min(Math.max(qx, qz), 0) -
+    redondeo +
+    (ruido.fbm(x / 420 + 7.3, z / 420 - 2.9, 3) - 0.5) * 300;
+  // ¿Hacia qué lado del ancho queda el mar? Hacia el que está más lejos del
+  // centro de la isla.
+  const [cx, cz] = isla.centro;
+  const haciaFuera =
+    (f.x - cx) * Math.cos(t) + (f.z - cz) * Math.sin(t) >= 0 ? 1 : -1;
+  const alMar = Math.min(1, Math.max(0, (ancho * haciaFuera) / (2 * f.medioAncho) + 0.5));
+  return { d, alMar };
 }
 
 /**
@@ -278,32 +434,10 @@ function conLaFajana(
   h: number,
 ): number {
   const f = isla.fajana;
-  const t = (f.rumbo * Math.PI) / 180;
-  const dx = x - f.x;
-  const dz = z - f.z;
-  const largo = dx * Math.sin(t) - dz * Math.cos(t);
-  const ancho = dx * Math.cos(t) + dz * Math.sin(t);
-  // Distancia con signo a un rectángulo de esquinas redondas: negativa dentro.
-  const redondeo = 260;
-  const qx = Math.abs(largo) - (f.medioLargo - redondeo);
-  const qz = Math.abs(ancho) - (f.medioAncho - redondeo);
-  // Y el borde torcido: una colada no acaba en un rectángulo, acaba en
-  // lenguas. El ruido no llega dentro —el borde se mueve como mucho ciento
-  // cincuenta metros y la pista queda a más de doscientos del filo—.
-  const d =
-    Math.hypot(Math.max(qx, 0), Math.max(qz, 0)) +
-    Math.min(Math.max(qx, qz), 0) -
-    redondeo +
-    (ruido.fbm(x / 420 + 7.3, z / 420 - 2.9, 3) - 0.5) * 300;
+  const { d, alMar } = bordeDeLaFajana(isla, ruido, x, z);
   if (d > 420) return h;
 
-  // ¿Hacia qué lado del ancho queda el mar? Hacia el que está más lejos del
-  // centro de la isla.
-  const [cx, cz] = isla.centro;
-  const haciaFuera =
-    (f.x - cx) * Math.cos(t) + (f.z - cz) * Math.sin(t) >= 0 ? 1 : -1;
   // De cero en el borde de la montaña a uno en el del mar.
-  const alMar = Math.min(1, Math.max(0, (ancho * haciaFuera) / (2 * f.medioAncho) + 0.5));
   const cota = f.cotaMonte + (f.cotaMar - f.cotaMonte) * alMar;
 
   if (d <= 0) return cota;
@@ -332,6 +466,9 @@ export function ladoDelViento(isla: IslaInventada, x: number, z: number): number
   const rumbo = Math.atan2(dx, -dz);
   return Math.cos(rumbo - (isla.barlovento * Math.PI) / 180) * fuera;
 }
+
+/** El radio del cráter de la cumbre, m: el borde, no el fondo. */
+const RADIO_DEL_CRATER = 400;
 
 /** Paso suave de 0 a 1 entre `a` y `b`. */
 function suave(a: number, b: number, x: number): number {
