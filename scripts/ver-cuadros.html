@@ -148,7 +148,16 @@
           mach: ficha.sound.engine === "turbofan" ? 0.82 : null,
           motores: Array.from({ length: ficha.motores }, () => 0.86),
           flaps: 0.33,
-          reversa: false,
+          /*
+           * Lo que `DatosDelTablero` pide y la página no daba: las reversas de
+           * cada motor (antes era una sola, `reversa`), el tren fuera, la
+           * presión del sitio y el mapa. Sin `reversas`, el tablero leía
+           * `undefined[0]` y la página no llegaba a `__listo`.
+           */
+          reversas: Array.from({ length: ficha.motores }, () => "recogida"),
+          tren: 1,
+          presion: { puesta: 1013, delSitio: 1013 },
+          mapa: null,
           v1: kt * 0.55,
           vr: kt * 0.6,
           vref: kt * 0.5,

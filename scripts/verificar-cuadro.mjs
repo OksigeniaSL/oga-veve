@@ -44,7 +44,7 @@ const navegador = await chromium.launch({
 const page = await navegador.newPage({
   viewport: { width: 1200, height: 3600 },
 });
-page.on("pageerror", (e) => console.log("ERROR:", e.message));
+page.on("pageerror", (e) => console.log("ERROR:", e.stack ?? e.message));
 page.on("console", (m) => {
   if (m.type() === "error") console.log("CONSOLA:", m.text());
 });
@@ -64,6 +64,8 @@ const partes = await page.evaluate(() => {
     "jaz-20": "esferas",
     "jaz-25": "esferas",
     "jaz-40": "esferas",
+    // El Twin Otter es turbohélice: cristal de dos pantallas, como el JAZ 60.
+    "jaz-50": "cristal",
     "jaz-60": "cristal",
     "jaz-90": "linea",
     "jaz-110": "linea",
@@ -74,6 +76,7 @@ const partes = await page.evaluate(() => {
     "jaz-20": 1,
     "jaz-25": 1,
     "jaz-40": 2,
+    "jaz-50": 2,
     "jaz-60": 2,
     "jaz-90": 2,
     "jaz-110": 2,
@@ -328,7 +331,7 @@ const crecer = await page.evaluate(() => {
        * `esCifra` en `ui/familia.ts`.
        */
       const esCifra = (t) => /^[\d.,:+\-/°%]+$/.test(t);
-      const letras = [...svg.querySelectorAll("text")].filter((t) => {
+      const conLetras = [...svg.querySelectorAll("text")].filter((t) => {
         const texto = t.textContent.trim();
         if (!texto || esCifra(texto)) return false;
         /*
@@ -345,11 +348,13 @@ const crecer = await page.evaluate(() => {
           if (n.getAttribute?.("visibility") === "hidden") return false;
         }
         return true;
-      }).length;
+      });
       return {
         p,
         deja: marcadas.filter((e) => Number(e.dataset.desde) <= p).length,
-        letras,
+        letras: conLetras.length,
+        // Cuáles, para que el fallo diga qué rótulo se cuela y no solo cuántos.
+        cuales: conLetras.slice(0, 6).map((t) => t.textContent.trim()),
       };
     });
     svg.dataset.peldano = "4";
@@ -367,7 +372,7 @@ for (const c of crecer) {
   comprobar(
     `${c.familia}: en el primer peldaño el cuadro no tiene ni una palabra`,
     p[0].letras === 0,
-    `${p[0].letras} rótulos`,
+    `${p[0].letras} rótulos${p[0].letras ? `: «${p[0].cuales.join("», «")}»` : ""}`,
     "a los cuatro años no se lee: lo que se lee es el color y la posición",
   );
   /*
