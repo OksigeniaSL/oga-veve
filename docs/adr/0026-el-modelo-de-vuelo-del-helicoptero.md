@@ -1,6 +1,6 @@
 # ADR 0026 — El modelo de vuelo del helicóptero, sobre el Super Puma
 
-**Fecha**: 2026-11-11 · **Estado**: aceptada; hechos los cuatro pasos, y desde el 12-11 en el hangar de Tenerife Norte como el JAZ 70 Kirikiri'i · enmendada el 19-12 con la ficha y el vuelo del UH-1H (H286), con su modelo en 3D (H288), con su sonido (H289), con su cuadro de relojes (H290), con lo que le falta para ir al hangar (H292), con su cabina por dentro (H294), con lo que dice y dibuja de sí mismo (H295) y con sus velocidades y las ayudas, de su ficha (H296) · **Amplía**: [ADR 0002](0002-modelo-de-vuelo-propio.md)
+**Fecha**: 2026-11-11 · **Estado**: aceptada; hechos los cuatro pasos, y desde el 12-11 en el hangar de Tenerife Norte como el JAZ 70 Kirikiri'i · enmendada el 19-12 con la ficha y el vuelo del UH-1H (H286), con su modelo en 3D (H288), con su sonido (H289), con su cuadro de relojes (H290), con lo que le falta para ir al hangar (H292), con su cabina por dentro (H294), con lo que dice y dibuja de sí mismo (H295) con sus velocidades y las ayudas, de su ficha (H296), con su paso al hangar como JAZ 45 Chahã (H299) y con la librea de la casa (H300) · **Amplía**: [ADR 0002](0002-modelo-de-vuelo-propio.md)
 
 ## Contexto
 
@@ -1927,3 +1927,112 @@ ZP-CHA, que se vuela y la placa con su retrato, dos veces.
   y la H296.
 - **Las fuentes del nombre en papel**: el Catalogue of Life y la Vikipetã se han leído; *Birds of the World*, en la
   Wikipedia inglesa que la cita; la lista anotada de Guyra Paraguay (2004), de la que bebe el Catalogue of Life, no.
+
+
+## Enmienda H300 (19-12-2026): el UH-1H, décima parte: la librea de la casa (#199)
+
+La H299 lo llevó al hangar como JAZ 45 Chahã, con ZP-CHA en la placa del cuadro y en la radio, y dejó el modelo como
+estaba: verde oliva liso y el H-0429 de la Fuerza Aérea Paraguaya en el botalón, la librea que se le eligió en la H288,
+cuando no era de la flota. En el hangar era el único de los diez en verde oliva, y la cola decía una cosa mientras la
+placa y la radio decían otra. El Kirikiri'i es de la clase del AS332B1 del Ejército y lleva la librea de la casa: el
+Chahã, igual. Todo en la receta, `modelos/jaz-uh-1h.py`, y su `.glb`, rehecho con `npm run modelos -- uh-1h`.
+
+### La librea
+
+La del Kirikiri'i, pieza a pieza (`librea` en el guion):
+
+- **La chapa, en las ranuras de la flota**, que el juego pinta con los colores de la ficha (`RANURAS` en
+  `world/aeronave-modelo.ts`): el fuselaje, el lomo, el estabilizador y el cuello del mástil en `casco`, el crema; la
+  aleta en `cola`, el verde. La caja del rotor de cola, en lo alto de la aleta, del mismo verde pero en `detalle`: en
+  `cola` entraría en el perfil de la deriva que mide `perfilDe` (`world/librea.ts`) y se lo torcería.
+- **La franja terracota** (`capo`) en lo bajo del costado, de la FS 34 a la 420, y **la raya verde** (`detalle`)
+  encima, con el filete de crema de cinco centímetros entre las dos, las medidas del Kirikiri'i. La raya va a la altura
+  del suelo de dentro (WL 13) por toda la cabina, detrás de las ventanas del suelo; detrás de la puerta corredera sube
+  con la panza hacia el botalón, va por él algo por debajo de la mitad y al final se levanta al pie del borde de ataque
+  de la aleta (WL 71 en la FS 420): la línea que lleva el ojo del morro a la cola.
+- **El sol ocre en el pie de la aleta**, con su filete de crema, en geometría como el del Kirikiri'i. Con una
+  diferencia: allí el centro va junto al borde de ataque y el disco es grande, y en la aleta del Huey, que va en mucha
+  flecha, eso dejaba una franja ocre inclinada, rebanada por el borde de ataque y sin arco que leer (mirado en Blender).
+  Aquí va a media cuerda (FS 448), con el centro dentro del botalón (WL 72) y 0,51 m de radio: asoma el medio sol
+  entero sobre el botalón, recortado solo por el borde de salida en la raíz. Las filas van por ángulos del círculo y
+  los puntos se aprietan junto a los bordes de la aleta, que es donde la primera versión dejaba asomar el verde.
+- **Lo que no es chapa sigue su color de máquina**: las palas y sus puntas en el gris de `rotor`, y la cabeza del
+  rotor, el plato, el eje de cola, el escape, los patines y el patín de cola en `oliva-oscuro`, el de la H288. El
+  nombre se queda porque es el color que es, y así las piezas que se mueven salen idénticas.
+- **Sin firma**: el Kirikiri'i no la lleva, y el Chahã tampoco.
+
+### La matrícula, ZP-CHA
+
+**Ningún aparato de la flota la lleva todavía pintada en el modelo**: el Kirikiri'i lleva «RESCATE», y los aviones,
+la firma de Granja Óga junto a la puerta. Así que va donde la pone la norma para un aerodino: «en el fuselaje a cada
+lado, entre las alas y el grupo de cola», con «por lo menos 30 cm» de alto (LAR 45, sección 45.205, el reglamento
+regional de la OACI para Sudamérica, leído en la presentación del SRVSOP de 2011). Un helicóptero no tiene alas, y lo
+que tiene entre la cabina y la cola es el botalón, donde iba el H-0429.
+
+Va en los dos costados, del derecho en los dos (`rotulo`, el de «RESCATE»), con la misma letra, Barlow Condensed
+SemiBold, de 0,30 m de alto, de la FS 279 a la 321 y de la WL 52,6 a la 64,7: encima de la raya y con aire entre las
+dos hasta su final. En `detalle`, el verde de la casa, el de la raya. Es la de `MATRICULAS` en `flight/matricula.ts`,
+la que dicen la placa y la radio.
+
+### El modelo, antes y después
+
+Comparados el `.glb` de antes y el de ahora nodo a nodo, con su transformación, su padre, su material y los bytes de
+cada accesor, de 90 nodos, **76 iguales**, entre ellos todos los de la cabina por dentro de la H294 (los forros, el
+tablero, la visera, la consola, los asientos, las once esferas con sus cajas) y **todos los que se mueven**: los dos
+rotores con sus palas, sus puntas y sus bujes, los dos cíclicos, los dos colectivos y los cuatro pedales con sus chapas.
+Cambian el material de seis (el fuselaje, el lomo, la aleta, la caja de cola, el estabilizador y el plato fijo, por el
+cuello del mástil); se va `numero` y llegan `franja`, `raya`, `matricula`, `sol-de-la-aleta` y `filete-del-sol`. Y dos
+botones de la cabina, el de la baliza y el del motor, salen con las mismas posiciones, normales e índices y las
+coordenadas de textura movidas en el último bit del flotante (1,2·10⁻⁷ como mucho), redondeo de Blender al rehacerlos.
+
+Pesa 1.169.976 bytes y 34.620 triángulos, frente a 1.046.772 y 28.648: la matrícula, que se corta en tiras para seguir
+la curva del botalón, y el sol con su filete.
+
+**El Kirikiri'i no cambia**: `super-puma.glb` es el mismo, byte a byte (7a515159…), y su retrato, rehecho en la misma
+tirada que el del Chahã, salió con los mismos bytes, `super-puma-18e66e01.webp`.
+
+### El retrato
+
+Con `npm run retratos -- --solo uh-1h,super-puma`, el `.glb` cargado y vestido por el juego y fotografiado con la Intel:
+`uh-1h-89d23aac.webp`, 45,6 KB, en lugar de `uh-1h-95867a79.webp`, con su huella nueva en `retratos-huellas.json`.
+Puesto al lado del Kirikiri'i ya es de la misma casa: crema, la cola verde con el sol y la matrícula en el botalón, y
+en «¿Con qué volás?» ha dejado de ser el único en verde oliva de los diez. Lo que se ve menos que en el Kirikiri'i es la
+franja de la cabina: en el Huey cae en la curva de la panza, y en el retrato, de tres cuartos y desde arriba, asoma
+poco; de costado se ve entera.
+
+### Mirado
+
+Primero en Blender, con colores planos, de costado y la cola de cerca: así se vio la franja rebanada del primer sol y
+los dos sitios por los que asomaba el verde, y se arreglaron antes de ir al juego.
+
+Luego en el juego, con `scripts/ver-librea-del-uh-1h.mjs` en el puerto 5694 y la Intel del portátil (`ANGLE (Intel,
+Mesa Intel(R) Iris(R) Xe Graphics (RPL-P), OpenGL 4.6)`), en el portátil (1280×800) y en el teléfono apaisado
+(915×412, con dedo): «¿Con qué volás?» de Tenerife Norte con los dos helicópteros y los retratos de sus huellas,
+elegirlo, despegar y mirarlo posado en el helipuerto y en el aire, a 80 kt y 156 m, desde fuera y con cámaras propias
+por los dos costados y la cola de cerca. **12 de 12 bien**, sin errores en la página. La prueba lee los colores en la
+escena: el fuselaje en el crema de la casa (`#ecece6`), la aleta, la raya y la matrícula en el verde (`#2f5243`), la
+franja en el terracota (`#be5d38`), ni rastro del oliva ni de `numero`, y el sol en su sitio. ZP-CHA se lee del
+derecho por los dos lados.
+
+### Lo que se prueba
+
+Sin tocar un umbral:
+
+- `modelo-del-uh-1h.test.ts` y `cabina-del-uh-1h.test.ts`, con el `.glb` nuevo: el rotor, sus palas y su sentido de
+  giro, los patines, las esferas y lo que tapa cada una desde los ojos, como antes.
+- `retratos.test.ts`: el retrato nuevo con su huella.
+- Las demás que leen los modelos de la flota (del tren y las luces a los asientos y el parabrisas), y
+  `librea.test.ts`, `cabina-del-helicoptero.test.ts`, `lo-que-dice-cada-helicoptero.test.ts`,
+  `relojes-del-rotor.test.ts`, `ilustraciones.test.ts`, `uh-1h.test.ts` y `matricula.test.ts`. En una tirada, las 35
+  con las de arriba: 852 casos, todos bien.
+
+### Lo que no se ha comprobado
+
+- **El texto de la DINAC**: el sitio de la matrícula sale del LAR 45 en la presentación del SRVSOP, no del reglamento
+  paraguayo, que no se ha leído. Tampoco se ha mirado si pide la matrícula debajo de un helicóptero: el LAR la pide en
+  el intradós del ala, y un helicóptero no tiene, así que el Chahã no la lleva debajo de la panza.
+- **Fotos de Huey civiles** con su matrícula: el sitio sale de la norma, no de ver uno.
+- **La tablet (900×600) y de noche**: el banco ha mirado el portátil y el teléfono, de día. De noche la pintura del
+  Chahã entra en `PINTURA` (`world/de-noche-sin-color.ts`) como la de los demás, porque ya va en sus ranuras.
+- **La cabina por dentro, a ojo**: se ha comprobado que es la misma nodo a nodo y con sus pruebas, no volando desde el
+  asiento.
