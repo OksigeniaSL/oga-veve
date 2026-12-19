@@ -1216,6 +1216,14 @@ se lee. Tocarla pone grande la columna de los relojes, que sin tren ni flaps no 
 ventanilla ALT** en ninguna de las dos vistas: el UH-1H no lleva automático que sostenga una altura pedida, y la
 llevaba porque su turboeje suena de prestado a turbohélice (`llevaVentanillaDeAltitud`).
 
+**Las tarjetas del rotor y del par** del HUD, encima del cuadro, en las unidades de sus relojes: ROTOR en rpm y
+TORQUE en psi, y no el NR y el TQ en tanto por ciento del Super Puma. Un 77 % al lado de una aguja en 39 psi eran dos
+instrumentos que no decían lo mismo.
+
+**En la placa, su silueta**: no tiene retrato del hangar todavía, y con la dirección de uno que no existe el navegador
+pintaba el icono de una imagen rota en medio del cuadro. La silueta es la del helicóptero de los pictogramas, con
+ruedas; la del UH-1H lleva patines.
+
 **Y su direccional no se va**, aunque su cuadro sea de esferas: el UH-1H lleva brújula giromagnética, esclava del
 imán, y no el giróscopo libre que en una avioneta hay que poner en hora desde Taguató (`elDireccionalSeVa` en
 `game.ts`). Por verificar con el TM.
@@ -1274,3 +1282,6 @@ no se ha encontrado en abierto (ver «Lo que no se ha comprobado» de la H286).
 - **Los colores de verdad del doble tacómetro** y el fondo de cada esfera.
 - **La cabina en 3D**, por dentro: no está hecha, y sus relojes no se pintan.
 - **Las explicaciones de sus relojes**, con su voz.
+- **Mirado en el navegador** (`scripts/ver-cuadro-del-uh-1h.mjs`, con la Intel): los cuatro peldaños, y en el juego a
+  1280×800, 900×600 y 915×412, en estacionario a 15 m y a 79 kt. Las tarjetas en rpm y psi no salen en esas fotos:
+  llegaron después.
