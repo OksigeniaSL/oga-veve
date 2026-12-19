@@ -1211,6 +1211,14 @@ cada aguja en `lecturaDeLosRelojes` (`flight/relojes-del-helicoptero.ts`):
 
 Sin la barra del gas de las avionetas: el gas lo lleva el regulador, y lo que mueve quien vuela es el colectivo.
 
+**En el teléfono**, una losa más, la del rotor: sus vueltas, con el helicóptero dibujado donde irá «ROTOR» mientras no
+se lee. Tocarla pone grande la columna de los relojes, que sin tren ni flaps no tenía losa que la abriera. Y **sin
+ventanilla ALT** en ninguna de las dos vistas: el UH-1H no lleva automático que sostenga una altura pedida, y la
+llevaba porque su turboeje suena de prestado a turbohélice (`llevaVentanillaDeAltitud`).
+
+**Sin explicación al tocarlos**, todavía: la del motor de los aviones habla de hélices y de reactores, y la del reloj
+del rotor del Super Puma, de sus dos turbinas. Las suyas van con voz grabada, y las voces no entran en esta parte.
+
 ### Las marcas, y de dónde salen
 
 El manual del operador, el **TM 55-1520-210-10** del Ejército de los Estados Unidos, no se ha encontrado entero en
@@ -1261,3 +1269,4 @@ no se ha encontrado en abierto (ver «Lo que no se ha comprobado» de la H286).
 - **La figura 5-1 del TM 55-1520-210-10**, que es la fuente de verdad de las marcas: se han leído de segunda mano.
 - **Los colores de verdad del doble tacómetro** y el fondo de cada esfera.
 - **La cabina en 3D**, por dentro: no está hecha, y sus relojes no se pintan.
+- **Las explicaciones de sus relojes**, con su voz.
