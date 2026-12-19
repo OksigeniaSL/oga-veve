@@ -21,9 +21,14 @@
  *   cresta no se ve el lago, y a tres mil metros no se ve el agua caer;
  * - **el lado**, si importa: el arco de rumbos, del sitio al avión, desde el
  *   que se ve la cara que enseña;
- * - y **no de espaldas**: el sitio delante o a un lado, por el parabrisas o
- *   por la ventanilla. Detrás no se ve nada. Encima mismo no cuenta el rumbo,
- *   que ahí el sitio está debajo y se ve por cualquier lado.
+ * - y **que se vea desde el asiento**: por el parabrisas, delante y poco por
+ *   debajo del horizonte, que más abajo lo tapa el morro; o por la ventanilla
+ *   de un lado, que deja mirar bastante más hacia abajo. Detrás no se ve, y
+ *   debajo del avión tampoco. La primera versión daba la foto con el sitio
+ *   en cualquier parte por delante, y el banco lo enseñó: en la cabina, en el
+ *   momento de la foto, los saltos y Trinidad estaban tapados por el morro.
+ *   Por eso a Trinidad se la fotografía como se fotografía algo desde un
+ *   avión: dando la vuelta a su alrededor, por la ventanilla.
  *
  * Es lógica pura, como el runner: se prueba sin navegador.
  */
@@ -58,20 +63,23 @@ export interface Mirador {
 }
 
 /**
- * **Hasta cuántos grados del morro** puede quedar el sitio: noventa y algo,
- * o sea por el parabrisas o por la ventanilla de un lado. De espaldas, no.
+ * **Por el parabrisas**: hasta cuántos grados del morro, a cada lado, y hasta
+ * cuántos por debajo del horizonte. Medido en la cabina de la avioneta del
+ * juego con `scripts/ver-miradores.mjs`: la presa de Itaipú, siete grados y
+ * medio por debajo del horizonte, asoma justo por encima del capó; más abajo,
+ * el capó y el panel la tapan.
  */
-export const NO_DE_ESPALDAS = 100;
+export const POR_EL_PARABRISAS = { lado: 35, abajo: 8 } as const;
 
 /**
- * **Encima mismo**, m en planta: ahí el sitio está debajo del avión, y el
- * rumbo no dice nada de si se ve. Desde un helicóptero se mira hacia abajo; en
- * un avión, inclinando el ala.
+ * **Por la ventanilla**: de ahí hasta poco más del través, y hasta cincuenta
+ * grados hacia abajo, que es como se mira algo desde un avión, con el ala
+ * levantada o por debajo de ella. Más atrás, de espaldas.
  */
-export const ENCIMA = 250;
+export const POR_LA_VENTANILLA = { lado: 110, abajo: 50 } as const;
 
 /** Por qué no se ve, si no se ve. Es lo que un banco o una prueba quieren saber. */
-export type PorQueNoSeVe = "lejos" | "cerca" | "bajo" | "alto" | "lado" | "de-espaldas";
+export type PorQueNoSeVe = "lejos" | "cerca" | "bajo" | "alto" | "debajo" | "lado" | "de-espaldas";
 
 const GRADOS = 180 / Math.PI;
 
@@ -99,13 +107,16 @@ export function porQueNoSeVe(
   const altura = donde.y - m.cota;
   if (altura < m.bajo) return "bajo";
   if (altura > m.alto) return "alto";
-  if (enPlanta <= ENCIMA) return null;
+  // Cuántos grados por debajo del horizonte queda el sitio.
+  const hundido = Math.atan2(altura, enPlanta) * GRADOS;
+  if (hundido > POR_LA_VENTANILLA.abajo) return "debajo";
   if (m.lado) {
     const desdeElSitio = rumboHacia(m.x, m.z, donde.x, donde.z) * GRADOS;
     if (entreRumbos(desdeElSitio, m.lado.rumbo) > m.lado.abre) return "lado";
   }
-  const alSitio = rumboHacia(donde.x, donde.z, m.x, m.z) * GRADOS;
-  if (entreRumbos(alSitio, rumbo * GRADOS) > NO_DE_ESPALDAS) return "de-espaldas";
+  const delMorro = entreRumbos(rumboHacia(donde.x, donde.z, m.x, m.z) * GRADOS, rumbo * GRADOS);
+  if (delMorro > POR_LA_VENTANILLA.lado) return "de-espaldas";
+  if (delMorro <= POR_EL_PARABRISAS.lado && hundido > POR_EL_PARABRISAS.abajo) return "debajo";
   return null;
 }
 
@@ -121,7 +132,7 @@ export function seVeDesde(
 /**
  * **El punto al que se va**: el centro del mirador, en su lado y a media
  * distancia. Es lo que señalan la aguja y el plano; sin lado, el sitio mismo,
- * que se mira desde encima.
+ * al que se le da la vuelta.
  */
 export function puntoDelMirador(m: Mirador): { x: number; z: number } {
   if (!m.lado) return { x: m.x, z: m.z };

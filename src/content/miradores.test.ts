@@ -6,7 +6,8 @@
  *   juego dibuja el modelo en el mundo de la misión, y la cota, la de su ficha.
  * - Que sus puntos caen dentro de su mundo.
  * - Que **la foto solo se gana desde donde se ve**: lejos, cerca, bajo, alto,
- *   del otro lado o de espaldas, no; en el mirador, sí. Y posado, tampoco.
+ *   del otro lado, de espaldas o tapado por el morro, no; en el mirador, por
+ *   el parabrisas o por la ventanilla, sí. Y posado, tampoco.
  * - Que la foto se gana una vez y va al álbum con su hueco.
  * - Y que el juego la saca y cuenta lo que se ve con la foto en la tarjeta.
  */
@@ -23,7 +24,7 @@ import {
 } from "./missions";
 import { SCENARIOS, scenarioById, vecesLejosDe } from "../world/scenarios";
 import { SITIOS, dondeSeDibuja } from "../world/sitios-con-modelo";
-import { ENCIMA, pistaDelMirador, porQueNoSeVe, puntoDelMirador, type Mirador } from "../missions/mirador";
+import { pistaDelMirador, porQueNoSeVe, puntoDelMirador, type Mirador } from "../missions/mirador";
 import { MissionRunner } from "../missions/runner";
 import { objectiveTarget, type Mission } from "../missions/types";
 import type { FlightState } from "../flight/model";
@@ -130,21 +131,18 @@ describe("las misiones de mirador", () => {
         }
       });
 
-      it("la aguja lleva al mirador, y desde allí se ve", () => {
+      it("la aguja lleva al mirador", () => {
         const objetivo = mision.objectives.find((o) => o.kind === "mirar" && o.mirador === m)!;
         expect(objectiveTarget(objetivo)).toEqual(puntoDelMirador(m));
-        const p = puntoDelMirador(m);
-        const lado = m.lado?.rumbo ?? 0;
-        const h = (m.bajo + m.alto) / 2;
-        const { mirando } = en(m, lado, Math.hypot(p.x - m.x, p.z - m.z), h);
-        expect(porQueNoSeVe(m, { x: p.x, y: m.cota + h, z: p.z }, mirando)).toBeNull();
       });
 
-      it("la foto solo se gana desde donde se ve: la distancia, la altura, el lado y no de espaldas", () => {
+      it("la foto solo se gana desde donde se ve: la distancia, la altura, el lado, no de espaldas y no tapado", () => {
         const lado = m.lado?.rumbo ?? 0;
-        const d = Math.max((m.cerca + m.lejos) / 2, ENCIMA + 100);
-        const h = (m.bajo + m.alto) / 2;
+        const d = Math.max((m.cerca + m.lejos) / 2, 600);
+        const h = Math.min((m.bajo + m.alto) / 2, d * 0.8);
+        // Por la ventanilla, con el sitio al través: es como se mira algo desde un avión.
         const bien = en(m, lado, d, h);
+        bien.mirando += 90 * RAD;
         expect(porQueNoSeVe(m, bien.donde, bien.mirando)).toBeNull();
 
         const lejos = en(m, lado, m.lejos + 50, h);
@@ -162,12 +160,26 @@ describe("las misiones de mirador", () => {
           const otro = en(m, m.lado.rumbo + 180, d, h);
           expect(porQueNoSeVe(m, otro.donde, otro.mirando)).toBe("lado");
           const justo = en(m, m.lado.rumbo + m.lado.abre - 2, d, h);
-          expect(porQueNoSeVe(m, justo.donde, justo.mirando)).toBeNull();
+          expect(porQueNoSeVe(m, justo.donde, justo.mirando + 90 * RAD)).toBeNull();
         }
         // De espaldas, en el mirador, no: lo que no está por el parabrisas ni por la ventanilla no se ve.
-        expect(porQueNoSeVe(m, bien.donde, bien.mirando + Math.PI)).toBe("de-espaldas");
-        // Por la ventanilla de un lado, sí.
-        expect(porQueNoSeVe(m, bien.donde, bien.mirando + 80 * RAD)).toBeNull();
+        // (`bien.mirando` lleva el sitio al través: noventa más, y queda detrás.)
+        expect(porQueNoSeVe(m, bien.donde, bien.mirando + Math.PI / 2)).toBe("de-espaldas");
+        // Ni encima mismo: debajo del avión no se ve. Con un cerca, eso ya es «cerca».
+        expect(porQueNoSeVe(m, { x: m.x + 20, y: m.cota + h, z: m.z + 20 }, 0)).toBe(m.cerca > 0 ? "cerca" : "debajo");
+        // Y por el parabrisas, solo poco por debajo del horizonte: más abajo lo tapa el morro.
+        const tapado = en(m, lado, Math.max(m.cerca + 50, h / Math.tan(20 * RAD)), h);
+        if (Math.hypot(tapado.donde.x - m.x, tapado.donde.z - m.z) <= m.lejos)
+          expect(porQueNoSeVe(m, tapado.donde, tapado.mirando)).toBe("debajo");
+      });
+
+      it("desde el centro del mirador, a media altura, se ve por la ventanilla o por el parabrisas", () => {
+        const p = puntoDelMirador(m);
+        const d = Math.hypot(p.x - m.x, p.z - m.z);
+        if (!m.lado) return; // Sin lado, el centro es el sitio mismo: se le da la vuelta.
+        const h = Math.max(m.bajo + 10, Math.min((m.bajo + m.alto) / 2, d * Math.tan(7 * RAD)));
+        const { donde, mirando } = en(m, m.lado.rumbo, d, h);
+        expect(porQueNoSeVe(m, donde, mirando)).toBeNull();
       });
     });
   }
@@ -176,10 +188,17 @@ describe("las misiones de mirador", () => {
     expect(MIRADOR_DE_ITAIPU.lado?.rumbo).toBe(180);
     expect(MIRADOR_DE_ITAIPU.bajo).toBeGreaterThan(0);
     expect(MIRADOR_DEL_MONDAY.lado?.rumbo).toBe(90);
-    // Trinidad, desde arriba y por cualquier lado: encima mismo también vale.
+    // Trinidad, desde arriba y por cualquier lado, dándole la vuelta: con el sitio al través, sí; encima mismo, no.
     expect(MIRADOR_DE_TRINIDAD.lado).toBeUndefined();
-    const encima = { x: MIRADOR_DE_TRINIDAD.x, y: MIRADOR_DE_TRINIDAD.cota + 400, z: MIRADOR_DE_TRINIDAD.z };
-    expect(porQueNoSeVe(MIRADOR_DE_TRINIDAD, encima, 1.234)).toBeNull();
+    const t = MIRADOR_DE_TRINIDAD;
+    for (const desde of [0, 90, 180, 270]) {
+      const p = en(t, desde, 600, 400);
+      expect(porQueNoSeVe(t, p.donde, p.mirando + 90 * RAD)).toBeNull();
+      expect(porQueNoSeVe(t, p.donde, p.mirando - 90 * RAD)).toBeNull();
+      // De frente, a 34 grados por debajo del horizonte, lo tapa el morro.
+      expect(porQueNoSeVe(t, p.donde, p.mirando)).toBe("debajo");
+    }
+    expect(porQueNoSeVe(t, { x: t.x, y: t.cota + 400, z: t.z }, 1.234)).toBe("debajo");
   });
 
   it("el runner la da por cumplida en el mirador y en el aire; posado o del otro lado, no", () => {
@@ -193,14 +212,15 @@ describe("las misiones de mirador", () => {
       r.update(estado({ position: new Vector3(m.x - 3000, m.cota + 400, m.z), onGround: false, heading: Math.PI / 2 }), { dt: 0.1 })
         .completed,
     ).toBe(false);
-    // Encima, pero posado: no.
-    expect(
-      r.update(estado({ position: new Vector3(m.x, m.cota + 400, m.z), onGround: true }), { dt: 0.1 }).completed,
-    ).toBe(false);
-    // Encima y volando: la foto.
+    // Dándole la vuelta, seiscientos metros al sur y con las ruinas a la izquierda, pero posado: no.
+    const alTraves = new Vector3(m.x, m.cota + 400, m.z + 600);
+    expect(r.update(estado({ position: alTraves, onGround: true, heading: Math.PI / 2 }), { dt: 0.1 }).completed).toBe(false);
+    // Encima mismo, volando: tampoco, que está debajo del avión.
     expect(
       r.update(estado({ position: new Vector3(m.x, m.cota + 400, m.z), onGround: false }), { dt: 0.1 }).completed,
-    ).toBe(true);
+    ).toBe(false);
+    // Al través y volando: la foto, por la ventanilla.
+    expect(r.update(estado({ position: alTraves, onGround: false, heading: Math.PI / 2 }), { dt: 0.1 }).completed).toBe(true);
     expect(r.current?.kind).toBe("land");
   });
 
@@ -208,14 +228,14 @@ describe("las misiones de mirador", () => {
     const r = new MissionRunner();
     r.start(GIGANTES_DE_AGUA);
     r.update(estado({ onGround: false, heightAboveGround: 100 }), { dt: 0.1 });
-    const mon = en(MIRADOR_DEL_MONDAY, 90, 1200, 300);
+    const mon = en(MIRADOR_DEL_MONDAY, 90, 1200, 140);
     const enElMonday = estado({
       position: new Vector3(mon.donde.x, mon.donde.y, mon.donde.z),
       onGround: false,
       heading: mon.mirando,
     });
     expect(r.update(enElMonday, { dt: 0.1 }).completed).toBe(false);
-    const ita = en(MIRADOR_DE_ITAIPU, 180, 3000, 400);
+    const ita = en(MIRADOR_DE_ITAIPU, 180, 3500, 400);
     expect(
       r.update(estado({ position: new Vector3(ita.donde.x, ita.donde.y, ita.donde.z), onGround: false, heading: ita.mirando }), {
         dt: 0.1,

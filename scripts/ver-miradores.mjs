@@ -36,11 +36,11 @@ const TRINIDAD = punto("TRINIDAD_DESDE_ENCARNACION");
 
 const rad = (g) => (g * Math.PI) / 180;
 /** A `d` m del sitio en el rumbo `desde`, a `h` sobre su cota, mirando al sitio. */
-const en = (s, desde, d, h) => ({
+const en = (s, desde, d, h, girado = 0) => ({
   x: s.x + d * Math.sin(rad(desde)),
   y: s.cota + h,
   z: s.z - d * Math.cos(rad(desde)),
-  rumbo: rad((desde + 180) % 360),
+  rumbo: rad((desde + 180 + girado) % 360),
 });
 
 const VUELOS = [
@@ -48,15 +48,16 @@ const VUELOS = [
     escenario: "guarani",
     mision: "gigantes-de-agua",
     fotos: [
-      { foto: "itaipu", sitio: "itaipu", mal: en(ITAIPU, 0, 3000, 400), bien: en(ITAIPU, 180, 3000, 400), hechos: 2 },
-      { foto: "monday", sitio: "monday", mal: en(MONDAY, 270, 1200, 300), bien: en(MONDAY, 90, 1200, 300), hechos: 3 },
+      { foto: "itaipu", sitio: "itaipu", mal: en(ITAIPU, 0, 3000, 400), bien: en(ITAIPU, 180, 3500, 400), hechos: 2 },
+      { foto: "monday", sitio: "monday", mal: en(MONDAY, 270, 1400, 150), bien: en(MONDAY, 90, 1400, 150), hechos: 3 },
     ],
   },
   {
     escenario: "encarnacion",
     mision: "misiones-jesuiticas",
     fotos: [
-      { foto: "trinidad", sitio: "trinidad", mal: en(TRINIDAD, 180, 600, 1500), bien: en(TRINIDAD, 180, 600, 400), hechos: 2 },
+      // Dándole la vuelta: al sur, rumbo oeste, con las ruinas a la derecha, por la ventanilla. De frente las tapa el morro.
+      { foto: "trinidad", sitio: "trinidad", mal: en(TRINIDAD, 180, 600, 1500, -90), bien: en(TRINIDAD, 180, 600, 400, -90), hechos: 2 },
     ],
   },
 ];
@@ -105,6 +106,9 @@ try {
         }, p);
       // Del lado que no es, hasta que el modelo esté puesto: ahí la foto no sale.
       await poner(f.mal);
+      await page.waitForTimeout(600);
+      const tarjetaAlLlegar = await page.evaluate(() => globalThis.__oga.tarjeta());
+      console.log(`      del lado que no es, al llegar, la tarjeta: ${JSON.stringify(tarjetaAlLlegar)}`);
       let puesto = false;
       for (let i = 0; i < 90 && !puesto; i++) {
         await page.waitForTimeout(1000);
