@@ -19780,8 +19780,10 @@ export class Game {
    *
    * Ni con una escena del modo inicio en marcha —la voz es de Jazlyn y Ara—,
    * ni con un percance, ni con el final del vuelo puesto, que esconde la
-   * tarjeta: un sello que se gana una vez se celebra entero. Lo que no se
-   * celebre hoy queda guardado para la próxima vez que se esté en tierra.
+   * tarjeta: un sello que se gana una vez se celebra entero. Por eso, si se
+   * apaga en el puesto con alguno por celebrar, el final espera a que salgan
+   * (`terminarAlCelebrar`). Lo que no quepa queda guardado para la próxima vez
+   * que se esté en tierra.
    */
   private celebrarLosSellosSiToca(dt: number): void {
     if (this.esperaEntreSellos > 0) {
